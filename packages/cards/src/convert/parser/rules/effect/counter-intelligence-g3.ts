@@ -6,7 +6,7 @@
  * lowers as a `mayCast` after a target card of the graveyard.)
  */
 import { literal, map, optional, type Parser, pattern, satisfy, sequence } from '../../combinators';
-import type { IrBasePt, IrNoun, IrQuotedAbility, IrTypeList } from '../../ir/types';
+import type { IrBasePt, IrDuration, IrNoun, IrQuotedAbility, IrTypeList } from '../../ir/types';
 import { BOUNDARY } from '../noun/phrases';
 import { defineRule, family, quietly, spanned } from '../registry';
 import { readQuotedAbility } from '../static/quoted';
@@ -256,8 +256,79 @@ export const EFFECT_THOSE_PERMANENTS_PHASE_OUT = defineRule<Clauses>({
   })),
 });
 
+const TARGET_COPY_ID = 'effect.target-becomes-copy-of-target';
+
+/** One target permanent, as "target Shapeshifter" or "target creature": not "up to", "any number" or several. */
+const ONE_TARGET = satisfy(
+  family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
+  (noun) => noun.det === 'target' && !noun.plural && !noun.upTo && noun.anyNumber !== true,
+);
+
+/**
+ * `effect.target-becomes-copy-of-target`: "target Shapeshifter becomes a copy of target creature until your next turn" (Shapesharer; CR 707.2: the permanent gets the copiable values of
+ * the second target as they are when the effect resolves; CR 707.3: counters, damage and effects stay; CR 611.2a, 613.2a, 500.1: a layer 1 effect that ends as the next turn of its
+ * controller begins). The engine's `becomeCopy` of the first target, of the second, until your next turn or until end of turn. Not read: no duration, another subject than a
+ * target, "up to one" or several targets, an exception, a second instruction joined to it.
+ */
+export const EFFECT_TARGET_BECOMES_COPY_OF_TARGET = defineRule<Clauses>({
+  id: TARGET_COPY_ID,
+  family: 'effect',
+  leading: ['target'],
+  cites: [
+    'CR 707.2 (Copying Objects)',
+    'CR 707.3 (Copying Objects)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 613.2a (Interaction of Continuous Effects)',
+    'CR 500.1 (Beginning Phase)',
+  ],
+  examples: [
+    'target Shapeshifter becomes a copy of target creature until your next turn',
+    'target creature becomes a copy of target creature until end of turn',
+  ],
+  rejects: [
+    'target Shapeshifter becomes a copy of target creature',
+    'target Shapeshifter becomes a copy of target creature until end of your next turn',
+    'target Shapeshifter becomes a copy of target creature until your next turn, except it has haste',
+    'target Shapeshifter becomes a copy of target creature until your next turn.',
+    'target Shapeshifter becomes a copy of up to one target creature until your next turn',
+    'target Shapeshifter becomes a copy of that creature until your next turn',
+    'target Shapeshifter becomes a copy of any creature until your next turn',
+    'up to one target Shapeshifter becomes a copy of target creature until your next turn',
+    'target Shapeshifters become a copy of target creature until your next turn',
+    'target Shapeshifter becomes a copy of target creature until your next turn and gains haste',
+    '~ becomes a copy of target creature until your next turn',
+  ],
+  parse: single(
+    TARGET_COPY_ID,
+    sequence(
+      ONE_TARGET,
+      literal(' becomes a copy of '),
+      ONE_TARGET,
+      literal(' '),
+      // The duration family reads only "until end of turn"; "until your next turn" (CR 500.1, 611.2a) is read here, as the other rules that need it do.
+      spanned(pattern(/until (?:your next|end of) turn(?![\p{L}\p{N}])/iu)),
+      pattern(/(?=\.|$)/u),
+    ),
+    ([objects, , of, , until]): {
+      verb: string;
+      args: Record<string, IrNoun>;
+      duration: IrDuration;
+    } => ({
+      verb: 'targetBecomesCopy',
+      args: { objects, of },
+      duration: {
+        kind: 'duration',
+        scope: /your next/iu.test(until.value[0]) ? 'untilYourNextTurn' : 'untilEndOfTurn',
+        span: until.span,
+        rule: TARGET_COPY_ID,
+      },
+    }),
+  ),
+});
+
 export const COUNTER_INTELLIGENCE_G3_EFFECT_RULES = [
   EFFECT_BECOMES_COPY_OF_TARGET,
+  EFFECT_TARGET_BECOMES_COPY_OF_TARGET,
   EFFECT_ANY_NUMBER_BECOME_CREATURES,
   EFFECT_CHOOSE_PROLIFERATED,
   EFFECT_THOSE_PERMANENTS_PHASE_OUT,

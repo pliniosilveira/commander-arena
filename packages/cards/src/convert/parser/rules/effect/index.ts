@@ -35,6 +35,7 @@ import { AHOY_G3_EFFECT_RULES } from './ahoy-g3';
 import { AHOY_G7_EFFECT_RULES } from './ahoy-g7';
 import { AHOY_G8_EFFECT_RULES } from './ahoy-g8';
 import { AHOY_G10_EFFECT_RULES } from './ahoy-g10';
+import { ALL_CREATURE_TYPES_RULES } from './all-creature-types';
 import { ANGEL_EFFECT_RULES, UNTIL_SOURCE_LEAVES } from './angels';
 import { ANIMATE_LAND_EFFECT_RULES } from './animate-land';
 import { ANIMATE_LANDS_EFFECT_RULES } from './animate-lands';
@@ -2304,6 +2305,8 @@ export const EFFECT_RULES = [
   ...TOKEN_EFFECT_RULES,
   ...PUMP_RULES,
   ...GAIN_RULES,
+  // Everyone's Invited deck (issue 142), group 1: "target creature gains all creature types until end of turn".
+  ...ALL_CREATURE_TYPES_RULES,
   ...RESTRICT_RULES,
   ...BECOMES_RULES,
   // Most Wanted deck, group 2 (Vihaan, Goldwaker): "have Treasures you control become 3/3 Construct Assassin artifact creatures in addition to their other types until end of turn".

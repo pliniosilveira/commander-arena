@@ -130,6 +130,13 @@ export function becomeCopyAsItEnters(
             abilities: [
               ...values.abilities,
               ...(rule.gains ?? []).map((keyword) => ({ kind: 'keyword' as const, keyword })),
+              // CR 707.9b (Moritte of the Frost): "if it's a creature, ... has changeling": only a copy that is a creature has the keywords.
+              ...(values.characteristics.types.includes('creature')
+                ? (rule.gainsIfCreature ?? []).map((keyword) => ({
+                    kind: 'keyword' as const,
+                    keyword,
+                  }))
+                : []),
               // CR 707.9b (Mocking Doppelganger): "except it has \"...\"": the abilities of the exception are copiable values too.
               ...(rule.addStatics ?? []),
               // CR 707.9b (Machine God's Effigy): "except it has \"{T}: Add {U}.\"": activated and mana abilities of the exception, copiable values as well.

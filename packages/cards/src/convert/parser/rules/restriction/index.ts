@@ -11,6 +11,7 @@ import { DOD_STATICS_RESTRICTION_RULES } from './dod-statics';
 import { FEATHER_G2_RESTRICTION_RULES } from './feather-g2';
 import { GISA_G4_RESTRICTION_RULES } from './gisa-g4';
 import { HYLDA_G2_RESTRICTION_RULES } from './hylda-g2';
+import { NO_MORE_THAN_RESTRICTION_RULES } from './no-more-than';
 import { ONCE_RESTRICTION_RULES } from './once';
 import { X_NOT_ZERO_RESTRICTION_RULES } from './x-not-zero';
 
@@ -292,5 +293,7 @@ export const RESTRICTION_RULES = [
   ...HYLDA_G2_RESTRICTION_RULES,
   // Stalking Leonin: "Activate only once."
   ...ONCE_RESTRICTION_RULES,
+  // Fire-Belly Changeling: "Activate no more than twice each turn."
+  ...NO_MORE_THAN_RESTRICTION_RULES,
   ...X_NOT_ZERO_RESTRICTION_RULES,
 ];

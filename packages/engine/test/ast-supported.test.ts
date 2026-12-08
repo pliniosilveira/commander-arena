@@ -531,6 +531,7 @@ describe('supported feature gate', () => {
       'becomesTargetSpell',
       // Professor Hojo: "one or more creatures you control become the target of an activated ability".
       'becomesTargetActivated',
+      'becomesTargetOrYou',
       'castNth',
       // Issue 100: "whenever you cast your first instant or sorcery spell each turn".
       'castFirstOfKind',

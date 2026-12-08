@@ -28,6 +28,7 @@ import { KEYWORD_WORD, KEYWORD_WORDS, keywordWordsOf } from '../keyword/list';
 import {
   PROTECTION_CARD_TYPES,
   PROTECTION_COLORS,
+  PROTECTION_CREATURE_TYPES,
   PROTECTION_OUTSIDE_COMMANDER_IDENTITY,
 } from '../keyword/protection';
 import { SUBTYPE_WORD_NUMBERED } from '../noun/subtypes';
@@ -175,6 +176,11 @@ const PROTECTION: Parser<Effects> = choice(
   map(
     (ctx, pos) => PROTECTION_COLORS(ctx, pos),
     (colors): Effects => [{ kind: 'grantProtection', colors }],
+  ),
+  // Feline Sovereign (CR 702.16a, 205.3m): "protection from Dogs".
+  map(
+    (ctx, pos) => PROTECTION_CREATURE_TYPES(ctx, pos),
+    (subtypes): Effects => [{ kind: 'grantProtection', subtypes }],
   ),
   // D-402 (Danitha group 1b, CR 702.16a): "protection from creatures".
   map(
@@ -612,6 +618,9 @@ export const STATIC_PERMANENTS = defineRule<IrStatic>({
     'Creatures you control lose flying.',
     'Other creatures you control get +1/+1 and have flying.',
     'Other Elves you control get +1/+1.',
+    // Feline Sovereign (CR 702.16a, 205.3m): protection from a creature type.
+    'Other Cats you control get +1/+1 and have protection from Dogs.',
+    'Other Cats you control have protection from Dogs and from Wolves.',
     'Other Wolves and Werewolves you control have trample.',
     'Creatures your opponents control get -1/-1.',
     'Legendary creatures you control get +1/+1.',
@@ -676,6 +685,10 @@ export const STATIC_PERMANENTS = defineRule<IrStatic>({
     "Slivers can't be blocked except by Slivers you control.",
     "Creatures you control can't be blocked except by legendary Slivers.",
     'Zombie tokens you control have flash.',
+    'Other Cats you control have protection from Dog.',
+    'Other Cats you control have protection from Dogs and from Dogs.',
+    'Other Cats you control have protection from Banana.',
+    'Other Cats you control have protection from Dogs and Wolves.',
     'Other nontoken creatures you control have fabricate 0.',
     'Other nontoken creatures you control have fabricate X.',
     'Zombie token you control has haste.',
@@ -769,6 +782,8 @@ export const STATIC_EACH = defineRule<IrStatic>({
     'Each Zombie you control has deathtouch.',
     'Each creature you control gets +1/+1 and has trample.',
     "Each other creature you control that's a Skeleton or Pirate gets +1/+1.",
+    // Brenard, Ginger Sculptor (CR 205.3g, 205.3m): an artifact type and a creature type.
+    "Each creature you control that's a Food or a Golem gets +2/+2 and has trample.",
     "Each creature you control but don't own gets +2/+2, has menace and deathtouch, and is a Pirate in addition to its other types.",
     // CR 510.1a, 609.4 (Felothar the Steadfast, Assault Formation): what each creature assigns.
     'Each creature you control assigns combat damage equal to its toughness rather than its power.',

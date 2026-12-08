@@ -916,6 +916,12 @@ export type StaticPtAmount =
    */
   | { readonly kind: 'timesAttacked' }
   /**
+   * "Each creature gets +1/+1 for each other creature on the battlefield that shares at least one creature type with it" (Coat of Arms; CR 205.3m, 613.4c, 611.3a): the number of
+   * other creatures on the battlefield, whoever controls them, that have a creature type the creature this static ability affects has, each counted once however many types they
+   * share; read through layers 1, 4 and 5 each time the characteristics are worked out. Plain (+N/+N) only, in a `modifyPt` whose subject is a group of permanents.
+   */
+  | { readonly kind: 'sharedCreatureTypes' }
+  /**
    * "Omnath gets +1/+1 for each unspent mana you have" (issue 81, CR 106.4, 613.4c): the number of mana in the pool of the controller of the ability, read each time the characteristics
    * are worked out. Plain (+N/+N) only, in a `modifyPt` of the permanent itself.
    */
@@ -3228,6 +3234,12 @@ export interface ChooseSelector {
    */
   readonly fromExileOf?: PlayerSelector;
   /**
+   * "Put a land card from their graveyard onto the battlefield tapped under your control" (Realmbreaker, the Invasion Tree, CR 608.2d, 404.1): the candidates are the matching cards in the
+   * graveyard of the one player this selector names (the player a target of the ability names), not in the graveyard of the chooser; the chooser still makes the choice, without
+   * targeting. Only for `moveToZone`, with `filter.zone` `graveyard` and no `fromMoved`, `fromAnyGraveyard`, `fromHandOf`, `alsoGraveyard`, `eachGraveyard` or `chosenBy`.
+   */
+  readonly fromGraveyardOf?: PlayerSelector;
+  /**
    * "Then you may exile a creature or planeswalker card from each graveyard" (King Narfi's Betrayal, CR 608.2d, 404.1): one choice for each graveyard, in turn order from the controller,
    * each among the cards in that player's graveyard that the filter matches (the controller chooses in all of them: the cards are not theirs). With `optional`, one card or none from
    * each, with `count` 1. Only for `moveToZone` to exile, with `filter.zone` `graveyard` and no `fromMoved`.
@@ -3652,13 +3664,15 @@ export type Effect =
   /**
    * "Each Dragon you control deals 1 damage to that creature" (CR 120.3, 608.2c; Sarkhan the Masterless): every object `sources` names (`each`, on the battlefield) is a source of one
    * damage event of its own, of `amount`, to each object `to` names (a reference: the permanent the trigger is about, or a target). Each source deals damage as any source does (deathtouch,
-   * lifelink, infect and wither, prevention effects for that source; not combat damage). A source that is not on the battlefield deals none. `amount` is a positive whole number.
+   * lifelink, infect and wither, prevention effects for that source; not combat damage). A source that is not on the battlefield deals none. `amount` is a positive whole number, or
+   * `'power'` ("Each creature with power 4 or greater you control deals damage equal to its power to that permanent", The Bears of Littjara, CR 120.3, 608.2h): each source deals
+   * as much as its own power was as the effect began (all read first, so no damage changes what a later source deals); a source with power 0 or less deals none (CR 120.8).
    */
   | {
       readonly kind: 'dealDamageFromEach';
       readonly sources: ObjectSelector;
       readonly to: ObjectSelector;
-      readonly amount: number;
+      readonly amount: number | 'power';
     }
   /**
    * "Each creature deals 1 damage to its controller" (CR 120.3, 120.8, 608.2h; issue 279, Rakdos Charm): every object `objects` names on the battlefield is a source and deals `amount`
@@ -5871,6 +5885,12 @@ export type Effect =
        */
       readonly allCreatureTypes?: true;
       /**
+       * "Target creature loses all creature types until end of turn" (Amoeboid Changeling, CR 205.3m, 613.1d): the objects lose every creature type they have (and a changeling's, which is a
+       * characteristic-defining ability applied first in the layer, CR 613.3, so this effect takes them away), keeping their card types. An effect of a later timestamp can give types
+       * again. Alone, like `allCreatureTypes`: no types, subtypes, additive or basePt.
+       */
+      readonly loseCreatureTypes?: true;
+      /**
        * "Each noncreature artifact you control becomes a 4/4 artifact creature until end of turn" (D-217, CR 613.4b, 611.2c): the same permanents also have
        * these base power and toughness (a `setPt` of the objects the selector named as the effect began: the selector is not read again, so "noncreature" does
        * not stop matching once they are creatures). Applies in the same duration.
@@ -6488,7 +6508,11 @@ export type Effect =
       readonly kind: 'becomeCopy';
       readonly objects: ObjectSelector;
       readonly of: ObjectRef;
-      readonly duration: Duration;
+      /**
+       * `untilYourNextTurn` (Shapesharer, "becomes a copy of target creature until your next turn"; CR 500.1, 611.2a): it ends as the next turn of the controller of the effect begins,
+       * the turn it resolves in not counted even when it is theirs.
+       */
+      readonly duration: Duration | 'untilYourNextTurn';
       /**
        * "..., except its name is Gogo, Mysterious Mime" (D-212, CR 707.9a): each permanent that becomes the copy keeps the name it has now; every other
        * copiable value is the original's. Only `true`.
@@ -8528,6 +8552,11 @@ export type Trigger =
        * "One or more" (CR 603.2c): the ability triggers once for the spell or ability that chose the targets, however many of the permanents `what` names it targets, not once for each of them.
        */
       readonly batch?: true;
+      /**
+       * "Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls" (Unsettled Mariner, CR 603.2, 601.2c, 115.1): the player who controls this
+       * ability becoming the target triggers it too, besides the permanents `what` names. Not with `batch`.
+       */
+      readonly orYou?: true;
     }
   /**
    * A chapter ability of a Saga (CR 714.2): "I", "II", "I, II" and so on. `from` and `to` are the
@@ -8801,6 +8830,11 @@ export type Keyword =
    */
   | { readonly kind: 'protection'; readonly from: 'cardType'; readonly types: readonly CardType[] }
   | { readonly kind: 'protection'; readonly from: 'chosenCardType' }
+  /**
+   * "Protection from Dogs" (CR 702.16a, 205.3m; Feline Sovereign): protection from every source that has one of the creature types `subtypes` (the object as it is, or as it
+   * last was, CR 113.7a; a spell has its card's subtypes). Read where protection is read (`rules/protection.ts`). Only a printed keyword or a static `grantKeyword` may carry it.
+   */
+  | { readonly kind: 'protection'; readonly from: 'subtype'; readonly subtypes: readonly Subtype[] }
   /**
    * "Protection from multicolored" (CR 702.16a, 105.2: a multicolored object is two or more colors): protection from every source that has two or more colors. A
    * colorless or monocolored source is not stopped by it. Read where protection is read (`rules/protection.ts`). Only a printed keyword or a static `grantKeyword` may
@@ -10617,7 +10651,14 @@ export type Replacement =
       readonly extraCounters?: readonly {
         readonly type: 'creature' | 'planeswalker';
         readonly counter: string;
+        /** "it enters with two additional +1/+1 counters on it if it's a creature" (Moritte of the Frost): how many more; one when left out. */
+        readonly count?: number;
       }[];
+      /**
+       * "..., and if it's a creature, it enters with two additional +1/+1 counters on it and has changeling" (Moritte of the Frost; CR 707.9b, 707.9a): the keyword abilities the
+       * permanent has besides the ones it copies only when the copy is a creature (the types after the exceptions), part of its copiable values. Never empty.
+       */
+      readonly gainsIfCreature?: readonly Keyword[];
       /**
        * "..., except if this creature was embalmed, the token has no mana cost, it's white, and it's a Zombie in addition to its other types" (CR 707.9b, 702.128b): the
        * exceptions that apply only when the permanent that enters is an embalmed token (they are part of its copiable values). A card cast from the hand, or a token that is not
@@ -12394,6 +12435,11 @@ export type Ability =
        * (CR 400.7) and may activate it again. Counted when the activation is complete (a cancelled one does not count).
        */
       readonly oncePerTurn?: true;
+      /**
+       * "Activate no more than twice each turn." (CR 602.5b): this ability of this object may be activated at most this many times in a turn (a whole number of 2 or more; once is
+       * `oncePerTurn`, and not both). The object's own count, as `oncePerTurn` has it, counted when the activation is complete.
+       */
+      readonly timesPerTurn?: number;
       /**
        * "{X}{G}: ... X can't be 0." (Lair of the Hydra, CR 107.3a, 602.2b): the X announced as the ability is activated is at least 1, so the ability can be
        * activated only when its cost can be paid with X = 1. The cost has an {X}.

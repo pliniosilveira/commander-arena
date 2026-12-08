@@ -487,6 +487,8 @@ class Binder {
             (pronoun.chosen !== true || a.noun.det === 'target') &&
             (pronoun.exiled !== true || a.exiled === true) &&
             compatible(a.noun.filter, pronoun.type) &&
+            // The Bears of Littjara (CR 120.3): "Each creature ... you control deals damage equal to its power to that permanent": the recipient is never the group that deals it.
+            !(this.clauseVerb === 'dealDamageFromEach' && a.noun.det === 'each') &&
             // Hoard-Smelter Dragon (CR 608.2c): "Destroy target artifact. ~ gets +X/+0 until end of turn, where X is that artifact's mana value": the card's own
             // `~` names no type, so it fits every type word, but "that artifact", "that land" or "that enchantment" is a permanent the text said before, never `~`.
             !(
@@ -1159,9 +1161,14 @@ class Binder {
     const bound = {
       ...body,
       sentences: body.sentences.map((s) => {
-        this.sentenceCastsIt = s.clauses.some((c) => c.verb === 'castMovedFree');
         // "If it's a Zombie card, ...": the pronoun of the condition (stage P30) comes before the clauses of its sentence.
         const test = s.condition?.test;
+        // Bruse Tarl (CR 608.2c): "Exile the top card of your library. If it's a land card, ...": "it" of the test is the one card the exile took, the engine's `moved`.
+        this.sentenceCastsIt =
+          s.clauses.some((c) => c.verb === 'castMovedFree') ||
+          (test?.kind === 'objectMatches' &&
+            test.who.det === 'anaphor' &&
+            /^it$/iu.test(test.who.filter.raw.trim()));
         // Deathbringer Liege: "destroy target creature if it's tapped": a condition that ends the sentence says "it" of what the clauses before it named (the target), so its pronoun is bound
         // after them, not before.
         const trailingTest =

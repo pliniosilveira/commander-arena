@@ -99,6 +99,8 @@ interface Occurrence {
   readonly target?: ObjectId;
   /** For `entersCausesTrigger`: the permanent that entered, whose own ability is `subject` on the stack. */
   readonly entered?: ObjectId;
+  /** For `becomesTarget` with `orYou`: the player (not a permanent) that became the target. */
+  readonly playerTarget?: SeatId;
   /** For `becomesTarget` with `batch`: the objects the same spell or ability targeted in the events before this one of the same batch (CR 603.2c: "one or more" triggers once). */
   readonly earlierTargets?: readonly ObjectId[];
   /** For `chapter`: the chapter number that was reached (CR 714.2b). */
@@ -783,6 +785,19 @@ function occurrences(
         : [];
     case 'becomesTarget':
       // CR 702.21a: the spell or ability is the subject, the permanent it targeted the `target`.
+      if (event.kind === 'playerBecameTarget') {
+        // "Whenever you or a permanent you control becomes the target": the player is the ability's controller (CR 603.2).
+        return trigger.orYou === true
+          ? [
+              {
+                subject: event.by,
+                seat: event.seat,
+                playerTarget: event.player,
+                player: event.seat,
+              },
+            ]
+          : [];
+      }
       return event.kind === 'becameTarget'
         ? [
             {
@@ -1730,6 +1745,8 @@ function matches(
         const by = occ.subject === null ? null : objectOrLki(state, occ.subject);
         if (by?.stack?.kind !== 'ability' || by.stack.ability?.kind !== 'activated') return false;
       }
+      // "Whenever you or a permanent you control becomes the target": a player target counts only when it is the controller of this ability.
+      if (occ.playerTarget !== undefined) return occ.playerTarget === candidate.controller;
       const target = occ.target === undefined ? null : objectOrLki(state, occ.target);
       if (!matchesWhat(state, trigger.what, target, candidate)) return false;
       // CR 603.2c: "one or more": only the first permanent the same spell or ability targets that `what` names makes it trigger.
@@ -1793,6 +1810,7 @@ function isRelevant(event: GameEvent): boolean {
     case 'explored': // CR 701.44a
     case 'tappedForMana':
     case 'becameTarget':
+    case 'playerBecameTarget':
     case 'crimeCommitted':
     case 'giftGiven': // CR 702.174c
     case 'abilityActivated':

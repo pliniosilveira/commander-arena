@@ -289,6 +289,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'token.copy-except-pt-subtype': permanent(
     (e) => `Whenever another creature enters, create ${e}.`,
   ),
+  // Brenard, Ginger Sculptor: the same, with an artifact creature type and an ability in quotes.
+  'token.copy-except-additive-quoted': permanent(
+    (e) => `Whenever another creature enters, create ${e}`,
+  ),
   // Anikthea, Hand of Erebos: the same, with the color the copy has instead of its own.
   'token.copy-except-additive-colored': permanent(
     (e) => `Whenever you discard a creature card, create ${e}.`,
@@ -854,6 +858,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'condition.control-greatest': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   'restriction.once-each-turn': permanent((e) => `{1}: Draw a card. ${e}`),
+  'restriction.no-more-than-each-turn': permanent((e) => `{1}: Draw a card. ${e}`),
   'restriction.once': permanent((e) => `{1}: Draw a card. ${e}`),
   'restriction.x-not-zero': permanent((e) => `{X}{G}: Draw a card. ${e}`),
   'restriction.cost-reduced-by': permanent((e) => `{4}: Draw a card. ${e}`),
@@ -1060,6 +1065,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.enters-as-copy': asIs,
   'replacement.enters-as-copy-embalmed': asIs,
   'replacement.enters-as-copy-x-counters': asIs,
+  'replacement.enters-as-copy-creature-bonus': asIs,
   // Issue 103 (Deceptive Frostkite).
   'replacement.enters-as-copy-except': asIs,
   'replacement.enters-as-copy-extra-counters': asIs,
@@ -1311,6 +1317,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'noun.one-or-more-permanents': spell((e) => `Sacrifice ${e}.`),
   'static.pt-times-attacked': asIs,
+  'static.pt-shared-creature-types': asIs,
   // Stage P45 (D-197): the Ring. The trigger follows "Whenever"; the condition follows a landfall trigger's comma; the token is what "create" makes.
   'trigger.ring-tempts': whenever,
   'condition.ring-bearer': permanent(
@@ -1369,6 +1376,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Battlemage's Bracers (CR 602.2, 301.5a): an Equipment or an Aura (the examples say "equipped" and "enchanted").
   'trigger.activate-ability-of-attached': whenever,
   'trigger.targets-activated-batch': whenever,
+  'trigger.you-or-permanent-becomes-target': whenever,
   'condition.this-power': permanent((e) => `Whenever ~ attacks, draw a card if ${e}.`),
   'condition.first-combat-phase': spell((e) => `If ${e}, draw a card.`),
   'noun.all-permanents-of-that-player': permanent(
@@ -1445,6 +1453,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.spells-you-cast-have-replicate': asIs,
   'static.legend-rule-doesnt-apply': asIs,
   'static.groups-are-the-chosen-type': asIs,
+  'static.creatures-are-the-chosen-type': asIs,
   'static.graveyard-cards-have-encore': asIs,
   'static.graveyard-cards-have-unearth': asIs,
   'static.every-creature-type': asIs,

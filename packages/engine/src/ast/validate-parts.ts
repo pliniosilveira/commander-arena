@@ -4229,6 +4229,13 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
     }
     return;
   }
+  // CR 205.3m (Coat of Arms): "for each other creature that shares a creature type with it": plain (+N/+N) only, read for the creature each effect affects.
+  if (amount?.kind === 'sharedCreatureTypes') {
+    if (!plain) {
+      issue(out, path, 'a characteristic-defining ability counts objects, not shared types');
+    }
+    return;
+  }
   // D-179: "for each color among permanents you control": plain (+N/+N) only, as it is not a count of objects a characteristic-defining ability sets.
   if (amount?.kind === 'colorsAmong') {
     if (!plain) {
@@ -6395,6 +6402,27 @@ function checkChooseMove(
   if (sel.revealHand !== undefined && (sel.revealHand !== true || sel.fromHandOf === undefined)) {
     issue(out, `${path}.revealHand`, 'revealHand is true and needs fromHandOf');
   }
+  // Realmbreaker: "a land card from their graveyard": the cards in the graveyard of one named player, the chooser choosing.
+  if (sel.fromGraveyardOf !== undefined) {
+    checkPlayerSelector(sel.fromGraveyardOf, `${path}.fromGraveyardOf`, scope, out);
+    if (
+      sel.filter?.zone !== 'graveyard' ||
+      sel.fromMoved === true ||
+      sel.fromAnyGraveyard !== undefined ||
+      sel.fromHandOf !== undefined ||
+      sel.alsoGraveyard !== undefined ||
+      sel.eachGraveyard !== undefined ||
+      sel.chosenBy !== undefined ||
+      sel.fromSacrificed !== undefined ||
+      sel.exceptSacrificed !== undefined
+    ) {
+      issue(
+        out,
+        `${path}.fromGraveyardOf`,
+        'a choice among the cards in the graveyard of one player names the graveyard as its zone and is not a choice among moved cards, from every graveyard, a hand, each graveyard or an opponent’s choice',
+      );
+    }
+  }
   // Oblivion Sower: "land cards that player owns from exile": the cards in exile of one named player, the chooser choosing.
   if (sel.fromExileOf !== undefined) {
     checkPlayerSelector(sel.fromExileOf, `${path}.fromExileOf`, scope, out);
@@ -8046,8 +8074,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       } else {
         checkObjectSelector(e.to, `${path}.to`, scope, out);
       }
-      if (!isCount(e.amount) || e.amount < 1) {
-        issue(out, `${path}.amount`, 'dealDamageFromEach deals a positive whole number of damage');
+      if (e.amount !== 'power' && (!isCount(e.amount) || e.amount < 1)) {
+        issue(
+          out,
+          `${path}.amount`,
+          "dealDamageFromEach deals a positive whole number of damage, or 'power'",
+        );
       }
       break;
     case 'dealDamageToSelf':
@@ -8718,7 +8750,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'becomeCopy':
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);
       checkCopySource(e.of, `${path}.of`, scope, out);
-      if (!isOneOf(e.duration, ['untilEndOfTurn', 'permanent'])) {
+      if (!isOneOf(e.duration, ['untilEndOfTurn', 'untilYourNextTurn', 'permanent'])) {
         issue(out, `${path}.duration`, `unknown duration ${JSON.stringify(e.duration)}`);
       }
       if (e.keepName !== undefined && e.keepName !== true) {

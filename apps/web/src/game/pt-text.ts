@@ -106,6 +106,14 @@ function partOf(amount: PtAmount | StaticPtAmount, ctx: AmountContext = {}): Par
     // D-187 (CR 508.1): "+1/+0 for each time it has attacked this turn".
     return { sign: '+', mag: '1', each: 'for each time it has attacked this turn' };
   }
+  if (amount.kind === 'sharedCreatureTypes') {
+    // CR 205.3m (Coat of Arms): "+1/+1 for each other creature on the battlefield that shares a creature type with it".
+    return {
+      sign: '+',
+      mag: '1',
+      each: 'for each other creature on the battlefield that shares a creature type with it',
+    };
+  }
   if (amount.kind === 'countersOnSource') {
     // CR 122.1 (Call for Unity): "+1/+1 for each unity counter on this permanent".
     return {

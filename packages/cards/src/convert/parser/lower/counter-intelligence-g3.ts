@@ -131,8 +131,37 @@ const PHASE_OUT_CHOSEN: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Target Shapeshifter becomes a copy of target creature until your next turn" (Shapesharer, CR 707.2, 611.2a, 500.1): the engine's `becomeCopy` of the first target, of the second, until
+ * your next turn or until end of turn.
+ */
+const TARGET_BECOMES_COPY: Lowering<IrClause, Effects> = {
+  head: 'targetBecomesCopy',
+  id: 'lower.target-becomes-copy',
+  needs: ['effect:becomeCopy', 'selector:target', 'duration:untilYourNextTurn'],
+  takesDuration: true,
+  lower(clause, ctx) {
+    const objects = operand(clause, 'objects');
+    const of = operand(clause, 'of');
+    if (objects?.kind !== 'noun' || of?.kind !== 'noun') return failure(clause);
+    const scope = clause.duration?.scope;
+    if (scope !== 'untilYourNextTurn' && scope !== 'untilEndOfTurn') return failure(clause);
+    const who = objectRefOf(objects, ctx);
+    if (!who.ok) return who;
+    const source = objectRefOf(of, ctx);
+    if (!source.ok) return source;
+    if (who.value.kind !== 'target' || source.value.kind !== 'target') return failure(clause);
+    return {
+      ok: true,
+      value: [{ kind: 'becomeCopy', objects: who.value, of: source.value, duration: scope }],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const COUNTER_INTELLIGENCE_G3_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   BECOME_COPY_OF_TARGET,
+  TARGET_BECOMES_COPY,
   BECOME_CREATURES_FOR_GOOD,
   CHOOSE_PROLIFERATED,
   PHASE_OUT_CHOSEN,
@@ -141,6 +170,7 @@ export const COUNTER_INTELLIGENCE_G3_LOWERINGS: readonly Lowering<IrClause, Effe
 /** Features the lowerings of this file can name, for the dimension test. */
 export const COUNTER_INTELLIGENCE_G3_NEEDS: readonly FeatureRef[] = [
   'effect:becomeCopy',
+  'duration:untilYourNextTurn',
   'selector:target',
   'selector:this',
   'effect:setTypes',

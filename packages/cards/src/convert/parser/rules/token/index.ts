@@ -40,7 +40,11 @@ import {
 } from './copy-except';
 import { COPY_EXCEPT_NAME_TOKEN_RULES } from './copy-except-name';
 
-import { TOKEN_COPY_EXCEPT_PT, TOKEN_COPY_EXCEPT_PT_SUBTYPE } from './copy-except-pt';
+import {
+  TOKEN_COPY_EXCEPT_ADDITIVE_QUOTED,
+  TOKEN_COPY_EXCEPT_PT,
+  TOKEN_COPY_EXCEPT_PT_SUBTYPE,
+} from './copy-except-pt';
 import {
   TOKEN_COPY_EXCEPT_ADDITIVE_TYPES,
   TOKEN_COPY_EXCEPT_ADDS_CARD_TYPE,
@@ -1123,6 +1127,7 @@ export const TOKEN_RULES = [
   TOKEN_COPY_EXCEPT_PT,
   // Nightmare Shepherd: "..., except it's 1/1 and it's a Nightmare in addition to its other types", before the plain copies.
   TOKEN_COPY_EXCEPT_PT_SUBTYPE,
+  TOKEN_COPY_EXCEPT_ADDITIVE_QUOTED,
   // Phantom Steed: "..., except it's an Illusion in addition to its other types", before the plain copies.
   TOKEN_COPY_ADDS_SUBTYPE,
   // Saw in Half: "two tokens that are copies of that creature, except their power is half ...", before the plain copy.
