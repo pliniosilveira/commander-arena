@@ -12,8 +12,8 @@ Commander Arena is an unofficial, free, in-browser game of Magic: The Gathering 
 
 ## 2. Scope
 
-- Commander, 1v1: one human against one AI. It runs entirely in the browser with no backend and deploys as a static site.
-- Deck import from pasted text (Arena, MTGO, Moxfield, Archidekt formats), with card data from the Scryfall API, and built-in precons with card-data snapshots for a quick start. Every card gets a support status; the import screen shows a coverage report.
+- Commander, 1v1: one human against one AI. It runs entirely in the browser and deploys as a static site. The one server code is a Cloudflare Worker route that reads public Archidekt decks for import (issue 308); the game never needs it.
+- Deck import from pasted text (Arena, MTGO, Moxfield, Archidekt formats) or an Archidekt deck or player link, with card data from the Scryfall API, and built-in precons with card-data snapshots for a quick start. Every card gets a support status; the import screen shows a coverage report.
 - **v2 (designed for, not built):** free-for-all Commander (CR 806) with 2 to 6 seats. Nothing in v1 may assume exactly two players: seats are an ordered array, and "opponent" is always resolved through the rules (each opponent, target opponent, defending player), never as `players[1]`.
 - **Out of scope** (no stubs left for them): online play between humans (the engine stays pure and serializable, but there is no networking), other formats, sideboarding (except the companion, CR 702.139d), ante, subgames, Un-cards, Conspiracies, Attractions, accounts and monetization. Cards that need these are flagged unsupported.
 - **Removed from the product** (D-165 to D-168): player-facing save, load, resume, replay export and import; the support-request pipeline; community card definitions and per-card override files; the Easy AI level.
@@ -305,7 +305,7 @@ Together with the code, these are the project's long-term memory: a future sessi
 
 ## 16. Definition of done for v1
 
-- A user can paste a 100-card Commander list, see validation results and the coverage report, pick a precon or a valid imported deck, and play a full game to completion in the browser with no backend.
+- A user can paste a 100-card Commander list, see validation results and the coverage report, pick a precon or a valid imported deck, and play a full game to completion in the browser with no server.
 - All checks pass, every required scenario test passes, and the soak tests are clean.
 - The coverage target is met, or the actual number and the main gaps are reported.
 - Every document in section 13 exists and is current, and the README lists known limitations.
