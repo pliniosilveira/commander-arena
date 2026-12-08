@@ -25,27 +25,37 @@
 .cmdr-chip.is-clickable .cmdr-chip-main {
   cursor: pointer;
 }
-/* The commander tax, on the bottom of the card: the tax and the cost now. */
-.cmdr-tax-badge {
-  position: absolute;
-  right: 3px;
-  bottom: 3px;
-  left: 3px;
+/* Under the info button: each commander's cast count and cost now, label above value. */
+.board-cmdr-side {
+  align-self: stretch;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 3px;
-  padding: 1px 4px;
-  font-size: calc(10px * var(--text-scale, 1));
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 64px;
+}
+.board-cmdr-stats {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  font-size: calc(11px * var(--text-scale, 1));
+  line-height: 1.2;
+}
+.board-cmdr-stat-label {
+  color: var(--text-dim);
+}
+.board-cmdr-stat-label:not(:first-child) {
+  margin-top: 6px;
+}
+.board-cmdr-stat-value {
   font-weight: 700;
   color: var(--text);
-  background: var(--bg-sunken);
-  border: 1px solid var(--accent);
-  border-radius: 8px;
-  pointer-events: none;
+  white-space: nowrap;
 }
-.cmdr-tax-badge .mana-cost {
-  font-size: calc(10px * var(--text-scale, 1));
+.board-cmdr-stats .mana-cost {
+  flex-wrap: wrap;
+  font-size: calc(11px * var(--text-scale, 1));
 }
 
 /* The info button: opens the commander popup (tax and commander damage). */

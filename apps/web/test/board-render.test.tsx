@@ -125,9 +125,10 @@ describe('Board', () => {
     // Nothing is in a graveyard or in exile yet: those zones are not shown.
     expect(html).not.toContain('data-zone-name="Graveyard"');
     expect(html).not.toContain('Open You exile');
-    // The command zone: its button, each commander's card (no cost of its own); the tax badge only shows once a commander was cast.
+    // The command zone: its button, each commander's card, and beside it the cast count and cost now.
     expect(html).toContain('Open You command zone');
-    expect(html).not.toContain('data-cmdr-tax');
+    expect(html.match(/data-cmdr-casts="0"/g)).toHaveLength(2);
+    expect(html).toContain('0 times');
     expect(html).not.toContain('board-cmdr-name');
     // No commander damage dealt yet: none is shown beside the tax.
     expect(html).not.toContain('data-cmdr-dealt');
@@ -164,7 +165,7 @@ describe('Board', () => {
     expect(seat(0)).toContain('is-dimmed');
   });
 
-  test('the command zone draws only a commander in it: one on the battlefield leaves an empty slot', async () => {
+  test('the command zone draws only a commander in it: one on the battlefield leaves a slot, its cast count beside it', async () => {
     const store = await gameAfter(0);
     const snap = store.getState().snapshot;
     const me = snap?.view.seats[0];
@@ -193,6 +194,32 @@ describe('Board', () => {
     expect(html).toContain('board-cmdr-slot');
     expect(html).not.toContain(`aria-label="Commander ${commander.name}`);
     expect(html.split(`data-object-id="${commander.id}"`).length - 1).toBe(1);
+    // Never cast from the command zone (it was put onto the battlefield): the column beside the slot says so.
+    expect(html).toContain('data-cmdr-casts="0"');
+    expect(html).toContain('0 times');
+    // Cast twice: the column keeps the count and the cost with the tax, though the card is elsewhere.
+    const twice = store.getState().snapshot;
+    if (twice === null) throw new Error('snapshot');
+    store.setState({
+      snapshot: {
+        ...twice,
+        view: {
+          ...twice.view,
+          seats: twice.view.seats.map((s) =>
+            s.id === 0
+              ? {
+                  ...s,
+                  commanderTax: Object.fromEntries(Object.keys(s.commanderTax).map((k) => [k, 4])),
+                }
+              : s,
+          ),
+        },
+      },
+    });
+    const cast = render(store, <Board />, ix);
+    expect(cast).toContain('data-cmdr-casts="2"');
+    expect(cast).toContain('2 times');
+    expect(cast).toContain('data-cmdr-tax="4"');
   });
 
   test('without a game it says so instead of crashing', () => {
