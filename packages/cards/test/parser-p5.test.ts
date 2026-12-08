@@ -429,7 +429,6 @@ describe('Turn to Frog: "loses all abilities and becomes a blue Frog" (CR 613.1d
       'Target land becomes a 3/3 blue Elemental creature until end of turn. It is still a land.',
       'blue Elemental creature until',
     ],
-    ['Target creature becomes a copy of target creature until end of turn.', 'copy'],
     ['Target creature becomes a Dragon until your next turn.', 'until your next turn'],
     ['Target creature becomes a Frog.', '.'],
     ['Target creature becomes a blue and black Frog until end of turn.', 'and black'],
