@@ -109,8 +109,10 @@ describe('the call log', () => {
   });
 
   test('a failed call is logged with its failure', async () => {
+    // A land drop to make: a main-phase plan is asked (with nothing to play it is skipped, `mainTier`).
     const g = scenario()
       .seat(0)
+      .hand('Mountain')
       .battlefield('Forest')
       .library('Island', { count: 10 })
       .seat(1)

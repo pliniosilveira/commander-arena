@@ -306,7 +306,14 @@ export function payHolding(
     // A source with a restriction on its mana or a cost beyond tapping is left to the automatic payment: the estimate of
     // `unitsOf` does not read it (a "Spend this mana only to cast ..." source paid a cost it cannot pay).
     if (o !== undefined && RESTRICTED.test(o.oracleText)) continue;
-    const units = o === undefined ? [] : unitsOf(o);
+    // The colours the engine offers for a source with a choice are what it can make now: "one mana of any color that a
+    // land an opponent controls could produce" (Exotic Orchard) is not every colour, as its text reads to `unitsOf`.
+    const units =
+      o === undefined
+        ? []
+        : source.colors !== undefined && source.colors.length > 0
+          ? [source.colors as Unit]
+          : unitsOf(o);
     const simple =
       source.colors === undefined &&
       source.combinations === undefined &&

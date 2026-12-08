@@ -5,9 +5,8 @@
  *
  * Every call:
  * - goes to the model of its role (`settings.ts`: Haiku checks, Sonnet plans, Opus escalates; or one model);
- * - uses adaptive thinking at effort `low` for the checker and the planner, `medium` for the escalation: a turn plan
- *   has to arrive within a few seconds of a player waiting, the HeuristicAgent executes the details (payment,
- *   damage, triggers), and the escalation role is asked only when the turn may decide the game;
+ * - uses adaptive thinking at effort `low` for every role (`EFFORT`): a turn plan has to arrive within a few seconds
+ *   of a player waiting, and the HeuristicAgent executes the details (payment, damage, triggers);
  * - returns structured output (`output_config.format` with the plan's JSON schema: forced tool choice is refused by
  *   Sonnet 5.5 and Opus 5.5), which the agent checks again on receipt;
  * - puts the static system prompt first, then the game's decklists, each a prompt-cache breakpoint, then the cards

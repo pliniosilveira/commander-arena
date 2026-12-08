@@ -2,9 +2,10 @@
  * Matching a plan to legal actions (issue 624): each function takes the pending decision, which lists what is
  * legal, and returns the action the plan asks for when it is among them, or null. Null never guesses: the
  * follower then hands the decision to its executor (the HeuristicAgent). Objects are matched by id; the one
- * exception is an attacker cast earlier in the same plan, whose id changed as it moved from the hand to the
- * battlefield (CR 400.7): it is found by the name it was cast under, among creatures that were not on the
- * battlefield when the plan was made.
+ * exception is a card cast or played earlier in the same plan, whose id changed as it moved from the hand to the
+ * battlefield (CR 400.7: it is a new object): an attacker, a permanent whose ability a later step activates, or a
+ * target is found by the name it was cast under, among the seat's permanents that were not on the battlefield
+ * just before it was cast (`movedId`).
  */
 import type {
   Action,
@@ -21,10 +22,52 @@ import type {
 } from '@commander-arena/engine';
 import type { PlanBlock, PlanResponse, PlanStep, PlanTarget } from './plan-types';
 
-/** A card the plan cast: its name, and the battlefield (by id) just before it was cast. */
+/** A card the plan cast or played: its name, and the battlefield (by id) just before it was cast or played. */
 export interface CastRecord {
   readonly name: string;
   readonly before: ReadonlySet<string>;
+}
+
+/**
+ * The id the plan's `id` has now: `id` itself while some zone of the view shows it; for a card the plan cast or played
+ * that left that zone, the seat's permanent of the same name that was not on the battlefield before (CR 400.7); else
+ * `id`, which then matches nothing.
+ */
+export function movedId(id: string, view: GameView, cast: ReadonlyMap<string, CastRecord>): string {
+  const record = cast.get(id);
+  if (record === undefined || visibleIds(view).has(id)) return id;
+  const found = view.battlefield.find(
+    (o) => o.controller === view.viewer && o.name === record.name && !record.before.has(o.id),
+  );
+  return found?.id ?? id;
+}
+
+function visibleIds(view: GameView): Set<string> {
+  return new Set(
+    [
+      ...view.battlefield,
+      ...view.stack,
+      ...view.exile,
+      ...view.seats.flatMap((s) => [...(s.hand ?? []), ...s.graveyard, ...s.command]),
+    ].map((o) => o.id),
+  );
+}
+
+/** The step with every object it names as it is now (`movedId`). */
+export function stepNow(
+  step: PlanStep,
+  view: GameView,
+  cast: ReadonlyMap<string, CastRecord>,
+): PlanStep {
+  if (cast.size === 0) return step;
+  const now = (id: string) => movedId(id, view, cast);
+  return {
+    ...step,
+    object: step.object === null ? null : now(step.object),
+    targets: step.targets.map((t) =>
+      t.object === null || t.object === 'trigger' ? t : { ...t, object: now(t.object) },
+    ),
+  };
 }
 
 /** The priority action a step names, or null when it is not legal now. */

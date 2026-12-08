@@ -38,8 +38,16 @@ import type {
   SeatId,
 } from '@commander-arena/engine';
 import type { Agent, DecideContext, FallbackRecord } from './agent';
-import { defenseTier, hasRealChoice, postCombatTier, responseAvailable } from './plan-batch';
+import { payHolding } from './heuristic-protect';
+import {
+  defenseTier,
+  hasRealChoice,
+  mainTier,
+  postCombatTier,
+  responseAvailable,
+} from './plan-batch';
 import { escalationFor } from './plan-escalation';
+import { checkMana, laterCosts } from './plan-mana';
 import {
   type CastRecord,
   planAttack,
@@ -49,6 +57,7 @@ import {
   planX,
   responseFires,
   stepAction,
+  stepNow,
 } from './plan-match';
 import {
   type MulliganAnswer,
@@ -448,14 +457,18 @@ export class PlannedAgent implements Agent {
             ? defenseTier(view, d)
             : reason === 'postCombat'
               ? postCombatTier(view, d)
-              : 'full';
+              : mainTier(view, d);
         if (tier === 'skip') {
-          // Nothing the seat could do before its turn: no call, no log line; the HeuristicAgent blocks.
+          // Nothing to plan: no call, no log line; the HeuristicAgent plays (blocks, in another seat's turn).
           this.triggerNote(
             view,
-            { rule: 'defense-plan', hard: false, text: 'the scheduled defensive plan' },
+            reason === 'defense'
+              ? { rule: 'defense-plan', hard: false, text: 'the scheduled defensive plan' }
+              : { rule: 'main-plan', hard: false, text: 'the scheduled main-phase plan' },
             'skipped',
-            'no instant-speed play: defensive plan skipped',
+            reason === 'defense'
+              ? 'no instant-speed play: defensive plan skipped'
+              : 'nothing to play and no creature that can attack: main-phase plan skipped',
           );
           this.dropPlan();
           return;
@@ -665,7 +678,7 @@ export class PlannedAgent implements Agent {
       this.inOwnMain(view) &&
       nextStep !== undefined &&
       PLAY_ACTIONS.has(nextStep.action) &&
-      stepAction(d, nextStep) === null
+      stepAction(d, stepNow(nextStep, view, this.cast)) === null
     ) {
       return { ok: false, error: 'the next step of the patched plan matches no legal action' };
     }
@@ -754,14 +767,15 @@ export class PlannedAgent implements Agent {
         this.failed(ctx, 'no-match', 'the first step of the plan matches no legal action');
         continue;
       }
-      this.plan = parsed.plan;
+      const kept = this.payable(parsed.plan, view, d);
+      this.plan = kept;
       this.planTurn = view.turn;
       this.next = 0;
       this.baseline = baselineOf(view);
       this.usedResponses = new Set();
       this.planModel = reply.model;
       // A plan of the planner starts the adjust history again (`CheckRequest.original`).
-      this.original = parsed.plan;
+      this.original = kept;
       this.adjustments = [];
       this.setStatus({ mode: 'claude', role, model: reply.model });
       this.notes.push({
@@ -793,14 +807,48 @@ export class PlannedAgent implements Agent {
     if (lastAttack >= this.next) this.next = lastAttack + 1;
   }
 
+  /** The first step the seat takes now: after the plan's last attack in its post-combat main phase. */
+  private firstStepNow(plan: Plan, view: GameView): number {
+    return view.step === 'postcombatMain'
+      ? plan.steps.findLastIndex((s) => s.action === 'attack') + 1
+      : 0;
+  }
+
+  /** The plan without the spells the seat's mana cannot pay (`plan-mana.ts`), each dropped step in the record. */
+  private payable(plan: Plan, view: GameView, d: PendingDecision): Plan {
+    if (d.kind !== 'priority' || !this.inOwnMain(view)) return plan;
+    const checked = checkMana(plan, view, d, this.firstStepNow(plan, view));
+    const cards = view.seats.flatMap((s) => [...(s.hand ?? []), ...s.command, ...s.graveyard]);
+    for (const i of checked.dropped) {
+      const step = plan.steps[i];
+      const name = cards.find((c) => c.id === step?.object)?.name ?? step?.object ?? '?';
+      this.triggerNote(
+        view,
+        { rule: 'unpayable-step', hard: false, text: `step ${i + 1} of the plan: cast ${name}` },
+        'skipped',
+        'dropped when the plan arrived: the mana runs out before it',
+      );
+    }
+    return checked.plan;
+  }
+
   private firstStepUnmatched(plan: Plan, view: GameView, d: PendingDecision): boolean {
     if (d.kind !== 'priority' || !this.inOwnMain(view)) return false;
-    let first = 0;
-    if (view.step === 'postcombatMain') {
-      first = plan.steps.findLastIndex((s) => s.action === 'attack') + 1;
-    }
+    const first = this.firstStepNow(plan, view);
     const step = plan.steps[first];
     return step !== undefined && PLAY_ACTIONS.has(step.action) && stepAction(d, step) === null;
+  }
+
+  /**
+   * The ability index of an `activate` step on a permanent the plan cast or played: the plan wrote it before the
+   * permanent existed (the summary listed no ability of the card in hand), so when the permanent offers exactly one
+   * activated ability, that one is meant; with several, the step's index stands.
+   */
+  private withAbility(step: PlanStep, planned: string | null, d: PriorityDecision): PlanStep {
+    if (step.action !== 'activate' || step.object === planned || step.ability === null) return step;
+    const offered = d.options.filter((o) => o.kind === 'activate' && o.object === step.object);
+    const only = offered.length === 1 ? offered[0] : undefined;
+    return only?.kind === 'activate' ? { ...step, ability: only.abilityIndex } : step;
   }
 
   private nextStepIllegal(view: GameView, d: PriorityDecision): boolean {
@@ -808,7 +856,11 @@ export class PlannedAgent implements Agent {
     if (plan === null || !this.inOwnMain(view)) return false;
     this.skipPastCombat(view, plan);
     const step = plan.steps[this.next];
-    return step !== undefined && PLAY_ACTIONS.has(step.action) && stepAction(d, step) === null;
+    return (
+      step !== undefined &&
+      PLAY_ACTIONS.has(step.action) &&
+      stepAction(d, this.withAbility(stepNow(step, view, this.cast), step.object, d)) === null
+    );
   }
 
   // ---- the mulligan ----
@@ -938,6 +990,14 @@ export class PlannedAgent implements Agent {
         this.failuresInARow = 0;
         return { action, from: step };
       }
+      case 'payMana': {
+        // The spell of a plan step: paid with the sources that leave the plan's later spells payable (`plan-mana.ts`).
+        const a = this.active;
+        if (a === null || !('action' in a.from) || a.from.action !== 'cast') return null;
+        const hold = laterCosts(plan, view, this.next);
+        const action = hold.length === 0 ? null : payHolding(view, d, hold);
+        return action === null ? null : { action, from: a.from };
+      }
       case 'declareBlockers': {
         // CR 509.1a: another player's creatures are declared (`defender`): the plan names the agent's own blockers, so the executor answers.
         if (d.defender !== undefined) return null;
@@ -966,8 +1026,10 @@ export class PlannedAgent implements Agent {
     }
     if (!this.inOwnMain(view)) return null;
     this.skipPastCombat(view, plan);
-    const step = plan.steps[this.next];
-    if (step === undefined) return null;
+    const planned = plan.steps[this.next];
+    if (planned === undefined) return null;
+    // A permanent the plan cast or played earlier has a new id now (CR 400.7).
+    const step = this.withAbility(stepNow(planned, view, this.cast), planned.object, d);
     const pass = d.options.find((o) => o.kind === 'pass');
     if (step.action === 'holdMana' || step.action === 'attack') {
       // To combat for the attack step; hold the mana for a `holdMana` step.
@@ -978,7 +1040,7 @@ export class PlannedAgent implements Agent {
     if (action === null) return null;
     this.next += 1;
     this.failuresInARow = 0;
-    if (step.action === 'cast' && step.object !== null) {
+    if ((step.action === 'cast' || step.action === 'playLand') && step.object !== null) {
       const card = view.seats.flatMap((s) => [...(s.hand ?? []), ...s.command, ...s.graveyard]);
       const name = card.find((o) => o.id === step.object)?.name;
       if (name !== undefined) {
