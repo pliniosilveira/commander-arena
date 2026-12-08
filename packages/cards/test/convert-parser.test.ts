@@ -588,6 +588,7 @@ describe('unmatched abilities', () => {
       'trigger.becomes-untapped',
       'trigger.becomes-monstrous',
       'trigger.turned-face-up',
+      'trigger.blocks-a-creature',
       'trigger.blocks',
       'trigger.becomes-blocked',
       'trigger.sacrifice',

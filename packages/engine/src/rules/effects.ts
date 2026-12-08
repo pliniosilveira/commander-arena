@@ -128,6 +128,7 @@ import { runEmpowerJace } from './empower';
 import { requireAttackingPlayer } from './encore';
 import { gainEnergy, loseEnergy } from './energy';
 import { runEnterAttacking } from './enter-attacking';
+import { runEnterBlocking } from './enter-blocking';
 import { auraTokenCanEnterAttached, runEnterToken } from './enter-token';
 import { runGrantEntersWithCounters } from './enters-group';
 import { runGainEscape } from './escape-grant';
@@ -3862,6 +3863,9 @@ function runEffect(
     case 'enterAttacking':
       // CR 508.4 (D-151): creatures put onto the battlefield attacking (rules/enter-attacking.ts).
       return runEnterAttacking(state, res, effect, ctx, targets);
+    case 'enterBlocking':
+      // CR 506.3, 509.1g (Brimaz): creatures put onto the battlefield blocking (rules/enter-blocking.ts).
+      return runEnterBlocking(state, res, effect, ctx, targets);
     case 'mayPlay':
       // D-151: "You may play that card this turn" (rules/impulse.ts).
       return runMayPlay(state, res, effect, ctx);

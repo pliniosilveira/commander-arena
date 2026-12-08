@@ -836,6 +836,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // D-356: "there is an additional beginning phase after this phase" (CR 500.8).
     'extraBeginningPhase',
     'enterAttacking',
+    // CR 506.3, 509.1g (Brimaz): "create a token that's blocking that creature".
+    'enterBlocking',
     // D-151: "exile cards until you exile a nonland card. You may cast it ... If you don't, put it into your hand", Discover (CR 701.57).
     'exileUntilCast',
     // "Reveal the top card of your library. You may cast it without paying its mana cost if it's a spell with lesser mana value. If you don't cast it, put it into your hand" (CR 701.20a, 608.2g).
@@ -1009,6 +1011,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
   triggerFeatures: [
     'interveningIf',
     'alone',
+    // CR 509.3b (Brimaz): "blocks a creature", a feature of the `blocks` trigger.
+    'blocksCreature',
     'attacksAt',
     'entersUntapped',
     'leavesToAnyOf',
@@ -2721,6 +2725,8 @@ export const RESTRICTIONS: readonly Restriction[] = [
   'cantBeBlockedByMoreThanOne',
   'attacksEachCombat',
   'mustBeBlocked',
+  // CR 509.1c (Nacatl War-Pride): "This creature must be blocked by exactly one creature if able."
+  'mustBeBlockedByExactlyOne',
   'mustBlock',
   'doesntUntap',
   'cantBeCountered',
@@ -3084,6 +3090,7 @@ export type AbilityFeatureKind = (typeof ABILITY_FEATURES)[number];
 export const TRIGGER_FEATURES = [
   'interveningIf',
   'alone',
+  'blocksCreature',
   'attacksAt',
   'entersUntapped',
   'leavesToAnyOf',
@@ -4848,6 +4855,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   extraCombat: true,
   extraBeginningPhase: true,
   enterAttacking: true,
+  enterBlocking: true,
   exileUntilCast: true,
   revealTopCast: true,
   mayCastEachType: true,
@@ -4945,6 +4953,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   losesGame: true,
   interveningIf: true,
   alone: true,
+  blocksCreature: true,
   attacksAt: true,
   entersUntapped: true,
   leavesToAnyOf: true,

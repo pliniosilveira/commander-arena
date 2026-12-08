@@ -441,8 +441,17 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       if (by === null || !by.ok) return by ?? failure(t);
       return ok({ kind: 'becomesBlockedBy', what: { kind: 'this' }, by: by.value });
     }
+    case 'blocks': {
+      const what = whatOf(t, ctx);
+      if (!what.ok) return what;
+      // CR 509.3b (Brimaz): "blocks a creature" is a feature of the engine's `blocks` trigger: once for each attacker blocked, which "that creature" names.
+      if (t.blocksCreature !== true) return ok({ kind: 'blocks', what: what.value });
+      const blocked = missingFeatures(['trigger:blocksCreature']);
+      return blocked.length > 0
+        ? failure(t, blocked)
+        : ok({ kind: 'blocks', what: what.value, blocksCreature: true });
+    }
     case 'dies':
-    case 'blocks':
     case 'becomesBlocked':
     case 'becomesUnblocked':
     case 'becomesUntapped':
@@ -2319,6 +2328,15 @@ function lowerTriggeredAbility(
   ctx.selfAttackTrigger =
     triggers.length > 0 &&
     triggers.every((t) => t.kind === 'attacks' && 'kind' in t.what && t.what.kind === 'this');
+  ctx.blocksCreatureTrigger =
+    triggers.length > 0 &&
+    triggers.every(
+      (t) =>
+        t.kind === 'blocks' &&
+        t.blocksCreature === true &&
+        'kind' in t.what &&
+        t.what.kind === 'this',
+    );
   // Haunted One (CR 603.2e): a creature that "becomes tapped" is an ability about the creature itself as well; "it" is the creature that has the ability.
   ctx.selfEntersOrAttacksTrigger =
     triggers.length > 0 &&
@@ -2898,6 +2916,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:dies',
   'trigger:attacks',
   'trigger:alone',
+  'trigger:blocksCreature',
   'trigger:attacksAt',
   'trigger:dealtDamage',
   'trigger:dealtDamageNoncombat',
