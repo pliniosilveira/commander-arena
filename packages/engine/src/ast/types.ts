@@ -3222,6 +3222,12 @@ export interface ChooseSelector {
    */
   readonly fromExileOf?: PlayerSelector;
   /**
+   * "Put a land card from their graveyard onto the battlefield tapped under your control" (Realmbreaker, the Invasion Tree, CR 608.2d, 404.1): the candidates are the matching cards in the
+   * graveyard of the one player this selector names (the player a target of the ability names), not in the graveyard of the chooser; the chooser still makes the choice, without
+   * targeting. Only for `moveToZone`, with `filter.zone` `graveyard` and no `fromMoved`, `fromAnyGraveyard`, `fromHandOf`, `alsoGraveyard`, `eachGraveyard` or `chosenBy`.
+   */
+  readonly fromGraveyardOf?: PlayerSelector;
+  /**
    * "Then you may exile a creature or planeswalker card from each graveyard" (King Narfi's Betrayal, CR 608.2d, 404.1): one choice for each graveyard, in turn order from the controller,
    * each among the cards in that player's graveyard that the filter matches (the controller chooses in all of them: the cards are not theirs). With `optional`, one card or none from
    * each, with `count` 1. Only for `moveToZone` to exile, with `filter.zone` `graveyard` and no `fromMoved`.
@@ -3646,13 +3652,15 @@ export type Effect =
   /**
    * "Each Dragon you control deals 1 damage to that creature" (CR 120.3, 608.2c; Sarkhan the Masterless): every object `sources` names (`each`, on the battlefield) is a source of one
    * damage event of its own, of `amount`, to each object `to` names (a reference: the permanent the trigger is about, or a target). Each source deals damage as any source does (deathtouch,
-   * lifelink, infect and wither, prevention effects for that source; not combat damage). A source that is not on the battlefield deals none. `amount` is a positive whole number.
+   * lifelink, infect and wither, prevention effects for that source; not combat damage). A source that is not on the battlefield deals none. `amount` is a positive whole number, or
+   * `'power'` ("Each creature with power 4 or greater you control deals damage equal to its power to that permanent", The Bears of Littjara, CR 120.3, 608.2h): each source deals
+   * as much as its own power was as the effect began (all read first, so no damage changes what a later source deals); a source with power 0 or less deals none (CR 120.8).
    */
   | {
       readonly kind: 'dealDamageFromEach';
       readonly sources: ObjectSelector;
       readonly to: ObjectSelector;
-      readonly amount: number;
+      readonly amount: number | 'power';
     }
   /**
    * "Each creature deals 1 damage to its controller" (CR 120.3, 120.8, 608.2h; issue 279, Rakdos Charm): every object `objects` names on the battlefield is a source and deals `amount`

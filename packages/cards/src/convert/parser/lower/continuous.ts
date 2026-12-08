@@ -369,10 +369,12 @@ export const SET_PT: Lowering<IrClause, Effects> = {
   takesDuration: true,
   lower(clause, ctx) {
     const base = arg(clause, 'basePt');
-    // No duration (Admiral Brass, CR 611.2a): only "it", for as long as the permanent stays; the engine's `permanent`.
+    // No duration (Admiral Brass, CR 611.2a): only "it", for as long as the permanent stays; the engine's `permanent`. Also any number of targets (The Bears of Littjara).
     const noun = arg(clause, 'objects');
     const lasting =
-      clause.duration === undefined && noun?.kind === 'noun' && noun.det === 'anaphor';
+      clause.duration === undefined &&
+      noun?.kind === 'noun' &&
+      (noun.det === 'anaphor' || noun.anyNumber === true);
     // Will Kenrith (CR 611.2a, 500.1): "until your next turn" ends as the next turn of the controller begins.
     const nextTurn = endsWithYourNextTurn(clause);
     if (base?.kind !== 'basePt' || (!endsWithTurn(clause) && !lasting && !nextTurn)) {

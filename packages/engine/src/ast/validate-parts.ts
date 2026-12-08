@@ -6387,6 +6387,27 @@ function checkChooseMove(
   if (sel.revealHand !== undefined && (sel.revealHand !== true || sel.fromHandOf === undefined)) {
     issue(out, `${path}.revealHand`, 'revealHand is true and needs fromHandOf');
   }
+  // Realmbreaker: "a land card from their graveyard": the cards in the graveyard of one named player, the chooser choosing.
+  if (sel.fromGraveyardOf !== undefined) {
+    checkPlayerSelector(sel.fromGraveyardOf, `${path}.fromGraveyardOf`, scope, out);
+    if (
+      sel.filter?.zone !== 'graveyard' ||
+      sel.fromMoved === true ||
+      sel.fromAnyGraveyard !== undefined ||
+      sel.fromHandOf !== undefined ||
+      sel.alsoGraveyard !== undefined ||
+      sel.eachGraveyard !== undefined ||
+      sel.chosenBy !== undefined ||
+      sel.fromSacrificed !== undefined ||
+      sel.exceptSacrificed !== undefined
+    ) {
+      issue(
+        out,
+        `${path}.fromGraveyardOf`,
+        'a choice among the cards in the graveyard of one player names the graveyard as its zone and is not a choice among moved cards, from every graveyard, a hand, each graveyard or an opponent’s choice',
+      );
+    }
+  }
   // Oblivion Sower: "land cards that player owns from exile": the cards in exile of one named player, the chooser choosing.
   if (sel.fromExileOf !== undefined) {
     checkPlayerSelector(sel.fromExileOf, `${path}.fromExileOf`, scope, out);
@@ -8032,8 +8053,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       } else {
         checkObjectSelector(e.to, `${path}.to`, scope, out);
       }
-      if (!isCount(e.amount) || e.amount < 1) {
-        issue(out, `${path}.amount`, 'dealDamageFromEach deals a positive whole number of damage');
+      if (e.amount !== 'power' && (!isCount(e.amount) || e.amount < 1)) {
+        issue(
+          out,
+          `${path}.amount`,
+          "dealDamageFromEach deals a positive whole number of damage, or 'power'",
+        );
       }
       break;
     case 'dealDamageToSelf':
