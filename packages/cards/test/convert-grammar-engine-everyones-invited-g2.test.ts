@@ -37,11 +37,11 @@ describe('the real cards', () => {
     },
   );
 
-  test("Brenard's first line is read; only its token-copy ability is not (another group's)", () => {
+  test('Brenard is read whole: the static line and the token-copy ability', () => {
     const imported = real('Brenard, Ginger Sculptor');
-    expect(imported.support.unparsed.map((u) => u.text.slice(0, 20))).toEqual([
-      'Whenever another non',
-    ]);
+    expect(imported.support.unparsed).toEqual([]);
+    expect(imported.support.status).toBe('supported');
+    expect(validateCard(imported.definition)).toEqual([]);
   });
 });
 
