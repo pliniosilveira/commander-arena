@@ -8886,6 +8886,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     }
     case 'grantPlayerProtectionFromChosenPlayer':
+    case 'grantPlayerProtectionFromChosenColor':
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
       if (e.duration !== 'untilEndOfTurn') {
         issue(out, `${path}.duration`, 'this player protection lasts until end of turn');

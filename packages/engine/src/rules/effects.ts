@@ -194,6 +194,7 @@ import {
   runPlayerCantCast,
   runPlayerLock,
   runPlayerProtectionFromChosen,
+  runPlayerProtectionFromChosenColor,
 } from './player-lock';
 import { runGrantPlayerManaAbility } from './player-mana';
 import { runPopulate } from './populate';
@@ -6215,6 +6216,10 @@ function runEffect(
     case 'grantPlayerProtectionFromChosenPlayer':
       // CR 702.16k (Guardian Archon): protection from the player the source chose secretly (`rules/player-lock.ts`).
       return runPlayerProtectionFromChosen(state, effect, ctx, targets);
+
+    case 'grantPlayerProtectionFromChosenColor':
+      // CR 702.16, 608.2d (Seht's Tiger): protection from the color a `chooseColor` of this resolution chose (`rules/player-lock.ts`).
+      return runPlayerProtectionFromChosenColor(state, effect, ctx, targets);
 
     case 'playerCantCastSpells':
       // CR 101.2, 611.2a: the players can't cast spells until end of turn (`rules/player-lock.ts`).

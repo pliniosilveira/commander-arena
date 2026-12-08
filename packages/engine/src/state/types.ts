@@ -3350,6 +3350,8 @@ export type ContinuousChange =
   | { readonly kind: 'playerProtectionEverything' }
   /** Protection from a player given to the players of the effect until end of turn (CR 702.16k, `grantPlayerProtectionFromChosenPlayer`): from each object `from` controls, and each they own that nobody else controls. */
   | { readonly kind: 'playerProtectionFromPlayer'; readonly from: SeatId }
+  /** Protection from a color given to the players of the effect until end of turn (CR 702.16, `grantPlayerProtectionFromChosenColor`): from each source that has the color. */
+  | { readonly kind: 'playerProtectionFromColor'; readonly color: Color }
   /** Prevents all increases and decreases to the player's life total (D-607). */
   | { readonly kind: 'playerCantChangeLifeTotal' }
   /** The players of the effect can't cast spells until the effect ends (`playerCantCastSpells`, CR 101.2): read wherever the engine decides whether a spell can be cast (`rules/cast-restrictions.ts`). */

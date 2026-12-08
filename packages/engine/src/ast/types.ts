@@ -6206,6 +6206,16 @@ export type Effect =
       readonly player: PlayerSelector;
       readonly duration: 'untilEndOfTurn';
     }
+  /**
+   * "You gain protection from the color of your choice until end of turn" (Seht's Tiger, CR 702.16, 702.16b, 702.16e, 608.2d): the players `player` names have protection from the color
+   * a `chooseColor` before it in the same resolution chose (a `chooseOption` decision of purpose `resolvingColor`): spells and abilities from a source of that color can't target
+   * them and damage from such a source is prevented. Nothing happens when no color was chosen. `duration` is `untilEndOfTurn`.
+   */
+  | {
+      readonly kind: 'grantPlayerProtectionFromChosenColor';
+      readonly player: PlayerSelector;
+      readonly duration: 'untilEndOfTurn';
+    }
   /** "Target player gains protection from everything until their next turn" (D-607, CR 702.16). */
   | {
       readonly kind: 'grantPlayerProtectionEverything';
