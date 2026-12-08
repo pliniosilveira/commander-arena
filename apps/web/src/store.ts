@@ -22,6 +22,7 @@ import type {
   Snapshot,
 } from './game/protocol';
 import type { RevealedCard } from './game/revealed-cards';
+import { setDeckSeatNames } from './game/seat-name';
 import type { AnimationGate } from './policy/animation-gate';
 import { pointlessSearchAnswer } from './policy/pointless-search';
 import {
@@ -469,6 +470,17 @@ export function createAppStore(options: StoreOptions): AppStore {
         const gen = generation;
         seized = false;
         const opponents = opts.opponents ?? [];
+        // A hidden test deck has no real name: its seat keeps "Opponent".
+        const deckNameOf = (seat: number, fallback: string | undefined) => {
+          const replay = opts.replayDecks?.[seat];
+          return replay === undefined || replay.hidden !== undefined ? fallback : replay.name;
+        };
+        setDeckSeatNames([
+          deckNameOf(0, opts.humanPreconName),
+          ...(opponents.length > 0
+            ? opponents.map((o, i) => deckNameOf(i + 1, o.preconName))
+            : [deckNameOf(1, opts.aiPreconName)]),
+        ]);
         set({
           screen: 'loading',
           table:
