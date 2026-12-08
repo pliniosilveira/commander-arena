@@ -24,3 +24,4 @@ tools/ai/.candidate/
 # The outputs of the Claude comparison tools when run at the root as AGENTS.md shows (tools/ai/plan-compare.ts, plan-review.ts)
 /eval.json
 /plan-review*.html
+/plan-judgments*.json

@@ -1,60 +1,9 @@
 // The blind plan review (issue 846): plans written as moves with card names, identical plans grouped, every pair of different plans
-// offered once, and a page whose data cannot break out of its script element. The summaries here are SYNTHETIC: only the fields
-// the review reads.
-import type { PlanSummary } from '@commander-arena/ai';
+// offered once, and a page whose data cannot break out of its script element. The fixtures are SYNTHETIC (plan-review-fixtures.ts).
 import { describe, expect, test } from 'vitest';
 import { type EvalFile, movesOf, parseEvalFile, reviewData } from './plan-review-data.ts';
+import { answer, evalFile, land, plan, shock, summary } from './plan-review-fixtures.ts';
 import { reviewPage } from './plan-review-page.ts';
-
-const object = (id: string, name: string, controller = 1) => ({
-  id,
-  name,
-  controller,
-  types: 'Creature',
-  cost: null,
-  pt: null,
-  tapped: false,
-  sick: false,
-  commander: false,
-  token: false,
-});
-
-const summary = {
-  you: 1,
-  turn: 5,
-  activeSeat: 1,
-  step: 'precombatMain',
-  seats: [],
-  battlefield: [object('o1', 'Grizzly Bears'), object('o2', 'Serra Angel', 0)],
-  yourHand: [object('o5', 'Forest'), object('o6', 'Shock'), object('o7', 'Counterspell')],
-  commandZone: [],
-  graveyards: [{ seat: 0, cards: [{ id: 'o9', name: 'Lightning Bolt' }] }],
-  exile: [],
-  stack: [],
-  combat: [],
-  commanderDamage: {},
-  manaNow: [],
-  legalNow: [],
-  decklists: [],
-} as unknown as PlanSummary;
-
-const step = (s: Record<string, unknown>) => ({
-  object: null,
-  ability: null,
-  targets: [],
-  modes: [],
-  x: null,
-  attacks: [],
-  ...s,
-});
-
-const plan = (steps: Record<string, unknown>[], extra: Record<string, unknown> = {}) => ({
-  rationale: 'Because.',
-  steps: steps.map(step),
-  responses: [],
-  blocks: [],
-  ...extra,
-});
 
 describe('a plan as moves', () => {
   test('names the cards, the targets and the attacks, and says so for an unknown id', () => {
@@ -109,44 +58,6 @@ describe('a plan as moves', () => {
     ).toEqual(['Do not attack', 'Cast Shock targeting yourself', 'Hold mana up']);
   });
 });
-
-const answer = (p: unknown, failure: string | null = null) => ({ answer: { plan: p, failure } });
-const land = (id: string) => plan([{ action: 'playLand', object: id }]);
-const shock = plan([
-  { action: 'playLand', object: 'o5' },
-  { action: 'cast', object: 'o6', targets: [{ object: 'o2', player: null }] },
-]);
-
-function evalFile(): EvalFile {
-  return {
-    arms: ['sonnet', 'opus', 'haiku', 'down', 'offline'],
-    positions: [
-      {
-        label: 'game 1, turn 5, seat 1',
-        summary,
-        // sonnet and haiku wrote the same plan in other words; the failed call and the offline arm are not reviewed.
-        arms: [
-          answer(land('o5')),
-          answer(shock),
-          answer({ ...land('o5'), rationale: 'Other words.' }),
-          answer(null, 'timeout'),
-          answer(null),
-        ],
-      },
-      {
-        label: 'game 1, turn 7, seat 1',
-        summary,
-        arms: [
-          answer(shock),
-          answer(plan([])),
-          answer(land('o9')),
-          answer(null, 'timeout'),
-          answer(null),
-        ],
-      },
-    ],
-  };
-}
 
 describe('the review', () => {
   test('groups identical plans, leaves out the arms with no plan, and offers every pair of different plans once', () => {

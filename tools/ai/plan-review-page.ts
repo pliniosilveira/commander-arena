@@ -6,9 +6,11 @@
 //
 // All text from the data is put on the page with textContent, never as HTML.
 
+import type { JudgmentsFile } from './plan-judge-core.ts';
 import type { ReviewData } from './plan-review-data.ts';
 
 const STYLE = `
+[hidden] { display: none !important; }
 :root { color-scheme: light dark; --line: #8884; --soft: #8881; --accent: #2a6df4; }
 body { font: 15px/1.45 system-ui, sans-serif; margin: 0 auto; max-width: 1200px; padding: 16px; }
 header { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
@@ -22,6 +24,8 @@ pre { white-space: pre-wrap; background: var(--soft); border: 1px solid var(--li
 .plan { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; }
 .plan h2 { margin: 0 0 6px; font-size: 17px; }
 .why { color: #888; font-style: italic; }
+.judge { border: 1px solid var(--accent); border-radius: 8px; padding: 6px 14px; margin-top: 12px; }
+.judge h3 { margin: 6px 0; }
 .choices, .bar { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; align-items: center; }
 textarea { width: 100%; min-height: 3em; font: inherit; }
 table { border-collapse: collapse; margin: 10px 0; }
@@ -33,8 +37,19 @@ td:first-child, th:first-child { text-align: left; }
 
 const SCRIPT = `
 const DATA = JSON.parse(document.getElementById('data').textContent);
-const KEY = 'plan-review:' + DATA.id;
-const LABELS = { a: 'A is better', b: 'B is better', equal: 'Equal', bad: 'Both bad', skip: "Can't tell" };
+// With a judge's verdicts (plan-judge.ts) the page checks the judge: only the pairs it judged, its verdict and reasons shown, and
+// the person says whether it is right.
+const JUDGE = DATA.judgments || null;
+const VERDICTS = {};
+if (JUDGE) for (const j of JUDGE.pairs) VERDICTS[j.pair] = j;
+const QUEUE = JUDGE
+  ? JUDGE.pairs.filter((j) => j.verdict !== 'failed').map((j) => j.pair).sort((x, y) => x - y)
+  : DATA.pairs.map((_, i) => i);
+const KEY = 'plan-review:' + DATA.id + (JUDGE ? ':judge' : '');
+const LABELS = { a: 'A is better', b: 'B is better', equal: 'Equal', bad: 'Both bad', skip: "Can't tell",
+  right: 'Judge is right', wrong: 'Judge is wrong', unsure: 'Not sure' };
+const VERDICT_WORDS = { a: 'A is better', b: 'B is better', equal: 'Equal', bad: 'Both bad',
+  split: 'Split: its readings disagree', failed: 'No answer' };
 let state = { at: 0, choices: {} };
 // Some browsers keep nothing for a page opened from the disk or a data: address: then the judgments live only while the page is
 // open, and the page says so.
@@ -45,15 +60,46 @@ const save = () => { if (storage) { try { storage.setItem(KEY, JSON.stringify(st
 const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
 const $ = (id) => document.getElementById(id);
 
-function judged() { return Object.keys(state.choices).filter((k) => state.choices[k].choice !== 'skip').length; }
+function judged() { return Object.keys(state.choices).filter((k) => !['skip', 'unsure'].includes(state.choices[k].choice)).length; }
+
+function renderJudge(j) {
+  const box = $('judge');
+  box.replaceChildren(el('h3', 'The judge says: ' + VERDICT_WORDS[j.verdict]));
+  const names = [...new Set(j.calls.map((c) => c.judge))];
+  for (const name of names) {
+    const calls = j.calls.filter((c) => c.judge === name);
+    const reading = (order) => {
+      const c = calls.find((x) => x.order === order);
+      return !c ? '-' : c.verdict ? VERDICT_WORDS[c.verdict] : 'failed (' + c.failure + ')';
+    };
+    box.append(el('p', name + ': reading A first, ' + reading('ab') + '; reading B first, ' + reading('ba') + '.', 'muted'));
+    const c = calls.find((x) => x.order === 'ab' && x.text);
+    if (!c) continue;
+    box.append(el('p', name + "'s reason (" + c.text.confidence + ' confidence): ' + c.text.reason));
+    const list = (title, items) => {
+      if (!items.length) return;
+      box.append(el('div', title, 'muted'));
+      const ul = el('ul');
+      for (const i of items) ul.append(el('li', i));
+      box.append(ul);
+    };
+    list('Facts it used', c.text.facts);
+    list('Mistakes in A', c.text.aProblems);
+    list('Mistakes in B', c.text.bProblems);
+  }
+}
 
 function showReview() {
-  const total = DATA.pairs.length;
+  const total = QUEUE.length;
+  if (total === 0) { $('label').textContent = 'Nothing to show.'; return; }
   state.at = Math.max(0, Math.min(state.at, total - 1));
-  const pair = DATA.pairs[state.at];
+  const index = QUEUE[state.at];
+  const pair = DATA.pairs[index];
   const pos = DATA.positions[pair.position];
-  const chosen = state.choices[state.at];
-  $('progress').textContent = 'Pair ' + (state.at + 1) + ' of ' + total + ' · ' + judged() + ' judged';
+  const chosen = state.choices[index];
+  $('progress').textContent = 'Pair ' + (state.at + 1) + ' of ' + total + ' · ' + judged() + (JUDGE ? ' checked' : ' judged');
+  $('judge').hidden = !JUDGE;
+  if (JUDGE) renderJudge(VERDICTS[index]);
   $('label').textContent = pos.label;
   $('board').textContent = pos.board;
   for (const side of ['a', 'b']) {
@@ -67,19 +113,22 @@ function showReview() {
   }
   for (const b of document.querySelectorAll('.choices button')) b.setAttribute('aria-pressed', String(!!chosen && chosen.choice === b.dataset.choice));
   $('note').value = chosen ? chosen.note || '' : '';
-  $('hint').textContent = chosen ? 'Choice saved. The explanations are shown now. Next: Enter or the button.' : 'Keys: a, b, e (equal), x (both bad), s (skip); Enter for the next pair.';
+  $('hint').textContent = chosen ? 'Choice saved. The explanations are shown now. Next: Enter or the button.'
+    : JUDGE ? 'Keys: r (right), w (wrong), n (not sure); Enter for the next pair.'
+    : 'Keys: a, b, e (equal), x (both bad), s (skip); Enter for the next pair.';
 }
 
 function choose(choice) {
-  state.choices[state.at] = { choice, note: $('note').value };
+  state.choices[QUEUE[state.at]] = { choice, note: $('note').value };
   save();
   showReview();
 }
 
 function go(step) {
   const next = state.at + step;
-  if (next < 0 || next >= DATA.pairs.length) return;
-  if (state.choices[state.at]) state.choices[state.at].note = $('note').value;
+  if (next < 0 || next >= QUEUE.length) return;
+  const here = state.choices[QUEUE[state.at]];
+  if (here) here.note = $('note').value;
   state.at = next;
   save();
   showReview();
@@ -88,7 +137,11 @@ function go(step) {
 /** Every judgment as arm-against-arm outcomes: 1 the first won, 0.5 equal or both bad. */
 function outcomes() {
   const out = [];
-  for (const [k, c] of Object.entries(state.choices)) {
+  // The judge's verdicts when checking a judge (split ones left out), else the person's choices.
+  const source = JUDGE
+    ? JUDGE.pairs.filter((j) => ['a', 'b', 'equal', 'bad'].includes(j.verdict)).map((j) => [String(j.pair), { choice: j.verdict }])
+    : Object.entries(state.choices);
+  for (const [k, c] of source) {
     if (c.choice === 'skip') continue;
     const pair = DATA.pairs[Number(k)];
     if (!pair) continue;
@@ -119,7 +172,18 @@ function showResults() {
   const box = $('results');
   box.replaceChildren();
   const reviewed = [...new Set(DATA.positions.flatMap((p) => p.groups.flatMap((g) => g.arms)))].sort((a, b) => a - b);
-  box.append(el('p', judged() + ' pairs judged. A judgment between two plans counts for every setup that wrote each plan (setups that wrote the same plan share it).'));
+  if (JUDGE) {
+    const checks = Object.values(state.choices).map((c) => c.choice);
+    const right = checks.filter((c) => c === 'right').length, wrong = checks.filter((c) => c === 'wrong').length;
+    box.append(el('h3', 'Your checks of the judge'));
+    box.append(el('p', 'Right ' + right + ', wrong ' + wrong + ', not sure ' + checks.filter((c) => c === 'unsure').length + ' (' + QUEUE.length + ' pairs judged).'
+      + (right + wrong ? ' The judge was right in ' + Math.round(100 * right / (right + wrong)) + '% of the pairs you could check.' : '')));
+    box.append(el('h3', "The setups by the judge's verdicts"));
+    box.append(el('p', 'Every judged pair whose readings agreed; split ones are left out.', 'muted'));
+  } else {
+    box.append(el('p', judged() + ' pairs judged.'));
+  }
+  box.append(el('p', 'A verdict between two plans counts for every setup that wrote each plan (setups that wrote the same plan share it).', 'muted'));
   const p = strengths(n, games);
   const ref = p[reviewed[0]] || 1;
   const t = el('table');
@@ -159,13 +223,14 @@ function showResults() {
     h2h.append(row);
   }
   box.append(h2h);
-  box.append(el('h3', 'Your judgments'));
+  box.append(el('h3', JUDGE ? 'The pairs you checked' : 'Your judgments'));
   const list = el('ol');
   for (const [k, c] of Object.entries(state.choices).sort((a, b) => Number(a[0]) - Number(b[0]))) {
     const pair = DATA.pairs[Number(k)]; if (!pair) continue;
     const pos = DATA.positions[pair.position];
     const names = (g) => pos.groups[g].arms.map((a) => DATA.arms[a]).join(', ');
-    list.append(el('li', pos.label + ': A = ' + names(pair.a) + '; B = ' + names(pair.b) + ' → ' + LABELS[c.choice] + (c.note ? ' (' + c.note + ')' : '')));
+    const verdict = JUDGE && VERDICTS[k] ? ' · judge: ' + VERDICT_WORDS[VERDICTS[k].verdict] : '';
+    list.append(el('li', pos.label + ': A = ' + names(pair.a) + '; B = ' + names(pair.b) + verdict + ' → ' + LABELS[c.choice] + (c.note ? ' (' + c.note + ')' : '')));
   }
   box.append(list);
 }
@@ -199,19 +264,27 @@ $('import').addEventListener('change', (e) => { if (e.target.files[0]) importJso
 $('note').addEventListener('change', () => { if (state.choices[state.at]) { state.choices[state.at].note = $('note').value; save(); } });
 document.addEventListener('keydown', (e) => {
   if (e.target.tagName === 'TEXTAREA' || $('review').hidden) return;
-  const k = { a: 'a', b: 'b', e: 'equal', x: 'bad', s: 'skip' }[e.key];
+  const k = (JUDGE ? { r: 'right', w: 'wrong', n: 'unsure' } : { a: 'a', b: 'b', e: 'equal', x: 'bad', s: 'skip' })[e.key];
   if (k) choose(k);
   else if (e.key === 'Enter' || e.key === 'ArrowRight') go(1);
   else if (e.key === 'ArrowLeft') go(-1);
 });
 if (!storage) document.getElementById('warning').hidden = false;
+for (const box of document.querySelectorAll('.choices')) box.hidden = box.dataset.mode !== (JUDGE ? 'judge' : 'review');
+if (JUDGE) $('intro').textContent = "A Claude judge compared these plans without knowing which setup wrote them. Check its reasons against the board: is its verdict right? The setups are hidden until the Results tab.";
 tab('review');
 `;
 
 /** The page, with `data` inside it. */
-export function reviewPage(data: ReviewData): string {
+export function reviewPage(data: ReviewData, judgments?: JudgmentsFile): string {
+  if (judgments !== undefined && judgments.review !== data.id) {
+    throw new Error('those judgments are of another plan-compare file');
+  }
   // Inside a script element only "</script" (and "<!--") can end it early: escaping every "<" keeps the JSON inert.
-  const json = JSON.stringify(data).replace(/</g, '\\u003c');
+  const json = JSON.stringify(judgments === undefined ? data : { ...data, judgments }).replace(
+    /</g,
+    '\\u003c',
+  );
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -229,12 +302,17 @@ export function reviewPage(data: ReviewData): string {
 <main>
 <p id="warning" hidden><strong>This browser keeps nothing for this page: export your judgments before you close it.</strong></p>
 <section id="review">
-  <p class="muted">Which plan is the better turn for the player whose turn it is? The setups are hidden until the Results tab.
+  <p class="muted" id="intro">Which plan is the better turn for the player whose turn it is? The setups are hidden until the Results tab.
   The board is what the planner was given: you are the seat it names.</p>
   <h3 id="label"></h3>
   <pre id="board"></pre>
   <div class="plans"><div class="plan" id="plan-a"></div><div class="plan" id="plan-b"></div></div>
-  <div class="choices">
+  <div class="judge" id="judge" hidden></div>
+  <div class="choices" data-mode="judge">
+    <button type="button" data-choice="right">Judge is right</button><button type="button" data-choice="wrong">Judge is wrong</button>
+    <button type="button" data-choice="unsure">Not sure</button>
+  </div>
+  <div class="choices" data-mode="review">
     <button type="button" data-choice="a">A is better</button><button type="button" data-choice="b">B is better</button>
     <button type="button" data-choice="equal">Equal</button><button type="button" data-choice="bad">Both bad</button>
     <button type="button" data-choice="skip">Can't tell</button>
