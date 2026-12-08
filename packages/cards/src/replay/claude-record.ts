@@ -78,6 +78,8 @@ export interface ClaudeCall {
   readonly patchOutcome?: 'applied' | 'refused';
   readonly patchError?: string;
   readonly latencyMs: number;
+  /** When the call started, in milliseconds after the game's first call started (games recorded since issue 846). */
+  readonly atMs?: number;
   readonly input: number;
   readonly output: number;
   readonly cacheRead: number;
@@ -166,6 +168,7 @@ export const claudeRecordSchema = z.strictObject({
         patchOutcome: z.enum(['applied', 'refused']).optional(),
         patchError: text.optional(),
         latencyMs: z.number().min(0),
+        atMs: z.number().min(0).optional(),
         input: index,
         output: index,
         cacheRead: index,

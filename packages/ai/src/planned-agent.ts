@@ -390,7 +390,7 @@ export class PlannedAgent implements Agent {
     }
     const latency = ctx.now() - t0;
     this.planningMs += latency;
-    const record = log(reply, latency);
+    const record: CallRecord = { ...log(reply, latency), startedMs: t0 };
     if (push) this.notes.push({ kind: 'call', call: record });
     return { reply, record };
   }
@@ -849,6 +849,7 @@ export class PlannedAgent implements Agent {
         trigger: null,
         model: reply.model,
         latencyMs,
+        startedMs: t0,
         usage: reply.usage ?? null,
         outcome: reply.ok ? 'ok' : reply.failure,
         // Claude's raw answer, kept for after the game (the reason never shows in the game log).

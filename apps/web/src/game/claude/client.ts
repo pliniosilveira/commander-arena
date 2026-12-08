@@ -11,7 +11,8 @@
  * - returns structured output (`output_config.format` with the plan's JSON schema: forced tool choice is refused by
  *   Sonnet 5.5 and Opus 5.5), which the agent checks again on receipt;
  * - puts the static system prompt first, then the game's decklists, each a prompt-cache breakpoint, then the cards
- *   the seat has seen so far, as blocks that only grow, with a breakpoint on the last (`cardBlocks`);
+ *   the seat has seen so far, as blocks that only grow, with a breakpoint on the last and on the one the same
+ *   model's previous call ended on (`cardBlocks`);
  * - asks for the server-side refusal fallback (`fallbacks: "default"`), and reports a refusal that remains;
  * - has a time limit per role and no automatic retry: the agent's own backoff decides when to try again.
  * The key is never logged and is removed from any error message before it leaves this module.
@@ -241,20 +242,29 @@ export function createClaudeAdvisor(options: ClaudeAdvisorOptions): PlanAdvisor 
 
   // The card texts each seat's calls have listed, as the blocks they were sent in. A seat has its own (a card in
   // one Claude seat's hand must not reach another's calls), and the advisor is a game's, so they start empty.
-  const seen = new Map<number, { book: CardBook; blocks: string[] }>();
+  // `sentTo` holds, by model, how many blocks that model's last call of the seat ended with: each model has its own
+  // cache.
+  const seen = new Map<number, { book: CardBook; blocks: string[]; sentTo: Map<string, number> }>();
 
   /**
-   * The seat's card blocks for a call that shows `summary`: the blocks sent before, unchanged and in order, then one
-   * more for the names this summary shows for the first time; the cache breakpoint is on the last. An earlier call
-   * of the same model cached the same prefix, so it is read at the cache's price and only the new block is written.
+   * The seat's card blocks for a call of `model` that shows `summary`: the blocks sent before, unchanged and in
+   * order, then one more for the names this summary shows for the first time.
+   *
+   * Breakpoints go on the last block and on the block this model's previous call ended on. The second is where that
+   * call wrote its cache entry: marked again, it is a read point of its own, so the call reads every block sent
+   * before and writes only the new one. With the last block marked alone, the owner's game of issue 846 found
+   * nothing there: each turn plan read the system prompt and the decklists and wrote the whole card list again,
+   * 800 tokens growing to 3,500, about a third of the game's cost. With the system prompt and the decklists that is
+   * four breakpoints, the API's limit.
    */
   function cardBlocks(
     seat: number,
     summary: PlanRequest['summary'],
+    model: string,
   ): { system: System; book: CardBook } {
     let state = seen.get(seat);
     if (state === undefined) {
-      state = { book: new Map(), blocks: [] };
+      state = { book: new Map(), blocks: [], sentTo: new Map() };
       seen.set(seat, state);
     }
     const fresh = learnCards(state.book, summary);
@@ -264,19 +274,21 @@ export function createClaudeAdvisor(options: ClaudeAdvisorOptions): PlanAdvisor 
       );
     }
     const last = state.blocks.length - 1;
+    const previous = (state.sentTo.get(model) ?? 0) - 1;
+    state.sentTo.set(model, state.blocks.length);
     return {
       book: state.book,
       system: state.blocks.map((text, i) => ({
         type: 'text' as const,
         text,
-        ...(i === last ? { cache_control: { type: 'ephemeral' as const } } : {}),
+        ...(i === last || i === previous ? { cache_control: { type: 'ephemeral' as const } } : {}),
       })),
     };
   }
 
   return {
     async plan(request: PlanRequest): Promise<PlanReply> {
-      const cards = cardBlocks(request.seat, request.summary);
+      const cards = cardBlocks(request.seat, request.summary, modelFor(options.mode, request.role));
       const system: System = [
         { type: 'text', text: PLANNER_SYSTEM, cache_control: { type: 'ephemeral' } },
         {
@@ -305,7 +317,7 @@ export function createClaudeAdvisor(options: ClaudeAdvisorOptions): PlanAdvisor 
       return r.ok ? { ok: true, answer: r.json, model: r.model, usage: r.usage } : r;
     },
     async check(request: CheckRequest): Promise<CheckReply> {
-      const cards = cardBlocks(request.seat, request.summary);
+      const cards = cardBlocks(request.seat, request.summary, modelFor(options.mode, 'checker'));
       const system: System = [
         { type: 'text', text: CHECKER_SYSTEM, cache_control: { type: 'ephemeral' } },
         ...cards.system,

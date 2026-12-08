@@ -1,11 +1,12 @@
 /**
  * The cache timer of a game against Claude, by "Priority" in the turn tracker (`game/claude/cache-timer.ts`): a
  * countdown that appears once the game has waited on the player for two minutes since Claude's last call, and runs
- * to the moment Claude's prompt cache expires. It only informs: nothing happens when it reaches zero, and it then
- * goes away. Never shown while Claude or another opponent is the one deciding, nor in a game without Claude.
+ * to the moment Claude's prompt cache may expire. Then it stays, in red, as "Taking too long", with no word of Claude
+ * or the cache (those are in its tooltip), until Claude calls again. It only informs: nothing happens in the game.
+ * Never shown while Claude or another opponent is the one deciding, nor in a game without Claude.
  */
 import { useEffect, useState } from 'react';
-import { cacheTimer, timerClock, timerDetail } from '../../game/claude/cache-timer';
+import { cacheTimer, OVERDUE_LABEL, timerClock, timerDetail } from '../../game/claude/cache-timer';
 import { awaitingReply } from '../../store';
 import { useClaudeSession } from '../claude-context';
 import { useApp } from '../store-context';
@@ -42,18 +43,23 @@ export function ClaudeCacheTimer() {
   if (timer === null) return null;
   const clock = timerClock(timer.remainingMs);
   const detail = timerDetail(timer);
+  const tone = timer.overdue
+    ? ' pnl-cache-over'
+    : timer.remainingMs <= 60_000
+      ? ' pnl-cache-last'
+      : '';
   return (
     <span className="pnl-cache-wrap">
       <button
         type="button"
-        className={`pnl-cache${timer.remainingMs <= 60_000 ? ' pnl-cache-last' : ''}`}
-        data-claude-timer={clock}
+        className={`pnl-cache${tone}`}
+        data-claude-timer={timer.overdue ? 'overdue' : clock}
         title={detail}
-        aria-label={`Claude's cache expires in ${clock}`}
+        aria-label={timer.overdue ? OVERDUE_LABEL : `Claude's cache is kept for another ${clock}`}
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        Claude cache {clock}
+        {timer.overdue ? OVERDUE_LABEL : `Claude cache ${clock}`}
       </button>
       {open && (
         <span className="pnl-cache-detail" role="note">

@@ -194,6 +194,23 @@
   border-color: var(--accent);
   color: var(--accent);
 }
+/* The five minutes are over: red and pulsing, so a slow turn is hard to miss. */
+.pnl-cache-over {
+  border-color: var(--bad);
+  background: var(--bad);
+  color: #fff;
+  animation: pnl-cache-pulse 1.2s ease-in-out infinite;
+}
+@keyframes pnl-cache-pulse {
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--bad) 35%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pnl-cache-over {
+    animation: none;
+  }
+}
 .pnl-cache:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
