@@ -1434,6 +1434,19 @@ const MAY_CAST_THAT_CARD_LIFE =
  * reveals and "that card" the one the second chooses, so the three sentences are one instruction (`effect.reveal-hand-choose-exile`).
  */
 const REVEALS_THEIR_HAND = /^target (?:opponent|player) reveals their hand\.$/i;
+/**
+ * "Each opponent reveals their hand. For each opponent, exile a creature card they revealed this way until ~ leaves the battlefield." (Valki, God of Lies, issue 143, CR 701.20a, 608.2d, 610.3):
+ * "they revealed this way" is the hand the first sentence reveals, so the two are one instruction (`effect.reveal-hands-exile-creature-until-leaves`; the first may follow the comma of a trigger).
+ */
+const EACH_OPPONENT_REVEALS_HAND = /(?:^|, )each opponent reveals their hand\.$/i;
+const FOR_EACH_OPPONENT_EXILE_REVEALED_CREATURE =
+  /^for each opponent, exile a creature card they revealed this way until ~ leaves the battlefield\.$/i;
+/**
+ * "Choose a creature card exiled with ~ with mana value X. ~ becomes a copy of that card." (Valki, God of Lies, CR 607.2a, 608.2d, 707.2): "that card" is the card the first sentence chooses,
+ * so the two are one instruction (`effect.choose-linked-exile-become-copy`).
+ */
+const CHOOSE_LINKED_EXILE_MV_X = /^choose a creature card exiled with ~ with mana value X\.$/i;
+const BECOMES_A_COPY_OF_THAT_CARD = /^~ becomes a copy of that card\.$/i;
 const YOU_CHOOSE_NONLAND_FROM_IT = /^you choose a nonland card from it\.$/i;
 const EXILE_THAT_CARD = /^exile that card\.$/i;
 /**
@@ -1687,6 +1700,18 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       b !== undefined &&
       said(a, CHOOSE_RANDOM_OPPONENT_PLAIN) &&
       said(b, EXILE_TOP_THAT_PLAYERS_LIBRARY)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+      continue;
+    }
+    // Valki, God of Lies (issue 143): the hands revealed and the creature card exiled from each, and the card chosen from the linked exile and the copy of it.
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      ((said(a, EACH_OPPONENT_REVEALS_HAND) &&
+        said(b, FOR_EACH_OPPONENT_EXILE_REVEALED_CREATURE)) ||
+        (said(a, CHOOSE_LINKED_EXILE_MV_X) && said(b, BECOMES_A_COPY_OF_THAT_CARD)))
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;

@@ -67,6 +67,7 @@ import { derive, oracleTextOf } from './derive';
 import { permanentAlternative } from './derive-alt';
 import { characteristicPtOf } from './derive-count';
 import { dieReplacementFor } from './die-replacement';
+import { createEmblem } from './emblem';
 import {
   entersAsSaga,
   entersChoice,
@@ -1334,6 +1335,23 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     const prepared = becomePrepared(next, newId);
     next = prepared.state;
     copyEvents.push(...prepared.events);
+  }
+  // CR 114.1, 114.2, 614.12 (Tibalt, Cosmic Impostor): "As this enters, you get an emblem with ...": made as the permanent enters, before anything can trigger or be played, and linked to
+  // the permanent (`emblemSource`) so that "exiled with ~" in the emblem reads the cards it exiles with its linked abilities.
+  if (to === 'battlefield' && printed !== null && !entersDown && !becomesToken) {
+    for (const a of definitionOf(next, printed).faces[faceIndex]?.abilities ?? []) {
+      if (a.kind !== 'replacement' || a.replacement.kind !== 'asEntersEmblem') continue;
+      const made = createEmblem(
+        next,
+        controller,
+        a.replacement.abilities,
+        a.replacement.text,
+        sourceInfo(next, newId)?.name,
+        newId,
+      );
+      next = made.state;
+      copyEvents.push(...made.events);
+    }
   }
   // CR 707.9, 614.12 (D-151): "As this enters, you may have it become a copy of any creature ... except it has haste": it enters as a copy, so the
   // abilities that trigger as it enters see the copy. The values are the original's as they are now (CR 707.2), with what the exception adds.

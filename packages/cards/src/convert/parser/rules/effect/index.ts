@@ -390,6 +390,7 @@ import { UNBOUND_B_EFFECT_RULES } from './unbound-b';
 import { UNBOUND_I_EFFECT_RULES } from './unbound-i';
 import { UP_TO_THAT_MANY_EFFECT_RULES } from './up-to-that-many';
 import { VALIGARMANDA_EFFECT_RULES } from './valigarmanda';
+import { VALKI_EFFECT_RULES } from './valki';
 import { VAMPIRIC_BLOODLINE_F_EFFECT_RULES } from './vampiric-bloodline-f';
 import { VELOCI_B_EFFECT_RULES } from './veloci-b';
 import { EFFECT_VENTURE } from './venture';
@@ -1806,6 +1807,7 @@ export const EFFECT_RULES = [
   // Arvinox, the Mind Flail: "exile the bottom card of each opponent's library face down" and the permission sentence for those cards start like the plain exile and "for as long as" rules, and are tried first.
   ...ARVINOX_EFFECT_RULES,
   ...FLINT_RIDER_EFFECT_RULES,
+  ...VALKI_EFFECT_RULES,
   // Ahoy Mateys deck, group 10: "each creature that convoked ~ connives" and the reveal of each player's top card with a token for each nonland card; they start like other rules on "each" and are tried first.
   ...AHOY_G10_EFFECT_RULES,
   // Peace Offering deck (issue 112): the offers to each player or each opponent and what follows for those who took them, and Selvala's reveal; they start like other rules on "each" and are tried first.

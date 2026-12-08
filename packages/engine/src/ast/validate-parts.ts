@@ -7172,8 +7172,15 @@ function checkSearch(
  * D-660: the filter of an effect that picks cards among those in a library or in exile ("a nonland card"): it describes the card (types, supertypes, subtypes, colors, mana
  * value), and says no zone, controller, owner or stackKind, nor anything read from the game.
  */
-function checkLibraryFilter(f: ObjectFilter, path: string, out: Out, scope: Scope): void {
-  checkFilter(f, path, out, undefined, scope.diesTrigger === true);
+function checkLibraryFilter(
+  f: ObjectFilter,
+  path: string,
+  out: Out,
+  scope: Scope,
+  /** The scope that defines an X, for a filter that reads it (`manaValueX`, Valki: "a creature card exiled with ~ with mana value X"). */
+  xScope?: Scope,
+): void {
+  checkFilter(f, path, out, xScope, scope.diesTrigger === true);
   if (
     filterSome(
       f,
@@ -7183,7 +7190,8 @@ function checkLibraryFilter(f: ObjectFilter, path: string, out: Out, scope: Scop
         g.owner !== undefined ||
         g.stackKind !== undefined ||
         g.other !== undefined ||
-        readsCombatOrSource(g),
+        // The X an ability announced is read from the game too, where the scope defines one.
+        readsCombatOrSource(xScope === undefined ? g : (({ manaValueX: _x, ...rest }) => rest)(g)),
     )
   ) {
     issue(
@@ -9170,7 +9178,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
-      checkLibraryFilter(e.filter, `${path}.filter`, out, scope);
+      checkLibraryFilter(
+        e.filter,
+        `${path}.filter`,
+        out,
+        scope,
+        // Valki, God of Lies (CR 107.3a, 202.3): "a creature card exiled with ~ with mana value X" reads the X the ability announced.
+        kindOf(e.objects) === 'linkedExile' ? scope : undefined,
+      );
       if (e.byController !== undefined && e.byController !== true) {
         issue(out, `${path}.byController`, 'byController must be true when present');
       }
@@ -10318,8 +10333,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         const untilExile =
           e.untilSourceLeaves === true &&
           chosen !== null &&
-          chosen.anyNumber === true &&
-          (chosen.filter?.zone ?? 'battlefield') === 'battlefield';
+          ((chosen.anyNumber === true &&
+            (chosen.filter?.zone ?? 'battlefield') === 'battlefield') ||
+            // Valki, God of Lies (CR 610.3, 701.20a): "exile a creature card they revealed this way until ~ leaves the battlefield": a card chosen from a revealed hand.
+            (chosen.fromHandOf !== undefined && chosen.revealHand === true));
         if (
           !untilExile &&
           (chosen === null ||
@@ -10344,13 +10361,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           e.to !== 'exile' ||
           scope.owner !== 'ability' ||
           kindOf(e.objects) !== 'choose' ||
-          (e.objects as ChooseSelector).anyNumber !== true ||
-          ((e.objects as ChooseSelector).filter?.zone ?? 'battlefield') !== 'battlefield'
+          (((e.objects as ChooseSelector).anyNumber !== true ||
+            ((e.objects as ChooseSelector).filter?.zone ?? 'battlefield') !== 'battlefield') &&
+            !(
+              (e.objects as ChooseSelector).fromHandOf !== undefined &&
+              (e.objects as ChooseSelector).revealHand === true
+            ))
         ) {
           issue(
             out,
             `${path}.untilSourceLeaves`,
-            "untilSourceLeaves is true, with to 'exile' and an anyNumber choice of permanents on the battlefield, in an ability of a permanent",
+            "untilSourceLeaves is true, with to 'exile' and an anyNumber choice of permanents on the battlefield or a choice from a revealed hand, in an ability of a permanent",
           );
         }
       }

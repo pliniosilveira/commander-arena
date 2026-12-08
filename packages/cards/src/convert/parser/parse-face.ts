@@ -796,6 +796,37 @@ function linkExile(abilities: readonly Ability[]): {
       ? [i]
       : [],
   );
+  // Tibalt, Cosmic Impostor (CR 607.2a, 114.4): the emblem the face makes as it enters reads the cards the face exiled with its linked abilities, whichever of them exiled: every
+  // triggered or activated ability of the face that exiles remembers what it exiles (`linkedEffect`), for the permanent and for its emblem.
+  const emblemReaders = abilities.flatMap((a, i) =>
+    a.kind === 'replacement' &&
+    a.replacement.kind === 'asEntersEmblem' &&
+    a.replacement.abilities.some(
+      (inner) => inner.kind === 'static' && inner.static.kind === 'playFromLinkedExile',
+    )
+      ? [i]
+      : [],
+  );
+  if (emblemReaders.length > 0) {
+    const emblemExilers = abilities.flatMap((a, i) =>
+      (a.kind === 'triggered' || a.kind === 'activated') && exilesIn(a.effect) > 0 ? [i] : [],
+    );
+    // An emblem that reads nothing is refused as a whole, never half read.
+    if (emblemExilers.length === 0) {
+      return {
+        abilities: abilities.filter((_, i) => !emblemReaders.includes(i)),
+        refused: emblemReaders,
+      };
+    }
+    return {
+      abilities: abilities.map((a, i) =>
+        emblemExilers.includes(i) && (a.kind === 'triggered' || a.kind === 'activated')
+          ? { ...a, effect: linkedEffect(a.effect) }
+          : a,
+      ),
+      refused: [],
+    };
+  }
   if (readers.length === 0) return { abilities: [...abilities], refused: [] };
   // Share the Spoils (CR 607.2a): "When they do, exile the top card of their library" of the permission itself is lowered already linked: it is the permission's own part, not another
   // ability that exiles with the permanent, so it does not count as an exiler to link or to tell apart.

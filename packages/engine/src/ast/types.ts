@@ -10520,6 +10520,17 @@ export type Replacement =
    */
   | { readonly kind: 'asEntersRollDice'; readonly sides: number }
   /**
+   * "As this planeswalker enters, you get an emblem with \"You may play cards exiled with this planeswalker, and you may spend mana as though it were mana of any color to cast those
+   * spells.\"" (Tibalt, Cosmic Impostor; CR 114.1, 114.2, 614.12, 607.2a): as the permanent enters, its controller gets an emblem (as `createEmblem`, `abilities` and `text`) that keeps the
+   * permanent that made it (`GameObject.emblemSource`): "exiled with ~" in the emblem names the cards that permanent exiled with its linked abilities, also once it has left the battlefield
+   * (the emblem keeps its own list: `GameObject.linkedExile`). Cast, put onto the battlefield by an effect or a copy: the emblem is made whichever way the permanent enters.
+   */
+  | {
+      readonly kind: 'asEntersEmblem';
+      readonly abilities: readonly Ability[];
+      readonly text: string;
+    }
+  /**
    * "As this creature enters, remove all counters from any number of artifacts, creatures, and enchantments" (Sin, Unending Cataclysm, CR 614.12, 122.1): before the permanent
    * enters, its controller chooses any number (none included) of the permanents on the battlefield that `filter` matches, those of every player; every counter of every kind on each
    * comes off, one `counterRemoved` event for each kind, and the total is what `entersWithCounters` of `countersRemovedAsEntered` reads. Cast, put onto the battlefield by an effect, a token
@@ -12185,6 +12196,11 @@ export type StaticEffect =
    */
   | {
       readonly kind: 'playFromLinkedExile';
+      /**
+       * "You may play cards exiled with ~, and you may spend mana as though it were mana of any color to cast those spells." (the emblem of Tibalt, Cosmic Impostor, CR 609.4b): the mana
+       * to cast a spell with this permission (not used up, unlike `turnPlayer`) may be spent as though it were mana of any color.
+       */
+      readonly anyManaColor?: true;
       /**
        * "During each player's turn, that player may play a land or cast a spell from among cards exiled with this enchantment, and they may spend mana as though it were mana of any color to
        * cast that spell" (Share the Spoils, CR 607.2a, 601.2a, 305.1, 609.4b, 604.1): the holder of the permission is the player whose turn it is, whoever controls the permanent (a player who

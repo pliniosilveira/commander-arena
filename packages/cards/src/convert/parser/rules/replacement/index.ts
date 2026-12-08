@@ -24,6 +24,7 @@ import { EDHREC_REPLACEMENT_RULES } from './edhrec';
 import { EMBALM_REPLACEMENT_RULES } from './embalm';
 import { ENERGY_GAIN_REPLACEMENT_RULES } from './energy-gain';
 import { ENTERS_AS_COPY_COUNTERS_RULES } from './enters-as-copy-counters';
+import { ENTERS_EMBLEM_REPLACEMENT_RULES } from './enters-emblem';
 import { EXILE_PAIR_COPY_REPLACEMENT_RULES } from './exile-pair-copy';
 import { EXPLORE_AGAIN_REPLACEMENT_RULES } from './explore-again';
 import { GISA_G5_REPLACEMENT_RULES } from './gisa-g5';
@@ -539,4 +540,6 @@ export const REPLACEMENT_RULES = [
   ...PAY_LIFE_REPLACEMENT_RULES,
   // Counter Blitz deck, group G (Sin, Unending Cataclysm): "As ~ enters, remove all counters from any number of artifacts, creatures, and enchantments. ..."
   ...COUNTER_BLITZ_G_REPLACEMENT_RULES,
+  // Tibalt, Cosmic Impostor: "As ~ enters, you get an emblem with ..."
+  ...ENTERS_EMBLEM_REPLACEMENT_RULES,
 ];

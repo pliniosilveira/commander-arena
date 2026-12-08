@@ -3042,7 +3042,14 @@ export type IrStaticEffect =
    * "During your turn, as long as you've sacrificed a nontoken permanent this turn, you may play cards exiled with ~." (Evendo Brushrazer, CR 607.2a, 601.2a, 305.1): the controller may
    * play the cards the permanent exiled with its linked ability, while the statement's condition holds. The subject is `you`.
    */
-  | { readonly kind: 'linkedExilePlay' }
+  | {
+      readonly kind: 'linkedExilePlay';
+      /**
+       * "You may play cards exiled with ~, and you may spend mana as though it were mana of any color to cast those spells." (the emblem of Tibalt, Cosmic Impostor, CR 609.4b): the mana rider
+       * is written, and the statement has no condition.
+       */
+      readonly anyManaColor?: true;
+    }
   /**
    * "During each player's turn, that player may play a land or cast a spell from among cards exiled with ~, and they may spend mana as though it were mana of any color to cast that spell.
    * When they do, exile the top card of their library." (Share the Spoils, CR 607.2a, 601.2a, 305.1, 609.4b): the player whose turn it is holds the permission, once a turn. `anyManaColor`: the

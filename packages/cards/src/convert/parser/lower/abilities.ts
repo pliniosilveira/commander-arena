@@ -31,6 +31,7 @@ import { lowerQuotedCopyStatic } from './copy-statics';
 import { lowerCost } from './costs';
 import { lowerEntersRemoveCounters, lowerEntersRollDice } from './counter-blitz-g';
 import { lowerClause } from './effects';
+import { lowerEntersEmblem } from './enters-emblem';
 import { type FeatureRef, missingFeatures } from './features';
 import { lowerKickerAndOr } from './kicker-and-or';
 import { lowerModes } from './modal';
@@ -892,6 +893,8 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
   if (event.verb === 'entersRemoveCounters') return lowerEntersRemoveCounters(ability);
   // Neverwinter Hydra: two abilities from one line as well.
   if (event.verb === 'entersRollDice') return lowerEntersRollDice(ability);
+  // Tibalt, Cosmic Impostor: "As ~ enters, you get an emblem with ...".
+  if (event.verb === 'entersGetEmblem') return lowerEntersEmblem(ability);
   if (event.verb === 'entersTapped') {
     const blocked = gate(ability, ['ability:replacement', 'replacement:entersTapped']);
     if (blocked !== null) return blocked;

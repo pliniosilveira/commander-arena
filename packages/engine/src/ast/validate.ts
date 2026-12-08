@@ -537,6 +537,27 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
         issue(out, `${path}.ifEscaped`, 'ifEscaped is true or absent');
       }
       break;
+    case 'asEntersEmblem':
+      // CR 114.1, 114.4, 614.12 (Tibalt, Cosmic Impostor): the emblem has static, triggered or activated abilities that work from the command zone: at least one, and no other kind.
+      if (!Array.isArray(r.abilities) || r.abilities.length === 0) {
+        issue(out, `${path}.abilities`, 'an emblem has at least one ability');
+      } else {
+        r.abilities.forEach((a, i) => {
+          if (a?.kind !== 'static' && a?.kind !== 'triggered' && a?.kind !== 'activated') {
+            issue(
+              out,
+              `${path}.abilities[${i}]`,
+              `an emblem has static, triggered and activated abilities, not ${kindOf(a)}`,
+            );
+          } else {
+            checkAbility(a, `${path}.abilities[${i}]`, out);
+          }
+        });
+      }
+      if (typeof r.text !== 'string' || r.text === '') {
+        issue(out, `${path}.text`, 'the emblem needs its text');
+      }
+      break;
     case 'asEntersRollDice':
       // CR 706.1a, 614.12 (Neverwinter Hydra): a die has at least two sides; how many are rolled is the X of the spell, which the face's cost must have (below).
       if (!isCount(r.sides) || r.sides < 2) {

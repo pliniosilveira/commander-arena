@@ -1549,6 +1549,19 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   }
   // Evendo Brushrazer (CR 607.2a, 601.2a): "During your turn, as long as ..., you may play cards exiled with ~."
   if (first.kind === 'linkedExilePlay') {
+    // Tibalt, Cosmic Impostor's emblem (CR 609.4b): "You may play cards exiled with ~, and you may spend mana as though it were mana of any color to cast those spells."
+    if (first.anyManaColor === true) {
+      if (more.length > 0 || statement.condition !== undefined || statement.also !== undefined) {
+        return failure(ability);
+      }
+      const missing = missingFeatures(['ability:static', 'static:playFromLinkedExile']);
+      if (missing.length > 0) return failure(ability, missing);
+      return {
+        ok: true,
+        value: [{ kind: 'static', static: { kind: 'playFromLinkedExile', anyManaColor: true } }],
+        rule: ability.rule,
+      };
+    }
     if (more.length > 0 || statement.condition === undefined || statement.also !== undefined) {
       return failure(ability);
     }

@@ -1240,6 +1240,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'asEntersRemoveCounters',
     // Neverwinter Hydra: "As this creature enters, roll X d6".
     'asEntersRollDice',
+    // Tibalt, Cosmic Impostor: "As this planeswalker enters, you get an emblem with ...".
+    'asEntersEmblem',
     // D-133: "If a nontoken creature an opponent controls would die, instead exile it and create a token".
     'wouldDie',
     // Issue 102 (Dauthi Voidwalker): "If a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it".
@@ -5013,6 +5015,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   asEntersChoose: true,
   asEntersRemoveCounters: true,
   asEntersRollDice: true,
+  asEntersEmblem: true,
   wouldDie: true,
   exileInsteadOfOpponentGraveyard: true,
   exileInsteadOfGraveyard: true,

@@ -34,6 +34,7 @@ import { DRAGON_NEEDS } from './dragons';
 import { EFFECT_LOWERINGS } from './effects';
 import { SEARCH_NEEDS } from './effects-more';
 import { ELVEN_COUNCIL_REVEAL_NEEDS } from './elven-council-reveal';
+import { ENTERS_EMBLEM_NEEDS } from './enters-emblem';
 import { EXILED_WITH_NEEDS } from './exiled-with';
 import type { FeatureRef } from './features';
 import { FINALE_NEEDS } from './finale';
@@ -219,6 +220,7 @@ export const DECLARED_NEEDS: readonly FeatureRef[] = [
     ...AURA_GRAVEYARD_NEEDS,
     ...LIMIT_BREAK_G1_NEEDS,
     ...COUNTER_BLITZ_G_NEEDS,
+    ...ENTERS_EMBLEM_NEEDS,
     ...COUNTER_GROUP_A_NEEDS,
     ...COUNTER_INTELLIGENCE_G2_NEEDS,
     ...COUNTER_INTELLIGENCE_G3_NEEDS,

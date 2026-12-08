@@ -1116,6 +1116,10 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
     case 'playFromLinkedExile':
       // CR 607.2a, 601.2a (Evendo Brushrazer): the cards are the ones the permanent exiled with its linked ability (checked by `checkLinkedExile`).
       // Share the Spoils (CR 305.1, 609.4b): `turnPlayer`, the player whose turn it is holds the permission, once a turn, and the mana may be spent as of any color.
+      // The emblem of Tibalt, Cosmic Impostor (CR 609.4b): `anyManaColor`, for the permission of its controller, which is not used up.
+      if (s.anyManaColor !== undefined && s.anyManaColor !== true) {
+        issue(out, `${path}.anyManaColor`, 'anyManaColor must be true when present');
+      }
       if (s.turnPlayer !== undefined) {
         const tp = s.turnPlayer as { anyManaColor?: unknown };
         if (typeof tp !== 'object' || tp === null) {

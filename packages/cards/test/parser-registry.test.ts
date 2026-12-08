@@ -1791,6 +1791,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.play-linked-exile': asIs,
   'static.play-linked-exile-lands-and-spells': asIs,
   'static.play-linked-exile-each-turn': asIs,
+  'static.play-linked-exile-any-color': asIs,
+  'replacement.as-enters-get-emblem': asIs,
   'condition.devotion': permanent((e) => `As long as ${e}, ~ has flying.`),
   'condition.control-different-powers': permanent(
     (e) => `As long as ${e}, you may cast creature spells from the top of your library.`,

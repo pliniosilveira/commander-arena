@@ -280,6 +280,8 @@ export interface LinkedExilePlaySource {
   readonly condition?: Condition;
   /** `turnPlayer` of the ability (Share the Spoils): the holder is the player whose turn it is, once a turn, and the condition is not read. */
   readonly turnPlayer?: { readonly anyManaColor?: true };
+  /** `anyManaColor` of the ability (the emblem of Tibalt, Cosmic Impostor): the mana to cast a spell with this permission may be spent as though it were mana of any color. */
+  readonly anyManaColor?: true;
 }
 
 /**
@@ -918,6 +920,7 @@ function buildIndex(state: GameState): BoardIndex {
           object,
           ...(a.condition === undefined ? {} : { condition: a.condition }),
           ...(a.static.turnPlayer === undefined ? {} : { turnPlayer: a.static.turnPlayer }),
+          ...(a.static.anyManaColor === true ? { anyManaColor: true as const } : {}),
         });
       }
     }
@@ -955,6 +958,16 @@ function buildIndex(state: GameState): BoardIndex {
     }
     reductions.push(...costReductionsOf(object, printed));
     flashes.push(...flashesOf(object, printed));
+    // Tibalt, Cosmic Impostor (CR 114.4, 607.2a): "You may play cards exiled with ~": the cards the emblem remembers (`GameObject.linkedExile`).
+    for (const a of printed) {
+      if (a.kind === 'static' && a.static.kind === 'playFromLinkedExile') {
+        linkedExilePlays.push({
+          object,
+          ...(a.condition === undefined ? {} : { condition: a.condition }),
+          ...(a.static.anyManaColor === true ? { anyManaColor: true as const } : {}),
+        });
+      }
+    }
     // Tamiyo, Field Researcher: "You may cast spells from your hand without paying their mana costs."
     for (const a of printed) {
       if (a.kind === 'static' && a.static.kind === 'castOnceEachTurn') {

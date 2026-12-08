@@ -21,8 +21,16 @@ function exiledWith(source: LinkedExilePlaySource, obj: GameObject): boolean {
   return (source.object.linkedExile ?? []).includes(obj.id);
 }
 
-/** Whether a permanent `seat` controls lets them play `obj`, a card in exile, because it exiled the card with its linked ability, with its condition true as it is now. */
-function ownPermission(state: GameState, seat: SeatId, obj: GameObject): boolean {
+/**
+ * The permission of a permanent (or an emblem, Tibalt, Cosmic Impostor) `seat` controls that lets them play `obj`, a card in exile, because it exiled the card with its linked ability, with its
+ * condition true as it is now; null when none does. One that lets the mana be spent as though of any color is preferred, as the player may choose which permission they use.
+ */
+function ownPermissionSource(
+  state: GameState,
+  seat: SeatId,
+  obj: GameObject,
+): LinkedExilePlaySource | null {
+  let found: LinkedExilePlaySource | null = null;
   for (const source of linkedExilePlaySources(state)) {
     if (source.turnPlayer !== undefined) continue;
     if (controllerOf(state, source.object) !== seat) continue;
@@ -31,10 +39,16 @@ function ownPermission(state: GameState, seat: SeatId, obj: GameObject): boolean
       source.condition === undefined ||
       evaluateCondition(state, source.condition, { controller: seat, source: source.object.id })
     ) {
-      return true;
+      if (source.anyManaColor === true) return source;
+      found ??= source;
     }
   }
-  return false;
+  return found;
+}
+
+/** Whether a permission `seat` has lets them play `obj` (see `ownPermissionSource`). */
+function ownPermission(state: GameState, seat: SeatId, obj: GameObject): boolean {
+  return ownPermissionSource(state, seat, obj) !== null;
 }
 
 /** The permanent with a `turnPlayer` permission that lets `seat` play `obj` now (it is their turn, they are in the game and have not used the permission this turn), or null. */
@@ -83,6 +97,10 @@ export function linkedExileTurnUse(
 
 /** Whether the spell cast from exile as `obj` is cast with a `turnPlayer` permission that lets its mana be spent as though it were mana of any color (CR 609.4b). */
 export function linkedExileAnyColor(state: GameState, seat: SeatId, obj: GameObject): boolean {
+  // Tibalt, Cosmic Impostor (CR 609.4b): the emblem's own permission carries the rider as well.
+  if (obj.zone === 'exile' && ownPermissionSource(state, seat, obj)?.anyManaColor === true) {
+    return true;
+  }
   return linkedExileTurnUse(state, seat, obj)?.turnPlayer?.anyManaColor === true;
 }
 

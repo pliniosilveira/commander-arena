@@ -239,6 +239,12 @@ export interface GameObject {
    */
   readonly emblemOf?: string;
   /**
+   * On an emblem made as a permanent entered (`asEntersEmblem`, Tibalt, Cosmic Impostor; CR 114.1, 607.2a): the permanent that made it, as it was. "Exiled with ~" in the emblem names the
+   * cards that permanent exiled with its linked abilities, which the emblem remembers in `linkedExile` as they are exiled (also after the permanent has left the battlefield: last-known
+   * information, CR 113.7a). Absent on every other object.
+   */
+  readonly emblemSource?: ObjectId;
+  /**
    * Present on a permanent that entered from a spell cast for its evoke cost (CR 702.74a, D-121): the
    * fact "its evoke cost was paid", which gives it the sacrifice trigger (`rules/derive-alt.ts`). A new
    * object after any zone change (CR 400.7) has none. Absent otherwise.

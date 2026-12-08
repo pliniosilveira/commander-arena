@@ -122,7 +122,7 @@ import {
   tokenDefinitionOf,
   withReplacers,
 } from './effect-support';
-import { createEmblem } from './emblem';
+import { createEmblem, rememberInEmblems } from './emblem';
 import { runEmpowerJace } from './empower';
 import { requireAttackingPlayer } from './encore';
 import { gainEnergy, loseEnergy } from './energy';
@@ -914,12 +914,17 @@ export function runInstruction(
     // CR 607.2a (D-139): a card exiled by a linked ability is remembered by the permanent that exiled it, if it still is that permanent.
     const owner =
       instruction.linkTo === undefined ? undefined : untilled.objects[instruction.linkTo];
-    const linked =
+    const linkedOwn =
       owner?.zone === 'battlefield' && result.newObject !== null && instruction.to === 'exile'
         ? patchObject(untilled, owner.id, {
             linkedExile: [...(owner.linkedExile ?? []), ...movedObjects],
           })
         : untilled;
+    // Tibalt, Cosmic Impostor (CR 607.2a, 113.7a): the emblem the permanent made as it entered remembers the cards too, whether or not the permanent is still on the battlefield.
+    const linked =
+      instruction.linkTo !== undefined && result.newObject !== null && instruction.to === 'exile'
+        ? rememberInEmblems(linkedOwn, instruction.linkTo, movedObjects)
+        : linkedOwn;
     // CR 702.75a (D-145): a card exiled face down by Hideaway is visible to the controller of the permanent that exiled it.
     // CR 406.3 (D-187): a card an effect exiled face down, with no one to look at it, is only marked.
     const hidden =
@@ -1928,35 +1933,44 @@ function runEffect(
           return { ...done(state), lastMoved: [] };
         const [firstChooser, ...laterChoosers] = choosers ?? [];
         // Cruelclaw's Heist (CR 701.20a, 402.3): "Target opponent reveals their hand": every card of that hand is shown to all players before the choice.
+        // Valki, God of Lies (CR 701.20a, 608.2d): "Each opponent reveals their hand. For each opponent, exile a creature card they revealed this way": a selector that names several players
+        // reveals each hand and makes one choice for each hand, the controller choosing among the cards of that hand.
+        const handOwners =
+          sel.fromHandOf === undefined ? [] : resolvePlayers(state, sel.fromHandOf, ctx, targets);
         const revealEvents: GameEvent[] = [];
         if (sel.revealHand === true && sel.fromHandOf !== undefined) {
-          const [owner] = resolvePlayers(state, sel.fromHandOf, ctx, targets);
-          const shown = (owner === undefined ? [] : (state.seats[owner]?.hand ?? [])).flatMap(
-            (id) => {
+          for (const owner of handOwners) {
+            const shown = (state.seats[owner]?.hand ?? []).flatMap((id) => {
               const card = state.objects[id];
               return card?.card == null
                 ? []
                 : [{ card: card.card, name: derive(state, card).name }];
-            },
-          );
-          if (owner !== undefined && shown.length > 0) {
-            revealEvents.push({
-              kind: 'cardsRevealed',
-              seat: owner,
-              cards: shown.map((c) => c.card),
-              names: shown.map((c) => c.name),
-              from: 'hand',
             });
+            if (shown.length > 0) {
+              revealEvents.push({
+                kind: 'cardsRevealed',
+                seat: owner,
+                cards: shown.map((c) => c.card),
+                names: shown.map((c) => c.name),
+                from: 'hand',
+              });
+            }
           }
         }
         // King Narfi's Betrayal (CR 608.2d, 607.2a): "you may exile a creature or planeswalker card from each graveyard": one choice for each graveyard.
         const graveyards =
           sel.eachGraveyard === true ? seatsInOrder(state, res.controller) : [undefined];
+        // One choice for each hand when the selector names several players (the hand owner of each choice); one player's hand is the one choice.
+        const hands =
+          sel.fromHandOf !== undefined && handOwners.length > 1 ? handOwners : [undefined];
+        const choices = graveyards.flatMap((graveyard) =>
+          hands.map((hand) => ({ graveyard, hand })),
+        );
         return {
           ...done(
             state,
             revealEvents,
-            graveyards.map((graveyard) => ({
+            choices.map(({ graveyard, hand }) => ({
               kind: 'chooseMove' as const,
               ...(graveyard === undefined ? {} : { graveyardOf: graveyard }),
               ...(effect.linked === true && res.source !== null ? { linkTo: res.source } : {}),
@@ -1997,7 +2011,7 @@ function runEffect(
               ...(sel.fromHandOf === undefined
                 ? {}
                 : (() => {
-                    const [owner] = resolvePlayers(state, sel.fromHandOf, ctx, targets);
+                    const owner = hand ?? handOwners[0];
                     return owner === undefined ? { among: [] } : { handOf: owner };
                   })()),
               // Oblivion Sower (CR 108.3, 608.2d): "land cards that player owns from exile": the cards in exile the player owns, whenever they were exiled.
