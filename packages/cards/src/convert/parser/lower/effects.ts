@@ -201,6 +201,7 @@ import { MANIFEST_DREAD_LOWERINGS } from './manifest-dread';
 import { MARDU_SURGE_LOWERINGS } from './mardu-surge';
 import { MAY_PLAY_THIS_WAY_FREE_LOWERINGS } from './may-play-this-way-free';
 import { MELD_LOWERINGS } from './meld';
+import { MISHRA_E2_LOWERINGS } from './mishra-e2';
 import { MONARCH_LOWERINGS } from './monarch';
 import { MOVE_COUNTERS_LOWERINGS } from './move-counters';
 import { NEXT_SPELL_LOWERINGS } from './next-spell';
@@ -3921,6 +3922,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...KENRITH_LOWERINGS,
   ...PUT_MILLED_LOWERINGS,
   ...QUICK_DRAW_LOWERINGS,
+  ...MISHRA_E2_LOWERINGS,
   ...EARTHBEND_LOWERINGS,
   ...REVEAL_COMPARE_LOWERINGS,
   ...KEFKA_LOWERINGS,
@@ -4108,6 +4110,7 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
         kind === 'notCast' ||
         kind === 'discardedCardHasKeyword' ||
         kind === 'costContainsX' ||
+        kind === 'sacrificedToActivate' ||
         kind === 'unlessReturn' ||
         kind === 'diesThisWay' ||
         kind === 'thePlayerIs' ||

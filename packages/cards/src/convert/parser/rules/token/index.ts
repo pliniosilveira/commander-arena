@@ -38,6 +38,8 @@ import {
   TOKEN_COPY_EXCEPT_ADDITIVE,
   TOKEN_COPY_EXCEPT_ADDITIVE_COLORED,
 } from './copy-except';
+import { COPY_EXCEPT_NAME_TOKEN_RULES } from './copy-except-name';
+
 import {
   TOKEN_COPY_EXCEPT_ADDITIVE_QUOTED,
   TOKEN_COPY_EXCEPT_PT,
@@ -815,8 +817,8 @@ export const TOKEN_DEFINED_PT = defineRule<IrToken>({
 
 /**
  * `token.noncreature-named`: "a colorless snow artifact token named Icy Manalith with \"{T}: Add one mana of any color.\"" (issue 345, Svella, Ice Shaper; CR 111.4, 205.4 snow,
- * 111.3): a token that is no creature (so it has no power or toughness and no creature type), with the name the effect gives it and the abilities in its quotes. One token. Not read:
- * a color, a creature type, a number for the count, "creature", no name, no quoted ability, a keyword besides the quotes, another card type.
+ * 111.3): a token that is no creature (so it has no power or toughness and no creature type), with the name the effect gives it and the abilities in its quotes, if any ("a colorless
+ * artifact token named Scrap" has none). One token. Not read: a color, a creature type, a number for the count, "creature", no name, a keyword besides the quotes, another card type.
  */
 export const TOKEN_NONCREATURE_NAMED = defineRule<IrToken>({
   id: 'token.noncreature-named',
@@ -826,9 +828,9 @@ export const TOKEN_NONCREATURE_NAMED = defineRule<IrToken>({
   examples: [
     'a colorless snow artifact token named Icy Manalith with "{T}: Add one mana of any color."',
     'a colorless artifact token named Gem with "{T}: Add {C}."',
+    'a colorless artifact token named Scrap',
   ],
   rejects: [
-    'a colorless snow artifact token named Icy Manalith',
     'a colorless snow artifact token with "{T}: Add one mana of any color."',
     'a green snow artifact token named Icy Manalith with "{T}: Add one mana of any color."',
     'a colorless snow artifact creature token named Icy Manalith with "{T}: Add one mana of any color."',
@@ -848,13 +850,22 @@ export const TOKEN_NONCREATURE_NAMED = defineRule<IrToken>({
         ),
         literal('artifact token named '),
         TOKEN_NAME,
-        literal(' with '),
-        satisfy(
-          tokenWith(TOKEN_QUOTED_ABILITY_OR_CREW_BONUS),
-          (w) => w.abilities.length > 0 && w.keywords.length === 0,
+        // Abilities in quotes are optional: "a colorless artifact token named Scrap" has none (CR 111.4, 111.3).
+        optional(
+          map(
+            sequence(
+              literal(' with '),
+              satisfy(
+                tokenWith(TOKEN_QUOTED_ABILITY_OR_CREW_BONUS),
+                (w) => w.abilities.length > 0 && w.keywords.length === 0,
+              ),
+            ),
+            ([, w]) => w.abilities,
+          ),
+          [] as readonly IrQuotedAbility[],
         ),
       ),
-      ([article, snow, , named, , { abilities }]): Bare => ({
+      ([article, snow, , named, abilities]): Bare => ({
         kind: 'token',
         colors: [],
         types: ['artifact'],
@@ -1102,6 +1113,8 @@ export const TOKEN_RULES = [
   TOKEN_NUMBER_OF,
   // Before `token.copy`: a family takes the first rule that reads, and the plain copy would stop short of ", except it's ...".
   TOKEN_COPY_EXCEPT_ADDITIVE_COLORED,
+  // Mishra deck, group C: "..., except its name is ~'s Warform and it's a 4/4 Construct artifact creature in addition to its other types"; "a copy of that artifact".
+  ...COPY_EXCEPT_NAME_TOKEN_RULES,
   TOKEN_COPY_EXCEPT,
   TOKEN_COPY_EXCEPT_ADDITIVE,
   TOKEN_COPIES_EXCEPT_ADDITIVE,

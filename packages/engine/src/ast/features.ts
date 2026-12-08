@@ -303,10 +303,14 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'copyEntersAddsStatics',
     // "..., except it's an Illusion in addition to its other types and it has \"When this creature becomes the target of a spell or ability, sacrifice it.\"" (`entersAsCopy.addTriggered`, CR 707.9b).
     'copyEntersAddsTriggered',
+    // "..., except it's an artifact and it has \"{T}: Add {U}.\"" (`entersAsCopy.addActivated`, CR 707.9b).
+    'copyEntersAddsActivated',
     // "Reveal the top X cards of your library. Put all land cards from among them onto the battlefield tapped" (`lookAtTop` with `take.all`, CR 701.20).
     'lookTakeAll',
     // "Reveal the top X cards of your library. You may put any number of permanent cards with mana value X or less from among them onto the battlefield" (`lookAtTop` with `take.any`, CR 701.20, 202.3).
     'lookTakeAny',
+    // Smelting Vat (CR 202.3, 608.2h): "Put up to two noncreature artifact cards with total mana value less than or equal to the sacrificed artifact's mana value from among them onto the battlefield" (`lookAtTop` with `take.totalManaValueAtMost`).
+    'lookTakeTotalAtMost',
     // "If any of those cards shares a card type with that spell" (`objectMatches` of `moved` with `any` and `sharesCardTypeWith`, CR 205.2a, 608.2c).
     'movedSharesTypeWithSpell',
     // Issue 103: "Return it to the command zone at the beginning of the next end step." (`delayedTrigger` of a `moveToZone` to the command zone).
@@ -864,6 +868,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'turnedFaceUp',
     'discarded',
     'diesBatch',
+    'leavesBatch',
     'entersBatch',
     // D-229: "one or more cards leave your graveyard", "one or more cards are put into exile from your library and/or your graveyard".
     'leftGraveyard',
@@ -1016,6 +1021,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'activatesAbilityX',
     // Avalanche of Sector 7: "an opponent activates an ability of an artifact they control" (`activatesAbility` with `ofSource`).
     'activatesAbilityOfSource',
+    // Ashnod the Uncaring: "if one or more permanents were sacrificed to activate it" (`activatesAbility` with `sacrificedAsCost`).
+    'activatesAbilitySacrificed',
     // Flourishing Defenses: "Whenever a -1/-1 counter is put on a creature" (`countersAdded` with `each`).
     'countersAddedEach',
     // Bold Plagiarist: "Whenever an opponent puts one or more counters on a creature they control" (`countersAdded` with `by` "opponent" and `byControls`),
@@ -1142,6 +1149,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'flanking',
     'extort',
     'affinity',
+    // CR 702.48a: "Artifact offering" (Blast-Furnace Hellkite).
+    'offering',
     // CR 702.125a: Undaunted.
     'undaunted',
     'convoke',
@@ -2375,6 +2384,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'colorsAmong',
     // CR 613.4c: "the greatest power among creature cards in your graveyard" (a static ability's +X/+0).
     'greatestPowerAmong',
+    // CR 202.3, 613.4c: "the greatest mana value among artifacts you control" (a static ability's +X/+0).
+    'greatestManaValueAmong',
     // CR 122.1, 604.3 (Toph, the Blind Bandit): "the number of +1/+1 counters on lands you control" (a characteristic-defining ability's amount).
     'countersAmong',
     // D-518: "the number of card types among cards in your graveyard" (Delirium).
@@ -2675,6 +2686,7 @@ export const RESTRICTABLE_BY_EFFECT: readonly Restriction[] = [
 export const LOOK_BACK_TRIGGER_KINDS: readonly Trigger['kind'][] = [
   'dies',
   'diesBatch',
+  'leavesBatch',
   'permanentSacrificed',
   'leavesBattlefield',
 ];
@@ -2895,10 +2907,14 @@ export const ABILITY_FEATURES = [
   'copyEntersAddsStatics',
   /** "..., except it has \"<triggered ability>\"" (CR 707.9b): the engine's `entersAsCopy.addTriggered`. */
   'copyEntersAddsTriggered',
+  /** "..., except it has \"<activated or mana ability>\"" (CR 707.9b): the engine's `entersAsCopy.addActivated`. */
+  'copyEntersAddsActivated',
   /** "Put all land cards from among them onto the battlefield tapped" (CR 701.20, 608.2c): the engine's `lookAtTop` with `take.all`, no question. */
   'lookTakeAll',
   /** "You may put any number of permanent cards with mana value X or less from among them onto the battlefield" (CR 701.20, 202.3): the engine's `lookAtTop` with `take.any`. */
   'lookTakeAny',
+  /** "... with total mana value less than or equal to the sacrificed artifact's mana value" (Smelting Vat, CR 202.3, 608.2h): the engine's `lookAtTop` with `take.totalManaValueAtMost`, a total read as the effect runs. */
+  'lookTakeTotalAtMost',
   /** "If any of those cards shares a card type with that spell" (CR 205.2a, 608.2c): the engine's `objectMatches` of `moved` with `any`, its filter reading `sharesCardTypeWith` of the spell the trigger is about. */
   'movedSharesTypeWithSpell',
   /** "Return it to the command zone at the beginning of the next end step" (issue 103, CR 603.7c, 903.9): a `delayedTrigger` of a `moveToZone` to the command zone of the `moved` commander. */
@@ -3027,6 +3043,8 @@ export const TRIGGER_FEATURES = [
   'activatesAbilityX',
   /** "Whenever an opponent activates an ability of an artifact they control" (CR 602.2, 603.2): the engine's `activatesAbility` with `ofSource`. */
   'activatesAbilityOfSource',
+  /** "Whenever you activate an ability, if one or more permanents were sacrificed to activate it" (CR 602.2b, 603.4): the engine's `activatesAbility` with `sacrificedAsCost`. */
+  'activatesAbilitySacrificed',
   /** "Whenever a -1/-1 counter is put on a creature" (CR 122.6, 603.2): the engine's `countersAdded` with `each`, once for each counter. */
   'countersAddedEach',
   /** "Whenever an opponent puts one or more counters on a creature they control" (CR 122.6, 109.4): the engine's `countersAdded` with `by` "opponent" and `byControls`. */
@@ -4008,7 +4026,7 @@ export const TOKEN_KINDS = [
   'copyOf',
   /** "Create two tapped Treasure tokens" (CR 110.5b, D-131): the engine's `createToken.tapped`. */
   'tapped',
-  /** "A token that's a copy of that card, except it's a 4/4 black Zombie" (CR 707.9b, D-382): the engine's `copyOf` with `setPt`, `setColors`, `setCreatureTypes`, `setTypes`, `noManaCost`. */
+  /** "A token that's a copy of that card, except it's a 4/4 black Zombie" (CR 707.9b, D-382): the engine's `copyOf` with `setPt`, `setColors`, `setCreatureTypes`, `setTypes`, `setName`, `noManaCost`. */
   'copyExceptions',
   /** "Create a tapped ... token that's attacking that opponent" (CR 508.4, D-648): the engine's `createToken.attacking`. */
   'attacking',
@@ -4087,6 +4105,8 @@ export const AMOUNT_KINDS = [
   'colorsAmong',
   /** "The greatest power among creature cards in your graveyard" (CR 613.4c, 604.3): the engine's `greatestPowerAmong`, a static ability's +X/+0. */
   'greatestPowerAmong',
+  /** "The greatest mana value among artifacts you control" (CR 202.3, 613.4c): the engine's `greatestManaValueAmong`, a static ability's +X/+0. */
+  'greatestManaValueAmong',
   /** "The number of +1/+1 counters on lands you control" (CR 122.1, 604.3): the engine's `countersAmong`, a characteristic-defining ability's amount. */
   'countersAmong',
   /** "The number of card types among cards in your graveyard" (CR 205.2a, D-518): the engine's `cardTypesAmong`. */
@@ -4401,8 +4421,10 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   copyEntersExilesTwo: true,
   copyEntersAddsStatics: true,
   copyEntersAddsTriggered: true,
+  copyEntersAddsActivated: true,
   lookTakeAll: true,
   lookTakeAny: true,
+  lookTakeTotalAtMost: true,
   movedSharesTypeWithSpell: true,
   delayedReturnToCommandZone: true,
   delayedReturnToHand: true,
@@ -4731,6 +4753,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   turnedFaceUp: true,
   discarded: true,
   diesBatch: true,
+  leavesBatch: true,
   entersBatch: true,
   leftGraveyard: true,
   exiledFromLibraryOrGraveyard: true,
@@ -4813,6 +4836,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   entersFromGraveyard: true,
   activatesAbilityX: true,
   activatesAbilityOfSource: true,
+  activatesAbilitySacrificed: true,
   countersAddedEach: true,
   countersAddedByOpponent: true,
   lifeLostBatch: true,
@@ -4904,6 +4928,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   flanking: true,
   extort: true,
   affinity: true,
+  offering: true,
   undaunted: true,
   convoke: true,
   improvise: true,

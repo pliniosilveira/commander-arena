@@ -4025,6 +4025,7 @@ function checkCountOnly(
     | 'countOf'
     | 'colorsAmong'
     | 'greatestPowerAmong'
+    | 'greatestManaValueAmong'
     | 'cardTypesAmong'
     | 'countersAmong' = 'countOf',
   /** D-149: a "+N/+N" count (layer 7c) may name a keyword, read after layer 6; a characteristic-defining ability (layer 7a) may not. */
@@ -4052,13 +4053,15 @@ function checkCountOnly(
   }
   checkFilter(amount.filter, `${path}.filter`, out);
   if (
-    kind === 'colorsAmong' &&
+    (kind === 'colorsAmong' || kind === 'greatestManaValueAmong') &&
     filterSome(amount.filter, (f) => f.zone !== undefined && f.zone !== 'battlefield')
   ) {
     issue(
       out,
       `${path}.filter.zone`,
-      'only permanents on the battlefield have their colors counted',
+      kind === 'colorsAmong'
+        ? 'only permanents on the battlefield have their colors counted'
+        : 'only the mana value of permanents on the battlefield is read (CR 613.8)',
     );
   }
   if (
@@ -4251,6 +4254,18 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
       issue(out, `${path}.counter`, 'counter is the name of a kind of counter');
     }
     checkCountOnly(amount, path, out, 'countersAmong', false);
+    return;
+  }
+  // CR 202.3, 613.4c (Glint Raker): "the greatest mana value among artifacts you control": plain (+X/+X) only, of permanents on the battlefield.
+  if (amount?.kind === 'greatestManaValueAmong') {
+    if (!plain) {
+      issue(
+        out,
+        path,
+        'a characteristic-defining ability counts objects, not a greatest mana value',
+      );
+    }
+    checkCountOnly(amount, path, out, 'greatestManaValueAmong', false);
     return;
   }
   // CR 613.4c: "the greatest power among creature cards in your graveyard": plain (+X/+X) only, of cards outside the battlefield.
@@ -6689,6 +6704,10 @@ function checkCopyExceptions(
   if (spec.startingLoyalty !== undefined && !isCount(spec.startingLoyalty)) {
     issue(out, `${path}.startingLoyalty`, 'startingLoyalty is a whole number from 0');
   }
+  // CR 707.9a, 707.9b (Mishra, Eminent One): "except its name is ...".
+  if (spec.setName !== undefined && (typeof spec.setName !== 'string' || spec.setName === '')) {
+    issue(out, `${path}.setName`, 'setName is a non-empty name');
+  }
 }
 
 /**
@@ -7155,6 +7174,8 @@ export const MAY_EFFECT_KINDS = [
   'gainLife',
   // Sephiroth, Fallen Hero (CR 608.2d, 122.6): "you may put a cell counter on target creature. Until end of turn, ...": the counters are the one instruction the question is about.
   'addCounters',
+  // Workshop Elders (CR 608.2c, 613.1d): "you may have target noncreature artifact you control become a 0/0 artifact creature. If you do, put four +1/+1 counters on it.": a permanent that became it is something done.
+  'setTypes',
   // Multiple Choice (CR 608.2d, 102.1): "you may choose a player. They return a creature they control ...": the player is what "they" reads; no "if you do" is read after it (it counts nothing done).
   'choosePlayer',
 ];
@@ -10693,6 +10714,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         } else {
           checkStateAmount(limit, `${path}.take.manaValueAtMost`, out, 'a mana value limit');
         }
+      }
+      if (e.take?.totalManaValueAtMost !== undefined) {
+        // CR 202.3 (Smelting Vat): a total mana value read as the effect runs, with the cards put onto the battlefield and no fixed total.
+        if (e.take.to !== 'battlefield' || e.take.totalManaValue !== undefined) {
+          issue(
+            out,
+            `${path}.take.totalManaValueAtMost`,
+            'totalManaValueAtMost is for cards put onto the battlefield, and has no totalManaValue',
+          );
+        }
+        checkAmount(e.take.totalManaValueAtMost, `${path}.take.totalManaValueAtMost`, scope, out);
       }
       if (e.take?.totalManaValue !== undefined) {
         // D-230: a whole number, with the cards put onto the battlefield.

@@ -838,6 +838,19 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       if (missing.length > 0) return failure(t, missing);
       return ok({ kind: 'diesBatch', what: filter.value });
     }
+    case 'leavesBatch': {
+      // "Whenever one or more artifacts you control leave the battlefield during your turn" (Oni-Cult Anvil, CR 603.10a, 603.2c, 603.6c).
+      if (t.subject === undefined) return failure(t);
+      const filter = lowerFilter(t.subject);
+      if (!filter.ok) return filter;
+      const missing = missingFeatures(['trigger:leavesBatch']);
+      if (missing.length > 0) return failure(t, missing);
+      return ok({
+        kind: 'leavesBatch',
+        what: filter.value,
+        ...(t.duringTurn === 'you' ? { duringTurn: 'you' as const } : {}),
+      });
+    }
     case 'discarded': {
       // "Whenever you discard a card" (stage P49, D-206, CR 701.9a): the player is relative to the controller.
       const who = whoOf(t.actor);
@@ -2007,6 +2020,9 @@ function lowerTriggeredAbility(
   ctx.combatDamageToCreatureTrigger =
     triggers.length > 0 &&
     triggers.every((t) => t.kind === 'dealsCombatDamage' && t.to === 'creature');
+  ctx.combatDamageToPlayerTrigger =
+    triggers.length > 0 &&
+    triggers.every((t) => t.kind === 'dealsCombatDamage' && t.to === 'player');
   ctx.triggeredBody = true;
   ctx.deathOfOther =
     triggers.length > 0 && triggers.every((t) => t.kind === 'dies' && !('kind' in t.what));
@@ -2084,6 +2100,16 @@ function lowerTriggeredAbility(
     const blocked = missingFeatures(['selector:xInManaCost', 'trigger:activatesAbilityX']);
     if (blocked.length > 0) return failure(ifWritten, blocked);
     triggers.splice(0, triggers.length, ...folded);
+  } else if (ifWritten?.test.kind === 'sacrificedToActivate') {
+    // "Whenever you activate an ability of an artifact or creature that isn't a mana ability, if one or more permanents were sacrificed to activate it, ..." (Ashnod the Uncaring, CR 602.2b,
+    // 118.3, 603.4): about the ability of the event itself, so a part of the one `activatesAbility` event, read as it happens (the engine's `sacrificedAsCost`).
+    const [only] = triggers;
+    if (events.length !== 1 || only?.kind !== 'activatesAbility') {
+      return failure(ifWritten, []);
+    }
+    const blocked = missingFeatures(['trigger:activatesAbilitySacrificed']);
+    if (blocked.length > 0) return failure(ifWritten, blocked);
+    triggers[0] = { ...only, sacrificedAsCost: true };
   } else if (ifWritten?.test.kind === 'youAreDefendingPlayer') {
     // "Whenever a creature an opponent controls attacks, if you're the defending player, ..." (Kazuul, CR 508.5, 603.4): whom the creature was declared as attacking is a part of the
     // event of the one `attacks` trigger, read as the attack is declared (the engine's `at: 'defendingYou'`), not an intervening "if" of its own.
@@ -2858,6 +2884,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:combatDamageBatch',
   'trigger:damageBatch',
   'trigger:diesBatch',
+  'trigger:leavesBatch',
   'trigger:becomesAttached',
   'trigger:discarded',
   'trigger:exerted',

@@ -215,6 +215,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.bestow': asIs,
   // Eldrazi Incursion deck, group F (Elder Deep-Fiend).
   'keyword.emerge': asIs,
+  'keyword.offering': asIs,
   // Stage P23: Spectacle, Unearth and Escape are lines of their own.
   'keyword.spectacle': asIs,
   'keyword.freerunning': asIs,
@@ -266,6 +267,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.level-up': asIs,
   'token.copy': spell((e) => `Create ${e}.`),
   'token.copy-that-creature': permanent((e) => `Whenever another creature enters, create ${e}.`),
+  // Mishra deck, group C (Mirrorworks, Mishra, Eminent One).
+  'token.copy-that-artifact': permanent((e) => `Whenever another artifact enters, create ${e}.`),
+  'token.copy-except-name-additive': permanent(
+    (e) => `Whenever you discard a creature card, create ${e}.`,
+  ),
   // Hashaton deck group 5 (D-382): a copy with exceptions of characteristics.
   'token.copy-except': permanent((e) => `Whenever you discard a creature card, create ${e}.`),
   // Issue 103 (Will of the Temur): the same copy with exceptions that are in addition to what it copies.
@@ -1066,6 +1072,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.enters-as-copy-except-quoted': asIs,
   // Dungeons of Death deck (issue 184, Phantasmal Image).
   'replacement.enters-as-copy-except-type-quoted': asIs,
+  // Mishra deck, group C (Machine God's Effigy).
+  'replacement.enters-as-copy-except-type-activated-quoted': asIs,
   'replacement.enters-as-copy-graveyard': asIs,
   'replacement.enters-as-copy-exile-two': asIs,
   // Counter Intelligence deck, group 3 (Phyrexian Metamorph).
@@ -1352,6 +1360,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `At the beginning of each end step, ~ deals damage to each opponent ${e}.`,
   ),
   'trigger.dies-batch': whenever,
+  'trigger.leaves-batch': whenever,
   // Gisa deck, group 2 (D-464, D-465): "you commit a crime", "you create or sacrifice a token", "Skeletons and Zombies you control".
   'trigger.commit-crime': whenever,
   'trigger.give-gift': whenever,
@@ -1692,6 +1701,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `When ~ enters, ${e} gets +1/+0 until end of turn.`,
   ),
   'noun.attacking-opponents': permanent((e) => `When ~ enters, ${e} get +1/+0 until end of turn.`),
+  'noun.attacking-opponent-players': permanent((e) => `${cap(e)} have double strike.`),
   // Quandrix Unlimited, group D1: "Auras, Equipment, and modified creatures you control gain hexproof until end of turn."
   'noun.auras-equipment-modified': spell((e) => `${cap(e)} gain hexproof until end of turn.`),
   // Stage P64 (D-217): the nouns, effects and conditions of the Vraska EDHREC deck's second group.
@@ -1935,6 +1945,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.cost-contains-x': permanent(
     (e) =>
       `Whenever you cast an instant or sorcery spell or activate an ability, if ${e}, copy that spell or ability.`,
+  ),
+  // Ashnod the Uncaring: the intervening "if" of the activation trigger.
+  'condition.sacrificed-to-activate': permanent(
+    (e) =>
+      `Whenever you activate an ability of an artifact or creature that isn't a mana ability, if ${e}, you may copy that ability. You may choose new targets for the copy.`,
   ),
   // Issue 100 (Baral and Kari Zev): "you cast your first instant or sorcery spell each turn".
   'trigger.cast-first-of-kind': whenever,

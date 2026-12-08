@@ -195,8 +195,104 @@ export const EFFECT_LOOK_TOP_LAND_MAY_BATTLEFIELD = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.reveal-that-many-take-hand`: "reveal that many cards from the top of your library. Put an artifact card revealed this way into your hand and the rest into your graveyard"
+ * (Glint Raker; CR 701.20a: every one of the cards is shown to all players, 608.2c: a card that must be put is put whenever one matches, so with none of the kind among them everything
+ * goes into the graveyard, 404.1). "That many" is the damage of the combat damage event that triggered the ability (the lowering reads it only there). The engine's `lookAtTop` with
+ * `revealAll`, a `take` of one card (`min` 1) into the hand and the rest into the graveyard. The "you may" before it is the offer of the ability. Not read: a number of cards, X, another
+ * library, a card "you may" put, more than one card, another place for the card or for the rest.
+ */
+export const EFFECT_REVEAL_THAT_MANY_TAKE_HAND = defineRule<Clauses>({
+  id: 'effect.reveal-that-many-take-hand',
+  family: 'effect',
+  leading: ['reveal'],
+  cites: [
+    'CR 701.20a (Reveal)',
+    'CR 701.20b (Reveal)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 404.1 (Graveyard)',
+  ],
+  examples: [
+    'reveal that many cards from the top of your library. Put an artifact card revealed this way into your hand and the rest into your graveyard',
+    'reveal that many cards from the top of your library. put a creature card revealed this way into your hand and the rest into your graveyard',
+  ],
+  rejects: [
+    'reveal that many cards from the top of your library',
+    'reveal that many cards from the top of your library. put an artifact card revealed this way into your hand',
+    'reveal that many cards from the top of your library. put an artifact card revealed this way onto the battlefield and the rest into your graveyard',
+    'reveal that many cards from the top of your library. you may put an artifact card revealed this way into your hand and the rest into your graveyard',
+    'reveal that many cards from the top of your library. put an artifact card revealed this way into your hand and the rest on the bottom of your library',
+    'reveal the top five cards from the top of your library. put an artifact card revealed this way into your hand and the rest into your graveyard',
+    'reveal that many cards from the top of target player’s library. put an artifact card revealed this way into your hand and the rest into your graveyard',
+  ],
+  parse: single(
+    'effect.reveal-that-many-take-hand',
+    sequence(
+      literal('reveal that many cards from the top of your library. put '),
+      TAKEN_CARD,
+      pattern(
+        new RegExp(
+          ` revealed this way into your hand and the rest into your graveyard${BOUNDARY}`,
+          'iu',
+        ),
+      ),
+    ),
+    ([, take]) => ({ verb: 'revealThatManyTakeHand', args: { take } }),
+  ),
+});
+
+/**
+ * `effect.look-top-x-may-put-battlefield-rest-bottom`: "look at the top X cards of your library, where X is the greatest mana value among artifacts you control. You may put an artifact
+ * card from among them onto the battlefield. Put the rest on the bottom of your library in any order" (Muzzio, Visionary Architect; CR 401.2: the order of a library is hidden, 401.4: the
+ * owner arranges cards put on the bottom at the same time, 701.20a: nothing says reveal, so nothing is shown but the card put onto the battlefield, 107.3c: X is what the sentence defines
+ * it as). The engine's `lookAtTop` with a `take` of up to one card of the kind onto the battlefield and `rest` `bottomChosen`; X is read as the effect resolves. Not read: a plain
+ * number of cards, another library, a card put into the hand or tapped, more than one card, another place for the rest.
+ */
+export const EFFECT_LOOK_TOP_X_MAY_PUT_BATTLEFIELD_REST_BOTTOM = defineRule<Clauses>({
+  id: 'effect.look-top-x-may-put-battlefield-rest-bottom',
+  family: 'effect',
+  leading: ['look'],
+  cites: [
+    'CR 401.2 (Library)',
+    'CR 401.4 (Library)',
+    'CR 701.20a (Reveal)',
+    'CR 107.3c (Numbers and Symbols)',
+  ],
+  examples: [
+    'look at the top X cards of your library, where X is the greatest mana value among artifacts you control. You may put an artifact card from among them onto the battlefield. Put the rest on the bottom of your library in any order',
+    'look at the top X cards of your library, where X is the number of creatures you control. you may put a creature card from among them onto the battlefield. put the rest on the bottom of your library in any order',
+  ],
+  rejects: [
+    'look at the top X cards of your library, where X is the greatest mana value among artifacts you control. you may put an artifact card from among them onto the battlefield',
+    'look at the top X cards of your library, where X is the greatest mana value among artifacts you control. you may put an artifact card from among them onto the battlefield tapped. put the rest on the bottom of your library in any order',
+    'look at the top X cards of your library, where X is the greatest mana value among artifacts you control. you may put an artifact card from among them into your hand. put the rest on the bottom of your library in any order',
+    'look at the top X cards of your library, where X is the greatest mana value among artifacts you control. you may put an artifact card from among them onto the battlefield. put the rest on the bottom of your library in a random order',
+    'look at the top X cards of your library, where X is the greatest mana value among artifacts you control. you may put an artifact card from among them onto the battlefield. put the rest into your graveyard',
+    'look at the top three cards of your library. you may put an artifact card from among them onto the battlefield. put the rest on the bottom of your library in any order',
+    'look at the top X cards of target player’s library, where X is the greatest mana value among artifacts you control. you may put an artifact card from among them onto the battlefield. put the rest on the bottom of your library in any order',
+  ],
+  parse: single(
+    'effect.look-top-x-may-put-battlefield-rest-bottom',
+    sequence(
+      literal('look at the top x cards of your library, '),
+      family<IrAmount>('amount', { only: ['amount.where-x'] }),
+      literal('. you may put '),
+      TAKEN_CARD,
+      pattern(
+        new RegExp(
+          ` from among them onto the battlefield\\. put the rest on the bottom of your library in any order${BOUNDARY}`,
+          'iu',
+        ),
+      ),
+    ),
+    ([, count, , take]) => ({ verb: 'lookTopXMayPutBattlefield', args: { count, take } }),
+  ),
+});
+
 export const LIBRARY_TOP_EFFECT_RULES = [
   EFFECT_REVEAL_PUT_ONE_BATTLEFIELD,
+  EFFECT_REVEAL_THAT_MANY_TAKE_HAND,
+  EFFECT_LOOK_TOP_X_MAY_PUT_BATTLEFIELD_REST_BOTTOM,
   EFFECT_LOOK_TOP_X_ONE_ON_TOP,
   EFFECT_LOOK_TOP_LAND_ELSE_HAND,
   EFFECT_LOOK_TOP_LAND_MAY_BATTLEFIELD,

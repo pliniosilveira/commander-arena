@@ -164,7 +164,65 @@ export const NOUN_EACH_OTHER_ATTACKING_OPPONENT = defineRule<IrNoun>({
   ),
 });
 
-export const EDHREC_NOUN_RULES = [NOUN_TOKEN_PERMANENTS, NOUN_ATTACKING_OPPONENTS];
+/**
+ * `noun.attacking-opponent-players`: "creatures attacking your opponents" (Blast-Furnace Hellkite, CR 508.1b, 506.3, D-650): the creatures declared as attackers of an opponent of the
+ * controller as a player, whoever controls them (one at a planeswalker or a battle is not). The engine's `ObjectFilter.attackingOpponents: 'players'`. UNVERIFIED against the ruling
+ * of 2022-10-14, which the card's text and the task named but this repository does not hold. Not read: "and/or planeswalkers they control" (`noun.attacking-opponents`), "attacking you",
+ * "attacking players", the singular, another controller word.
+ */
+export const NOUN_ATTACKING_OPPONENT_PLAYERS = defineRule<IrNoun>({
+  id: 'noun.attacking-opponent-players',
+  family: 'noun',
+  leading: ['creatures'],
+  cites: [
+    'CR 508.1b (Declare Attackers Step)',
+    'CR 506.3 (Combat Phase)',
+    'CR 611.2c (Continuous Effects)',
+  ],
+  examples: ['creatures attacking your opponents'],
+  rejects: [
+    'creatures attacking your opponents and/or planeswalkers they control',
+    'creatures attacking your opponents and planeswalkers they control',
+    'creatures attacking you',
+    'creatures attacking players',
+    'creature attacking your opponents',
+    'creatures attacking an opponent',
+    'creatures attacking your opponent',
+  ],
+  parse: node<IrFilter, IrNoun>(
+    'noun.attacking-opponent-players',
+    (ctx, pos) => {
+      const r = pattern(
+        /creatures attacking your opponents(?! and(?:\/or)? planeswalkers)(?![\p{L}\p{N}'’])/iu,
+      )(ctx, pos);
+      if (!r.ok) return r;
+      return {
+        ok: true,
+        value: {
+          zone: 'battlefield',
+          types: ['creature'],
+          attackingOpponents: 'players',
+          raw: r.value[0],
+        },
+        pos: r.pos,
+      };
+    },
+    (filter) => ({
+      kind: 'noun',
+      det: 'each',
+      filter,
+      upTo: false,
+      plural: true,
+      other: false,
+    }),
+  ),
+});
+
+export const EDHREC_NOUN_RULES = [
+  NOUN_TOKEN_PERMANENTS,
+  NOUN_ATTACKING_OPPONENTS,
+  NOUN_ATTACKING_OPPONENT_PLAYERS,
+];
 
 /** Before `noun.each-permanent`, which would stop after "each other creature" (D-650). */
 export const EDHREC_EARLY_NOUN_RULES = [NOUN_EACH_OTHER_ATTACKING_OPPONENT];

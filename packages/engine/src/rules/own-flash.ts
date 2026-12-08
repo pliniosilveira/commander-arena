@@ -96,6 +96,10 @@ export function ownFlashStatics(
 }
 
 /** Whether none of the other ways to cast the spell now applies, so its own flash permission is what lets it be cast (the order `castTiming` tries them in). */
+export function castOnlyByOwnPermission(state: GameState, seat: SeatId, obj: GameObject): boolean {
+  return permissionIsWhatAllowsNow(state, seat, obj);
+}
+
 function permissionIsWhatAllowsNow(state: GameState, seat: SeatId, obj: GameObject): boolean {
   if (derive(state, obj).types.includes('instant') || hasKeyword(state, obj, 'flash')) return false;
   if (flashPermitted(state, seat, obj) || hasGrantedFlashCasting(state, seat)) return false;

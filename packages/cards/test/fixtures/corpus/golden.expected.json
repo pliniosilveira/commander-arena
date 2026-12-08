@@ -1,5 +1,5 @@
 {
-  "parserVersion": 263,
+  "parserVersion": 265,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -325,6 +325,14 @@
       "reasons": [],
       "ast": "1c6f33da"
     },
+    "03c1e376-1410-4321-90fe-a6997e8db85a": {
+      "name": "Terisiare's Devastation",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "4b494a97"
+    },
     "03d3fee8-f7de-4152-8c18-6d279cc6c125": {
       "name": "Heaven // Earth",
       "group": "acceptance",
@@ -556,6 +564,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "93603d58"
+    },
+    "05f0feb6-6783-49fd-acf6-68b44aaff846": {
+      "name": "Feline Sovereign",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "b66e012b"
     },
     "060deaff-44d6-4f03-9568-bcb7add80255": {
       "name": "Drakuseth, Maw of Flames",
@@ -1095,6 +1111,14 @@
       "reasons": [],
       "ast": "a79b9f71"
     },
+    "0bf299da-1854-4153-baea-3cee2eb01ee8": {
+      "name": "Lithoform Engine",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "f40cca41"
+    },
     "0c1e2bb8-0629-466c-b435-c4c71cdc755d": {
       "name": "Sapling of Colfenor",
       "group": "acceptance",
@@ -1254,6 +1278,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "a535fe90"
+    },
+    "0dc78b1e-581e-4f28-bf35-e2082553d6a9": {
+      "name": "Silas Renn, Seeker Adept",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "c5ab0e82"
     },
     "0dfdf1a1-a3a9-490f-bd9d-dcba088c6785": {
       "name": "Teyo, Geometric Tactician",
@@ -2160,6 +2192,14 @@
       "reasons": [],
       "ast": "de917214"
     },
+    "1a2ab12a-5778-40df-a2ec-2733a7121cb4": {
+      "name": "Brenard, Ginger Sculptor",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "29f28db7"
+    },
     "1a33a5c2-5aa1-48e5-95a8-d52cdce980de": {
       "name": "Rowdy Research",
       "group": "acceptance",
@@ -2478,7 +2518,7 @@
       "status": "supported",
       "unparsed": [],
       "reasons": [],
-      "ast": "84bbdf6c"
+      "ast": "c36c8f3c"
     },
     "1e1a787a-2294-472d-908d-d4d72821a7cc": {
       "name": "Panoptic Projektor",
@@ -2744,6 +2784,14 @@
       "reasons": [],
       "ast": "bec7dff8"
     },
+    "210940f1-3c11-4877-bbfc-2429c03f98ee": {
+      "name": "Masked Vandal",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "09b9c574"
+    },
     "210d1077-6e60-4f06-a8a4-10b842979ac5": {
       "name": "Halo Forager",
       "group": "acceptance",
@@ -2823,6 +2871,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "f1b756b6"
+    },
+    "2188c03f-11b6-4651-914a-b4fdd59127e3": {
+      "name": "Arcane Adaptation",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "9ee8b176"
     },
     "21a86dcd-03e3-409b-b214-5feed07db584": {
       "name": "Radiant Solar",
@@ -5343,6 +5399,14 @@
       "reasons": [],
       "ast": "bd0b3314"
     },
+    "3d268e48-3004-4384-bf52-e63243fb5e02": {
+      "name": "Magda, Brazen Outlaw",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "09a4147a"
+    },
     "3d28e89d-d5e2-46b1-8dd2-d808b78f08fe": {
       "name": "Unshakable Tail",
       "group": "acceptance",
@@ -5510,6 +5574,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "61a9c0b1"
+    },
+    "400c9fd8-c307-4b27-af6a-73e100717881": {
+      "name": "Shapesharer",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ea5bc25d"
     },
     "40362fe0-a1a9-4d76-8c35-eac474b91af5": {
       "name": "Mizzix's Mastery",
@@ -8198,6 +8270,14 @@
       "reasons": [],
       "ast": "bc9399d0"
     },
+    "5f7f133e-58ea-41ab-b1be-be4b400fac4c": {
+      "name": "Coat of Arms",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "9c53bb93"
+    },
     "5f981cca-5cd9-49e4-ab1a-bbbf6fc7e737": {
       "name": "Ancient Stone Idol",
       "group": "acceptance",
@@ -8309,6 +8389,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "b8ee52c3"
+    },
+    "60dd4233-ee50-42b8-88f5-ac5d105d83cd": {
+      "name": "Double Down",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "33e2a302"
     },
     "610af0f7-b5e3-43fb-9d02-7c59bd99034c": {
       "name": "Tear Asunder",
@@ -8639,6 +8727,14 @@
       "reasons": [],
       "ast": "4d3c85de"
     },
+    "64ebdd6f-acde-4aab-a86b-2798bad5f70c": {
+      "name": "Machine God's Effigy",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "3274b700"
+    },
     "64fa0416-16b7-4128-ac6c-f30373074a1e": {
       "name": "Celeborn the Wise",
       "group": "acceptance",
@@ -8758,6 +8854,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "dadc1005"
+    },
+    "65c1cac7-87d1-4687-86ba-f7c63c4f8549": {
+      "name": "Fire-Belly Changeling",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "fcb1fd3c"
     },
     "65c32889-3d70-449f-af76-05385c78c5a9": {
       "name": "Evercoat Ursine",
@@ -9047,6 +9151,14 @@
       "reasons": [],
       "ast": "da2ca53d"
     },
+    "68865793-daeb-4c55-80cb-12853f9f96c4": {
+      "name": "Amoeboid Changeling",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "36de5ef4"
+    },
     "6895d7a2-264b-4731-9294-c02e1e220384": {
       "name": "Miara, Thorn of the Glade",
       "group": "acceptance",
@@ -9118,6 +9230,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "54c4e96a"
+    },
+    "697f3fd9-1577-4f69-bdf8-db1f673d3505": {
+      "name": "The Bears of Littjara",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "9e7f9409"
     },
     "69872a9a-fe54-4e58-940c-89395af71acd": {
       "name": "Finale of Devastation",
@@ -9895,6 +10015,14 @@
       "reasons": [],
       "ast": "26f442bb"
     },
+    "71d2a0fe-5426-4fa3-85a4-564c37184996": {
+      "name": "Smelting Vat",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "805c89b1"
+    },
     "71faaee5-70ff-449c-85c8-560eb189a0a7": {
       "name": "Unexplained Absence",
       "group": "acceptance",
@@ -9902,6 +10030,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "157ee73c"
+    },
+    "7211221d-d4d8-4bbe-9d2a-b82e005bfe8a": {
+      "name": "Ancient Amphitheater",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "31fe4c9d"
     },
     "722e23d5-4f2a-43cd-bbd5-baf56b76e68d": {
       "name": "Parapet Thrasher",
@@ -10320,6 +10456,14 @@
       "reasons": [],
       "ast": "e192cddc"
     },
+    "77398866-eebb-4091-b566-7726f8194a59": {
+      "name": "Realmbreaker, the Invasion Tree",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "2ef03371"
+    },
     "775617cd-7264-4365-94c4-ffae4eb9ec8b": {
       "name": "Aetherflux Conduit",
       "group": "acceptance",
@@ -10399,6 +10543,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "76b6d4e6"
+    },
+    "78699161-fc14-4a44-8a15-0f7c08be0343": {
+      "name": "Moritte of the Frost",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "6fb22b17"
     },
     "786b3657-b595-4b38-83f2-d40915e51e2b": {
       "name": "Phyrexian Revoker",
@@ -10623,6 +10775,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "1e98d180"
+    },
+    "7ad6be4e-5c3c-4633-a641-beb06e4129b9": {
+      "name": "Shields of Velis Vel",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "493d6c29"
     },
     "7ad97dd9-1342-4ed4-bea9-1bb21d748e04": {
       "name": "Witch of the Moors",
@@ -10923,6 +11083,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "64c66651"
+    },
+    "7e4d1ce3-92f0-4acc-962b-8073d41d3673": {
+      "name": "Unsettled Mariner",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "06343394"
     },
     "7e58ea13-4041-4ef4-bc09-1e4bf79a842a": {
       "name": "Võx, Child of the Collective",
@@ -11389,6 +11557,14 @@
       "reasons": [],
       "ast": "74ef7b92"
     },
+    "83cb9ab7-6a8f-40b5-b076-6fa669ff15f2": {
+      "name": "Farid, Enterprising Salvager",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "9ea52e1d"
+    },
     "83cf1169-5853-4332-b897-7b17d72d76ab": {
       "name": "Twinflame",
       "group": "acceptance",
@@ -11508,6 +11684,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "e6358754"
+    },
+    "85573a3d-2993-491a-8f8d-bbdb844fa84e": {
+      "name": "Gilt-Leaf Palace",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "3b0ac67e"
     },
     "8571bd94-66c0-4cca-b10f-2c34062d008e": {
       "name": "Interceptor, Shadow's Hound",
@@ -13782,6 +13966,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "336516df"
+    },
+    "9e9164be-3534-4445-bfad-00d16a50575c": {
+      "name": "Workshop Elders",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "3521de11"
     },
     "9e96d12b-8381-4706-8089-3521aa2b5422": {
       "name": "Gau, Feral Youth",
@@ -16620,6 +16812,14 @@
       "reasons": [],
       "ast": "a66cd367"
     },
+    "c018f072-8f6d-4835-a717-ed4ecba70d97": {
+      "name": "Oni-Cult Anvil",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "0f51c991"
+    },
     "c01aafb8-3da5-4eb1-8731-2a223e747d63": {
       "name": "Champion's Helm",
       "group": "acceptance",
@@ -16708,6 +16908,14 @@
       "reasons": [],
       "ast": "f63f42d5"
     },
+    "c13079d5-6749-43e5-a8ee-ef3af31ff679": {
+      "name": "Blast-Furnace Hellkite",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "451449c4"
+    },
     "c14bcef2-6d49-4430-86d0-e5a87ba442d9": {
       "name": "Lazav, the Multifarious",
       "group": "acceptance",
@@ -16748,6 +16956,14 @@
       "reasons": [],
       "ast": "d1d99388"
     },
+    "c1c78144-b335-4d22-a668-9173ab6a0d04": {
+      "name": "Traxos, Scourge of Kroog",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "8c4686ea"
+    },
     "c2008ba9-00df-4607-ba0c-189af52033eb": {
       "name": "Mr. Foxglove",
       "group": "acceptance",
@@ -16763,6 +16979,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "e0c16af1"
+    },
+    "c22589e1-1721-43a3-897e-990af6ebcffa": {
+      "name": "Bruse Tarl, Roving Rancher",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "c674deeb"
     },
     "c22e5fc6-9b4e-4197-b472-70d168eb4330": {
       "name": "Redemption Arc",
@@ -16868,6 +17092,14 @@
       "reasons": [],
       "ast": "4331a2a1"
     },
+    "c3b46bd6-b3ef-452d-a916-995c44f1da07": {
+      "name": "Wanderwine Hub",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "dbb191bd"
+    },
     "c3c25a2c-f71c-4cb7-9117-0bcda9248bfd": {
       "name": "Prismari Charm",
       "group": "acceptance",
@@ -16955,6 +17187,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "bb03dac3"
+    },
+    "c4f3a6c6-a123-43ad-9513-d65fbff10d02": {
+      "name": "Spoils of Adventure",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "8b774edd"
     },
     "c4fe854e-8783-492e-bb2e-9f242ada8a5b": {
       "name": "Blight Mound",
@@ -17395,6 +17635,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "db3729f8"
+    },
+    "c9cd266c-7ecf-4beb-b9da-69b88f33abd3": {
+      "name": "Executioner's Capsule",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "12cfdf52"
     },
     "c9cd57f6-1f69-4ea1-9672-ca944759c7e8": {
       "name": "Desecrate Reality",
@@ -17852,6 +18100,14 @@
       "reasons": [],
       "ast": "080d8f5a"
     },
+    "ce703e1d-b7b2-4b8b-a12c-714fc152d0a5": {
+      "name": "Tazri, Beacon of Unity",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "cac6dd6b"
+    },
     "ce723db6-2a80-42a5-a176-cd322b4e1e27": {
       "name": "Back in Town",
       "group": "acceptance",
@@ -17915,6 +18171,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "9b46cd13"
+    },
+    "cf751552-156f-4f81-ac94-9814dce099f9": {
+      "name": "Strionic Resonator",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "68e242c3"
     },
     "cf9190e0-6f53-44fb-8afa-c16f5bf9829e": {
       "name": "Moonstone Eulogist",
@@ -18068,6 +18332,14 @@
       "reasons": [],
       "ast": "8cb10b83"
     },
+    "d0e80414-abde-4f5e-9539-3efc83aa507f": {
+      "name": "Wondrous Crucible",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "18576f48"
+    },
     "d0ee5bdc-2b69-4b73-9a20-ffcc18783b29": {
       "name": "Mana Confluence",
       "group": "training",
@@ -18180,6 +18452,14 @@
       "reasons": [],
       "ast": "045507b3"
     },
+    "d2310103-ec84-49df-bb12-0f0f175ee801": {
+      "name": "Geth, Lord of the Vault",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "8e37cf32"
+    },
     "d2664f28-49e1-46f8-a863-b217e961a57c": {
       "name": "Black Market Connections",
       "group": "acceptance",
@@ -18251,6 +18531,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "b738d171"
+    },
+    "d3438037-3efd-4ce0-88ec-6d48ab521992": {
+      "name": "Mishra, Eminent One",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "4a78cdc1"
     },
     "d3576617-7867-4c3d-aa31-d6742483465b": {
       "name": "Chandra's Emberling",
@@ -18556,6 +18844,14 @@
       "reasons": [],
       "ast": "4e17a1d7"
     },
+    "d6911456-42cb-4b23-a560-dc98784530f5": {
+      "name": "Nameless Inversion",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ece9873b"
+    },
     "d69aa624-23d1-406a-b7e0-9140a6f57929": {
       "name": "Rout",
       "group": "acceptance",
@@ -18723,6 +19019,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "eff7245f"
+    },
+    "d895863e-a3c5-4e1f-bd28-e47a8717bbd0": {
+      "name": "Scavenged Brawler",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "69edd29f"
     },
     "d8afd7b0-7cd0-4caf-ac43-a0e24a93ca09": {
       "name": "Firemind Vessel",
@@ -19148,6 +19452,14 @@
       "reasons": [],
       "ast": "0bd17adb"
     },
+    "dcd5ab1b-adc5-486e-a1e0-636af6ee9470": {
+      "name": "Ashnod the Uncaring",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "58301684"
+    },
     "dcd65c9b-4aaa-42af-869f-de179ae57c9f": {
       "name": "Harsh Mercy",
       "group": "acceptance",
@@ -19395,6 +19707,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "7c48d8f0"
+    },
+    "e0a95a8e-5867-481b-9e85-e2d5386362b8": {
+      "name": "Glint Raker",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "5c260d28"
     },
     "e0aa6ce0-ca31-433b-ac6c-32b8675cdb71": {
       "name": "Spellskite",
@@ -20147,6 +20467,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "52b36118"
+    },
+    "ead985ec-f29f-4a3b-b8b1-061142cc5bd1": {
+      "name": "Harabaz Druid",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "5c9091b3"
     },
     "eaf8027a-017a-4471-ae7b-a372fd8e0ff3": {
       "name": "Sophia, Dogged Detective",
@@ -21752,6 +22080,14 @@
       "reasons": [],
       "ast": "72f5780f"
     },
+    "fc2768a5-621b-48de-9160-4dbaeddb3de1": {
+      "name": "Muzzio, Visionary Architect",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "f2041665"
+    },
     "fc3353e9-fe24-4ca7-bff8-9da767f2903a": {
       "name": "Countersculpt",
       "group": "acceptance",
@@ -21831,6 +22167,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "a23e7e1e"
+    },
+    "fd9c4ebe-cc9c-427c-8105-adb1703c191b": {
+      "name": "Mirrorworks",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "fafa1e32"
     },
     "fdb96b5c-ecac-4db3-8b9a-24f824149f91": {
       "name": "Nissa, Steward of Elements",
@@ -22052,8 +22396,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2464,
-      "total": 2480
+      "supported": 2507,
+      "total": 2523
     }
   }
 }
