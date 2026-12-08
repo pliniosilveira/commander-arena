@@ -113,8 +113,55 @@ export const EFFECT_RETURN_THAT_CREATURE_AT_END_STEP = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.return-self-at-end-step`: "Return ~ to its owner's hand at the beginning of the next end step." (Sakashima the Impostor, CR 603.7, 603.7c, 108.3: a delayed triggered ability
+ * about the permanent itself, which does nothing once it has changed zones, CR 400.7). The engine's `delayedTrigger` at the end step of each turn, whose effect moves the source
+ * to its owner's hand. Not read: "your next end step", another object, another zone, more text.
+ */
+export const EFFECT_RETURN_SELF_AT_END_STEP = defineRule<Clauses>({
+  id: 'effect.return-self-at-end-step',
+  family: 'effect',
+  leading: ['return'],
+  cites: [
+    'CR 603.7 (Delayed Triggered Abilities)',
+    'CR 603.7c (Delayed Triggered Abilities)',
+    'CR 108.3 (Owners and Controllers)',
+  ],
+  examples: [
+    "return ~ to its owner's hand at the beginning of the next end step",
+    "Return ~ to its owner's hand at the beginning of the next end step",
+  ],
+  rejects: [
+    "return ~ to its owner's hand at the beginning of your next end step",
+    "return ~ to its owner's hand at the beginning of the next end step and draw a card",
+    "return ~ to its owner's hand",
+    "return ~ to its owner's hand at the beginning of the next end",
+    "return target creature to its owner's hand at the beginning of the next end step",
+    'return ~ to the command zone at the beginning of the next end step',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.return-self-at-end-step';
+    const r = spanned(
+      pattern(
+        new RegExp(
+          `return ~ to its owner['’]s hand at the beginning of the next end step${BOUNDARY}`,
+          'iu',
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    if (!endsSentence(ctx, r.pos)) return fail(ctx, pos);
+    return {
+      ok: true,
+      value: [makeClause(id, 'returnSelfAtEndStep', {}, r.value.span)],
+      pos: r.pos,
+    };
+  },
+});
+
 /** Quiet: a line these rules do not read stops where it always did. */
 export const AHOY_G3_EFFECT_RULES = [
   quietly(EFFECT_LOOK_DEFENDERS_HAND_PUT_ATTACKING),
   quietly(EFFECT_RETURN_THAT_CREATURE_AT_END_STEP),
+  quietly(EFFECT_RETURN_SELF_AT_END_STEP),
 ];

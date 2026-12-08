@@ -1050,7 +1050,7 @@ export interface TurnState {
  * ("there is an additional beginning phase after this phase", D-356: untap, upkeep and draw steps, CR 500.1).
  */
 export interface AddedPhase {
-  readonly phase: 'combat' | 'beginning';
+  readonly phase: 'combat' | 'beginning' | 'main';
   /** The phase of the turn's own sequence it follows (what `TurnState.addedAfter` becomes as it begins). */
   readonly after: PhaseId;
   /**
@@ -1418,6 +1418,10 @@ export interface CastingContext {
    * (CR 903.9b, D-139): the permanents still to return, the first being the commander. Absent otherwise.
    */
   readonly bounce?: { readonly queue: readonly ObjectId[] };
+  /**
+   * Mogg Assassin (CR 602.2b, `TargetSpec.chosenByControllerOf`): the targets the activator chose, kept while the controller of one of them chooses the slot that is theirs; absent otherwise.
+   */
+  readonly targetsSoFar?: readonly ChosenTarget[];
   /** Set when this transaction activates an ability (CR 602.2) instead of casting a spell. */
   readonly activation: ActivationContext | null;
   readonly snapshot: GameState;
@@ -2418,6 +2422,8 @@ export type Instruction =
        * and `effect` runs when they pay, not when they do not. The purpose of both questions is 'mayPay'.
        */
       readonly ifPaid?: true;
+      /** "... unless you pay {3} and repeat this process" (`unlessPays.repeat`): `whenPaid` runs when the payment is made, and `effect` when it is not. */
+      readonly repeat?: true;
       /** An upkeep keyword's payment (D-127): carried into the decisions it asks (`upkeep`). */
       readonly upkeep?: 'echo' | 'cumulativeUpkeep';
     }
@@ -2918,6 +2924,12 @@ export interface ResolutionContext {
   readonly otherDieResult?: number;
   /** Whether the controller won the latest `clash` of this resolution (CR 701.30d), which the condition `clashWon` reads. Absent until a clash happens. */
   readonly clashWon?: boolean;
+  /** Whether the controller won the latest `coinFlip` of this resolution (CR 705.2), which the condition `coinFlipWon` reads. Absent until a coin is flipped. */
+  readonly coinFlipWon?: boolean;
+  /** The `repeatable` effect that is running (Crooked Scales), which an `unlessPays` with `repeat` runs again when it is paid. */
+  readonly repeatEffect?: Effect;
+  /** The coin flips of this resolution so far (CR 705.2), which the amounts `coinFlipsMade`, `coinFlipsWon` and `coinFlipsHeads` read. Absent until a coin is flipped. */
+  readonly coinTally?: CoinTally;
   /**
    * The keys answered so far to the replacement questions (CR 616.1, D-191) of the instruction at the head of the queue, in the order the
    * questions came: the damage it deals is simulated again with them (nothing is dealt until no question is left) and the next question, if
@@ -2938,6 +2950,14 @@ export interface ResolutionContext {
  * by `sacrifice` effects, the permanents `destroy` effects destroyed, and the players who drew at least one card in
  * `draw` effects. Each is added to as the instruction runs and never reset within the resolution.
  */
+/** The coin flips of a resolution so far (CR 705.2): all, the won, the lost and the heads. */
+export interface CoinTally {
+  readonly made: number;
+  readonly won: number;
+  readonly lost: number;
+  readonly heads: number;
+}
+
 export interface ThisWayCounts {
   readonly sacrificed?: number;
   readonly sacrificedOwn?: number;
@@ -3090,6 +3110,11 @@ export interface CombatState {
  * 608.2h, D-115): "-X/-X" with X = 2 is stored as -2/-2, and "+1/+1 for each artifact" as the count then.
  */
 export type ContinuousChange =
+  /**
+   * "You may cast spells from your hand this turn without paying their mana costs" (`mayCastHandFree`, Yusri, CR 118.9, 611.2a): `seat` may cast any spell of its hand for the
+   * alternative cost `free` until the effect ends with the turn. No layer: read where casting is decided (`rules/legality.ts`, `alternativeCostAllowed`).
+   */
+  | { readonly kind: 'castHandFree'; readonly seat: SeatId }
   /**
    * "You may cast target card from your graveyard this turn" (D-135, CR 601.2, 611.2a): `seat` may cast the card the effect's
    * `objects` names from its owner's graveyard until the effect ends with the turn. No layer: read where casting is decided
@@ -3249,6 +3274,8 @@ export type ContinuousChange =
     }
   /** "Lose hexproof and shroud and can't have them" (`loseHexproofShroud`, D-649, CR 613.1f): layer 6, applied after every grant whatever its timestamp. */
   | { readonly kind: 'loseHexproofShroud' }
+  /** "Lose hexproof" (`loseKeywordEffect`, CR 613.1f): layer 6, at the timestamp of the effect; a keyword granted later applies (CR 613.7). */
+  | { readonly kind: 'loseKeyword'; readonly keyword: Keyword['kind'] }
   /**
    * A regeneration shield (CR 701.19a, D-120): no layer, it is read where a permanent would be destroyed
    * (`rules/regenerate.ts`). One shield protects the one permanent in `objects`, once, until end of turn.
@@ -3492,11 +3519,26 @@ export type ContinuousChange =
       readonly countersPrevented?: { readonly counter: string; readonly controller: SeatId };
       /** The shield is used up by the first damage event it prevents (CR 615.8, `preventDamage.once`). */
       readonly once?: true;
+      /**
+       * With `once` (Impulsive Maneuvers, CR 510.2, 615.8): the step of the turn in which the shield prevented combat damage ("turn:step"), set by the first event it prevents. The shield goes
+       * on preventing the combat damage of the same step (one creature's damage to several recipients is one time) and applies to no later one. Absent until it has been used.
+       */
+      readonly spentAt?: string;
       /** "... deals that much damage to that source's controller" (CR 615.5, `preventDamage.reflect`): `origin` is the spell or ability that made the shield, the source of the new damage. */
       readonly reflect?: {
         readonly to: 'sourceController' | 'creatureOrController';
         readonly origin: ObjectId;
       };
+    }
+  /**
+   * "The next time that creature would deal combat damage this turn, it deals double that damage instead" (Impulsive Maneuvers, CR 614.1a, 615.8, `doubleNextCombatDamage`): a one-shot
+   * replacement effect read where combat damage is dealt (`rules/damage-bonus.ts`). It doubles the combat damage `sources` deal, all of it in the first step in which they deal any
+   * (`spentAt`, "turn:step", set by the first event it doubles), and nothing in a later one.
+   */
+  | {
+      readonly kind: 'doubleDamageOnce';
+      readonly sources: readonly ObjectId[];
+      readonly spentAt?: string;
     }
   /**
    * "All damage that would be dealt this turn to you and permanents you control is dealt to the chosen permanent instead" (Gideon's Sacrifice, CR 614.9, 616.1): a redirection effect

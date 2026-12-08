@@ -42,6 +42,7 @@ import { CLASH_TRIGGER_RULES } from './clash';
 import { CLASS_TRIGGER_RULES } from './class';
 import { COIN_FLIP_TRIGGER_RULES } from './coin-flip';
 import { CONTROL_TRIGGER_RULES } from './control';
+import { CONTROL_GAIN_TRIGGER_RULES } from './control-gain';
 import { COUNTERS_REMOVED_TRIGGER_RULES } from './counters-removed';
 import { DAMAGE_BATCH_TRIGGER_RULES } from './damage-batch';
 import { DAMAGE_PREVENTED_TRIGGER_RULES } from './damage-prevented';
@@ -2046,6 +2047,8 @@ export const TRIGGER_RULES = [
   ...PUT_WITH_TRIGGER_RULES,
   // Mind Flayarrrs deck, group 8: "a card is put into an opponent's graveyard from anywhere".
   ...MIND_FLAYARRRS_G8_TRIGGER_RULES,
+  // Risky Move: "you gain control of ~ from another player".
+  ...CONTROL_GAIN_TRIGGER_RULES,
   // Centaur Vinecrasher: "a land card is put into a graveyard from anywhere".
   // Ahoy Mateys deck, group 1: "one or more Pirates you control deal damage to a player".
   ...DAMAGE_BATCH_TRIGGER_RULES,

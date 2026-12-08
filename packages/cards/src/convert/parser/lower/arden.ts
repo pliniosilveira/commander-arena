@@ -96,6 +96,40 @@ export const CLASH: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * `flipCoinUntilLose`: "flip a coin until you lose a flip" (CR 705.2): the flip of `flipCoin`, done again while the controller wins it. The engine's `repeatWhile` of the flip.
+ */
+export const FLIP_COIN_UNTIL_LOSE: Lowering<IrClause, Effects> = {
+  head: 'flipCoinUntilLose',
+  id: 'lower.flip-coin-until-lose',
+  needs: ['effect:chooseOne', 'effect:coinFlip', 'effect:repeatWhile', 'condition:coinFlipWon'],
+  lower: (clause, ctx) => {
+    ctx.flipped = true;
+    ctx.flippedByOther = false;
+    // CR 705.2 (Mirror March): "for each flip you won" counts the flips of this one.
+    ctx.coinTallied = true;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'repeatWhile',
+          effects: [
+            {
+              kind: 'chooseOne',
+              options: [
+                { label: 'Heads', effect: { kind: 'coinFlip', call: 'heads' } },
+                { label: 'Tails', effect: { kind: 'coinFlip', call: 'tails' } },
+              ],
+            },
+          ],
+          condition: { kind: 'coinFlipWon' },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * `flipCoin`: "flip a coin" (CR 705.2): the controller calls heads or tails as it resolves, then the coin is flipped, and they win the flip when the call matches. The engine's
  * `chooseOne` of one `coinFlip` for each call, so the player is asked with the ordinary choice of an instruction.
  */
@@ -103,19 +137,55 @@ export const FLIP_COIN: Lowering<IrClause, Effects> = {
   head: 'flipCoin',
   id: 'lower.flip-coin',
   needs: ['effect:chooseOne', 'effect:coinFlip'],
-  lower: (clause) => ({
-    ok: true,
-    value: [
-      {
-        kind: 'chooseOne',
-        options: [
-          { label: 'Heads', effect: { kind: 'coinFlip', call: 'heads' } },
-          { label: 'Tails', effect: { kind: 'coinFlip', call: 'tails' } },
-        ],
-      },
-    ],
-    rule: clause.rule,
-  }),
+  lower: (clause, ctx) => {
+    ctx.flipped = true;
+    ctx.flippedByOther = false;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'chooseOne',
+          options: [
+            { label: 'Heads', effect: { kind: 'coinFlip', call: 'heads' } },
+            { label: 'Tails', effect: { kind: 'coinFlip', call: 'tails' } },
+          ],
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
+ * "That player flips a coin" (Planar Chaos, CR 705.2): the player of the trigger ("that player") makes the call and flips: a `chooseOne` whose chooser is that player, with a `coinFlip` of
+ * that player for each call. "If they lose the flip" after it reads that flip.
+ */
+export const THAT_PLAYER_FLIPS_COIN: Lowering<IrClause, Effects> = {
+  head: 'thatPlayerFlipsCoin',
+  id: 'lower.that-player-flips-coin',
+  needs: ['effect:chooseOne', 'effect:coinFlip'],
+  lower: (clause, ctx) => {
+    if (ctx.thatPlayer === null) return failure(clause);
+    const blocked = missingFeatures(ctx.thatPlayer.needs);
+    if (blocked.length > 0) return failure(clause, blocked);
+    const player = ctx.thatPlayer.selector;
+    ctx.flipped = true;
+    ctx.flippedByOther = true;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'chooseOne',
+          chooser: player,
+          options: [
+            { label: 'Heads', effect: { kind: 'coinFlip', call: 'heads', player } },
+            { label: 'Tails', effect: { kind: 'coinFlip', call: 'tails', player } },
+          ],
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
 };
 
 /**
@@ -152,6 +222,8 @@ export const ARDEN_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   EACH_PLAYER_ROLLS_BAR_HIGHEST,
   CLASH,
   FLIP_COIN,
+  FLIP_COIN_UNTIL_LOSE,
+  THAT_PLAYER_FLIPS_COIN,
 ];
 
 /** The features the lowerings of this file and its conditions name, for the dimension test. */
@@ -160,9 +232,11 @@ export const ARDEN_NEEDS = [
   'effect:eachPlayerRollsBarHighest',
   'effect:clash',
   'effect:coinFlip',
+  'effect:repeatWhile',
   'effect:chooseOne',
   'trigger:winsCoinFlip',
   'condition:clashWon',
+  'condition:coinFlipWon',
   'condition:dieResult',
   'condition:thisInYourGraveyard',
   'ability:functionsInGraveyard',

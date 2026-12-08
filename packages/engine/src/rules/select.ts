@@ -26,6 +26,7 @@ import {
 import type {
   ChosenTarget,
   ChosenValues,
+  CoinTally,
   GameObject,
   GameState,
   ThisWayCounts,
@@ -138,6 +139,8 @@ export interface SelectContext {
   readonly voteCast?: readonly VoteCast[];
   /** The natural result of the latest die the resolution rolled, for the amount `dieResult` (CR 706.2, Galadriel group 3). Absent where none was rolled: the amount is 0. */
   readonly dieResult?: number;
+  /** The coin flips of the resolution so far, for the amounts `coinFlipsMade`, `coinFlipsWon` and `coinFlipsHeads` (CR 705.2). Absent where none was flipped: the amounts are 0. */
+  readonly coinTally?: CoinTally;
   /** The result of the two dice the resolution rolled that the controller did not choose, for the amount `otherDieResult` (CR 706.3, Reckless Endeavor). */
   readonly otherDieResult?: number;
   /**
@@ -655,7 +658,7 @@ function creaturesInCombat(state: GameState): readonly ObjectId[] {
  * The number "mana value X or less, where X is ..." stands for (CR 202.3, D-230): a number, the power of this ability's source or of the permanent the trigger is about (as it is,
  * or as it last was) or the damage that triggered the ability. Anything else is 0 (`validateCard` allows only these).
  */
-function manaValueLimitOf(
+export function manaValueLimitOf(
   state: GameState,
   amount: NonNullable<ObjectFilter['manaValueAtMost']>,
   ctx: SelectContext,
@@ -730,6 +733,16 @@ function manaValueLimitOf(
       : amount.stat === 'manaValue'
         ? revealed.manaValue
         : revealed.power;
+  }
+  // CR 702.53a, 202.3 (Transmute): "with the same mana value as the discarded card": the mana value of the source of this ability, as it is or as it last was (a card discarded
+  // as a cost is in the graveyard as a new object, CR 400.7, so the ability reads what it was in the hand).
+  if (amount.kind === 'manaValueOf' && amount.of.kind === 'this') {
+    if (ctx.source === null) return 0;
+    const live = state.objects[ctx.source];
+    const cost = live
+      ? derive(state, live).manaCost
+      : (state.lki[ctx.source]?.characteristics.manaCost ?? null);
+    return manaValueOfCost(cost, live ?? state.lki[ctx.source]?.object);
   }
   // CR 603.3d, 202.3: the mana value of the spell that caused the trigger, as it is on the stack (or as it last was).
   if (amount.kind === 'manaValueOf' && ctx.triggerSubject !== undefined) {

@@ -54,6 +54,8 @@ export type TargetKind = TargetSpec['what']['kind'];
 
 /** What a selector may refer to at one point in the tree. */
 export interface Scope {
+  /** Inside a `repeatable` effect (Crooked Scales): an `unlessPays` may repeat it. */
+  readonly repeatable?: true;
   /** 'this' is legal only in abilities; 'thisSpell' only in spell text. */
   readonly owner: 'ability' | 'spell';
   /** Target specs declared on the same ability or spell mode, by id. */
@@ -79,6 +81,7 @@ export interface Scope {
           | 'switchPt'
           | 'loseAllAbilities'
           | 'loseHexproofShroud'
+          | 'loseKeywordEffect'
           | 'setTypes'
           | 'setColors'
           | 'changeText'
@@ -227,6 +230,8 @@ export interface Scope {
    * `extraCombat` follows the combat phase that is going on.
    */
   readonly combatStepSpell?: boolean;
+  /** True in the text of a sorcery (cast in a main phase): an `extraCombat` with `thenMain` follows the main phase it resolves in (Seize the Day, CR 505.1a). */
+  readonly mainPhaseSpell?: boolean;
   /** True after a `removeFromCombat` in the same sequence: the `removedFromCombat` reference has something to mean (CR 608.2c). */
   readonly removedAvailable?: boolean;
   /** True in the effect of a triggered ability of "the beginning of your postcombat main phase" (`step: 'main2'`): an `extraBeginningPhase` follows that phase (D-356). */
@@ -239,6 +244,8 @@ export interface Scope {
   readonly otherDie?: boolean;
   /** True after a `clash` earlier in the same sequence: the condition `clashWon` reads who won it (CR 701.30d). */
   readonly clashed?: boolean;
+  /** True after a coin flip earlier in the same sequence: the condition `coinFlipWon` reads whether the call won (CR 705.2). */
+  readonly flipped?: boolean;
   /** True in the effect of a delayed trigger whose creating sequence exiled cards before it: `exiledStillThere` has cards to count (D-151). */
   readonly exiledStillThere?: boolean;
 }
@@ -1329,6 +1336,10 @@ export function declareTargets(
   chosenByAllowed = false,
   /** Explosion of Riches (CR 115.1, 603.3d): only the one player slot of a reflexive ability can be filled at random as the ability goes on the stack. */
   randomAllowed = false,
+  /** Karplusan Minotaur (CR 603.3d): the one target slot of a triggered ability with no modes can be chosen by an opponent of the controller. */
+  chosenByOpponentAllowed = false,
+  /** Mogg Assassin (CR 602.2b): only the slot of an activated ability can be chosen by the controller of an earlier slot's target. */
+  controllerChoiceAllowed = false,
 ): Map<string, TargetKind> {
   const declared = new Map<string, TargetKind>();
   if (specs === undefined) return declared;
@@ -1354,15 +1365,15 @@ export function declareTargets(
     }
     if (spec.chosenBy !== undefined) {
       if (
-        spec.chosenBy !== 'triggerPlayer' ||
-        !chosenByAllowed ||
-        specs.length !== 1 ||
-        spec.what?.kind !== 'object'
+        (spec.chosenBy !== 'triggerPlayer' && spec.chosenBy !== 'opponent') ||
+        (spec.chosenBy === 'triggerPlayer' && (!chosenByAllowed || spec.what?.kind !== 'object')) ||
+        (spec.chosenBy === 'opponent' && !chosenByOpponentAllowed) ||
+        specs.length !== 1
       ) {
         issue(
           out,
           `${p}.chosenBy`,
-          'chosenBy is "triggerPlayer", for the one object target of a triggered ability with no modes whose event is about a player',
+          'chosenBy is "triggerPlayer", for the one object target of a triggered ability with no modes whose event is about a player, or "opponent", for the one target of a triggered ability with no modes',
         );
       }
     }
@@ -1841,6 +1852,26 @@ export function declareTargets(
           out,
           `${p}.differentFrom`,
           'differentFrom names an earlier target slot of the same ability',
+        );
+      }
+    }
+    if (spec.chosenByControllerOf !== undefined) {
+      // CR 601.2c, 602.2b, 109.4 (Mogg Assassin): "that opponent chooses target creature": one object target of an activated ability, after an earlier object slot whose target's controller chooses it.
+      if (
+        !controllerChoiceAllowed ||
+        typeof spec.chosenByControllerOf !== 'string' ||
+        declared.get(spec.chosenByControllerOf) !== 'object' ||
+        what?.kind !== 'object' ||
+        (spec.min ?? 1) !== 1 ||
+        (spec.max ?? 1) !== 1 ||
+        spec.anyNumber === true ||
+        spec.countX === true ||
+        spec.divide !== undefined
+      ) {
+        issue(
+          out,
+          `${p}.chosenByControllerOf`,
+          'chosenByControllerOf names an earlier object target slot of the same activated ability; the slot is one object target',
         );
       }
     }
@@ -3025,6 +3056,13 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
     case 'x':
       if (!scope.xAllowed)
         issue(out, path, 'X is used but nothing in this ability or spell has an X');
+      break;
+    case 'coinFlipsMade':
+    case 'coinFlipsWon':
+    case 'coinFlipsHeads':
+    case 'coinFlipsLost':
+    case 'chosenNumber':
+      // CR 705.2, 608.2d (Yusri, Squee's Revenge, Ral Zarek): read from the flips and the choice of this resolution, 0 where there were none.
       break;
     case 'dieResult':
       // CR 706.2 (Galadriel group 3): "Scry X, where X is the result": the die rolled earlier in the same sequence (`scope.dieSides` is set after a `rollDie`).
@@ -5598,6 +5636,16 @@ export function checkCondition(
         issue(out, `${path}.atLeast`, 'atLeast must be a positive integer');
       }
       break;
+    case 'coinFlipsAllWon':
+    case 'coinFlipsWonAtLeast':
+    case 'coinFlipWon':
+      // CR 705.2: who won a flip is read in the `conditional` after the flip (`checkEffectCondition`), nowhere else.
+      issue(
+        out,
+        path,
+        'coinFlipWon reads the coin flipped earlier in the same resolution: it is only valid in a conditional effect after a coin flip of the same sequence',
+      );
+      break;
     case 'clashWon':
       // CR 701.30d: who won a clash is read in the `conditional` or `repeatWhile` after the clash (`checkEffectCondition`), nowhere else.
       issue(
@@ -7082,6 +7130,20 @@ function checkSearch(
     if (d?.tapped !== undefined && (d.zone !== 'battlefield' || typeof d.tapped !== 'boolean')) {
       issue(out, `${p}.tapped`, 'tapped is only valid, as a boolean, for the battlefield');
     }
+    // CR 401.7, 701.24b (Long-Term Plans): "third from the top" is a number of 2 or more, and only for a card that stays in the library.
+    if (
+      d?.position !== undefined &&
+      (d.zone !== 'library' ||
+        typeof d.position !== 'number' ||
+        !Number.isSafeInteger(d.position) ||
+        d.position < 2)
+    ) {
+      issue(
+        out,
+        `${p}.position`,
+        'position is only valid, as a number of 2 or more, for the library (Nth from the top)',
+      );
+    }
     if (d?.count === 'rest') {
       if (i !== e.destinations.length - 1) {
         issue(out, `${p}.count`, "'rest' is only valid on the last destination");
@@ -7394,6 +7456,14 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
       checkRef(c.of, 'object', `${path}.of`, scope, out);
       if (!(scope.thisWay ?? []).includes('destroyed')) {
         issue(out, path, 'diedThisWay needs a destroy before it in the same sequence');
+      }
+      break;
+    case 'coinFlipsAllWon':
+    case 'coinFlipsWonAtLeast':
+    case 'coinFlipWon':
+      // CR 705.2: "If you win the flip": the coin flipped earlier in the same sequence.
+      if (scope.flipped !== true) {
+        issue(out, path, 'coinFlipWon needs a coin flip before it in the same sequence');
       }
       break;
     case 'clashWon':
@@ -8001,6 +8071,28 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           }
           // CR 701.30d: after a clash, the condition `clashWon` can read who won it.
           if (child?.kind === 'clash') after = { ...after, clashed: true };
+          // CR 705.2: after "flip a coin" (a choice of one `coinFlip` for each call), the condition `coinFlipWon` can read whether the flip was won.
+          // A conditional whose branch is the flip ("If ~ is on the battlefield, flip a coin.", Frenetic Sliver) also counts: the flip happens in the branch that runs.
+          const flipChild = child?.kind === 'conditional' ? child.effect : child;
+          if (
+            flipChild?.kind === 'chooseOne' &&
+            Array.isArray(flipChild.options) &&
+            flipChild.options.length > 0 &&
+            flipChild.options.every(
+              (o: { readonly effect?: { readonly kind?: string } }) =>
+                o?.effect?.kind === 'coinFlip',
+            )
+          ) {
+            after = { ...after, flipped: true };
+          }
+          // CR 705.2 (Squee's Revenge): after a bounded process of calls the last flip is the one "if you win the flip" reads.
+          // (Fiery Gambit) The same after flips repeated while they are won.
+          if (
+            child?.kind === 'repeatWhile' &&
+            (child.limit !== undefined || child.condition?.kind === 'coinFlipWon')
+          ) {
+            after = { ...after, flipped: true };
+          }
           // CR 608.2c (Illusionist's Gambit): after a removal from combat, "them" can name the creatures removed.
           if (child?.kind === 'removeFromCombat') after = { ...after, removedAvailable: true };
           // D-194: after a vote, the amount `votesFor` can read the tally of its options.
@@ -8421,6 +8513,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // CR 608.2c, 608.2d (Insatiable Frugivore): or a process that ends with "you may exile three cards from your graveyard", repeated while the player did: each pass takes a fixed number of
       // cards out of the graveyard, and what comes before it (a token, life, cards drawn) puts none into it, so the repeat ends when the graveyard has too few cards (the offer is not made).
       const last = e.effects[e.effects.length - 1];
+      // CR 705.2 (Okaun, Eye of Chaos): or "flip a coin until you lose a flip": the flip (a choice of one `coinFlip` for each call) repeated while it is won. It ends when a flip is lost, which
+      // happens with probability 1 (each flip is a fair coin of the seeded generator) and is the same on every replay of the same seed.
+      const flipsUntilLose =
+        e.effects.length === 1 &&
+        e.condition?.kind === 'coinFlipWon' &&
+        last?.kind === 'chooseOne' &&
+        Array.isArray(last.options) &&
+        last.options.length > 0 &&
+        last.options.every(
+          (o: { readonly effect?: { readonly kind?: string } }) => o?.effect?.kind === 'coinFlip',
+        );
       const exileOffer =
         last?.kind === 'may' &&
         last.effect?.kind === 'moveToZone' &&
@@ -8433,7 +8536,43 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         typeof last.effect.objects.count === 'number' &&
         last.effect.objects.count >= 1 &&
         e.effects.slice(0, -1).every((child) => REPEATABLE_BEFORE_OFFER.includes(child?.kind));
-      if (last?.kind !== 'mill' && !clashes && !exileOffer) {
+      // CR 705.2 (Yusri, Squee's Revenge): or a bounded process of coin flips, run at most `limit` times, stopping earlier when the flip is lost if the test says so.
+      const boundedFlips =
+        e.limit !== undefined &&
+        e.effects.length === 1 &&
+        // "Flip five coins" (Ral Zarek): a flip with no call, which is not won or lost.
+        ((last?.kind === 'coinFlip' && last.call === undefined && e.condition === undefined) ||
+          (last?.kind === 'chooseOne' &&
+            Array.isArray(last.options) &&
+            last.options.length > 0 &&
+            last.options.every(
+              (o: { readonly effect?: { readonly kind?: string } }) =>
+                o?.effect?.kind === 'coinFlip',
+            ) &&
+            (e.condition === undefined || e.condition.kind === 'coinFlipWon')));
+      if (
+        e.mayStop !== undefined &&
+        (e.mayStop !== true || !flipsUntilLose || e.limit !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.mayStop`,
+          'mayStop is true, only on coin flips repeated while they are won, with no limit',
+        );
+      }
+      if (e.limit !== undefined) {
+        checkAmount(e.limit, `${path}.limit`, scope, out);
+        if (!boundedFlips) {
+          issue(
+            out,
+            `${path}.limit`,
+            'a limit bounds a process of coin flips (a chooseOne of coinFlip)',
+          );
+        }
+      } else if (e.condition === undefined) {
+        issue(out, `${path}.condition`, 'a repeated process without a limit needs a test');
+      }
+      if (last?.kind !== 'mill' && !clashes && !exileOffer && !flipsUntilLose && !boundedFlips) {
         issue(
           out,
           `${path}.effects`,
@@ -8445,10 +8584,15 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         ...scope,
         movedAvailable: true,
         ...(clashes ? { clashed: true } : {}),
+        ...(flipsUntilLose || boundedFlips ? { flipped: true } : {}),
         ...(exileOffer ? { mayAvailable: true } : {}),
       };
-      checkEffectCondition(e.condition, `${path}.condition`, after, out);
-      if (exileOffer) {
+      if (e.condition !== undefined) {
+        checkEffectCondition(e.condition, `${path}.condition`, after, out);
+      }
+      if (boundedFlips) {
+        // The bound and the test were checked above.
+      } else if (exileOffer) {
         if (e.condition?.kind !== 'didPrevious') {
           issue(
             out,
@@ -8456,6 +8600,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             'the test of a repeated offer reads whether the offer was taken (didPrevious)',
           );
         }
+      } else if (flipsUntilLose) {
+        // The test was checked with the flip in `flipsUntilLose`: nothing more to read.
       } else if (clashes) {
         if (e.condition?.kind !== 'clashWon') {
           issue(
@@ -8501,8 +8647,15 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     }
+    case 'repeatable':
+      // CR 118.12a, 608.2c (Crooked Scales): the process that an `unlessPays` with `repeat` runs again.
+      checkEffect(e.effect, `${path}.effect`, { ...scope, repeatable: true }, out);
+      break;
     case 'unlessPays':
       // CR 118.12a: "[do something] unless [a player] pays [cost]".
+      if (e.repeat !== undefined && (e.repeat !== true || scope.repeatable !== true)) {
+        issue(out, `${path}.repeat`, 'repeat is true, and only inside a repeatable process');
+      }
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
       checkCosts(e.cost, `${path}.cost`, out, true);
       if (e.orCosts !== undefined) {
@@ -8965,8 +9118,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     }
     case 'cumulativeUpkeep':
       // CR 702.24a (D-127): the cost for each age counter; the effect of an ability of a permanent, never a spell.
-      checkCosts(e.cost, `${path}.cost`, out);
-      if (Array.isArray(e.cost) && e.cost.length === 0) {
+      if (e.flipCoin !== true) checkCosts(e.cost, `${path}.cost`, out);
+      if (e.flipCoin !== undefined && e.flipCoin !== true) {
+        issue(out, `${path}.flipCoin`, 'flipCoin must be true when present');
+      }
+      if (Array.isArray(e.cost) && e.flipCoin === true && e.cost.length > 0) {
+        issue(out, `${path}.cost`, 'a coin flip is the whole cost: cost is empty with flipCoin');
+      } else if (Array.isArray(e.cost) && e.flipCoin !== true && e.cost.length === 0) {
         issue(out, `${path}.cost`, 'cumulativeUpkeep needs a cost to pay');
       }
       if (scope.owner !== 'ability') {
@@ -9963,6 +10121,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     case 'counter':
+      // CR 701.6 (Planar Chaos): "counter that spell" of a trigger about a spell: the triggering spell (`triggerSubject`); anything else is a selector.
+      if (kindOf(e.objects) === 'triggerSubject') {
+        checkSubjectRef(e.objects as ObjectRef, 'stack', `${path}.objects`, scope, out);
+      } else {
+        checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      }
+      break;
     case 'connive':
     case 'turnFaceDown':
     case 'reselectAttack':
@@ -10024,7 +10189,19 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       } else if (kindOf(e.objects) === 'triggerSubject') {
         // CR 603.2, 400.3 ("Whenever a creature you control becomes blocked, you may return it to its owner's hand"): the permanent the trigger is about, still on the battlefield,
         // goes to a zone that is not the battlefield (a permanent put onto the battlefield would be a new object, CR 400.7).
-        checkSubjectRef(e.objects as ObjectRef, 'permanent', `${path}.objects`, scope, out);
+        // CR 400.3, 608.2c (Krark, the Thumbless): "return that spell to its owner's hand": the spell a cast trigger is about leaves the stack for its owner's hand.
+        if (scope.triggerSubject === 'stack') {
+          checkSubjectRef(e.objects as ObjectRef, 'stack', `${path}.objects`, scope, out);
+          if (e.to !== 'hand') {
+            issue(
+              out,
+              `${path}.to`,
+              "the spell a trigger is about is returned to its owner's hand",
+            );
+          }
+        } else {
+          checkSubjectRef(e.objects as ObjectRef, 'permanent', `${path}.objects`, scope, out);
+        }
         if (e.to === 'battlefield') {
           issue(
             out,
@@ -11963,6 +12140,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'switchPt':
     case 'loseAllAbilities':
     case 'loseHexproofShroud':
+    case 'loseKeywordEffect':
     case 'setTypes':
     case 'setColors':
     case 'changeText':
@@ -12746,6 +12924,29 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.duration`, 'a cast permission lasts until end of turn');
       }
       break;
+    case 'doubleNextCombatDamage':
+      // Impulsive Maneuvers: the creature whose next combat damage is doubled, one object; until end of turn.
+      if (kindOf(e.by) === 'each') {
+        issue(
+          out,
+          `${path}.by`,
+          "'by' names one creature ('this', a target or the trigger subject)",
+        );
+      } else if (kindOf(e.by) === 'triggerSubject') {
+        checkSubjectRef(e.by, 'permanent', `${path}.by`, scope, out);
+      } else {
+        checkRef(e.by, 'object', `${path}.by`, scope, out);
+      }
+      if (e.duration !== 'untilEndOfTurn') {
+        issue(out, `${path}.duration`, 'a one-shot damage effect lasts until end of turn');
+      }
+      break;
+    case 'mayCastHandFree':
+      // Yusri, Fortune's Flame: a permission to cast spells from the hand without paying their mana costs, for the rest of the turn.
+      if (e.duration !== 'untilEndOfTurn') {
+        issue(out, `${path}.duration`, 'a cast permission lasts until end of turn');
+      }
+      break;
     case 'mayCastSpells':
       // Issue 159: "you may cast Zombie spells from your graveyard this turn": a filter of the spells, for the rest of the turn.
       checkFilter(e.spells, `${path}.spells`, out);
@@ -12783,9 +12984,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'coinFlip':
       // CR 705.2: the call is heads or tails; the flip is a `chooseOne` option (the player calls as it resolves), so it is checked in the option (`chooseOne`).
-      if (e.call !== 'heads' && e.call !== 'tails') {
+      if (e.call !== undefined && e.call !== 'heads' && e.call !== 'tails') {
         issue(out, `${path}.call`, 'a coin flip is called heads or tails');
       }
+      if (e.player !== undefined) checkPlayerSelector(e.player, `${path}.player`, scope, out);
       break;
     case 'rollDie':
       // CR 706.1a (D-271): a die has N equally likely outcomes numbered 1 to N; the engine draws from the generator with `nextInt`, which takes up to 2^32.

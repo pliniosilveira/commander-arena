@@ -2000,6 +2000,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       }
       break;
     case 'exploits':
+    case 'gainsControlOfThis': // CR 613.1b (Risky Move): no parameters; the permanent with the ability.
       // CR 702.110b: no parameters; the creature with the ability.
       break;
     case 'roomFullyUnlocked':
@@ -2450,6 +2451,7 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
     case 'doorUnlocked':
     case 'roomFullyUnlocked':
     case 'exploits':
+    case 'gainsControlOfThis':
       return 'permanent';
     default:
       return undefined;
@@ -2943,6 +2945,9 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         a.trigger?.kind === 'becomesMonstrous' && kindOf(a.trigger.what) === 'this',
         // CR 603.3d (Bladegriff Prototype): the player the event is about may choose the target.
         triggerHasPlayer(a.trigger) && a.modes === undefined && a.chooseModes === undefined,
+        false,
+        // CR 603.3d (Karplusan Minotaur): an opponent of the controller may choose the target.
+        a.modes === undefined && a.chooseModes === undefined,
       );
       // D-270: a slot of two zones (the battlefield and graveyards) is named only by an `exile` of it, in an ability with no modes.
       checkCrossZoneSlots(
@@ -3518,6 +3523,13 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         false,
         false,
         Array.isArray(a.cost) && hasXCost(a.cost),
+        false,
+        false,
+        false,
+        false,
+        false,
+        // CR 602.2b (Mogg Assassin): the controller of an earlier slot's target may choose a slot of the ability.
+        true,
       );
       // Kozilek, the Great Distortion (CR 202.3, 602.2b): "Discard a card with mana value X" reads the mana value of the spell the first target slot chooses.
       if (
@@ -3646,9 +3658,13 @@ function checkSpellText(
   path: string,
   out: AstIssue[],
   combatStepSpell = false,
+  sorcery = false,
 ): void {
   const xAllowed = s.x === true;
-  const combat = combatStepSpell ? { combatStepSpell: true } : {};
+  const combat = {
+    ...(combatStepSpell ? { combatStepSpell: true } : {}),
+    ...(sorcery ? { mainPhaseSpell: true } : {}),
+  };
   const hasModes = s.modes !== undefined;
   if (s.x !== undefined && typeof s.x !== 'boolean') issue(out, `${path}.x`, 'x must be a boolean');
 
@@ -3951,7 +3967,13 @@ function checkFace(face: CardFace, path: string, supported: boolean, out: AstIss
   }
 
   if (face.spell !== null) {
-    checkSpellText(face.spell, `${path}.spell`, out, castOnlyDuringCombatStep(face));
+    checkSpellText(
+      face.spell,
+      `${path}.spell`,
+      out,
+      castOnlyDuringCombatStep(face),
+      face.types.includes('sorcery'),
+    );
     // D-135: a gift-conditioned target is used only in the matching promised or unpromised branch.
     for (const id of giftTargetsUsedUnguarded(face.spell)) {
       issue(

@@ -205,6 +205,11 @@ describe('amounts that read an object', () => {
       'aurasAttachedToTriggerSubject',
       'dieResult',
       'otherDieResult',
+      'coinFlipsMade',
+      'coinFlipsWon',
+      'coinFlipsHeads',
+      'coinFlipsLost',
+      'chosenNumber',
     ]);
   });
 });

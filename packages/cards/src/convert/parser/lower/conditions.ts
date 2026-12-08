@@ -268,6 +268,32 @@ export function lowerCondition(
         ? failure(c, blocked)
         : ok({ kind: 'attackedWithCreaturesThisTurn', atLeast: test.atLeast });
     }
+    case 'coinFlipWon':
+    case 'coinFlipLost': {
+      // CR 705.2: whether the controller won the coin the text flipped before this condition; one with no flip before it in the text is not one of the text.
+      const blocked = missingFeatures(['condition:coinFlipWon', 'condition:not']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (ctx?.flipped !== true) return failure(c, []);
+      // "If they lose the flip" is the other player's flip; "you" is the controller's: the words must fit the flip before them.
+      if ((test.they === true) !== (ctx.flippedByOther === true)) return failure(c, []);
+      return test.kind === 'coinFlipWon'
+        ? ok({ kind: 'coinFlipWon' })
+        : ok({ kind: 'not', term: { kind: 'coinFlipWon' } });
+    }
+    case 'coinFlipsWonAtLeast': {
+      // CR 705.2 (Yusri): the coins the text flipped before this condition that the controller won, against a number.
+      const blocked = missingFeatures(['condition:coinFlipsWonAtLeast']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (ctx?.coinTallied !== true) return failure(c, []);
+      return ok({ kind: 'coinFlipsWonAtLeast', count: test.count });
+    }
+    case 'coinFlipsAllWon': {
+      // CR 705.2 (Squee's Revenge): every coin the text flipped before this condition was won.
+      const blocked = missingFeatures(['condition:coinFlipsAllWon']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (ctx?.coinTallied !== true) return failure(c, []);
+      return ok({ kind: 'coinFlipsAllWon' });
+    }
     case 'clashWon': {
       // CR 701.30d: who won the clash the text made before this condition; a condition with no clash before it in the text is not one of the text.
       const blocked = missingFeatures(['condition:clashWon']);
@@ -354,6 +380,13 @@ export function lowerCondition(
       const blocked = missingFeatures(['condition:thisOnBattlefield']);
       if (blocked.length > 0) return failure(c, blocked);
       if (!itIsSelf || ctx?.interveningCondition !== true) return failure(c, []);
+      return ok({ kind: 'thisOnBattlefield' });
+    }
+    case 'selfOnBattlefield': {
+      // CR 400.7, 608.2c (Frenetic Sliver): "if ~ is on the battlefield" as a leading condition of an effect, read as the ability resolves.
+      const blocked = missingFeatures(['condition:thisOnBattlefield']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (ctx?.interveningCondition === true) return failure(c, []);
       return ok({ kind: 'thisOnBattlefield' });
     }
     case 'subjectControllerHasMore': {

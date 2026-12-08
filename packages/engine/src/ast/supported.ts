@@ -114,6 +114,9 @@ function walkEffect(
     out.push({ path, message: `effect "${effect.kind}" is not implemented by the engine yet` });
   }
   switch (effect.kind) {
+    case 'repeatable':
+      walkEffect(effect.effect, `${path}.effect`, out, targets, moved, subject);
+      return;
     case 'sequence':
       for (const [i, e] of effect.effects.entries()) {
         walkEffect(e, `${path}.effects[${i}]`, out, targets, moved, subject);
@@ -1126,8 +1129,8 @@ function walkAbility(
         a.keyword.costs.forEach((cost, i) => {
           activationCostIssues(cost, `${path}.keyword.costs[${i}]`, out, ['mana']);
         });
-      } else if (a.keyword.kind === 'typecycling') {
-        // CR 702.29e: paid like any activation cost, as for Cycling.
+      } else if (a.keyword.kind === 'typecycling' || a.keyword.kind === 'transmute') {
+        // CR 702.29e, 702.53a: paid like any activation cost, as for Cycling.
         activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana', 'payLife']);
       } else if (a.keyword.kind === 'flashback') {
         // CR 702.34a: an alternative cost; mana, life, the sacrifice of N permanents and the exile of X cards of the graveyard ("Flashback—{1}{U}, Pay 3 life.", "Flashback—Sacrifice three creatures", "Flashback—{3}{U}{R}, Exile X cards from your graveyard"; rules/cast-cost.ts, rules/cast.ts).
@@ -1230,6 +1233,8 @@ function copiesThis(effect: Effect): boolean {
   switch (effect.kind) {
     case 'createToken':
       return effect.token.kind === 'copyOf' && effect.token.object.kind === 'this';
+    case 'repeatable':
+      return copiesThis(effect.effect);
     case 'sequence':
       return effect.effects.some(copiesThis);
     case 'conditional':

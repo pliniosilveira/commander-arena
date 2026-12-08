@@ -22,8 +22,7 @@ describe('flip a coin', () => {
   });
 
   test.each([
-    FLIP.replace('flip a coin', 'flip two coins'),
-    FLIP.replace('flip a coin', 'flip a coin until you lose a flip'),
+    FLIP.replace('flip a coin', 'flip a coin until you win a flip'),
     FLIP.replace('flip a coin', 'flip a coin and draw a card'),
     FLIP.replace('flip a coin', 'target opponent flips a coin'),
     FLIP.replace('flip a coin', 'each player flips a coin'),
@@ -58,7 +57,6 @@ describe('whenever you win a coin flip', () => {
   });
 
   test.each([
-    WIN.replace('win a coin flip', 'lose a coin flip'),
     WIN.replace('win a coin flip', 'won a coin flip'),
     WIN.replace('win a coin flip', 'win the coin flip'),
     WIN.replace('win a coin flip', 'win two coin flips'),

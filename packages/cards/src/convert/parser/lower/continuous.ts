@@ -15,7 +15,7 @@ import type {
   Supertype,
 } from '@commander-arena/engine';
 import type { IrClause, IrTypeList } from '../ir/types';
-import { grantedKeyword } from '../rules/keyword/vocabulary';
+import { grantedKeyword, keywordKind } from '../rules/keyword/vocabulary';
 import { lowerAmount } from './amounts';
 import { arg, type Effects, eachObject, failure, operand } from './clauses';
 import { missingFeatures } from './features';
@@ -358,6 +358,39 @@ export const LOSE_HEXPROOF_SHROUD: Lowering<IrClause, Effects> = {
       'objects',
       TRIGGER_SUBJECT,
     );
+  },
+};
+
+/**
+ * "Permanents your opponents control lose hexproof and indestructible until end of turn" (CR 613.1f, 611.2c): the engine's `loseKeywordEffect`, one for each keyword of the
+ * list (parameterless keywords only: `keywordKind` knows them).
+ */
+export const LOSE_KEYWORDS: Lowering<IrClause, Effects> = {
+  head: 'loseKeywords',
+  id: 'lower.lose-keywords',
+  needs: ['effect:loseKeywordEffect', 'duration:untilEndOfTurn'],
+  takesDuration: true,
+  lower(clause, ctx) {
+    const words = arg(clause, 'keywords');
+    if (!endsWithTurn(clause) || words?.kind !== 'keywordList') return failure(clause);
+    const kinds: Keyword['kind'][] = [];
+    for (const name of words.names) {
+      const kind = keywordKind(name);
+      if (kind === undefined) return failure(clause);
+      kinds.push(kind);
+    }
+    const effects: Effect[] = [];
+    for (const keyword of kinds) {
+      const lowered = eachObject(clause, ctx, (objects) => ({
+        kind: 'loseKeywordEffect',
+        objects,
+        keyword,
+        duration: END,
+      }));
+      if (!lowered.ok) return lowered;
+      effects.push(...lowered.value);
+    }
+    return { ok: true, value: effects, rule: clause.rule };
   },
 };
 

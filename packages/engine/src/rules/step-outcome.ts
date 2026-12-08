@@ -1,8 +1,9 @@
 /** What running one instruction of a resolving spell or ability produced. */
+import type { Effect } from '../ast/types';
 import type { ObjectId } from '../ids';
 import type { NewDecision, VoteCast } from '../state/decisions';
 import type { GameEvent } from '../state/events';
-import type { GameState, Instruction, ThisWayCounts } from '../state/types';
+import type { CoinTally, GameState, Instruction, ThisWayCounts } from '../state/types';
 
 export interface StepOutcome {
   readonly state: GameState;
@@ -40,6 +41,12 @@ export interface StepOutcome {
   readonly otherDieResult?: number;
   /** Whether the controller won the clash this instruction finished, which becomes `ResolutionContext.clashWon` (CR 701.30d). */
   readonly clashWon?: boolean;
+  /** Whether the controller won the coin flip this instruction made, which becomes `ResolutionContext.coinFlipWon` (CR 705.2). */
+  readonly coinFlipWon?: boolean;
+  /** The `repeatable` effect this instruction began, which becomes `ResolutionContext.repeatEffect`. */
+  readonly repeatEffect?: Effect;
+  /** The coin flips of the resolution after this instruction, which becomes `ResolutionContext.coinTally`. */
+  readonly coinTally?: CoinTally;
   /** Set by a `may` effect as it comes up: `ResolutionContext.performed` starts again at 0 (D-135). */
   readonly resetPerformed?: true;
 }

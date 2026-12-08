@@ -153,6 +153,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.roll-dice-extra-ignore-lowest': asIs,
   // Counter Intelligence deck, group 2 (Tekuthal).
   'replacement.proliferate-twice': asIs,
+  'replacement.flip-two-coins-ignore-one': asIs,
   'replacement.mana-double': asIs,
   // Explorers of the Deep deck (Topography Tracker).
   'replacement.explore-again': asIs,
@@ -236,6 +237,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P25: Echo and Cumulative upkeep are lines of their own.
   'keyword.echo': asIs,
   'keyword.cumulative-upkeep': asIs,
+  'keyword.cumulative-upkeep-flip-coin': asIs,
   // Stage P26: Suspend, Madness and Foretell are lines of their own.
   'keyword.suspend': asIs,
   'keyword.madness': asIs,
@@ -508,6 +510,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.library-cards-counted': spell(
     (e) => `Search your library for ${e}, put them into your hand, then shuffle.`,
   ),
+  'noun.library-card-mana-value-n': spell(
+    (e) => `Search your library for ${e} and put it onto the battlefield.`,
+  ),
   // Bag of Tricks: the mana value is the result of the die rolled before the reveal.
   'noun.library-card-mana-value-result': spell(
     (e) =>
@@ -547,6 +552,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.combat-damage': whenever,
   'trigger.leaves': whenever,
   // "Unless a player pays" ends the one instruction of a triggered ability's body.
+  // Crooked Scales: only an activated ability's sentence reads the repeating payment.
+  'condition.unless-pays-repeat': permanent(
+    (e) => `{1}, {T}: Destroy target creature you control ${e}.`,
+  ),
   'condition.unless-pays': permanent(
     (e) => `Whenever an opponent casts a spell, you may draw a card ${e}.`,
   ),
@@ -1072,6 +1081,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.enters-as-copy-except-quoted': asIs,
   // Dungeons of Death deck (issue 184, Phantasmal Image).
   'replacement.enters-as-copy-except-type-quoted': asIs,
+  'replacement.enters-as-copy-impostor': asIs,
   // Mishra deck, group C (Machine God's Effigy).
   'replacement.enters-as-copy-except-type-activated-quoted': asIs,
   'replacement.enters-as-copy-graveyard': asIs,
@@ -1136,6 +1146,59 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.you-win-clash': spell(
     (e) => `You lose 1 life, then clash with an opponent. If ${e}, you gain 1 life.`,
   ),
+  'effect.player-flips-coin': permanent((e) => `Whenever a player casts a spell, ${e}.`),
+  'effect.counter-that-spell': permanent(
+    (e) =>
+      `Whenever a player casts a spell, that player flips a coin. If they lose the flip, ${e}.`,
+  ),
+  'effect.return-that-spell': permanent(
+    (e) =>
+      `Whenever you cast an instant or sorcery spell, flip a coin. If you lose the flip, ${e}.`,
+  ),
+  // Squee's Revenge: after the flips of a chosen number.
+  'condition.you-win-all-the-flips': spell(
+    (e) =>
+      `Choose a number. Flip a coin that many times or until you lose a flip, whichever comes first. If ${e}, you gain 1 life.`,
+  ),
+  'effect.flip-coin-that-many-times-or-lose': spell((e) => `Choose a number. ${cap(e)}.`),
+  'effect.flip-that-many-coins': spell((e) => `Choose a number. ${cap(e)}.`),
+  'effect.extra-turn-per-heads': spell((e) => `Flip five coins. ${cap(e)}.`),
+  'effect.draw-two-per-flip': spell((e) => `Flip five coins. ${cap(e)}.`),
+  // Yusri: after the flips of a chosen number.
+  'condition.you-won-n-flips': spell(
+    (e) => `Choose a number. Flip that many coins. If ${e}, you gain 1 life.`,
+  ),
+  'effect.draw-per-flip-won': spell((e) => `Choose a number. Flip that many coins. ${cap(e)}.`),
+  'effect.damage-per-flip-lost': spell((e) => `Choose a number. Flip that many coins. ${cap(e)}.`),
+  'effect.may-cast-hand-free': spell((e) => `${cap(e)}.`),
+  // Impulsive Maneuvers: about the creature a trigger is about.
+  'effect.next-combat-damage-double': permanent(
+    (e) => `Whenever a creature attacks, ${e.charAt(0).toLowerCase()}${e.slice(1)}.`,
+  ),
+  'effect.next-combat-damage-prevent': permanent(
+    (e) => `Whenever a creature attacks, ${e.charAt(0).toLowerCase()}${e.slice(1)}.`,
+  ),
+  // Risky Move: the choice, then the hand-over, in the ability of the control trigger.
+  'effect.choose-creature-and-opponent': permanent(
+    (e) =>
+      `When you gain control of ~ from another player, ${e.charAt(0).toLowerCase()}${e.slice(1)}.`,
+  ),
+  'effect.chosen-opponent-gains-control-of-chosen': permanent(
+    (e) =>
+      `When you gain control of ~ from another player, choose a creature you control and an opponent. ${cap(e)}.`,
+  ),
+  // Fiery Gambit: flips with a choice to stop.
+  'effect.flip-until-lose-or-stop': spell((e) => `${cap(e)}.`),
+  'effect.no-effect-after-flip-loss': spell(
+    (e) => `Flip a coin until you lose a flip or choose to stop flipping. ${cap(e)}.`,
+  ),
+  'condition.you-win-n-or-more-flips': spell(
+    (e) =>
+      `Flip a coin until you lose a flip or choose to stop flipping. If ${e}, you gain 1 life.`,
+  ),
+  // Mirror March: after flips until the first lost one.
+  'effect.for-each-flip-won': spell((e) => `Flip a coin until you lose a flip. ${cap(e)}.`),
+  'condition.you-win-the-flip': spell((e) => `Flip a coin. If ${e}, you gain 1 life.`),
   'condition.die-result': spell((e) => `Roll a twenty-sided die. If ${e}, you gain 1 life.`),
   'condition.die-result-range': spell((e) => `Roll a twenty-sided die. If ${e}, you gain 1 life.`),
   // Sword of Hours: the damage dealt is the damage of the trigger that rolled the die.
@@ -1428,6 +1491,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.plot': asIs,
   // Ninjutsu (CR 702.49a): the keyword line stands alone.
   'keyword.ninjutsu': asIs,
+  'keyword.transmute': asIs,
   'token.copy-not-legendary': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary-adds-types': permanent((e) => `When ~ enters, create ${e}.`),
   'noun.target-activated-or-triggered-ability': spell((e) => `Counter ${e}.`),
@@ -1927,6 +1991,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.put-into-opponent-graveyard': whenever,
   'trigger.put-into-any-graveyard': whenever,
   'trigger.this-exploits': whenever,
+  'trigger.gain-control-of-this-from-another-player': whenever,
   'condition.this-suspended': permanent(
     (e) =>
       `Whenever a card is put into an opponent's graveyard from anywhere, if ${e}, you may remove a time counter from this card.`,
@@ -2220,6 +2285,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.put-onto-with-self': permanent(
     (e) =>
       `When ~ enters, it loses "enchant creature card in a graveyard" and gains "enchant ${e}."`,
+  ),
+  'condition.self-on-battlefield': permanent(
+    (e) => `{1}: If ${e}, flip a coin. If you win the flip, you gain 1 life.`,
   ),
   'condition.it-on-battlefield': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   // Grand Larceny deck, group D1 (Smirking Spelljacker).

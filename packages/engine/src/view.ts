@@ -598,7 +598,7 @@ export interface GameView {
    */
   readonly addedPhase?: true;
   /** The kind of the next phase an effect added to the turn that has not begun yet, when one waits (CR 500.8, D-356): what a pass at the end of this phase leads to. */
-  readonly nextAddedPhase?: 'beginning' | 'combat';
+  readonly nextAddedPhase?: 'beginning' | 'combat' | 'main';
   readonly prioritySeat: SeatId | null;
   readonly seats: readonly SeatView[];
   /** The monarch (CR 725.1, D-127): public. Null while nobody has the designation. */

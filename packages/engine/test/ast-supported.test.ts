@@ -71,6 +71,7 @@ const EXECUTABLE_KEYWORDS = [
   'splitSecond', // scenario-xx-split-second
   'startYourEngines', // scenario-xx-speed-s144
   'typecycling', // scenario-xx-typecycling
+  'transmute', // scenario-xx-transmute
   'ninjutsu', // scenario-xx-ninjutsu (CR 702.49a, unverified)
   'offering', // convert-grammar-engine-mishra-d-hellkite (CR 702.48)
   'multikicker', // scenario-xx-multikicker
@@ -222,6 +223,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
     cost: [{ kind: 'mana', symbols: ['2'] }],
   },
   ninjutsu: { kind: 'ninjutsu', cost: [{ kind: 'mana', symbols: ['1', 'R'] }] },
+  transmute: { kind: 'transmute', cost: [{ kind: 'mana', symbols: ['1'] }] },
   offering: { kind: 'offering', filter: { types: ['artifact'] } },
   multikicker: { kind: 'multikicker', cost: [{ kind: 'mana', symbols: ['2'] }] },
   kickerAndOr: {
@@ -439,6 +441,7 @@ describe('supported feature gate', () => {
         'expend',
         'exiledFromLibraryOrGraveyard',
         'exploits',
+        'gainsControlOfThis',
         // CR 714.2d (Narci, Fable Singer): "the final chapter ability of a Saga you control resolves".
         'finalChapterResolves',
         'explores',

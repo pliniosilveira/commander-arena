@@ -252,6 +252,7 @@ const SAMPLES: Record<Trigger['kind'], Trigger> = {
   doorUnlocked: { kind: 'doorUnlocked', who: 'you', door: 'this' },
   roomFullyUnlocked: { kind: 'roomFullyUnlocked', who: 'you' },
   exploits: { kind: 'exploits' },
+  gainsControlOfThis: { kind: 'gainsControlOfThis' },
   crimeCommitted: { kind: 'crimeCommitted', who: 'you' },
   givesGift: { kind: 'givesGift', who: 'you' },
   tokenCreated: { kind: 'tokenCreated', who: 'you' },

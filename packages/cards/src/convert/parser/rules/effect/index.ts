@@ -69,6 +69,7 @@ import { EFFECT_CHANGE_TARGET } from './change-target';
 import { CHANGE_TEXT_EFFECT_RULES } from './change-text';
 import { CHOOSE_A_PLAYER_EFFECT_RULES } from './choose-a-player';
 import { CHOOSE_COPY_PAY_EFFECT_RULES } from './choose-copy-pay';
+import { CHOOSE_CREATURE_AND_OPPONENT_EFFECT_RULES } from './choose-creature-and-opponent';
 import { CHOOSE_NEW_TARGETS_EFFECT_RULES } from './choose-new-targets';
 import { CHOOSE_ONE_OF_THEM_EFFECT_RULES } from './choose-one-of-them';
 import { CHOOSE_OPPONENT_EFFECT_RULES } from './choose-opponent';
@@ -78,6 +79,7 @@ import { CHOOSE_PER_OPPONENT_COPY_EFFECT_RULES } from './choose-per-opponent-cop
 import { CHOSEN_COLOR_MANA_EFFECT_RULES } from './chosen-color-mana';
 import { CLASH_DEFENDING_EFFECT_RULES } from './clash-defending';
 import { CLOAK_EFFECT_RULES } from './cloak';
+import { COIN_COUNT_EFFECT_RULES } from './coin-counts';
 import { COLORS_AMONG_MANA_EFFECT_RULES } from './colors-among-mana';
 import { COMBAT_RULE_EFFECT_RULES } from './combat-rules';
 import { CONTROL_EFFECT_RULES } from './control';
@@ -133,6 +135,7 @@ import { EACH_LIBRARY_EFFECT_RULES } from './each-library';
 import { EACH_PLAYER_CHOOSES_RULES } from './each-player-chooses';
 import { EACH_PLAYER_CHOOSES_EXILE_RULES } from './each-player-chooses-exile';
 import { EACH_RETURNS_EFFECT_RULES } from './each-returns';
+import { EACH_SIDE_TARGET_EFFECT_RULES } from './each-side-targets';
 import { EARTHBEND_RULES } from './earthbend';
 import { EERIE_ULTIMATUM_EFFECT_RULES } from './eerie-ultimatum';
 import { ELDRAZI_INCURSION_A_EFFECT_RULES } from './eldrazi-incursion-a';
@@ -241,6 +244,7 @@ import { LOCKE_EFFECT_RULES } from './locke';
 import { LOOK_ELSE_EFFECT_RULES } from './look-else';
 import { LOREHOLD_G1_EFFECT_RULES } from './lorehold-g1';
 import { LOREHOLD_G2_EFFECT_RULES } from './lorehold-g2';
+import { LOSE_KEYWORDS_EFFECT_RULES } from './lose-keywords';
 import {
   EFFECT_ADD_ADDITIONAL_MANA,
   EFFECT_ADD_MANA,
@@ -261,6 +265,7 @@ import { MEREN_2_EFFECT_RULES } from './meren-2';
 import { MISHRA_E2_EFFECT_RULES } from './mishra-e2';
 import { MNEMONIC_DELUGE_EFFECT_RULES } from './mnemonic-deluge';
 import { MOVE_COUNTERS_EFFECT_RULES } from './move-counters';
+import { NEXT_COMBAT_DAMAGE_EFFECT_RULES } from './next-combat-damage';
 import { NEXT_SPELL_EFFECT_RULES } from './next-spell';
 import { NILS_EFFECT_RULES } from './nils';
 import { NIV_EFFECT_RULES } from './niv';
@@ -372,6 +377,7 @@ import { SQUIRRELED_G4_EFFECT_RULES } from './squirreled-g4';
 import { STACK_SPELLS_D_EFFECT_RULES } from './stack-spells-d';
 import { SUSPECT_EFFECT_RULES } from './suspect';
 import { TAP_FOR_EACH_OPPONENT_EFFECT_RULES } from './tap-for-each-opponent';
+import { THAT_SPELL_EFFECT_RULES } from './that-spell';
 import { THE_TOKEN_EFFECT_RULES } from './the-token';
 import { THEN_MAY_RETURN_EFFECT_RULES } from './then-may-return';
 import { THRONE_EFFECT_RULES } from './throne';
@@ -1798,6 +1804,9 @@ export const EFFECT_RULES = [
   ...VELOCI_B_EFFECT_RULES,
   // Ahoy Mateys deck, group 3: "Exile that token at end of combat.", "Look at defending player's hand. You may put ... tapped and attacking ..." and "Return that creature to its owner's hand at the beginning of the next end step." start like the plain exile, look and return rules, and are tried first.
   ...AHOY_G3_EFFECT_RULES,
+  ...EACH_SIDE_TARGET_EFFECT_RULES,
+  ...CHOOSE_CREATURE_AND_OPPONENT_EFFECT_RULES,
+  ...NEXT_COMBAT_DAMAGE_EFFECT_RULES,
   // Ahoy Mateys deck, group 7: "Until end of turn, it gains haste and becomes a Pirate in addition to its other types." and "That creature doesn't untap during its controller's untap step for as long as you control ~." start like the plain lead-gain and doesn't-untap rules, and are tried first.
   ...AHOY_G7_EFFECT_RULES,
   ...AHOY_G8_EFFECT_RULES,
@@ -2010,6 +2019,8 @@ export const EFFECT_RULES = [
   // Elven Council deck: 'each opponent reveals the top card of their library. If any of those cards shares a card type ...' starts like the plain player rules, so it is tried first.
   ...ELVEN_COUNCIL_REVEAL_EFFECT_RULES,
   ...HEXPROOF_LOSS_EFFECT_RULES,
+  ...LOSE_KEYWORDS_EFFECT_RULES,
+  ...THAT_SPELL_EFFECT_RULES,
   // Urza's Iron Alliance deck (Vedalken Humiliator): a group of creatures loses all abilities and has base power and toughness.
   ...GROUP_LOSES_ABILITIES_EFFECT_RULES,
   ...CHANGE_TEXT_EFFECT_RULES,
@@ -2195,6 +2206,7 @@ export const EFFECT_RULES = [
   ...CROSS_ZONE_EFFECT_RULES,
   // Stage P69 (D-271): rolling a die, "roll a four-sided die".
   ...ARDEN_EFFECT_RULES,
+  ...COIN_COUNT_EFFECT_RULES,
   // Revivify (CR 706.3): "return those cards ..." in a row of a results table.
   ...DICE_TABLE_EFFECT_RULES,
   // Berserker's Frenzy (CR 509.1): the rows of its table.

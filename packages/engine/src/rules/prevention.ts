@@ -355,6 +355,13 @@ export function shieldApplies(
 ): boolean {
   const c = shield.change;
   if (c.scope !== 'all' && (c.scope === 'combat') !== combat) return false;
+  // CR 510.2, 615.8: a used "next time" shield goes on preventing the combat damage of the step it was used in, and no more.
+  if (
+    c.spentAt !== undefined &&
+    !(combat && c.spentAt === `${state.turn.number}:${state.turn.step}`)
+  ) {
+    return false;
+  }
   if (c.sources !== undefined && !c.sources.includes(source)) return false;
   if (
     c.sourceFilter !== undefined &&

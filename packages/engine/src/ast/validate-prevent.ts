@@ -12,6 +12,7 @@ import {
   checkFilter,
   checkRef,
   checkReplacementToken,
+  checkSubjectRef,
   isCount,
   issue,
   type Scope,
@@ -70,6 +71,9 @@ export function checkPreventDamage(
   if (e.by !== undefined) {
     if (kindOf(e.by) === 'each') {
       issue(out, `${path}.by`, "'by' names one source ('this' or a target), not 'each'");
+    } else if (kindOf(e.by) === 'triggerSubject') {
+      // CR 603.2, 609.7a (Impulsive Maneuvers): "prevent that damage" the creature of the trigger's event would deal.
+      checkSubjectRef(e.by, 'permanent', `${path}.by`, scope, out);
     } else {
       checkRef(e.by, 'object', `${path}.by`, scope, out);
     }

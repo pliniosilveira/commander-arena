@@ -171,6 +171,13 @@ export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): bo
         issue(out, `${path}.name`, 'partner with names a card');
       }
       return true;
+    case 'transmute':
+      // CR 702.53a: the cost is paid like a cycling cost, and the discard is its own.
+      checkCosts(k.cost, `${path}.cost`, out);
+      if (Array.isArray(k.cost) && k.cost.some((c) => c?.kind === 'discardThis')) {
+        issue(out, `${path}.cost`, 'transmute already discards the card; do not list discardThis');
+      }
+      return true;
     case 'typecycling':
       // CR 702.29e: the cost is paid like a cycling cost, and the discard is its own.
       checkCosts(k.cost, `${path}.cost`, out);
@@ -441,8 +448,18 @@ export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): bo
     case 'echo':
     case 'cumulativeUpkeep':
       // CR 702.30a, 702.24a (D-127): a cost paid as the upkeep trigger resolves; there must be one to pay.
-      checkCosts(k.cost, `${path}.cost`, out);
-      if (Array.isArray(k.cost) && k.cost.length === 0) {
+      if (!(k.kind === 'cumulativeUpkeep' && k.flipCoin === true)) {
+        checkCosts(k.cost, `${path}.cost`, out);
+      }
+      if (k.kind === 'cumulativeUpkeep' && k.flipCoin !== undefined && k.flipCoin !== true) {
+        issue(out, `${path}.flipCoin`, 'flipCoin must be true when present');
+      }
+      if (k.kind === 'cumulativeUpkeep' && k.flipCoin === true) {
+        // CR 702.24a, 705.2 (Karplusan Minotaur): the coin flip is the whole cost.
+        if (Array.isArray(k.cost) && k.cost.length > 0) {
+          issue(out, `${path}.cost`, 'a coin flip is the whole cost: cost is empty with flipCoin');
+        }
+      } else if (Array.isArray(k.cost) && k.cost.length === 0) {
         issue(out, `${path}.cost`, `${k.kind} needs a cost to pay`);
       }
       return true;

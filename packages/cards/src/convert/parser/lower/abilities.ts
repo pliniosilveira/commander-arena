@@ -87,6 +87,7 @@ const KEYWORD_RULE = {
   offspring: 'keyword.offspring',
   plot: 'keyword.plot',
   ninjutsu: 'keyword.ninjutsu',
+  transmute: 'keyword.transmute',
 } as const;
 
 type CostedKeyword =
@@ -109,7 +110,8 @@ type CostedKeyword =
   | 'buyback'
   | 'offspring'
   | 'plot'
-  | 'ninjutsu';
+  | 'ninjutsu'
+  | 'transmute';
 
 /**
  * "Cycling {2}" (CR 702.29a), "Equip {1}" (CR 702.6a), "Kicker {2}" (CR 702.33a), "Multikicker {2}"
@@ -229,6 +231,17 @@ function lowerCostedKeyword(
   name: CostedKeyword,
 ): LowerResult<readonly Ability[]> {
   const [only, ...more] = ability.cost ?? [];
+  // "Cumulative upkeep—Flip a coin." (Karplusan Minotaur, CR 702.24a, 705.2).
+  if (ability.flipCoin === true) {
+    if (name !== 'cumulativeUpkeep' || ability.params.length > 0) return failure(ability);
+    const blocked = gate(ability, ['ability:keyword', 'keyword:cumulativeUpkeep']);
+    if (blocked !== null) return blocked;
+    return {
+      ok: true,
+      value: [{ kind: 'keyword', keyword: { kind: 'cumulativeUpkeep', cost: [], flipCoin: true } }],
+      rule: KEYWORD_RULE.cumulativeUpkeep,
+    };
+  }
   // "Reconfigure—Pay {2} or {E}{E}{E}." (Razorfield Ripper, issue 114, CR 702.151a, 601.2b, 107.14): a mana cost, or energy counters.
   if (ability.orCost !== undefined && name === 'reconfigure')
     return lowerReconfigureOrCost(ability);
@@ -313,7 +326,8 @@ function lowerCostedKeyword(
     name === 'buyback' ||
     name === 'offspring' ||
     name === 'plot' ||
-    name === 'ninjutsu'
+    name === 'ninjutsu' ||
+    name === 'transmute'
       ? ['mana']
       : // CR 702.84a, 107.14 (Salvation Colossus, issue 114): "Unearth—Pay eight {E}." is paid with energy counters.
         name === 'unearth'
@@ -779,6 +793,7 @@ export function lowerKeyword(
     ability.name === 'offspring' ||
     ability.name === 'plot' ||
     ability.name === 'ninjutsu' ||
+    ability.name === 'transmute' ||
     ability.name === 'ward'
   ) {
     return lowerCostedKeyword(ability, ability.name);
@@ -1053,6 +1068,14 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     const blocked = gate(ability, ['ability:replacement', 'replacement:proliferateDouble']);
     if (blocked !== null) return blocked;
     return built({ kind: 'proliferateDouble' });
+  }
+  if (event.verb === 'coinFlipTwice') {
+    // CR 705.3, 614.1a, 614.5 (Krark's Thumb): the controller flips two coins and ignores one each time they would flip.
+    if (event.condition !== undefined || Object.keys(event.args).length > 0)
+      return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:coinFlipTwice']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'coinFlipTwice' });
   }
   if (event.verb === 'manaDouble') {
     // CR 106.12, 614.1a, 614.5 (Mana Reflection): the mana a permanent of the controller makes when it is tapped for mana is made twice.
@@ -1873,6 +1896,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:offspring',
   'keyword:plot',
   'keyword:ninjutsu',
+  'keyword:transmute',
   'keyword:echo',
   'keyword:cumulativeUpkeep',
   'keyword:ward',

@@ -74,6 +74,7 @@ import {
 import { HYLDA_G3_NOUN_RULES } from './hylda-g3';
 import { KORVOLD_EARLY_NOUN_RULES, KORVOLD_NOUN_RULES } from './korvold';
 import { LIBRARY_NOUN_RULES } from './library';
+import { NOUN_LIBRARY_CARD_MANA_VALUE_N } from './library-mv-n';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_RESULT } from './library-mv-result';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_X } from './library-mv-x';
 import { LIMIT_BREAK_G4_EARLY_NOUN_RULES } from './limit-break-g4';
@@ -302,8 +303,12 @@ export const NOUN_ANY_TARGET = defineRule<IrNoun>({
     // Wrathful Raptors (CR 115.1, 205.3): a creature, planeswalker or battle of that subtype is not a legal target.
     "any target that isn't a Dinosaur",
     'any target that isn’t an Elf',
+    // Karplusan Minotaur (CR 115.1, 603.3d): the opponent chooses the target as the trigger is put on the stack.
+    "any target of an opponent's choice",
   ],
   rejects: [
+    "any target of an opponent's choice that",
+    'any target of an opponent’s',
     'any creature',
     'target',
     "any target that isn't a",
@@ -312,7 +317,7 @@ export const NOUN_ANY_TARGET = defineRule<IrNoun>({
     "any target that isn't Dinosaur",
     'any target that is a Dinosaur',
   ],
-  parse: node<[string, string | undefined], IrNoun>(
+  parse: node<[string, string | undefined, boolean], IrNoun>(
     ID.anyTarget,
     map(
       sequence(
@@ -321,15 +326,25 @@ export const NOUN_ANY_TARGET = defineRule<IrNoun>({
           map(pattern(/ that isn['’]t an? ([A-Z][a-z]+)(?![\p{L}\p{N}])/u), (m) => m[1]),
           undefined,
         ),
+        optional(
+          map(pattern(/ of an opponent['’]s choice(?![\p{L}\p{N}])/u), () => true),
+          false,
+        ),
       ),
-      ([raw, subtype]): [string, string | undefined] => [raw, subtype],
+      ([raw, subtype, byOpponent]): [string, string | undefined, boolean] => [
+        raw,
+        subtype,
+        byOpponent,
+      ],
     ),
-    ([raw, subtype]) =>
-      bare('target', {
+    ([raw, subtype, byOpponent]) => ({
+      ...bare('target', {
         anyTarget: true,
         ...(subtype === undefined ? {} : { notSubtypes: [subtype] }),
         raw: subtype === undefined ? raw : `${raw} that isn't a ${subtype}`,
       }),
+      ...(byOpponent ? { chosenByOpponent: true as const } : {}),
+    }),
   ),
 });
 
@@ -1579,6 +1594,7 @@ export const NOUN_RULES = [
   ...LIBRARY_NOUN_RULES,
   // Finale of Devastation: "a creature card with mana value X or less" in a search.
   NOUN_LIBRARY_CARD_MANA_VALUE_X,
+  NOUN_LIBRARY_CARD_MANA_VALUE_N,
   // Bag of Tricks: "a creature card with mana value equal to the result" in a reveal.
   NOUN_LIBRARY_CARD_MANA_VALUE_RESULT,
 ];

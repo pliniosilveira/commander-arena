@@ -10,7 +10,7 @@
  * of them is in the repository's reports, so their wording is unverified and the line stays text the grammar
  * does not read. An {X} or a hybrid symbol is not read either (`cost.mana` does not read them).
  */
-import { literal, map, sequence } from '../../combinators';
+import { literal, map, pattern, sequence } from '../../combinators';
 import type { IrCost, IrKeyword } from '../../ir/types';
 import { defineRule, family, node } from '../registry';
 
@@ -93,4 +93,42 @@ export const KEYWORD_CUMULATIVE_UPKEEP = defineRule<readonly IrKeyword[]>({
   parse: upkeepKeyword('keyword.cumulative-upkeep', 'cumulative upkeep', 'cumulativeUpkeep'),
 });
 
-export const UPKEEP_KEYWORD_RULES = [KEYWORD_ECHO, KEYWORD_CUMULATIVE_UPKEEP];
+/**
+ * `keyword.cumulative-upkeep-flip-coin`: "Cumulative upkeep—Flip a coin." (Karplusan Minotaur; CR 702.24a, 705.2): the age-counter cost is flipping that many coins, each a flip the
+ * player calls. Ends like a sentence, as the other action costs do.
+ */
+export const KEYWORD_CUMULATIVE_UPKEEP_FLIP_COIN = defineRule<readonly IrKeyword[]>({
+  id: 'keyword.cumulative-upkeep-flip-coin',
+  family: 'keyword',
+  leading: ['cumulative'],
+  cites: ['CR 702.24a (Cumulative Upkeep)', 'CR 705.2 (Flipping a Coin)'],
+  examples: ['Cumulative upkeep—Flip a coin.', 'cumulative upkeep—flip a coin.'],
+  rejects: [
+    'Cumulative upkeep—Flip a coin',
+    'Cumulative upkeep—Flip two coins.',
+    'Cumulative upkeep—Flip a coin. Flying',
+    'Cumulative upkeep {1}',
+    'Cumulative upkeep—Pay 1 life.',
+    'Flying, cumulative upkeep—Flip a coin.',
+  ],
+  parse: map(
+    pattern(/cumulative upkeep—flip a coin\.(?![\p{L}\p{N}])/iu),
+    (m): readonly IrKeyword[] => [
+      {
+        kind: 'keyword',
+        name: 'cumulativeUpkeep',
+        params: [],
+        cost: [],
+        flipCoin: true,
+        span: { start: 0, end: m[0].length },
+        rule: 'keyword.cumulative-upkeep-flip-coin',
+      },
+    ],
+  ),
+});
+
+export const UPKEEP_KEYWORD_RULES = [
+  KEYWORD_ECHO,
+  KEYWORD_CUMULATIVE_UPKEEP,
+  KEYWORD_CUMULATIVE_UPKEEP_FLIP_COIN,
+];
