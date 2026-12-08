@@ -117,9 +117,9 @@ describe('a game against the Claude opponent', () => {
     const starts = (record.claude?.calls ?? []).map((c) => c.atMs);
     expect(starts.every((at) => typeof at === 'number' && at >= 0)).toBe(true);
     expect(starts).toEqual([...starts].sort((a, b) => (a ?? 0) - (b ?? 0)));
-    expect(snaps.at(-1)?.claudeStatus?.[1]).toEqual({
+    // The role of the last plan depends on the turn (a land drop alone goes to the checker's model, `mainTier`).
+    expect(snaps.at(-1)?.claudeStatus?.[1]).toMatchObject({
       mode: 'claude',
-      role: 'planner',
       model: 'claude-sonnet-5-5',
     });
   }, 60_000);

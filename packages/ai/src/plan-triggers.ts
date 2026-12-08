@@ -31,7 +31,11 @@ export type TriggerRule =
   /** Not a trigger: the scheduled defensive plan, when it is skipped (`defenseTier`), for the record. */
   | 'defense-plan'
   /** Not a trigger: the scheduled post-combat plan, when it is skipped (nothing to play), for the record. */
-  | 'postcombat-plan';
+  | 'postcombat-plan'
+  /** Not a trigger: the scheduled main-phase plan, when it is skipped (nothing to plan, `mainTier`), for the record. */
+  | 'main-plan'
+  /** Not a trigger: a spell of a plan dropped on arrival because the mana cannot pay it (`plan-mana.ts`), for the record. */
+  | 'unpayable-step';
 
 export interface Trigger {
   readonly rule: TriggerRule;
@@ -77,16 +81,21 @@ function idsInView(view: GameView): Set<string> {
 }
 
 /** The ids the rest of the plan still needs, except attackers the plan casts first. */
+/**
+ * The ids the rest of the plan needs. A card the plan already cast or played is left out: it is a new object on the
+ * battlefield now (CR 400.7) and the follower finds it by name (`movedId`); when it is not there, its step is not
+ * legal when its turn comes (`step-illegal`).
+ */
 function neededIds(plan: Plan, rest: readonly PlanStep[], castNames: ReadonlyMap<string, unknown>) {
   const ids: string[] = [];
   for (const s of rest) {
     if (s.object !== null) ids.push(s.object);
     for (const t of s.targets) if (t.object !== null && t.object !== 'trigger') ids.push(t.object);
-    for (const a of s.attacks) if (!castNames.has(a.attacker)) ids.push(a.attacker);
+    for (const a of s.attacks) ids.push(a.attacker);
   }
   for (const r of plan.responses) ids.push(r.object);
   for (const b of plan.blocks) ids.push(b.blocker);
-  return ids;
+  return ids.filter((id) => !castNames.has(id));
 }
 
 export interface TriggerInput {

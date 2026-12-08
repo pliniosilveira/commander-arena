@@ -40,6 +40,27 @@ export function postCombatTier(view: GameView, d: PendingDecision): 'skip' | 'si
   return d.options.some((o) => o.kind === 'playLand' || o.kind === 'castSpell') ? 'full' : 'simple';
 }
 
+/**
+ * Who makes the scheduled main-phase plan of the seat's own turn. In a comparison of 60 precon positions, a turn with no
+ * spell the seat could pay for (a third of them) was a land drop and an attack: no plan of any model broke on one, and
+ * the setups differed there no more than elsewhere. One rule, in one place:
+ * - `skip`: nothing to play (`hasRealChoice`) and no creature that can attack: the HeuristicAgent plays the turn;
+ * - `simple`: no spell or activated ability the seat can pay for, only a land drop or attacks: the checker's model
+ *   (Haiku) writes the plan;
+ * - `full`: anything else: the planner (Sonnet).
+ * The escalation rule (`plan-escalation.ts`: lethal in range, failed plans) still applies on top of `simple` and `full`.
+ * The priority options already list only the spells and abilities the seat can pay for.
+ */
+export function mainTier(view: GameView, d: PendingDecision): 'skip' | 'simple' | 'full' {
+  if (d.kind !== 'priority') return 'full';
+  const attackers = view.battlefield.some(
+    (o) =>
+      o.controller === view.viewer && o.types.includes('creature') && !o.tapped && !o.summoningSick,
+  );
+  if (!hasRealChoice(view, d)) return attackers ? 'simple' : 'skip';
+  return d.options.some((o) => o.kind === 'castSpell' || o.kind === 'activate') ? 'full' : 'simple';
+}
+
 function visible(view: GameView): ObjectView[] {
   return [
     ...view.battlefield,

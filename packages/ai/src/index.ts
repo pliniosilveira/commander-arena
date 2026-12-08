@@ -45,6 +45,7 @@ export {
   defenseTier,
   hasRealChoice,
   instantPlays,
+  mainTier,
   postCombatTier,
   responseAvailable,
 } from './plan-batch';

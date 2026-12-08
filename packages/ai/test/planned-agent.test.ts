@@ -260,20 +260,27 @@ describe('replan triggers', () => {
   });
 
   test('a hard trigger (the next step is not legal) skips the checker', async () => {
-    const g = mainBoard();
+    const g = scenario()
+      .seat(0)
+      .hand('Forest', 'Mountain', BEARS)
+      .library('Island', { count: 10 })
+      .seat(1)
+      .library('Island', { count: 10 })
+      .at('precombatMain', { active: 0 })
+      .build();
     const advisor = new FakeAdvisor([
       planned(
         plan({
           steps: [
-            step({ action: 'cast', object: g.id(BEARS) }),
-            step({ action: 'cast', object: g.id(BOLT), targets: [{ object: null, player: 1 }] }),
+            step({ action: 'playLand', object: g.id('Forest') }),
+            step({ action: 'playLand', object: g.id('Mountain') }),
           ],
         }),
       ),
       planned(plan({ steps: [step({ action: 'holdMana' })] })),
     ]);
     const agent = new PlannedAgent({ executor: new StubExecutor(), advisor });
-    // The Bears use both lands: once they resolve, the Bolt cannot be cast.
+    // One land drop a turn (CR 305.2): once the Forest is played, the Mountain cannot be.
     await drive(g, agent, () => advisor.plans.length === 2);
     expect(advisor.checks).toHaveLength(0);
     expect(advisor.plans[1]?.reason).toBe('replan');
