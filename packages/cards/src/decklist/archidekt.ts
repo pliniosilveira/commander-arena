@@ -57,8 +57,8 @@ export interface ArchidektDeck {
 
 /**
  * Categories left out by their name, for a ready-made deck: the boards a player keeps beside it, and the tokens and extras that come in the box.
- * A player's own deck names its categories freely ("Tokens" is often the token makers), so its import reads only Archidekt's own flag
- * (`includedInDeck`) and leaves out by name just the boards the answer does not describe (`{ precon: false }`).
+ * A player's own deck names its categories freely ("Tokens" is often the token makers), so its import reads Archidekt's own flag
+ * (`includedInDeck`) and leaves out by name only the boards beside the deck (`{ precon: false }`).
  */
 const OUTSIDE = /^(sideboard|maybeboard|considering|tokens?|extras?|attractions?|stickers?)$/i;
 const BOARDS = /^(sideboard|maybeboard|considering)$/i;
@@ -87,19 +87,16 @@ export function archidektDeckFromApi(
   if (!Array.isArray(cards)) return `deck ${id}: the answer has no cards`;
   // Archidekt says for each category of the deck whether it counts towards the deck (`includedInDeck`): the sideboard and the maybeboard do not.
   const notInDeck = new Set<string>();
-  const described = new Set<string>();
   if (Array.isArray(deckCategories)) {
     for (const c of deckCategories as { name?: unknown; includedInDeck?: unknown }[]) {
       if (typeof c?.name !== 'string') continue;
-      described.add(c.name.toLowerCase());
       if (c.includedInDeck === false) notInDeck.add(c.name.toLowerCase());
     }
   }
   const byName = options.precon === false ? BOARDS : OUTSIDE;
+  // A board beside the deck (sideboard, maybeboard) is never played in Commander, even when the deck is set to count it.
   const outside = (category: string): boolean =>
-    notInDeck.has(category.toLowerCase()) ||
-    ((options.precon === false ? !described.has(category.toLowerCase()) : true) &&
-      byName.test(category));
+    notInDeck.has(category.toLowerCase()) || byName.test(category);
   const commander: string[] = [];
   const main: string[] = [];
   const byCategory = new Map<string, { count: number; left: boolean }>();
@@ -153,11 +150,53 @@ export function archidektListingFromApi(
   // An unknown name answers an empty list and says so.
   if (results.length === 0 && typeof message === 'string' && message.trim() !== '')
     return cleanExternalText(message);
-  const decks: ArchidektDeckSummary[] = [];
-  for (const raw of results as { id?: unknown; name?: unknown; private?: unknown }[]) {
+  return { decks: publicEntries(results), more: typeof next === 'string' && next !== '' };
+}
+
+/** The public entries (decks or folders) of a list: an id, a name, not private; anything else is left out. */
+function publicEntries(list: readonly unknown[]): ArchidektDeckSummary[] {
+  const out: ArchidektDeckSummary[] = [];
+  for (const raw of list as { id?: unknown; name?: unknown; private?: unknown }[]) {
     if (typeof raw?.id !== 'number' || !Number.isInteger(raw.id) || raw.id < 1) continue;
     if (typeof raw.name !== 'string' || raw.name.trim() === '' || raw.private === true) continue;
-    decks.push({ id: raw.id, name: cleanExternalText(raw.name) });
+    out.push({ id: raw.id, name: cleanExternalText(raw.name) });
   }
-  return { decks, more: typeof next === 'string' && next !== '' };
+  return out;
+}
+
+/** One page of a folder (`/api/decks/folders/<id>/`): its name, its public decks and subfolders, and whether another page follows. */
+export interface ArchidektFolderPage {
+  readonly name: string;
+  readonly decks: readonly ArchidektDeckSummary[];
+  readonly subfolders: readonly ArchidektDeckSummary[];
+  readonly more: boolean;
+}
+
+/** A page of a folder answer, or a message that says what is wrong with it. A private folder is a message. */
+export function archidektFolderFromApi(answer: unknown): ArchidektFolderPage | string {
+  if (typeof answer !== 'object' || answer === null) return 'the answer is not an object';
+  const {
+    name,
+    decks,
+    subfolders,
+    next,
+    private: hidden,
+    error,
+  } = answer as {
+    name?: unknown;
+    decks?: unknown;
+    subfolders?: unknown;
+    next?: unknown;
+    private?: unknown;
+    error?: unknown;
+  };
+  if (typeof error === 'string' && error.trim() !== '') return cleanExternalText(error);
+  if (hidden === true) return 'the folder is private';
+  if (!Array.isArray(decks)) return 'the answer has no list of decks';
+  return {
+    name: typeof name === 'string' && name.trim() !== '' ? cleanExternalText(name) : 'Folder',
+    decks: publicEntries(decks),
+    subfolders: Array.isArray(subfolders) ? publicEntries(subfolders) : [],
+    more: typeof next === 'string' && next !== '',
+  };
 }

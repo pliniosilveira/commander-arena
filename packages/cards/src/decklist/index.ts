@@ -1,7 +1,9 @@
 export {
   type ArchidektDeck,
   type ArchidektDeckSummary,
+  type ArchidektFolderPage,
   archidektDeckFromApi,
+  archidektFolderFromApi,
   archidektListingFromApi,
   cleanExternalText,
 } from './archidekt';

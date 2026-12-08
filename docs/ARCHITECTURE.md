@@ -222,7 +222,7 @@ Rule families: trigger, condition, static, token, activated-ability, cost, restr
 - Game history: when a game ends the store's `onGameEnd` hands the same record, with the build and the result, to `game/game-history.ts`, which keeps it gzip-compressed in its own IndexedDB database (`commander-arena-games`), capped at 200 games or 10 MB, oldest dropped first. "Share my games" downloads every kept game as one file (`packages/cards/src/replay/game-history.ts`) and opens a `game-history` issue to attach it to; `tools/ai/human-compare.ts` replays it and compares the HeuristicAgent's choice with the human's at each human decision.
 - The Worker enforces the AI time budget; a decision that overruns by a configurable margin is replaced with a safe fallback and logged (A28).
 - The card cache and saved decks are stored in IndexedDB (SPEC 4.1, from M4).
-- One server route (issue 308, owner-approved): the build is a Cloudflare Worker's assets (`wrangler.jsonc`); `apps/web/worker/` forwards checked `/api/archidekt/deck/<id>` and `/api/archidekt/user/<name>` requests to Archidekt (its CORS header blocks pages) and adds no CORS header. `vite.config.ts` serves it in `pnpm dev`; the page side is `src/import/archidekt.ts`.
+- One server route (issue 308, owner-approved): the build is a Cloudflare Worker's assets (`wrangler.jsonc`); `apps/web/worker/` forwards checked `/api/archidekt/{deck,folder,user}/…` requests to Archidekt (its CORS header blocks pages) and adds no CORS header. `vite.config.ts` serves it in `pnpm dev`; the page side is `src/import/archidekt.ts`.
 
 ### Decision UI (REAL)
 

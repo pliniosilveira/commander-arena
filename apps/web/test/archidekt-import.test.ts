@@ -6,7 +6,9 @@
 import { describe, expect, test } from 'vitest';
 import {
   fetchArchidektDeck,
+  fetchArchidektFolder,
   fetchArchidektPlayer,
+  MAX_FOLDERS,
   parseArchidektLink,
   planArchidektImport,
   savedDeckStatus,
@@ -22,6 +24,12 @@ describe('the route', () => {
   test('a deck id and a username become Archidekt API URLs', () => {
     expect(archidektTarget(at('/api/archidekt/deck/28084710'))).toBe(
       'https://archidekt.com/api/decks/28084710/',
+    );
+    expect(archidektTarget(at('/api/archidekt/folder/1485139'))).toBe(
+      'https://archidekt.com/api/decks/folders/1485139/?page=1',
+    );
+    expect(archidektTarget(at('/api/archidekt/folder/7?page=3'))).toBe(
+      'https://archidekt.com/api/decks/folders/7/?page=3',
     );
     expect(archidektTarget(at('/api/archidekt/user/maigc.p-1_x?page=2'))).toBe(
       'https://archidekt.com/api/decks/v3/?ownerUsername=maigc.p-1_x&pageSize=50&page=2',
@@ -40,6 +48,10 @@ describe('the route', () => {
       '/api/archidekt/user/name?page=21',
       '/api/archidekt/user/name?page=1x',
       '/api/archidekt/folders/3',
+      '/api/archidekt/folder/0',
+      '/api/archidekt/folder/x1',
+      '/api/archidekt/folder/3/decks',
+      '/api/archidekt/folder/3?page=99',
       '/api/archidekt/',
     ]) {
       expect(archidektTarget(at(path)), path).toHaveProperty('refused');
@@ -109,6 +121,11 @@ describe('parseArchidektLink', () => {
         'https://archidekt.com/search/decks?ownerUsername=maigcplinio&orderBy=-createdAt',
       ),
     ).toEqual({ kind: 'user', username: 'maigcplinio' });
+    expect(parseArchidektLink('https://archidekt.com/folders/1485139')).toEqual({
+      kind: 'folder',
+      id: 1485139,
+    });
+    expect(parseArchidektLink('archidekt.com/folders/9/')).toEqual({ kind: 'folder', id: 9 });
   });
 
   test('other sites and other pages are not links it reads', () => {
@@ -117,7 +134,6 @@ describe('parseArchidektLink', () => {
       'https://moxfield.com/decks/abc',
       'https://archidekt.com.evil.example/decks/1',
       'https://archidekt.com/decks/abc',
-      'https://archidekt.com/folders/1',
       '1 Sol Ring',
     ]) {
       expect(parseArchidektLink(text), text).toBeNull();
@@ -224,5 +240,95 @@ describe('savedDeckStatus', () => {
         },
       }),
     ).toBe('Saved; open it to fix: 2 card names not found; The deck has 98 cards.');
+  });
+});
+
+describe('reading a folder', () => {
+  const folder = (
+    name: string,
+    decks: [number, string][],
+    subfolders: [number, string, boolean?][] = [],
+    next: string | null = null,
+  ) =>
+    json({
+      name,
+      private: false,
+      decks: decks.map(([id, n]) => ({ id, name: n })),
+      subfolders: subfolders.map(([id, n, hidden]) => ({ id, name: n, private: hidden === true })),
+      next,
+    });
+
+  test('the decks of the folder, its pages and its public subfolders, each deck once; an unreadable subfolder is skipped', async () => {
+    const asked: string[] = [];
+    const result = await fetchArchidektFolder(1, (url) => {
+      asked.push(url);
+      const answers: Record<string, Response> = {
+        '/api/archidekt/folder/1?page=1': folder(
+          'Home',
+          [[10, 'A']],
+          [
+            [2, 'Paper'],
+            [3, 'Gone'],
+            [4, 'Secret', true],
+          ],
+          'more',
+        ),
+        '/api/archidekt/folder/1?page=2': folder('Home', [[11, 'B']]),
+        '/api/archidekt/folder/2?page=1': folder(
+          'Paper',
+          [
+            [12, 'C'],
+            [10, 'A'],
+          ],
+          [[1, 'Home']],
+        ),
+        '/api/archidekt/folder/3?page=1': json(
+          { error: 'Folder matching query does not exist.' },
+          400,
+        ),
+      };
+      return Promise.resolve(answers[url] ?? json({}, 500));
+    });
+    expect(result).toEqual({
+      name: 'Home',
+      decks: [
+        { id: 10, name: 'A' },
+        { id: 11, name: 'B' },
+        { id: 12, name: 'C' },
+      ],
+      truncated: false,
+    });
+    // The private subfolder is never asked for, and the loop back to Home is not followed.
+    expect(asked).not.toContain('/api/archidekt/folder/4?page=1');
+    expect(asked.filter((u) => u.startsWith('/api/archidekt/folder/1?'))).toHaveLength(2);
+  });
+
+  test('the folder of the link must be readable', async () => {
+    await expect(
+      fetchArchidektFolder(9, () =>
+        Promise.resolve(json({ error: 'Folder matching query does not exist.' }, 400)),
+      ),
+    ).rejects.toThrow('Could not read this folder: Folder matching query does not exist.');
+  });
+
+  test(`at most ${MAX_FOLDERS} folders are read, and the rest is said to be left out`, async () => {
+    let asked = 0;
+    const result = await fetchArchidektFolder(1, (url) => {
+      asked += 1;
+      const id = Number(/folder\/(\d+)/.exec(url)?.[1]);
+      return Promise.resolve(
+        folder(
+          `F${id}`,
+          [[1000 + id, `D${id}`]],
+          [
+            [id * 2, 'a'],
+            [id * 2 + 1, 'b'],
+          ],
+        ),
+      );
+    });
+    expect(asked).toBe(MAX_FOLDERS);
+    expect(result.decks).toHaveLength(MAX_FOLDERS);
+    expect(result.truncated).toBe(true);
   });
 });

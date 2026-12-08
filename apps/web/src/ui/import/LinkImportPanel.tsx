@@ -1,13 +1,15 @@
 /**
- * Import from an Archidekt link (issue 308). A deck link fills the list below and imports it as a paste would; a player link reads every
- * public deck of the player, saves each and says which are ready to play. Before a deck replaces a saved deck of the same name, the
- * player is asked: one question for a deck, one list with a box per deck for a player.
+ * Import from an Archidekt link (issue 308). A deck link fills the list below and imports it as a paste would; a player or folder link
+ * reads every public deck of the player or of the folder and its subfolders, saves each and says which are ready to play. Before a deck replaces a saved deck of the same name, the
+ * player is asked: one question for a deck, one list with a box per deck for a player or a folder.
  */
 import { useState } from 'react';
 import {
   type ArchidektLink,
   fetchArchidektDeck,
+  fetchArchidektFolder,
   fetchArchidektPlayer,
+  MAX_FOLDERS,
   type PlannedDeck,
   parseArchidektLink,
   planArchidektImport,
@@ -31,8 +33,9 @@ interface Outcome {
 type Asking =
   | { readonly kind: 'deck'; readonly deck: PlannedDeck }
   | {
-      readonly kind: 'player';
-      readonly username: string;
+      readonly kind: 'many';
+      /** Where the decks come from, as the question names it: "maigcplinio", "the folder Home". */
+      readonly from: string;
       readonly decks: readonly PlannedDeck[];
       readonly failed: readonly Outcome[];
     };
@@ -76,14 +79,35 @@ export function LinkImportPanel({
         else onDeck(planned.name, planned.text);
         return;
       }
-      setWorking(`Reading the decks of ${target.username}…`);
-      const summaries = await fetchArchidektPlayer(target.username, fetchFn);
-      if (summaries.length === 0) {
-        setError(`${target.username} has no public decks on Archidekt.`);
-        return;
+      let summaries: readonly { readonly id: number; readonly name: string }[];
+      let from: string;
+      let note: Outcome | null = null;
+      if (target.kind === 'user') {
+        setWorking(`Reading the decks of ${target.username}…`);
+        summaries = await fetchArchidektPlayer(target.username, fetchFn);
+        from = target.username;
+        if (summaries.length === 0) {
+          setError(`${target.username} has no public decks on Archidekt.`);
+          return;
+        }
+      } else {
+        setWorking('Reading the folder and its subfolders…');
+        const folder = await fetchArchidektFolder(target.id, fetchFn);
+        summaries = folder.decks;
+        from = `the folder ${folder.name}`;
+        if (folder.truncated) {
+          note = {
+            name: folder.name,
+            status: `Only the first ${MAX_FOLDERS} folders were read; the decks of the others were left out.`,
+          };
+        }
+        if (summaries.length === 0) {
+          setError(`The folder ${folder.name} has no public decks, in it or in its subfolders.`);
+          return;
+        }
       }
       const found = [];
-      const failed: Outcome[] = [];
+      const failed: Outcome[] = note === null ? [] : [note];
       for (const [i, summary] of summaries.entries()) {
         setWorking(`Reading deck ${i + 1} of ${summaries.length}: ${summary.name}`);
         try {
@@ -95,7 +119,7 @@ export function LinkImportPanel({
       const planned = planArchidektImport(found, await env.decks.list());
       if (planned.some((deck) => deck.clash)) {
         setUpdate(new Set(planned.filter((deck) => deck.clash).map((deck) => deck.id)));
-        setAsking({ kind: 'player', username: target.username, decks: planned, failed });
+        setAsking({ kind: 'many', from, decks: planned, failed });
       } else {
         await savePlayer(planned, new Set(), failed);
       }
@@ -149,8 +173,9 @@ export function LinkImportPanel({
     <section className="imp-section imp-link" aria-labelledby="imp-link-h">
       <h2 id="imp-link-h">Import from Archidekt</h2>
       <p className="imp-note">
-        Paste the link of a deck, or of a player’s page (<code>archidekt.com/u/name</code>) to bring
-        all of that player’s public decks. Private decks can’t be read.
+        Paste the link of a deck, of a folder (its subfolders too) or of a player’s page, such as{' '}
+        <code>archidekt.com/u/name</code>, to bring all of its public decks. Private decks can’t be
+        read.
       </p>
       <form
         className="imp-link-row"
@@ -174,7 +199,7 @@ export function LinkImportPanel({
           className="scr-btn"
           disabled={parsed === null || working !== null || busy}
         >
-          {parsed?.kind === 'user' ? 'Import all decks' : 'Import deck'}
+          {parsed === null || parsed.kind === 'deck' ? 'Import deck' : 'Import all decks'}
         </button>
       </form>
       {link.trim() !== '' && parsed === null && (
@@ -235,10 +260,10 @@ export function LinkImportPanel({
           </div>
         </Dialog>
       )}
-      {asking?.kind === 'player' && (
+      {asking?.kind === 'many' && (
         <Dialog title="Update saved decks?" onClose={() => setAsking(null)}>
           <p>
-            These decks of {asking.username} have the name of a deck you already saved. Ticked decks
+            These decks from {asking.from} have the name of a deck you already saved. Ticked decks
             replace the saved one; the others are skipped. The rest are saved as new decks.
           </p>
           <ul className="imp-link-clashes">

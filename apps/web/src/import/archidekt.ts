@@ -8,21 +8,26 @@ import {
   type ArchidektDeck,
   type ArchidektDeckSummary,
   archidektDeckFromApi,
+  archidektFolderFromApi,
   archidektListingFromApi,
 } from '@commander-arena/cards';
 import type { ImportReport, SavedDeck } from './types';
 
-/** What a link points at: one deck, or a player whose public decks are all read. */
+/** What a link points at: one deck, a player whose public decks are all read, or a folder whose decks (and subfolders') are read. */
 export type ArchidektLink =
   | { readonly kind: 'deck'; readonly id: number }
-  | { readonly kind: 'user'; readonly username: string };
+  | { readonly kind: 'user'; readonly username: string }
+  | { readonly kind: 'folder'; readonly id: number };
+
+/** The folders a folder import reads at most, the first one and its subfolders together. */
+export const MAX_FOLDERS = 50;
 
 /** The pages of a player's decks read at most (50 decks each), as the route allows (`MAX_PAGES`). */
 const MAX_PAGES = 20;
 
 /**
  * The Archidekt deck or player a pasted link names, or null when it is not one. Accepted: `https://archidekt.com/decks/<id>[/<slug>]`,
- * `https://archidekt.com/u/<username>` and the deck search of one owner (`.../search/decks?ownerUsername=<username>`), with or without
+ * `https://archidekt.com/u/<username>`, `https://archidekt.com/folders/<id>` and the deck search of one owner (`.../search/decks?ownerUsername=<username>`), with or without
  * `https://` and `www.`.
  */
 export function parseArchidektLink(text: string): ArchidektLink | null {
@@ -37,6 +42,8 @@ export function parseArchidektLink(text: string): ArchidektLink | null {
   if (!/^(www\.)?archidekt\.com$/i.test(url.hostname)) return null;
   const deck = /^\/decks\/([1-9]\d{0,9})(?:\/[^/]*)?\/?$/.exec(url.pathname);
   if (deck?.[1] !== undefined) return { kind: 'deck', id: Number(deck[1]) };
+  const folder = /^\/folders\/([1-9]\d{0,9})(?:\/[^/]*)?\/?$/.exec(url.pathname);
+  if (folder?.[1] !== undefined) return { kind: 'folder', id: Number(folder[1]) };
   const user = /^\/u\/([A-Za-z0-9_.-]{1,40})\/?$/.exec(url.pathname);
   if (user?.[1] !== undefined) return { kind: 'user', username: user[1] };
   const owner = url.searchParams.get('ownerUsername');
@@ -71,7 +78,7 @@ async function readJson(answer: Response, what: string): Promise<unknown> {
       typeof (body as { error?: unknown }).error === 'string'
         ? (body as { error: string }).error
         : `Archidekt answered ${answer.status}`;
-    throw new Error(`Could not read ${what.toLowerCase()}: ${error}.`);
+    throw new Error(`Could not read ${what.toLowerCase()}: ${error.replace(/\.$/, '')}.`);
   }
   return body;
 }
@@ -101,6 +108,61 @@ export async function fetchArchidektPlayer(
     if (!listing.more) break;
   }
   return decks;
+}
+
+/**
+ * The public decks of a folder and of its public subfolders, each deck once, folder by folder (the folder first, then its subfolders
+ * in the order they are listed). At most `MAX_FOLDERS` folders are read; `truncated` says when some were left. Throws with words a
+ * player can read.
+ */
+export async function fetchArchidektFolder(
+  id: number,
+  fetchFn: Fetch,
+): Promise<{
+  readonly name: string;
+  readonly decks: readonly ArchidektDeckSummary[];
+  readonly truncated: boolean;
+}> {
+  const decks: ArchidektDeckSummary[] = [];
+  const seenDecks = new Set<number>();
+  const queue = [id];
+  const seenFolders = new Set<number>([id]);
+  let name = 'Folder';
+  let read = 0;
+  while (queue.length > 0 && read < MAX_FOLDERS) {
+    const folder = queue.shift() as number;
+    read += 1;
+    for (let page = 1; page <= MAX_PAGES; page += 1) {
+      let result: ReturnType<typeof archidektFolderFromApi>;
+      try {
+        const answer = await fetchFn(`/api/archidekt/folder/${folder}?page=${page}`);
+        result = archidektFolderFromApi(await readJson(answer, 'This folder'));
+      } catch (e) {
+        if (folder === id) throw e;
+        break;
+      }
+      if (typeof result === 'string') {
+        // The folder the link names must be readable; a subfolder that is not is skipped.
+        if (folder === id) throw new Error(`Could not read the folder: ${result}.`);
+        break;
+      }
+      if (folder === id && page === 1) name = result.name;
+      for (const deck of result.decks) {
+        if (seenDecks.has(deck.id)) continue;
+        seenDecks.add(deck.id);
+        decks.push(deck);
+      }
+      if (page === 1) {
+        for (const sub of result.subfolders) {
+          if (seenFolders.has(sub.id)) continue;
+          seenFolders.add(sub.id);
+          queue.push(sub.id);
+        }
+      }
+      if (!result.more) break;
+    }
+  }
+  return { name, decks, truncated: queue.length > 0 };
 }
 
 /** A deck about to be saved: its name, its list and whether a saved deck already has that name. */
