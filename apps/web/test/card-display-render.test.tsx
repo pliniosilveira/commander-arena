@@ -16,7 +16,6 @@ import {
   typeChangeWords,
 } from '../src/game/type-changes';
 import { createAppStore } from '../src/store';
-import { HostStack } from '../src/ui/board/Attached';
 import { PreviewPanel } from '../src/ui/board/PreviewPanel';
 import { Tile } from '../src/ui/board/Tile';
 import { StoreProvider } from '../src/ui/store-context';
@@ -150,26 +149,5 @@ describe('the board and the preview', () => {
     expect(html).toContain('data-preview-revealed');
     expect(html).toMatch(/<img class="board-revealed-image"[^>]*Grizzly%20Bears/);
     expect(html).toContain('<b>Grizzly Bears</b>');
-  });
-});
-
-describe('a tapped creature with an attachment', () => {
-  test('the pile tilts as one: the stack is marked tapped and each attachment turns about the host centre', () => {
-    const g = enchanted();
-    const view = g.view(0);
-    const host = view.battlefield.find((o) => o.subtypes.includes('Angel'));
-    const mantle = view.battlefield.find((o) => o.name === MANTLE);
-    if (host === undefined || mantle === undefined) throw new Error('no pile');
-    const s = createAppStore({ client: new GameHost({ clock: () => 0 }) });
-    const pile = (tapped: boolean) =>
-      renderToStaticMarkup(
-        <StoreProvider store={{ ...s, getInitialState: () => s.getState() }}>
-          <HostStack host={{ ...host, tapped }} attachments={[mantle]} w={100} h={140} />
-        </StoreProvider>,
-      );
-    // peek is 40% of 140 = 56: the host's centre is 56 + 70 below the attachment's top.
-    expect(pile(true)).toContain('class="board-stack is-tapped"');
-    expect(pile(true)).toContain('transform-origin:50px 126px');
-    expect(pile(false)).toContain('class="board-stack"');
   });
 });

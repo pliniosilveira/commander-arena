@@ -1059,15 +1059,6 @@
   box-shadow: 0 -2px 6px rgb(0 0 0 / 0.35);
 }
 
-/* Issue 837: the attachments of a tapped host tilt with it, about its centre (`transform-origin`, set by `Attached.tsx`). */
-.board-attach {
-  transition: transform 0.22s ease;
-}
-
-.board-stack.is-tapped > .board-attach {
-  transform: rotate(7deg);
-}
-
 .board-attach.is-clickable {
   cursor: pointer;
   border-color: var(--accent);
