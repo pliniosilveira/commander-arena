@@ -203,6 +203,69 @@ export const EFFECT_PUT_OWNED_LANDS_FROM_EXILE = defineRule<Clauses>({
   },
 });
 
+const THEIR_GY_ID = 'effect.put-land-from-their-graveyard';
+
+/**
+ * `effect.put-land-from-their-graveyard`: "put a land card from their graveyard onto the battlefield tapped under your control" (Realmbreaker, the Invasion Tree; CR 608.2d, 404.1, 110.2a):
+ * the controller chooses one land card in the graveyard of the player the text named before ("their": the target opponent of the sentence before; not a target of its own) and it enters
+ * tapped under the controller's control. The engine's `moveToZone` of a `choose` with `fromGraveyardOf`. Not read: another card kind, another place, untapped, another controller, "may",
+ * a number of cards, a trailing instruction.
+ */
+export const EFFECT_PUT_LAND_FROM_THEIR_GRAVEYARD = defineRule<Clauses>({
+  id: THEIR_GY_ID,
+  family: 'effect',
+  leading: ['put'],
+  cites: [
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 404.1 (Graveyard)',
+    'CR 110.2a (Permanents)',
+  ],
+  examples: ['put a land card from their graveyard onto the battlefield tapped under your control'],
+  rejects: [
+    'put a land card from their graveyard onto the battlefield under your control',
+    'put a land card from their graveyard onto the battlefield tapped',
+    'put a creature card from their graveyard onto the battlefield tapped under your control',
+    'put a land card from your graveyard onto the battlefield tapped under your control',
+    'put a land card from their graveyard onto the battlefield tapped under their control',
+    'put two land cards from their graveyard onto the battlefield tapped under your control',
+    'put a land card from their hand onto the battlefield tapped under your control',
+    'put a land card from their graveyard onto the battlefield tapped under your control and draw a card',
+    'you may put a land card from their graveyard onto the battlefield tapped under your control',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      new RegExp(
+        `put a land card from (their) graveyard onto the battlefield tapped under your control${BOUNDARY}(?!,| and\\b| then\\b)`,
+        'iu',
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const at = pos + 'put a land card from '.length;
+    const owner = makeNoun(THEIR_GY_ID, { start: at, end: at + 'their'.length }, 'anaphor', {
+      raw: 'they',
+    });
+    // The land card is what "it" of the sentence after names (the permanent put onto the battlefield, CR 400.7).
+    const what = makeNoun(
+      THEIR_GY_ID,
+      { start: pos + 'put '.length, end: pos + 'put a land card'.length },
+      'a',
+      { types: ['land'], card: true, raw: 'a land card' },
+    );
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          THEIR_GY_ID,
+          'putLandFromTheirGraveyard',
+          { what, owner },
+          { start: pos, end: r.pos },
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 const CHOOSES_ID = 'effect.player-chooses-cards-from-their-hand';
 
 /**
@@ -402,6 +465,7 @@ export const GRAND_LARCENY_B_EFFECT_RULES = [
   EFFECT_PLAYER_EXILES_TOP,
   EFFECT_PLAYER_EXILES_UNTIL_FOUND,
   EFFECT_PUT_OWNED_LANDS_FROM_EXILE,
+  EFFECT_PUT_LAND_FROM_THEIR_GRAVEYARD,
   EFFECT_PLAYER_CHOOSES_CARDS_FROM_HAND,
   EFFECT_LOOK_AT_THAT_PLAYERS_HAND,
   EFFECT_LOOK_AT_THOSE_CARDS,

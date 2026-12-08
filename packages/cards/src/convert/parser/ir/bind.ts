@@ -487,6 +487,8 @@ class Binder {
             (pronoun.chosen !== true || a.noun.det === 'target') &&
             (pronoun.exiled !== true || a.exiled === true) &&
             compatible(a.noun.filter, pronoun.type) &&
+            // The Bears of Littjara (CR 120.3): "Each creature ... you control deals damage equal to its power to that permanent": the recipient is never the group that deals it.
+            !(this.clauseVerb === 'dealDamageFromEach' && a.noun.det === 'each') &&
             // Hoard-Smelter Dragon (CR 608.2c): "Destroy target artifact. ~ gets +X/+0 until end of turn, where X is that artifact's mana value": the card's own
             // `~` names no type, so it fits every type word, but "that artifact", "that land" or "that enchantment" is a permanent the text said before, never `~`.
             !(

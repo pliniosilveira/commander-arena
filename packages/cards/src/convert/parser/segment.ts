@@ -145,7 +145,7 @@ const ACTIVATED_CAST_EXILED_RIDER =
  * effect of the permanent its first sentence put onto the battlefield; read before the replacement test below, which "would ... instead" would take.
  */
 const LEAVE_EXILE_RIDER =
-  /\. if (?:it|that creature) would leave the battlefield, exile it instead of putting it anywhere else\./i;
+  /\. (?:if (?:it|that creature) would leave the battlefield, exile it instead of putting it anywhere else\.|it gains "if ~ would leave the battlefield, exile it instead of putting it anywhere else\."(?:$|\s))/i;
 
 /**
  * "Put target creature card from a graveyard onto the battlefield under your control with a corpse counter on it. You take the initiative. If that creature would leave the

@@ -68,6 +68,37 @@ const PUT_OWNED_LANDS_FROM_EXILE: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Put a land card from their graveyard onto the battlefield tapped under your control" (Realmbreaker, the Invasion Tree; CR 608.2d, 404.1, 110.2a): the engine's `moveToZone` of a
+ * `choose` of one land card among those in the graveyard of the player the text named (`fromGraveyardOf`), onto the battlefield tapped under the controller's control.
+ */
+const PUT_LAND_FROM_THEIR_GRAVEYARD: Lowering<IrClause, Effects> = {
+  head: 'putLandFromTheirGraveyard',
+  id: 'lower.put-land-from-their-graveyard',
+  needs: ['effect:moveToZone', 'ability:chooseFromGraveyardOf'],
+  lower(clause, ctx) {
+    const owner = arg(clause, 'owner');
+    const what = arg(clause, 'what');
+    if (owner?.kind !== 'noun' || what?.kind !== 'noun') return failure(clause);
+    const who = playerSelectorOf(owner, ctx);
+    if (!who.ok) return who;
+    // "It" of the sentence after is the land put onto the battlefield (CR 400.7): the engine's `moved`.
+    ctx.searched = what.ref ?? null;
+    const effect: Effect = {
+      kind: 'moveToZone',
+      objects: {
+        kind: 'choose',
+        filter: { zone: 'graveyard', types: ['land'], controller: 'you' },
+        fromGraveyardOf: who.value,
+      },
+      to: 'battlefield',
+      tapped: true,
+      controller: 'you',
+    };
+    return { ok: true, value: [effect], rule: clause.rule };
+  },
+};
+
+/**
  * "Target opponent chooses X cards from their hand" and "look at that player's hand" (Extract Brain, Silent-Blade Oni; CR 608.2d, 402.3): the engine's `handCards` of the one player the
  * text names, with the number they choose or, without one, the whole hand. The cards stay in the hand and are what "those cards" of the cast after it names.
  */
@@ -107,6 +138,7 @@ const LOOK_AT_THOSE_CARDS: Lowering<IrClause, Effects> = {
 export const GRAND_LARCENY_B_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   PLAYER_EXILES_UNTIL,
   PUT_OWNED_LANDS_FROM_EXILE,
+  PUT_LAND_FROM_THEIR_GRAVEYARD,
   HAND_CARDS,
   LOOK_AT_THOSE_CARDS,
 ];
