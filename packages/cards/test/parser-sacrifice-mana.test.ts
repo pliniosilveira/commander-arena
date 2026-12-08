@@ -2,13 +2,7 @@
 // sacrificed this way." (the parenthesis "(Activate only as an instant.)" is reminder text and leaves the line), through the whole pipeline, the near misses the grammar must not
 // read, and the features each lowering needs. The engine runs what is lowered in convert-grammar-engine-sacrifice-mana.test.ts.
 import { syntheticCard } from '@commander-arena/engine';
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { dropped, read, readAll, withoutFeature } from './parser-p5-helpers';
 

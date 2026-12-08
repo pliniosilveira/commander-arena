@@ -762,10 +762,15 @@ class Binder {
       case 'countersOnGroup':
       case 'aggregate':
       case 'colorsAmong':
-      case 'cardTypesAmong':
       case 'differentPowersAmong':
       case 'greatestSharedCreatureType':
         return { ...amount, of: this.noun(amount.of) };
+      case 'cardTypesAmong':
+        return {
+          ...amount,
+          of: this.noun(amount.of),
+          ...(amount.also === undefined ? {} : { also: this.noun(amount.also) }),
+        };
       case 'lifeTotalOf':
       case 'damageDealtToThisTurn':
       case 'greatestCountOfAnOpponent':
@@ -845,7 +850,11 @@ class Binder {
             kind: 'object',
             token: true,
             // "Create a 0/0 ... Fractal creature token. Put X +1/+1 counters on it." (Quandrix Unlimited deck, group G): a 0/0 token dies without counters, so "it" of the next sentence is it.
-            ...(arg.copyExcept === undefined && !(arg.power === 0 && arg.toughness === 0)
+            // Mishra, Eminent One: "..., except its name is ~'s Warform and it's a 4/4 Construct artifact creature in addition to its other types. It gains haste until end of turn.": said of "it", the copy.
+            ...(arg.copyExcept === undefined &&
+            arg.copyExceptAdditive === undefined &&
+            arg.copyName === undefined &&
+            !(arg.power === 0 && arg.toughness === 0)
               ? {}
               : { itToken: true as const }),
             plainToken: true as const,
@@ -1246,6 +1255,8 @@ const SELF_EVENTS: ReadonlySet<string> = new Set([
   'becomesUntapped',
   // Issue 345 (CR 122.6): counters are put on a permanent on the battlefield, so "it" is still the permanent (Claim the Kingdom: "sacrifice it").
   'countersAdded',
+  // CR 122.1: counters were taken off a permanent on the battlefield (Regenerations Restored: "exile it").
+  'countersTakenOff',
   // CR 701.37: the permanent has just become monstrous, and is on the battlefield.
   'becomesMonstrous',
   // CR 701.44a: the permanent has just explored and is still the object "it" names (it may have left; the engine reads it as it was).

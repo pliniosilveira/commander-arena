@@ -192,6 +192,7 @@ export function runChooseMove(
             chosen: null,
             together: {
               ...(group.distinct === true ? { distinct: true as const } : {}),
+              ...(group.recordBy === true ? { recordBy: true as const } : {}),
               later: group.later.slice(1),
               held,
             },
@@ -204,9 +205,12 @@ export function runChooseMove(
     if (group.distinct === true) {
       const all = held.flatMap((h) => h.cards);
       if (all.length === 0) return { ...done(state), lastMoved: [] };
+      // CR 608.2c (`recordBy`, Kynaios and Tiro of Meletis): the players whose cards enter are what "each opponent who didn't" is told from.
+      const putBy = held.filter((h) => h.cards.length > 0).map((h) => h.seat);
       return {
         ...done(state, [], [{ ...single, seat: held[0]?.seat ?? chooser, chosen: all }]),
         lastMoved: [],
+        ...(group.recordBy === true ? { thisWay: { putBy, playersPut: putBy.length } } : {}),
       };
     }
     return {
@@ -469,6 +473,17 @@ export function runChooseMove(
         ...(instruction.minCardTypes === undefined
           ? {}
           : { minCardTypes: { count: instruction.minCardTypes, types: typesOf } }),
+        // CR 201.2b (Eerie Ultimatum): "with different names": the names the answer may not repeat.
+        ...(instruction.differentNames === true
+          ? {
+              distinctNames: Object.fromEntries(
+                legal.map((id) => {
+                  const obj = state.objects[id];
+                  return [id, obj === undefined ? '' : derive(state, obj).name];
+                }),
+              ),
+            }
+          : {}),
         prompt:
           instruction.entersFaceDown === 'manifest'
             ? // CR 701.40a (Scroll of Fate): the card is put onto the battlefield face down, not revealed.
@@ -488,7 +503,9 @@ export function runChooseMove(
                   : `Choose ${
                       instruction.minCardTypes !== undefined
                         ? `any number of cards with ${instruction.minCardTypes} or more card types among them`
-                        : `${optional ? 'up to ' : ''}${max} card${max === 1 ? '' : 's'}`
+                        : instruction.differentNames === true
+                          ? 'any number of cards with different names'
+                          : `${optional ? 'up to ' : ''}${max} card${max === 1 ? '' : 's'}`
                     } ${
                       instruction.among !== undefined && zone === 'exile'
                         ? 'from among the cards exiled this way'

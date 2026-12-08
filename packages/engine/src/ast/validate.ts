@@ -542,6 +542,9 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
         issue(out, `${path}.what`, `unknown choice ${JSON.stringify(r.what)}`);
       }
       break;
+    case 'exileInsteadOfGraveyard':
+      // Issue 839 (Luminous Phantom): nothing to check, the object it replaces is the one with the ability.
+      break;
     case 'exileInsteadOfOpponentGraveyard':
       // Issue 102 (Dauthi Voidwalker): the counter the exiled card gets.
       if (typeof r.counter !== 'string' || r.counter === '') {
@@ -1762,7 +1765,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
         }
       }
       if (t.kind === 'activatesAbility') {
-        for (const flag of ['xCost', 'anySource'] as const) {
+        for (const flag of ['xCost', 'anySource', 'sacrificedAsCost'] as const) {
           if (t[flag] !== undefined && t[flag] !== true) {
             issue(out, `${path}.${flag}`, 'must be true when present');
           }
@@ -1855,7 +1858,8 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       if (!isOneOf(t.who, ['you', 'opponent', 'any'])) {
         issue(out, `${path}.who`, `unknown player ${JSON.stringify(t.who)}`);
       }
-      checkFilter(t.what, `${path}.what`, out);
+      // "Whenever you tap this land for mana" (Forbidden Orchard): `isSource` is the permanent with the ability.
+      checkFilter(t.what, `${path}.what`, out, undefined, undefined, { sourceOk: true });
       if (
         filterSome(
           t.what,
@@ -2102,6 +2106,25 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
           `${path}.what`,
           'the permanents that die were on the battlefield: no zone, owner or stackKind',
         );
+      }
+      break;
+    case 'leavesBatch':
+      // CR 603.10a, 603.2c (Oni-Cult Anvil): one or more permanents that `what` names leave together: a filter of battlefield permanents, as they were.
+      checkFilter(t.what, `${path}.what`, out);
+      if (
+        filterSome(
+          t.what,
+          (f) => f.zone !== undefined || f.owner !== undefined || f.stackKind !== undefined,
+        )
+      ) {
+        issue(
+          out,
+          `${path}.what`,
+          'the permanents that leave were on the battlefield: no zone, owner or stackKind',
+        );
+      }
+      if (t.duringTurn !== undefined && t.duringTurn !== 'you') {
+        issue(out, `${path}.duringTurn`, 'duringTurn is you');
       }
       break;
     case 'becomesAttached':
@@ -2388,6 +2411,7 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
     case 'becomesBlockedBy':
     case 'landfall':
     case 'diesBatch':
+    case 'leavesBatch':
     case 'entersBatch':
     case 'becomesAttached':
     case 'discarded':
@@ -2398,6 +2422,7 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
     case 'leavesBattlefield':
     case 'countersAdded':
     case 'lastCounterRemoved':
+    case 'countersRemoved':
     case 'tapsForMana':
     case 'exerted':
       return 'permanent';
@@ -4058,6 +4083,24 @@ function checkFace(face: CardFace, path: string, supported: boolean, out: AstIss
       }
     });
   });
+  // CR 707.9b (Machine God's Effigy): "except it has \"{T}: Add {U}.\"": a non-empty list of activated or mana abilities, each checked as an ability of its own.
+  face.abilities.forEach((a, i) => {
+    if (a?.kind !== 'replacement' || a.replacement?.kind !== 'entersAsCopy') return;
+    const activated = a.replacement.addActivated;
+    if (activated === undefined) return;
+    const at = `${path}.abilities[${i}].replacement.addActivated`;
+    if (!Array.isArray(activated) || activated.length === 0) {
+      issue(out, at, 'addActivated is a non-empty list when present');
+      return;
+    }
+    activated.forEach((inner, j) => {
+      if (inner?.kind !== 'activated' && inner?.kind !== 'mana') {
+        issue(out, `${at}[${j}]`, 'addActivated holds activated and mana abilities only');
+      } else {
+        checkAbility(inner, `${at}[${j}]`, out);
+      }
+    });
+  });
   // CR 707.9b (Phantasmal Image): "except ... it has \"<triggered ability>\"": a non-empty list of triggered abilities, each checked as an ability of its own.
   face.abilities.forEach((a, i) => {
     if (a?.kind !== 'replacement' || a.replacement?.kind !== 'entersAsCopy') return;
@@ -4071,24 +4114,6 @@ function checkFace(face: CardFace, path: string, supported: boolean, out: AstIss
     triggered.forEach((inner, j) => {
       if (inner?.kind !== 'triggered') {
         issue(out, `${at}[${j}]`, 'addTriggered holds triggered abilities only');
-      } else {
-        checkAbility(inner, `${at}[${j}]`, out);
-      }
-    });
-  });
-  // CR 707.9b (Sakashima the Impostor): "except ... it has \"<activated ability>\"": a non-empty list of activated abilities, each checked as an ability of its own.
-  face.abilities.forEach((a, i) => {
-    if (a?.kind !== 'replacement' || a.replacement?.kind !== 'entersAsCopy') return;
-    const activated = a.replacement.addActivated;
-    if (activated === undefined) return;
-    const at = `${path}.abilities[${i}].replacement.addActivated`;
-    if (!Array.isArray(activated) || activated.length === 0) {
-      issue(out, at, 'addActivated is a non-empty list when present');
-      return;
-    }
-    activated.forEach((inner, j) => {
-      if (inner?.kind !== 'activated') {
-        issue(out, `${at}[${j}]`, 'addActivated holds activated abilities only');
       } else {
         checkAbility(inner, `${at}[${j}]`, out);
       }

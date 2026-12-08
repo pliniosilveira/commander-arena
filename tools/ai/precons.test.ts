@@ -10,12 +10,18 @@ import { crossPairs, loadPreconDecks, mirrorPairs, readSnapshots, tableSets } fr
 const GAMES = 8;
 const TIMEOUT_MS = 600_000;
 const soakDescribe = process.env.TEST_TIER === 'pr' ? describe.skip : describe;
+// Loading the precons through the web pipeline takes about 40 seconds on CI: the tests share one load.
+let loading: ReturnType<typeof loadPreconDecks> | undefined;
+const loadOnce = () => {
+  loading ??= loadPreconDecks();
+  return loading;
+};
 
 describe('the precon decks of the AI tools', () => {
   test('every committed snapshot becomes a 100-card engine deck through the web pipeline', async () => {
     const { snapshots } = readSnapshots();
     expect(snapshots.length).toBeGreaterThanOrEqual(2);
-    const loaded = await loadPreconDecks();
+    const loaded = await loadOnce();
     // A precon the web app would refuse would be listed here with its reason.
     expect(loaded.problems).toEqual([]);
     expect(loaded.decks.map((d) => d.id)).toEqual(snapshots.map((s) => s.id));
@@ -28,7 +34,7 @@ describe('the precon decks of the AI tools', () => {
   }, 120_000);
 
   test('mirror pairs are one deck each; cross pairs are every ordered pair of two different decks', async () => {
-    const { decks } = await loadPreconDecks();
+    const { decks } = await loadOnce();
     expect(mirrorPairs(decks)).toHaveLength(decks.length);
     const cross = crossPairs(decks);
     expect(cross).toHaveLength(decks.length * (decks.length - 1));
@@ -36,7 +42,7 @@ describe('the precon decks of the AI tools', () => {
   }, 120_000);
 
   test('table sets give each seat its own precon, every precon starts one set, and too few precons are refused', async () => {
-    const { decks } = await loadPreconDecks();
+    const { decks } = await loadOnce();
     for (const seats of [3, 4]) {
       const sets = tableSets(decks, seats);
       expect(sets).toHaveLength(decks.length);
@@ -54,7 +60,7 @@ soakDescribe('the HeuristicAgent on the real precons soak', () => {
   test(
     'plays whole games between two precons with no fallback, no rejected action and a result',
     async () => {
-      const { decks } = await loadPreconDecks();
+      const { decks } = await loadOnce();
       const result = await playMatch({
         a: AGENT_FACTORIES.heuristic,
         b: AGENT_FACTORIES.casual,

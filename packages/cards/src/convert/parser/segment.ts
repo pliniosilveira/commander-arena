@@ -29,6 +29,7 @@ import {
   PREVENT_REFLECT_PAIR_JOINS,
   PREVENT_REFLECT_TRIPLE_JOINS,
 } from './segment-prevent-reflect';
+import { REVEAL_UNTIL_TRIPLE_JOINS } from './segment-reveal-until';
 
 export type FaceKind = 'spell' | 'permanent';
 
@@ -723,6 +724,13 @@ const MAY_CAST_THE_COPY = /^you may cast the copy without paying its mana cost\.
  */
 const EXILE_CARD_THEN_COPY = /^exile [^.]* graveyard\.$/i;
 const IF_YOU_DO_COPY_IT = /^if you do, copy it\.$/i;
+/**
+ * "Exile a nonland card at random from your graveyard. Copy it. You may cast the copy without paying its mana cost." (Wondrous Crucible, CR 701.13, 707.12): the second and third sentences are
+ * what is done with the card the first exiles, read as one instruction (`effect.exile-nonland-at-random-copy-cast`; the first may follow a "mill" and the comma of a trigger).
+ */
+const EXILE_NONLAND_AT_RANDOM =
+  /(?:^|, then )exile a nonland card at random from your graveyard\.$/i;
+const COPY_IT = /^copy it\.$/i;
 const MAY_CAST_THE_COPY_PAYING =
   /^you may cast the copy by paying (?:\{[^}]+\})+ rather than paying its mana cost\.$/i;
 /**
@@ -878,6 +886,14 @@ const FOR_EACH_PLAYER_CHOOSE =
   /^for each player, you choose from among the permanents that player controls [^.]*\.$/i;
 const THEN_SACRIFICE_OTHERS =
   /^then each player sacrifices all other nonland permanents they control\.$/i;
+/**
+ * "For each player, choose a creature that player controls. Each player sacrifices all creatures they control not chosen this way." (The Eternal Wanderer, CR 608.2d, 701.21a): the
+ * sacrifice is of what was not chosen, so the two sentences are read as one instruction.
+ */
+const FOR_EACH_PLAYER_CHOOSE_CREATURE =
+  /^for each player, choose a creature that player controls\.$/i;
+const SACRIFICE_CREATURES_NOT_CHOSEN =
+  /^each player sacrifices all creatures they control not chosen this way\.$/i;
 
 /**
  * "Each player puts a vow counter on a creature they control and sacrifices the rest. Each of those creatures can't attack you or planeswalkers you control for as long as it has a vow
@@ -1120,6 +1136,13 @@ const SEPARATES_INTO_PILES = /^an opponent separates those cards into two piles\
  * Unlimited deck, group D2, Animist's Awakening, CR 701.20): the second sentence says what is done with the cards the first one reveals, so the two are one instruction
  * (`effect.reveal-put-all`).
  */
+/**
+ * "Reveal the top eight cards of your library. Put up to two noncreature artifact cards with total mana value less than or equal to the sacrificed artifact's mana value from among them onto
+ * the battlefield and the rest on the bottom of your library in a random order." (Smelting Vat, CR 701.20a, 202.3): the second sentence is what is done with the cards the first reveals, read as
+ * one instruction (`effect.reveal-put-total-sacrificed`).
+ */
+const PUT_UP_TO_TOTAL_SACRIFICED =
+  /^put up to \w+ noncreature artifact cards with total mana value less than or equal to the sacrificed artifact['’]s mana value from among them onto the battlefield and the rest on the bottom of your library in a random order\.$/i;
 const PUT_ALL_FROM_AMONG =
   /^put all [^.]* cards from among them onto the battlefield tapped and the rest on the bottom of your library in a random order\.$/i;
 /**
@@ -1181,6 +1204,22 @@ const PUT_FROM_AMONG_REVEALED =
  * where the rest go), kept together for `effect.reveal-put-shuffle`. The first may follow the comma of a trigger.
  */
 const REVEAL_TOP_LEAD = /(?:^|, )reveal the top [^.]* cards of your library\.$/i;
+/**
+ * "Whenever ~ deals combat damage to a player, you may reveal that many cards from the top of your library. Put an artifact card revealed this way into your hand and the rest into your
+ * graveyard." (Glint Raker, CR 701.20a, 608.2c): the second sentence says what is done with the cards the first one reveals, so the two are read as one instruction
+ * (`effect.reveal-that-many-take-hand`; the first may follow the comma of a trigger).
+ */
+const REVEAL_THAT_MANY =
+  /(?:^|, )(?:you may )?reveal that many cards from the top of your library\.$/i;
+const PUT_ONE_REVEALED_HAND_REST_GRAVEYARD =
+  /^put an? [^.]* card revealed this way into your hand and the rest into your graveyard\.$/i;
+/**
+ * "{3}{U}, {T}: Look at the top X cards of your library, where X is the greatest mana value among artifacts you control. You may put an artifact card from among them onto the battlefield.
+ * Put the rest on the bottom of your library in any order." (Muzzio, Visionary Architect, CR 401.2, 401.4): three sentences that are one instruction
+ * (`effect.look-top-x-may-put-battlefield-rest-bottom`); the first may follow the colon of a cost as well as the comma of a trigger.
+ */
+const LOOK_TOP_X_WHERE_ANYWHERE =
+  /(?:^|, |: )(?:you may )?look at the top X cards of your library, where X is [^.]*\.$/i;
 const THEN_SHUFFLE_THE_REST = /^then shuffle the rest into your library\.$/i;
 /**
  * "Choose creature or land. Reveal the top four cards of your library. Put all cards of the chosen type revealed this way into your hand and the rest into your graveyard." (Winding Way,
@@ -1771,6 +1810,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         ...PEACE_OFFERING_TRIPLE_JOINS,
         ...PREVENT_REFLECT_TRIPLE_JOINS,
         ...ASSIMILATE_TRIPLE_JOINS,
+        ...REVEAL_UNTIL_TRIPLE_JOINS,
       ].some(([first, second, third]) => said(a, first) && said(b, second) && said(c, third))
     ) {
       // Tempt with Discovery, Selvala, Explorer Returned: three sentences of one instruction (`segment-peace-offering.ts`).
@@ -2036,6 +2076,15 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     } else if (
       a !== undefined &&
       c !== undefined &&
+      said(a, EXILE_NONLAND_AT_RANDOM) &&
+      said(b, COPY_IT) &&
+      said(c, MAY_CAST_THE_COPY)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      a !== undefined &&
+      c !== undefined &&
       said(a, BECOMES_LAND_CREATURE) &&
       said(b, ITS_STILL_A_LAND) &&
       said(c, IT_CANT_BE_BLOCKED_THIS_TURN)
@@ -2066,6 +2115,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       ((said(a, REVEAL_THE_TOP) && said(b, PUT_ONE_AMONG_REST_GRAVEYARD)) ||
         (said(a, REVEAL_TOP_LEAD) && said(b, PUT_ONE_OTHER_GRAVEYARD)) ||
         (said(a, LOOK_TOP_X_WHERE) && said(b, IF_YOU_DO_ONE_ON_TOP_REST_BOTTOM)) ||
+        (said(a, REVEAL_THAT_MANY) && said(b, PUT_ONE_REVEALED_HAND_REST_GRAVEYARD)) ||
         (said(a, SHUFFLE_THEN_REVEAL) && said(b, IF_ITS_CARD_PUT_ONTO)) ||
         (said(a, CREATE_TOKENS) && said(b, TOKENS_HAVE_QUOTED_ABILITY)) ||
         (said(a, CREATE_NAMED_TOKEN) && said(b, NAMED_TOKEN_ENTERS_TAPPED_ATTACKING)) ||
@@ -2097,6 +2147,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, EACH_PLAYER_REVEALS_TOP) && said(b, FOR_EACH_NONLAND_REVEALED_TOKEN)) ||
         (said(a, EXILE_UP_TO_ONE_NONLAND) && said(b, OWNER_MAY_CAST_WHILE_EXILED)) ||
         (said(a, FOR_EACH_PLAYER_CHOOSE) && said(b, THEN_SACRIFICE_OTHERS)) ||
+        (said(a, FOR_EACH_PLAYER_CHOOSE_CREATURE) && said(b, SACRIFICE_CREATURES_NOT_CHOSEN)) ||
         (said(a, EACH_PLAYER_VOW_KEEP) && said(b, THOSE_CREATURES_CANT_ATTACK_YOU)) ||
         (said(a, OPPONENT_CHOOSES_EXILED) && said(b, PUT_THAT_CARD_BOTTOM_RETURN_OTHER)) ||
         (said(a, FOR_EACH_OPPONENT_CHOOSE) && said(b, DESTROY_THE_CHOSEN_PERMANENTS)) ||
@@ -2141,6 +2192,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, COPY_EACH_EXILED_WITH) && said(b, MAY_CAST_ANY_COPIES)) ||
         (said(a, PAY_REFLEXIVE_AND_COPY_THEM) && said(b, MAY_CAST_ANY_COPIES)) ||
         (said(a, REVEAL_THE_TOP) && said(b, PUT_ALL_FROM_AMONG)) ||
+        (said(a, REVEAL_THE_TOP) && said(b, PUT_UP_TO_TOTAL_SACRIFICED)) ||
         (said(a, REVEAL_TOP_LEAD) && said(b, PUT_ALL_REVEALED_HAND)) ||
         (said(a, CHOOSE_PER_PLAYER_GRAVEYARD) && said(b, PUT_THOSE_CARDS_ONTO)) ||
         (said(a, CHOOSE_TARGET_CREATURE) && said(b, WHEN_THAT_CREATURE_DIES_RETURN)) ||
@@ -2171,6 +2223,15 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, REVEAL_TOP_X_WHERE) && said(b, CAST_FROM_AMONG_REVEALED))) &&
       (said(c, PUT_THE_REST) ||
         (said(a, LOOK_AT_TOP) && said(b, TAKE_FROM_AMONG) && said(c, THEN_PUT_THE_REST)))
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, LOOK_TOP_X_WHERE_ANYWHERE) &&
+      said(b, PUT_FROM_AMONG_ONTO) &&
+      said(c, PUT_THE_REST)
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;
@@ -2703,7 +2764,13 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
     let bodyStart = comma + 2;
     let interveningIf: Span | undefined;
     if (/^if\s/i.test(text.slice(bodyStart))) {
-      const next = topLevelCommas(text, bodyStart, text.length)[0];
+      const ifCommas = topLevelCommas(text, bodyStart, text.length);
+      // "if A, B, and C, <effect>" (Happily Ever After): three conditions in a list; the one that is said after ", and " ends at the comma after it (`condition.and-list`).
+      const listed =
+        ifCommas.length >= 3 && /^and\s/i.test(text.slice((ifCommas[1] ?? 0) + 2))
+          ? ifCommas[2]
+          : undefined;
+      const next = listed ?? ifCommas[0];
       if (next !== undefined) {
         interveningIf = trimmed(text, bodyStart, next);
         bodyStart = next + 2;

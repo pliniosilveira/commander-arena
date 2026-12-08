@@ -3,7 +3,16 @@
  * graveyard", Delirium, Topplegeist) and the state of the permanent an Aura enchants ("if enchanted creature is untapped", Narcolepsy). Both are read after the "if" of an
  * intervening "if" (CR 603.4: checked as the ability triggers and again as it resolves).
  */
-import { fail, literal, map, type Parser, pattern, satisfy, sequence } from '../../combinators';
+import {
+  fail,
+  literal,
+  map,
+  optional,
+  type Parser,
+  pattern,
+  satisfy,
+  sequence,
+} from '../../combinators';
 import type { IrAmount, IrComparison, IrCondition } from '../../ir/types';
 import { counted } from '../amount/count';
 import { quantity } from '../amount/index';
@@ -37,7 +46,7 @@ function numberCompare(): Parser<IrComparison> {
  * `condition.card-types-among`: "there are four or more card types among cards in your graveyard" (CR 205.2a, 603.4, 608.2c; the ability word Delirium, CR 207.2c): how many card
  * types the cards of a zone have between them, each once however many have it (a supertype or a subtype is no card type), compared with a number. The engine's `amountIs` of a
  * `cardTypesAmong`, worked out when the condition is read. The cards are the ones the count phrase names ("cards in your graveyard", "creature cards in your graveyard"): a zone
- * other than the battlefield. Not read: no number, a number with no "or more" ("exactly four"), "types" with no "card", "among permanents", "among cards on the battlefield", "among
+ * other than the battlefield, or, said with "and/or", the permanents of the battlefield and the cards of a zone together (Happily Ever After, the engine's `also`). Not read: no number, a number with no "or more" ("exactly four"), "types" with no "card", "among permanents", "among cards on the battlefield", "among
  * the cards", a zone with no owner ("in a graveyard" is read by the count phrase as every graveyard).
  */
 export const CONDITION_CARD_TYPES_AMONG = defineRule<IrCondition>({
@@ -55,6 +64,8 @@ export const CONDITION_CARD_TYPES_AMONG = defineRule<IrCondition>({
     'there are 3 or more card types among cards in your graveyard',
     'there are two or fewer card types among cards in your graveyard',
     'there are four or more card types among creature cards in your graveyard',
+    'there are six or more card types among permanents you control and/or cards in your graveyard',
+    'there are six or more card types among cards in your graveyard and/or permanents you control',
   ],
   rejects: [
     'there are four card types among cards in your graveyard',
@@ -62,6 +73,9 @@ export const CONDITION_CARD_TYPES_AMONG = defineRule<IrCondition>({
     'there are four or more card types',
     'there are four or more types among cards in your graveyard',
     'there are four or more card types among permanents you control',
+    'there are four or more card types among permanents you control and/or creatures you control',
+    'there are four or more card types among cards in your graveyard and/or cards in your hand',
+    'there are four or more card types among permanents you control and/or',
     'there are four or more card types among cards on the battlefield',
     'there are four or more card types among the cards in your graveyard',
     'there are zero or more card types among cards in your graveyard',
@@ -75,12 +89,30 @@ export const CONDITION_CARD_TYPES_AMONG = defineRule<IrCondition>({
       literal(' card types among '),
       // The plural group of cards in a zone: "cards in your graveyard".
       counted('condition.card-types-among', true),
+      // Happily Ever After: "among permanents you control and/or cards in your graveyard": a second group, of the battlefield and a zone.
+      optional(
+        map(
+          sequence(literal(' and/or '), counted('condition.card-types-among', true)),
+          ([, n]) => n,
+        ),
+        undefined,
+      ),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [, compare, , of] = r.value;
-    // Only cards in a zone other than the battlefield (the count phrase also reads permanents).
-    if (of.filter.card !== true) return fail(ctx, pos);
-    const amount: IrAmount = { kind: 'cardTypesAmong', of, span: of.span };
+    const [, compare, , of, also] = r.value;
+    // Only cards in a zone other than the battlefield (the count phrase also reads permanents), or, with "and/or", one group of each.
+    if (
+      also === undefined
+        ? of.filter.card !== true
+        : (of.filter.card === true) === (also.filter.card === true)
+    )
+      return fail(ctx, pos);
+    const amount: IrAmount = {
+      kind: 'cardTypesAmong',
+      of,
+      ...(also === undefined ? {} : { also }),
+      span: { start: of.span.start, end: (also ?? of).span.end },
+    };
     return {
       ok: true,
       value: condition('condition.card-types-among', pos, r.pos, {

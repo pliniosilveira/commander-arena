@@ -83,6 +83,34 @@ describe('redirectDamage', () => {
   });
 });
 
+describe("redirectDamage to: 'attached' (Pariah)", () => {
+  const aura = (extra: Record<string, unknown> = {}) =>
+    withAbilities(
+      [
+        { kind: 'keyword', keyword: { kind: 'enchant', filter: { types: ['creature'] } } } as never,
+        redirect({ to: 'attached', ...extra }),
+      ],
+      ['enchantment'],
+    );
+  const withSubtypes = (card: never, subtypes: readonly string[]) => {
+    const c = card as { faces: readonly object[] };
+    return { ...c, faces: c.faces.map((f) => ({ ...f, subtypes })) } as never;
+  };
+
+  test('is valid on an Aura, for "you" alone', () => {
+    expect(validateCard(withSubtypes(aura(), ['Aura']))).toEqual([]);
+  });
+
+  test('is refused on a face that is not an Aura, with permanents, without "you" and with another destination', () => {
+    expect(validateCard(withSubtypes(aura(), ['Equipment'])).length).toBeGreaterThan(0);
+    expect(
+      validateCard(withSubtypes(aura({ permanents: { controller: 'you' } }), ['Aura'])).length,
+    ).toBeGreaterThan(0);
+    expect(validateCard(withSubtypes(aura({ you: false }), ['Aura'])).length).toBeGreaterThan(0);
+    expect(validateCard(withSubtypes(aura({ to: 'other' }), ['Aura'])).length).toBeGreaterThan(0);
+  });
+});
+
 describe('keepsDamage', () => {
   test('is about the permanent itself', () => {
     expect(validateCard(withAbilities([keeps()]))).toEqual([]);

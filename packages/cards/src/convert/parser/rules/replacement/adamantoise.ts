@@ -22,7 +22,7 @@ const OTHER_PERMANENTS: ReturnType<typeof family<IrNoun>> = (ctx, pos) => {
  * `replacement.redirect-damage`: "All damage that would be dealt to you and other permanents you control is dealt to ~ instead." (CR 614.9: damage
  * that would be dealt to a player or permanent is dealt to another instead; CR 614.1a: "instead" makes it a replacement effect; CR 120.3: it is the
  * same damage from the same source, with the results for the creature that gets it). The recipients are "you", "other <permanents> you control" or
- * both ("you and other permanents you control"); the creature that gets the damage is `~`. Not read: damage dealt by something ("All damage that
+ * both ("you and other permanents you control"); the creature that gets the damage is `~`, or, for "you" alone, "enchanted creature" (the Aura's host). Not read: damage dealt by something ("All damage that
  * would be dealt by ..."), combat damage only, "the next 3", "target", another creature than `~`, another controller ("your opponents"), a
  * condition ("as long as"), "unless", the singular, and a second part ("and you gain 1 life").
  */
@@ -40,6 +40,7 @@ export const REPLACEMENT_REDIRECT_DAMAGE = defineRule<IrAbility>({
     'All damage that would be dealt to you and other permanents you control is dealt to ~ instead.',
     'All damage that would be dealt to you and other creatures you control is dealt to ~ instead.',
     'All damage that would be dealt to you is dealt to ~ instead.',
+    'All damage that would be dealt to you is dealt to enchanted creature instead.',
     'All damage that would be dealt to other creatures you control is dealt to ~ instead.',
     'all damage that would be dealt to you and other permanents you control is dealt to ~ instead.',
   ],
@@ -59,6 +60,10 @@ export const REPLACEMENT_REDIRECT_DAMAGE = defineRule<IrAbility>({
     'If damage would be dealt to you, it is dealt to ~ instead.',
     'All damage that would be dealt to you and another permanent you control is dealt to ~ instead.',
     'All damage that would be dealt to you and other permanents you control is dealt to ~ instead. Draw a card.',
+    'All damage that would be dealt to you and other permanents you control is dealt to enchanted creature instead.',
+    'All damage that would be dealt to you is dealt to enchanted permanent instead.',
+    'All damage that would be dealt to you is dealt to enchanted creature instead',
+    'All damage that would be dealt to your opponents is dealt to enchanted creature instead.',
   ],
   parse: (ctx, pos) => {
     const id = 'replacement.redirect-damage';
@@ -89,7 +94,16 @@ export const REPLACEMENT_REDIRECT_DAMAGE = defineRule<IrAbility>({
       },
     )(ctx, head.pos);
     if (!recipients.ok) return recipients;
-    const tail = sequence(literal(' is dealt to ~ instead'), literal('.'))(ctx, recipients.pos);
+    // "... is dealt to enchanted creature instead" (Pariah, CR 614.9, 303.4): the permanent the Aura is attached to; "you" alone.
+    const enchanted = sequence(literal(' is dealt to enchanted creature instead'), literal('.'))(
+      ctx,
+      recipients.pos,
+    );
+    const attached =
+      enchanted.ok && recipients.value.you && recipients.value.permanents === undefined;
+    const tail = attached
+      ? enchanted
+      : sequence(literal(' is dealt to ~ instead'), literal('.'))(ctx, recipients.pos);
     if (!tail.ok) return tail;
     const { you, permanents } = recipients.value;
     const span = { start: pos, end: tail.pos };
@@ -98,6 +112,7 @@ export const REPLACEMENT_REDIRECT_DAMAGE = defineRule<IrAbility>({
       verb: 'redirectDamage',
       args: {
         you: { kind: 'flag', value: you, span, rule: id },
+        ...(attached ? { attached: { kind: 'flag' as const, value: true, span, rule: id } } : {}),
         ...(permanents === undefined ? {} : { permanents }),
       },
       optional: false,

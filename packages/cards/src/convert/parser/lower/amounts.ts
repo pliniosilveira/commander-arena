@@ -660,6 +660,29 @@ export function lowerAmount(
       // "The number of card types among cards in your graveyard" (D-518, CR 205.2a): the engine's `cardTypesAmong`, of a zone outside the battlefield.
       const blocked = needs('cardTypesAmong');
       if (blocked !== null) return blocked;
+      if (amount.also !== undefined) {
+        // Happily Ever After: "among permanents you control and/or cards in your graveyard": one group is the battlefield's, the other a zone's, and the types of both are counted together.
+        const onBattlefield = (n: IrNoun) => n.filter.zone === 'battlefield';
+        const [field, zoned] = onBattlefield(amount.of)
+          ? [amount.of, amount.also]
+          : [amount.also, amount.of];
+        if (!onBattlefield(field) || onBattlefield(zoned) || zoned.filter.zone === undefined) {
+          return { ok: false, needs: [], at: amount.span, rule };
+        }
+        const main = countFilter(zoned);
+        if (!main.ok) return main;
+        const extra = countFilter(field);
+        if (!extra.ok) return extra;
+        return {
+          ok: true,
+          value: {
+            kind: 'cardTypesAmong',
+            filter: main.value,
+            also: { ...extra.value, zone: 'battlefield' },
+          },
+          rule,
+        };
+      }
       if (amount.of.filter.zone === undefined || amount.of.filter.zone === 'battlefield') {
         return { ok: false, needs: [], at: amount.span, rule };
       }
@@ -1404,6 +1427,25 @@ export function lowerStaticAmount(
       ? { ok: true, value: { kind: 'greatestPowerAmong', filter: filter.value }, rule }
       : filter;
   }
+  // "+X/+0, where X is the greatest mana value among artifacts you control" (Glint Raker, CR 202.3, 613.4c): the engine's `greatestManaValueAmong`, of battlefield permanents, read
+  // through layers 1, 4 and 5 as a count is (a mana value is no layer 7 value, so it cannot loop, CR 613.8). A group on any other zone or read "as you cast" is refused.
+  if (amount.kind === 'aggregate' && amount.how === 'greatest' && amount.stat === 'manaValue') {
+    const missing = missingFeatures(['amount:greatestManaValueAmong']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: amount.span, rule };
+    const zone = amount.of.filter.zone;
+    if (
+      (zone !== undefined && zone !== 'battlefield') ||
+      amount.asCast === true ||
+      typeof amount.of.filter.controller === 'object' ||
+      staticCannotRead(amount.of.filter)
+    ) {
+      return { ok: false, needs: [], at: amount.span, rule };
+    }
+    const filter = countFilter(amount.of);
+    return filter.ok
+      ? { ok: true, value: { kind: 'greatestManaValueAmong', filter: filter.value }, rule }
+      : filter;
+  }
   return lowerStaticPtStep(1, amount, ctx, rule);
 }
 
@@ -1568,6 +1610,7 @@ export const AMOUNT_NEEDS = [
   'amount:greatestCountOfAnOpponent',
   'amount:colorsAmong',
   'amount:greatestPowerAmong',
+  'amount:greatestManaValueAmong',
   'amount:cardTypesAmong',
   'amount:creatureTypesAmong',
   'amount:greatestSharedCreatureType',

@@ -66,6 +66,29 @@ export function lowerRedirectDamage(
   }
   const needed = missingFeatures(['ability:replacement', 'replacement:redirectDamage']);
   if (needed.length > 0) return failed(ability, needed);
+  const attached = event.args.attached;
+  if (attached !== undefined) {
+    // "... is dealt to enchanted creature instead" (Pariah): the ability of an Aura, for "you" alone.
+    if (
+      attached.kind !== 'flag' ||
+      !attached.value ||
+      !you.value ||
+      group !== undefined ||
+      !ctx.faceSubtypes.includes('Aura')
+    ) {
+      return failed(ability);
+    }
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'replacement',
+          replacement: { kind: 'redirectDamage', you: true, to: 'attached' },
+        },
+      ],
+      rule: ability.rule,
+    };
+  }
   if (!ctx.faceTypes.includes('creature')) return failed(ability);
   const built = (permanents?: ObjectFilter): LowerResult<readonly Ability[]> => ({
     ok: true,

@@ -2,13 +2,7 @@
 // creature cost {2} more to cast."` (CR 613.1f, 604.1: a static ability a group has; CR 601.2f, 601.2c: the tax is added to the cost after the targets are chosen) and the statement
 // inside the quotation, with SYNTHETIC siblings and the near misses the grammar must not read. The engine runs what is lowered in
 // convert-grammar-engine-first-flight-skybonder.test.ts, and the real card is read in full through `importCard` there.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { read as readFace } from './parser-p5-helpers';
 

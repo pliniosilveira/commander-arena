@@ -470,8 +470,22 @@ describe('"Lands you control enter untapped." (CR 614.12)', () => {
     ]);
   });
 
-  test('a permanent that is one of the group itself is read and not run', () => {
-    expect(drop('Lands you control enter untapped.', 'land').reason).toBe('notRunnable');
+  test('a permanent that is one of the group itself is read too (CR 614.12: it applies to its own entering)', () => {
+    expect(readAll('Lands you control enter untapped.', 'land').abilities).toEqual([
+      {
+        kind: 'replacement',
+        replacement: { kind: 'groupEntersUntapped', what: { types: ['land'], controller: 'you' } },
+      },
+    ]);
+    expect(readAll('Gates you control enter untapped.', 'land', ['Gate']).abilities).toEqual([
+      {
+        kind: 'replacement',
+        replacement: {
+          kind: 'groupEntersUntapped',
+          what: { subtypes: ['Gate'], controller: 'you' },
+        },
+      },
+    ]);
   });
 
   test.each([

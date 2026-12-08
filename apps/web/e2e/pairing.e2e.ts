@@ -44,7 +44,11 @@ test('pairing badges: a blocked attacker and each blocker share a number, an unb
   await expect(attackers.locator('.board-pair-open')).toHaveCount(await attackers.count());
   const blockers = mine(page);
   for (const [i, n] of [1, 2, 4].entries()) {
+    // A pile opens its member list while the pointer is over it, and the list can cover the next tile: Playwright
+    // would wait for it to go away while the pointer stays where the last click left it (a CI-only hang).
+    await page.mouse.move(0, 0);
     await blockers.nth(i).click();
+    await page.mouse.move(0, 0);
     await page.locator(`[data-field-seat="1"] .board-tile[data-pairs="${n}"]`).click();
   }
   await shot(page, 'choosing-blocks');

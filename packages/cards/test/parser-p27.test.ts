@@ -290,8 +290,8 @@ describe('what stays unread (never half-executed)', () => {
       'the real line of a planeswalker ability (1 card): copies of abilities are not built',
     ],
     [
-      'Copy target triggered ability you control. You may choose new targets for the copy.',
-      'copies of abilities are not built',
+      'Copy target triggered ability your opponents control. You may choose new targets for the copy.',
+      'an ability of another player (SYNTHETIC)',
     ],
     ['Copy it. You may choose new targets for the copy.', 'a copy of what "it" is (SYNTHETIC)'],
     ['Copy this spell.', 'a copy of the source (SYNTHETIC)'],

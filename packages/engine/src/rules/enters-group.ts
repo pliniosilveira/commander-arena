@@ -266,10 +266,25 @@ export function addEntrySubtypes(
 /**
  * CR 614.1c, 614.12 (D-179): whether a replacement effect of a permanent on the battlefield ("Lands you control enter untapped",
  * `groupEntersUntapped`) makes `entering` enter untapped. Read as the counters above are: from the permanents on the battlefield as the new one
- * enters, so the permanent never affects its own entering, against the permanent as it would be there, for the controller of the permanent with
+ * enters, plus the entering permanent's own ability (CR 614.12), against the permanent as it would be there, for the controller of the permanent with
  * the ability.
  */
 export function groupEntersUntapped(state: GameState, entering: GameObject): boolean {
+  // CR 614.12 (Gond Gate): the entering permanent's own replacement effect also applies to itself, read from the characteristics it would have on the battlefield.
+  if (mayHaveReplacement(state, entering)) {
+    const own = { controller: controllerOf(state, entering), source: entering.id };
+    for (const ability of copiableValues(state, entering).abilities) {
+      if (
+        ability.kind === 'replacement' &&
+        ability.replacement.kind === 'groupEntersUntapped' &&
+        // CR 113.6b: an ability that works from the graveyard does not work on the battlefield.
+        ability.functionsIn !== 'graveyard' &&
+        matchesFilter(state, entering, { ...ability.replacement.what, zone: 'battlefield' }, own)
+      ) {
+        return true;
+      }
+    }
+  }
   for (const id of state.battlefield) {
     const permanent = state.objects[id];
     if (permanent === undefined || !mayHaveReplacement(state, permanent)) continue;

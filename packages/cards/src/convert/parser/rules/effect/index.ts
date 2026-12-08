@@ -66,6 +66,7 @@ import { CAST_FREE_HAND_VALUE_EFFECT_RULES } from './cast-free-hand-value';
 import { CAST_MILLED_EFFECT_RULES } from './cast-milled';
 import { EFFECT_CHANGE_TARGET } from './change-target';
 import { CHANGE_TEXT_EFFECT_RULES } from './change-text';
+import { CHOOSE_A_PLAYER_EFFECT_RULES } from './choose-a-player';
 import { CHOOSE_COPY_PAY_EFFECT_RULES } from './choose-copy-pay';
 import { CHOOSE_CREATURE_AND_OPPONENT_EFFECT_RULES } from './choose-creature-and-opponent';
 import { CHOOSE_NEW_TARGETS_EFFECT_RULES } from './choose-new-targets';
@@ -123,6 +124,7 @@ import { DESTROY_COUNTERED_SOURCE_EFFECT_RULES } from './destroy-countered-sourc
 import { DICE_TABLE_EFFECT_RULES } from './dice-table';
 import { DINOSAUR_EFFECT_RULES } from './dinosaurs';
 import { DIVIDED_INSTEAD_EFFECT_RULES } from './divided-instead';
+import { DO_ALL_ABOVE_EFFECT_RULES } from './do-all-above';
 import { DOD_STATICS_EFFECT_RULES } from './dod-statics';
 import { DRAGON_EFFECT_RULES } from './dragons';
 import { DRAGON_LIBRARY_EFFECT_RULES } from './dragons-more';
@@ -134,6 +136,7 @@ import { EACH_PLAYER_CHOOSES_EXILE_RULES } from './each-player-chooses-exile';
 import { EACH_RETURNS_EFFECT_RULES } from './each-returns';
 import { EACH_SIDE_TARGET_EFFECT_RULES } from './each-side-targets';
 import { EARTHBEND_RULES } from './earthbend';
+import { EERIE_ULTIMATUM_EFFECT_RULES } from './eerie-ultimatum';
 import { ELDRAZI_INCURSION_A_EFFECT_RULES } from './eldrazi-incursion-a';
 import { ELDRAZI_INCURSION_D_EFFECT_RULES } from './eldrazi-incursion-d';
 import { ELDRAZI_INCURSION_G_EFFECT_RULES } from './eldrazi-incursion-g';
@@ -258,6 +261,7 @@ import { MAY_PLAY_ANY_TYPE_EFFECT_RULES } from './may-play-any-type';
 import { MAY_PLAY_THIS_WAY_FREE_EFFECT_RULES } from './may-play-this-way-free';
 import { MELD_EFFECT_RULES } from './meld';
 import { MEREN_2_EFFECT_RULES } from './meren-2';
+import { MISHRA_E2_EFFECT_RULES } from './mishra-e2';
 import { MNEMONIC_DELUGE_EFFECT_RULES } from './mnemonic-deluge';
 import { MOVE_COUNTERS_EFFECT_RULES } from './move-counters';
 import { NEXT_COMBAT_DAMAGE_EFFECT_RULES } from './next-combat-damage';
@@ -310,6 +314,7 @@ import {
 import { PLAYER_CHOICES_EFFECT_RULES } from './player-choices';
 import { PLAYER_CHOOSES_ATTACKER_EFFECT_RULES } from './player-chooses-attacker';
 import { PLAYER_MANA_ABILITY_EFFECT_RULES } from './player-mana-ability';
+import { PLAYERS_PUT_FROM_HAND_EFFECT_RULES } from './players-put-from-hand';
 import { POPULATE_EFFECT_RULES } from './populate';
 import { PREPARE_EFFECT_RULES } from './prepare';
 import { PREVENT_RULES } from './prevent';
@@ -1773,6 +1778,8 @@ export const EFFECT_RULES = [
   ...AHOY_G10_EFFECT_RULES,
   // Peace Offering deck (issue 112): the offers to each player or each opponent and what follows for those who took them, and Selvala's reveal; they start like other rules on "each" and are tried first.
   ...PEACE_OFFERING_EFFECT_RULES,
+  // Kynaios and Tiro of Meletis (issue 140): "each player may put a land card from their hand onto the battlefield, then each opponent who didn't draws a card"; it starts like other rules on "each".
+  ...PLAYERS_PUT_FROM_HAND_EFFECT_RULES,
   // Peace Offering deck, group F (Fisher's Talent): a look at the top card whose land may be revealed, and a token if it was; it starts like other rules on "look" and is tried first.
   ...PEACE_OFFERING_FISHER_EFFECT_RULES,
   // Issue 89 (Animate Dead): the sentences of the Aura that returns the card it enchants start like a plain return, a plain "it ..." and "that creature ...", and are tried first.
@@ -1918,6 +1925,8 @@ export const EFFECT_RULES = [
   ...PUT_MILLED_EFFECT_RULES,
   // Arcane Bombardment (issue 121): exile at random, copy what the permanent exiled.
   ...QUICK_DRAW_EFFECT_RULES,
+  // Wondrous Crucible: the nonland card exiled at random and its free copy.
+  ...MISHRA_E2_EFFECT_RULES,
   ...KEFKA_EFFECT_RULES,
   ...OWNER_LIBRARY_EFFECT_RULES,
   ...INCUBATE_EFFECT_RULES,
@@ -1962,6 +1971,8 @@ export const EFFECT_RULES = [
   // Death Toll deck, group C: "reveal the top four cards ... put all land cards revealed this way into your hand", "look at the top three cards ... the rest into your graveyard".
   ...DEATH_TOLL_C_EFFECT_RULES,
   ...DEATH_TOLL_WINTER_EFFECT_RULES,
+  // Eerie Ultimatum (issue 140): "return any number of permanent cards with different names from your graveyard to the battlefield".
+  ...EERIE_ULTIMATUM_EFFECT_RULES,
   // Planeswalker Party deck (Chandra, Awakened Inferno): the damage and the exile of what dies, before the plain damage, which would read the first sentence and leave the rest.
   ...PLANESWALKER_PARTY_EFFECT_RULES,
   ...THEN_MAY_RETURN_EFFECT_RULES,
@@ -2072,6 +2083,8 @@ export const EFFECT_RULES = [
   ...POPULATE_EFFECT_RULES,
   ...CLOAK_EFFECT_RULES,
   ...EACH_RETURNS_EFFECT_RULES,
+  ...CHOOSE_A_PLAYER_EFFECT_RULES,
+  ...DO_ALL_ABOVE_EFFECT_RULES,
   ...EACH_PLAYER_CHOOSES_EXILE_RULES,
   ...CAST_FREE_HAND_VALUE_EFFECT_RULES,
   // Geode Golem (CR 903.8): "you may cast your commander from the command zone without paying its mana cost".

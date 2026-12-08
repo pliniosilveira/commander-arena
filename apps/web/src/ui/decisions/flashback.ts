@@ -137,6 +137,8 @@ export function graveyardLabels(
       else if (
         o.alternative === 'escape' ||
         o.alternative === 'harmonize' ||
+        // CR 702.146a: the card is cast transformed from the graveyard for its disturb cost.
+        o.alternative === 'disturb' ||
         // CR 702.152a: "You may cast this card from your graveyard using its blitz ability".
         o.alternative === 'blitz'
       )

@@ -663,6 +663,14 @@ function occurrences(
     case 'diesBatch':
       // CR 603.10a, 603.2c (D-206): every creature that died in these events is an occurrence; `findTriggers` keeps the first one that the filter names.
       return event.kind === 'died' ? [{ subject: event.object, seat: null }] : [];
+    case 'leavesBatch':
+      // CR 603.2c, 603.6c (Oni-Cult Anvil): every permanent that left the battlefield in these events is an occurrence; `findTriggers` keeps the first one that the filter names.
+      // D-277 (CR 712.21): one melded permanent leaves, however many cards it becomes.
+      return event.kind === 'zoneChanged' &&
+        event.fromZone === 'battlefield' &&
+        event.component !== true
+        ? [{ subject: event.from, seat: null, toZone: event.toZone }]
+        : [];
     case 'leftGraveyard':
       // CR 400.7, 603.2c (D-229): a card that left a graveyard for another zone, by the player who owns it ("your graveyard"); the card as it was there is what a filter reads.
       return event.kind === 'zoneChanged' &&
@@ -861,6 +869,13 @@ function occurrences(
     case 'lastCounterRemoved':
       // CR 702.63a: counters of this kind were taken off a permanent; whether it was the last of them is read against the permanent as it is when the event is noticed.
       return event.kind === 'counterRemoved' && event.counter === trigger.counter && event.count > 0
+        ? [{ subject: event.object, seat: null, counter: event.counter }]
+        : [];
+    case 'countersRemoved':
+      // CR 122.1, 603.2: one occurrence for each instance of removing counters (one event), of the kind the trigger names when it names one.
+      return event.kind === 'counterRemoved' &&
+        event.count > 0 &&
+        (trigger.counter === undefined || event.counter === trigger.counter)
         ? [{ subject: event.object, seat: null, counter: event.counter }]
         : [];
     case 'playerAttacksOpponent': {
@@ -1187,6 +1202,12 @@ function matches(
     case 'diesBatch':
     case 'entersBatch':
       return subject !== null && matchesFilter(state, subject, trigger.what, ctx);
+    case 'leavesBatch':
+      // CR 603.2 (Oni-Cult Anvil): "during your turn": the active player is the controller of this ability.
+      if (trigger.duringTurn === 'you' && state.turn.activeSeat !== candidate.controller) {
+        return false;
+      }
+      return subject !== null && matchesFilter(state, subject, trigger.what, ctx);
     case 'leftGraveyard': {
       if (occ.seat !== candidate.controller) return false;
       // CR 603.2 (issue 102, Kishla Skimmer): "during your turn": the active player is the controller of this ability.
@@ -1348,6 +1369,15 @@ function matches(
       ) {
         return false;
       }
+      // CR 602.2b, 118.3, 701.21a, 603.4 (Ashnod the Uncaring): "if one or more permanents were sacrificed to activate it": a sacrifice paid as a cost of the ability itself (a permanent
+      // sacrificed for the mana of a mana ability, such as a Treasure, is a cost of that mana ability, CR 605.3a, and is not recorded here).
+      if (
+        trigger.kind === 'activatesAbility' &&
+        trigger.sacrificedAsCost === true &&
+        (subject?.stack?.sacrificedAsCost?.length ?? 0) === 0
+      ) {
+        return false;
+      }
       // CR 606.2, 602.2 (Jaya's Phoenix): "the next loyalty ability you activate": an activated ability with a loyalty symbol in its cost.
       if (
         trigger.kind === 'activatesAbility' &&
@@ -1421,6 +1451,9 @@ function matches(
         (subject?.counters[trigger.counter] ?? 0) === 0 &&
         matchesWhat(state, trigger.what, subject, candidate)
       );
+    case 'countersRemoved':
+      // CR 122.1: the permanent the ability belongs to is the one the counters came off.
+      return matchesWhat(state, trigger.what, subject, candidate);
     case 'playerAttacksOpponent': {
       // "One of your opponents": a player other than the controller of the ability (D-648).
       const attacked = occ.attacked?.[0];
@@ -2118,6 +2151,7 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
           if (
             (ability.trigger.kind === 'discarded' && ability.trigger.batch === true) ||
             ability.trigger.kind === 'diesBatch' ||
+            ability.trigger.kind === 'leavesBatch' ||
             ability.trigger.kind === 'entersBatch' ||
             (ability.trigger.kind === 'becomesTapped' && ability.trigger.batch === true) ||
             // CR 603.2c: "Whenever one or more opponents lose life": one trigger for the losses of these events, however many players lost life.
@@ -2530,6 +2564,8 @@ function findDelayedTriggers(
             .filter(
               (occ) =>
                 (delayed.watched === undefined || occ.subject === delayed.watched) &&
+                // CR 603.7 (The Eternal Wanderer): "at the beginning of that player's next end step": only a step of the turn of the card's owner.
+                (delayed.turnOf === undefined || state.turn.activeSeat === delayed.turnOf) &&
                 // Issue 144: "deals combat damage to that player this turn": only damage dealt to the player the ability was made for.
                 (delayed.damagedPlayer === undefined ||
                   (occ.damaged?.kind === 'player' && occ.damaged.seat === delayed.damagedPlayer)) &&

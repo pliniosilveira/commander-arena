@@ -222,7 +222,17 @@ button {
   flex-direction: column;
 }
 
-/* Mana symbols (original drawing, see ui/mana.tsx). */
+/* Mana symbols: the Mana icon font (see ui/mana.tsx). The font's own sizing is kept: a coloured
+   disc 1.3em wide. Only the woff2 file is declared below, so a browser never fetches the older
+   formats the package's stylesheet lists. */
+@font-face {
+  font-family: "Mana";
+  src: url("../node_modules/mana-font/fonts/mana.woff2") format("woff2");
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
 .mana-cost {
   display: inline-flex;
   gap: 2px;
@@ -230,39 +240,20 @@ button {
 }
 
 .mana {
+  font-size: 0.85em;
+}
+
+/* A symbol the font cannot draw: the original circle with its text. */
+.mana-text {
   display: inline-grid;
   place-items: center;
   width: 1.25em;
   height: 1.25em;
   border-radius: 50%;
-  font-size: 0.8em;
   font-weight: 700;
   color: #14171d;
   background: var(--mana-generic);
   border: 1px solid rgb(0 0 0 / 0.45);
-}
-
-.mana-w {
-  background: var(--mana-w);
-}
-.mana-u {
-  background: var(--mana-u);
-}
-.mana-b {
-  background: var(--mana-b);
-  color: #fff;
-}
-.mana-r {
-  background: var(--mana-r);
-}
-.mana-g {
-  background: var(--mana-g);
-}
-.mana-c {
-  background: var(--mana-c);
-}
-.mana-hybrid {
-  background: linear-gradient(135deg, var(--mana-w) 50%, var(--mana-b) 50%);
 }
 
 /* The card preview floats over the board at the left edge, centered vertically, and takes no room

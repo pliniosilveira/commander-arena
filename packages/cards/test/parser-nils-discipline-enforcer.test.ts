@@ -1,13 +1,7 @@
 // Nils, Discipline Enforcer: the two lines the grammar read last. The first line of each block is the real Oracle text (the card is in the golden corpus); the others are
 // SYNTHETIC siblings and the near misses the grammar must not read. The engine runs the whole card in convert-grammar-engine-nils-discipline-enforcer.test.ts.
 // Pins: CR 115.1, 601.2c, 603.3d (one slot, at most one target of each player), CR 122.6 (counters), CR 508.1d, 508.1h (the cost of attacking), CR 122.1 (counters of any kind).
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { read } from './parser-p5-helpers';
 

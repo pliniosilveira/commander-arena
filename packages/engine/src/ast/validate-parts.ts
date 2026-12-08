@@ -2557,14 +2557,22 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
       break;
     case 'actedThisWay':
       // Kwain, Itinerant Meddler; Tempt with Discovery (CR 121.1, 701.23): a draw (`drew`) or a search (`searched`) before it in the same sequence.
-      if (sel.act !== 'drew' && sel.act !== 'searched') {
-        issue(out, `${path}.act`, "'actedThisWay' reads 'drew' or 'searched'");
-      } else if (!(scope.thisWay ?? []).includes(sel.act === 'drew' ? 'playersDrew' : 'searched')) {
+      if (sel.act !== 'drew' && sel.act !== 'searched' && sel.act !== 'put') {
+        issue(out, `${path}.act`, "'actedThisWay' reads 'drew', 'searched' or 'put'");
+      } else if (
+        !(scope.thisWay ?? []).includes(
+          sel.act === 'drew' ? 'playersDrew' : sel.act === 'put' ? 'playersPut' : 'searched',
+        )
+      ) {
         issue(
           out,
           path,
-          `'actedThisWay' needs a ${sel.act === 'drew' ? 'draw' : 'search'} effect before it in the same sequence`,
+          `'actedThisWay' needs a ${sel.act === 'drew' ? 'draw' : sel.act === 'put' ? 'eachPlayerMayPutFromHand' : 'search'} effect before it in the same sequence`,
         );
+      }
+      // Kynaios and Tiro of Meletis (CR 608.2d): "each opponent who didn't" names the group it is told from.
+      if (sel.didnt !== undefined && (sel.didnt !== true || sel.of === undefined)) {
+        issue(out, `${path}.didnt`, "'didnt' is true and names the group in 'of'");
       }
       if (
         sel.of !== undefined &&
@@ -2742,6 +2750,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   exiledNonland: 'an exileOwnGraveyardCard effect',
   returned: 'a moveToZone effect that chooses cards of a graveyard',
   playersDrew: 'a draw effect',
+  playersPut: 'an eachPlayerMayPutFromHand effect',
   cardsDrawn: 'a draw effect',
   cardsRevealed: 'a revealUntil effect',
   tapped: 'a tap effect',
@@ -2790,6 +2799,7 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
       'destroyedCreaturesOfAffected',
     ];
   if (e?.kind === 'exileOwnGraveyardCard') return ['exiledNonland'];
+  if (e?.kind === 'eachPlayerMayPutFromHand') return ['playersPut'];
   if (
     e?.kind === 'moveToZone' &&
     e.to === 'battlefield' &&
@@ -3243,6 +3253,29 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
             `${path}.filter`,
             'cardTypesAmong cannot read the combat, the source power, power or toughness',
           );
+        }
+      }
+      // Happily Ever After: a second filter, of a zone it names itself (the battlefield too), whose types are counted with the first one's.
+      if (a.also !== undefined) {
+        if (a.also === null) {
+          issue(out, `${path}.also`, 'also is a filter');
+        } else {
+          checkFilter(a.also, `${path}.also`, out);
+          if (filterSome(a.also, (f) => f.zone === undefined || f.zone === 'stack')) {
+            issue(out, `${path}.also.zone`, 'also names a zone, not the stack');
+          }
+          if (
+            filterSome(
+              a.also,
+              (f) => readsCombatOrSource(f) || f.power !== undefined || f.toughness !== undefined,
+            )
+          ) {
+            issue(
+              out,
+              `${path}.also`,
+              'cardTypesAmong cannot read the combat, the source power, power or toughness',
+            );
+          }
         }
       }
       break;
@@ -4030,12 +4063,20 @@ function checkCountOnly(
     | 'countOf'
     | 'colorsAmong'
     | 'greatestPowerAmong'
+    | 'greatestManaValueAmong'
     | 'cardTypesAmong'
     | 'countersAmong' = 'countOf',
   /** D-149: a "+N/+N" count (layer 7c) may name a keyword, read after layer 6; a characteristic-defining ability (layer 7a) may not. */
   allowKeywords = false,
 ): void {
-  const amount = a as { kind?: string; filter?: ObjectFilter };
+  const amount = a as { kind?: string; filter?: ObjectFilter; also?: ObjectFilter };
+  if (amount?.kind === 'cardTypesAmong' && amount.also !== undefined) {
+    issue(
+      out,
+      `${path}.also`,
+      "a static ability's count cannot add the card types of a second filter (CR 613.8)",
+    );
+  }
   if (amount?.kind !== kind) {
     issue(
       out,
@@ -4050,13 +4091,15 @@ function checkCountOnly(
   }
   checkFilter(amount.filter, `${path}.filter`, out);
   if (
-    kind === 'colorsAmong' &&
+    (kind === 'colorsAmong' || kind === 'greatestManaValueAmong') &&
     filterSome(amount.filter, (f) => f.zone !== undefined && f.zone !== 'battlefield')
   ) {
     issue(
       out,
       `${path}.filter.zone`,
-      'only permanents on the battlefield have their colors counted',
+      kind === 'colorsAmong'
+        ? 'only permanents on the battlefield have their colors counted'
+        : 'only the mana value of permanents on the battlefield is read (CR 613.8)',
     );
   }
   if (
@@ -4242,6 +4285,18 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
       issue(out, `${path}.counter`, 'counter is the name of a kind of counter');
     }
     checkCountOnly(amount, path, out, 'countersAmong', false);
+    return;
+  }
+  // CR 202.3, 613.4c (Glint Raker): "the greatest mana value among artifacts you control": plain (+X/+X) only, of permanents on the battlefield.
+  if (amount?.kind === 'greatestManaValueAmong') {
+    if (!plain) {
+      issue(
+        out,
+        path,
+        'a characteristic-defining ability counts objects, not a greatest mana value',
+      );
+    }
+    checkCountOnly(amount, path, out, 'greatestManaValueAmong', false);
     return;
   }
   // CR 613.4c: "the greatest power among creature cards in your graveyard": plain (+X/+X) only, of cards outside the battlefield.
@@ -5263,6 +5318,11 @@ export function checkCondition(
       if (!isOneOf(c.zone, ZONES))
         issue(out, `${path}.zone`, `unknown zone ${JSON.stringify(c.zone)}`);
       break;
+    case 'castAnotherSameNameThisGame':
+      if (Object.keys(c).some((key) => key !== 'kind')) {
+        issue(out, path, 'the cast-another-spell-of-the-same-name condition has no extra fields');
+      }
+      break;
     case 'wasCast':
       // Amped Raptor (CR 601.2a): "if you cast it from your hand" names the hand only.
       if (c.from !== undefined && c.from !== 'hand') {
@@ -6146,6 +6206,7 @@ function checkChooseMove(
     // Xenagos, the Reveler (CR 608.2d): "put any number of creature and/or land cards from among them onto the battlefield": among the cards the effect before it moved (`fromMoved`).
     (sel.anyNumber !== undefined &&
       sel.minCardTypes === undefined &&
+      sel.differentNames === undefined &&
       sel.fromMoved !== true &&
       sel.fromExileOf === undefined &&
       (sel.filter?.zone ?? 'battlefield') !== 'battlefield')
@@ -6185,6 +6246,30 @@ function checkChooseMove(
         out,
         `${path}.minCardTypes`,
         "minCardTypes goes with anyNumber and optional, with no count, for cards chosen from the graveyard (zone 'graveyard') and not from among moved cards",
+      );
+    }
+  }
+  // CR 201.2b, 608.2d (Eerie Ultimatum): "any number of permanent cards with different names from your graveyard": no two of the cards chosen share a name.
+  if (sel.differentNames !== undefined) {
+    if (
+      sel.differentNames !== true ||
+      sel.anyNumber !== true ||
+      sel.optional !== true ||
+      sel.count !== undefined ||
+      sel.filter?.zone !== 'graveyard' ||
+      sel.minCardTypes !== undefined ||
+      sel.fromMoved !== undefined ||
+      sel.fromSacrificed !== undefined ||
+      sel.fromAnyGraveyard !== undefined ||
+      sel.alsoGraveyard !== undefined ||
+      sel.eachGraveyard !== undefined ||
+      sel.chosenBy !== undefined ||
+      sel.players !== undefined
+    ) {
+      issue(
+        out,
+        `${path}.differentNames`,
+        "differentNames is true, with anyNumber and optional, no count, for cards chosen from the controller's graveyard (zone 'graveyard') and none of minCardTypes, fromMoved, fromSacrificed, fromAnyGraveyard, alsoGraveyard, eachGraveyard, chosenBy or players",
       );
     }
   }
@@ -6638,6 +6723,10 @@ function checkCopyExceptions(
   }
   if (spec.startingLoyalty !== undefined && !isCount(spec.startingLoyalty)) {
     issue(out, `${path}.startingLoyalty`, 'startingLoyalty is a whole number from 0');
+  }
+  // CR 707.9a, 707.9b (Mishra, Eminent One): "except its name is ...".
+  if (spec.setName !== undefined && (typeof spec.setName !== 'string' || spec.setName === '')) {
+    issue(out, `${path}.setName`, 'setName is a non-empty name');
   }
 }
 
@@ -7119,6 +7208,10 @@ export const MAY_EFFECT_KINDS = [
   'gainLife',
   // Sephiroth, Fallen Hero (CR 608.2d, 122.6): "you may put a cell counter on target creature. Until end of turn, ...": the counters are the one instruction the question is about.
   'addCounters',
+  // Workshop Elders (CR 608.2c, 613.1d): "you may have target noncreature artifact you control become a 0/0 artifact creature. If you do, put four +1/+1 counters on it.": a permanent that became it is something done.
+  'setTypes',
+  // Multiple Choice (CR 608.2d, 102.1): "you may choose a player. They return a creature they control ...": the player is what "they" reads; no "if you do" is read after it (it counts nothing done).
+  'choosePlayer',
 ];
 
 /**
@@ -9006,6 +9099,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, path, 'cumulativeUpkeep is the effect of an ability of a permanent only');
       }
       break;
+    case 'copyCardByIdAndCast':
+      issue(
+        out,
+        path,
+        "copyCardByIdAndCast is part of the engine's Paradigm ability; a card writes the keyword",
+      );
+      break;
     case 'removeTimeCounter':
     case 'castExiled':
       checkEngineOnlyEffect(e.kind, path, out);
@@ -10760,6 +10860,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           checkStateAmount(limit, `${path}.take.manaValueAtMost`, out, 'a mana value limit');
         }
       }
+      if (e.take?.totalManaValueAtMost !== undefined) {
+        // CR 202.3 (Smelting Vat): a total mana value read as the effect runs, with the cards put onto the battlefield and no fixed total.
+        if (e.take.to !== 'battlefield' || e.take.totalManaValue !== undefined) {
+          issue(
+            out,
+            `${path}.take.totalManaValueAtMost`,
+            'totalManaValueAtMost is for cards put onto the battlefield, and has no totalManaValue',
+          );
+        }
+        checkAmount(e.take.totalManaValueAtMost, `${path}.take.totalManaValueAtMost`, scope, out);
+      }
       if (e.take?.totalManaValue !== undefined) {
         // D-230: a whole number, with the cards put onto the battlefield.
         if (
@@ -11413,8 +11524,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.rest`, 'rest is stay, bottomChosen or graveyard when present');
       }
       // Issue 102 (Consuming Aberration): "then puts those cards into their graveyard": the cards found and the rest both go to the graveyard.
-      if (e.rest === 'graveyard' && e.put !== 'graveyard') {
-        issue(out, `${path}.rest`, 'rest graveyard goes with put graveyard');
+      // Curse of Unbinding (CR 701.20a, 404.1): or the card found is put onto the battlefield (or into the hand) and the others go to the graveyard. Not with `put: 'none'`, where the card
+      // found stays in the library for the effects after it.
+      if (e.rest === 'graveyard' && e.put === 'none') {
+        issue(out, `${path}.rest`, 'rest graveyard goes with a card found that is put somewhere');
       }
       if (
         e.perPlayer !== undefined &&
@@ -11587,6 +11700,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       } else {
         checkEnumList(out, `${path}.types`, e.types, CARD_TYPES, 'card type');
       }
+      if (e.typesOnly !== undefined && (e.typesOnly !== true || e.own !== undefined)) {
+        issue(out, `${path}.typesOnly`, 'typesOnly is true or absent, and not with own');
+      }
       // D-484: "Each opponent chooses a permanent they control of each permanent type and sacrifices the rest": the players choose for themselves.
       if (e.own !== undefined) {
         checkPlayerSelector(e.own.players, `${path}.own.players`, scope, out);
@@ -11654,6 +11770,22 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           out,
           `${path}.filter`,
           'the cards a player exiles are their own in the graveyard: zone "graveyard", no controller or owner',
+        );
+      }
+      break;
+    case 'eachPlayerMayPutFromHand':
+      // Kynaios and Tiro of Meletis (CR 101.4, 608.2d): each player of the selector chooses among the cards of their own hand; a controller of `you` only says "their hand".
+      checkPlayerSelector(e.players, `${path}.players`, scope, out);
+      checkFilter(e.filter, `${path}.filter`, out, scope);
+      if (
+        e.filter.zone !== 'hand' ||
+        e.filter.owner !== undefined ||
+        (e.filter.controller !== undefined && e.filter.controller !== 'you')
+      ) {
+        issue(
+          out,
+          `${path}.filter`,
+          'the cards each player chooses are in their own hand: zone "hand", no owner, a controller only of "you"',
         );
       }
       break;
@@ -12804,6 +12936,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'shuffle':
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
       break;
+    case 'noMaxHandSizeUntilYourNextTurn':
     case 'noMaxHandSizeForGame':
       // CR 402.2: no parameters; it is the controller's.
       break;

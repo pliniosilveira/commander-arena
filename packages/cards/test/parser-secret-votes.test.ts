@@ -1,12 +1,6 @@
 // The secret council cards (Círdan the Shipwright, Elrond of the White Council, Trap the Trespassers, Erestor of the Council, Model of Unity; CR 701.38): the lines read through the whole
 // pipeline, the engine nodes they lower to, and the near misses the grammar must not read. The real cards are played in convert-grammar-engine-secret-votes.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { readAll as readAllFace, read as readFace } from './parser-p5-helpers';
 

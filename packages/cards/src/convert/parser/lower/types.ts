@@ -391,6 +391,8 @@ export interface LowerContext {
    * after "if that creature was dealt excess damage this turn" is the excess it was dealt this turn.
    */
   combatDamageToCreatureTrigger: boolean;
+  /** Every trigger of the ability is "~ deals combat damage to a player" (CR 510.2, Glint Raker): "that many" is the damage its event carries (`triggerDamage`). */
+  combatDamageToPlayerTrigger: boolean;
   /** True while the reflexive ability of a payment made any number of times is lowered (issue 121, CR 603.12): the number of times paid is the number its event carries. */
   payReflexive: boolean;
   /** True while the reflexive ability of "you may pay {X}. When you do, ..." is lowered (Rose Room Treasurer, CR 107.3f, 603.12): X is the number paid, which its event carries (`triggerDamage`). */
@@ -486,6 +488,11 @@ export interface LowerContext {
    */
   exiledRef: string | null;
   /**
+   * True after an instruction that exiled a whole group no target names ("Exile all nontoken creatures you control", Lae'zel's Acrobatics, CR 400.7) and after the exile of `moved` that
+   * follows its return: "those cards" of the next sentences are the cards that exile moved. Any other move, destroy or exile makes it false again.
+   */
+  exiledAll: boolean;
+  /**
    * The object the last instruction dealt damage to (Marauding Raptor, CR 608.2c): "If a Dinosaur is dealt damage this way" is read only after one `dealDamage` to one object that a target
    * of the text or the trigger names. Null before such a `dealDamage` and after any other instruction.
    */
@@ -531,6 +538,8 @@ export interface LowerContext {
    * Set by the lowering of `choosePlayer`, never cleared inside one ability.
    */
   choseAPlayer: boolean;
+  /** True after "do all of the above" (Multiple Choice, CR 608.2c): the line repeats the instructions of the spell lines before it, which `parseFaceText` fills in (`SpellParts.allAbove`). */
+  doesAllAbove: boolean;
   /** The stat "that player has more cards in hand than you" compared (Slithermuse), which "equal to the difference" after it is of. Null before one. */
   /** The zones of a commander whose mana value the controller chooses ("the mana value of a commander you own on the battlefield or in the command zone", Stinging Study); null before one is read. */
   commanderValueZones: readonly ('battlefield' | 'command')[] | null;
@@ -639,6 +648,7 @@ export function newContext(
     scryTrigger: false,
     excessDamageTrigger: false,
     combatDamageToCreatureTrigger: false,
+    combatDamageToPlayerTrigger: false,
     payReflexive: false,
     payXReflexive: false,
     payEnergyX: false,
@@ -667,6 +677,7 @@ export function newContext(
     exiledAnyCardTypes: false,
     exiledOwnGraveyards: false,
     exiledRef: null,
+    exiledAll: false,
     damagedRef: null,
     lastEffectKind: null,
     lastCastRemembered: false,
@@ -676,6 +687,7 @@ export function newContext(
     randomYardCard: false,
     revealedTopCard: false,
     choseAPlayer: false,
+    doesAllAbove: false,
     commanderValueZones: null,
     commanderValueAsked: false,
     comparedStat: null,
@@ -777,6 +789,11 @@ export interface Lowering<I, A> {
 
 /** The pieces of a spell's text one line yields; the lines of a face are joined by `finishSpell`. */
 export interface SpellParts {
+  /**
+   * "If X is 4 or more, do all of the above." (Multiple Choice, CR 608.2c): the line's effect is a test around an empty instruction, which `parseFaceText` fills with the instructions of the
+   * spell lines before it (read without their own tests); a line with no such lines before it is refused.
+   */
+  readonly allAbove?: true;
   readonly targets: readonly TargetSpec[];
   readonly effects: readonly Effect[];
   readonly x: boolean;

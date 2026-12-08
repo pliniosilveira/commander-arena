@@ -95,8 +95,11 @@ export function checkStaticSubject(
             modified: _modified,
             goaded,
             powerLessThanSource,
+            attackingOpponents,
             ...rest
           } = f;
+          // CR 508.1b (D-650): "creatures attacking your opponents" is read from the combat in progress, as `attacking` is; the other forms need the source's own view.
+          if (attackingOpponents !== undefined && attackingOpponents !== 'players') return true;
           // CR 701.15a (Baeloth Barrityl): only the group a static ability goads may compare power with its source: `derive` reads the source's power before the goad pass.
           if (powerLessThanSource !== undefined && !allowSourcePower) return true;
           return (

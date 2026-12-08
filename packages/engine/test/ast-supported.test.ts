@@ -73,6 +73,7 @@ const EXECUTABLE_KEYWORDS = [
   'typecycling', // scenario-xx-typecycling
   'transmute', // scenario-xx-transmute
   'ninjutsu', // scenario-xx-ninjutsu (CR 702.49a, unverified)
+  'offering', // convert-grammar-engine-mishra-d-hellkite (CR 702.48)
   'multikicker', // scenario-xx-multikicker
   'kickerAndOr', // scenario-kicker-and-or
   'buyback', // scenario-xx-galadriel-g3-spells
@@ -118,6 +119,7 @@ const EXECUTABLE_KEYWORDS = [
   'readAhead', // scenario-xx-read-ahead
   'rebound', // convert-grammar-engine-scions-e
   'cipher', // scenario-xx-cipher
+  'paradigm', // scenario-xx-paradigm
   'reconfigure', // scenario-xx-reconfigure
   'levelUp', // scenario-xx-leveler
   'dethrone', // scenario-xx-extra-combat
@@ -222,6 +224,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   },
   ninjutsu: { kind: 'ninjutsu', cost: [{ kind: 'mana', symbols: ['1', 'R'] }] },
   transmute: { kind: 'transmute', cost: [{ kind: 'mana', symbols: ['1'] }] },
+  offering: { kind: 'offering', filter: { types: ['artifact'] } },
   multikicker: { kind: 'multikicker', cost: [{ kind: 'mana', symbols: ['2'] }] },
   kickerAndOr: {
     kind: 'kickerAndOr',
@@ -275,6 +278,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   readAhead: { kind: 'readAhead' },
   rebound: { kind: 'rebound' },
   cipher: { kind: 'cipher' },
+  paradigm: { kind: 'paradigm' },
   reconfigure: { kind: 'reconfigure', cost: [{ kind: 'mana', symbols: ['2', 'U'] }] },
   levelUp: { kind: 'levelUp', cost: [{ kind: 'mana', symbols: ['1', 'G'] }] },
   myriad: { kind: 'myriad' },
@@ -356,7 +360,7 @@ describe('supported feature gate', () => {
                               : kind === 'levelUp'
                                 ? // CR 702.87b: level up belongs to a leveler card.
                                   syntheticCard('SYNTHETIC Leveler')
-                                : kind === 'rebound' || kind === 'cipher'
+                                : kind === 'rebound' || kind === 'cipher' || kind === 'paradigm'
                                   ? sorceryWithKeyword(KEYWORD_SAMPLES[kind] as Keyword)
                                   : kind === 'ravenous'
                                     ? xCardWithKeyword(KEYWORD_SAMPLES[kind] as Keyword)
@@ -444,6 +448,8 @@ describe('supported feature gate', () => {
         'givesGift',
         'landfall',
         'lastCounterRemoved',
+        'leavesBatch',
+        'countersRemoved',
         'leavesBattlefield',
         'leftGraveyard',
         'lifeGained',
@@ -552,6 +558,7 @@ describe('supported feature gate', () => {
       'activatesAbilityX',
       // Avalanche of Sector 7: "an opponent activates an ability of an artifact they control".
       'activatesAbilityOfSource',
+      'activatesAbilitySacrificed',
       // Flourishing Defenses: "Whenever a -1/-1 counter is put on a creature".
       'countersAddedEach',
       'countersAddedByOpponent',

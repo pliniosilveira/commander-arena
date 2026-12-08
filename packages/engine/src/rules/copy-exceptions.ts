@@ -23,6 +23,7 @@ export type CopyExceptions = Pick<
   | 'notLegendary'
   | 'startingLoyalty'
   | 'abilities'
+  | 'setName'
 >;
 
 /**
@@ -94,6 +95,8 @@ export function withCopyExceptions(
       ...(exceptions.setPt === undefined
         ? {}
         : { power: exceptions.setPt.power, toughness: exceptions.setPt.toughness }),
+      // CR 707.9a, 707.9b (Mishra, Eminent One): "except its name is ...": the name of the copy is the one the exception gives.
+      ...(exceptions.setName === undefined ? {} : { name: exceptions.setName }),
       ...(exceptions.noManaCost === true ? { manaCost: null } : {}),
       // CR 707.9b, 205.4a (Galadriel group 3): "except it's not legendary": the other supertypes stay.
       ...(exceptions.notLegendary === true

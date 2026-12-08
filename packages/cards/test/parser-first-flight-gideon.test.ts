@@ -1,13 +1,7 @@
 // The First Flight starter Commander decks, Gideon Jura (CR 508.1d, 611.2a, 611.2c): "+2: During target opponent's next turn, creatures that player controls attack ~ if able." The first
 // line of the first block is the real Oracle text of the card (the golden corpus holds it; the name is written ~ as the grammar sees it); the others are SYNTHETIC siblings and the near
 // misses the grammar must not read. The engine runs what is lowered in convert-grammar-engine-first-flight-gideon.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { DEFAULT_RULES, parseFaceText } from '../src/convert/parser/index';
 import { OPTS } from './parser-p5-helpers';

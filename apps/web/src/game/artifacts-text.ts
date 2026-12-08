@@ -353,6 +353,16 @@ export function chosenCardMoveText(effect: Extract<Effect, { kind: 'moveToZone' 
             .join(' and ')} on it`;
     return `${objects.optional === true ? 'You may put' : 'Put'} ${noun} from among them onto the battlefield${effect.tapped === true ? ' tapped' : ''}${counter}`;
   }
+  // Eerie Ultimatum (CR 201.2b, 608.2d): "Return any number of permanent cards with different names from your graveyard to the battlefield".
+  if (objects.kind === 'choose' && objects.differentNames === true) {
+    const { zone, controller: _owner, ...kind } = objects.filter;
+    return effect.to !== 'battlefield' ||
+      objects.anyNumber !== true ||
+      zone !== 'graveyard' ||
+      !isPermanentCard(kind)
+      ? null
+      : 'Return any number of permanent cards with different names from your graveyard to the battlefield';
+  }
   // Issue 104 (CR 406.1, 608.2d): "You may exile a creature card from your graveyard": a card the controller chooses among those of their hand or graveyard and exiles.
   if (objects.kind === 'choose' && effect.to === 'exile') {
     const { zone, controller: _owner, ...kind } = objects.filter;

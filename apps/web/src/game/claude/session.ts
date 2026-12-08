@@ -1,8 +1,8 @@
 /**
  * The page's side of a game against the Claude opponent (issue 624): it builds the game's advisor from the stored
  * key and model choice (`settings.ts`), hands it to the Worker before the game starts (`withClaudeAdvisor`), and
- * keeps what the page shows: whether a call is in flight ("Claude is planning…") and the tokens of the game by model,
- * with an estimated cost. The key stays here, on the page: the Worker gets a proxy of the advisor, never the key.
+ * keeps what the page shows: whether a call is in flight ("Claude is planning…"), the tokens of the game by model
+ * with an estimated cost, and when each model's prompt cache was last used (the cache timer, `cache-timer.ts`). The key stays here, on the page: the Worker gets a proxy of the advisor, never the key.
  *
  * `?fakeclaude=ok|fail` (a test seam like `?aidelay`, read only from the URL) replaces the API with a fake advisor:
  * `ok` plans a land drop and holds, `fail` fails every call. It never reaches the network.
@@ -13,8 +13,10 @@ import type {
   MulliganRequest,
   PlanAdvisor,
   PlanReply,
+  TokenUsage,
 } from '@commander-arena/ai';
 import type { GameClient, NewGameOptions } from '../protocol';
+import type { Caches } from './cache-timer';
 import { type CallUsage, createClaudeAdvisor } from './client';
 import { PRICES } from './prices';
 import { type ModelMode, modelFor, readKey, readMode } from './settings';
@@ -34,7 +36,15 @@ export interface SessionState {
   readonly inFlight: number;
   /** This game's tokens, by the model that answered. */
   readonly usage: Readonly<Record<string, ModelUsage>>;
+  /** Each model's prompt cache as its last call left it: when that call started, and the tokens it wrote or read. */
+  readonly caches: Caches;
 }
+
+/** What the session reads of a reply: who answered, and with which tokens. */
+type Answered = { readonly model: string | null; readonly usage?: TokenUsage };
+
+/** The size of the cache the fake advisor of `?fakeclaude=ok` pretends to keep, so the cache timer can be seen. */
+export const FAKE_CACHED_TOKENS = 10_000;
 
 /**
  * The assumed calls of one game, for the rough cost the Claude page shows: 10 AI turns, each with two plans of the
@@ -163,10 +173,12 @@ export interface SessionOptions {
   ) => PlanAdvisor;
   readonly readKey?: () => string | null;
   readonly readMode?: () => ModelMode;
+  /** The clock of the cache timer, in milliseconds (the wall clock when absent; a test passes its own). */
+  readonly now?: () => number;
 }
 
 export class ClaudeSession {
-  private state: SessionState = { inFlight: 0, usage: {} };
+  private state: SessionState = { inFlight: 0, usage: {}, caches: {} };
   private readonly listeners = new Set<() => void>();
 
   constructor(private readonly options: SessionOptions = {}) {}
@@ -208,9 +220,31 @@ export class ClaudeSession {
     });
   }
 
-  private tracked<R>(run: () => Promise<R>): Promise<R> {
+  /**
+   * A call in flight, and afterwards the cache it used: a reply whose tokens were written to or read from the prompt
+   * cache restarts that model's five minutes, counted from the start of the call. A reply without such tokens (a
+   * failed call, a timeout, a prompt too short to cache) leaves the cache as it was.
+   */
+  private tracked<R extends Answered>(run: () => Promise<R>): Promise<R> {
+    const startedAt = (this.options.now ?? Date.now)();
     this.set({ ...this.state, inFlight: this.state.inFlight + 1 });
-    return run().finally(() => this.set({ ...this.state, inFlight: this.state.inFlight - 1 }));
+    return run()
+      .then((reply) => {
+        const tokens =
+          reply.usage !== undefined && reply.usage.estimated !== true
+            ? reply.usage.cacheRead + reply.usage.cacheWrite
+            : this.options.fake === 'ok'
+              ? FAKE_CACHED_TOKENS
+              : 0;
+        if (reply.model !== null && tokens > 0) {
+          this.set({
+            ...this.state,
+            caches: { ...this.state.caches, [reply.model]: { at: startedAt, tokens } },
+          });
+        }
+        return reply;
+      })
+      .finally(() => this.set({ ...this.state, inFlight: this.state.inFlight - 1 }));
   }
 
   /**
@@ -218,7 +252,7 @@ export class ClaudeSession {
    * stored key and model choice. Null without a key: the game then plays with the offline AI and says why.
    */
   advisorForGame(): PlanAdvisor | null {
-    this.set({ inFlight: 0, usage: {} });
+    this.set({ inFlight: 0, usage: {}, caches: {} });
     const inner = this.innerAdvisor();
     if (inner === null) return null;
     return {

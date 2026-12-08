@@ -72,6 +72,7 @@ import { grantedMiracleCost } from './mana-cost-keyword-grant';
 import { applyPaymentPlan, planFor } from './mana-engine';
 import type { PlanOptions } from './mana-sources';
 import { nextSpellReduction } from './next-spell';
+import { offeringCostOf, offeringOf, reduceByManaCost } from './offering';
 import { instantSpeedManaOf } from './own-flash';
 import { payMechanismsOf, payOptionSources } from './pay-options';
 import { energyOf } from './pay-unless';
@@ -164,6 +165,7 @@ export function isNamedAlternative(
     alternative === 'freerunning' ||
     alternative === 'escape' ||
     alternative === 'harmonize' ||
+    alternative === 'disturb' ||
     alternative === 'madness' ||
     alternative === 'miracle' ||
     alternative === 'foretell' ||
@@ -341,6 +343,8 @@ export interface CostRequest {
    * most any candidate could take off when `optimistic`.
    */
   readonly emergeSacrifice?: ObjectId;
+  /** The permanent sacrificed for the spell's offering (CR 702.48a): left out, what the spell on the stack says (`StackData.offeringSacrifice`). */
+  readonly offeringSacrifice?: ObjectId;
   /** Whether a reduction that depends on the spell's targets is counted although none is chosen yet (D-207): the check that a spell may be cast at all. */
   readonly optimistic?: boolean;
   /**
@@ -444,6 +448,11 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     alternative === 'miracle' && namedAlternativeCostOf(face, 'miracle') === null
       ? (spell.stack?.miracleGrant ?? spell.miracleGrant ?? null)
       : null;
+  // CR 702.146a (Disturb): the cost is on the front face; the spell cast is the back face.
+  const costFace =
+    alternative === 'disturb' && spell.card !== null
+      ? (definitionOf(state, printedCard(spell) ?? spell.card).faces[0] ?? null)
+      : face;
   const named =
     alternative === 'escape'
       ? (escapeCost?.cost ?? null)
@@ -453,7 +462,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
         : isNamedAlternative(alternative)
           ? ((alternative === 'madness'
               ? madnessCostOfFace(face)
-              : namedAlternativeCostOf(face, alternative)) ??
+              : namedAlternativeCostOf(costFace, alternative)) ??
             // CR 702.74a, 118.9: the evoke cost a static ability gave the spell as it was cast (rules/alt-cost-grant.ts).
             (alternative === 'evoke'
               ? (grantedEvokeOf(state, seat, spell, zone)?.cost ?? null)
@@ -656,8 +665,17 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     request.optimistic === true,
     request.zone,
   );
+  // CR 702.48a, 702.48c (Offering): the sacrificed permanent's mana cost comes off the total cost, colored mana from colored mana of its type and the rest from generic mana.
+  const offered = request.offeringSacrifice ?? spell.stack?.offeringSacrifice;
+  const offeringFilter = offered === undefined ? null : offeringOf(face);
+  const offerSymbols =
+    offeringFilter === null ? symbols : reduceByManaCost(symbols, offeringCostOf(state, offered));
+  if (offeringFilter !== null && sacrifice === null) {
+    sacrifice = offeringFilter;
+    sacrificeCount = 1;
+  }
   const reduced = reduceGeneric(
-    colorsOff.length === 0 ? symbols : reduceColored(symbols, colorsOff),
+    colorsOff.length === 0 ? offerSymbols : reduceColored(offerSymbols, colorsOff),
     reductionFor(
       state,
       seat,
@@ -1146,7 +1164,10 @@ export function alternativeCostsOf(state: GameState, obj: GameObject): Alternati
     if (!isNamedAlternative(alt.kind) || alt.kind === 'madness' || alt.kind === 'miracle') continue;
     // Where each is cast from: escape from a graveyard, foretell from exile, the others from a hand or a command zone.
     const home =
-      alt.kind === 'escape' || alt.kind === 'harmonize' || alt.kind === 'sacrificeFromGraveyard'
+      alt.kind === 'escape' ||
+      alt.kind === 'harmonize' ||
+      alt.kind === 'disturb' ||
+      alt.kind === 'sacrificeFromGraveyard'
         ? 'graveyard'
         : alt.kind === 'foretell'
           ? 'exile'

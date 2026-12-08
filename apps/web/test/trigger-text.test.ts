@@ -298,6 +298,7 @@ const SAMPLES: Record<Trigger['kind'], Trigger> = {
   discarded: { kind: 'discarded', who: 'you' },
   diesBatch: { kind: 'diesBatch', what: { types: ['creature'], controller: 'you', other: true } },
   entersBatch: { kind: 'entersBatch', what: { token: true, controller: 'you' } },
+  leavesBatch: { kind: 'leavesBatch', what: { types: ['artifact'], controller: 'you' } },
   becomesTarget: { kind: 'becomesTarget', what: { kind: 'this' }, by: 'opponent' },
   chapter: { kind: 'chapter', from: 1, to: 2 },
   finalChapterResolves: {
@@ -320,6 +321,7 @@ const SAMPLES: Record<Trigger['kind'], Trigger> = {
   lifeLost: { kind: 'lifeLost', who: 'you', firstEachTurn: true },
   countersAdded: { kind: 'countersAdded', what: { kind: 'this' }, counter: '+1/+1', by: 'you' },
   lastCounterRemoved: { kind: 'lastCounterRemoved', what: { kind: 'this' }, counter: 'time' },
+  countersRemoved: { kind: 'countersRemoved', what: { kind: 'this' }, counter: 'time' },
   attackBatch: { kind: 'attackBatch', who: 'you', atLeast: 2 },
   playerAttacksOpponent: { kind: 'playerAttacksOpponent' },
   damageToPlayerPrevented: { kind: 'damageToPlayerPrevented', who: 'you' },

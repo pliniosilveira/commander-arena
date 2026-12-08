@@ -3,9 +3,6 @@
 // how the tokens enter are read once from the game before the batch (CR 614.12, 608.2f) and the targets once for the batch, so the work grows with the board plus the batch,
 // not with their product. The cards are SYNTHETIC (written below) or real fixtures.
 import { describe, expect, test, vi } from 'vitest';
-import { validateCard } from '../src/index';
-import { scenario } from '../src/testing/index';
-import { singleFaceCard } from './dsl-helpers';
 
 const counts = vi.hoisted(() => ({
   pairs: 0,
@@ -45,6 +42,13 @@ vi.mock('../src/rules/attack-targets', async (importOriginal) => {
     },
   };
 });
+
+// The counting mocks reach only modules loaded after them. Test files share their modules (`isolate: false`, vitest.config.ts),
+// so the engine may already be loaded with the real `derive`: load it afresh, after the mocks.
+vi.resetModules();
+const { validateCard } = await import('../src/index');
+const { scenario } = await import('../src/testing/index');
+const { singleFaceCard } = await import('./dsl-helpers');
 
 const BATCH = 30;
 const BOARD = 40;
@@ -122,6 +126,9 @@ describe('a batch of tokens tapped and attacking on a big board', () => {
     expect(made).toHaveLength(BATCH);
     for (const token of made) expect(token.counters['+1/+1']).toBe(2);
     expect(g.state.combat?.attackers).toHaveLength(BATCH + 1);
+    // The mocks counted: without them every bound below would hold with nothing counted.
+    expect(counts.attackTargets).toBeGreaterThan(0);
+    expect(counts.pairs).toBeGreaterThan(0);
     // One player to attack: nobody is asked, and the targets are listed once for the batch.
     expect(counts.attackTargets).toBeLessThanOrEqual(2);
     // Listing the effects again for each token would derive the whole board once per token: BATCH * permanents pairs and more.

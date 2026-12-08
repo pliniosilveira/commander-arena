@@ -38,6 +38,9 @@ test.describe('issue 106: damage getting through while blocking', () => {
     await expect(panel.locator('.dec-pass-left')).toContainText(/Life \d+ to \d+/);
 
     // Block the first attacker with the first blocker: that attacker's damage leaves the total.
+    // A pile opens its member list while the pointer is over it, and the list can cover the tile: the pointer is
+    // parked where the last action left it (a CI-only hang), so move it away before each click on a pile.
+    await page.mouse.move(0, 0);
     await mine(page).first().click();
     await page.locator('[data-field-seat="1"] .board-tile[data-pairs="1"]').click();
     await expect(async () => {
@@ -46,6 +49,7 @@ test.describe('issue 106: damage getting through while blocking', () => {
     }).toPass({ timeout: 5_000 });
 
     // Releasing the blocker puts the damage back.
+    await page.mouse.move(0, 0);
     await mine(page).first().click();
     await expect.poll(() => takes(page)).toBe(before);
   });

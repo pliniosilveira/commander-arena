@@ -27,7 +27,7 @@ import {
 import { lowerAmount } from './amounts';
 import { lowerEnchant, lowerEnchantPlayer } from './attachments';
 import { lowerCondition } from './conditions';
-import { lowerQuotedCopyStatic } from './copy-statics';
+import { lowerQuotedCopyActivated, lowerQuotedCopyStatic } from './copy-statics';
 import { lowerCost } from './costs';
 import { lowerEntersRemoveCounters, lowerEntersRollDice } from './counter-blitz-g';
 import { lowerClause } from './effects';
@@ -655,6 +655,25 @@ function lowerAffinity(ability: IrKeyword): LowerResult<readonly Ability[]> {
   };
 }
 
+/** "Artifact offering" (CR 702.48a): the keyword with the card type of the quality of the permanent that may be sacrificed. */
+function lowerOffering(ability: IrKeyword): LowerResult<readonly Ability[]> {
+  if (ability.quality === undefined || ability.params.length > 0 || ability.cost !== undefined) {
+    return failure(ability);
+  }
+  const blocked = gate(ability, ['ability:keyword', 'keyword:offering']);
+  if (blocked !== null) return blocked;
+  return {
+    ok: true,
+    value: [
+      {
+        kind: 'keyword',
+        keyword: { kind: 'offering', filter: { types: [ability.quality as CardType] } },
+      },
+    ],
+    rule: 'keyword.line',
+  };
+}
+
 /**
  * "Basic landcycling {1}", "Islandcycling {2}" (CR 702.29e): the keyword with the filter of the
  * search and the cost of the ability without the discard; the engine expands it into an activated
@@ -814,6 +833,7 @@ export function lowerKeyword(
     return lowerNumbered(ability, ability.name);
   }
   if (ability.name === 'affinity') return lowerAffinity(ability);
+  if (ability.name === 'offering') return lowerOffering(ability);
   // CR 702.124j (D-490): "Partner with [name]": the keyword with the name; the engine builds its enters trigger.
   if (ability.name === 'partnerWith') {
     const [named] = ability.params;
@@ -1315,20 +1335,19 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       if (lowered.value.some((a) => a.kind !== 'triggered')) return failure(ability);
       addTriggered.push(...lowered.value);
     }
-    // CR 707.9b (Sakashima the Impostor): "except ... it has \"<activated ability>\"": the quoted activated ability, lowered like an activated ability the permanent is given.
+    // CR 707.9b (Machine God's Effigy): "except it has \"{T}: Add {U}.\"": the quoted activated or mana ability, lowered like the ability of a card the permanent is given.
     const addActivated: Ability[] = [];
     const quotedActivated = event.args.addActivated;
     if (quotedActivated !== undefined) {
       if (quotedActivated.kind !== 'quoted' || quotedActivated.ability.kind !== 'activated') {
         return failure(ability);
       }
-      const lowered = lowerQuotedGrantedAbilities(
+      const lowered = lowerQuotedCopyActivated(
         quotedActivated,
         ability,
-        newContext('ability', [], []),
+        newContext('ability', ['creature'], [], ''),
       );
       if (!lowered.ok) return lowered;
-      if (lowered.value.some((a) => a.kind !== 'activated')) return failure(ability);
       addActivated.push(...lowered.value);
     }
     return built({
@@ -1502,6 +1521,12 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     ]);
     if (blocked !== null) return blocked;
     return built({ kind: 'exileInsteadOfOpponentGraveyard', counter: 'void' });
+  }
+  // Issue 839 (Luminous Phantom, CR 614.1a, 614.6): "If ~ would be put into a graveyard from anywhere, exile it instead."
+  if (event.verb === 'wouldExileSelfInsteadOfGraveyard') {
+    const blocked = gate(ability, ['ability:replacement', 'replacement:exileInsteadOfGraveyard']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'exileInsteadOfGraveyard' });
   }
   if (event.verb === 'wouldDie') {
     // CR 614.1a, 700.4 (stage P29, D-133): a creature that would die is exiled instead; the controller of the permanent
@@ -1755,7 +1780,12 @@ export function lowerSpell(ability: Spell, ctx: LowerContext): LowerResult<Spell
   if (!lowered.ok) return lowered;
   return {
     ok: true,
-    value: { targets: [...ctx.targets], effects: [...lowered.value], x: ctx.usesX },
+    value: {
+      targets: [...ctx.targets],
+      effects: [...lowered.value],
+      x: ctx.usesX,
+      ...(ctx.doesAllAbove ? { allAbove: true as const } : {}),
+    },
     rule: 'spell.effect',
   };
 }
@@ -1803,6 +1833,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:companion',
   'keyword:bushido',
   'keyword:affinity',
+  'keyword:offering',
   'keyword:flashback',
   'keyword:unearth',
   'keyword:encore',
@@ -1841,6 +1872,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:entersWithCounters',
   'replacement:wouldDie',
   'replacement:exileInsteadOfOpponentGraveyard',
+  'replacement:exileInsteadOfGraveyard',
   'replacement:entersTappedUnlessPays',
   'replacement:entersTappedUnlessReveals',
   'replacement:asEntersChoose',

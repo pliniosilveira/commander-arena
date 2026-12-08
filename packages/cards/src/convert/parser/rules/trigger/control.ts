@@ -97,4 +97,60 @@ export const TRIGGER_TAPS_FOR_MANA = defineRule<IrTrigger>({
   },
 });
 
-export const CONTROL_TRIGGER_RULES = [TRIGGER_TAPS_FOR_MANA];
+/**
+ * `trigger.you-tap-self-for-mana`: "you tap ~ for mana" (Forbidden Orchard, CR 106.12: tapping a permanent for mana is activating a mana ability of it
+ * with {T} in its cost; CR 603.2: an ability that triggers when it happens; CR 605.1b: it is a mana ability only when it adds mana, and the lowering
+ * keeps this reading for the effects that do not). The permanent is the one with the ability itself (`isSelf`); the player is the controller of the
+ * ability. The type of mana made ("for {C}") and "a/an <permanent>" (`trigger.tapped-for-mana`) are not read here.
+ */
+export const TRIGGER_YOU_TAP_SELF_FOR_MANA = defineRule<IrTrigger>({
+  id: 'trigger.you-tap-self-for-mana',
+  family: 'trigger',
+  leading: ['you'],
+  cites: [
+    'CR 106.12 (Mana)',
+    'CR 603.2 (Handling Triggered Abilities)',
+    'CR 605.1b (Mana Abilities)',
+  ],
+  examples: ['you tap ~ for mana'],
+  rejects: [
+    'you tap ~',
+    'you tap ~ for {C}',
+    'you tap ~ for mana or',
+    'you tap ~ for manatee',
+    'an opponent taps ~ for mana',
+    'you tap a land for mana',
+    'you tap another land for mana',
+    'you tap ~ and ~ for mana',
+    'you untap ~ for mana',
+    'you tapped ~ for mana',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      spanned(literal('you')),
+      literal(' tap '),
+      spanned(literal('~')),
+      pattern(new RegExp(` for mana${NOT_IN_WORD}`, 'iu')),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [you, , self] = r.value;
+    return {
+      ok: true,
+      value: {
+        kind: 'trigger',
+        event: 'tapsForMana',
+        actor: makeNoun('trigger.you-tap-self-for-mana', you.span, 'you', { raw: 'you' }),
+        subject: makeNoun('trigger.you-tap-self-for-mana', self.span, 'a', {
+          isSelf: true,
+          raw: '~',
+        }),
+        args: {},
+        span: { start: pos, end: r.pos },
+        rule: 'trigger.you-tap-self-for-mana',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+export const CONTROL_TRIGGER_RULES = [TRIGGER_TAPS_FOR_MANA, TRIGGER_YOU_TAP_SELF_FOR_MANA];

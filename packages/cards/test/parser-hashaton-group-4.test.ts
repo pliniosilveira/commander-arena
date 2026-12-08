@@ -2,13 +2,7 @@
 // of turn, target creature you control becomes an Avatar in addition to its other types and gains flying, first strike, lifelink, and hexproof." (Enter the Avatar
 // State). The first line of each describe is the real Oracle text of the acceptance card of the golden corpus read through the whole pipeline; the other lines are
 // SYNTHETIC siblings and the near misses the grammar must not read. The engine runs what is lowered in convert-grammar-engine-hashaton-group-4.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { DECLARED_NEEDS } from '../src/convert/parser/index';
 import { BLOCKED } from './blocked-features';

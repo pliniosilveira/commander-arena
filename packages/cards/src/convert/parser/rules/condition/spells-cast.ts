@@ -384,10 +384,59 @@ export const CONDITION_CAST_A_SPELL_THIS_TURN = defineRule<IrCondition>({
   },
 });
 
+/**
+ * `condition.cast-another-same-name-this-game`: "you've cast another spell named ~ this game" (Approach of the Second Sun; CR 601.2i: the spells a player has cast, from every zone;
+ * CR 400.7: a card that changed zones is a new object, so casting it again is another spell; CR 707.10: a copy is not cast; the card's own name reads as `~`). The engine's
+ * `castAnotherSameNameThisGame`, read as the spell resolves. Not read: another name than the card's own, "an opponent has cast", a count, "this turn", "a spell named" with no "another",
+ * "have not", a trailing word.
+ */
+export const CONDITION_CAST_ANOTHER_SAME_NAME = defineRule<IrCondition>({
+  id: 'condition.cast-another-same-name-this-game',
+  family: 'condition',
+  leading: ["you've", 'you’ve', 'you'],
+  cites: ['CR 601.2i (Casting Spells)', 'CR 400.7 (General)', 'CR 707.10 (Copying Objects)'],
+  examples: [
+    "you've cast another spell named ~ this game",
+    'you’ve cast another spell named ~ this game',
+    'you have cast another spell named ~ this game',
+  ],
+  rejects: [
+    "you've cast another spell named ~ this turn",
+    "you've cast another spell named ~",
+    "you've cast a spell named ~ this game",
+    "you've cast another spell named Lightning Bolt this game",
+    "you've cast another spell this game",
+    "you've cast another spell named ~ this game.",
+    "you've cast another spell named ~ this game and",
+    'an opponent has cast another spell named ~ this game',
+    "you've cast two other spells named ~ this game",
+    "you haven't cast another spell named ~ this game",
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        new RegExp(`you(?:['’]ve| have) cast another spell named ~ this game${BOUNDARY}`, 'iu'),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'castAnotherSameNameThisGame' },
+        span: { start: pos, end: r.pos },
+        rule: 'condition.cast-another-same-name-this-game',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const SPELLS_CAST_CONDITION_RULES = [
   CONDITION_SPELLS_CAST_THIS_TURN,
   CONDITION_SPELLS_CAST_LAST_TURN,
   CONDITION_NO_SPELL_CAST_THIS_TURN,
   CONDITION_ATTACKED_WITH_CREATURES,
   CONDITION_CAST_A_SPELL_THIS_TURN,
+  CONDITION_CAST_ANOTHER_SAME_NAME,
 ];

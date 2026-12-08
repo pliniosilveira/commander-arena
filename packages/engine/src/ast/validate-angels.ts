@@ -72,6 +72,15 @@ export function checkAngelsTrigger(t: Trigger, path: string, out: AstIssue[]): b
         issue(out, `${path}.counter`, 'counter name must be non-empty');
       }
       return true;
+    case 'countersRemoved':
+      // CR 122.1: the permanent the ability belongs to, and optionally the kind of counter.
+      if ((t.what as { kind?: unknown } | null)?.kind !== 'this') {
+        issue(out, `${path}.what`, 'countersRemoved names this permanent');
+      }
+      if (t.counter !== undefined && (typeof t.counter !== 'string' || t.counter === '')) {
+        issue(out, `${path}.counter`, 'counter name must be non-empty when present');
+      }
+      return true;
     case 'countersAdded':
       checkCountersAddedSubject(t, path, out);
       if (t.counter !== undefined && (typeof t.counter !== 'string' || t.counter === '')) {
@@ -645,6 +654,13 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
       }
       if (!isCount(s.max) || s.max < 1) {
         issue(out, `${path}.max`, 'the most creatures is a whole number of at least 1');
+      }
+      if (s.against !== undefined && (s.against !== 'this' || s.what !== 'attack')) {
+        issue(
+          out,
+          `${path}.against`,
+          'only an attack limit can count the attackers of this permanent',
+        );
       }
       return true;
     case 'drawLimit':

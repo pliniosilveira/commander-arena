@@ -115,7 +115,10 @@ import { canReveal, revealChoices, revealEvents, revealQuestion } from './enters
 import { withoutRun } from './enters-run';
 import { faceDownEntry } from './face-down';
 import { applyGraveyardRider } from './graveyard-play';
-import { opponentGraveyardReplacement } from './graveyard-replacement';
+import {
+  exilesItselfInsteadOfGraveyard,
+  opponentGraveyardReplacement,
+} from './graveyard-replacement';
 import { timesKickedOf } from './kicks';
 import { isRoomDefinition } from './layouts';
 import { gainLife } from './life-gain';
@@ -550,6 +553,12 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     to = 'exile';
     toSeat = null;
   }
+  // CR 614.1a, 614.6 (Luminous Phantom): "If ~ would be put into a graveyard from anywhere, exile it instead": the replacement effect of the object itself, while the face it has up
+  // (the battlefield, the stack) has the ability. It comes before the die replacement and the commander replacement below, whose zones it leaves untouched or removes.
+  if (to === 'graveyard' && exilesItselfInsteadOfGraveyard(state, old)) {
+    to = 'exile';
+    toSeat = null;
+  }
   // CR 614.1a, 700.4 (D-133): "If a creature would die, instead exile it (and create a token)": a creature that would be
   // put into a graveyard from the battlefield is exiled, so it never dies. It comes after Unearth's exile (it no longer
   // would die) and before the commander replacement below, whose zones (hand, library) it removes.
@@ -656,8 +665,8 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
           ...copiedEntry.abilities,
           ...(copyRule.gains ?? []).map((keyword) => ({ kind: 'keyword' as const, keyword })),
           ...(copyRule.addStatics ?? []),
-          ...(copyRule.addTriggered ?? []),
           ...(copyRule.addActivated ?? []),
+          ...(copyRule.addTriggered ?? []),
         ];
   const entering = copyAbilities === null ? ownEntering : { abilities: copyAbilities };
   // CR 303.4f, 303.4g (Mirrormade): a permanent that enters as a copy of an Aura chooses what it enchants as it enters; with nothing to enchant it does not enter (a spell is put

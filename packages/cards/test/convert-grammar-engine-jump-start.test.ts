@@ -3,13 +3,7 @@
 // (`scenario-xx-jump-start.test.ts`). Near misses: a jump-start with a cost is not the keyword.
 import { readFileSync } from 'node:fs';
 import { syntheticCard } from '@commander-arena/engine';
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { fromGoldenCard, importCard, parseGolden } from '../src/index';
 import { NO_OVERRIDES } from './convert-grammar-helpers';

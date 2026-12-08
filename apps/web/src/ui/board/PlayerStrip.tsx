@@ -14,9 +14,10 @@ import {
   startPossessiveOf,
   subscribeSeatNames,
 } from '../../game/seat-name';
+import { shownCost } from '../decisions/cast-cost';
 import { useDraggable, useDropZone } from '../dnd/DragProvider';
 import { useInteraction } from '../interaction';
-import { ManaSymbol } from '../mana';
+import { ManaCost, ManaSymbol } from '../mana';
 import { useTextScale } from '../panels/text-size';
 import { areaClass } from './active-area';
 import { Art } from './art';
@@ -108,7 +109,7 @@ export function ManaPool({ pool }: { pool: SeatView['manaPool'] }) {
  * drag onto the battlefield). The tax beside it opens the commander popup.
  */
 /** A commander in the command zone: the card, which can be cast from there. */
-function CommanderChip({ object }: { object: ObjectView }) {
+function CommanderChip({ object, tax }: { object: ObjectView; tax: number }) {
   const hover = useHoverPreview(object.id);
   const ix = useInteraction();
   const drag = useDraggable(object.id, 'card', object.name);
@@ -152,8 +153,27 @@ function CommanderChip({ object }: { object: ObjectView }) {
           />
         </span>
         {badge !== null && <span className="board-ibadge">{badge}</span>}
+        {tax > 0 && <TaxBadge object={object} tax={tax} />}
       </button>
     </div>
+  );
+}
+
+/**
+ * The commander tax on the card itself (CR 903.8): "+2" and what casting it costs now (`castCost`
+ * already includes the tax). Only shown once the commander has been cast from the command zone.
+ */
+function TaxBadge({ object, tax }: { object: ObjectView; tax: number }) {
+  const cost = shownCost(object);
+  return (
+    <span
+      className="cmdr-tax-badge"
+      data-cmdr-tax={tax}
+      title={`Commander tax +${tax}: it costs ${tax} more to cast from the command zone.`}
+    >
+      <span className="cmdr-tax-amount">+{tax}</span>
+      {cost !== null && cost.length > 0 && <ManaCost cost={cost} />}
+    </span>
   );
 }
 
@@ -238,7 +258,9 @@ function CommandBox({
         ) : here.length === 0 ? (
           <span className="board-cmdr-card board-cmdr-slot" aria-hidden="true" />
         ) : (
-          here.map((o) => <CommanderChip key={o.id} object={o} />)
+          here.map((o) => (
+            <CommanderChip key={o.id} object={o} tax={taxes[commanders.indexOf(o)] ?? 0} />
+          ))
         )}
       </span>
       {seat.companion !== undefined && (
@@ -248,16 +270,16 @@ function CommandBox({
           owner={startPossessiveOf(seat.id, view.viewer, view.seats.length)}
         />
       )}
-      {/* The tax opens the commander popup: the card, its tax and the commander damage taken. */}
+      {/* The info button opens the commander popup: the card, its tax and the commander damage taken. */}
       <button
         type="button"
-        className={`board-cmdr-facts board-cmdr-tax${taxes.some((t) => t > 0) ? '' : ' board-dim'}`}
+        className="board-cmdr-facts board-cmdr-tax"
         data-commander-info={seat.id}
         aria-label={`${who} commander: tax and commander damage`}
-        title="Commander tax. Click for the commander, its tax and the commander damage"
+        title="Commander tax and commander damage"
         onClick={onInfo}
       >
-        <span>Tax {taxes.length === 0 ? '+0' : taxes.map((t) => `+${t}`).join(' ')}</span>
+        i
       </button>
     </Zone>
   );

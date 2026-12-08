@@ -216,6 +216,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.bestow': asIs,
   // Eldrazi Incursion deck, group F (Elder Deep-Fiend).
   'keyword.emerge': asIs,
+  'keyword.offering': asIs,
   // Stage P23: Spectacle, Unearth and Escape are lines of their own.
   'keyword.spectacle': asIs,
   'keyword.freerunning': asIs,
@@ -243,6 +244,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.madness-life': asIs,
   'keyword.miracle': asIs,
   'keyword.harmonize': asIs,
+  'keyword.disturb': asIs,
   'keyword.foretell': asIs,
   // Morph (CR 702.37) is a line of its own.
   'keyword.morph': asIs,
@@ -267,6 +269,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.level-up': asIs,
   'token.copy': spell((e) => `Create ${e}.`),
   'token.copy-that-creature': permanent((e) => `Whenever another creature enters, create ${e}.`),
+  // Mishra deck, group C (Mirrorworks, Mishra, Eminent One).
+  'token.copy-that-artifact': permanent((e) => `Whenever another artifact enters, create ${e}.`),
+  'token.copy-except-name-additive': permanent(
+    (e) => `Whenever you discard a creature card, create ${e}.`,
+  ),
   // Hashaton deck group 5 (D-382): a copy with exceptions of characteristics.
   'token.copy-except': permanent((e) => `Whenever you discard a creature card, create ${e}.`),
   // Issue 103 (Will of the Temur): the same copy with exceptions that are in addition to what it copies.
@@ -771,6 +778,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.cast-from-graveyard': asIs,
   'replacement.would-die': asIs,
   'replacement.exile-instead-of-opponent-graveyard': asIs,
+  'replacement.exile-instead-of-own-graveyard': asIs,
   // Stage P30 (D-135, D-136): the recursion slice. "Gift a card" is a line of its own; the conditions begin a sentence or follow the
   // trigger; "enters untapped" and "dies or is put into exile" are triggers; the reduction of a cost ends an activated ability.
   'keyword.gift': asIs,
@@ -842,6 +850,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.damage-batch': whenever,
   'trigger.tapped-for-mana': whenever,
   'trigger.taps-for-mana': whenever,
+  'trigger.you-tap-self-for-mana': whenever,
   'trigger.state': whenever,
   // Counter Intelligence deck, group 3 (Darksteel Reactor): "~ has twenty or more charge counters on it".
   'trigger.state-has': whenever,
@@ -1067,6 +1076,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Dungeons of Death deck (issue 184, Phantasmal Image).
   'replacement.enters-as-copy-except-type-quoted': asIs,
   'replacement.enters-as-copy-impostor': asIs,
+  // Mishra deck, group C (Machine God's Effigy).
+  'replacement.enters-as-copy-except-type-activated-quoted': asIs,
   'replacement.enters-as-copy-graveyard': asIs,
   'replacement.enters-as-copy-exile-two': asIs,
   // Counter Intelligence deck, group 3 (Phyrexian Metamorph).
@@ -1085,6 +1096,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.play-surveiled-graveyard': asIs,
   'trigger.enters-and-upkeep': permanent((e) => `When ${e}, you gain 1 life.`),
   'trigger.remove-counter-exiled': whenever,
+  'trigger.counters-removed-self': whenever,
   'static.cast-from-top': asIs,
   'trigger.attacks-first-time': whenever,
   'condition.attacking-most-life': permanent(
@@ -1404,6 +1416,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `At the beginning of each end step, ~ deals damage to each opponent ${e}.`,
   ),
   'trigger.dies-batch': whenever,
+  'trigger.leaves-batch': whenever,
   // Gisa deck, group 2 (D-464, D-465): "you commit a crime", "you create or sacrifice a token", "Skeletons and Zombies you control".
   'trigger.commit-crime': whenever,
   'trigger.give-gift': whenever,
@@ -1743,6 +1756,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `When ~ enters, ${e} gets +1/+0 until end of turn.`,
   ),
   'noun.attacking-opponents': permanent((e) => `When ~ enters, ${e} get +1/+0 until end of turn.`),
+  'noun.attacking-opponent-players': permanent((e) => `${cap(e)} have double strike.`),
   // Quandrix Unlimited, group D1: "Auras, Equipment, and modified creatures you control gain hexproof until end of turn."
   'noun.auras-equipment-modified': spell((e) => `${cap(e)} gain hexproof until end of turn.`),
   // Stage P64 (D-217): the nouns, effects and conditions of the Vraska EDHREC deck's second group.
@@ -1764,6 +1778,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Transpose (CR 702.88a): the condition leads the sentence of a spell.
   'condition.cast-from-hand': spell(
+    (e) => `Draw a card. If ${e}, create a 1/1 white Spirit creature token.`,
+  ),
+  // Approach of the Second Sun: the condition leads the sentence of a spell.
+  'condition.cast-another-same-name-this-game': spell(
     (e) => `Draw a card. If ${e}, create a 1/1 white Spirit creature token.`,
   ),
   // Foretell spells: the condition leads the sentence of a spell.
@@ -1796,6 +1814,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.x-at-least': spell(
     (e) => `Create X 1/1 white Soldier creature tokens. If ${e}, draw a card.`,
   ),
+  // Multiple Choice.
+  'condition.x-exactly': spell(
+    (e) => `Create X 1/1 white Soldier creature tokens. If ${e}, draw a card.`,
+  ),
   // Issue 244 (Return to Dust).
   'condition.cast-in-own-main-phase': spell(
     (e) => `Exile target artifact. If ${e}, exile target enchantment.`,
@@ -1815,6 +1837,13 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.devotion': permanent((e) => `As long as ${e}, ~ has flying.`),
   'condition.control-different-powers': permanent(
     (e) => `As long as ${e}, you may cast creature spells from the top of your library.`,
+  ),
+  // Issue 140 (Biovisionary, Liliana's Contract, Maze's End): the intervening "if" of a trigger that wins the game.
+  'condition.control-named-self': permanent(
+    (e) => `At the beginning of the end step, if ${e}, you win the game.`,
+  ),
+  'condition.control-different-names': permanent(
+    (e) => `At the beginning of your upkeep, if ${e}, you win the game.`,
   ),
   'condition.sacrificed-this-turn': permanent(
     (e) => `During your turn, as long as ${e}, you may play cards exiled with ~.`,
@@ -1972,6 +2001,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.cost-contains-x': permanent(
     (e) =>
       `Whenever you cast an instant or sorcery spell or activate an ability, if ${e}, copy that spell or ability.`,
+  ),
+  // Ashnod the Uncaring: the intervening "if" of the activation trigger.
+  'condition.sacrificed-to-activate': permanent(
+    (e) =>
+      `Whenever you activate an ability of an artifact or creature that isn't a mana ability, if ${e}, you may copy that ability. You may choose new targets for the copy.`,
   ),
   // Issue 100 (Baral and Kari Zev): "you cast your first instant or sorcery spell each turn".
   'trigger.cast-first-of-kind': whenever,
@@ -2267,6 +2301,15 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.return-enchanted-card-attach': permanent((e) => `When ~ enters, ${cap(e)}.`),
   'effect.controller-sacrifices-linked': permanent((e) => `When ~ leaves the battlefield, ${e}.`),
   'condition.and': permanent((e) => `At the beginning of your end step, if ${e}, draw a card.`),
+  'condition.and-list': permanent(
+    (e) => `At the beginning of your end step, if ${e}, draw a card.`,
+  ),
+  'condition.colors-among': permanent(
+    (e) => `At the beginning of your end step, if ${e}, draw a card.`,
+  ),
+  'condition.life-total-starting': permanent(
+    (e) => `At the beginning of your end step, if ${e}, draw a card.`,
+  ),
   'condition.prime-number-of': permanent(
     (e) => `At the beginning of your end step, if ${e}, draw a card.`,
   ),

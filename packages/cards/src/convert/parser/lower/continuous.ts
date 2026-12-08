@@ -781,7 +781,12 @@ export const DELAYED_RETURN: Lowering<IrClause, Effects> = {
     const to = arg(clause, 'to');
     if (what?.kind !== 'noun' || to?.kind !== 'zoneSpec') return failure(clause);
     if (to.zone !== 'battlefield' || to.whose === undefined) return failure(clause);
-    if (what.det !== 'anaphor' || what.ref === undefined || what.ref !== ctx.exiledRef) {
+    // Lae'zel's Acrobatics: after an exile of a whole group (`ctx.exiledAll`), "those cards" name no target (the binding pass gives them the mention of the group) and are `moved`.
+    const ofGroup = ctx.exiledAll && what.det === 'anaphor' && what.plural;
+    if (
+      !ofGroup &&
+      (what.det !== 'anaphor' || what.ref === undefined || what.ref !== ctx.exiledRef)
+    ) {
       return failure(clause);
     }
     const back: Effect = {
@@ -793,7 +798,13 @@ export const DELAYED_RETURN: Lowering<IrClause, Effects> = {
     };
     return {
       ok: true,
-      value: [{ kind: 'delayedTrigger', at: { step: 'endStep', whose: 'each' }, effect: back }],
+      value: [
+        {
+          kind: 'delayedTrigger',
+          at: { step: 'endStep', whose: to.endStepOf === 'owner' ? 'owner' : 'each' },
+          effect: back,
+        },
+      ],
       rule: clause.rule,
     };
   },

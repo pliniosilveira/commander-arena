@@ -1,29 +1,36 @@
 /**
- * Mana symbols drawn in original style (circles with a letter or number). Not Wizards' mana-font
- * glyphs: bundling those is an open licensing decision (docs/ROADMAP.md).
+ * Mana symbols drawn with the Mana icon font (`mana-font`, by Andrew Gioia): the font is SIL OFL 1.1
+ * and its CSS MIT, and the symbol drawings are Wizards of the Coast's, shown as unofficial Fan
+ * Content (README "Fan Content Policy"). A symbol the font has no glyph for (a number past 20,
+ * say) keeps the original drawing: a circle with its text.
  */
 
-const COLOR_CLASS: Readonly<Record<string, string>> = {
-  W: 'mana-w',
-  U: 'mana-u',
-  B: 'mana-b',
-  R: 'mana-r',
-  G: 'mana-g',
-  C: 'mana-c',
-  S: 'mana-s',
-  X: 'mana-x',
-};
+/** Symbols the font draws, by the class suffix `ms-<suffix>`: colors, X, generic numbers, snow. */
+const PLAIN = new Set(['w', 'u', 'b', 'r', 'g', 'c', 's', 'x', 'y', 'z']);
+/** Hybrid and Phyrexian symbols as Scryfall writes them (`W/U`, `2/W`, `W/P`, `W/U/P`), no slashes. */
+const COMPOUND = new Set(
+  (
+    'wu ub br bg rw rg gw gu wb ur 2w 2u 2b 2r 2g cw cu cb cr cg wp up bp rp gp ' +
+    'wup ubp brp bgp rwp rgp gwp gup wbp urp'
+  ).split(' '),
+);
 
-function symbolClass(symbol: string): string {
-  if (symbol.includes('/')) return 'mana-hybrid';
-  return COLOR_CLASS[symbol] ?? 'mana-generic';
+/** The font's class suffix for a symbol, or null when the font has no glyph for it. */
+export function glyphOf(symbol: string): string | null {
+  const key = symbol.replace(/\//g, '').toLowerCase();
+  if (PLAIN.has(key) || COMPOUND.has(key)) return key;
+  if (/^\d+$/.test(key) && Number(key) <= 20) return key;
+  return null;
 }
 
 export function ManaSymbol({ symbol }: { symbol: string }) {
-  return (
-    <span className={`mana ${symbolClass(symbol)}`} role="img" aria-label={`${symbol} mana`}>
+  const glyph = glyphOf(symbol);
+  return glyph === null ? (
+    <span className="mana mana-text" role="img" aria-label={`${symbol} mana`}>
       {symbol.replace('/', '')}
     </span>
+  ) : (
+    <i className={`mana ms ms-cost ms-${glyph}`} role="img" aria-label={`${symbol} mana`} />
   );
 }
 

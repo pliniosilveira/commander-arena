@@ -200,8 +200,13 @@ function paySacrifice(state: GameState, events: GameEvent[], finish: Finish): Re
   // CR 702.119c, 601.2h (Emerge): the permanent sacrificed is the one chosen as the cost was announced; if it is gone, the cost cannot be paid.
   const emerge =
     casting.activation === null ? state.objects[casting.object]?.stack?.emergeSacrifice : undefined;
+  // CR 702.48b, 601.2h (Offering): likewise the permanent chosen as the spell was cast.
+  const offered =
+    casting.activation === null
+      ? state.objects[casting.object]?.stack?.offeringSacrifice
+      : undefined;
   const legal = sacrificeCandidates(state, seat, casting.object, filter).filter(
-    (id) => emerge === undefined || id === emerge,
+    (id) => (emerge === undefined || id === emerge) && (offered === undefined || id === offered),
   );
   const count = casting.extra?.sacrificeCount ?? 1;
   if (legal.length < count) return fail('You have too few permanents to sacrifice');

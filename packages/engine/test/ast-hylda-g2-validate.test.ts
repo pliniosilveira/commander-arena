@@ -139,6 +139,56 @@ describe('cardTypesAmong (D-518)', () => {
   });
 });
 
+describe('cardTypesAmong with `also` (Happily Ever After, CR 205.2a)', () => {
+  const drawIfTypes = (filter: object, also: unknown) =>
+    creature([
+      {
+        kind: 'triggered',
+        trigger: { kind: 'upkeep', whose: 'you' },
+        interveningIf: {
+          kind: 'amountIs',
+          amount: { kind: 'cardTypesAmong', filter, also } as never,
+          compare: { cmp: 'atLeast', value: 6 },
+        },
+        effect: { kind: 'draw', player: { kind: 'you' }, count: 1 },
+      },
+    ]);
+  const GRAVEYARD = { zone: 'graveyard', controller: 'you' };
+
+  test('the permanents of the controller and the cards of its graveyard are valid', () => {
+    expect(full(drawIfTypes(GRAVEYARD, { zone: 'battlefield', controller: 'you' }))).toEqual([]);
+    expect(full(drawIfTypes(GRAVEYARD, { zone: 'exile', controller: 'you' }))).toEqual([]);
+  });
+
+  test('a second filter with no zone, on the stack or reading power is refused', () => {
+    has(full(drawIfTypes(GRAVEYARD, { controller: 'you' })), 'also names a zone, not the stack');
+    has(full(drawIfTypes(GRAVEYARD, { zone: 'stack' })), 'also names a zone, not the stack');
+    has(
+      full(drawIfTypes(GRAVEYARD, { zone: 'battlefield', power: { cmp: 'atLeast', value: 1 } })),
+      'cannot read the combat, the source power, power or toughness',
+    );
+  });
+
+  test('a static ability cannot add the types of a second filter (CR 613.8)', () => {
+    const card = creature([
+      {
+        kind: 'static',
+        static: { kind: 'modifyPt', subject: { kind: 'this' }, power: 1, toughness: 1 },
+        condition: {
+          kind: 'amountIs',
+          amount: {
+            kind: 'cardTypesAmong',
+            filter: GRAVEYARD,
+            also: { zone: 'battlefield', controller: 'you' },
+          },
+          compare: { cmp: 'atLeast', value: 6 },
+        },
+      } as never,
+    ]);
+    has(full(card), 'cannot add the card types of a second filter');
+  });
+});
+
 describe('"choose up to one" of a triggered ability (D-524, CR 700.2b)', () => {
   const modal = (min: number): Ability => ({
     kind: 'triggered',

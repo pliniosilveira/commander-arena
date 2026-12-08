@@ -43,6 +43,7 @@ import { CLASS_TRIGGER_RULES } from './class';
 import { COIN_FLIP_TRIGGER_RULES } from './coin-flip';
 import { CONTROL_TRIGGER_RULES } from './control';
 import { CONTROL_GAIN_TRIGGER_RULES } from './control-gain';
+import { COUNTERS_REMOVED_TRIGGER_RULES } from './counters-removed';
 import { DAMAGE_BATCH_TRIGGER_RULES } from './damage-batch';
 import { DAMAGE_PREVENTED_TRIGGER_RULES } from './damage-prevented';
 import { DEALS_DAMAGE_TRIGGER_RULES } from './deals-damage';
@@ -74,6 +75,7 @@ import { HOFRI_TRIGGER_RULES } from './hofri';
 import { HYLDA_G1_TRIGGER_RULES } from './hylda-g1';
 import { JESKAI_CASTFREE_TRIGGER_RULES } from './jeskai-castfree';
 import { KORVOLD_TRIGGER_RULES } from './korvold';
+import { LEAVES_BATCH_TRIGGER_RULES } from './leaves-batch';
 import { LIMIT_BREAK_G4_TRIGGER_RULES } from './limit-break-g4';
 import { LOOT_DISPUTE_TRIGGER_RULES } from './loot-dispute';
 import { LOSE_GAME_TRIGGER_RULES } from './lose-game';
@@ -1594,6 +1596,7 @@ function stepRule(
   more: { readonly examples: readonly string[]; readonly rejects: readonly string[] },
   bare = false,
   monarch = false,
+  enchanted = monarch,
 ) {
   return defineRule<IrTrigger>({
     id,
@@ -1607,12 +1610,12 @@ function stepRule(
     parse: (ctx, pos) => {
       const r = sequence(
         literal('the beginning of '),
-        monarch
+        monarch || enchanted
           ? choice(
               // CR 725.2: "the monarch's end step" is the turn of whoever is the monarch as it begins (before "the ", the bare reading of `stepOwner`).
-              map(pattern(/the monarch['’]s /i), () => 'monarch' as const),
-              // CR 303.4m, 603.2b (Tenuous Truce): "enchanted opponent's end step" is the turn of the player the Aura is attached to.
-              map(pattern(/enchanted opponent['’]s /i), () => 'enchanted' as const),
+              ...(monarch ? [map(pattern(/the monarch['’]s /i), () => 'monarch' as const)] : []),
+              // CR 303.4m, 603.2b (Tenuous Truce, Curse of Unbinding): "enchanted opponent's end step", "enchanted player's upkeep" is the turn of the player the Aura is attached to.
+              map(pattern(/enchanted (?:opponent|player)['’]s /i), () => 'enchanted' as const),
               stepOwner(bare),
             )
           : stepOwner(bare),
@@ -1637,22 +1640,39 @@ function stepRule(
 }
 
 /** `trigger.upkeep`: "the beginning of your upkeep", "the beginning of each upkeep" (CR 503.1a). */
-export const TRIGGER_UPKEEP = stepRule('trigger.upkeep', 'upkeep', 'upkeep', {
-  examples: [
-    'the beginning of your upkeep',
-    'the beginning of each upkeep',
-    "the beginning of each opponent's upkeep",
-    "the beginning of each player's upkeep",
-  ],
-  rejects: [
-    'the beginning of the upkeep',
-    "the beginning of your opponent's upkeep",
-    "the beginning of each opponent's",
-    'the beginning of combat',
-    'your upkeep',
-    'the beginning of your end step',
-  ],
-});
+export const TRIGGER_UPKEEP = stepRule(
+  'trigger.upkeep',
+  'upkeep',
+  'upkeep',
+  {
+    examples: [
+      'the beginning of your upkeep',
+      'the beginning of each upkeep',
+      "the beginning of each opponent's upkeep",
+      "the beginning of each player's upkeep",
+      // Curse of Unbinding (CR 303.4m, 603.2b): the upkeep of the player the Aura enchants.
+      "the beginning of enchanted player's upkeep",
+      'the beginning of enchanted player’s upkeep',
+      "the beginning of enchanted opponent's upkeep",
+    ],
+    rejects: [
+      'the beginning of the upkeep',
+      "the beginning of your opponent's upkeep",
+      "the beginning of each opponent's",
+      'the beginning of combat',
+      'your upkeep',
+      'the beginning of your end step',
+      "the beginning of enchanted players' upkeep",
+      "the beginning of each enchanted player's upkeep",
+      "the beginning of enchanted player's end step",
+      "the beginning of enchanted player's",
+      "the beginning of the monarch's upkeep",
+    ],
+  },
+  false,
+  false,
+  true,
+);
 
 /** `trigger.end-step`: "the beginning of your end step", "... each end step" (CR 513.1a). */
 export const TRIGGER_END_STEP = stepRule(
@@ -1670,6 +1690,7 @@ export const TRIGGER_END_STEP = stepRule(
       'the beginning of the monarch’s end step',
       // Tenuous Truce (CR 303.4m, 603.2b): the end step of the player the Aura enchants.
       "the beginning of enchanted opponent's end step",
+      "the beginning of enchanted player's end step",
     ],
     rejects: [
       "the beginning of enchanted opponents' end step",
@@ -1868,6 +1889,8 @@ export const TRIGGER_RULES = [
   ...ROOM_TRIGGER_RULES,
   // Watcher of Hours: "you remove a time counter from this card while it's exiled" starts like no other trigger rule reads.
   ...EXILE_COUNTER_TRIGGER_RULES,
+  // Regenerations Restored: "one or more time counters are removed from ~".
+  ...COUNTERS_REMOVED_TRIGGER_RULES,
   // "an opponent casts a spell during your turn [and when ~ dies]" starts like `trigger.cast`, which stops before the rest, so it comes before it.
   ...CAST_DURING_TURN_TRIGGER_RULES,
   // Astrologian's Planisphere: "you cast a noncreature spell and whenever you draw your third card each turn" starts like `trigger.cast`, which stops before the rest.
@@ -1987,6 +2010,7 @@ export const TRIGGER_RULES = [
   ...HASHATON_G9_TRIGGER_RULES,
   // Stage P49 (D-206): "one or more other creatures and/or artifacts you control die", "you discard a card".
   ...VRASKA_TRIGGER_RULES,
+  ...LEAVES_BATCH_TRIGGER_RULES,
   // Hashaton deck, group 1 (D-374): "you cycle or discard another card".
   ...HASHATON_G1_TRIGGER_RULES,
   // Mind Flayarrrs deck, group 4: "a player mills one or more creature cards".

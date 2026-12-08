@@ -123,8 +123,12 @@ export const EFFECT_RETURN_DELAYED = quietly(
       "return it to the battlefield tapped under its owner's control at the beginning of the next end step",
       // Galepowder Mage ("Exile another target creature. Return that card to ..."): "that card" is the object the exile moved, as "it" is.
       "return that card to the battlefield under its owner's control at the beginning of the next end step",
+      // The Eternal Wanderer: "that player" is the owner of the card.
+      "return that card to the battlefield under its owner's control at the beginning of that player's next end step",
     ],
     rejects: [
+      "return that card to the battlefield under your control at the beginning of that player's next end step",
+      "return it to the battlefield under its owner's control at the beginning of that player's next upkeep",
       'return that card to the battlefield under your control at the beginning of the next end step',
       "return it to the battlefield under its owner's control",
       "return it to the battlefield under its owner's control at the beginning of your next end step",
@@ -144,10 +148,13 @@ export const EFFECT_RETURN_DELAYED = quietly(
         literal(' to the battlefield'),
         optional(literal(' tapped'), null),
         UNDER_CONTROL,
-        pattern(/ at the beginning of the next end step(?![\p{L}\p{N}])/iu),
+        pattern(/ at the beginning of (the|that player['’]s) next end step(?![\p{L}\p{N}])/iu),
       )(ctx, pos);
       if (!r.ok) return r;
-      const [, objects, , tapped, whose] = r.value;
+      const [, objects, , tapped, whose, when] = r.value;
+      // CR 603.7 (The Eternal Wanderer): "that player" is the owner of the card, so the end step is its owner's: read only with "under its owner's control".
+      const ownersStep = (when[1] ?? '').toLowerCase() !== 'the';
+      if (ownersStep && whose !== 'owner') return fail(ctx, pos);
       // "that card ... under your control" is `effect.return-to-battlefield-delayed` (the card of a creature that died): "that card" is read here only with "its owner's control".
       if (objects.rule === 'noun.that-card' && whose === 'you') return fail(ctx, pos);
       const to: IrZoneSpec = {
@@ -155,6 +162,7 @@ export const EFFECT_RETURN_DELAYED = quietly(
         zone: 'battlefield',
         whose,
         ...(tapped === null ? {} : { tapped: true }),
+        ...(ownersStep ? { endStepOf: 'owner' as const } : {}),
         span: { start: objects.span.end, end: r.pos },
         rule: 'effect.return-delayed',
       };

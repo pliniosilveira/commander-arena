@@ -111,6 +111,38 @@ test('a game against a fake Claude shows the Claude badge and keeps the reasonin
   expect(errors).toEqual([]);
 });
 
+test('the cache timer shows two minutes after Claude’s last call while the game waits on the player, explains the cost, and goes at five', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  // The page's clock is under the test's hand; it runs on by itself until it is moved.
+  await page.clock.install();
+  await page.goto(game('ok'));
+  await page.getByRole('button', { name: 'Keep', exact: true }).click();
+  await settled(page);
+  await expect(badge(page)).toHaveAttribute('data-claude', 'claude', { timeout: 30_000 });
+  await settled(page);
+  const timer = page.locator('.pnl-tracker-info .pnl-cache');
+  await expect(timer).toHaveCount(0);
+
+  await page.clock.fastForward('01:30');
+  await expect(timer).toHaveCount(0);
+  await page.clock.fastForward('00:40');
+  await expect(timer).toHaveText(/^Claude cache 2:\d\d$/);
+  await expect(timer).toHaveAttribute('title', /costs real money on your API key: about 2 cents\./);
+  await timer.click();
+  await expect(page.locator('.pnl-cache-detail')).toContainText(
+    'Nothing else happens when the timer runs out.',
+  );
+
+  // Nothing happens when it runs out: it goes away and the game is as it was.
+  const revision = await page.locator('.app').getAttribute('data-revision');
+  await page.clock.fastForward('03:00');
+  await expect(timer).toHaveCount(0);
+  await expect(page.locator('.app')).toHaveAttribute('data-revision', revision ?? '');
+  await expect(badge(page)).toHaveAttribute('data-claude', 'claude');
+});
+
 test('a failing Claude switches the badge to the offline AI, with the reason, and the game goes on', async ({
   page,
 }) => {

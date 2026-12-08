@@ -1,13 +1,7 @@
 // The Gisa deck (issue 41), group 2 (D-464 to D-468): the lines of Gisa, the Hellraiser, Forsaken Miner, Mirkwood Bats and Morbid Opportunist.
 // The first lines of each block are the real Oracle text of the acceptance cards of the golden corpus read through the whole pipeline; the other lines are SYNTHETIC siblings and
 // the near misses the grammar must not read. The engine runs what is lowered in convert-grammar-engine-gisa-g2.test.ts.
-import { describe, expect, test, vi } from 'vitest';
-
-vi.mock('@commander-arena/engine', async (importOriginal) =>
-  (await import('./blocked-features')).blockFeatures(
-    await importOriginal<typeof import('@commander-arena/engine')>(),
-  ),
-);
+import { describe, expect, test } from 'vitest';
 
 import { DECLARED_NEEDS } from '../src/convert/parser/index';
 import { readAll as readAllFace, read as readFace, withoutFeature } from './parser-p5-helpers';

@@ -60,6 +60,7 @@ import { isCommanderCardId, isCommanderObject } from './melded';
 import { legalModeSets, modalOfSpellText } from './modes';
 import { nextSpellFlash } from './next-spell';
 import { mayPayLifeForMana } from './next-spell-life';
+import { offeringCandidates, offeringOf, offeringRequired } from './offering';
 import {
   flashPermitted,
   hasSorceryTiming,
@@ -181,6 +182,14 @@ function ownFlashPermission(
     } else if (evaluateCondition(state, a.condition, { controller: seat, source: spell.id })) {
       return { allowed: true, onlyTargets: null };
     }
+  }
+  // CR 702.48a (Offering): a permanent of the quality may be sacrificed, which lets the spell be cast any time its caster could cast an instant.
+  if (
+    restricted === null &&
+    offeringOf(faceOf(state, spell)) !== null &&
+    offeringCandidates(state, seat, spell.id, faceOf(state, spell)).length > 0
+  ) {
+    return { allowed: true, onlyTargets: null };
   }
   return restricted === null ? null : { allowed: true, onlyTargets: restricted };
 }
@@ -630,6 +639,16 @@ export function castZone(
     const spell = face?.types.includes('instant') || face?.types.includes('sorcery');
     return spell === true && alternativeOf(face, 'harmonize') !== null ? 'graveyard' : null;
   }
+  // CR 702.146a (Disturb): cast from the owner's graveyard, transformed (the back face, `faceIndex` 1), when the front face of a transforming card lists the disturb cost.
+  if (alternative === 'disturb') {
+    if (obj.zone !== 'graveyard' || obj.card === null || obj.owner !== seat || faceIndex !== 1) {
+      return null;
+    }
+    const def = definitionOf(state, obj.card);
+    return def.layout === 'transform' && alternativeOf(def.faces[0] ?? null, 'disturb') !== null
+      ? 'graveyard'
+      : null;
+  }
   // CR 702.35a, 702.94a (D-128, D-274): a card is cast for its madness or miracle cost only as that ability resolves
   // (`castExiled`); it is never cast that way from a hand, so `canCast` and the option lists never offer it.
   if (alternative === 'madness' || alternative === 'miracle') return null;
@@ -805,9 +824,10 @@ export function alternativeCostAllowed(
   if (kind === 'free' && mayCastPlotted(state, seat, obj)) return true;
   // CR 118.9, 611.2a (`mayCastHandFree`, Yusri): "You may cast spells from your hand this turn without paying their mana costs".
   if (kind === 'free' && obj.zone === 'hand' && mayCastHandFree(state, seat)) return true;
-  const alt = definitionOf(state, obj.card).faces[face]?.alternativeCosts?.find(
-    (a) => a.kind === kind,
-  );
+  // CR 702.146a (Disturb): the disturb cost is printed on the front face, and the face that is cast is the back face.
+  const alt = definitionOf(state, obj.card).faces[
+    kind === 'disturb' ? 0 : face
+  ]?.alternativeCosts?.find((a) => a.kind === kind);
   // CR 702.138a: an escape cost the face lists, or the one an effect gave the card until end of turn (`gainEscape`, rules/escape-grant.ts).
   if (alt === undefined) {
     // CR 702.74a, 118.9: an evoke cost a static ability gives a spell as it is cast from the hand (`grantAlternativeCostToSpells`, rules/alt-cost-grant.ts).
@@ -886,7 +906,14 @@ export function canCast(
   const castCard = obj.prepareOf === undefined ? obj.card : (obj.copyOf ?? null);
   if (
     castCard === null ||
-    (obj.prepareOf === undefined && !castableFaces(definitionOf(state, castCard)).includes(face))
+    (obj.prepareOf === undefined &&
+      !castableFaces(definitionOf(state, castCard)).includes(face) &&
+      // CR 702.146a (Disturb): the back face of a transforming card is cast from the graveyard for the disturb cost, and only that way.
+      !(
+        alternative === 'disturb' &&
+        face === 1 &&
+        definitionOf(state, castCard).layout === 'transform'
+      ))
   ) {
     return false;
   }
@@ -986,6 +1013,16 @@ export function canCast(
         if (alternative === 'sacrificePermanents' && emergeOf(faceOf(state, spell)) !== null) {
           return emergeCandidates(state, seat, obj.id, faceOf(state, spell)).some((id) =>
             canPayRequest(state, seat, spell, { ...request, emergeSacrifice: id }),
+          );
+        }
+        // CR 702.48a (Offering): or by sacrificing a permanent of the quality, whose mana cost is taken off the total; when nothing else lets the spell be cast now, only that way.
+        if (alternative === undefined && offeringOf(faceOf(state, spell)) !== null) {
+          const ways = offeringCandidates(state, seat, obj.id, faceOf(state, spell)).some((id) =>
+            canPayRequest(state, seat, spell, { ...request, offeringSacrifice: id }),
+          );
+          return (
+            ways ||
+            (!offeringRequired(state, seat, spell) && canPayRequest(state, seat, spell, request))
           );
         }
         return canPayRequest(state, seat, spell, request);
@@ -1333,6 +1370,13 @@ export function blitzGraveyardObjects(state: GameState, seat: SeatId): ObjectId[
 export function harmonizeObjects(state: GameState, seat: SeatId): ObjectId[] {
   return zoneList(state, 'graveyard', seat).filter((id) =>
     canCast(state, seat, getObject(state, id), 'harmonize'),
+  );
+}
+
+/** The cards in the seat's graveyard it could cast now transformed for their disturb cost (CR 702.146a). */
+export function disturbObjects(state: GameState, seat: SeatId): ObjectId[] {
+  return zoneList(state, 'graveyard', seat).filter((id) =>
+    canCast(state, seat, getObject(state, id), 'disturb', 1),
   );
 }
 
