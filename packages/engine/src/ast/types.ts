@@ -69,6 +69,18 @@ export type Amount =
    */
   | { readonly kind: 'dieResult' }
   /**
+   * "The number of coins flipped this way", "the flips you won", "each coin that comes up heads" (Yusri, Squee's Revenge, Ral Zarek; CR 705.2, 608.2c): the tally of the coin flips of this
+   * resolution, read as the amount is. `coinFlipsMade` counts every flip, `coinFlipsWon` the flips the controller won (a flip with no call is neither won nor lost), `coinFlipsHeads` the
+   * flips that came up heads. 0 where none was flipped.
+   */
+  | { readonly kind: 'coinFlipsMade' }
+  | { readonly kind: 'coinFlipsWon' }
+  | { readonly kind: 'coinFlipsHeads' }
+  /** The flips the controller lost (a call that did not match); a flip with no call is neither won nor lost. */
+  | { readonly kind: 'coinFlipsLost' }
+  /** The number a `chooseNumber` effect earlier in the same resolution had its controller choose (Yusri, CR 608.2d, 107.1), 0 when none was. */
+  | { readonly kind: 'chosenNumber' }
+  /**
    * "Then create a number of Treasure tokens equal to the other result" (Reckless Endeavor, CR 706.1, 706.3): the result of the two dice rolled by a `rollDie` with `count` 2 that the controller
    * did not choose. Valid only after such a roll in the same sequence (`validateCard` checks it).
    */
@@ -915,6 +927,12 @@ export type StaticPtAmount =
    * Plain (+N/+N) only, in a `modifyPt` whose subject is a group of permanents, so "it" is each of them; read for the permanent being looked at.
    */
   | { readonly kind: 'timesAttacked' }
+  /**
+   * "Each creature gets +1/+1 for each other creature on the battlefield that shares at least one creature type with it" (Coat of Arms; CR 205.3m, 613.4c, 611.3a): the number of
+   * other creatures on the battlefield, whoever controls them, that have a creature type the creature this static ability affects has, each counted once however many types they
+   * share; read through layers 1, 4 and 5 each time the characteristics are worked out. Plain (+N/+N) only, in a `modifyPt` whose subject is a group of permanents.
+   */
+  | { readonly kind: 'sharedCreatureTypes' }
   /**
    * "Omnath gets +1/+1 for each unspent mana you have" (issue 81, CR 106.4, 613.4c): the number of mana in the pool of the controller of the ability, read each time the characteristics
    * are worked out. Plain (+N/+N) only, in a `modifyPt` of the permanent itself.
@@ -2304,7 +2322,13 @@ export interface TargetSpec {
    * controller of the ability, "your opponents"); the controller of the ability stays its controller (hexproof, ward, and who "you" is). If that player has left the game, the first opponent of the
    * controller in turn order who is still in the game chooses. Only a triggered ability with no modes whose event is about a player, and it is the only target slot.
    */
-  readonly chosenBy?: 'triggerPlayer';
+  readonly chosenBy?: 'triggerPlayer' | 'opponent';
+  /**
+   * "{T}: You choose target creature an opponent controls, and that opponent chooses target creature" (Mogg Assassin, CR 601.2c, 602.2b, 115.1, 109.4): the slot is chosen by the controller
+   * of the object chosen for the earlier object slot this id names, as the ability is activated, after that slot is chosen; the activator stays the controller of the ability (hexproof,
+   * ward and "you" read the activator's). The legal targets are those the activator could target. Only a slot of an activated ability, one target (`min` and `max` 1).
+   */
+  readonly chosenByControllerOf?: string;
   /**
    * "~ deals 5 damage to target opponent chosen at random from among your opponents" (Explosion of Riches, CR 115.1, 603.3d; ruling 2020-11-10: "put on the stack with random targets
    * chosen"): nobody chooses the one target of this slot; as the ability goes on the stack the game picks it from the targets that are legal, with the seeded generator. The slot is a
@@ -3253,6 +3277,12 @@ export interface ChooseSelector {
    */
   readonly fromExileOf?: PlayerSelector;
   /**
+   * "Put a land card from their graveyard onto the battlefield tapped under your control" (Realmbreaker, the Invasion Tree, CR 608.2d, 404.1): the candidates are the matching cards in the
+   * graveyard of the one player this selector names (the player a target of the ability names), not in the graveyard of the chooser; the chooser still makes the choice, without
+   * targeting. Only for `moveToZone`, with `filter.zone` `graveyard` and no `fromMoved`, `fromAnyGraveyard`, `fromHandOf`, `alsoGraveyard`, `eachGraveyard` or `chosenBy`.
+   */
+  readonly fromGraveyardOf?: PlayerSelector;
+  /**
    * "Then you may exile a creature or planeswalker card from each graveyard" (King Narfi's Betrayal, CR 608.2d, 404.1): one choice for each graveyard, in turn order from the controller,
    * each among the cards in that player's graveyard that the filter matches (the controller chooses in all of them: the cards are not theirs). With `optional`, one card or none from
    * each, with `count` 1. Only for `moveToZone` to exile, with `filter.zone` `graveyard` and no `fromMoved`.
@@ -3302,6 +3332,11 @@ export interface SearchDestination {
   readonly zone: 'battlefield' | 'hand' | 'graveyard' | 'library' | 'exile';
   readonly tapped?: boolean;
   readonly count: number | 'rest';
+  /**
+   * "Shuffle and put that card third from the top" (CR 701.24b, 401.7; Long-Term Plans): with `zone` `library`, the place the card found takes once the rest is shuffled, counted from
+   * the top: 2 or more (without it the card goes on top). Only with `zone` `library`.
+   */
+  readonly position?: number;
 }
 
 /**
@@ -3677,13 +3712,15 @@ export type Effect =
   /**
    * "Each Dragon you control deals 1 damage to that creature" (CR 120.3, 608.2c; Sarkhan the Masterless): every object `sources` names (`each`, on the battlefield) is a source of one
    * damage event of its own, of `amount`, to each object `to` names (a reference: the permanent the trigger is about, or a target). Each source deals damage as any source does (deathtouch,
-   * lifelink, infect and wither, prevention effects for that source; not combat damage). A source that is not on the battlefield deals none. `amount` is a positive whole number.
+   * lifelink, infect and wither, prevention effects for that source; not combat damage). A source that is not on the battlefield deals none. `amount` is a positive whole number, or
+   * `'power'` ("Each creature with power 4 or greater you control deals damage equal to its power to that permanent", The Bears of Littjara, CR 120.3, 608.2h): each source deals
+   * as much as its own power was as the effect began (all read first, so no damage changes what a later source deals); a source with power 0 or less deals none (CR 120.8).
    */
   | {
       readonly kind: 'dealDamageFromEach';
       readonly sources: ObjectSelector;
       readonly to: ObjectSelector;
-      readonly amount: number;
+      readonly amount: number | 'power';
     }
   /**
    * "Each creature deals 1 damage to its controller" (CR 120.3, 120.8, 608.2h; issue 279, Rakdos Charm): every object `objects` names on the battlefield is a source and deals `amount`
@@ -4012,6 +4049,24 @@ export type Effect =
    */
   | { readonly kind: 'mayCastOneMilled'; readonly duration: 'untilEndOfTurn' }
   /**
+   * "You may cast spells from your hand this turn without paying their mana costs." (Yusri, Fortune's Flame; CR 118.9, 601.2, 611.2a, 107.3b): until end of turn the controller of this
+   * effect may cast any spell from their hand for the alternative cost `free`, at the timing of its type and with its additional costs (CR 118.9d); an {X} is 0. Not limited in number.
+   * `duration` is `untilEndOfTurn`.
+   */
+  | { readonly kind: 'mayCastHandFree'; readonly duration: 'untilEndOfTurn' }
+  /**
+   * "The next time that creature would deal combat damage this turn, it deals double that damage instead." (Impulsive Maneuvers, CR 614.1a, 615.8, 120.3, 510.2, 611.2c): a one-shot
+   * replacement effect until end of turn about the combat damage the creature `by` names (a `this`, `target` or `triggerSubject` reference, fixed now) deals: the damage it deals at
+   * the next time it deals any, all of it (one creature's damage to several recipients in one combat damage step is one time) is doubled, and the effect is then used up; the damage of a
+   * later step, a double strike creature's regular damage after its first strike damage included, is dealt as it is. It is ordered with the other effects that change the event (CR 616.1).
+   * A creature that has left the battlefield or is no longer found is not affected. `duration` is `untilEndOfTurn`.
+   */
+  | {
+      readonly kind: 'doubleNextCombatDamage';
+      readonly by: ObjectRef;
+      readonly duration: 'untilEndOfTurn';
+    }
+  /**
    * "Each instant and sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost." (CR 702.34a, 613.1f, 611.2a, 611.2c): the instant
    * and sorcery cards that `what` describes in the controller's graveyard as the effect resolves have flashback until the end of the turn, with the cost equal to their own mana cost
    * (CR 118.9). The cards are fixed as the effect resolves (CR 611.2c: an effect that changes characteristics affects the objects there then), so a card that enters the graveyard
@@ -4322,6 +4377,11 @@ export type Effect =
   | {
       readonly kind: 'extraCombat';
       readonly atBeginning?: Effect;
+      /**
+       * "After this main phase, there is an additional combat phase followed by an additional main phase." (Seize the Day, CR 500.8, 505.1a): an additional main phase (a postcombat
+       * main phase) follows the added combat phase. Only in the text of a sorcery, which resolves in a main phase; nothing is added when it resolves in another phase.
+       */
+      readonly thenMain?: true;
       /**
        * "Each of those creatures attacks that combat if able. They can't attack you or planeswalkers you control that combat." (Illusionist's Gambit, CR 508.1c, 508.1d, 506.1): the
        * permanents `objects` names as the effect resolves (the set is fixed then, CR 611.2c) get, for the added combat phase only, the requirement to attack if able
@@ -5010,7 +5070,15 @@ export type Effect =
    * sacrifice it. The same question and payment as `unlessPays` (`rules/pay-unless.ts`). Only the effect of the
    * engine's expansion of the keyword.
    */
-  | { readonly kind: 'cumulativeUpkeep'; readonly cost: readonly Cost[] }
+  | {
+      readonly kind: 'cumulativeUpkeep';
+      readonly cost: readonly Cost[];
+      /**
+       * "Cumulative upkeep—Flip a coin." (Karplusan Minotaur, CR 702.24a, 705.2): the cost for each age counter is a coin flip, with the call of the controller (a `chooseOne` of the calls, as
+       * "flip a coin" is), so as many coins are flipped as there are age counters; the controller flips them all or sacrifices the permanent. `cost` is then empty.
+       */
+      readonly flipCoin?: true;
+    }
   /**
    * "Copy all spells you control, then copy all other activated and triggered abilities you control. You may choose new targets for the copies." (Ulalek, Fused Atrocity; CR 707.10,
    * 707.10c, 113.7a, 605.3b): one copy of each object on the stack that the controller of the effect controls as this resolves: `spells` the spells (a copy of a spell is one too), and
@@ -5182,7 +5250,12 @@ export type Effect =
    * is given a turn that is added directly after the current one; the most recently created extra turn is taken first, and afterwards the turn order goes on from the
    * player whose turn they followed. A player who has left the game takes none.
    */
-  | { readonly kind: 'extraTurn'; readonly player: PlayerSelector }
+  | {
+      readonly kind: 'extraTurn';
+      readonly player: PlayerSelector;
+      /** "Take an extra turn after this one for each coin that comes up heads" (Ral Zarek, CR 500.7): that many extra turns; one when absent. */
+      readonly count?: Amount;
+    }
   /**
    * "Each player who owns a spell you cast this way loses life equal to its mana value" (Kefka, Dancing Mad, issue 97; CR 202.3, 119.3, 101.4): of the objects `spells` names (`moved`) only those that are
    * spells on the stack count (the ones a `castFree` with `remember` cast: they are still there while the ability resolves, CR 608.2g); for each, in APNAP order of their owners, its owner loses life equal to
@@ -5479,11 +5552,21 @@ export type Effect =
        */
       readonly xIsHandSize?: true;
       /**
+       * "... unless you pay {3} and repeat this process" (Crooked Scales, CR 118.12a; ruling 2004-10-04): when the payment is made the `repeatable` process that holds this effect runs
+       * again, with the same targets, and `effect` runs when it is not made. Only inside a `repeatable`.
+       */
+      readonly repeat?: true;
+      /**
        * Marks the payment of an Echo trigger (CR 702.30a, D-127): the decisions it asks carry `upkeep: 'echo'`
        * so that the player is told why they are paying. Only the engine's expansion of Echo sets it.
        */
       readonly upkeep?: 'echo';
     }
+  /**
+   * "Flip a coin. ... unless you pay {3} and repeat this process" (Crooked Scales): the process `effect` is run, and an `unlessPays` with `repeat` inside it runs the whole `repeatable` again
+   * when its payment is made (CR 118.12a, 608.2c). The targets of the ability stay the same (ruling 2004-10-04).
+   */
+  | { readonly kind: 'repeatable'; readonly effect: Effect }
   /**
    * `upTo` (D-217, CR 121.1, 608.2d): "may draw up to two cards": the player the selector names (one player) chooses how many, from none to `count`, as the
    * instruction comes up (a `chooseX` decision of purpose `drawUpTo`, asked of that player, not of the controller of the effect).
@@ -5729,8 +5812,20 @@ export type Effect =
   | {
       readonly kind: 'repeatWhile';
       readonly effects: readonly Effect[];
-      readonly condition: Condition;
+      /** The test that runs the process again; left out only with `limit` (the process then runs exactly `limit` times). */
+      readonly condition?: Condition;
       readonly beforeAgain?: readonly Effect[];
+      /**
+       * "Flip that many coins" (Yusri), "flip a coin that many times or until you lose a flip" (Squee's Revenge; CR 705.2, 608.2d): at most this many passes, the amount read as the
+       * first pass starts (an amount of 0 or less runs none). With `condition` the process stops earlier when the test fails. Only a process of coin flips, one
+       * `chooseOne` of `coinFlip` calls (the flip is made as the player calls it).
+       */
+      readonly limit?: Amount;
+      /**
+       * "Flip a coin until you lose a flip or choose to stop flipping" (Fiery Gambit; CR 705.2, 608.2d): after each won flip the controller is asked whether to flip again; declining
+       * ends the process with the last flip won. Only with a process of coin flips repeated while it is won, and no `limit`.
+       */
+      readonly mayStop?: true;
     }
   /**
    * "You get {E}{E}" (CR 107.14, 122.1, D-209): each player the selector names gets `amount` energy counters (a player's own counters, kept for the rest of the
@@ -5878,6 +5973,17 @@ export type Effect =
       readonly duration: Duration;
     }
   /**
+   * "Permanents your opponents control lose hexproof and indestructible until end of turn." (Shadowspear, CR 613.1f, 611.2c): each object `objects` names, fixed when the effect
+   * resolves, loses the keyword `keyword` (one without parameters) at the timestamp of the effect: a keyword granted later still applies (CR 613.7). One keyword for each effect;
+   * the other abilities stay.
+   */
+  | {
+      readonly kind: 'loseKeywordEffect';
+      readonly objects: ObjectSelector;
+      readonly keyword: Keyword['kind'];
+      readonly duration: Duration;
+    }
+  /**
    * "Target creature becomes a Frog" (a subtype), "becomes an artifact" (a card type): layer 4
    * (CR 613.1d). The new card types replace the old ones (CR 205.1a; an instant or sorcery keeps
    * its type); the new subtypes replace the creature types (CR 205.3d keeps the others). Either
@@ -5907,6 +6013,12 @@ export type Effect =
        * objects the selector named as the effect began (CR 611.2c).
        */
       readonly allCreatureTypes?: true;
+      /**
+       * "Target creature loses all creature types until end of turn" (Amoeboid Changeling, CR 205.3m, 613.1d): the objects lose every creature type they have (and a changeling's, which is a
+       * characteristic-defining ability applied first in the layer, CR 613.3, so this effect takes them away), keeping their card types. An effect of a later timestamp can give types
+       * again. Alone, like `allCreatureTypes`: no types, subtypes, additive or basePt.
+       */
+      readonly loseCreatureTypes?: true;
       /**
        * "Each noncreature artifact you control becomes a 4/4 artifact creature until end of turn" (D-217, CR 613.4b, 611.2c): the same permanents also have
        * these base power and toughness (a `setPt` of the objects the selector named as the effect began: the selector is not read again, so "noncreature" does
@@ -6554,7 +6666,11 @@ export type Effect =
       readonly kind: 'becomeCopy';
       readonly objects: ObjectSelector;
       readonly of: ObjectRef;
-      readonly duration: Duration;
+      /**
+       * `untilYourNextTurn` (Shapesharer, "becomes a copy of target creature until your next turn"; CR 500.1, 611.2a): it ends as the next turn of the controller of the effect begins,
+       * the turn it resolves in not counted even when it is theirs.
+       */
+      readonly duration: Duration | 'untilYourNextTurn';
       /**
        * "..., except its name is Gogo, Mysterious Mime" (D-212, CR 707.9a): each permanent that becomes the copy keeps the name it has now; every other
        * copiable value is the original's. Only `true`.
@@ -6696,7 +6812,16 @@ export type Effect =
    * coin flip" (`winsCoinFlip`) reads. The call is the player's: "flip a coin" is lowered to a `chooseOne` of one `coinFlip` for each call, so the player is asked as it resolves. Only
    * there (`validateCard`): the flip of another player is not run.
    */
-  | { readonly kind: 'coinFlip'; readonly call: 'heads' | 'tails' }
+  | {
+      readonly kind: 'coinFlip';
+      /** Left out for a flip with no call ("Flip five coins", Ral Zarek, CR 705.2): it is neither won nor lost, and only the amounts of the coin tally read it. */
+      readonly call?: 'heads' | 'tails';
+      /**
+       * "Whenever a player casts a spell, that player flips a coin." (Planar Chaos, CR 705.2): the player who flips, and wins or loses the flip (`coinFlipWon` then reads their flip).
+       * The `chooseOne` the flip belongs to has the same player as its `chooser`, so that player makes the call. Left out, the controller flips. One player; the first the selector names.
+       */
+      readonly player?: PlayerSelector;
+    }
   /**
    * "Clash with an opponent" (CR 701.30a-d, 701.30b): the controller chooses an opponent (nothing is asked with one opponent in the game; with none the effect does nothing), then the two
    * each reveal the top card of their library at the same time (a player with no card reveals none), then the two decide in turn order (CR 101.4) whether to put the card they revealed on the
@@ -8152,7 +8277,12 @@ export type Trigger =
    * "Whenever you win a coin flip" (CR 705.2, 705.3, 603.2; Setzer, Wandering Gambler): once each time the player `who` names (relative to the controller of this ability) wins a coin
    * flip, which is the flip of a `coinFlip` whose call matched the result. A flip that nobody wins or loses (CR 705.2: an effect that only cares about heads or tails) is not run.
    */
-  | { readonly kind: 'winsCoinFlip'; readonly who: 'you' | 'opponent' | 'any' }
+  | {
+      readonly kind: 'winsCoinFlip';
+      readonly who: 'you' | 'opponent' | 'any';
+      /** "Whenever you lose a coin flip" (Karplusan Minotaur, CR 705.2): the flip whose call did not match the result, in place of the one that did. */
+      readonly lost?: true;
+    }
   /**
    * "Whenever you win a clash" (CR 701.30d, 603.2; Marvo, Deep Operative): once each time the player `who` names (relative to the controller of this ability) wins a clash (the event
    * `clashWon`): the card they revealed had a greater mana value than every other card revealed.
@@ -8311,6 +8441,12 @@ export type Trigger =
    * creature sacrificed itself (it is looked at as it was on the battlefield, CR 603.10a).
    */
   | { readonly kind: 'exploits' }
+  /**
+   * "When you gain control of this enchantment from another player" (Risky Move; CR 613.1b, 110.2, 603.2, D-189): the permanent with the ability changed controller (the event
+   * `controlChanged`) and the player it passed to is the controller of this ability, who is not the one it passed from. The trigger of the permanent itself only, whether a
+   * control-changing effect or the end of one changed it. `triggerSubject` is the permanent.
+   */
+  | { readonly kind: 'gainsControlOfThis' }
   /**
    * "Whenever one or more cards are put into exile from your library and/or your graveyard" (CR 603.2c, 400.7, D-229): a batch trigger on the cards of the
    * controller of this ability that are put into exile from their library or from their graveyard in one run of events. Once, however many. A card put
@@ -8620,6 +8756,11 @@ export type Trigger =
        * "One or more" (CR 603.2c): the ability triggers once for the spell or ability that chose the targets, however many of the permanents `what` names it targets, not once for each of them.
        */
       readonly batch?: true;
+      /**
+       * "Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls" (Unsettled Mariner, CR 603.2, 601.2c, 115.1): the player who controls this
+       * ability becoming the target triggers it too, besides the permanents `what` names. Not with `batch`.
+       */
+      readonly orYou?: true;
     }
   /**
    * A chapter ability of a Saga (CR 714.2): "I", "II", "I, II" and so on. `from` and `to` are the
@@ -8894,6 +9035,11 @@ export type Keyword =
   | { readonly kind: 'protection'; readonly from: 'cardType'; readonly types: readonly CardType[] }
   | { readonly kind: 'protection'; readonly from: 'chosenCardType' }
   /**
+   * "Protection from Dogs" (CR 702.16a, 205.3m; Feline Sovereign): protection from every source that has one of the creature types `subtypes` (the object as it is, or as it
+   * last was, CR 113.7a; a spell has its card's subtypes). Read where protection is read (`rules/protection.ts`). Only a printed keyword or a static `grantKeyword` may carry it.
+   */
+  | { readonly kind: 'protection'; readonly from: 'subtype'; readonly subtypes: readonly Subtype[] }
+  /**
    * "Protection from multicolored" (CR 702.16a, 105.2: a multicolored object is two or more colors): protection from every source that has two or more colors. A
    * colorless or monocolored source is not stopped by it. Read where protection is read (`rules/protection.ts`). Only a printed keyword or a static `grantKeyword` may
    * carry it.
@@ -9134,6 +9280,12 @@ export type Keyword =
    * `payLife` costs are supported.
    */
   | { readonly kind: 'typecycling'; readonly filter: ObjectFilter; readonly cost: readonly Cost[] }
+  /**
+   * CR 702.53a (Transmute): "Transmute [cost]" means "[Cost], Discard this card: Search your library for a card with the same mana value as the discarded card, reveal it, put it into
+   * your hand, then shuffle. Activate only as a sorcery." An activated ability that functions only from the hand, expanded by the engine (`rules/derive-keywords.ts`). Finding nothing
+   * is allowed (CR 701.23b). Only `mana` and `payLife` costs are supported.
+   */
+  | { readonly kind: 'transmute'; readonly cost: readonly Cost[] }
   /**
    * Ninjutsu (CR 702.49a, UNVERIFIED: the CR text is not in the repository): "Ninjutsu [cost]" means "[Cost], Return an unblocked attacker you control to hand: Put this card onto the
    * battlefield from your hand tapped and attacking." An activated ability that functions only from the hand, expanded by the engine (`rules/derive-keywords.ts`); it can be activated
@@ -9376,7 +9528,15 @@ export type Keyword =
    * age counter on it. If you don't, sacrifice it." Expanded by `derive` into a triggered ability of the
    * `cumulativeUpkeep` effect. Mana, "Pay N life" and "Discard a card" costs (what `unlessPays` pays), no X.
    */
-  | { readonly kind: 'cumulativeUpkeep'; readonly cost: readonly Cost[] }
+  | {
+      readonly kind: 'cumulativeUpkeep';
+      readonly cost: readonly Cost[];
+      /**
+       * "Cumulative upkeep—Flip a coin." (Karplusan Minotaur, CR 702.24a, 705.2): the cost for each age counter is a coin flip, with the call of the controller (a `chooseOne` of the calls, as
+       * "flip a coin" is), so as many coins are flipped as there are age counters; the controller flips them all or sacrifices the permanent. `cost` is then empty.
+       */
+      readonly flipCoin?: true;
+    }
   /**
    * CR 702.62a (Suspend, D-128): "Suspend N—[cost]". Three abilities the engine runs itself
    * (`rules/suspend.ts`): a special action that works from the hand ("If you could begin to cast this card, you
@@ -10286,6 +10446,21 @@ export type Condition =
    */
   | { readonly kind: 'clashWon' }
   /**
+   * "If you win the flip" after "flip a coin" (CR 705.2): the controller won the latest `coinFlip` of this resolution (the call matched the result). "If you lose the flip" is `not` of it.
+   * Only in a `conditional` after a coin flip of the same sequence (`validateCard` checks it); false if no coin was flipped.
+   */
+  | { readonly kind: 'coinFlipWon' }
+  /**
+   * "If you win all the flips" (Squee's Revenge, CR 705.2): the controller flipped at least one coin in this resolution and won every one of them. Only after a flip of the same sequence,
+   * as `coinFlipWon` is.
+   */
+  | { readonly kind: 'coinFlipsAllWon' }
+  /**
+   * "If you won five flips this way" (Yusri, Fortune's Flame, CR 705.2): at least `count` of the coins flipped in this resolution were won by the controller. Only after a flip of the
+   * same sequence, as `coinFlipWon` is.
+   */
+  | { readonly kind: 'coinFlipsWonAtLeast'; readonly count: number }
+  /**
    * "If time gets more votes" (CR 701.38a, Plea for Power): the option got more votes than each other option of the latest `vote` of this resolution (the tally of that vote,
    * `ResolutionContext.votes`). Only in a `conditional` after a `vote` of the same sequence that offers `option` (`validateCard` checks it); false if nobody voted for it.
    */
@@ -10783,7 +10958,14 @@ export type Replacement =
       readonly extraCounters?: readonly {
         readonly type: 'creature' | 'planeswalker';
         readonly counter: string;
+        /** "it enters with two additional +1/+1 counters on it if it's a creature" (Moritte of the Frost): how many more; one when left out. */
+        readonly count?: number;
       }[];
+      /**
+       * "..., and if it's a creature, it enters with two additional +1/+1 counters on it and has changeling" (Moritte of the Frost; CR 707.9b, 707.9a): the keyword abilities the
+       * permanent has besides the ones it copies only when the copy is a creature (the types after the exceptions), part of its copiable values. Never empty.
+       */
+      readonly gainsIfCreature?: readonly Keyword[];
       /**
        * "..., except if this creature was embalmed, the token has no mana cost, it's white, and it's a Zombie in addition to its other types" (CR 707.9b, 702.128b): the
        * exceptions that apply only when the permanent that enters is an embalmed token (they are part of its copiable values). A card cast from the hand, or a token that is not
@@ -10810,6 +10992,12 @@ export type Replacement =
    * It is the ability of the permanent (lost with "loses all abilities") and applies to its controller only.
    */
   | { readonly kind: 'proliferateDouble' }
+  /**
+   * "If you would flip a coin, instead flip two coins and ignore one." (Krark's Thumb; CR 705.3, 614.1a, 614.5): a replacement effect of a permanent on the battlefield: each time its controller
+   * would flip a coin they flip two and ignore one of the results. Each such effect applies once (CR 614.5), so two make four coins. The controller ignores the result that is worse for them
+   * (a won flip over a lost one); only the kept flip is won or lost, so only it triggers. It is the ability of the permanent and applies to its controller only.
+   */
+  | { readonly kind: 'coinFlipTwice' }
   /**
    * "If you tap a permanent for mana, it produces twice as much of that mana instead." (Mana Reflection; CR 106.12, 614.1a, 614.5, 605.3b): a replacement effect of a permanent on the
    * battlefield for every mana ability with {T} in its cost (tapping a permanent for mana, CR 106.12) of a permanent its controller controls: the mana the ability makes (each of
@@ -12577,6 +12765,11 @@ export type Ability =
        * (CR 400.7) and may activate it again. Counted when the activation is complete (a cancelled one does not count).
        */
       readonly oncePerTurn?: true;
+      /**
+       * "Activate no more than twice each turn." (CR 602.5b): this ability of this object may be activated at most this many times in a turn (a whole number of 2 or more; once is
+       * `oncePerTurn`, and not both). The object's own count, as `oncePerTurn` has it, counted when the activation is complete.
+       */
+      readonly timesPerTurn?: number;
       /**
        * "{X}{G}: ... X can't be 0." (Lair of the Hydra, CR 107.3a, 602.2b): the X announced as the ability is activated is at least 1, so the ability can be
        * activated only when its cost can be paid with X = 1. The cost has an {X}.

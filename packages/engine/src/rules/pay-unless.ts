@@ -74,7 +74,7 @@ function upkeepField(head: UnlessInstruction): { readonly upkeep?: 'echo' | 'cum
  * for "you may pay [cost]. If you do, [effect]" (`mayPay`, CR 702.101a, D-120), ahead of the rest of the queue.
  */
 function paid(head: UnlessInstruction, rest: readonly Instruction[]): readonly Instruction[] {
-  if (head.kind !== 'unlessPays' || head.ifPaid !== true) return rest;
+  if (head.kind !== 'unlessPays' || (head.ifPaid !== true && head.repeat !== true)) return rest;
   return [...(head.whenPaid ?? [{ kind: 'effect' as const, effect: head.effect }]), ...rest];
 }
 

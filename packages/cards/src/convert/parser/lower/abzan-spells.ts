@@ -13,10 +13,11 @@ const CHOOSE_NUMBER: Lowering<IrClause, Effects> = {
   head: 'chooseNumber',
   id: 'lower.choose-number',
   needs: ['effect:chooseNumber'],
-  lower(clause) {
+  lower(clause, ctx) {
     const min = clause.args.min;
     const max = clause.args.max;
     if (min?.kind !== 'number' || max?.kind !== 'number') return failure(clause);
+    ctx.numberChosen = true;
     return {
       ok: true,
       value: [{ kind: 'chooseNumber', min: min.value, max: max.value }],

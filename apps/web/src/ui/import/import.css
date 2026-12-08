@@ -558,3 +558,28 @@ code {
     max-height: 30vh;
   }
 }
+
+/* Import from an Archidekt link (`LinkImportPanel.tsx`, issue 308). */
+.imp-link-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.imp-link-field {
+  flex: 1 1 260px;
+  margin: 0;
+}
+
+.imp-link-results,
+.imp-link-clashes {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.imp-link-results li,
+.imp-link-clashes li {
+  margin-bottom: 6px;
+}

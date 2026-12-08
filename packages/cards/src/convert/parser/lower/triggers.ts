@@ -382,7 +382,9 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const who = whoOf(t.actor);
       if (who === null) return failure(t);
       const blocked = missingFeatures(['trigger:winsCoinFlip']);
-      return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'winsCoinFlip', who });
+      return blocked.length > 0
+        ? failure(t, blocked)
+        : ok({ kind: 'winsCoinFlip', who, ...(t.lost === true ? { lost: true as const } : {}) });
     }
     case 'winsClash': {
       // "Whenever you win a clash" (Marvo, Deep Operative, CR 701.30d): the player is relative to the controller of the ability.
@@ -634,6 +636,11 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const blocked = missingFeatures(['trigger:exploits']);
       return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'exploits' });
     }
+    case 'gainsControlOfThis': {
+      // "When you gain control of ~ from another player" (Risky Move, CR 613.1b): the permanent with the ability changed hands to its controller.
+      const blocked = missingFeatures(['trigger:gainsControlOfThis']);
+      return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'gainsControlOfThis' });
+    }
     case 'doorUnlocked': {
       // "When you unlock this door" (CR 709.5h): an ability of one half of a Room, triggered by the controller unlocking that half; `validateCard` refuses it on a card that is not a Room.
       if (t.actor?.det !== 'you') return failure(t);
@@ -774,10 +781,16 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         const blocked = missingFeatures(['trigger:becomesTargetActivated']);
         if (blocked.length > 0) return { ...failure(t), needs: blocked };
       }
+      // Unsettled Mariner (CR 115.1): "you or a permanent you control becomes the target".
+      if (t.orYou === true) {
+        const blocked = missingFeatures(['trigger:becomesTargetOrYou']);
+        if (blocked.length > 0) return { ...failure(t), needs: blocked };
+      }
       return ok({
         kind: 'becomesTarget',
         what: what.value,
         by,
+        ...(t.orYou === true ? { orYou: true as const } : {}),
         ...(t.spellOnly === true ? { spellOnly: true as const } : {}),
         ...(t.activatedOnly === true ? { activatedOnly: true as const } : {}),
         ...(t.batch === true ? { batch: true as const } : {}),
@@ -2441,6 +2454,8 @@ function lowerTriggeredAbility(
       c.verb === 'castFromAmong' ||
       // Issue 100 (Baral and Kari Zev): "you may cast a spell ... from your hand without paying its mana cost. If you don't, ...": the engine's `castFree` asks (and may be declined).
       c.verb === 'castFree' ||
+      // Yusri, Fortune's Flame (CR 118.9): "you may cast spells from your hand this turn without paying their mana costs" is a permission, no question of the ability's.
+      c.verb === 'mayCastHandFree' ||
       // Issue 102 (Diviner of Mist): the engine's `castFree` of a card of the graveyard asks, and may be declined.
       c.verb === 'castChosenGraveyardSpell' ||
       // Summon: Esper Valigarmanda (issue 97): the engine's `castFree` with `paying` asks (and may be declined).
@@ -2904,6 +2919,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:castSpell',
   'trigger:becomesTarget',
   'trigger:becomesTargetActivated',
+  'trigger:becomesTargetOrYou',
   'trigger:chapter',
   'trigger:step',
   'trigger:drawn',
@@ -2923,6 +2939,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:doorUnlocked',
   'trigger:roomFullyUnlocked',
   'trigger:exploits',
+  'trigger:gainsControlOfThis',
   'static:exertOnAttack',
   'trigger:tappedForMana',
   'trigger:tapsForMana',

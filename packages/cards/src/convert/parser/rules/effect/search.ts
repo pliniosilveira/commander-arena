@@ -30,6 +30,8 @@ const COUNTED = 'noun.library-cards-counted';
 const MV_X = 'noun.library-card-mana-value-x';
 /** Sisay, Weatherlight Captain: "a legendary permanent card with mana value less than ~'s power". */
 const MV_BELOW_POWER = 'noun.library-card-mana-value-below-power';
+/** Tribute Mage: "an artifact card with mana value 2", tried before the plain noun for the same reason. */
+const MV_N = 'noun.library-card-mana-value-n';
 
 type Place = Pick<IrZoneSpec, 'zone' | 'whose' | 'tapped'>;
 
@@ -57,6 +59,9 @@ const referTo = (plural: boolean): Parser<string> =>
     : choice(literal('that card'), literal('it'));
 
 const RULE = 'effect.search';
+
+/** The places "from the top" a search may put a card at, from the second. */
+const NTH = ['second', 'third', 'fourth', 'fifth'];
 
 /** "search your library for " and, for issue 104 (CR 701.23a), "search your graveyard, hand, and/or library for ": two or three of the zones, "and/or" before the last. */
 const ZONE_WORD = '(?:graveyard|hand|library)';
@@ -166,20 +171,33 @@ function tailFor(cards: IrNoun, yours = true, newSentence = false): Parser<Tail>
             sequence(
               pattern(/,? then shuffle and put /i),
               choice(referTo(false), literal('the card')),
-              literal(' on top'),
+              choice(
+                map(literal(' on top'), () => 'top'),
+                // CR 401.7 (Long-Term Plans): "third from the top", a place counted from the top of the library.
+                map(pattern(/ (second|third|fourth|fifth) from the top/iu), (m) =>
+                  String(NTH.indexOf((m[1] ?? '').toLowerCase()) + 2),
+                ),
+              ),
               optional(literal(' of your library'), ''),
             ),
           )(ctx, afterReveal)
         : fail(ctx, afterReveal);
     if (onTop.ok) {
       const { span } = onTop.value;
+      const place = onTop.value.value[2];
+      const nth = place === 'top' ? undefined : Number(place);
       return {
         ok: true,
         value: {
           reveal: revealFlag,
           destinations: {
             kind: 'destinations',
-            items: [{ ...zone({ zone: 'library', whose: 'you' }, span, max), position: 'top' }],
+            items: [
+              {
+                ...zone({ zone: 'library', whose: 'you' }, span, max),
+                position: nth ?? 'top',
+              },
+            ],
             span,
             rule: RULE,
           },
@@ -264,6 +282,7 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
     'search your library for an enchantment card, reveal it, then shuffle and put that card on top',
     'search your library for an instant or sorcery card, reveal it, then shuffle and put it on top of your library',
     'search your library for a card, then shuffle and put that card on top',
+    'search your library for a card, then shuffle and put that card third from the top',
     // CR 701.23, 202.3: any number of cards with a total mana value, put at once, with the shuffle in the same sentence.
     'search your library for any number of creature cards with total mana value 6 or less, put them onto the battlefield, then shuffle',
     'search your library for any number of nonland permanent cards with total mana value 4 or less, put them onto the battlefield tapped, then shuffle',
@@ -294,6 +313,8 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
     'search your library for a card, put it on top of your library, then shuffle',
     'search your library for up to two cards, reveal them, then shuffle and put them on top',
     'search your library for a card, reveal it, then shuffle and put it on the bottom',
+    'search your library for a card, then shuffle and put that card sixth from the top',
+    'search your library for a card, then shuffle and put that card from the top',
     'search your library for a card, reveal it, then shuffle and put those cards on top',
     'search your library for a card, reveal it, then shuffle it and put that card on top',
     'search your library for a basic land card, put it onto the battlefield tapped, then shuffle it',
@@ -335,7 +356,7 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
       const zones = zonesOf(where.value[1] ?? '', { start: pos, end: where.pos });
       if (zones === 'bad') return fail(ctx, pos);
       const noun = choice(
-        quiet(family<IrNoun>('noun', { only: [MV_X, MV_BELOW_POWER] })),
+        quiet(family<IrNoun>('noun', { only: [MV_X, MV_BELOW_POWER, MV_N] })),
         family<IrNoun>('noun', { only: [NOUN, COUNTED] }),
       )(ctx, where.pos);
       if (!noun.ok) return noun;

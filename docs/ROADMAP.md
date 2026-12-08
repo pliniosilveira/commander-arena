@@ -143,6 +143,11 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - "~ and at least two other creatures attacked this combat" (Kytheon): a creature removed from combat is no longer counted. CR 508.1 and 506.1 text unchecked (CR file missing).
 - "Attacks ~ during its controller's next turn if able" (Gideon, Battle-Forged): the controller is read as the effect resolves; a creature that changes controller before then still carries the requirement.
 - A planeswalker that "becomes a 5/5 Werewolf creature" without "still a planeswalker" is a creature only while the effect lasts (CR 205.1a unchecked; its real ruling not fetched). "Enters with an additional counter" until a turn reads one counter.
+- Krark's Thumb (`coinFlipTwice`): the controller never chooses which flip to ignore; the engine keeps a won flip when any coin won. A flip that is better lost, or an ignore the player would rather choose, is not offered.
+- Karplusan Minotaur (`TargetSpec.chosenBy` opponent): in 3 or 4 seats the first opponent in turn order chooses the target, not each opponent in turn.
+- "Choose a number" with no bound (`chooseNumber`) offers 0 to 20 only; a larger number is not offered.
+- Yusri ("for each flip you lose, ~ deals 2 damage to you"): the damage is one event of twice the flips lost, not one event for each flip.
+- Link import reads Archidekt only (issue 308). Moxfield sends no CORS headers and may block cloud servers; a copy of the site without the Worker (GitHub Pages) has no link import.
 - Offering (Blast-Furnace Hellkite): a sacrificed permanent whose mana cost has a hybrid or Phyrexian symbol is not offered, and offering is not asked when cast with an alternative cost (CR 702.48).
 - A per-permanent attack limit (The Eternal Wanderer) is not reconciled with "attacks this planeswalker if able" requirements on the same creature; the engine only enforces the limit. The web shows the engine's refusal, not the limit.
 - Assimilate (no CR text held): Borg is not in the creature type table, so a changeling is not made a Borg; one effect that assimilates permanents and cards together shares `moved`.

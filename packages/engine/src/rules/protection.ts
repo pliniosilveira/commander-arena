@@ -88,6 +88,24 @@ export function protectedTypes(state: GameState, obj: GameObject): readonly Card
   return types;
 }
 
+/** The subtypes `obj` has protection from, as it has them now (CR 702.16a, 205.3m: protection from a creature type). */
+export function protectedSubtypes(state: GameState, obj: GameObject): readonly string[] {
+  if (obj.zone !== 'battlefield') return [];
+  return derive(state, obj).abilities.flatMap((a) =>
+    a.kind === 'keyword' && a.keyword.kind === 'protection' && a.keyword.from === 'subtype'
+      ? a.keyword.subtypes
+      : [],
+  );
+}
+
+/** The subtypes a source has (CR 702.16a): the object as it is, or as it last existed (CR 113.7a). */
+export function sourceSubtypes(state: GameState, source: ObjectId | null): readonly string[] {
+  if (source === null) return [];
+  const live = state.objects[source];
+  if (live !== undefined) return derive(state, live).subtypes;
+  return state.lki[source]?.characteristics.subtypes ?? [];
+}
+
 /**
  * CR 702.16k: whether the source is an object `seat` controls, or one they own that no other player controls (a card in a hand, a library, a graveyard or exile). The object is read as it
  * is, or as it last was once it has left (CR 113.7a); a source the engine knows nothing about is nobody's.
@@ -122,6 +140,7 @@ export function hasProtectionFrom(
   }
   const colors = protectedColors(state, obj, source);
   const types = protectedTypes(state, obj);
+  const subtypes = protectedSubtypes(state, obj);
   const fromRingBearer =
     obj.zone === 'battlefield' &&
     derive(state, obj).abilities.some(
@@ -149,6 +168,7 @@ export function hasProtectionFrom(
   if (
     colors.length === 0 &&
     types.length === 0 &&
+    subtypes.length === 0 &&
     !fromRingBearer &&
     !fromMulticolored &&
     manaValues.length === 0
@@ -159,6 +179,7 @@ export function hasProtectionFrom(
   return (
     (colors.length > 0 && sourceColors(state, source).some((c) => colors.includes(c))) ||
     (types.length > 0 && sourceTypes(state, source).some((t) => types.includes(t))) ||
+    (subtypes.length > 0 && sourceSubtypes(state, source).some((t) => subtypes.includes(t))) ||
     (fromMulticolored && sourceColors(state, source).length >= 2) ||
     (source !== null &&
       manaValues.some((m) => {

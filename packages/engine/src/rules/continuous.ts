@@ -22,6 +22,7 @@ import type {
   ChosenTarget,
   ContinuousChange,
   ContinuousEffect,
+  EffectEnd,
   GameObject,
   GameState,
   StackAbility,
@@ -47,6 +48,7 @@ export type ContinuousNode = Extract<
       | 'switchPt'
       | 'loseAllAbilities'
       | 'loseHexproofShroud'
+      | 'loseKeywordEffect'
       | 'setTypes'
       | 'setColors'
       | 'changeText'
@@ -83,11 +85,14 @@ function changeOf(
       return { kind: 'loseAllAbilities' };
     case 'loseHexproofShroud':
       return { kind: 'loseHexproofShroud' };
+    case 'loseKeywordEffect':
+      return { kind: 'loseKeyword', keyword: node.keyword };
     case 'setTypes':
       // CR 205.3m, 613.1d: "gain all creature types" adds every creature type to what the objects have.
       if (node.allCreatureTypes === true) {
         return { kind: 'setTypes', subtypes: CREATURE_TYPES, additive: true };
       }
+      if (node.loseCreatureTypes === true) return { kind: 'setTypes', loseCreatureTypes: true };
       return {
         kind: 'setTypes',
         ...(node.types === undefined ? {} : { types: node.types }),
@@ -327,9 +332,10 @@ export function runBecomeCopy(
       { ...node, abilities: [...(node.abilities ?? []), resolving] },
       source,
       affected,
+      ctx.controller,
     );
   }
-  return copyEffect(state, node, source, affected);
+  return copyEffect(state, node, source, affected, ctx.controller);
 }
 
 /**
@@ -352,8 +358,20 @@ export function copyEffect(
   >,
   source: GameObject,
   affected: readonly ObjectId[],
+  /** The controller of the effect: whose next turn "until your next turn" ends with. */
+  controller?: SeatId,
 ): StepOutcome {
-  const until = node.duration === 'untilEndOfTurn' ? 'endOfTurn' : 'permanent';
+  const until: EffectEnd =
+    node.duration === 'untilEndOfTurn'
+      ? 'endOfTurn'
+      : node.duration === 'untilYourNextTurn' && controller !== undefined
+        ? // CR 500.1, 611.2a (Shapesharer): it ends as the next turn of the controller begins, the turn it resolves in not counted.
+          {
+            kind: 'turnStart',
+            seat: controller,
+            turnsTaken: (state.seats[controller]?.turnsTaken ?? 0) + 1,
+          }
+        : 'permanent';
   const original = valuesToCopy(state, source);
   // D-217 (CR 707.9b): "except it's an artifact in addition to its other types" changes the copiable values the copy effect gives.
   const added = (node.addTypes ?? []).filter((t) => !original.characteristics.types.includes(t));

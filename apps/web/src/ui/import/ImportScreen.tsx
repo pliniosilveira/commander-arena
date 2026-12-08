@@ -18,6 +18,7 @@ import { DeckScreen } from './DeckScreen';
 import { withPreferredPrintings, withPrinting } from './deck-text';
 import { InputPanel } from './InputPanel';
 import { useImportEnv } from './import-context';
+import { LinkImportPanel } from './LinkImportPanel';
 import { SavedDecksView } from './ListViews';
 import { loadNiceArt, niceCommanderArt, saveNiceArt } from './nice-art';
 import { PreconDecksView } from './PreconDecksView';
@@ -50,6 +51,7 @@ export function ImportScreen() {
     readonly name: string;
     readonly text: string;
     readonly service: ImportService;
+    readonly printingArt?: PrintingArtMap;
     /** Absent for a built-in deck: its printings are not offered. */
     readonly onSave?: (text: string, art: PrintingArtMap) => Promise<void>;
     readonly onSaveAll?: (cardName: string, print: CardPrint) => Promise<void>;
@@ -133,6 +135,10 @@ export function ImportScreen() {
       name: precon.name,
       text: mine?.text ?? defaultListOf(precon.id),
       service: precons.editorService(precon.id),
+      printingArt: {
+        ...precons.list.find((p) => p.id === precon.id)?.printingArt,
+        ...mine?.printingArt,
+      },
     });
   };
 
@@ -171,6 +177,22 @@ export function ImportScreen() {
 
       {tab === 'import' && (
         <div className="imp-body">
+          <LinkImportPanel
+            busy={flow.running}
+            onDeck={(name, text) => {
+              // Like Import: the list is imported and saved under the deck's Archidekt name.
+              keepSaved.current = true;
+              setSaveMessage(null);
+              niceArtLinks.current = {};
+              void flow.start({ text, name });
+            }}
+            onSaved={refreshDecks}
+            onOpen={(name, text) => {
+              setSaveMessage(null);
+              keepSaved.current = false;
+              void flow.start({ text, name });
+            }}
+          />
           <InputPanel
             text={flow.text}
             name={flow.name}
@@ -235,6 +257,7 @@ export function ImportScreen() {
                 name: deck.name,
                 text: deck.text,
                 service: env.service,
+                ...(deck.printingArt === undefined ? {} : { printingArt: deck.printingArt }),
                 onSave: (text, art) =>
                   savePickedPrinting(env.decks, deck.name, text, art).then(refreshDecks),
                 onSaveAll: async (cardName, print) => {

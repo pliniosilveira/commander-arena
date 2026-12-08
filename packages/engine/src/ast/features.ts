@@ -114,6 +114,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'costReducedIfTargets',
     // D-139: "Activate only once each turn."
     'oncePerTurn',
+    // CR 602.5b: "Activate no more than twice each turn." (`ActivatedAbility.timesPerTurn`).
+    'timesPerTurn',
     // CR 107.3a, 602.2b: "X can't be 0" on an activated ability (`ActivatedAbility.xNotZero`).
     'activatedXNotZero',
     // Issue 345 (CR 702.177a): "Exhaust — {cost}: ..." (`ActivatedAbility.exhaust`).
@@ -206,6 +208,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'lookTakeFromPlayer',
     // Orcish Spy (CR 401.2, 701.20e): "Look at the top three cards of target player's library" (`lookAtTop` with `take.max` 0).
     'lookTakeNothing',
+    // The Bears of Littjara (CR 120.3, 608.2h): "Each creature with power 4 or greater you control deals damage equal to its power to that permanent" (`dealDamageFromEach` with `amount: 'power'`).
+    'dealDamageFromEachPower',
+    // Realmbreaker, the Invasion Tree (CR 608.2d, 404.1): "Put a land card from their graveyard onto the battlefield tapped under your control" (`ChooseSelector.fromGraveyardOf`).
+    'chooseFromGraveyardOf',
     // Fisher's Talent (CR 701.20a, 701.20b): "Look at the top card of your library. You may reveal it if it's a land card." (`lookAtTop` with `take.to` `reveal`).
     'lookTakeReveal',
     // Fisher's Talent (CR 614.1a): "If you would create a Fish token, create a 3/3 blue Shark creature token instead." (`tokensInstead` in `swap` mode).
@@ -235,6 +241,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chooseFromCommandZone',
     // Ahoy Mateys deck, group 3 (Zara): "You may put a creature card from defending player's hand onto the battlefield" (`ChooseSelector.fromHandOf`).
     'chooseFromDefendersHand',
+    // "{T}: You choose target creature an opponent controls, and that opponent chooses target creature" (`TargetSpec.chosenByControllerOf`, CR 601.2c, 602.2b, 109.4).
+    'targetChosenByControllerOf',
     // Grand Larceny deck, group B (Oblivion Sower): "put any number of land cards that player owns from exile onto the battlefield under your control" (`ChooseSelector.fromExileOf`).
     'chooseFromExileOwnedBy',
     // Yedora, Grave Gardener (CR 708.2, 708.3): "return it to the battlefield face down ... It's a Forest land" (`moveToZone.faceDownAs`).
@@ -505,6 +513,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'loseAllAbilities',
     // D-649: "creatures your opponents control lose hexproof and shroud and can't have hexproof or shroud" (CR 702.11b, 702.18a).
     'loseHexproofShroud',
+    // CR 613.1f: "Permanents your opponents control lose hexproof and indestructible until end of turn" (`loseKeywordEffect`).
+    'loseKeywordEffect',
     // `setTypes` runs both the replacing form and `additive: true` (CR 205.1b, Crew's "becomes an
     // artifact creature"); `additive` is an option of the node, not a kind, so it has no `FeatureRef`.
     'setTypes',
@@ -578,6 +588,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'controlBlocks',
     // CR 705.2: "flip a coin" (`coinFlip`, one for each call under a `chooseOne`) and "whenever you win a coin flip" (`winsCoinFlip`).
     'coinFlip',
+    // "... unless you pay {3} and repeat this process" (Crooked Scales, CR 118.12a).
+    'repeatable',
     // CR 701.30: "clash with an opponent" and, read by `clashWon`, "if you win".
     'clash',
     'scry',
@@ -716,6 +728,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'mayCast',
     // Issue 159: "You may cast Zombie spells from your graveyard this turn".
     'mayCastSpells',
+    // Yusri, Fortune's Flame: "You may cast spells from your hand this turn without paying their mana costs".
+    'mayCastHandFree',
+    // Impulsive Maneuvers: "the next time that creature would deal combat damage this turn, it deals double that damage instead" (`doubleNextCombatDamage`, CR 614.1a, 615.8, 510.2).
+    'doubleNextCombatDamage',
     // Locke, Treasure Hunter: "Until end of turn, you may cast a spell from among those cards" after a mill (one spell, whoever owns the cards).
     'mayCastOneMilled',
     // Issue 159: "this creature gains all activated abilities of that card until end of turn".
@@ -893,6 +909,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'roomFullyUnlocked',
     // CR 702.110b: "When this creature exploits a creature" (Exploit).
     'exploits',
+    // CR 613.1b: "When you gain control of this permanent from another player" (Risky Move).
+    'gainsControlOfThis',
     'becomesTarget',
     'chapter',
     // D-111: steps and phases, draws, combat damage dealt, leaving the battlefield.
@@ -1000,6 +1018,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'becomesTargetSpell',
     // Professor Hojo: "one or more creatures you control become the target of an activated ability" (`becomesTarget` with `activatedOnly` and `batch`).
     'becomesTargetActivated',
+    // Unsettled Mariner: "whenever you or a permanent you control becomes the target of a spell or ability an opponent controls" (`becomesTarget` with `orYou`).
+    'becomesTargetOrYou',
     // D-229: "casts their second spell each turn" (`castSpell` with `nth`).
     'castNth',
     // Issue 100: "whenever you cast your first instant or sorcery spell each turn" (`castSpell` with `firstOfKind`).
@@ -1145,6 +1165,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'toxic',
     'splitSecond',
     'typecycling',
+    // CR 702.53a: Transmute.
+    'transmute',
     'ninjutsu',
     'multikicker',
     // CR 702.33b, 702.33f: "Kicker {G} and/or {1}{U}", two kicker costs (Eldrazi Incursion deck, issue 115).
@@ -1268,6 +1290,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'rollDiceExtraIgnoreLowest',
     // "If you would proliferate, proliferate twice instead" (Tekuthal, CR 614.1a).
     'proliferateDouble',
+    // "If you would flip a coin, instead flip two coins and ignore one" (Krark's Thumb, CR 705.3, 614.1a).
+    'coinFlipTwice',
     // "If you tap a permanent for mana, it produces twice as much of that mana instead" (Mana Reflection, CR 106.12, 614.1a).
     'manaDouble',
     // "If a creature you control would explore, instead it explores, then it explores again" (Topography Tracker, CR 701.44a, 614.1a).
@@ -2096,6 +2120,12 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'dieResultAbove',
     // CR 701.30d: "If you win" after a clash.
     'clashWon',
+    // CR 705.2: "If you win the flip" after "flip a coin".
+    'coinFlipWon',
+    // CR 705.2: "If you win all the flips" (Squee's Revenge).
+    'coinFlipsAllWon',
+    // CR 705.2: "If you won five flips this way" (Yusri).
+    'coinFlipsWonAtLeast',
     // CR 701.38a: "If time gets more votes", "if the vote is tied" after a vote.
     'voteMost',
     'voteTied',
@@ -2436,6 +2466,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'greatestSharedCreatureType',
     // D-187: "for each time it has attacked this turn" (a static ability's +N/+N).
     'timesAttacked',
+    // CR 205.3m (Coat of Arms): "for each other creature that shares a creature type with it".
+    'sharedCreatureTypes',
     // Issue 81 (Omnath): "for each unspent mana you have" (a static ability's +N/+N).
     'unspentMana',
     // CR 122.1: "for each unity counter on this enchantment" (a static ability's +N/+N).
@@ -2527,9 +2559,15 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'dieResult',
     // Reckless Endeavor (CR 706.3): "the other result" of two dice rolled, one result chosen.
     'otherDieResult',
+    // "Flip that many coins. For each flip you win, draw a card" (Yusri, CR 705.2, 608.2d): the coins flipped and won, the heads, the number chosen.
+    'coinFlipsMade',
+    'coinFlipsWon',
+    'coinFlipsHeads',
+    'coinFlipsLost',
+    'chosenNumber',
   ],
   // D-405: 'library' is "then shuffle and put that card on top".
-  searchDestinationKinds: ['battlefield', 'hand', 'graveyard', 'library', 'exile'],
+  searchDestinationKinds: ['battlefield', 'hand', 'graveyard', 'library', 'libraryNth', 'exile'],
   // D-121, D-124: the named alternative costs (Overload, Evoke, Dash, Spectacle, Escape).
   castAlternatives: [
     // Issue 105: energy rather than the mana cost, granted by a static ability of a permanent (`grantEnergyAlternative`).
@@ -2749,6 +2787,8 @@ export const ABILITY_FEATURES = [
   /** Wayta (CR 601.2c, 602.2b): `ActivatedAbility.costReducedIfTargets`, a reduction read once the targets are chosen. */
   'costReducedIfTargets',
   'oncePerTurn',
+  /** "Activate no more than twice each turn." (CR 602.5b): `ActivatedAbility.timesPerTurn`. */
+  'timesPerTurn',
   /** "{X}{G}: ... X can't be 0." (CR 107.3a, 602.2b): `ActivatedAbility.xNotZero`. */
   'activatedXNotZero',
   /** "Exhaust — {cost}: ..." (CR 702.177a, issue 345): `ActivatedAbility.exhaust`, activated only once. */
@@ -2841,6 +2881,10 @@ export const ABILITY_FEATURES = [
   'lookTakeFromPlayer',
   /** "Look at the top three cards of target player's library" (Orcish Spy, CR 401.2, 701.20e): the engine's `lookAtTop` with nothing taken (`take.max` 0, `rest` `top`). */
   'lookTakeNothing',
+  /** "Each creature with power 4 or greater you control deals damage equal to its power to that permanent" (The Bears of Littjara, CR 120.3, 608.2h): the engine's `dealDamageFromEach` with `amount: 'power'`. */
+  'dealDamageFromEachPower',
+  /** "Put a land card from their graveyard onto the battlefield tapped under your control" (Realmbreaker, CR 608.2d, 404.1): the engine's `ChooseSelector.fromGraveyardOf` of a `moveToZone`. */
+  'chooseFromGraveyardOf',
   /** "Look at the top card of your library. You may reveal it if it's a land card." (Fisher's Talent, CR 701.20a, 701.20b): the engine's `lookAtTop` with `take.to` `reveal`: the card is only shown and stays on top. */
   'lookTakeReveal',
   /** "If you would create a Fish token, create a 3/3 blue Shark creature token instead." (Fisher's Talent, CR 614.1a, 616.1f): the engine's `tokensInstead` in `swap` mode. */
@@ -2871,6 +2915,8 @@ export const ABILITY_FEATURES = [
   'chooseFromCommandZone',
   /** "You may put a creature card from defending player's hand onto the battlefield" (Zara, CR 608.2d, 402.3): the engine's `ChooseSelector.fromHandOf` of a `moveToZone` onto the battlefield. */
   'chooseFromDefendersHand',
+  /** "... and that opponent chooses target creature" (CR 601.2c, 602.2b, 109.4): the engine's `TargetSpec.chosenByControllerOf`. */
+  'targetChosenByControllerOf',
   /** "Put any number of land cards that player owns from exile onto the battlefield under your control" (Oblivion Sower, CR 608.2d, 108.3): the engine's `ChooseSelector.fromExileOf` of a `moveToZone` onto the battlefield. */
   'chooseFromExileOwnedBy',
   /** "Return it to the battlefield face down ... It's a Forest land" (Yedora, CR 708.2, 708.3, 613.2b): the engine's `moveToZone.faceDownAs`, a face-down land with the Forest subtype. */
@@ -3047,6 +3093,8 @@ export const TRIGGER_FEATURES = [
   'becomesTargetSpell',
   /** "Whenever one or more creatures you control become the target of an activated ability" (CR 603.2c, 602.2): the engine's `becomesTarget` with `activatedOnly` and `batch`. */
   'becomesTargetActivated',
+  /** "Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls" (CR 603.2, 115.1): the engine's `becomesTarget` with `orYou`. */
+  'becomesTargetOrYou',
   /** "Whenever an opponent casts their second spell each turn" (CR 601.2i, D-229): the engine's `castSpell` with `nth`. */
   'castNth',
   /** "Whenever you cast your first instant or sorcery spell each turn" (CR 601.2i): the engine's `castSpell` with `firstOfKind`. */
@@ -3782,6 +3830,12 @@ export const CONDITION_KINDS = [
   'dieResultAbove',
   /** "If you win" after a clash (CR 701.30d): the engine's `clashWon`. */
   'clashWon',
+  /** "If you win the flip" after "flip a coin" (CR 705.2): the engine's `coinFlipWon`. */
+  'coinFlipWon',
+  /** "If you win all the flips" (Squee's Revenge, CR 705.2): the engine's `coinFlipsAllWon`. */
+  'coinFlipsAllWon',
+  /** "If you won five flips this way" (Yusri, CR 705.2): the engine's `coinFlipsWonAtLeast`. */
+  'coinFlipsWonAtLeast',
   /** "If time gets more votes" after a vote (CR 701.38a): the engine's `voteMost`. */
   'voteMost',
   /** "If the vote is tied" after a vote (CR 701.38a): the engine's `voteTied`. */
@@ -4179,6 +4233,8 @@ export const AMOUNT_KINDS = [
   'greatestSharedCreatureType',
   /** "For each time it has attacked this turn" (CR 508.1, D-187): the engine's `timesAttacked`, a static ability's +N/+N. */
   'timesAttacked',
+  /** "For each other creature on the battlefield that shares a creature type with it" (CR 205.3m, Coat of Arms): the engine's `sharedCreatureTypes`, a static ability's +N/+N. */
+  'sharedCreatureTypes',
   /** "For each unspent mana you have" (CR 106.4, issue 81): the engine's `unspentMana`, a static ability's +N/+N. */
   'unspentMana',
   /** "For each unity counter on this enchantment" (CR 122.1, 613.4c): the engine's `countersOnSource`, a static ability's +N/+N. */
@@ -4285,6 +4341,11 @@ export const AMOUNT_KINDS = [
   'dieResult',
   /** "The other result" of two dice rolled and one result chosen (Reckless Endeavor, CR 706.3): the engine's `otherDieResult` amount. */
   'otherDieResult',
+  'coinFlipsMade',
+  'coinFlipsWon',
+  'coinFlipsHeads',
+  'coinFlipsLost',
+  'chosenNumber',
   'bound',
 ] as const;
 export type AmountKind = (typeof AMOUNT_KINDS)[number];
@@ -4295,6 +4356,8 @@ export const SEARCH_DESTINATION_KINDS = [
   'hand',
   'graveyard',
   'library',
+  // CR 701.24b, 401.7: the card found stays in the library and is put Nth from the top once the rest is shuffled (`SearchDestination.position`).
+  'libraryNth',
   'exile',
 ] as const;
 export type SearchDestinationKind = (typeof SEARCH_DESTINATION_KINDS)[number];
@@ -4379,6 +4442,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   costReducedBy: true,
   costReducedIfTargets: true,
   oncePerTurn: true,
+  timesPerTurn: true,
   activatedXNotZero: true,
   exhaust: true,
   activatorOpponents: true,
@@ -4426,6 +4490,8 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   lookTakeKinds: true,
   lookTakeFromPlayer: true,
   lookTakeNothing: true,
+  dealDamageFromEachPower: true,
+  chooseFromGraveyardOf: true,
   lookTakeReveal: true,
   tokensSwap: true,
   chooseRevealedHand: true,
@@ -4441,6 +4507,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   moveWithCountersAmount: true,
   chooseFromCommandZone: true,
   chooseFromDefendersHand: true,
+  targetChosenByControllerOf: true,
   chooseFromExileOwnedBy: true,
   moveFaceDownLand: true,
   manifestFromHand: true,
@@ -4608,6 +4675,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   switchPt: true,
   loseAllAbilities: true,
   loseHexproofShroud: true,
+  loseKeywordEffect: true,
   setTypes: true,
   setColors: true,
   changeText: true,
@@ -4640,6 +4708,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   eachPlayerRollsBarHighest: true,
   controlBlocks: true,
   coinFlip: true,
+  repeatable: true,
   clash: true,
   scry: true,
   surveil: true,
@@ -4718,6 +4787,8 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   reflexive: true,
   mayCast: true,
   mayCastSpells: true,
+  mayCastHandFree: true,
+  doubleNextCombatDamage: true,
   mayCastOneMilled: true,
   gainActivatedAbilitiesOf: true,
   gainFlashbackFromManaCost: true,
@@ -4821,6 +4892,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   doorUnlocked: true,
   roomFullyUnlocked: true,
   exploits: true,
+  gainsControlOfThis: true,
   becomesTarget: true,
   chapter: true,
   step: true,
@@ -4879,6 +4951,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   triggerCondition: true,
   becomesTargetSpell: true,
   becomesTargetActivated: true,
+  becomesTargetOrYou: true,
   castNth: true,
   castFirstOfKind: true,
   castDuringOpponentTurn: true,
@@ -4976,6 +5049,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   toxic: true,
   splitSecond: true,
   typecycling: true,
+  transmute: true,
   ninjutsu: true,
   multikicker: true,
   kickerAndOr: true,
@@ -5050,6 +5124,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   energyGainBonus: true,
   rollDiceExtraIgnoreLowest: true,
   proliferateDouble: true,
+  coinFlipTwice: true,
   manaDouble: true,
   exploreAgain: true,
   countersPlus: true,

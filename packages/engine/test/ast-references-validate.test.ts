@@ -125,6 +125,8 @@ describe('amounts that read an object', () => {
       // CR 205.3m (Skemfar Shadowsage): the greatest number of creatures you control that share a creature type.
       'greatestSharedCreatureType',
       'timesAttacked',
+      // CR 205.3m (Coat of Arms): "for each other creature that shares a creature type with it".
+      'sharedCreatureTypes',
       // Issue 81 (Omnath): "for each unspent mana you have".
       'unspentMana',
       // Call for Unity: "for each unity counter on ~".
@@ -203,6 +205,11 @@ describe('amounts that read an object', () => {
       'aurasAttachedToTriggerSubject',
       'dieResult',
       'otherDieResult',
+      'coinFlipsMade',
+      'coinFlipsWon',
+      'coinFlipsHeads',
+      'coinFlipsLost',
+      'chosenNumber',
     ]);
   });
 });

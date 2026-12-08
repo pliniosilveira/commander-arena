@@ -37,6 +37,7 @@ import { CHOOSER_CONDITION_RULES } from './choosers';
 import { CHOSEN_PLAYER_CONDITION_RULES } from './chosen-player';
 import { CONTROL_LIST_CONDITION_RULES } from './control-list';
 import { COSIMA_F2_CONDITION_RULES } from './cosima-f2';
+import { COIN_COUNT_CONDITION_RULES } from './coin-counts';
 import { COUNTER_COUNT_CONDITION_RULES } from './counter-count';
 import { COUNTER_GROUP_A_CONDITION_RULES } from './counter-group-a';
 import { COUNTER_TRIGGER_CONDITION_RULES } from './counter-triggers';
@@ -104,6 +105,7 @@ import { REVOLT_CONDITION_RULES } from './revolt';
 import { RING_TEMPTED_CONDITION_RULES } from './ring-tempted';
 import { SACRIFICED_THIS_TURN_CONDITION_RULES } from './sacrificed-this-turn';
 import { SACRIFICED_TO_ACTIVATE_CONDITION_RULES } from './sacrificed-to-activate';
+import { SELF_ON_BATTLEFIELD_CONDITION_RULES } from './self-on-battlefield';
 import { SELF_STATE_CONDITION_RULES } from './self-state';
 import { SPELLS_CAST_CONDITION_RULES } from './spells-cast';
 import { SUBJECT_GREATER_CONDITION_RULES } from './subject-greater';
@@ -120,7 +122,7 @@ import { THEY_ARENT_ATTACKING_YOU_CONDITION_RULES } from './they-arent-attacking
 import { THEY_ATTACKED_YOU_CONDITION_RULES } from './they-attacked-you';
 import { UNBOUND_B_CONDITION_RULES } from './unbound-b';
 import { UNBOUND_I_CONDITION_RULES } from './unbound-i';
-import { CONDITION_UNLESS_PAYS } from './unless';
+import { CONDITION_UNLESS_PAYS, CONDITION_UNLESS_PAYS_REPEAT } from './unless';
 import { VELOCI_B_CONDITION_RULES } from './veloci-b';
 import { VIRTUE_AURA_CONDITION_RULES } from './virtue-auras';
 import { VOTE_RESULT_CONDITION_RULES } from './vote-results';
@@ -669,6 +671,8 @@ export const CONDITION_RULES = [
   ...COSIMA_F2_CONDITION_RULES,
   // Issue 89 (Animate Dead): "it's on the battlefield", the intervening "if" of an Aura's enters ability.
   ...IT_ON_BATTLEFIELD_CONDITION_RULES,
+  ...SELF_ON_BATTLEFIELD_CONDITION_RULES,
+  ...COIN_COUNT_CONDITION_RULES,
   // Valakut Exploration: "there are cards exiled with ~", before the plain count whose phrase ("there are") is a prefix of it.
   ...EXILED_WITH_CONDITION_RULES,
   // Issue 26 (the Danitha deck, D-412): "you control a Squirrel or returned a Squirrel card to your hand this way", before the plain count whose phrase is a prefix of it.
@@ -831,6 +835,7 @@ export const CONDITION_RULES = [
   // CR 700.8c: "you have a full party".
   ...PARTY_CONDITION_RULES,
   ...MANA_VALUE_AT_LEAST_CONDITION_RULES,
+  CONDITION_UNLESS_PAYS_REPEAT,
   CONDITION_UNLESS_PAYS,
   CONDITION_UNLESS_ESCAPED,
   CONDITION_IF_YOU_DO,

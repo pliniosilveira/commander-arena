@@ -779,12 +779,23 @@ export function checkDragonsEffect(
         scope.combatDamageTrigger !== true &&
         scope.mainPhaseTrigger !== true &&
         scope.combatPhaseCondition !== true &&
-        scope.combatStepSpell !== true
+        scope.combatStepSpell !== true &&
+        !(e.thenMain === true && scope.mainPhaseSpell === true)
       ) {
         issue(
           out,
           path,
           'an additional combat phase is added by a triggered ability of an attack or of combat damage, one that checks that it is your main phase, an effect that checks that it is your combat phase, or a spell cast only during a step of combat',
+        );
+      }
+      if (e.thenMain !== undefined && e.thenMain !== true) {
+        issue(out, `${path}.thenMain`, 'thenMain must be true when present');
+      }
+      if (e.thenMain === true && scope.mainPhaseSpell !== true) {
+        issue(
+          out,
+          `${path}.thenMain`,
+          'an additional main phase is added by the text of a sorcery',
         );
       }
       // Illusionist's Gambit (CR 508.1c, 508.1d): what binds "those creatures" in that combat: a set of permanents, and at least one of the requirement and the restriction.
@@ -1282,6 +1293,28 @@ export function checkDragonsReplacement(r: Replacement, path: string, out: AstIs
         }
         if (typeof c?.counter !== 'string' || c.counter === '') {
           issue(out, `${path}.extraCounters[${i}].counter`, 'a kind of counter');
+        }
+        if (c?.count !== undefined && (!Number.isInteger(c.count) || c.count < 1)) {
+          issue(out, `${path}.extraCounters[${i}].count`, 'count is a positive whole number');
+        }
+      });
+    }
+  }
+  if (r.gainsIfCreature !== undefined) {
+    if (!Array.isArray(r.gainsIfCreature) || r.gainsIfCreature.length === 0) {
+      issue(
+        out,
+        `${path}.gainsIfCreature`,
+        'gainsIfCreature lists at least one keyword, or is absent',
+      );
+    } else {
+      r.gainsIfCreature.forEach((k, i) => {
+        if (k?.kind !== 'changeling' && !GRANTABLE_KEYWORDS.includes(k?.kind)) {
+          issue(
+            out,
+            `${path}.gainsIfCreature[${i}]`,
+            'only keywords without parameters can be gained',
+          );
         }
       });
     }

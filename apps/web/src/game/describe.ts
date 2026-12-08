@@ -453,7 +453,9 @@ export function describeEvent(
       // CR 705.2: the call, the side that came up and whether the player won the flip.
       return line(
         'major',
-        `${who(event.seat)} ${verb(event.seat, 'flip', 'flips')} a coin, calling ${event.call}: it comes up ${event.result}, ${event.won ? 'won' : 'lost'}.`,
+        event.call === null
+          ? `${who(event.seat)} ${verb(event.seat, 'flip', 'flips')} a coin: it comes up ${event.result}.`
+          : `${who(event.seat)} ${verb(event.seat, 'flip', 'flips')} a coin, calling ${event.call}: it comes up ${event.result}, ${event.won ? 'won' : 'lost'}.`,
         event.seat,
         [],
         'CR 705.2',
@@ -1375,6 +1377,15 @@ export function describeEvent(
         `${who(event.seat)} ${verb(event.seat, 'target', 'targets')} ${name(event.object)} with ${label(event.by)}.`,
         event.seat,
         [event.object, event.by],
+        'CR 601.2c',
+      );
+    case 'playerBecameTarget':
+      // CR 601.2c, 114.1 (Unsettled Mariner): a player is chosen as the target of a spell or ability. A detail line, like `becameTarget`.
+      return line(
+        'detail',
+        `${who(event.seat)} ${verb(event.seat, 'target', 'targets')} ${who(event.player)} with ${label(event.by)}.`,
+        event.seat,
+        [event.by],
         'CR 601.2c',
       );
     case 'crimeCommitted':

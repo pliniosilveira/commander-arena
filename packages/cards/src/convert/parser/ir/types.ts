@@ -203,6 +203,8 @@ export interface IrNoun extends IrNode {
    * (the engine's `TargetSpec.chosenBy` 'triggerPlayer').
    */
   readonly chosenByTriggerPlayer?: true;
+  /** "any target of an opponent's choice" (Karplusan Minotaur, CR 115.1, 603.3d): the engine's `TargetSpec.chosenBy: 'opponent'`. */
+  readonly chosenByOpponent?: true;
   /**
    * "target opponent chosen at random from among your opponents" (Explosion of Riches, CR 115.1, 603.3d): nobody chooses the target; the engine picks it with its seeded generator as the
    * ability goes on the stack (the engine's `TargetSpec.random`).
@@ -998,6 +1000,8 @@ export type IrAmount =
   | { readonly kind: 'exiledStillThere'; readonly span: Span }
   // Issue 144 (CR 608.2c): "for each card put into your graveyard this way", the cards the instruction before it moved
   | { readonly kind: 'movedCount'; readonly span: Span }
+  // CR 705.2 (Mirror March): "for each flip you won", the coins the text flipped before it that the controller won
+  | { readonly kind: 'coinFlipsWon'; readonly span: Span }
   // Oona, Queen of the Fae (issue 138, CR 608.2c, 105.1): "for each card of the chosen color exiled this way", the cards the instruction before it exiled that have the color a "Choose a color" chose
   | { readonly kind: 'exiledOfChosenColor'; readonly span: Span }
   // D-654 (CR 603.10a, 113.7a): "for each Aura you controlled that was attached to it": the Auras of the controller that were attached to the permanent the trigger is about
@@ -1070,6 +1074,8 @@ export interface IrCondition extends IrNode {
         readonly kind: 'unlessPays';
         readonly who: IrNoun;
         readonly cost: readonly IrCost[];
+        /** "... unless you pay {3} and repeat this process" (Crooked Scales, CR 118.12a): the engine's `unlessPays.repeat`. */
+        readonly repeat?: true;
         /** "... or pays 3 life" (Indulgent Tormentor, CR 118.12a): the other cost the player may pay instead of `cost`. */
         readonly orCost?: readonly IrCost[];
       }
@@ -1170,6 +1176,14 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'dieResultAbove'; readonly than: IrAmount }
     // CR 701.30d: "you win", the controller won the clash the text made before it
     | { readonly kind: 'clashWon' }
+    // CR 705.2: "you win the flip" / "you lose the flip", the controller's call against the coin the text flipped before it
+    // `they`: "If they lose the flip" (Planar Chaos): the flip of another player ("that player flips a coin") the text made before it.
+    | { readonly kind: 'coinFlipWon'; readonly they?: true }
+    | { readonly kind: 'coinFlipLost'; readonly they?: true }
+    // "If you win all the flips" (Squee's Revenge, CR 705.2)
+    | { readonly kind: 'coinFlipsAllWon' }
+    // "If you won five flips this way" (Yusri, CR 705.2): at least that many coins won
+    | { readonly kind: 'coinFlipsWonAtLeast'; readonly count: number }
     // "If X is 10 or more" (CR 107.3, 608.2c): the X announced for the spell, against a number
     // D-271 (CR 113.6b, 603.4): "~ is in your graveyard": the card itself, in its owner's graveyard
     | { readonly kind: 'thisInYourGraveyard' }
@@ -1179,6 +1193,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'thisExiled' }
     // Issue 89 (CR 603.4, Animate Dead): "it's on the battlefield": the permanent the trigger is about, which is the source, is still on the battlefield
     | { readonly kind: 'thisOnBattlefield' }
+    // CR 400.7 (Frenetic Sliver): "~ is on the battlefield" read as a leading condition of an effect
+    | { readonly kind: 'selfOnBattlefield' }
     // Valakut Exploration (CR 603.4, 607.2a): "there are cards exiled with ~": at least one card the permanent exiled with its linked ability is still in exile
     // `atLeast` (Colfenor's Urn, "if three or more cards have been exiled with ~"): at least that many of them; left out, one.
     // `viaIt` (Evercoat Ursine, "if there are cards exiled with it"): the permanent is named by the pronoun "it", which the lowering reads only where "it" is the subject of the trigger, `~`.
@@ -2150,6 +2166,8 @@ export interface IrTrigger extends IrNode {
   /** 'becomesAttached' (Siona, CR 701.3): the permanent the subject became attached to. */
   readonly host?: IrNoun;
   readonly args: Readonly<Record<string, IrArg>>;
+  /** "whenever you lose a coin flip" (Karplusan Minotaur, CR 705.2): the engine's `winsCoinFlip` with `lost`. */
+  readonly lost?: true;
   /** "enters or attacks": one ability, two events (CR 603.2c). */
   readonly alternatives?: readonly IrTrigger[];
   /** 'step': which step or phase the trigger is at the beginning of (stage P18, CR 500.2). */
@@ -2180,6 +2198,8 @@ export interface IrTrigger extends IrNode {
   readonly spellOnly?: true;
   /** 'becomesTarget' (Limit Break deck, Professor Hojo, CR 602.2): only an activated ability triggers it. */
   readonly activatedOnly?: true;
+  /** 'becomesTarget' (Unsettled Mariner, CR 603.2, 115.1): "you or a permanent you control becomes the target": the controller of the ability as a player triggers it too. */
+  readonly orYou?: true;
   /**
    * 'dealsCombatDamage': what the damage went to (stage P18, CR 120.2a); none is "any". 'noncombatDamageDealt' (issue 25, D-333, CR 120.2b): the player
    * damaged, `player` or `opponent` (never a creature). `playerOrPlaneswalker` (D-373): "to a player or planeswalker".
@@ -2408,6 +2428,11 @@ export type IrStaticEffect =
    */
   | { readonly kind: 'ptTimesAttacked'; readonly power: boolean; readonly toughness: boolean }
   /**
+   * "Each creature gets +1/+1 for each other creature on the battlefield that shares at least one creature type with it" (Coat of Arms, CR 205.3m, 613.4c): +1 to each stat whose flag is
+   * set, for each other creature that has a creature type the creature the effect affects has (the engine's `sharedCreatureTypes`).
+   */
+  | { readonly kind: 'ptSharedCreatureTypes'; readonly power: boolean; readonly toughness: boolean }
+  /**
    * "~'s power and toughness are each equal to the number of cards in your hand", "~'s power is equal to
    * ..." (stage P20, CR 604.3, 208.2a): a characteristic-defining ability; `stats` is what the text
    * defines and `count` the number it is equal to (`amount.number-of`).
@@ -2439,6 +2464,8 @@ export type IrStaticEffect =
       readonly commanderIdentity?: true;
       /** "protection from creatures" (Danitha deck group 1b, D-402, CR 702.16a, 205.2a): the card types named, as the engine's card type words (`creature`). */
       readonly cardTypes?: readonly string[];
+      /** "protection from Dogs" (Feline Sovereign, CR 702.16a, 205.3m): the creature types named, singular, as the engine's creature type words. */
+      readonly subtypes?: readonly string[];
       /** "protection from the chosen card type" (Hashaton deck group 6, D-376, CR 702.16a): the card type the source of the ability chose as it entered. */
       readonly chosenCardType?: true;
       /** "protection from the chosen color" (Flickering Ward, D-652, CR 702.16a): the color the source chose as it entered; `exceptSource`: "This effect doesn't remove ~." */
@@ -3156,6 +3183,8 @@ export interface IrKeyword extends IrNode {
   readonly gift?: 'card' | 'tappedFish' | 'extraTurn' | 'octopus';
   /** The cost of a keyword that has one: "Cycling {2}" (CR 702.29a). */
   readonly cost?: readonly IrCost[];
+  /** "Cumulative upkeep—Flip a coin." (Karplusan Minotaur, CR 702.24a): the engine's `flipCoin` of the keyword; `cost` is empty. */
+  readonly flipCoin?: true;
   /** "Kicker {X}. X can't be 0." (Thieving Skydiver, CR 702.33a, 107.3a): the kicker cost is {X}, announced as at least 1. */
   readonly xNotZero?: true;
   /** "Equip—Pay {3} or remove a counter from ~" (Gavel of the Righteous, CR 702.6a, 118.3), "Reconfigure—Pay {2} or {E}{E}{E}" (Razorfield Ripper, CR 702.151a, 601.2b): the other way to pay, which `cost` is the first of. */
@@ -3348,6 +3377,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'shortfall',
   'exiledStillThere',
   'movedCount',
+  'coinFlipsWon',
   'aurasAttachedToIt',
   'manaSpent',
   'votesFor',

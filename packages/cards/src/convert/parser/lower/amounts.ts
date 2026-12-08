@@ -1112,6 +1112,13 @@ export function lowerAmount(
         rule,
       };
     }
+    case 'coinFlipsWon': {
+      // CR 705.2 (Mirror March): the flips the text made before this amount that the controller won; nothing flipped before it, nothing to count.
+      const blocked = needs('coinFlipsWon');
+      if (blocked !== null) return blocked;
+      if (!ctx.coinTallied) return { ok: false, needs: [], at: amount.span, rule };
+      return { ok: true, value: { kind: 'coinFlipsWon' }, rule };
+    }
     case 'movedCount': {
       // CR 608.2c (issue 144): "for each card put into your graveyard this way": the cards the move to the graveyard before it moved.
       const blocked = needs('movedCount');
@@ -1631,4 +1638,5 @@ export const AMOUNT_NEEDS = [
   'amount:triggerSpellX',
   'amount:votesFor',
   'amount:movedCount',
+  'amount:coinFlipsWon',
 ] as const;

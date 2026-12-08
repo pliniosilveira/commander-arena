@@ -15,7 +15,7 @@ import type {
   Supertype,
 } from '@commander-arena/engine';
 import type { IrClause, IrTypeList } from '../ir/types';
-import { grantedKeyword } from '../rules/keyword/vocabulary';
+import { grantedKeyword, keywordKind } from '../rules/keyword/vocabulary';
 import { lowerAmount } from './amounts';
 import { arg, type Effects, eachObject, failure, operand } from './clauses';
 import { missingFeatures } from './features';
@@ -361,6 +361,39 @@ export const LOSE_HEXPROOF_SHROUD: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Permanents your opponents control lose hexproof and indestructible until end of turn" (CR 613.1f, 611.2c): the engine's `loseKeywordEffect`, one for each keyword of the
+ * list (parameterless keywords only: `keywordKind` knows them).
+ */
+export const LOSE_KEYWORDS: Lowering<IrClause, Effects> = {
+  head: 'loseKeywords',
+  id: 'lower.lose-keywords',
+  needs: ['effect:loseKeywordEffect', 'duration:untilEndOfTurn'],
+  takesDuration: true,
+  lower(clause, ctx) {
+    const words = arg(clause, 'keywords');
+    if (!endsWithTurn(clause) || words?.kind !== 'keywordList') return failure(clause);
+    const kinds: Keyword['kind'][] = [];
+    for (const name of words.names) {
+      const kind = keywordKind(name);
+      if (kind === undefined) return failure(clause);
+      kinds.push(kind);
+    }
+    const effects: Effect[] = [];
+    for (const keyword of kinds) {
+      const lowered = eachObject(clause, ctx, (objects) => ({
+        kind: 'loseKeywordEffect',
+        objects,
+        keyword,
+        duration: END,
+      }));
+      if (!lowered.ok) return lowered;
+      effects.push(...lowered.value);
+    }
+    return { ok: true, value: effects, rule: clause.rule };
+  },
+};
+
 /** "Target creature has base power and toughness 4/4 until end of turn" (CR 613.4b). */
 export const SET_PT: Lowering<IrClause, Effects> = {
   head: 'setPt',
@@ -369,10 +402,12 @@ export const SET_PT: Lowering<IrClause, Effects> = {
   takesDuration: true,
   lower(clause, ctx) {
     const base = arg(clause, 'basePt');
-    // No duration (Admiral Brass, CR 611.2a): only "it", for as long as the permanent stays; the engine's `permanent`.
+    // No duration (Admiral Brass, CR 611.2a): only "it", for as long as the permanent stays; the engine's `permanent`. Also any number of targets (The Bears of Littjara).
     const noun = arg(clause, 'objects');
     const lasting =
-      clause.duration === undefined && noun?.kind === 'noun' && noun.det === 'anaphor';
+      clause.duration === undefined &&
+      noun?.kind === 'noun' &&
+      (noun.det === 'anaphor' || noun.anyNumber === true);
     // Will Kenrith (CR 611.2a, 500.1): "until your next turn" ends as the next turn of the controller begins.
     const nextTurn = endsWithYourNextTurn(clause);
     if (base?.kind !== 'basePt' || (!endsWithTurn(clause) && !lasting && !nextTurn)) {
@@ -430,6 +465,24 @@ export const GAIN_ALL_CREATURE_TYPES: Lowering<IrClause, Effects> = {
       clause,
       ctx,
       (objects) => ({ kind: 'setTypes', objects, allCreatureTypes: true, duration: END }),
+      'objects',
+      TRIGGER_SUBJECT,
+    );
+  },
+};
+
+/** "Target creature loses all creature types until end of turn" (Amoeboid Changeling, CR 205.3m, 613.1d): every creature type taken from the objects, in layer 4. */
+export const LOSE_ALL_CREATURE_TYPES: Lowering<IrClause, Effects> = {
+  head: 'loseAllCreatureTypes',
+  id: 'lower.lose-all-creature-types',
+  needs: ['effect:setTypes', 'duration:untilEndOfTurn'],
+  takesDuration: true,
+  lower(clause, ctx) {
+    if (!endsWithTurn(clause)) return failure(clause);
+    return eachObject(
+      clause,
+      ctx,
+      (objects) => ({ kind: 'setTypes', objects, loseCreatureTypes: true, duration: END }),
       'objects',
       TRIGGER_SUBJECT,
     );

@@ -73,7 +73,33 @@ const RETURN_AT_END_STEP: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "Return ~ to its owner's hand at the beginning of the next end step" (CR 603.7, 603.7c): the delayed move of the source itself. */
+const RETURN_SELF_AT_END_STEP: Lowering<IrClause, Effects> = {
+  head: 'returnSelfAtEndStep',
+  id: 'lower.return-self-at-end-step',
+  needs: [
+    'effect:delayedTrigger',
+    'effect:moveToZone',
+    'selector:this',
+    'ability:delayedReturnToHand',
+  ],
+  lower(clause) {
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'delayedTrigger',
+          at: { step: 'endStep', whose: 'each' },
+          effect: { kind: 'moveToZone', objects: { kind: 'this' }, to: 'hand' },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const AHOY_G3_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   LOOK_HAND_PUT_ATTACKING,
   RETURN_AT_END_STEP,
+  RETURN_SELF_AT_END_STEP,
 ];

@@ -439,6 +439,7 @@ const EVENT_CARD_FIELDS: Readonly<Record<GameEvent['kind'], readonly string[]>> 
   proliferated: [],
   fought: [],
   becameTarget: [],
+  playerBecameTarget: [],
   legendRule: ['name'],
   librarySearched: [],
   topCardsLooked: [],

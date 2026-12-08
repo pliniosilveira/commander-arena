@@ -42,6 +42,7 @@ type ContinuousNode = Extract<
       | 'switchPt'
       | 'loseAllAbilities'
       | 'loseHexproofShroud'
+      | 'loseKeywordEffect'
       | 'setTypes'
       | 'setColors'
       | 'changeText'
@@ -164,6 +165,25 @@ function checkSetTypes(
   path: string,
   out: AstIssue[],
 ): void {
+  if (e.loseCreatureTypes !== undefined) {
+    // CR 205.3m, 613.1d: "loses all creature types" is its own effect, with nothing else to say.
+    if (e.loseCreatureTypes !== true) {
+      issue(out, `${path}.loseCreatureTypes`, 'loseCreatureTypes must be true when present');
+    }
+    if (
+      e.allCreatureTypes !== undefined ||
+      e.types !== undefined ||
+      e.subtypes !== undefined ||
+      e.additive !== undefined ||
+      e.supertypes !== undefined ||
+      e.name !== undefined ||
+      e.basePt !== undefined ||
+      e.whileHasCounter !== undefined
+    ) {
+      issue(out, path, 'loseCreatureTypes removes every creature type alone: nothing else with it');
+    }
+    return;
+  }
   if (e.allCreatureTypes !== undefined) {
     // CR 205.3m, 702.73a: "gain all creature types" is its own effect: added to what the object has, with nothing else to say.
     if (e.allCreatureTypes !== true) {
@@ -443,6 +463,11 @@ export function checkContinuousEffect(
     case 'loseAllAbilities':
     case 'loseHexproofShroud':
     case 'switchPt':
+      break;
+    case 'loseKeywordEffect':
+      if (typeof e.keyword !== 'string' || e.keyword.length === 0) {
+        issue(out, `${path}.keyword`, 'loseKeywordEffect names a keyword');
+      }
       break;
     case 'setTypes':
       checkSetTypes(e, path, out);

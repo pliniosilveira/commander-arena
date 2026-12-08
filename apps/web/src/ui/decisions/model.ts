@@ -407,7 +407,10 @@ function handlers(
             // engine refuses `cancel` for it, so there is no button and Esc does nothing.
             // A copy of a spell is on the stack already (CR 707.10c): no cancel either.
             cancel:
-              d.forTrigger === true || d.forCopy === true || d.forChange === true
+              d.forTrigger === true ||
+              d.forCopy === true ||
+              d.forChange === true ||
+              d.forActivator !== undefined
                 ? null
                 : button('cancel', 'Cancel', () => act({ kind: 'cancel' })),
           },

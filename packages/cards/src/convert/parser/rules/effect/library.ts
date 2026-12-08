@@ -287,9 +287,9 @@ function takenNoun(
 }
 
 /** One kind of a list of kinds: a card type (lowercase in Oracle text, CR 205.2a) or a capitalised subtype (CR 205.3). */
-type KindItem = { readonly kind: 'type' | 'subtype'; readonly value: string };
+export type KindItem = { readonly kind: 'type' | 'subtype'; readonly value: string };
 
-const KIND_ITEM: Parser<KindItem> = choice(
+export const KIND_ITEM: Parser<KindItem> = choice(
   map(
     pattern(new RegExp(`(?:${CARD_TYPES})(?![\\p{L}\\p{N}])`, 'iu')),
     (m): KindItem => ({ kind: 'type', value: (m[0] ?? '').toLowerCase() }),

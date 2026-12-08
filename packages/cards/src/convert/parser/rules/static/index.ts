@@ -15,6 +15,7 @@ import { ALSO_TYPES_STATIC_RULES } from './also-types';
 import { ANGEL_PROTECTION_RULES } from './angels';
 import { ANGEL_PLAY_RULES } from './angels-play';
 import { ANIMATE_STATIC_RULES } from './animate';
+import { ARCANE_ADAPTATION_STATIC_RULES } from './arcane-adaptation';
 import { ARTIFACT_STATIC_RULES } from './artifacts';
 import { ARWEN_STATIC_RULES } from './arwen';
 import { ATTACHED_ASSIGN_AS_UNBLOCKED_STATIC_RULES } from './attached-assign-as-unblocked';
@@ -275,4 +276,6 @@ export const STATIC_RULES = [
   ...TREASURE_SPELL_GRANT_STATIC_RULES,
   // Issue 133 (the Sliver Swarm deck, group B): the legend rule that does not apply, a chosen type for groups, Encore for the cards of a graveyard.
   ...SLIVER_LORDS_STATIC_RULES,
+  // Everyone's Invited deck (issue 142), group 1: "Creatures you control are the chosen type in addition to their other types."
+  ...ARCANE_ADAPTATION_STATIC_RULES,
 ];

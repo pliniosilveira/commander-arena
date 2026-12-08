@@ -150,6 +150,7 @@ export const EFFECT_FLIP_COIN = defineRule<Clauses>({
     'flip two coins',
     'flip a coin until you lose a flip',
     'flip a coin and draw a card',
+    'flip a coin that many times',
     'flip coins',
     'flips a coin',
     'each player flips a coin',
@@ -157,14 +158,75 @@ export const EFFECT_FLIP_COIN = defineRule<Clauses>({
     'flip a',
   ],
   parse: (ctx, pos) => {
-    const r = spanned(pattern(new RegExp(`flip a coin${BOUNDARY}(?! and\\b| until\\b)`, 'iu')))(
-      ctx,
-      pos,
-    );
+    const r = spanned(
+      pattern(new RegExp(`flip a coin${BOUNDARY}(?! and\\b| until\\b| that many\\b)`, 'iu')),
+    )(ctx, pos);
     if (!r.ok) return r;
     return {
       ok: true,
       value: [makeClause('effect.flip-coin', 'flipCoin', {}, r.value.span)],
+      pos: r.pos,
+    };
+  },
+});
+
+/**
+ * `effect.flip-coin-until-lose`: "flip a coin until you lose a flip" (CR 705.2: each flip is called and won or lost; the controller flips again after every flip they win). The engine's
+ * `repeatWhile` of one flip while it is won. Not read: a number of coins, another player, "or choose to stop flipping" and the rest of a sentence.
+ */
+export const EFFECT_FLIP_COIN_UNTIL_LOSE = defineRule<Clauses>({
+  id: 'effect.flip-coin-until-lose',
+  family: 'effect',
+  leading: ['flip'],
+  cites: ['CR 705.2 (Flipping a Coin)'],
+  examples: ['flip a coin until you lose a flip'],
+  rejects: [
+    'flip a coin',
+    'flip a coin until you win a flip',
+    'flip a coin until you lose a flip or choose to stop flipping',
+    'flips a coin until they lose a flip',
+    'flip two coins until you lose a flip',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(new RegExp(`flip a coin until you lose a flip${BOUNDARY}(?! or\\b)`, 'iu')),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [makeClause('effect.flip-coin-until-lose', 'flipCoinUntilLose', {}, r.value.span)],
+      pos: r.pos,
+    };
+  },
+});
+
+/**
+ * `effect.player-flips-coin`: "that player flips a coin" (Planar Chaos; CR 705.2): the player the trigger is about flips the coin, calls it and wins or loses the flip; "If they lose
+ * the flip" reads their flip. The lowering reads it only where "that player" is a player of the trigger. Not read: "each player flips a coin", "target opponent flips a coin",
+ * "that player flips two coins", "that player flips a coin until they lose a flip".
+ */
+export const EFFECT_PLAYER_FLIPS_COIN = defineRule<Clauses>({
+  id: 'effect.player-flips-coin',
+  family: 'effect',
+  leading: ['that'],
+  cites: ['CR 705.2 (Flipping a Coin)'],
+  examples: ['that player flips a coin'],
+  rejects: [
+    'each player flips a coin',
+    'target opponent flips a coin',
+    'that player flips two coins',
+    'that player flips a coin until they lose a flip',
+    'that player flip a coin',
+    'flip a coin',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(new RegExp(`that player flips a coin${BOUNDARY}(?! until\\b)`, 'iu')),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [makeClause('effect.player-flips-coin', 'thatPlayerFlipsCoin', {}, r.value.span)],
       pos: r.pos,
     };
   },
@@ -444,6 +506,8 @@ export const ARDEN_EFFECT_RULES = [
   EFFECT_ROLL_DIE_ADD_NUMBER,
   EFFECT_ROLL_DIE,
   EFFECT_CLASH,
+  EFFECT_FLIP_COIN_UNTIL_LOSE,
   EFFECT_FLIP_COIN,
+  EFFECT_PLAYER_FLIPS_COIN,
   EFFECT_EACH_PLAYER_ROLLS_BAR_HIGHEST,
 ].map(quietly);

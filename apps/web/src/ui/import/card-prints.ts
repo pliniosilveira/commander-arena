@@ -238,11 +238,22 @@ export async function loadListedImages(
   return out;
 }
 
-/** The pictures of the listed printings of a deck, by `listedKey`; empty while asked for or when Scryfall cannot be reached. */
-export function useListedImages(keys: readonly ListedKey[]): ReadonlyMap<string, ListedImage> {
+/** What the deck lists know of the pictures of listed printings: those found so far, and whether a request is still out. */
+export interface ListedImages {
+  readonly images: ReadonlyMap<string, ListedImage>;
+  /** A printing asked for has no answer yet: draw nothing for it rather than another picture that the answer would replace. */
+  readonly pending: boolean;
+}
+
+/**
+ * The pictures of the listed printings of a deck, by `listedKey`. The pictures found stay while more are asked for (a printing
+ * picked on the deck screen changes the list), so a card already drawn is never drawn again in another picture; `pending` while
+ * a printing has no answer yet. A printing Scryfall cannot give is absent once it answered.
+ */
+export function useListedImages(keys: readonly ListedKey[]): ListedImages {
   const id = JSON.stringify([...new Set(keys.map(listedKey))].sort());
   const [found, setFound] = useState<{ id: string; images: ReadonlyMap<string, ListedImage> }>({
-    id: '',
+    id: '[]',
     images: new Map(),
   });
   useEffect(() => {
@@ -253,11 +264,11 @@ export function useListedImages(keys: readonly ListedKey[]): ReadonlyMap<string,
     if (wanted.length === 0) return;
     let alive = true;
     void loadListedImages(wanted).then((images) => {
-      if (alive) setFound({ id, images });
+      if (alive) setFound((now) => ({ id, images: new Map([...now.images, ...images]) }));
     });
     return () => {
       alive = false;
     };
   }, [id]);
-  return found.id === id ? found.images : new Map();
+  return { images: found.images, pending: id !== '[]' && found.id !== id };
 }

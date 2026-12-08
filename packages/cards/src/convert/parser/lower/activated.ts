@@ -1018,6 +1018,8 @@ interface Restrictions {
   readonly costReducedBy?: { readonly amount: Amount };
   /** "Activate only once each turn." (stage P31, D-140, CR 602.5b). */
   readonly oncePerTurn?: true;
+  /** "Activate no more than twice each turn." (CR 602.5b): at most this many activations a turn, 2 or more. */
+  readonly timesPerTurn?: number;
   /** "Activate only once." (Stalking Leonin): once in the life of the object, the engine's `exhaust` count. */
   readonly once?: true;
   /** "Only your opponents may activate this ability" (CR 602.2). */
@@ -1043,6 +1045,7 @@ function restrictionsOf(
   let costReducedBy: Restrictions['costReducedBy'];
   let costReducedIfTargets: Restrictions['costReducedIfTargets'];
   let oncePerTurn = false;
+  let timesPerTurn: number | undefined;
   let once = false;
   let activator: 'opponents' | undefined;
   let xNotZero = false;
@@ -1077,6 +1080,17 @@ function restrictionsOf(
       continue;
     }
     // "Activate only once each turn." (stage P31, D-140, CR 602.5b): an ordinary activation's own count; a mana ability has none.
+    if (restriction.perTurn !== undefined && restriction.perTurn >= 2) {
+      // "Activate no more than twice each turn." (CR 602.5b): an ordinary activation only, not with another per-turn limit, a timing or a test.
+      if (!allowTiming || timesPerTurn !== undefined || oncePerTurn) return failure(restriction);
+      if (restriction.condition !== undefined || restriction.timing !== undefined) {
+        return failure(restriction);
+      }
+      const blocked = gate(restriction, ['ability:timesPerTurn']);
+      if (blocked !== null) return blocked;
+      timesPerTurn = restriction.perTurn;
+      continue;
+    }
     if (restriction.perTurn !== undefined) {
       if (!allowOnce || oncePerTurn || restriction.perTurn !== 1) return failure(restriction);
       if (restriction.condition !== undefined) return failure(restriction);
@@ -1176,6 +1190,7 @@ function restrictionsOf(
     ...(costReducedBy === undefined ? {} : { costReducedBy }),
     ...(costReducedIfTargets === undefined ? {} : { costReducedIfTargets }),
     ...(oncePerTurn ? { oncePerTurn: true as const } : {}),
+    ...(timesPerTurn === undefined ? {} : { timesPerTurn }),
     ...(once ? { once: true as const } : {}),
     ...(activator === undefined ? {} : { activator }),
     ...(xNotZero ? { xNotZero: true as const } : {}),
@@ -1332,6 +1347,7 @@ function restrictionFields(restrictions: Restrictions) {
       ? {}
       : { costReducedIfTargets: restrictions.costReducedIfTargets }),
     ...(restrictions.oncePerTurn === true ? { oncePerTurn: true as const } : {}),
+    ...(restrictions.timesPerTurn === undefined ? {} : { timesPerTurn: restrictions.timesPerTurn }),
     ...(restrictions.once === true ? { exhaust: true as const } : {}),
     ...(restrictions.activator === undefined ? {} : { activator: restrictions.activator }),
     ...(restrictions.xNotZero === true ? { xNotZero: true as const } : {}),
@@ -1449,7 +1465,11 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
   }
   const [only] = effects;
   if (only === undefined) return failure(ability);
-  const effect: Effect = effects.length === 1 ? only : { kind: 'sequence', effects };
+  const whole: Effect = effects.length === 1 ? only : { kind: 'sequence', effects };
+  // "... unless you pay {3} and repeat this process" (Crooked Scales, CR 118.12a): the process that is repeated is the whole ability.
+  const effect: Effect = JSON.stringify(whole).includes('"repeat":true')
+    ? { kind: 'repeatable', effect: whole }
+    : whole;
   const value: Ability = {
     kind: 'activated',
     cost: [...costs],

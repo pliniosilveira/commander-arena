@@ -24,6 +24,7 @@ import type { GameObject, GameState } from '../state/types';
 import { chosenOf } from './chosen';
 import { controllerOf } from './control';
 import { copiableValues } from './copiable';
+import { isDoubleOnce, onceStillApplies } from './damage-once';
 import { derive } from './derive';
 import { damageSourceMatches } from './prevention';
 
@@ -36,10 +37,13 @@ const isBonus = (r: Replacement): r is Bonus =>
 export interface DamageBonus {
   readonly object: ObjectId;
   readonly index: number;
+  /** A one-shot doubling (`doubleNextCombatDamage`, Impulsive Maneuvers): the id of the continuous effect, `object` the creature whose damage it doubles; `index` is -1. */
+  readonly effect?: string;
 }
 
 /** The stable key of a bonus: the answer to the question asks for it, so it must not change between a question and its replay. */
-export const bonusKey = (b: DamageBonus): string => `bonus:${b.object}:${b.index}`;
+export const bonusKey = (b: DamageBonus): string =>
+  b.effect === undefined ? `bonus:${b.object}:${b.index}` : `bonus:effect:${b.effect}`;
 
 /** False only when the permanent certainly has no such effect in any layer (its copiable abilities hold none): the cheap test before deriving it. */
 function mayAdd(state: GameState, obj: GameObject): boolean {
@@ -86,6 +90,17 @@ export function bonusesFor(
 ): readonly DamageBonus[] {
   if (event.amount <= 0) return [];
   const found: { bonus: DamageBonus; timestamp: number }[] = [];
+  // CR 614.1a, 615.8, 510.2 (Impulsive Maneuvers): "the next time that creature would deal combat damage this turn, it deals double that damage instead": the combat damage of the creature, in the
+  // step it was first doubled in or while it has not been yet.
+  if (event.combat === true) {
+    for (const e of state.continuousEffects) {
+      if (!isDoubleOnce(e) || !e.change.sources.includes(event.source)) continue;
+      if (!onceStillApplies(state, e.change.spentAt)) continue;
+      const bonus = { object: event.source, index: -1, effect: e.id };
+      if (used.includes(bonusKey(bonus))) continue;
+      found.push({ bonus, timestamp: e.timestamp });
+    }
+  }
   for (const id of state.battlefield) {
     const owner = state.objects[id];
     if (owner === undefined || !mayAdd(state, owner)) continue;
@@ -134,6 +149,9 @@ export function bonusesFor(
 
 /** The damage after the bonus, for an event of `amount` (a bonus adds to it, a doubling doubles it); `amount` itself when the permanent no longer has the ability. */
 export function bonusApplied(state: GameState, bonus: DamageBonus, amount: number): number {
+  if (bonus.effect !== undefined) {
+    return state.continuousEffects.some((e) => e.id === bonus.effect) ? amount * 2 : amount;
+  }
   const owner = state.objects[bonus.object];
   if (owner === undefined) return amount;
   const a = derive(state, owner).abilities[bonus.index];
@@ -144,6 +162,7 @@ export function bonusApplied(state: GameState, bonus: DamageBonus, amount: numbe
 
 /** The words of a card for the bonus, as the player ordering the effects reads them (CR 616.1): how much more damage, or "double". */
 export function bonusWords(state: GameState, bonus: DamageBonus): string {
+  if (bonus.effect !== undefined) return 'Deal double damage';
   const owner = state.objects[bonus.object];
   const a = owner === undefined ? undefined : derive(state, owner).abilities[bonus.index];
   if (a?.kind === 'replacement' && a.replacement.kind === 'damageDouble')

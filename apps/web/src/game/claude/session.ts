@@ -221,21 +221,27 @@ export class ClaudeSession {
   }
 
   /**
-   * A call in flight, and afterwards the cache it used: a reply whose tokens were written to or read from the prompt
-   * cache restarts that model's five minutes, counted from the start of the call. A reply without such tokens (a
-   * failed call, a timeout, a prompt too short to cache) leaves the cache as it was.
+   * A call in flight, and afterwards the cache it used. A reply whose tokens were written to or read from the prompt
+   * cache restarts that model's five minutes, counted from the start of the call (Anthropic counts from the start of
+   * the request that writes or reads the entry). A call that timed out on this side started on Anthropic's and read
+   * the cache there, though it returned no usage: it restarts the five minutes of a cache already known, at the size
+   * last seen. Without that, the timer counted from the call before and ran out while the cache was still there. A
+   * failed call that never reached the model, or a prompt too short to cache, leaves the cache as it was.
    */
   private tracked<R extends Answered>(run: () => Promise<R>): Promise<R> {
     const startedAt = (this.options.now ?? Date.now)();
     this.set({ ...this.state, inFlight: this.state.inFlight + 1 });
     return run()
       .then((reply) => {
+        const known = reply.model === null ? undefined : this.state.caches[reply.model];
         const tokens =
-          reply.usage !== undefined && reply.usage.estimated !== true
-            ? reply.usage.cacheRead + reply.usage.cacheWrite
-            : this.options.fake === 'ok'
+          reply.usage === undefined
+            ? this.options.fake === 'ok'
               ? FAKE_CACHED_TOKENS
-              : 0;
+              : 0
+            : reply.usage.estimated === true
+              ? (known?.tokens ?? 0)
+              : reply.usage.cacheRead + reply.usage.cacheWrite;
         if (reply.model !== null && tokens > 0) {
           this.set({
             ...this.state,

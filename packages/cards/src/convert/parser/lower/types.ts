@@ -213,6 +213,20 @@ export interface LowerContext {
   sacrificedEarlier: boolean;
   /** True once the text clashed (CR 701.30b): "If you win" reads who won it. A second clash in one text is refused. */
   clashed: boolean;
+  /** True once the text flipped a coin (CR 705.2): "If you win the flip" reads it. */
+  flipped: boolean;
+  /** True when the flip the text made was another player's ("that player flips a coin", CR 705.2): "If they lose the flip" reads it, and "you" does not. */
+  flippedByOther: boolean;
+  /** True once the text chose a number ("Choose a number between 1 and 5.", CR 608.2d): "flip that many coins" reads it. */
+  numberChosen: boolean;
+  /** True once the text flipped coins that the tally counts (CR 705.2): "for each flip you win", "for each coin that comes up heads" read it. */
+  coinTallied: boolean;
+  /** True once "You choose target creature an opponent controls, and that opponent chooses target creature" gave the ability its two slots, t1 and t2 (Mogg Assassin, CR 602.2b). */
+  eachSideTargets: boolean;
+  /** Risky Move: an earlier instruction of the ability chose a creature and an opponent (`chosenCreature`, the chosen player), which "that opponent gains control of that creature" reads. */
+  chosenCreatureAndOpponent: boolean;
+  /** "If you lose a flip, ~ has no effect" (Fiery Gambit, CR 705.2): the instructions after it run only when the last flip was not lost. */
+  noEffectOnLoss: boolean;
   /**
    * The groups of "each" a text named so far, by the reference the binding pass gave them (D-517, CR 608.2c): "Tap all creatures target player controls. Those creatures don't
    * untap during that player's next untap step." reads "those creatures" as the same group, which the engine names by the selector again (the group is the same one as the
@@ -706,6 +720,13 @@ export function newContext(
     dieRowGroup: null,
     sacrificedEarlier: false,
     clashed: false,
+    flipped: false,
+    flippedByOther: false,
+    numberChosen: false,
+    coinTallied: false,
+    eachSideTargets: false,
+    chosenCreatureAndOpponent: false,
+    noEffectOnLoss: false,
     eachMentions: new Map(),
     chosenObjectRefs: new Set(),
     staticCondition: false,

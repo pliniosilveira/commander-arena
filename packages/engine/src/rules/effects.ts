@@ -61,7 +61,7 @@ import { runChooseNumber } from './choose-number';
 import { runChooseOne } from './choose-one';
 import { askBeforeEffect, opponentOf, runChooseOpponent } from './choose-opponent';
 import { newClash, runClash } from './clash';
-import { flipCoin } from './coin-flip';
+import { flipCoinReplaced } from './coin-flip';
 import { enterCombatAttacking } from './combat-enter';
 import { evaluateCondition } from './conditions';
 import { conniveInstruction, runConniveNext } from './connive';
@@ -103,6 +103,7 @@ import {
   runDealDamageToSelf,
   runDealDividedDamage,
 } from './damage-effects';
+import { runDoubleNextCombatDamage } from './damage-once';
 import { askingFlow, type OrderFlow, quietFlow } from './damage-order';
 import { derive } from './derive';
 import { UNEARTH_EXILE_ABILITY } from './derive-alt';
@@ -164,6 +165,7 @@ import { runManifest } from './manifest';
 import {
   runGainActivatedAbilitiesOf,
   runMayCast,
+  runMayCastHandFree,
   runMayCastOneMilled,
   runMayCastSpells,
   runPaidReflexive,
@@ -1219,6 +1221,7 @@ function contextOf(state: GameState, res: ResolutionContext): SelectContext {
     ...(res.votes === undefined ? {} : { votes: res.votes }),
     ...(res.voteCast === undefined ? {} : { voteCast: res.voteCast }),
     ...(res.dieResult === undefined ? {} : { dieResult: res.dieResult }),
+    ...(res.coinTally === undefined ? {} : { coinTally: res.coinTally }),
     ...(res.otherDieResult === undefined ? {} : { otherDieResult: res.otherDieResult }),
   };
 }
@@ -1973,6 +1976,13 @@ function runEffect(
             choices.map(({ graveyard, hand }) => ({
               kind: 'chooseMove' as const,
               ...(graveyard === undefined ? {} : { graveyardOf: graveyard }),
+              // Realmbreaker (CR 404.1, 608.2d): "a land card from their graveyard": the graveyard of the one player the selector names (nothing to choose when it names none).
+              ...(sel.fromGraveyardOf === undefined
+                ? {}
+                : (() => {
+                    const [owner] = resolvePlayers(state, sel.fromGraveyardOf, ctx, targets);
+                    return owner === undefined ? { among: [] } : { graveyardOf: owner };
+                  })()),
               ...(effect.linked === true && res.source !== null ? { linkTo: res.source } : {}),
               ...(effect.untilSourceLeaves === true && res.source !== null
                 ? { untilLeaves: res.source }
@@ -2268,11 +2278,25 @@ function runEffect(
               optional: effect.optional === true,
               ...(only === undefined ? {} : { sacrificeOnly: only }),
               ...(effect.upkeep === undefined ? {} : { upkeep: effect.upkeep }),
+              // CR 118.12a (Crooked Scales): paying runs the whole process again, not nothing.
+              ...(effect.repeat === true && res.repeatEffect !== undefined
+                ? {
+                    repeat: true as const,
+                    whenPaid: [{ kind: 'effect' as const, effect: res.repeatEffect }],
+                  }
+                : {}),
             },
           ];
         }),
       );
     }
+
+    case 'repeatable':
+      // CR 608.2c: the process runs; an `unlessPays` with `repeat` inside it asks to run it again.
+      return {
+        ...done(state, [], [{ kind: 'effect', effect: effect.effect }]),
+        repeatEffect: effect,
+      };
 
     case 'cumulativeUpkeep': {
       // CR 702.24a (D-127): "if this permanent is on the battlefield" (and its controller's, as the ability is), put an
@@ -2292,6 +2316,32 @@ function runEffect(
         events.push({ kind: 'counterAdded', object: source.id, counter: AGE_COUNTER, count: 1 });
       }
       if (age === 0) return done(next, events);
+      // CR 702.24a, 705.2 (Karplusan Minotaur): "Cumulative upkeep—Flip a coin.": the controller flips a coin for each age counter, calling each (once they start they flip them all), or
+      // sacrifices the permanent; the choice is the first question, the rest of the instruction is the flips or the sacrifice.
+      if (effect.flipCoin === true) {
+        return done(next, events, [
+          {
+            kind: 'effect' as const,
+            effect: {
+              kind: 'chooseOne',
+              options: [
+                {
+                  label: 'Flip the coins',
+                  effect: {
+                    kind: 'chooseOne',
+                    times: age,
+                    options: [
+                      { label: 'Heads', effect: { kind: 'coinFlip', call: 'heads' } },
+                      { label: 'Tails', effect: { kind: 'coinFlip', call: 'tails' } },
+                    ],
+                  },
+                },
+                { label: 'Sacrifice', effect: { kind: 'sacrifice', objects: { kind: 'this' } } },
+              ],
+            },
+          },
+        ]);
+      }
       return done(next, events, [
         {
           kind: 'unlessPays' as const,
@@ -3137,6 +3187,30 @@ function runEffect(
           ],
         });
       }
+      // CR 603.7c, 400.7 (Sakashima the Impostor): "Return ~ to its owner's hand at the beginning of the next end step": the delayed ability is about the source as it is now, on the
+      // battlefield (`boundObjects`: once it has left it is a new object and nothing happens).
+      if (
+        effect.effect.kind === 'moveToZone' &&
+        effect.effect.to === 'hand' &&
+        effect.effect.objects.kind === 'this'
+      ) {
+        if (state.objects[res.source]?.zone !== 'battlefield') return done(state);
+        const ability: TriggeredAbility = {
+          kind: 'triggered',
+          trigger,
+          effect: {
+            ...effect.effect,
+            objects: { kind: 'boundObjects', ids: [res.source] },
+          },
+        };
+        return done({
+          ...state,
+          delayedTriggers: [
+            ...state.delayedTriggers,
+            { source: res.source, controller: res.controller, ability },
+          ],
+        });
+      }
       if (effect.effect.kind === 'moveToZone') {
         // Issue 89 (CR 603.7c, 400.7): "Return this card to the battlefield attached to that creature at the beginning of the next end step": the creature is the object
         // the effect before it returned, bound as it is now (`boundObjects`: found later only if it is still that object on the battlefield, else the Aura stays, CR 303.4g).
@@ -3622,9 +3696,14 @@ function runEffect(
       const named = resolvePlayers(state, effect.player, ctx, targets);
       const seats = seatsInOrder(state, state.turn.activeSeat).filter((s) => named.includes(s));
       if (seats.length === 0) return done(state);
+      // Ral Zarek (CR 500.7): "an extra turn for each coin that comes up heads": the turns are given one after the other.
+      const turns =
+        effect.count === undefined ? 1 : Math.max(0, amountOf(state, effect.count, ctx, targets));
+      const given = Array.from({ length: turns }, () => seats).flat();
+      if (given.length === 0) return done(state);
       return done(
-        { ...state, extraTurns: [...(state.extraTurns ?? []), ...seats] },
-        seats.map((seat) => ({ kind: 'extraTurnAdded' as const, seat })),
+        { ...state, extraTurns: [...(state.extraTurns ?? []), ...given] },
+        given.map((seat) => ({ kind: 'extraTurnAdded' as const, seat })),
       );
     }
 
@@ -3719,6 +3798,14 @@ function runEffect(
     case 'extraCombat':
       // CR 500.8 (D-151, D-187): one more combat phase directly after the phase that is going on (or after the one of the turn's own sequence an added
       // phase follows); the most recently created one occurs first.
+      // Seize the Day (CR 505.1a): "followed by an additional main phase": a postcombat main phase after that combat, only when the phase going on is a main phase.
+      if (
+        effect.thenMain === true &&
+        state.turn.phase !== 'precombatMain' &&
+        state.turn.phase !== 'postcombatMain'
+      ) {
+        return done(state);
+      }
       return done({
         ...state,
         turn: {
@@ -3752,6 +3839,9 @@ function runEffect(
                     },
                   }),
             },
+            ...(effect.thenMain === true
+              ? [{ phase: 'main' as const, after: state.turn.addedAfter ?? state.turn.phase }]
+              : []),
             ...(state.turn.addedPhases ?? []),
           ],
         },
@@ -3805,6 +3895,12 @@ function runEffect(
     case 'mayCastOneMilled':
       // CR 601.2, 611.2a (Locke, Treasure Hunter): "you may cast a spell from among those cards" (rules/may-effects.ts).
       return runMayCastOneMilled(state, res);
+    case 'doubleNextCombatDamage':
+      // CR 614.1a, 615.8, 611.2c (Impulsive Maneuvers): "the next time that creature would deal combat damage this turn, it deals double that damage instead" (rules/damage-bonus.ts).
+      return runDoubleNextCombatDamage(state, effect, ctx, targets);
+    case 'mayCastHandFree':
+      // CR 118.9, 611.2a (Yusri, Fortune's Flame): "You may cast spells from your hand this turn without paying their mana costs" (rules/may-effects.ts).
+      return runMayCastHandFree(state, res);
     case 'mayCastSpells':
       // CR 601.2, 611.2a (issue 159): "You may cast Zombie spells from your graveyard this turn" (rules/may-effects.ts).
       return runMayCastSpells(state, res, effect);
@@ -4580,8 +4676,26 @@ function runEffect(
 
     case 'coinFlip': {
       // CR 705.2: the controller flips a coin with the call the option made (the `chooseOne` the player answered); they win the flip when it matches the result.
-      const flipped = flipCoin(next, res.controller, effect.call);
-      return done(flipped.state, flipped.events);
+      // "That player flips a coin" (Planar Chaos): the player the selector names flips, and wins or loses.
+      const flipper =
+        effect.player === undefined
+          ? res.controller
+          : (resolvePlayers(next, effect.player, ctx, targets)[0] ?? res.controller);
+      const flipped = flipCoinReplaced(next, flipper, effect.call ?? null);
+      // CR 705.2 (Yusri, Ral Zarek): the tally of the flips of this resolution.
+      const before = res.coinTally ?? { made: 0, won: 0, lost: 0, heads: 0 };
+      const coinTally = {
+        made: before.made + 1,
+        won: before.won + (flipped.won ? 1 : 0),
+        lost: before.lost + (effect.call !== undefined && !flipped.won ? 1 : 0),
+        heads: before.heads + (flipped.heads ? 1 : 0),
+      };
+      return {
+        ...done(flipped.state, flipped.events),
+        // A flip with no call is neither won nor lost: the test "if you win the flip" does not hold for it.
+        coinFlipWon: effect.call === undefined ? false : flipped.won,
+        coinTally,
+      };
     }
 
     case 'rollDie': {
@@ -4641,15 +4755,40 @@ function runEffect(
     case 'repeatWhile': {
       // CR 608.2c (Grist, the Hunger Tide): the effects, then the test as an instruction of its own (read after them, so `moved` is what the last of them moved); when it holds
       // `then` is done and this effect comes up again. The test is a `conditional`, so it ends the repeat when nothing was milled (the library ran out) or no card matches.
-      const again: Effect = {
-        kind: 'conditional',
-        condition: effect.condition,
-        effect: { kind: 'sequence', effects: [...(effect.beforeAgain ?? []), effect] },
-      };
+      // CR 705.2 (Yusri, Squee's Revenge): at most `limit` passes; the amount is read once, then carried down as a plain number.
+      let again: Effect | null;
+      if (effect.limit === undefined) {
+        const next: Effect = { kind: 'sequence', effects: [...(effect.beforeAgain ?? []), effect] };
+        again = {
+          kind: 'conditional',
+          condition: effect.condition ?? { kind: 'coinFlipWon' },
+          // CR 705.2, 608.2d (Fiery Gambit): "or choose to stop flipping": after a won flip the controller is asked whether to flip again.
+          effect:
+            effect.mayStop === true
+              ? { kind: 'playersMay', players: { kind: 'you' }, effect: next }
+              : next,
+        };
+      } else {
+        const passes = Math.floor(amountOf(state, effect.limit, ctx, targets));
+        if (passes <= 0) return done(state);
+        const rest: Effect = {
+          kind: 'sequence',
+          effects: [...(effect.beforeAgain ?? []), { ...effect, limit: passes - 1 }],
+        };
+        again =
+          passes <= 1
+            ? null
+            : effect.condition === undefined
+              ? rest
+              : { kind: 'conditional', condition: effect.condition, effect: rest };
+      }
       return done(
         state,
         [],
-        [...effect.effects, again].map((e) => ({ kind: 'effect' as const, effect: e })),
+        [...effect.effects, ...(again === null ? [] : [again])].map((e) => ({
+          kind: 'effect' as const,
+          effect: e,
+        })),
       );
     }
 
@@ -5854,6 +5993,8 @@ function runEffect(
         // D-271: "If the result is 1": the die the earlier instruction rolled.
         ...(res.dieResult === undefined ? {} : { dieResult: res.dieResult }),
         ...(res.clashWon === undefined ? {} : { clashWon: res.clashWon }),
+        ...(res.coinFlipWon === undefined ? {} : { coinFlipWon: res.coinFlipWon }),
+        ...(res.coinTally === undefined ? {} : { coinTally: res.coinTally }),
       });
       const chosen = holds ? effect.effect : effect.else;
       return chosen === undefined
@@ -6241,6 +6382,7 @@ function runEffect(
     case 'switchPt':
     case 'loseAllAbilities':
     case 'loseHexproofShroud':
+    case 'loseKeywordEffect':
     case 'setTypes':
     case 'setColors':
     case 'changeText':

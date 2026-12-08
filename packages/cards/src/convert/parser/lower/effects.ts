@@ -46,6 +46,7 @@ import { CASE_LOWERINGS } from './case-solved';
 import { CHANGE_TARGET } from './change-target';
 import { CHOOSE_A_PLAYER_LOWERINGS } from './choose-a-player';
 import { CHOOSE_COPY_PAY_LOWERINGS } from './choose-copy-pay';
+import { CHOOSE_CREATURE_AND_OPPONENT_LOWERINGS } from './choose-creature-and-opponent';
 import { CHOOSE_NEW_TARGETS_LOWERINGS } from './choose-new-targets';
 import { CHOOSE_ONE_OF_THEM_LOWERINGS } from './choose-one-of-them';
 import { CHOOSE_PER_OPPONENT_LOWERINGS } from './choose-per-opponent';
@@ -54,6 +55,7 @@ import { CHOSEN_COLOR_MANA_LOWERINGS } from './chosen-color-mana';
 import { CLASH_DEFENDING_LOWERINGS } from './clash-defending';
 import { amountArg, arg, type Effects, eachObject, failure, operand } from './clauses';
 import { CLOAK_LOWERINGS } from './cloak';
+import { COIN_COUNT_LOWERINGS } from './coin-counts';
 import { lowerCondition } from './conditions';
 import {
   BECOMES,
@@ -73,7 +75,9 @@ import {
   GAIN_ALL_CREATURE_TYPES,
   GRANT_KEYWORD,
   LOSE_ALL_ABILITIES,
+  LOSE_ALL_CREATURE_TYPES,
   LOSE_HEXPROOF_SHROUD,
+  LOSE_KEYWORDS,
   MAY_BECOME_CREATURE,
   RESTRICT,
   SET_PT,
@@ -87,7 +91,7 @@ import { COPY_CHOSEN_TOKEN_LOWERINGS } from './copy-chosen-token';
 import { COPY_EACH_CHOSEN_LOWERINGS } from './copy-each-chosen';
 import { COPY_LOYALTY_LOWERINGS } from './copy-loyalty';
 import { COPY_ONE_OF_THEM_LOWERINGS } from './copy-one-of-them';
-import { COPY_SPELL, EXILE_ON_RESOLVE } from './copy-spell';
+import { COPY_SPELL, COUNTER_THAT_SPELL, EXILE_ON_RESOLVE, RETURN_THAT_SPELL } from './copy-spell';
 import { lowerCost } from './costs';
 import { COUNCIL_VOTES_LOWERINGS } from './council-votes';
 import { COUNTER_BLITZ_C_LOWERINGS } from './counter-blitz-c';
@@ -116,6 +120,7 @@ import { DRAGON_LOWERINGS } from './dragons';
 import { DURNAN_LOWERINGS } from './durnan';
 import { EACH_PLAYER_CHOOSES_EXILE_LOWERINGS } from './each-player-chooses-exile';
 import { EACH_RETURNS_LOWERINGS } from './each-returns';
+import { EACH_SIDE_TARGET_LOWERINGS } from './each-side-targets';
 import { EARTHBEND_LOWERINGS } from './earthbend';
 import { EDHREC_LOWERINGS } from './edhrec';
 import { EERIE_ULTIMATUM_LOWERINGS } from './eerie-ultimatum';
@@ -204,6 +209,7 @@ import { MELD_LOWERINGS } from './meld';
 import { MISHRA_E2_LOWERINGS } from './mishra-e2';
 import { MONARCH_LOWERINGS } from './monarch';
 import { MOVE_COUNTERS_LOWERINGS } from './move-counters';
+import { NEXT_COMBAT_DAMAGE_LOWERINGS } from './next-combat-damage';
 import { NEXT_SPELL_LOWERINGS } from './next-spell';
 import { NIV_LOWERINGS } from './niv';
 import { NIV_GROUP_3_C_LOWERINGS } from './niv-group-3-c';
@@ -3874,6 +3880,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   DELAYED_TRANSFORM,
   UNATTACH,
   COPY_SPELL,
+  COUNTER_THAT_SPELL,
+  RETURN_THAT_SPELL,
   SPELL_GAINS_KEYWORD,
   EXILE_ON_RESOLVE,
   TAP_FOR_EACH_OPPONENT,
@@ -3909,11 +3917,13 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   CANT_BE_BLOCKED_BY_CHOSEN_PLAYER,
   LOSE_ALL_ABILITIES,
   LOSE_HEXPROOF_SHROUD,
+  LOSE_KEYWORDS,
   CHANGE_TEXT,
   BECOMES,
   MAY_BECOME_CREATURE,
   BECOMES_CREATURE_GROUP,
   GAIN_ALL_CREATURE_TYPES,
+  LOSE_ALL_CREATURE_TYPES,
   SET_PT,
   FLICKER,
   DELAYED_RETURN,
@@ -3943,6 +3953,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...PREVENT_REFLECT_LOWERINGS,
   ...QUANDRIX_D1_LOWERINGS,
   ...ARDEN_LOWERINGS,
+  ...COIN_COUNT_LOWERINGS,
   ...CLASH_DEFENDING_LOWERINGS,
   // Locke, Treasure Hunter (issue 97): "you may cast a spell from among those cards" after a mill.
   ...LOCKE_LOWERINGS,
@@ -3995,6 +4006,9 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...VELOCI_B_LOWERINGS,
   // Ahoy Mateys deck, group 3: "Exile that token at end of combat.", "Look at defending player's hand. You may put a creature card from it onto the battlefield ... tapped and attacking ...", "Return that creature to its owner's hand at the beginning of the next end step.".
   ...AHOY_G3_LOWERINGS,
+  ...EACH_SIDE_TARGET_LOWERINGS,
+  ...CHOOSE_CREATURE_AND_OPPONENT_LOWERINGS,
+  ...NEXT_COMBAT_DAMAGE_LOWERINGS,
   // Ahoy Mateys deck, group 7: "That creature doesn't untap during its controller's untap step for as long as you control ~."
   ...AHOY_G7_LOWERINGS,
   // Ahoy Mateys deck, group 10: "Each creature that convoked this spell connives.", "Each player reveals the top card of their library. For each nonland card revealed this way, you create a Map token."
@@ -4286,7 +4300,9 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
         kind === 'thePlayerIs' ||
         kind === 'cardsExiledWithSelf' ||
         kind === 'differentManaValuesExiledWithSelf' ||
-        kind === 'loyaltyActivatedThisTurn'
+        kind === 'loyaltyActivatedThisTurn' ||
+        kind === 'coinFlipLost' ||
+        kind === 'selfOnBattlefield'
         ? []
         : missingFeatures([`condition:${kind}`]),
     );

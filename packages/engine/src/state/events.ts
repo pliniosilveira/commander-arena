@@ -198,9 +198,10 @@ export type GameEvent =
   | {
       readonly kind: 'coinFlipped';
       readonly seat: SeatId;
-      readonly call: 'heads' | 'tails';
+      /** Null for a flip nobody called ("flip five coins", CR 705.2): it is neither won nor lost. */
+      readonly call: 'heads' | 'tails' | null;
       readonly result: 'heads' | 'tails';
-      readonly won: boolean;
+      readonly won: boolean | null;
     }
   /**
    * CR 701.30d (Clash): `seat` won a clash: the card they revealed had a greater mana value than every other card revealed. "Whenever you win a clash" (`winsClash`) reads it. One event for
@@ -666,6 +667,16 @@ export type GameEvent =
   | {
       readonly kind: 'becameTarget';
       readonly object: ObjectId;
+      readonly by: ObjectId;
+      readonly seat: SeatId;
+    }
+  /**
+   * `player` became the target of the spell or ability `by` on the stack, whose controller is `seat` (CR 601.2c, 602.2b, 603.3d), emitted with the `becameTarget` events of an object.
+   * Read by "Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls" (`Trigger.becomesTarget.orYou`).
+   */
+  | {
+      readonly kind: 'playerBecameTarget';
+      readonly player: SeatId;
       readonly by: ObjectId;
       readonly seat: SeatId;
     }

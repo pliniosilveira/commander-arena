@@ -36,6 +36,7 @@ import type { GameState } from '../state/types';
 import { controllerOf } from './control';
 import { bonusApplied, bonusesFor, bonusKey } from './damage-bonus';
 import type { DamageEvent, DamageModifier } from './damage-modifier';
+import { markSpent } from './damage-once';
 import { modifierText, nameOf } from './damage-order-text';
 import { ownerOf, redirectKey, redirectsFor } from './damage-redirect';
 
@@ -239,6 +240,11 @@ export function applyModifier(current: Settling, modifier: DamageModifier): Sett
     // CR 614.1a, 614.5: the same source deals more (or double) damage; this effect is used for the event, and no prevention is reported for it.
     return {
       ...current,
+      // CR 510.2, 615.8 (Impulsive Maneuvers): a one-shot doubling stays for the rest of the step it was used in, and is then spent.
+      state:
+        origin.bonus.effect === undefined
+          ? current.state
+          : markSpent(current.state, origin.bonus.effect),
       amount: bonusApplied(current.state, origin.bonus, current.amount),
       applied: current.applied + 1,
       used: [...current.used, modifier.key],
@@ -306,14 +312,18 @@ export function applyModifier(current: Settling, modifier: DamageModifier): Sett
       used: [...current.used, modifier.key],
       lane: lane(current.amount - kept),
       // CR 615.8: a shield that prevented the damage of an event "the next time" is used up, whatever the amount; one that prevents nothing is not (CR 609.7b).
+      // CR 510.2 (Impulsive Maneuvers): the combat damage of one creature in one step is one time, so the shield stays for the rest of that step and is then spent.
       ...(origin.kind === 'shield' && origin.shield.change.once === true && current.amount > 0
         ? {
-            state: {
-              ...current.state,
-              continuousEffects: current.state.continuousEffects.filter(
-                (e) => e.id !== (origin.shield as Shield).id,
-              ),
-            },
+            state:
+              current.event.combat === true
+                ? markSpent(current.state, origin.shield.id)
+                : {
+                    ...current.state,
+                    continuousEffects: current.state.continuousEffects.filter(
+                      (e) => e.id !== (origin.shield as Shield).id,
+                    ),
+                  },
           }
         : {}),
       riders:

@@ -117,7 +117,10 @@ function burnOf(
 ): Burn | null {
   const amount = burnAmount(ability);
   if (amount <= 0) return null;
-  let uses = ability.oncePerTurn === true || ability.exhaust === true ? 1 : MAX_USES;
+  let uses =
+    ability.oncePerTurn === true || ability.exhaust === true
+      ? 1
+      : (ability.timesPerTurn ?? MAX_USES);
   let mana = 0;
   const sacrifices: { what: unknown; count: number }[] = [];
   const life = view.seats.find((s) => s.id === view.viewer)?.life ?? 0;
@@ -288,7 +291,14 @@ export function reachPlay(
 
 /** The opponent a burn ability being activated should hit because the reach kills them, or null. */
 export function reachAim(view: GameView, d: TargetsDecision): ChosenTarget | null {
-  if (d.forTrigger === true || d.forCopy === true || d.forChange === true) return null;
+  if (
+    d.forTrigger === true ||
+    d.forCopy === true ||
+    d.forChange === true ||
+    d.forActivator !== undefined
+  ) {
+    return null;
+  }
   if (d.specs.length !== 1) return null;
   const spec = d.specs[0];
   if (spec === undefined || spec.min > 1) return null;

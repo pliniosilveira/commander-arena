@@ -71,6 +71,27 @@ export const SYNTHETIC_DANITHA_G5_LIST: readonly CardDefinition[] = [
       },
     },
   }),
+  // "Search your library for a card, then shuffle and put that card third from the top." (no reveal)
+  singleFace({
+    name: 'SYNTHETIC Buried Tutor',
+    manaCost: ['1', 'U'],
+    types: ['sorcery'],
+    colors: ['U'],
+    colorIdentity: ['U'],
+    oracleText:
+      'Search your library for a card, then shuffle and put that card third from the top.',
+    spell: {
+      effect: {
+        kind: 'search',
+        player: { kind: 'you' },
+        filter: {},
+        max: 1,
+        destinations: [{ zone: 'library', count: 1, position: 3 }],
+        reveal: false,
+        shuffle: true,
+      },
+    },
+  }),
   // "You may cast this spell as though it had flash if it targets a commander. Enchant creature. Enchanted creature has indestructible."
   singleFace({
     name: 'SYNTHETIC Warding Aura',

@@ -42,6 +42,7 @@ import { CLASH_TRIGGER_RULES } from './clash';
 import { CLASS_TRIGGER_RULES } from './class';
 import { COIN_FLIP_TRIGGER_RULES } from './coin-flip';
 import { CONTROL_TRIGGER_RULES } from './control';
+import { CONTROL_GAIN_TRIGGER_RULES } from './control-gain';
 import { COUNTERS_REMOVED_TRIGGER_RULES } from './counters-removed';
 import { DAMAGE_BATCH_TRIGGER_RULES } from './damage-batch';
 import { DAMAGE_PREVENTED_TRIGGER_RULES } from './damage-prevented';
@@ -116,6 +117,7 @@ import { UNBOUND_I_TRIGGER_RULES } from './unbound-i';
 import { VIRTUE_AURA_TRIGGER_RULES } from './virtue-auras';
 import { VOTING_TRIGGER_RULES } from './voting';
 import { VRASKA_TRIGGER_RULES } from './vraska';
+import { YOU_OR_PERMANENT_TARGETED_TRIGGER_RULES } from './you-or-permanent-targeted';
 
 type EventName =
   | 'enters'
@@ -2027,6 +2029,8 @@ export const TRIGGER_RULES = [
   ...ACTIVATES_ABILITY_TRIGGER_RULES,
   // Limit Break deck, group 4 (Professor Hojo): "one or more creatures you control become the target of an activated ability".
   ...LIMIT_BREAK_G4_TRIGGER_RULES,
+  // Everyone's Invited deck, group 4 (Unsettled Mariner): "you or a permanent you control becomes the target of a spell or ability an opponent controls".
+  ...YOU_OR_PERMANENT_TARGETED_TRIGGER_RULES,
   // Hylda deck, group 1 (issue 42, D-510, D-513): "you tap an untapped creature an opponent controls", "you scry".
   ...HYLDA_G1_TRIGGER_RULES,
   // Galadriel deck, group 1 (issue 43): "you scry or surveil", "you surveil".
@@ -2045,6 +2049,8 @@ export const TRIGGER_RULES = [
   ...PUT_WITH_TRIGGER_RULES,
   // Mind Flayarrrs deck, group 8: "a card is put into an opponent's graveyard from anywhere".
   ...MIND_FLAYARRRS_G8_TRIGGER_RULES,
+  // Risky Move: "you gain control of ~ from another player".
+  ...CONTROL_GAIN_TRIGGER_RULES,
   // Centaur Vinecrasher: "a land card is put into a graveyard from anywhere".
   // Ahoy Mateys deck, group 1: "one or more Pirates you control deal damage to a player".
   ...DAMAGE_BATCH_TRIGGER_RULES,

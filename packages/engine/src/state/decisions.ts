@@ -166,6 +166,11 @@ export interface TargetsDecision extends DecisionBase {
    */
   readonly forController?: SeatId;
   /**
+   * Mogg Assassin (CR 601.2c, 602.2b, `TargetSpec.chosenByControllerOf`): the seat that is activating the ability when another player (the decision's `seat`) chooses the target of a slot
+   * after the activator chose the others. The decision has no `cancel`: only the activator takes the activation back. Absent otherwise.
+   */
+  readonly forActivator?: SeatId;
+  /**
    * True when `source` is a copy of a spell that was just put on the stack and its controller may choose new targets
    * for it (CR 707.10c, D-129). The copy has `current` targets; the answer is any set within the slots' bounds in which
    * each target is a legal one or is the target the copy has in that slot (the player may leave any number of targets

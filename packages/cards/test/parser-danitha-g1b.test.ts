@@ -326,11 +326,10 @@ describe('Spirit Mantle: "Enchanted creature gets +1/+1 and has protection from 
   });
 
   test.each([
-    // the singular, a modifier, another quality
+    // the singular, a modifier, another quality (a creature type such as Goblins is read since group 2)
     'Enchanted creature has protection from creature.',
     'Enchanted creature has protection from nonblack creatures.',
     'Enchanted creature has protection from red creatures.',
-    'Enchanted creature has protection from Goblins.',
     'Enchanted creature has protection from everything.',
     'Enchanted creature has protection from monocolored.',
     'Enchanted creature has protection from players.',

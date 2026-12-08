@@ -99,6 +99,8 @@ interface Occurrence {
   readonly target?: ObjectId;
   /** For `entersCausesTrigger`: the permanent that entered, whose own ability is `subject` on the stack. */
   readonly entered?: ObjectId;
+  /** For `becomesTarget` with `orYou`: the player (not a permanent) that became the target. */
+  readonly playerTarget?: SeatId;
   /** For `becomesTarget` with `batch`: the objects the same spell or ability targeted in the events before this one of the same batch (CR 603.2c: "one or more" triggers once). */
   readonly earlierTargets?: readonly ObjectId[];
   /** For `chapter`: the chapter number that was reached (CR 714.2b). */
@@ -625,7 +627,10 @@ function occurrences(
         : [];
     case 'winsCoinFlip':
       // CR 705.2 (Setzer): the player who flipped the coin and whose call matched the result.
-      return event.kind === 'coinFlipped' && event.won
+      // "Whenever you lose a coin flip" (Karplusan Minotaur): the flip whose call did not match.
+      return event.kind === 'coinFlipped' &&
+        event.won !== null &&
+        event.won !== (trigger.lost === true)
         ? [{ subject: null, seat: event.seat, player: event.seat }]
         : [];
     case 'winsClash':
@@ -682,6 +687,11 @@ function occurrences(
     case 'exploits':
       // CR 702.110b (Exploit): the creature whose exploit ability had its controller sacrifice a creature; the creature itself is the subject.
       return event.kind === 'exploited' ? [{ subject: event.creature, seat: event.seat }] : [];
+    case 'gainsControlOfThis':
+      // CR 613.1b, 110.2 (Risky Move): the permanent that changed controller and the player it went to; one that did not change hands is no event.
+      return event.kind === 'controlChanged' && event.from !== event.to
+        ? [{ subject: event.object, seat: event.to }]
+        : [];
     case 'doorUnlocked':
       // CR 709.5h: a half of a Room was given its unlocked designation, by the player who unlocked it; `door` is which half.
       return event.kind === 'doorUnlocked'
@@ -786,6 +796,19 @@ function occurrences(
         : [];
     case 'becomesTarget':
       // CR 702.21a: the spell or ability is the subject, the permanent it targeted the `target`.
+      if (event.kind === 'playerBecameTarget') {
+        // "Whenever you or a permanent you control becomes the target": the player is the ability's controller (CR 603.2).
+        return trigger.orYou === true
+          ? [
+              {
+                subject: event.by,
+                seat: event.seat,
+                playerTarget: event.player,
+                player: event.seat,
+              },
+            ]
+          : [];
+      }
       return event.kind === 'becameTarget'
         ? [
             {
@@ -1229,6 +1252,9 @@ function matches(
     }
     case 'exiledFromLibraryOrGraveyard':
       return occ.seat === candidate.controller;
+    case 'gainsControlOfThis':
+      // CR 603.2 (Risky Move): the permanent with the ability, now under the control of the controller of the ability.
+      return subject?.id === candidate.id && occ.seat === candidate.controller;
     case 'exploits':
       // CR 702.110b: "When this creature exploits a creature": only the creature with the ability, which the controller of the ability controls.
       return subject?.id === candidate.id;
@@ -1755,6 +1781,8 @@ function matches(
         const by = occ.subject === null ? null : objectOrLki(state, occ.subject);
         if (by?.stack?.kind !== 'ability' || by.stack.ability?.kind !== 'activated') return false;
       }
+      // "Whenever you or a permanent you control becomes the target": a player target counts only when it is the controller of this ability.
+      if (occ.playerTarget !== undefined) return occ.playerTarget === candidate.controller;
       const target = occ.target === undefined ? null : objectOrLki(state, occ.target);
       if (!matchesWhat(state, trigger.what, target, candidate)) return false;
       // CR 603.2c: "one or more": only the first permanent the same spell or ability targets that `what` names makes it trigger.
@@ -1819,11 +1847,13 @@ function isRelevant(event: GameEvent): boolean {
     case 'explored': // CR 701.44a
     case 'tappedForMana':
     case 'becameTarget':
+    case 'playerBecameTarget':
     case 'crimeCommitted':
     case 'giftGiven': // CR 702.174c
     case 'abilityActivated':
     case 'abilityTriggered': // CR 603.2 (Aboleth Spawn): "causes a triggered ability to trigger"
     case 'doorUnlocked': // CR 709.5h
+    case 'controlChanged': // CR 613.1b (Risky Move): "when you gain control of this from another player"
     case 'exploited': // CR 702.110b
     case 'turnedFaceUp': // CR 701.40b, 708.8
     case 'ringTempted':

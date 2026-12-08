@@ -8,7 +8,7 @@ import type { Ability, Effect } from '@commander-arena/engine';
 import { bind } from '../ir/bind';
 import type { IrClause, IrQuotedAbility } from '../ir/types';
 import { amountArg, arg, type Effects, eachObject, failure } from './clauses';
-import type { FeatureRef } from './features';
+import { type FeatureRef, missingFeatures } from './features';
 import { lateLowerers } from './late';
 import { lowerFilter, objectSelectorOf, playerSelectorOf } from './nouns';
 import { type LowerContext, type Lowering, type LowerResult, newContext } from './types';
@@ -180,6 +180,35 @@ const DEAL_DAMAGE_FROM_EACH: Lowering<IrClause, Effects> = {
     const sources = arg(clause, 'sources');
     const to = arg(clause, 'to');
     const amount = arg(clause, 'amount');
+    const power = arg(clause, 'power');
+    // "Each creature with power 4 or greater you control deals damage equal to its power to that permanent" (The Bears of Littjara, CR 120.3, 608.2h): each source's own power, to the
+    // target an earlier sentence chose.
+    if (sources?.kind === 'noun' && to?.kind === 'noun' && power?.kind === 'flag') {
+      const blocked = missingFeatures([
+        'effect:dealDamageFromEach',
+        'ability:dealDamageFromEachPower',
+      ]);
+      if (blocked.length > 0) return failure(clause, blocked);
+      const eachGroup = objectSelectorOf(sources, ctx);
+      if (!eachGroup.ok) return eachGroup;
+      const victim = objectSelectorOf(to, ctx);
+      if (!victim.ok) return victim;
+      if (eachGroup.value.kind !== 'each' || victim.value.kind !== 'target') {
+        return failure(clause);
+      }
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'dealDamageFromEach',
+            sources: eachGroup.value,
+            to: victim.value,
+            amount: 'power',
+          },
+        ],
+        rule: clause.rule,
+      };
+    }
     if (sources?.kind !== 'noun' || to?.kind !== 'noun' || amount?.kind !== 'number') {
       return failure(clause);
     }

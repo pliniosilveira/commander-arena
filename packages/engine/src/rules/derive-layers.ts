@@ -83,6 +83,11 @@ export function applyTypeLayer(
     subtypes = [...new Set([...subtypes, ...CREATURE_TYPES])];
   }
   for (const e of ofKind(effects, 'setTypes')) {
+    if (e.change.loseCreatureTypes === true) {
+      // CR 205.3m, 613.1d: every creature type goes (the artifact, land and other types stay).
+      subtypes = subtypes.filter((s) => !CREATURE_TYPES.includes(s));
+      continue;
+    }
     if (e.change.remove !== undefined) {
       // CR 205.1a (D-229): a card type is removed; the subtypes of that type go unless another type the object has still allows them.
       const gone = e.change.remove;
@@ -309,6 +314,9 @@ export function applyAbilityLayer(
       });
     } else if (e.change.kind === 'grantAbility') {
       steps.push({ timestamp: e.timestamp, grant: e.change.ability });
+    } else if (e.change.kind === 'loseKeyword') {
+      // CR 613.1f (Shadowspear): "lose hexproof" takes the keyword away at its timestamp; one granted later still applies (CR 613.7).
+      steps.push({ timestamp: e.timestamp, grant: null, losesKeyword: e.change.keyword });
     } else if (e.change.kind === 'loseAllAbilities') {
       steps.push({ timestamp: e.timestamp, grant: null });
     } else if (e.change.kind === 'replaceEnchant') {

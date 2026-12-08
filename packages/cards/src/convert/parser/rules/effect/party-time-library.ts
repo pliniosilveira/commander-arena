@@ -12,10 +12,10 @@ import {
   separatedBy1,
   sequence,
 } from '../../combinators';
-import type { IrArg, IrFlag, IrNoun, IrNounList } from '../../ir/types';
-import { defineRule, family, quietly } from '../registry';
+import type { IrArg, IrFilter, IrFlag, IrNoun, IrNounList } from '../../ir/types';
+import { defineRule, family, quietly, spanned } from '../registry';
 import { UNTIL_SOURCE_LEAVES } from './angels';
-import { TAKEN_CARD } from './library';
+import { KIND_ITEM, type KindItem, TAKEN_CARD } from './library';
 import { type Clauses, makeClause, single } from './operands';
 
 /** The clauses of a rule that read "you may" themselves are optional (the sentence reader marks the same offer when it strips the words first). */
@@ -138,6 +138,76 @@ export const EFFECT_LOOK_TAKE_KINDS = defineRule<Clauses>({
   ),
 });
 
+const UP_TO_RULE = 'effect.look-take-up-to';
+
+/**
+ * `effect.look-take-up-to`: "look at the top six cards of your library. You may reveal up to two Cleric, Rogue, Warrior, Wizard, and/or Ally cards from among them and put them into your
+ * hand. Put the rest on the bottom of your library in a random order" (Tazri, Beacon of Unity; CR 701.20 Reveal, 401.4, 608.2d: at most that many cards, each one of the kinds). Three
+ * sentences that `splitSentences` keeps together. The engine's `lookAtTop` with `take.max` and a filter that any one of the kinds satisfies. Not read: "or" before the last kind, one
+ * kind, another place for the cards taken or for the rest, one card looked at, a limit of one.
+ */
+export const EFFECT_LOOK_TAKE_UP_TO = defineRule<Clauses>({
+  id: UP_TO_RULE,
+  family: 'effect',
+  leading: ['look'],
+  cites: ['CR 701.20 (Reveal)', 'CR 401.4 (Library)', 'CR 608.2d (Resolving Spells and Abilities)'],
+  examples: [
+    'look at the top six cards of your library. You may reveal up to two Cleric, Rogue, Warrior, Wizard, and/or Ally cards from among them and put them into your hand. Put the rest on the bottom of your library in a random order',
+    'look at the top five cards of your library. You may reveal up to three creature, land, and/or Elf cards from among them and put them into your hand. Put the rest on the bottom of your library in a random order',
+  ],
+  rejects: [
+    'look at the top six cards of your library. You may reveal up to two Cleric, Rogue, Warrior, Wizard, and/or Ally cards from among them and put them into your hand',
+    'look at the top six cards of your library. You may reveal up to two Cleric, Rogue, Warrior, Wizard, or Ally cards from among them and put them into your hand. Put the rest on the bottom of your library in a random order',
+    'look at the top six cards of your library. You may reveal up to two Cleric cards from among them and put them into your hand. Put the rest on the bottom of your library in a random order',
+    'look at the top six cards of your library. You may reveal up to two Cleric, Rogue, and/or Wizard cards from among them and put them onto the battlefield. Put the rest on the bottom of your library in a random order',
+    'look at the top six cards of your library. You may reveal up to two Cleric, Rogue, and/or Wizard cards from among them and put them into your hand. Put the rest into your graveyard',
+    'look at the top six cards of your library. You may reveal up to one Cleric, Rogue, and/or Wizard cards from among them and put them into your hand. Put the rest on the bottom of your library in a random order',
+    'look at the top one cards of your library. You may reveal up to two Cleric, Rogue, and/or Wizard cards from among them and put them into your hand. Put the rest on the bottom of your library in a random order',
+  ],
+  parse: single(
+    UP_TO_RULE,
+    sequence(
+      literal('look at the top '),
+      satisfy(NUMBER, (a) => a.kind === 'number' && a.value >= 2),
+      literal(' cards of your library. you may reveal up to '),
+      satisfy(NUMBER, (a) => a.kind === 'number' && a.value >= 2),
+      literal(' '),
+      spanned(
+        satisfy(
+          separatedBy1<KindItem>(KIND_ITEM, pattern(/, and\/or |, | and\/or /iu)),
+          (kinds) => kinds.length >= 2 && new Set(kinds.map((k) => k.value)).size === kinds.length,
+        ),
+      ),
+      pattern(
+        / cards from among them and put them into your hand\. put the rest on the bottom of your library in a random order(?![\p{L}\p{N}])/iu,
+      ),
+    ),
+    ([, count, , max, , kinds]) => {
+      const filter: IrFilter = {
+        anyOf: kinds.value.map(
+          (i): IrFilter =>
+            i.kind === 'type'
+              ? { types: [i.value], raw: i.value }
+              : { subtypes: [i.value], raw: i.value },
+        ),
+        card: true,
+        raw: kinds.value.map((i) => i.value).join(', '),
+      };
+      const take: IrNoun = {
+        kind: 'noun',
+        det: 'a',
+        filter,
+        upTo: false,
+        plural: true,
+        other: false,
+        span: kinds.span,
+        rule: UP_TO_RULE,
+      };
+      return { verb: 'lookTakeUpTo', args: { count, max, take } };
+    },
+  ),
+});
+
 const GONTI_RULE = 'effect.look-exile-cast-any-type';
 
 /**
@@ -234,4 +304,5 @@ export const PARTY_TIME_LIBRARY_EFFECT_RULES = [
   EFFECT_LOOK_EXILE_CAST_ANY_TYPE,
   EFFECT_EXILE_ANY_NUMBER_UNTIL_LEAVES,
   EFFECT_LOOK_TAKE_KINDS,
+  EFFECT_LOOK_TAKE_UP_TO,
 ].map(quietly);

@@ -13,9 +13,10 @@ import type {
   Cost,
   Keyword,
   ObjectFilter,
+  Supertype,
   TokenPreset,
 } from '@commander-arena/engine';
-import { CARD_TYPES, isNonCreatureSubtype } from '@commander-arena/engine';
+import { CARD_TYPES, isNonCreatureSubtype, SUPERTYPES } from '@commander-arena/engine';
 import type { IrAbility, IrCost, IrKeyword } from '../ir/types';
 import {
   isGrantable,
@@ -87,6 +88,7 @@ const KEYWORD_RULE = {
   offspring: 'keyword.offspring',
   plot: 'keyword.plot',
   ninjutsu: 'keyword.ninjutsu',
+  transmute: 'keyword.transmute',
 } as const;
 
 type CostedKeyword =
@@ -109,7 +111,8 @@ type CostedKeyword =
   | 'buyback'
   | 'offspring'
   | 'plot'
-  | 'ninjutsu';
+  | 'ninjutsu'
+  | 'transmute';
 
 /**
  * "Cycling {2}" (CR 702.29a), "Equip {1}" (CR 702.6a), "Kicker {2}" (CR 702.33a), "Multikicker {2}"
@@ -229,6 +232,17 @@ function lowerCostedKeyword(
   name: CostedKeyword,
 ): LowerResult<readonly Ability[]> {
   const [only, ...more] = ability.cost ?? [];
+  // "Cumulative upkeep—Flip a coin." (Karplusan Minotaur, CR 702.24a, 705.2).
+  if (ability.flipCoin === true) {
+    if (name !== 'cumulativeUpkeep' || ability.params.length > 0) return failure(ability);
+    const blocked = gate(ability, ['ability:keyword', 'keyword:cumulativeUpkeep']);
+    if (blocked !== null) return blocked;
+    return {
+      ok: true,
+      value: [{ kind: 'keyword', keyword: { kind: 'cumulativeUpkeep', cost: [], flipCoin: true } }],
+      rule: KEYWORD_RULE.cumulativeUpkeep,
+    };
+  }
   // "Reconfigure—Pay {2} or {E}{E}{E}." (Razorfield Ripper, issue 114, CR 702.151a, 601.2b, 107.14): a mana cost, or energy counters.
   if (ability.orCost !== undefined && name === 'reconfigure')
     return lowerReconfigureOrCost(ability);
@@ -313,7 +327,8 @@ function lowerCostedKeyword(
     name === 'buyback' ||
     name === 'offspring' ||
     name === 'plot' ||
-    name === 'ninjutsu'
+    name === 'ninjutsu' ||
+    name === 'transmute'
       ? ['mana']
       : // CR 702.84a, 107.14 (Salvation Colossus, issue 114): "Unearth—Pay eight {E}." is paid with energy counters.
         name === 'unearth'
@@ -779,6 +794,7 @@ export function lowerKeyword(
     ability.name === 'offspring' ||
     ability.name === 'plot' ||
     ability.name === 'ninjutsu' ||
+    ability.name === 'transmute' ||
     ability.name === 'ward'
   ) {
     return lowerCostedKeyword(ability, ability.name);
@@ -1056,6 +1072,14 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'proliferateDouble' });
   }
+  if (event.verb === 'coinFlipTwice') {
+    // CR 705.3, 614.1a, 614.5 (Krark's Thumb): the controller flips two coins and ignores one each time they would flip.
+    if (event.condition !== undefined || Object.keys(event.args).length > 0)
+      return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:coinFlipTwice']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'coinFlipTwice' });
+  }
   if (event.verb === 'manaDouble') {
     // CR 106.12, 614.1a, 614.5 (Mana Reflection): the mana a permanent of the controller makes when it is tapped for mana is made twice.
     if (event.condition !== undefined || Object.keys(event.args).length > 0)
@@ -1290,6 +1314,34 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       if (word === undefined || !isGrantable(word)) return failure(ability);
       gains.push(plainKeyword(word));
     }
+    // CR 707.9b, 205.4a, 122.6 (Moritte of the Frost): "except it's legendary and snow in addition to its other types and, if it's a creature, it enters with two additional +1/+1
+    // counters on it and has changeling": supertypes of the copy, and the counters and keywords only a copy that is a creature gets.
+    const superList = event.args.addSupertypes;
+    const supertypes: Supertype[] = [];
+    if (superList !== undefined) {
+      if (superList.kind !== 'typeList' || superList.additive !== true) return failure(ability);
+      for (const name of superList.supertypes ?? []) {
+        if (!SUPERTYPES.includes(name as Supertype)) return failure(ability);
+        supertypes.push(name as Supertype);
+      }
+      if (supertypes.length === 0) return failure(ability);
+    }
+    const creatureCounters = event.args.creatureCounters;
+    if (creatureCounters !== undefined && creatureCounters.kind !== 'number') {
+      return failure(ability);
+    }
+    const creatureGainList = event.args.creatureGains;
+    const gainsIfCreature: Keyword[] = [];
+    if (creatureGainList !== undefined) {
+      if (creatureGainList.kind !== 'keywordList') return failure(ability);
+      for (const name of creatureGainList.names) {
+        const word = keywordKind(name);
+        if (word === undefined || (word !== 'changeling' && !isGrantable(word))) {
+          return failure(ability);
+        }
+        gainsIfCreature.push(plainKeyword(word));
+      }
+    }
     // Issue 103 (CR 707.9b): "except it's a Dragon in addition to its other types": creature types only.
     const exceptTypes = event.args.exceptTypes;
     if (
@@ -1381,7 +1433,16 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       ...(event.args.addLegendary?.kind === 'flag' && event.args.addLegendary.value
         ? { addSupertypes: ['legendary' as const] }
         : {}),
+      ...(supertypes.length === 0 ? {} : { addSupertypes: supertypes }),
+      ...(gainsIfCreature.length === 0 ? {} : { gainsIfCreature }),
       // CR 707.9b, 614.12, 205.4a (Spark Double): "... an additional +1/+1 counter if it's a creature, ... a loyalty counter if it's a planeswalker, and it isn't legendary".
+      ...(creatureCounters?.kind === 'number'
+        ? {
+            extraCounters: [
+              { type: 'creature' as const, counter: '+1/+1', count: creatureCounters.value },
+            ],
+          }
+        : {}),
       ...(event.args.extraCounters?.kind === 'flag' && event.args.extraCounters.value
         ? {
             extraCounters: [
@@ -1906,6 +1967,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:offspring',
   'keyword:plot',
   'keyword:ninjutsu',
+  'keyword:transmute',
   'keyword:echo',
   'keyword:cumulativeUpkeep',
   'keyword:ward',

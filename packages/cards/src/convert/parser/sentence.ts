@@ -264,6 +264,16 @@ const LEAD_CONDITIONS = [
   'condition.this-has-no-counters',
   // CR 701.30d (Hoarder's Greed): "If you win, repeat this process." after a clash.
   'condition.you-win-clash',
+  // CR 705.2: "If you win the flip, ..." / "If you lose the flip, ..." after "flip a coin".
+  'condition.you-win-the-flip',
+  // CR 705.2 (Squee's Revenge): "If you win all the flips, ...".
+  'condition.you-win-all-the-flips',
+  // CR 705.2 (Yusri): "If you won five flips this way, ...".
+  'condition.you-won-n-flips',
+  // CR 705.2 (Fiery Gambit): "If you win two or more flips, ...".
+  'condition.you-win-n-or-more-flips',
+  // CR 400.7 (Frenetic Sliver): "If ~ is on the battlefield, ...".
+  'condition.self-on-battlefield',
   // Stage P52 (D-210): "If a creature card was discarded this way, ..." after a discard.
   'condition.discarded-this-way',
   // D-358: "If you discarded an instant or sorcery card this way, ..." after a discard.
@@ -505,7 +515,7 @@ interface SentenceOptions {
    * unless a player pays. It follows one clause, and only a triggered ability's body asks for it, where
    * the lowering knows who "that player" is.
    */
-  readonly unless?: boolean | 'energy';
+  readonly unless?: boolean | 'energy' | 'repeat';
   /**
    * "If you do, ..." may start the sentence (stage P21, CR 608.2c): what a payment offered by the sentence
    * before it ("You may pay {4}.") buys. Only a triggered ability's body asks for it, where the offer can be
@@ -742,6 +752,15 @@ const UNLESS_ENERGY: Parser<IrCondition> = (ctx, pos) => {
     ),
   )(ctx, pos);
 };
+
+/** " unless you pay {3} and repeat this process" (Crooked Scales, CR 118.12a): the payment that runs the process of an activated ability again. */
+const UNLESS_REPEAT: Parser<IrCondition> = map(
+  sequence(
+    literal(' '),
+    family<IrCondition>('condition', { only: ['condition.unless-pays-repeat'] }),
+  ),
+  ([, condition]) => condition,
+);
 
 /**
  * " unless that player pays {1}": the cost that stops the instruction before it; and, since stage P23, " unless
@@ -987,7 +1006,9 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
         ? optional(UNLESS_PAYS, null)
         : options.unless === 'energy'
           ? optional(UNLESS_ENERGY, null)
-          : (_ctx, p) => ({ ok: true, value: null, pos: p });
+          : options.unless === 'repeat'
+            ? optional(UNLESS_REPEAT, null)
+            : (_ctx, p) => ({ ok: true, value: null, pos: p });
     const trailing: Parser<{ readonly condition: IrCondition; readonly instead: boolean } | null> =
       options.conditional && condition === undefined && !reflexive
         ? optional(TRAILING_IF, null)
@@ -1102,6 +1123,7 @@ export const SPELL_SENTENCE: Parser<IrSentence> = sentenceParser({
 export const ACTIVATED_SENTENCE: Parser<IrSentence> = sentenceParser({
   may: 'afterTest',
   conditional: true,
+  unless: 'repeat',
   // Federation Fleet deck, group D (Seven of Nine, Tertiary Adjunct): "When you discard a nonland card this way, put two charge counters on up to one target artifact."
   afterDiscard: true,
   // Conduit of Worlds: "If you haven't cast a spell this turn, you may cast that card. If you do, you can't cast additional spells this turn." (CR 608.2c): the lowering

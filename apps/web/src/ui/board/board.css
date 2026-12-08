@@ -862,6 +862,15 @@
   border-color: var(--bad);
 }
 
+/* Issue 838: the types an effect added or removed, over a card that prints the old type line. */
+.board-flag-type {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
 .board-flag-turn {
   color: var(--accent);
   border-color: var(--accent);
@@ -2352,6 +2361,21 @@
   padding: 6px 8px;
   border: 1px solid var(--line);
   border-radius: 6px;
+}
+
+/* Issue 837: the printed card of a revealed card, as wide as a hovered card; its words stay under it. */
+.board-revealed-image {
+  display: block;
+  width: min(var(--preview-card-w, 240px), 100%);
+  height: 0;
+  margin: 0 auto;
+  border-radius: 4.75% / 3.5%;
+}
+
+.board-revealed-image.is-loaded {
+  height: auto;
+  aspect-ratio: 488 / 680;
+  margin-bottom: 6px;
 }
 
 /* A zone viewer card that stands for several identical ones (issue 570). */

@@ -9,6 +9,7 @@
  * instruction runs again, to the next question or to the end.
  */
 import type { Effect, ObjectSelector, PlayerSelector } from '../ast/types';
+import type { ObjectId } from '../ids';
 import type { DamageRecipient } from '../state/combat-types';
 import type { GameEvent } from '../state/events';
 import type { ChosenTarget, GameObject, GameState, ResolutionContext } from '../state/types';
@@ -182,6 +183,12 @@ export function runDealDamageToSelf(
   return done(next, events);
 }
 
+/** The power of a permanent as the instruction began (a permanent that is gone or has no power: 0). */
+function powerOf(state: GameState, id: ObjectId): number {
+  const obj = state.objects[id];
+  return obj === undefined ? 0 : (derive(state, obj).power ?? 0);
+}
+
 /**
  * "Each Dragon you control deals 1 damage to that creature" (CR 120.3; Sarkhan the Masterless): every source the selector names that is on the battlefield deals `amount` damage to each
  * object `to` names, as a damage event of its own. Like every damage instruction it returns the question of a replacement effect (CR 616.1) and runs again with the answer.
@@ -200,9 +207,12 @@ export function runDealDamageFromEach(
   let next = state;
   const events: GameEvent[] = [];
   for (const source of sources) {
+    // CR 608.2h, 120.8 (The Bears of Littjara): "equal to its power" is read for every source before any damage is dealt; a source with power 0 or less deals none.
+    const amount = effect.amount === 'power' ? powerOf(state, source) : effect.amount;
+    if (amount <= 0) continue;
     for (const id of recipients) {
       if (next.objects[id]?.zone !== 'battlefield') continue;
-      const r = dealDamageAsking(next, source, { kind: 'object', id }, effect.amount, false, flow);
+      const r = dealDamageAsking(next, source, { kind: 'object', id }, amount, false, flow);
       if (r.kind === 'asked') return asking(state, r);
       next = r.state;
       events.push(...r.events);
