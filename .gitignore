@@ -21,3 +21,6 @@ reports/*.md
 # The baseline and candidate agent code of the AI benchmark (tools/ai/baseline.ts)
 tools/ai/.baseline/
 tools/ai/.candidate/
+# The outputs of the Claude comparison tools when run at the root as AGENTS.md shows (tools/ai/plan-compare.ts, plan-review.ts)
+/eval.json
+/plan-review*.html

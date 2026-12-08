@@ -18,17 +18,17 @@
 // --samples    copies of a position each plan is played on (default 6)
 // --turns      turns played after the position (default 2)
 // --dry-run    list the positions and a rough cost of the calls; no call goes out
-// --out        also write everything (positions, plans, outcomes) as JSON, to look for a routing rule
+// --out        also write everything (positions with their summaries, plans, outcomes) as JSON: for a routing rule, and for the
+//              blind review of the plans (tools/ai/plan-review.ts)
 //
 // The API key is read from the environment variable ANTHROPIC_API_KEY only; it is never an argument, never printed, never written.
 // Calls cost money: about one cent a position for Sonnet (the report gives the exact cost). The play-outs take most of the time.
 // How a plan is judged, and what the play-out leaves out, is in tools/ai/plan-compare-core.ts.
 
 import '../corpus/register.ts';
-import { readFile, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import type { DeckConfig } from '@commander-arena/engine';
 
 const { values } = parseArgs({
   options: {
@@ -64,13 +64,10 @@ const timeoutScale = Number(values['timeout-scale']);
 if (!Number.isFinite(timeoutScale) || timeoutScale < 1)
   fail('--timeout-scale must be a number of at least 1');
 
-const { incompatibility, messageOf, readHistoryFile } = await import('./human-compare-core.ts');
-const { recordedPositions, selfPlayPositions, spread, summaryOf } = await import(
-  './plan-compare-core.ts'
-);
+const { spread, summaryOf } = await import('./plan-compare-core.ts');
+const { fileCandidates, selfPlayCandidates } = await import('./plan-compare-positions.ts');
 const { comparePositions, compareText, OFFLINE } = await import('./plan-compare-report.ts');
 const { armSpec, claudeArm, roughCost } = await import('./plan-compare-claude.ts');
-type Position = Awaited<ReturnType<typeof selfPlayPositions>>[number];
 type Arm = typeof OFFLINE;
 
 const armNames = values.arms.split(',').map((a) => a.trim());
@@ -92,61 +89,10 @@ if (!values['dry-run'] && calling.length > 0 && apiKey === '') {
   );
 }
 
-/** The positions of `games` self-play games, each on two different precons chosen from the seed. */
-async function fromSelfPlay(): Promise<Position[]> {
-  const { buildDeck, readSnapshots } = await import('./precons.ts');
-  const { snapshots } = readSnapshots();
-  if (snapshots.length < 2) fail('self-play needs at least two precon snapshots');
-  const deckAt = async (start: number): Promise<{ name: string; deck: DeckConfig }> => {
-    for (let k = 0; k < snapshots.length; k += 1) {
-      const snapshot = snapshots[(start + k) % snapshots.length];
-      if (snapshot === undefined) continue;
-      const built = await buildDeck(snapshot);
-      if (built.ok) return { name: snapshot.name, deck: built.deck };
-    }
-    return fail('no precon can be played');
-  };
-  const all: Position[] = [];
-  for (let g = 0; g < games; g += 1) {
-    const first = (seed * 7 + g * 13) % snapshots.length;
-    const a = await deckAt(first);
-    const b = await deckAt(first + 1 + ((seed + g * 5) % (snapshots.length - 1)));
-    progress(`self-play game ${g + 1}/${games}: ${a.name} against ${b.name}`);
-    all.push(
-      ...(await selfPlayPositions(
-        [a.deck, b.deck],
-        seed * 1000 + g,
-        `self-play ${g + 1} (${a.name} against ${b.name})`,
-      )),
-    );
-  }
-  return all;
-}
-
-async function fromFile(file: string): Promise<Position[]> {
-  const parsed = readHistoryFile(new Uint8Array(await readFile(path.resolve(file))));
-  const all: Position[] = [];
-  for (const [i, entry] of parsed.entries()) {
-    const n = i + 1;
-    if (!entry.ok) {
-      progress(`game ${n}: skipped, it is damaged: ${entry.reason}`);
-      continue;
-    }
-    const skip = incompatibility(entry.game);
-    if (skip !== null) {
-      progress(`game ${n}: skipped, ${skip}`);
-      continue;
-    }
-    try {
-      all.push(...(await recordedPositions(entry.game, `game ${n} (seed ${entry.game.seed})`)));
-    } catch (error) {
-      progress(`game ${n}: does not replay: ${messageOf(error)}`);
-    }
-  }
-  return all;
-}
-
-const candidates = values.file === undefined ? await fromSelfPlay() : await fromFile(values.file);
+const candidates = await (values.file === undefined
+  ? selfPlayCandidates(games, seed, progress)
+  : fileCandidates(values.file, progress)
+).catch((error: unknown) => fail(error instanceof Error ? error.message : String(error)));
 const positions = spread(candidates, wanted);
 if (positions.length === 0) fail('no position to compare');
 progress(`${positions.length} positions of ${candidates.length} plan moments`);
@@ -171,7 +117,20 @@ process.stdout.write(`${compareText(results, armNames, { samples, horizon })}\n`
 if (values.out !== undefined) {
   await writeFile(
     path.resolve(values.out),
-    JSON.stringify({ arms: armNames, samples, horizon, positions: results }, null, 1),
+    JSON.stringify(
+      {
+        arms: armNames,
+        samples,
+        horizon,
+        // Each position's summary as the planner got it, for tools/ai/plan-review.ts.
+        positions: results.map((r, i) => {
+          const p = positions[i];
+          return p === undefined ? r : { ...r, summary: summaryOf(p) };
+        }),
+      },
+      null,
+      1,
+    ),
   );
   progress(`written: ${path.resolve(values.out)}`);
 }
