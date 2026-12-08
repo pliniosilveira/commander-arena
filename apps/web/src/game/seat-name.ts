@@ -56,12 +56,39 @@ export function seatNamesVersion(): number {
   return version;
 }
 
-/** "You", "Opponent" or "Opponent N". */
+// The deck names of the seats of the running game, by seat. In a game with more than two seats an
+// opponent is called after its deck; two opponents with the same deck get " 2", " 3" after it.
+let deckNames: readonly (string | undefined)[] = [];
+
+/** Sets the deck name of each seat (in seat order) for the game that starts. Empty names are ignored. */
+export function setDeckSeatNames(names: readonly (string | undefined)[]): void {
+  const clean = names.map((n) => (n === undefined || n.trim() === '' ? undefined : n.trim()));
+  const total = new Map<string, number>();
+  for (const n of clean) if (n !== undefined) total.set(n, (total.get(n) ?? 0) + 1);
+  const seen = new Map<string, number>();
+  deckNames = clean.map((n) => {
+    if (n === undefined || (total.get(n) ?? 0) < 2) return n;
+    const k = (seen.get(n) ?? 0) + 1;
+    seen.set(n, k);
+    return `${n} ${k}`;
+  });
+  version += 1;
+  for (const listener of listeners) listener();
+}
+
+/** The deck name of a seat in the running game, if known. */
+export function deckSeatName(seat: SeatId): string | undefined {
+  return deckNames[seat];
+}
+
+/** "You", "Opponent" or the opponent's deck name ("Opponent N" when the deck is unknown). */
 export function seatNameOf(seat: SeatId, viewer: SeatId, seatCount = 2): string {
   if (seat === viewer) return 'You';
   const named = custom.get(seat);
   if (named !== undefined) return named;
   if (seatCount <= 2) return 'Opponent';
+  const deck = deckNames[seat];
+  if (deck !== undefined) return deck;
   return `Opponent ${seat - (seat > viewer ? 1 : 0) + 1}`;
 }
 

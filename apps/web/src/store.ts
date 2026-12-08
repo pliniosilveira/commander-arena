@@ -22,6 +22,7 @@ import type {
   Snapshot,
 } from './game/protocol';
 import type { RevealedCard } from './game/revealed-cards';
+import { setDeckSeatNames } from './game/seat-name';
 import type { AnimationGate } from './policy/animation-gate';
 import { pointlessSearchAnswer } from './policy/pointless-search';
 import {
@@ -469,6 +470,10 @@ export function createAppStore(options: StoreOptions): AppStore {
         const gen = generation;
         seized = false;
         const opponents = opts.opponents ?? [];
+        setDeckSeatNames([
+          opts.replayDecks?.[0]?.name ?? opts.humanPreconName,
+          ...opponents.map((o, i) => opts.replayDecks?.[i + 1]?.name ?? o.preconName),
+        ]);
         set({
           screen: 'loading',
           table:
