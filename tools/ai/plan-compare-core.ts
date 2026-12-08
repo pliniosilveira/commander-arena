@@ -21,6 +21,7 @@ import {
   HeuristicAgent,
   hasRealChoice,
   type KnownDecklist,
+  opponentsOf,
   type PlanAdvisor,
   PlannedAgent,
   type PlanReply,
@@ -166,15 +167,23 @@ export function spread<T>(all: readonly T[], count: number): T[] {
   return out;
 }
 
-/** What the planner is sent at a position: the seat's summary, with the opponents' decklists. */
+/**
+ * What the planner is sent at a position: the seat's summary, with the opponents' decklists and deck profiles. The profiles are
+ * read on a copy of the game as the seat may see it, as the game reads them (`PlannedAgent`); only an arm with `+profile` sends them.
+ */
 export function summaryOf(position: Position): PlanSummary {
   const view = getView(position.state, position.seat);
-  return summarize(view, view.pending, position.decklists);
+  const copy = determinize(position.state, position.seat, createRng(0));
+  return summarize(view, view.pending, position.decklists, opponentsOf(copy, position.seat));
 }
 
-/** What makes a position simple or hard to plan, for a rule that would route it to a cheaper model. */
+/** What makes a position simple or hard to plan, for a rule that would route it to a cheaper or a stronger model. */
 export interface Features {
   readonly turn: number;
+  /** The round: the turn counted once for every seat (turn 7 of two players is round 4). */
+  readonly round: number;
+  /** Lethal is in range this turn, for the seat or against it, by the rule that calls the escalation model (`lethalOnBoard`). */
+  readonly lethal: boolean;
   /** The plays legal now (lands, spells, abilities). */
   readonly legal: number;
   /** The spells among them. */
@@ -185,9 +194,12 @@ export interface Features {
   readonly permanents: number;
 }
 
-export function featuresOf(summary: PlanSummary): Features {
+export function featuresOf(summary: PlanSummary, lethal = false): Features {
+  const seats = Math.max(1, summary.seats.length);
   return {
     turn: summary.turn,
+    round: Math.ceil(summary.turn / seats),
+    lethal,
     legal: summary.legalNow.length,
     spells: summary.legalNow.filter((l) => l.startsWith('cast ')).length,
     attackers: summary.battlefield.filter(
@@ -225,6 +237,11 @@ class FixedAdvisor implements PlanAdvisor {
 
 export interface PlanOutcome extends MoveOutcome {
   /**
+   * Whether the plan broke during the turn on the first copy: a later step was not legal when its turn came, or used an object that
+   * was gone (the game would ask the planner again, a call the plan cost). Null for no plan, or a plan that was not accepted.
+   */
+  readonly broke: boolean | null;
+  /**
    * Whether the PlannedAgent took the plan: false when it is not a plan, names an object the seat cannot see, or its first step
    * matches no legal play. The game then asks again; the play-out lets the HeuristicAgent play the turn. Null for no plan.
    */
@@ -244,6 +261,7 @@ export async function playPlan(
   const start = state.turn.number;
   const stop = start + horizon;
   let accepted: boolean | null = null;
+  let broke: boolean | null = null;
   for (let k = 1; k <= samples; k += 1) {
     let current = determinize(state, seat, createRng(k));
     const agents = current.seats.map((_, s) => new HeuristicAgent({ seed: 1000 * k + s }));
@@ -282,13 +300,21 @@ export async function playPlan(
       current = applied.state;
     }
     if (planned !== null && k === 1) {
-      accepted = planned.drainNotes().some((n) => n.kind === 'plan');
+      const notes = planned.drainNotes();
+      accepted = notes.some((n) => n.kind === 'plan');
+      broke = accepted
+        ? notes.some(
+            (n) =>
+              n.kind === 'trigger' &&
+              (n.trigger.rule === 'step-illegal' || n.trigger.rule === 'object-gone'),
+          )
+        : null;
     }
     const r = current.result;
     results.push(r?.kind === 'win' ? (r.winner === seat ? 1 : 0) : 0.5);
     scores.push(evaluate(getView(current, seat), seat).score);
   }
-  return { results, scores, accepted };
+  return { results, scores, accepted, broke };
 }
 
 /** What a plan does, without its words: two plans with the same steps, responses and blocks play the same. */

@@ -63,7 +63,10 @@ export interface CallUsage {
   readonly cacheWrite: number;
 }
 
-export const EFFORT: Readonly<Record<ModelRole, 'low' | 'medium'>> = {
+/** The thinking effort a call may ask for. */
+export type Effort = 'low' | 'medium' | 'high';
+
+export const EFFORT: Readonly<Record<ModelRole, Effort>> = {
   checker: 'low',
   planner: 'low',
   // Low since the owner's three-player game: Opus turn plans averaged about 20 s and two hit the 30 s limit.
@@ -95,6 +98,18 @@ export interface ClaudeAdvisorOptions {
   readonly loadSdk?: () => Promise<Sdk>;
   /** Test seam: the clock that times a call, for the estimate of a timed-out call. */
   readonly now?: () => number;
+  /**
+   * The thinking effort of some roles, in place of `EFFORT` (the comparison tools, `tools/ai/plan-compare.ts` and
+   * `tools/ai/claude-games.ts`, try other levels; the app uses `EFFORT`).
+   */
+  readonly effort?: Partial<Record<ModelRole, Effort>>;
+  /** The time limits of `TIMEOUT_MS`, times this (a tool trying a higher effort may give it more time); 1 by default. */
+  readonly timeoutScale?: number;
+  /**
+   * Send the opponents' deck profiles (`PlanSummary.opponents`) with the decklists, and the lines on how to use them
+   * (`profilesText`). Off by default until a comparison shows it helps (issue 846).
+   */
+  readonly opponentProfiles?: boolean;
 }
 
 type Failure = {
@@ -183,12 +198,17 @@ export function createClaudeAdvisor(options: ClaudeAdvisorOptions): PlanAdvisor 
         betas: [FALLBACK_BETA],
         fallbacks: 'default',
         thinking: { type: 'adaptive' },
-        output_config: { effort: EFFORT[role], format: { type: 'json_schema', schema } },
+        output_config: {
+          effort: options.effort?.[role] ?? EFFORT[role],
+          format: { type: 'json_schema', schema },
+        },
         system,
         messages: [{ role: 'user', content: message }],
       };
       sent = body;
-      answer = await client.beta.messages.create(body, { timeout: TIMEOUT_MS[limits] });
+      answer = await client.beta.messages.create(body, {
+        timeout: TIMEOUT_MS[limits] * (options.timeoutScale ?? 1),
+      });
     } catch (error) {
       const failed = failure(sdk, error, model);
       // A call the client gave up on was likely billed for what the model read and wrote until then; the SDK
@@ -293,7 +313,7 @@ export function createClaudeAdvisor(options: ClaudeAdvisorOptions): PlanAdvisor 
         { type: 'text', text: PLANNER_SYSTEM, cache_control: { type: 'ephemeral' } },
         {
           type: 'text',
-          text: decklistsText(request.summary),
+          text: decklistsText(request.summary, options.opponentProfiles === true),
           cache_control: { type: 'ephemeral' },
         },
         ...cards.system,

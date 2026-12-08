@@ -163,7 +163,17 @@ describe('the comparison', () => {
     expect(text).toContain(
       '2 positions; each plan played on 2 copies for 1 turns. Reference: big.',
     );
-    expect(text).toContain('| big | 2 | 0 | 0 | 1.0 s | $0.0200 | $0.0100 |');
+    expect(text).toContain('| big | 2 | 0 | 0 | 0 | 1.0 s | 1.0 s | $0.0200 | $0.0100 |');
+    // The breakdown by situation: every position is early or not, busy or quiet; the same plan is a gap of 0.
+    expect(text).toContain('By situation: the score gap against big');
+    expect(text).toContain('| Situation | small | offline |');
+    const rounds = ['early (rounds 1-3)', 'middle (rounds 4-7)', 'late (round 8 on)'];
+    const counted = rounds.flatMap((name) => {
+      const row = text.split('\n').find((l) => l.startsWith(`| ${name} |`));
+      const m = row === undefined ? null : /\| [^|]+ \| \+?0\.0[^(]*\((\d+)\)/.exec(row);
+      return m?.[1] === undefined ? [] : [Number(m[1])];
+    });
+    expect(counted.reduce((a, b) => a + b, 0)).toBe(2);
     expect(text).toMatch(/\| small \| 2 \| 0 \| 0 \| 0 \|/);
     expect(text).toContain('- small [same plan]: Land.');
     expect(text).toContain('- offline');
@@ -234,6 +244,21 @@ describe('the Claude arm', () => {
     // Haiku: 1000 in at $0.1, 100 out at $0.5, 2000 written at $0.125, a million.
     expect(answer.costUsd).toBeCloseTo(0.0004, 6);
     expect(sent[0]).toMatchObject({ model: 'claude-haiku-5-5' });
+    // An arm named with an effort and the profiles sends both; a higher effort is guessed to cost more.
+    await claudeArm('haiku@high+profile', 'sk-ant-SYNTHETIC-test-key-000000', fetch).ask(
+      position,
+      summaryOf(position),
+    );
+    expect(sent[1]).toMatchObject({ output_config: { effort: 'high' } });
+    expect(sent[0]).toMatchObject({ output_config: { effort: 'low' } });
+    const decklists = (body: Record<string, unknown> | undefined) =>
+      (body?.system as { text: string }[] | undefined)?.[1]?.text ?? '';
+    expect(decklists(sent[1])).toContain('Threats to plan around');
+    expect(decklists(sent[0])).not.toContain('Threats to plan around');
+    expect(() => claudeArm('gpt', '')).toThrow(/unknown model/);
+    expect(roughCost('sonnet@high', summaryOf(position))).toBeGreaterThan(
+      roughCost('sonnet', summaryOf(position)),
+    );
     expect(roughCost('sonnet', summaryOf(position))).toBeGreaterThan(0);
     expect(roughCost('offline', summaryOf(position))).toBe(0);
   });

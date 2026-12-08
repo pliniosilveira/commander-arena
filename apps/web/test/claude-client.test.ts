@@ -5,11 +5,16 @@
  */
 
 import * as realSdk from '@anthropic-ai/sdk';
-import type { PlanRequest, PlanSummary } from '@commander-arena/ai';
+import type { PlanOpponent, PlanRequest, PlanSummary } from '@commander-arena/ai';
 import { describe, expect, test } from 'vitest';
-import { type CallUsage, createClaudeAdvisor, FALLBACK_BETA } from '../src/game/claude/client';
+import {
+  type CallUsage,
+  createClaudeAdvisor,
+  FALLBACK_BETA,
+  TIMEOUT_MS,
+} from '../src/game/claude/client';
 import { abortedUsage, callCostUsd, PRICES } from '../src/game/claude/prices';
-import { PLANNER_SYSTEM } from '../src/game/claude/prompt';
+import { decklistsText, PLANNER_SYSTEM, profilesText } from '../src/game/claude/prompt';
 
 const KEY = 'sk-ant-SYNTHETIC-test-key-000000';
 
@@ -41,6 +46,19 @@ const request = (role: PlanRequest['role']): PlanRequest => ({
   summary,
   previous: null,
 });
+
+const NO_CAN: PlanOpponent['can'] = {
+  removal: 0,
+  wipe: 0,
+  counter: 0,
+  haste: 0,
+  hasteGiver: 0,
+  flash: 0,
+  trick: 0,
+  fog: 0,
+  reach: 0,
+  extraCombat: 0,
+};
 
 const PLAN = { rationale: 'Land, then pass.', steps: [], responses: [], blocks: [] };
 
@@ -293,6 +311,99 @@ describe('the Claude advisor client', () => {
       ['claude-opus-5-5', 'low'],
       ['claude-haiku-5-5', 'low'],
     ]);
+  });
+
+  test('a comparison tool may set the effort of each role and scale the time limits', async () => {
+    const { sent, fetch } = fakeFetch(() => ({ status: 200, body: message(JSON.stringify(PLAN)) }));
+    const advisor = createClaudeAdvisor({
+      apiKey: KEY,
+      mode: { kind: 'tiers' },
+      fetch,
+      effort: { planner: 'high' },
+    });
+    await advisor.plan(request('planner'));
+    await advisor.plan(request('escalation'));
+    expect(sent.map((s) => (s.body.output_config as { effort: string }).effort)).toEqual([
+      'high',
+      'low',
+    ]);
+    // The time limit handed to the SDK, read from a client that records its options.
+    const timeouts: number[] = [];
+    class Recording {
+      beta = {
+        messages: {
+          create: async (_body: unknown, opts: { timeout: number }) => {
+            timeouts.push(opts.timeout);
+            return message(JSON.stringify(PLAN));
+          },
+        },
+      };
+    }
+    const scaled = createClaudeAdvisor({
+      apiKey: KEY,
+      mode: { kind: 'tiers' },
+      timeoutScale: 2,
+      loadSdk: async () => ({ ...realSdk, Anthropic: Recording }) as never,
+    });
+    await scaled.plan(request('planner'));
+    await scaled.plan(request('escalation'));
+    expect(timeouts).toEqual([2 * TIMEOUT_MS.planner, 2 * TIMEOUT_MS.escalation]);
+  });
+
+  test("the opponents' deck profiles go with the decklists only when asked for", async () => {
+    const opponent: PlanOpponent = {
+      seat: 0,
+      archetype: 'aggro',
+      route: 'combat',
+      curve: 2.4,
+      cards: 100,
+      creatures: 38,
+      spells: 63,
+      can: { ...NO_CAN, removal: 6, haste: 4 },
+      threats: ['Krenko, Mob Boss (commander)', 'Goblin Rabblemaster'],
+    };
+    const withOpponents: PlanSummary = { ...summary, opponents: [opponent] };
+    const { sent, fetch } = fakeFetch(() => ({ status: 200, body: message(JSON.stringify(PLAN)) }));
+    const plain = createClaudeAdvisor({ apiKey: KEY, mode: { kind: 'tiers' }, fetch });
+    await plain.plan({ ...request('planner'), summary: withOpponents });
+    const profiled = createClaudeAdvisor({
+      apiKey: KEY,
+      mode: { kind: 'tiers' },
+      fetch,
+      opponentProfiles: true,
+    });
+    await profiled.plan({ ...request('planner'), summary: withOpponents });
+    const decklists = sent.map((s) => (s.body.system as { text: string }[])[1]?.text ?? '');
+    expect(decklists[0]).toContain('1 Sol Ring');
+    expect(decklists[0]).not.toContain('Threats to plan around');
+    expect(decklists[1]).toContain('1 Sol Ring');
+    expect(decklists[1]).toContain(
+      'Threats to plan around, biggest first: Krenko, Mob Boss (commander); Goblin Rabblemaster.',
+    );
+    expect(decklists[1]).toContain('Seat 0: aggro, wins by combat with many creatures.');
+    expect(decklists[1]).toContain('Cards that can: 6 removal, 4 haste creatures.');
+  });
+
+  test('a profile with nothing notable says so, and the text needs a decklist to go with', () => {
+    const quiet: PlanOpponent = {
+      seat: 2,
+      archetype: 'midrange',
+      route: 'commander',
+      curve: 3.1,
+      cards: 100,
+      creatures: 30,
+      spells: 62,
+      can: NO_CAN,
+      threats: [],
+    };
+    const text = profilesText([quiet]);
+    expect(text).toContain('none of removal, wipes, counters or haste');
+    expect(text).toContain('none stands out');
+    expect(text).toContain('Keep your best removal for the threats listed');
+    expect(decklistsText({ ...summary, decklists: [], opponents: [quiet] }, true)).toBe(
+      'The opponents’ decklists are not known.',
+    );
+    expect(decklistsText({ ...summary, opponents: [quiet] }, false)).not.toContain('Seat 2');
   });
 
   test('a check answers holds, adjust (with its patch and drift note) or update', async () => {

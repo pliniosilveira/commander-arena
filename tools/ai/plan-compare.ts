@@ -4,13 +4,17 @@
 //   node tools/ai/plan-compare.ts --selfplay 4 --positions 20 --dry-run
 //   ANTHROPIC_API_KEY=... node tools/ai/plan-compare.ts --selfplay 4 --positions 20 --arms sonnet,haiku,offline --out compare.json
 //   ANTHROPIC_API_KEY=... node tools/ai/plan-compare.ts --file commander-arena-games.json.gz --arms sonnet,offline
+//   ANTHROPIC_API_KEY=... node tools/ai/plan-compare.ts --selfplay 8 --positions 60 --arms sonnet,sonnet@medium,sonnet+profile,opus,haiku,offline --timeout-scale 2 --out eval.json
 //
 // --selfplay   how many games two HeuristicAgents play on the precons to take positions from (default 4; free, no call)
 // --file       take the positions from the AI seats of a "Share my games" file instead (games of another engine or parser are skipped)
 // --positions  how many positions to compare, spread evenly over the games (default 20)
 // --seed       the seed of the self-play games and of their decks (default 1)
 // --arms       what to compare, the first being the reference: sonnet, haiku, opus (that model as the planner, called as the game calls
-//              it: same prompts, same effort, one call a position) and offline (the HeuristicAgent, no call). Default sonnet,haiku,offline
+//              it: same prompts, same effort, one call a position) and offline (the HeuristicAgent, no call). Default sonnet,haiku,offline.
+//              A Claude arm may add a thinking effort, @low, @medium or @high (the app uses low), and +profile for the opponents'
+//              deck profiles in the prompt: sonnet@medium, opus@low, sonnet+profile (tools/ai/claude-setup-spec.ts)
+// --timeout-scale  multiply the app's time limit of a call by this (default 1); a call past its limit counts as failed, as in the app
 // --samples    copies of a position each plan is played on (default 6)
 // --turns      turns played after the position (default 2)
 // --dry-run    list the positions and a rough cost of the calls; no call goes out
@@ -35,6 +39,7 @@ const { values } = parseArgs({
     arms: { type: 'string', default: 'sonnet,haiku,offline' },
     samples: { type: 'string', default: '6' },
     turns: { type: 'string', default: '2' },
+    'timeout-scale': { type: 'string', default: '1' },
     'dry-run': { type: 'boolean', default: false },
     out: { type: 'string' },
   },
@@ -55,22 +60,29 @@ const wanted = whole('positions', values.positions, 1);
 const seed = whole('seed', values.seed, 0);
 const samples = whole('samples', values.samples, 2);
 const horizon = whole('turns', values.turns, 1);
+const timeoutScale = Number(values['timeout-scale']);
+if (!Number.isFinite(timeoutScale) || timeoutScale < 1)
+  fail('--timeout-scale must be a number of at least 1');
 
 const { incompatibility, messageOf, readHistoryFile } = await import('./human-compare-core.ts');
 const { recordedPositions, selfPlayPositions, spread, summaryOf } = await import(
   './plan-compare-core.ts'
 );
 const { comparePositions, compareText, OFFLINE } = await import('./plan-compare-report.ts');
-const { claudeArm, MODELS, roughCost } = await import('./plan-compare-claude.ts');
+const { armSpec, claudeArm, roughCost } = await import('./plan-compare-claude.ts');
 type Position = Awaited<ReturnType<typeof selfPlayPositions>>[number];
 type Arm = typeof OFFLINE;
 
 const armNames = values.arms.split(',').map((a) => a.trim());
 for (const a of armNames) {
-  if (a !== 'offline' && !(a in MODELS)) {
-    fail(`unknown arm "${a}": use ${[...Object.keys(MODELS), 'offline'].join(', ')}`);
+  if (a === 'offline') continue;
+  try {
+    armSpec(a);
+  } catch (error) {
+    fail(`${error instanceof Error ? error.message : String(error)}; or offline`);
   }
 }
+if (new Set(armNames).size !== armNames.length) fail('--arms names an arm twice');
 if (armNames.length < 2) fail('--arms needs at least two arms; the first is the reference');
 const calling = armNames.filter((a) => a !== 'offline');
 const apiKey = process.env.ANTHROPIC_API_KEY?.trim() ?? '';
@@ -151,7 +163,9 @@ if (values['dry-run']) {
   process.exit(0);
 }
 
-const arms: Arm[] = armNames.map((a) => (a === 'offline' ? OFFLINE : claudeArm(a, apiKey)));
+const arms: Arm[] = armNames.map((a) =>
+  a === 'offline' ? OFFLINE : claudeArm(a, apiKey, undefined, timeoutScale),
+);
 const results = await comparePositions(positions, arms, { samples, horizon, progress });
 process.stdout.write(`${compareText(results, armNames, { samples, horizon })}\n`);
 if (values.out !== undefined) {

@@ -57,6 +57,7 @@ export {
   parseMulligan,
 } from './plan-mulligan';
 export { namesIn, sameAction } from './plan-names';
+export { MAX_THREATS, opponentsOf, type PlanOpponent } from './plan-opponents';
 export { applyPatch, PATCH_OP_SCHEMA, type PatchOp, parsePatch } from './plan-patch';
 export {
   CHECK_JSON_SCHEMA,

@@ -14,6 +14,7 @@ import type {
   SeatId,
 } from '@commander-arena/engine';
 import { ownUnits } from './heuristic-mana';
+import type { PlanOpponent } from './plan-opponents';
 
 export interface SummaryObject {
   readonly id: string;
@@ -93,6 +94,11 @@ export interface PlanSummary {
   readonly legalNow: readonly string[];
   /** The opponents' initial decklists (A31), card names with counts. */
   readonly decklists: readonly { readonly seat: number; readonly cards: readonly string[] }[];
+  /**
+   * The opponents' deck profiles (`plan-opponents.ts`): archetype, how each wins, its answers and its biggest
+   * threats, read from the decklists alone. Absent when the host gave none.
+   */
+  readonly opponents?: readonly PlanOpponent[];
 }
 
 /** An opponent's initial decklist, as the host knows it: one entry per card name. */
@@ -202,11 +208,15 @@ function targetText(t: { kind: 'object'; id: string } | { kind: 'player'; seat: 
   return t.kind === 'object' ? t.id : `player ${t.seat}`;
 }
 
-/** The summary of `view` for its viewer, with the pending decision's legal plays and the known decklists. */
+/**
+ * The summary of `view` for its viewer, with the pending decision's legal plays, the known decklists and, when
+ * given, the opponents' deck profiles.
+ */
 export function summarize(
   view: GameView,
   decision: PendingDecision | null,
   decklists: readonly KnownDecklist[] = [],
+  opponents?: readonly PlanOpponent[],
 ): PlanSummary {
   const me = view.viewer;
   const mine = view.seats.find((s) => s.id === me);
@@ -254,6 +264,7 @@ export function summarize(
     decklists: decklists
       .filter((d) => d.seat !== me)
       .map((d) => ({ seat: d.seat, cards: d.cards.map((c) => `${c.count} ${c.name}`) })),
+    ...(opponents === undefined ? {} : { opponents }),
   };
 }
 

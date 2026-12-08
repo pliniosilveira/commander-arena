@@ -4,10 +4,15 @@
 //   node tools/ai/claude-games.ts --pairs 20 --setups tiers,haiku --dry-run
 //   ANTHROPIC_API_KEY=... node tools/ai/claude-games.ts --pairs 20 --setups tiers,haiku --max-cost 5 --out games.json
 //   node tools/ai/claude-games.ts --pairs 4 --setups offline        (no key, no call: the offline AI against itself, exactly 50%)
+//   ANTHROPIC_API_KEY=... node tools/ai/claude-games.ts --pairs 20 --setups tiers,tiers+profile,tiers@medium --timeout-scale 2
 //
 // --setups     what plays against the offline AI, the first being the reference of the comparison between setups: tiers (the app's
 //              default: Haiku checks, Sonnet plans, Opus for an escalation), haiku, sonnet, opus (that model in every role) and
-//              offline (the offline AI itself, no call). Default tiers,haiku
+//              offline (the offline AI itself, no call). Default tiers,haiku. A Claude setup may add a thinking effort for every
+//              role, @low, @medium or @high (the app uses low), and +profile for the opponents' deck profiles in the prompt:
+//              tiers@medium, sonnet+profile, tiers@medium+profile (tools/ai/claude-setup-spec.ts)
+// --timeout-scale  multiply the app's time limit of each call by this (default 1); a higher effort thinks longer, and a call past
+//              its limit counts as failed, as in the app
 // --pairs      pairs of games for each setup: one seed on two different precons, played twice with the seats swapped (default 20)
 // --seed       the first game seed (default 1); pair i plays seed + i
 // --max-cost   the spending cap of the whole run in US dollars (default 5): no pair starts that would probably pass it, and once it
@@ -36,6 +41,7 @@ const { values } = parseArgs({
     'max-cost': { type: 'string', default: '5' },
     parallel: { type: 'string', default: '4' },
     'max-turns': { type: 'string' },
+    'timeout-scale': { type: 'string', default: '1' },
     'dry-run': { type: 'boolean', default: false },
     out: { type: 'string' },
   },
@@ -58,20 +64,30 @@ const maxTurns =
   values['max-turns'] === undefined ? null : whole('max-turns', values['max-turns'], 1);
 const capUsd = Number(values['max-cost']);
 if (!Number.isFinite(capUsd) || capUsd < 0) fail('--max-cost must be an amount in US dollars');
+const timeoutScale = Number(values['timeout-scale']);
+if (!Number.isFinite(timeoutScale) || timeoutScale < 1)
+  fail('--timeout-scale must be a number of at least 1');
+function apiKeyOf(): string {
+  return process.env.ANTHROPIC_API_KEY?.trim() ?? '';
+}
 
 const { MATCH_LIMITS } = await import('@commander-arena/ai');
 const { OFFLINE, runGames, schedule } = await import('./claude-games-core.ts');
 const { gamesText } = await import('./claude-games-report.ts');
-const { SETUP_NAMES, setupOf } = await import('./claude-games-setups.ts');
+const { setupOf } = await import('./claude-games-setups.ts');
 const { loadPreconDecks } = await import('./precons.ts');
 
 const names = values.setups.split(',').map((s) => s.trim());
-for (const name of names) {
-  if (!SETUP_NAMES.includes(name)) fail(`unknown setup "${name}": use ${SETUP_NAMES.join(', ')}`);
-}
+const setups = names.map((name) => {
+  try {
+    return setupOf(name, apiKeyOf(), undefined, timeoutScale);
+  } catch (error) {
+    return fail(error instanceof Error ? error.message : String(error));
+  }
+});
 if (new Set(names).size !== names.length) fail('--setups names a setup twice');
 const calling = names.filter((n) => n !== OFFLINE.name);
-const apiKey = process.env.ANTHROPIC_API_KEY?.trim() ?? '';
+const apiKey = apiKeyOf();
 if (!values['dry-run'] && calling.length > 0 && apiKey === '') {
   fail(
     'The setups that call Claude need your API key in the environment variable ANTHROPIC_API_KEY. Use --dry-run to see the matchups and a guess of the cost without a call.',
@@ -82,7 +98,6 @@ const loaded = await loadPreconDecks();
 for (const problem of loaded.problems) progress(`precon left out: ${problem}`);
 if (loaded.decks.length < 2) fail('a game needs two precons that can be played');
 const matchups = schedule(loaded.decks, pairs, seed);
-const setups = names.map((name) => setupOf(name, apiKey));
 
 if (values['dry-run']) {
   const lines = matchups.map(

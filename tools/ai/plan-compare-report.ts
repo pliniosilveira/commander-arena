@@ -2,7 +2,8 @@
 // each plan is played out (`playPlan`), and every arm is set against the first one, the reference, position by position on the same
 // copies. Two arms that return the same plan (same steps, responses and blocks) share one play-out and count as "same plan".
 
-import type { PlanSummary } from '@commander-arena/ai';
+import { lethalOnBoard, type PlanSummary } from '@commander-arena/ai';
+import { getView } from '@commander-arena/engine';
 import { judge } from './human-compare-playout.ts';
 import {
   type Features,
@@ -87,7 +88,8 @@ export async function comparePositions(
       }
       results.push({ answer, outcome });
     }
-    out.push({ label: position.label, features: featuresOf(summary), arms: results });
+    const lethal = lethalOnBoard(getView(position.state, position.seat)) !== null;
+    out.push({ label: position.label, features: featuresOf(summary, lethal), arms: results });
   }
   return out;
 }
@@ -136,6 +138,50 @@ function overall(gaps: readonly number[], name: string, reference: string): stri
   return m > 0 ? `${name} better than ${reference}` : `${name} worse than ${reference}`;
 }
 
+/** The situations the report breaks the comparison down by: where a stronger or a cheaper setup may pay. */
+export const SITUATIONS: readonly {
+  readonly name: string;
+  readonly holds: (f: Features) => boolean;
+}[] = [
+  { name: 'early (rounds 1-3)', holds: (f) => f.round <= 3 },
+  { name: 'middle (rounds 4-7)', holds: (f) => f.round >= 4 && f.round <= 7 },
+  { name: 'late (round 8 on)', holds: (f) => f.round >= 8 },
+  { name: 'lethal in range', holds: (f) => f.lethal },
+  { name: 'busy (8+ legal plays)', holds: (f) => f.legal >= 8 },
+  { name: 'quiet (under 8 legal plays)', holds: (f) => f.legal < 8 },
+];
+
+/**
+ * Each arm against the reference in each situation: the mean score gap and its standard error, over the positions of that situation.
+ * The score gap, not the win gap: within a short horizon most games are not won yet, and the score still tells the positions apart.
+ */
+function situationLines(results: readonly PositionResult[], armNames: readonly string[]): string[] {
+  const others = armNames.slice(1);
+  if (others.length === 0) return [];
+  const lines = [
+    '',
+    `By situation: the score gap against ${armNames[0] ?? 'the reference'} (mean ± standard error, positions in brackets; "same plan" counts as 0):`,
+    '',
+    `| Situation | ${others.join(' | ')} |`,
+    `| --- | ${others.map(() => '---').join(' | ')} |`,
+  ];
+  for (const situation of SITUATIONS) {
+    const here = results.filter((r) => situation.holds(r.features));
+    const cells = others.map((_, i) => {
+      const gaps = here.flatMap((r) => {
+        const arm = r.arms[i + 1];
+        const ref = r.arms[0];
+        return arm === undefined || ref === undefined ? [] : [against(arm, ref).scoreGap];
+      });
+      if (gaps.length === 0) return '-';
+      const se = standardError(gaps);
+      return `${signed(mean(gaps), 1)}${Number.isFinite(se) ? ` ± ${se.toFixed(1)}` : ''} (${gaps.length})`;
+    });
+    lines.push(`| ${situation.name} | ${cells.join(' | ')} |`);
+  }
+  return lines;
+}
+
 /** The report: the arms' calls and cost, each arm against the reference (the first arm), then the positions. */
 export function compareText(
   results: readonly PositionResult[],
@@ -146,15 +192,16 @@ export function compareText(
   const lines: string[] = [
     `${results.length} positions; each plan played on ${options.samples} copies for ${options.horizon} turns. Reference: ${reference}.`,
     '',
-    '| Arm | Plans | Failed calls | Plans not accepted | Mean time | Cost | Cost a plan |',
-    '| --- | --- | --- | --- | --- | --- | --- |',
+    '| Arm | Plans | Failed calls | Plans not accepted | Broke mid-turn | Mean time | Slowest | Cost | Cost a plan |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
   ];
   for (const [a, name] of armNames.entries()) {
     const rows = results.map((r) => r.arms[a]).filter((x) => x !== undefined);
     const plans = rows.filter((x) => x.answer.plan !== null);
     const cost = rows.reduce((n, x) => n + x.answer.costUsd, 0);
+    const slowest = Math.max(0, ...rows.map((x) => x.answer.ms));
     lines.push(
-      `| ${name} | ${plans.length} | ${rows.filter((x) => x.answer.failure !== null).length} | ${plans.filter((x) => x.outcome.accepted === false).length} | ${(mean(plans.map((x) => x.answer.ms)) / 1000).toFixed(1)} s | ${usd(cost)} | ${plans.length === 0 ? '-' : usd(cost / plans.length)} |`,
+      `| ${name} | ${plans.length} | ${rows.filter((x) => x.answer.failure !== null).length} | ${plans.filter((x) => x.outcome.accepted === false).length} | ${plans.filter((x) => x.outcome.broke === true).length} | ${(mean(plans.map((x) => x.answer.ms)) / 1000).toFixed(1)} s | ${(slowest / 1000).toFixed(1)} s | ${usd(cost)} | ${plans.length === 0 ? '-' : usd(cost / plans.length)} |`,
     );
   }
   lines.push(
@@ -182,11 +229,12 @@ export function compareText(
       `| ${name} | ${count('same plan')} | ${count('better')} | ${count('worse')} | ${count('unclear')} | ${signed(mean(win), 3)} ± ${standardError(win).toFixed(3)} | ${signed(mean(score), 1)} ± ${standardError(score).toFixed(1)} | ${verdict} |`,
     );
   }
+  lines.push(...situationLines(results, armNames));
   lines.push('', 'Positions:', '');
   for (const [i, r] of results.entries()) {
     const f = r.features;
     lines.push(
-      `${i + 1}. ${r.label}: ${f.legal} legal plays (${f.spells} spells), ${f.attackers} possible attackers, ${f.permanents} permanents`,
+      `${i + 1}. ${r.label}: ${f.legal} legal plays (${f.spells} spells), ${f.attackers} possible attackers, ${f.permanents} permanents${f.lethal ? ', lethal in range' : ''}`,
     );
     for (const [a, name] of armNames.entries()) {
       const arm = r.arms[a];
@@ -197,7 +245,7 @@ export function compareText(
           ? `no plan (${arm.answer.failure}); played as offline`
           : arm.answer.plan === null
             ? 'the HeuristicAgent plays the turn'
-            : `${arm.outcome.accepted === false ? '[not accepted, played as offline] ' : ''}${rationaleOf(arm.answer.plan)}`;
+            : `${arm.outcome.accepted === false ? '[not accepted, played as offline] ' : ''}${arm.outcome.broke === true ? '[broke mid-turn] ' : ''}${rationaleOf(arm.answer.plan)}`;
       const versus =
         a === 0
           ? ''

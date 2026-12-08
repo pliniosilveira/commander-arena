@@ -57,6 +57,7 @@ import {
   parseMulligan,
 } from './plan-mulligan';
 import { namesIn, sameAction } from './plan-names';
+import { opponentsOf, type PlanOpponent } from './plan-opponents';
 import { applyPatch, parsePatch } from './plan-patch';
 import { parsePlan } from './plan-schema';
 import { type KnownDecklist, type PlanSummary, summarize, summaryIds } from './plan-summary';
@@ -217,6 +218,8 @@ export class PlannedAgent implements Agent {
   private shadowEntries: ShadowEntry[] = [];
   private agreements = 0;
   private skipped = 0;
+  /** The opponents' deck profiles, read once from a copy of the game (`plan-opponents.ts`); null until then. */
+  private opponents: readonly PlanOpponent[] | null = null;
 
   constructor(options: PlannedAgentOptions) {
     this.executor = options.executor;
@@ -226,6 +229,17 @@ export class PlannedAgent implements Agent {
     this.caps = options.caps ?? { plans: MAX_PLANS_PER_TURN, checks: MAX_CHECKS_PER_TURN };
     this.mulliganRules = options.mulliganRules ?? { freeFirst: false };
     this.name = options.name ?? `planned(${options.executor.name})`;
+  }
+
+  /**
+   * The opponents' deck profiles: read from the decklists on a copy of the game, the first time a host gives one,
+   * and kept for the game (they never change). Undefined without a copy.
+   */
+  private opponentsFor(view: GameView, ctx: DecideContext): readonly PlanOpponent[] | undefined {
+    if (this.opponents === null && ctx.sample !== undefined) {
+      this.opponents = opponentsOf(ctx.sample(0), view.viewer);
+    }
+    return this.opponents ?? undefined;
   }
 
   get fallbacks(): readonly FallbackRecord[] {
@@ -560,7 +574,7 @@ export class PlannedAgent implements Agent {
   ): Promise<'holds' | 'adjusted' | 'update'> {
     const advisor = this.advisor;
     if (advisor === undefined) return 'update';
-    const summary = summarize(view, d, this.decklists);
+    const summary = summarize(view, d, this.decklists, this.opponentsFor(view, ctx));
     const { reply, record } = await this.call(
       ctx,
       'check',
@@ -701,7 +715,7 @@ export class PlannedAgent implements Agent {
           : simple && escalation === null
             ? 'checker'
             : 'planner';
-      const summary = summarize(view, d, this.decklists);
+      const summary = summarize(view, d, this.decklists, this.opponentsFor(view, ctx));
       const { reply, record } = await this.call(
         ctx,
         'plan',

@@ -6,7 +6,13 @@
  *
  * The summary is the deciding seat's view only (`summarize` of the ai package): no hidden card is ever sent.
  */
-import type { CheckRequest, MulliganRequest, PlanRequest, PlanSummary } from '@commander-arena/ai';
+import type {
+  CheckRequest,
+  MulliganRequest,
+  PlanOpponent,
+  PlanRequest,
+  PlanSummary,
+} from '@commander-arena/ai';
 import { boardText, type CardEntry } from './board-text';
 
 export const PLANNER_SYSTEM = `You are the planner of an AI opponent in Commander Arena, a browser game of Magic: The Gathering Commander. You plan the turn of one seat ("you"); a rules engine plays it. You see exactly what that seat may see: never another player's hand or any library order.
@@ -64,12 +70,63 @@ export function mulliganMessage(request: MulliganRequest): string {
   return `You are seat ${request.seat}. The mulligan decision:\n${JSON.stringify(request)}`;
 }
 
-/** The decklists block: static for a game, so cached after the system prompt. */
-export function decklistsText(summary: PlanSummary): string {
+/**
+ * The decklists block: static for a game, so cached after the system prompt. With `profiles`, the opponents' deck
+ * profiles follow, with how to use them (`profilesText`): they are static for a game too.
+ */
+export function decklistsText(summary: PlanSummary, profiles = false): string {
   if (summary.decklists.length === 0) return 'The opponents’ decklists are not known.';
-  return summary.decklists
+  const lists = summary.decklists
     .map((d) => `Seat ${d.seat}'s initial decklist:\n${d.cards.join('\n')}`)
     .join('\n\n');
+  const opponents = summary.opponents ?? [];
+  return profiles && opponents.length > 0 ? `${lists}\n\n${profilesText(opponents)}` : lists;
+}
+
+const CAPABILITY_WORDS: Readonly<Record<keyof PlanOpponent['can'], string>> = {
+  removal: 'removal',
+  wipe: 'board wipes',
+  counter: 'counterspells',
+  haste: 'haste creatures',
+  hasteGiver: 'haste givers',
+  flash: 'flash cards',
+  trick: 'combat tricks',
+  fog: 'fogs',
+  reach: 'direct damage or drain',
+  extraCombat: 'extra combats',
+};
+
+const ROUTE_WORDS: Readonly<Record<PlanOpponent['route'], string>> = {
+  commander: 'wins mostly with its commander',
+  combat: 'wins by combat with many creatures',
+  spells: 'wins with spells more than creatures',
+};
+
+/**
+ * The opponents' deck profiles as the planner reads them (issue 846: the owner asked whether the planner adapts to
+ * an aggro deck and keeps its best removal for the biggest threats of a deck before they appear), then how to use
+ * them. The profiles are a heuristic reading of the decklists (`plan-opponents.ts`), and the words say so.
+ */
+export function profilesText(opponents: readonly PlanOpponent[]): string {
+  const lines = opponents.map((o) => {
+    const can = (Object.keys(CAPABILITY_WORDS) as (keyof PlanOpponent['can'])[])
+      .filter((k) => o.can[k] > 0)
+      .map((k) => `${o.can[k]} ${CAPABILITY_WORDS[k]}`);
+    return [
+      `- Seat ${o.seat}: ${o.archetype}, ${ROUTE_WORDS[o.route]}. ${o.creatures} creatures among ${o.spells} nonland cards, mean mana value ${o.curve}.`,
+      `  Cards that can: ${can.length === 0 ? 'none of removal, wipes, counters or haste' : can.join(', ')}.`,
+      `  Threats to plan around, biggest first: ${o.threats.length === 0 ? 'none stands out' : o.threats.join('; ')}.`,
+    ].join('\n');
+  });
+  return [
+    "The opponents' decks, as a reading of their decklists (a guide, not a certainty):",
+    ...lines,
+    'How to use them:',
+    '- Against an aggro deck, value early removal and blockers and keep your life high; race only when you are faster.',
+    '- Against a control deck, do not commit more to the board than you need: play around its board wipes and counterspells.',
+    '- Against a combo deck, keep interaction for the pieces that win.',
+    '- Keep your best removal for the threats listed, unless something on the board must be answered now; a threat not seen yet can still come.',
+  ].join('\n');
 }
 
 const REASONS: Record<PlanRequest['reason'], string> = {

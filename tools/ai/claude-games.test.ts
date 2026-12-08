@@ -319,7 +319,12 @@ describe('the Claude setups', () => {
   test('the setups are the app’s modes; one plays a game through the web client, and its calls are paid', async () => {
     expect(SETUP_NAMES).toEqual(['tiers', 'haiku', 'sonnet', 'opus', 'offline']);
     expect(setupOf('offline', '')).toBe(OFFLINE);
-    expect(() => setupOf('gpt', '')).toThrow(/no setup "gpt"/);
+    expect(() => setupOf('gpt', '')).toThrow(/unknown model "gpt".*; or offline/);
+    expect(() => setupOf('haiku@max', '')).toThrow(/unknown effort "max"/);
+    // An effort and the profiles are part of the setup's name; a higher effort is guessed to cost more.
+    const strong = setupOf('sonnet@high+profile', '');
+    expect(strong.name).toBe('sonnet@high+profile');
+    expect(strong.guessUsd).toBeGreaterThan(setupOf('sonnet', '').guessUsd);
     const sent: Record<string, unknown>[] = [];
     const fetch = (async (
       _input: Parameters<typeof globalThis.fetch>[0],
