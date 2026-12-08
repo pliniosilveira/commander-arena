@@ -142,6 +142,8 @@ The ready-made decks work without any setup:
 
 Press **Import a deck** and paste a Commander list copied from Moxfield, Archidekt, Arena or MTGO. The game looks the cards up, checks the list against the Commander rules, and tells you which cards it can play.
 
+On Archidekt you can also paste a link instead: a deck's link brings that deck, a folder's link brings the public decks in it and its subfolders, and a player's page (`archidekt.com/u/name`) brings all of that player's public decks. If a deck with the same name is already saved, the game asks before replacing it.
+
 A deck can be played only when the game supports every card in it. The game never guesses at a card it does not fully understand, so a card is either supported or not. If some of your cards are not supported yet, the report says why, and the button **Ask for support on GitHub** opens a request with everything already filled in. You only press Submit. Requests are worked through in the order they arrive.
 
 Your imported decks are saved in your browser and appear on the **My decks** page. There you can also switch off a ready-made deck, so it is no longer offered or picked at random.
@@ -173,7 +175,7 @@ The built-in AI is the main way to play. If you have an Anthropic API key, Claud
 How it works: Claude plans each opponent's turn and the built-in AI carries the plan out. Claude Haiku checks whether a plan still holds, Claude Sonnet makes the plans (and decides the mulligan), and Claude Opus is asked only when a turn may decide the game; you can choose one model for everything instead. With several opponents, each has its own plan.
 
 - **Cost.** The calls are billed to your Anthropic account. Settings shows this game's tokens and an estimated cost.
-- **The cache timer.** Claude's calls are cheaper while Anthropic still remembers the game, which it does for 5 minutes after each call. When the game has waited on you for 2 minutes, a small countdown appears by "Priority". If it runs out, nothing happens in the game: Claude's next call just costs a little more (a few cents with the default models).
+- **The cache timer.** Claude's calls are cheaper while Anthropic still remembers the game, which it promises for 5 minutes after each call starts (it may last longer). When the game has waited on you for 2 minutes, a small countdown appears by "Priority". When it runs out it stays, in red, as "Taking too long"; its tooltip says why. Nothing happens in the game: Claude's next call may just cost a little more (a few cents with the default models).
 - **Your key.** It is kept in this browser only and sent only to Anthropic's API, directly from your browser. It is never part of a game record, a report or a shared game. **Forget key** removes it.
 - **Who is deciding.** A badge by the opponent's name says Claude, Claude planning, or the offline AI when Claude cannot answer (no connection, an error, a timeout, a refusal or a plan it could not use); the log says why.
 - **Fair play.** Claude sees only what the opponent's seat may see, never your hand. Its reasoning is not shown during the game, since it would give away the opponent's hand and intentions; it is kept with the finished game, for the analysis of the AI.

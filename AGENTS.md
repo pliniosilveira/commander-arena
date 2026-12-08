@@ -4,7 +4,7 @@ Standing instructions for any coding agent working in this repository. `CLAUDE.m
 
 ## What this project is
 
-Commander Arena is an unofficial, free, browser-based Magic: The Gathering Commander game: one human against an AI in v1, driven by a pure TypeScript rules engine that follows the Comprehensive Rules (CR). It runs entirely in the browser and deploys as a static site.
+Commander Arena is an unofficial, free, browser-based Magic: The Gathering Commander game: one human against an AI in v1, driven by a pure TypeScript rules engine that follows the Comprehensive Rules (CR). It runs in the browser and deploys as a static site on Cloudflare, plus one small Worker route that reads public Archidekt decks for import (`apps/web/worker/`).
 
 The long-term goal is that the engine supports 100% of the existing cards; a card that costs a lot is built later, not left out (D-317).
 

@@ -3,6 +3,12 @@
 // Pure: no network and no clock. What a page says is untrusted: it goes into an issue of a public repository, so every name that reaches the issue passes
 // `clean` (no control characters, no mention, a length limit) and is never run as a command.
 
+import {
+  type ArchidektDeck,
+  archidektDeckFromApi,
+  cleanExternalText,
+} from '@commander-arena/cards';
+
 export const ARCHIDEKT = 'https://archidekt.com';
 
 /** The ids of the decks a page links to (`/decks/<id>` or `/decks/<id>/<slug>`), once each, in the order first seen. */
@@ -19,59 +25,10 @@ export function deckIdsFromListing(page: string): number[] {
   return ids;
 }
 
-/** A name or a line from outside: one line, no control characters, no mention, at most 100 characters. */
-export function clean(text: string): string {
-  let out = '';
-  for (const char of text) {
-    const code = char.codePointAt(0) ?? 0;
-    // Control characters, zero-width and bidirectional marks, and the line and paragraph separators become spaces.
-    const hidden =
-      code < 0x20 ||
-      (code >= 0x7f && code <= 0x9f) ||
-      (code >= 0x200b && code <= 0x200f) ||
-      (code >= 0x2028 && code <= 0x202e) ||
-      (code >= 0x2066 && code <= 0x2069);
-    out += hidden ? ' ' : char === '@' ? '@ ' : char;
-  }
-  return out.replace(/\s+/g, ' ').trim().slice(0, 100);
-}
+/** A name or a line from outside, as an issue may carry it (`cleanExternalText`). */
+export const clean = cleanExternalText;
 
-interface ApiCard {
-  readonly quantity?: unknown;
-  readonly categories?: unknown;
-  readonly card?: {
-    readonly oracleCard?: { readonly name?: unknown };
-    readonly name?: unknown;
-    readonly edition?: { readonly editioncode?: unknown };
-    readonly collectorNumber?: unknown;
-  };
-}
-
-/** Letters, digits and dashes only: a printing's set code and collector number come from outside and go into a decklist line. */
-const SET = /^[a-z0-9]{2,6}$/i;
-const COLLECTOR = /^[0-9a-z]{1,6}(?:-[0-9a-z]{1,3})?$/i;
-
-/** ` (set) number` for a card whose answer names its printing, otherwise nothing (the line then names only the card). */
-function printingOf(card: ApiCard['card']): string {
-  const set = card?.edition?.editioncode;
-  const number = card?.collectorNumber;
-  if (typeof set !== 'string' || typeof number !== 'string') return '';
-  return SET.test(set) && COLLECTOR.test(number) ? ` (${set.toLowerCase()}) ${number}` : '';
-}
-
-export interface ArchidektDeck {
-  readonly id: number;
-  readonly name: string;
-  /** The decklist as text: "Commander", then "Mainboard", with "1x Name" lines. */
-  readonly text: string;
-  /** The cards of the commander and main deck, counting quantities. */
-  readonly cards: number;
-  /** Every card of the answer by category ("Commander 1, Sideboard 10 (left out), ..."), so a count that is not 100 can be explained in the log. */
-  readonly breakdown: string;
-}
-
-/** Categories that are not part of the deck: the boards a player keeps beside it, and the tokens and extras that come in the box. */
-const OUTSIDE = /^(sideboard|maybeboard|considering|tokens?|extras?|attractions?|stickers?)$/i;
+export type { ArchidektDeck };
 
 /**
  * The name a ready-made deck shows: the deck's own name without the product it came in ("Eternal Might - Aetherdrift Commander" is "Eternal Might").
@@ -82,62 +39,10 @@ export function displayName(name: string): string {
   return cut === '' ? name : cut;
 }
 
-/** The deck of an API answer (`/api/decks/<id>/`), or a message that says what is wrong with it. */
+/** The deck of an API answer (`/api/decks/<id>/`) under its ready-made name (`displayName`), or a message that says what is wrong with it. */
 export function deckFromApi(id: number, answer: unknown): ArchidektDeck | string {
-  if (typeof answer !== 'object' || answer === null)
-    return `deck ${id}: the answer is not an object`;
-  const {
-    name,
-    cards,
-    categories: deckCategories,
-  } = answer as {
-    name?: unknown;
-    cards?: unknown;
-    categories?: unknown;
-  };
-  if (typeof name !== 'string' || name.trim() === '') return `deck ${id}: the answer has no name`;
-  if (!Array.isArray(cards)) return `deck ${id}: the answer has no cards`;
-  // Archidekt says for each category of the deck whether it counts towards the deck (`includedInDeck`): the sideboard and the maybeboard do not.
-  const notInDeck = new Set<string>();
-  if (Array.isArray(deckCategories)) {
-    for (const c of deckCategories as { name?: unknown; includedInDeck?: unknown }[]) {
-      if (typeof c?.name === 'string' && c.includedInDeck === false)
-        notInDeck.add(c.name.toLowerCase());
-    }
-  }
-  const outside = (category: string): boolean =>
-    OUTSIDE.test(category) || notInDeck.has(category.toLowerCase());
-  const commander: string[] = [];
-  const main: string[] = [];
-  const byCategory = new Map<string, { count: number; left: boolean }>();
-  let count = 0;
-  for (const raw of cards as ApiCard[]) {
-    const cardName = raw.card?.oracleCard?.name ?? raw.card?.name;
-    const quantity = raw.quantity;
-    if (typeof cardName !== 'string' || typeof quantity !== 'number' || quantity < 1) continue;
-    const categories = Array.isArray(raw.categories) ? raw.categories.map(String) : [];
-    const left = categories.some(outside);
-    const label = clean(categories[0] ?? 'no category');
-    const held = byCategory.get(label);
-    byCategory.set(label, {
-      count: (held?.count ?? 0) + quantity,
-      left: held?.left === true || left,
-    });
-    if (left) continue;
-    const line = `${quantity}x ${clean(cardName)}${printingOf(raw.card)}`;
-    (categories.some((c) => /^commander$/i.test(c)) ? commander : main).push(line);
-    count += quantity;
-  }
-  if (count === 0) return `deck ${id}: no card could be read`;
-  const sort = (lines: string[]) => lines.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-  const parts: string[] = [];
-  if (commander.length > 0) parts.push(`Commander\n${sort(commander).join('\n')}`);
-  parts.push(`Mainboard\n${sort(main).join('\n')}`);
-  const breakdown = [...byCategory]
-    .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
-    .map(([label, v]) => `${label} ${v.count}${v.left ? ' (left out)' : ''}`)
-    .join(', ');
-  return { id, name: displayName(clean(name)), text: parts.join('\n\n'), cards: count, breakdown };
+  const deck = archidektDeckFromApi(id, answer);
+  return typeof deck === 'string' ? deck : { ...deck, name: displayName(deck.name) };
 }
 
 /** A card of a decklist: the name and how many. */

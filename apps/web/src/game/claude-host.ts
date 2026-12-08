@@ -171,12 +171,19 @@ export class ClaudeLog {
   private readonly switches: ClaudeSwitch[] = [];
   private readonly calls: ClaudeCall[] = [];
   private readonly triggers: ClaudeTrigger[] = [];
+  /** When the game's first call started, by the agent's clock: the zero of each call's `atMs`. */
+  private firstCallMs: number | null = null;
 
   /** Keeps a call or a trigger's fate of the call log (issue 747); `actionIndex` is the next action of the log. */
   note(note: PlanNote, seat: number, actionIndex: number): void {
     if (note.kind === 'call') {
       const c = note.call;
       const usage = c.usage ?? { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
+      if (c.startedMs !== undefined) this.firstCallMs ??= c.startedMs;
+      const atMs =
+        c.startedMs === undefined || this.firstCallMs === null
+          ? undefined
+          : Math.max(0, Math.round(c.startedMs - this.firstCallMs));
       this.calls.push({
         actionIndex,
         seat,
@@ -196,6 +203,7 @@ export class ClaudeLog {
         ...(c.patchOutcome === undefined ? {} : { patchOutcome: c.patchOutcome }),
         ...(c.patchError === undefined ? {} : { patchError: claudeText(c.patchError) }),
         latencyMs: Math.max(0, Math.round(c.latencyMs)),
+        ...(atMs === undefined ? {} : { atMs }),
         input: usage.input,
         output: usage.output,
         cacheRead: usage.cacheRead,

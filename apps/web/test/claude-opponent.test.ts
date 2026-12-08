@@ -111,7 +111,12 @@ describe('a game against the Claude opponent', () => {
     expect(record.claude?.calls?.[0]).toMatchObject({
       kind: 'mulligan',
       answer: { decision: 'keep', reason: 'Fake mulligan: keep.' },
+      atMs: 0,
     });
+    // Each call's start, from the first call's: they tell whether a call came after the cache's five minutes.
+    const starts = (record.claude?.calls ?? []).map((c) => c.atMs);
+    expect(starts.every((at) => typeof at === 'number' && at >= 0)).toBe(true);
+    expect(starts).toEqual([...starts].sort((a, b) => (a ?? 0) - (b ?? 0)));
     expect(snaps.at(-1)?.claudeStatus?.[1]).toEqual({
       mode: 'claude',
       role: 'planner',

@@ -111,7 +111,7 @@ test('a game against a fake Claude shows the Claude badge and keeps the reasonin
   expect(errors).toEqual([]);
 });
 
-test('the cache timer shows two minutes after Claude’s last call while the game waits on the player, explains the cost, and goes at five', async ({
+test('the cache timer shows two minutes after Claude’s last call while the game waits on the player, explains the cost, and turns red at five', async ({
   page,
 }) => {
   test.setTimeout(90_000);
@@ -135,10 +135,13 @@ test('the cache timer shows two minutes after Claude’s last call while the gam
     'Nothing else happens when the timer runs out.',
   );
 
-  // Nothing happens when it runs out: it goes away and the game is as it was.
+  // When it runs out it stays, red, saying only that the player is taking too long; the tooltip says why. Nothing
+  // happens in the game.
   const revision = await page.locator('.app').getAttribute('data-revision');
   await page.clock.fastForward('03:00');
-  await expect(timer).toHaveCount(0);
+  await expect(timer).toHaveText('Taking too long');
+  await expect(timer).toHaveClass(/pnl-cache-over/);
+  await expect(timer).toHaveAttribute('title', /more than 5 minutes since Claude's last call/);
   await expect(page.locator('.app')).toHaveAttribute('data-revision', revision ?? '');
   await expect(badge(page)).toHaveAttribute('data-claude', 'claude');
 });

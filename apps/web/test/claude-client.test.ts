@@ -71,15 +71,14 @@ function message(text: string, extra: Record<string, unknown> = {}) {
 }
 
 /** A fetch that records each request and answers with `status` and `body`. */
-function fakeFetch(answer: () => { status: number; body: unknown } | Error) {
+function fakeFetch(
+  answer: (body: Record<string, unknown>) => { status: number; body: unknown } | Error,
+) {
   const sent: Sent[] = [];
   const fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-    sent.push({
-      url: String(input),
-      headers: new Headers(init?.headers),
-      body: JSON.parse(String(init?.body)) as Record<string, unknown>,
-    });
-    const a = answer();
+    const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+    sent.push({ url: String(input), headers: new Headers(init?.headers), body });
+    const a = answer(body);
     if (a instanceof Error) throw a;
     return new Response(JSON.stringify(a.body), {
       status: a.status,
@@ -160,19 +159,22 @@ describe('the Claude advisor client', () => {
     const blocks = (i: number) => ((sent[i]?.body.system ?? []) as Block[]).slice(2);
     const user = (i: number) =>
       ((sent[i]?.body.messages ?? []) as { content: string }[])[0]?.content ?? '';
-    // The first call lists the Ox; the second sends that block unchanged, then the Elk alone, the breakpoint moved.
+    // The first call lists the Ox; the second sends that block unchanged, then the Elk alone. Both keep a
+    // breakpoint: the Ox's is where the first call wrote, so the second reads it and writes only the Elk.
     expect(blocks(0)).toHaveLength(1);
     expect(blocks(0)[0]?.text).toContain('- SYNTHETIC Ox (creature - Beast; cost 1G): Reach');
     expect(blocks(0)[0]?.cache_control).toEqual({ type: 'ephemeral' });
     expect(blocks(1)).toHaveLength(2);
-    expect(blocks(1)[0]).toEqual({ text: blocks(0)[0]?.text, type: 'text' });
+    expect(blocks(1)[0]).toEqual(blocks(0)[0]);
     expect(blocks(1)[1]).toEqual({
       type: 'text',
       text: '- SYNTHETIC Elk (creature - Beast; cost 1G): Vigilance\n',
       cache_control: { type: 'ephemeral' },
     });
-    // Nothing new: the same blocks again.
-    expect(blocks(2)).toEqual(blocks(1));
+    // Nothing new: the same blocks again, the breakpoint on the last only, where the previous call wrote.
+    expect(blocks(2).map((b) => b.text)).toEqual(blocks(1).map((b) => b.text));
+    expect(blocks(2)[0]?.cache_control).toBeUndefined();
+    expect(blocks(2)[1]?.cache_control).toEqual({ type: 'ephemeral' });
     // The board names the cards and leaves their text to the blocks.
     expect(user(1)).toContain('- o9 SYNTHETIC Ox: 2/2');
     expect(user(1)).not.toContain('Reach');
@@ -180,11 +182,65 @@ describe('the Claude advisor client', () => {
     expect(blocks(3)).toHaveLength(1);
     expect(blocks(3)[0]?.text).toContain('SYNTHETIC Ox');
     expect(blocks(3)[0]?.text).toContain('SYNTHETIC Elk');
-    // At most four cache breakpoints a request: the system prompt, the decklists, the last card block.
+    // At most four cache breakpoints a request: the system prompt, the decklists, the previous and the last card
+    // blocks.
     const marked = ((sent[1]?.body.system ?? []) as Block[]).filter(
       (b) => b.cache_control !== undefined,
     );
-    expect(marked).toHaveLength(3);
+    expect(marked).toHaveLength(4);
+  });
+
+  test('a card block keeps its breakpoint until the same model has read past it', async () => {
+    const { sent, fetch } = fakeFetch((body) => ({
+      status: 200,
+      body: message(
+        JSON.stringify(
+          body.model === 'claude-haiku-5-5'
+            ? { verdict: 'holds', reason: 'fine', drift: 'none', patch: [] }
+            : PLAN,
+        ),
+      ),
+    }));
+    const advisor = createClaudeAdvisor({ apiKey: KEY, mode: { kind: 'tiers' }, fetch });
+    // SYNTHETIC cards, one new name a call.
+    const withCard = (n: number): PlanSummary => ({
+      ...summary,
+      yourHand: Array.from({ length: n }, (_, i) => ({
+        id: `o${i + 1}`,
+        name: `SYNTHETIC Card ${i + 1}`,
+        controller: 1,
+        types: 'artifact',
+        cost: '1',
+        pt: null,
+      })),
+    });
+    await advisor.plan({ ...request('planner'), summary: withCard(1) }); // Sonnet: block 0
+    await advisor.check({
+      role: 'checker',
+      seat: 1,
+      summary: withCard(2),
+      plan: PLAN,
+      change: 'x',
+    }); // Haiku: 0-1
+    await advisor.plan({ ...request('planner'), summary: withCard(3) }); // Sonnet: 0-2
+    await advisor.plan({ ...request('planner'), summary: withCard(4) }); // Sonnet: 0-3
+    type Block = { text: string; cache_control?: unknown };
+    const marks = (i: number, skip: number) =>
+      ((sent[i]?.body.system ?? []) as Block[])
+        .slice(skip)
+        .flatMap((b, j) => (b.cache_control === undefined ? [] : [j]));
+    expect(sent.map((s) => s.body.model)).toEqual([
+      'claude-sonnet-5-5',
+      'claude-haiku-5-5',
+      'claude-sonnet-5-5',
+      'claude-sonnet-5-5',
+    ]);
+    expect(marks(0, 2)).toEqual([0]);
+    // Haiku's first call: no earlier Haiku entry, so only the last block.
+    expect(marks(1, 1)).toEqual([1]);
+    // Sonnet's last call ended on block 0, not on Haiku's block 1.
+    expect(marks(2, 2)).toEqual([0, 2]);
+    expect(marks(3, 2)).toEqual([2, 3]);
   });
 
   test('a mulligan request: the planner model, the mulligan schema, the answer passed back', async () => {

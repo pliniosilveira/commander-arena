@@ -195,6 +195,11 @@ export interface CallRecord {
   readonly patchError?: string;
   /** The wait, by the context's clock. */
   readonly latencyMs: number;
+  /**
+   * When the call started, by the context's clock. Anthropic's prompt cache lives five minutes from the start of the
+   * call that last wrote or read it, so the starts tell whether a call came after a gap that long.
+   */
+  readonly startedMs?: number;
   readonly usage: TokenUsage | null;
   /** `ok`, or why the call gave nothing usable. */
   readonly outcome: 'ok' | AdvisorFailure;

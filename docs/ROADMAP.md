@@ -144,6 +144,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Karplusan Minotaur (`TargetSpec.chosenBy` opponent): in 3 or 4 seats the first opponent in turn order chooses the target, not each opponent in turn.
 - "Choose a number" with no bound (`chooseNumber`) offers 0 to 20 only; a larger number is not offered.
 - Yusri ("for each flip you lose, ~ deals 2 damage to you"): the damage is one event of twice the flips lost, not one event for each flip.
+- Link import reads Archidekt only (issue 308). Moxfield sends no CORS headers and may block cloud servers; a copy of the site without the Worker (GitHub Pages) has no link import.
 - Offering (Blast-Furnace Hellkite): a sacrificed permanent whose mana cost has a hybrid or Phyrexian symbol is not offered, and offering is not asked when cast with an alternative cost (CR 702.48).
 - A per-permanent attack limit (The Eternal Wanderer) is not reconciled with "attacks this planeswalker if able" requirements on the same creature; the engine only enforces the limit. The web shows the engine's refusal, not the limit.
 - Assimilate (no CR text held): Borg is not in the creature type table, so a changeling is not made a Borg; one effect that assimilates permanents and cards together shares `moved`.
