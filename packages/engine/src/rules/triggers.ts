@@ -643,6 +643,9 @@ function occurrences(
       return event.kind === 'chapterAbilityResolved' && event.final
         ? [{ subject: event.object, seat: null }]
         : [];
+    case 'transforms':
+      // CR 701.27e: the permanent that transformed (the same object, other face up).
+      return event.kind === 'transformed' ? [{ subject: event.object, seat: null }] : [];
     case 'becomesMonstrous':
       // CR 701.37a, 701.37b: the permanent that became monstrous.
       return event.kind === 'becameMonstrous' ? [{ subject: event.object, seat: null }] : [];
@@ -1105,6 +1108,17 @@ function graveyardTriggerCards(state: GameState): ObjectId[] {
       definition === undefined ? undefined : state.definitions[definition.definition]?.faces[0];
     if (face?.abilities.some((a) => a.kind === 'triggered' && a.functionsIn === 'exile')) {
       out.push(id);
+    } else if (
+      // CR 113.6b, 613.1f (Cosima): a triggered ability that works from exile and was given to the card for good by an effect (a layer 6 effect, found in `derive`).
+      state.continuousEffects.some(
+        (e) =>
+          e.change.kind === 'grantAbility' &&
+          e.change.ability.kind === 'triggered' &&
+          e.change.ability.functionsIn === 'exile' &&
+          e.objects.includes(id),
+      )
+    ) {
+      out.push(id);
     }
   }
   // CR 114.4 (D-201): the triggered abilities of an emblem work from the command zone.
@@ -1333,6 +1347,7 @@ function matches(
     case 'dealtDamage':
     case 'becomesUntapped':
     case 'becomesMonstrous':
+    case 'transforms':
     case 'finalChapterResolves':
     case 'blocks':
     case 'becomesBlocked':
@@ -1517,6 +1532,16 @@ function matches(
       if (
         trigger.attackedYouOrPlaneswalkers === true &&
         !(occ.attackersAt ?? []).includes(candidate.controller)
+      ) {
+        return false;
+      }
+      // CR 508.1b, 508.6 (Mila, Crafty Companion; unchecked): "attacks one or more planeswalkers you control": a creature was declared as attacking a planeswalker the controller of the
+      // ability controls (`attackersAt` names the controller, `attackersAtPlayer` is null: it was not an attack on them as a player).
+      if (
+        trigger.attackedPlaneswalkers === true &&
+        !(occ.attackersAt ?? []).some(
+          (at, i) => at === candidate.controller && occ.attackersAtPlayer?.[i] === null,
+        )
       ) {
         return false;
       }
@@ -1817,6 +1842,7 @@ function isRelevant(event: GameEvent): boolean {
     case 'untapped':
     case 'chapterAbilityResolved': // CR 714.2d: "Whenever the final chapter ability of a Saga you control resolves"
     case 'attached': // CR 701.3 (Siona): "whenever an Aura you control becomes attached to ..."
+    case 'transformed': // CR 701.27e
     case 'becameMonstrous': // CR 701.37: "When this creature becomes monstrous"
     case 'explored': // CR 701.44a
     case 'tappedForMana':

@@ -2,7 +2,7 @@
 // layout (CR 709, 712, 715), the Adventure being an instant or sorcery (CR 715.2), and the layouts
 // and features of them the engine does not run, each refused with a reason that names the layout:
 // Fuse (CR 702.102), an Aftermath line not read as the keyword (CR 702.127), the permanent split cards of CR 709.5 (Rooms), a
-// transforming card with a planeswalker or battle back face, flashback away from the front face,
+// transforming card with a battle back face (a planeswalker back face is run), flashback away from the front face,
 // and the layouts flip and meld. Cards are SYNTHETIC.
 import { describe, expect, test } from 'vitest';
 import {
@@ -142,19 +142,25 @@ describe('what is refused, naming the layout', () => {
     expect(messages(half)[0]).toContain('a split card is a Room (both halves permanents)');
   });
 
-  test('a transforming card whose back face is a planeswalker or a battle', () => {
-    for (const type of ['planeswalker', 'battle'] as const) {
-      const def = withFace(TRANSFORM, 1, {
-        types: [type],
-        power: null,
-        toughness: null,
-        loyalty: type === 'planeswalker' ? 4 : null,
-        defense: type === 'battle' ? 3 : null,
-      });
-      expect(messages(def), type).toEqual([
-        'layout transform with a planeswalker or battle back face is not implemented by the engine yet',
-      ]);
-    }
+  test('a transforming card whose back face is a planeswalker validates, a battle back face does not yet', () => {
+    const walker = withFace(TRANSFORM, 1, {
+      types: ['planeswalker'],
+      power: null,
+      toughness: null,
+      loyalty: 4,
+      defense: null,
+    });
+    expect(messages(walker)).toEqual([]);
+    const battle = withFace(TRANSFORM, 1, {
+      types: ['battle'],
+      power: null,
+      toughness: null,
+      loyalty: null,
+      defense: 3,
+    });
+    expect(messages(battle)).toEqual([
+      'layout transform with a battle back face is not implemented by the engine yet',
+    ]);
   });
 
   test('flashback away from the front face of a layout (it is read from face 0 only)', () => {

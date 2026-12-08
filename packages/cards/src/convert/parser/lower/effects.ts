@@ -176,6 +176,7 @@ import { GRAVEYARD_COPY_LOWERINGS } from './graveyard-copy';
 import { GROUP_BECOMES_COPY_LOWERINGS } from './group-becomes-copy';
 import { GUFF_LOWERINGS } from './guff';
 import { GYCAST_LOWERINGS } from './gycast';
+import { HAND_BOTTOM_ANY_LOWERINGS } from './hand-bottom-any';
 import { HASHATON_G5_LOWERINGS } from './hashaton-g5';
 import { HASHATON_G7_LOWERINGS } from './hashaton-g7';
 import { HASHATON_G9_LOWERINGS } from './hashaton-g9';
@@ -259,6 +260,7 @@ import { REVEAL_TAKE_LOWERINGS } from './reveal-take';
 import { REVEAL_TOP_CARD_LOWERINGS } from './reveal-top-card';
 import { REVEAL_TOP_DUEL_LOWERINGS } from './reveal-top-duel';
 import { REVEAL_TOP_MAY_PUT_LOWERINGS } from './reveal-top-may-put';
+import { REVEAL_UNTIL_CAST_LOWERINGS } from './reveal-until-cast';
 import { REVIVAL_TRANCE_LOWERINGS } from './revival-trance';
 import { RIDERS_B_LOWERINGS } from './riders-b';
 import { SAME_COUNTERS_LOWERINGS } from './same-counters';
@@ -282,6 +284,7 @@ import { TRICKY_TERRAIN_MISC_LOWERINGS } from './tricky-terrain-misc';
 import { TROYAN_G4_LOWERINGS } from './troyan-g4';
 import type { LowerContext, LowerFailure, Lowering, LowerResult } from './types';
 import { UNBOUND_I_LOWERINGS } from './unbound-i';
+import { VALKI_LOWERINGS } from './valki';
 import { VAMPIRIC_BLOODLINE_F_LOWERINGS } from './vampiric-bloodline-f';
 import { VELOCI_B_LOWERINGS } from './veloci-b';
 import { VOTE_PERMANENTS_LOWERINGS } from './vote-permanents';
@@ -549,14 +552,27 @@ function exileSelfFromGraveyard(clause: IrClause, ctx: LowerContext): LowerResul
   return { ok: true, value: [{ kind: 'exile', objects: { kind: 'this' } }], rule: clause.rule };
 }
 
+function transformsSelf(clause: IrClause): boolean {
+  const objects = operand(clause, 'objects');
+  return (
+    objects !== undefined &&
+    itemsOf(objects).every((item) => item.det === 'self' || item.ref === 'self')
+  );
+}
+
 function simple(
   verb: 'destroy' | 'exile' | 'counter' | 'tap' | 'untap' | 'transform' | 'explore',
 ): Lowering<IrClause, Effects> {
-  return {
+  const lowering: Lowering<IrClause, Effects> = {
     head: verb,
     id: `lower.${verb}`,
     needs: [`effect:${verb}`],
+    // Search for Azcanta (CR 701.27, 608.2d): "Then if you have seven or more cards in your graveyard, you may transform ~": the controller's choice is the engine's `may` of the transform,
+    // so a sentence after others (its own condition beside it) is asked on its own, not for the ability as a whole.
+    ...(verb === 'transform' ? { acceptsOptional: true as const } : {}),
     lower: (clause, ctx) =>
+      // CR 701.27a: only the permanent with the ability is transformed; "it" counts only where the binding pass resolved it to `~` (Elbrus: "unattach ~, then transform it").
+      (verb === 'transform' && !transformsSelf(clause) ? failure(clause) : null) ??
       selfRefusal(clause, ctx) ??
       goneRefusal(clause, ctx, verb) ??
       // Kozilek, the Great Distortion (CR 202.3, 602.2b): "target spell with mana value X" is the mana value of the card the cost of the same ability discards; with no such cost it names nothing.
@@ -606,6 +622,20 @@ function simple(
                     { triggerSubject: true }
                   : {},
       ),
+  };
+  if (verb !== 'transform') return lowering;
+  return {
+    ...lowering,
+    lower(clause, ctx) {
+      const result = lowering.lower({ ...clause, optional: false }, ctx);
+      if (!clause.optional || !result.ok) return result;
+      const blocked = missingFeatures(['effect:may']);
+      if (blocked.length > 0) return failure(clause, blocked);
+      return {
+        ...result,
+        value: result.value.map((effect): Effect => ({ kind: 'may', effect })),
+      };
+    },
   };
 }
 
@@ -823,6 +853,53 @@ function lowerChosenReturn(clause: IrClause, what: IrNoun, zone: string): LowerR
 }
 
 /**
+ * "Return ~ to the battlefield with X +1/+1 counters on it" (Cosima, CR 122.6, 614.1c, 400.7): see `RETURN`. The card is `this`, in exile as the ability resolves; X is read as the instruction
+ * runs, before the card moves, and the card enters under its owner's control.
+ */
+function lowerReturnSelfWithCounters(
+  clause: IrClause,
+  to: IrZoneSpec,
+  ctx: LowerContext,
+): LowerResult<Effects> {
+  const what = operand(clause, 'objects');
+  const counted = to.countersAmount;
+  if (
+    counted === undefined ||
+    what?.kind !== 'noun' ||
+    what.det !== 'self' ||
+    !ctx.exileSource ||
+    to.zone !== 'battlefield' ||
+    to.tapped === true ||
+    to.counters !== undefined ||
+    to.whose !== undefined ||
+    operand(clause, 'attachTo') !== undefined
+  ) {
+    return failure(clause);
+  }
+  const blocked = missingFeatures([
+    'selector:this',
+    'ability:moveWithCountersAmount',
+    'ability:functionsInExile',
+  ]);
+  if (blocked.length > 0) return failure(clause, blocked);
+  const amount = lowerAmount(counted.amount, ctx, clause.rule);
+  if (!amount.ok) return amount;
+  return {
+    ok: true,
+    value: [
+      {
+        kind: 'moveToZone',
+        objects: { kind: 'this' },
+        to: 'battlefield',
+        controller: 'owner',
+        withCountersAmount: { counter: counted.counter, amount: amount.value },
+      },
+    ],
+    rule: clause.rule,
+  };
+}
+
+/**
  * "Return this card from your graveyard to the battlefield with a +1/+1 counter on it" (stage P30, D-135, CR 113.6b, 400.7, 122.6): an
  * ability of the card itself that works from the graveyard. Only the lowering of an ordinary activated ability allows it
  * (`ctx.graveyardSource`), which then gives the ability `functionsIn: 'graveyard'`; the card enters under its owner's control, which
@@ -1006,11 +1083,44 @@ const RETURN: Lowering<IrClause, Effects> = {
     if (to === undefined || (to.zone !== 'hand' && to.zone !== 'battlefield')) {
       return failure(clause);
     }
+    // "Return ~ to the battlefield with X +1/+1 counters on it" (Cosima, CR 122.6, 614.1c, 400.7): the card of an ability that works from exile, coming back with as many counters as the amount
+    // the sentence defines, read before the card moves (the card that returns is a new object). Read nowhere else: the amount of a return is never dropped from another one.
+    if (to.countersAmount !== undefined) return lowerReturnSelfWithCounters(clause, to, ctx);
     if (to.from === 'graveyard') return lowerReturnSelf(clause, to, ctx);
     const zone = to.zone;
     const refused = selfRefusal(clause, ctx);
     if (refused !== null) return refused;
     const chosen = operand(clause, 'objects');
+    // "... then return this card to the battlefield transformed under your control" (Journey to Eternity, CR 712.14a): the Aura card that went to the graveyard with the creature it
+    // enchanted, entering with its back face up. Read nowhere else: "transformed" is never dropped from another return.
+    if (to.transformed === true) {
+      if (
+        zone !== 'battlefield' ||
+        !ctx.auraDies ||
+        chosen?.kind !== 'noun' ||
+        chosen.det !== 'thisCard' ||
+        to.tapped === true ||
+        to.counters !== undefined ||
+        operand(clause, 'attachTo') !== undefined
+      ) {
+        return failure(clause);
+      }
+      const blockedFace = missingFeatures(['selector:thisCard', 'ability:enterTransformed']);
+      if (blockedFace.length > 0) return failure(clause, blockedFace);
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'moveToZone',
+            objects: { kind: 'thisCard' },
+            to: 'battlefield',
+            controller: to.whose ?? 'you',
+            transformed: true,
+          },
+        ],
+        rule: clause.rule,
+      };
+    }
     // "Return it to the battlefield" of a dies or leaves trigger (D-568): `it` is the card the
     // permanent became. The same words in a spell or an unrelated trigger do not establish a card to return.
     if (
@@ -1068,13 +1178,13 @@ const RETURN: Lowering<IrClause, Effects> = {
       };
     }
     // "When enchanted creature dies, return that card to the battlefield under its owner's control" (issue 89, Gift of Immortality, CR 400.7, 603.10a): "that card" is the card the
-    // enchanted creature became in the graveyard, not the creature the Aura was attached to (the binding pass names that one).
+    // enchanted creature became in the graveyard, not the creature the Aura was attached to (the binding pass names that one). "Return it" (Journey to Eternity) is the same card.
     if (
       ctx.auraDies &&
       zone === 'battlefield' &&
       chosen?.kind === 'noun' &&
       chosen.det === 'enchanted' &&
-      chosen.rule === 'noun.that-card' &&
+      (chosen.rule === 'noun.that-card' || chosen.rule === 'noun.it') &&
       operand(clause, 'attachTo') === undefined
     ) {
       const blocked = missingFeatures(['selector:triggerCard', 'selector:triggerSubject']);
@@ -1604,9 +1714,17 @@ const MAY_CAST: Lowering<IrClause, Effects> = {
     'duration:untilEndOfTurn',
     'effect:gainActivatedAbilitiesOf',
   ],
+  // A loyalty ability's sentence reads "you may" itself (`clause.optional`), as the words of the rule do (`may`): the permission is the offer, not an offer to give it.
+  acceptsOptional: true,
   lower(clause, ctx) {
     const objects = operand(clause, 'objects');
     if (objects?.kind !== 'noun' || objects.det !== 'target') return failure(clause);
+    // Without "you may" the cast would not be a choice, which the engine's permission is not.
+    const may = arg(clause, 'may');
+    // (`effect.may-cast-any-graveyard` has "you may" in its words and no flag.)
+    if (!clause.optional && may !== undefined && !(may.kind === 'flag' && may.value)) {
+      return failure(clause);
+    }
     // D-359: "If that spell would be put into your graveyard, exile it instead" is the rider of the permission (`exileInstead`).
     const exile = arg(clause, 'exileInstead');
     if (exile !== undefined && exile.kind !== 'flag') return failure(clause);
@@ -2274,6 +2392,33 @@ const DELAYED_DRAW: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Transform ~ at the beginning of the next upkeep" (CR 603.7, 603.7c, 701.27a; Archangel Avacyn): the engine's `delayedTrigger` at the upkeep of each turn (`whose: 'each'`, the next one
+ * to begin) whose effect is the `transform` of the permanent with the ability. Refused where `~` is not a permanent on the battlefield (a spell, a creature that has died), as `transform ~` is.
+ */
+const DELAYED_TRANSFORM: Lowering<IrClause, Effects> = {
+  head: 'delayedTransform',
+  id: 'lower.delayedTransform',
+  needs: ['effect:delayedTrigger', 'effect:transform'],
+  lower(clause, ctx) {
+    const refused = selfRefusal(clause, ctx);
+    if (refused !== null) return refused;
+    const objects = arg(clause, 'objects');
+    if (objects?.kind !== 'noun' || objects.det !== 'self') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'delayedTrigger',
+          at: { step: 'upkeep', whose: 'each' },
+          effect: { kind: 'transform', objects: { kind: 'this' } },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 /** "Take an extra turn after this one", "target player takes an extra turn after this one" (CR 500.7): the engine's `extraTurn` for the player named. */
 const EXTRA_TURN: Lowering<IrClause, Effects> = {
   head: 'extraTurn',
@@ -2798,6 +2943,26 @@ const ATTACH: Lowering<IrClause, Effects> = {
     return {
       ok: true,
       value: [{ kind: 'attach', object: what.value, to: onto.value }],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
+ * "Unattach ~" (CR 701.3d; Elbrus, the Binding Blade): the engine's `unattach` of the permanent with the ability, which must be on the battlefield when it runs (a spell, or a permanent that
+ * is gone, has nothing to unattach). Only an Aura, Equipment or Fortification is ever attached, and a permanent attached to nothing does nothing.
+ */
+const UNATTACH: Lowering<IrClause, Effects> = {
+  head: 'unattach',
+  id: 'lower.unattach',
+  needs: ['effect:unattach'],
+  lower(clause, ctx) {
+    const object = arg(clause, 'object');
+    if (object?.kind !== 'noun' || object.det !== 'self') return failure(clause);
+    if (ctx.selfGone || ctx.owner === 'spell') return failure(clause);
+    return {
+      ok: true,
+      value: [{ kind: 'unattach', object: { kind: 'this' } }],
       rule: clause.rule,
     };
   },
@@ -3712,6 +3877,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   VENTURE,
   EXTRA_TURN,
   DELAYED_DRAW,
+  DELAYED_TRANSFORM,
+  UNATTACH,
   COPY_SPELL,
   COUNTER_THAT_SPELL,
   RETURN_THAT_SPELL,
@@ -3819,6 +3986,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...PLAYERS_PUT_FROM_HAND_LOWERINGS,
   ...PARTY_TIME_LIBRARY_LOWERINGS,
   ...IMPULSE_EXILE_LOWERINGS,
+  ...VALKI_LOWERINGS,
   ...LIBRARY_LOOK_LOWERINGS,
   ...GRAND_LARCENY_B_LOWERINGS,
   ...DURNAN_LOWERINGS,
@@ -3886,6 +4054,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...PILES_LOWERINGS,
   ...REVEAL_TAKE_LOWERINGS,
   ...LOOK_ELSE_LOWERINGS,
+  ...REVEAL_UNTIL_CAST_LOWERINGS,
+  ...HAND_BOTTOM_ANY_LOWERINGS,
   ...LIBRARY_TOP_LOWERINGS,
   ...DAWNBREAK_LOWERINGS,
   ...PREPARE_LOWERINGS,
@@ -4081,31 +4251,33 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
                     ? 'counterPutOnThisThisTurn'
                     : test === 'subjectPowerLessThanSelf'
                       ? 'subjectPowerLessThanThis'
-                      : test === 'discardedThisWay' ||
-                          test === 'putCountersThisWay' ||
-                          test === 'discardedSpellThisWay' ||
-                          test === 'destroyedThisWay' ||
-                          test === 'searchedThisWay' ||
-                          test === 'notDrewThisWay'
-                        ? 'thisWayAtLeast'
-                        : test === 'otherAttachedToHost' ||
-                            test === 'attachedCount' ||
-                            test === 'xAtLeast' ||
-                            test === 'xExactly'
-                          ? 'amountIs'
-                          : test === 'attackersAtYou'
-                            ? 'attackersAtYouAtLeast'
-                            : test === 'attackedHasMoreLife'
-                              ? 'attackedHasMoreLifeThanOtherOpponent'
-                              : test === 'spellCouldTargetOtherOpponent'
-                                ? 'spellCouldTarget'
-                                : test === 'controlsThat'
-                                  ? 'subjectControlledByYou'
-                                  : test === 'thatPlayersTurn'
-                                    ? 'triggerPlayerTurn'
-                                    : test === 'altCostPaid' || test === 'madnessCostPaid'
-                                      ? 'castForAlternative'
-                                      : test;
+                      : test === 'subjectSharesName'
+                        ? 'subjectSharesNameWith'
+                        : test === 'discardedThisWay' ||
+                            test === 'putCountersThisWay' ||
+                            test === 'discardedSpellThisWay' ||
+                            test === 'destroyedThisWay' ||
+                            test === 'searchedThisWay' ||
+                            test === 'notDrewThisWay'
+                          ? 'thisWayAtLeast'
+                          : test === 'otherAttachedToHost' ||
+                              test === 'attachedCount' ||
+                              test === 'xAtLeast' ||
+                              test === 'xExactly'
+                            ? 'amountIs'
+                            : test === 'attackersAtYou'
+                              ? 'attackersAtYouAtLeast'
+                              : test === 'attackedHasMoreLife'
+                                ? 'attackedHasMoreLifeThanOtherOpponent'
+                                : test === 'spellCouldTargetOtherOpponent'
+                                  ? 'spellCouldTarget'
+                                  : test === 'controlsThat'
+                                    ? 'subjectControlledByYou'
+                                    : test === 'thatPlayersTurn'
+                                      ? 'triggerPlayerTurn'
+                                      : test === 'altCostPaid' || test === 'madnessCostPaid'
+                                        ? 'castForAlternative'
+                                        : test;
     return failure(
       clause,
       kind === 'raw' ||
@@ -4127,6 +4299,7 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
         kind === 'diesThisWay' ||
         kind === 'thePlayerIs' ||
         kind === 'cardsExiledWithSelf' ||
+        kind === 'differentManaValuesExiledWithSelf' ||
         kind === 'loyaltyActivatedThisTurn' ||
         kind === 'coinFlipLost' ||
         kind === 'selfOnBattlefield'

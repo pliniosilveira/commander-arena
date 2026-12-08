@@ -128,6 +128,69 @@ export const TRIGGER_PUT_INTO_ANY_GRAVEYARD = defineRule<IrTrigger>({
   },
 });
 
+const ANY_BATCH_ID = 'trigger.put-into-any-graveyard-batch';
+
+/**
+ * `trigger.put-into-any-graveyard-batch`: "one or more creature cards are put into graveyards from anywhere" (Dennick, Pious Apparition; CR 603.2, 603.2c: "one or more" is one trigger for the
+ * cards put there together; CR 404.1: the graveyard of any owner; CR 400.7). The engine's batch `putIntoGraveyard` of `who` `any`, from anywhere (the battlefield too). A kind of card is a filter
+ * on the card in the graveyard. Not read: a single card, "your graveyard", "a graveyard", a zone other than "anywhere", the past tense, more words after it.
+ */
+export const TRIGGER_PUT_INTO_ANY_GRAVEYARD_BATCH = defineRule<IrTrigger>({
+  id: ANY_BATCH_ID,
+  family: 'trigger',
+  leading: ['one'],
+  cites: [
+    'CR 603.2 (Handling Triggered Abilities)',
+    'CR 603.2c (Handling Triggered Abilities)',
+    'CR 404.1 (Graveyard)',
+    'CR 400.7 (Zones)',
+  ],
+  examples: [
+    'one or more creature cards are put into graveyards from anywhere',
+    'one or more cards are put into graveyards from anywhere',
+    'one or more nonland cards are put into graveyards from anywhere',
+  ],
+  rejects: [
+    'one or more creature cards are put into your graveyard from anywhere',
+    'one or more creature cards are put into a graveyard from anywhere',
+    'one or more creature cards are put into graveyards',
+    'one or more creature cards are put into graveyards from your library',
+    'one or more creature cards are put into graveyards from anywhere and',
+    'one or more creature cards are put into graveyards from anywhere or',
+    'one or more creature cards are put into graveyards from anywhere other than the battlefield',
+    'one or more creature cards were put into graveyards from anywhere',
+    'one or more creature card are put into graveyards from anywhere',
+    'a creature card is put into graveyards from anywhere',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      new RegExp(
+        `one or more (?:(non)?(${CARD_KINDS}) )?cards are put into graveyards from anywhere${NOT_IN_WORD}(?!\\s+(?:and|or|other)\\b)`,
+        'iu',
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, non, kind] = r.value;
+    const filter = cardFilter(undefined, non, kind);
+    if (filter === null) return fail(ctx, pos);
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: {
+        kind: 'trigger',
+        event: 'putIntoGraveyard',
+        subject: makeNoun(ANY_BATCH_ID, span, 'a', filter),
+        anyGraveyard: true,
+        batch: true,
+        args: {},
+        span,
+        rule: ANY_BATCH_ID,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 /**
  * `trigger.this-exploits`: "~ exploits a creature" (CR 702.110b: a creature with exploit exploits a creature when its controller sacrifices a creature as its exploit ability resolves;
  * the rules text was not available to check the number). The engine's `exploits`, an ability of the creature itself. Not read: another creature ("another creature exploits a creature"),
@@ -167,5 +230,6 @@ export const TRIGGER_THIS_EXPLOITS = defineRule<IrTrigger>({
 export const MIND_FLAYARRRS_G8_TRIGGER_RULES = [
   TRIGGER_PUT_INTO_OPPONENT_GRAVEYARD,
   TRIGGER_PUT_INTO_ANY_GRAVEYARD,
+  TRIGGER_PUT_INTO_ANY_GRAVEYARD_BATCH,
   TRIGGER_THIS_EXPLOITS,
 ];

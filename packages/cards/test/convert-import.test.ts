@@ -195,7 +195,7 @@ describe('partial parses are unsupported, never partial', () => {
           name: 'SYNTHETIC Growth',
           manaCost: '{G}',
           typeLine: 'Instant',
-          oracleText: 'Target creature gets +3/+3 until your next turn.',
+          oracleText: 'Target creature gets +3/+3 until your next end step.',
           colors: ['G'],
         },
         { colorIdentity: ['G'] },
@@ -205,7 +205,7 @@ describe('partial parses are unsupported, never partial', () => {
     expect(imported.definition.faces[0]?.spell).toBeNull();
     expect(imported.support.unparsed).toHaveLength(1);
     expect(imported.support.unparsed[0]?.text).toBe(
-      'Target creature gets +3/+3 until your next turn.',
+      'Target creature gets +3/+3 until your next end step.',
     );
     expect(imported.support.reasons).toEqual([]);
   });

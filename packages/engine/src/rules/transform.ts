@@ -6,12 +6,14 @@
  * A permanent that leaves the battlefield is a new object with its front face up (CR 712.8a, 400.7).
  */
 import type { Effect } from '../ast/types';
+import type { GameEvent } from '../state/events';
 import { allocateTimestamp, definitionOf, patchObject } from '../state/ops';
-import type { ChosenTarget, GameState, ResolutionContext } from '../state/types';
+import type { ChosenTarget, GameState, Instruction, ResolutionContext } from '../state/types';
 import { hasDayNightKeyword } from './day-night';
-import { transformedFace } from './layouts';
+import { transformedFace, turnedOverPatch } from './layouts';
 import { resolveObjects, type SelectContext } from './select';
 import { done, type StepOutcome } from './step-outcome';
+import { transformCopyInstructions } from './transform-copy';
 
 /** Runs a `transform` effect for the permanents its selector names right now. */
 export function runTransform(
@@ -22,6 +24,11 @@ export function runTransform(
   targets: readonly ChosenTarget[],
 ): StepOutcome {
   let next = state;
+  const events: GameEvent[] = [];
+  // CR 701.27, 712.18 (Ludevic, Necrogenius): "As this creature transforms into ..., it becomes a copy of a creature card exiled with it" runs as the face turns up.
+  const copies: Instruction[] = [];
+  // CR 608.2c: "you may transform ~. If you do, ..." reads whether a permanent was turned over (`performed`).
+  let transformed = 0;
   // CR 701.27f: this is an ability that was put on the stack at the time its object was created.
   const ability = state.objects[res.object];
   const abilityStamp = ability?.stack?.kind === 'ability' ? ability.timestamp : null;
@@ -50,7 +57,15 @@ export function runTransform(
       continue;
     }
     const [stamp, stamped] = allocateTimestamp(next);
-    next = patchObject(stamped, id, { face, transformedAt: stamp });
+    next = patchObject(stamped, id, {
+      face,
+      transformedAt: stamp,
+      ...(obj.card === null ? {} : turnedOverPatch(definitionOf(next, obj.card), obj, face)),
+    });
+    // CR 701.27e: "When this permanent transforms into ..." looks at this event.
+    events.push({ kind: 'transformed', object: id });
+    transformed += 1;
+    copies.push(...transformCopyInstructions(next, id, face));
   }
-  return done(next);
+  return { ...done(next, events, copies), performed: transformed };
 }

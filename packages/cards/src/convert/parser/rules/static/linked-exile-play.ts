@@ -255,7 +255,69 @@ export const STATIC_PLAY_LINKED_EXILE_EACH_TURN = defineRule<IrStatic>({
   },
 });
 
+/**
+ * `static.play-linked-exile-any-color`: "You may play cards exiled with ~, and you may spend mana as though it were mana of any color to cast those spells." (the emblem of Tibalt, Cosmic
+ * Impostor; CR 607.2a, 601.2a, 305.1, 609.4b, 114.4, unchecked): the controller may play the cards the permanent exiled with its linked abilities, and the mana to cast them may be spent as
+ * though of any color. The engine's `playFromLinkedExile` with `anyManaColor`. Not read: a condition or a turn, "cast" for "play", a card exiled with another permanent, "a card" for "cards",
+ * another mana rider ("any type"), "that spell" for "those spells", a missing comma or period.
+ */
+export const STATIC_PLAY_LINKED_EXILE_ANY_COLOR = defineRule<IrStatic>({
+  id: 'static.play-linked-exile-any-color',
+  family: 'static',
+  leading: ['you'],
+  cites: [
+    'CR 607.2a (Linked Abilities)',
+    'CR 601.2a (Casting Spells)',
+    'CR 305.1 (Lands)',
+    'CR 609.4b (Effects That Modify How Mana Is Spent)',
+    'CR 604.1 (Handling Static Abilities)',
+  ],
+  examples: [
+    'You may play cards exiled with ~, and you may spend mana as though it were mana of any color to cast those spells.',
+  ],
+  rejects: [
+    'You may play cards exiled with ~, and you may spend mana as though it were mana of any color to cast those spells',
+    'You may play cards exiled with ~.',
+    'You may cast cards exiled with ~, and you may spend mana as though it were mana of any color to cast those spells.',
+    'You may play a card exiled with ~, and you may spend mana as though it were mana of any color to cast that spell.',
+    'You may play cards exiled with target creature, and you may spend mana as though it were mana of any color to cast those spells.',
+    'You may play cards exiled with ~, and you may spend mana as though it were mana of any type to cast those spells.',
+    'You may play cards exiled with ~ and you may spend mana as though it were mana of any color to cast those spells.',
+    'During your turn, you may play cards exiled with ~, and you may spend mana as though it were mana of any color to cast those spells.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.play-linked-exile-any-color';
+    const r = literal(
+      'you may play cards exiled with ~, and you may spend mana as though it were mana of any color to cast those spells.',
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'you',
+      filter: { raw: 'you' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span,
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [{ kind: 'linkedExilePlay', anyManaColor: true }],
+        span,
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const LINKED_EXILE_PLAY_STATIC_RULES = [
+  STATIC_PLAY_LINKED_EXILE_ANY_COLOR,
   STATIC_PLAY_LINKED_EXILE,
   STATIC_PLAY_LINKED_EXILE_LANDS_AND_SPELLS,
   STATIC_PLAY_LINKED_EXILE_EACH_TURN,

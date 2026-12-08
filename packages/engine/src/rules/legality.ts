@@ -114,7 +114,7 @@ export function castTiming(
   // CR 601.3b (D-139): "You may cast artifact spells as though they had flash": a permanent of the caster's gives the permission.
   if (flashPermitted(state, seat, obj)) return free;
   // CR 601.3b (Alchemist's Refuge): "You may cast spells this turn as though they had flash": an effect of this turn gives the permission.
-  if (hasGrantedFlashCasting(state, seat)) return free;
+  if (hasGrantedFlashCasting(state, seat, obj)) return free;
   // CR 601.3b (Progenitor's Icon): "The next spell of the chosen type you cast this turn can be cast as though it had flash."
   if (nextSpellFlash(state, seat, obj)) return free;
   if (hasSorceryTiming(state, seat)) return free;
@@ -632,22 +632,20 @@ export function castZone(
       ? null
       : 'graveyard';
   }
+  // CR 702.146a (Disturb; rules text unchecked): the back face of a transforming card whose front face lists the disturb cost is cast from its owner's graveyard, and from no other zone.
+  if (alternative === 'disturb') {
+    if (obj.zone !== 'graveyard' || obj.card === null || faceIndex !== 1) return null;
+    const def = definitionOf(state, obj.card);
+    return def.layout === 'transform' && alternativeOf(def.faces[0] ?? null, 'disturb') !== null
+      ? 'graveyard'
+      : null;
+  }
   // CR 702.180a (Harmonize): cast from the owner's graveyard, an instant or a sorcery card whose front face lists the harmonize cost.
   if (alternative === 'harmonize') {
     if (obj.zone !== 'graveyard' || obj.card === null || faceIndex !== 0) return null;
     const face = faceOf(state, obj);
     const spell = face?.types.includes('instant') || face?.types.includes('sorcery');
     return spell === true && alternativeOf(face, 'harmonize') !== null ? 'graveyard' : null;
-  }
-  // CR 702.146a (Disturb): cast from the owner's graveyard, transformed (the back face, `faceIndex` 1), when the front face of a transforming card lists the disturb cost.
-  if (alternative === 'disturb') {
-    if (obj.zone !== 'graveyard' || obj.card === null || obj.owner !== seat || faceIndex !== 1) {
-      return null;
-    }
-    const def = definitionOf(state, obj.card);
-    return def.layout === 'transform' && alternativeOf(def.faces[0] ?? null, 'disturb') !== null
-      ? 'graveyard'
-      : null;
   }
   // CR 702.35a, 702.94a (D-128, D-274): a card is cast for its madness or miracle cost only as that ability resolves
   // (`castExiled`); it is never cast that way from a hand, so `canCast` and the option lists never offer it.

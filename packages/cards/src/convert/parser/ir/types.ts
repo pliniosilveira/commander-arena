@@ -149,6 +149,7 @@ export interface IrNoun extends IrNode {
     | 'sacrificed' // "the sacrificed creature": what the cost of the ability sacrificed (stage P29, D-133)
     | 'attackedBy' // "the player or planeswalker it's attacking" (stage P31, D-140): what the creature `of` attacks
     | 'linkedExile' // "the exiled card" (stage P32, D-147, CR 607.2a): what the linked ability of this permanent exiled
+    | 'damagedThisWay' // "each player dealt damage this way" (Chandra, Fire of Kaladesh, CR 120.3): the players the damage before it was dealt to
     | 'discardedThisWay' // "each player who discarded a card this way" (stage P52, D-210): the players of the discard before it
     | 'sacrificedThisWay' // "each player who sacrificed a creature this way" (CR 701.21a): the players the sacrifice before it took a permanent from
     | 'couldntSacrificeThisWay' // "each player who can't" after a sacrifice (CR 701.21a): the players the sacrifice before it found nothing for
@@ -484,6 +485,8 @@ export interface IrFilter {
   readonly nonbasicLandType?: true;
   /** "without a counter on it", "without a +1/+1 counter on it" (CR 122.1; Wave Goodbye): the engine's `noCounter`, the same values as `hasCounter`. */
   readonly noCounter?: true | string;
+  /** "has three or more +1/+1 counters on it" (Hadana's Climb, CR 122.1): the engine's `ObjectFilter.countersAtLeast`. */
+  readonly countersAtLeast?: { readonly counter: string; readonly count: number };
   /**
    * "commander" (stage P32, D-147, CR 903.3): the object is a card a player designated as a commander, wherever it is; stage P33 (D-150):
    * `'yours'` is "your commander", a commander its owner designated and that owner is the player who controls the ability.
@@ -562,6 +565,8 @@ export interface IrFilter {
   readonly manaValueParity?: 'odd' | 'even';
   /** "that entered this turn" (group 4 of the Vraska deck, CR 400.7): a permanent that entered the battlefield during this turn (the engine's `enteredThisTurn`). */
   readonly enteredThisTurn?: true;
+  /** "that entered the battlefield under your control this turn" (Shaile, CR 400.7): with `enteredThisTurn`, it came in under the ability's controller (the engine's `enteredUnderYourControl`). */
+  readonly enteredUnderYourControl?: true;
   /** "that was dealt damage this turn" (Bitter Downfall, CR 120.3): the permanent has been dealt damage this turn (the engine's `dealtDamageThisTurn`). */
   readonly dealtDamageThisTurn?: true;
   /** "a creature dealt damage by ~ this turn" (Vampiric Dragon, CR 120.3): the permanent was dealt damage this turn by the source of the ability (the engine's `dealtDamageBySourceThisTurn`). */
@@ -1161,6 +1166,10 @@ export interface IrCondition extends IrNode {
       }
     // Issue 279 (CR 508.1): "you attacked with three or more creatures this turn"
     | { readonly kind: 'attackedWithCreaturesThisTurn'; readonly atLeast: number }
+    // Kytheon (CR 508.1): "~ and at least two other creatures attacked this combat"
+    | { readonly kind: 'thisAndOthersAttackedThisCombat'; readonly others: number }
+    // Chandra, Fire of Kaladesh (CR 120.3): "~ has dealt 3 or more damage this turn"
+    | { readonly kind: 'thisDealtDamageThisTurn'; readonly atLeast: number }
     // D-271 (CR 706.2, 706.3a): "the result is 1", "the result is 4 or more": the die the roll before it in the same text rolled
     | { readonly kind: 'dieResult'; readonly compare: IrComparison }
     // CR 706.2 (Sword of Hours): "the result is greater than the damage dealt": the die the roll before it rolled, against an amount
@@ -1180,6 +1189,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'thisInYourGraveyard' }
     // CR 702.62b, 603.4 (Nihilith): "this card is suspended": the card itself, in exile with Suspend and a time counter
     | { readonly kind: 'thisSuspended' }
+    // CR 113.6b, 603.4 (Cosima): "~ is exiled": the card itself, in exile
+    | { readonly kind: 'thisExiled' }
     // Issue 89 (CR 603.4, Animate Dead): "it's on the battlefield": the permanent the trigger is about, which is the source, is still on the battlefield
     | { readonly kind: 'thisOnBattlefield' }
     // CR 400.7 (Frenetic Sliver): "~ is on the battlefield" read as a leading condition of an effect
@@ -1188,6 +1199,8 @@ export interface IrCondition extends IrNode {
     // `atLeast` (Colfenor's Urn, "if three or more cards have been exiled with ~"): at least that many of them; left out, one.
     // `viaIt` (Evercoat Ursine, "if there are cards exiled with it"): the permanent is named by the pronoun "it", which the lowering reads only where "it" is the subject of the trigger, `~`.
     | { readonly kind: 'cardsExiledWithSelf'; readonly atLeast?: number; readonly viaIt?: true }
+    /** "cards with five or more different mana values are exiled with ~" (Azor's Gateway, CR 202.3, 607.2a): the engine's `amountIs` of `differentManaValuesAmong` the cards `exiledWithSource`. */
+    | { readonly kind: 'differentManaValuesExiledWithSelf'; readonly atLeast: number }
     // D-278 (CR 701.42a, 712.4a): "you both own and control ~ and a creature named Bruna, the Fading Light": the card itself and a permanent of the type with that name
     | { readonly kind: 'ownsAndControlsNamed'; readonly name: string; readonly type: string }
     // "there are fewer than eight cards in your graveyard" (stage P68, D-229, CR 404.1): the cards in the graveyard of the controller
@@ -1277,6 +1290,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'wasCast'; readonly from?: 'hand' }
     // "an opponent controls four or more nonbasic lands" (stage P30): some one opponent controls that many
     | { readonly kind: 'opponentControls'; readonly noun: IrNoun; readonly atLeast: IrAmount }
+    // "an opponent controls no basic lands" (Hagra Mauling, CR 109.4): some one opponent controls none that match
+    | { readonly kind: 'opponentControlsNone'; readonly noun: IrNoun }
     // "it escaped" (CR 702.138b), stage P23: the permanent was cast with its escape cost; the rule that reads
     // it is the "unless" of a sacrifice (`condition.unless-escaped`), which wraps it in `not`
     | { readonly kind: 'escaped' }
@@ -1329,6 +1344,14 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'counterPutOnSelf'; readonly counter?: string }
     // Shelinda, Yevon Acolyte (CR 208.1, 608.2c): "its power is less than ~'s power": the power of the permanent the trigger is about against the permanent with the ability
     | { readonly kind: 'subjectPowerLessThanSelf' }
+    // "it doesn't have the same name as another creature you control or a creature card in your graveyard" (Guardian Project, CR 201.2): the permanent the trigger is about has the name of another
+    // permanent of the type `onBattlefield` its controller controls, or of a card of the type `inGraveyard` in its controller's graveyard
+    | {
+        readonly kind: 'subjectSharesName';
+        readonly onBattlefield: string;
+        readonly inGraveyard?: string;
+        readonly negated?: true;
+      }
     // Lasting Tarfire (CR 122.6, 603.4): "you put a counter on a creature this turn": a counter the controller put on a permanent (of the card type, when named) this turn
     | {
         readonly kind: 'putCountersThisTurn';
@@ -1683,6 +1706,8 @@ export interface IrZoneSpec extends IrNode {
   readonly tapped?: boolean;
   /** "to the battlefield face up or face down" (Deathmist Raptor, CR 708.2a, 708.3): the controller chooses as the effect resolves whether the card enters face up or face down. */
   readonly faceChoice?: true;
+  /** "return this card to the battlefield transformed" (Journey to Eternity, CR 712.14a): the card enters with its back face up (`moveToZone.transformed`). */
+  readonly transformed?: true;
   /** "return it to the battlefield face down under your control" (Ashcloud Phoenix, CR 708.2a, 708.3): the card enters face down, as a morph does (`faceDownAs` `morph`). */
   readonly faceDown?: true;
   /** "onto the battlefield tapped and attacking" (stage P34, D-152, CR 508.4): the permanent enters attacking, never declared as an attacker. */
@@ -2252,6 +2277,8 @@ export interface IrTrigger extends IrNode {
   readonly attackedYou?: true;
   /** 'attackBatch' "Whenever an opponent attacks you and/or one or more planeswalkers you control" (Cunning Rhetoric, CR 508.1b, 508.6): the controller of the ability or a planeswalker they control was declared as attacked. */
   readonly attackedYouOrPlaneswalkers?: true;
+  /** 'attackBatch' "Whenever an opponent attacks one or more planeswalkers you control" (Mila, Crafty Companion, CR 508.1b, 508.6, unchecked): a planeswalker of the controller was declared as attacked. */
+  readonly attackedPlaneswalkers?: true;
   /** 'attackBatch' "Whenever you attack the player who has the initiative" (Loot Dispute, CR 726.1, 508.1b): the player who has the initiative was declared as attacked as a player. */
   readonly attackedInitiativeHolder?: true;
   /** 'attackBatch' "Whenever an opponent attacks another one of your opponents" (Karazikar, CR 508.1b, 508.6): an opponent of the controller other than the attacker was declared as attacked as a player. */
@@ -2465,6 +2492,8 @@ export type IrStaticEffect =
   | { readonly kind: 'noMaxHandSize' }
   /** "Your maximum hand size is twenty." (Twenty-Toed Toad, CR 402.2, 613.11): the engine's `maximumHandSize` of the controller. */
   | { readonly kind: 'maxHandSize'; readonly size: number }
+  /** "Your devotion to each color and each combination of colors is increased by one." (Altar of the Pantheon, CR 700.5): the engine's `devotionBonus` of the controller. */
+  | { readonly kind: 'devotionBonus'; readonly amount: number }
   /** "If this card is in your opening hand, you may begin the game with it on the battlefield." (CR 103.6): the engine's `beginGameOnBattlefield` of the card itself. */
   | { readonly kind: 'beginGameOnBattlefield' }
   /**
@@ -3047,7 +3076,14 @@ export type IrStaticEffect =
    * "During your turn, as long as you've sacrificed a nontoken permanent this turn, you may play cards exiled with ~." (Evendo Brushrazer, CR 607.2a, 601.2a, 305.1): the controller may
    * play the cards the permanent exiled with its linked ability, while the statement's condition holds. The subject is `you`.
    */
-  | { readonly kind: 'linkedExilePlay' }
+  | {
+      readonly kind: 'linkedExilePlay';
+      /**
+       * "You may play cards exiled with ~, and you may spend mana as though it were mana of any color to cast those spells." (the emblem of Tibalt, Cosmic Impostor, CR 609.4b): the mana rider
+       * is written, and the statement has no condition.
+       */
+      readonly anyManaColor?: true;
+    }
   /**
    * "During each player's turn, that player may play a land or cast a spell from among cards exiled with ~, and they may spend mana as though it were mana of any color to cast that spell.
    * When they do, exile the top card of their library." (Share the Spoils, CR 607.2a, 601.2a, 305.1, 609.4b): the player whose turn it is holds the permission, once a turn. `anyManaColor`: the
@@ -3079,6 +3115,11 @@ export type IrStaticEffect =
    * subject is `~`.
    */
   | { readonly kind: 'keepsDamage' }
+  /**
+   * "Cards in graveyards can't be the targets of spells or abilities." (Dennick, Pious Apprentice; CR 115.1, 604.1): no card in any graveyard can be targeted while the permanent has the
+   * ability. The subject is a placeholder (`~`); the engine's `graveyardCardsCantBeTargeted`.
+   */
+  | { readonly kind: 'graveyardCardsCantBeTargeted' }
   /**
    * "The "legend rule" doesn't apply to Slivers you control." (issue 133, CR 704.5j, 604.1): the permanents of the controller the subject names (a noun with `det: 'each'` and the
    * controller `you`) are not subject to the legend rule while the permanent has the ability.

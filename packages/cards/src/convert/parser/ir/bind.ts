@@ -276,6 +276,12 @@ class Binder {
       }
       return;
     }
+    // "Whenever a land you control enters, if ~ is exiled, you may put a voyage counter on it." (Cosima, CR 603.4, 113.6b): the card the intervening "if" says is exiled is what "it" of the body
+    // means, not the land that entered (the ability works from exile, so the card is the one it is about).
+    if (condition !== undefined && test?.kind === 'thisExiled') {
+      this.antecedents.push({ noun: { ...selfNoun(condition), ref: 'self' }, kind: 'object' });
+      return;
+    }
     if (test?.kind !== 'attachedTo' || test.via === undefined) return;
     const host: IrNoun = {
       kind: 'noun',
@@ -1240,7 +1246,11 @@ function withThoseCounters(clause: IrClause, condition: IrCondition | undefined)
   const test = condition?.test;
   if (clause.verb !== 'removeThoseCounters') return clause;
   if (test?.kind !== 'amountIs' || test.amount.kind !== 'countersOn') return clause;
-  if (test.amount.of.det !== 'self' || test.amount.counter === undefined) return clause;
+  // Treasure Map: "Put a landmark counter on ~. Then if there are three or more landmark counters on it, remove those counters": "it" is bound to `~`.
+  const ofSelf =
+    test.amount.of.det === 'self' ||
+    (test.amount.of.det === 'anaphor' && test.amount.of.ref === 'self');
+  if (!ofSelf || test.amount.counter === undefined) return clause;
   const counter: IrArg = {
     kind: 'counterSpec',
     name: test.amount.counter,
@@ -1266,6 +1276,8 @@ const SELF_EVENTS: ReadonlySet<string> = new Set([
   'countersTakenOff',
   // CR 701.37: the permanent has just become monstrous, and is on the battlefield.
   'becomesMonstrous',
+  // CR 701.27e: the permanent has just transformed and is on the battlefield with its other face up.
+  'transforms',
   // CR 701.44a: the permanent has just explored and is still the object "it" names (it may have left; the engine reads it as it was).
   'explores',
   // CR 701.40b, 708.8: the permanent has just been turned face up, and is on the battlefield.

@@ -99,6 +99,8 @@ const MODAL_HEADER =
 const REPLACEMENT_ENTERS = /^(?:as )?~ enters\b/i;
 /** "As ~ is turned face up, put five +1/+1 counters on it." (CR 701.40b, 708.8; Hooded Hydra): a replacement effect of the permanent as it is turned face up. */
 const REPLACEMENT_TURNED_UP = /^as ~ is turned face up,/i;
+/** "As ~ transforms into ~, it becomes a copy of a creature card exiled with it, except ..." (Ludevic, Necrogenius, CR 701.27, 712.18): the replacement effect of a permanent as it transforms. */
+const REPLACEMENT_TRANSFORMS = /^as ~ transforms into\b/i;
 /** "You may have ~ enter as a copy of any creature on the battlefield, except ..." (issue 104, CR 614.12): the replacement effect of a permanent that enters as a copy, said without "As". */
 const REPLACEMENT_ENTER_AS_COPY = /^you may have ~ enter (?:tapped )?as a copy of\b/i;
 /** "~ escapes with two +1/+1 counters on it." (D-482, CR 702.138c): the replacement effect of a permanent that escaped. */
@@ -1283,7 +1285,7 @@ const THAT_PLAYER_PUTS_REST_BOTTOM =
   /^that player puts the rest on the bottom of their library in a random order\.$/i;
 const FOR_EACH_REVEALED_THIS_WAY = /^for each [^.]*? card revealed this way, [^.]*\.$/i;
 /** "Otherwise, put that card into your hand." (Coiling Oracle, issue 310, CR 608.2c): the third sentence of the instruction of `REVEAL_TOP_CARD`, the card that is not of the kind goes into the hand. */
-const OTHERWISE_PUT_INTO_HAND = /^otherwise, put that card into your hand\.$/i;
+const OTHERWISE_PUT_INTO_HAND = /^otherwise, put (?:that card|it) into your hand\.$/i;
 /**
  * "Reveal the top card of your library. You may cast it without paying its mana cost if it's a spell with lesser mana value. If you don't cast it, put it into your hand."
  * (CR 701.20a, 608.2g): three sentences that are one instruction (what is revealed, what may be cast and what happens to the card when it is not), kept together so
@@ -1437,6 +1439,9 @@ const CAST_THIS_WAY_PAY_LIFE =
  */
 const PLAYER_EXILES_UNTIL_CAST =
   /^(?:target (?:opponent|player) exiles cards from the top of their library until they exile|exile cards from the top of your library until you exile) [^.]*\.$/i;
+/** Plargg, Dean of Chaos (CR 701.20, 401.4): the third sentence of `effect.reveal-until-may-cast`, "Put all revealed cards not cast this way on the bottom of your library in a random order." */
+const PUT_REVEALED_NOT_CAST_BOTTOM =
+  /^put all revealed cards not cast this way on the bottom of your library in a random order\.$/i;
 const MAY_CAST_THAT_CARD_FREE = /^you may cast that card without paying its mana cost\.$/i;
 /**
  * "Then if you cast it from your hand, exile cards from the top of your library until you exile a nonland card. You may cast that card by paying an amount of {E} equal to its mana value
@@ -1459,6 +1464,19 @@ const MAY_CAST_THAT_CARD_LIFE =
  * reveals and "that card" the one the second chooses, so the three sentences are one instruction (`effect.reveal-hand-choose-exile`).
  */
 const REVEALS_THEIR_HAND = /^target (?:opponent|player) reveals their hand\.$/i;
+/**
+ * "Each opponent reveals their hand. For each opponent, exile a creature card they revealed this way until ~ leaves the battlefield." (Valki, God of Lies, issue 143, CR 701.20a, 608.2d, 610.3):
+ * "they revealed this way" is the hand the first sentence reveals, so the two are one instruction (`effect.reveal-hands-exile-creature-until-leaves`; the first may follow the comma of a trigger).
+ */
+const EACH_OPPONENT_REVEALS_HAND = /(?:^|, )each opponent reveals their hand\.$/i;
+const FOR_EACH_OPPONENT_EXILE_REVEALED_CREATURE =
+  /^for each opponent, exile a creature card they revealed this way until ~ leaves the battlefield\.$/i;
+/**
+ * "Choose a creature card exiled with ~ with mana value X. ~ becomes a copy of that card." (Valki, God of Lies, CR 607.2a, 608.2d, 707.2): "that card" is the card the first sentence chooses,
+ * so the two are one instruction (`effect.choose-linked-exile-become-copy`).
+ */
+const CHOOSE_LINKED_EXILE_MV_X = /^choose a creature card exiled with ~ with mana value X\.$/i;
+const BECOMES_A_COPY_OF_THAT_CARD = /^~ becomes a copy of that card\.$/i;
 const YOU_CHOOSE_NONLAND_FROM_IT = /^you choose a nonland card from it\.$/i;
 const EXILE_THAT_CARD = /^exile that card\.$/i;
 /**
@@ -1712,6 +1730,18 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       b !== undefined &&
       said(a, CHOOSE_RANDOM_OPPONENT_PLAIN) &&
       said(b, EXILE_TOP_THAT_PLAYERS_LIBRARY)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+      continue;
+    }
+    // Valki, God of Lies (issue 143): the hands revealed and the creature card exiled from each, and the card chosen from the linked exile and the copy of it.
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      ((said(a, EACH_OPPONENT_REVEALS_HAND) &&
+        said(b, FOR_EACH_OPPONENT_EXILE_REVEALED_CREATURE)) ||
+        (said(a, CHOOSE_LINKED_EXILE_MV_X) && said(b, BECOMES_A_COPY_OF_THAT_CARD)))
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;
@@ -2223,6 +2253,15 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, REVEAL_TOP_X_WHERE) && said(b, CAST_FROM_AMONG_REVEALED))) &&
       (said(c, PUT_THE_REST) ||
         (said(a, LOOK_AT_TOP) && said(b, TAKE_FROM_AMONG) && said(c, THEN_PUT_THE_REST)))
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, REVEAL_UNTIL) &&
+      said(b, MAY_CAST_THAT_CARD_FREE) &&
+      said(c, PUT_REVEALED_NOT_CAST_BOTTOM)
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;
@@ -2854,6 +2893,7 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
   if (
     REPLACEMENT_ENTERS.test(text) ||
     REPLACEMENT_TURNED_UP.test(text) ||
+    REPLACEMENT_TRANSFORMS.test(text) ||
     REPLACEMENT_ENTER_AS_COPY.test(text) ||
     REPLACEMENT_ESCAPES.test(text) ||
     REPLACEMENT_UMBRA_ARMOR.test(text) ||

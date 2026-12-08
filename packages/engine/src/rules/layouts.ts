@@ -145,6 +145,31 @@ export function transformedFace(def: CardDefinition, current: number): number | 
 }
 
 /**
+ * What changes on a double-faced permanent that turns over to `face` besides which face is up (CR 701.27a, 712.18): it is the same object, so everything stays except the loyalty
+ * counters. A permanent that was not a planeswalker and is one now has loyalty counters equal to the printed loyalty of the face that is up (CR 306.5b, 712.18); one that was a
+ * planeswalker and is not one now has none; a planeswalker that turns into another keeps the loyalty it has. The rules text was not available to check the numbers.
+ */
+export function turnedOverPatch(
+  def: CardDefinition,
+  obj: GameObject,
+  face: number,
+): { readonly counters?: Readonly<Record<string, number>> } {
+  const faces = def.faces;
+  const was = faces[obj.face]?.types.includes('planeswalker') === true;
+  const next = faces[face];
+  const now = next?.types.includes('planeswalker') === true;
+  if (was === now) return {};
+  if (now && next?.loyalty !== null && next?.loyalty !== undefined) {
+    return { counters: { ...obj.counters, loyalty: next.loyalty } };
+  }
+  if (was && !now) {
+    const { loyalty: _lost, ...rest } = obj.counters;
+    return { counters: rest };
+  }
+  return {};
+}
+
+/**
  * For the back face of a nonmodal double-faced permanent: the mana cost its mana value is calculated
  * from, which is the front face's (CR 712.8e, 202.3b); and for a melded permanent the combined mana cost of the
  * front faces of the two cards that represent it (CR 712.8g, 202.3c, D-277). Null when the rule does not apply.

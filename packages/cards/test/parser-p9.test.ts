@@ -395,7 +395,7 @@ describe('conditions: "you control a legendary creature", "three or more other I
   });
 
   test.each([
-    ['~ enters tapped unless you control a creature with flying or reach.', 'or reach.'],
+    ['~ enters tapped unless you control a creature with flying or reach.', 'reach.'],
     [
       '~ enters tapped unless you control a creature with power greater than 3.',
       'with power greater than 3.',

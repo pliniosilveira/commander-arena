@@ -110,6 +110,44 @@ const EXILE_AT_END_STEP: Lowering<IrClause, Effects> = {
   },
 };
 
+const EXILE_AT_YOUR_UPKEEP: Lowering<IrClause, Effects> = {
+  head: 'exileAtYourUpkeep',
+  id: 'lower.exile-at-your-upkeep',
+  needs: ['effect:delayedTrigger', 'effect:exile', 'selector:moved'],
+  lower(clause, ctx) {
+    // CR 603.7, 603.7c (Molten Echoes: "create a token that's a copy of that creature. ... Exile it at the beginning of your next upkeep."): "it" of the sentence after a token was
+    // made is that token (the engine's `moved`). If an instruction also put an object onto the battlefield, which of the two "it" is would be a guess.
+    if (ctx.tokensMade) {
+      if (ctx.movedOnto !== null) return failure(clause);
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'delayedTrigger',
+            at: { step: 'upkeep', whose: 'you' },
+            effect: { kind: 'exile', objects: { kind: 'moved' } },
+          },
+        ],
+        rule: clause.rule,
+      };
+    }
+    const lowered = eachObject(
+      clause,
+      ctx,
+      (objects) => ({
+        kind: 'delayedTrigger',
+        at: { step: 'upkeep', whose: 'you' },
+        effect: { kind: 'exile', objects },
+      }),
+      'objects',
+      { moved: true },
+    );
+    if (!lowered.ok) return lowered;
+    const inner = lowered.value.map((e) => (e.kind === 'delayedTrigger' ? e.effect : e));
+    return allMoved(inner) ? lowered : failure(clause);
+  },
+};
+
 /** "Return it to the command zone at the beginning of the next end step" (issue 103, CR 603.7c, 903.9): the delayed move of the `moved` commander. */
 const RETURN_TO_COMMAND_AT_END_STEP: Lowering<IrClause, Effects> = {
   head: 'returnToCommandAtEndStep',
@@ -236,6 +274,7 @@ const PUT_LINKED_EXILE: Lowering<IrClause, Effects> = {
 export const GISA_G4_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   GRANT_FOR_GOOD,
   EXILE_AT_END_STEP,
+  EXILE_AT_YOUR_UPKEEP,
   RETURN_TO_COMMAND_AT_END_STEP,
   RETURN_TO_HAND_AT_END_STEP,
   PUT_COMMANDER_FROM_COMMAND_ZONE,

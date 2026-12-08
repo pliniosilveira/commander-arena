@@ -350,11 +350,27 @@ export const PERMANENT_TAKEN_CARD: Parser<IrNoun> = (ctx, pos) => {
   });
 };
 
+/** The supertype or the subtype a taken card has or does not have, before its types: "legendary ", "nonlegendary ", "non-Human ". */
+const TAKEN_QUALIFIER: Parser<Partial<IrFilter>> = choice(
+  map(pattern(/legendary /iu), (): Partial<IrFilter> => ({ supertypes: ['legendary'] })),
+  map(pattern(/nonlegendary /iu), (): Partial<IrFilter> => ({ notSupertypes: ['legendary'] })),
+  map(
+    sequence(
+      pattern(/non-/iu),
+      satisfy(SUBTYPE_WORD_NUMBERED, (w) => w.plural !== true),
+      literal(' '),
+    ),
+    ([, w]): Partial<IrFilter> => ({ notSubtypes: [w.subtype] }),
+  ),
+);
+
 /** One list of card types or subtypes: "an artifact card", "a creature or land card", "a Dragon card", "a Goblin creature card", after the words `head` reads. */
 export function plainTakenCard(head: Parser<unknown>): Parser<IrNoun> {
   return (ctx, pos) => {
     const r = sequence(
       head,
+      // "a legendary creature card", "a nonlegendary creature card", "a non-Human creature card" (CR 205.4, 205.3d): one supertype, or one subtype, the card does not have.
+      optional(TAKEN_QUALIFIER, null),
       many(
         map(
           sequence(
@@ -375,9 +391,10 @@ export function plainTakenCard(head: Parser<unknown>): Parser<IrNoun> {
       pattern(/card(?![\p{L}\p{N}])/iu),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [, subtypes, either, types] = r.value;
+    const [, qualifier, subtypes, either, types] = r.value;
     if (either !== null && types.length > 0) return fail(ctx, pos);
     const filter: IrFilter = {
+      ...(qualifier === null ? {} : qualifier),
       ...(types.length > 0 ? { types } : {}),
       ...(subtypes.length > 0 ? { subtypes } : {}),
       ...(either === null ? {} : { anyOf: either.map((t): IrFilter => ({ types: [t], raw: t })) }),
@@ -423,15 +440,20 @@ const COLORLESS_TAKEN_CARD: Parser<IrNoun> = (ctx, pos) => {
  */
 const NON_TYPE_TAKEN_CARD: Parser<IrNoun> = (ctx, pos) => {
   const r = pattern(
-    /an? ((?:non(?:creature|land|artifact|enchantment|instant|sorcery|planeswalker)(?:, | ))+)card(?![\p{L}\p{N}])/iu,
+    /an? ((?:non(?:creature|land|artifact|enchantment|instant|sorcery|planeswalker|legendary)(?:, | ))+)card(?![\p{L}\p{N}])/iu,
   )(ctx, pos);
   if (!r.ok) return r;
-  const types = (r.value[1] ?? '')
+  const words = (r.value[1] ?? '')
     .split(/,\s*|\s+/)
     .filter((w) => w.length > 0)
     .map((w) => w.toLowerCase().slice('non'.length));
-  if (new Set(types).size !== types.length) return fail(ctx, pos);
-  return takenNoun(ctx, pos, pos + r.value[0].length, { notTypes: types });
+  if (new Set(words).size !== words.length) return fail(ctx, pos);
+  // "nonlegendary" is the supertype of CR 205.4 the card does not have; the others are card types (CR 205.2a).
+  const types = words.filter((w) => w !== 'legendary');
+  return takenNoun(ctx, pos, pos + r.value[0].length, {
+    ...(types.length > 0 ? { notTypes: types } : {}),
+    ...(words.includes('legendary') ? { notSupertypes: ['legendary'] } : {}),
+  });
 };
 
 export const TAKEN_CARD: Parser<IrNoun> = choice(
@@ -547,11 +569,15 @@ export const EFFECT_LOOK_TAKE = defineRule<Clauses>({
     'look at the top three cards of your library. You may reveal a creature card of the chosen type from among them and put it into your hand. Put the rest on the bottom of your library in a random order',
     'look at the top six cards of your library. You may reveal any number of cards of the chosen type from among them and put the revealed cards into your hand. Put the rest on the bottom of your library in a random order',
     'look at the top four cards of your library. You may reveal any number of cards of the chosen type from among them and put the revealed cards into your hand. Put the rest on the bottom of your library in any order',
+    // CR 205.4: a legendary card.
+    'look at the top six cards of your library. You may reveal a legendary creature card from among them and put it into your hand. Put the rest on the bottom of your library in a random order',
     // Ancient Stirrings (CR 105.2c): a colorless card, and "Then put the rest".
     'look at the top five cards of your library. You may reveal a colorless card from among them and put it into your hand. Then put the rest on the bottom of your library in any order', // Seismic Sense: X is the number of lands you control.
     'look at the top X cards of your library, where X is the number of lands you control. You may reveal a creature or land card from among them and put it into your hand. Put the rest on the bottom of your library in a random order',
   ],
   rejects: [
+    'look at the top six cards of your library. You may reveal a legendary legendary creature card from among them and put it into your hand. Put the rest on the bottom of your library in a random order',
+    'look at the top six cards of your library. You may reveal a non-Humans creature card from among them and put it into your hand. Put the rest on the bottom of your library in a random order',
     'look at the top five cards of your library. You may reveal a colorless creature card from among them and put it into your hand. Then put the rest on the bottom of your library in any order',
     'look at the top five cards of your library. You may reveal a colorless card from among them and put it into your hand. Then shuffle the rest into your library',
     'look at the top six cards of your library. You may reveal any number of cards of the chosen type from among them and put the revealed cards onto the battlefield. Put the rest on the bottom of your library in a random order',
@@ -672,6 +698,8 @@ export const EFFECT_LOOK_PUT_ONTO = defineRule<Clauses>({
   examples: [
     'look at the top eight cards of your library. You may put a Dragon creature card from among them onto the battlefield. Put the rest on the bottom of your library in a random order',
     'look at the top six cards of your library. You may put a creature card from among them onto the battlefield. Put the rest on the bottom of your library in a random order',
+    // CR 205.3d: a creature card that does not have the subtype.
+    'look at the top five cards of your library. You may put a non-Human creature card from among them onto the battlefield. Put the rest on the bottom of your library in a random order',
     // CR 110.2a, 614.1c (Elvish Rejuvenator): the card put onto the battlefield enters tapped.
     'look at the top five cards of your library. You may put a land card from among them onto the battlefield tapped. Put the rest on the bottom of your library in a random order',
   ],

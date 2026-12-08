@@ -35,6 +35,13 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
     }
     // CR 118.3, 406.1, 605.3b (Sunken Palace): "Exile seven cards from your graveyard" is a fixed number of cards, chosen as the ability is activated: no X, no mana value of X, one such cost.
     if (c?.kind === 'exileFromGraveyard') {
+      if (c.linked !== undefined) {
+        issue(
+          out,
+          `${path}.cost[${i}].linked`,
+          'only an activated ability that uses the stack links the cards it exiles',
+        );
+      }
       if (c.countX !== undefined || c.filter?.manaValueX !== undefined) {
         issue(
           out,
@@ -285,6 +292,22 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
           'a mana ability reads the power of this permanent only',
         );
       }
+    } else if (typeof amount === 'object' && amount !== null && amount.kind === 'lifeTotalOf') {
+      // CR 119.1, 605.1a (Sanctum of the Sun): "where X is your life total": the life of the controller as the ability is activated, nothing else of the game.
+      if (kindOf(amount.player) !== 'you') {
+        issue(
+          out,
+          `${path}.production.amount.player`,
+          'a mana ability reads the life total of its controller only',
+        );
+      }
+      if ((a.cost ?? []).some((c) => c?.kind === 'payLife')) {
+        issue(
+          out,
+          `${path}.production.amount`,
+          'the life total is read before the costs are paid: no cost that pays life',
+        );
+      }
     } else {
       checkStateAmount(amount, `${path}.production.amount`, out, 'the mana a mana ability makes');
     }
@@ -413,6 +436,35 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
             },
             out,
           );
+          return;
+        }
+        // Altar of the Pantheon (CR 605.1a, 608.2c): "If you control a God, you gain 1 life.": your own life gain, made conditional by a test on the game. The planner reads no mana
+        // from it, and no life it could lose, so only gaining life is allowed; no "otherwise".
+        if (e?.kind === 'conditional') {
+          if (a.production?.kind === 'byEffects') {
+            issue(
+              out,
+              `${path}.also[${i}]`,
+              'a conditional extra effect goes with a mana ability that makes mana itself',
+            );
+          }
+          checkCondition(e.condition, `${path}.also[${i}].condition`, out);
+          if (e.else !== undefined) {
+            issue(
+              out,
+              `${path}.also[${i}].else`,
+              'a conditional extra effect of a mana ability has no "otherwise"',
+            );
+          }
+          if (e.effect?.kind !== 'gainLife') {
+            issue(
+              out,
+              `${path}.also[${i}].effect`,
+              'a conditional extra effect of a mana ability gains life for you',
+            );
+          } else {
+            checkManaAbilityAlso(e.effect, `${path}.also[${i}].effect`, out);
+          }
           return;
         }
         if (a.production?.kind === 'byEffects') {
@@ -701,6 +753,27 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
       }
       if (only.chosenType === true && only.subtypes !== undefined) {
         issue(out, `${path}.spendOnly`, 'spendOnly names subtypes or the chosen type, not both');
+      }
+      // The Ringhart Crest (CR 106.6, 205.4): "... or a legendary creature spell" goes with the card types and the chosen type, and nothing else.
+      if (only.orLegendary !== undefined) {
+        if (only.orLegendary !== true) {
+          issue(out, `${path}.spendOnly.orLegendary`, 'orLegendary must be true when present');
+        }
+        if (
+          only.types === undefined ||
+          only.chosenType !== true ||
+          only.subtypes !== undefined ||
+          only.notTypes !== undefined ||
+          only.typesOrSubtypes !== undefined ||
+          only.qualities !== undefined ||
+          only.alsoAbilities !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.spendOnly.orLegendary`,
+            'orLegendary needs types and chosenType and goes with nothing else',
+          );
+        }
       }
       // D-151: "... or activate abilities of Dragons".
       if (only.alsoAbilities !== undefined && only.alsoAbilities !== true) {

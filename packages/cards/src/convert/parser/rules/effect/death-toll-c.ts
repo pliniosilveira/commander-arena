@@ -326,6 +326,49 @@ export const EFFECT_EACH_OPPONENT_GETS_EMBLEM = defineRule<Clauses>({
   ),
 });
 
+/** "each player dealt damage this way": the players the damage before it was dealt to (Chandra, Fire of Kaladesh). */
+const EACH_DAMAGED: Parser<IrNoun> = satisfy(
+  family<IrNoun>('noun', { only: ['noun.each-player-dealt-damage'] }),
+  (noun) => noun.det === 'damagedThisWay',
+);
+
+/**
+ * `effect.each-damaged-gets-emblem`: `Each player dealt damage this way gets an emblem with "At the beginning of your upkeep, this emblem deals 3 damage to you."` (Chandra, Fire of
+ * Kaladesh; CR 114.1, 114.2, 120.3, 608.2c, unchecked): each player the damage of the instruction before it was dealt to gets an emblem of their own, which they own and control, so
+ * "you" in the quotes is that player. The engine's `createEmblem` for the players `damagedThisWay` names. Not read: "each opponent gets" (`effect.each-opponent-gets-emblem`), "each
+ * player gets", "gets two emblems", an emblem with no quote.
+ */
+export const EFFECT_EACH_DAMAGED_GETS_EMBLEM = defineRule<Clauses>({
+  id: 'effect.each-damaged-gets-emblem',
+  family: 'effect',
+  leading: ['each'],
+  cites: [
+    'CR 114.1 (Emblems)',
+    'CR 114.2 (Emblems)',
+    'CR 114.3 (Emblems)',
+    'CR 120.3 (Damage)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+  ],
+  examples: [
+    'each player dealt damage this way gets an emblem with "Creatures you control get +1/+1."',
+    'Each player dealt damage this way gets an emblem with "At the beginning of your upkeep, this emblem deals 3 damage to you."',
+  ],
+  rejects: [
+    'each player dealt damage this way gets an emblem',
+    'each player dealt damage this way gets an emblem with',
+    'each player dealt damage this way gets an emblem with Creatures you control get +1/+1.',
+    'each player dealt damage this way gets two emblems with "Creatures you control get +1/+1."',
+    'each player gets an emblem with "Creatures you control get +1/+1."',
+    'each opponent dealt damage this way gets an emblem with "Creatures you control get +1/+1."',
+    'each player dealt damage this way gets an emblem with "Draw a card."',
+  ],
+  parse: single(
+    'effect.each-damaged-gets-emblem',
+    sequence(EACH_DAMAGED, literal(' gets an emblem with '), EMBLEM_ABILITY),
+    ([who, , quoted]) => ({ verb: 'getEmblem', args: { emblem: quoted, who } }),
+  ),
+});
+
 /**
  * `effect.put-any-number-from-hand`: "put any number of land cards from your hand onto the battlefield tapped" (Wrenn and Seven; CR 608.2d: the player chooses, none up to every card of
  * the kind in their hand; CR 110.2a: the cards enter under their control; CR 614.1 is not needed, tapped is part of the instruction). The engine's `moveToZone` of a `choose` selector
@@ -451,6 +494,7 @@ export const DEATH_TOLL_C_EFFECT_RULES = [
   EFFECT_PUT_ANY_NUMBER_FROM_HAND,
   EFFECT_PLAYER_GETS_EMBLEM,
   EFFECT_EACH_OPPONENT_GETS_EMBLEM,
+  EFFECT_EACH_DAMAGED_GETS_EMBLEM,
   EFFECT_REPEAT_PROCESS_AGAIN,
   EFFECT_REVEAL_PUT_ALL_HAND,
   EFFECT_LOOK_TAKE_ONE_GRAVEYARD,

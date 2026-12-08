@@ -268,6 +268,20 @@ export function lowerCondition(
         ? failure(c, blocked)
         : ok({ kind: 'attackedWithCreaturesThisTurn', atLeast: test.atLeast });
     }
+    case 'thisAndOthersAttackedThisCombat': {
+      // CR 508.1 (Kytheon): the source and `others` more creatures among the attackers of the combat that is happening.
+      const blocked = missingFeatures(['condition:thisAndOthersAttackedThisCombat']);
+      return blocked.length > 0
+        ? failure(c, blocked)
+        : ok({ kind: 'thisAndOthersAttackedThisCombat', others: test.others });
+    }
+    case 'thisDealtDamageThisTurn': {
+      // CR 120.3 (Chandra, Fire of Kaladesh): the damage the source itself has dealt this turn, from the turn log.
+      const blocked = missingFeatures(['condition:thisDealtDamageThisTurn']);
+      return blocked.length > 0
+        ? failure(c, blocked)
+        : ok({ kind: 'thisDealtDamageThisTurn', atLeast: test.atLeast });
+    }
     case 'coinFlipWon':
     case 'coinFlipLost': {
       // CR 705.2: whether the controller won the coin the text flipped before this condition; one with no flip before it in the text is not one of the text.
@@ -339,6 +353,24 @@ export function lowerCondition(
       ctx.meldPartner = test.name;
       return ok({ kind: 'ownsAndControlsNamed', name: test.name, type: test.type as CardType });
     }
+    case 'differentManaValuesExiledWithSelf': {
+      // CR 202.3, 607.2a (Azor's Gateway): "cards with five or more different mana values are exiled with ~": the distinct mana values of the cards the permanent exiled with its linked
+      // ability, read as the ability resolves.
+      const blocked = missingFeatures([
+        'condition:amountIs',
+        'amount:differentManaValuesAmong',
+        'selector:exiledWithSource',
+      ]);
+      if (blocked.length > 0) return failure(c, blocked);
+      return ok({
+        kind: 'amountIs',
+        amount: {
+          kind: 'differentManaValuesAmong',
+          filter: { zone: 'exile', exiledWithSource: true },
+        },
+        compare: { cmp: 'atLeast', value: test.atLeast },
+      });
+    }
     case 'cardsExiledWithSelf': {
       // CR 603.4, 607.2a (Valakut Exploration): "if there are cards exiled with ~" is the intervening "if" of a triggered ability: at least one card the permanent exiled with its
       // linked ability is still in exile, read as the ability triggers and again as it resolves. The cards it leaves for "put them into their owner's graveyard" to name.
@@ -374,6 +406,14 @@ export function lowerCondition(
       // Greater Gargadon (CR 602.5b): or the "activate only if" of an activated ability, read with no context of a trigger (the lowering of the ability then makes it work from exile).
       if (ctx !== undefined && ctx.interveningCondition !== true) return failure(c, []);
       return ok({ kind: 'thisSuspended' });
+    }
+    case 'thisExiled': {
+      // CR 113.6b, 603.4 (Cosima): "if ~ is exiled" is read only as the intervening "if" of a triggered ability (the lowering of the trigger then makes it an ability that works
+      // from exile); anywhere else it is a test the engine does not run for that shape.
+      const blocked = missingFeatures(['condition:thisExiled']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (ctx?.interveningCondition !== true) return failure(c, []);
+      return ok({ kind: 'thisExiled' });
     }
     case 'thisOnBattlefield': {
       // CR 603.4, 400.7 (issue 89, Animate Dead): "if it's on the battlefield" is read only as the intervening "if" of a trigger about the source itself, where "it" is the source.
@@ -501,6 +541,34 @@ export function lowerCondition(
       if (blocked.length > 0) return failure(c, blocked);
       if (ctx?.interveningCondition === true) return failure(c, []);
       return ok({ kind: 'subjectPowerLessThanThis' });
+    }
+    case 'subjectSharesName': {
+      // CR 201.2, 603.4, 603.10a (Guardian Project): the intervening "if" of a trigger about a permanent, read as the ability triggers and again as it resolves.
+      const blocked = missingFeatures(['condition:subjectSharesNameWith']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (ctx?.interveningCondition !== true) return failure(c, []);
+      const types = [test.onBattlefield, test.inGraveyard].filter((t) => t !== undefined);
+      if (!types.every((t) => (CARD_TYPES as readonly string[]).includes(t))) return failure(c, []);
+      const shares: Condition = {
+        kind: 'subjectSharesNameWith',
+        among: [
+          {
+            zone: 'battlefield',
+            types: [test.onBattlefield as CardType],
+            controller: 'you',
+          },
+          ...(test.inGraveyard === undefined
+            ? []
+            : [
+                {
+                  zone: 'graveyard' as const,
+                  types: [test.inGraveyard as CardType],
+                  controller: 'you' as const,
+                },
+              ]),
+        ],
+      };
+      return ok(test.negated === true ? { kind: 'not', term: shares } : shares);
     }
     case 'putCountersThisTurn': {
       // CR 122.6, 603.4 (Lasting Tarfire): read from the turn log, for the controller of the ability.
@@ -967,6 +1035,14 @@ export function lowerCondition(
         count: test.atLeast.value,
       });
     }
+    case 'opponentControlsNone': {
+      // CR 109.4 (Hagra Mauling): some one opponent controls no permanent that matches.
+      const blocked = missingFeatures(['condition:opponentControlsNone']);
+      if (blocked.length > 0) return failure(c, blocked);
+      const filter = lowerFilter(test.noun);
+      if (!filter.ok) return filter;
+      return ok({ kind: 'opponentControlsNone', filter: filter.value });
+    }
     case 'controlsGreatest': {
       // Stage P31 (D-140): among all the permanents of the kind, whoever controls them; the filter names no controller.
       const blocked = missingFeatures(['condition:controlsGreatest']);
@@ -1421,6 +1497,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:putCountersThisTurn',
   'condition:counterPutOnThisThisTurn',
   'condition:subjectPowerLessThanThis',
+  'condition:subjectSharesNameWith',
   'condition:triggerPlayerHasMore',
   'condition:triggerPlayerTurn',
   'condition:damagedDealtExcessThisTurn',
@@ -1444,6 +1521,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:giftPromised',
   'condition:wasCast',
   'condition:opponentControlsAtLeast',
+  'condition:opponentControlsNone',
   'condition:controlsGreatest',
   'condition:attackersAttackedYou',
   'condition:attackersAtYouAtLeast',
@@ -1461,10 +1539,13 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:sacrificedThisTurn',
   'condition:spellsCastLastTurn',
   'condition:attackedWithCreaturesThisTurn',
+  'condition:thisAndOthersAttackedThisCombat',
+  'condition:thisDealtDamageThisTurn',
   'condition:dieResult',
   'condition:dieResultAbove',
   'condition:thisInYourGraveyard',
   'condition:thisSuspended',
+  'condition:thisExiled',
   'condition:thisOnBattlefield',
   'condition:ownsAndControlsNamed',
   'condition:enteredThisTurn',

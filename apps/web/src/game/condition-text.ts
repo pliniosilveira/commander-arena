@@ -399,6 +399,12 @@ function wordsOf(condition: Condition, negate: boolean, ctx: AmountContext): str
       return negate
         ? "this creature hasn't attacked this turn"
         : 'this creature attacked this turn';
+    case 'thisAndOthersAttackedThisCombat':
+      // CR 508.1 (Kytheon, Hero of Akros): this creature and others attacked this combat.
+      return `${negate ? 'not ' : ''}this creature and at least ${condition.others} other creatures attacked this combat`;
+    case 'thisDealtDamageThisTurn':
+      // CR 120.3 (Chandra, Fire of Kaladesh): the damage this source dealt this turn.
+      return `this ${negate ? "hasn't dealt" : 'has dealt'} ${condition.atLeast} or more damage this turn`;
     case 'attackedWithCreaturesThisTurn':
       // Issue 279 (CR 508.1): "you attacked with three or more creatures this turn".
       return `you ${negate ? "haven't" : 'have'} attacked with ${condition.atLeast} or more creatures this turn`;
@@ -545,6 +551,9 @@ function wordsOf(condition: Condition, negate: boolean, ctx: AmountContext): str
     case 'thisInYourGraveyard':
       // D-271 (CR 113.6b, 603.4): "if this card is in your graveyard".
       return `this card is ${negate ? 'not ' : ''}in your graveyard`;
+    case 'thisExiled':
+      // CR 113.6b, 603.4 (Cosima): "if ~ is exiled".
+      return `this card is ${negate ? 'not ' : ''}exiled`;
     case 'thisOnBattlefield':
       // CR 603.4 (Animate Dead): "if it's on the battlefield".
       return `this permanent is ${negate ? 'not ' : ''}on the battlefield`;

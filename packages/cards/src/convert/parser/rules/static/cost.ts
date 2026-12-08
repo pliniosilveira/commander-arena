@@ -205,6 +205,8 @@ const REDUCTION_CONDITIONS = [
   'condition.amount-count',
   // Into the Story (Scions of Spellcraft deck): "~ costs {3} less to cast if an opponent has seven or more cards in their graveyard".
   'condition.opponent-cards-in-graveyard',
+  // Hagra Mauling: "~ costs {1} less to cast if an opponent controls no basic lands".
+  'condition.opponent-controls-none',
 ] as const;
 
 const REDUCTION_IF: Parser<IrCondition> = map(
@@ -264,6 +266,8 @@ export const STATIC_SELF_COST_REDUCTION = defineRule<IrStatic>({
     '~ costs {3} less to cast if it targets a tapped creature.',
     // Into the Story: a condition on an opponent's graveyard.
     '~ costs {3} less to cast if an opponent has seven or more cards in their graveyard.',
+    // Hagra Mauling: a condition on the basic lands of an opponent.
+    '~ costs {1} less to cast if an opponent controls no basic lands.',
     // Valiant Changeling (CR 205.3m, 118.7a): a count of creature types, capped.
     "~ costs {1} less to cast for each creature type among creatures you control. This effect can't reduce the amount of mana this spell costs by more than {5}.",
     "~ costs {1} less to cast for each creature type among creatures you control. This effect can't reduce the amount of mana ~ costs by more than {5}.",

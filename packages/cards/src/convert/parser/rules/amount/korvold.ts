@@ -2,7 +2,7 @@
  * Amount rules of stage P37 (D-180): "for each color among permanents you control" (CR 105.2: the colors the objects have between them, each
  * once). The counted objects are a plural group of permanents of the kinds `noun.plain-permanents` reads, with the controller they name.
  */
-import { fail, literal, type Parser, sequence } from '../../combinators';
+import { fail, literal, map, optional, type Parser, sequence } from '../../combinators';
 import type { IrAmount, IrNoun } from '../../ir/types';
 import { defineRule, family, spanned } from '../registry';
 
@@ -21,6 +21,8 @@ export const AMOUNT_FOR_EACH_COLOR = defineRule<IrAmount>({
     'for each color among permanents you control',
     'for each color among creatures you control',
     'for each color among nonland permanents you control',
+    // Sisay, Weatherlight Captain (CR 105.2, 109.1): the permanent itself is left out.
+    'for each color among other legendary permanents you control',
   ],
   rejects: [
     'for each color',
@@ -37,19 +39,31 @@ export const AMOUNT_FOR_EACH_COLOR = defineRule<IrAmount>({
 
 /**
  * `<head>colors among permanents you control`: the colors the permanents have between them, each once (CR 105.2). The permanents are the controller's own ("you control" is part
- * of the phrase) and not "other" ones; the engine's `colorsAmong`.
+ * of the phrase), "other" ones leaving out the source (CR 109.1); the engine's `colorsAmong`.
  */
 function colorsAmong(head: string): Parser<IrAmount> {
   return (ctx, pos) => {
+    // "other legendary permanents you control" (Sisay, Weatherlight Captain, CR 109.1): the plural noun has no "other" of its own, so it is read here and leaves the source out.
     const r = spanned(
-      sequence(literal(head), family<IrNoun>('noun', { only: ['noun.plain-permanents'] })),
+      sequence(
+        literal(head),
+        optional(
+          map(literal('other '), () => true as const),
+          false as boolean,
+        ),
+        family<IrNoun>('noun', { only: ['noun.plain-permanents'] }),
+      ),
     )(ctx, pos);
     if (!r.ok) return r;
-    const of = r.value.value[1];
-    if (of.filter.controller !== 'you' || of.other) return fail(ctx, pos);
+    const [, other, noun] = r.value.value;
+    if (noun.filter.controller !== 'you' || noun.other) return fail(ctx, pos);
     return {
       ok: true,
-      value: { kind: 'colorsAmong', of, span: { start: pos, end: r.pos } },
+      value: {
+        kind: 'colorsAmong',
+        of: other ? { ...noun, other: true } : noun,
+        span: { start: pos, end: r.pos },
+      },
       pos: r.pos,
     };
   };

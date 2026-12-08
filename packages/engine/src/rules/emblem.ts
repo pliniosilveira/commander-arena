@@ -10,7 +10,13 @@
 import type { Ability } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
-import { addToZone, allocateObjectId, allocateTimestamp, setObject } from '../state/ops';
+import {
+  addToZone,
+  allocateObjectId,
+  allocateTimestamp,
+  patchObject,
+  setObject,
+} from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 
 /** Every emblem in the game, by age: the objects of the command zones that have the mark. */
@@ -34,6 +40,8 @@ export function createEmblem(
   abilities: readonly Ability[],
   text: string,
   source?: string,
+  /** The permanent that made the emblem as it entered (`asEntersEmblem`): the emblem reads the cards it exiled with its linked abilities. */
+  sourceObject?: ObjectId,
 ): { state: GameState; events: GameEvent[] } {
   const [id, s1] = allocateObjectId(input);
   const [timestamp, s2] = allocateTimestamp(s1);
@@ -71,7 +79,26 @@ export function createEmblem(
     stack: null,
     emblem: true,
     ...(source === undefined ? {} : { emblemOf: source }),
+    ...(sourceObject === undefined ? {} : { emblemSource: sourceObject }),
   };
   const state = addToZone(setObject(s2, emblem), 'command', seat, id);
   return { state, events: [{ kind: 'emblemCreated', seat, object: id }] };
+}
+
+/**
+ * "Exiled with ~" in an emblem the permanent `owner` made as it entered (Tibalt, Cosmic Impostor; CR 607.2a, 113.7a): the cards `owner` exiled with a linked ability are remembered by that
+ * emblem too, as they are exiled, so they stay "exiled with" it when `owner` has left the battlefield (it is a new object then, CR 400.7, and keeps no list of its own).
+ */
+export function rememberInEmblems(
+  input: GameState,
+  owner: ObjectId,
+  exiled: readonly ObjectId[],
+): GameState {
+  let state = input;
+  for (const id of emblemsOf(input)) {
+    const emblem = state.objects[id];
+    if (emblem === undefined || emblem.emblemSource !== owner) continue;
+    state = patchObject(state, id, { linkedExile: [...(emblem.linkedExile ?? []), ...exiled] });
+  }
+  return state;
 }

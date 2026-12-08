@@ -106,4 +106,30 @@ export const EFFECT_ATTACH = defineRule<Clauses>({
   ),
 });
 
-export const ATTACH_RULES = [EFFECT_ATTACH];
+/**
+ * `effect.unattach`: "unattach ~" (CR 701.3d, 701.3: the Aura or Equipment becomes unattached from the permanent it is attached to and stays on the battlefield; Elbrus, the Binding Blade).
+ * The object is the permanent with the ability. Not read: another object ("unattach it", "unattach target Equipment", "unattach all Equipment"), a source named ("unattach ~ from it").
+ */
+export const EFFECT_UNATTACH = defineRule<Clauses>({
+  id: 'effect.unattach',
+  family: 'effect',
+  leading: ['unattach'],
+  cites: ['CR 701.3d (Attach)', 'CR 701.3 (Attach)'],
+  examples: ['unattach ~'],
+  rejects: [
+    'unattach',
+    'unattach it',
+    'unattach target Equipment',
+    'unattach all Equipment',
+    'unattach ~ from it',
+    'unattach ~ and ~',
+    'unattach each Equipment',
+  ],
+  parse: single(
+    'effect.unattach',
+    sequence(literal('unattach '), family<IrNoun>('noun', { only: ['noun.self'] })),
+    ([, object]) => ({ verb: 'unattach', args: { object } }),
+  ),
+});
+
+export const ATTACH_RULES = [EFFECT_ATTACH, EFFECT_UNATTACH];

@@ -74,6 +74,7 @@ import {
 import { HYLDA_G3_NOUN_RULES } from './hylda-g3';
 import { KORVOLD_EARLY_NOUN_RULES, KORVOLD_NOUN_RULES } from './korvold';
 import { LIBRARY_NOUN_RULES } from './library';
+import { NOUN_LIBRARY_CARD_MANA_VALUE_BELOW_POWER } from './library-mv-below-power';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_N } from './library-mv-n';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_RESULT } from './library-mv-result';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_X } from './library-mv-x';
@@ -1267,6 +1268,8 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
     // Oran-Rief, the Vastwood: the permanents that entered the battlefield this turn (CR 400.7, 110.1).
     'each green creature that entered this turn',
     'each creature you control that entered this turn',
+    // Shaile, Dean of Radiance (CR 400.7, 110.2): came in under your control, whoever controls it now.
+    'each creature that entered the battlefield under your control this turn',
     // Swarmyard Massacre (CR 205.3d): the creatures with none of the creature types named.
     "each creature that isn't an Insect, Rat, Spider, or Squirrel",
     "each creature that isn't a Rat",
@@ -1312,8 +1315,15 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
           withSubtypeClause(permanentPhrase(false, 'all'), 'hasNot'),
           // "that entered this turn" (CR 400.7): the permanents that entered the battlefield during this turn.
           optional(
-            map(literal(' that entered this turn'), () => true),
-            false,
+            choice(
+              map(literal(' that entered this turn'), () => 'any' as const),
+              // Shaile, Dean of Radiance (CR 400.7, 110.2): came in under the control of the ability's controller.
+              map(
+                literal(' that entered the battlefield under your control this turn'),
+                () => 'yours' as const,
+              ),
+            ),
+            false as const,
           ),
           // "each creature other than ~" (Massacre Girl, CR 109.1): not the source of the ability.
           optional(
@@ -1341,7 +1351,13 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
       ),
       ([, other, filter, entered, otherThanSelf, limit, lacks]) => ({
         filter: {
-          ...(entered ? { ...filter, enteredThisTurn: true as const } : filter),
+          ...(entered
+            ? {
+                ...filter,
+                enteredThisTurn: true as const,
+                ...(entered === 'yours' ? { enteredUnderYourControl: true as const } : {}),
+              }
+            : filter),
           ...(lacks === null ? {} : { noCounter: lacks }),
           ...(limit === null
             ? {}
@@ -1597,6 +1613,7 @@ export const NOUN_RULES = [
   NOUN_LIBRARY_CARD_MANA_VALUE_N,
   // Bag of Tricks: "a creature card with mana value equal to the result" in a reveal.
   NOUN_LIBRARY_CARD_MANA_VALUE_RESULT,
+  NOUN_LIBRARY_CARD_MANA_VALUE_BELOW_POWER,
 ];
 
 export const NOUN_IDS = ID;

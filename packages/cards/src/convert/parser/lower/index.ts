@@ -34,10 +34,12 @@ import { DRAGON_NEEDS } from './dragons';
 import { EFFECT_LOWERINGS } from './effects';
 import { SEARCH_NEEDS } from './effects-more';
 import { ELVEN_COUNCIL_REVEAL_NEEDS } from './elven-council-reveal';
+import { ENTERS_EMBLEM_NEEDS } from './enters-emblem';
 import { EXILED_WITH_NEEDS } from './exiled-with';
 import type { FeatureRef } from './features';
 import { FINALE_NEEDS } from './finale';
 import { GIDEON_NEEDS } from './gideon';
+import { GRAVEYARD_UNTARGETABLE_NEEDS } from './graveyard-untargetable';
 import { KORVOLD_NEEDS } from './korvold';
 import { registerLateLowerers } from './late';
 import { LIMIT_BREAK_G1_NEEDS } from './limit-break-g1';
@@ -218,6 +220,7 @@ export const DECLARED_NEEDS: readonly FeatureRef[] = [
     ...AURA_GRAVEYARD_NEEDS,
     ...LIMIT_BREAK_G1_NEEDS,
     ...COUNTER_BLITZ_G_NEEDS,
+    ...ENTERS_EMBLEM_NEEDS,
     ...COUNTER_GROUP_A_NEEDS,
     ...COUNTER_INTELLIGENCE_G2_NEEDS,
     ...COUNTER_INTELLIGENCE_G3_NEEDS,
@@ -244,6 +247,7 @@ export const DECLARED_NEEDS: readonly FeatureRef[] = [
     ...MELD_NEEDS,
     ...EXILED_WITH_NEEDS,
     ...ADAMANTOISE_NEEDS,
+    ...GRAVEYARD_UNTARGETABLE_NEEDS,
     ...CONDITION_NEEDS,
     ...SENTENCE_NEEDS,
     ...NEXT_CAST_NEEDS,

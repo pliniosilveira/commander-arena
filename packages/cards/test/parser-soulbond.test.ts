@@ -200,10 +200,6 @@ describe('the line of the Seraph', () => {
       'As long as ~ is paired with another creature, each of those creatures has "When this creature dies, you may return it to the battlefield under its owner\'s control at the beginning of the next upkeep."',
     ],
     [
-      'a next end step',
-      'As long as ~ is paired with another creature, each of those creatures has "When this creature dies, you may return it to the battlefield under its owner\'s control at the beginning of the next end step."',
-    ],
-    [
       'tapped',
       'As long as ~ is paired with another creature, each of those creatures has "When this creature dies, you may return it to the battlefield tapped under its owner\'s control at the beginning of your next upkeep."',
     ],

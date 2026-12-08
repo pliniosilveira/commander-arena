@@ -25,6 +25,7 @@ export const TRIGGER_OPPONENT_ATTACKS_BARE = defineRule<IrTrigger>({
     'an opponent attacks you',
     'an opponent attacks alone',
     'an opponent attacks another one of your opponents',
+    'an opponent attacks one or more planeswalkers you control',
     'an opponent attacks or',
     'an opponent attacks and',
     'an opponent attack',
@@ -37,7 +38,7 @@ export const TRIGGER_OPPONENT_ATTACKS_BARE = defineRule<IrTrigger>({
     const id = 'trigger.opponent-attacks-bare';
     // What follows ("with ...", "you", "alone", "or ...") belongs to another trigger rule: a rule that reads a prefix would hide it.
     const r = pattern(
-      /an opponent attacks(?![\p{L}\p{N}'’])(?!\s+(?:with|alone|you|or|and|another)(?![\p{L}\p{N}]))/iu,
+      /an opponent attacks(?![\p{L}\p{N}'’])(?!\s+(?:with|alone|you|or|and|another|one)(?![\p{L}\p{N}]))/iu,
     )(ctx, pos);
     if (!r.ok) return r;
     const span = { start: pos, end: r.pos };
@@ -112,7 +113,59 @@ export const TRIGGER_OPPONENT_ATTACKS_ANOTHER_OPPONENT = defineRule<IrTrigger>({
   },
 });
 
+/**
+ * `trigger.opponent-attacks-planeswalkers`: "an opponent attacks one or more planeswalkers you control" (Mila, Crafty Companion; CR 508.1b, 508.6, 603.2, 603.2c, unchecked): once for
+ * the declaration of attackers in which at least one creature was declared as attacking a planeswalker the controller controls, however many creatures attack. The engine's `attackBatch`
+ * of an opponent with `attackedPlaneswalkers`; "that player" in the body is the attacking opponent.
+ */
+export const TRIGGER_OPPONENT_ATTACKS_PLANESWALKERS = defineRule<IrTrigger>({
+  id: 'trigger.opponent-attacks-planeswalkers',
+  family: 'trigger',
+  leading: ['an'],
+  cites: [
+    'CR 508.1b (Declare Attackers Step)',
+    'CR 508.6 (Declare Attackers Step)',
+    'CR 603.2 (Handling Triggered Abilities)',
+    'CR 603.2c (Handling Triggered Abilities)',
+  ],
+  examples: ['an opponent attacks one or more planeswalkers you control'],
+  rejects: [
+    'an opponent attacks a planeswalker you control',
+    'an opponent attacks one or more planeswalkers',
+    'an opponent attacks one or more planeswalkers you control with two or more creatures',
+    'an opponent attacks one or more planeswalkers you control and',
+    'an opponent attacks one or more planeswalkers you control or',
+    'an opponent attacks you and/or one or more planeswalkers you control',
+    'a player attacks one or more planeswalkers you control',
+    'an opponent attack one or more planeswalkers you control',
+    'you attack one or more planeswalkers you control',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'trigger.opponent-attacks-planeswalkers';
+    const r = pattern(
+      /an opponent attacks one or more planeswalkers you control(?![\p{L}\p{N}'’])(?!\s+(?:with|and|or)(?![\p{L}\p{N}]))/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: {
+        kind: 'trigger',
+        event: 'attackBatch',
+        actor: makeNoun(id, span, 'eachOpponent', { raw: 'an opponent' }),
+        atLeast: 1,
+        attackedPlaneswalkers: true,
+        args: {},
+        span,
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const OPPONENT_ATTACKS_TRIGGER_RULES = [
   TRIGGER_OPPONENT_ATTACKS_BARE,
   TRIGGER_OPPONENT_ATTACKS_ANOTHER_OPPONENT,
+  TRIGGER_OPPONENT_ATTACKS_PLANESWALKERS,
 ].map(quietly);

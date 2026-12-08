@@ -31,6 +31,7 @@ import { manaSymbolsOf } from './alt-costs';
 import { controllerOf } from './control';
 import { dropEffects, endOf } from './control-effects';
 import { copiableValues, valuesToCopy } from './copiable';
+import { withCopyExceptions } from './copy-exceptions';
 import { derive } from './derive';
 import { ptAmountOf } from './effect-support';
 import { boundToExiled } from './granted-exiled';
@@ -155,6 +156,16 @@ function withSpellCaster(state: GameState, ability: Ability, ctx: SelectContext)
   return { ...ability, trigger: cast ? { ...trigger, caster: ctx.controller } : trigger };
 }
 
+/** A permanent `grantAbility` of triggered abilities that all work from exile (`functionsIn: 'exile'`): the only grant that reaches a card in exile. */
+function givesExileOnlyAbilities(node: ContinuousNode): boolean {
+  return (
+    node.kind === 'grantAbility' &&
+    node.duration === 'permanent' &&
+    node.abilities.length > 0 &&
+    node.abilities.every((a) => a.kind === 'triggered' && a.functionsIn === 'exile')
+  );
+}
+
 /** Runs a continuous-effect node: records an effect for the permanents the selector names right now. */
 export function runContinuous(
   state: GameState,
@@ -170,7 +181,12 @@ export function runContinuous(
   }
   const affected = resolveObjects(state, node.objects, ctx, targets).filter((id) => {
     const zone = state.objects[id]?.zone;
-    return zone === 'battlefield' || (node.kind === 'setColors' && zone === 'stack');
+    return (
+      zone === 'battlefield' ||
+      (node.kind === 'setColors' && zone === 'stack') ||
+      // CR 113.6b, 400.7 (Cosima): "exile ~. If you do, it gains \"Whenever ..., if ~ is exiled, ...\"": a triggered ability that works from exile, given for good to the card now in exile.
+      (zone === 'exile' && givesExileOnlyAbilities(node))
+    );
   });
   if (affected.length === 0) return done(state);
   // CR 611.2b (D-196): "for as long as you control this" does nothing when the duration is over before the effect would begin.
@@ -336,6 +352,8 @@ export function copyEffect(
     | 'addSupertypes'
     | 'removeSupertypes'
     | 'addSubtypes'
+    | 'addColors'
+    | 'setPt'
     | 'abilities'
   >,
   source: GameObject,
@@ -384,11 +402,27 @@ export function copyEffect(
             subtypes: [...original.characteristics.subtypes, ...addedSubtypes],
           },
         };
+  // CR 707.9b, 707.9d (Ludevic, Necrogenius; unchecked): "..., except it's 4/4 ... and a blue and black Zombie in addition to its other colors": the colors the exception adds and the
+  // power and toughness it sets are part of the copiable values; a characteristic-defining power or toughness of the original is not copied (`withCopyExceptions`).
+  const addedColors = (node.addColors ?? []).filter(
+    (c) => !typed.characteristics.colors.includes(c),
+  );
+  const sized = node.setPt === undefined ? typed : withCopyExceptions(typed, { setPt: node.setPt });
+  const colored =
+    addedColors.length === 0
+      ? sized
+      : {
+          ...sized,
+          characteristics: {
+            ...sized.characteristics,
+            colors: [...sized.characteristics.colors, ...addedColors],
+          },
+        };
   // D-640 (CR 707.9b): "..., except it has myriad": the abilities of the exception are part of the copiable values the effect gives, after the ones it copies.
   const copied =
     node.abilities === undefined || node.abilities.length === 0
-      ? typed
-      : { ...typed, abilities: [...typed.abilities, ...node.abilities] };
+      ? colored
+      : { ...colored, abilities: [...colored.abilities, ...node.abilities] };
   // D-212 (CR 707.9a): "except its name is ~": each permanent keeps the name it has, so there is one effect for each.
   const groups: readonly (readonly ObjectId[])[] =
     node.keepName === true ? affected.map((id) => [id]) : [affected];
@@ -660,6 +694,41 @@ export function runRequireAttackSource(
             },
     });
   }
+  return done({ ...next, continuousEffects: [...next.continuousEffects, ...made] });
+}
+
+/**
+ * "Up to one target creature an opponent controls attacks ~ during its controller's next turn if able" (CR 508.1d, 611.2a, 611.2c): for each creature the effect names, one continuous
+ * effect on that creature that ends with the cleanup step of its controller's next turn (`turnEnd`, the one after this moment: a turn of theirs that has begun already is not counted),
+ * so it covers the whole turn. It does nothing when the permanent with the ability is no longer on the battlefield (CR 608.2b).
+ */
+export function runRequireObjectsAttackSource(
+  state: GameState,
+  node: Extract<Effect, { kind: 'requireObjectsAttackSource' }>,
+  ctx: SelectContext,
+  targets: readonly ChosenTarget[],
+): StepOutcome {
+  const source = ctx.source;
+  if (source === null || state.objects[source]?.zone !== 'battlefield') return done(state);
+  let next = state;
+  const made: ContinuousEffect[] = [];
+  for (const id of resolveObjects(state, node.objects, ctx, targets)) {
+    const creature = state.objects[id];
+    if (creature?.zone !== 'battlefield' || !derive(state, creature).types.includes('creature')) {
+      continue;
+    }
+    const seat = controllerOf(state, creature);
+    const [timestamp, stamped] = allocateTimestamp(next);
+    next = stamped;
+    made.push({
+      id: `ce${timestamp}`,
+      timestamp,
+      objects: [id],
+      until: { kind: 'turnEnd', seat, turnsTaken: (next.seats[seat]?.turnsTaken ?? 0) + 1 },
+      change: { kind: 'mustAttackObjectPermanent', permanent: source },
+    });
+  }
+  if (made.length === 0) return done(state);
   return done({ ...next, continuousEffects: [...next.continuousEffects, ...made] });
 }
 

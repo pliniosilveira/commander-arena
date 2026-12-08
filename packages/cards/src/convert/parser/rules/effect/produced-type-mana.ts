@@ -38,6 +38,8 @@ export const EFFECT_ADD_MANA_OF_PRODUCED_TYPE = defineRule<Clauses>({
     'add one mana of any type that permanent produced',
     'add one mana of any type that creature produced',
     'add one mana of any type that artifact produced',
+    // Kinnan, Bonder Prodigy (CR 106.12a): "one additional mana", the trigger's mana in addition to the ability's own.
+    'add one additional mana of any type that permanent produced',
   ],
   rejects: [
     'add one mana of any color that land produced',
@@ -50,11 +52,13 @@ export const EFFECT_ADD_MANA_OF_PRODUCED_TYPE = defineRule<Clauses>({
     'add mana of any type that land produced',
     'add an additional one mana of any type that land produced',
     'add one mana of any type that card produced',
+    'add one additional mana of any color that permanent produced',
+    'add two additional mana of any type that permanent produced',
   ],
   parse: single(
     ID,
     sequence(
-      literal('add one mana of any type that '),
+      pattern(/add one (?:additional )?mana of any type that /iu),
       spanned(PERMANENT_WORD),
       pattern(/ produced(?![\p{L}\p{N}'’])/iu),
     ),

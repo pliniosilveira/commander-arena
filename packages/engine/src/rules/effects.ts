@@ -77,6 +77,7 @@ import {
   runRedirectOpponentTokens,
   runRequireAttack,
   runRequireAttackSource,
+  runRequireObjectsAttackSource,
   runRestrictGroup,
 } from './continuous';
 import { controllerOf } from './control';
@@ -114,6 +115,7 @@ import { runVenture } from './dungeon';
 import {
   amountOf,
   gainLifeOf,
+  hasBackFace,
   loseLifeOf,
   moveInstructions,
   moving,
@@ -121,12 +123,13 @@ import {
   tokenDefinitionOf,
   withReplacers,
 } from './effect-support';
-import { createEmblem } from './emblem';
+import { createEmblem, rememberInEmblems } from './emblem';
 import { runEmpowerJace } from './empower';
 import { requireAttackingPlayer } from './encore';
 import { gainEnergy, loseEnergy } from './energy';
 import { runEnterAttacking } from './enter-attacking';
 import { auraTokenCanEnterAttached, runEnterToken } from './enter-token';
+import { runGrantEntersWithCounters } from './enters-group';
 import { runGainEscape } from './escape-grant';
 import { runExchangeLifeWithPt } from './exchange-life';
 import { runExileAnyNumber } from './exile-any-number';
@@ -805,6 +808,8 @@ export function runInstruction(
       ...(instruction.entersFaceDown === undefined
         ? {}
         : { entersFaceDown: instruction.entersFaceDown }),
+      // CR 712.14a: "return this card to the battlefield transformed".
+      ...(instruction.face === undefined ? {} : { face: instruction.face }),
       // CR 712.21b (D-279): the controller of the effect is the player who exiles a melded permanent.
       by: res.controller,
       ...(instruction.alt === undefined ? {} : { alt: instruction.alt }),
@@ -911,12 +916,17 @@ export function runInstruction(
     // CR 607.2a (D-139): a card exiled by a linked ability is remembered by the permanent that exiled it, if it still is that permanent.
     const owner =
       instruction.linkTo === undefined ? undefined : untilled.objects[instruction.linkTo];
-    const linked =
+    const linkedOwn =
       owner?.zone === 'battlefield' && result.newObject !== null && instruction.to === 'exile'
         ? patchObject(untilled, owner.id, {
             linkedExile: [...(owner.linkedExile ?? []), ...movedObjects],
           })
         : untilled;
+    // Tibalt, Cosmic Impostor (CR 607.2a, 113.7a): the emblem the permanent made as it entered remembers the cards too, whether or not the permanent is still on the battlefield.
+    const linked =
+      instruction.linkTo !== undefined && result.newObject !== null && instruction.to === 'exile'
+        ? rememberInEmblems(linkedOwn, instruction.linkTo, movedObjects)
+        : linkedOwn;
     // CR 702.75a (D-145): a card exiled face down by Hideaway is visible to the controller of the permanent that exiled it.
     // CR 406.3 (D-187): a card an effect exiled face down, with no one to look at it, is only marked.
     const hidden =
@@ -1926,35 +1936,44 @@ function runEffect(
           return { ...done(state), lastMoved: [] };
         const [firstChooser, ...laterChoosers] = choosers ?? [];
         // Cruelclaw's Heist (CR 701.20a, 402.3): "Target opponent reveals their hand": every card of that hand is shown to all players before the choice.
+        // Valki, God of Lies (CR 701.20a, 608.2d): "Each opponent reveals their hand. For each opponent, exile a creature card they revealed this way": a selector that names several players
+        // reveals each hand and makes one choice for each hand, the controller choosing among the cards of that hand.
+        const handOwners =
+          sel.fromHandOf === undefined ? [] : resolvePlayers(state, sel.fromHandOf, ctx, targets);
         const revealEvents: GameEvent[] = [];
         if (sel.revealHand === true && sel.fromHandOf !== undefined) {
-          const [owner] = resolvePlayers(state, sel.fromHandOf, ctx, targets);
-          const shown = (owner === undefined ? [] : (state.seats[owner]?.hand ?? [])).flatMap(
-            (id) => {
+          for (const owner of handOwners) {
+            const shown = (state.seats[owner]?.hand ?? []).flatMap((id) => {
               const card = state.objects[id];
               return card?.card == null
                 ? []
                 : [{ card: card.card, name: derive(state, card).name }];
-            },
-          );
-          if (owner !== undefined && shown.length > 0) {
-            revealEvents.push({
-              kind: 'cardsRevealed',
-              seat: owner,
-              cards: shown.map((c) => c.card),
-              names: shown.map((c) => c.name),
-              from: 'hand',
             });
+            if (shown.length > 0) {
+              revealEvents.push({
+                kind: 'cardsRevealed',
+                seat: owner,
+                cards: shown.map((c) => c.card),
+                names: shown.map((c) => c.name),
+                from: 'hand',
+              });
+            }
           }
         }
         // King Narfi's Betrayal (CR 608.2d, 607.2a): "you may exile a creature or planeswalker card from each graveyard": one choice for each graveyard.
         const graveyards =
           sel.eachGraveyard === true ? seatsInOrder(state, res.controller) : [undefined];
+        // One choice for each hand when the selector names several players (the hand owner of each choice); one player's hand is the one choice.
+        const hands =
+          sel.fromHandOf !== undefined && handOwners.length > 1 ? handOwners : [undefined];
+        const choices = graveyards.flatMap((graveyard) =>
+          hands.map((hand) => ({ graveyard, hand })),
+        );
         return {
           ...done(
             state,
             revealEvents,
-            graveyards.map((graveyard) => ({
+            choices.map(({ graveyard, hand }) => ({
               kind: 'chooseMove' as const,
               ...(graveyard === undefined ? {} : { graveyardOf: graveyard }),
               // Realmbreaker (CR 404.1, 608.2d): "a land card from their graveyard": the graveyard of the one player the selector names (nothing to choose when it names none).
@@ -2002,7 +2021,7 @@ function runEffect(
               ...(sel.fromHandOf === undefined
                 ? {}
                 : (() => {
-                    const [owner] = resolvePlayers(state, sel.fromHandOf, ctx, targets);
+                    const owner = hand ?? handOwners[0];
                     return owner === undefined ? { among: [] } : { handOf: owner };
                   })()),
               // Oblivion Sower (CR 108.3, 608.2d): "land cards that player owns from exile": the cards in exile the player owns, whenever they were exiled.
@@ -2100,13 +2119,21 @@ function runEffect(
             )
           : plainMoves;
       // CR 708.3: "return it to the battlefield face down. It's a Forest land": each card is put onto the battlefield face down, with that status.
-      const moves =
+      const faced =
         effect.faceDownAs !== undefined && effect.to === 'battlefield'
           ? placed.map(
               (m): Instruction =>
                 m.kind === 'move' ? { ...m, entersFaceDown: effect.faceDownAs ?? 'forestLand' } : m,
             )
           : placed;
+      // CR 712.14a: "return this card to the battlefield transformed": a card with a back face enters with it up; one with none enters as it is.
+      const moves =
+        effect.transformed === true && effect.to === 'battlefield'
+          ? faced.map(
+              (m): Instruction =>
+                m.kind === 'move' && hasBackFace(state, m.object) ? { ...m, face: 1 } : m,
+            )
+          : faced;
       // CR 303.4f (D-149): an Aura card put onto the battlefield chooses what it enchants as it enters.
       // CR 303.4g, 303.4i (D-207): "attached to target creature ...": the effect names the object, so the Aura does not choose; it enters attached to the target
       // when that is still a legal object to enchant, and stays where it is when the target is gone.
@@ -3021,6 +3048,24 @@ function runEffect(
               ability,
               ...(readsMoved ? { movedBefore: ids } : {}),
             },
+          ],
+        });
+      }
+      // CR 603.7, 603.7c, 701.27a, 701.27f (Archangel Avacyn): "transform ~ at the beginning of the next upkeep": a delayed ability of the controller about the permanent with the ability, bound
+      // as it is now (once it has left the battlefield it is a new object and nothing happens, CR 400.7). Each such ability transforms it only if it has not transformed since the ability was
+      // put on the stack (`runTransform`, CR 701.27f), so several of them in one upkeep turn it over once.
+      if (effect.effect.kind === 'transform' && effect.effect.objects.kind === 'this') {
+        if (state.objects[res.source]?.zone !== 'battlefield') return done(state);
+        const ability: TriggeredAbility = {
+          kind: 'triggered',
+          trigger,
+          effect: { kind: 'transform', objects: { kind: 'boundObjects', ids: [res.source] } },
+        };
+        return done({
+          ...state,
+          delayedTriggers: [
+            ...state.delayedTriggers,
+            { source: res.source, controller: res.controller, ability },
           ],
         });
       }
@@ -5613,6 +5658,27 @@ function runEffect(
     }
 
     case 'putFromHandOnBottom':
+      // CR 401.4, 608.2d: "any number of cards from your hand on the bottom of your library": none up to the whole hand, in the order the player chooses; the cards put are what the
+      // effects after it call "that many" (`moved` starts empty and each move adds its card).
+      if (effect.anyNumber === true) {
+        return {
+          ...done(
+            state,
+            [],
+            [
+              {
+                kind: 'putOnTop',
+                seat: res.controller,
+                count: 0,
+                chosen: null,
+                toBottom: true,
+                anyNumber: true,
+              },
+            ],
+          ),
+          lastMoved: [],
+        };
+      }
       // CR 401.4 (issue 81): one card of the hand goes on the bottom of the library (rules/arrange.ts).
       return done(
         state,
@@ -6111,6 +6177,10 @@ function runEffect(
       // CR 601.3b (Alchemist's Refuge): the players may cast spells as though they had flash until end of turn (`rules/player-flash.ts`).
       return runGrantCastAsThoughFlash(state, effect, ctx, targets);
 
+    case 'grantEntersWithCounters':
+      // CR 614.1c, 614.12 (rules/enters-group.ts): the creatures the controller's permanents enter with extra counters until the duration ends.
+      return runGrantEntersWithCounters(state, effect, ctx.controller);
+
     case 'grantPlayerManaAbility':
       // CR 605.1a, 118.3 (Channel): the players have a mana ability of their own until end of turn (`rules/player-mana.ts`).
       return runGrantPlayerManaAbility(state, effect, ctx, targets);
@@ -6236,6 +6306,10 @@ function runEffect(
     case 'requireAttackSource':
       // CR 508.1d, 611.2c: creatures of the named player attack this permanent if able, during that player's next turn.
       return runRequireAttackSource(state, effect, ctx, targets);
+
+    case 'requireObjectsAttackSource':
+      // CR 508.1d, 611.2c: the creatures named attack this permanent if able, during their controller's next turn.
+      return runRequireObjectsAttackSource(state, effect, ctx, targets);
 
     case 'doubleTokens':
       // CR 614.1a, 614.5 (issue 101): "until end of turn, if one or more tokens would be created under your control, twice that many are created instead".

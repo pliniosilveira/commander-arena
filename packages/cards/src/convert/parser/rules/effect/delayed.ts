@@ -208,4 +208,51 @@ export const EFFECT_DELAYED_MANA = defineRule<Clauses>({
     )(ctx, pos),
 });
 
-export const DELAYED_RULES = [EFFECT_DELAYED_DRAW, EFFECT_DELAYED_DRAW_UP_TO, EFFECT_DELAYED_MANA];
+/**
+ * `effect.delayed-transform`: "transform ~ at the beginning of the next upkeep" (CR 603.7, 603.7c, 701.27a, 701.27f; Archangel Avacyn): a delayed triggered ability of the controller that
+ * transforms the permanent that has the ability, at the first upkeep step to begin, whoever's turn it is (the engine's `delayedTrigger` of a `transform` of `this`). Read quietly, as
+ * `effect.delayed-draw`: a plain "transform ~" is read by `effect.transform`. Not read: another permanent, another moment ("your next upkeep", "the next end step"), a second instruction.
+ */
+export const EFFECT_DELAYED_TRANSFORM = defineRule<Clauses>({
+  id: 'effect.delayed-transform',
+  family: 'effect',
+  leading: ['transform'],
+  cites: [
+    'CR 603.7 (Handling Triggered Abilities)',
+    'CR 603.7c (Handling Triggered Abilities)',
+    'CR 701.27a (Transform)',
+    'CR 701.27f (Transform)',
+  ],
+  examples: ['transform ~ at the beginning of the next upkeep'],
+  rejects: [
+    'transform ~',
+    'transform it at the beginning of the next upkeep',
+    'transform target creature at the beginning of the next upkeep',
+    'transform ~ at the beginning of your next upkeep',
+    'transform ~ at the beginning of the next end step',
+    'transform ~ at the beginning of the next upkeep and draw a card',
+    'transform ~ at the beginning of the next upkeeps',
+  ],
+  parse: (ctx, pos) =>
+    map(
+      spanned(
+        quiet(
+          sequence(
+            literal('transform '),
+            family<IrNoun>('noun', { only: ['noun.self'] }),
+            pattern(/ at the beginning of the next upkeep(?![\p{L}\p{N}])(?!,| and\b| then\b)/iu),
+          ),
+        ),
+      ),
+      ({ value, span }): Clauses => [
+        makeClause('effect.delayed-transform', 'delayedTransform', { objects: value[1] }, span),
+      ],
+    )(ctx, pos),
+});
+
+export const DELAYED_RULES = [
+  EFFECT_DELAYED_DRAW,
+  EFFECT_DELAYED_DRAW_UP_TO,
+  EFFECT_DELAYED_MANA,
+  EFFECT_DELAYED_TRANSFORM,
+];

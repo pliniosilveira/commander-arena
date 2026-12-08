@@ -139,6 +139,8 @@ const RECURSION_LEAD_CONDITIONS = [
   'condition.x-exactly',
   // Yavimaya Bloomsage: "Then if that creature has power 7 or greater, ~ becomes prepared."
   'condition.that-object-power',
+  // Hadana's Climb: "Then if that creature has three or more +1/+1 counters on it, transform ~."
+  'condition.that-object-counters',
   // Conformer Shuriken: "If that creature has greater power than ~, put a number of +1/+1 counters on ~ equal to the difference."
   'condition.that-object-greater-power-than-self',
   // Meren of Clan Nel Toth: "If that card's mana value is less than or equal to the number of experience counters you have, return it to the battlefield."
@@ -154,6 +156,8 @@ const CONTROL_CONDITIONS = [
   'condition.control-greatest',
   'condition.control-a-greatest-among',
   'condition.control-a',
+  // Altar of the Pantheon: "If you control a God, a Demigod, or a legendary enchantment, you gain 1 life."
+  'condition.control-a-list',
   'condition.dont-control-a',
   'condition.control-at-least',
   'condition.control-none',
@@ -183,6 +187,8 @@ const ATTACKERS_CONDITIONS = ['condition.those-attacked-you'] as const;
 const TURN_CONDITIONS = [
   'condition.creature-died-this-turn',
   'condition.player-dealt-damage',
+  // Chandra, Fire of Kaladesh: "If ~ has dealt 3 or more damage this turn, exile her, then return her to the battlefield transformed" (CR 120.3).
+  'condition.self-has-dealt-damage-this-turn',
   // Issue 279: "You may play the exiled card without paying its mana cost if you attacked with three or more creatures this turn."
   'condition.attacked-with-creatures',
   // Stage P69 (D-252, D-253): the Bruna deck, "if you gained 3 or more life this turn", "... if your life total is greater than your starting life total".
@@ -280,6 +286,8 @@ const LEAD_CONDITIONS = [
   'condition.didnt-draw-this-way',
   // Elven Council deck: "If time gets more votes, ..." after a vote.
   'condition.vote-result',
+  // Azor's Gateway (CR 202.3, 607.2a): "If cards with five or more different mana values are exiled with ~, you gain 5 life, untap ~, and transform it." after an exile.
+  'condition.different-mana-values-exiled-with-self',
   // Prisoner's Dilemma: "If each opponent chose silence, ..." after a choice.
   'condition.each-opponent-chose',
   // Death Toll deck, group B: "If two cards that share all their card types were milled this way, sacrifice ~." after a mill.
@@ -292,6 +300,8 @@ const LEAD_CONDITIONS = [
   'condition.card-types-among',
   // Prize Pig: "Then if there are three or more ribbon counters on ~, remove those counters and untap it." (CR 122.1, 608.2c).
   'condition.there-are-counters-on-self',
+  // Treasure Map: "Then if there are three or more landmark counters on it, remove those counters, transform ~, and create three Treasure tokens." (CR 122.1, 608.2c).
+  'condition.there-are-kind-counters-on-it',
   // Kes, Evolving Telepath: "Then if she has nine or more time counters on her, sacrifice her." (CR 122.1, 608.2c).
   'condition.this-counter-count',
   // Incubation Druid: "If ~ has a +1/+1 counter on it, add three mana of that type instead." (CR 122.1, 608.2c).

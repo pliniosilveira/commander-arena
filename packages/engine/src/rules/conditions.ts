@@ -520,6 +520,22 @@ export function evaluateCondition(
         return count >= condition.count;
       });
     }
+    case 'opponentControlsNone': {
+      // CR 109.4 (Hagra Mauling): some one opponent controls no battlefield permanent that matches, as "you" is that opponent.
+      return opponentsOf(state, ctx.controller).some((opponent) => {
+        const filter = {
+          ...condition.filter,
+          zone: 'battlefield' as const,
+          controller: 'you' as const,
+        };
+        return !objectsInZone(state, 'battlefield').some((id) =>
+          matchesFilter(state, getObject(state, id), filter, {
+            controller: opponent,
+            source: ctx.source,
+          }),
+        );
+      });
+    }
     case 'controlsGreatest': {
       // D-139: among the permanents that match, the largest value of the stat; the condition's controller controls one that
       // has it (a tie counts for each tied permanent). A permanent with no such stat is left out.
@@ -840,6 +856,21 @@ export function evaluateCondition(
           state.turnLog.attackedWith.filter((a) => a.seat === ctx.controller).map((a) => a.object),
         ).size >= condition.atLeast
       );
+    case 'thisAndOthersAttackedThisCombat': {
+      // CR 508.1, 506.1 (Kytheon; unchecked): the source and at least `others` more creatures are among the attackers declared in this combat.
+      const attackers = state.combat?.attackers ?? [];
+      return (
+        ctx.source !== null &&
+        attackers.some((a) => a.object === ctx.source) &&
+        attackers.filter((a) => a.object !== ctx.source).length >= condition.others
+      );
+    }
+    case 'thisDealtDamageThisTurn':
+      // CR 120.3 (Chandra, Fire of Kaladesh; unchecked): the damage the source itself has dealt this turn, from the turn log.
+      return (
+        ctx.source !== null &&
+        (state.turnLog.damageBySource?.[ctx.source] ?? 0) >= condition.atLeast
+      );
     case 'thisAttackedThisTurn':
       // CR 702.142a (Boast): the source itself was declared as an attacker this turn (any combat phase).
       return ctx.source !== null && state.turnLog.attacked.includes(ctx.source);
@@ -930,6 +961,11 @@ export function evaluateCondition(
           (a) => a.kind === 'keyword' && a.keyword.kind === 'suspend',
         )
       );
+    }
+    case 'thisExiled': {
+      // CR 113.6b, 603.4, 400.7 (Cosima): the card itself is in exile and its owner is the controller of the ability; read live, a card that left exile is another object.
+      const card = ctx.source === null ? undefined : state.objects[ctx.source];
+      return card !== undefined && card.zone === 'exile' && card.owner === ctx.controller;
     }
     case 'thisOnBattlefield': {
       // CR 603.4, 400.7 (Animate Dead): "if it's on the battlefield": the live object, which is a new one elsewhere once it has left.
@@ -1040,6 +1076,26 @@ export function evaluateCondition(
       const subject = ptNow(state, ctx.triggerSubject);
       const source = ptNow(state, ctx.source);
       return subject !== null && source !== null && subject.power < source.power;
+    }
+    case 'subjectSharesNameWith': {
+      // CR 201.2, 603.4, 603.10a (Guardian Project): the permanent the event is about has the name of another object that one of the filters matches, each as it is now.
+      if (ctx.triggerSubject === undefined) return false;
+      const subject = objectOrLki(state, ctx.triggerSubject);
+      if (subject === null) return false;
+      const name = derive(state, subject).name;
+      return condition.among.some((filter) =>
+        objectsInZone(state, filter.zone ?? 'battlefield').some((id) => {
+          if (id === ctx.triggerSubject) return false;
+          const other = getObject(state, id);
+          return (
+            derive(state, other).name === name &&
+            matchesFilter(state, other, filter, {
+              controller: ctx.controller,
+              source: ctx.source,
+            })
+          );
+        }),
+      );
     }
     case 'triggerPlayerHasMore':
       // CR 603.4, 110.2: "that player", the player the event is about, has more of the stat than the controller of the ability.

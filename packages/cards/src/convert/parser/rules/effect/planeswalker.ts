@@ -131,7 +131,9 @@ export const EFFECT_GET_EMBLEM = defineRule<Clauses>({
  * `effect.lead-becomes-creature`: "Until end of turn, ~ becomes a 6/6 Human Soldier creature that's still a planeswalker.", "Until end of turn, ~
  * becomes a 5/5 Human Soldier Ally creature with indestructible that's still a planeswalker." (CR 613.1d, 205.1b, 613.4b, 611.2a): a planeswalker
  * that is also a creature until the end of the turn, with the base power and toughness the text says and, when it says so, keywords. The words "that's
- * still a planeswalker" say that its types are added to, not replaced (CR 205.1b): the engine's additive `setTypes`.
+ * still a planeswalker" say that its types are added to, not replaced (CR 205.1b): the engine's additive `setTypes`. Without them ("Until end of turn, ~ becomes
+ * a 5/5 Werewolf creature with trample, indestructible, and haste.") the new card type and creature types replace the old ones (CR 205.1a, 205.3d, unchecked): it
+ * is a creature and no longer a planeswalker while the effect lasts, with its counters.
  */
 export const EFFECT_LEAD_BECOMES_CREATURE = defineRule<Clauses>({
   id: 'effect.lead-becomes-creature',
@@ -147,10 +149,11 @@ export const EFFECT_LEAD_BECOMES_CREATURE = defineRule<Clauses>({
     "Until end of turn, ~ becomes a 6/6 Human Soldier creature that's still a planeswalker",
     "Until end of turn, ~ becomes a 5/5 Human Soldier Ally creature with indestructible that's still a planeswalker",
     "Until end of turn, ~ becomes a 4/4 Elemental creature that's still a planeswalker",
+    'Until end of turn, ~ becomes a 5/5 Werewolf creature with trample, indestructible, and haste',
+    'Until end of turn, ~ becomes a 6/6 Human Soldier creature',
   ],
   rejects: [
     "Until end of turn, ~ becomes a 6/6 Human Soldier creature that's still a land",
-    'Until end of turn, ~ becomes a 6/6 Human Soldier creature',
     "Until end of turn, ~ becomes a Human Soldier creature that's still a planeswalker",
     "Until end of turn, ~ becomes a 6/6 creature that's still a planeswalker",
     "Until end of turn, target creature becomes a 6/6 Human Soldier creature that's still a planeswalker",
@@ -170,10 +173,10 @@ export const EFFECT_LEAD_BECOMES_CREATURE = defineRule<Clauses>({
       spanned(CREATURE_TYPE_LIST),
       literal(' creature'),
       optional(spanned(sequence(literal(' with '), KEYWORD_WORDS)), null),
-      literal(" that's still a planeswalker"),
+      optional(literal(" that's still a planeswalker"), null),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [duration, , subject, , pt, types, , keywords] = r.value;
+    const [duration, , subject, , pt, types, , keywords, still] = r.value;
     const basePt: IrBasePt = {
       kind: 'basePt',
       power: Number(pt.value[1]),
@@ -185,7 +188,7 @@ export const EFFECT_LEAD_BECOMES_CREATURE = defineRule<Clauses>({
       kind: 'typeList' as const,
       subtypes: types.value,
       cardTypes: ['creature'],
-      additive: true as const,
+      ...(still === null ? {} : { additive: true as const }),
       span: types.span,
       rule,
     };

@@ -1,10 +1,10 @@
 /**
  * Effect rule of the First Flight starter commander decks (Gideon Jura): "During target opponent's next turn, creatures that player controls attack ~ if able." (CR 508.1d).
  */
-import { pattern, satisfy, sequence } from '../../combinators';
+import { fail, pattern, satisfy, sequence } from '../../combinators';
 import type { IrFlag, IrNoun } from '../../ir/types';
 import { defineRule, family, spanned } from '../registry';
-import { type Clauses, single } from './operands';
+import { type Clauses, operands, single } from './operands';
 
 /**
  * `effect.require-attack-source`: "during target opponent's next turn, creatures that player controls attack ~ if able" (CR 508.1d, 611.2a, 611.2c: a requirement on the creatures a
@@ -107,4 +107,60 @@ export const EFFECT_REQUIRE_ATTACK_PLAYER = defineRule<Clauses>({
   ),
 });
 
-export const GIDEON_EFFECT_RULES = [EFFECT_REQUIRE_ATTACK_SOURCE, EFFECT_REQUIRE_ATTACK_PLAYER];
+/**
+ * `effect.require-creature-attacks-source`: "up to one target creature an opponent controls attacks ~ during its controller's next turn if able" (Gideon, Battle-Forged; CR 508.1d,
+ * 611.2a, 611.2c, 500.1, unchecked): a requirement on the creature chosen, not on its controller's other creatures, for the next turn of its controller. The creature is a target of
+ * the ability ("up to one target creature an opponent controls"); what it attacks is the permanent with the ability, which `~` is. The engine's `requireObjectsAttackSource`.
+ * Not read: a group ("creatures"), "attack" for "attacks", another object attacked, "each combat", another duration ("this turn", "your next turn"), a second instruction.
+ */
+export const EFFECT_REQUIRE_CREATURE_ATTACKS_SOURCE = defineRule<Clauses>({
+  id: 'effect.require-creature-attacks-source',
+  family: 'effect',
+  leading: ['target', 'up', 'one'],
+  cites: [
+    'CR 508.1d (Declare Attackers Step)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 611.2c (Continuous Effects)',
+    'CR 500.1 (Beginning Phase)',
+  ],
+  examples: [
+    "up to one target creature an opponent controls attacks ~ during its controller's next turn if able",
+    "Up to one target creature an opponent controls attacks ~ during its controller's next turn if able",
+    "target creature attacks ~ during its controller's next turn if able",
+  ],
+  rejects: [
+    "up to one target creature an opponent controls attacks ~ during its controller's next turn",
+    "up to one target creature an opponent controls attack ~ during its controller's next turn if able",
+    "up to one target creature an opponent controls attacks target creature during its controller's next turn if able",
+    'up to one target creature an opponent controls attacks ~ during your next turn if able',
+    "up to one target creature an opponent controls attacks ~ during its controller's turn if able",
+    "up to one target creature an opponent controls attacks ~ each combat during its controller's next turn if able",
+    "up to one target creature an opponent controls attacks ~ during its controller's next turn if able and draw a card",
+    "creatures an opponent controls attack ~ during their controllers' next turns if able",
+    "it attacks ~ during its controller's next turn if able",
+    "up to one target creature an opponent controls attacks during its controller's next turn if able",
+  ],
+  parse: single(
+    'effect.require-creature-attacks-source',
+    (ctx, pos) => {
+      const subject = operands(['noun.target-permanent'], 'effect.require-creature-attacks-source')(
+        ctx,
+        pos,
+      );
+      if (!subject.ok) return subject;
+      if (subject.value.kind !== 'noun' || subject.value.plural) return fail(ctx, pos);
+      const words = pattern(
+        / attacks ~ during its controller['’]s next turn if able(?![\p{L}\p{N}])(?!\s+(?:and|then)(?![\p{L}\p{N}]))/iu,
+      )(ctx, subject.pos);
+      if (!words.ok) return words;
+      return { ok: true, value: subject.value, pos: words.pos };
+    },
+    (objects) => ({ verb: 'requireObjectsAttackSource', args: { objects } }),
+  ),
+});
+
+export const GIDEON_EFFECT_RULES = [
+  EFFECT_REQUIRE_ATTACK_SOURCE,
+  EFFECT_REQUIRE_ATTACK_PLAYER,
+  EFFECT_REQUIRE_CREATURE_ATTACKS_SOURCE,
+];

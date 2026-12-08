@@ -92,6 +92,7 @@ import { COPY_EACH_CHOSEN_EFFECT_RULES } from './copy-each-chosen';
 import { COPY_ONE_OF_THEM_EFFECT_RULES } from './copy-one-of-them';
 import { EFFECT_COPY_SPELL } from './copy-spell';
 import { COPY_SPELL_TWICE_EFFECT_RULES } from './copy-spell-twice';
+import { COSIMA_F2_EFFECT_RULES } from './cosima-f2';
 import { COUNCIL_EFFECT_RULES } from './council';
 import { COUNCIL_VOTES_EFFECT_RULES } from './council-votes';
 import { COUNTER_BLITZ_C_EFFECT_RULES } from './counter-blitz-c';
@@ -106,6 +107,7 @@ import { COUNTER_TRIGGER_EFFECT_RULES } from './counter-trigger';
 import { COUNTER_RULES } from './counters';
 import { CROSS_ZONE_EFFECT_RULES } from './cross-zone';
 import { DACK_EFFECT_RULES } from './dack';
+import { DAMAGE_BACK_TO_SELF_EFFECT_RULES } from './damage-back-to-self';
 import { DAMAGE_BATCH_EFFECT_RULES } from './damage-batch';
 import { DAMAGE_HAND_EFFECT_RULES } from './damage-hand';
 import { DAMAGE_IT_COUNT_EFFECT_RULES } from './damage-it-count';
@@ -204,6 +206,7 @@ import { GROUP_BECOMES_COPY_EFFECT_RULES } from './group-becomes-copy';
 import { GROUP_LOSES_ABILITIES_EFFECT_RULES } from './group-loses-abilities';
 import { GYCAST_EFFECT_RULES } from './gycast';
 import { HALDIR_EFFECT_RULES } from './haldir';
+import { HAND_BOTTOM_ANY_EFFECT_RULES } from './hand-bottom-any';
 import { HASHATON_G5_EFFECT_RULES } from './hashaton-g5';
 import { HASHATON_G7_EFFECT_RULES } from './hashaton-g7';
 import { HASHATON_G8_EFFECT_RULES } from './hashaton-g8';
@@ -238,6 +241,7 @@ import { LEAD_BASE_PT_GAINS_EFFECT_RULES } from './lead-base-pt-gains';
 import { LEAD_GAIN_NEXT_TURN_EFFECT_RULES } from './lead-gain-next-turn';
 import { LEAD_PUMP_GRANT_ABILITY_RULES } from './lead-pump-grant-ability-all';
 import { LIBRARY_RULES } from './library';
+import { LIBRARY_ALL_BUT_BOTTOM_EFFECT_RULES } from './library-all-but-bottom';
 import { LIBRARY_TOP_EFFECT_RULES } from './library-top';
 import { LIMIT_BREAK_G1_EFFECT_RULES } from './limit-break-g1';
 import { LOCKE_EFFECT_RULES } from './locke';
@@ -272,6 +276,7 @@ import { NIV_EFFECT_RULES } from './niv';
 import { NIV_GROUP_2B_B_EFFECT_RULES } from './niv-group-2b-b';
 import { NIV_GROUP_3_A_EFFECT_RULES } from './niv-group-3-a';
 import { NIV_GROUP_3_C_EFFECT_RULES } from './niv-group-3-c';
+import { OMENKEEL_EFFECT_RULES } from './omenkeel';
 import {
   type Clauses,
   DAMAGE_RECIPIENTS,
@@ -353,6 +358,7 @@ import { REVEAL_TAKE_EFFECT_RULES } from './reveal-take';
 import { REVEAL_THAT_MANY_EFFECT_RULES } from './reveal-that-many';
 import { REVEAL_TOP_DUEL_EFFECT_RULES } from './reveal-top-duel';
 import { REVEAL_TOP_MAY_PUT_EFFECT_RULES } from './reveal-top-may-put';
+import { REVEAL_UNTIL_CAST_EFFECT_RULES } from './reveal-until-cast';
 import { REVEAL_UNTIL_OTHER_EFFECT_RULES } from './reveal-until-other';
 import { REVEAL_X_CARDS_EFFECT_RULES } from './reveal-x-cards';
 import { REVIVAL_TRANCE_EFFECT_RULES } from './revival-trance';
@@ -381,6 +387,7 @@ import { THAT_SPELL_EFFECT_RULES } from './that-spell';
 import { THE_TOKEN_EFFECT_RULES } from './the-token';
 import { THEN_MAY_RETURN_EFFECT_RULES } from './then-may-return';
 import { THRONE_EFFECT_RULES } from './throne';
+import { TIMED_FLASH_COUNTERS_EFFECT_RULES } from './timed-flash-counters';
 import { TOKEN_EFFECT_RULES } from './token';
 import { TOKEN_CONTROL_EFFECT_RULES } from './token-control';
 import { TRANSFORM_RULES } from './transform';
@@ -391,6 +398,7 @@ import { UNBOUND_B_EFFECT_RULES } from './unbound-b';
 import { UNBOUND_I_EFFECT_RULES } from './unbound-i';
 import { UP_TO_THAT_MANY_EFFECT_RULES } from './up-to-that-many';
 import { VALIGARMANDA_EFFECT_RULES } from './valigarmanda';
+import { VALKI_EFFECT_RULES } from './valki';
 import { VAMPIRIC_BLOODLINE_F_EFFECT_RULES } from './vampiric-bloodline-f';
 import { VELOCI_B_EFFECT_RULES } from './veloci-b';
 import { EFFECT_VENTURE } from './venture';
@@ -442,6 +450,8 @@ export const EFFECT_DAMAGE = defineRule<Clauses>({
     // Stage P35 (D-176, CR 109.4): the controller of an object an earlier instruction named.
     '~ deals 2 damage to that permanent’s controller',
     '~ deals 2 damage to its controller',
+    // Embrose, Dean of Shadow (CR 608.2c): the creature an earlier clause named.
+    '~ deals 2 damage to that creature',
     // Rowan Kenrith: the creatures of a player the ability targets.
     '~ deals 3 damage to each tapped creature target player controls',
     // Fear of Burning Alive: the creatures of the player of the event of the trigger.
@@ -1140,6 +1150,19 @@ const TO_THE_BATTLEFIELD_FACE_DOWN: Parser<IrZoneSpec> = map(
     }),
 );
 
+/**
+ * " to the battlefield transformed", then the control when the text says it (CR 712.14a; rules text unchecked, Journey to Eternity): the card enters with its back face up.
+ * Only the card of the ability itself reads it (`RETURN_THIS_CARD`).
+ */
+const TO_THE_BATTLEFIELD_TRANSFORMED: Parser<IrZoneSpec> = map(
+  spanned(sequence(literal(' to the battlefield transformed'), optional(UNDER_CONTROL, null))),
+  ({ value: [, whose], span }) =>
+    zone('effect.return', span, 'battlefield', {
+      transformed: true,
+      ...(whose === null ? {} : { whose }),
+    }),
+);
+
 /** "Return it to the battlefield face down under your control" (Ashcloud Phoenix): the card a creature became, entering face down. */
 const RETURN_IT_FACE_DOWN: Parser<{ objects: IrNoun | IrNounList; to: IrZoneSpec }> = quiet(
   map(
@@ -1238,6 +1261,15 @@ const RETURN_THIS_CARD: Parser<{ objects: IrNoun | IrNounList; to: IrZoneSpec }>
         literal('return '),
         operands(['noun.this-card'], 'effect.return'),
         satisfy(TO_THE_BATTLEFIELD, (z) => z.whose !== undefined),
+      ),
+      ([, objects, to]) => ({ objects, to }),
+    ),
+    // Journey to Eternity (CR 712.14a): "then return this card to the battlefield transformed under your control".
+    map(
+      sequence(
+        literal('return '),
+        operands(['noun.this-card'], 'effect.return'),
+        TO_THE_BATTLEFIELD_TRANSFORMED,
       ),
       ([, objects, to]) => ({ objects, to }),
     ),
@@ -1468,6 +1500,9 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     "return this card to its owner's hand",
     // Princess Yue: the card a dying creature became, back onto the battlefield.
     'return this card to the battlefield tapped under your control',
+    // Journey to Eternity (CR 712.14a): the card of the Aura, back with its back face up.
+    'return this card to the battlefield transformed under your control',
+    'return this card to the battlefield transformed',
     // D-362 (Victimize): the cards an earlier sentence chose as targets.
     'return the chosen cards to the battlefield',
     'return the chosen cards to the battlefield tapped',
@@ -1552,6 +1587,9 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     "return it from an opponent's graveyard to the battlefield",
     'return it to the battlefield face up under your control',
     'return target creature card from your graveyard to the battlefield face down',
+    'return it to the battlefield transformed under your control',
+    'return this card to the battlefield transformed tapped',
+    'return this card to the battlefield transformed under their control',
   ],
   parse: single(
     'effect.return',
@@ -1761,6 +1799,8 @@ export const EFFECT_RULES = [
   ...IMPULSE_EXILE_EFFECT_RULES,
   // Grand Larceny deck, group B: "that player exiles the top card of their library", "target opponent chooses X cards from their hand", "look at that player's hand" and the rest start like the plain player, look and may rules, and are tried first.
   ...GRAND_LARCENY_B_EFFECT_RULES,
+  // The Omenkeel: "that player exiles that many cards from the top of their library" and "you may play lands from among those cards for as long as they remain exiled".
+  ...OMENKEEL_EFFECT_RULES,
   // Issue 144 (Grenzo): "until end of turn, you may cast that card and you may spend mana as though it were mana of any color ...", before the plain `effect.may-play`.
   ...F144_FIRST_EFFECT_RULES,
   // Ahoy Mateys deck, group 2 (Hostage Taker, Dire Fleet Daredevil, King Narfi's Betrayal): "you may cast that card ..., and mana of any type can be spent" and "you may exile a card from each graveyard" start like the plain may-play and exile rules, and are tried first.
@@ -1775,6 +1815,7 @@ export const EFFECT_RULES = [
   // Arvinox, the Mind Flail: "exile the bottom card of each opponent's library face down" and the permission sentence for those cards start like the plain exile and "for as long as" rules, and are tried first.
   ...ARVINOX_EFFECT_RULES,
   ...FLINT_RIDER_EFFECT_RULES,
+  ...VALKI_EFFECT_RULES,
   // Ahoy Mateys deck, group 10: "each creature that convoked ~ connives" and the reveal of each player's top card with a token for each nonland card; they start like other rules on "each" and are tried first.
   ...AHOY_G10_EFFECT_RULES,
   // Peace Offering deck (issue 112): the offers to each player or each opponent and what follows for those who took them, and Selvala's reveal; they start like other rules on "each" and are tried first.
@@ -1856,6 +1897,8 @@ export const EFFECT_RULES = [
   ...CONTROLLER_DAMAGE_EFFECT_RULES,
   // Issue 279 (Etali, Primal Storm): "exile the top card of each player's library" starts like the plain exile, and is tried first.
   ...EACH_LIBRARY_EFFECT_RULES,
+  ...LIBRARY_ALL_BUT_BOTTOM_EFFECT_RULES,
+  ...DAMAGE_BACK_TO_SELF_EFFECT_RULES,
   // Lorehold Spirit deck, group 2 (issue 86): "Choose target card exiled with ~. You may cast that card this turn without paying its mana cost. ..." starts like "choose target ...", tried first.
   ...LOREHOLD_G2_EFFECT_RULES,
   ...FOOD_D_EFFECT_RULES,
@@ -2050,6 +2093,8 @@ export const EFFECT_RULES = [
   // Hatsune Miku deck (issue 145): "You win the game."
   ...WIN_GAME_EFFECT_RULES,
   ...FLASH_PERMISSION_EFFECT_RULES,
+  // "Until your next turn, you may cast creature spells as though they had flash, and each creature you control enters with an additional +1/+1 counter on it."
+  ...TIMED_FLASH_COUNTERS_EFFECT_RULES,
   // Quandrix Unlimited deck: "Until end of turn, any time you could activate a mana ability, you may pay 1 life. If you do, add {C}." (Channel).
   ...PLAYER_MANA_ABILITY_EFFECT_RULES,
   ...SPEND_QUALITIES_EFFECT_RULES,
@@ -2182,6 +2227,8 @@ export const EFFECT_RULES = [
   ...DEFENDING_EXILES_EFFECT_RULES,
   ...LEAD_BASE_PT_GAINS_EFFECT_RULES,
   ...GRANT_PERMANENTLY_EFFECT_RULES,
+  // From Cute to Brute deck, group F2 (Cosima): "return ~ to the battlefield with X +1/+1 counters on it".
+  ...COSIMA_F2_EFFECT_RULES,
   ...OPPONENT_REVEALS_PUT_EFFECT_RULES,
   // Issue 144 (Throne of Eldraine): the two sentences that restrict mana to the chosen color.
   ...THRONE_EFFECT_RULES,
@@ -2269,6 +2316,8 @@ export const EFFECT_RULES = [
   // D-396 (CR 701.20a): "Reveal the top five cards of your library. You may put a creature or enchantment card from among them into your hand. Put the rest into your graveyard."
   ...REVEAL_TAKE_EFFECT_RULES,
   ...LOOK_ELSE_EFFECT_RULES,
+  ...REVEAL_UNTIL_CAST_EFFECT_RULES,
+  ...HAND_BOTTOM_ANY_EFFECT_RULES,
   ...FAMILY_MATTERS_C_EFFECT_RULES,
   ...LIBRARY_TOP_EFFECT_RULES,
   // Stage P31 (D-140): before `effect.tap`, which reads "tap" and stops at the count.

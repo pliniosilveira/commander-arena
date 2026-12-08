@@ -170,11 +170,13 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.enters-tapped-unless-reveals-or': asIs,
   'replacement.enters-prepared': asIs,
   'replacement.as-turned-face-up-counters': asIs,
+  'replacement.as-transforms-copy-linked': asIs,
   // Danitha deck, group 4 (D-417): the keyword line of an Aura.
   'replacement.umbra-armor': asIs,
   // Gisa deck, group 5 (D-482).
   'replacement.escapes-with-counters': asIs,
   'static.no-maximum-hand-size': asIs,
+  'static.devotion-bonus': asIs,
   // Stage P24: the play rules are lines of their own.
   'static.additional-land': asIs,
   'static.look-at-top': asIs,
@@ -372,6 +374,14 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'cost.pay-energy': permanent((e) => `${e}: Draw a card.`),
   'cost.pay-x-energy': permanent((e) => `{T}, ${e}: Draw X cards.`),
   'cost.energy': spell((e) => `Draw a card. Then discard a card at random unless you pay ${e}.`),
+  // Kytheon, Hero of Akros (CR 508.1, 603.4): the creature and others attacked this combat, as an intervening "if".
+  'condition.self-and-others-attacked-this-combat': permanent(
+    (e) => `At end of combat, if ${e}, you gain 1 life.`,
+  ),
+  // Chandra, Fire of Kaladesh (CR 120.3, 603.4): the damage the permanent dealt this turn, as an intervening "if".
+  'condition.self-has-dealt-damage-this-turn': permanent(
+    (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
+  ),
   'condition.control-commander': permanent(
     (e) => `If ${e}, you may cast ~ without paying its mana cost.`,
   ),
@@ -521,6 +531,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.library-card-mana-value-x': spell(
     (e) => `Search your library for ${e} and put it onto the battlefield.`,
   ),
+  'noun.library-card-mana-value-below-power': spell(
+    (e) => `Search your library for ${e} and put it onto the battlefield.`,
+  ),
   'trigger.enters': whenever,
   'trigger.dies': whenever,
   'trigger.attacks': whenever,
@@ -566,6 +579,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.control-at-least-not-owned': permanent((e) => `~ enters tapped unless ${e}.`),
   'condition.control-at-most': permanent((e) => `~ enters tapped unless ${e}.`),
   'condition.control-a': permanent((e) => `~ enters tapped unless ${e}.`),
+  'condition.control-a-list': permanent((e) => `~ enters tapped unless ${e}.`),
   'condition.control-exact-pt-creature': permanent((e) => `~ enters tapped unless ${e}.`),
   'condition.control-land-kinds': permanent((e) => `~ enters tapped unless ${e}.`),
   'condition.control-land-type': permanent((e) => `~ enters tapped unless ${e}.`),
@@ -774,6 +788,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.there-are-counters-on-self': permanent(
     (e) => `Whenever you gain life, put that many +1/+1 counters on ~. Then if ${e}, draw a card.`,
   ),
+  // Treasure Map: the counters of one kind on "it", in the "Then if" sentence after the counter an instruction put on.
+  'condition.there-are-kind-counters-on-it': permanent(
+    (e) => `Whenever you gain life, put that many +1/+1 counters on ~. Then if ${e}, draw a card.`,
+  ),
   'condition.this-is-token': permanent((e) => `When ~ enters, if ${e}, draw a card.`),
   'static.each': asIs,
   'static.conditional-prefix': asIs,
@@ -823,6 +841,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `{4}{B}{B}: Return this card from your graveyard to the battlefield. This ability costs {4} less to activate if ${e}.`,
   ),
+  // Hagra Mauling: an opponent without a basic land, in the condition of a reduction of the spell's own cost.
+  'condition.opponent-controls-none': permanent((e) => `~ costs {1} less to cast if ${e}.`),
   'restriction.cost-reduction': permanent(
     (e) => `{4}{B}{B}: Return this card from your graveyard to the battlefield. ${e}`,
   ),
@@ -1022,6 +1042,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Shelinda, Yevon Acolyte: the creature the trigger is about against the permanent with the ability, at the end of a sentence.
   'condition.its-power-less-than-self': permanent(
     (e) => `Whenever another creature enters, its controller draws a card if ${e}.`,
+  ),
+  // Guardian Project: the names of the permanent the trigger is about, in the intervening "if".
+  'condition.it-shares-name': permanent(
+    (e) => `Whenever a nontoken creature you control enters, if ${e}, you gain 1 life.`,
   ),
   // Yuna, Grand Summoner: "that number" of the counters a permanent had, in the body of a trigger about it.
   'amount.that-number': permanent(
@@ -1359,6 +1383,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.spells-cant-be-countered': asIs,
   // Stage P43 (D-193): the damage that stays and the redirection of Ancient Adamantoise, lines of their own.
   'static.keeps-damage': asIs,
+  'static.graveyard-cards-cant-be-targeted': asIs,
   // Stage P39 (D-184): the mana spent to cast a spell. The trigger follows "When"; the amount follows a quantity of counters.
   'trigger.cast-self': permanent((e) => `When ${e}, you gain 1 life.`),
   // Gluttonous Hellkite: the sentence after the sacrifice of the cast trigger that it counts.
@@ -1416,6 +1441,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // CR 701.40b: "is turned face up", and "you turn a permanent face up".
   'trigger.turned-face-up': whenever,
   'trigger.you-turn-face-up': whenever,
+  'trigger.transforms-into-self': whenever,
   // Narci, Fable Singer (issue 131).
   'trigger.final-chapter-resolves': whenever,
   'trigger.explores': whenever,
@@ -1725,6 +1751,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.opponent-attacks-draws-casts': whenever,
   'trigger.opponent-attacks-you': whenever,
   'trigger.opponent-attacks-you-or-planeswalkers': whenever,
+  'trigger.opponent-attacks-planeswalkers': whenever,
   'trigger.you-attack-initiative-holder': whenever,
   'trigger.you-complete-dungeon': whenever,
   'trigger.you-expend': whenever,
@@ -1815,6 +1842,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.that-object-power': spell(
     (e) => `Put a +1/+1 counter on target creature you control. Then if ${e}, draw a card.`,
   ),
+  // Hadana's Climb.
+  'condition.that-object-counters': spell(
+    (e) => `Put a +1/+1 counter on target creature you control. Then if ${e}, draw a card.`,
+  ),
   // Conformer Shuriken.
   'condition.that-object-greater-power-than-self': spell(
     (e) => `Tap target creature. If ${e}, draw a card.`,
@@ -1843,6 +1874,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.play-linked-exile': asIs,
   'static.play-linked-exile-lands-and-spells': asIs,
   'static.play-linked-exile-each-turn': asIs,
+  'static.play-linked-exile-any-color': asIs,
+  'replacement.as-enters-get-emblem': asIs,
   'condition.devotion': permanent((e) => `As long as ${e}, ~ has flying.`),
   'condition.control-different-powers': permanent(
     (e) => `As long as ${e}, you may cast creature spells from the top of your library.`,
@@ -1939,6 +1972,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `At the beginning of your end step, each player may discard a card. If ${e}, you gain 1 life.`,
   ),
+  // Chandra, Fire of Kaladesh (CR 120.3): the players the damage before it was dealt to, as the subject of the next sentence.
+  'noun.each-player-dealt-damage': permanent(
+    (e) => `When ~ enters, ~ deals 1 damage to each opponent. ${cap(e)} draws a card.`,
+  ),
   'noun.each-player-discarded': permanent(
     (e) =>
       `At the beginning of your end step, each player may discard a card. ${cap(e)} draws a card.`,
@@ -1990,11 +2027,16 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Mind Flayarrrs deck, group 8 (Nihilith): "a card is put into an opponent's graveyard from anywhere", and its intervening "if this card is suspended".
   'trigger.put-into-opponent-graveyard': whenever,
   'trigger.put-into-any-graveyard': whenever,
+  'trigger.put-into-any-graveyard-batch': whenever,
   'trigger.this-exploits': whenever,
   'trigger.gain-control-of-this-from-another-player': whenever,
   'condition.this-suspended': permanent(
     (e) =>
       `Whenever a card is put into an opponent's graveyard from anywhere, if ${e}, you may remove a time counter from this card.`,
+  ),
+  // From Cute to Brute deck, group F2 (Cosima): "if this card is exiled", the intervening "if" of an ability that works from exile.
+  'condition.this-exiled': permanent(
+    (e) => `Whenever a land you control enters, if ${e}, you may draw a card.`,
   ),
   'trigger.self-put-into-graveyard': whenever,
   'trigger.put-with-self-dies': whenever,
@@ -2140,6 +2182,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Blood Rites deck (issue 135, Timothar, Baron of Bats): "the exiled card" of an ability a token gains.
   // The rule is read inside the quotation a token gains, where the pipeline does not report it; as a line of its own it is recognised (then refused: no card exiled before it).
   'effect.return-exiled-card-tapped': spell((e) => `${cap(e)}.`),
+  // From Cute to Brute deck, group F2 (Cosima): the amount X is defined by the "where" of the sentence.
+  'effect.return-self-with-x-counters': permanent(
+    (e) =>
+      `Whenever a land you control enters, if this card is exiled, ${e}, where X is the number of voyage counters on it.`,
+  ),
   // Gisa deck, group 3 (D-486, D-488, D-490): the subject "any number of target players each", the cost "Sacrifice X creatures" and "Partner with [name]".
   'noun.any-number-target-players': spell((e) => `${cap(e)} lose 2 life.`),
   'noun.x-permanents': permanent((e) => `{T}, Sacrifice ${e}: Draw X cards.`),
@@ -2436,6 +2483,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.for-each-player-lost': permanent((e) => `~ gets +10/+10 ${e}.`),
   'keyword.escalate-tap': asIs,
   // Abzan Armor deck.
+  // From Cute to Brute deck, group E3 (Azor's Gateway).
+  'condition.different-mana-values-exiled-with-self': permanent(
+    (e) => `{1}, {T}: Draw a card, then exile a card from your hand. If ${e}, you gain 1 life.`,
+  ),
   'condition.n-cards-exiled-with-self': permanent(
     (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
   ),

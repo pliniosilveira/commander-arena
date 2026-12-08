@@ -19,6 +19,7 @@ import type {
   ObjectFilter,
   PermanentAlternativeKind,
   PlayerStat,
+  Replacement,
   Restriction,
   RoomAbilityKey,
   TokenDefinition,
@@ -237,6 +238,12 @@ export interface GameObject {
    * card ("Elspeth, Knight-Errant Emblem"); no rule does. Absent on an emblem of the game's setup and on everything else.
    */
   readonly emblemOf?: string;
+  /**
+   * On an emblem made as a permanent entered (`asEntersEmblem`, Tibalt, Cosmic Impostor; CR 114.1, 607.2a): the permanent that made it, as it was. "Exiled with ~" in the emblem names the
+   * cards that permanent exiled with its linked abilities, which the emblem remembers in `linkedExile` as they are exiled (also after the permanent has left the battlefield: last-known
+   * information, CR 113.7a). Absent on every other object.
+   */
+  readonly emblemSource?: ObjectId;
   /**
    * Present on a permanent that entered from a spell cast for its evoke cost (CR 702.74a, D-121): the
    * fact "its evoke cost was paid", which gives it the sacrifice trigger (`rules/derive-alt.ts`). A new
@@ -1845,6 +1852,11 @@ export type Instruction =
       readonly cards: readonly ObjectId[];
       readonly objects: readonly ObjectId[];
       readonly chosen: readonly ObjectId[] | null;
+      /**
+       * Set by a permanent that transforms into a face with `asTransforms` (CR 701.27, 712.18): the copy is made for good, its name stays the one the new face gives, and `except` and
+       * `counters` are the ones of that replacement (`rules/transform-copy.ts`).
+       */
+      readonly transform?: Extract<Replacement, { kind: 'asTransforms' }>;
     }
   /**
    * "Starting with you, each player may choose an artifact or enchantment you don't control. Destroy each permanent chosen this way." (`eachPlayerChoosesDestroy`, issue 105): the
@@ -2338,8 +2350,10 @@ export type Instruction =
       readonly seat: SeatId;
       readonly count: number;
       readonly chosen: readonly ObjectId[] | null;
-      /** Issue 81 (Jace, Multiverse Architect): the cards go on the bottom of the library, not on top (always one card). */
+      /** Issue 81 (Jace, Multiverse Architect): the cards go on the bottom of the library, not on top (one card, or any number with `anyNumber`). */
       readonly toBottom?: true;
+      /** "Put any number of cards from your hand on the bottom of your library" (CR 401.4, 608.2d): none up to every card of the hand may be chosen, and `count` is not read. Only with `toBottom`. */
+      readonly anyNumber?: true;
     }
   /** CR 603.5: an optional ability asks its controller before anything else happens. */
   | { readonly kind: 'confirmOptional'; readonly answer: boolean | null }
@@ -2679,6 +2693,8 @@ export type Instruction =
       readonly withCounters?: EntryCounter | readonly EntryCounter[];
       /** Enters the battlefield face down (`moveToZone.faceDownAs`, CR 708.3): what made it face down. */
       readonly entersFaceDown?: FaceDownBy;
+      /** Enters the battlefield with this face up (`moveToZone.transformed`, CR 712.14a: 1, the back face). */
+      readonly face?: number;
       /** The new object is not added to `moved` (the cards manifest dread puts into the graveyard are not "that creature", CR 608.2c, 701.62a). */
       readonly notMoved?: true;
       /** The permanent returns by unearth (CR 702.84a, D-124): it remembers it, and a delayed exile is created. */
@@ -3023,6 +3039,8 @@ export interface ThisWayCounts {
   readonly excessDamageDealt?: number;
   /** The counters of every kind that `removeAllCounters` effects took off, for "for each counter removed this way" (CR 122.1). */
   readonly countersRemoved?: number;
+  /** The players `dealDamage` effects really dealt damage to, after prevention (Chandra, Fire of Kaladesh: "each player dealt damage this way"), in the order they were dealt it. */
+  readonly damagedPlayers?: readonly SeatId[];
   /** The players who discarded a card to a `discard` effect (D-210: "each player who discarded a card this way"), in the order they did. */
   readonly discardedBy?: readonly SeatId[];
   /** The players whose `discard` of their `hand` ran, an empty hand included (Snort: "each opponent who discarded their hand this way"), in the order they did. */
@@ -3306,7 +3324,17 @@ export type ContinuousChange =
    */
   | { readonly kind: 'playerHexproof' }
   /** "You may cast spells this turn as though they had flash" (`grantCastAsThoughFlash`, CR 601.3b): the effect's `players` may cast any spell at instant timing while it lasts. No layer: read in `castTiming`. */
-  | { readonly kind: 'playerCastAsThoughFlash' }
+  | { readonly kind: 'playerCastAsThoughFlash'; readonly spells?: ObjectFilter }
+  /**
+   * "Until your next turn, each creature you control enters with an additional +1/+1 counter on it" (`grantEntersWithCounters`, CR 614.1c, 614.12): while it lasts, each permanent that
+   * `what` matches (`controller: 'you'` is the one effect `players` names) enters with `count` more counters of the kind. No layer: read as a permanent enters (`rules/enters-group.ts`).
+   */
+  | {
+      readonly kind: 'groupEntersWithCounters';
+      readonly what: ObjectFilter;
+      readonly counter: string;
+      readonly count: number;
+    }
   /**
    * "Until end of turn, any time you could activate a mana ability, you may pay 1 life. If you do, add {C}" (`grantPlayerManaAbility`, CR 605.1a, 118.3, 611.2): the effect's
    * `players` have a mana ability that belongs to no permanent while it lasts. `source` is the spell that gave it (the mana it makes has it as its source), `life` the life
@@ -3392,6 +3420,12 @@ export type ContinuousChange =
    * attack `permanent` attacks it. Moot when `permanent` is not on the battlefield or cannot be attacked.
    */
   | { readonly kind: 'mustAttackPermanent'; readonly seat: SeatId; readonly permanent: ObjectId }
+  /**
+   * "Up to one target creature an opponent controls attacks ~ during its controller's next turn if able" (`requireObjectsAttackSource`, CR 508.1d, 611.2c): each of the effect's
+   * `objects` attacks `permanent` when its controller declares attackers, if it is able to; read in `rules/combat-legality.ts`, not in a layer. Moot when `permanent` is not on the
+   * battlefield or cannot be attacked.
+   */
+  | { readonly kind: 'mustAttackObjectPermanent'; readonly permanent: ObjectId }
   /**
    * "Goad target creature" (`goad`, CR 701.15a-d, D-639): the objects of the effect are goaded by the player `by`: they attack each combat if able and attack a player other
    * than `by` if able, until the next turn of `by` begins (`until`). The designation is not a characteristic or an ability (CR 701.15b): read in `rules/combat-legality.ts`,
@@ -3786,6 +3820,11 @@ export interface TurnLog {
    * it has died (CR 603.10a). Absent until some permanent was dealt damage by a source, so the state of a game without any hashes as before.
    */
   readonly damagedObjectsBy?: readonly { readonly source: ObjectId; readonly object: ObjectId }[];
+  /**
+   * The damage each permanent has dealt this turn, by the id it had as it dealt it (CR 120.3, 400.7), after prevention, to players and permanents, combat or not, added up over every
+   * damage event, for "if ~ has dealt 3 or more damage this turn" (`thisDealtDamageThisTurn`). Absent until some source dealt damage, so the state of a game without any hashes as before.
+   */
+  readonly damageBySource?: Readonly<Record<ObjectId, number>>;
   /**
    * The damage each permanent has been dealt this turn (CR 120.3, after prevention, combat or not), by the id it had as it was dealt the damage and then by the seat of the player who
    * controlled the source as the damage was dealt (CR 608.2h: a source that changes controller or leaves afterwards changes nothing), for "the amount of damage dealt to this creature

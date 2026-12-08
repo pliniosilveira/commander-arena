@@ -50,6 +50,8 @@ export type ManaRestriction =
       readonly subtypes?: readonly string[];
       /** "Spend this mana only to cast instant, sorcery, Demon, and Spirit spells" (CR 106.6): with `types` and `subtypes`, one of the two is enough, not both. */
       readonly typesOrSubtypes?: true;
+      /** "... or a legendary creature spell" (CR 106.6, 205.4): a legendary spell with one of `types` is also allowed, whatever its subtypes. Never with `alsoAbilities`. */
+      readonly orLegendary?: true;
       /**
        * D-151: "Spend this mana only to cast Dragon spells or activate abilities of Dragons": the mana may also pay for an activated ability of a permanent that
        * has at least one of the card types listed (when `types` is given) and at least one of the subtypes listed (when `subtypes` is given).

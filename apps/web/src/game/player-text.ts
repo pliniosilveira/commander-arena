@@ -96,6 +96,9 @@ export function playerSubject(
         base: false,
       };
     }
+    case 'damagedThisWay':
+      // CR 120.3 (Chandra, Fire of Kaladesh): the players the damage before it was dealt to.
+      return { text: 'each player dealt damage this way', base: false };
     case 'sacrificedThisWay':
       // CR 701.21a: "each player who sacrificed a creature this way draws two cards".
       return { text: 'each player who sacrificed a creature this way', base: false };

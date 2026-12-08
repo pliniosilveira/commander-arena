@@ -76,6 +76,7 @@ import { checkModalAbilityShell, checkModes } from './validate-modes';
 import {
   type AstIssue,
   checkCondition,
+  checkCopyColorsAndSize,
   checkCosts,
   checkEffect,
   checkEnumList,
@@ -379,6 +380,39 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
     case 'entersTapped':
       if (r.unless !== undefined) checkCondition(r.unless, `${path}.unless`, out);
       break;
+    case 'asTransforms':
+      // CR 701.27, 712.18, 707.9 (Ludevic, Necrogenius): the card types of the cards it may copy, the exceptions of the copy and the counters; the face must be the back of a transforming card.
+      if (!Array.isArray(r.cardTypes) || r.cardTypes.length === 0) {
+        issue(out, `${path}.cardTypes`, 'the card types of the cards to copy are a non-empty list');
+      } else {
+        checkEnumList(out, `${path}.cardTypes`, r.cardTypes, CARD_TYPES, 'card type');
+      }
+      checkEnumList(out, `${path}.copy.addTypes`, r.copy?.addTypes, CARD_TYPES, 'card type');
+      checkEnumList(
+        out,
+        `${path}.copy.addSupertypes`,
+        r.copy?.addSupertypes,
+        SUPERTYPES,
+        'supertype',
+      );
+      if (r.copy === undefined) issue(out, `${path}.copy`, 'the exceptions of the copy are needed');
+      else checkCopyColorsAndSize(r.copy, `${path}.copy`, out);
+      if (r.counters !== undefined) {
+        if (typeof r.counters.counter !== 'string' || r.counters.counter === '') {
+          issue(out, `${path}.counters.counter`, 'counter name must be non-empty');
+        }
+        checkEnumList(
+          out,
+          `${path}.counters.perLinkedExile`,
+          r.counters.perLinkedExile,
+          CARD_TYPES,
+          'card type',
+        );
+        if (r.counters.perLinkedExile === undefined) {
+          issue(out, `${path}.counters.perLinkedExile`, 'the card types counted are needed');
+        }
+      }
+      break;
     case 'asTurnedFaceUp':
       // CR 701.40b, 708.8 (Hooded Hydra): a counter kind and a whole number of them.
       if (typeof r.counter !== 'string' || r.counter === '') {
@@ -509,6 +543,27 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
         issue(out, `${path}.ifEscaped`, 'ifEscaped is true or absent');
       }
       break;
+    case 'asEntersEmblem':
+      // CR 114.1, 114.4, 614.12 (Tibalt, Cosmic Impostor): the emblem has static, triggered or activated abilities that work from the command zone: at least one, and no other kind.
+      if (!Array.isArray(r.abilities) || r.abilities.length === 0) {
+        issue(out, `${path}.abilities`, 'an emblem has at least one ability');
+      } else {
+        r.abilities.forEach((a, i) => {
+          if (a?.kind !== 'static' && a?.kind !== 'triggered' && a?.kind !== 'activated') {
+            issue(
+              out,
+              `${path}.abilities[${i}]`,
+              `an emblem has static, triggered and activated abilities, not ${kindOf(a)}`,
+            );
+          } else {
+            checkAbility(a, `${path}.abilities[${i}]`, out);
+          }
+        });
+      }
+      if (typeof r.text !== 'string' || r.text === '') {
+        issue(out, `${path}.text`, 'the emblem needs its text');
+      }
+      break;
     case 'asEntersRollDice':
       // CR 706.1a, 614.12 (Neverwinter Hydra): a die has at least two sides; how many are rolled is the X of the spell, which the face's cost must have (below).
       if (!isCount(r.sides) || r.sides < 2) {
@@ -597,6 +652,26 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
           );
         }
         checkReplacementToken(r.alsoCreate.token, `${path}.alsoCreate.token`, out);
+      }
+      // Valentin, Dean of the Vein (CR 603.12, 118.1): "When you do, you may pay {2}. If you do, create a token": a mana cost without X, and the token made.
+      if (r.alsoMayPay !== undefined) {
+        const paid = r.alsoMayPay;
+        if (
+          !Array.isArray(paid.cost) ||
+          paid.cost.length === 0 ||
+          paid.cost.some(
+            (c) => c?.kind !== 'mana' || c.symbols.some((sym: string) => sym.includes('X')),
+          )
+        ) {
+          issue(out, `${path}.alsoMayPay.cost`, 'the cost is mana without X');
+        }
+        if (!isCount(paid.count) || paid.count < 1) {
+          issue(out, `${path}.alsoMayPay.count`, 'the number of tokens must be a positive integer');
+        }
+        if (r.alsoCreate !== undefined) {
+          issue(out, `${path}.alsoMayPay`, 'alsoMayPay is not read with alsoCreate');
+        }
+        checkReplacementToken(paid.token, `${path}.alsoMayPay.token`, out);
       }
       // The Darkness Crystal (CR 614.1a): the life the controller gains as the creature is exiled, and the link to the card an ability reads as "exiled with ~".
       if (r.alsoGainLife !== undefined && (!isCount(r.alsoGainLife) || r.alsoGainLife < 1)) {
@@ -1025,6 +1100,13 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       break;
     case 'noMaximumHandSize':
     case 'beginGameOnBattlefield':
+    case 'graveyardCardsCantBeTargeted':
+      break;
+    case 'devotionBonus':
+      // CR 700.5: a whole number of devotion, at least 1.
+      if (!isCount(s.amount) || s.amount < 1) {
+        issue(out, `${path}.amount`, 'the devotion bonus is a whole number, 1 or more');
+      }
       break;
     case 'maximumHandSize':
       // CR 402.2: a number of cards, a whole number (0 is a hand that is emptied each cleanup step).
@@ -1529,6 +1611,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
     case 'becomesTapped':
     case 'becomesUntapped':
     case 'becomesMonstrous':
+    case 'transforms':
     case 'finalChapterResolves':
     case 'explores':
     case 'turnedFaceUp':
@@ -2411,6 +2494,7 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
     case 'becomesTapped':
     case 'becomesUntapped':
     case 'becomesMonstrous':
+    case 'transforms':
     case 'finalChapterResolves':
     case 'explores':
     case 'turnedFaceUp':
@@ -3194,6 +3278,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           'subjectStat',
           'subjectGreaterThanEach',
           'subjectPowerLessThanThis',
+          'subjectSharesNameWith',
         ]) {
           if (conditionHas(a.interveningIf, kind) && subjectOf(a.trigger) !== 'permanent') {
             issue(
@@ -3303,6 +3388,18 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           "thisSuspended needs functionsIn: 'exile': an ability that works on the battlefield has its card there",
         );
       }
+      // CR 113.6b, 603.4 (Cosima): "if ~ is exiled" is true only for a card in exile, which the ability must say it works from.
+      if (
+        (conditionHas(a.interveningIf, 'thisExiled') ||
+          conditionHas(a.triggerCondition, 'thisExiled')) &&
+        a.functionsIn !== 'exile'
+      ) {
+        issue(
+          out,
+          `${path}.interveningIf`,
+          "thisExiled needs functionsIn: 'exile': an ability that works on the battlefield has its card there",
+        );
+      }
       // D-145: "attacks while you don't control another Dinosaur": the condition of the event itself, read once.
       if (a.triggerCondition !== undefined) {
         checkCondition(a.triggerCondition, `${path}.triggerCondition`, out);
@@ -3338,6 +3435,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           'subjectStat',
           'subjectGreaterThanEach',
           'subjectPowerLessThanThis',
+          'subjectSharesNameWith',
         ]) {
           if (conditionHas(a.triggerCondition, kind)) {
             issue(out, `${path}.triggerCondition`, `${kind} is read as an intervening "if"`);
@@ -3761,7 +3859,13 @@ function spellHasEffect(s: SpellText | null): boolean {
 
 // ---- Faces and cards
 
-function checkFace(face: CardFace, path: string, supported: boolean, out: AstIssue[]): void {
+function checkFace(
+  face: CardFace,
+  path: string,
+  supported: boolean,
+  out: AstIssue[],
+  keepsLoyalty = false,
+): void {
   if (typeof face.name !== 'string' || face.name === '')
     issue(out, `${path}.name`, 'name is empty');
 
@@ -3801,7 +3905,9 @@ function checkFace(face: CardFace, path: string, supported: boolean, out: AstIss
       issue(out, `${path}.${key}`, `${key} must be an integer or '*'`);
     }
   }
-  if (face.types.includes('planeswalker') && !isCount(face.loyalty)) {
+  // A planeswalker back face of a transform card that has no printed loyalty keeps the counters of the front face
+  // (CR 712.18, 306.5b; checked against Scryfall's data for Arlinn Kord: the back face prints none).
+  if (face.types.includes('planeswalker') && !isCount(face.loyalty) && !keepsLoyalty) {
     issue(out, `${path}.loyalty`, 'a planeswalker needs a non-negative loyalty');
   }
   if (face.types.includes('battle') && !isCount(face.defense)) {
@@ -4324,7 +4430,16 @@ export function validateCardStructure(def: CardDefinition): AstIssue[] {
     issue(out, 'colorIdentity', 'duplicate color');
   }
   def.faces.forEach((face, i) => {
-    checkFace(face, `faces[${i}]`, def.support === 'supported', out);
+    checkFace(
+      face,
+      `faces[${i}]`,
+      def.support === 'supported',
+      out,
+      def.layout === 'transform' &&
+        i === 1 &&
+        face.loyalty === null &&
+        def.faces[0]?.types.includes('planeswalker') === true,
+    );
     checkGranterRefs(face, `faces[${i}]`, out);
     checkExiledRefs(face, `faces[${i}]`, out);
     // CR 702.94a (D-274): the reveal is read from the card's front face only (`rules/miracle.ts`, `miracleCostOf`), so a miracle
@@ -4334,6 +4449,17 @@ export function validateCardStructure(def: CardDefinition): AstIssue[] {
         out,
         `faces[${i}].alternativeCosts`,
         'harmonize on a face other than the front face is not supported (CR 702.180a)',
+      );
+    }
+    // CR 702.146a (Disturb): the cost is printed on the front face of a transforming double-faced card, and the engine casts that card's back face for it.
+    if (
+      face.alternativeCosts?.some((a) => a?.kind === 'disturb') &&
+      (i > 0 || def.layout !== 'transform')
+    ) {
+      issue(
+        out,
+        `faces[${i}].alternativeCosts`,
+        'disturb is on the front face of a transforming double-faced card (CR 702.146a)',
       );
     }
     if (i > 0 && face.alternativeCosts?.some((a) => a?.kind === 'miracle')) {

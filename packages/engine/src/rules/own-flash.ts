@@ -102,7 +102,7 @@ export function castOnlyByOwnPermission(state: GameState, seat: SeatId, obj: Gam
 
 function permissionIsWhatAllowsNow(state: GameState, seat: SeatId, obj: GameObject): boolean {
   if (derive(state, obj).types.includes('instant') || hasKeyword(state, obj, 'flash')) return false;
-  if (flashPermitted(state, seat, obj) || hasGrantedFlashCasting(state, seat)) return false;
+  if (flashPermitted(state, seat, obj) || hasGrantedFlashCasting(state, seat, obj)) return false;
   if (nextSpellFlash(state, seat, obj)) return false;
   return !hasSorceryTiming(state, seat);
 }

@@ -83,6 +83,29 @@ export const PUMP_TAIL = satisfy(
     count === null || (typeof pt.power === 'number' && typeof pt.toughness === 'number'),
 );
 
+/** "until your next turn" (CR 500.1, 611.2a): the duration family reads only "until end of turn"; a single pump reads this one itself, and the other pump rules keep their tail. */
+const UNTIL_YOUR_NEXT_TURN = map(
+  spanned(pattern(/until your next turn(?![\p{L}\p{N}])/u)),
+  ({ span }): IrDuration => ({
+    kind: 'duration',
+    scope: 'untilYourNextTurn',
+    span,
+    rule: 'effect.pump',
+  }),
+);
+
+/** `PUMP_TAIL` with the duration "until your next turn" too: the pump of one object (Jace, Telepath Unbound: "Up to one target creature gets -2/-0 until your next turn"). */
+const SINGLE_PUMP_TAIL = satisfy(
+  sequence(
+    PT_CHANGE,
+    literal(' '),
+    choice(family<IrDuration>('duration'), UNTIL_YOUR_NEXT_TURN),
+    optional(FOR_EACH_TAIL, null),
+  ),
+  ([pt, , , count]) =>
+    count === null || (typeof pt.power === 'number' && typeof pt.toughness === 'number'),
+);
+
 /** The arguments of a pump: the objects, the change and the count when the text has one. */
 export function pumpArgs(
   objects: IrNoun,
@@ -122,12 +145,16 @@ export const EFFECT_PUMP = defineRule<Clauses>({
     'target creature gets -2/-2 until end of turn for each Swamp you control',
     'it also gets +1/+0 until end of turn',
     'that creature also gets +2/+2 until end of turn',
+    // Jace, Telepath Unbound (CR 500.1, 611.2a): ends as the controller's next turn begins.
+    'up to one target creature gets -2/-0 until your next turn',
+    'target creature gets +2/+2 until your next turn',
   ],
   rejects: [
     '~ gets +X/+X until end of turn for each creature you control',
     '~ gets +1/+1 until end of turn for each creature',
     '~ gets +1/+1',
-    '~ gets +1/+1 until your next turn',
+    '~ gets +1/+1 until your next turns',
+    '~ gets +1/+1 until their next turn',
     '~ gets +Y/+Y until end of turn',
     '~ gets +X/Y until end of turn',
     '~ gets +x/+x until end of turn',
@@ -152,7 +179,7 @@ export const EFFECT_PUMP = defineRule<Clauses>({
       // "up to one target creature gets ..." is one object; a plural "up to" target is `effect.pump-targets`.
       satisfy(family<IrNoun>('noun', { only: GAIN_SUBJECTS }), (subject) => !subject.plural),
       pattern(/ (?:also )?gets /),
-      PUMP_TAIL,
+      SINGLE_PUMP_TAIL,
     ),
     ([objects, , [pt, , duration, count]]) => ({
       verb: 'modifyPt',

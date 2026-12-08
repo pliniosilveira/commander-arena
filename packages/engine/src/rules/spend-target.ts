@@ -36,6 +36,8 @@ export function spellSpendTarget(
     // Your commander: one you own (a stolen commander is not).
     isCommander: isCommanderObject(state, spell) && spell.owner === spell.controller,
     // CR 702.114a, 106.6: whether the spell has devoid, which a "spell with devoid" restriction reads (issue 115).
+    // CR 205.4a, 106.6: whether the spell is legendary, which an "or a legendary creature spell" restriction reads.
+    legendary: derived.supertypes.includes('legendary'),
     devoid: abilitiesHaveKeyword(derived.abilities, 'devoid'),
     // CR 601.2a, 106.6: the zone the spell is cast from, which a "from your graveyard" restriction reads.
     ...(castFrom === undefined ? {} : { castFrom }),

@@ -507,7 +507,16 @@ export const BECOMES: Lowering<IrClause, Effects> = {
     const colors = arg(clause, 'colors');
     const base = arg(clause, 'basePt');
     const nextTurn = endsWithYourNextTurn(clause);
-    if (subject === undefined || (!endsWithTurn(clause) && !nextTurn)) return failure(clause);
+    // No duration (Nissa, Sage Animist, CR 611.2a): "They become 6/6 Elemental creatures" of the permanents an earlier sentence named lasts as long as they stay on the battlefield (the
+    // engine's `permanent`); only the types and the base power and toughness, which carry it (a color does not).
+    const lasting =
+      clause.duration === undefined &&
+      subject?.kind === 'noun' &&
+      subject.det === 'anaphor' &&
+      arg(clause, 'colors') === undefined;
+    if (subject === undefined || (!endsWithTurn(clause) && !nextTurn && !lasting)) {
+      return failure(clause);
+    }
     if (types !== undefined && types.kind !== 'typeList') return failure(clause);
     if (colors !== undefined && colors.kind !== 'colorSpec') return failure(clause);
     if (base !== undefined && base.kind !== 'basePt') return failure(clause);
@@ -547,7 +556,7 @@ export const BECOMES: Lowering<IrClause, Effects> = {
           types,
           colors && letters,
           pt,
-          nextTurn ? NEXT_TURN : END,
+          lasting ? 'permanent' : nextTurn ? NEXT_TURN : END,
           colors?.additive === true,
         ),
       );
@@ -646,7 +655,7 @@ function becoming(
   types: IrTypeList | undefined,
   colors: readonly Color[] | undefined,
   base: { power: PtAmount; toughness: PtAmount } | undefined,
-  duration: typeof END | typeof NEXT_TURN,
+  duration: typeof END | typeof NEXT_TURN | 'permanent',
   additiveColors = false,
 ): Effect[] {
   const out: Effect[] = [];
@@ -726,6 +735,11 @@ export const FLICKER: Lowering<IrClause, Effects> = {
     const to = arg(clause, 'to');
     if (what?.kind !== 'noun' || to?.kind !== 'zoneSpec') return failure(clause);
     if (to.zone !== 'battlefield' || to.whose === undefined) return failure(clause);
+    // CR 712.14a: "... then return him to the battlefield transformed under his owner's control": the permanent comes back with its back face up.
+    if (to.transformed === true) {
+      const blocked = missingFeatures(['ability:enterTransformed']);
+      if (blocked.length > 0) return failure(clause, blocked);
+    }
     // Hylda group 3 (Ojutai Exemplars): "Exile ~, then return it ...": the permanent with the ability, which must still be there to be exiled; a spell, or an ability whose
     // permanent is gone by now (a "dies" trigger), has nothing to flicker.
     if (what.det === 'self' && (ctx.owner === 'spell' || ctx.selfGone)) return failure(clause);
@@ -736,6 +750,7 @@ export const FLICKER: Lowering<IrClause, Effects> = {
       objects: { kind: 'moved' },
       to: 'battlefield',
       ...(to.tapped === true ? { tapped: true } : {}),
+      ...(to.transformed === true ? { transformed: true as const } : {}),
       controller: to.whose,
     };
     return {
@@ -801,6 +816,29 @@ export const DELAYED_RETURN: Lowering<IrClause, Effects> = {
     const to = arg(clause, 'to');
     if (what?.kind !== 'noun' || to?.kind !== 'zoneSpec') return failure(clause);
     if (to.zone !== 'battlefield' || to.whose === undefined) return failure(clause);
+    // Liliana, Defiant Necromancer (CR 603.7, 603.7c, 603.10a, 400.7, 110.2; rules text unchecked): "Whenever a creature dies, return it to the battlefield under your control at the
+    // beginning of the next end step": "it" is the card the creature of the trigger became, the first and only instruction of a dies trigger (as `delayedReturnToBattlefield` says it of "that card").
+    if (what.det === 'triggerSubject') {
+      if (!ctx.diesTrigger || ctx.lowered > 0 || to.tapped === true || clause.optional) {
+        return failure(clause);
+      }
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'delayedTrigger',
+            at: { step: 'endStep', whose: 'each' },
+            effect: {
+              kind: 'moveToZone',
+              objects: { kind: 'triggerCard' },
+              to: 'battlefield',
+              controller: to.whose,
+            },
+          },
+        ],
+        rule: clause.rule,
+      };
+    }
     // Lae'zel's Acrobatics: after an exile of a whole group (`ctx.exiledAll`), "those cards" name no target (the binding pass gives them the mention of the group) and are `moved`.
     const ofGroup = ctx.exiledAll && what.det === 'anaphor' && what.plural;
     if (

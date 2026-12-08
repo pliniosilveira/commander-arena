@@ -136,6 +136,7 @@ describe('the dimensions', () => {
       'subjectGreaterThanEach',
       'counterPutOnThisThisTurn',
       'subjectPowerLessThanThis',
+      'subjectSharesNameWith',
       'putCountersThisTurn',
       'triggerPlayerHasMore',
       'triggerPlayerTurn',
@@ -185,6 +186,7 @@ describe('the dimensions', () => {
       // CR 702.175a: "if its offspring cost was paid".
       'offspringPaid',
       'opponentControlsAtLeast',
+      'opponentControlsNone',
       // D-139: "if you control the artifact with the greatest mana value or tied".
       'controlsGreatest',
       'duringStep',
@@ -245,6 +247,8 @@ describe('the dimensions', () => {
       'attackedWithCreaturesThisTurn',
       'loyaltyAbilityActivatedThisTurn',
       'thisAttackedThisTurn',
+      'thisDealtDamageThisTurn',
+      'thisAndOthersAttackedThisCombat',
       'dieResult',
       // Sword of Hours: "if the result is greater than the damage dealt".
       'dieResultAbove',
@@ -260,6 +264,7 @@ describe('the dimensions', () => {
       'thisInYourGraveyard',
       'thisOnBattlefield',
       'thisSuspended',
+      'thisExiled',
       'thisSolved',
       'chosenOption',
       // D-151: Dethrone's "attacking the player with the most life", Pack tactics' total power.
@@ -294,6 +299,8 @@ describe('the dimensions', () => {
       // "Once during each of your turns, you may cast a spell ... for an alternative cost" (CR 118.9, 601.2b).
       'castOnceEachTurn',
       'noMaximumHandSize',
+      // Altar of the Pantheon: "Your devotion to each color and each combination of colors is increased by one." (CR 700.5).
+      'devotionBonus',
       // Twenty-Toed Toad: "Your maximum hand size is twenty." (CR 402.2, 613.11).
       'maximumHandSize',
       // Issue 201: "Enchanted creature ... is goaded".
@@ -401,6 +408,7 @@ describe('the dimensions', () => {
       'spellsCantBeCountered',
       // D-192: "Damage isn't removed from this creature during cleanup steps."
       'keepsDamage',
+      'graveyardCardsCantBeTargeted',
       // "The \"legend rule\" doesn't apply to Slivers you control." (CR 704.5j).
       'legendRuleDoesntApply',
       'giveChosenCreatureType',

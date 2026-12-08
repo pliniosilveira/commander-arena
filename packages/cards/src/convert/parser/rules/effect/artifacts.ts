@@ -4,7 +4,16 @@
  * 508.1b, 120.3) and reselecting what an attacker attacks ("reselect which player or permanent target attacking creature is attacking",
  * CR 508.7). Each says what the text says; what the engine can run is the lowering's business.
  */
-import { choice, fail, literal, map, pattern, satisfy, sequence } from '../../combinators';
+import {
+  choice,
+  fail,
+  literal,
+  map,
+  type Parser,
+  pattern,
+  satisfy,
+  sequence,
+} from '../../combinators';
 import type { IrAmount, IrNoun } from '../../ir/types';
 import { quantity } from '../amount/index';
 import { permanentPhrase, withoutZone } from '../noun/phrases';
@@ -34,6 +43,7 @@ export const EFFECT_TAP_CHOSEN = defineRule<Clauses>({
     'tap an untapped creature you control',
     'tap any number of untapped creatures you control',
     'tap any number of untapped artifacts you control',
+    'tap any number of creatures you control',
   ],
   rejects: [
     'tap X untapped Myr',
@@ -43,25 +53,36 @@ export const EFFECT_TAP_CHOSEN = defineRule<Clauses>({
     'tap target creature',
     'tap one untapped creature you control',
     'tap any number of untapped creatures',
-    'tap any number of creatures you control',
+    'tap any number of creatures',
+    'tap two creatures you control',
   ],
   parse: single(
     'effect.tap-chosen',
     (ctx, pos) => {
+      const untapped = <T>(inner: Parser<T>): Parser<T> =>
+        map(sequence(inner, literal(' untapped ')), ([value]) => value);
       const head = sequence(
         literal('tap '),
         choice<{ count: IrAmount | null; plural: boolean }>(
-          map(spanned(pattern(/(?:X|any number of)(?= untapped )/)), ({ span }) => ({
-            count: { kind: 'x', span } as IrAmount,
-            plural: true,
-          })),
-          map(spanned(satisfy(quantity, (n) => n >= 2)), ({ value, span }) => ({
-            count: { kind: 'number', value, span } as IrAmount,
-            plural: true,
-          })),
-          map(pattern(/an?(?= )/i), () => ({ count: null, plural: false })),
+          untapped(
+            map(spanned(pattern(/(?:X|any number of)(?= untapped )/)), ({ span }) => ({
+              count: { kind: 'x', span } as IrAmount,
+              plural: true,
+            })),
+          ),
+          untapped(
+            map(spanned(satisfy(quantity, (n) => n >= 2)), ({ value, span }) => ({
+              count: { kind: 'number', value, span } as IrAmount,
+              plural: true,
+            })),
+          ),
+          untapped(map(pattern(/an?(?= )/i), () => ({ count: null, plural: false }))),
+          // "tap any number of creatures you control" (Augusta, Dean of Order, CR 701.26a): any of the player's creatures, tapped ones too (tapping one does nothing).
+          map(
+            sequence(spanned(pattern(/any number of(?= (?!untapped ))/)), literal(' ')),
+            ([{ span }]) => ({ count: { kind: 'x', span } as IrAmount, plural: true }),
+          ),
         ),
-        literal(' untapped '),
       )(ctx, pos);
       if (!head.ok) return head;
       const { count, plural } = head.value[1];

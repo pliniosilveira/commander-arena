@@ -47,6 +47,7 @@ import { isModified } from './modified';
 import { hasNoAbilities, hasNoManaAbilities } from './no-abilities';
 import { playerCanBeTargetedBy } from './player-protection';
 import { playerStatOf } from './player-stat';
+import { mayHaveStatic } from './printed-statics';
 import { hasProtectionFrom } from './protection';
 import { ringBearerOf } from './ring-bearer';
 import { objectOrLki } from './source-info';
@@ -437,8 +438,15 @@ export function matchesFilter(
     ...(filter.putFromLibraryThisTurn === true
       ? { fromLibrary: state.turnLog.graveyardedFromLibrary ?? [] }
       : {}),
+    // CR 400.7: "that entered the battlefield under your control this turn" keeps the permanents that came in under the controller of the ability.
     ...(filter.enteredThisTurn === true
-      ? { entered: state.turnLog.entered.map((e) => e.object) }
+      ? {
+          entered: state.turnLog.entered
+            .filter(
+              (e) => filter.enteredUnderYourControl !== true || e.controller === ctx.controller,
+            )
+            .map((e) => e.object),
+        }
       : {}),
     ...(filter.turnedFaceUpThisTurn === true ? { turnedUp: state.turnLog.turnedUp ?? [] } : {}),
     ...(filter.dealtDamageThisTurn === true
@@ -859,12 +867,28 @@ export function canBeTargetedBy(
   controller: SeatId,
   source: ObjectId | null = null,
 ): boolean {
+  // CR 115.1 (Dennick, Pious Apprentice): "Cards in graveyards can't be the targets of spells or abilities": a permanent with that static ability, whoever controls it.
+  if (obj.zone === 'graveyard') return !graveyardCardsAreUntargetable(state);
   if (obj.zone !== 'battlefield') return true;
   // CR 702.16b (D-229): protection from a color: the spells and abilities of a source of that color can't target it.
   if (hasProtectionFrom(state, obj, source)) return false;
   const abilities = derive(state, obj).abilities;
   if (abilitiesHaveKeyword(abilities, 'shroud')) return false;
   return controllerOf(state, obj) === controller || !abilitiesHaveKeyword(abilities, 'hexproof');
+}
+
+/** Whether a permanent on the battlefield says that cards in graveyards can't be the targets of spells or abilities (CR 115.1, 604.1), read from the abilities it has now. */
+function graveyardCardsAreUntargetable(state: GameState): boolean {
+  return state.battlefield.some((id) => {
+    const obj = state.objects[id];
+    return (
+      obj !== undefined &&
+      mayHaveStatic(state, obj, 'graveyardCardsCantBeTargeted') &&
+      derive(state, obj).abilities.some(
+        (a) => a.kind === 'static' && a.static.kind === 'graveyardCardsCantBeTargeted',
+      )
+    );
+  });
 }
 
 /** Every legal target for one target slot, in a deterministic order (CR 115.4 for "any target"). */
@@ -1502,6 +1526,12 @@ export function resolvePlayers(
       return ctx.declinedPlayer === undefined || getSeat(state, ctx.declinedPlayer).hasLost
         ? []
         : [ctx.declinedPlayer];
+    case 'damagedThisWay':
+      // CR 120.3, 608.2c, 101.4 (Chandra, Fire of Kaladesh): "each player dealt damage this way": the players the `dealDamage` effects of this resolution dealt damage to.
+      return apnapOrder(
+        state,
+        (ctx.thisWay?.damagedPlayers ?? []).filter((seat) => !getSeat(state, seat).hasLost),
+      );
     case 'discardedThisWay': {
       // D-210: "each player who discarded a card this way": the players of the `discard` effects of this resolution that discarded, in the order of CR 101.4.
       // CR 701.9a (Snort): with `hand`, the players whose discard of their hand ran, an empty hand included; `of` narrows them to every player or every opponent.
@@ -1730,6 +1760,7 @@ export function isPlayerSelector(sel: ObjectSelector | PlayerSelector): sel is P
     sel.kind === 'enteredChosenPlayer' ||
     sel.kind === 'triggerPlayer' ||
     sel.kind === 'discardedThisWay' ||
+    sel.kind === 'damagedThisWay' ||
     sel.kind === 'couldntSacrificeThisWay' ||
     sel.kind === 'sacrificedThisWay' ||
     sel.kind === 'actedThisWay' ||

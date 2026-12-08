@@ -78,6 +78,7 @@ const TRIGGER_KIND = {
   becomesTapped: 'becomesTapped',
   becomesUntapped: 'becomesUntapped',
   becomesMonstrous: 'becomesMonstrous',
+  transforms: 'transforms',
   turnedFaceUp: 'turnedFaceUp',
   blocks: 'blocks',
   becomesBlocked: 'becomesBlocked',
@@ -445,7 +446,8 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     case 'becomesBlocked':
     case 'becomesUnblocked':
     case 'becomesUntapped':
-    case 'becomesMonstrous': {
+    case 'becomesMonstrous':
+    case 'transforms': {
       const what = whatOf(t, ctx);
       if (!what.ok) return what;
       return ok({
@@ -1000,6 +1002,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         ...(t.attackedYouOrPlaneswalkers === true
           ? { attackedYouOrPlaneswalkers: true as const }
           : {}),
+        ...(t.attackedPlaneswalkers === true ? { attackedPlaneswalkers: true as const } : {}),
         ...(t.attackedInitiativeHolder === true ? { attackedInitiativeHolder: true as const } : {}),
         ...(t.attackedOtherOpponent === true ? { attackedOtherOpponent: true as const } : {}),
         ...(t.eachAttackedPlayer === true ? { eachAttackedPlayer: true as const } : {}),
@@ -2415,8 +2418,17 @@ function lowerTriggeredAbility(
   // engine's `may` effect and what follows it is a `conditional` or a `reflexive`; neither sentence is the ability's "you may".
   const mayOffer = (s: Sentence, i: number) => {
     const next = sentences[i + 1];
+    if (next === undefined) return false;
+    // Cosima, God of the Voyage (CR 608.2c): "you may put a voyage counter on ~. If you don't, ...": the engine's `may` of the counter, and the sentence after it reads whether it was put.
+    if (
+      s.clauses.length === 1 &&
+      s.clauses[0]?.verb === 'addCounters' &&
+      s.clauses[0].optional &&
+      next.condition?.test.kind === 'youDont'
+    ) {
+      return true;
+    }
     return (
-      next !== undefined &&
       (boughtSentence(next) || next.reflexive === true) &&
       s.clauses.every((c) => c.optional) &&
       !offerSentence(s)
@@ -2465,7 +2477,10 @@ function lowerTriggeredAbility(
       c.verb === 'attachOwnToSelf' ||
       // Death Toll deck, group D (CR 608.2c, 608.2d): "you may mill three cards. Then if ..., ...": with sentences after it that do not depend on the offer, the "you may" is the
       // engine's `may` of the mill alone (the ability's own `optional` would cover the whole effect); a trigger of the one offer keeps the ability's `optional`.
-      (c.verb === 'mill' && sentences.length > 1));
+      (c.verb === 'mill' && sentences.length > 1) ||
+      // Search for Azcanta (CR 608.2d, 701.27): "surveil 1. Then if you have seven or more cards in your graveyard, you may transform ~": the "you may" is the engine's `may` of the transform
+      // alone (the surveil is not optional); a single sentence keeps the ability's own `optional`.
+      (c.verb === 'transform' && sentences.length > 1));
   // D-660 (Ajani's Chosen): "If that enchantment is an Aura, you may attach it to the token": the offer is the `may` of the attach, which sits beside the condition (the ability's own
   // `optional` could not). Without a condition the "you may" of an attach stays the ability's.
   const conditionalAttach = (s: Sentence) =>
@@ -2590,6 +2605,7 @@ function lowerTriggeredAbility(
   }
   // "return this card from your graveyard to your hand" (stage P34, D-152, CR 113.6b): the ability works while its card is in the graveyard.
   ctx.graveyardSource = true;
+  ctx.exileSource = JSON.stringify(interveningIf ?? null).includes('"thisExiled"');
   const lowered = lowerSentences(
     sentences.map((s, i) => ({
       ...s,
@@ -2607,6 +2623,7 @@ function lowerTriggeredAbility(
     ctx,
   );
   ctx.graveyardSource = false;
+  ctx.exileSource = false;
   if (!lowered.ok) return lowered;
   let effects: readonly Effect[] = lowered.value;
   if (mayFirst) {
@@ -2626,11 +2643,31 @@ function lowerTriggeredAbility(
     return failure(ability);
   }
   // CR 702.62b, 113.6b (Nihilith): "if this card is suspended" belongs to an ability that works from exile; the trigger is about other cards (a card put into a graveyard).
-  const fromExile = JSON.stringify(interveningIf ?? null).includes('"thisSuspended"');
+  const suspended = JSON.stringify(interveningIf ?? null).includes('"thisSuspended"');
+  // CR 113.6b, 603.4 (Cosima): "if ~ is exiled" is the same for a card in exile that watches other things: the trigger is about other permanents or players, never about the card itself.
+  const exiled = JSON.stringify(interveningIf ?? null).includes('"thisExiled"');
+  const fromExile = suspended || exiled;
   if (fromExile) {
     const blockedExile = missingFeatures(['ability:functionsInExile']);
     if (blockedExile.length > 0) return failure(ability, blockedExile);
-    if (ctx.usedGraveyardSource || !triggers.every((t) => t.kind === 'putIntoGraveyard')) {
+    if (ctx.usedGraveyardSource) return failure(ability);
+    if (suspended && !triggers.every((t) => t.kind === 'putIntoGraveyard')) {
+      return failure(ability);
+    }
+    if (
+      exiled &&
+      (suspended ||
+        triggers.some(
+          (t) =>
+            t.kind === 'step' ||
+            ('what' in t &&
+              typeof t.what === 'object' &&
+              t.what !== null &&
+              'kind' in t.what &&
+              (t.what.kind === 'this' || t.what.kind === 'attached')) ||
+            (t.kind === 'castSpell' && t.self === true),
+        ))
+    ) {
       return failure(ability);
     }
   }
@@ -2868,6 +2905,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:becomesTapped',
   'trigger:becomesUntapped',
   'trigger:becomesMonstrous',
+  'trigger:transforms',
   'trigger:turnedFaceUp',
   'trigger:finalChapterResolves',
   'trigger:explores',

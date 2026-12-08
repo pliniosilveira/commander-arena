@@ -116,6 +116,8 @@ export interface CostBreakdown {
     readonly count: number;
     /** The filter says "with mana value X" (Osgir, CR 107.3a, 202.3): the X announced for the ability is the mana value of the card exiled. */
     readonly xFilter: boolean;
+    /** The permanent remembers the cards as exiled with it (Ludevic, Necrogenius, CR 607.2a). */
+    readonly linked: boolean;
   } | null;
   /** "Put a creature card exiled with ~ into its owner's graveyard" (CR 607.2a): the filter of the cards the permanent exiled that may be chosen, or null for no such cost. */
   readonly linkedExile: ObjectFilter | null;
@@ -306,6 +308,7 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
           filter: cost.filter,
           count: cost.countX === true ? x : cost.count,
           xFilter: cost.filter.manaValueX === true,
+          linked: cost.linked === true,
         };
         break;
       case 'putLinkedExileInGraveyard':

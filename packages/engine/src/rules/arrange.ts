@@ -249,8 +249,11 @@ export function runPutOnTop(
 ): StepOutcome {
   const { seat } = instruction;
   const hand = getSeat(state, seat).hand;
-  const count = Math.min(instruction.count, hand.length);
-  const chosen = instruction.chosen ?? (hand.length <= 1 ? hand : null);
+  // CR 608.2d: "any number": the player chooses how many, none included, so even a hand of one card is asked about.
+  const anyNumber = instruction.anyNumber === true;
+  const count = anyNumber ? hand.length : Math.min(instruction.count, hand.length);
+  if (anyNumber && hand.length === 0) return done(state);
+  const chosen = instruction.chosen ?? (!anyNumber && hand.length <= 1 ? hand : null);
   if (chosen === null) {
     const decision: Omit<ChooseCardsDecision, 'id'> = {
       kind: 'chooseCards',
@@ -259,10 +262,13 @@ export function runPutOnTop(
       purpose: 'putOnTop',
       zone: 'hand',
       legal: hand,
-      min: count,
+      min: anyNumber ? 0 : count,
       max: count,
       reveal: false,
-      prompt: putOnTopPrompt(count, instruction.toBottom === true),
+      ...(anyNumber ? { to: 'bottom' as const } : {}),
+      prompt: anyNumber
+        ? 'Put any number of cards from your hand on the bottom of your library. The first card you choose ends up deepest.'
+        : putOnTopPrompt(count, instruction.toBottom === true),
     };
     return { state, events: [], front: [], needs: decision };
   }

@@ -16,7 +16,7 @@ import {
 import type { ManaColor } from '../mana/types';
 import { getObject, getSeat } from '../state/ops';
 import type { GameState } from '../state/types';
-import { devotionCostOf, devotionSymbols } from './amounts';
+import { devotionBonusOf, devotionCostOf, devotionSymbols } from './amounts';
 import { controllerOf } from './control';
 import { derive } from './derive';
 import {
@@ -338,7 +338,12 @@ function devotionConflicts(
     const obj = state.objects[id];
     if (obj === undefined || controllerOf(state, obj) !== seat) return false;
     const symbols = devotionCostOf(state, obj);
-    return [...colors].some((c) => c === null || (c !== 'C' && devotionSymbols(symbols, [c]) > 0));
+    // CR 700.5: the symbols of its mana cost, and a `devotionBonus` (Altar of the Pantheon) that counts toward every color.
+    return [...colors].some(
+      (c) =>
+        c === null ||
+        (c !== 'C' && (devotionSymbols(symbols, [c]) > 0 || devotionBonusOf(state, obj, [c]) > 0)),
+    );
   });
   return counts ? { sacrificing, devotion: new Set(devotionColors.keys()) } : null;
 }

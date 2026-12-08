@@ -28,6 +28,7 @@ import { ANGEL_CONDITION_RULES } from './angels';
 import { ARDEN_CONDITION_RULES } from './arden';
 import { ARTIFACT_CONDITION_RULES } from './artifacts';
 import { ARVINOX_CONDITION_RULES } from './arvinox';
+import { ATTACKED_THIS_COMBAT_CONDITION_RULES } from './attacked-this-combat';
 import { ATTACKING_OPPONENTS_CONDITION_RULES } from './attacking-opponents';
 import { BRUNA_CONDITION_RULES } from './bruna';
 import { CONDITION_CAST_IN_OWN_MAIN_PHASE } from './cast-phase';
@@ -35,6 +36,8 @@ import { CHOICE_RESULT_CONDITION_RULES } from './choice-results';
 import { CHOOSER_CONDITION_RULES } from './choosers';
 import { CHOSEN_PLAYER_CONDITION_RULES } from './chosen-player';
 import { COIN_COUNT_CONDITION_RULES } from './coin-counts';
+import { CONTROL_LIST_CONDITION_RULES } from './control-list';
+import { COSIMA_F2_CONDITION_RULES } from './cosima-f2';
 import { COUNTER_COUNT_CONDITION_RULES } from './counter-count';
 import { COUNTER_GROUP_A_CONDITION_RULES } from './counter-group-a';
 import { COUNTER_TRIGGER_CONDITION_RULES } from './counter-triggers';
@@ -75,6 +78,7 @@ import { IT_ON_BATTLEFIELD_CONDITION_RULES } from './it-on-battlefield';
 import { JESKAI_CASTFREE_CONDITION_RULES } from './jeskai-castfree';
 import { JUMP_SCARE_C_CONDITION_RULES } from './jump-scare-c';
 import { CONDITION_KICKED } from './kicked';
+import { KIND_COUNTERS_ON_IT_CONDITION_RULES } from './kind-counters-on-it';
 import { KORVOLD_CONDITION_RULES } from './korvold';
 import { LAND_KIND_CONDITION_RULES } from './land-kinds';
 import { LIBRARY_CONDITION_RULES } from './library';
@@ -105,6 +109,7 @@ import { SELF_ON_BATTLEFIELD_CONDITION_RULES } from './self-on-battlefield';
 import { SELF_STATE_CONDITION_RULES } from './self-state';
 import { SPELLS_CAST_CONDITION_RULES } from './spells-cast';
 import { SUBJECT_GREATER_CONDITION_RULES } from './subject-greater';
+import { SUBJECT_NAME_CONDITION_RULES } from './subject-name';
 import { SUSPECT_CONDITION_RULES } from './suspect';
 import {
   CONDITION_THAT_OBJECT_GREATER_POWER_THAN_SELF,
@@ -651,6 +656,8 @@ export const CONDITION_RULES = [
   ...ANGEL_CONDITION_RULES,
   // Ever-Watching Threshold: "they attacked you and/or a planeswalker you control", the intervening "if" of "an opponent attacks".
   ...THEY_ATTACKED_YOU_CONDITION_RULES,
+  // Kytheon: "~ and at least two other creatures attacked this combat".
+  ...ATTACKED_THIS_COMBAT_CONDITION_RULES,
   // Kazuul: "you're the defending player", the intervening "if" of an attack trigger.
   ...THEY_ARENT_ATTACKING_YOU_CONDITION_RULES,
   ...BRUNA_CONDITION_RULES,
@@ -660,6 +667,8 @@ export const CONDITION_RULES = [
   ...ARDEN_CONDITION_RULES,
   // Mind Flayarrrs deck, group 8 (Nihilith): "this card is suspended".
   ...MIND_FLAYARRRS_G8_CONDITION_RULES,
+  // From Cute to Brute deck, group F2 (Cosima): "~ is exiled".
+  ...COSIMA_F2_CONDITION_RULES,
   // Issue 89 (Animate Dead): "it's on the battlefield", the intervening "if" of an Aura's enters ability.
   ...IT_ON_BATTLEFIELD_CONDITION_RULES,
   ...SELF_ON_BATTLEFIELD_CONDITION_RULES,
@@ -685,6 +694,8 @@ export const CONDITION_RULES = [
   ...ARTIFACT_CONDITION_RULES,
   // Sanwell, Avenger Ace: "an artifact creature you control is attacking".
   ...YOUR_PERMANENT_ATTACKING_CONDITION_RULES,
+  // Altar of the Pantheon: "you control a God, a Demigod, or a legendary enchantment", before the plain "you control a ..." whose phrase is a prefix of it.
+  ...CONTROL_LIST_CONDITION_RULES,
   CONDITION_CONTROL_A,
   CONDITION_CONTROL_AT_MOST,
   CONDITION_CONTROL_NONE,
@@ -767,6 +778,10 @@ export const CONDITION_RULES = [
   ...SUBJECT_GREATER_CONDITION_RULES,
   // Final Fantasy X counter group A: "a counter was put on ~ this turn", "its power is less than ~'s power".
   ...COUNTER_GROUP_A_CONDITION_RULES,
+  // Guardian Project: "it doesn't have the same name as another creature you control or a creature card in your graveyard".
+  ...SUBJECT_NAME_CONDITION_RULES,
+  // Treasure Map: "there are three or more landmark counters on it".
+  ...KIND_COUNTERS_ON_IT_CONDITION_RULES,
   // Federation Fleet deck, group D: "it has greater power than ~", "you put two or more +1/+1 counters on creatures this way".
   ...FEDERATION_D_CONDITION_RULES,
   ...DREW_THIS_WAY_CONDITION_RULES,

@@ -137,6 +137,13 @@ export function checkAdditionalCosts(costs: readonly Cost[], path: string, out: 
         if (cost.countX !== undefined) {
           issue(out, `${p}.countX`, 'an additional cost exiles a fixed number of graveyard cards');
         }
+        if (cost.linked !== undefined) {
+          issue(
+            out,
+            `${p}.linked`,
+            'only the cost of an activated ability links the cards it exiles',
+          );
+        }
         if (cost.filter?.zone !== undefined || cost.filter?.controller !== undefined) {
           issue(
             out,

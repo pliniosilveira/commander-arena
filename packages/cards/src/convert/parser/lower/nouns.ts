@@ -63,6 +63,8 @@ export const SELECTOR_NEEDS: Readonly<Partial<Record<IrNoun['det'], FeatureRef>>
   thisCard: 'selector:thisCard',
   // Stage P52 (D-210): "each player who discarded a card this way".
   discardedThisWay: 'selector:discardedThisWay',
+  // Chandra, Fire of Kaladesh: "each player dealt damage this way".
+  damagedThisWay: 'selector:damagedThisWay',
   // CR 701.21a: "each player who can't" after a sacrifice (Plaguecrafter).
   couldntSacrificeThisWay: 'selector:couldntSacrificeThisWay',
   // CR 701.21a: "each player who sacrificed a creature this way".
@@ -161,8 +163,10 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:hasCounter',
   'selector:nonbasicLandType',
   'selector:noCounter',
+  'selector:countersAtLeast',
   'selector:commander',
   'selector:enteredThisTurn',
+  'selector:enteredUnderYourControl',
   'selector:dealtDamageThisTurn',
   'selector:dealtDamageBySourceThisTurn',
   'selector:turnedFaceUpThisTurn',
@@ -205,6 +209,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:eachOtherOpponent',
   'selector:eachPlayerExcept',
   'selector:discardedThisWay',
+  'selector:damagedThisWay',
 ];
 
 function failure(noun: IrNoun, needs: readonly FeatureRef[]): LowerFailure {
@@ -382,6 +387,7 @@ function lowerFilterAt(
   if (filter.hasCounter !== undefined) parts.push('selector:hasCounter');
   if (filter.nonbasicLandType === true) parts.push('selector:nonbasicLandType');
   if (filter.noCounter !== undefined) parts.push('selector:noCounter');
+  if (filter.countersAtLeast !== undefined) parts.push('selector:countersAtLeast');
   if (filter.commander !== undefined) parts.push('selector:commander');
   if (filter.notCommander === true) parts.push('selector:notCommander');
   if (filter.isSelf === true) parts.push('selector:isSource');
@@ -471,6 +477,7 @@ function lowerFilterAt(
   if (filter.enteredThisTurn === true) {
     if (inner) return bad([]);
     parts.push('selector:enteredThisTurn');
+    if (filter.enteredUnderYourControl === true) parts.push('selector:enteredUnderYourControl');
   }
   // Bitter Downfall: "that was dealt damage this turn" (CR 120.3), read where the filter is matched against the game; never a member of a choice.
   if (filter.dealtDamageThisTurn === true) {
@@ -823,6 +830,14 @@ function lowerFilterAt(
     ...(filter.hasCounter === undefined ? {} : { hasCounter: filter.hasCounter }),
     ...(filter.nonbasicLandType === true ? { nonbasicLandType: true as const } : {}),
     ...(filter.noCounter === undefined ? {} : { noCounter: filter.noCounter }),
+    ...(filter.countersAtLeast === undefined
+      ? {}
+      : {
+          countersAtLeast: {
+            counter: filter.countersAtLeast.counter,
+            count: filter.countersAtLeast.count,
+          },
+        }),
     ...(filter.commander === undefined ? {} : { commander: filter.commander }),
     ...(filter.notCommander === true ? { notCommander: true as const } : {}),
     ...(filter.isSelf === true ? { isSource: true as const } : {}),
@@ -860,6 +875,7 @@ function lowerFilterAt(
       : {}),
     ...(filter.firstOfTypeThisTurn === true ? { firstOfTypeThisTurn: true as const } : {}),
     ...(filter.enteredThisTurn === true ? { enteredThisTurn: true as const } : {}),
+    ...(filter.enteredUnderYourControl === true ? { enteredUnderYourControl: true as const } : {}),
     ...(filter.dealtDamageThisTurn === true ? { dealtDamageThisTurn: true as const } : {}),
     ...(filter.dealtDamageBySourceThisTurn === true
       ? { dealtDamageBySourceThisTurn: true as const }
@@ -2143,6 +2159,11 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
       }
       const blocked = gate(noun, need === undefined ? [] : [need]);
       return blocked ?? ok({ kind: 'enteredChosenPlayer' });
+    }
+    case 'damagedThisWay': {
+      // CR 120.3, 608.2c (Chandra, Fire of Kaladesh): the players the `dealDamage` of the same text really dealt damage to; `validateCard` refuses it with no damage before it.
+      const blocked = gate(noun, need === undefined ? [] : [need]);
+      return blocked ?? ok({ kind: 'damagedThisWay' });
     }
     case 'discardedThisWay': {
       const blocked = gate(

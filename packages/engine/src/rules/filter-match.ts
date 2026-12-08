@@ -395,6 +395,13 @@ export function matchesFilterWith(
         : (obj.counters[filter.hasCounter] ?? 0) > 0;
     if (!has) return false;
   }
+  // CR 122.1 (Hadana's Climb): "three or more +1/+1 counters on it".
+  if (
+    filter.countersAtLeast !== undefined &&
+    (obj.counters[filter.countersAtLeast.counter] ?? 0) < filter.countersAtLeast.count
+  ) {
+    return false;
+  }
   // CR 122.1: "without a counter on it": no counter of any kind, or none of the named kind.
   if (filter.noCounter !== undefined) {
     const has =

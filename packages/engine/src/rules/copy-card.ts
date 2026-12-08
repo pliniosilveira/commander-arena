@@ -12,6 +12,7 @@ import { copyEffect } from './continuous';
 import { derive } from './derive';
 import { resolveObjects, type SelectContext } from './select';
 import { done, type StepOutcome } from './step-outcome';
+import { applyTransformCopy } from './transform-copy';
 
 type CopyInstruction = Extract<Instruction, { kind: 'copyFromCards' }>;
 
@@ -60,13 +61,23 @@ export function runCopyFromCards(
         min: 1,
         max: 1,
         reveal: true,
-        prompt: 'Choose an artifact or creature card from among those cards to become a copy of.',
+        prompt:
+          ins.transform === undefined
+            ? 'Choose an artifact or creature card from among those cards to become a copy of.'
+            : 'Choose a card exiled with it to become a copy of.',
       },
     };
   }
   const chosen: ObjectId | undefined = ins.chosen?.[0] ?? only;
   const source = chosen === undefined ? undefined : state.objects[chosen];
   if (source === undefined) return done(state);
+  // CR 701.27, 712.18 (Ludevic, Necrogenius): the permanent that transforms becomes the copy for good, with the exceptions of the face it turned up.
+  if (ins.transform !== undefined) {
+    const object = ins.objects[0];
+    if (chosen === undefined || object === undefined) return done(state);
+    const made = applyTransformCopy(state, res.controller, chosen, object, ins.transform);
+    return done(made.state, made.events);
+  }
   return copyEffect(
     state,
     { duration: 'untilEndOfTurn' },

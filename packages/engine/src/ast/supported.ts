@@ -247,11 +247,8 @@ function walkEffect(
             message: `putting a searched card into "${d.zone}" is not implemented by the engine yet`,
           });
         }
-        // Issue 104 (CR 303.4f): a card found by name that is an Aura chooses what it enchants as it enters (`withAuraEntries` in `rules/search.ts`), whatever the
-        // name is; any other search that could find an Aura stays refused.
-        if (d.zone === 'battlefield' && effect.filter.named === undefined) {
-          auraEntryIssue(effect.filter, `${path}.filter`, out);
-        }
+        // CR 303.4f: a card found that is an Aura chooses what it enchants as it enters, whatever the search looks for (`withAuraEntries` in `rules/search.ts`); with no
+        // permanent it could enchant it stays in the library (CR 303.4g).
       }
       return;
     case 'revealUntil':
@@ -539,6 +536,7 @@ function conditionCountsPermanents(c: Condition): boolean {
   switch (c.kind) {
     case 'controlsAtLeast':
     case 'opponentControlsAtLeast':
+    case 'opponentControlsNone':
     case 'controlsGreatest':
     case 'controlCommander':
       return true;
@@ -808,6 +806,7 @@ function triggerSubjectFilter(t: Trigger): ObjectFilter | null {
     case 'becomesTapped':
     case 'becomesUntapped':
     case 'becomesMonstrous':
+    case 'transforms':
     case 'finalChapterResolves':
     case 'explores':
     case 'turnedFaceUp':
@@ -932,6 +931,8 @@ function walkAbility(
             path: `${path}.also[${i}]`,
             message: `effect "${e.kind}" on a mana ability is not implemented by the engine yet`,
           });
+        } else if (e.kind === 'conditional') {
+          conditionIssues(e.condition, `${path}.also[${i}].condition`, out);
         }
       }
       return;

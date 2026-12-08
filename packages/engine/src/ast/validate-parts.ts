@@ -252,6 +252,31 @@ export interface Scope {
 
 // ---- Filters
 
+/** The exceptions of a copy that give colors and a size (CR 707.9b, Ludevic, Necrogenius): `addColors` and `setPt` of a `becomeCopy` or an `asTransforms`. */
+export function checkCopyColorsAndSize(
+  e: {
+    readonly addColors?: readonly unknown[];
+    readonly setPt?: { readonly power?: unknown; readonly toughness?: unknown };
+  },
+  path: string,
+  out: Out,
+): void {
+  checkEnumList(out, `${path}.addColors`, e.addColors, COLORS, 'color');
+  if (e.setPt !== undefined) {
+    const { power, toughness } = e.setPt;
+    if (
+      typeof power !== 'number' ||
+      typeof toughness !== 'number' ||
+      !Number.isInteger(power) ||
+      !Number.isInteger(toughness) ||
+      power < 0 ||
+      toughness < 0
+    ) {
+      issue(out, `${path}.setPt`, 'setPt is a power and a toughness, whole numbers from 0');
+    }
+  }
+}
+
 export function checkEnumList(
   out: Out,
   path: string,
@@ -461,6 +486,16 @@ export function checkFilter(
     (typeof f.hasCounter !== 'string' || f.hasCounter === '')
   ) {
     issue(out, `${path}.hasCounter`, 'hasCounter must be true or the name of a counter');
+  }
+  // CR 122.1 (Hadana's Climb): "three or more +1/+1 counters on it" names the kind of counter and a count from 1.
+  if (f.countersAtLeast !== undefined) {
+    const c = f.countersAtLeast;
+    if (typeof c?.counter !== 'string' || c.counter === '') {
+      issue(out, `${path}.countersAtLeast.counter`, 'countersAtLeast names the kind of counter');
+    }
+    if (!Number.isSafeInteger(c?.count) || (c?.count ?? 0) < 1) {
+      issue(out, `${path}.countersAtLeast.count`, 'count must be a positive integer');
+    }
   }
   if (f.nonbasicLandType !== undefined && f.nonbasicLandType !== true) {
     issue(out, `${path}.nonbasicLandType`, 'nonbasicLandType must be true');
@@ -890,6 +925,9 @@ export function checkFilter(
       `${path}.enteredThisTurn`,
       'only a permanent on the battlefield entered it this turn',
     );
+  }
+  if (f.enteredUnderYourControl === true && f.enteredThisTurn !== true) {
+    issue(out, `${path}.enteredUnderYourControl`, 'needs enteredThisTurn');
   }
   // CR 115.9a (D-181): "with a single target" is about a spell or ability on the stack.
   if (f.singleTarget === true && f.zone !== 'stack') {
@@ -2298,6 +2336,7 @@ export function selectsSeveralPlayers(sel: PlayerSelector | undefined): boolean 
     case 'lifeBelowHalfStarting':
     case 'combatDamagedThisTurn':
     case 'discardedThisWay':
+    case 'damagedThisWay':
     case 'actedThisWay':
     case 'sacrificedThisWay':
     case 'putCountersThisWay':
@@ -2486,6 +2525,16 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
         if (sel.byThis === true && scope.owner !== 'ability') {
           issue(out, path, "'byThis' needs an ability of a permanent, not a spell");
         }
+      }
+      break;
+    case 'damagedThisWay':
+      // CR 120.3, 608.2c (Chandra, Fire of Kaladesh): "each player dealt damage this way": a damage effect before it in the same sequence.
+      if (!(scope.thisWay ?? []).includes('damageDealt')) {
+        issue(
+          out,
+          path,
+          "'damagedThisWay' needs a dealDamage effect before it in the same sequence",
+        );
       }
       break;
     case 'discardedThisWay':
@@ -2684,6 +2733,7 @@ export const PLAYER_ONLY = [
   'lifeBelowHalfStarting',
   'combatDamagedThisTurn',
   'discardedThisWay',
+  'damagedThisWay',
   'actedThisWay',
   'putCountersThisWay',
   'eachPlayerWithoutVotes',
@@ -3433,7 +3483,13 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
         if (
           filterSome(
             a.filter,
-            (f) => readsCombatOrSource(f) || f.power !== undefined || f.toughness !== undefined,
+            // CR 607.2a (Azor's Gateway): "cards exiled with ~" reads the cards the source remembers, which the context of the ability carries.
+            (f) => {
+              const { exiledWithSource: _linked, ...rest } = f;
+              return (
+                readsCombatOrSource(rest) || f.power !== undefined || f.toughness !== undefined
+              );
+            },
           )
         ) {
           issue(
@@ -4809,6 +4865,10 @@ export function checkCost(
       if (cost.countX !== undefined && (cost.countX !== true || cost.count !== 1)) {
         issue(out, `${path}.countX`, 'countX must be true, with a count of 1');
       }
+      // CR 607.2a (Ludevic, Necrogenius): the cards exiled are remembered by the permanent the ability belongs to.
+      if (cost.linked !== undefined && cost.linked !== true) {
+        issue(out, `${path}.linked`, 'linked must be true when present');
+      }
       break;
     }
     case 'putLinkedExileInGraveyard':
@@ -5120,6 +5180,20 @@ export function checkCondition(
       break;
     case 'opponentPoisonAtLeast':
       if (!positive(c.count)) issue(out, `${path}.count`, 'count must be a positive integer');
+      break;
+    case 'opponentControlsNone':
+      // CR 109.4 (Hagra Mauling): the same filter rules as `opponentControlsAtLeast`.
+      checkFilter(c.filter, `${path}.filter`, out);
+      if (filterSome(c.filter, (f) => f.zone !== undefined && f.zone !== 'battlefield')) {
+        issue(out, `${path}.filter.zone`, 'only permanents on the battlefield can be counted');
+      }
+      if (filterSome(c.filter, (f) => f.controller !== undefined)) {
+        issue(
+          out,
+          `${path}.filter.controller`,
+          'the opponent is named by the condition: the filter sets no controller',
+        );
+      }
       break;
     case 'opponentControlsAtLeast':
       // D-135: some one opponent's battlefield permanents that match the filter; whose they are and where they are are the condition's.
@@ -5673,6 +5747,18 @@ export function checkCondition(
         `${c.kind} reads the die rolled earlier in the same resolution: it is only valid in a conditional effect after a rollDie of the same sequence`,
       );
       break;
+    case 'thisDealtDamageThisTurn':
+      // CR 120.3 (Chandra, Fire of Kaladesh): the damage the permanent the ability belongs to has dealt this turn.
+      if (!isCount(c.atLeast) || c.atLeast < 1) {
+        issue(out, `${path}.atLeast`, 'atLeast must be a positive integer');
+      }
+      break;
+    case 'thisAndOthersAttackedThisCombat':
+      // CR 508.1 (Kytheon): the permanent the ability belongs to and `others` more of the combat's attackers.
+      if (!isCount(c.others) || c.others < 1) {
+        issue(out, `${path}.others`, 'others must be a positive integer');
+      }
+      break;
     case 'thisAttackedThisTurn':
       // CR 702.142a (Boast): no parameters; the permanent the ability belongs to.
       break;
@@ -5684,6 +5770,9 @@ export function checkCondition(
       break;
     case 'thisSuspended':
       // CR 702.62b: no parameters; where it may stand is checked with the trigger (validate.ts).
+      break;
+    case 'thisExiled':
+      // CR 113.6b: no parameters; where it may stand is checked with the trigger (validate.ts).
       break;
     case 'thisOnBattlefield':
       // CR 603.4 (Animate Dead): no parameters; the permanent the ability belongs to.
@@ -5727,6 +5816,23 @@ export function checkCondition(
       }
       break;
     case 'subjectPowerLessThanThis': // Shelinda (CR 208.1): where it may stand is checked with the trigger (validate.ts)
+      break;
+    case 'subjectSharesNameWith':
+      // CR 201.2 (Guardian Project): a list of filters, each with the zone it looks in; where it may stand is checked with the trigger (validate.ts).
+      if (!Array.isArray(c.among) || c.among.length === 0) {
+        issue(out, `${path}.among`, 'among is a non-empty list of filters');
+        break;
+      }
+      c.among.forEach((filter, i) => {
+        checkFilter(filter, `${path}.among[${i}]`, out);
+        if (filter !== undefined && filter.zone !== 'battlefield' && filter.zone !== 'graveyard') {
+          issue(
+            out,
+            `${path}.among[${i}].zone`,
+            'each filter looks in the battlefield or a graveyard',
+          );
+        }
+      });
       break;
     case 'subjectGreaterPt': // D-120: where it may stand is checked with the trigger (validate.ts)
       // Federation Fleet group D: "if it has greater power than ~" compares the power alone.
@@ -7175,8 +7281,15 @@ function checkSearch(
  * D-660: the filter of an effect that picks cards among those in a library or in exile ("a nonland card"): it describes the card (types, supertypes, subtypes, colors, mana
  * value), and says no zone, controller, owner or stackKind, nor anything read from the game.
  */
-function checkLibraryFilter(f: ObjectFilter, path: string, out: Out, scope: Scope): void {
-  checkFilter(f, path, out, undefined, scope.diesTrigger === true);
+function checkLibraryFilter(
+  f: ObjectFilter,
+  path: string,
+  out: Out,
+  scope: Scope,
+  /** The scope that defines an X, for a filter that reads it (`manaValueX`, Valki: "a creature card exiled with ~ with mana value X"). */
+  xScope?: Scope,
+): void {
+  checkFilter(f, path, out, xScope, scope.diesTrigger === true);
   if (
     filterSome(
       f,
@@ -7186,7 +7299,8 @@ function checkLibraryFilter(f: ObjectFilter, path: string, out: Out, scope: Scop
         g.owner !== undefined ||
         g.stackKind !== undefined ||
         g.other !== undefined ||
-        readsCombatOrSource(g),
+        // The X an ability announced is read from the game too, where the scope defines one.
+        readsCombatOrSource(xScope === undefined ? g : (({ manaValueX: _x, ...rest }) => rest)(g)),
     )
   ) {
     issue(
@@ -7236,6 +7350,8 @@ export const MAY_EFFECT_KINDS = [
   'gainLife',
   // Sephiroth, Fallen Hero (CR 608.2d, 122.6): "you may put a cell counter on target creature. Until end of turn, ...": the counters are the one instruction the question is about.
   'addCounters',
+  // Search for Azcanta (CR 701.27, 608.2d): "you may transform ~": a permanent turned over is something done (`performed`).
+  'transform',
   // Workshop Elders (CR 608.2c, 613.1d): "you may have target noncreature artifact you control become a 0/0 artifact creature. If you do, put four +1/+1 counters on it.": a permanent that became it is something done.
   'setTypes',
   // Multiple Choice (CR 608.2d, 102.1): "you may choose a player. They return a creature they control ...": the player is what "they" reads; no "if you do" is read after it (it counts nothing done).
@@ -7302,8 +7418,13 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
         );
       }
       // D-412: "If you put a Town card into your hand this way": the card is where the earlier instruction put it.
-      if (c.inZone !== undefined && c.inZone !== 'hand' && c.inZone !== 'exile') {
-        issue(out, `${path}.inZone`, "inZone is only 'hand' or 'exile'");
+      if (
+        c.inZone !== undefined &&
+        c.inZone !== 'hand' &&
+        c.inZone !== 'exile' &&
+        c.inZone !== 'battlefield'
+      ) {
+        issue(out, `${path}.inZone`, "inZone is only 'hand', 'exile' or 'battlefield'");
       }
       // Issue 159: "If at least one Zombie card is milled this way": any of the objects that were moved.
       if (c.any !== undefined && (c.any !== true || ofKind !== 'moved')) {
@@ -7402,6 +7523,7 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
     case 'subjectMatches':
     case 'subjectStat':
     case 'subjectPowerLessThanThis':
+    case 'subjectSharesNameWith':
     case 'subjectGreaterThanEach':
       // CR 603.10a: "if you control that creature": the permanent whose event caused the trigger.
       if (scope.triggerSubject !== 'permanent') {
@@ -8724,11 +8846,27 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'grantCastAsThoughFlash': {
       // CR 601.3b: players named by a selector, until end of turn.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
-      if (e.duration !== 'untilEndOfTurn') {
+      if (e.duration !== 'untilEndOfTurn' && e.duration !== 'untilYourNextTurn') {
         issue(
           out,
           `${path}.duration`,
-          'the permission to cast as though with flash lasts until end of turn',
+          'the permission to cast as though with flash lasts until end of turn or until your next turn',
+        );
+      }
+      if (e.spells !== undefined) checkFilter(e.spells, `${path}.spells`, out);
+      break;
+    }
+    case 'grantEntersWithCounters': {
+      // CR 614.1c, 614.12: a group of permanents, one kind of counter, a whole number of them from 1, for a duration.
+      checkFilter(e.what, `${path}.what`, out);
+      if (!Number.isInteger(e.count) || e.count < 1) {
+        issue(out, `${path}.count`, 'the permanents enter with a whole number of counters from 1');
+      }
+      if (e.duration !== 'untilEndOfTurn' && e.duration !== 'untilYourNextTurn') {
+        issue(
+          out,
+          `${path}.duration`,
+          'the effect lasts until end of turn or until your next turn',
         );
       }
       break;
@@ -8773,6 +8911,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           `${path}.duration`,
           "this player effect lasts until end of turn or until the controller's next turn",
         );
+      }
+      break;
+    case 'requireObjectsAttackSource':
+      // CR 508.1d: each creature named attacks the permanent with the ability during its controller's next turn.
+      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      if (e.duration !== 'untilEndOfTheirNextTurn') {
+        issue(out, `${path}.duration`, "this lasts through the end of its controller's next turn");
       }
       break;
     case 'requireAttackSource':
@@ -8952,6 +9097,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           'addSubtypes is a non-empty list of subtypes when present',
         );
       }
+      checkCopyColorsAndSize(e, path, out);
       // CR 707.9b (Kimahri, Valiant Guardian): "... and this ability": the ability that resolves is one of the copy's.
       if (e.withThisAbility !== undefined) {
         if (e.withThisAbility !== true)
@@ -9243,7 +9389,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
-      checkLibraryFilter(e.filter, `${path}.filter`, out, scope);
+      checkLibraryFilter(
+        e.filter,
+        `${path}.filter`,
+        out,
+        scope,
+        // Valki, God of Lies (CR 107.3a, 202.3): "a creature card exiled with ~ with mana value X" reads the X the ability announced.
+        kindOf(e.objects) === 'linkedExile' ? scope : undefined,
+      );
       if (e.byController !== undefined && e.byController !== true) {
         issue(out, `${path}.byController`, 'byController must be true when present');
       }
@@ -10410,8 +10563,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         const untilExile =
           e.untilSourceLeaves === true &&
           chosen !== null &&
-          chosen.anyNumber === true &&
-          (chosen.filter?.zone ?? 'battlefield') === 'battlefield';
+          ((chosen.anyNumber === true &&
+            (chosen.filter?.zone ?? 'battlefield') === 'battlefield') ||
+            // Valki, God of Lies (CR 610.3, 701.20a): "exile a creature card they revealed this way until ~ leaves the battlefield": a card chosen from a revealed hand.
+            (chosen.fromHandOf !== undefined && chosen.revealHand === true));
         if (
           !untilExile &&
           (chosen === null ||
@@ -10436,13 +10591,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           e.to !== 'exile' ||
           scope.owner !== 'ability' ||
           kindOf(e.objects) !== 'choose' ||
-          (e.objects as ChooseSelector).anyNumber !== true ||
-          ((e.objects as ChooseSelector).filter?.zone ?? 'battlefield') !== 'battlefield'
+          (((e.objects as ChooseSelector).anyNumber !== true ||
+            ((e.objects as ChooseSelector).filter?.zone ?? 'battlefield') !== 'battlefield') &&
+            !(
+              (e.objects as ChooseSelector).fromHandOf !== undefined &&
+              (e.objects as ChooseSelector).revealHand === true
+            ))
         ) {
           issue(
             out,
             `${path}.untilSourceLeaves`,
-            "untilSourceLeaves is true, with to 'exile' and an anyNumber choice of permanents on the battlefield, in an ability of a permanent",
+            "untilSourceLeaves is true, with to 'exile' and an anyNumber choice of permanents on the battlefield or a choice from a revealed hand, in an ability of a permanent",
           );
         }
       }
@@ -10515,6 +10674,22 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           }
         } else if (e.faceDownAs === 'manifest') {
           issue(out, `${path}.faceDownAs`, 'manifest puts a card chosen from the hand');
+        }
+      }
+      // CR 712.14a (Journey to Eternity): "return this card to the battlefield transformed".
+      if (e.transformed !== undefined) {
+        if (
+          e.transformed !== true ||
+          e.to !== 'battlefield' ||
+          e.faceDownAs !== undefined ||
+          e.attachTo !== undefined ||
+          kindOf(e.objects) === 'choose'
+        ) {
+          issue(
+            out,
+            `${path}.transformed`,
+            "transformed is true, with to 'battlefield', a selector that is no choose, and no faceDownAs or attachTo",
+          );
         }
       }
       // Retether (CR 303.4f): "Only creatures can be enchanted this way": the types the host of an Aura entering must have, when the Aura chooses its host.
@@ -13157,6 +13332,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       checkAmount(e.count, `${path}.count`, scope, out);
       break;
     case 'putFromHandOnBottom':
+      if (e.anyNumber !== undefined && e.anyNumber !== true) {
+        issue(out, `${path}.anyNumber`, 'anyNumber is true when present');
+      }
       break;
     case 'choosePlayer':
       // CR 608.2d: the players to choose among are those with the most life (The Black Gate) or the opponents (Slithermuse).

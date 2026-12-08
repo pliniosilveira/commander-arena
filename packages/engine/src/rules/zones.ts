@@ -67,6 +67,7 @@ import { derive, oracleTextOf } from './derive';
 import { permanentAlternative } from './derive-alt';
 import { characteristicPtOf } from './derive-count';
 import { dieReplacementFor } from './die-replacement';
+import { createEmblem } from './emblem';
 import {
   entersAsSaga,
   entersChoice,
@@ -505,6 +506,11 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
       old.stack?.alt === 'harmonize') &&
     to !== 'exile'
   ) {
+    to = 'exile';
+    toSeat = null;
+  }
+  // CR 702.146a (Disturb; rules text unchecked): "If a spell cast using its disturb ability would be put into a graveyard from the stack, exile it instead": it still enters the battlefield.
+  if (old.zone === 'stack' && old.stack?.alt === 'disturb' && to === 'graveyard') {
     to = 'exile';
     toSeat = null;
   }
@@ -1331,6 +1337,23 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     next = prepared.state;
     copyEvents.push(...prepared.events);
   }
+  // CR 114.1, 114.2, 614.12 (Tibalt, Cosmic Impostor): "As this enters, you get an emblem with ...": made as the permanent enters, before anything can trigger or be played, and linked to
+  // the permanent (`emblemSource`) so that "exiled with ~" in the emblem reads the cards it exiles with its linked abilities.
+  if (to === 'battlefield' && printed !== null && !entersDown && !becomesToken) {
+    for (const a of definitionOf(next, printed).faces[faceIndex]?.abilities ?? []) {
+      if (a.kind !== 'replacement' || a.replacement.kind !== 'asEntersEmblem') continue;
+      const made = createEmblem(
+        next,
+        controller,
+        a.replacement.abilities,
+        a.replacement.text,
+        sourceInfo(next, newId)?.name,
+        newId,
+      );
+      next = made.state;
+      copyEvents.push(...made.events);
+    }
+  }
   // CR 707.9, 614.12 (D-151): "As this enters, you may have it become a copy of any creature ... except it has haste": it enters as a copy, so the
   // abilities that trigger as it enters see the copy. The values are the original's as they are now (CR 707.2), with what the exception adds.
   const copiedObject =
@@ -1713,6 +1736,33 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
       next = gained.state;
       events.push(...gained.events);
     }
+  }
+  // CR 603.12, 614.1a (Valentin, Dean of the Vein): "exile it instead. When you do, you may pay {2}. If you do, create a token": a reflexive ability of the permanent with the replacement,
+  // for its controller, goes on the stack the next time a player would receive priority; its effect is that controller's offer.
+  if (dieInstead?.alsoMayPay !== undefined) {
+    const paid = dieInstead.alsoMayPay;
+    next = {
+      ...next,
+      pendingTriggers: [
+        ...next.pendingTriggers,
+        {
+          source: dieInstead.source,
+          controller: dieInstead.controller,
+          abilityIndex: -1,
+          ability: {
+            kind: 'triggered',
+            // The step is only a placeholder: a reflexive ability is put on the stack as it is, never matched against an event (`rules/may-effects.ts`).
+            trigger: { kind: 'step', step: 'endStep', whose: 'you' },
+            effect: {
+              kind: 'mayPay',
+              cost: paid.cost,
+              effect: { kind: 'createToken', token: paid.token, count: paid.count },
+            },
+          },
+          subject: null,
+        },
+      ],
+    };
   }
   // CR 607.2a: the permanent with the replacement remembers the card it exiled ("exiled with ~"), when another ability of it reads that link.
   if (dieInstead?.linkExiled === true && to === 'exile') {

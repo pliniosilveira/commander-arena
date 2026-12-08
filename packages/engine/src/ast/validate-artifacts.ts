@@ -151,6 +151,15 @@ function checkLinkedExile(face: CardFace, path: string, out: AstIssue[]): void {
           readsLinkedExile(a.modes) ||
           JSON.stringify(a.targets ?? null).includes('"exiledWithSource":true'))),
   );
+  // Tibalt, Cosmic Impostor (CR 607.2a, 114.4): the emblem the face makes as it enters reads the cards the face exiled with its linked abilities.
+  const emblemReads = face.abilities.some(
+    (a) =>
+      a?.kind === 'replacement' &&
+      a.replacement?.kind === 'asEntersEmblem' &&
+      a.replacement.abilities.some(
+        (inner) => inner?.kind === 'static' && inner.static?.kind === 'playFromLinkedExile',
+      ),
+  );
   const exiles = face.abilities.some(
     (a) =>
       ((a?.kind === 'triggered' || a?.kind === 'activated') && hasLinkedExile(a.effect)) ||
@@ -165,14 +174,14 @@ function checkLinkedExile(face: CardFace, path: string, out: AstIssue[]): void {
   const hideaway = face.abilities.some(
     (a) => a?.kind === 'keyword' && a.keyword?.kind === 'hideaway',
   );
-  if (reads && !exiles && !hideaway) {
+  if ((reads || emblemReads) && !exiles && !hideaway) {
     issue(
       out,
       `${path}.abilities`,
       'takeFromLinkedExile reads the cards this permanent exiled with a linked ability: the face needs an ability whose exile effect says linked',
     );
   }
-  if (exiles && !reads) {
+  if (exiles && !reads && !emblemReads) {
     issue(
       out,
       `${path}.abilities`,
