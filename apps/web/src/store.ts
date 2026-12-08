@@ -470,9 +470,16 @@ export function createAppStore(options: StoreOptions): AppStore {
         const gen = generation;
         seized = false;
         const opponents = opts.opponents ?? [];
+        // A hidden test deck has no real name: its seat keeps "Opponent".
+        const deckNameOf = (seat: number, fallback: string | undefined) => {
+          const replay = opts.replayDecks?.[seat];
+          return replay === undefined || replay.hidden !== undefined ? fallback : replay.name;
+        };
         setDeckSeatNames([
-          opts.replayDecks?.[0]?.name ?? opts.humanPreconName,
-          ...opponents.map((o, i) => opts.replayDecks?.[i + 1]?.name ?? o.preconName),
+          deckNameOf(0, opts.humanPreconName),
+          ...(opponents.length > 0
+            ? opponents.map((o, i) => deckNameOf(i + 1, o.preconName))
+            : [deckNameOf(1, opts.aiPreconName)]),
         ]);
         set({
           screen: 'loading',

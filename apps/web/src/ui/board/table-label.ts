@@ -12,6 +12,8 @@ export function opponentLabel(view: GameView, seat: SeatId): string {
   const named = customSeatName(seat);
   if (named !== undefined) return named;
   const opponents = view.seats.filter((s) => s.id !== view.viewer);
+  const deck = deckSeatName(seat);
+  if (deck !== undefined) return deck;
   if (opponents.length <= 1) return 'Opponent';
-  return deckSeatName(seat) ?? `Opponent ${opponents.findIndex((s) => s.id === seat) + 1}`;
+  return `Opponent ${opponents.findIndex((s) => s.id === seat) + 1}`;
 }

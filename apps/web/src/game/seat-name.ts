@@ -57,7 +57,7 @@ export function seatNamesVersion(): number {
 }
 
 // The deck names of the seats of the running game, by seat. In a game with more than two seats an
-// opponent is called after its deck; two opponents with the same deck get " 2", " 3" after it.
+// opponent is called after its deck (also in a game of two); two opponents with the same deck get " 2", " 3" after it.
 let deckNames: readonly (string | undefined)[] = [];
 
 /** Sets the deck name of each seat (in seat order) for the game that starts. Empty names are ignored. */
@@ -76,6 +76,11 @@ export function setDeckSeatNames(names: readonly (string | undefined)[]): void {
   for (const listener of listeners) listener();
 }
 
+/** Whether a seat has a name of its own (given by the player, or its deck's). */
+function hasName(seat: SeatId): boolean {
+  return custom.has(seat) || deckNames[seat] !== undefined;
+}
+
 /** The deck name of a seat in the running game, if known. */
 export function deckSeatName(seat: SeatId): string | undefined {
   return deckNames[seat];
@@ -86,9 +91,9 @@ export function seatNameOf(seat: SeatId, viewer: SeatId, seatCount = 2): string 
   if (seat === viewer) return 'You';
   const named = custom.get(seat);
   if (named !== undefined) return named;
-  if (seatCount <= 2) return 'Opponent';
   const deck = deckNames[seat];
   if (deck !== undefined) return deck;
+  if (seatCount <= 2) return 'Opponent';
   return `Opponent ${seat - (seat > viewer ? 1 : 0) + 1}`;
 }
 
@@ -103,24 +108,24 @@ export function possessiveOf(seat: SeatId, viewer: SeatId, seatCount = 2): strin
  */
 export function startNameOf(seat: SeatId, viewer: SeatId, seatCount = 2): string {
   if (seat === viewer) return 'You';
-  return seatCount <= 2 && !custom.has(seat) ? 'The opponent' : seatNameOf(seat, viewer, seatCount);
+  return seatCount <= 2 && !hasName(seat) ? 'The opponent' : seatNameOf(seat, viewer, seatCount);
 }
 
 export function midNameOf(seat: SeatId, viewer: SeatId, seatCount = 2): string {
   if (seat === viewer) return 'you';
-  return seatCount <= 2 && !custom.has(seat) ? 'the opponent' : seatNameOf(seat, viewer, seatCount);
+  return seatCount <= 2 && !hasName(seat) ? 'the opponent' : seatNameOf(seat, viewer, seatCount);
 }
 
 export function startPossessiveOf(seat: SeatId, viewer: SeatId, seatCount = 2): string {
   if (seat === viewer) return 'Your';
-  return seatCount <= 2 && !custom.has(seat)
+  return seatCount <= 2 && !hasName(seat)
     ? "The opponent's"
     : possessiveOf(seat, viewer, seatCount);
 }
 
 export function midPossessiveOf(seat: SeatId, viewer: SeatId, seatCount = 2): string {
   if (seat === viewer) return 'your';
-  return seatCount <= 2 && !custom.has(seat)
+  return seatCount <= 2 && !hasName(seat)
     ? "the opponent's"
     : possessiveOf(seat, viewer, seatCount);
 }
@@ -128,5 +133,5 @@ export function midPossessiveOf(seat: SeatId, viewer: SeatId, seatCount = 2): st
 /** "your", "opponent's" (two seats) or "Opponent 2's": the owner of a card named after it ("Face-down card, opponent's"). */
 export function bareMidPossessiveOf(seat: SeatId, viewer: SeatId, seatCount = 2): string {
   if (seat === viewer) return 'your';
-  return seatCount <= 2 && !custom.has(seat) ? "opponent's" : possessiveOf(seat, viewer, seatCount);
+  return seatCount <= 2 && !hasName(seat) ? "opponent's" : possessiveOf(seat, viewer, seatCount);
 }
