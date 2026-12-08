@@ -31,7 +31,6 @@ import {
   type CommanderCasts,
   commanderCasts,
   commandersOf,
-  commanderTaxes,
   seatLabel,
 } from './resolve';
 import { Zone } from './Zone';
@@ -116,7 +115,7 @@ export function ManaPool({ pool }: { pool: SeatView['manaPool'] }) {
  * drag onto the battlefield). The tax beside it opens the commander popup.
  */
 /** A commander in the command zone: the card, which can be cast from there. */
-function CommanderChip({ object, tax }: { object: ObjectView; tax: number }) {
+function CommanderChip({ object }: { object: ObjectView }) {
   const hover = useHoverPreview(object.id);
   const ix = useInteraction();
   const drag = useDraggable(object.id, 'card', object.name);
@@ -160,60 +159,57 @@ function CommanderChip({ object, tax }: { object: ObjectView; tax: number }) {
           />
         </span>
         {badge !== null && <span className="board-ibadge">{badge}</span>}
-        {tax > 0 && <TaxBadge object={object} tax={tax} />}
       </button>
     </div>
   );
 }
 
-/**
- * The commander tax on the card itself (CR 903.8): "+2" and what casting it costs now (`castCost`
- * already includes the tax). Only shown once the commander has been cast from the command zone.
- */
-function TaxBadge({ object, tax }: { object: ObjectView; tax: number }) {
-  const cost = shownCost(object);
-  return (
-    <span
-      className="cmdr-tax-badge"
-      data-cmdr-tax={tax}
-      title={`Commander tax +${tax}: it costs ${tax} more to cast from the command zone.`}
-    >
-      <span className="cmdr-tax-amount">+{tax}</span>
-      {cost !== null && cost.length > 0 && <ManaCost cost={cost} />}
-    </span>
-  );
+/** The cost of a cast from the command zone: the printed cost with the tax added to its generic part. */
+function withTax(cost: readonly string[], tax: number): readonly string[] {
+  if (tax === 0) return cost;
+  const generic = cost.findIndex((symbol) => /^\d+$/.test(symbol));
+  if (generic === -1) return [String(tax), ...cost];
+  return cost.map((symbol, i) => (i === generic ? String(Number(symbol) + tax) : symbol));
 }
 
 /**
- * The place of a commander that is not in the command zone: how many times it was cast from there and
- * the tax of the next cast (CR 903.8), which the card itself no longer shows.
+ * Beside the commander, under the info button: how many times it was cast from the command zone and
+ * what casting it from there costs now (CR 903.8), wherever the card is. In the zone the cost is the
+ * engine's (`castCost`: the tax and any reduction); elsewhere it is the printed cost plus the tax.
  */
-function CommanderSlot({ name, casts }: { name: string; casts: CommanderCasts | undefined }) {
+function CommanderStats({
+  object,
+  here,
+  casts,
+}: {
+  object: ObjectView;
+  here: boolean;
+  casts: CommanderCasts | undefined;
+}) {
   const times =
     casts === undefined || casts.casts === null
       ? null
-      : casts.casts === 0
-        ? 'Not cast yet'
-        : `Cast ${casts.casts === 1 ? 'once' : `${casts.casts} times`}`;
-  const next =
-    casts === undefined
-      ? null
-      : casts.taxLife > 0
-        ? `next +${casts.taxLife} life`
-        : casts.tax > 0
-          ? `next +${casts.tax}`
-          : null;
-  const words = [times, next].filter((w): w is string => w !== null);
+      : `${casts.casts} ${casts.casts === 1 ? 'time' : 'times'}`;
+  const cost = here ? shownCost(object) : withTax(object.manaCost ?? [], casts?.tax ?? 0);
+  const life = casts !== undefined && casts.taxLife > 0 ? `+${casts.taxLife} life` : null;
   return (
     <span
-      className="board-cmdr-card board-cmdr-slot"
-      data-commander-slot={casts?.casts ?? ''}
-      role="note"
-      aria-label={`${name}, not in the command zone${words.length > 0 ? `: ${words.join(', ')}` : ''}`}
-      title={words.length > 0 ? `${name}: ${words.join(', ')}` : name}
+      className="board-cmdr-stats"
+      data-cmdr-casts={casts?.casts ?? ''}
+      data-cmdr-tax={casts?.tax ?? 0}
+      title={`${object.name}: cast ${times ?? 'from the command zone'}${
+        casts !== undefined && casts.tax > 0 ? `, commander tax +${casts.tax}` : ''
+      }${life === null ? '' : `, commander tax ${life}`}`}
     >
-      {times !== null && <span className="board-cmdr-casts">{times}</span>}
-      {next !== null && <span className="board-cmdr-next">{next}</span>}
+      {times !== null && (
+        <>
+          <span className="board-cmdr-stat-label">Cast:</span>
+          <span className="board-cmdr-stat-value">{times}</span>
+        </>
+      )}
+      <span className="board-cmdr-stat-label">Cost:</span>
+      {cost !== null && cost.length > 0 && <ManaCost cost={cost} />}
+      {life !== null && <span className="board-cmdr-stat-value">{life}</span>}
     </span>
   );
 }
@@ -271,12 +267,11 @@ function CommandBox({
   onOpenZone: (zone: ZoneRef) => void;
   onInfo: () => void;
 }) {
-  const taxes = commanderTaxes(seat);
   const casts = commanderCasts(seat);
   const commanders = commandersOf(view, seat.id);
   // Only a commander that is in the command zone is drawn there: one on the battlefield (or in a hand,
-  // a graveyard...) is that card, where it is. The zone keeps a slot for it that says how many times
-  // it was cast and what the next cast from the command zone costs more.
+  // a graveyard...) is that card, where it is. The zone keeps an empty slot for it; the column beside
+  // it says how many times each commander was cast and what casting it costs now.
   const isHere = (o: ObjectView) => seat.command.some((c) => c.id === o.id);
   return (
     <Zone
@@ -299,11 +294,11 @@ function CommandBox({
         {commanders.length === 0 ? (
           <span className="board-dim">empty</span>
         ) : (
-          commanders.map((o, i) =>
+          commanders.map((o) =>
             isHere(o) ? (
-              <CommanderChip key={o.id} object={o} tax={taxes[i] ?? 0} />
+              <CommanderChip key={o.id} object={o} />
             ) : (
-              <CommanderSlot key={o.id} name={o.name} casts={casts[i]} />
+              <span key={o.id} className="board-cmdr-card board-cmdr-slot" aria-hidden="true" />
             ),
           )
         )}
@@ -315,17 +310,22 @@ function CommandBox({
           owner={startPossessiveOf(seat.id, view.viewer, view.seats.length)}
         />
       )}
-      {/* The info button opens the commander popup: the card, its tax and the commander damage taken. */}
-      <button
-        type="button"
-        className="board-cmdr-facts board-cmdr-tax"
-        data-commander-info={seat.id}
-        aria-label={`${who} commander: tax and commander damage`}
-        title="Commander tax and commander damage"
-        onClick={onInfo}
-      >
-        i
-      </button>
+      <span className="board-cmdr-side">
+        {/* The info button opens the commander popup: the card, its tax and the commander damage taken. */}
+        <button
+          type="button"
+          className="board-cmdr-facts board-cmdr-tax"
+          data-commander-info={seat.id}
+          aria-label={`${who} commander: tax and commander damage`}
+          title="Commander tax and commander damage"
+          onClick={onInfo}
+        >
+          i
+        </button>
+        {commanders.map((o, i) => (
+          <CommanderStats key={o.id} object={o} here={isHere(o)} casts={casts[i]} />
+        ))}
+      </span>
     </Zone>
   );
 }

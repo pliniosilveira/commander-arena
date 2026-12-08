@@ -2591,25 +2591,8 @@ button.board-pile:focus-visible {
 /* The slot of a commander that is out of the command zone (on the battlefield, in a graveyard...):
    empty, outlined as a place for a card. */
 .board-cmdr-slot {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  padding: 4px;
-  text-align: center;
   background: none;
   border: 1.5px dashed color-mix(in srgb, var(--text-dim) 30%, transparent);
-}
-/* How many times the commander away from the zone was cast, and the tax of its next cast. */
-.board-cmdr-casts {
-  font-size: calc(11px * var(--text-scale, 1));
-  font-weight: 700;
-  color: var(--text);
-}
-.board-cmdr-next {
-  font-size: calc(10px * var(--text-scale, 1));
-  color: var(--text-dim);
 }
 
 /* A mat on the right of the table has the strip of a mat on the left mirrored: the life at the outer

@@ -222,12 +222,14 @@ function view(over: Partial<GameView>): GameView {
 describe('commander casts', () => {
   test('the cast count is half the mana tax; a life-tax commander gives only its next life tax', () => {
     const seat = {
-      commanderTax: { mana: 6, life: 0 },
-      commanderTaxLife: { life: 4 },
+      commanderTax: { mana: 6, life: 0, fresh: 0 },
+      commanderTaxLife: { life: 4, fresh: 0 },
     } as unknown as SeatView;
     expect(commanderCasts(seat)).toEqual([
       { casts: 3, tax: 6, taxLife: 0 },
       { casts: null, tax: 0, taxLife: 4 },
+      // No life paid yet: never cast.
+      { casts: 0, tax: 0, taxLife: 0 },
     ]);
   });
 });

@@ -215,7 +215,8 @@ export function commanderTaxes(seat: SeatView): number[] {
 export interface CommanderCasts {
   /**
    * How many times the commander was cast from the command zone (CR 903.8: the tax is {2} for each
-   * earlier cast), or null when its tax is paid in life and the view gives only the total life.
+   * earlier cast), or null when its tax is paid in life, already was, and the view gives only the
+   * total life.
    */
   readonly casts: number | null;
   /** The mana tax of the next cast from the command zone. */
@@ -230,7 +231,8 @@ export function commanderCasts(seat: SeatView): CommanderCasts[] {
     const taxLife = seat.commanderTaxLife[card];
     return taxLife === undefined
       ? { casts: tax / 2, tax, taxLife: 0 }
-      : { casts: null, tax: 0, taxLife };
+      : // The life is the same for each cast, so none paid yet means no cast yet.
+        { casts: taxLife === 0 ? 0 : null, tax: 0, taxLife };
   });
 }
 

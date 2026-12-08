@@ -295,8 +295,9 @@ test('your own commander popup shows its tax and a Cast button when it can be ca
   page,
 }) => {
   await show(page, 3);
-  // The tax is a badge on the card, with what casting it costs now.
+  // Beside the card: how many times it was cast and what casting it costs now.
   await expect(myMat(page).locator('[data-cmdr-tax="4"]')).toBeVisible();
+  await expect(myMat(page).locator('[data-cmdr-tax="4"]')).toContainText('2 times');
   await myMat(page).locator('[data-commander-info]').click();
   const popup = page.getByRole('dialog', { name: 'You commander' });
   await expect(popup).toBeVisible();
