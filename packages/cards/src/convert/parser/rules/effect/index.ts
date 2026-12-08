@@ -320,6 +320,7 @@ import {
 import { PLAYER_CHOICES_EFFECT_RULES } from './player-choices';
 import { PLAYER_CHOOSES_ATTACKER_EFFECT_RULES } from './player-chooses-attacker';
 import { PLAYER_MANA_ABILITY_EFFECT_RULES } from './player-mana-ability';
+import { PLAYER_PROTECTION_COLOR_EFFECT_RULES } from './player-protection-color';
 import { PLAYERS_PUT_FROM_HAND_EFFECT_RULES } from './players-put-from-hand';
 import { POPULATE_EFFECT_RULES } from './populate';
 import { PREPARE_EFFECT_RULES } from './prepare';
@@ -2090,6 +2091,7 @@ export const EFFECT_RULES = [
   ...ELVEN_COUNCIL_EFFECT_RULES,
   // Hylda deck, group 3 (issue 42): "shuffle ~ and target creature ... into their owners' libraries".
   ...HYLDA_G3_EFFECT_RULES,
+  ...PLAYER_PROTECTION_COLOR_EFFECT_RULES,
   // Hatsune Miku deck (issue 145): "You win the game."
   ...WIN_GAME_EFFECT_RULES,
   ...FLASH_PERMISSION_EFFECT_RULES,

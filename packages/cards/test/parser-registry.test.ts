@@ -321,6 +321,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.attached-keywords-if': asIs,
   'static.monarch-controls-attached': asIs,
   'static.group-then-conditional-also': asIs,
+  'static.group-also-conditional-suffix': asIs,
+  // Seht's Tiger (issue 147): the clauses are read inside an enters trigger.
+  'effect.you-gain-protection-from-chosen-color': permanent((e) => `When ~ enters, ${e}.`),
   'static.permanents': asIs,
   'static.self': asIs,
   // Stage P13: what a spell costs. The statements are lines of their own.
