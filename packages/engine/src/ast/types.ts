@@ -6488,7 +6488,11 @@ export type Effect =
       readonly kind: 'becomeCopy';
       readonly objects: ObjectSelector;
       readonly of: ObjectRef;
-      readonly duration: Duration;
+      /**
+       * `untilYourNextTurn` (Shapesharer, "becomes a copy of target creature until your next turn"; CR 500.1, 611.2a): it ends as the next turn of the controller of the effect begins,
+       * the turn it resolves in not counted even when it is theirs.
+       */
+      readonly duration: Duration | 'untilYourNextTurn';
       /**
        * "..., except its name is Gogo, Mysterious Mime" (D-212, CR 707.9a): each permanent that becomes the copy keeps the name it has now; every other
        * copiable value is the original's. Only `true`.
@@ -10593,7 +10597,14 @@ export type Replacement =
       readonly extraCounters?: readonly {
         readonly type: 'creature' | 'planeswalker';
         readonly counter: string;
+        /** "it enters with two additional +1/+1 counters on it if it's a creature" (Moritte of the Frost): how many more; one when left out. */
+        readonly count?: number;
       }[];
+      /**
+       * "..., and if it's a creature, it enters with two additional +1/+1 counters on it and has changeling" (Moritte of the Frost; CR 707.9b, 707.9a): the keyword abilities the
+       * permanent has besides the ones it copies only when the copy is a creature (the types after the exceptions), part of its copiable values. Never empty.
+       */
+      readonly gainsIfCreature?: readonly Keyword[];
       /**
        * "..., except if this creature was embalmed, the token has no mana cost, it's white, and it's a Zombie in addition to its other types" (CR 707.9b, 702.128b): the
        * exceptions that apply only when the permanent that enters is an embalmed token (they are part of its copiable values). A card cast from the hand, or a token that is not

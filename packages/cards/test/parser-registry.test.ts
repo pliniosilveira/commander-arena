@@ -283,6 +283,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'token.copy-except-pt-subtype': permanent(
     (e) => `Whenever another creature enters, create ${e}.`,
   ),
+  // Brenard, Ginger Sculptor: the same, with an artifact creature type and an ability in quotes.
+  'token.copy-except-additive-quoted': permanent(
+    (e) => `Whenever another creature enters, create ${e}`,
+  ),
   // Anikthea, Hand of Erebos: the same, with the color the copy has instead of its own.
   'token.copy-except-additive-colored': permanent(
     (e) => `Whenever you discard a creature card, create ${e}.`,
@@ -1055,6 +1059,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.enters-as-copy': asIs,
   'replacement.enters-as-copy-embalmed': asIs,
   'replacement.enters-as-copy-x-counters': asIs,
+  'replacement.enters-as-copy-creature-bonus': asIs,
   // Issue 103 (Deceptive Frostkite).
   'replacement.enters-as-copy-except': asIs,
   'replacement.enters-as-copy-extra-counters': asIs,

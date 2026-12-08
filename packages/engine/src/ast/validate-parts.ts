@@ -8704,7 +8704,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'becomeCopy':
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);
       checkCopySource(e.of, `${path}.of`, scope, out);
-      if (!isOneOf(e.duration, ['untilEndOfTurn', 'permanent'])) {
+      if (!isOneOf(e.duration, ['untilEndOfTurn', 'untilYourNextTurn', 'permanent'])) {
         issue(out, `${path}.duration`, `unknown duration ${JSON.stringify(e.duration)}`);
       }
       if (e.keepName !== undefined && e.keepName !== true) {

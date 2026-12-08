@@ -13,9 +13,10 @@ import type {
   Cost,
   Keyword,
   ObjectFilter,
+  Supertype,
   TokenPreset,
 } from '@commander-arena/engine';
-import { CARD_TYPES, isNonCreatureSubtype } from '@commander-arena/engine';
+import { CARD_TYPES, isNonCreatureSubtype, SUPERTYPES } from '@commander-arena/engine';
 import type { IrAbility, IrCost, IrKeyword } from '../ir/types';
 import {
   isGrantable,
@@ -1240,6 +1241,34 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       if (word === undefined || !isGrantable(word)) return failure(ability);
       gains.push(plainKeyword(word));
     }
+    // CR 707.9b, 205.4a, 122.6 (Moritte of the Frost): "except it's legendary and snow in addition to its other types and, if it's a creature, it enters with two additional +1/+1
+    // counters on it and has changeling": supertypes of the copy, and the counters and keywords only a copy that is a creature gets.
+    const superList = event.args.addSupertypes;
+    const supertypes: Supertype[] = [];
+    if (superList !== undefined) {
+      if (superList.kind !== 'typeList' || superList.additive !== true) return failure(ability);
+      for (const name of superList.supertypes ?? []) {
+        if (!SUPERTYPES.includes(name as Supertype)) return failure(ability);
+        supertypes.push(name as Supertype);
+      }
+      if (supertypes.length === 0) return failure(ability);
+    }
+    const creatureCounters = event.args.creatureCounters;
+    if (creatureCounters !== undefined && creatureCounters.kind !== 'number') {
+      return failure(ability);
+    }
+    const creatureGainList = event.args.creatureGains;
+    const gainsIfCreature: Keyword[] = [];
+    if (creatureGainList !== undefined) {
+      if (creatureGainList.kind !== 'keywordList') return failure(ability);
+      for (const name of creatureGainList.names) {
+        const word = keywordKind(name);
+        if (word === undefined || (word !== 'changeling' && !isGrantable(word))) {
+          return failure(ability);
+        }
+        gainsIfCreature.push(plainKeyword(word));
+      }
+    }
     // Issue 103 (CR 707.9b): "except it's a Dragon in addition to its other types": creature types only.
     const exceptTypes = event.args.exceptTypes;
     if (
@@ -1315,7 +1344,16 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       ...(event.args.addLegendary?.kind === 'flag' && event.args.addLegendary.value
         ? { addSupertypes: ['legendary' as const] }
         : {}),
+      ...(supertypes.length === 0 ? {} : { addSupertypes: supertypes }),
+      ...(gainsIfCreature.length === 0 ? {} : { gainsIfCreature }),
       // CR 707.9b, 614.12, 205.4a (Spark Double): "... an additional +1/+1 counter if it's a creature, ... a loyalty counter if it's a planeswalker, and it isn't legendary".
+      ...(creatureCounters?.kind === 'number'
+        ? {
+            extraCounters: [
+              { type: 'creature' as const, counter: '+1/+1', count: creatureCounters.value },
+            ],
+          }
+        : {}),
       ...(event.args.extraCounters?.kind === 'flag' && event.args.extraCounters.value
         ? {
             extraCounters: [
