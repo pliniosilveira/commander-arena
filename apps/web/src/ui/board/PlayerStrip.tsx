@@ -26,7 +26,14 @@ import { HandBacks } from './Hand';
 import { useHoverPreview } from './hover';
 import { PlayerCards } from './PlayerCards';
 import { rowSpec } from './Row';
-import { bandBackground, commandersOf, commanderTaxes, seatLabel } from './resolve';
+import {
+  bandBackground,
+  type CommanderCasts,
+  commanderCasts,
+  commandersOf,
+  commanderTaxes,
+  seatLabel,
+} from './resolve';
 import { Zone } from './Zone';
 import { ZonePiles } from './ZonePiles';
 import type { ZoneRef } from './zone-ref';
@@ -178,6 +185,40 @@ function TaxBadge({ object, tax }: { object: ObjectView; tax: number }) {
 }
 
 /**
+ * The place of a commander that is not in the command zone: how many times it was cast from there and
+ * the tax of the next cast (CR 903.8), which the card itself no longer shows.
+ */
+function CommanderSlot({ name, casts }: { name: string; casts: CommanderCasts | undefined }) {
+  const times =
+    casts === undefined || casts.casts === null
+      ? null
+      : casts.casts === 0
+        ? 'Not cast yet'
+        : `Cast ${casts.casts === 1 ? 'once' : `${casts.casts} times`}`;
+  const next =
+    casts === undefined
+      ? null
+      : casts.taxLife > 0
+        ? `next +${casts.taxLife} life`
+        : casts.tax > 0
+          ? `next +${casts.tax}`
+          : null;
+  const words = [times, next].filter((w): w is string => w !== null);
+  return (
+    <span
+      className="board-cmdr-card board-cmdr-slot"
+      data-commander-slot={casts?.casts ?? ''}
+      role="note"
+      aria-label={`${name}, not in the command zone${words.length > 0 ? `: ${words.join(', ')}` : ''}`}
+      title={words.length > 0 ? `${name}: ${words.join(', ')}` : name}
+    >
+      {times !== null && <span className="board-cmdr-casts">{times}</span>}
+      {next !== null && <span className="board-cmdr-next">{next}</span>}
+    </span>
+  );
+}
+
+/**
  * A seat's companion (SPEC 5.8, CR 702.139), public: a small chip with its name, the state it is in ("Companion" while it is outside the game, "Used" once it was
  * brought) and the hover preview of any card. Bringing it into the hand is a button of the action bar, offered only when the engine offers it.
  */
@@ -231,10 +272,12 @@ function CommandBox({
   onInfo: () => void;
 }) {
   const taxes = commanderTaxes(seat);
+  const casts = commanderCasts(seat);
   const commanders = commandersOf(view, seat.id);
   // Only a commander that is in the command zone is drawn there: one on the battlefield (or in a hand,
-  // a graveyard...) is that card, where it is. The zone keeps an empty slot for it, beside the tax.
-  const here = commanders.filter((o) => seat.command.some((c) => c.id === o.id));
+  // a graveyard...) is that card, where it is. The zone keeps a slot for it that says how many times
+  // it was cast and what the next cast from the command zone costs more.
+  const isHere = (o: ObjectView) => seat.command.some((c) => c.id === o.id);
   return (
     <Zone
       name="Command"
@@ -255,12 +298,14 @@ function CommandBox({
       <span className="board-cmdr-list">
         {commanders.length === 0 ? (
           <span className="board-dim">empty</span>
-        ) : here.length === 0 ? (
-          <span className="board-cmdr-card board-cmdr-slot" aria-hidden="true" />
         ) : (
-          here.map((o) => (
-            <CommanderChip key={o.id} object={o} tax={taxes[commanders.indexOf(o)] ?? 0} />
-          ))
+          commanders.map((o, i) =>
+            isHere(o) ? (
+              <CommanderChip key={o.id} object={o} tax={taxes[i] ?? 0} />
+            ) : (
+              <CommanderSlot key={o.id} name={o.name} casts={casts[i]} />
+            ),
+          )
         )}
       </span>
       {seat.companion !== undefined && (

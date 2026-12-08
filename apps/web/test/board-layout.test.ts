@@ -1,4 +1,4 @@
-import type { GameView, ObjectView } from '@commander-arena/engine';
+import type { GameView, ObjectView, SeatView } from '@commander-arena/engine';
 import { describe, expect, test } from 'vitest';
 import { attacksOf } from '../src/ui/board/AttackArrows';
 import { peekHeight, pileHeight, splitAttachments } from '../src/ui/board/attach';
@@ -8,6 +8,7 @@ import { rowSpec } from '../src/ui/board/Row';
 import {
   bandBackground,
   combatRoles,
+  commanderCasts,
   commanderDamageTaken,
   cornerStat,
   counterChips,
@@ -217,6 +218,19 @@ function view(over: Partial<GameView>): GameView {
     ...over,
   } as GameView;
 }
+
+describe('commander casts', () => {
+  test('the cast count is half the mana tax; a life-tax commander gives only its next life tax', () => {
+    const seat = {
+      commanderTax: { mana: 6, life: 0 },
+      commanderTaxLife: { life: 4 },
+    } as unknown as SeatView;
+    expect(commanderCasts(seat)).toEqual([
+      { casts: 3, tax: 6, taxLife: 0 },
+      { casts: null, tax: 0, taxLife: 4 },
+    ]);
+  });
+});
 
 describe('combat roles and commander damage', () => {
   test('attackers name their target, blockers name whom they block', () => {

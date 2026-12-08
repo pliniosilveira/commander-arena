@@ -212,6 +212,28 @@ export function commanderTaxes(seat: SeatView): number[] {
   return Object.values(seat.commanderTax);
 }
 
+export interface CommanderCasts {
+  /**
+   * How many times the commander was cast from the command zone (CR 903.8: the tax is {2} for each
+   * earlier cast), or null when its tax is paid in life and the view gives only the total life.
+   */
+  readonly casts: number | null;
+  /** The mana tax of the next cast from the command zone. */
+  readonly tax: number;
+  /** The life paid instead of the mana tax on the next cast, 0 for a mana-tax commander. */
+  readonly taxLife: number;
+}
+
+/** Cast count and next tax per commander, in the order of `commanderTaxes`. */
+export function commanderCasts(seat: SeatView): CommanderCasts[] {
+  return Object.entries(seat.commanderTax).map(([card, tax]) => {
+    const taxLife = seat.commanderTaxLife[card];
+    return taxLife === undefined
+      ? { casts: tax / 2, tax, taxLife: 0 }
+      : { casts: null, tax: 0, taxLife };
+  });
+}
+
 export interface CommanderDamage {
   /** The seat whose commander dealt the damage, when the view says (it always does). */
   readonly from: SeatId | null;

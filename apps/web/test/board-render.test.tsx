@@ -164,7 +164,7 @@ describe('Board', () => {
     expect(seat(0)).toContain('is-dimmed');
   });
 
-  test('the command zone draws only a commander in it: one on the battlefield leaves an empty slot', async () => {
+  test('the command zone draws only a commander in it: one on the battlefield leaves a slot with its cast count', async () => {
     const store = await gameAfter(0);
     const snap = store.getState().snapshot;
     const me = snap?.view.seats[0];
@@ -193,6 +193,32 @@ describe('Board', () => {
     expect(html).toContain('board-cmdr-slot');
     expect(html).not.toContain(`aria-label="Commander ${commander.name}`);
     expect(html.split(`data-object-id="${commander.id}"`).length - 1).toBe(1);
+    // Never cast from the command zone (it was put onto the battlefield): the slot says so.
+    expect(html).toContain('data-commander-slot="0"');
+    expect(html).toContain('Not cast yet');
+    // Cast twice: the slot keeps the count and the tax of the next cast, which the card no longer shows.
+    const twice = store.getState().snapshot;
+    if (twice === null) throw new Error('snapshot');
+    store.setState({
+      snapshot: {
+        ...twice,
+        view: {
+          ...twice.view,
+          seats: twice.view.seats.map((s) =>
+            s.id === 0
+              ? {
+                  ...s,
+                  commanderTax: Object.fromEntries(Object.keys(s.commanderTax).map((k) => [k, 4])),
+                }
+              : s,
+          ),
+        },
+      },
+    });
+    const cast = render(store, <Board />, ix);
+    expect(cast).toContain('data-commander-slot="2"');
+    expect(cast).toContain('Cast 2 times');
+    expect(cast).toContain('next +4');
   });
 
   test('without a game it says so instead of crashing', () => {
