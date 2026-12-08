@@ -18,6 +18,7 @@ import { DeckScreen } from './DeckScreen';
 import { withPreferredPrintings, withPrinting } from './deck-text';
 import { InputPanel } from './InputPanel';
 import { useImportEnv } from './import-context';
+import { LinkImportPanel } from './LinkImportPanel';
 import { SavedDecksView } from './ListViews';
 import { loadNiceArt, niceCommanderArt, saveNiceArt } from './nice-art';
 import { PreconDecksView } from './PreconDecksView';
@@ -176,6 +177,22 @@ export function ImportScreen() {
 
       {tab === 'import' && (
         <div className="imp-body">
+          <LinkImportPanel
+            busy={flow.running}
+            onDeck={(name, text) => {
+              // Like Import: the list is imported and saved under the deck's Archidekt name.
+              keepSaved.current = true;
+              setSaveMessage(null);
+              niceArtLinks.current = {};
+              void flow.start({ text, name });
+            }}
+            onSaved={refreshDecks}
+            onOpen={(name, text) => {
+              setSaveMessage(null);
+              keepSaved.current = false;
+              void flow.start({ text, name });
+            }}
+          />
           <InputPanel
             text={flow.text}
             name={flow.name}
