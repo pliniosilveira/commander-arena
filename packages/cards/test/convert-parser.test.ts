@@ -1310,6 +1310,7 @@ describe('unmatched abilities', () => {
       'effect.put-those-counters',
       'effect.put-choice-of-counters',
       'effect.becomes-copy-of-target',
+      'effect.target-becomes-copy-of-target',
       'effect.any-number-become-creatures',
       'effect.choose-proliferated',
       'effect.those-permanents-phase-out',
