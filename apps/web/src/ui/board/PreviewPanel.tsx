@@ -23,6 +23,7 @@ import { laterFacts } from '../../game/later-text';
 import type { RevealedCard } from '../../game/revealed-cards';
 import { roomFacts } from '../../game/room-text';
 import { midNameOf, seatNameOf, startNameOf, startPossessiveOf } from '../../game/seat-name';
+import { typeChangeOf, typeChangeWords } from '../../game/type-changes';
 import { castCostChanged, costsX, costText, symbolsText, withX } from '../decisions/cast-cost';
 import { asFace, faceCostText, faceFacts, faceRole, otherFaceOf } from '../decisions/layouts';
 import { chosenModeTexts } from '../decisions/modes-picker';
@@ -30,8 +31,9 @@ import { kickedWords, replicatedWords, typeLine } from '../format';
 import { ManaCost } from '../mana';
 import { objectIndex } from '../panels/objects';
 import { stackWording } from '../panels/stack-wording';
-import { useApp, useDefinedPt, useStaticNotes } from '../store-context';
+import { useApp, useDefinedPt, usePrintedTypes, useStaticNotes } from '../store-context';
 import './board.css';
+import { Art } from './art';
 import { CardFace } from './CardFace';
 import { chipsOf } from './keywords';
 import {
@@ -115,6 +117,8 @@ function PreviewDetails({ object }: { object: ObjectView }) {
   const view = useApp((s) => s.snapshot?.view ?? null);
   const defined = useDefinedPt(object.id);
   const playRules = useStaticNotes(object.id);
+  const printedTypes = usePrintedTypes(object.id);
+  const typeChange = printedTypes === undefined ? null : typeChangeOf(object, printedTypes);
   const role = view === null ? undefined : combatRoles(view).get(object.id);
   const counters = Object.entries(object.counters).filter(
     ([name, n]) => n > 0 && !(name === 'lore' && object.finalChapter !== undefined),
@@ -255,6 +259,15 @@ function PreviewDetails({ object }: { object: ObjectView }) {
   if (role !== undefined) facts.push(roleText(role));
   return (
     <dl className="board-preview-details">
+      {printedTypes !== undefined && typeChange !== null && (
+        // Issue 838: the card drawn is the printed one, so the type line an effect changed is written here.
+        <>
+          <dt>Type now</dt>
+          <dd data-type-now>
+            {typeLine(object)}. {typeChangeWords(typeChange)} (printed {typeLine(printedTypes)})
+          </dd>
+        </>
+      )}
       {object.power !== null && object.toughness !== null && (
         <>
           <dt>Now</dt>
@@ -451,7 +464,7 @@ function StackWords({ object }: { object: ObjectView }) {
   );
 }
 
-/** The cards a reveal showed (CR 701.20): who revealed them and from where, each with its cost, type line and text. */
+/** The cards a reveal showed (CR 701.20): who revealed them and from where, each with its printed card, cost, type line and text. */
 function RevealedList({ cards }: { cards: readonly RevealedCard[] }) {
   const viewer = useApp((s) => s.snapshot?.view.viewer ?? null);
   const seatCount = useApp((s) => s.snapshot?.view.seats.length ?? 2);
@@ -472,6 +485,14 @@ function RevealedList({ cards }: { cards: readonly RevealedCard[] }) {
       <ol>
         {cards.map((card) => (
           <li key={card.key}>
+            {/* Issue 837: the printed card, as a hovered card shows it; the words under it stay for assistive technology and when it can't load. */}
+            <Art
+              name={card.name}
+              isToken={false}
+              owner={card.owner}
+              version="normal"
+              className="board-revealed-image"
+            />
             <p className="board-preview-face-head">
               <b>{card.name}</b>
               <ManaCost cost={card.manaCost} />

@@ -15,6 +15,7 @@ import type {
 } from '@commander-arena/engine';
 import type { LookedCard } from './looked-cards';
 import type { RevealedCard } from './revealed-cards';
+import type { PrintedTypes } from './type-changes';
 
 /** The human is always seat 0; every other seat (1 to 3) is an AI. */
 export const HUMAN: SeatId = 0;
@@ -150,6 +151,11 @@ export interface Snapshot {
    * attacking, the optional untap; D-125) of the visible permanents, by object id. Absent when none.
    */
   readonly staticNotes?: Readonly<Record<string, readonly string[]>>;
+  /**
+   * The printed type line of the visible permanents whose types an effect changed ("an Angel in addition to its other types", issue 838,
+   * `type-changes.ts`), by object id. Absent when none.
+   */
+  readonly typeChanges?: Readonly<Record<string, PrintedTypes>>;
   /**
    * The cards the human looked at for their own "look at the top N cards ... you may reveal" question that cannot be
    * taken (D-139, `looked-cards.ts`); absent otherwise. Never the opponent's.

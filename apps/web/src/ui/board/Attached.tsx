@@ -22,12 +22,15 @@ function AttachCard({
   top,
   z,
   height,
+  origin,
 }: {
   object: ObjectView;
   host: ObjectView;
   top: number;
   z: number;
   height: number;
+  /** The host tile's centre, from this card's top left: a tapped pile turns about it as one (issue 837). */
+  origin: string;
 }) {
   const hover = useHoverPreview(o.id);
   const ix = useInteraction();
@@ -60,7 +63,7 @@ function AttachCard({
       aria-pressed={selected}
       tabIndex={clickable ? 0 : -1}
       title={`${o.name}, attached to ${host.name}`}
-      style={{ top, height, zIndex: z }}
+      style={{ top, height, zIndex: z, transformOrigin: origin }}
       draggable={drag.draggable}
       onDragStart={drag.onDragStart}
       onDragEnd={drag.onDragEnd}
@@ -106,7 +109,13 @@ export function HostStack({
     height: pileHeight(h, attachments.length),
   } as CSSProperties;
   return (
-    <span className="board-stack" style={style} data-host-id={host.id}>
+    // Issue 837: a tapped host is tilted (`.board-tile.is-tapped`); its attachments tilt with it, about the host's centre, so the
+    // pile turns as one and no straight card sticks out from under the tilted one.
+    <span
+      className={host.tapped ? 'board-stack is-tapped' : 'board-stack'}
+      style={style}
+      data-host-id={host.id}
+    >
       {/* The host comes first, for the keyboard and the reader; the z-index lays it over the pile. */}
       <span className="board-stack-host" style={{ top: above, zIndex: attachments.length + 1 }}>
         <Tile object={host} w={w} h={h} role={role} />
@@ -121,6 +130,7 @@ export function HostStack({
           z={i + 1}
           // Each card reaches under the next one, so the pile reads as cards, not as bars.
           height={peek + Math.min(h, Math.round(peek * 0.6))}
+          origin={`${w / 2}px ${above - i * peek + h / 2}px`}
         />
       ))}
     </span>

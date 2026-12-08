@@ -12,11 +12,17 @@ import { alternativeBadge } from '../../game/alt-cost';
 import { chosenLabel } from '../../game/chosen';
 import { faceDownBadgeTitle, isFaceDownPermanent } from '../../game/face-down-text';
 import { loreBadge } from '../../game/saga';
+import {
+  type TypeChange,
+  typeChangeMark,
+  typeChangeOf,
+  typeChangeWords,
+} from '../../game/type-changes';
 import { isBackFaceUp, isMelded, meldedFrom } from '../decisions/layouts';
 import { useDraggable, useDropZone } from '../dnd/DragProvider';
-import { EVERY_CREATURE_TYPE, hasEveryCreatureType, kickedWords } from '../format';
+import { EVERY_CREATURE_TYPE, hasEveryCreatureType, kickedWords, typeLine } from '../format';
 import { useInteraction } from '../interaction';
-import { useDefinedPt } from '../store-context';
+import { useDefinedPt, usePrintedTypes } from '../store-context';
 import { Art, artOf } from './art';
 import { FaceDownArt } from './face-down-art';
 import { useHoverPreview } from './hover';
@@ -60,6 +66,7 @@ function ariaLabel(
   count: number,
   role: CombatRole | undefined,
   against: PtAgainstPrinted | null,
+  typeChange: TypeChange | null = null,
 ): string {
   const parts = [count > 1 ? `${count} ${o.name}${o.isToken ? ' tokens' : ''}` : o.name];
   if (o.power !== null && o.toughness !== null) {
@@ -82,6 +89,7 @@ function ariaLabel(
   const alternative = alternativeBadge(o);
   if (alternative !== null) parts.push(alternative.text);
   if (hasEveryCreatureType(o)) parts.push(EVERY_CREATURE_TYPE.toLowerCase());
+  if (typeChange !== null) parts.push(typeChangeWords(typeChange).toLowerCase());
   for (const r of o.restrictions ?? []) parts.push(restrictionName(r).toLowerCase());
   const lore = loreBadge(o);
   if (lore !== null) parts.push(lore);
@@ -112,6 +120,8 @@ export function Tile({ object: o, w, h, role, count = 1, onActivate }: TileProps
   const dimmed = ix.dimOthers && !clickable && !selected;
   const badge = ix.badge(o.id);
   const defined = useDefinedPt(o.id);
+  const printedTypes = usePrintedTypes(o.id);
+  const typeChange = printedTypes === undefined ? null : typeChangeOf(o, printedTypes);
   const stat = cornerStat(o, defined);
   const against = ptAgainstPrinted(o);
   const art = artOf(o);
@@ -174,7 +184,7 @@ export function Tile({ object: o, w, h, role, count = 1, onActivate }: TileProps
       style={style}
       data-object-id={o.id}
       data-count={count > 1 ? count : undefined}
-      aria-label={ariaLabel(o, count, role, against)}
+      aria-label={ariaLabel(o, count, role, against, typeChange)}
       aria-pressed={selected}
       tabIndex={clickable || onActivate !== undefined ? 0 : -1}
       title={role === undefined ? o.name : `${o.name}. ${roleText(role)}`}
@@ -273,6 +283,16 @@ export function Tile({ object: o, w, h, role, count = 1, onActivate }: TileProps
                 data-face-down-flag={o.faceDownBy}
               >
                 face down
+              </span>
+            )}
+            {typeChange !== null && printedTypes !== undefined && (
+              // Issue 838: the card drawn prints the old type line, so what an effect changed is marked on the tile.
+              <span
+                className="board-flag board-flag-type"
+                title={`Type now: ${typeLine(o)}. ${typeChangeWords(typeChange)} (printed ${typeLine(printedTypes)}).`}
+                data-type-change
+              >
+                {typeChangeMark(typeChange)}
               </span>
             )}
             {o.summoningSick && isCreatureView(o) && (

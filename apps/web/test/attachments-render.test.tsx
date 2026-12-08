@@ -189,7 +189,9 @@ describe('a battlefield row with attachments', () => {
     expect(button(html, host.id)).toContain('is-tapped');
     // The tile is tilted, not turned: the pile is as wide as a tile and as tall as the tile and
     // the two tops above it.
-    expect(html).toMatch(/class="board-stack" style="--w:(\d+)px;--h:(\d+)px;width:\1px;height:/);
+    expect(html).toMatch(
+      /class="board-stack is-tapped" style="--w:(\d+)px;--h:(\d+)px;width:\1px;height:/,
+    );
     expect(button(html, aura.id)).toContain('top:0');
   });
 });

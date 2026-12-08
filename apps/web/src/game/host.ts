@@ -60,6 +60,7 @@ import {
 import { revealedCards } from './revealed-cards';
 import { staticNotes } from './static-notes';
 import { roundOf } from './turn-label';
+import { typeChangeNotes } from './type-changes';
 
 export interface HostOptions {
   /** Injected clock in milliseconds; the Worker passes `performance.now`. */
@@ -659,6 +660,7 @@ export class GameHost implements GameClient {
     const view = endedForHuman(state, getView(state, HUMAN));
     const definedPt = definedPtNotes(state, view);
     const statics = staticNotes(state, view);
+    const typeChanges = typeChangeNotes(state, view);
     const looked = lookedCards(state, HUMAN);
     const claude = this.claudeStatus();
     const revealed = revealedCards(
@@ -670,6 +672,7 @@ export class GameHost implements GameClient {
       view,
       ...(Object.keys(definedPt).length === 0 ? {} : { definedPt }),
       ...(Object.keys(statics).length === 0 ? {} : { staticNotes: statics }),
+      ...(Object.keys(typeChanges).length === 0 ? {} : { typeChanges }),
       ...(looked.length === 0 ? {} : { lookedCards: looked }),
       ...(revealed.length === 0 ? {} : { revealed }),
       steps,
