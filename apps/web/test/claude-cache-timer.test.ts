@@ -7,6 +7,7 @@ import {
   CACHE_TTL_MS,
   cacheTimer,
   costWords,
+  OVERDUE_LABEL,
   refreshCostUsd,
   timerClock,
   timerDetail,
@@ -18,7 +19,7 @@ const HAIKU = 'claude-haiku-5-5';
 const MINUTE = 60_000;
 
 describe('the cache timer', () => {
-  test('is hidden for two minutes after the last call, then counts down to the fifth minute, then is gone', () => {
+  test('is hidden for two minutes after the last call, counts down to the fifth minute, then stays overdue', () => {
     const caches = { [SONNET]: { at: 1000, tokens: 10_000 } };
     expect(CACHE_TIMER_AFTER_MS).toBe(2 * MINUTE);
     expect(CACHE_TTL_MS).toBe(5 * MINUTE);
@@ -28,9 +29,13 @@ describe('the cache timer', () => {
       model: SONNET,
       remainingMs: 3 * MINUTE,
     });
-    expect(cacheTimer(caches, 1000 + 5 * MINUTE - 1)).toMatchObject({ remainingMs: 1 });
-    expect(cacheTimer(caches, 1000 + 5 * MINUTE)).toBeNull();
-    expect(cacheTimer(caches, 1000 + 60 * MINUTE)).toBeNull();
+    expect(cacheTimer(caches, 1000 + 5 * MINUTE - 1)).toMatchObject({
+      remainingMs: 1,
+      overdue: false,
+    });
+    const overdue = { model: SONNET, remainingMs: 0, overdue: true };
+    expect(cacheTimer(caches, 1000 + 5 * MINUTE)).toMatchObject(overdue);
+    expect(cacheTimer(caches, 1000 + 60 * MINUTE)).toMatchObject(overdue);
     expect(cacheTimer({}, 0)).toBeNull();
     expect(cacheTimer({ [SONNET]: { at: 0, tokens: 0 } }, 3 * MINUTE)).toBeNull();
   });
@@ -63,6 +68,26 @@ describe('the cache timer', () => {
       model: SONNET,
       remainingMs: 0.5 * MINUTE,
     });
+    // At 6:00 both are over: overdue, at the cost of both.
+    const both = cacheTimer(caches, 6 * MINUTE);
+    expect(both).toMatchObject({ model: SONNET, overdue: true });
+    expect(both?.costUsd).toBeCloseTo(
+      refreshCostUsd(SONNET, 10_000) + refreshCostUsd(HAIKU, 20_000),
+      9,
+    );
+  });
+
+  test('a cache already gone before Claude’s last call never makes the timer overdue', () => {
+    // Opus planned one turn long ago; Sonnet's call is recent.
+    const caches = {
+      'claude-opus-5-5': { at: 0, tokens: 30_000 },
+      [SONNET]: { at: 20 * MINUTE, tokens: 10_000 },
+    };
+    expect(cacheTimer(caches, 23 * MINUTE)).toMatchObject({ model: SONNET, overdue: false });
+    // Once Sonnet's time is over too, only Sonnet's cache is what this wait let go.
+    const over = cacheTimer(caches, 25 * MINUTE);
+    expect(over).toMatchObject({ model: SONNET, overdue: true });
+    expect(over?.costUsd).toBeCloseTo(refreshCostUsd(SONNET, 10_000), 9);
   });
 
   test('the label and the tooltip', () => {
@@ -73,9 +98,20 @@ describe('the cache timer', () => {
     expect(costWords(0.024)).toBe('about 2 cents');
     expect(costWords(0.011)).toBe('about 1 cent');
     expect(costWords(0.00115)).toBe('less than a cent');
-    const detail = timerDetail({ model: SONNET, remainingMs: MINUTE, costUsd: 0.024 });
+    const detail = timerDetail({
+      model: SONNET,
+      remainingMs: MINUTE,
+      costUsd: 0.024,
+      overdue: false,
+    });
     expect(detail).toBe(
-      "Claude's cache expires 5 minutes after its last call. Refreshing an expired cache costs real money on your API key: about 2 cents. Nothing else happens when the timer runs out.",
+      "Anthropic keeps Claude's cache for 5 minutes from the start of Claude's last call. It may last longer, but nothing promises it. If it is gone, Claude's next call writes it again, which costs real money on your API key: about 2 cents. Nothing else happens when the timer runs out.",
+    );
+    // Overdue: the label names neither Claude nor the cache; the tooltip explains.
+    expect(OVERDUE_LABEL).toBe('Taking too long');
+    expect(OVERDUE_LABEL).not.toMatch(/claude|cache/i);
+    expect(timerDetail({ model: SONNET, remainingMs: 0, costUsd: 0.024, overdue: true })).toBe(
+      "You have taken more than 5 minutes since Claude's last call. Anthropic promises Claude's cache only for those 5 minutes, so it may be gone, and Claude's next call would write it again, which costs real money on your API key: about 2 cents. Nothing else happens in the game.",
     );
   });
 });
@@ -154,17 +190,10 @@ describe('what the session keeps for the timer', () => {
     expect(session.getState().caches).toEqual({});
   });
 
-  test('a failed call, a timeout’s estimate and a prompt too short to cache leave the cache as it was', async () => {
+  test('a failed call and a prompt too short to cache leave the cache as it was', async () => {
     const replies: (() => ReturnType<PlanAdvisor['plan']>)[] = [
       async () => ({ ok: true, plan: {}, model: SONNET, usage: usage(0, 9000) }),
       async () => ({ ok: false, failure: 'unavailable', message: 'down', model: null }),
-      async () => ({
-        ok: false,
-        failure: 'timeout',
-        message: 'late',
-        model: SONNET,
-        usage: usage(0, 0, true),
-      }),
       async () => ({ ok: true, plan: {}, model: SONNET, usage: usage(0, 0) }),
     ];
     const { session, at } = sessionWith({
@@ -175,7 +204,7 @@ describe('what the session keeps for the timer', () => {
     if (advisor === null) throw new Error('no advisor');
     at(1000);
     await advisor.plan(planRequest);
-    for (const later of [2000, 3000, 4000]) {
+    for (const later of [2000, 3000]) {
       at(later);
       await advisor.plan(planRequest);
     }
@@ -183,6 +212,37 @@ describe('what the session keeps for the timer', () => {
     await advisor.check(checkRequest);
     expect(session.getState().caches).toEqual({ [SONNET]: { at: 1000, tokens: 9000 } });
     expect(session.getState().inFlight).toBe(0);
+  });
+
+  test('a call that timed out read the cache on Anthropic’s side: the five minutes restart from its start', async () => {
+    const timedOut = async () => ({
+      ok: false as const,
+      failure: 'timeout' as const,
+      message: 'late',
+      model: SONNET,
+      usage: usage(0, 0, true),
+    });
+    const replies: (() => ReturnType<PlanAdvisor['plan']>)[] = [
+      timedOut,
+      async () => ({ ok: true, plan: {}, model: SONNET, usage: usage(0, 9000) }),
+      timedOut,
+    ];
+    const { session, at } = sessionWith({
+      plan: () => (replies.shift() ?? (() => Promise.reject(new Error('no reply'))))(),
+      check: async () => ({ ok: true, holds: true, reason: '', model: HAIKU }),
+    });
+    const advisor = session.advisorForGame();
+    if (advisor === null) throw new Error('no advisor');
+    // No cache known yet: a timeout says nothing of its size.
+    at(500);
+    await advisor.plan(planRequest);
+    expect(session.getState().caches).toEqual({});
+    at(1000);
+    await advisor.plan(planRequest);
+    // The timeout keeps the size last seen and moves the start.
+    at(200_000);
+    await advisor.plan(planRequest);
+    expect(session.getState().caches).toEqual({ [SONNET]: { at: 200_000, tokens: 9000 } });
   });
 
   test('the fake advisor of ?fakeclaude=ok pretends to keep a cache, so the timer can be seen without a key', async () => {
