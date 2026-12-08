@@ -2,8 +2,8 @@
  * Effect rule of issue 128 (Tezzeret, Betrayer of Flesh): "Target artifact becomes an artifact creature." with no duration. The engine's `setTypes` with the duration `permanent`; only the
  * words are new.
  */
-import { pattern, sequence } from '../../combinators';
-import type { IrNoun, IrTypeList } from '../../ir/types';
+import { literal, pattern, satisfy, sequence } from '../../combinators';
+import type { IrBasePt, IrNoun, IrTypeList } from '../../ir/types';
 import { BOUNDARY } from '../noun/phrases';
 import { defineRule, family, spanned } from '../registry';
 import { CREATURE_TYPE_LIST } from './becomes';
@@ -117,7 +117,72 @@ export const EFFECT_BECOMES_CREATURE_TYPE_PERMANENTLY = defineRule<Clauses>({
   ),
 });
 
+const HAVE_ID = 'effect.have-become-artifact-creature-permanently';
+
+/**
+ * `effect.have-become-artifact-creature-permanently`: "have target noncreature artifact you control become a 0/0 artifact creature" after "you may" (Workshop Elders; CR 205.1b,
+ * 611.2a, 613.1d, 613.4b, 603.5: the controller chooses whether the target becomes an artifact creature with those base power and toughness, in addition to its types, with no
+ * end; the target is the one named as the effect resolves, CR 611.2c). The causative of a becomes with no duration. Not read: a duration, "becomes" after "have", another type, a color,
+ * a creature type, "in addition to", base power or toughness that is not two numbers, a source or "it" as the subject, a trailing clause.
+ */
+export const EFFECT_HAVE_BECOME_ARTIFACT_CREATURE_PERMANENTLY = defineRule<Clauses>({
+  id: HAVE_ID,
+  family: 'effect',
+  leading: ['have'],
+  cites: [
+    'CR 205.1b (Type Line)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 613.1d (Interaction of Continuous Effects)',
+    'CR 613.4b (Interaction of Continuous Effects)',
+    'CR 603.5 (Handling Triggered Abilities)',
+  ],
+  examples: [
+    'have target noncreature artifact you control become a 0/0 artifact creature',
+    'have target artifact become a 4/4 artifact creature',
+  ],
+  rejects: [
+    'have target noncreature artifact you control become a 0/0 artifact creature until end of turn',
+    'have target noncreature artifact you control becomes a 0/0 artifact creature',
+    'have target artifact become an artifact creature',
+    'have target artifact become a 0/0 creature',
+    'have target artifact become a 0/0 artifact creature in addition to its other types',
+    'have target artifact become a 0/0 artifact creature and gain flying',
+    'have target artifact become a +1/+1 artifact creature',
+    'have it become a 0/0 artifact creature',
+    'have ~ become a 0/0 artifact creature',
+    'target artifact become a 0/0 artifact creature',
+    'have target artifacts become 0/0 artifact creatures',
+  ],
+  parse: single(
+    HAVE_ID,
+    sequence(
+      literal('have '),
+      satisfy(
+        family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
+        (n) => n.rule === 'noun.target-permanent',
+      ),
+      pattern(
+        new RegExp(
+          ` become an? (\\d+)/(\\d+) artifact creature${BOUNDARY}(?! (?:until|in|and|with|for))`,
+          'iu',
+        ),
+      ),
+    ),
+    ([, objects, pt]) => {
+      const basePt: IrBasePt = {
+        kind: 'basePt',
+        power: Number(pt[1]),
+        toughness: Number(pt[2]),
+        span: objects.span,
+        rule: HAVE_ID,
+      };
+      return { verb: 'haveBecomeArtifactCreaturePermanently', args: { objects, basePt } };
+    },
+  ),
+});
+
 export const BECOMES_PERMANENTLY_EFFECT_RULES = [
   EFFECT_BECOMES_ARTIFACT_CREATURE_PERMANENTLY,
+  EFFECT_HAVE_BECOME_ARTIFACT_CREATURE_PERMANENTLY,
   EFFECT_BECOMES_CREATURE_TYPE_PERMANENTLY,
 ];

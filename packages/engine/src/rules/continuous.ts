@@ -268,9 +268,16 @@ export function runContinuous(
       until,
       change: { kind: 'setPt', power: node.basePt.power, toughness: node.basePt.toughness },
     };
-    return done({ ...both, continuousEffects: [...both.continuousEffects, created, pt] });
+    return {
+      ...done({ ...both, continuousEffects: [...both.continuousEffects, created, pt] }),
+      // CR 608.2c: a permanent that became such a creature is something done, which "if you do" reads (`performed`).
+      performed: 1,
+    };
   }
-  return done({ ...stamped, continuousEffects: [...stamped.continuousEffects, created] });
+  return {
+    ...done({ ...stamped, continuousEffects: [...stamped.continuousEffects, created] }),
+    ...(node.kind === 'setTypes' ? { performed: 1 } : {}),
+  };
 }
 
 const readsAffected = (a: PtAmount): boolean => typeof a !== 'number' && a.kind === 'affected';

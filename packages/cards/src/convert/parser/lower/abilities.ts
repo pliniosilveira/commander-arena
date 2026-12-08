@@ -27,7 +27,7 @@ import {
 import { lowerAmount } from './amounts';
 import { lowerEnchant, lowerEnchantPlayer } from './attachments';
 import { lowerCondition } from './conditions';
-import { lowerQuotedCopyStatic } from './copy-statics';
+import { lowerQuotedCopyActivated, lowerQuotedCopyStatic } from './copy-statics';
 import { lowerCost } from './costs';
 import { lowerEntersRemoveCounters, lowerEntersRollDice } from './counter-blitz-g';
 import { lowerClause } from './effects';
@@ -641,6 +641,25 @@ function lowerAffinity(ability: IrKeyword): LowerResult<readonly Ability[]> {
   };
 }
 
+/** "Artifact offering" (CR 702.48a): the keyword with the card type of the quality of the permanent that may be sacrificed. */
+function lowerOffering(ability: IrKeyword): LowerResult<readonly Ability[]> {
+  if (ability.quality === undefined || ability.params.length > 0 || ability.cost !== undefined) {
+    return failure(ability);
+  }
+  const blocked = gate(ability, ['ability:keyword', 'keyword:offering']);
+  if (blocked !== null) return blocked;
+  return {
+    ok: true,
+    value: [
+      {
+        kind: 'keyword',
+        keyword: { kind: 'offering', filter: { types: [ability.quality as CardType] } },
+      },
+    ],
+    rule: 'keyword.line',
+  };
+}
+
 /**
  * "Basic landcycling {1}", "Islandcycling {2}" (CR 702.29e): the keyword with the filter of the
  * search and the cost of the ability without the discard; the engine expands it into an activated
@@ -799,6 +818,7 @@ export function lowerKeyword(
     return lowerNumbered(ability, ability.name);
   }
   if (ability.name === 'affinity') return lowerAffinity(ability);
+  if (ability.name === 'offering') return lowerOffering(ability);
   // CR 702.124j (D-490): "Partner with [name]": the keyword with the name; the engine builds its enters trigger.
   if (ability.name === 'partnerWith') {
     const [named] = ability.params;
@@ -1216,6 +1236,9 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       ...(event.args.addTriggered === undefined
         ? []
         : (['ability:copyEntersAddsTriggered'] as const)),
+      ...(event.args.addActivated === undefined
+        ? []
+        : (['ability:copyEntersAddsActivated'] as const)),
     ]);
     if (blocked !== null) return blocked;
     const filter = lowerFilter(what);
@@ -1289,6 +1312,21 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       if (lowered.value.some((a) => a.kind !== 'triggered')) return failure(ability);
       addTriggered.push(...lowered.value);
     }
+    // CR 707.9b (Machine God's Effigy): "except it has \"{T}: Add {U}.\"": the quoted activated or mana ability, lowered like the ability of a card the permanent is given.
+    const addActivated: Ability[] = [];
+    const quotedActivated = event.args.addActivated;
+    if (quotedActivated !== undefined) {
+      if (quotedActivated.kind !== 'quoted' || quotedActivated.ability.kind !== 'activated') {
+        return failure(ability);
+      }
+      const lowered = lowerQuotedCopyActivated(
+        quotedActivated,
+        ability,
+        newContext('ability', ['creature'], [], ''),
+      );
+      if (!lowered.ok) return lowered;
+      addActivated.push(...lowered.value);
+    }
     return built({
       kind: 'entersAsCopy',
       what: kind,
@@ -1300,6 +1338,7 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
         : {}),
       ...(addStatics.length === 0 ? {} : { addStatics }),
       ...(addTriggered.length === 0 ? {} : { addTriggered }),
+      ...(addActivated.length === 0 ? {} : { addActivated }),
       ...(addedTypes?.kind === 'typeList' && addedTypes.cardTypes !== undefined
         ? { addTypes: addedTypes.cardTypes as CardType[] }
         : {}),
@@ -1771,6 +1810,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:companion',
   'keyword:bushido',
   'keyword:affinity',
+  'keyword:offering',
   'keyword:flashback',
   'keyword:unearth',
   'keyword:encore',

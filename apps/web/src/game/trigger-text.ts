@@ -618,6 +618,14 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       const things = `${core.endsWith('s') ? core : `${core}s`}${controlText(trigger.what)}${withText(trigger.what)}`;
       return `Whenever one or more ${trigger.what.other === true ? 'other ' : ''}${things} die`;
     }
+    case 'leavesBatch': {
+      // CR 603.10a, 603.2c: "Whenever one or more artifacts you control are put into a graveyard from the battlefield".
+      const core = nounCore(trigger.what, 'permanent');
+      if (core === null) return null;
+      const things = `${core.endsWith('s') ? core : `${core}s`}${controlText(trigger.what)}${withText(trigger.what)}`;
+      const turn = trigger.duringTurn === 'you' ? ' during your turn' : '';
+      return `Whenever one or more ${trigger.what.other === true ? 'other ' : ''}${things} leave the battlefield${turn}`;
+    }
     case 'doorUnlocked':
       // CR 709.5h (Room): the half whose text has the ability.
       return 'When you unlock this door';

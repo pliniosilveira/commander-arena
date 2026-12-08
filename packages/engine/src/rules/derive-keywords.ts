@@ -1156,6 +1156,9 @@ export function expansionOf(ability: Ability): Ability[] {
       return [embalmAbility(ability.keyword.cost)];
     case 'affinity':
       return [affinityAbility(ability.keyword.filter)];
+    // CR 702.48a (Offering): read where the spell is cast (`rules/offering.ts`), not an ability that derive writes.
+    case 'offering':
+      return [];
     case 'undaunted':
       return [UNDAUNTED_ABILITY];
     case 'echo':

@@ -3,6 +3,8 @@
  * 7, restrictions) and by `derive-group-types.ts` (layer 4, D-139). It imports no `derive`.
  */
 import type { ObjectFilter, StaticSubject } from '../ast/types';
+import type { ObjectId, SeatId } from '../ids';
+import { opponentsOf } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
 import { copiableValues } from './copiable';
@@ -127,5 +129,17 @@ export function subjectAffects(
       : {}),
     ...(named ? { sourceName: copiableValues(state, source).characteristics.name } : {}),
     attackers: state.combat?.attackers.map((a) => a.object) ?? [],
+    // CR 508.1b, 506.3 (Blast-Furnace Hellkite, D-650): "creatures attacking your opponents" are the attackers whose attack target is an opponent of the source's controller as a player.
+    ...(filter.attackingOpponents === 'players'
+      ? { attackersOfOpponentPlayers: attackersOfOpponentPlayers(state, context.controller) }
+      : {}),
   });
+}
+
+/** The creatures attacking an opponent of `seat` as a player, in the combat in progress (CR 508.1b, D-650): one at a planeswalker or a battle is not. */
+function attackersOfOpponentPlayers(state: GameState, seat: SeatId): readonly ObjectId[] {
+  const opponents = opponentsOf(state, seat);
+  return (state.combat?.attackers ?? [])
+    .filter((a) => a.target.kind === 'player' && opponents.includes(a.target.seat))
+    .map((a) => a.object);
 }

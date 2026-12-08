@@ -41,3 +41,26 @@ export function lowerQuotedCopyStatic(
   }
   return { ok: true, value: lowered.value, rule: at.rule };
 }
+
+/**
+ * The activated or mana ability the quoted text gives the copy (Machine God's Effigy: "..., except it's an artifact and it has \"{T}: Add {U}.\"", CR 707.9b, 605.1a): lowered like the activated
+ * ability of a card, through the late-bound lowerers, and made part of the copiable values by the engine's `entersAsCopy.addActivated`. Exactly one ability, activated or mana, or a failure at
+ * `at` when the engine does not run it as given.
+ */
+export function lowerQuotedCopyActivated(
+  quoted: IrArg,
+  at: At,
+  ctx: LowerContext,
+): LowerResult<readonly Ability[]> {
+  if (quoted.kind !== 'quoted' || quoted.ability.kind !== 'activated') return failure(at);
+  const bound = bind(quoted.ability, {});
+  if (!bound.ok || bound.ability.kind !== 'activated') return failure(at);
+  const general = lateLowerers();
+  if (general === null) return failure(at);
+  const lowered = general.activated(bound.ability, ctx);
+  if (!lowered.ok) return failure(at, lowered.needs);
+  const [only, ...more] = lowered.value;
+  if (only === undefined || more.length > 0 || ctx.usesX) return failure(at);
+  if (only.kind !== 'activated' && only.kind !== 'mana') return failure(at);
+  return { ok: true, value: [only], rule: at.rule };
+}

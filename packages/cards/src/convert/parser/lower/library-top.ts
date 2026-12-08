@@ -127,8 +127,73 @@ const LOOK_TOP_MAY_BATTLEFIELD: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Whenever ~ deals combat damage to a player, you may reveal that many cards from the top of your library. Put an artifact card revealed this way into your hand and the rest into your
+ * graveyard." (Glint Raker, CR 701.20a, 608.2c, 510.2): a reveal (`revealAll`) of as many cards as the combat damage dealt (the engine's `triggerDamage`, read only in the effect of a
+ * "deals combat damage to a player" trigger), one card of the kind (`min` 1: it must be put when one is there) into the hand, the rest into the graveyard.
+ */
+const REVEAL_THAT_MANY_TAKE_HAND: Lowering<IrClause, Effects> = {
+  head: 'revealThatManyTakeHand',
+  id: 'lower.reveal-that-many-take-hand',
+  needs: ['effect:lookAtTop', 'amount:triggerDamage'],
+  lower(clause, ctx) {
+    // "That many" is the damage of the event, which only a combat damage trigger of a player has as an amount of cards.
+    if (!ctx.combatDamageToPlayerTrigger) return failure(clause);
+    const take = arg(clause, 'take');
+    if (take?.kind !== 'noun') return failure(clause);
+    const filter = lowerFilter(take);
+    if (!filter.ok) return filter;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'lookAtTop',
+          count: { kind: 'triggerDamage' },
+          revealAll: true,
+          take: { filter: filter.value, max: 1, min: 1, to: 'hand' },
+          rest: 'graveyard',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
+ * "Look at the top X cards of your library, where X is the greatest mana value among artifacts you control. You may put an artifact card from among them onto the battlefield. Put the
+ * rest on the bottom of your library in any order." (Muzzio, Visionary Architect, CR 401.2, 401.4): up to one card of the kind of the top `count` onto the battlefield, the rest on the
+ * bottom in the order the owner chooses.
+ */
+const LOOK_TOP_X_MAY_PUT_BATTLEFIELD: Lowering<IrClause, Effects> = {
+  head: 'lookTopXMayPutBattlefield',
+  id: 'lower.look-top-x-may-put-battlefield',
+  needs: ['effect:lookAtTop'],
+  lower(clause, ctx) {
+    const count = amountArg(clause, 'count', ctx);
+    if (!count.ok) return count;
+    const take = arg(clause, 'take');
+    if (take?.kind !== 'noun') return failure(clause);
+    const filter = lowerFilter(take);
+    if (!filter.ok) return filter;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'lookAtTop',
+          count: count.value,
+          take: { filter: filter.value, max: 1, to: 'battlefield' },
+          rest: 'bottomChosen',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const LIBRARY_TOP_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REVEAL_PUT_ONE_BATTLEFIELD,
+  REVEAL_THAT_MANY_TAKE_HAND,
+  LOOK_TOP_X_MAY_PUT_BATTLEFIELD,
   LOOK_TOP_X_ONE_ON_TOP,
   LOOK_TOP_ELSE_HAND,
   LOOK_TOP_MAY_BATTLEFIELD,

@@ -137,6 +137,15 @@ function partOf(amount: PtAmount | StaticPtAmount, ctx: AmountContext = {}): Par
       where: among === null ? UNKNOWN : `the greatest power among ${among}`,
     };
   }
+  if (amount.kind === 'greatestManaValueAmong') {
+    // CR 202.3, 613.4c: "+X/+0, where X is the greatest mana value among artifacts you control".
+    const among = thingsPhrase(amount.filter, true);
+    return {
+      sign: '+',
+      mag: 'X',
+      where: among === null ? UNKNOWN : `the greatest mana value among ${among}`,
+    };
+  }
   if (amount.kind === 'times') {
     const { factor, of } = amount;
     if (typeof of === 'number') return partOf(factor * of, ctx);
