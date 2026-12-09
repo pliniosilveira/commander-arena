@@ -323,6 +323,9 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
       } else {
         checkDescribing(s.spells, `${path}.spells`, out);
       }
+      if (s.during !== undefined && s.during !== 'combat') {
+        issue(out, `${path}.during`, 'opponentsCantCastSpells during must be "combat"');
+      }
       return true;
     case 'castAsThoughFlash':
       if (s.spells === undefined || s.spells === null || typeof s.spells !== 'object') {

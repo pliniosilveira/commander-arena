@@ -54,6 +54,8 @@ function forbiddenBySpellFilter(
       if (
         a.kind !== 'static' ||
         a.static.kind !== 'opponentsCantCastSpells' ||
+        // CR 500.1, 506.1 (Marisi): "during combat" is the combat phase of any turn.
+        (a.static.during === 'combat' && state.turn.phase !== 'combat') ||
         (a.condition !== undefined && !staticConditionHolds(state, a.condition, obj))
       ) {
         continue;

@@ -16,9 +16,17 @@ const CHOOSE_ONE_PER_OPPONENT_DESTROY: Lowering<IrClause, Effects> = {
     if (what === undefined || what.kind !== 'noun') return failure(clause);
     const filter = lowerFilter(what);
     if (!filter.ok) return filter;
+    const greatest = arg(clause, 'greatestPower');
     return {
       ok: true,
-      value: [{ kind: 'chooseOnePerOpponentDestroy', filter: filter.value }],
+      value: [
+        {
+          kind: 'chooseOnePerOpponentDestroy',
+          filter: filter.value,
+          // "a creature with the greatest power among creatures that player controls" (Highcliff Felidar, CR 608.2d).
+          ...(greatest?.kind === 'flag' && greatest.value ? { greatest: 'power' as const } : {}),
+        },
+      ],
       rule: clause.rule,
     };
   },

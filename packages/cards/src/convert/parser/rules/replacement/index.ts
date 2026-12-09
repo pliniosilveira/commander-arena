@@ -8,6 +8,7 @@ import type { IrAbility, IrChoiceArg, IrClause } from '../../ir/types';
 import { defineRule } from '../registry';
 import { ADAMANTOISE_REPLACEMENT_RULES } from './adamantoise';
 import { ANGEL_REPLACEMENT_RULES } from './angels';
+import { CATS_DOGS_G3_REPLACEMENT_RULES } from './cats-dogs-g3';
 import { COPY_EXCEPT_REPLACEMENT_RULES } from './copy-except';
 import { COPY_EXCEPT_QUOTED_REPLACEMENT_RULES } from './copy-except-quoted';
 import { COPY_EXCEPT_TYPES_MANA_REPLACEMENT_RULES } from './copy-except-types-mana';
@@ -534,6 +535,8 @@ export const REPLACEMENT_RULES = [
   // Peace Offering deck, group F (Fisher's Talent): "If you would create a Fish token, create a 3/3 blue Shark creature token instead."
   ...TOKEN_SWAP_REPLACEMENT_RULES,
   ...DRAW_REDIRECT_REPLACEMENT_RULES,
+  // Raining Cats and Dogs deck, group 3 (issue 147): Alms Collector and Jinnie Fay.
+  ...CATS_DOGS_G3_REPLACEMENT_RULES,
   // Enduring Enchantments deck (Abundance): "If you would draw a card, you may instead choose land or nonland and reveal cards ..."
   ...DRAW_REVEAL_REPLACEMENT_RULES,
   // Danitha deck, group 4 (D-417): "Umbra armor".

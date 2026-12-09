@@ -15,6 +15,7 @@ import type {
   ObjectFilter,
   Supertype,
   TokenPreset,
+  TokenSpec,
 } from '@commander-arena/engine';
 import { CARD_TYPES, isNonCreatureSubtype, SUPERTYPES } from '@commander-arena/engine';
 import type { IrAbility, IrCost, IrKeyword } from '../ir/types';
@@ -1507,6 +1508,13 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'drawRedirect', exceptFirstInDrawStep: true });
   }
+  if (event.verb === 'drawSplit') {
+    // "If an opponent would draw two or more cards, instead you and that player each draw a card." (Alms Collector, CR 614.1a, 614.11, 121.2): the engine's `drawSplit` of the permanent.
+    if (event.condition !== undefined) return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:drawSplit']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'drawSplit' });
+  }
   if (event.verb === 'drawRevealUntil') {
     // "If you would draw a card, you may instead choose land or nonland and reveal cards from the top of your library until you reveal a card of the chosen kind. ..." (Abundance, CR
     // 614.1a, 616.1, 701.20): the engine's `drawRevealUntil` of the permanent.
@@ -1549,6 +1557,42 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     const { zone, ...filter } = what.value;
     void zone;
     return built({ kind: 'tokensInstead', what: filter, mode: 'double' });
+  }
+  if (event.verb === 'tokensInstead' && event.args.either !== undefined) {
+    // "If you would create one or more tokens, you may instead create that many 2/2 green Cat creature tokens with haste or that many 3/1 green Dog creature tokens with vigilance."
+    // (Raining Cats and Dogs deck group 3, Jinnie Fay, CR 614.1a, 616.1): the engine's `tokensInstead` in `either` mode, whose tokens are the two the text describes.
+    const objects = event.args.what;
+    const first = event.args.token;
+    const second = event.args.token2;
+    if (objects?.kind !== 'noun' || first?.kind !== 'token' || second?.kind !== 'token') {
+      return failure(ability);
+    }
+    const blocked = gate(ability, ['ability:replacement', 'replacement:tokensInstead']);
+    if (blocked !== null) return blocked;
+    const what = lowerFilter(objects);
+    if (!what.ok) return what;
+    const { zone, ...filter } = what.value;
+    void zone;
+    const tokens: Extract<TokenSpec, { kind: 'preset' | 'custom' }>[] = [];
+    for (const token of [first, second]) {
+      const made = lowerClause(
+        { ...event, verb: 'createToken', args: { token }, optional: false },
+        newContext('ability', []),
+      );
+      if (!made.ok) return made;
+      const [only, ...rest] = made.value;
+      if (
+        only?.kind !== 'createToken' ||
+        rest.length > 0 ||
+        only.token.kind === 'copyOf' ||
+        only.tapped !== undefined ||
+        only.controller !== undefined
+      ) {
+        return failure(ability);
+      }
+      tokens.push(only.token);
+    }
+    return built({ kind: 'tokensInstead', what: filter, mode: 'either', tokens });
   }
   if (event.verb === 'tokensInstead') {
     // "If one or more artifact tokens would be created under your control, that many ... are created instead" (stage P66, D-219, CR 614.1a, 616.1): the engine's
@@ -2016,6 +2060,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:damageDouble',
   'replacement:drawInstead',
   'replacement:drawRedirect',
+  'replacement:drawSplit',
   'replacement:drawRevealUntil',
   'replacement:umbraArmor',
 ];

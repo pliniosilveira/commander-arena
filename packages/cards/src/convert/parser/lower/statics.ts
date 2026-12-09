@@ -2351,7 +2351,14 @@ function lowerOwnStatic(
     return {
       ok: true,
       value: [
-        { kind: 'static', static: { kind: 'opponentsCantCastSpells', spells: spells.value } },
+        {
+          kind: 'static',
+          static: {
+            kind: 'opponentsCantCastSpells',
+            spells: spells.value,
+            ...(effect.during === undefined ? {} : { during: effect.during }),
+          },
+        },
       ],
       rule: ability.rule,
     };

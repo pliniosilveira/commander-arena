@@ -401,6 +401,7 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
           'double',
           'eachOf',
           'copyChosen',
+          'either',
         ])
       ) {
         issue(out, `${path}.mode`, `unknown way ${JSON.stringify(r.mode)}`);
@@ -422,6 +423,19 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
         }
         if ((r as { token?: unknown }).token !== undefined) {
           issue(out, `${path}.token`, 'a replacement of one of each makes no token of its own');
+        }
+      } else if (r.mode === 'either') {
+        // CR 614.1a (Jinnie Fay): "you may instead create that many X tokens or that many Y tokens": at least two tokens the text describes.
+        const tokens: unknown = (r as { tokens?: unknown }).tokens;
+        if (!Array.isArray(tokens) || tokens.length < 2) {
+          issue(out, `${path}.tokens`, 'a choice of tokens names at least two tokens');
+        } else {
+          for (const [i, token] of tokens.entries()) {
+            checkReplacementToken(token, `${path}.tokens[${i}]`, out);
+          }
+        }
+        if ((r as { token?: unknown }).token !== undefined) {
+          issue(out, `${path}.token`, 'a choice of tokens lists them in `tokens`');
         }
       } else if (r.mode === 'copyChosen') {
         // CR 614.1a (Esix): the copies of the chosen creature replace all the tokens; no token of its own, and the tokens it applies to are any.
@@ -539,6 +553,9 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
           'only a replacement of every draw but the first of the draw step is run',
         );
       }
+      return true;
+    case 'drawSplit':
+      // CR 614.1a, 614.11 (Alms Collector): no parameters.
       return true;
     case 'drawRevealUntil':
       // CR 614.1a (Abundance): no parameters; the controller's choices are made as it is used.

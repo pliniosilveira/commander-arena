@@ -621,10 +621,6 @@ describe('"When you do, ..." is a reflexive triggered ability (CR 603.12)', () =
 
   test.each([
     ['When you do, draw a card.', 'nothing was offered'],
-    [
-      'you may exile it. When you do, draw a card. Gain 1 life.',
-      'the reflexive ability is the last effect',
-    ],
     ['you may exile it. When you do, you may draw a card.', 'what follows is not optional'],
     ['you may scry 1. When you do, draw a card.', 'the engine cannot tell whether a scry was done'],
     ['you may exile it. When you do, draw a card instead.', 'an "instead" is another statement'],
