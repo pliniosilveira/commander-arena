@@ -373,6 +373,7 @@ import { SECRET_CHOICES_EFFECT_RULES } from './secret-choices';
 import { SECRET_PLAYER_EFFECT_RULES } from './secret-player';
 import { SECRET_VOTES_EFFECT_RULES } from './secret-votes';
 import { SEEK_OUT_EFFECT_RULES } from './seek-out';
+import { SHARE_KEYWORDS_EFFECT_RULES } from './share-keywords';
 import { SHELL_GAME_EFFECT_RULES } from './shell-game';
 import { SLIVER_D_EFFECT_RULES } from './sliver-d';
 import { SONG_FREYALISE_EFFECT_RULES } from './song-freyalise';
@@ -383,6 +384,7 @@ import { SQUIRRELED_G4_EFFECT_RULES } from './squirreled-g4';
 import { STACK_SPELLS_D_EFFECT_RULES } from './stack-spells-d';
 import { SUSPECT_EFFECT_RULES } from './suspect';
 import { TAP_FOR_EACH_OPPONENT_EFFECT_RULES } from './tap-for-each-opponent';
+import { THAT_MUCH_MANA_EFFECT_RULES } from './that-much-mana';
 import { THAT_SPELL_EFFECT_RULES } from './that-spell';
 import { THE_TOKEN_EFFECT_RULES } from './the-token';
 import { THEN_MAY_RETURN_EFFECT_RULES } from './then-may-return';
@@ -1916,6 +1918,10 @@ export const EFFECT_RULES = [
   // Issue 110 (Llanowar Loamspeaker): "target land you control becomes a 3/3 Elemental creature with haste until end of turn. It's still a land", before `effect.becomes`, which stops at "3/3".
   ...ANIMATE_LAND_EFFECT_RULES,
   ...PRISMARI_G2_EFFECT_RULES,
+  // Neheb, Dreadhorde Champion: "add that much {R}" (the number an earlier instruction counted).
+  ...THAT_MUCH_MANA_EFFECT_RULES,
+  // Odric, Lunarch Marshal: "creatures you control gain first strike until end of turn if a creature you control has first strike. The same is true for ...".
+  ...SHARE_KEYWORDS_EFFECT_RULES,
   ...CHOOSE_NEW_TARGETS_EFFECT_RULES,
   ...MNEMONIC_DELUGE_EFFECT_RULES,
   ...MARDU_SURGE_EFFECT_RULES,

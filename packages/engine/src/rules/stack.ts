@@ -343,6 +343,9 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                   (res.thisWay?.exiledCreatures ?? 0) + (out.thisWay.exiledCreatures ?? 0),
                 exiledCreatureCards:
                   (res.thisWay?.exiledCreatureCards ?? 0) + (out.thisWay.exiledCreatureCards ?? 0),
+                destroyedOwnCreatures:
+                  (res.thisWay?.destroyedOwnCreatures ?? 0) +
+                  (out.thisWay.destroyedOwnCreatures ?? 0),
                 destroyedOwnNontoken:
                   (res.thisWay?.destroyedOwnNontoken ?? 0) +
                   (out.thisWay.destroyedOwnNontoken ?? 0),

@@ -708,6 +708,8 @@ export type ThisWayKind =
   | 'destroyed'
   // D-230: "for each nontoken creature you controlled that was destroyed this way" (Ceaseless Conflict): the creatures the controller of the effect controlled as they were destroyed.
   | 'destroyedOwnNontoken'
+  // CR 701.8, 608.2h (Kaya's Wrath): "the number of creatures you controlled that were destroyed this way": the creatures the controller of the effect controlled as they were destroyed, tokens included.
+  | 'destroyedOwnCreatures'
   // CR 701.8, 608.2h (Blood Money): "for each nontoken creature destroyed this way": the nontoken creatures a `destroy` destroyed, whoever controlled them.
   | 'destroyedNontokenCreatures'
   // CR 701.8, 608.2h (Join the Collective): "the number of nonartifact creatures destroyed this way": the creatures a `destroy` destroyed that were not artifacts as they were destroyed, tokens included, whoever controlled them.

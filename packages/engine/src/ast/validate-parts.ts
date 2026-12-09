@@ -2803,6 +2803,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   sacrificedOwn: 'a sacrifice effect',
   destroyed: 'a destroy effect',
   destroyedOwnNontoken: 'a destroy effect',
+  destroyedOwnCreatures: 'a destroy effect',
   destroyedNontokenCreatures: 'a destroy effect',
   destroyedNonartifactCreatures: 'a destroy effect',
   destroyedValue: 'a destroy effect',
@@ -2852,6 +2853,7 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
     return [
       'destroyed',
       'destroyedOwnNontoken',
+      'destroyedOwnCreatures',
       'destroyedNontokenCreatures',
       'destroyedNonartifactCreatures',
       'destroyedValue',
