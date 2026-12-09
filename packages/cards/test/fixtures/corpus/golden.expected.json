@@ -1,5 +1,5 @@
 {
-  "parserVersion": 275,
+  "parserVersion": 276,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -953,26 +953,10 @@
     "08daa30f-7ce0-4a72-b539-fbb0c585fd73": {
       "name": "Illuna, Apex of Wishes",
       "group": "acceptance",
-      "status": "unsupported",
-      "unparsed": [
-        {
-          "face": 0,
-          "ability": 0,
-          "text": "Mutate {3}{R/G}{U}{U}",
-          "reason": "unrecognised",
-          "closestRule": "none"
-        },
-        {
-          "face": 0,
-          "ability": 2,
-          "text": "Whenever ~ mutates, exile cards from the top of your library until you exile a nonland permanent card. Put that card onto the battlefield or into your hand.",
-          "reason": "unrecognised",
-          "slot": "trigger",
-          "closestRule": "trigger.enters-from-graveyard"
-        }
-      ],
-      "reasons": ["layout \"mutate\" is not supported"],
-      "ast": "7959de6b"
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "463fe105"
     },
     "08dcda8e-704d-444e-a7ca-34586a7f42a7": {
       "name": "Wreck Hunter",
@@ -9557,26 +9541,10 @@
     "66bef5a7-79b7-4a9c-98dc-8670f867f04c": {
       "name": "Nethroi, Apex of Death",
       "group": "acceptance",
-      "status": "unsupported",
-      "unparsed": [
-        {
-          "face": 0,
-          "ability": 0,
-          "text": "Mutate {4}{G/W}{B}{B}",
-          "reason": "unrecognised",
-          "closestRule": "none"
-        },
-        {
-          "face": 0,
-          "ability": 2,
-          "text": "Whenever ~ mutates, return any number of target creature cards with total power 10 or less from your graveyard to the battlefield.",
-          "reason": "unrecognised",
-          "slot": "trigger",
-          "closestRule": "trigger.enters-from-graveyard"
-        }
-      ],
-      "reasons": ["layout \"mutate\" is not supported"],
-      "ast": "86105f62"
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "f16ac82b"
     },
     "66d65cda-e3d1-4a00-8ff3-c6d5ef0ab0c1": {
       "name": "Forbidden Alchemy",
@@ -24059,7 +24027,7 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2721,
+      "supported": 2723,
       "total": 2736
     }
   }
