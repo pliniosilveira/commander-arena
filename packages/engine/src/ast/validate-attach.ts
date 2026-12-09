@@ -382,6 +382,14 @@ export function checkAttachmentFace(
       'attachToRandomOpponent needs an Aura that enchants a player (CR 303.4m)',
     );
   }
+  // CR 303.4m (Archnemesis): "attach this Aura to that player" is the instruction of an Aura that enchants a player.
+  if (!enchantsPlayer && JSON.stringify(abilities).includes('"kind":"attachToPlayer"')) {
+    issue(
+      out,
+      `${path}.abilities`,
+      'attachToPlayer needs an Aura that enchants a player (CR 303.4m)',
+    );
+  }
   // CR 400.7, 607.1 (Animate Dead): "that creature" (`putWithThis`) and "put onto the battlefield with this Aura" (`ObjectFilter.putWithSource`) name what an ability of this same
   // permanent put onto the battlefield (`moveToZone.putWithSource`): a face that reads the link needs the ability that makes it.
   const reads = { link: false, makes: false };

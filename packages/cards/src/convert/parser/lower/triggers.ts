@@ -1319,6 +1319,17 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
       needs: ['selector:triggerAttackedPlayer'],
     };
   }
+  // CR 303.4m, 508.6 (Archnemesis): "that player" of "whenever you attack enchanted player" is the player the Aura enchants, the one player the occurrence names as attacked.
+  if (
+    only.event === 'attackBatch' &&
+    only.attackedEnchantedPlayer === true &&
+    only.actor?.det === 'you'
+  ) {
+    return {
+      selector: { kind: 'triggerAttackedPlayer' },
+      needs: ['selector:triggerAttackedPlayer'],
+    };
+  }
   if (only.actor?.det === 'you') {
     return { selector: { kind: 'you' }, needs: ['selector:you'] };
   }

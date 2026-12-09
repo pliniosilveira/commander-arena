@@ -344,6 +344,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'modeDifferentTargets',
     // CR 700.2: "choose one at random" (`ModeChoice.random`): a mode drawn from the seeded generator as the triggered ability goes on the stack.
     'modeRandom',
+    // Typhoid Mary, Fractured: "choose one at random. If you discarded a card this turn, you choose one instead" (`ModeChoice.randomUnlessDiscarded`).
+    'modeRandomUnlessDiscarded',
     // Counter Blitz deck, group C: "the number of opponents who control a creature with power 4 or greater" (`eachPlayerControlling.opponentsOnly`, CR 102.2).
     'opponentsControlling',
     // Counter Blitz deck, group C: "The owner of target spell, nonland permanent, or card in a graveyard puts it on their choice of the top or bottom of their library" (CR 115.1, 108.3, 401.4): a `TargetSpec` `objectOrSpell` with a `card` half, and an `ownerPutsOnLibrary` that moves a spell or a graveyard card.
@@ -634,6 +636,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'unattach',
     // Maddening Hex (CR 303.4m, 701.3): `attachToRandomOpponent`, "attach this Aura to another one of your opponents chosen at random".
     'attachToRandomOpponent',
+    // Archnemesis (CR 303.4m, 701.3): `attachToPlayer`, "you may attach this Aura to that player".
+    'attachToPlayer',
     'transform',
     'conditional',
     'counterUnlessPays',
@@ -3096,6 +3100,8 @@ export const ABILITY_FEATURES = [
   'modeDifferentTargets',
   /** "At the beginning of combat on your turn, choose one at random —" (CR 700.2): `ModeChoice.random`, the engine chooses the mode with the seeded generator as the ability goes on the stack. */
   'modeRandom',
+  /** "Choose one at random. If you discarded a card this turn, you choose one instead." (CR 700.2, Typhoid Mary, Fractured): `ModeChoice.randomUnlessDiscarded`. */
+  'modeRandomUnlessDiscarded',
   /** "The number of opponents who control a creature with power 4 or greater" (CR 102.2, 109.4): the engine's `eachPlayerControlling` with `opponentsOnly`. */
   /** "Until your next turn, creatures can't attack you unless their controller pays {2} for each of those creatures" (CR 508.1d, 508.1h): the engine's `creaturesCantAttackYou` with `tax`. */
   'attackTaxUntil',
@@ -4689,6 +4695,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   modeAllOrNone: true,
   modeDifferentTargets: true,
   modeRandom: true,
+  modeRandomUnlessDiscarded: true,
   opponentsControlling: true,
   spellPermanentOrCard: true,
   escalateTapCost: true,
@@ -4866,6 +4873,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   attach: true,
   unattach: true,
   attachToRandomOpponent: true,
+  attachToPlayer: true,
   transform: true,
   conditional: true,
   counterUnlessPays: true,

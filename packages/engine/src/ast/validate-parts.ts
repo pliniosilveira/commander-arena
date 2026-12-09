@@ -12791,6 +12791,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.other !== undefined && e.other !== true)
         issue(out, `${path}.other`, 'other is true when present');
       break;
+    case 'attachToPlayer':
+      // CR 701.3, 303.4m (Archnemesis): the Aura is named by reference ("this"), the player by a selector ("that player").
+      checkRef(e.object, 'object', `${path}.object`, scope, out);
+      checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      break;
     case 'unattach':
       // CR 701.3d: the permanent to unattach is named by reference ("this").
       checkRef(e.object, 'object', `${path}.object`, scope, out);

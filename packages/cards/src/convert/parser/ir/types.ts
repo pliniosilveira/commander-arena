@@ -2200,6 +2200,16 @@ export interface IrSentence extends IrNode {
    * `to` (a single number has both the same). The sentences after it, up to the next sentence with a `dieRow`, belong to the row. Read only in the text of a spell.
    */
   readonly dieRow?: { readonly from: number; readonly to: number; readonly open?: true };
+  /**
+   * "That player faces a villainous choice — They sacrifice a nontoken creature of their choice, or they lose 2 life and you draw two cards." (Damocles Base, CR 701.55a): the player
+   * of the trigger ("that player") chooses between the two `options`, each a sentence read on its own, and all actions of the chosen one are performed. The sentence has no clauses.
+   * Lowered to the engine's `chooseOne` with that player as the chooser.
+   */
+  readonly villainous?: {
+    readonly options: readonly [IrSentence, IrSentence];
+    /** The words of each option as the card prints them, for the choice the player is shown. */
+    readonly labels: readonly [string, string];
+  };
 }
 export interface IrBody extends IrNode {
   readonly kind: 'body';
@@ -3317,6 +3327,8 @@ export interface IrModeChoice {
   readonly differentTargets?: true;
   /** "Choose one at random —" (CR 700.2): the engine's `ModeChoice.random`, the mode is drawn from the seeded generator as the triggered ability goes on the stack. */
   readonly random?: true;
+  /** "If you discarded a card this turn, you choose one instead." (Typhoid Mary, Fractured): the engine's `ModeChoice.randomUnlessDiscarded`, only with `random`. */
+  readonly randomUnlessDiscarded?: true;
 }
 
 /** The header line of a modal spell or ability ("Choose one —"), read by the `modal` rules. */
