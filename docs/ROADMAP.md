@@ -156,6 +156,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Karplusan Minotaur (`TargetSpec.chosenBy` opponent): in 3 or 4 seats the first opponent in turn order chooses the target, not each opponent in turn.
 - "Choose a number" with no bound (`chooseNumber`) offers 0 to 20 only; a larger number is not offered.
 - Yusri ("for each flip you lose, ~ deals 2 damage to you"): the damage is one event of twice the flips lost, not one event for each flip.
+- Mayhem without a cost (CR 702.187c, which also plays lands) is not read. A card given "miracle {N}" by two permanents is revealed for the first one in battlefield order, not for the one the owner picks.
 - Mutagen token (`cards/tokens.ts`): defined from the rulings of the Turtle Power cards; the CR 111.10 subrule letter and text were not checked (CR file missing).
 - Link import reads Archidekt only (issue 308). Moxfield sends no CORS headers and may block cloud servers; a copy of the site without the Worker (GitHub Pages) has no link import.
 - Offering (Blast-Furnace Hellkite): a sacrificed permanent whose mana cost has a hybrid or Phyrexian symbol is not offered, and offering is not asked when cast with an alternative cost (CR 702.48).
@@ -706,3 +707,4 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Boreas Charger with no opponent who controls more lands still does a search of zero cards and shuffles the library, which shows in the log.
 - Morophon, the Boundless (`colorCostReduction`): hybrid halves are chosen to remove the most symbols; when two such choices leave different hybrid symbols, the engine picks one and does not ask the caster (CR 118.7e).
 - Tile power and toughness colours: a card that is a copy made "except" with another power and toughness is compared with the printed card of that name when its owner's deck stores one (the view has no base values).
+- "Faces a villainous choice" is read for "that player" only, with two options; the choice of each player of a group (CR 701.55d) and a choice whose option names a target are not read.

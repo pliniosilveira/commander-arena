@@ -5845,6 +5845,23 @@ function runEffect(
       return { ...done(moved.state, moved.events), performed: moved.events.length };
     }
 
+    case 'attachToPlayer': {
+      // CR 701.3, 303.4m (Archnemesis): the Aura goes to the player named, when it could enchant them; a player already enchanted or who cannot be enchanted leaves it where it is.
+      const auraId = resolveObjects(state, effect.object, ctx, targets)[0];
+      const aura = auraId === undefined ? undefined : state.objects[auraId];
+      const seat = resolvePlayers(state, effect.player, ctx, targets)[0];
+      if (
+        aura?.zone !== 'battlefield' ||
+        seat === undefined ||
+        aura.attachedToPlayer === seat ||
+        !canEnchantPlayer(state, aura, seat)
+      ) {
+        return done(state);
+      }
+      const moved = attachToPlayer(next, aura.id, seat);
+      return { ...done(moved.state, moved.events), performed: moved.events.length };
+    }
+
     case 'unattach': {
       // CR 701.3d, 702.151a (Reconfigure): each permanent the reference names that is on the battlefield and attached to a permanent becomes unattached and stays.
       for (const id of resolveObjects(state, effect.object, ctx, targets)) {

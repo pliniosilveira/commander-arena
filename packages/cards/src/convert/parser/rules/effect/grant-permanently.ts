@@ -2,7 +2,7 @@
  * Effect rule of the Blood Rites deck (Clavileño, First of the Blessed): "It gains \"When ~ dies, ...\"" with no duration, a triggered ability given to the object for the rest of the game.
  */
 import { fail, literal, type Parser, pattern, sequence } from '../../combinators';
-import type { IrArg, IrNoun, IrQuotedAbility } from '../../ir/types';
+import type { IrArg, IrDuration, IrNoun, IrQuotedAbility } from '../../ir/types';
 import { defineRule, family, spanned } from '../registry';
 import { readQuotedAbility } from '../static/quoted';
 import { type Clauses, makeClause, single } from './operands';
@@ -52,6 +52,78 @@ export const EFFECT_GAINS_TRIGGERED_ABILITY_PERMANENTLY = defineRule<Clauses>({
     sequence(family<IrNoun>('noun', { only: ['noun.it'] }), literal(' gains '), TRIGGERED_QUOTE),
     ([objects, , ability]) => ({ verb: 'grantAbilityPermanently', args: { objects, ability } }),
   ),
+});
+
+/** A quoted static ability that says only "~ can't be sacrificed" (no period inside the quotes, as Stilt-Man writes it). */
+const CANT_BE_SACRIFICED_QUOTE: Parser<IrQuotedAbility> = (ctx, pos) => {
+  const read = readQuotedAbility(ctx, pos, { mana: false, statics: true, unpunctuated: true });
+  if (!read.ok) return read;
+  const ability = read.value.ability;
+  if (ability.kind !== 'static') return fail(ctx, pos);
+  const statement = ability.statement;
+  return statement.effects.length === 1 &&
+    statement.effects[0]?.kind === 'cantBeSacrificed' &&
+    statement.also === undefined &&
+    statement.condition === undefined
+    ? read
+    : fail(ctx, pos);
+};
+
+/**
+ * `effect.gains-cant-be-sacrificed`: "it gains \"~ can't be sacrificed\" until the end of your next turn" (Stilt-Man, Towering Terror; CR 611.2a, 613.1f, 701.21a, 101.2, 500.1): the permanent an
+ * earlier sentence named (the one it gained control of) has the static ability `cantBeSacrificed` through the end of the next turn of the controller. The engine's `grantAbility` with the duration
+ * `untilEndOfYourNextTurn`. Not read: another duration or none, another quoted ability or two, a keyword with it, a target or a group as the subject.
+ */
+export const EFFECT_GAINS_CANT_BE_SACRIFICED = defineRule<Clauses>({
+  id: 'effect.gains-cant-be-sacrificed',
+  family: 'effect',
+  leading: ['it'],
+  cites: [
+    'CR 611.2a (Continuous Effects)',
+    'CR 613.1f (Interaction of Continuous Effects)',
+    'CR 701.21a (Sacrifice)',
+    'CR 101.2 (Golden Rules)',
+    'CR 500.1 (Beginning of the Turn)',
+  ],
+  examples: [
+    'it gains "~ can\'t be sacrificed" until the end of your next turn',
+    'it gains "~ can\'t be sacrificed." until the end of your next turn',
+  ],
+  rejects: [
+    'it gains "~ can\'t be sacrificed"',
+    'it gains "~ can\'t be sacrificed" until end of turn',
+    'it gains "~ can\'t be sacrificed" until your next turn',
+    'it gains "~ can\'t be sacrificed or exiled" until the end of your next turn',
+    'it gains "~ can\'t be sacrificed" and flying until the end of your next turn',
+    'it gains flying until the end of your next turn',
+    'it gains "Draw a card" until the end of your next turn',
+    'they gain "~ can\'t be sacrificed" until the end of your next turn',
+    'target creature gains "~ can\'t be sacrificed" until the end of your next turn',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      family<IrNoun>('noun', { only: ['noun.it'] }),
+      literal(' gains '),
+      CANT_BE_SACRIFICED_QUOTE,
+      spanned(literal(' until the end of your next turn')),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [objects, , ability, ended] = r.value;
+    const id = 'effect.gains-cant-be-sacrificed';
+    const duration: IrDuration = {
+      kind: 'duration',
+      scope: 'untilEndOfNextTurn',
+      span: ended.span,
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: [
+        { ...makeClause(id, 'grantCantBeSacrificed', { objects, ability }, ended.span), duration },
+      ],
+      pos: r.pos,
+    };
+  },
 });
 
 /**
@@ -106,5 +178,6 @@ export const EFFECT_RETURN_EXILED_CARD_TAPPED = defineRule<Clauses>({
 
 export const GRANT_PERMANENTLY_EFFECT_RULES = [
   EFFECT_GAINS_TRIGGERED_ABILITY_PERMANENTLY,
+  EFFECT_GAINS_CANT_BE_SACRIFICED,
   EFFECT_RETURN_EXILED_CARD_TAPPED,
 ];

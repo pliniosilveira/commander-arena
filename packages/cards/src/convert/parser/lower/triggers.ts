@@ -438,6 +438,14 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         ...(t.revealed === undefined ? {} : { revealed: t.revealed }),
       });
     }
+    case 'connives': {
+      // CR 701.50f: "~ connives", "a creature you control connives".
+      const blocked = missingFeatures(['trigger:connives']);
+      if (blocked.length > 0) return failure(t, blocked);
+      const what = whatOf(t, ctx);
+      if (!what.ok) return what;
+      return ok({ kind: 'connives', what: what.value });
+    }
     case 'turnedFaceUp': {
       // CR 701.40b, 708.8: "~ is turned face up", "a permanent you control is turned face up", "you turn a permanent face up" (`by`: the player who turned it).
       const blocked = missingFeatures(['trigger:turnedFaceUp']);
@@ -1308,6 +1316,17 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
   }
   // CR 508.6, 603.2c (Soaring Lightbringer): "that player" of "whenever you attack a player" is the player this occurrence of the trigger attacked, not the attacking player.
   if (only.event === 'attackBatch' && only.eachAttackedPlayer === true) {
+    return {
+      selector: { kind: 'triggerAttackedPlayer' },
+      needs: ['selector:triggerAttackedPlayer'],
+    };
+  }
+  // CR 303.4m, 508.6 (Archnemesis): "that player" of "whenever you attack enchanted player" is the player the Aura enchants, the one player the occurrence names as attacked.
+  if (
+    only.event === 'attackBatch' &&
+    only.attackedEnchantedPlayer === true &&
+    only.actor?.det === 'you'
+  ) {
     return {
       selector: { kind: 'triggerAttackedPlayer' },
       needs: ['selector:triggerAttackedPlayer'],
@@ -2559,6 +2578,8 @@ function lowerTriggeredAbility(
     ((repeats && c.verb === 'search') ||
       // Lorehold group 1: "you may exile one of them from your graveyard": the engine's choice of none or one card is the question.
       c.verb === 'exileOneOfThem' ||
+      // Superior Foes of Spider-Man: "you may exile the top card of your library. If you do, you may play that card until ...": the engine's `may` of the exile asks the question, and the play reads what it did.
+      c.verb === 'mayExileTopPlayUntilAnother' ||
       c.verb === 'castCard' ||
       c.verb === 'castThisFromGraveyard' ||
       c.verb === 'castMovedFree' ||
@@ -3036,6 +3057,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:fights',
   'trigger:finalChapterResolves',
   'trigger:explores',
+  'trigger:connives',
   'trigger:blocks',
   'trigger:becomesBlocked',
   'trigger:becomesUnblocked',

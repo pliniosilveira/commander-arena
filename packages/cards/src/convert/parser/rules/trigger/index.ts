@@ -42,6 +42,7 @@ import { CAST_WHILE_TRIGGER_RULES } from './cast-while';
 import { CLASH_TRIGGER_RULES } from './clash';
 import { CLASS_TRIGGER_RULES } from './class';
 import { COIN_FLIP_TRIGGER_RULES } from './coin-flip';
+import { CONNIVES_TRIGGER_RULES } from './connives';
 import { CONTROL_TRIGGER_RULES } from './control';
 import { CONTROL_GAIN_TRIGGER_RULES } from './control-gain';
 import { COUNTERS_REMOVED_TRIGGER_RULES } from './counters-removed';
@@ -71,6 +72,7 @@ import { GALADRIEL_G1_TRIGGER_RULES } from './galadriel-g1';
 import { GALADRIEL_G3_TRIGGER_RULES } from './galadriel-g3';
 import { GIFT_TRIGGER_RULES } from './gift';
 import { GISA_G2_TRIGGER_RULES } from './gisa-g2';
+import { GOADED_BATCH_TRIGGER_RULES } from './goaded-batch';
 import { GRAVEYARD_EVENTS_TRIGGER_RULES } from './graveyard-events';
 import { HASHATON_G1_TRIGGER_RULES } from './hashaton';
 import { HASHATON_G9_TRIGGER_RULES } from './hashaton-g9';
@@ -2039,6 +2041,7 @@ export const TRIGGER_RULES = [
   // CR 701.44a: "a creature you control explores", with the card revealed.
   ...EXPLORES_TRIGGER_RULES,
   ...FIGHTS_TRIGGER_RULES,
+  ...CONNIVES_TRIGGER_RULES,
   ...ENCHANTED_MANA_TRIGGER_RULES,
   // Ever-Watching Threshold: "an opponent attacks" with no creatures named.
   ...OPPONENT_ATTACKS_TRIGGER_RULES,
@@ -2076,6 +2079,7 @@ export const TRIGGER_RULES = [
   // Stage P31 (D-140): a group dealing combat damage, tapping for mana, a state, and "enters during the declare attackers step", which
   // `trigger.enters` would stop at.
   ...ARTIFACT_TRIGGER_RULES,
+  ...GOADED_BATCH_TRIGGER_RULES,
   // Teenage Mutant Ninja Turtles Commander deck (Heroes in a Half Shell): "one or more Mutants, Ninjas, and/or Turtles you control deal combat damage to a player".
   ...DAMAGE_BATCH_SUBTYPES_TRIGGER_RULES,
   TRIGGER_ENTERS,

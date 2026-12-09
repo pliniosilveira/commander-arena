@@ -349,6 +349,8 @@ function leadCondition(ifYouDo: boolean): Parser<IrCondition> {
             ? [
                 'condition.kicked',
                 'condition.if-you-do',
+                // Helmut Zemo, Mastermind (CR 608.2g): "If you cast a spell this way, ..." after "you may cast target ... card from your graveyard."
+                'condition.if-you-cast-this-way',
                 // Stage P52 (D-210): "If the player doesn't," after "target opponent may have you ...".
                 'condition.player-declines',
                 'condition.each-opponent-declines',
@@ -703,6 +705,18 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
         step: 'combatDamageUntilNextTurn' as const,
         whose: 'you' as const,
         those: (m[1]?.toLowerCase() === 'that creature' ? 'one' : 'several') as 'one' | 'several',
+      }),
+    ),
+    // Kang Dynasty (CR 603.7, 603.7c, 510.2, 500.1, 115.1): "Until your next turn, whenever any of those creatures deals combat damage to a player, ": a delayed ability for each creature the
+    // slot before it chose with one target for each opponent, until the next turn of the controller.
+    map(
+      literal(
+        'until your next turn, whenever any of those creatures deals combat damage to a player, ',
+      ),
+      () => ({
+        step: 'combatDamageUntilNextTurn' as const,
+        whose: 'you' as const,
+        those: 'perOpponent' as const,
       }),
     ),
     // Love on the Battlefield (CR 603.7, 603.7c, 510.2): "Whenever either of those creatures deals combat damage to a player this combat, ": the creatures an attack batch trigger

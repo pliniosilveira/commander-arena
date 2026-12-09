@@ -62,16 +62,21 @@ const ANY_TYPE_SPELLS_ID = 'effect.any-type-for-spells-cast-this-way';
 
 /**
  * `effect.any-type-for-spells-cast-this-way`: "Mana of any type can be spent to cast spells this way." (Black Cat, Cunning Thief; CR 609.4b, 601.2f): the same rider with no "if", said of the
- * permission to play the cards the sentence before it exiled. Not read: "any color", "cast that spell", "if", another sentence, a duration, a second instruction.
+ * permission to play the cards the sentence before it exiled; "a spell this way" (Klaw, Master of Sound) says the same for a permission over one card. Not read: "any color", "cast that spell", "if",
+ * another sentence, a duration, a second instruction.
  */
 export const EFFECT_ANY_TYPE_FOR_SPELLS_CAST_THIS_WAY = defineRule<Clauses>({
   id: ANY_TYPE_SPELLS_ID,
   family: 'effect',
   leading: ['mana'],
   cites: ['CR 609.4b (Effects)', 'CR 601.2f (Casting Spells)'],
-  examples: ['mana of any type can be spent to cast spells this way'],
+  examples: [
+    'mana of any type can be spent to cast spells this way',
+    'mana of any type can be spent to cast a spell this way',
+  ],
   rejects: [
     'mana of any color can be spent to cast spells this way',
+    'mana of any type can be spent to cast a spell',
     'mana of any type can be spent to cast that spell',
     'mana of any type can be spent to cast spells',
     'mana of any type can be spent to cast spells this way this turn',
@@ -80,7 +85,12 @@ export const EFFECT_ANY_TYPE_FOR_SPELLS_CAST_THIS_WAY = defineRule<Clauses>({
   ],
   parse: (ctx, pos) => {
     const r = spanned(
-      pattern(new RegExp(`mana of any type can be spent to cast spells this way${NOT_MORE}`, 'iu')),
+      pattern(
+        new RegExp(
+          `mana of any type can be spent to cast (?:spells|a spell) this way${NOT_MORE}`,
+          'iu',
+        ),
+      ),
     )(ctx, pos);
     if (!r.ok) return r;
     return {

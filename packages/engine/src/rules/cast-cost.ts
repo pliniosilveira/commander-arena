@@ -464,7 +464,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
       ? (escapeCost?.cost ?? null)
       : miracleGrant !== null
         ? // The mana cost as printed: its {X} is announced before the generic mana is reduced (below).
-          grantedMiracleCost(face, 0, reduceGeneric)
+          grantedMiracleCost(face, 0, reduceGeneric, undefined, miracleGrant.cost)
         : isNamedAlternative(alternative)
           ? ((alternative === 'madness'
               ? madnessCostOfFace(face)
@@ -481,6 +481,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     (request.kicks ?? (request.kicked ? 1 : 0)) > 0,
     // A printed escape cost has no X to announce; one something gave the card may be the mana cost.
     alternativeOf(face, 'escape') === null ? (escapeCost?.cost ?? null) : null,
+    miracleGrant?.cost !== undefined,
   );
   const x = hasX(perX) ? (request.x ?? 0) : 0;
   // CR 118.9 (D-656): "You may cast this card from your graveyard by paying {2}{W} rather than paying its mana cost": the alternative cost of the card's own ability.
@@ -506,7 +507,10 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
             ? // D-274: the X of a miracle cost is the announced one (every other named alternative has none).
               // CR 118.7a, 107.3a: a miracle cost "equal to its mana cost reduced by {4}" takes the generic mana off the cost with its X announced.
               miracleGrant !== null
-              ? reduceGeneric(withX(manaSymbolsOf(named), x), miracleGrant.reduce)
+              ? miracleGrant.cost !== undefined
+                ? // CR 118.9, 202.1: a miracle cost of its own is paid as it is; {0} is nothing to pay (as a free cast's), not a symbol to spend mana on.
+                  manaSymbolsOf(named).filter((s) => s !== '0')
+                : reduceGeneric(withX(manaSymbolsOf(named), x), miracleGrant.reduce)
               : withX(manaSymbolsOf(named), x)
             : fromGraveyard !== null
               ? manaSymbolsOf(fromGraveyard)
@@ -864,6 +868,10 @@ export function spellXCostOf(
     alternative === 'escape' && alternativeOf(face, 'escape') === null
       ? (escapeOf(state, spell, face)?.cost ?? null)
       : null,
+    // CR 702.94a: a miracle cost of its own a permanent gave the card ("miracle {0}") has no {X}.
+    alternative === 'miracle' &&
+      namedAlternativeCostOf(face, 'miracle') === null &&
+      (spell.stack?.miracleGrant ?? spell.miracleGrant)?.cost !== undefined,
   );
 }
 

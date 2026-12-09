@@ -300,7 +300,12 @@ function runQueue(input: GameState): PutResult {
         });
         continue;
       }
-      if (sets.length > 1 && modal.choose.random === true) {
+      // CR 700.2, 701.9 (Typhoid Mary, Fractured): "If you discarded a card this turn, you choose one instead": the controller has discarded a card this turn (the turn log
+      // records it by seat), so the modes are chosen by them as for any "choose one".
+      const choosesInstead =
+        modal.choose.randomUnlessDiscarded === true &&
+        (state.turnLog.discards ?? []).some((d) => d.seat === trigger.controller);
+      if (sets.length > 1 && modal.choose.random === true && !choosesInstead) {
         // CR 700.2 ("choose one at random"): the engine draws one of the modes that can be chosen from the seeded generator as the ability goes on the stack, so
         // players can respond knowing it (SPEC 4.2: all randomness comes from the state's generator). Targets are then chosen for that mode as for any trigger.
         const [index, rng] = nextInt(state.rng, sets.length);

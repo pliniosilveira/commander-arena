@@ -348,12 +348,12 @@ const UNLESS: readonly Line[] = [
   },
   {
     kind: 'enchantment',
-    text: "Whenever an opponent casts their first noncreature spell each turn, draw a card unless that player pays {X}, where X is ~'s power.",
+    text: "Whenever an opponent casts their second noncreature spell each turn, draw a card unless that player pays {X}, where X is ~'s power.",
     expect: no(
-      "their first noncreature spell each turn, draw a card unless that player pays {X}, where X is ~'s power.",
+      "their second noncreature spell each turn, draw a card unless that player pays {X}, where X is ~'s power.",
       'trigger.cast',
     ),
-    note: 'replay: 1 card; "first ... each turn" is not an event the engine reads, and {X} has no value here',
+    note: 'replay: 1 card; "second ... each turn" is not an event the engine reads (the first is, since The Frightful Four), and {X} has no value here',
   },
   {
     kind: 'enchantment',

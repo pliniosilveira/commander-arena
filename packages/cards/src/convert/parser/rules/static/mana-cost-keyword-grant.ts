@@ -433,9 +433,98 @@ export const STATIC_GRAVEYARD_CARDS_HAVE_ENCORE_MANA_COST = defineRule<IrStatic>
   },
 });
 
+const MIRACLE_OWN_COST = 'static.nonland-cards-in-hand-have-miracle-cost';
+
+/**
+ * `static.nonland-cards-in-hand-have-miracle-cost`: "Nonland cards in your hand have miracle {0}." (Molecule Man; CR 702.94a: Miracle, 118.9, 613.1f, 604.3). The cards of the hand of the
+ * controller of the permanent that are not lands (or are of the card types named) have a miracle cost of their own, plain mana, for as long as the permanent is on the battlefield:
+ * the first card drawn in a turn may be revealed and cast for it as the reveal's trigger resolves. The engine's `grantKeywordFromManaCost` of `miracle` with a `cost`. Not read: another
+ * zone, another keyword, a cost with {X}, a hybrid or Phyrexian symbol or text instead of mana, "each", cards of another player, "until end of turn".
+ */
+export const STATIC_NONLAND_CARDS_HAVE_MIRACLE_COST = defineRule<IrStatic>({
+  id: MIRACLE_OWN_COST,
+  family: 'static',
+  leading: ['nonland'],
+  cites: [
+    'CR 702.94a (Miracle)',
+    'CR 118.9 (Alternative Costs)',
+    'CR 613.1f (Interaction of Continuous Effects)',
+    'CR 604.3 (Handling Static Abilities)',
+  ],
+  examples: [
+    'Nonland cards in your hand have miracle {0}.',
+    'Nonland cards in your hand have miracle {1}{W}.',
+    'Nonland cards in your hand have miracle {2}.',
+  ],
+  rejects: [
+    'Nonland cards in your hand have miracle {0}',
+    'Nonland cards in your hand have miracle.',
+    'Nonland cards in your hand have miracle {X}.',
+    'Nonland cards in your hand have miracle {W/U}.',
+    'Nonland cards in your hand have miracle {B/P}.',
+    'Nonland cards in your graveyard have miracle {0}.',
+    "Nonland cards in an opponent's hand have miracle {0}.",
+    'Each nonland card in your hand has miracle {0}.',
+    'Nonland cards in your hand have madness {0}.',
+    'Nonland cards in your hand have miracle {0} until end of turn.',
+    'Nonland cards in your hand have miracle {0} and flying.',
+  ],
+  parse: (ctx, pos) => {
+    const lead = pattern(/nonland cards in your hand have miracle /iu)(ctx, pos);
+    if (!lead.ok) return lead;
+    const symbols = pattern(/((?:\{(?:\d+|[WUBRGC])\})+)\.(?![\p{L}\p{N}])/iu)(ctx, lead.pos);
+    if (!symbols.ok) return symbols;
+    const cost = [...(symbols.value[1] ?? '').matchAll(/\{([^}]+)\}/gu)].map((m) =>
+      (m[1] ?? '').toUpperCase(),
+    );
+    // CR 118.9: several generic symbols would be one amount; the cost is read as the mana symbols the card prints.
+    const wordsEnd = lead.pos - ' have miracle '.length;
+    const cards: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter: { notTypes: ['land'], card: true, raw: ctx.text.slice(pos, wordsEnd) },
+      upTo: false,
+      plural: true,
+      other: false,
+      span: { start: pos, end: wordsEnd },
+      rule: MIRACLE_OWN_COST,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject: {
+          kind: 'noun',
+          det: 'you',
+          filter: { raw: 'You' },
+          upTo: false,
+          plural: false,
+          other: false,
+          span: { start: pos, end: pos + 4 },
+          rule: MIRACLE_OWN_COST,
+        },
+        effects: [
+          {
+            kind: 'manaCostKeywordGrant',
+            cards,
+            keyword: 'miracle',
+            reduce: 0,
+            exile: 0,
+            cost,
+          },
+        ],
+        span: { start: pos, end: symbols.pos },
+        rule: MIRACLE_OWN_COST,
+      },
+      pos: symbols.pos,
+    };
+  },
+});
+
 export const MANA_COST_KEYWORD_GRANT_STATIC_RULES = [
   STATIC_CARDS_HAVE_KEYWORD_FROM_MANA_COST,
   STATIC_SUBTYPE_CARDS_HAVE_RETRACE,
   STATIC_SUBTYPE_CARDS_HAVE_MADNESS,
   STATIC_GRAVEYARD_CARDS_HAVE_ENCORE_MANA_COST,
+  STATIC_NONLAND_CARDS_HAVE_MIRACLE_COST,
 ];

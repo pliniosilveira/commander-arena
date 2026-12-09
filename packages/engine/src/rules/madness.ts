@@ -70,6 +70,7 @@ export function discardOne(
           ...moved.state,
           turnLog: {
             ...moved.state.turnLog,
+
             discardedOrFromLibrary: [
               ...(moved.state.turnLog.discardedOrFromLibrary ?? []),
               moved.newObject,
@@ -77,6 +78,14 @@ export function discardOne(
           },
         }
       : moved.state;
+  // CR 701.9, 702.187b (Mayhem): every discard is noted with the player and the object it became, whether it went to the graveyard, to exile (madness) or nowhere.
+  const logged = {
+    ...kept,
+    turnLog: {
+      ...kept.turnLog,
+      discards: [...(kept.turnLog.discards ?? []), { seat, object: moved.newObject }],
+    },
+  };
   const events: GameEvent[] = [
     ...moved.events,
     { kind: 'discarded', seat, object: id, to: moved.newObject },
@@ -84,5 +93,5 @@ export function discardOne(
   if (madness && moved.newObject !== null) {
     events.push({ kind: 'madnessExiled', seat, object: moved.newObject });
   }
-  return { state: kept, events };
+  return { state: logged, events };
 }

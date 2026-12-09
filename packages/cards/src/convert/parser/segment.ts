@@ -34,6 +34,7 @@ import {
   PREVENT_REFLECT_TRIPLE_JOINS,
 } from './segment-prevent-reflect';
 import { REVEAL_UNTIL_TRIPLE_JOINS } from './segment-reveal-until';
+import { SUSPEND_GRANT_PAIR_JOINS, SUSPEND_GRANT_TRIPLE_JOINS } from './segment-suspend-grant';
 
 export type FaceKind = 'spell' | 'permanent';
 
@@ -235,12 +236,14 @@ function insideGraveyardEventList(text: string, at: number): boolean {
 }
 
 /**
- * Whether the comma at `at` separates two types of a list of spells in the trigger ("Whenever you cast an Aura, Equipment, or Vehicle spell, draw a card"; D-644): the words before it are
+ * Whether the comma at `at` separates two types of a list of spells in the trigger ("Whenever you cast an Aura, Equipment, or Vehicle spell, draw a card"; D-644; "your first instant, sorcery, or Villain spell each turn", Lady Loki): the words before it are
  * the start of the list after "cast" or "casts", and the words after it end the list with "spell". The comma after "spell" is the one that ends the trigger.
  */
 function insideSpellTypeList(text: string, at: number): boolean {
   return (
-    /(?:cast|casts) an? [A-Za-z-]+(?:, [A-Za-z-]+)*$/u.test(text.slice(Math.max(0, at - 70), at)) &&
+    /(?:cast|casts) (?:an? |your first |their first )[A-Za-z-]+(?:, [A-Za-z-]+)*$/u.test(
+      text.slice(Math.max(0, at - 70), at),
+    ) &&
     /^, (?:[A-Za-z-]+, )*(?:or )?[A-Za-z-]+ spells?(?![\p{L}\p{N}])/u.test(text.slice(at, at + 80))
   );
 }
@@ -1001,6 +1004,13 @@ const THEN_IF_CHOSEN_STILL_SEARCH =
 const EXILE_TOP_CARD_SENTENCE = /(?:^|, )exile the top card of your library\.$/i;
 const PLAY_UNTIL_EXILE_ANOTHER =
   /^you may play (?:that card|it) until you exile another card with ~\.$/i;
+/**
+ * "..., you may exile the top card of your library. If you do, you may play that card until you exile another card with ~." (Superior Foes of Spider-Man, CR 607.2a, 608.2c): the same permission,
+ * after an offer to exile the card; the two sentences are read as one instruction.
+ */
+const MAY_EXILE_TOP_CARD_SENTENCE = /(?:^|, )you may exile the top card of your library\.$/i;
+const IF_YOU_DO_PLAY_UNTIL_EXILE_ANOTHER =
+  /^if you do, you may play (?:that card|it) until you exile another card with ~\.$/i;
 
 /**
  * "An opponent chooses one of the exiled cards. You put that card on the bottom of your library and return the other to the battlefield tapped." (stage P72, D-232): the second
@@ -1097,7 +1107,7 @@ const CAST_SPELL_FROM_YOUR_GRAVEYARD_FREE =
  * Spellcraft deck, group G, CR 601.2, 614.1a): the rider of a cast that pays the mana cost (`effect.cast-own-graveyard-card`), so the two sentences are one instruction.
  */
 const CAST_FROM_YOUR_GRAVEYARD_PAID =
-  /(?:^|, )you may cast target [^.,]* cards? from your graveyard\.$/i;
+  /(?:^|, )you may cast target [^.,]* cards?(?: with mana value (?:less than or equal to (?:~['’]s|his|her) power|\d+ or less))? from your graveyard\.$/i;
 const CAST_FROM_YOUR_GRAVEYARD_FREE =
   /(?:^|, )you may cast target [^.,]* cards? [^.,]*from your graveyard without paying its mana cost\.$/i;
 
@@ -1448,6 +1458,13 @@ const NAMED_TOKEN_ENTERS_TAPPED_ATTACKING = /^[^.]+ enters tapped and attacking\
 const CREATE_COPY_TOKEN = /(?:^|, )create a token that['’]s a copy of [^.]*\.$/i;
 const TOKEN_ENTERS_TAPPED_ATTACKING_THAT_PLAYER =
   /^the token enters tapped and attacking that player\.$/i;
+/**
+ * "For each card you've discarded this turn, create a token that's a copy of ~, except the token isn't legendary. The tokens enter tapped and attacking." (Living Laser, CR 508.4, 110.5b):
+ * the second sentence says how the copies of the first enter, so the two are one instruction (`effect.for-each-create`).
+ */
+const FOR_EACH_CREATE_COPY_TOKEN =
+  /(?:^|, )for each [^.,]*, create a token that['’]s a copy of [^.]*\.$/i;
+const TOKENS_ENTER_TAPPED_ATTACKING = /^the tokens enter tapped and attacking\.$/i;
 const TOKENS_HAVE_QUOTED_ABILITY = /^they have ["“].*["”]\.?$/i;
 /**
  * "At the beginning of the next end step, if any of those cards remain exiled, put them into your graveyard, then create a 0/1 colorless Eldrazi Spawn creature token for each card put
@@ -1505,6 +1522,15 @@ const PLAYER_EXILES_UNTIL_CAST =
 const PUT_REVEALED_NOT_CAST_BOTTOM =
   /^put all revealed cards not cast this way on the bottom of your library in a random order\.$/i;
 const MAY_CAST_THAT_CARD_FREE = /^you may cast that card without paying its mana cost\.$/i;
+/**
+ * "Exile it, then exile cards from the top of your library until you exile a nonland card. ~ deals damage to each opponent equal to the difference between that spell's mana value and
+ * that nonland card's mana value. You may cast that card without paying its mana cost." (Lady Loki, CR 601.2i, 701.13, 202.3, 608.2g, 118.9): "that card" and "that nonland card" are the card the
+ * first sentence found, so the three are one instruction, kept together for `effect.exile-spell-until-damage-cast`.
+ */
+const EXILE_IT_THEN_UNTIL_NONLAND =
+  /(?:^|, )exile it, then exile cards from the top of your library until you exile a nonland card\.$/i;
+const DAMAGE_DIFFERENCE_OF_SPELL_AND_FOUND =
+  /^~ deals damage to each opponent equal to the difference between that spell['’]s mana value and that nonland card['’]s mana value\.$/i;
 /**
  * "Then if you cast it from your hand, exile cards from the top of your library until you exile a nonland card. You may cast that card by paying an amount of {E} equal to its mana value
  * rather than paying its mana cost." (Amped Raptor, CR 701.13, 608.2g, 118.9): "that card" is the card the first sentence exiles, so the two are one instruction
@@ -1904,6 +1930,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         ...CHOOSE_TARGET_REDIRECT_DIES_TRIPLE_JOINS,
         ...ASSIMILATE_TRIPLE_JOINS,
         ...REVEAL_UNTIL_TRIPLE_JOINS,
+        ...SUSPEND_GRANT_TRIPLE_JOINS,
       ].some(([first, second, third]) => said(a, first) && said(b, second) && said(c, third))
     ) {
       // Tempt with Discovery, Selvala, Explorer Returned: three sentences of one instruction (`segment-peace-offering.ts`).
@@ -2056,6 +2083,15 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(a, CHOOSE_GRAVEYARD_CARD_SENTENCE) &&
       said(b, MAY_CAST_IT_THIS_TURN) &&
       said(c, EXILE_THAT_SPELL_INSTEAD_YOUR)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, EXILE_IT_THEN_UNTIL_NONLAND) &&
+      said(b, DAMAGE_DIFFERENCE_OF_SPELL_AND_FOUND) &&
+      said(c, MAY_CAST_THAT_CARD_FREE)
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;
@@ -2223,6 +2259,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, CREATE_TOKENS) && said(b, TOKENS_HAVE_QUOTED_ABILITY)) ||
         (said(a, CREATE_NAMED_TOKEN) && said(b, NAMED_TOKEN_ENTERS_TAPPED_ATTACKING)) ||
         (said(a, CREATE_COPY_TOKEN) && said(b, TOKEN_ENTERS_TAPPED_ATTACKING_THAT_PLAYER)) ||
+        (said(a, FOR_EACH_CREATE_COPY_TOKEN) && said(b, TOKENS_ENTER_TAPPED_ATTACKING)) ||
         (said(a, LOOK_AT_DEFENDERS_HAND) && said(b, PUT_CREATURE_FROM_IT_ATTACKING)) ||
         (said(a, DELAYED_TOKENS_FOR_EACH_GRAVEYARD) && said(b, THOSE_TOKENS_HAVE_QUOTED_ABILITY)) ||
         (said(a, CREATE_TOKEN_FOR_EACH) && said(b, THOSE_TOKENS_HAVE_QUOTED_ABILITY)) ||
@@ -2261,10 +2298,13 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         // Counter Blitz deck, group C (Summon: Valefor): each opponent's choice and the move of the permanents chosen.
         COUNTER_BLITZ_C_JOINS.some(([first, second]) => said(a, first) && said(b, second)) ||
         // Tempt with Bunnies: the offer to each opponent and what the controller does for each who accepts.
-        [...PEACE_OFFERING_PAIR_JOINS, ...PREVENT_REFLECT_PAIR_JOINS].some(
-          ([first, second]) => said(a, first) && said(b, second),
-        ) ||
+        [
+          ...PEACE_OFFERING_PAIR_JOINS,
+          ...PREVENT_REFLECT_PAIR_JOINS,
+          ...SUSPEND_GRANT_PAIR_JOINS,
+        ].some(([first, second]) => said(a, first) && said(b, second)) ||
         (said(a, EXILE_TOP_CARD_SENTENCE) && said(b, PLAY_UNTIL_EXILE_ANOTHER)) ||
+        (said(a, MAY_EXILE_TOP_CARD_SENTENCE) && said(b, IF_YOU_DO_PLAY_UNTIL_EXILE_ANOTHER)) ||
         (said(a, EXILE_AT_RANDOM) && said(b, PLAY_THE_EXILED_CARD)) ||
         (said(a, CHOOSE_EXILED_WITH) && said(b, MAY_CAST_THAT_FREE)) ||
         (said(a, CHOOSE_GRAVEYARD_CARD_SENTENCE) && said(b, MAY_CAST_IT_THIS_TURN)) ||

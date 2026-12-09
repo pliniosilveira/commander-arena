@@ -103,5 +103,8 @@ export function runExileUntilFound(
     ];
     return { ...done({ ...next, rng }, events, moves), lastMoved: exiled };
   }
-  return { ...done(next, events), lastMoved: effect.restToBottom === true ? found : exiled };
+  return {
+    ...done(next, events),
+    lastMoved: effect.restToBottom === true || effect.onlyFound === true ? found : exiled,
+  };
 }

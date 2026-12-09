@@ -441,7 +441,11 @@ describe('"target player\'s graveyard": the cards of a graveyard selected by the
 
   test.each([
     ['Exile target player’s library.', '’s library.', 'noun.player-graveyard'],
-    ['Exile target player’s graveyard and library.', 'library.', 'spell.effect'],
+    [
+      'Exile target player’s graveyard and library.',
+      'library.',
+      'effect.exile-with-time-counters-suspend',
+    ],
     ['Exile your graveyard.', 'your graveyard.', 'effect.exile-attacker-if-chosen-player'],
   ])('%s stops at "%s"', (text, stoppedAt, closestRule) => {
     expect(dropped(text, 'sorcery')).toMatchObject({

@@ -482,6 +482,9 @@ class Binder {
             (a.groupLine !== true || /^those /iu.test(noun.filter.raw.trim())) &&
             (a.tokens !== true || pronoun.each === true) &&
             (a.noun.plural ||
+              // Kang Dynasty (CR 115.1, 608.2c): "For each opponent, tap up to one target creature that player controls. Goad those creatures": the one slot takes a target for each opponent,
+              // and "those creatures" are the ones it chose.
+              (a.noun.perOpponent === true && /^those /iu.test(noun.filter.raw.trim())) ||
               (a.noun.det === 'each' && /^(?:each of )?those /iu.test(noun.filter.raw.trim()))),
         );
         break;
@@ -1218,6 +1221,25 @@ class Binder {
     const bound = {
       ...body,
       sentences: body.sentences.map((s) => {
+        // Damocles Base (CR 701.55a): "that player faces a villainous choice — A, or B": each option is bound on its own, with the antecedents the sentence started with ("they" is the player of the
+        // trigger in both), and what one option names is not an antecedent of the other.
+        if (s.villainous !== undefined) {
+          const mark = this.antecedents.length;
+          const options = s.villainous.options.map((option) => {
+            const [bound] = this.body({
+              kind: 'body',
+              sentences: [option],
+              span: option.span,
+              rule: 'body',
+            }).sentences;
+            this.antecedents.length = mark;
+            return bound ?? option;
+          });
+          const [a, b] = options;
+          return a === undefined || b === undefined
+            ? s
+            : { ...s, villainous: { ...s.villainous, options: [a, b] as const } };
+        }
         // "If it's a Zombie card, ...": the pronoun of the condition (stage P30) comes before the clauses of its sentence.
         const test = s.condition?.test;
         // Bruse Tarl (CR 608.2c): "Exile the top card of your library. If it's a land card, ...": "it" of the test is the one card the exile took, the engine's `moved`.
@@ -1335,6 +1357,8 @@ const SELF_EVENTS: ReadonlySet<string> = new Set([
   'explores',
   // CR 701.14a: the creature has just fought and is still the object "it" names (it may have left; the engine reads it as it was).
   'fights',
+  // CR 701.50f: the permanent has just connived and is still the object "it" names (it may have left; the engine reads it as it was).
+  'connives',
   // CR 701.40b, 708.8: the permanent has just been turned face up, and is on the battlefield.
   'turnedFaceUp',
   'finalChapterResolves',

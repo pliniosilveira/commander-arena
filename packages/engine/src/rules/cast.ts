@@ -2453,6 +2453,10 @@ function finishCast(state: GameState, events: GameEvent[]): Result {
             ...(xSymbolCount(derive(next, getObject(next, casting.object)).manaCost ?? []) > 0
               ? { hasX: true as const }
               : {}),
+            // CR 205.3, 601.2i (Lady Loki): "your first instant, sorcery, or Villain spell each turn".
+            ...(derive(next, getObject(next, casting.object)).subtypes.length > 0
+              ? { subtypes: [...derive(next, getObject(next, casting.object)).subtypes] }
+              : {}),
             // CR 700.12 (Discreet Retreat): "your first outlaw spell each turn".
             ...(isOutlaw(derive(next, getObject(next, casting.object)).subtypes)
               ? { outlaw: true as const }

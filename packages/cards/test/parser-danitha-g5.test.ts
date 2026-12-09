@@ -158,9 +158,9 @@ describe('Shielded by Faith: "Whenever a creature enters, you may attach this Au
     'Whenever a creature enters, you may attach ~ to those creatures.',
     'Whenever a creature enters, you may attach ~ to each creature.',
     'Whenever a creature enters, you may attach ~ to that creature card.',
-    // an Aura attached to itself or to a player
+    // an Aura attached to itself or to a player the text does not name by a pronoun of the trigger ("that player" is read since Archnemesis)
     'Whenever a creature enters, you may attach ~ to ~.',
-    'Whenever a creature enters, you may attach ~ to that player.',
+    'Whenever a creature enters, you may attach ~ to target player.',
   ])('another wording is dropped, never half read (SYNTHETIC): %s', (text) => {
     const parsed = read(text, 'enchantment', AURA);
     expect(parsed.unparsed.length).toBeGreaterThan(0);

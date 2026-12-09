@@ -555,7 +555,11 @@ export const millAction: Action = (subject, you, rule) =>
 const sacrificeAction: Action = (subject, you, rule) =>
   // D-486: "any number of target players each ... sacrifice a creature of their choice" takes the plural verb; "you", "they" and the others stay as they were.
   // Infernal Offering: "you and that player each sacrifice a creature": the plural verb of two players, each choosing among what they control (CR 701.21a, 101.4).
-  you && !(subject.det === 'target' && subject.anyNumber === true) && subject.det !== 'players'
+  // Damocles Base (CR 701.55a): "They sacrifice a nontoken creature of their choice": "they" is the player the text has just named, as for the other verbs of that subject.
+  you &&
+  !(subject.det === 'target' && subject.anyNumber === true) &&
+  subject.det !== 'players' &&
+  !(subject.det === 'anaphor' && subject.filter.raw.toLowerCase() === 'they')
     ? (ctx, pos) => fail(ctx, pos)
     : map(
         spanned(
@@ -887,6 +891,7 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'target opponent sacrifices a creature with the greatest power among creatures they control',
     'each opponent sacrifices a creature with the greatest toughness among creatures they control',
     'defending player sacrifices a creature of their choice',
+    'they sacrifice a nontoken creature of their choice',
     'each player sacrifices all permanents they control that are one or more colors',
     'each opponent sacrifices all creatures they control',
     // Living Death (CR 404.1, 608.2c): each player's own graveyard, then what they exiled this way.
