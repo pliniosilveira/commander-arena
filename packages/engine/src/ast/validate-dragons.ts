@@ -780,12 +780,22 @@ export function checkDragonsEffect(
         scope.mainPhaseTrigger !== true &&
         scope.combatPhaseCondition !== true &&
         scope.combatStepSpell !== true &&
-        !(e.thenMain === true && scope.mainPhaseSpell === true)
+        !((e.thenMain === true || e.afterSecondMain === true) && scope.mainPhaseSpell === true)
       ) {
         issue(
           out,
           path,
           'an additional combat phase is added by a triggered ability of an attack or of combat damage, one that checks that it is your main phase, an effect that checks that it is your combat phase, or a spell cast only during a step of combat',
+        );
+      }
+      if (e.afterSecondMain !== undefined && e.afterSecondMain !== true) {
+        issue(out, `${path}.afterSecondMain`, 'afterSecondMain must be true when present');
+      }
+      if (e.afterSecondMain === true && scope.mainPhaseSpell !== true) {
+        issue(
+          out,
+          `${path}.afterSecondMain`,
+          'the second main phase of the turn is named by the text of a sorcery',
         );
       }
       if (e.thenMain !== undefined && e.thenMain !== true) {

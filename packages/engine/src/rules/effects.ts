@@ -35,6 +35,7 @@ import type {
   ChosenTarget,
   GameState,
   Instruction,
+  PhaseId,
   ResolutionContext,
   ThisWayCounts,
   TriggeredAbility,
@@ -3795,17 +3796,23 @@ function runEffect(
     case 'exileTop':
       // D-151: "Exile the top card of your library" (rules/impulse.ts).
       return runExileTop(state, res, effect, ctx, targets);
-    case 'extraCombat':
+    case 'extraCombat': {
       // CR 500.8 (D-151, D-187): one more combat phase directly after the phase that is going on (or after the one of the turn's own sequence an added
       // phase follows); the most recently created one occurs first.
       // Seize the Day (CR 505.1a): "followed by an additional main phase": a postcombat main phase after that combat, only when the phase going on is a main phase.
       if (
         effect.thenMain === true &&
+        effect.afterSecondMain !== true &&
         state.turn.phase !== 'precombatMain' &&
         state.turn.phase !== 'postcombatMain'
       ) {
         return done(state);
       }
+      // World at War (CR 500.8, 505.1a): "After the second main phase this turn": the turn's own postcombat main phase, unless it is the phase going on (or the one an added phase
+      // follows); nothing is added once the turn is past it.
+      const followed = state.turn.addedAfter ?? state.turn.phase;
+      if (effect.afterSecondMain === true && followed === 'ending') return done(state);
+      const after: PhaseId = effect.afterSecondMain === true ? 'postcombatMain' : followed;
       return done({
         ...state,
         turn: {
@@ -3813,7 +3820,7 @@ function runEffect(
           addedPhases: [
             {
               phase: 'combat',
-              after: state.turn.addedAfter ?? state.turn.phase,
+              after,
               ...(effect.atBeginning === undefined
                 ? {}
                 : {
@@ -3839,13 +3846,12 @@ function runEffect(
                     },
                   }),
             },
-            ...(effect.thenMain === true
-              ? [{ phase: 'main' as const, after: state.turn.addedAfter ?? state.turn.phase }]
-              : []),
+            ...(effect.thenMain === true ? [{ phase: 'main' as const, after }] : []),
             ...(state.turn.addedPhases ?? []),
           ],
         },
       });
+    }
     case 'extraBeginningPhase':
       // CR 500.8 (D-356): a whole beginning phase directly after the phase that is going on; the most recently created one occurs first, so a second
       // one added in the same step goes before the first (both happen before the end step they were added in front of).

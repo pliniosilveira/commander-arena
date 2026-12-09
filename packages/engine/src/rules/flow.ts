@@ -551,7 +551,12 @@ export function endStep(input: GameState): Outcome {
   // one added, or else by the phase of the turn's own sequence that comes after the one the added phases follow.
   if (PHASE_LAST_STEP.includes(step)) {
     const added = state.turn.addedPhases ?? [];
-    const [next, ...rest] = added;
+    // An added phase follows the phase it was added after (World at War, "after the second main phase this turn", is added in the first main phase and waits for it): the first
+    // one added after the phase that is ending now (this one, or the phase of the turn's own sequence an added phase follows).
+    const ending = state.turn.addedAfter ?? PHASE_OF[step];
+    const dueAt = added.findIndex((a) => a.after === ending);
+    const next = dueAt < 0 ? undefined : added[dueAt];
+    const rest = added.filter((_, i) => i !== dueAt);
     if (next !== undefined) {
       const { addedPhases: _taken, ...turn } = state.turn;
       state = {

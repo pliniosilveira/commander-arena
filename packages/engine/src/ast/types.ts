@@ -4389,6 +4389,12 @@ export type Effect =
        */
       readonly thenMain?: true;
       /**
+       * "After the second main phase this turn, there's an additional combat phase followed by an additional main phase." (World at War, CR 500.8, 505.1a): the added phases follow the turn's
+       * own postcombat main phase, whichever phase before it the sorcery resolves in (a rebound cast in the upkeep, CR 702.88a, or the precombat main phase), and follow the phase going on
+       * when that is the postcombat main phase. Nothing is added once that phase is over. Only in the text of a sorcery.
+       */
+      readonly afterSecondMain?: true;
+      /**
        * "Each of those creatures attacks that combat if able. They can't attack you or planeswalkers you control that combat." (Illusionist's Gambit, CR 508.1c, 508.1d, 506.1): the
        * permanents `objects` names as the effect resolves (the set is fixed then, CR 611.2c) get, for the added combat phase only, the requirement to attack if able
        * (`attackIfAble`) and the restriction that they can't attack the controller of the effect or the planeswalkers that player controls (`cantAttackYou`). Both are put in

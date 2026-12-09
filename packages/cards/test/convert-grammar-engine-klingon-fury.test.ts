@@ -112,3 +112,70 @@ describe('Own the Day: "~ costs {1} less to cast for each opponent you attacked 
     g.expect.tapped('Mountain[1]', true);
   });
 });
+
+describe('World at War: "After the second main phase this turn, there\'s an additional combat phase followed by an additional main phase." (CR 500.8, 505.1a)', () => {
+  const WAR = parsed(
+    'SYNTHETIC Second Charge',
+    'Sorcery',
+    "After the second main phase this turn, there's an additional combat phase followed by an additional main phase. At the beginning of that combat, untap all creatures that attacked this turn.",
+    { manaCost: '{2}{R}', colors: ['R'] },
+  );
+  const build = () =>
+    scenario()
+      .define(WAR)
+      .seat(0)
+      .battlefield('Grizzly Bears', 'Mountain', 'Mountain', 'Mountain')
+      .hand(WAR.name)
+      .library(...FILLER)
+      .seat(1)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('cast in the first main phase, the added combat and main phase come after the second main phase, and the attackers untap as it begins', () => {
+    const g = build();
+    g.act(0).cast(WAR.name, { pay: true });
+    g.passAll();
+    const steps: string[] = [];
+    let attacks = 0;
+    for (let i = 0; i < 60 && g.state.turn.step !== 'end'; i += 1) {
+      const last = steps[steps.length - 1];
+      if (last !== g.state.turn.step) steps.push(g.state.turn.step);
+      if (g.state.pending?.kind === 'declareAttackers') {
+        attacks += 1;
+        if (attacks === 1) g.act(0).attack('Grizzly Bears');
+        else {
+          g.expect.tapped('Grizzly Bears', false);
+          g.act(0).attack([]);
+        }
+      } else g.passAll();
+    }
+    expect(attacks).toBe(2);
+    // the turn's own combat, then its second main phase, and only then the added combat and main phase
+    expect(steps.filter((s) => s === 'beginningOfCombat')).toHaveLength(2);
+    expect(steps.filter((s) => s === 'postcombatMain')).toHaveLength(2);
+    expect(steps.indexOf('postcombatMain')).toBeLessThan(steps.lastIndexOf('beginningOfCombat'));
+    g.expect.invariants();
+  });
+
+  test('cast in the second main phase, the added combat and main phase follow it at once', () => {
+    const g = build();
+    g.advanceTo('postcombatMain');
+    g.act(0).cast(WAR.name, { pay: true });
+    g.passAll();
+    const steps: string[] = [];
+    for (let i = 0; i < 60 && g.state.turn.step !== 'end'; i += 1) {
+      const last = steps[steps.length - 1];
+      if (last !== g.state.turn.step) steps.push(g.state.turn.step);
+      if (g.state.pending?.kind === 'declareAttackers') g.act(0).attack([]);
+      else g.passAll();
+    }
+    expect(steps).toEqual([
+      'postcombatMain',
+      'beginningOfCombat',
+      'declareAttackers',
+      'endOfCombat',
+      'postcombatMain',
+    ]);
+  });
+});
