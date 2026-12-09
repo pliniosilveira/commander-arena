@@ -3306,6 +3306,8 @@ function runEffect(
         kind: 'triggered',
         trigger: { kind: 'castSpell', filter: effect.filter, by: 'you' },
         effect: effect.effect,
+        // CR 603.3d (Showdown of the Skalds): the delayed ability's own targets are chosen as it goes on the stack.
+        ...(effect.targets === undefined ? {} : { targets: effect.targets }),
       };
       return done({
         ...state,

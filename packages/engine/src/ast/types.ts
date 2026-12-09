@@ -5139,6 +5139,11 @@ export type Effect =
        * ability triggers at every such cast until the end of the turn, not only the next one. Its effect may also choose a permanent (`chooseObjects`) and copy the one chosen.
        */
       readonly repeat?: true;
+      /**
+       * "Whenever you cast a spell this turn, put a +1/+1 counter on target creature you control" (Showdown of the Skalds, CR 603.7, 603.3d, 115.1): the delayed ability has targets of its
+       * own, chosen as it goes on the stack at each cast (CR 603.3d), and an effect that reads them (`putCounters` on a `{ kind: 'target', id }`). With no legal target it is removed.
+       */
+      readonly targets?: readonly TargetSpec[];
     }
   /**
    * "Copy the next loyalty ability you activate this turn when you activate it", "Until end of turn, whenever you activate an ability of a planeswalker of that type, copy that ability", "When
