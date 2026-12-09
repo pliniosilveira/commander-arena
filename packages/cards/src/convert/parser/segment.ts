@@ -232,12 +232,14 @@ function insideGraveyardEventList(text: string, at: number): boolean {
 }
 
 /**
- * Whether the comma at `at` separates two types of a list of spells in the trigger ("Whenever you cast an Aura, Equipment, or Vehicle spell, draw a card"; D-644): the words before it are
+ * Whether the comma at `at` separates two types of a list of spells in the trigger ("Whenever you cast an Aura, Equipment, or Vehicle spell, draw a card"; D-644; "your first instant, sorcery, or Villain spell each turn", Lady Loki): the words before it are
  * the start of the list after "cast" or "casts", and the words after it end the list with "spell". The comma after "spell" is the one that ends the trigger.
  */
 function insideSpellTypeList(text: string, at: number): boolean {
   return (
-    /(?:cast|casts) an? [A-Za-z-]+(?:, [A-Za-z-]+)*$/u.test(text.slice(Math.max(0, at - 70), at)) &&
+    /(?:cast|casts) (?:an? |your first |their first )[A-Za-z-]+(?:, [A-Za-z-]+)*$/u.test(
+      text.slice(Math.max(0, at - 70), at),
+    ) &&
     /^, (?:[A-Za-z-]+, )*(?:or )?[A-Za-z-]+ spells?(?![\p{L}\p{N}])/u.test(text.slice(at, at + 80))
   );
 }
@@ -1499,6 +1501,15 @@ const PUT_REVEALED_NOT_CAST_BOTTOM =
   /^put all revealed cards not cast this way on the bottom of your library in a random order\.$/i;
 const MAY_CAST_THAT_CARD_FREE = /^you may cast that card without paying its mana cost\.$/i;
 /**
+ * "Exile it, then exile cards from the top of your library until you exile a nonland card. ~ deals damage to each opponent equal to the difference between that spell's mana value and
+ * that nonland card's mana value. You may cast that card without paying its mana cost." (Lady Loki, CR 601.2i, 701.13, 202.3, 608.2g, 118.9): "that card" and "that nonland card" are the card the
+ * first sentence found, so the three are one instruction, kept together for `effect.exile-spell-until-damage-cast`.
+ */
+const EXILE_IT_THEN_UNTIL_NONLAND =
+  /(?:^|, )exile it, then exile cards from the top of your library until you exile a nonland card\.$/i;
+const DAMAGE_DIFFERENCE_OF_SPELL_AND_FOUND =
+  /^~ deals damage to each opponent equal to the difference between that spell['’]s mana value and that nonland card['’]s mana value\.$/i;
+/**
  * "Then if you cast it from your hand, exile cards from the top of your library until you exile a nonland card. You may cast that card by paying an amount of {E} equal to its mana value
  * rather than paying its mana cost." (Amped Raptor, CR 701.13, 608.2g, 118.9): "that card" is the card the first sentence exiles, so the two are one instruction
  * (`effect.exile-until-cast-by-discarding`); the first may follow the comma of a condition.
@@ -2049,6 +2060,15 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(a, CHOOSE_GRAVEYARD_CARD_SENTENCE) &&
       said(b, MAY_CAST_IT_THIS_TURN) &&
       said(c, EXILE_THAT_SPELL_INSTEAD_YOUR)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, EXILE_IT_THEN_UNTIL_NONLAND) &&
+      said(b, DAMAGE_DIFFERENCE_OF_SPELL_AND_FOUND) &&
+      said(c, MAY_CAST_THAT_CARD_FREE)
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;

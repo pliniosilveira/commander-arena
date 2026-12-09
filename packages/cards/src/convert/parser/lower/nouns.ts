@@ -1079,7 +1079,9 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
     noun.upTo === true &&
     // Midnight Arsonist (CR 107.3c, 603.3d): "destroy up to X target artifacts without mana abilities, where X is the number of Vampires you control", targets on the battlefield too.
     (noun.rule === 'noun.up-to-x-target-graveyard-cards' ||
-      noun.rule === 'noun.target-permanent') &&
+      noun.rule === 'noun.target-permanent' ||
+      // Batroc the Leaper (CR 107.3c, 603.3d): "each of up to X targets, where X is the number of times he was kicked", any target.
+      noun.rule === 'noun.each-of-up-to-x-targets') &&
     ctx.xIs !== null &&
     ctx.owner === 'ability' &&
     ctx.triggeredBody;
@@ -1145,7 +1147,7 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
   if (upToDefinedX || upToEnteredX || upToCycleX || upToMonstrousX) {
     if (
       noun.filter.player !== undefined ||
-      noun.filter.anyTarget === true ||
+      (noun.filter.anyTarget === true && noun.rule !== 'noun.each-of-up-to-x-targets') ||
       noun.orCard !== undefined ||
       noun.minTargets !== undefined ||
       anyNumberTarget ||
@@ -1169,6 +1171,17 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         differentFrom = ctx.targets[ctx.targets.length - 1]?.id;
         if (differentFrom === undefined) return failure(noun, []);
       }
+      // Batroc the Leaper (CR 107.3c, 603.3d): "each of up to X targets, where X is the number of times he was kicked": as many targets as that amount is as the ability goes on the stack.
+      let anyUpToAmount: Amount | undefined;
+      if (upToDefinedX) {
+        const blocked = missingFeatures(['selector:upToAmount']);
+        if (blocked.length > 0) return failure(noun, blocked);
+        const defined = ctx.xIs;
+        const lowered = defined?.lower === undefined ? failure(noun, []) : defined.lower();
+        if (!lowered.ok) return lowered;
+        if (defined !== null) defined.used = true;
+        anyUpToAmount = lowered.value;
+      }
       spec = {
         id,
         what: {
@@ -1178,7 +1191,7 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
             ? {}
             : { excluding: { subtypes: noun.filter.notSubtypes } }),
         },
-        ...boundsOf(noun),
+        ...(anyUpToAmount === undefined ? boundsOf(noun) : { upToAmount: anyUpToAmount }),
         ...(differentFrom === undefined ? {} : { differentFrom }),
         ...(noun.chosenByOpponent === true ? { chosenBy: 'opponent' as const } : {}),
       };

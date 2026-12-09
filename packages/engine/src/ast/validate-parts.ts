@@ -9507,6 +9507,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      // Lady Loki (CR 701.13, 608.2c): `moved` names only the card found; the other ways of ending the effect say what `moved` is themselves.
+      if (e.foundOnly !== undefined) {
+        if (e.foundOnly !== true) issue(out, `${path}.foundOnly`, 'foundOnly must be true');
+        if (e.restToBottom !== undefined || e.outcome !== undefined) {
+          issue(out, `${path}.foundOnly`, 'foundOnly is not for restToBottom or outcome');
+        }
+      }
       break;
     case 'opponentChoosesCard':
       // D-660 (CR 608.2d): an opponent chooses among the cards an earlier effect moved, which a filter describes (cards in exile: no zone, controller or owner).
@@ -10297,8 +10304,15 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           issue(out, `${path}.objects`, "'triggerCard' needs a trigger about a permanent");
         }
       } else if (kindOf(e.objects) === 'triggerSubject') {
-        // D-206 (CR 701.9a): "Whenever you discard a card, you may exile that card from your graveyard": the card the trigger is about.
-        checkSubjectRef(e.objects as ObjectRef, 'permanent', `${path}.objects`, scope, out);
+        // D-206 (CR 701.9a): "Whenever you discard a card, you may exile that card from your graveyard": the card the trigger is about. Lady Loki (CR 601.2i, 406.1): "whenever you cast
+        // your first instant, sorcery, or Villain spell each turn, exile it": the spell the trigger is about, which is on the stack.
+        checkSubjectRef(
+          e.objects as ObjectRef,
+          scope.triggerSubject === 'stack' ? 'stack' : 'permanent',
+          `${path}.objects`,
+          scope,
+          out,
+        );
       } else {
         checkObjectSelector(e.objects, `${path}.objects`, scope, out);
       }

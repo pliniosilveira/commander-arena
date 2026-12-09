@@ -4882,6 +4882,12 @@ export type Effect =
        * other than the one the filter matched go to the bottom of that player's library in an order the seeded generator makes, and only the matching cards are what `moved` names afterwards.
        */
       readonly restToBottom?: true;
+      /**
+       * "Exile cards from the top of your library until you exile a nonland card. ~ deals damage equal to the difference between that spell's mana value and that nonland card's mana value"
+       * (Lady Loki, CR 701.13, 608.2c): only the card the filter matched is what `moved` names afterwards (none when the library had no such card), so "that nonland card" is read; the cards
+       * exiled before it stay in exile. Not with `restToBottom` or `outcome`.
+       */
+      readonly foundOnly?: true;
     }
   /**
    * "Target opponent chooses X cards from their hand. Look at those cards." and "Look at that player's hand." (Extract Brain, Silent-Blade Oni; CR 608.2d, 402.3): `player` names one

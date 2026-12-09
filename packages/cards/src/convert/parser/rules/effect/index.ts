@@ -277,6 +277,7 @@ import { MAY_PLAY_ANY_TYPE_EFFECT_RULES } from './may-play-any-type';
 import { MAY_PLAY_THIS_WAY_FREE_EFFECT_RULES } from './may-play-this-way-free';
 import { MELD_EFFECT_RULES } from './meld';
 import { MEREN_2_EFFECT_RULES } from './meren-2';
+import { MISC1_EFFECT_RULES } from './misc1';
 import { MISHRA_E2_EFFECT_RULES } from './mishra-e2';
 import { MNEMONIC_DELUGE_EFFECT_RULES } from './mnemonic-deluge';
 import { MOVE_COUNTERS_EFFECT_RULES } from './move-counters';
@@ -670,7 +671,7 @@ export const EFFECT_DAMAGE_IT = defineRule<Clauses>({
 export const EFFECT_DAMAGE_BY_IT = defineRule<Clauses>({
   id: 'effect.damage-by-it',
   family: 'effect',
-  leading: ['it', 'that', 'this'],
+  leading: ['it', 'he', 'she', 'that', 'this'],
   cites: ['CR 120.2 (Damage)', 'CR 113.7a (Abilities)', 'CR 115.4 (Targets)'],
   examples: [
     'it deals 1 damage to you',
@@ -679,6 +680,8 @@ export const EFFECT_DAMAGE_BY_IT = defineRule<Clauses>({
     'it deals 3 damage to each opponent',
     'it deals 2 damage to target creature or planeswalker',
     'it deals damage equal to its power to any target',
+    // Batroc the Leaper (CR 109.1): a creature the text names by a person's pronoun deals the damage.
+    'he deals damage equal to his power to any target',
     'it deals X damage to any target',
     'it deals damage equal to the number of Dragons you control to any target',
     // Grave Danger (issue 159, Lotleth Giant): the count after "for each" multiplies the quantity (CR 608.2c).
@@ -707,7 +710,9 @@ export const EFFECT_DAMAGE_BY_IT = defineRule<Clauses>({
     'effect.damage-by-it',
     satisfy(
       sequence(
-        family<IrNoun>('noun', { only: ['noun.it', 'noun.that-object', 'noun.this-card'] }),
+        family<IrNoun>('noun', {
+          only: ['noun.it', 'noun.he', 'noun.that-object', 'noun.this-card'],
+        }),
         literal(' deals '),
         DAMAGE_AMOUNT,
         literal(' to '),
@@ -2068,6 +2073,7 @@ export const EFFECT_RULES = [
   ...DACK_EFFECT_RULES,
   ...EXILE_TOP_UNTIL_ANOTHER_EFFECT_RULES,
   ...EXILEPLAY_EFFECT_RULES,
+  ...MISC1_EFFECT_RULES,
   ...CHOOSE_PER_OPPONENT_EFFECT_RULES,
   ...CONTROLLERS_MAY_EXILE_EFFECT_RULES,
   ...COUNTER_BLITZ_C_EFFECT_RULES,

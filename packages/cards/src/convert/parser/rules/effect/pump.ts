@@ -123,7 +123,7 @@ export function pumpArgs(
 export const EFFECT_PUMP = defineRule<Clauses>({
   id: 'effect.pump',
   family: 'effect',
-  leading: ['~', 'target', 'another', 'it', 'enchanted', 'equipped', 'that', 'up'],
+  leading: ['~', 'target', 'another', 'it', 'he', 'she', 'enchanted', 'equipped', 'that', 'up'],
   cites: [
     'CR 611.2a (Continuous Effects)',
     'CR 613.4c (Interaction of Continuous Effects)',
@@ -144,6 +144,8 @@ export const EFFECT_PUMP = defineRule<Clauses>({
     // Skemfar Elderhall (CR 115.1, 601.2c): none or one target, the change applied to it as the effect resolves.
     "up to one target creature you don't control gets -2/-2 until end of turn",
     'it gets +1/+0 until end of turn',
+    // Killmonger (CR 109.1): a creature the text names by a person's pronoun.
+    'he gets +1/+0 until end of turn for each creature you control',
     'enchanted creature gets +2/+2 until end of turn',
     '~ gets +1/+1 until end of turn for each creature you control',
     'target creature gets -2/-2 until end of turn for each Swamp you control',
