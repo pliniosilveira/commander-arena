@@ -397,6 +397,10 @@ function lowerFilterAt(
     if (inner) return bad([]);
     parts.push('selector:putFromBattlefieldThisTurn');
   }
+  if (filter.putIntoGraveyardThisTurn === true) {
+    if (inner) return bad([]);
+    parts.push('selector:putIntoGraveyardThisTurn');
+  }
   if (filter.discardedOrFromLibraryThisTurn === true) {
     if (inner) return bad([]);
     parts.push('selector:discardedOrFromLibraryThisTurn');
@@ -848,6 +852,9 @@ function lowerFilterAt(
       : {}),
     ...(filter.putFromBattlefieldThisTurn === true
       ? { putFromBattlefieldThisTurn: true as const }
+      : {}),
+    ...(filter.putIntoGraveyardThisTurn === true
+      ? { putIntoGraveyardThisTurn: true as const }
       : {}),
     ...(filter.discardedOrFromLibraryThisTurn === true
       ? { discardedOrFromLibraryThisTurn: true as const }

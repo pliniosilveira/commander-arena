@@ -1127,7 +1127,14 @@ const TO_THE_BATTLEFIELD: Parser<IrZoneSpec> = map(
   spanned(
     sequence(
       literal(' to the battlefield'),
-      optional(literal(' tapped'), null),
+      // Alesha, Who Smiles at Death (CR 508.4): "tapped and attacking", the card joins the combat of the attack the trigger is about (the lowering reads it in no other place).
+      optional(
+        choice(
+          map(literal(' tapped and attacking'), () => 'attacking' as const),
+          map(literal(' tapped'), () => 'tapped' as const),
+        ),
+        null,
+      ),
       optional(choice(UNDER_CONTROL, UNDER_THEIR_CONTROL), null),
       optional(choice(WITH_A_COUNTER, WITH_N_COUNTERS), null),
     ),
@@ -1135,6 +1142,7 @@ const TO_THE_BATTLEFIELD: Parser<IrZoneSpec> = map(
   ({ value: [, tapped, whose, counters], span }) =>
     zone('effect.return', span, 'battlefield', {
       ...(tapped === null ? {} : { tapped: true }),
+      ...(tapped === 'attacking' ? { attacking: true as const } : {}),
       ...(whose === null ? {} : { whose }),
       ...(counters === null ? {} : { counters }),
     }),
@@ -1346,6 +1354,33 @@ const RETURN_FROM_GRAVEYARD: Parser<{
 };
 
 /**
+ * "return to the battlefield target creature card in your graveyard that was put there from the battlefield this turn" (Moira, Urborg Haunt), "return to the battlefield tapped all
+ * artifact, creature, enchantment, and land cards in your graveyard that ..." (Gerrard's Hourglass Pendant) and "return to your hand all creature cards in your graveyard that ..."
+ * (Garna, the Bloodflame; CR 400.3, 404.1, 110.2a, 115.1): the destination said first, then one target card or every card of your own graveyard, said with "in". Your own graveyard only
+ * (a card of another graveyard has another owner); the plural target and "up to" are other statements.
+ */
+const RETURN_DESTINATION_FIRST: Parser<{ objects: IrNoun | IrNounList; to: IrZoneSpec }> = quiet(
+  map(
+    sequence(
+      literal('return'),
+      choice(TO_YOUR_HAND, TO_THE_BATTLEFIELD),
+      literal(' '),
+      choice(
+        operands(['noun.target-cards-in-your-graveyard'], 'effect.return', {
+          accept: (noun) => !noun.plural && noun.count === undefined && noun.upTo !== true,
+          locate: (noun) => noun.span.start,
+        }),
+        operands(['noun.all-graveyard-cards'], 'effect.return', {
+          accept: (noun) => noun.filter.controller === 'you',
+          locate: (noun) => noun.span.start,
+        }),
+      ),
+    ),
+    ([, to, , objects]) => ({ objects, to }),
+  ),
+);
+
+/**
  * "return target creature card and up to one target Cleric creature card from your graveyard to the battlefield" (Thwart the Grave, CR 404.1, 115.1, 110.2a) and "return up to one
  * target artifact card, up to one target enchantment card, ... and up to one target planeswalker card from your graveyard to your hand" (Reconstruct History, CR 601.2c): targets of
  * your own graveyard, all but the last said without the zone the last one names. Each is its own target and its own return, as a list of operands is. Your own graveyard only (a card
@@ -1461,6 +1496,8 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     'return target creature card from a graveyard to the battlefield under your control',
     "return target creature card from a graveyard to the battlefield under its owner's control",
     'return target creature card from your graveyard to the battlefield tapped under your control',
+    // Alesha, Who Smiles at Death (CR 508.4): the card joins the combat of the attack the trigger is about.
+    'return target creature card with power 2 or less from your graveyard to the battlefield tapped and attacking',
     "return target creature card from an opponent's graveyard to the battlefield tapped",
     // Immortal Obligation (CR 110.2a, 122.6): the owner's control, with a counter.
     "return target creature card from an opponent's graveyard to the battlefield under their control with a duty counter on it",
@@ -1517,6 +1554,10 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     // Scrap Trawler (CR 115.1, 400.3): the destination first, one target card of your graveyard said with "in".
     'return to your hand target artifact card in your graveyard with lesser mana value',
     'return to your hand target creature card in your graveyard',
+    // Moira, Urborg Haunt, Gerrard's Hourglass Pendant, Garna, the Bloodflame (CR 700.4, 404.1): the destination first, then the cards that went to the graveyard this turn.
+    'return to the battlefield target creature card in your graveyard that was put there from the battlefield this turn',
+    'return to the battlefield tapped all artifact, creature, enchantment, and land cards in your graveyard that were put there from the battlefield this turn',
+    'return to your hand all creature cards in your graveyard that were put there from anywhere this turn',
     // Reconstruct History (CR 601.2c): five independent "up to one" targets of your graveyard, to your hand.
     'return up to one target artifact card, up to one target enchantment card, up to one target instant card, up to one target sorcery card, and up to one target planeswalker card from your graveyard to your hand',
     'return target creature card and up to one target land card from your graveyard to your hand',
@@ -1530,6 +1571,9 @@ export const EFFECT_RETURN = defineRule<Clauses>({
   rejects: [
     'return to your hand target creature card from your graveyard',
     'return to your hand two target creature cards in your graveyard',
+    'return to the battlefield two target creature cards in your graveyard',
+    "return to the battlefield all creature cards in an opponent's graveyard",
+    'return to your hand all creature cards in your graveyard that was put there from anywhere this turn',
     'return to your hand up to one target creature card in your graveyard',
     'return to your hand target creature card in a graveyard',
     "return that card to its owner's hand",
@@ -1566,6 +1610,7 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     'return target creature to the battlefield',
     'return target creature card from a graveyard to the battlefield under his control',
     'return target creature card from a graveyard to the battlefield under your control tapped',
+    'return target creature card from your graveyard to the battlefield attacking',
     'return target creature card from a graveyard to the battlefield under your command',
     'return target creature card from a graveyard to the battlefield under their control',
     'return target creature card from your graveyard to the battlefield under their control',
@@ -1605,6 +1650,7 @@ export const EFFECT_RETURN = defineRule<Clauses>({
       RETURN_LIST_FROM_YOUR_GRAVEYARD,
       RETURN_FROM_GRAVEYARD,
       RETURN_TO_YOUR_HAND_TARGET,
+      RETURN_DESTINATION_FIRST,
       RETURN_FROM_ANY_GRAVEYARD_TO_OWNERS_HAND,
       RETURN_THAT_CARD,
       RETURN_THE_CHOSEN_CARDS,

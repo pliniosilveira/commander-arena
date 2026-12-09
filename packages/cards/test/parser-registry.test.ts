@@ -959,6 +959,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Hashaton deck, group 2 (D-363 to D-365): the static is a line of its own; the amount follows "loses life"; the cost follows "you may" in a life gain trigger.
   'static.opponents-cant-gain-life': asIs,
   'static.opponents-skip-extra-turns': asIs,
+  'static.players-skip-extra-turns': asIs,
   // Everlasting Torment: each line stands alone.
   'static.players-cant-gain-life': asIs,
   'static.damage-cant-be-prevented': asIs,

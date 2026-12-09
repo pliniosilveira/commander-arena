@@ -1557,6 +1557,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'controllerRef',
     // D-179: "that was put there from the battlefield this turn" (`ObjectFilter.putFromBattlefieldThisTurn`).
     'putFromBattlefieldThisTurn',
+    // Garna, the Bloodflame: "that were put there from anywhere this turn" (`ObjectFilter.putIntoGraveyardThisTurn`).
+    'putIntoGraveyardThisTurn',
     // Ahoy Mateys deck: "that was discarded or put there from a library this turn" (`ObjectFilter.discardedOrFromLibraryThisTurn`).
     'discardedOrFromLibraryThisTurn',
     // Captain N'ghathrod: "that was put there from their library this turn" (`ObjectFilter.putFromLibraryThisTurn`).
@@ -2288,6 +2290,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cantActivateLoyaltyAbilities',
     // CR 614.10, 500.7 (Trouble in Pairs): "If an opponent would begin an extra turn, that player skips that turn instead."
     'opponentsSkipExtraTurns',
+    // CR 614.10, 500.7 (Gerrard's Hourglass Pendant): "If a player would begin an extra turn, that player skips that turn instead."
+    'playersSkipExtraTurns',
     // Planeswalker Party deck (CR 121.2b): "Each opponent can't draw more than one card each turn."
     'drawLimit',
     // Silent Arbiter (CR 508.1c, 509.1b): "No more than one creature can attack each combat."
@@ -3231,6 +3235,8 @@ export const SELECTOR_KINDS = [
   'controllerRef',
   /** "That was put there from the battlefield this turn" (CR 700.4, D-179): the engine's `ObjectFilter.putFromBattlefieldThisTurn`. */
   'putFromBattlefieldThisTurn',
+  /** "That were put there from anywhere this turn" (CR 404.1, 400.7, Garna, the Bloodflame): the engine's `ObjectFilter.putIntoGraveyardThisTurn`. */
+  'putIntoGraveyardThisTurn',
   /** "Controlled by a player who was dealt combat damage by three or more Pirates this turn" (CR 510.2, Ahoy Mateys group 7): the engine's `ObjectFilter.controllerDealtCombatDamageByAtLeast`. */
   'controllerDealtCombatDamageByAtLeast',
   /** "That was discarded or put there from a library this turn" (CR 701.9, 701.17, Ahoy Mateys deck): the engine's `ObjectFilter.discardedOrFromLibraryThisTurn`. */
@@ -4028,6 +4034,8 @@ export const STATIC_KINDS = [
   'cantActivateLoyaltyAbilities',
   /** "If an opponent would begin an extra turn, that player skips that turn instead" (CR 614.10, 500.7): the engine's `opponentsSkipExtraTurns`. */
   'opponentsSkipExtraTurns',
+  /** "If a player would begin an extra turn, that player skips that turn instead" (CR 614.10, 500.7): the engine's `playersSkipExtraTurns`. */
+  'playersSkipExtraTurns',
   /** "Each opponent can't draw more than one card each turn" (CR 121.2b): the engine's `drawLimit`. */
   'drawLimit',
   /** "No more than one creature can attack (or block) each combat" (CR 508.1c, 509.1b): the engine's `combatCreatureLimit`. */

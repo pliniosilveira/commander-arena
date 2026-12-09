@@ -1085,6 +1085,12 @@ export interface ObjectFilter {
    */
   readonly putFromBattlefieldThisTurn?: true;
   /**
+   * "That were put there from anywhere this turn" (Garna, the Bloodflame; CR 404.1, 400.7): the card is in a graveyard and was put into it during this turn from any zone
+   * (the battlefield, a hand, a library, the stack, exile). The card in the graveyard is a new object (CR 400.7), so a card that went there, left and came back counts only from
+   * its last arrival. Not a token. Read from the turn log where the filter is matched; refused in a static ability, as `putFromBattlefieldThisTurn` is.
+   */
+  readonly putIntoGraveyardThisTurn?: true;
+  /**
    * "That was discarded or put there from a library this turn" (Ahoy Mateys deck, Ghost of Ramirez DePietro; CR 701.9 discard, CR 701.17 mill, CR 404.1): the card is in a graveyard
    * and, during this turn, was put into it by being discarded or from a library (milled, or any other move from a library). A card put there from the battlefield or from the stack
    * is not. Read from the turn log where the filter is matched; refused in a static ability, as `putFromBattlefieldThisTurn` is.
@@ -12152,6 +12158,11 @@ export type StaticEffect =
    * can no longer be skipped). Read from the abilities of the permanents on the battlefield after the layers (`rules/skip-turns.ts`); a permanent that lost its abilities skips nothing.
    */
   | { readonly kind: 'opponentsSkipExtraTurns' }
+  /**
+   * "If a player would begin an extra turn, that player skips that turn instead." (CR 614.10, 500.7; Gerrard's Hourglass Pendant): as `opponentsSkipExtraTurns`, for the extra turn of
+   * any player, the controller of the permanent included. Read from the abilities of the permanents on the battlefield after the layers (`rules/skip-turns.ts`).
+   */
+  | { readonly kind: 'playersSkipExtraTurns' }
   /**
    * "Each opponent can't draw more than one card each turn." (CR 121.2b, 604.1; Narset, Parter of Veils): while the permanent has the ability, no player `who` names (the opponents of its
    * controller, or every player) draws more than `max` cards in a turn. It applies to individual card draws, so an instruction to draw several cards draws up to the limit and the
