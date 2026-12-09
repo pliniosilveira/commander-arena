@@ -50,6 +50,7 @@ import {
   namedAlternativeCostOf,
   offspringCostOf,
   replicateCostOf,
+  squadCostOf,
 } from './alt-costs';
 import { beholdCandidates } from './behold';
 import { colorReductionFor, reduceColored } from './color-reduction';
@@ -305,6 +306,8 @@ export interface CostRequest {
   readonly kickers?: readonly number[];
   /** How many times the replicate cost is paid (CR 702.56a, D-129): 0 when it is not, or the spell has none. */
   readonly replicas?: number;
+  /** How many times the squad cost is paid (CR 702.157a): left out, what the spell on the stack says (`StackData.squads`); 0 for a card that is not on the stack yet. */
+  readonly squads?: number;
   /** Whether the buyback cost is paid (CR 702.27a): left out, what the spell on the stack says (`StackData.boughtBack`); false for a card that is not on the stack yet. */
   readonly bought?: boolean;
   /** Whether the offspring cost is paid (CR 702.175a): left out, what the spell on the stack says (`StackData.offspringPaid`); false for a card that is not on the stack yet. */
@@ -535,6 +538,12 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   const replicate = (request.replicas ?? 0) > 0 ? replicateCostFor(state, spell, face) : null;
   if (replicate !== null) {
     for (let i = 0; i < (request.replicas ?? 0); i += 1) symbols.push(...manaSymbolsOf(replicate));
+  }
+  // CR 702.157a: a squad cost is an additional cost, paid once for each time the caster chose (mana only).
+  const squad = squadCostOf(face);
+  const squads = request.squads ?? spell.stack?.squads ?? 0;
+  if (squad !== null) {
+    for (let i = 0; i < squads; i += 1) symbols.push(...manaSymbolsOf(squad));
   }
   // CR 702.27a: the buyback cost is an additional cost, paid once when the caster chose to (mana only).
   const buyback = (request.bought ?? spell.stack?.boughtBack === true) ? buybackCostOf(face) : null;

@@ -1517,6 +1517,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.may-cast-one-from-among-those': spell((e) => `${cap(e)}.`),
   'keyword.buyback': asIs,
   'keyword.offspring': asIs,
+  'keyword.squad': asIs,
+  'keyword.partner-character-select': asIs,
   // Plot (issue 121): the keyword line stands alone.
   'keyword.plot': asIs,
   // Ninjutsu (CR 702.49a): the keyword line stands alone.

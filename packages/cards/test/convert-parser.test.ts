@@ -281,6 +281,7 @@ describe('unmatched abilities', () => {
     expect(DEFAULT_RULES.map((r) => r.id)).toEqual([
       'keyword.partner-with',
       'keyword.deck-limit',
+      'keyword.partner-character-select',
       'keyword.companion',
       'keyword.line',
       'keyword.cycling',
@@ -347,6 +348,7 @@ describe('unmatched abilities', () => {
       'keyword.level-up',
       'keyword.buyback',
       'keyword.offspring',
+      'keyword.squad',
       'keyword.replicate-tap',
       'keyword.plot',
       'keyword.ninjutsu',

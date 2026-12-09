@@ -25,6 +25,7 @@ const PLAIN: readonly Keyword['kind'][] = [
   'devoid',
   'partner',
   'chooseBackground',
+  'partnerCharacterSelect',
   'canBeCommander',
   'ascend',
   'startYourEngines',
@@ -245,6 +246,20 @@ export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): bo
             );
           } else if (c.symbols?.includes('X')) {
             issue(out, `${path}.cost[${i}]`, 'X in a replicate cost is not supported');
+          }
+        });
+      }
+      return true;
+    case 'squad':
+      // CR 702.157a: an additional cost paid any number of times as the spell is cast: mana, no X.
+      checkCosts(k.cost, `${path}.cost`, out);
+      if (Array.isArray(k.cost)) {
+        if (k.cost.length === 0) issue(out, `${path}.cost`, 'squad needs a cost to pay');
+        k.cost.forEach((c, i) => {
+          if (c?.kind !== 'mana') {
+            issue(out, `${path}.cost[${i}]`, 'a squad cost may be mana only in this engine');
+          } else if (c.symbols?.includes('X')) {
+            issue(out, `${path}.cost[${i}]`, 'X in a squad cost is not supported');
           }
         });
       }

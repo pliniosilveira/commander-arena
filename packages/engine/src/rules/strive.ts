@@ -44,6 +44,7 @@ export function striveTargetCap(
     ...(stack.kicks === undefined ? {} : { kicks: stack.kicks }),
     ...(stack.kickers === undefined ? {} : { kickers: stack.kickers }),
     ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
+    ...(stack.squads === undefined ? {} : { squads: stack.squads }),
     x: stack.x ?? 0,
   };
   let most = 0;

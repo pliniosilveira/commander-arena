@@ -141,9 +141,11 @@ import {
   isMultikicker,
   isPayAnyAmount,
   isReplicate,
+  isSquad,
   kickButtonText,
   payAmountButtonText,
   replicateButtonText,
+  squadButtonText,
   xPrompt,
 } from './x-picker';
 
@@ -676,13 +678,15 @@ function handlers(
               ? kickButtonText(ui.x)
               : isReplicate(d)
                 ? replicateButtonText(ui.x)
-                : isPayAnyAmount(d)
-                  ? payAmountButtonText(d, ui.x)
-                  : isDrawUpTo(d)
-                    ? drawUpToButtonText(ui.x)
-                    : isChooseNumber(d)
-                      ? `Choose ${ui.x}`
-                      : `Choose X = ${ui.x}`,
+                : isSquad(d)
+                  ? squadButtonText(ui.x)
+                  : isPayAnyAmount(d)
+                    ? payAmountButtonText(d, ui.x)
+                    : isDrawUpTo(d)
+                      ? drawUpToButtonText(ui.x)
+                      : isChooseNumber(d)
+                        ? `Choose ${ui.x}`
+                        : `Choose X = ${ui.x}`,
             () => act({ kind: 'chooseX', value: ui.x }),
             { primary: true },
           ),

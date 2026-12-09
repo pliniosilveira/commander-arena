@@ -1166,6 +1166,9 @@ function walkAbility(
       } else if (a.keyword.kind === 'offspring') {
         // CR 702.175a: the offspring cost, an additional cost paid as the spell is cast; mana only, no X.
         activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana']);
+      } else if (a.keyword.kind === 'squad') {
+        // CR 702.157a: the squad cost, an additional cost paid any number of times as the spell is cast; mana only, no X.
+        activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana']);
       } else if (a.keyword.kind === 'buyback') {
         // CR 702.27a: the buyback cost, an additional cost paid as the spell is cast; mana only, no X (Galadriel group 3).
         activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana']);
@@ -1410,6 +1413,15 @@ export function unsupportedFeatureIssues(def: CardDefinition): AstIssue[] {
       out.push({
         path: `${base}.abilities`,
         message: 'more than one offspring ability is not implemented by the engine yet',
+      });
+    }
+    // CR 702.157a: the engine asks one squad count, so one instance is run.
+    if (
+      face.abilities.filter((a) => a.kind === 'keyword' && a.keyword.kind === 'squad').length > 1
+    ) {
+      out.push({
+        path: `${base}.abilities`,
+        message: 'more than one squad ability is not implemented by the engine yet',
       });
     }
     // CR 702.56b (D-129): each instance of replicate is paid and triggers separately; the engine asks one count, so

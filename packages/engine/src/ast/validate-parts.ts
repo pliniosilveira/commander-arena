@@ -3025,6 +3025,7 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'lifeGainedOrLostThisTurn':
     case 'enteredThisTurn':
     case 'diedThisTurn':
+    case 'timesSquadPaid':
       checkAmount(a, path, NO_SCOPE, out);
       break;
     case 'countersOn':
@@ -3781,6 +3782,9 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       break;
     case 'timesKicked':
       // D-110: the card must have a kicker or multikicker (`checkCastFace`).
+      break;
+    case 'timesSquadPaid':
+      // CR 702.157a: the count of the squad cost of the source, 0 when it has none.
       break;
     case 'manaSpent':
       // D-183: the spell that is the source of "When you cast this spell" paid for itself; nothing else has mana spent to cast it to read.

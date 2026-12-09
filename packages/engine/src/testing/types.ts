@@ -271,6 +271,8 @@ export interface CastHandle {
    * spell without copies.
    */
   replicas(count: number): CastHandle;
+  /** Answer how many times to pay the squad cost (CR 702.157a, 601.2b) when the engine asks it: 0 casts the spell without token copies. */
+  squads(count: number): CastHandle;
   /** Announce the value of X (CR 107.3a, 601.2b, 602.2b, D-103) when the engine asks for it. */
   x(value: number): CastHandle;
   /**
@@ -437,6 +439,8 @@ export interface CastOptions {
    * D-129). Left out, the question stays pending for the test to answer (`chooseX(count)`).
    */
   readonly replicas?: number;
+  /** Answers the squad question when the engine asks it: how many times to pay the squad cost (CR 702.157a). Left out, the question stays pending (`chooseX(count)`). */
+  readonly squads?: number;
   /**
    * Announces X when the engine asks for it (an {X} in the mana cost or "pay X life", D-103). Left
    * out, the question stays pending for the test to answer (`chooseX(value)`).

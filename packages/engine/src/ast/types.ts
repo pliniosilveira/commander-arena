@@ -135,6 +135,12 @@ export type Amount =
    */
   | { readonly kind: 'timesKicked' }
   /**
+   * "For each time its squad cost was paid" (CR 702.157a, Squad): how many times the squad cost of the spell that is resolving, or of the permanent the source is (an enters trigger of a
+   * permanent that was cast), was paid as it was cast. Read from the source's own stack data, from the permanent that remembers it (`GameObject.squads`), or from last-known
+   * information once it has left (CR 113.7a). 0 for a permanent that was not cast.
+   */
+  | { readonly kind: 'timesSquadPaid' }
+  /**
    * "The amount of mana spent to cast it", "for each mana from an artifact source spent to cast it" (CR 601.2h, D-183): how much mana was spent on
    * the cost of the spell in all, or, with `fromType`, how much of it was made by a source with that card type ("artifact": a Treasure, a Sol Ring, an
    * artifact creature) or subtype ("Desert": Cataclysmic Prospecting, "for each mana from a Desert spent to cast this spell"). The spell is the source of a "When you cast this spell" ability (`castSpell` with `self`: read from its stack data, or from
@@ -9141,6 +9147,12 @@ export type Keyword =
    */
   | { readonly kind: 'chooseBackground' }
   /**
+   * CR 702.124i ("Partner—Character select", Teenage Mutant Ninja Turtles): a partner variant: a deck-construction ability that lets its card be a commander together with
+   * another legendary card that also has "Partner—Character select", and does nothing in the game. Accepted so that a card with it validates; `packages/cards` checks the pair
+   * of commanders (D-053). It cannot be granted.
+   */
+  | { readonly kind: 'partnerCharacterSelect' }
+  /**
    * CR 903.3, 113.6n ("[this card] can be your commander", D-200): a deck-construction ability, like `partner`: it lets a card that is
    * not a legendary creature (a planeswalker) be a commander, and does nothing in the game. Accepted so that a card with it validates;
    * `packages/cards` reads the line when it checks a commander (D-053). It cannot be granted.
@@ -9464,6 +9476,13 @@ export type Keyword =
    * one replicate ability per face (a second is not run, CR 702.56b).
    */
   | { readonly kind: 'replicate'; readonly cost: readonly Cost[] }
+  /**
+   * CR 702.157a (Squad): "As an additional cost to cast this spell, you may pay [cost] any number of times" and "When this creature enters, create a token that's a copy of it for
+   * each time its squad cost was paid." The count is asked as the spell is cast (`chooseX`, purpose 'squad', after the replicate question) and kept on the spell
+   * (`StackData.squads`); the permanent remembers it (`GameObject.squads`). The engine expands the keyword (`rules/derive-keywords.ts`) into the enters trigger, with the intervening
+   * "if" that the cost was paid at least once (`timesSquadPaid`). Mana only, no X; one squad ability per face.
+   */
+  | { readonly kind: 'squad'; readonly cost: readonly Cost[] }
   /**
    * CR 702.84a (Unearth, D-124): "[Cost]: Return this card from your graveyard to the battlefield. It gains
    * haste. Exile it at the beginning of the next end step. If it would leave the battlefield, exile it instead

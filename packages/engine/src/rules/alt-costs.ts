@@ -15,7 +15,15 @@ import type { CardFace } from '../cards/definition';
 
 function keywordCost(
   face: CardFace | null,
-  kind: 'kicker' | 'multikicker' | 'flashback' | 'replicate' | 'escalate' | 'buyback' | 'offspring',
+  kind:
+    | 'kicker'
+    | 'multikicker'
+    | 'flashback'
+    | 'replicate'
+    | 'squad'
+    | 'escalate'
+    | 'buyback'
+    | 'offspring',
 ): readonly Cost[] | null {
   for (const a of face?.abilities ?? []) {
     if (a.kind !== 'keyword') continue;
@@ -63,6 +71,11 @@ export function multikickerCostOf(face: CardFace | null): readonly Cost[] | null
 /** The replicate cost of the face, or null when it has none (CR 702.56a, D-129): paid any number of times as the spell is cast. */
 export function replicateCostOf(face: CardFace | null): readonly Cost[] | null {
   return keywordCost(face, 'replicate');
+}
+
+/** The squad cost of the face, or null when it has none (CR 702.157a): paid any number of times as the spell is cast. */
+export function squadCostOf(face: CardFace | null): readonly Cost[] | null {
+  return keywordCost(face, 'squad');
 }
 
 /** The escalate cost of the face, or null when it has none (CR 702.120a, D-145): paid for each mode chosen beyond the first. */

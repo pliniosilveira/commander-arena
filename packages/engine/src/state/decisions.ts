@@ -1448,6 +1448,8 @@ export interface ChooseXDecision extends DecisionBase {
     | 'ability'
     | 'multikicker'
     | 'replicate'
+    // CR 702.157a: the number of times the squad cost is paid, asked after the replicate question.
+    | 'squad'
     | 'payAnyAmount'
     | 'drawUpTo'
     // "Choose a number between 0 and 10" (CR 608.2d): asked while a spell or ability resolves, from `min` to `max`, with no way back.
@@ -1472,7 +1474,7 @@ export interface ChooseXDecision extends DecisionBase {
     /** Counters removed for each point of X ("Remove X counters from an artifact or creature you control"); absent for none. */
     readonly removeCounters?: number;
   };
-  /** For `multikicker` and `replicate`: the cost paid each time. Absent for X. */
+  /** For `multikicker`, `replicate` and `squad`: the cost paid each time. Absent for X. */
   readonly cost?: readonly Cost[];
 }
 

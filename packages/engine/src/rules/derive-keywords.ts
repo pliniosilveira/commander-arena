@@ -937,6 +937,26 @@ export const OFFSPRING_ABILITY: Ability = {
   },
 };
 
+/**
+ * CR 702.157a (Squad), the trigger half: "When this creature enters, if its squad cost was paid, create a token that's a copy of it for each time its squad cost was paid." The
+ * condition is checked as it triggers and as it resolves (CR 603.4), from the permanent's own count or its last-known information (`timesSquadPaid`); the tokens are created
+ * together. The cost half is asked as the spell is cast (`rules/cast.ts`, `toSquad`). A token is not cast, so a token copy of the creature makes no more.
+ */
+export const SQUAD_ABILITY: Ability = {
+  kind: 'triggered',
+  trigger: { kind: 'entersBattlefield', what: { kind: 'this' } },
+  interveningIf: {
+    kind: 'amountIs',
+    amount: { kind: 'timesSquadPaid' },
+    compare: { cmp: 'atLeast', value: 1 },
+  },
+  effect: {
+    kind: 'createToken',
+    token: { kind: 'copyOf', object: { kind: 'this' } },
+    count: { kind: 'timesSquadPaid' },
+  },
+};
+
 /** CR 702.92a: the token of Living weapon, "a 0/0 black Phyrexian Germ creature token". */
 const GERM_TOKEN: TokenDefinition = {
   name: 'Phyrexian Germ',
@@ -1174,6 +1194,8 @@ export function expansionOf(ability: Ability): Ability[] {
       return [{ ...STORM_ABILITY, effect: { kind: 'storm', gravestorm: true } }];
     case 'replicate':
       return [REPLICATE_ABILITY];
+    case 'squad':
+      return [SQUAD_ABILITY];
     case 'unearth':
       return [unearthAbility(ability.keyword.cost)];
     case 'encore':

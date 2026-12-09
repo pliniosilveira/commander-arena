@@ -65,6 +65,7 @@ import {
   manaSymbolsOf,
   multikickerCostOf,
   namedAlternativeCostOf,
+  squadCostOf,
 } from './alt-costs';
 import { amountOf } from './amounts';
 import { becameTargetEvents } from './becomes-target';
@@ -736,7 +737,7 @@ function toReplicate(state: GameState, events: GameEvent[]): Result {
   const stack = spell.stack;
   if (!stack) return fail('The spell is not on the stack');
   const cost = replicateCostFor(state, spell, faceOf(state, spell));
-  if (cost === null) return toBuyback(state, events);
+  if (cost === null) return toSquad(state, events);
   const before = casting.snapshot;
   const card = getObject(before, casting.from);
   const request = {
@@ -754,7 +755,7 @@ function toReplicate(state: GameState, events: GameEvent[]): Result {
   const max = largestPayableX((n) =>
     canPayRequest(before, casting.seat, request.spell, { ...request, replicas: n }),
   );
-  if (max < 1) return toBuyback(state, events);
+  if (max < 1) return toSquad(state, events);
   const info = sourceInfo(state, casting.object);
   return ok(
     setPending(
@@ -766,6 +767,59 @@ function toReplicate(state: GameState, events: GameEvent[]): Result {
         sourceName: info?.name ?? '',
         sourceOracleText: info?.oracleText ?? '',
         purpose: 'replicate',
+        min: 0,
+        max,
+        perX: { mana: 0, life: 0 },
+        cost,
+      },
+    ),
+    events,
+  );
+}
+
+/**
+ * CR 702.157a, 601.2b (Squad): a spell with Squad asks how many times its squad cost is paid, after the kicker and replicate questions and before the buyback, the gift, X and the
+ * targets, up to the most the whole cost (with the answers so far) could be paid. Nothing is asked when it cannot be paid even once. The answer is kept on the spell
+ * (`StackData.squads`).
+ */
+function toSquad(state: GameState, events: GameEvent[]): Result {
+  const casting = state.casting;
+  if (!casting) return fail('No cast in progress');
+  const spell = getObject(state, casting.object);
+  const stack = spell.stack;
+  if (!stack) return fail('The spell is not on the stack');
+  const cost = squadCostOf(faceOf(state, spell));
+  if (cost === null) return toBuyback(state, events);
+  const before = casting.snapshot;
+  const card = getObject(before, casting.from);
+  const request = {
+    seat: casting.seat,
+    spell: castAs(card, casting.seat, spell.face),
+    zone: casting.fromZone as CastFrom,
+    alternative: alternativeOfStack(stack),
+    excluded: card.id,
+    kicked: stack.kicked,
+    modes: stack.chosenModes.length,
+    modeSet: stack.chosenModes,
+    ...(stack.kicks === undefined ? {} : { kicks: stack.kicks }),
+    ...(stack.kickers === undefined ? {} : { kickers: stack.kickers }),
+    ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
+  } as const;
+  const max = largestPayableX((n) =>
+    canPayRequest(before, casting.seat, request.spell, { ...request, squads: n }),
+  );
+  if (max < 1) return toBuyback(state, events);
+  const info = sourceInfo(state, casting.object);
+  return ok(
+    setPending(
+      { ...state, casting: { ...casting, stage: 'kicker' } },
+      {
+        kind: 'chooseX',
+        seat: casting.seat,
+        source: casting.object,
+        sourceName: info?.name ?? '',
+        sourceOracleText: info?.oracleText ?? '',
+        purpose: 'squad',
         min: 0,
         max,
         perX: { mana: 0, life: 0 },
@@ -802,6 +856,7 @@ function toBuyback(state: GameState, events: GameEvent[]): Result {
     ...(stack.kicks === undefined ? {} : { kicks: stack.kicks }),
     ...(stack.kickers === undefined ? {} : { kickers: stack.kickers }),
     ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
+    ...(stack.squads === undefined ? {} : { squads: stack.squads }),
   } as const;
   if (!canPayRequest(before, casting.seat, request.spell, { ...request, bought: true })) {
     return toOffspring(state, events, afterOffspring);
@@ -930,6 +985,7 @@ function toCostChoice(state: GameState, events: GameEvent[]): Result {
     ...(stack.kicks === undefined ? {} : { kicks: stack.kicks }),
     ...(stack.kickers === undefined ? {} : { kickers: stack.kickers }),
     ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
+    ...(stack.squads === undefined ? {} : { squads: stack.squads }),
     offspring: stack.offspringPaid === true,
   } as const;
   const payable = choice
@@ -1074,6 +1130,7 @@ function toX(state: GameState, events: GameEvent[]): Result {
       ...(stack.kicks === undefined ? {} : { kicks: stack.kicks }),
       ...(stack.kickers === undefined ? {} : { kickers: stack.kickers }),
       ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
+      ...(stack.squads === undefined ? {} : { squads: stack.squads }),
     }),
   );
   // CR 601.2b, 601.2c: "target creature with mana value X": X is announced first, and the spell needs a legal target for it, so only those values are offered.
@@ -1227,6 +1284,21 @@ export function answerReplicas(state: GameState, value: number): Result {
   const next = patchObject({ ...state, pending: null }, casting.object, {
     stack: { ...stack, ...(value > 0 ? { replicated: value } : {}) },
   });
+  return toSquad(next, []);
+}
+
+/**
+ * The answer to "how many times to pay the squad cost?" (CR 702.157a, 601.2b): the count is kept on the spell (`StackData.squads`, absent for none), then the cast goes on to the
+ * buyback, X and the targets. The caller checked the value against the decision's range.
+ */
+export function answerSquads(state: GameState, value: number): Result {
+  const casting = state.casting;
+  if (casting?.stage !== 'kicker') return fail('No squad count is being asked');
+  const stack = getObject(state, casting.object).stack;
+  if (!stack) return fail('The spell is not on the stack');
+  const next = patchObject({ ...state, pending: null }, casting.object, {
+    stack: { ...stack, ...(value > 0 ? { squads: value } : {}) },
+  });
   return toBuyback(next, []);
 }
 
@@ -1261,6 +1333,7 @@ function toPayment(state: GameState, events: GameEvent[]): Result {
     ...(stack?.kicks === undefined ? {} : { kicks: stack.kicks }),
     ...(stack?.kickers === undefined ? {} : { kickers: stack.kickers }),
     ...(stack?.replicated === undefined ? {} : { replicas: stack.replicated }),
+    ...(stack?.squads === undefined ? {} : { squads: stack?.squads }),
     // CR 601.2f: the X announced at 601.2b is part of the cost determined here (D-103).
     x: stack?.x ?? 0,
   });
@@ -1532,6 +1605,7 @@ function toEmerge(state: GameState, events: GameEvent[]): Result {
     ...(stack.kicks === undefined ? {} : { kicks: stack.kicks }),
     ...(stack.kickers === undefined ? {} : { kickers: stack.kickers }),
     ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
+    ...(stack.squads === undefined ? {} : { squads: stack.squads }),
     ...(stack.costOption === undefined ? {} : { costOption: stack.costOption }),
   } as const;
   const legal = emergeCandidates(state, casting.seat, casting.object, faceOf(state, spell)).filter(
@@ -1584,6 +1658,7 @@ function toOffering(state: GameState, events: GameEvent[]): Result {
     ...(stack.kicks === undefined ? {} : { kicks: stack.kicks }),
     ...(stack.kickers === undefined ? {} : { kickers: stack.kickers }),
     ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
+    ...(stack.squads === undefined ? {} : { squads: stack.squads }),
     ...(stack.costOption === undefined ? {} : { costOption: stack.costOption }),
   } as const;
   const required = offeringRequired(before, casting.seat, request.spell);
@@ -1741,6 +1816,7 @@ function toHarmonize(state: GameState, events: GameEvent[]): Result {
     ...(stack.kicks === undefined ? {} : { kicks: stack.kicks }),
     ...(stack.kickers === undefined ? {} : { kickers: stack.kickers }),
     ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
+    ...(stack.squads === undefined ? {} : { squads: stack.squads }),
     ...(stack.costOption === undefined ? {} : { costOption: stack.costOption }),
   } as const;
   // Tapped, a creature can no longer pay mana: the rest of the cost must still be payable.
