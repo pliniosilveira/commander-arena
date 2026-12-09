@@ -545,6 +545,11 @@ export type GameEvent =
       readonly object: ObjectId;
       readonly revealed: 'land' | 'nonland';
     }
+  /**
+   * CR 701.50f (Connive): the permanent `object` connived, controlled by `seat` (CR 701.50b: its last known controller when it had left the battlefield), after the draw, the discard
+   * and the counter of CR 701.50a were done, even if some or all of them were impossible.
+   */
+  | { readonly kind: 'connived'; readonly seat: SeatId; readonly object: ObjectId }
   /** CR 701.60a: the creature became suspected (the designation was set; a creature that was suspected already does not become suspected again, CR 701.60d). */
   | { readonly kind: 'becameSuspected'; readonly object: ObjectId }
   /** CR 719.3a, 719.3b: a Case became solved (the designation was set). */

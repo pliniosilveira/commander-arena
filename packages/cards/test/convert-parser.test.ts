@@ -545,6 +545,7 @@ describe('unmatched abilities', () => {
       'trigger.final-chapter-resolves',
       'trigger.explores',
       'trigger.fights',
+      'trigger.connives',
       'trigger.enchanted-tapped-for-mana',
       'trigger.opponent-attacks-bare',
       'trigger.opponent-attacks-another-opponent',

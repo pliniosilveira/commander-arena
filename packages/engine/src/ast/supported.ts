@@ -810,6 +810,7 @@ function triggerSubjectFilter(t: Trigger): ObjectFilter | null {
     case 'finalChapterResolves':
     case 'explores':
     case 'fights':
+    case 'connives':
     case 'turnedFaceUp':
     case 'blocks':
     case 'becomesBlocked':

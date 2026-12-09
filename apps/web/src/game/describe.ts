@@ -763,6 +763,15 @@ export function describeEvent(
         [event.object],
         'CR 701.37',
       );
+    case 'connived':
+      // CR 701.50f: the draw, the discard and the counter have their own lines; this one says which permanent connived.
+      return line(
+        'detail',
+        `${label(event.object)} connived.`,
+        event.seat,
+        [event.object],
+        'CR 701.50f',
+      );
     case 'explored':
       // CR 701.44a: the reveal has its own line; this one says which permanent explored and what it found.
       return line(

@@ -10468,7 +10468,6 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         checkObjectSelector(e.objects, `${path}.objects`, scope, out);
       }
       break;
-    case 'connive':
     case 'turnFaceDown':
     case 'reselectAttack':
     case 'transform':
@@ -13571,6 +13570,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'explore':
       // CR 701.44a (issue 81): the permanents named explore; they are a selector of permanents, or the permanent a trigger is about ("it explores").
+      checkAffectedObjects(e.objects, `${path}.objects`, scope, out);
+      break;
+    case 'connive':
+      // CR 701.50a: the permanents named connive; they are a selector of permanents, or the permanent a trigger is about ("it connives", Baron Strucker).
       checkAffectedObjects(e.objects, `${path}.objects`, scope, out);
       break;
     case 'scry':

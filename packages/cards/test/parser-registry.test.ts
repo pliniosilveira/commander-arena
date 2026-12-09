@@ -1476,6 +1476,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.final-chapter-resolves': whenever,
   'trigger.explores': whenever,
   'trigger.fights': whenever,
+  'trigger.connives': whenever,
   'amount.cards-in-hand-of-that-player': permanent(
     (e) => `At the beginning of each end step, ~ deals damage to each opponent ${e}.`,
   ),

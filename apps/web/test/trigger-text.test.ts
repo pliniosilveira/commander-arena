@@ -297,6 +297,7 @@ const SAMPLES: Record<Trigger['kind'], Trigger> = {
   transforms: { kind: 'transforms', what: { kind: 'this' } },
   explores: { kind: 'explores', what: { kind: 'this' } },
   fights: { kind: 'fights', what: { kind: 'this' } },
+  connives: { kind: 'connives', what: { kind: 'this' } },
   turnedFaceUp: { kind: 'turnedFaceUp', what: { kind: 'this' } },
   discarded: { kind: 'discarded', who: 'you' },
   diesBatch: { kind: 'diesBatch', what: { types: ['creature'], controller: 'you', other: true } },

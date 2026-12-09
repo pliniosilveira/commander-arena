@@ -910,6 +910,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'explores',
     // CR 701.14: "Whenever a creature you control fights" (Foe-Razer Regent).
     'fights',
+    // CR 701.50f: "Whenever a creature you control connives".
+    'connives',
     // CR 701.40b, 708.8: "Whenever a permanent you control is turned face up".
     'turnedFaceUp',
     'discarded',
@@ -5006,6 +5008,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   finalChapterResolves: true,
   explores: true,
   fights: true,
+  connives: true,
   turnedFaceUp: true,
   discarded: true,
   diesBatch: true,

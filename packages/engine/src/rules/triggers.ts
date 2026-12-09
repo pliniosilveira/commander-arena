@@ -677,6 +677,9 @@ function occurrences(
       return event.kind === 'explored'
         ? [{ subject: event.object, seat: null, revealed: event.revealed }]
         : [];
+    case 'connives':
+      // CR 701.50f (Connive): the permanent that connived, as it is or as it was when it had left the battlefield (CR 701.50b); the seat is the player who controlled it.
+      return event.kind === 'connived' ? [{ subject: event.object, seat: event.seat }] : [];
     case 'turnedFaceUp':
       // CR 701.40b, 708.8: the permanent that was turned face up (the same object, now face up), by the player who took the special action.
       return event.kind === 'turnedFaceUp' ? [{ subject: event.object, seat: event.seat }] : [];
@@ -1397,6 +1400,7 @@ function matches(
     case 'becomesMonstrous':
     case 'transforms':
     case 'finalChapterResolves':
+    case 'connives': // CR 701.50f
     case 'blocks':
     case 'becomesBlocked':
     case 'becomesUnblocked':
@@ -1913,6 +1917,7 @@ function isRelevant(event: GameEvent): boolean {
     case 'becameMonstrous': // CR 701.37: "When this creature becomes monstrous"
     case 'explored': // CR 701.44a
     case 'fought': // CR 701.14a (Foe-Razer Regent): "whenever a creature you control fights"
+    case 'connived': // CR 701.50f
     case 'tappedForMana':
     case 'becameTarget':
     case 'playerBecameTarget':

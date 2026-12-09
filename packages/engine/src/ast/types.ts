@@ -8535,6 +8535,12 @@ export type Trigger =
       readonly revealed?: 'land' | 'nonland';
     }
   /**
+   * "Whenever a creature you control connives" (CR 701.50f, 701.50e, 603.2): a permanent connived (the event `connived`), once for each time, after the process of CR 701.50a is complete
+   * (the draw, the discard and the counter), even if some or all of its actions were impossible. It triggers also when the permanent has left the battlefield before the effect told it
+   * to connive (CR 701.50b: it is read as it was). `triggerSubject` is the conniving permanent.
+   */
+  | { readonly kind: 'connives'; readonly what: TriggerSubject }
+  /**
    * "Whenever a permanent you control is turned face up", "When this creature is turned face up", "Whenever you turn a permanent face up" (CR 701.40b, 708.8, 603.2, 116.2b): a face-down
    * permanent that is turned face up (the special action, the event `turnedFaceUp`). It is the same object afterwards (CR 708.8), so `what` is read as the permanent is now, face up, with
    * the abilities it has face up: "When this creature is turned face up" is the ability of the permanent itself, which has it once it is up. It does not trigger for a face-down permanent that
