@@ -3562,12 +3562,16 @@ export type Effect =
    * "Choose target creature with a counter on it. When that creature dies this turn, return that card to its owner's hand." (CR 603.7, 603.7c, 603.7d, 603.10a, 700.4, 514.2, Together
    * Forever): for each permanent `objects` names as the effect resolves, a delayed triggered ability of the controller of the spell or ability, created as it resolves, that triggers when
    * that permanent dies (is put into a graveyard from the battlefield) before the end of the turn, once, and ends with the turn if it has not (CR 514.2). It is about that object only
-   * (CR 603.7c): the permanent need not have any of the qualities it was chosen for as it dies. `effect` runs when it triggers, with the controller as "you": only `moveToZone` of
-   * `triggerCard` to the owner's hand (the card the permanent became, if it is still in the graveyard; a token that died has ceased to exist, CR 111.8).
+   * (CR 603.7c): the permanent need not have any of the qualities it was chosen for as it dies. `effect` runs when it triggers, with the controller as "you": `moveToZone` of
+   * `triggerCard` to the owner's hand (the card the permanent became, if it is still in the graveyard; a token that died has ceased to exist, CR 111.8), or, with `targets`
+   * (Heroic Sacrifice: "When that creature dies this turn, put its counters on up to one target creature you control and draw a card.", CR 603.7, 603.3d, 603.10a, 122.1), any effect of
+   * the delayed ability: it has targets of its own, chosen as it goes on the stack, and reads the permanent that died as `triggerSubject`, as it last existed (a `putCountersOf` of its
+   * counters).
    */
   | {
       readonly kind: 'delayedDies';
       readonly objects: ObjectSelector;
+      readonly targets?: readonly TargetSpec[];
       readonly effect: Effect;
     }
   /**
@@ -3647,11 +3651,16 @@ export type Effect =
    * CR 614.9, 614.5, 616.1, 120.3): a redirection effect, a continuous effect until end of turn. The damage that would be dealt to the controller of the effect and to the other
    * permanents they control is dealt by the same source to `to`, a permanent an earlier `chooseObjects` of the resolution chose, as long as it is on the battlefield and a creature,
    * planeswalker or battle when the damage would be redirected (CR 614.9); it does not apply to damage dealt to `to` itself. With nothing chosen, nothing happens. It gets one
-   * opportunity for each damage event (CR 614.5) and is one of the effects the affected player orders (CR 616.1, `rules/damage-order.ts`). `to` is a `chosen` reference.
+   * opportunity for each damage event (CR 614.5) and is one of the effects the affected player orders (CR 616.1, `rules/damage-order.ts`). `to` is a `chosen` reference, or a `target`
+   * of the spell ("Choose target creature you control. Until end of turn, all damage that would be dealt to you and creatures you control is dealt to the chosen creature instead.",
+   * Heroic Sacrifice).
+   * `permanents` (Heroic Sacrifice, CR 614.9, 120.1): the permanents, besides the controller, whose damage is redirected: only those the filter describes, read for the controller of the
+   * effect (`controller: 'you'` required); left out, every permanent the controller controls ("you and permanents you control").
    */
   | {
       readonly kind: 'redirectDamageTo';
       readonly to: ObjectRef;
+      readonly permanents?: ObjectFilter;
       readonly duration: 'untilEndOfTurn';
     }
   /**
@@ -10383,6 +10392,11 @@ export type Condition =
        * count (`TurnLog.castSpells`). Not with `ofTypes`. Being a read of the turn log, it is a condition a static ability may have (no layer changes what was cast, CR 613.8).
        */
       readonly notOfTypes?: readonly CardType[];
+      /**
+       * "As long as an opponent has cast a spell this turn" (Captain Mar-Vell, CR 601.2i, 102.2): some opponent of the controller who is still in the game has cast at least `atLeast`
+       * spells this turn (each opponent counted on its own, at any number of seats), not the controller. Read from the turn log, so a static ability may have it as an "as long as".
+       */
+      readonly opponent?: true;
     }
   /**
    * "If no spells were cast last turn", "if a player cast two or more spells last turn" (issue 345, CR 601.2i, 603.4): read from `GameState.lastTurnSpellsCast`, the spells each player cast in

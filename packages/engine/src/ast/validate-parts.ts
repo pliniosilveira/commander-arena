@@ -5701,6 +5701,10 @@ export function checkCondition(
           issue(out, `${path}.notOfTypes`, 'ofTypes and notOfTypes are not read together');
         }
       }
+      // CR 102.2 (Captain Mar-Vell): "an opponent has cast a spell this turn".
+      if (c.opponent !== undefined && c.opponent !== true) {
+        issue(out, `${path}.opponent`, 'opponent must be true when present');
+      }
       break;
     case 'loyaltyAbilityActivatedThisTurn':
       break;
@@ -9533,7 +9537,24 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'delayedDies':
       // CR 603.7, 603.10a (Together Forever): the permanents are named as the effect resolves; what the delayed ability does reads the card each one became.
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);
-      if (
+      if (e.targets !== undefined) {
+        // Heroic Sacrifice (CR 603.7, 603.3d): a delayed ability with targets of its own, chosen as it goes on the stack, whose effect reads the permanent that died as `triggerSubject`.
+        const own = declareTargets(e.targets, `${path}.targets`, out);
+        checkEffect(
+          e.effect,
+          `${path}.effect`,
+          {
+            owner: 'ability',
+            targets: own,
+            xAllowed: false,
+            triggerSubject: 'permanent',
+            checkAbility: scope.checkAbility,
+            checkContinuous: scope.checkContinuous,
+            checkEffectExt: scope.checkEffectExt,
+          },
+          out,
+        );
+      } else if (
         e.effect?.kind !== 'moveToZone' ||
         e.effect.to !== 'hand' ||
         kindOf(e.effect.objects) !== 'triggerCard'
@@ -9541,7 +9562,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(
           out,
           `${path}.effect`,
-          "a delayedDies returns the card the permanent became to its owner's hand: a moveToZone of 'triggerCard' to 'hand'",
+          "a delayedDies without targets returns the card the permanent became to its owner's hand: a moveToZone of 'triggerCard' to 'hand'",
         );
       }
       break;
@@ -12330,14 +12351,44 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.duration !== 'untilEndOfTurn') {
         issue(out, `${path}.duration`, "a redirection effect lasts 'untilEndOfTurn' (CR 514.2)");
       }
-      if (kindOf(e.to) !== 'chosen') {
+      if (kindOf(e.to) !== 'chosen' && kindOf(e.to) !== 'target') {
         issue(
           out,
           `${path}.to`,
-          "the permanent the damage is redirected to is a 'chosen' reference",
+          "the permanent the damage is redirected to is a 'chosen' or a 'target' reference",
         );
       } else {
         checkRef(e.to, 'object', `${path}.to`, scope, out);
+      }
+      // Heroic Sacrifice (CR 614.9): "you and creatures you control": the permanents covered besides the player, the controller's own, read as the damage would be dealt.
+      if (e.permanents !== undefined) {
+        checkFilter(e.permanents, `${path}.permanents`, out);
+        if (e.permanents.controller !== 'you') {
+          issue(
+            out,
+            `${path}.permanents.controller`,
+            'the permanents a redirection covers are the controller\'s own: controller must be "you"',
+          );
+        }
+        if (
+          filterSome(
+            e.permanents,
+            (f) =>
+              f.zone !== undefined ||
+              f.owner !== undefined ||
+              f.stackKind !== undefined ||
+              f.manaValueX !== undefined ||
+              f.powerX !== undefined ||
+              f.enteredThisTurn !== undefined ||
+              f.dealtDamageThisTurn !== undefined,
+          )
+        ) {
+          issue(
+            out,
+            `${path}.permanents`,
+            'the recipients are permanents on the battlefield: no zone, owner, stackKind, X or "this turn" reading',
+          );
+        }
       }
       break;
     case 'doubleTokens':

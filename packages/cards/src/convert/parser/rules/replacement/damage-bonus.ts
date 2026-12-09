@@ -194,6 +194,76 @@ export const REPLACEMENT_DAMAGE_BONUS_NONCOMBAT = defineRule<IrAbility>({
 });
 
 /**
+ * `replacement.damage-bonus-another`: "If another source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus 1
+ * instead." (Thor, Asgard's Avenger; CR 614.1a, 120.3, 616.1, 102.2): the engine's `damageBonus` of every source the controller controls except the permanent with the
+ * ability (the filter's `other`). Not read: "a source" (`replacement.damage-bonus` words), another player's source, other recipients, only combat or noncombat damage, another amount
+ * form ("plus X", "twice that much", "minus"), and a missing period.
+ */
+export const REPLACEMENT_DAMAGE_BONUS_ANOTHER = defineRule<IrAbility>({
+  id: 'replacement.damage-bonus-another',
+  family: 'replacement',
+  leading: ['if'],
+  cites: [
+    'CR 614.1a (Replacement Effects)',
+    'CR 120.3 (Damage)',
+    'CR 102.2 (Players)',
+    'CR 616.1 (Interaction of Replacement and/or Prevention Effects)',
+  ],
+  examples: [
+    'If another source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus 1 instead.',
+    'If another source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus 2 instead.',
+  ],
+  rejects: [
+    'If another source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus 1 instead',
+    'If another source would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus 1 instead.',
+    'If another source an opponent controls would deal damage to you or a permanent you control, it deals that much damage plus 1 instead.',
+    'If another red source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus 1 instead.',
+    'If another source you control would deal damage to a creature an opponent controls, it deals that much damage plus 1 instead.',
+    'If another source you control would deal damage to an opponent, it deals that much damage plus 1 instead.',
+    'If another source you control would deal combat damage to an opponent or a permanent an opponent controls, it deals that much damage plus 1 instead.',
+    'If another source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus X instead.',
+    'If another source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus 0 instead.',
+    'If another source you control would deal damage to an opponent or a permanent an opponent controls, it deals twice that much damage instead.',
+    'If another source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage minus 1 instead.',
+    'If another source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus 1 instead. Draw a card.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'replacement.damage-bonus-another';
+    const body = sequence(
+      literal(
+        'if another source you control would deal damage to an opponent or a permanent an opponent controls, ',
+      ),
+      literal('it deals that much damage plus '),
+      spanned(satisfy(quantity, (n) => n >= 1)),
+      pattern(/ instead(?![\p{L}\p{N}])/iu),
+      literal('.'),
+    )(ctx, pos);
+    if (!body.ok) return body;
+    const [, , amount] = body.value;
+    const span = { start: pos, end: body.pos };
+    const sources: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter: { raw: 'source', controller: 'you' },
+      upTo: false,
+      plural: false,
+      other: true,
+      span,
+      rule: id,
+    };
+    const event: IrClause = {
+      kind: 'clause',
+      verb: 'damageBonus',
+      args: { sources, amount: { kind: 'number', value: amount.value, span: amount.span } },
+      optional: false,
+      span,
+      rule: id,
+    };
+    return { ok: true, value: replacement(id, span, event), pos: body.pos };
+  },
+});
+
+/**
  * `replacement.damage-double`: "If a source you control would deal damage to a permanent or player, it deals double that damage to that permanent or player
  * instead." (Angrath's Marauders; CR 614.1a, 120.3, 616.1), and the same for a source of a color or card type ("a red source you control"). The engine's
  * `damageDouble`. "If a creature you control would deal damage to a permanent or player, it deals double that damage instead." (Gratuitous Violence) is the same
@@ -440,6 +510,7 @@ function damageSources(
 export const DAMAGE_BONUS_REPLACEMENT_RULES = [
   REPLACEMENT_DAMAGE_BONUS,
   REPLACEMENT_DAMAGE_BONUS_NONCOMBAT,
+  REPLACEMENT_DAMAGE_BONUS_ANOTHER,
   REPLACEMENT_DAMAGE_DOUBLE,
   REPLACEMENT_DAMAGE_DOUBLE_ANY,
   REPLACEMENT_DAMAGE_DOUBLE_OPPONENTS,
