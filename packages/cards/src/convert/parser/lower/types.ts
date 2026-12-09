@@ -390,6 +390,8 @@ export interface LowerContext {
   discardTogether: boolean;
   /** True in the body of a triggered ability whose every event is life being gained (D-256, CR 119.9): `triggerDamage` is the life gained. */
   lifeGainTrigger: boolean;
+  /** True in the body of a triggered ability whose every event is an activation that paid life (Verrak, Warped Sengir, CR 602.2b, 119.4): `triggerDamage` is the life paid, which "pay that much life again" pays once more. */
+  lifePaidTrigger: boolean;
   /** True in the body of a triggered ability whose every event is one card put into a graveyard (Lorcan, CR 603.2, 404.1): "it" is that card, the engine's `triggerCard`, and its mana value the engine's `triggerSubject`. */
   graveyardCardTrigger: boolean;
   /**
@@ -519,6 +521,8 @@ export interface LowerContext {
    * and "those cards" only after an instruction that exiled cards, and "the rest" only after the spells were cast from among them. Null before the first.
    */
   lastEffectKind: string | null;
+  /** The last instruction lowered was a `lookAtTop` whose `moved` names only the cards its rest put into the graveyard (`movedIsRest`, Dihada). */
+  lastLookRestMoved: boolean;
   /**
    * True when the last instruction lowered was a `castFree` that remembers the spells it cast (Kefka, Dancing Mad, issue 97): "each player who owns a spell you cast this way" reads them. Set after
    * every instruction, so it holds only right after that cast.
@@ -659,6 +663,7 @@ export function newContext(
     discardedCardValue: false,
     discardTogether: false,
     lifeGainTrigger: false,
+    lifePaidTrigger: false,
     graveyardCardTrigger: false,
     graveyardCardOfEvent: false,
     spellGrant: false,
@@ -697,6 +702,7 @@ export function newContext(
     exiledAll: false,
     damagedRef: null,
     lastEffectKind: null,
+    lastLookRestMoved: false,
     lastCastRemembered: false,
     lastCounteredGroup: null,
     gainedGroup: false,

@@ -455,8 +455,8 @@ const CHOICES: readonly Line[] = [
   {
     kind: 'instant',
     text: 'Target creature gets +3/+3.',
-    expect: no('.', 'effect.pump'),
-    note: 'without a duration it would last for ever (CR 611.2a)',
+    expect: no('.', 'effect.gain-keyword-up-to-one'),
+    note: 'without a duration it would last for ever (CR 611.2a); the nearest rule is the one that reads a gain "until your next turn"',
   },
 ];
 

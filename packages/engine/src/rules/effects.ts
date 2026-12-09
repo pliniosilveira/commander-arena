@@ -1582,6 +1582,15 @@ function runEffect(
             const types = derive(state, obj).types;
             return types.includes('creature') && !types.includes('artifact');
           }).length,
+          // CR 701.8, 608.2h (Kaya's Wrath): the creatures of the controller of the effect that were destroyed, tokens included, as they were as they were destroyed.
+          destroyedOwnCreatures: [...destroyed].filter((id) => {
+            const obj = state.objects[id];
+            return (
+              obj !== undefined &&
+              controllerOf(state, obj) === res.controller &&
+              derive(state, obj).types.includes('creature')
+            );
+          }).length,
           destroyedOwnNontoken: [...destroyed].filter((id) => {
             const obj = state.objects[id];
             return (
@@ -5468,6 +5477,7 @@ function runEffect(
               : { kinds: effect.take.kinds, kindAt: 0, picked: [] as ObjectId[] }),
             // CR 701.20a (D-396): "Reveal the top five cards of your library" shows every one of them.
             ...(effect.revealAll === true ? { revealAll: true as const } : {}),
+            ...(effect.movedIsRest === true ? { movedIsRest: true as const } : {}),
             rest: effect.rest,
             chosen: null,
           },

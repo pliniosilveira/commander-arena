@@ -187,6 +187,8 @@ describe('amounts that read an object', () => {
       'energyCounters',
       'damagedExcessThisTurn',
       'partySize',
+      // CR 604.3 (Bell Borca): "the greatest number noted for it this turn".
+      'greatestNoted',
       // D-638 (CR 601.2i): the instants and sorceries cast this turn.
       'spellsCastThisTurn',
       // D-646 (CR 202.3, 601.2i): the greatest mana value among the spells cast this turn.

@@ -545,6 +545,7 @@ export function checkFilter(
     'powerGreaterThanSource',
     'powerAboveBase',
     'putFromBattlefieldThisTurn',
+    'putIntoGraveyardThisTurn',
     'discardedOrFromLibraryThisTurn',
     'putFromLibraryThisTurn',
     'notCastFromHand',
@@ -831,6 +832,13 @@ export function checkFilter(
       "only a card in a graveyard was put there: the filter's zone is 'graveyard'",
     );
   }
+  if (f.putIntoGraveyardThisTurn === true && f.zone !== 'graveyard') {
+    issue(
+      out,
+      `${path}.putIntoGraveyardThisTurn`,
+      "only a card in a graveyard was put there: the filter's zone is 'graveyard'",
+    );
+  }
   if (f.discardedOrFromLibraryThisTurn === true && f.zone !== 'graveyard') {
     issue(
       out,
@@ -980,6 +988,9 @@ export function checkFilter(
         `${path}.abilitySource`,
         'the source of an ability is a permanent on the battlefield: no zone or stackKind',
       );
+    }
+    if (f.abilitySource.anyZone === true && f.abilitySource.zone !== undefined) {
+      issue(out, `${path}.abilitySource`, 'anyZone names no zone: the source is read where it is');
     }
     checkFilter(f.abilitySource, `${path}.abilitySource`, out);
   }
@@ -1280,6 +1291,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.controllerDealtDamageBySource !== undefined ||
   f.controllerDealtCombatDamageByAtLeast !== undefined ||
   f.putFromBattlefieldThisTurn !== undefined ||
+  f.putIntoGraveyardThisTurn !== undefined ||
   f.discardedOrFromLibraryThisTurn !== undefined ||
   f.putFromLibraryThisTurn !== undefined ||
   f.enteredThisTurn !== undefined ||
@@ -2825,6 +2837,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   sacrificedOwn: 'a sacrifice effect',
   destroyed: 'a destroy effect',
   destroyedOwnNontoken: 'a destroy effect',
+  destroyedOwnCreatures: 'a destroy effect',
   destroyedNontokenCreatures: 'a destroy effect',
   destroyedNonartifactCreatures: 'a destroy effect',
   destroyedValue: 'a destroy effect',
@@ -2874,6 +2887,7 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
     return [
       'destroyed',
       'destroyedOwnNontoken',
+      'destroyedOwnCreatures',
       'destroyedNontokenCreatures',
       'destroyedNonartifactCreatures',
       'destroyedValue',
@@ -4435,6 +4449,17 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
         out,
         path,
         'a party size is the amount of a characteristic-defining ability, not a plain static power/toughness modifier',
+      );
+    }
+    return;
+  }
+  // CR 604.3 (Bell Borca, Spectral Sergeant): "equal to the greatest number noted for it this turn": a characteristic-defining ability only.
+  if (amount?.kind === 'greatestNoted') {
+    if (plain) {
+      issue(
+        out,
+        path,
+        'a noted number is the amount of a characteristic-defining ability, not a plain static power/toughness modifier',
       );
     }
     return;
@@ -11252,7 +11277,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         e.take?.any !== undefined &&
         (e.take.any !== true ||
           e.revealAll !== true ||
-          e.take.to !== 'battlefield' ||
+          (e.take.to !== 'battlefield' && e.take.to !== 'hand') ||
           e.take.max !== 1 ||
           e.take.all !== undefined ||
           e.take.min !== undefined ||
@@ -11263,8 +11288,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(
           out,
           `${path}.take.any`,
-          'any is true, and only for a reveal of the top (revealAll) whose cards go onto the battlefield, with max 1 and no all, min, totalManaValue, hidden or elseAnyToHand',
+          'any is true, and only for a reveal of the top (revealAll) whose cards go onto the battlefield or into the hand, with max 1 and no all, min, totalManaValue, hidden or elseAnyToHand',
         );
+      }
+      // Dihada (CR 608.2c): `moved` names the cards put into the graveyard, so there is a rest and it goes there.
+      if (e.movedIsRest !== undefined && (e.movedIsRest !== true || e.rest !== 'graveyard')) {
+        issue(out, `${path}.movedIsRest`, 'movedIsRest is true, and only with rest graveyard');
       }
       // Bounty of Skemfar (CR 701.20, 608.2d): "up to one land card ... onto the battlefield tapped and up to one Elf card ... into your hand": a second take of the revealed cards.
       if (e.take?.alsoHand !== undefined) {

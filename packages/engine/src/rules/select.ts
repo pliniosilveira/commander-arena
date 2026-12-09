@@ -284,7 +284,12 @@ export function matchesFilter(
     const from = source === null ? null : objectOrLki(state, source);
     return (
       from !== null &&
-      matchesFilter(state, from, abilitySource, ctx) &&
+      matchesFilter(
+        state,
+        from,
+        abilitySource.anyZone === true ? { ...abilitySource, zone: from.zone } : abilitySource,
+        ctx,
+      ) &&
       matchesFilter(state, obj, rest, ctx)
     );
   }
@@ -432,6 +437,14 @@ export function matchesFilter(
     ...(filter.putFromBattlefieldThisTurn === true
       ? { graveyarded: state.turnLog.graveyarded }
       : {}),
+    ...(filter.putIntoGraveyardThisTurn === true
+      ? {
+          graveyardedAnywhere: [
+            ...state.turnLog.graveyarded,
+            ...(state.turnLog.graveyardedElsewhere ?? []),
+          ],
+        }
+      : {}),
     ...(filter.discardedOrFromLibraryThisTurn === true
       ? { discardedOrFromLibrary: state.turnLog.discardedOrFromLibrary ?? [] }
       : {}),
@@ -526,6 +539,7 @@ function readsGame(f: ObjectFilter): boolean {
     f.controllerDealtDamageBySource === true ||
     f.controllerDealtCombatDamageByAtLeast !== undefined ||
     f.putFromBattlefieldThisTurn === true ||
+    f.putIntoGraveyardThisTurn === true ||
     f.discardedOrFromLibraryThisTurn === true ||
     f.putFromLibraryThisTurn === true ||
     f.enteredThisTurn === true ||

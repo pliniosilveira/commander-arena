@@ -637,7 +637,10 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     case 'playsCard': {
       // "Whenever you play a card with two or more card types" (Death Toll deck, group D, CR 305.1, 601.2, 205.2a): the player is the controller of the ability.
       // Urianger Augurelt: "you play a land from exile or cast a spell from exile" names no number of card types, only the zone.
-      if (t.actor?.det !== 'you' || (t.atLeast === undefined && t.fromExile !== true)) {
+      if (
+        t.actor?.det !== 'you' ||
+        (t.atLeast === undefined && t.fromExile !== true && t.legendary !== true)
+      ) {
         return failure(t);
       }
       const blocked = missingFeatures(['trigger:playsCard']);
@@ -647,6 +650,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
             kind: 'playsCard',
             ...(t.atLeast === undefined ? {} : { minCardTypes: t.atLeast }),
             ...(t.fromExile === true ? { fromExile: true as const } : {}),
+            ...(t.legendary === true ? { legendary: true as const } : {}),
           });
     }
     case 'exploits': {
@@ -2154,6 +2158,17 @@ function lowerTriggeredAbility(
     const blocked = missingFeatures(['trigger:activatesAbilitySacrificed']);
     if (blocked.length > 0) return failure(ifWritten, blocked);
     triggers[0] = { ...only, sacrificedAsCost: true };
+  } else if (ifWritten?.test.kind === 'lifePaidToActivate') {
+    // "Whenever you activate an ability that isn't a mana ability, if life was paid to activate it, ..." (Verrak, Warped Sengir, CR 602.2b, 118.3, 119.4, 603.4): about the ability of the event
+    // itself, so a part of the one `activatesAbility` event, read as it happens (the engine's `lifePaidAsCost`); the life paid is the event's amount, which "that much" of the body reads.
+    const [only] = triggers;
+    if (events.length !== 1 || only?.kind !== 'activatesAbility') {
+      return failure(ifWritten, []);
+    }
+    const blocked = missingFeatures(['trigger:activatesAbilityLifePaid']);
+    if (blocked.length > 0) return failure(ifWritten, blocked);
+    triggers[0] = { ...only, lifePaidAsCost: true };
+    ctx.lifePaidTrigger = true;
   } else if (ifWritten?.test.kind === 'youAreDefendingPlayer') {
     // "Whenever a creature an opponent controls attacks, if you're the defending player, ..." (Kazuul, CR 508.5, 603.4): whom the creature was declared as attacking is a part of the
     // event of the one `attacks` trigger, read as the attack is declared (the engine's `at: 'defendingYou'`), not an intervening "if" of its own.

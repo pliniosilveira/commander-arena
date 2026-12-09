@@ -53,6 +53,9 @@ function amountWords(amount: Amount | PtAmount | DefinedPtAmount, ctx: AmountCon
     case 'affected':
       // D-145: "+X/+0 where X is its power": the creature each effect is for.
       return `its ${amount.stat}`;
+    case 'greatestNoted':
+      // CR 604.3 (Bell Borca, Spectral Sergeant): the notes the permanent keeps for the turn.
+      return 'the greatest number noted for it this turn';
     case 'affectedControllerPoison':
       // CR 122.1 (Phyresis Outbreak): each creature is changed by its own controller's poison counters.
       return amount.factor === undefined || amount.factor === 1

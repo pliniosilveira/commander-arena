@@ -264,8 +264,8 @@ export function runLookTake(state: GameState, res: ResolutionContext, ins: LookT
       performed: chosen.length,
     };
   }
-  return done(state, events, [
-    ...(to === 'top'
+  const taken =
+    to === 'top'
       ? // CR 401.2: the card stays where it is, in the library; the rest leaves the top, so it is the top card (stage `rest`).
         []
       : to === 'hand'
@@ -298,7 +298,12 @@ export function runLookTake(state: GameState, res: ResolutionContext, ins: LookT
                       ? { ...i, faceDown: true as const }
                       : { ...i, linkTo: res.source, faceDown: true as const }
                     : i,
-                )),
+                );
+  // Dihada (CR 608.2c): "for each card put into your graveyard this way" counts only the rest, so the cards taken are not what `moved` names.
+  return done(state, events, [
+    ...(ins.movedIsRest === true
+      ? taken.map((i) => (i.kind === 'move' ? { ...i, notMoved: true as const } : i))
+      : taken),
     ins.alsoHand === undefined
       ? { ...ins, stage: 'rest', chosen, left }
       : // CR 608.2d (Bounty of Skemfar): "... and up to one Elf card from among them into your hand": the cards just taken have moved, then the same cards are looked at for one more

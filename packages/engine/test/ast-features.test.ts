@@ -369,6 +369,8 @@ describe('the dimensions', () => {
       'cantActivateLoyaltyAbilities',
       // CR 614.10: "If an opponent would begin an extra turn, that player skips that turn instead."
       'opponentsSkipExtraTurns',
+      // CR 614.10 (Gerrard's Hourglass Pendant): "If a player would begin an extra turn, that player skips that turn instead."
+      'playersSkipExtraTurns',
       'drawLimit',
       'combatCreatureLimit',
       'damageCantBePrevented',
@@ -377,6 +379,7 @@ describe('the dimensions', () => {
       'playerProtection',
       'cantHaveCounters',
       'cantBeSacrificed',
+      'notesExiledManaValue',
       'roomAbilitiesTriggerAgain',
       'doubleTriggers',
       'cantCastThis',

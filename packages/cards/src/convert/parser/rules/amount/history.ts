@@ -31,6 +31,22 @@ export const HISTORY_VALUE: Parser<IrAmount> = (ctx, pos) => {
       pos: destroyedOwn.pos,
     };
   }
+  // CR 608.2c, 701.8 (Kaya's Wrath): "you gain life equal to the number of creatures you controlled that were destroyed this way": the controller's own count, tokens included.
+  const destroyedYou = pattern(
+    /the number of creatures you controlled that were destroyed this way(?![\p{L}\p{N}])/iu,
+  )(ctx, pos);
+  if (destroyedYou.ok) {
+    return {
+      ok: true,
+      value: {
+        kind: 'thisWay',
+        what: 'destroyedOwnCreatures',
+        words: ['creature'],
+        span: { start: pos, end: destroyedYou.pos },
+      },
+      pos: destroyedYou.pos,
+    };
+  }
   // CR 119.3 (Betor): the life the controller lost this turn, as "gained" below is the life gained.
   const lost = pattern(/the amount of life you lost this turn(?![\p{L}\p{N}])/iu)(ctx, pos);
   if (lost.ok) {

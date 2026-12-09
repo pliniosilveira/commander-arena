@@ -322,6 +322,19 @@ export function lowerAmount(
         if (sacrificed !== null) return sacrificed;
         return { ok: true, value: { kind: 'thisWay', what: 'sacrificed' }, rule };
       }
+      // CR 608.2c, 122.1 (Ashling the Pilgrim): "remove all +1/+1 counters from ~, and it deals that much damage ...": right after an instruction that removed all the counters of a kind,
+      // "that much" is how many it removed (the engine's `thisWay`), not the amount of an event.
+      if (
+        amount.thatMany !== true &&
+        amount.life !== true &&
+        amount.scry !== true &&
+        amount.excess !== true &&
+        ctx.lastEffectKind === 'removeAllCounters'
+      ) {
+        const removed = needs('thisWay');
+        if (removed !== null) return removed;
+        return { ok: true, value: { kind: 'thisWay', what: 'countersRemoved' }, rule };
+      }
       // "You gain that much life" (stage P29, D-133): the damage of the event that caused the trigger; `validateCard`
       // checks the trigger is one that has it.
       const blocked = needs('triggerDamage');
@@ -507,6 +520,9 @@ export function lowerAmount(
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'energyPaidOrLostThisTurn' }, rule };
     }
+    case 'greatestNoted':
+      // Only a defined power or toughness reads the notes (`lowerDefinedPt`); anywhere else it is not lowered.
+      return { ok: false, needs: [], at: amount.span, rule };
     case 'partySize': {
       // CR 700.8 (Archpriest of Iona, Malakir Blood-Priest): the party of the controller, counted as the instruction runs.
       const blocked = needs('partySize');
@@ -1132,7 +1148,8 @@ export function lowerAmount(
       // CR 608.2c (issue 144): "for each card put into your graveyard this way": the cards the move to the graveyard before it moved.
       const blocked = needs('movedCount');
       if (blocked !== null) return blocked;
-      if (ctx.lastEffectKind !== 'moveToZone')
+      // Dihada: after a reveal whose rest went into the graveyard, `moved` names exactly those cards (`lookAtTop.movedIsRest`).
+      if (ctx.lastEffectKind !== 'moveToZone' && !ctx.lastLookRestMoved)
         return { ok: false, needs: [], at: amount.span, rule };
       return { ok: true, value: { kind: 'movedCount' }, rule };
     }
@@ -1513,6 +1530,12 @@ export function lowerDefinedPt(
     }
     return { ok: true, value: { kind: 'lifeTotalOf', player: { kind: 'you' } }, rule };
   }
+  // CR 604.3 (Bell Borca, Spectral Sergeant): "equal to the greatest number noted for it this turn", the engine's `greatestNoted`.
+  if (count.kind === 'greatestNoted') {
+    const missing = missingFeatures(['amount:greatestNoted']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
+    return { ok: true, value: { kind: 'greatestNoted' }, rule };
+  }
   // CR 700.8, 604.3 (Archpriest of Iona): "equal to the number of creatures in your party", the engine's `partySize`.
   if (count.kind === 'partySize') {
     const lowered = lowerAmount(count, ctx, rule);
@@ -1619,6 +1642,7 @@ export const AMOUNT_NEEDS = [
   'amount:energyCounters',
   'amount:damagedExcessThisTurn',
   'amount:partySize',
+  'amount:greatestNoted',
   'amount:spellsCastThisTurn',
   'amount:greatestManaValueCast',
   'amount:cardsToGraveyardThisTurn',

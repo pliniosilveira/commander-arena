@@ -322,6 +322,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.attached-keywords-if': asIs,
   'static.monarch-controls-attached': asIs,
   'static.group-then-conditional-also': asIs,
+  'static.attached-then-conditional-more': asIs,
   'static.group-also-conditional-suffix': asIs,
   // Seht's Tiger (issue 147): the clauses are read inside an enters trigger.
   'effect.you-gain-protection-from-chosen-color': permanent((e) => `When ~ enters, ${e}.`),
@@ -554,6 +555,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.enters-under-your-control-opponent-owned': whenever,
   'trigger.attack-with-opponent-owned': whenever,
   'trigger.creature-not-owned-dies': whenever,
+  'trigger.permanent-owned-by-another-dies': whenever,
   'trigger.creature-dealt-damage-by-self-dies': whenever,
   'trigger.sacrifice': whenever,
   'trigger.or-subjects': whenever,
@@ -966,6 +968,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Hashaton deck, group 2 (D-363 to D-365): the static is a line of its own; the amount follows "loses life"; the cost follows "you may" in a life gain trigger.
   'static.opponents-cant-gain-life': asIs,
   'static.opponents-skip-extra-turns': asIs,
+  'static.players-skip-extra-turns': asIs,
   // Everlasting Torment: each line stands alone.
   'static.players-cant-gain-life': asIs,
   'static.damage-cant-be-prevented': asIs,
@@ -1480,6 +1483,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.play-card': whenever,
   'trigger.play-land-or-cast-spell-from-exile': whenever,
   'trigger.play-card-from-exile': whenever,
+  'trigger.play-legendary-land-or-cast-legendary-spell': whenever,
   'trigger.activate-ability': whenever,
   // Limit Break deck, group 4 (issue 96): the permanent whose ability is activated, the group the targets of an activated ability are among, the power of ~ and the first combat phase of a turn.
   'trigger.activate-ability-of-kind': whenever,
@@ -1753,6 +1757,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.token-swap': asIs,
   'static.cant-have-counters': asIs,
   'static.cant-be-sacrificed': asIs,
+  'static.notes-exiled-mana-value': asIs,
+  'amount.greatest-noted': permanent((e) => `~'s power is ${e}.`),
   'static.room-abilities-trigger-again': asIs,
   'static.for-each-assign-as-unblocked': asIs,
   'static.attached-assign-as-unblocked': asIs,
@@ -2084,6 +2090,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.sacrificed-to-activate': permanent(
     (e) =>
       `Whenever you activate an ability of an artifact or creature that isn't a mana ability, if ${e}, you may copy that ability. You may choose new targets for the copy.`,
+  ),
+  // Verrak, Warped Sengir: the intervening "if" of the activation trigger, and its payment of life.
+  'condition.life-paid-to-activate': permanent(
+    (e) =>
+      `Whenever you activate an ability that isn't a mana ability, if ${e}, you may pay that much life again. If you do, copy that ability. You may choose new targets for the copy.`,
   ),
   // Issue 100 (Baral and Kari Zev): "you cast your first instant or sorcery spell each turn".
   'trigger.cast-first-of-kind': whenever,

@@ -196,6 +196,7 @@ import { KEFKA_LOWERINGS } from './kefka';
 import { KENRITH_LOWERINGS } from './kenrith';
 import { KIMAHRI_LOWERINGS } from './kimahri';
 import { KORVOLD_LOWERINGS } from './korvold';
+import { LEGENDS_LEGACY_LOWERINGS } from './legends-legacy';
 import { LIBRARY_LOOK_LOWERINGS } from './library-look';
 import { LIBRARY_TOP_LOWERINGS } from './library-top';
 import { LIMIT_BREAK_G1_LOWERINGS } from './limit-break-g1';
@@ -275,6 +276,7 @@ import { SEARCH_PAIR_LOWERINGS } from './search-pair';
 import { SECRET_CHOICES_LOWERINGS } from './secret-choices';
 import { SECRET_PLAYER_LOWERINGS } from './secret-player';
 import { SECRET_VOTES_LOWERINGS } from './secret-votes';
+import { SHARE_KEYWORDS_LOWERINGS } from './share-keywords';
 import { SHELL_GAME_LOWERINGS } from './shell-game';
 import { SLIVER_D_LOWERINGS } from './sliver-d';
 import { SPELL_GAINS_KEYWORD } from './spell-keyword-grant';
@@ -1090,10 +1092,47 @@ const RETURN: Lowering<IrClause, Effects> = {
     if (to === undefined || (to.zone !== 'hand' && to.zone !== 'battlefield')) {
       return failure(clause);
     }
+    // Alesha, Who Smiles at Death (CR 508.4): "... to the battlefield tapped and attacking" of a card a target names; read for no other return, so a flag is never dropped.
+    const aimed = operand(clause, 'objects');
+    if (to.attacking === true && aimed?.kind === 'noun' && aimed.det === 'target') {
+      if (
+        to.zone !== 'battlefield' ||
+        to.faceDown === true ||
+        to.transformed === true ||
+        to.from !== undefined ||
+        to.countersAmount !== undefined ||
+        operand(clause, 'attachTo') !== undefined
+      ) {
+        return failure(clause);
+      }
+      const blockedAttack = missingFeatures(['effect:enterAttacking', 'selector:moved']);
+      if (blockedAttack.length > 0) return failure(clause, blockedAttack);
+      const moved = eachObject(
+        clause,
+        ctx,
+        (objects) => ({
+          kind: 'moveToZone',
+          objects,
+          to: 'battlefield',
+          controller: to.whose ?? 'you',
+          tapped: true,
+          ...(to.counters === undefined ? {} : { withCounters: { ...to.counters } }),
+        }),
+        'objects',
+      );
+      return moved.ok
+        ? {
+            ...moved,
+            value: [...moved.value, { kind: 'enterAttacking', objects: { kind: 'moved' } }],
+          }
+        : moved;
+    }
     // "Return ~ to the battlefield with X +1/+1 counters on it" (Cosima, CR 122.6, 614.1c, 400.7): the card of an ability that works from exile, coming back with as many counters as the amount
     // the sentence defines, read before the card moves (the card that returns is a new object). Read nowhere else: the amount of a return is never dropped from another one.
     if (to.countersAmount !== undefined) return lowerReturnSelfWithCounters(clause, to, ctx);
     if (to.from === 'graveyard') return lowerReturnSelf(clause, to, ctx);
+    // "... tapped and attacking" is read only of a target card (above) and of the card of the source (`lowerReturnSelf`): any other return would drop the words.
+    if (to.attacking === true) return failure(clause);
     const zone = to.zone;
     const refused = selfRefusal(clause, ctx);
     if (refused !== null) return refused;
@@ -4168,6 +4207,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...REVEAL_CHOSEN_TYPE_LOWERINGS,
   ...RETURNED_LAND_LOWERINGS,
   ...DEATH_TOLL_C_LOWERINGS,
+  ...LEGENDS_LEGACY_LOWERINGS,
   // Hylda deck, group 3 (issue 42): "shuffle ~ and target creature ... into their owners' libraries".
   ...HYLDA_G3_LOWERINGS,
   ...PLAYER_PROTECTION_COLOR_LOWERINGS,
@@ -4202,6 +4242,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...HASHATON_G7_LOWERINGS,
   ...HASHATON_GROUP_4_LOWERINGS,
   ...BOLSTER_LOWERINGS,
+  ...SHARE_KEYWORDS_LOWERINGS,
   ...ASSIMILATE_LOWERINGS,
   ...SAME_COUNTERS_LOWERINGS,
   ...TROYAN_G4_LOWERINGS,
@@ -4346,6 +4387,7 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
         kind === 'discardedCardHasKeyword' ||
         kind === 'costContainsX' ||
         kind === 'sacrificedToActivate' ||
+        kind === 'lifePaidToActivate' ||
         kind === 'unlessReturn' ||
         kind === 'diesThisWay' ||
         kind === 'thePlayerIs' ||

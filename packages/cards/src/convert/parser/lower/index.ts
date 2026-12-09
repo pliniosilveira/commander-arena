@@ -42,6 +42,7 @@ import { GIDEON_NEEDS } from './gideon';
 import { GRAVEYARD_UNTARGETABLE_NEEDS } from './graveyard-untargetable';
 import { KORVOLD_NEEDS } from './korvold';
 import { registerLateLowerers } from './late';
+import { LEGENDS_LEGACY_NEEDS } from './legends-legacy';
 import { LIMIT_BREAK_G1_NEEDS } from './limit-break-g1';
 import { LOCKE_NEEDS } from './locke';
 import { MELD_NEEDS } from './meld';
@@ -239,6 +240,7 @@ export const DECLARED_NEEDS: readonly FeatureRef[] = [
     ...GIDEON_NEEDS,
     ...REVEAL_TOP_DUEL_NEEDS,
     ...ELVEN_COUNCIL_REVEAL_NEEDS,
+    ...LEGENDS_LEGACY_NEEDS,
     ...REVEAL_TOP_CARD_NEEDS,
     ...PLANESWALKER_NEEDS,
     ...THEN_MAY_RETURN_NEEDS,

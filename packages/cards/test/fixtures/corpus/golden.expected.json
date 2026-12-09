@@ -1,5 +1,5 @@
 {
-  "parserVersion": 271,
+  "parserVersion": 272,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -129,6 +129,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "5f597a3c"
+    },
+    "01591d42-4ef8-471d-beda-d31186bba6a6": {
+      "name": "Gerrard's Hourglass Pendant",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "af88a14a"
     },
     "0171861e-98d5-4e58-834f-899d8ad7acea": {
       "name": "Topography Tracker",
@@ -412,6 +420,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "6b872738"
+    },
+    "04853f06-3fd2-445d-9b0d-d68d0f116635": {
+      "name": "Verrak, Warped Sengir",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "9e3286ae"
     },
     "04b35e95-2963-4a0a-bd1c-d516cda2dd37": {
       "name": "Elven Farsight",
@@ -6405,6 +6421,14 @@
       "reasons": [],
       "ast": "bd288408"
     },
+    "48060406-dd5a-4df5-84e9-3e797f0248cd": {
+      "name": "Moira, Urborg Haunt",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ecc46708"
+    },
     "481234e5-fbfd-46e8-8b9a-a4e708dd2195": {
       "name": "Shield Broker",
       "group": "acceptance",
@@ -8465,6 +8489,14 @@
       "reasons": [],
       "ast": "ea6999e0"
     },
+    "5e29aea1-06e3-49ef-8a22-e3acff1fb679": {
+      "name": "Bell Borca, Spectral Sergeant",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "27908dbe"
+    },
     "5e316864-d55c-496f-8f46-773567896864": {
       "name": "Broken Wings",
       "group": "acceptance",
@@ -9594,6 +9626,14 @@
       "reasons": [],
       "ast": "92970f25"
     },
+    "6969a7e2-6866-4001-a139-24b3be13deae": {
+      "name": "Alesha, Who Smiles at Death",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "75da8fa1"
+    },
     "697ac261-263b-4879-bf45-6d10d23312ae": {
       "name": "Ao, the Dawn Sky",
       "group": "acceptance",
@@ -10298,6 +10338,14 @@
       "reasons": [],
       "ast": "0d236ee4"
     },
+    "70e03c58-194f-443d-ab64-646dd14d2f53": {
+      "name": "Shanid, Sleepers' Scourge",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "592ff957"
+    },
     "70ed2052-f03c-461d-b32a-8835c97c559f": {
       "name": "Snake Umbra",
       "group": "acceptance",
@@ -10545,6 +10593,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "e2a35d12"
+    },
+    "739bbf44-9169-4749-abea-21c20823915f": {
+      "name": "Cadric, Soul Kindler",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "d576482b"
     },
     "73ad7bcd-4ffc-442c-b6b5-d935b9ccaaaf": {
       "name": "Count on Luck",
@@ -12164,6 +12220,14 @@
       "reasons": [],
       "ast": "e6358754"
     },
+    "85292bfb-32d7-449e-9ebb-5be828e8ecf6": {
+      "name": "Heroes' Podium",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "29123a19"
+    },
     "85573a3d-2993-491a-8f8d-bbdb844fa84e": {
       "name": "Gilt-Leaf Palace",
       "group": "acceptance",
@@ -12203,6 +12267,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "3f9439f7"
+    },
+    "85e1791f-f9a0-4e82-baf6-33cff2dcf60b": {
+      "name": "Kothophed, Soul Hoarder",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "fde0f71d"
     },
     "860b5e4c-45bd-4ba1-930a-36a1450ebd37": {
       "name": "Infested Thrinax",
@@ -12459,6 +12531,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "cde6715d"
+    },
+    "8951d797-6356-4f27-a6de-e013216274d6": {
+      "name": "Tajic, Blade of the Legion",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "de05bf65"
     },
     "8985e545-07c3-45f9-9058-fe3c1f50de04": {
       "name": "Blade of the Bloodchief",
@@ -12909,6 +12989,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "8196a270"
+    },
+    "8de8027b-072a-474b-b76b-dc49c417cc55": {
+      "name": "Primevals' Glorious Rebirth",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "9bf91b1b"
     },
     "8dfa789d-ae1c-4f18-a55c-f49a363a5e33": {
       "name": "Chandra, Legacy of Fire",
@@ -13822,6 +13910,14 @@
       "reasons": [],
       "ast": "2ab45a4d"
     },
+    "97cb993c-90ae-49ff-8ccb-b4fe317a43ef": {
+      "name": "Garna, the Bloodflame",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "47669d06"
+    },
     "97d61346-bd53-4eb8-a920-6ae0382eb20d": {
       "name": "Thief of Blood",
       "group": "acceptance",
@@ -13869,6 +13965,33 @@
       "unparsed": [],
       "reasons": [],
       "ast": "8b5f80c7"
+    },
+    "9842734c-1eac-4509-a731-4c22017ae586": {
+      "name": "Wear // Tear",
+      "group": "acceptance",
+      "status": "unsupported",
+      "unparsed": [
+        {
+          "face": 0,
+          "ability": 1,
+          "text": "Fuse",
+          "reason": "unrecognised",
+          "slot": "effect",
+          "closestRule": "none"
+        },
+        {
+          "face": 1,
+          "ability": 1,
+          "text": "Fuse",
+          "reason": "unrecognised",
+          "slot": "effect",
+          "closestRule": "none"
+        }
+      ],
+      "reasons": [
+        "layout: layout split with Fuse (CR 702.102) is not implemented by the engine yet"
+      ],
+      "ast": "ffb875c8"
     },
     "98441834-7da0-4d9f-88a4-a342a9b2a4c3": {
       "name": "Crawling Sensation",
@@ -17171,6 +17294,14 @@
       "reasons": [],
       "ast": "c780b649"
     },
+    "bad76170-c773-4be5-9457-20dc9f745cb4": {
+      "name": "Odric, Lunarch Marshal",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "a46b6a31"
+    },
     "baec04a1-3bc9-4618-afab-e42013e36648": {
       "name": "Metropolis Reformer",
       "group": "training",
@@ -17242,6 +17373,22 @@
       "unparsed": [],
       "reasons": [],
       "ast": "7735ef53"
+    },
+    "bc8de6c7-c69d-4add-8f25-825d945874f9": {
+      "name": "Kaya's Wrath",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "3cbcaeb6"
+    },
+    "bc92f0ba-2cf0-453c-a0d3-98a8784fe55b": {
+      "name": "Ashling the Pilgrim",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "7e0096d1"
     },
     "bcd3e6a1-7b76-408d-9236-3791c3e1064a": {
       "name": "Excavation Technique",
@@ -19347,6 +19494,14 @@
       "reasons": [],
       "ast": "ec396f0d"
     },
+    "d326de4d-6157-4586-91b8-5668e1381ac3": {
+      "name": "Dihada, Binder of Wills",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "974d6ff3"
+    },
     "d33ee141-a880-4368-a274-a6ae2f2c624b": {
       "name": "The Boulder, Ready to Rumble",
       "group": "acceptance",
@@ -20082,6 +20237,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "ef69e251"
+    },
+    "da21f1a7-65d0-46d0-8ad1-f84a387ba753": {
+      "name": "The Peregrine Dynamo",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "2be322aa"
     },
     "da307ea2-4df7-4d6b-be0f-9dc6ac93db61": {
       "name": "Baldur's Gate",
@@ -21619,6 +21782,14 @@
       "reasons": [],
       "ast": "ac0d69d5"
     },
+    "ed8e9a2e-5fb8-4f39-b954-dbcbc96d909f": {
+      "name": "Neheb, Dreadhorde Champion",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "663f2bb5"
+    },
     "edad60c6-80de-4033-af1b-a703ac332983": {
       "name": "Goblin Bombardment",
       "group": "acceptance",
@@ -22719,6 +22890,14 @@
       "reasons": [],
       "ast": "9de4ea17"
     },
+    "f7fa6ac0-70db-4586-b881-5a19db644dfb": {
+      "name": "Anafenza, Kin-Tree Spirit",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "b76d590b"
+    },
     "f8148664-49c0-421f-93a5-cd59e4e9ea36": {
       "name": "Ichor Rats",
       "group": "acceptance",
@@ -22726,6 +22905,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "670742d2"
+    },
+    "f8180ed7-84e9-49f7-8256-dcc21f9d334b": {
+      "name": "Tenza, Godo's Maul",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "eb0852b7"
     },
     "f825c98f-a327-440b-8c0d-ebe02e23bfb7": {
       "name": "Field of Ruin",
@@ -23411,8 +23598,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2646,
-      "total": 2659
+      "supported": 2666,
+      "total": 2680
     }
   }
 }

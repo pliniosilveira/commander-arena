@@ -401,6 +401,10 @@ function lowerFilterAt(
     if (inner) return bad([]);
     parts.push('selector:putFromBattlefieldThisTurn');
   }
+  if (filter.putIntoGraveyardThisTurn === true) {
+    if (inner) return bad([]);
+    parts.push('selector:putIntoGraveyardThisTurn');
+  }
   if (filter.discardedOrFromLibraryThisTurn === true) {
     if (inner) return bad([]);
     parts.push('selector:discardedOrFromLibraryThisTurn');
@@ -844,6 +848,7 @@ function lowerFilterAt(
         }),
     ...(filter.commander === undefined ? {} : { commander: filter.commander }),
     ...(filter.notCommander === true ? { notCommander: true as const } : {}),
+    ...(filter.anyZone === true && inner ? { anyZone: true as const } : {}),
     ...(filter.isSelf === true ? { isSource: true as const } : {}),
     ...(filter.manaValueX === true ? { manaValueX: true as const } : {}),
     ...(filter.manaValueTriggerAmount === true ? { manaValueTriggerAmount: true as const } : {}),
@@ -852,6 +857,9 @@ function lowerFilterAt(
       : {}),
     ...(filter.putFromBattlefieldThisTurn === true
       ? { putFromBattlefieldThisTurn: true as const }
+      : {}),
+    ...(filter.putIntoGraveyardThisTurn === true
+      ? { putIntoGraveyardThisTurn: true as const }
       : {}),
     ...(filter.discardedOrFromLibraryThisTurn === true
       ? { discardedOrFromLibraryThisTurn: true as const }

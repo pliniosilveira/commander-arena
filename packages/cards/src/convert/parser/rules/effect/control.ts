@@ -68,7 +68,9 @@ const GAIN_CONTROL_OBJECT = // One permanent: a target, or "that artifact" and "
           // Mob Rule (CR 208.1, 613.1b): "all creatures with power 4 or greater", a group the comparison names, whoever controls it.
           (n.filter.goadedOrSuspected === true ||
             n.filter.power !== undefined ||
-            n.filter.toughness !== undefined))) &&
+            n.filter.toughness !== undefined ||
+            // Dihada (CR 205.2a, 613.1b): "all nonland permanents", the group the card type it is not names, whoever controls it.
+            n.filter.notTypes !== undefined))) &&
       // CR 601.2c, 115.1 (Pyreswipe Hawk): "up to one target artifact", a single target that may be left unchosen; then the effect names nothing and does nothing. More than one
       // ("up to two target creatures") is a plural and stays unread.
       !n.upTo &&
@@ -134,6 +136,8 @@ export const EFFECT_GAIN_CONTROL = defineRule<Clauses>({
     // Vampiric Bloodline deck (Mob Rule, CR 208.1, 613.1b, 611.2c): every creature whose power meets the comparison, whoever controls it, as the effect begins.
     'gain control of all creatures with power 4 or greater until end of turn',
     'gain control of all creatures with power 3 or less until end of turn',
+    // Legends' Legacy deck, group G2 (Dihada, Binder of Wills): every permanent that is not a land, whoever controls it.
+    'gain control of all nonland permanents until end of turn',
   ],
   rejects: [
     'gain control of target creature until your next turn',
