@@ -3576,14 +3576,16 @@ export type Effect =
    * the controller of the spell or ability that triggers each time that permanent deals combat damage, about that object only (CR 603.7c: it still triggers when the permanent changes
    * controller; it is the controller of the ability who is "you"). Left out, `to` is a player and the ability ends with the combat; `to` `any` is any recipient, once for each
    * permanent in each combat damage event however many objects and players it damages (CR 510.2: the damage of one step is dealt at once), and `until` `yourNextTurn` ends it as the
-   * next turn of the controller begins (CR 500.1), whether or not the source of the ability is still on the battlefield. `effect` runs each time, with the controller as "you".
+   * next turn of the controller begins (CR 500.1), whether or not the source of the ability is still on the battlefield. `to` `playerOrPlaneswalker` with `until` `endOfTurn`
+   * ("Choose target creature you control. Whenever that creature deals combat damage to a player or planeswalker this turn, draw that many cards.", Hunter's Insight; CR 603.7c, 514.2):
+   * the ability ends with the turn and triggers once for each player or planeswalker the permanent damages; `triggerDamage` is that damage. `effect` runs each time, with the controller as "you".
    */
   | {
       readonly kind: 'delayedCombatDamage';
       readonly objects: ObjectSelector;
       readonly effect: Effect;
-      readonly to?: 'any';
-      readonly until?: 'yourNextTurn';
+      readonly to?: 'any' | 'playerOrPlaneswalker';
+      readonly until?: 'yourNextTurn' | 'endOfTurn';
     }
   | { readonly kind: 'sequence'; readonly effects: readonly Effect[] }
   /**

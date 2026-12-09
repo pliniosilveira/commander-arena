@@ -2685,7 +2685,10 @@ function runEffect(
       const lasts =
         effect.until === 'yourNextTurn'
           ? { until: { seat: res.controller, turnsTaken: taken + 1 } }
-          : { untilEndOfCombat: true as const };
+          : effect.until === 'endOfTurn'
+            ? // CR 514.2 (Hunter's Insight): "this turn" ends with the turn, not with the combat.
+              { untilEndOfTurn: true as const }
+            : { untilEndOfCombat: true as const };
       return done({
         ...state,
         delayedTriggers: [
