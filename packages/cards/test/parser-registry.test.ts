@@ -1092,6 +1092,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.this-card': permanent(
     (e) => `When enchanted creature dies, return ${e} to its owner's hand.`,
   ),
+  'noun.those-opponents': spell(
+    (e) =>
+      `Choose any number of target opponents. Create X 1/1 white Soldier creature tokens, where X is the number of creatures ${e.toLowerCase()} control.`,
+  ),
   'noun.they': permanent((e) => `Whenever an opponent draws a card, ${e} lose 1 life.`),
   // Stage P34 (D-151, D-152): the Dragons slice. The statements and the replacement are lines of their own; the trigger follows "Whenever"; the
   // conditions follow "if" (an intervening "if", the trailing "if" of an activated ability) or "As long as"; the nouns are operands of damage.
@@ -2220,6 +2224,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'noun.any-number-target-graveyard-cards-total-power': spell(
     (e) => `Return ${e} to the battlefield.`,
+  ),
+  'noun.any-number-target-opponents-chosen': spell(
+    (e) => `Choose ${e.toLowerCase()}. Create a Treasure token.`,
   ),
   'noun.any-number-target-opponents': spell((e) => `${cap(e)} lose 2 life.`),
   // Explosion of Riches: only a reflexive ability after a "may draw" takes a random target.

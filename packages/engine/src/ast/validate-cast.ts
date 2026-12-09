@@ -101,11 +101,20 @@ export function checkFlashbackCost(cost: readonly Cost[], path: string, out: Ast
       ) {
         issue(out, `${path}[${i}]`, 'a flashback exile of graveyard cards is X cards of any kind');
       }
+    } else if (c?.kind === 'tapPermanents') {
+      // CR 118.3, 118.9, 601.2h (Battle Screech): "Flashback—Tap three untapped white creatures you control": one such cost, a filter of the caster's permanents and how many.
+      if (
+        !Number.isSafeInteger(c.count) ||
+        c.count < 1 ||
+        cost.filter((o) => o?.kind === 'tapPermanents').length > 1
+      ) {
+        issue(out, `${path}[${i}]`, 'a flashback tap is one cost of a count of permanents');
+      }
     } else if (c?.kind !== 'mana') {
       issue(
         out,
         `${path}[${i}]`,
-        'a flashback cost may be mana, life, a sacrifice or an exile of X graveyard cards only',
+        'a flashback cost may be mana, life, a sacrifice, a tap or an exile of X graveyard cards only',
       );
     } else if (c.symbols?.includes('X')) {
       issue(out, `${path}[${i}]`, 'X in a flashback cost is not supported');
