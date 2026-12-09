@@ -1053,6 +1053,7 @@ describe('unmatched abilities', () => {
       'effect.share-keywords',
       'effect.choose-new-targets',
       'effect.exile-copy-card-times',
+      'effect.exile-two-copy-cast-if-able',
       'effect.create-tokens-per-opponent-tapped-attacking',
       'effect.opponents-may-create-tokens',
       'effect.its-controller-may-pay-draw',

@@ -10361,6 +10361,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       } else {
         checkObjectSelector(e.objects, `${path}.objects`, scope, out);
       }
+      if (e.alsoMoved !== undefined && e.alsoMoved !== true) {
+        issue(out, `${path}.alsoMoved`, 'alsoMoved must be true when present');
+      }
       // D-139, CR 607.2a: "exiled with this creature": only an ability of a permanent remembers what it exiles.
       if (e.linked !== undefined) {
         if (e.linked !== true) issue(out, `${path}.linked`, 'linked must be true when present');
@@ -11486,6 +11489,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       if (e.times !== undefined && !(Number.isSafeInteger(e.times) && e.times >= 2)) {
         issue(out, `${path}.times`, 'times is a whole number of 2 or more when present');
+      }
+      if (e.mandatory !== undefined && e.mandatory !== true) {
+        issue(out, `${path}.mandatory`, 'mandatory is true when present');
       }
       // Blue Mage's Cane (CR 118.9, 601.2f): "by paying {3} rather than paying its mana cost": mana only, at least one symbol.
       if (e.cost !== undefined) {

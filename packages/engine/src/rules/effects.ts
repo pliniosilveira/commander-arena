@@ -1872,7 +1872,10 @@ function runEffect(
           return { ...i, ...link, ...lost, ...creatureCard };
         }),
       );
-      return moving(together.state, together.instructions);
+      // Spelltwine (CR 608.2c, 400.7j): "those cards" are the cards of both exiles, so the cards the exile before this one moved stay named by `moved`.
+      return effect.alsoMoved === true
+        ? done(together.state, [], together.instructions)
+        : moving(together.state, together.instructions);
     }
 
     case 'moveToZone': {
@@ -2696,6 +2699,7 @@ function runEffect(
         effect.times ?? 1,
         effect.cost,
         res.controller,
+        effect.mandatory === true,
       );
     }
     case 'copyCardByIdAndCast': {

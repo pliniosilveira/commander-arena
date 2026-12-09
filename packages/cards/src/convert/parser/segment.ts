@@ -732,6 +732,14 @@ const EXILE_CARD_FROM_A_GRAVEYARD = /^exile target [^.]* card from a graveyard\.
 const COPY_THAT_CARD_TIMES = /^copy that card (?:twice|[a-z0-9]+ times)\.$/i;
 const MAY_CAST_THE_COPIES = /^you may cast the copies without paying their mana costs\.$/i;
 /**
+ * "Exile target instant or sorcery card from your graveyard and target instant or sorcery card from an opponent's graveyard. Copy those cards. Cast the copies if able without paying their mana
+ * costs." (Spelltwine, issue 874, CR 707.12): the three sentences are one instruction (`effect.exile-two-copy-cast-if-able`).
+ */
+const EXILE_TWO_CARDS_FROM_GRAVEYARDS =
+  /^exile target [^.]* from your graveyard and target [^.]* from an opponent['’]s graveyard\.$/i;
+const COPY_THOSE_CARDS = /^copy those cards\.$/i;
+const CAST_THE_COPIES_IF_ABLE = /^cast the copies if able without paying their mana costs\.$/i;
+/**
  * "Each opponent may create X 1/1 red Elemental creature tokens with haste. For each opponent who does, create X 1/1 red Elemental creature tokens with haste." (Tempt with Vengeance, issue 101,
  * CR 101.4, 111.2): the second sentence counts the opponents the first offered the tokens to who took them, so the two are read as one instruction
  * (`effect.opponents-may-create-tokens`).
@@ -2430,6 +2438,16 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(a, EXILE_CARD_FROM_A_GRAVEYARD) &&
       said(b, COPY_THAT_CARD_TIMES) &&
       said(c, MAY_CAST_THE_COPIES)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      a !== undefined &&
+      b !== undefined &&
+      c !== undefined &&
+      said(a, EXILE_TWO_CARDS_FROM_GRAVEYARDS) &&
+      said(b, COPY_THOSE_CARDS) &&
+      said(c, CAST_THE_COPIES_IF_ABLE)
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;
