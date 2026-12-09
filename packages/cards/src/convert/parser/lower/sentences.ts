@@ -3950,8 +3950,11 @@ export function lowerDelayedCast(
   // An X in what the spell does is the X of the spell cast (CR 107.3), only when the spell is one with an {X} in its mana cost.
   const before = ctx.castTriggerX;
   ctx.castTriggerX = filter.value.xInManaCost === true;
+  const targetsBefore = ctx.targets.length;
   const inner = lowerClauses(sentence.clauses, ctx);
   ctx.castTriggerX = before;
+  // CR 603.3d (Showdown of the Skalds): the targets of what the delayed ability does are its own, not the spell's that made it.
+  const own = ctx.targets.splice(targetsBefore);
   if (!inner.ok) return inner;
   const effect = oneEffect(inner.value);
   const onlyCopy =
@@ -3969,13 +3972,22 @@ export function lowerDelayedCast(
     copy.token.object.kind === 'chosen' &&
     copy.token.object.id === choice.id &&
     rest.length === 0;
-  if (!(onlyCopy || onlyOwn || copiesChosen)) return refuse(sentence);
+  // CR 122.1, 603.3d: counters on the one object a target of the ability names.
+  const countersOnTarget =
+    inner.value.length === 1 &&
+    effect.kind === 'addCounters' &&
+    effect.objects.kind === 'target' &&
+    own.length === 1 &&
+    own[0]?.id === effect.objects.id;
+  if (own.length > 0 && !countersOnTarget) return refuse(sentence);
+  if (!(onlyCopy || onlyOwn || copiesChosen || countersOnTarget)) return refuse(sentence);
   return {
     ok: true,
     value: {
       kind: 'delayedCast',
       filter: filter.value,
       effect,
+      ...(own.length > 0 ? { targets: own } : {}),
       ...(sentence.delayed?.repeat === true ? { repeat: true as const } : {}),
     },
     rule: sentence.rule,

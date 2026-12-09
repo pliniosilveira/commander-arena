@@ -7731,8 +7731,10 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
  * What a delayed cast trigger may do (CR 603.7c: nothing of the spell or ability that created it is left to name, so it does something to the spell that was cast, or something
  * only the controller does): copy the spell that was cast (D-336), or draw cards and gain life, alone or in a sequence (Quandrix Unlimited group E, Brass Infiniscope).
  */
-function isDelayedCastBody(e: Effect | undefined): boolean {
+function isDelayedCastBody(e: Effect | undefined, targeted = false): boolean {
   if (e === undefined || e === null) return false;
+  // CR 603.3d, 122.1 (Showdown of the Skalds): counters on the object a target of the delayed ability itself names.
+  if (e.kind === 'addCounters') return targeted && kindOf(e.objects) === 'target';
   if (e.kind === 'copySpell') return kindOf(e.spell) === 'triggerSubject';
   // CR 614.1c, 122.6 (Yuna, Grand Summoner): the spell that was cast enters with counters.
   if (e.kind === 'spellEntersWithCounters') return true;
@@ -7746,7 +7748,11 @@ function isDelayedCastBody(e: Effect | undefined): boolean {
     return e.token?.kind === 'copyOf' && kindOf(e.token.object) === 'chosen';
   }
   if (e.kind === 'sequence') {
-    return Array.isArray(e.effects) && e.effects.length > 0 && e.effects.every(isDelayedCastBody);
+    return (
+      Array.isArray(e.effects) &&
+      e.effects.length > 0 &&
+      e.effects.every((x) => isDelayedCastBody(x, targeted))
+    );
   }
   return false;
 }
@@ -7772,11 +7778,12 @@ export function checkDelayedCast(
   if (e.repeat !== undefined && e.repeat !== true) {
     issue(out, `${path}.repeat`, 'repeat must be true when present');
   }
-  if (!isDelayedCastBody(e.effect)) {
+  const own = (e.targets ?? []).length > 0;
+  if (!isDelayedCastBody(e.effect, own)) {
     issue(
       out,
       `${path}.effect`,
-      'a delayed cast trigger copies the spell that was cast or gives it sunburst, copies a permanent it chooses, or its controller draws cards and gains life',
+      'a delayed cast trigger copies the spell that was cast or gives it sunburst, copies a permanent it chooses, puts counters on a target of its own, or its controller draws cards and gains life',
     );
     return;
   }
@@ -7785,7 +7792,8 @@ export function checkDelayedCast(
     `${path}.effect`,
     {
       owner: 'ability',
-      targets: new Map(),
+      // CR 603.3d (Showdown of the Skalds): the targets of the delayed ability itself, chosen as it goes on the stack.
+      targets: declareTargets(e.targets, `${path}.targets`, out),
       xAllowed: false,
       triggerSubject: 'stack',
       triggerPlayer: true,
