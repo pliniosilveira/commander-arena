@@ -104,6 +104,17 @@ for (const [width, height] of [
   });
 }
 
+/**
+ * The game opens on the whole table once the ground keeps its size (`universe-camera.ts`), drawn smaller than the
+ * cards on these boards: wait for it. No Z: on a slow runner the start can land between a read of the attribute
+ * and the key, and Z then brings the cards back to full size.
+ */
+async function wholeTable(page: Page): Promise<void> {
+  await expect(page.locator('[data-table-cam]')).toHaveAttribute('data-zoomed-out', 'true', {
+    timeout: 15_000,
+  });
+}
+
 test('big boards: every zone stays on its mat, and the camera brings every mat out from under the flow cell', async ({
   page,
 }) => {
@@ -129,9 +140,7 @@ test('big boards: every zone stays on its mat, and the camera brings every mat o
   expect(outside).toEqual([]);
   // The whole table: it fits the view, and the flow cell lies over the corner of the mat below on
   // the right. A scroll with Shift (the wheel alone zooms) as far as it goes brings that corner out.
-  const ground = page.locator('[data-table-cam]');
-  if ((await ground.getAttribute('data-zoomed-out')) !== 'true') await page.keyboard.press('z');
-  await expect(ground).toHaveAttribute('data-zoomed-out', 'true');
+  await wholeTable(page);
   const view = await page.locator('.u-view').boundingBox();
   if (view === null) throw new Error('no view');
   await page.mouse.move(view.x + view.width / 2, view.y + view.height / 3);
@@ -247,9 +256,7 @@ test('the strip shows the command zone: the commander card, and the tax that ope
 
   const popup = page.getByRole('dialog', { name: 'Opponent 1 commander' });
   // The camera may start on your mat, below: the whole table brings the mat above into view.
-  const ground = page.locator('[data-table-cam]');
-  if ((await ground.getAttribute('data-zoomed-out')) !== 'true') await page.keyboard.press('z');
-  await expect(ground).toHaveAttribute('data-zoomed-out', 'true');
+  await wholeTable(page);
   // The chip itself is the cast: clicking it (here it cannot be cast) does not open the popup.
   await chip.locator('.cmdr-chip-main').click();
   await expect(popup).toHaveCount(0);

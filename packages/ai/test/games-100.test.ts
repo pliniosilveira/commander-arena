@@ -151,14 +151,14 @@ t('100 random-vs-random games all finish with a result and no faults', async () 
   // The 100 games must exercise every decision kind, not only priority, except the kinds only a
   // dedicated deck style asks (their own soak test checks them): "As this enters, choose ..." comes
   // from cards that no style of this mix plays, so that these seeded games stay as they were (D-106;
-  // chosen-games.test.ts asks and answers it in every game it plays). X comes from cards that no
-  // style of this mix plays either (D-103; x-games.test.ts), and so do the modes of a modal spell or
-  // ability (D-114; modal-games.test.ts). The same holds for the pay options of Convoke, Improvise and
+  // chosen-games.test.ts asks and answers it in every game it plays). X is asked here: a creature of
+  // the mix chooses a number as it enters, which the engine asks as a chooseX decision (x-games.test.ts
+  // covers X costs, D-103). The modes of a modal spell or ability come from cards that no style of this
+  // mix plays (D-114; modal-games.test.ts). The same holds for the pay options of Convoke, Improvise and
   // Delve (D-120; keyword-batch2-games.test.ts). The choice of a party comes from a card that makes
   // each player choose a party and sacrifice the rest; none of these seeded games draws and casts it, so
   // casual-party.test.ts asks and answers it.
   const askedElsewhere: readonly DecisionKind[] = [
-    'chooseX',
     'chooseModes',
     'choosePayOptions',
     'chooseParty',

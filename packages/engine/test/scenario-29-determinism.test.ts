@@ -16,7 +16,10 @@ describe('SPEC 4.2: the same seed gives the same game', () => {
     expect(a).toEqual(b);
   });
 
-  test('two games with the same seed and the same picks end in the same state', () => {
+  // Two games of 1,000 actions: 0.6 s on a laptop, 5.2 s on a loaded nightly runner, over the 5 s default.
+  test('two games with the same seed and the same picks end in the same state', {
+    timeout: 60_000,
+  }, () => {
     const a = play(newGame(5), randomPolicy(99), 1_000);
     const b = play(newGame(5), randomPolicy(99), 1_000);
     expect(a.log).toHaveLength(1_000);
