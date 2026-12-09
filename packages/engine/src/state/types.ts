@@ -68,6 +68,19 @@ export interface CardInstance {
   readonly isCommander: boolean;
 }
 
+/**
+ * One card or token that represents a merged permanent (CR 730.2, `GameObject.merged`). Exactly one of `card` and `token` is set; `face` is the face of the card that is up (always 0 for
+ * a token that has no back). `over` is true when the component was put on top of the permanent as it merged, false or absent when under; `mergedAt` is the timestamp (CR 613.7) of the
+ * merge, which is a copiable effect (CR 730.2a), and is absent on the component that was the permanent before any merge.
+ */
+export interface MergedComponent {
+  readonly card: CardId | null;
+  readonly token: TokenData | null;
+  readonly face: number;
+  readonly over?: true;
+  readonly mergedAt?: number;
+}
+
 /** One object in one zone (CR 109.1, 400.7). A new ObjectId on every zone change. */
 export interface GameObject {
   readonly id: ObjectId;
@@ -99,6 +112,13 @@ export interface GameObject {
    * (`rules/melded.ts`). Absent for everything else.
    */
   readonly meldedWith?: CardId;
+  /**
+   * CR 730.2, 702.140c (Mutate): present on a merged permanent, which is one object represented by more than one card or token: every component, top to bottom. The object keeps the id,
+   * timestamp, counters, damage, attachments and control of the permanent it was before the merge (CR 730.2b, 730.2c); `card`, `token` and `face` always mirror the TOPMOST component
+   * (CR 730.2a, 730.2d: it is a token only if the top component is one). The characteristics and abilities are derived from the components (`rules/copiable.ts`), never stored. Exists
+   * only on the battlefield and phased out; in every other zone each card is an object of its own (CR 730.3). Absent for everything else, and for a permanent never merged.
+   */
+  readonly merged?: readonly MergedComponent[];
   readonly tapped: boolean;
   readonly counters: Readonly<Record<string, number>>;
   /** Damage marked this turn (CR 120.3). Removed in cleanup (CR 514.2). */
@@ -1122,8 +1142,13 @@ export const DEFAULT_SETTINGS: GameSettings = {
 export interface MeldOrder {
   /** The player who chooses the order and is asked. */
   readonly seat: SeatId;
-  readonly first: ObjectId;
-  readonly second: ObjectId;
+  /**
+   * The objects still to be put in order, in their default order (the first has the default place); two for a melded permanent (CR 712.21a), one for each component of a merged
+   * permanent that is not a token (CR 730.3a, 730.3b). The player is asked once for each but the last (the question names them in this order).
+   */
+  readonly objects: readonly ObjectId[];
+  /** The objects already chosen, from the top (graveyard, library) or the latest timestamp (exile) down; absent before the first answer. */
+  readonly chosen?: readonly ObjectId[];
   readonly zone: 'graveyard' | 'library' | 'exile';
 }
 
@@ -1143,6 +1168,11 @@ export interface LastKnownInfo {
    * the new object of a melded permanent finds both cards (`rules/melded.ts`, `successorsOf`). Absent for everything else.
    */
   readonly companionSuccessor?: ObjectId;
+  /**
+   * CR 730.3c (Mutate): for a merged permanent that left, the objects its other components became (`successor` is the top component's, or the commander's when it went to the command
+   * zone). An effect that can find the new object of a merged permanent finds all of them (`rules/melded.ts`, `successorsOf`). Absent for everything else.
+   */
+  readonly componentSuccessors?: readonly ObjectId[];
   readonly characteristics: Characteristics;
   readonly abilities: readonly Ability[];
   readonly power: number | null;
@@ -2871,6 +2901,8 @@ export interface ResolutionContext {
   readonly entersAuraHost?: ObjectId;
   /** The creature the controller of a resolving spell with Cipher chose to encode the card on (CR 702.99), or null for none. Absent until answered; the spell is then put where it goes. */
   readonly cipherOn?: ObjectId | null;
+  /** CR 702.140c: whether the controller of a resolving mutating creature spell put it on top of the creature it merges with (true) or under it (false). Absent until answered. */
+  readonly mutateOver?: boolean;
   /** The protector the controller of a battle chose as it entered (CR 310.9a), for the move that asked. Absent until answered; cleared once that move is done. */
   readonly entersProtector?: SeatId;
   /**

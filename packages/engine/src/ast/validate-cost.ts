@@ -255,6 +255,7 @@ const ALTERNATIVE_KINDS: readonly AlternativeCost['kind'][] = [
   'evoke',
   'dash',
   'bestow',
+  'mutate',
   'spectacle',
   'freerunning',
   'escape',

@@ -185,6 +185,7 @@ import { SYNTHETIC_MELD_LIST } from './synthetic-meld';
 import { SYNTHETIC_MIRACLE_LIST } from './synthetic-miracle';
 import { SYNTHETIC_MODAL_LIST } from './synthetic-modal';
 import { SYNTHETIC_MORPH_LIST } from './synthetic-morph';
+import { SYNTHETIC_MUTATE_LIST } from './synthetic-mutate';
 import { SYNTHETIC_NIV_DRAW_LIST } from './synthetic-niv-draw';
 import { SYNTHETIC_NIV_GROUP_2B_B_LIST } from './synthetic-niv-group-2b-b';
 import { SYNTHETIC_NIV_GROUP_3_A_LIST } from './synthetic-niv-group-3-a';
@@ -506,6 +507,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_REPEATABLE_LIST,
   ...SYNTHETIC_PT_LIST,
   ...SYNTHETIC_ALT_COST_LIST,
+  ...SYNTHETIC_MUTATE_LIST,
   ...SYNTHETIC_EXERT_LIST,
   ...SYNTHETIC_EXTRA_TURNS_LIST,
   ...SYNTHETIC_GRANTED_STATICS_LIST,

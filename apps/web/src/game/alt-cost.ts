@@ -21,6 +21,8 @@ export const ALTERNATIVE_NAMES: Readonly<Record<NamedAlternative, string>> = {
   dash: 'Dash',
   // CR 702.103: cast as an Aura spell that enchants a creature.
   bestow: 'Bestow',
+  // CR 702.140a: cast targeting a non-Human creature with the same owner, to merge with it.
+  mutate: 'Mutate',
   spectacle: 'Spectacle',
   // CR 702.173a: cheaper after combat damage to a player by an Assassin or a commander.
   freerunning: 'Freerunning',

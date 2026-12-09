@@ -467,6 +467,7 @@ describe('supported feature gate', () => {
         'lifeLost',
         'losesGame',
         'milled',
+        'mutates',
         'noncombatDamageDealt',
         'dealtDamageToPlayer',
         'damageToPlayerPrevented',

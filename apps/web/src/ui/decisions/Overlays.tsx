@@ -296,6 +296,7 @@ export function ModalOverlay(props: OverlayProps): ReactNode {
         d.purpose === 'unleash' ||
         d.purpose === 'replacement' ||
         d.purpose === 'meldOrder' ||
+        d.purpose === 'mutatePosition' ||
         d.purpose === 'protectionColor' ||
         d.purpose === 'resolvingColor' ||
         d.purpose === 'manaColor' ||

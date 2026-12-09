@@ -2845,7 +2845,9 @@ export type NamedAlternativeKind =
   | 'payLife'
   | 'payMana'
   | 'impending'
-  | 'blitz';
+  | 'blitz'
+  // CR 702.140a (Mutate): the `cost` (mana, hybrid symbols allowed) is paid instead of the mana cost of a creature spell, which then targets a non-Human creature with the same owner.
+  | 'mutate';
 
 /**
  * What a permanent remembers about how it got onto the battlefield (D-121, D-124): that its evoke, dash or
@@ -2879,6 +2881,10 @@ export type PermanentAlternativeKind =
  *   spell, not a creature spell, with "enchant creature" (it targets a creature), and if that target is illegal as it resolves it resolves as a creature instead (CR 702.103e). The
  *   permanent is an Aura enchantment, not a creature, only while it is attached, and a bestow permanent that becomes unattached stays as a creature (CR 702.103f). The engine reads
  *   all of it from `GameObject.alt` and `attachedTo` (`rules/derive-alt.ts`, `rules/attach.ts`), so the card lists only the cost.
+ * - `mutate` (CR 702.140a-702.140f, 730): the `cost` (mana only) is paid instead of the mana cost of a creature spell, which is then a mutating creature spell with a target slot of its
+ *   own: a non-Human creature on the battlefield with the same owner as the spell (CR 702.140a). If that target is still legal as the spell resolves, it merges with it (CR 730) over
+ *   or under, as its controller chooses, and enters nothing (CR 702.140c); if it is illegal, the spell is not countered but resolves as a creature spell (CR 702.140b). The merged
+ *   permanent is read from `GameObject.merged` (`rules/mutate.ts`, `rules/copiable.ts`), so the card lists only the cost; the "Whenever this creature mutates" trigger is `TriggerEvent` `mutates`.
  * - `spectacle` (D-124, CR 702.137a): the `cost` is paid instead of the mana cost of a spell, but only if an
  *   opponent lost life this turn. The engine reads that condition itself (`GameState` seats'
  *   `lifeLostThisTurn`, at the first casting step), so the card lists only the cost; a `condition` of the
@@ -8475,6 +8481,12 @@ export type Trigger =
    * Avacyn, the Purifier" is the ability of that face and the permanent has it once it is up. It triggers once for each transformation. `triggerSubject` is the permanent.
    */
   | { readonly kind: 'transforms'; readonly what: TriggerSubject }
+  /**
+   * "Whenever this creature mutates" (CR 702.140d, 603.2): a mutating creature spell merged with a creature as it resolved (the event `mutated`), over or under it. `what` is the creature
+   * it merged with, read as the merged permanent is now: it has the abilities of every component (CR 702.140e), so the ability triggers whichever side the spell went to. It triggers once
+   * for each merge. `triggerSubject` is the merged permanent.
+   */
+  | { readonly kind: 'mutates'; readonly what: TriggerSubject }
   /**
    * "Whenever the final chapter ability of a Saga you control resolves" (Narci, Fable Singer; CR 714.2, 714.2d, 603.2): a chapter ability that is the one with the greatest chapter number its
    * Saga has (CR 714.2d) finished resolving (the event `chapterAbilityResolved`; one that was countered or had all its targets illegal did not resolve). `what` is

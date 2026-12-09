@@ -754,6 +754,15 @@ export function describeEvent(
         [event.object],
         'CR 701.27',
       );
+    case 'mutated':
+      // CR 702.140c-d: the mutating creature spell merged with the creature, over or under it.
+      return line(
+        'major',
+        `A mutating creature spell merged ${event.over ? 'over' : 'under'} ${label(event.object)}.`,
+        null,
+        [event.object],
+        'CR 702.140',
+      );
     case 'becameMonstrous':
       // CR 701.37a, 701.37b (D-445): the monstrosity action finished; the permanent is monstrous until it leaves the battlefield.
       return line(

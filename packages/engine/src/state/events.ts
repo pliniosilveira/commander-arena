@@ -43,7 +43,9 @@ export type GameEvent =
       /**
        * D-277 (CR 712.21, 701.42a): the second card of a melded permanent. A melded permanent is one object represented by two cards, so one permanent
        * enters (or leaves) the battlefield and two cards move: the first card's event is the permanent's and this one is only the other card's own move
-       * (a trigger about permanents entering or leaving does not count it again; a trigger about cards does). Only on a move to or from the battlefield.
+       * (a trigger about permanents entering or leaving does not count it again; a trigger about cards does). Only on a move to or from the battlefield. CR 730.2b, 730.3: the same
+       * for each component of a merged permanent that is not the permanent itself: the card that merged with a permanent (`toZone` battlefield, `to` the permanent, no enters event), and
+       * the cards a merged permanent became when it left.
        */
       readonly component?: true;
     }
@@ -56,6 +58,17 @@ export type GameEvent =
       readonly permanent: ObjectId;
       readonly cards: readonly [CardId, CardId];
       readonly from: readonly [ObjectId, ObjectId];
+    }
+  /**
+   * CR 702.140c, 702.140d, 730.2 (Mutate): the spell `spell` (the object it was on the stack, `card` its card or null for a copy) merged with the permanent `object` as it resolved,
+   * on top of it (`over`) or under it. `object` is the same permanent as before (CR 730.2b: it did not enter the battlefield); abilities that trigger "whenever a creature mutates" read this.
+   */
+  | {
+      readonly kind: 'mutated';
+      readonly object: ObjectId;
+      readonly spell: ObjectId;
+      readonly card: CardId | null;
+      readonly over: boolean;
     }
   /**
    * D-277 (CR 701.42c): an effect told a player to meld objects that can't be melded (a token, a card that is not part of a meld pair, a card that is

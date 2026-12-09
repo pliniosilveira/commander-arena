@@ -44,6 +44,8 @@ import { faceDownBy } from './face-down';
 import { isAdventureSpell, isOmenSpell } from './layouts';
 import { faceOf, targetSpecsOf } from './legality';
 import { chosenEffect, modalOfObject } from './modes';
+import { mergeOnto, mergeRefusal, mutatePositionDecision } from './mutate';
+import { mutateTargetOf } from './mutate-target';
 import { paradigmCard, paradigms, paradigmTrigger } from './paradigm';
 import { runPayAmount } from './pay-amount';
 import type { ManualTap } from './pay-manual';
@@ -154,7 +156,14 @@ export function resolveTop(input: GameState): ResolveOutcome {
   const legal = stillLegalTargets(input, specs, chosen, ctx);
 
   // CR 702.103e (bestow, rules text not checked): a bestow spell whose target is illegal is not countered: it resolves as a creature spell.
-  if (specs.length > 0 && chosen.length > 0 && legal.length === 0 && obj.stack?.alt !== 'bestow') {
+  // CR 702.140b (mutate): so is a mutating creature spell whose target is illegal: it ceases to be a mutating creature spell and resolves as a creature spell.
+  if (
+    specs.length > 0 &&
+    chosen.length > 0 &&
+    legal.length === 0 &&
+    obj.stack?.alt !== 'bestow' &&
+    obj.stack?.alt !== 'mutate'
+  ) {
     // CR 608.2b: all targets are illegal, so the spell doesn't resolve.
     events.push({ kind: 'fizzled', object: id });
     const moved = moveObject(input, { object: id, to: 'graveyard' });
@@ -786,6 +795,25 @@ function finish(state: GameState, events: GameEvent[]): ResolveOutcome {
   if (obj && obj.zone === 'stack') {
     const types = derive(next, obj).types;
     const permanent = types.some((t) => isPermanentType(t));
+    // CR 702.140c, 730.2 (Mutate): a mutating creature spell whose target is legal does not enter the battlefield: it merges with the creature, over or under as its controller
+    // chooses. With the target illegal (CR 702.140b, or a creature that can not be merged with, `mergeRefusal`) it goes on as the creature spell it is.
+    const mutateTarget = obj.stack?.alt === 'mutate' ? mutateTargetOf(res.legalTargets) : null;
+    const mutateOn = mutateTarget === null ? undefined : next.objects[mutateTarget];
+    if (
+      mutateOn !== undefined &&
+      obj.stack?.ability == null &&
+      mergeRefusal(next, obj, mutateOn) === null
+    ) {
+      if (res.mutateOver === undefined) {
+        return {
+          state: setPending(collectTriggers(state, events), mutatePositionDecision(next, obj)),
+          events,
+          paused: true,
+        };
+      }
+      const merged = mergeOnto(next, res.object, mutateOn.id, res.mutateOver);
+      return { state: merged.state, events: [...events, ...merged.events], paused: false };
+    }
     // CR 608.3c: an Aura spell enters attached to the object it targeted (it fizzled before this
     // if that target was illegal, CR 608.3b). The spell's own text says what it targeted.
     const auraHost =
@@ -1421,6 +1449,7 @@ export function answerResolutionEntersChosen(
     d?.kind !== 'chooseOption' ||
     d.purpose === 'replacement' ||
     d.purpose === 'meldOrder' ||
+    d.purpose === 'mutatePosition' ||
     d.purpose === 'resolvingValue' ||
     d.purpose === 'manaColor' ||
     d.purpose === 'counterPick' ||
@@ -1624,6 +1653,21 @@ export function answerResolutionCipher(
   if (d.source !== res.object) return null;
   return continueResolution(
     { ...state, pending: null, resolution: { ...res, cipherOn: chosen[0] ?? null } },
+    [],
+  );
+}
+
+/**
+ * Records where the controller of a resolving mutating creature spell put it (CR 702.140c: `over` the creature or `under` it), then continues: the spell merges with its target. Null when
+ * no such question waits or the answer is not one of its options.
+ */
+export function answerResolutionMutate(state: GameState, option: string): ResolveOutcome | null {
+  const res = state.resolution;
+  const d = state.pending;
+  if (!res || d?.kind !== 'chooseOption' || d.purpose !== 'mutatePosition') return null;
+  if (d.source !== res.object || (option !== 'over' && option !== 'under')) return null;
+  return continueResolution(
+    { ...state, pending: null, resolution: { ...res, mutateOver: option === 'over' } },
     [],
   );
 }

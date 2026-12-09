@@ -11,6 +11,7 @@ import { auraTargetSpec, BESTOW_TARGET_SPEC } from './attach';
 import { castInOwnMainPhase } from './cast-phase';
 import { printedFaceOf } from './layouts';
 import { chosenModeSpecs, modalOfAbility, modalOfSpellText } from './modes';
+import { MUTATE_TARGET_SPEC } from './mutate-target';
 
 export function faceOf(state: GameState, obj: GameObject): CardFace | null {
   // A copy of a spell has the face it copies (CR 707.10, D-129).
@@ -34,6 +35,8 @@ export function targetSpecsOf(
   giftPromised = obj.stack?.giftTo !== undefined,
   /** CR 702.103b: the spell is cast for its bestow cost: an Aura spell with "enchant creature", whatever its card is. */
   bestowed = obj.stack?.alt === 'bestow',
+  /** CR 702.140a: the spell is cast for its mutate cost: a mutating creature spell, which has a target of its own first. */
+  mutating = obj.stack?.alt === 'mutate',
 ): readonly TargetSpec[] {
   // CR 702.96b: a spell cast for its overload cost won't require any targets.
   if (overloaded && obj.stack?.ability == null) return [];
@@ -63,5 +66,6 @@ export function targetSpecsOf(
       : bestowed && obj.stack?.ability == null
         ? BESTOW_TARGET_SPEC
         : auraTargetSpec(face);
-  return aura === null ? declared : [aura, ...declared];
+  const own = aura ?? (mutating && obj.zone !== 'battlefield' ? MUTATE_TARGET_SPEC : null);
+  return own === null ? declared : [own, ...declared];
 }

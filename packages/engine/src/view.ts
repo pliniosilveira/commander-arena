@@ -421,6 +421,11 @@ export interface ObjectView {
   /** D-277 (CR 701.42a, 712.4a): present on a melded permanent only: the two front faces it is made of and its mana value. See `MeldView`. */
   readonly meld?: MeldView;
   /**
+   * CR 730.2, 702.140c (Mutate): present on a merged permanent only: the names of the cards and tokens that represent it, top to bottom (the first is the name `name` has unless
+   * an effect changed it). Absent for every other object.
+   */
+  readonly mergedCards?: readonly string[];
+  /**
    * True for a card in exile that resolved as an Adventure (CR 715.3d): its owner may cast it from
    * there. Absent otherwise.
    */
@@ -1048,6 +1053,15 @@ function objectView(state: GameState, id: ObjectId, viewer: SeatId): ObjectView 
     ...(obj.zone === 'battlefield' && down === null && doorsOf(state, obj) !== null
       ? { unlockedDoors: obj.unlockedDoors ?? [] }
       : {}),
+    ...(obj.merged === undefined || down !== null
+      ? {}
+      : {
+          mergedCards: obj.merged.map((part) =>
+            part.token !== null
+              ? part.token.characteristics.name
+              : definitionOf(state, part.card as NonNullable<typeof part.card>).name,
+          ),
+        }),
     ...(obj.meldedWith === undefined || obj.card === null
       ? {}
       : {

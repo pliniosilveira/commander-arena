@@ -659,10 +659,27 @@ function toKicker(state: GameState, events: GameEvent[]): Result {
     const only = casting.flashTargets ?? null;
     const kickedOk =
       asksKicker &&
-      targetsPossible(before, seat, spell, overloaded, true, only, alternative === 'bestow');
+      targetsPossible(
+        before,
+        seat,
+        spell,
+        overloaded,
+        true,
+        only,
+        alternative === 'bestow',
+        alternative === 'mutate',
+      );
     const unkickedOk =
-      targetsPossible(before, seat, spell, overloaded, false, only, alternative === 'bestow') &&
-      canPayRequest(before, seat, spell, { ...request, kicked: false });
+      targetsPossible(
+        before,
+        seat,
+        spell,
+        overloaded,
+        false,
+        only,
+        alternative === 'bestow',
+        alternative === 'mutate',
+      ) && canPayRequest(before, seat, spell, { ...request, kicked: false });
     if (kickedOk && !unkickedOk) {
       return afterKicker(
         patchObject(state, casting.object, { stack: { ...stack, kicked: true } }),
