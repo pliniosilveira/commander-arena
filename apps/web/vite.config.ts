@@ -1,4 +1,5 @@
 /// <reference types="vitest/config" />
+import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 import { readBuildInfo } from './build-info.ts';
@@ -33,6 +34,15 @@ export default defineConfig({
   // The game Worker loads the hidden test decks as a chunk of their own (`game/precons.ts`), which
   // needs the code-splitting `es` format; it is already a module Worker (`game/client.ts`).
   worker: { format: 'es' },
+  // THROWAWAY SPIKE (issue 753 step 0, never merged): the WebRTC test page as a second entry.
+  build: {
+    rollupOptions: {
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        spike: fileURLToPath(new URL('./spike-p2p.html', import.meta.url)),
+      },
+    },
+  },
   // The build identifier of the start screen's footer (`src/version.ts`, D-215).
   define: {
     __APP_COMMIT__: JSON.stringify(build.commit),
