@@ -9193,6 +9193,26 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      // CR 611.2b (Kang): "for as long as you control ~", an ability of a permanent, and the one end of the goad.
+      if (e.whileYouControlSource !== undefined) {
+        if (e.whileYouControlSource !== true) {
+          issue(
+            out,
+            `${path}.whileYouControlSource`,
+            'whileYouControlSource must be true when present',
+          );
+        }
+        if (scope.owner !== 'ability') {
+          issue(
+            out,
+            `${path}.whileYouControlSource`,
+            '"for as long as you control this" is the effect of an ability of a permanent',
+          );
+        }
+        if (e.forever === true || e.whileSourceRemains === true) {
+          issue(out, `${path}.whileYouControlSource`, 'a goad has one end');
+        }
+      }
       break;
     case 'suspect':
       // CR 701.60a: each creature the selector names becomes suspected.

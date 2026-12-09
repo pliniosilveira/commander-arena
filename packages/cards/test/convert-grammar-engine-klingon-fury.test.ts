@@ -220,3 +220,58 @@ describe('Imperial Hullbreachers: "Squad {2}" (CR 702.157a)', () => {
     expect(ships(g)).toBe(0);
   });
 });
+
+describe('Kang: goaded "for as long as you control ~" and "one or more goaded creatures attack" (CR 701.15, 611.2b, 603.2c)', () => {
+  const KANG = parsed(
+    'SYNTHETIC Suspicious Captain',
+    'Legendary Creature — Alien Officer',
+    [
+      'When ~ enters, choose target creature an opponent controls. ~ and that creature are goaded for as long as you control ~.',
+      'Whenever one or more goaded creatures attack, put a +1/+1 counter on target creature you control.',
+    ].join('\n'),
+    { manaCost: '{3}{R}', power: '4', toughness: '4', colors: ['R'] },
+  );
+  const build = () =>
+    scenario()
+      .define(KANG)
+      .seat(0)
+      .battlefield('Mountain', 'Mountain', 'Mountain', 'Mountain')
+      .hand(KANG.name)
+      .library(...FILLER)
+      .seat(1)
+      .battlefield('Llanowar Elves')
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+  const goads = (g: ReturnType<typeof build>) =>
+    g.state.continuousEffects.filter((e) => e.change.kind === 'goaded');
+
+  test('Kang and the chosen creature are goaded by their controller for as long as they control Kang', () => {
+    const g = build();
+    g.act(0).cast(KANG.name, { pay: true });
+    g.passAll();
+    g.act(0).pass();
+    g.passAll();
+    const made = goads(g);
+    expect(made.length).toBe(2);
+    expect(
+      made.every((e) => typeof e.until === 'object' && e.until.kind === 'whileControlling'),
+    ).toBe(true);
+    g.expect.invariants();
+  });
+
+  test("a goaded creature attacking puts a +1/+1 counter on a creature Kang's controller controls", () => {
+    const g = build();
+    g.act(0).cast(KANG.name, { pay: true });
+    g.passAll();
+    g.act(0).pass();
+    g.passAll();
+    g.advanceTo('declareAttackers', { turn: 'next', attack: false });
+    const d = g.state.pending;
+    if (d?.kind !== 'declareAttackers') throw new Error('expected a declare attackers decision');
+    expect(d.mustAttack.length).toBe(1);
+    g.act(1).attack('Llanowar Elves');
+    g.passAll();
+    g.expect.counters(KANG.name, { '+1/+1': 1 });
+  });
+});

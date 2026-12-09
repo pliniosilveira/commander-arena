@@ -375,9 +375,21 @@ const GOAD: Lowering<IrClause, Effects> = {
     const forever = arg(clause, 'forever');
     // "As long as ~ remains on the battlefield, that creature is also goaded" (Hot Pursuit, CR 611.2b): only in the ability of a permanent (`validateCard` checks it).
     const whileSource = arg(clause, 'whileSourceRemains');
+    // "~ and that creature are goaded for as long as you control ~" (Kang, CR 611.2b): the permanent with the ability is goaded too, with the same end.
+    const whileControl = arg(clause, 'whileYouControlSource');
+    const control = whileControl?.kind === 'flag' && whileControl.value;
     return {
       ok: true,
       value: [
+        ...(control
+          ? [
+              {
+                kind: 'goad' as const,
+                objects: { kind: 'this' as const },
+                whileYouControlSource: true as const,
+              },
+            ]
+          : []),
         {
           kind: 'goad',
           objects: object.value,
@@ -385,6 +397,7 @@ const GOAD: Lowering<IrClause, Effects> = {
           ...(whileSource?.kind === 'flag' && whileSource.value
             ? { whileSourceRemains: true as const }
             : {}),
+          ...(control ? { whileYouControlSource: true as const } : {}),
         },
       ],
       rule: clause.rule,

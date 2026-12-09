@@ -115,6 +115,57 @@ export const EFFECT_GOADED_WHILE_SOURCE = defineRule<Clauses>({
 });
 
 /**
+ * `effect.goaded-while-you-control`: "~ and that creature are goaded for as long as you control ~" (Kang; CR 701.15a: goad, 611.2b: a duration that stops as the permanent leaves or
+ * another player controls it). The creature the sentence before it chose (a target) and the permanent with the ability are goaded by the controller of the ability for as long as
+ * they control that permanent. The engine's `goad` with `whileYouControlSource`, once for the creature and once for the permanent. Not read: another subject ("target creature", "those
+ * creatures"), another duration, "is goaded" for one, the permanent named in other words.
+ */
+export const EFFECT_GOADED_WHILE_YOU_CONTROL = defineRule<Clauses>({
+  id: 'effect.goaded-while-you-control',
+  family: 'effect',
+  leading: ['~'],
+  cites: [
+    'CR 701.15a (Goad)',
+    'CR 701.15b (Goad)',
+    'CR 611.2b (Continuous Effects)',
+    'CR 400.7 (General)',
+  ],
+  examples: [
+    '~ and that creature are goaded for as long as you control ~',
+    '~ and that creature are Goaded for as long as you control ~',
+  ],
+  rejects: [
+    '~ and that creature are goaded',
+    '~ and that creature are goaded for as long as ~ remains on the battlefield',
+    '~ and target creature are goaded for as long as you control ~',
+    '~ and those creatures are goaded for as long as you control ~',
+    '~ and that permanent are goaded for as long as you control ~',
+    '~ and that creature are goaded until your next turn',
+    'that creature is goaded for as long as you control ~',
+    '~ and that creature are goaded for as long as you control it',
+    '~ and that creature are goaded for as long as you control ~ and',
+  ],
+  parse: single(
+    'effect.goaded-while-you-control',
+    sequence(
+      spanned(pattern(/~ and /iu)),
+      operands(['noun.that-object'], 'effect.goaded-while-you-control', {
+        accept: (n) => /^that creature$/iu.test(n.filter.raw),
+        locate: (n) => n.span.start,
+      }),
+      pattern(new RegExp(` are goaded for as long as you control ~${BOUNDARY}`, 'iu')),
+    ),
+    ([lead, objects]) => ({
+      verb: 'goad',
+      args: {
+        objects,
+        whileYouControlSource: flag('effect.goaded-while-you-control', true, lead.span),
+      },
+    }),
+  ),
+});
+
+/**
  * `effect.goad-per-opponent`: "for each opponent, goad up to one target creature that opponent controls" (Havoc Eater; CR 115.1, 601.2c: one slot that takes at most one target of
  * each opponent; CR 701.15a: goad). The same slot as the exile and destroy of "for each opponent" (the engine's `onePerOpponent`), read for goad. "Up to one" only, since an opponent
  * who controls no creature cannot be chosen. Not read: a count other than "up to one", "for each player", "that player controls", a stated controller, a duration.
@@ -200,6 +251,7 @@ export const EFFECT_DRAW_YOU_AND_THOSE_CONTROLLERS = defineRule<Clauses>({
 export const SUSPECT_EFFECT_RULES = [
   EFFECT_SUSPECT,
   EFFECT_GOADED_WHILE_SOURCE,
+  EFFECT_GOADED_WHILE_YOU_CONTROL,
   EFFECT_GOAD_PER_OPPONENT,
   EFFECT_DRAW_YOU_AND_THOSE_CONTROLLERS,
 ];

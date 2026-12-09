@@ -6536,6 +6536,12 @@ export type Effect =
        * (`validateCard`), and not with `forever`.
        */
       readonly whileSourceRemains?: true;
+      /**
+       * "... are goaded for as long as you control ~" (Kang, CR 701.15a, 611.2b): the goad ends, for good, as the permanent with the ability leaves the battlefield or stops being
+       * controlled by the controller of the effect; when that is so already as the effect resolves, nothing is goaded. Only in an ability of a permanent (`validateCard`), and not
+       * with `forever` or `whileSourceRemains`.
+       */
+      readonly whileYouControlSource?: true;
     }
   /**
    * "Suspect target creature" (CR 701.60a-d): each creature `objects` names that is on the battlefield becomes suspected: it has the designation (`GameObject.suspected`) until it

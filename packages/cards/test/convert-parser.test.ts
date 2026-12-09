@@ -1351,6 +1351,7 @@ describe('unmatched abilities', () => {
       'effect.attack-random-opponent-any',
       'effect.suspect',
       'effect.goaded-while-source-remains',
+      'effect.goaded-while-you-control',
       'effect.goad-per-opponent',
       'effect.draw-you-and-controllers-of-those-creatures',
       'effect.restrict-those-until-next-turn',

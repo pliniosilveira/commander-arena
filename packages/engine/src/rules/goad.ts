@@ -8,6 +8,7 @@ import type { Effect } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import { allocateTimestamp } from '../state/ops';
 import type { ChosenTarget, ContinuousEffect, GameState } from '../state/types';
+import { controllerOf } from './control';
 import { derive } from './derive';
 import { resolveObjects, type SelectContext } from './select';
 import { done, type StepOutcome } from './step-outcome';
@@ -29,9 +30,13 @@ export function runGoad(
   });
   // CR 611.2b (Hot Pursuit): "As long as this enchantment remains on the battlefield, that creature is also goaded": the permanent with the ability must still be there as the effect
   // resolves, or nothing is goaded at all (the official ruling: it leaves before the ability resolves, the creature is not goaded).
-  if (node.whileSourceRemains === true) {
+  if (node.whileSourceRemains === true || node.whileYouControlSource === true) {
     const source = ctx.source === null ? undefined : state.objects[ctx.source];
     if (ctx.source === null || source?.zone !== 'battlefield') return done(state);
+    // CR 611.2b (Kang): "for as long as you control ~" is over before it begins when another player controls it.
+    if (node.whileYouControlSource === true && controllerOf(state, source) !== ctx.controller) {
+      return done(state);
+    }
   }
   let next = state;
   const made: ContinuousEffect[] = [];
@@ -53,7 +58,9 @@ export function runGoad(
           ? 'permanent'
           : node.whileSourceRemains === true && ctx.source !== null
             ? { kind: 'whileOnBattlefield', source: ctx.source }
-            : { kind: 'turnStart', seat: ctx.controller, turnsTaken: taken + 1 },
+            : node.whileYouControlSource === true && ctx.source !== null
+              ? { kind: 'whileControlling', seat: ctx.controller, source: ctx.source }
+              : { kind: 'turnStart', seat: ctx.controller, turnsTaken: taken + 1 },
       change: { kind: 'goaded', by: ctx.controller },
     });
   }
