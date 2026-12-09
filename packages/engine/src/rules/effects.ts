@@ -222,7 +222,12 @@ import { runRevealUntil } from './reveal-until';
 import { runRingTempts } from './ring';
 import { rollDice, rollDie } from './roll-die';
 import { runEachPlayerRollsBarHighest } from './roll-off';
-import { controlledCandidates, sacrificeCandidates, sacrificePermanent } from './sacrifice';
+import {
+  controlledCandidates,
+  sacrificeCandidates,
+  sacrificePermanent,
+  tapCandidates,
+} from './sacrifice';
 import { runChooseSacrifice, sacrificeInstructions } from './sacrifice-choice';
 import { runDiscard, runSearch } from './search';
 import { rememberSecretChoice, secretChoiceOf } from './secret-choice';
@@ -737,6 +742,19 @@ export function runInstruction(
       offered.objects.atLeastOne === true &&
       offered.player === undefined &&
       sacrificeCandidates(state, res.controller, res.source, offered.objects.filter).length === 0
+    ) {
+      return done(state);
+    }
+    // CR 608.2d, 701.26a (Kitt Kanto, Mayhem Diva): "you may tap two untapped creatures you control" with fewer than two: the player can't do it, so nothing is asked and it was not
+    // done (the "When you do" that follows reads that). One permanent is the choice of one, which a lone candidate leaves nothing to say no to either way.
+    if (
+      offered.kind === 'tap' &&
+      offered.objects.kind === 'choose' &&
+      offered.objects.anyNumber !== true &&
+      typeof offered.objects.count === 'number' &&
+      offered.objects.count >= 2 &&
+      tapCandidates(state, res.controller, res.source, offered.objects.filter).length <
+        offered.objects.count
     ) {
       return done(state);
     }

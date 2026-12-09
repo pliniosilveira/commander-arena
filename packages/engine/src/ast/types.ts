@@ -12523,7 +12523,15 @@ export type StaticEffect =
    * out of the filter (the announcement offers only those values, and the spell can be cast only if one of them can be paid). Activated abilities, lands and
    * special actions are not spells and are not stopped. Read where the engine decides whether a card can be cast (`rules/cast-restrictions.ts`).
    */
-  | { readonly kind: 'opponentsCantCastSpells'; readonly spells: ObjectFilter }
+  | {
+      readonly kind: 'opponentsCantCastSpells';
+      readonly spells: ObjectFilter;
+      /**
+       * "Your opponents can't cast spells during combat." (Marisi, Breaker of the Coil, CR 101.2, 500.1, 506.1): the restriction holds only while the turn is in its combat phase, in
+       * any player's turn. Left out, it holds at all times.
+       */
+      readonly during?: 'combat';
+    }
   /**
    * "Creature spells you control can't be countered." (CR 101.2, 701.6a, 604.1, D-185): while the permanent has the ability, a spell on the stack
    * that `spells` matches, as it is on the stack (its types, colors, mana value; `controller` is relative to the controller of the permanent: "you"),

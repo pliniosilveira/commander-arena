@@ -2277,6 +2277,7 @@ describe('unmatched abilities', () => {
       'static.pt-unspent-mana',
       'static.unspent-mana-colorless',
       'static.opponents-cant-cast-spells',
+      'static.opponents-cant-cast-during-combat',
       'static.keeps-damage',
       'static.graveyard-cards-cant-be-targeted',
       'static.stun-counters-cant-be-removed',
