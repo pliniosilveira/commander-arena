@@ -47,4 +47,19 @@ describe('the words of the restrictions', () => {
       'Spend only to cast a spell with devoid',
     );
   });
+
+  test('Obsidian Obelisk (CR 105.2b): a multicolored spell', () => {
+    const obelisk: ManaAbility = {
+      kind: 'mana',
+      cost: [{ kind: 'tap' }],
+      production: { kind: 'anyColor' },
+      spendOnly: { multicolored: true },
+    };
+    expect(manaRestrictionWording(obelisk)).toBe(
+      '{T}: Add one mana of any color. Spend this mana only to cast a multicolored spell',
+    );
+    expect(restrictionWords({ kind: 'spellMatch', multicolored: true })).toBe(
+      'Spend only to cast a multicolored spell',
+    );
+  });
 });

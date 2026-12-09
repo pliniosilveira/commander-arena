@@ -4,7 +4,7 @@
  * such a trigger (`ctx.castTrigger`).
  */
 import { fail, pattern } from '../../combinators';
-import type { IrCondition } from '../../ir/types';
+import type { IrCondition, IrNoun } from '../../ir/types';
 import { quantity } from '../amount/index';
 import { defineRule } from '../registry';
 
@@ -64,4 +64,58 @@ export const CONDITION_SPELL_MANA_VALUE = defineRule<IrCondition>({
   },
 });
 
-export const PRISMARI_G2_CONDITION_RULES = [CONDITION_SPELL_MANA_VALUE];
+/**
+ * `condition.spell-was-all-colors`: "that spell was all colors" (Jenson Carthalion, CR 105.1, 105.2, 608.2h: the spell has all five colors, as it is on the stack or as it last was). The engine's
+ * `objectMatches` of the `triggerSubject` with a `colorCount` of five. Not read: "that spell is all colors", "that card was all colors", "it was all colors", "all colors" alone, another
+ * number of colors.
+ */
+export const CONDITION_SPELL_WAS_ALL_COLORS = defineRule<IrCondition>({
+  id: 'condition.spell-was-all-colors',
+  family: 'condition',
+  leading: ['that'],
+  cites: ['CR 105.1 (Color)', 'CR 105.2 (Color)', 'CR 608.2h (Resolving Spells and Abilities)'],
+  examples: ['that spell was all colors'],
+  rejects: [
+    'that spell is all colors',
+    'that card was all colors',
+    'it was all colors',
+    'that spell was all five colors',
+    'that spell was all colors.',
+    'that spell was all colors and',
+    'that spell was colors',
+    'this spell was all colors',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/that spell was all colors(?![\p{L}\p{N}])/iu)(ctx, pos);
+    if (!r.ok) return r;
+    const spell: IrNoun = {
+      kind: 'noun',
+      det: 'anaphor',
+      filter: { raw: 'that spell' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos, end: pos + 'that spell'.length },
+      rule: 'condition.spell-was-all-colors',
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: {
+          kind: 'objectMatches',
+          who: spell,
+          filter: { colorCount: { cmp: 'atLeast', value: 5 }, raw: r.value[0] },
+        },
+        span: { start: pos, end: r.pos },
+        rule: 'condition.spell-was-all-colors',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+export const PRISMARI_G2_CONDITION_RULES = [
+  CONDITION_SPELL_MANA_VALUE,
+  CONDITION_SPELL_WAS_ALL_COLORS,
+];

@@ -1536,6 +1536,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.spells-you-cast-have-keyword': asIs,
   'static.first-spell-from-exile-has-cascade': asIs,
   'static.first-spell-with-treasure-mana-has-cascade': asIs,
+  'static.first-spell-has-cascade': asIs,
   'static.each-spell-you-cast-has-replicate': asIs,
   'static.permanent-spells-from-hand-gain-evoke': asIs,
   'static.colorless-spells-from-hand-have-double-cascade': asIs,
@@ -1654,6 +1655,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.spell-mana-value-or-more': permanent(
     (e) =>
       `Whenever you cast an instant or sorcery spell, you gain 1 life. If ${e}, you gain 3 life instead.`,
+  ),
+  // Jenson Carthalion (CR 105.1): the condition leads the second sentence of a trigger about a spell that was cast.
+  'condition.spell-was-all-colors': permanent(
+    (e) => `Whenever you cast a multicolored spell, you gain 1 life. If ${e}, you gain 3 life.`,
   ),
   // Prismari deck, group 3 (D-661): the condition leads the sentence that casts the spells, after the exile.
   'condition.total-mana-value-exiled-this-way': spell(

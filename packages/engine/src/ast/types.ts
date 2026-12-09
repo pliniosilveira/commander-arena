@@ -1164,8 +1164,8 @@ export interface ObjectFilter {
   /**
    * "The second spell you cast each turn" (Alisaie Leveilleur, CR 601.2f, 601.2i, 604.2): the spell is the `nthSpellThisTurn`th spell its caster casts this turn, that is, exactly
    * `nthSpellThisTurn - 1` other spells were cast by that caster before it (`TurnLog.castSpells`; a copy is not cast, CR 707.10, and the spell itself is left out of the count
-   * whether or not it is logged yet). A whole number of 2 or more. Read from the turn log, so it is read as the cost is determined (a cost reduction, where the spell is not yet
-   * logged); refused in a static ability that nothing refreshes (a layer effect).
+   * whether or not it is logged yet). A whole number of 1 or more (1: "The first spell you cast each turn has cascade", Maelstrom Nexus, `grantKeywordToSpells`). Read from the turn log, so it is read as the
+   * cost is determined (a cost reduction, where the spell is not yet logged); refused in a static ability that nothing refreshes (a layer effect).
    */
   readonly nthSpellThisTurn?: number;
   /**
