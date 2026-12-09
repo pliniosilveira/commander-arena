@@ -3542,7 +3542,7 @@ export type Effect =
   /**
    * "For each of those tokens, you may put an Aura card from your hand and/or graveyard onto the battlefield attached to it." (Liberated Livestock, CR 608.2c, 400.7j, 303.4f): `effect` is
    * done once for each token the `createToken` effects before it in this resolution made (those still on the battlefield), one after the other, with `moved` naming that one token alone
-   * while it runs (so `attachTo` `moved` is that token). Valid only after a `createToken` in the same sequence.
+   * while it runs (so `attachTo` `moved` is that token). Valid only after a `createToken` in the same sequence (Goldwardens' Gambit: `effect` may be a `sequence`, each effect of it run with that token: "choose an Equipment you control, then attach it to the token").
    */
   | { readonly kind: 'forEachCreatedToken'; readonly effect: Effect }
   | { readonly kind: 'prepare'; readonly objects: ObjectSelector }
@@ -4641,6 +4641,12 @@ export type Effect =
        * turn in which the controller declared a commander of theirs as an attacker (any combat phase), read from the turn log; it lasts as `lasts` says (`whileExiled`). Not with `castOnly`.
        */
       readonly duringTurnsAttackedWithCommander?: true;
+      /**
+       * "During any turn you attacked with a token, you may play that card." (Neyali, Suns' Vanguard; CR 111.1, 508.1, 611.2): as `duringTurnsAttackedWithCommander`, for a token the controller declared
+       * as an attacker (any combat phase; a token put onto the battlefield attacking was never declared, CR 508.4), read from the turn log even when the token has since left the battlefield.
+       * Not with `castOnly`, and not with the commander form.
+       */
+      readonly duringTurnsAttackedWithToken?: true;
       /** How long the permission lasts. Named `lasts`, not `until`: `exile` has an `until` of another kind, which would make it a discriminant of the union. */
       readonly lasts: PlayUntil;
       /**
@@ -8821,6 +8827,12 @@ export type Trigger =
        */
       readonly includesSource?: true;
       /**
+       * "Whenever equipped creature and at least one other creature attack" (Glimmer Lens, CR 508.1, 301.5a, 603.2c; rule numbers unchecked): the creature the permanent with the ability
+       * is attached to must be one of the creatures the declaration holds that match `what`, and `atLeast` counts it (so "and at least one other creature" is `atLeast` 2). Only with
+       * `who` `any` (the equipped creature may be another player's); not with `includesSource`.
+       */
+      readonly includesEquipped?: true;
+      /**
        * "Whenever one or more creatures attack one of your opponents or a planeswalker they control" (Frontier Warmonger, CR 508.1b, 506.3, 603.2c): only the creatures declared as
        * attacking an opponent of the controller of this ability as a player, or a planeswalker an opponent controls, are counted (a creature attacking the controller, a planeswalker
        * of the controller or a battle is not), whoever declares them. `triggerAttackers` is then those creatures alone ("those creatures"). Not with `eachAttackedPlayer` or
@@ -9754,7 +9766,12 @@ export type Keyword =
    * CR 702.182a (Job select, D-206): "When this Equipment enters, create a 1/1 colorless Hero creature token, then attach this to it." A triggered
    * ability the engine writes itself (`rules/derive-keywords.ts`), as for Living weapon; only on an Equipment (`validateCard`).
    */
-  | { readonly kind: 'jobSelect' };
+  | { readonly kind: 'jobSelect' }
+  /**
+   * CR 702.163a (For Mirrodin!): "When this Equipment enters, create a 2/2 red Rebel creature token, then attach this to it." A triggered
+   * ability the engine writes itself (`rules/derive-keywords.ts`), as for Living weapon; only on an Equipment (`validateCard`).
+   */
+  | { readonly kind: 'forMirrodin' };
 
 // ---- Conditions
 
@@ -10309,7 +10326,7 @@ export type Condition =
    * the condition's controller. Read where the condition is read; the stack empties before a phase ends (CR 117.4), so a spell resolving in a combat step is read in that phase.
    * `first` (Tifa, Martial Artist: "If it's the first combat phase of your turn"): it is also the first combat phase of this turn to have begun (`TurnLog.combatPhases`), an additional one counting as a combat phase.
    */
-  | { readonly kind: 'yourCombatPhase'; readonly first?: true }
+  | { readonly kind: 'yourCombatPhase'; readonly first?: true; readonly anyTurn?: true }
   /**
    * "During your turn, equipped creature has flying." (CR 611.3a, 613.8, D-206): true while the active player is the controller of the ability
    * or static ability. The active player is no characteristic and no layer changes it, so a static ability may read it. Read where the condition is

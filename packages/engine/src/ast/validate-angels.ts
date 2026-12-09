@@ -278,6 +278,16 @@ export function checkAngelsTrigger(t: Trigger, path: string, out: AstIssue[]): b
       if (t.includesSource === true && t.who !== 'you') {
         issue(out, `${path}.includesSource`, "includesSource is about the creatures of 'you'");
       }
+      if (t.includesEquipped !== undefined && t.includesEquipped !== true) {
+        issue(out, `${path}.includesEquipped`, 'includesEquipped is true when present');
+      }
+      if (t.includesEquipped === true && (t.who !== 'any' || t.includesSource === true)) {
+        issue(
+          out,
+          `${path}.includesEquipped`,
+          "includesEquipped is about the creatures of 'any' and does not go with includesSource",
+        );
+      }
       if (t.attackingYourOpponents !== undefined && t.attackingYourOpponents !== true) {
         issue(out, `${path}.attackingYourOpponents`, 'attackingYourOpponents is true when present');
       }

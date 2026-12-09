@@ -957,6 +957,13 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
         const others = trigger.atLeast - 1;
         return `Whenever this creature and at least ${SMALL_COUNT_WORDS[others] ?? String(others)} other creatures attack`;
       }
+      // Glimmer Lens (CR 508.1, 301.5a): "Whenever equipped creature and at least one other creature attack".
+      if (trigger.includesEquipped === true) {
+        const others = trigger.atLeast - 1;
+        return others === 1
+          ? 'Whenever equipped creature and at least one other creature attack'
+          : `Whenever equipped creature and at least ${SMALL_COUNT_WORDS[others] ?? String(others)} other creatures attack`;
+      }
       // Frontier Warmonger (CR 508.1b, 506.3): only the creatures attacking one of your opponents or a planeswalker they control.
       if (trigger.attackingYourOpponents === true) {
         return trigger.atLeast === 1 && trigger.what === undefined

@@ -1288,7 +1288,11 @@ export function lowerCondition(
       const blocked = missingFeatures(['condition:yourCombatPhase']);
       return blocked.length > 0
         ? failure(c, blocked)
-        : ok({ kind: 'yourCombatPhase', ...(test.first === true ? { first: true as const } : {}) });
+        : ok({
+            kind: 'yourCombatPhase',
+            ...(test.first === true ? { first: true as const } : {}),
+            ...(test.anyTurn === true ? { anyTurn: true as const } : {}),
+          });
     }
     case 'playerDealtDamage': {
       // CR 120.3 (stage P34, D-152): the damage the player was dealt by any source this turn.

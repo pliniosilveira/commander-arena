@@ -314,6 +314,27 @@ export function checkDragonsEffect(
           );
         }
       }
+      // Neyali, Suns' Vanguard (CR 111.1, 508.1): "during any turn you attacked with a token": as the commander form, it lasts while exiled and is to play; the two forms are not combined.
+      if (e.duringTurnsAttackedWithToken !== undefined) {
+        if (e.duringTurnsAttackedWithToken !== true) {
+          issue(
+            out,
+            `${path}.duringTurnsAttackedWithToken`,
+            'duringTurnsAttackedWithToken must be true when present',
+          );
+        }
+        if (
+          e.lasts !== 'whileExiled' ||
+          e.castOnly !== undefined ||
+          e.duringTurnsAttackedWithCommander !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.duringTurnsAttackedWithToken`,
+            'a permission for turns of a token attack lasts while exiled, is not castOnly and is not combined with the commander form',
+          );
+        }
+      }
       // Issue 144 (CR 609.4b): "you may spend mana as though it were mana of any color to cast that spell" is about casting a spell.
       if (e.anyManaColor !== undefined) {
         if (e.anyManaColor !== true) {

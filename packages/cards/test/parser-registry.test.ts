@@ -660,6 +660,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `At the beginning of your end step, choose target creature card in your graveyard. If that card's mana value is less than or equal to ${e}, return it to the battlefield.`,
   ),
+  'amount.for-each-experience-counter': spell((e) => `Draw a card ${e}.`),
   'amount.for-each-card-drawn': spell((e) => `Draw a card ${e}.`),
   'amount.for-each-spell-cast': spell((e) => `Draw a card ${e}.`),
   'amount.for-each-opponent-dealt-damage': permanent(
@@ -1014,6 +1015,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.may-play-during-commander-attack-turns': permanent(
     (e) => `Whenever ~ attacks, exile the top two cards of your library. ${cap(e)}.`,
   ),
+  'effect.may-play-during-token-attack-turns': permanent(
+    (e) => `Whenever ~ attacks, exile the top card of your library. ${cap(e)}.`,
+  ),
   'effect.opponents-may-create-tokens': spell((e) => `${cap(e)}.`),
   // Draconic Dissent deck, group control (Reins of Power): "that opponent" is the player a sentence before it chose as a target.
   'effect.exchange-control-of-all': spell((e) => `Target opponent loses 1 life. ${cap(e)}.`),
@@ -1103,6 +1107,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'noun.this-card': permanent(
     (e) => `When enchanted creature dies, return ${e} to its owner's hand.`,
+  ),
+  'noun.those-opponents': spell(
+    (e) =>
+      `Choose any number of target opponents. Create X 1/1 white Soldier creature tokens, where X is the number of creatures ${e.toLowerCase()} control.`,
   ),
   'noun.they': permanent((e) => `Whenever an opponent draws a card, ${e} lose 1 life.`),
   // Stage P34 (D-151, D-152): the Dragons slice. The statements and the replacement are lines of their own; the trigger follows "Whenever"; the
@@ -1448,6 +1456,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P49 (D-206): the Vraska deck's triggers, conditions and statics. A trigger follows "Whenever"; a condition follows the trigger it conditions or
   // "Then if" in a spell; the static is a line of its own.
   'keyword.job-select': asIs,
+  'keyword.for-mirrodin': asIs,
   'trigger.becomes-untapped': whenever,
   // Issue 103: "becomes monstrous" follows "Whenever"; the amount follows the damage to each opponent.
   'trigger.becomes-monstrous': whenever,
@@ -2235,6 +2244,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'noun.any-number-target-graveyard-cards-total-power': spell(
     (e) => `Return ${e} to the battlefield.`,
+  ),
+  'noun.any-number-target-opponents-chosen': spell(
+    (e) => `Choose ${e.toLowerCase()}. Create a Treasure token.`,
   ),
   'noun.any-number-target-opponents': spell((e) => `${cap(e)} lose 2 life.`),
   // Explosion of Riches: only a reflexive ability after a "may draw" takes a random target.

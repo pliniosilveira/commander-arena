@@ -245,6 +245,11 @@ function attackedWithCommanderThisTurn(state: GameState, seat: SeatId): boolean 
   });
 }
 
+/** CR 111.1, 508.1 (Neyali, Suns' Vanguard): whether `seat` declared a token as an attacker this turn (any combat phase; a token that has left the battlefield still counts). A token put onto the battlefield attacking was never declared (CR 508.4). */
+function attackedWithTokenThisTurn(state: GameState, seat: SeatId): boolean {
+  return state.turnLog.attackedWith.some((a) => a.seat === seat && a.token === true);
+}
+
 export function mayPlayFromExile(
   state: GameState,
   seat: SeatId,
@@ -279,7 +284,9 @@ export function mayPlayFromExile(
           (e.change.creatureSpellsOnly !== true || derive(state, obj).types.includes('creature')) &&
           // Issue 101 (Neriv, CR 903.3): "during any turn you attacked with a commander".
           (e.change.whenAttackedWithCommander !== true ||
-            attackedWithCommanderThisTurn(state, seat)),
+            attackedWithCommanderThisTurn(state, seat)) &&
+          // Neyali, Suns' Vanguard (CR 111.1): "during any turn you attacked with a token".
+          (e.change.whenAttackedWithToken !== true || attackedWithTokenThisTurn(state, seat)),
       ))
   );
 }

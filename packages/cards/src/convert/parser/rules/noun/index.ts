@@ -1213,9 +1213,14 @@ export const NOUN_ALL_PERMANENTS = defineRule<IrNoun>({
     'all artifacts and enchantments',
     'all creatures and planeswalkers you control',
     'all creatures other than ~',
+    'all other permanents except for lands and tokens',
+    'all permanents except for lands and tokens',
   ],
   rejects: [
     'all other creatures other than ~',
+    'all creatures except for lands and tokens',
+    'all nonland permanents except for lands and tokens',
+    'all other permanents except for lands',
     'all creatures other than',
     'all artifacts, creatures and enchantments',
     'all artifacts and artifacts',
@@ -1244,10 +1249,26 @@ export const NOUN_ALL_PERMANENTS = defineRule<IrNoun>({
             map(literal(' other than ~'), () => true),
             false,
           ),
+          // Elspeth Tirel (CR 110.1, 111.1): "all other permanents except for lands and tokens", the nonland nontoken permanents; said of bare permanents only.
+          optional(
+            map(literal(' except for lands and tokens'), () => true),
+            false,
+          ),
         ),
-        ([, other, , otherThanSelf]) => !(other && otherThanSelf),
+        ([, other, filter, otherThanSelf, except]) =>
+          !(other && otherThanSelf) &&
+          !(
+            except &&
+            (otherThanSelf ||
+              (filter.types?.length ?? 0) > 0 ||
+              filter.notTypes !== undefined ||
+              filter.token !== undefined)
+          ),
       ),
-      ([, other, filter, otherThanSelf]) => ({ filter, other: other || otherThanSelf }),
+      ([, other, filter, otherThanSelf, except]) => ({
+        filter: except ? { ...filter, notTypes: ['land'], token: false } : filter,
+        other: other || otherThanSelf,
+      }),
     ),
     ({ filter, other }) => bare('each', filter, { plural: true, other }),
   ),

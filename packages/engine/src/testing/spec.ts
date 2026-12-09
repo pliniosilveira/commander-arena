@@ -26,6 +26,7 @@ export interface SeatSpec {
   life: number | null;
   poison: number;
   energy: number;
+  experience: number;
   pool: ManaSpec[];
   mulligans: number;
   landsPlayed: number;
@@ -59,6 +60,7 @@ export function emptySeatSpec(): SeatSpec {
     life: null,
     poison: 0,
     energy: 0,
+    experience: 0,
     pool: [],
     mulligans: 0,
     landsPlayed: 0,

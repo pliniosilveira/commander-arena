@@ -1898,7 +1898,7 @@ function isRelevant(event: GameEvent): boolean {
 /**
  * CR 603.2c: the creatures of a declaration an `attackBatch` trigger counts (all of them when it names no filter). CR 508.1b, 506.3 (Frontier Warmonger): with
  * `attackingYourOpponents`, only those declared as attacking an opponent of `controller` as a player or a planeswalker an opponent controls. CR 508.1 (Frontline Medic): with
- * `includesSource`, none unless the permanent with the ability (`source`) is among them, as it counts too.
+ * `includesSource`, none unless the permanent with the ability (`source`) is among them, as it counts too; with `includesEquipped`, none unless the creature it is attached to is.
  */
 function attackBatchMembers(
   state: GameState,
@@ -1927,7 +1927,13 @@ function attackBatchMembers(
     const creature = objectOrLki(state, id);
     return creature !== null && matchesFilter(state, creature, trigger.what, ctx);
   });
-  return trigger.includesSource === true && !members.includes(source) ? [] : members;
+  if (trigger.includesSource === true && !members.includes(source)) return [];
+  // CR 508.1, 301.5a (Glimmer Lens): "equipped creature and at least one other creature attack": the creature the permanent is attached to is one of those counted.
+  if (trigger.includesEquipped === true) {
+    const host = objectOrLki(state, source)?.attachedTo ?? null;
+    if (host === null || !members.includes(host)) return [];
+  }
+  return members;
 }
 
 /** The battlefield as it was before the events happened, by undoing their zone changes. */

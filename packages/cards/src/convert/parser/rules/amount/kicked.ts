@@ -80,6 +80,8 @@ export const FOR_EACH_AMOUNTS = [
   // Exit from Exile deck (Journey to the Lost City): the creature cards the exile before it exiled.
   'amount.for-each-creature-card-among-those-cards',
   'amount.for-each-counter',
+  // Otharri, Suns' Glory (CR 122.1): the experience counters the controller has.
+  'amount.for-each-experience-counter',
   'amount.for-each-counter-kind',
   'amount.for-each-opponent',
   'amount.for-each-this-way',
