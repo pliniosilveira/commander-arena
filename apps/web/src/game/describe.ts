@@ -428,6 +428,15 @@ export function describeEvent(
         [event.source],
         'CR 614.11',
       );
+    case 'drawSplit':
+      // CR 614.1a, 121.2 (Alms Collector): the draw of two or more cards is replaced by one card for each of the two players.
+      return line(
+        'major',
+        `${name(event.source)} replaces ${possessive(event.seat, viewer, seatCount).toLowerCase()} draw: its controller and ${who(event.seat)} each draw a card instead.`,
+        event.seat,
+        [event.source],
+        'CR 614.1a',
+      );
     case 'drawReplaced': {
       // D-379 (CR 614.1a, 614.11): replacement effects made the draw several; the cards drawn follow in the log.
       const sources = event.sources.map(name);

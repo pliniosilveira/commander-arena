@@ -9,9 +9,10 @@
  * step (CR 504.1) has no resolution and keeps its own pending decision (flow.ts). A card drawn as the first of its owner's turn that has
  * miracle is followed by the instruction `miracleReveal` (CR 702.94a, D-274, `rules/miracle.ts`).
  */
-import type { ObjectId } from '../ids';
+import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
 import type { GameState, Instruction } from '../state/types';
+import { controllerOf } from './control';
 import { derive } from './derive';
 import { drawQuestion, drawRows } from './draw-order';
 import { drawRevealKindQuestion, isRevealSource, performDrawReveal } from './draw-reveal';
@@ -47,6 +48,10 @@ function restOf(input: DrawInstruction): Instruction[] {
     : [];
 }
 
+/** Whether the draw is the first of an instruction that draws two or more cards and no replacement made it (the event of CR 121.2 that an effect of two or more cards replaces). */
+const isWholeDraw = (input: DrawInstruction): boolean =>
+  input.count >= 2 && input.counted !== true && (input.replacedLeft ?? 0) === 0;
+
 export function runDraw(
   state: GameState,
   input: DrawInstruction,
@@ -65,6 +70,7 @@ export function runDraw(
         input.redirectedBy ?? [],
         insteadDone,
         input.dredgeAfter,
+        isWholeDraw(input),
       );
       const needs = drawQuestion(state, input.seat, rows);
       if (needs !== null) return { state, events: [], front: [], needs };
@@ -127,9 +133,14 @@ export function runDraw(
     }
   }
   // The replacements that are not optional: the one the plan named, or the only or default one when nothing was asked (the rows that lead to the same draw are one).
-  const mandatory = drawRows(state, input.seat, input.redirectedBy ?? [], insteadDone).filter(
-    (r) => !r.optional,
-  );
+  const mandatory = drawRows(
+    state,
+    input.seat,
+    input.redirectedBy ?? [],
+    insteadDone,
+    undefined,
+    isWholeDraw(input),
+  ).filter((r) => !r.optional);
   const chosen = mandatory.find((r) => r.key === input.orderChoice) ?? mandatory[0] ?? null;
   // CR 614.1a, 614.11, 614.5 (Notion Thief): "If an opponent would draw a card except the first one ..., instead that player skips that draw and you draw a card": the draw does not
   // happen and its controller draws a card of their own, which the effects that did not replace this draw can replace again (CR 614.5). The draws this instruction still has to make
@@ -148,6 +159,26 @@ export function runDraw(
         state,
         [{ kind: 'drawSkipped', seat: input.seat, source: thief }],
         [instead, ...restOf(input)],
+      ),
+      performed: 0,
+    };
+  }
+  // CR 614.1a, 121.2 (Alms Collector): "If an opponent would draw two or more cards, instead you and that player each draw a card": the whole draw does not happen (the rest of the
+  // instruction is dropped too) and the controller of the permanent draws a card, then the player does; those are draws of one card each, which the other effects can replace.
+  const splitter = chosen?.kind === 'drawSplit' ? chosen.sources[0] : undefined;
+  const splitObject = splitter === undefined ? undefined : state.objects[splitter];
+  if (splitter !== undefined && splitObject !== undefined) {
+    const drawOf = (seat: SeatId): Instruction => ({
+      kind: 'draw',
+      seat,
+      count: 1,
+      commanderChoice: null,
+    });
+    return {
+      ...done(
+        state,
+        [{ kind: 'drawSplit', seat: input.seat, source: splitter }],
+        [drawOf(controllerOf(state, splitObject)), drawOf(input.seat)],
       ),
       performed: 0,
     };

@@ -10848,6 +10848,19 @@ export type Replacement =
     }
   | { readonly kind: 'tokensInstead'; readonly what: ObjectFilter; readonly mode: 'double' }
   /**
+   * "If you would create one or more tokens, you may instead create that many 2/2 green Cat creature tokens with haste or that many 3/1 green Dog creature tokens with vigilance."
+   * (Jinnie Fay, Jetmir's Second; CR 614.1a, 614.5, 616.1): an optional replacement effect of a permanent for the tokens its controller would create. When it applies, the controller
+   * chooses one of `tokens` or none (declining leaves the tokens as they are): every token `what` matches among the ones created at once is replaced by as many of the token chosen
+   * (what the instruction said about the replaced tokens does not carry over, as for `thatMany`). It is applied once to one event (CR 614.5) and, as one effect among the others, in the
+   * order its controller chooses (CR 616.1). `tokens` are at least two tokens the text describes.
+   */
+  | {
+      readonly kind: 'tokensInstead';
+      readonly what: ObjectFilter;
+      readonly mode: 'either';
+      readonly tokens: readonly Extract<TokenSpec, { readonly kind: 'preset' | 'custom' }>[];
+    }
+  /**
    * "The first time you would create one or more tokens during each of your turns, you may instead choose a creature other than ~ and create that many tokens that are copies of that
    * creature." (Esix, Fractal Bloom; issue 128; CR 614.1a, 614.5, 616.1, 707.2, 111.4): a replacement effect of a permanent on the battlefield that applies only on its controller's turn and
    * only to the first creation of tokens by that player in the turn, whether or not anything applied to an earlier one (`TurnLog.tokensCreatedBy`: a token made before the permanent came under
@@ -11233,6 +11246,13 @@ export type Replacement =
    * would draw is not asked which (`docs/ROADMAP.md`, CR 616.1). It is the ability of the permanent (lost with "loses all abilities").
    */
   | { readonly kind: 'drawRedirect'; readonly exceptFirstInDrawStep: true }
+  /**
+   * "If an opponent would draw two or more cards, instead you and that player each draw a card." (Alms Collector, CR 614.1a, 614.11, 121.2, 616.1): a replacement effect of a permanent
+   * on the battlefield for each draw of two or more cards (one instruction, "draw three cards", not the one-card draws a `drawInstead` makes in its place) that an opponent of its
+   * controller would make. The draw does not happen; the controller of the permanent draws a card and then that player draws a card, draws of their own that the effects that did not
+   * replace this event can replace in turn (CR 614.5: this effect applies once to the event). It is the ability of the permanent (lost with "loses all abilities").
+   */
+  | { readonly kind: 'drawSplit' }
   /**
    * "If you would draw a card, you may instead choose land or nonland and reveal cards from the top of your library until you reveal a card of the chosen kind. Put that card into your
    * hand and put all other cards revealed this way on the bottom of your library in any order." (Abundance, CR 614.1a, 614.11, 701.20, 401.4, 616.1): an optional replacement effect of a

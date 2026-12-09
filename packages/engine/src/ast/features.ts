@@ -1323,6 +1323,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'drawInstead',
     // CR 614.1a, 614.11, 504.1 (Notion Thief): "If an opponent would draw a card except the first one they draw in each of their draw steps, instead that player skips that draw and you draw a card."
     'drawRedirect',
+    // CR 614.1a, 614.11, 121.2 (Alms Collector): "If an opponent would draw two or more cards, instead you and that player each draw a card."
+    'drawSplit',
     // CR 614.1a, 616.1, 701.20 (Abundance): "If you would draw a card, you may instead choose land or nonland and reveal cards from the top of your library until you reveal a card of the chosen kind."
     'drawRevealUntil',
     // D-417 (CR 702.89a): "Umbra armor".
@@ -5141,6 +5143,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   keepOneLoyalty: true,
   drawInstead: true,
   drawRedirect: true,
+  drawSplit: true,
   drawRevealUntil: true,
   umbraArmor: true,
 };

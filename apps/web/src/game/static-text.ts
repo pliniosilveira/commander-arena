@@ -44,6 +44,7 @@ import {
   drawInsteadWording,
   drawRedirectWording,
   drawRevealWording,
+  drawSplitWording,
   skipDrawWording,
 } from './draw-skip-text';
 import { pluralSubtype, thingsPhrase } from './filter-text';
@@ -534,6 +535,7 @@ export function replacementWording(replacement: Replacement, noun = 'permanent')
   // D-379 (CR 614.11, 504.1): "If you would draw a card except the first one you draw in each of your draw steps, draw two cards instead".
   if (replacement.kind === 'drawInstead') return drawInsteadWording(replacement);
   if (replacement.kind === 'drawRedirect') return drawRedirectWording();
+  if (replacement.kind === 'drawSplit') return drawSplitWording();
   // CR 614.1a, 616.1 (Abundance): "If you would draw a card, you may instead choose land or nonland and reveal cards ...".
   if (replacement.kind === 'drawRevealUntil') return drawRevealWording();
   // D-378 (CR 614.1a, 614.5): "If one or more tokens would be created under your control, twice that many of those tokens are created instead".
@@ -545,6 +547,13 @@ export function replacementWording(replacement: Replacement, noun = 'permanent')
     const [last, ...rest] = [...replacement.tokens].reverse();
     const names = [...rest.reverse(), `or ${last}`].join(', ');
     return `If you would create a ${names} token, instead create one of each`;
+  }
+  // Jinnie Fay (CR 614.1a): "If you would create one or more tokens, you may instead create that many X tokens or that many Y tokens".
+  if (replacement.kind === 'tokensInstead' && replacement.mode === 'either') {
+    const made = replacement.tokens.map(
+      (t) => `that many ${tokenWords(t, false, () => 'it').many}`,
+    );
+    return `If you would create one or more tokens, you may instead create ${made.join(' or ')}`;
   }
   // D-417 (CR 702.89a): Umbra armor.
   if (replacement.kind === 'umbraArmor') return umbraArmorWording();
