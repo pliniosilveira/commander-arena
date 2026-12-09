@@ -3,7 +3,7 @@
   "name": "Avengers Assemble",
   "blurb": "A Commander precon led by Captain America, Team Leader.",
   "source": "oracle_cards-2026-11-24T22-02-02-009-00-00.jsonl.gz",
-  "decklist": "Commander\n1x Captain America, Team Leader\n\nMainboard\n1x Ant-Man, Elusive Avenger\n1x Arcane Denial\n1x Arcane Signet\n1x Austere Command\n1x Avenge\n1x Avengers Quinjet\n1x Avengers Tower\n1x Bastion Protector\n1x Black Widow, Agile Avenger\n1x Captain America, Living Legend\n1x Captain Mar-Vell, Space-Born\n1x Captain Marvel, Apex Avenger\n1x Clifftop Retreat\n1x Coastal Peak\n1x Command Tower\n1x Destroy Evil\n1x Director Nick Fury\n1x Dismantling Wave\n1x Door of Destinies\n1x Exotic Orchard\n1x Falcon and Redwing\n1x Fellwar Stone\n1x Firebird, Blazing Ranger\n1x Folk Hero\n1x Frostboil Snarl\n1x Furycalm Snarl\n1x Gift of Immortality\n1x Glacial Fortress\n1x Glittering Massif\n1x Hawkeye, Avenging Archer\n1x Herald's Horn\n1x Hercules, Olympian Hero\n1x Hero's Blade\n1x Heroic Return\n1x Heroic Sacrifice\n1x Hulkbuster Armor\n1x Iron Man, Armored Avenger\n1x Irrigated Farmland\n1x Jarvis, Earth's Mightiest Butler\n1x Jocasta, Automaton Avenger\n1x Kindred Discovery\n1x Love on the Battlefield\n1x Make Your Move\n1x Metallic Mimic\n1x Methods of the Mighty\n1x Mystic Monastery\n1x Path of Ancestry\n1x Patriot, Shield Wielder\n1x Photon, Mighty Marvel\n1x Plaza of Heroes\n1x Port Town\n1x Prairie Stream\n1x Professor Hulk\n1x Quicksilver, Speedster\n1x Radiant Summit\n1x Raise the Palisade\n1x Reconnaissance Mission\n1x Relic of Legends\n1x Rescue, Pepper Potts\n1x Rip Apart\n1x Scarlet Witch, Chaotic Avenger\n1x Scavenger Grounds\n1x Scorched Geyser\n1x Secluded Courtyard\n1x Shang-Chi and the Ten Rings\n1x She-Hulk, Wallbreaker\n1x Sol Ring\n1x Spectator Seating\n1x Speed, Young Avenger\n1x Sulfur Falls\n1x Swords to Plowshares\n1x Talisman of Conviction\n1x Talisman of Creativity\n1x Talisman of Progress\n1x The Wasp, Winsome Avenger\n1x Thor, Asgard's Avenger\n1x Thought Vessel\n1x Tome of Legends\n1x Unclaimed Territory\n1x Vision, Synthezoid Avenger\n1x War Machine, Avenging Arsenal\n1x West Coast Expansion\n1x Winter Soldier, Reborn Avenger\n5x Island\n5x Mountain\n6x Plains\n",
+  "decklist": "Commander\n1x Captain America, Team Leader (msc) 879\n\nMainboard\n1x Ant-Man, Elusive Avenger (msc) 73\n1x Arcane Denial (msc) 147\n1x Arcane Signet (msc) 191\n1x Austere Command (msc) 121\n1x Avenge (msc) 11\n1x Avengers Quinjet (msc) 102\n1x Avengers Tower (msh) 260\n1x Bastion Protector (msc) 122\n1x Black Widow, Agile Avenger (msc) 77\n1x Captain America, Living Legend (msh) 449\n1x Captain Mar-Vell, Space-Born (msh) 12\n1x Captain Marvel, Apex Avenger (msc) 78\n1x Clifftop Retreat (msc) 231\n1x Coastal Peak (msc) 232\n1x Command Tower (msc) 233\n1x Destroy Evil (msc) 128\n1x Director Nick Fury (msc) 81\n1x Dismantling Wave (msc) 129\n1x Door of Destinies (msc) 198\n1x Exotic Orchard (msc) 241\n1x Falcon and Redwing (msc) 14\n1x Fellwar Stone (msc) 285\n1x Firebird, Blazing Ranger (msc) 50\n1x Folk Hero (msc) 132\n1x Frostboil Snarl (msc) 246\n1x Furycalm Snarl (msc) 247\n1x Gift of Immortality (msc) 134\n1x Glacial Fortress (msc) 248\n1x Glittering Massif (msc) 249\n1x Hawkeye, Avenging Archer (msc) 84\n1x Herald's Horn (msc) 287\n1x Hercules, Olympian Hero (msc) 16\n1x Hero's Blade (msc) 201\n1x Heroic Return (msc) 17\n1x Heroic Sacrifice (msc) 18\n1x Hulkbuster Armor (msc) 107\n1x Iron Man, Armored Avenger (msc) 33\n1x Irrigated Farmland (msc) 251\n1x Jarvis, Earth's Mightiest Butler (msc) 34\n1x Jocasta, Automaton Avenger (msc) 108\n1x Kindred Discovery (msc) 150\n1x Love on the Battlefield (msc) 87\n1x Make Your Move (msc) 137\n1x Metallic Mimic (msc) 203\n1x Methods of the Mighty (msc) 21\n1x Mystic Monastery (msc) 253\n1x Path of Ancestry (msc) 254\n1x Patriot, Shield Wielder (msh) 30\n1x Photon, Mighty Marvel (msc) 58\n1x Plaza of Heroes (msc) 255\n1x Port Town (msc) 256\n1x Prairie Stream (msc) 257\n1x Professor Hulk (msc) 37\n1x Quicksilver, Speedster (msc) 91\n1x Radiant Summit (msc) 258\n1x Raise the Palisade (msc) 278\n1x Reconnaissance Mission (msc) 153\n1x Relic of Legends (msc) 209\n1x Rescue, Pepper Potts (msc) 882\n1x Rip Apart (msc) 187\n1x Scarlet Witch, Chaotic Avenger (msc) 93\n1x Scavenger Grounds (msc) 263\n1x Scorched Geyser (msc) 264\n1x Secluded Courtyard (msc) 265\n1x Shang-Chi and the Ten Rings (msc) 94\n1x She-Hulk, Wallbreaker (msc) 60\n1x Sol Ring (msc) 211\n1x Spectator Seating (msc) 268\n1x Speed, Young Avenger (msh) 448\n1x Sulfur Falls (msc) 269\n1x Swords to Plowshares (msc) 143\n1x Talisman of Conviction (msc) 217\n1x Talisman of Creativity (msc) 218\n1x Talisman of Progress (msc) 221\n1x The Wasp, Winsome Avenger (msc) 39\n1x Thor, Asgard's Avenger (msc) 883\n1x Thought Vessel (msc) 222\n1x Tome of Legends (msc) 223\n1x Unclaimed Territory (msc) 275\n1x Vision, Synthezoid Avenger (msc) 119\n1x War Machine, Avenging Arsenal (msc) 63\n1x West Coast Expansion (msc) 40\n1x Winter Soldier, Reborn Avenger (msc) 27\n5x Island (msh) 290\n5x Mountain (msh) 293\n6x Plains (msh) 287",
   "set": "Marvel Super Heroes Commander",
   "year": 2026,
   "cards": [
@@ -3375,5 +3375,442 @@
       "gameChanger": false,
       "relatedParts": []
     }
-  ]
+  ],
+  "printingArt": {
+    "msc/102": {
+      "name": "Avengers Quinjet",
+      "normal": "https://cards.scryfall.io/normal/front/c/0/c090d4b3-b108-4596-9d6d-738eb5e2249c.jpg?1783903263",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/0/c090d4b3-b108-4596-9d6d-738eb5e2249c.jpg?1783903263"
+    },
+    "msc/107": {
+      "name": "Hulkbuster Armor",
+      "normal": "https://cards.scryfall.io/normal/front/0/c/0cd857a3-ad93-4d74-80e0-c99d0a04a60a.jpg?1783903258",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/c/0cd857a3-ad93-4d74-80e0-c99d0a04a60a.jpg?1783903258"
+    },
+    "msc/108": {
+      "name": "Jocasta, Automaton Avenger",
+      "normal": "https://cards.scryfall.io/normal/front/f/6/f666e211-0d80-4f01-b206-dac19bcbcfa7.jpg?1783903267",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/6/f666e211-0d80-4f01-b206-dac19bcbcfa7.jpg?1783903267"
+    },
+    "msc/11": {
+      "name": "Avenge",
+      "normal": "https://cards.scryfall.io/normal/front/8/b/8b385779-bc6b-4f67-8724-d8ae136d1436.jpg?1783903299",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/b/8b385779-bc6b-4f67-8724-d8ae136d1436.jpg?1783903299"
+    },
+    "msc/119": {
+      "name": "Vision, Synthezoid Avenger",
+      "normal": "https://cards.scryfall.io/normal/front/f/7/f7007b77-84ec-4391-b279-8c188dd569d0.jpg?1783903252",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/7/f7007b77-84ec-4391-b279-8c188dd569d0.jpg?1783903252"
+    },
+    "msc/121": {
+      "name": "Austere Command",
+      "normal": "https://cards.scryfall.io/normal/front/a/8/a8bc7912-e201-468a-b251-140205cb741c.jpg?1783903253",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/8/a8bc7912-e201-468a-b251-140205cb741c.jpg?1783903253"
+    },
+    "msc/122": {
+      "name": "Bastion Protector",
+      "normal": "https://cards.scryfall.io/normal/front/1/5/1582488a-ad15-487e-9271-6d9330b46fb4.jpg?1783903254",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/5/1582488a-ad15-487e-9271-6d9330b46fb4.jpg?1783903254"
+    },
+    "msc/128": {
+      "name": "Destroy Evil",
+      "normal": "https://cards.scryfall.io/normal/front/a/f/af2498a2-3763-408a-9bd2-279034869285.jpg?1783903257",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/f/af2498a2-3763-408a-9bd2-279034869285.jpg?1783903257"
+    },
+    "msc/129": {
+      "name": "Dismantling Wave",
+      "normal": "https://cards.scryfall.io/normal/front/3/9/39e7bb05-96df-4e76-90a6-3f3625b7965a.jpg?1783903248",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/9/39e7bb05-96df-4e76-90a6-3f3625b7965a.jpg?1783903248"
+    },
+    "msc/132": {
+      "name": "Folk Hero",
+      "normal": "https://cards.scryfall.io/normal/front/8/5/85bf7c95-4534-435b-bb25-f39340ecf9be.jpg?1783903247",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/5/85bf7c95-4534-435b-bb25-f39340ecf9be.jpg?1783903247"
+    },
+    "msc/134": {
+      "name": "Gift of Immortality",
+      "normal": "https://cards.scryfall.io/normal/front/4/a/4ae22015-073a-4666-9e3b-15dcf61f50ce.jpg?1783903247",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/a/4ae22015-073a-4666-9e3b-15dcf61f50ce.jpg?1783903247"
+    },
+    "msc/137": {
+      "name": "Make Your Move",
+      "normal": "https://cards.scryfall.io/normal/front/0/5/05fa34df-99b0-4121-b2f1-d41afe97b200.jpg?1783903245",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/5/05fa34df-99b0-4121-b2f1-d41afe97b200.jpg?1783903245"
+    },
+    "msc/14": {
+      "name": "Falcon and Redwing",
+      "normal": "https://cards.scryfall.io/normal/front/e/5/e565fb47-acca-4348-87bb-afdadbf55e8a.jpg?1783903300",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/5/e565fb47-acca-4348-87bb-afdadbf55e8a.jpg?1783903300"
+    },
+    "msc/143": {
+      "name": "Swords to Plowshares",
+      "normal": "https://cards.scryfall.io/normal/front/b/4/b4e9c870-23c0-413a-ae39-265f09da16d1.jpg?1783903243",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/4/b4e9c870-23c0-413a-ae39-265f09da16d1.jpg?1783903243"
+    },
+    "msc/147": {
+      "name": "Arcane Denial",
+      "normal": "https://cards.scryfall.io/normal/front/5/e/5eb843ef-b223-40d0-a461-54b16d188d0e.jpg?1783903242",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/e/5eb843ef-b223-40d0-a461-54b16d188d0e.jpg?1783903242"
+    },
+    "msc/150": {
+      "name": "Kindred Discovery",
+      "normal": "https://cards.scryfall.io/normal/front/1/9/19bdedb2-768b-4adf-8193-917a10c8f729.jpg?1783903239",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/9/19bdedb2-768b-4adf-8193-917a10c8f729.jpg?1783903239"
+    },
+    "msc/153": {
+      "name": "Reconnaissance Mission",
+      "normal": "https://cards.scryfall.io/normal/front/9/f/9fdd83d4-b473-498f-b45e-174f025e1259.jpg?1783903238",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/f/9fdd83d4-b473-498f-b45e-174f025e1259.jpg?1783903238"
+    },
+    "msc/16": {
+      "name": "Hercules, Olympian Hero",
+      "normal": "https://cards.scryfall.io/normal/front/7/7/77be0e26-90db-41a5-97c2-43cf6ef87ab0.jpg?1783903299",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/7/77be0e26-90db-41a5-97c2-43cf6ef87ab0.jpg?1783903299"
+    },
+    "msc/17": {
+      "name": "Heroic Return",
+      "normal": "https://cards.scryfall.io/normal/front/7/0/707e0b51-701b-4eb6-b721-19c21a3c4d90.jpg?1783903298",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/0/707e0b51-701b-4eb6-b721-19c21a3c4d90.jpg?1783903298"
+    },
+    "msc/18": {
+      "name": "Heroic Sacrifice",
+      "normal": "https://cards.scryfall.io/normal/front/e/c/ec7bd155-1dd6-4fc3-870f-e0905f8c6d42.jpg?1783903298",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/c/ec7bd155-1dd6-4fc3-870f-e0905f8c6d42.jpg?1783903298"
+    },
+    "msc/187": {
+      "name": "Rip Apart",
+      "normal": "https://cards.scryfall.io/normal/front/b/4/b4964c78-b9ca-43c2-bcaa-bf75d92b9065.jpg?1783903231",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/4/b4964c78-b9ca-43c2-bcaa-bf75d92b9065.jpg?1783903231"
+    },
+    "msc/191": {
+      "name": "Arcane Signet",
+      "normal": "https://cards.scryfall.io/normal/front/1/c/1cad1bd2-7c56-4ce0-99a6-b2a49c1288dd.jpg?1783903222",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/c/1cad1bd2-7c56-4ce0-99a6-b2a49c1288dd.jpg?1783903222"
+    },
+    "msc/198": {
+      "name": "Door of Destinies",
+      "normal": "https://cards.scryfall.io/normal/front/1/d/1d0d80c7-87b5-47cc-b2fd-7defd281e1a2.jpg?1783903221",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/d/1d0d80c7-87b5-47cc-b2fd-7defd281e1a2.jpg?1783903221"
+    },
+    "msc/201": {
+      "name": "Hero's Blade",
+      "normal": "https://cards.scryfall.io/normal/front/6/f/6f2fa911-5735-4ee2-828f-59dea6927b20.jpg?1783903219",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/f/6f2fa911-5735-4ee2-828f-59dea6927b20.jpg?1783903219"
+    },
+    "msc/203": {
+      "name": "Metallic Mimic",
+      "normal": "https://cards.scryfall.io/normal/front/2/6/2623640e-51bb-4aba-a31f-1b6d170f58f6.jpg?1783903217",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/6/2623640e-51bb-4aba-a31f-1b6d170f58f6.jpg?1783903217"
+    },
+    "msc/209": {
+      "name": "Relic of Legends",
+      "normal": "https://cards.scryfall.io/normal/front/8/9/89691cda-e38b-4f53-bee6-4c234186e6ad.jpg?1783903214",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/9/89691cda-e38b-4f53-bee6-4c234186e6ad.jpg?1783903214"
+    },
+    "msc/21": {
+      "name": "Methods of the Mighty",
+      "normal": "https://cards.scryfall.io/normal/front/f/3/f3699f46-6173-47e1-97b2-a7632224fb6c.jpg?1783903298",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/3/f3699f46-6173-47e1-97b2-a7632224fb6c.jpg?1783903298"
+    },
+    "msc/211": {
+      "name": "Sol Ring",
+      "normal": "https://cards.scryfall.io/normal/front/9/1/91fdb56b-54d5-4272-8319-505ff987fe9b.jpg?1783903215",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/1/91fdb56b-54d5-4272-8319-505ff987fe9b.jpg?1783903215"
+    },
+    "msc/217": {
+      "name": "Talisman of Conviction",
+      "normal": "https://cards.scryfall.io/normal/front/a/3/a365885c-f7d9-4ea1-9125-5265055e5570.jpg?1783903211",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/3/a365885c-f7d9-4ea1-9125-5265055e5570.jpg?1783903211"
+    },
+    "msc/218": {
+      "name": "Talisman of Creativity",
+      "normal": "https://cards.scryfall.io/normal/front/3/e/3ed13229-bbbb-41a7-933e-8975a6b64226.jpg?1783903211",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/e/3ed13229-bbbb-41a7-933e-8975a6b64226.jpg?1783903211"
+    },
+    "msc/221": {
+      "name": "Talisman of Progress",
+      "normal": "https://cards.scryfall.io/normal/front/b/3/b356ee36-1c62-4097-87d7-fef6a6dad067.jpg?1783903217",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/3/b356ee36-1c62-4097-87d7-fef6a6dad067.jpg?1783903217"
+    },
+    "msc/222": {
+      "name": "Thought Vessel",
+      "normal": "https://cards.scryfall.io/normal/front/6/e/6ec6a910-f6d0-4225-8b55-d329dc788c64.jpg?1783903209",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/e/6ec6a910-f6d0-4225-8b55-d329dc788c64.jpg?1783903209"
+    },
+    "msc/223": {
+      "name": "Tome of Legends",
+      "normal": "https://cards.scryfall.io/normal/front/8/4/84546bb2-6c82-4e3e-8f64-cb7aa865ee60.jpg?1783903209",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/4/84546bb2-6c82-4e3e-8f64-cb7aa865ee60.jpg?1783903209"
+    },
+    "msc/231": {
+      "name": "Clifftop Retreat",
+      "normal": "https://cards.scryfall.io/normal/front/4/a/4a7f7767-1959-4812-8654-0a22634096b1.jpg?1783903206",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/a/4a7f7767-1959-4812-8654-0a22634096b1.jpg?1783903206"
+    },
+    "msc/232": {
+      "name": "Coastal Peak",
+      "normal": "https://cards.scryfall.io/normal/front/d/2/d2a70a9d-2d9f-4afd-9393-8d6518936ee2.jpg?1783903205",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/2/d2a70a9d-2d9f-4afd-9393-8d6518936ee2.jpg?1783903205"
+    },
+    "msc/233": {
+      "name": "Command Tower",
+      "normal": "https://cards.scryfall.io/normal/front/0/5/0548fb60-c843-4f8f-a029-6f10efc63a41.jpg?1783903206",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/5/0548fb60-c843-4f8f-a029-6f10efc63a41.jpg?1783903206"
+    },
+    "msc/241": {
+      "name": "Exotic Orchard",
+      "normal": "https://cards.scryfall.io/normal/front/8/8/8853ff94-bf44-4cfd-9d3a-0743c361fb0d.jpg?1783903204",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/8/8853ff94-bf44-4cfd-9d3a-0743c361fb0d.jpg?1783903204"
+    },
+    "msc/246": {
+      "name": "Frostboil Snarl",
+      "normal": "https://cards.scryfall.io/normal/front/a/e/ae705a26-5371-4236-904c-fe3e58b4721d.jpg?1783903201",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/e/ae705a26-5371-4236-904c-fe3e58b4721d.jpg?1783903201"
+    },
+    "msc/247": {
+      "name": "Furycalm Snarl",
+      "normal": "https://cards.scryfall.io/normal/front/a/f/afc12892-4978-4442-ace5-c4dea5c0ee00.jpg?1783903200",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/f/afc12892-4978-4442-ace5-c4dea5c0ee00.jpg?1783903200"
+    },
+    "msc/248": {
+      "name": "Glacial Fortress",
+      "normal": "https://cards.scryfall.io/normal/front/d/6/d673a2d5-0c61-48dc-8c8d-06f0c7b6b8bf.jpg?1783903199",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/6/d673a2d5-0c61-48dc-8c8d-06f0c7b6b8bf.jpg?1783903199"
+    },
+    "msc/249": {
+      "name": "Glittering Massif",
+      "normal": "https://cards.scryfall.io/normal/front/a/0/a01274c2-a8f4-43b5-bd91-c4905b8cee7e.jpg?1783903200",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/0/a01274c2-a8f4-43b5-bd91-c4905b8cee7e.jpg?1783903200"
+    },
+    "msc/251": {
+      "name": "Irrigated Farmland",
+      "normal": "https://cards.scryfall.io/normal/front/9/9/996b4484-a701-409a-822c-aa19be89a2c6.jpg?1783903199",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/9/996b4484-a701-409a-822c-aa19be89a2c6.jpg?1783903199"
+    },
+    "msc/253": {
+      "name": "Mystic Monastery",
+      "normal": "https://cards.scryfall.io/normal/front/b/c/bc23343a-3a01-4975-8430-17bf15fa639d.jpg?1783903198",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/c/bc23343a-3a01-4975-8430-17bf15fa639d.jpg?1783903198"
+    },
+    "msc/254": {
+      "name": "Path of Ancestry",
+      "normal": "https://cards.scryfall.io/normal/front/8/3/836b8f52-10d2-4716-9f7b-38fb23bc68de.jpg?1783903197",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/3/836b8f52-10d2-4716-9f7b-38fb23bc68de.jpg?1783903197"
+    },
+    "msc/255": {
+      "name": "Plaza of Heroes",
+      "normal": "https://cards.scryfall.io/normal/front/9/6/96fe4b9b-d766-463b-a6df-345ebebfc17c.jpg?1783903197",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/6/96fe4b9b-d766-463b-a6df-345ebebfc17c.jpg?1783903197"
+    },
+    "msc/256": {
+      "name": "Port Town",
+      "normal": "https://cards.scryfall.io/normal/front/3/f/3f962cab-c058-41f5-b7e1-5b063f374eb0.jpg?1783903197",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/f/3f962cab-c058-41f5-b7e1-5b063f374eb0.jpg?1783903197"
+    },
+    "msc/257": {
+      "name": "Prairie Stream",
+      "normal": "https://cards.scryfall.io/normal/front/b/2/b2e133b4-2263-4ac2-8d16-7bf307d5e104.jpg?1783903196",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/2/b2e133b4-2263-4ac2-8d16-7bf307d5e104.jpg?1783903196"
+    },
+    "msc/258": {
+      "name": "Radiant Summit",
+      "normal": "https://cards.scryfall.io/normal/front/8/1/81b619cc-900c-4d65-83da-8b9dcb370984.jpg?1783903196",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/1/81b619cc-900c-4d65-83da-8b9dcb370984.jpg?1783903196"
+    },
+    "msc/263": {
+      "name": "Scavenger Grounds",
+      "normal": "https://cards.scryfall.io/normal/front/9/f/9fbe68ba-ffe5-4fe0-ac0a-0b3221e4f395.jpg?1783903197",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/f/9fbe68ba-ffe5-4fe0-ac0a-0b3221e4f395.jpg?1783903197"
+    },
+    "msc/264": {
+      "name": "Scorched Geyser",
+      "normal": "https://cards.scryfall.io/normal/front/4/3/43abdfba-0a55-4b8a-858e-3372ee40a579.jpg?1783903193",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/3/43abdfba-0a55-4b8a-858e-3372ee40a579.jpg?1783903193"
+    },
+    "msc/265": {
+      "name": "Secluded Courtyard",
+      "normal": "https://cards.scryfall.io/normal/front/c/0/c0d17d04-cf0b-4918-bfec-b34b0d98a602.jpg?1783903197",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/0/c0d17d04-cf0b-4918-bfec-b34b0d98a602.jpg?1783903197"
+    },
+    "msc/268": {
+      "name": "Spectator Seating",
+      "normal": "https://cards.scryfall.io/normal/front/4/c/4c62dcfc-4bc8-4551-b3c7-9eec26be3362.jpg?1783903192",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/c/4c62dcfc-4bc8-4551-b3c7-9eec26be3362.jpg?1783903192"
+    },
+    "msc/269": {
+      "name": "Sulfur Falls",
+      "normal": "https://cards.scryfall.io/normal/front/c/7/c762f475-7e58-4477-839b-b3c55434b88f.jpg?1783903193",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/7/c762f475-7e58-4477-839b-b3c55434b88f.jpg?1783903193"
+    },
+    "msc/27": {
+      "name": "Winter Soldier, Reborn Avenger",
+      "normal": "https://cards.scryfall.io/normal/front/d/e/de13b219-a99c-47ef-8b68-d57463cf5de8.jpg?1783903293",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/e/de13b219-a99c-47ef-8b68-d57463cf5de8.jpg?1783903293"
+    },
+    "msc/275": {
+      "name": "Unclaimed Territory",
+      "normal": "https://cards.scryfall.io/normal/front/d/3/d3782952-3839-4a94-95bc-716611d3ece6.jpg?1783903190",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/3/d3782952-3839-4a94-95bc-716611d3ece6.jpg?1783903190"
+    },
+    "msc/278": {
+      "name": "Raise the Palisade",
+      "normal": "https://cards.scryfall.io/normal/front/c/e/ce9347e8-962f-4fc1-808f-b59ac751de13.jpg?1783903190",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/e/ce9347e8-962f-4fc1-808f-b59ac751de13.jpg?1783903190"
+    },
+    "msc/285": {
+      "name": "Fellwar Stone",
+      "normal": "https://cards.scryfall.io/normal/front/1/e/1e24e2bc-b239-4f9a-85c0-5f272f58ed43.jpg?1783903186",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/e/1e24e2bc-b239-4f9a-85c0-5f272f58ed43.jpg?1783903186"
+    },
+    "msc/287": {
+      "name": "Herald's Horn",
+      "normal": "https://cards.scryfall.io/normal/front/1/c/1c2e4ff2-5c14-488e-8548-eb89ffd18e41.jpg?1783903185",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/c/1c2e4ff2-5c14-488e-8548-eb89ffd18e41.jpg?1783903185"
+    },
+    "msc/33": {
+      "name": "Iron Man, Armored Avenger",
+      "normal": "https://cards.scryfall.io/normal/front/9/4/94af0633-59c6-4893-ab44-232d37573dde.jpg?1783903295",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/4/94af0633-59c6-4893-ab44-232d37573dde.jpg?1783903295"
+    },
+    "msc/34": {
+      "name": "Jarvis, Earth's Mightiest Butler",
+      "normal": "https://cards.scryfall.io/normal/front/6/2/62c31cd8-0c30-4cfb-89d6-2e4dac19f6ea.jpg?1783903292",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/2/62c31cd8-0c30-4cfb-89d6-2e4dac19f6ea.jpg?1783903292"
+    },
+    "msc/37": {
+      "name": "Professor Hulk",
+      "normal": "https://cards.scryfall.io/normal/front/1/b/1b03fa4e-b3a1-4c23-8341-e9ce89aa872f.jpg?1783903291",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/b/1b03fa4e-b3a1-4c23-8341-e9ce89aa872f.jpg?1783903291"
+    },
+    "msc/39": {
+      "name": "The Wasp, Winsome Avenger",
+      "normal": "https://cards.scryfall.io/normal/front/c/e/ce5fb436-fcc6-426f-a33b-a8ba904df0ff.jpg?1783903288",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/e/ce5fb436-fcc6-426f-a33b-a8ba904df0ff.jpg?1783903288"
+    },
+    "msc/40": {
+      "name": "West Coast Expansion",
+      "normal": "https://cards.scryfall.io/normal/front/4/1/41533f78-4a4e-424a-9612-a8bdb2a14b4b.jpg?1783903287",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/1/41533f78-4a4e-424a-9612-a8bdb2a14b4b.jpg?1783903287"
+    },
+    "msc/50": {
+      "name": "Firebird, Blazing Ranger",
+      "normal": "https://cards.scryfall.io/normal/front/1/1/11dc3b30-b130-4558-ab37-9c32792641ea.jpg?1783903285",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/1/11dc3b30-b130-4558-ab37-9c32792641ea.jpg?1783903285"
+    },
+    "msc/58": {
+      "name": "Photon, Mighty Marvel",
+      "normal": "https://cards.scryfall.io/normal/front/2/b/2b164aca-2bda-49a6-81ce-16ef4721ec63.jpg?1783903281",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/b/2b164aca-2bda-49a6-81ce-16ef4721ec63.jpg?1783903281"
+    },
+    "msc/60": {
+      "name": "She-Hulk, Wallbreaker",
+      "normal": "https://cards.scryfall.io/normal/front/8/c/8c57fb16-f4a3-437c-be27-d1c00a2be01e.jpg?1783903280",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/c/8c57fb16-f4a3-437c-be27-d1c00a2be01e.jpg?1783903280"
+    },
+    "msc/63": {
+      "name": "War Machine, Avenging Arsenal",
+      "normal": "https://cards.scryfall.io/normal/front/8/c/8c62621f-20b2-4950-a74a-7c2e4fc02e54.jpg?1783903278",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/c/8c62621f-20b2-4950-a74a-7c2e4fc02e54.jpg?1783903278"
+    },
+    "msc/73": {
+      "name": "Ant-Man, Elusive Avenger",
+      "normal": "https://cards.scryfall.io/normal/front/1/8/18e2b0a4-0ed3-48e6-8334-198a19e54bff.jpg?1783903274",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/8/18e2b0a4-0ed3-48e6-8334-198a19e54bff.jpg?1783903274"
+    },
+    "msc/77": {
+      "name": "Black Widow, Agile Avenger",
+      "normal": "https://cards.scryfall.io/normal/front/8/c/8c2bf77c-9acf-4e2c-9cad-e74546f26070.jpg?1783903270",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/c/8c2bf77c-9acf-4e2c-9cad-e74546f26070.jpg?1783903270"
+    },
+    "msc/78": {
+      "name": "Captain Marvel, Apex Avenger",
+      "normal": "https://cards.scryfall.io/normal/front/5/1/516e14ce-9cc8-4be3-aacb-ba801f26a6bc.jpg?1783903271",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/1/516e14ce-9cc8-4be3-aacb-ba801f26a6bc.jpg?1783903271"
+    },
+    "msc/81": {
+      "name": "Director Nick Fury",
+      "normal": "https://cards.scryfall.io/normal/front/9/a/9a19d4ec-399a-4371-acc3-0956dd4dcb84.jpg?1783903269",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/a/9a19d4ec-399a-4371-acc3-0956dd4dcb84.jpg?1783903269"
+    },
+    "msc/84": {
+      "name": "Hawkeye, Avenging Archer",
+      "normal": "https://cards.scryfall.io/normal/front/1/f/1f394a6f-3649-4464-939b-c183b2b01768.jpg?1783903269",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/f/1f394a6f-3649-4464-939b-c183b2b01768.jpg?1783903269"
+    },
+    "msc/87": {
+      "name": "Love on the Battlefield",
+      "normal": "https://cards.scryfall.io/normal/front/3/f/3f2e65ff-27ae-4dfc-bf17-66f0c4949699.jpg?1783903268",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/f/3f2e65ff-27ae-4dfc-bf17-66f0c4949699.jpg?1783903268"
+    },
+    "msc/879": {
+      "name": "Captain America, Team Leader",
+      "normal": "https://cards.scryfall.io/normal/front/9/1/910a6dfc-04a2-4c6d-b2ba-507bc75ec821.jpg?1783902982",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/1/910a6dfc-04a2-4c6d-b2ba-507bc75ec821.jpg?1783902982"
+    },
+    "msc/882": {
+      "name": "Rescue, Pepper Potts",
+      "normal": "https://cards.scryfall.io/normal/front/5/2/5292644f-b15b-4964-ba82-e37383f88eb8.jpg?1783902981",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/2/5292644f-b15b-4964-ba82-e37383f88eb8.jpg?1783902981"
+    },
+    "msc/883": {
+      "name": "Thor, Asgard's Avenger",
+      "normal": "https://cards.scryfall.io/normal/front/0/0/00fa6bb3-e769-4a0e-9ee6-42eea85a237b.jpg?1783902981",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/0/00fa6bb3-e769-4a0e-9ee6-42eea85a237b.jpg?1783902981"
+    },
+    "msc/91": {
+      "name": "Quicksilver, Speedster",
+      "normal": "https://cards.scryfall.io/normal/front/5/a/5a454bad-c137-4d7c-9fcc-928c0c1798f4.jpg?1783903265",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/a/5a454bad-c137-4d7c-9fcc-928c0c1798f4.jpg?1783903265"
+    },
+    "msc/93": {
+      "name": "Scarlet Witch, Chaotic Avenger",
+      "normal": "https://cards.scryfall.io/normal/front/2/3/2308c274-40d8-490f-955e-67a57b89525a.jpg?1783903265",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/3/2308c274-40d8-490f-955e-67a57b89525a.jpg?1783903265"
+    },
+    "msc/94": {
+      "name": "Shang-Chi and the Ten Rings",
+      "normal": "https://cards.scryfall.io/normal/front/8/d/8d6288b7-c959-437b-9a3f-eb85c306c9f2.jpg?1783903264",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/d/8d6288b7-c959-437b-9a3f-eb85c306c9f2.jpg?1783903264"
+    },
+    "msh/12": {
+      "name": "Captain Mar-Vell, Space-Born",
+      "normal": "https://cards.scryfall.io/normal/front/2/7/27924c2f-756c-42af-9830-18a5a2735137.jpg?1783902977",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/7/27924c2f-756c-42af-9830-18a5a2735137.jpg?1783902977"
+    },
+    "msh/260": {
+      "name": "Avengers Tower",
+      "normal": "https://cards.scryfall.io/normal/front/8/8/88f0d9c9-8a1f-4b5a-b6f9-821ddd658d27.jpg?1783902887",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/8/88f0d9c9-8a1f-4b5a-b6f9-821ddd658d27.jpg?1783902887"
+    },
+    "msh/287": {
+      "name": "Plains",
+      "normal": "https://cards.scryfall.io/normal/front/5/f/5f029c91-f20b-4aa5-a7d9-dd6ddef1c877.jpg?1783902876",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/f/5f029c91-f20b-4aa5-a7d9-dd6ddef1c877.jpg?1783902876"
+    },
+    "msh/290": {
+      "name": "Island",
+      "normal": "https://cards.scryfall.io/normal/front/0/2/02f76514-9e0d-4d74-a224-15a2d7b44ae1.jpg?1783902875",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/2/02f76514-9e0d-4d74-a224-15a2d7b44ae1.jpg?1783902875"
+    },
+    "msh/293": {
+      "name": "Mountain",
+      "normal": "https://cards.scryfall.io/normal/front/4/b/4bdbae27-9a55-485f-a1fc-3fa988184e9d.jpg?1783902876",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/b/4bdbae27-9a55-485f-a1fc-3fa988184e9d.jpg?1783902876"
+    },
+    "msh/30": {
+      "name": "Patriot, Shield Wielder",
+      "normal": "https://cards.scryfall.io/normal/front/1/4/1467d7c9-00d8-43f1-b4e7-a279d2b10503.jpg?1783902968",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/4/1467d7c9-00d8-43f1-b4e7-a279d2b10503.jpg?1783902968"
+    },
+    "msh/448": {
+      "name": "Speed, Young Avenger",
+      "normal": "https://cards.scryfall.io/normal/front/7/2/7224b9cc-6a88-4aea-a7ab-ab64e0e25451.jpg?1783902820",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/2/7224b9cc-6a88-4aea-a7ab-ab64e0e25451.jpg?1783902820"
+    },
+    "msh/449": {
+      "name": "Captain America, Living Legend",
+      "normal": "https://cards.scryfall.io/normal/front/d/e/debe1ab2-ed15-4b8d-96f4-ad35bab44f82.jpg?1783902819",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/e/debe1ab2-ed15-4b8d-96f4-ad35bab44f82.jpg?1783902819"
+    }
+  }
 }
