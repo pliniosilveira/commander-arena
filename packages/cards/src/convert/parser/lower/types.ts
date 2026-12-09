@@ -318,10 +318,19 @@ export interface LowerContext {
   /** True in the body of a trigger about a batch of combat damage (issue 81): "those creatures" are the creatures that dealt it (the engine's `triggerSources`). */
   damageBatchTrigger: boolean;
   /**
+   * True in the body of "Whenever one or more creatures an opponent controls deal combat damage to you" (Norn's Decree, CR 603.2c): "that opponent" is the controller of the creatures
+   * that dealt the damage, the engine's `triggerSourceControllers`, not the player damaged (who is the controller of the ability).
+   */
+  opponentCreaturesDamagedYou: boolean;
+  /**
    * True in the body of "Whenever a creature blocks ~" (Extraction Integrant, CR 509.3d): the trigger's subject is the blocker, which the engine names `triggerSources` (its own
    * `triggerSubject` is the permanent blocked), so "that creature" is read as `triggerSources` and nothing else may name the subject.
    */
   blockerTrigger: boolean;
+  /** True in the body of a trigger whose every event is a permanent entering (Tiller Engine, CR 603.6a): "that land" is the permanent that entered, which is still on the battlefield. */
+  entersTrigger: boolean;
+  /** True in the body of a trigger whose every event is a permanent becoming tapped (Captain America, Living Legend, CR 701.26a): "untap it" is the permanent that became tapped, still on the battlefield. */
+  tapsTrigger: boolean;
   /**
    * True in the body of "Whenever you attack with eight or more creatures" (Champions from Beyond, CR 508.1, 603.2): the trigger has no filter on the creatures but "creature", so
    * "those creatures" are every creature of the declaration (the engine's `triggerAttackers`).
@@ -329,6 +338,8 @@ export interface LowerContext {
   attackBatchThose: boolean;
   /** True in the body of "Whenever this creature attacks" (issue 144, CR 508.4): the source is the attacker, so a token "tapped and attacking" attacks whom it attacks (`enterAttacking`). */
   selfAttackTrigger: boolean;
+  /** True in the body of "Whenever ~ blocks a creature" (Brimaz, CR 509.3b): a token "that's blocking that creature" blocks the creature blocked (`enterBlocking`, `triggerSources`). */
+  blocksCreatureTrigger: boolean;
   /** True in the body of "Whenever you attack ..." (every event is an attack batch of the controller's creatures; CR 508.1, 508.4): a permanent may enter "tapped and attacking" (`enterAttacking`). */
   youAttackBatchTrigger: boolean;
   /**
@@ -383,6 +394,8 @@ export interface LowerContext {
   discardTogether: boolean;
   /** True in the body of a triggered ability whose every event is life being gained (D-256, CR 119.9): `triggerDamage` is the life gained. */
   lifeGainTrigger: boolean;
+  /** True in the body of a triggered ability whose every event is an activation that paid life (Verrak, Warped Sengir, CR 602.2b, 119.4): `triggerDamage` is the life paid, which "pay that much life again" pays once more. */
+  lifePaidTrigger: boolean;
   /** True in the body of a triggered ability whose every event is one card put into a graveyard (Lorcan, CR 603.2, 404.1): "it" is that card, the engine's `triggerCard`, and its mana value the engine's `triggerSubject`. */
   graveyardCardTrigger: boolean;
   /**
@@ -512,6 +525,8 @@ export interface LowerContext {
    * and "those cards" only after an instruction that exiled cards, and "the rest" only after the spells were cast from among them. Null before the first.
    */
   lastEffectKind: string | null;
+  /** The last instruction lowered was a `lookAtTop` whose `moved` names only the cards its rest put into the graveyard (`movedIsRest`, Dihada). */
+  lastLookRestMoved: boolean;
   /**
    * True when the last instruction lowered was a `castFree` that remembers the spells it cast (Kefka, Dancing Mad, issue 97): "each player who owns a spell you cast this way" reads them. Set after
    * every instruction, so it holds only right after that cast.
@@ -652,6 +667,7 @@ export function newContext(
     discardedCardValue: false,
     discardTogether: false,
     lifeGainTrigger: false,
+    lifePaidTrigger: false,
     graveyardCardTrigger: false,
     graveyardCardOfEvent: false,
     spellGrant: false,
@@ -690,6 +706,7 @@ export function newContext(
     exiledAll: false,
     damagedRef: null,
     lastEffectKind: null,
+    lastLookRestMoved: false,
     lastCastRemembered: false,
     lastCounteredGroup: null,
     gainedGroup: false,
@@ -748,9 +765,13 @@ export function newContext(
     diesTrigger: false,
     triggerCardZones: undefined,
     damageBatchTrigger: false,
+    opponentCreaturesDamagedYou: false,
     blockerTrigger: false,
+    entersTrigger: false,
+    tapsTrigger: false,
     attackBatchThose: false,
     selfAttackTrigger: false,
+    blocksCreatureTrigger: false,
     youAttackBatchTrigger: false,
     selfEntersOrAttacksTrigger: false,
     cardName,

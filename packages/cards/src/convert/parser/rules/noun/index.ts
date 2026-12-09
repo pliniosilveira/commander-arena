@@ -92,15 +92,17 @@ import {
   PLURAL_TYPE_UNION,
   permanentPhrase,
   spellPhrase,
+  withAllColorsClause,
   withColorList,
 } from './phrases';
 import { PLANESWALKER_PARTY_NOUN_RULES } from './planeswalker-party';
 import { PLAYER_NOUN_RULES } from './players';
 import { PLAYERS_WHO_NOUN_RULES } from './players-who';
 import { PLAYERS_WHO_CONTROL_NOUN_RULES } from './players-who-control';
+import { PLAYERS_WITH_POISON_NOUN_RULES } from './players-with-poison';
 import { POWER_ABOVE_TARGET_NOUN_RULES } from './power-above-target';
 import { PRISMARI_G2_NOUN_RULES } from './prismari-g2';
-import { NOUN_EACH_OF_THEM, NOUN_IT, NOUN_THAT_TOKEN, NOUN_THE_TOKEN } from './pronoun';
+import { NOUN_EACH_OF_THEM, NOUN_HE, NOUN_IT, NOUN_THAT_TOKEN, NOUN_THE_TOKEN } from './pronoun';
 import { QUANDRIX_NOUN_RULES } from './quandrix';
 import { QUANDRIX_D1_NOUN_RULES } from './quandrix-d1';
 import { QUANDRIX_G_NOUN_RULES, QUANDRIX_G_TARGET_NOUN_RULES } from './quandrix-g';
@@ -1213,9 +1215,14 @@ export const NOUN_ALL_PERMANENTS = defineRule<IrNoun>({
     'all artifacts and enchantments',
     'all creatures and planeswalkers you control',
     'all creatures other than ~',
+    'all other permanents except for lands and tokens',
+    'all permanents except for lands and tokens',
   ],
   rejects: [
     'all other creatures other than ~',
+    'all creatures except for lands and tokens',
+    'all nonland permanents except for lands and tokens',
+    'all other permanents except for lands',
     'all creatures other than',
     'all artifacts, creatures and enchantments',
     'all artifacts and artifacts',
@@ -1244,10 +1251,26 @@ export const NOUN_ALL_PERMANENTS = defineRule<IrNoun>({
             map(literal(' other than ~'), () => true),
             false,
           ),
+          // Elspeth Tirel (CR 110.1, 111.1): "all other permanents except for lands and tokens", the nonland nontoken permanents; said of bare permanents only.
+          optional(
+            map(literal(' except for lands and tokens'), () => true),
+            false,
+          ),
         ),
-        ([, other, , otherThanSelf]) => !(other && otherThanSelf),
+        ([, other, filter, otherThanSelf, except]) =>
+          !(other && otherThanSelf) &&
+          !(
+            except &&
+            (otherThanSelf ||
+              (filter.types?.length ?? 0) > 0 ||
+              filter.notTypes !== undefined ||
+              filter.token !== undefined)
+          ),
       ),
-      ([, other, filter, otherThanSelf]) => ({ filter, other: other || otherThanSelf }),
+      ([, other, filter, otherThanSelf, except]) => ({
+        filter: except ? { ...filter, notTypes: ['land'], token: false } : filter,
+        other: other || otherThanSelf,
+      }),
     ),
     ({ filter, other }) => bare('each', filter, { plural: true, other }),
   ),
@@ -1274,6 +1297,9 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
     // Swarmyard Massacre (CR 205.3d): the creatures with none of the creature types named.
     "each creature that isn't an Insect, Rat, Spider, or Squirrel",
     "each creature that isn't a Rat",
+    // Iridian Maelstrom (CR 105.1): the creatures that have all five colors, or not.
+    "each creature that isn't all colors",
+    "each creature you control that's all colors",
     // Massacre Girl (CR 109.1): every one but the source of the ability, said after the phrase.
     'each creature other than ~',
     'each creature you control other than ~',
@@ -1291,6 +1317,9 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
     "each creature that isn't an Insect, Rat, Spider, or Rat",
     "each creature that's a Rat or Squirrel",
     "each creature that isn't an Insects",
+    "each creature that isn't all color",
+    "each creature that isn't all colors or blue",
+    "each blue creature that isn't all colors",
     'each creatures',
     'all creatures',
     'each opponent',
@@ -1313,7 +1342,7 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
             map(literal('other '), () => true),
             false,
           ),
-          withSubtypeClause(permanentPhrase(false, 'all'), 'hasNot'),
+          withAllColorsClause(withSubtypeClause(permanentPhrase(false, 'all'), 'hasNot')),
           // "that entered this turn" (CR 400.7): the permanents that entered the battlefield during this turn.
           optional(
             choice(
@@ -1442,6 +1471,7 @@ export const NOUN_RULES = [
   ...PLAYERS_WHO_CONTROL_NOUN_RULES,
   // "each opponent who lost life this turn", "each opponent who was dealt combat damage by ~ this turn": first words of `noun.player` ("each opponent").
   ...PLAYERS_WHO_NOUN_RULES,
+  ...PLAYERS_WITH_POISON_NOUN_RULES,
   // D-286: "each of those creatures", whose first words are those of `noun.each-permanent`.
   ...PAIR_NOUN_RULES,
   // Issue 110: "each Fungus and Saproling you control", "each non-Equipment artifact and non-Aura enchantment you control": before `noun.each-permanent`, which would stop at "and".
@@ -1585,6 +1615,7 @@ export const NOUN_RULES = [
   ...ETERNAL_MIGHT_NOUN_RULES,
   NOUN_PLAIN_PERMANENTS,
   NOUN_IT,
+  NOUN_HE,
   NOUN_EACH_OF_THEM,
   NOUN_THAT_TOKEN,
   NOUN_THE_TOKEN,

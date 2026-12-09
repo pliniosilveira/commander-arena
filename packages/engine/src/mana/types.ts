@@ -83,8 +83,12 @@ export type ManaRestriction =
       readonly colorless?: true;
       /** With `alsoAbilities` (issue 115, CR 109.2): the ability is of a permanent on the battlefield, not of a card in another zone. */
       readonly abilitiesOfPermanents?: true;
+      /** "Spend this mana only to cast a multicolored spell" (Obsidian Obelisk, CR 106.6, 105.2b): the spell has two or more colors. Never with `alsoAbilities`. */
+      readonly multicolored?: true;
       /** "Spend this mana only to cast a spell with devoid" (issue 115, CR 106.6, 702.114a): the spell has devoid. Never with `alsoAbilities`. */
       readonly devoid?: true;
+      /** "Spend this mana only to cast a legendary spell" (Plaza of Heroes, CR 106.6, 205.4a): the spell is legendary as it is cast. Never with `alsoAbilities`. */
+      readonly legendary?: true;
     };
 
 /**

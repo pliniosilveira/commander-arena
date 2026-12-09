@@ -41,8 +41,8 @@ describe('effect.add-mana: one mana of any color among cards (CR 106.1b, 105.2)'
   test.each([
     // A library is hidden information: its colors are not read.
     '{T}: Add one mana of any color among cards in your library.',
-    // The permanents of the battlefield are not cards of a zone this reading takes.
-    '{T}: Add one mana of any color among creatures you control.',
+    // The permanents of another player are not read: only the colors of what you control.
+    '{T}: Add one mana of any color among creatures your opponents control.',
     // A cost that gives up a permanent could change the colors read before it is paid.
     '{T}, Sacrifice a creature: Add one mana of any color among creature cards in your graveyard.',
     // The singular and a misspelt plural are not the words.

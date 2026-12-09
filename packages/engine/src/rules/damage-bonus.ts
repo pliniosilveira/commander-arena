@@ -130,7 +130,7 @@ export function bonusesFor(
         (effect.recipients === undefined || effect.recipients === 'chosenPlayer')
           ? true
           : isOpponentSide(state, controller, event.to)) &&
-        damageSourceMatches(state, event.source, effect.sources, controller)
+        damageSourceMatches(state, event.source, effect.sources, controller, id)
       ) {
         found.push({ bonus, timestamp: owner.timestamp });
       }

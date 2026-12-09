@@ -75,6 +75,15 @@ export function faceLabel(
   option: CastOption | PlayOption,
   card: ObjectView | undefined,
 ): FaceLabel | null {
+  // CR 702.102a (Fuse): both halves cast as one spell, with the combined cost and types (CR 702.102b, 702.102c).
+  if (option.kind === 'castSpell' && option.fused === true && card !== undefined) {
+    const cost = (card.manaCost ?? []).map((s) => `{${s}}`).join('');
+    const line = typeLine(card);
+    return {
+      label: `Cast ${card.name} (both halves)`,
+      detail: cost === '' ? line : `${cost} · ${line}`,
+    };
+  }
   const face = option.face === undefined ? undefined : card?.faces?.[option.face];
   if (face === undefined || card === undefined || option.face === undefined) return null;
   if (option.kind === 'playLand') return { label: `Play ${face.name}`, detail: faceLine(face) };

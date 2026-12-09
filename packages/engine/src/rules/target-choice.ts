@@ -7,7 +7,7 @@ import type { ObjectFilter, TargetSpec } from '../ast/types';
 import type { ObjectId } from '../ids';
 import type { ChosenTarget } from '../state/chosen';
 import type { TargetChoiceSpec, TargetsDecision } from '../state/decisions';
-import { getObject } from '../state/ops';
+import { getObject, getSeat } from '../state/ops';
 import type { GameState } from '../state/types';
 import { amountOf } from './amounts';
 import { controllerOf } from './control';
@@ -201,15 +201,27 @@ export function targetChoiceSpecs(
     const total = divideTotal(state, spec, ctx);
     // D-149: one target for each opponent still in the game, at most.
     // Hylda group 3: "with different controllers": one target for each player still in the game, at most.
+    // CR 122.1, 115.1 (Geth's Summons): "for each opponent who has three or more poison counters as you cast this spell": only those opponents have a target.
+    const poisonedOnly = spec.opponentsWithPoisonAtLeast;
     const opponents =
       spec.onePerOpponent === true
-        ? state.seats.filter((s) => s.id !== ctx.controller && !s.hasLost).length
+        ? state.seats.filter(
+            (s) =>
+              s.id !== ctx.controller &&
+              !s.hasLost &&
+              (poisonedOnly === undefined || s.poison >= poisonedOnly),
+          ).length
         : spec.differentControllers === true
           ? state.seats.filter((s) => !s.hasLost).length
           : Number.MAX_SAFE_INTEGER;
     const flashLegal = matchingOnly(
       state,
-      legalTargets(state, spec, ctx),
+      legalTargets(state, spec, ctx).filter(
+        (t) =>
+          poisonedOnly === undefined ||
+          t.kind !== 'object' ||
+          (t.group !== undefined && getSeat(state, t.group).poison >= poisonedOnly),
+      ),
       index === restricted ? only : null,
       ctx,
     );

@@ -25,6 +25,8 @@ export const EFFECT_GOAD = defineRule<Clauses>({
     'Goad target creature',
     'goad each creature target player controls',
     'goad each creature target opponent controls',
+    // Marisi, Breaker of the Coil (issue 147): the creatures of the player the trigger is about.
+    'goad each creature that player controls',
     // Issue 144 (Grenzo, Havoc Raiser): the creature of the player the trigger is about.
     'goad target creature that player controls',
     // Riders of Rohan deck, group B (Taunt from the Rampart, CR 701.15a): a group of the creatures a player or the players name control.
@@ -63,6 +65,8 @@ export const EFFECT_GOAD = defineRule<Clauses>({
           'noun.that-object',
           'noun.each-permanent-of-target-player',
           'noun.all-permanents-of-target-player',
+          // Marisi, Komainu Battle Armor: "goad each creature that player controls", the player the trigger is about.
+          'noun.each-permanent-of-player',
           // Riders of Rohan deck, group B (Taunt from the Rampart): "goad all creatures your opponents control".
           'noun.all-permanents',
           'noun.each-permanent',

@@ -109,7 +109,7 @@ export const EFFECT_MADE_TOKENS_GAIN_KEYWORDS = defineRule<Clauses>({
 
 /**
  * `effect.end-step-made-tokens`: "Sacrifice it at the beginning of the next end step.", "Exile them at the beginning of the next end step.", "Exile those tokens at the beginning of the
- * next end step." (CR 603.7, 603.7c: one delayed triggered ability about the tokens the instruction before made, and no others; a token that has left does nothing). The engine's
+ * next end step.", "Exile the tokens at the beginning of the next end step." (CR 603.7, 603.7c: one delayed triggered ability about the tokens the instruction before made, and no others; a token that has left does nothing). The engine's
  * `delayedTrigger` of a `sacrifice` or an `exile` of `moved`. "Exile it" is `effect.exile-at-end-step`'s (Whip of Erebos: the permanent a return put onto the battlefield). Not read:
  * "your next end step", another object, another verb.
  */
@@ -130,6 +130,8 @@ export const EFFECT_END_STEP_MADE_TOKENS = defineRule<Clauses>({
     'exile them at the beginning of the next end step',
     'Exile them at the beginning of the next end step',
     'exile those tokens at the beginning of the next end step',
+    // Nacatl War-Pride: "the tokens" the instruction before made.
+    'Exile the tokens at the beginning of the next end step',
     // Prismari deck, group 2 (Manaform Hellkite): the one token the instruction before made.
     'exile that token at the beginning of the next end step',
     'Exile that token at the beginning of the next end step',
@@ -146,6 +148,8 @@ export const EFFECT_END_STEP_MADE_TOKENS = defineRule<Clauses>({
     'sacrifice target creature at the beginning of the next end step',
     'sacrifice ~ at the beginning of the next end step',
     'exile those token at the beginning of the next end step',
+    'exile the token at the beginning of the next end step',
+    'sacrifice the tokens at the beginning of the next end step',
     'destroy them at the beginning of the next end step',
     'sacrifice those creatures at the beginning of the next end step',
   ],
@@ -154,7 +158,7 @@ export const EFFECT_END_STEP_MADE_TOKENS = defineRule<Clauses>({
     const r = spanned(
       pattern(
         new RegExp(
-          `(sacrifice (?:it|them|those tokens)|exile (?:them|those tokens|that token)) at the beginning of the next end step${BOUNDARY}`,
+          `(sacrifice (?:it|them|those tokens)|exile (?:them|those tokens|the tokens|that token)) at the beginning of the next end step${BOUNDARY}`,
           'iu',
         ),
       ),
@@ -375,6 +379,8 @@ export const EFFECT_CHOOSE_ANY_NUMBER_TARGET = defineRule<Clauses>({
     'choose any number of target creatures you control',
     'choose any number of target creatures',
     'choose any number of other target creatures you control',
+    // Call the Coppercoats (CR 115.1, 102.2): opponents, which a later sentence calls "those opponents".
+    'choose any number of target opponents',
   ],
   rejects: [
     'choose any number of creatures you control',
@@ -388,10 +394,14 @@ export const EFFECT_CHOOSE_ANY_NUMBER_TARGET = defineRule<Clauses>({
     'effect.choose-any-number-target',
     sequence(
       literal('choose '),
-      operands(['noun.any-number-targets'], 'effect.choose-any-number-target', {
-        accept: (noun) => noun.det === 'target' && noun.anyNumber === true,
-        locate: (noun) => noun.span.start,
-      }),
+      operands(
+        ['noun.any-number-targets', 'noun.any-number-target-opponents-chosen'],
+        'effect.choose-any-number-target',
+        {
+          accept: (noun) => noun.det === 'target' && noun.anyNumber === true,
+          locate: (noun) => noun.span.start,
+        },
+      ),
     ),
     ([, what]) => ({ verb: 'chooseTarget', args: { what } }),
   ),

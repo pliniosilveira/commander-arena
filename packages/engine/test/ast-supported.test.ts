@@ -118,6 +118,8 @@ const EXECUTABLE_KEYWORDS = [
   'gift', // scenario-xx-gift
   'livingWeapon', // scenario-xx-living-weapon
   'jobSelect', // convert-grammar-engine-p49 (Job select, D-206)
+  'forMirrodin', // convert-grammar-engine-rebellion-g1 (For Mirrodin!, CR 702.163)
+  'fuse', // scenario-xx-fuse, convert-grammar-engine-fuse (Fuse, CR 702.102)
   'readAhead', // scenario-xx-read-ahead
   'rebound', // convert-grammar-engine-scions-e
   'cipher', // scenario-xx-cipher
@@ -257,6 +259,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   plot: { kind: 'plot', cost: [{ kind: 'mana', symbols: ['2', 'U'] }] },
   compleated: { kind: 'compleated' },
   aftermath: { kind: 'aftermath' },
+  fuse: { kind: 'fuse' },
   unearth: { kind: 'unearth', cost: [{ kind: 'mana', symbols: ['R'] }] },
   encore: { kind: 'encore', cost: [{ kind: 'mana', symbols: ['3', 'R'] }] },
   eternalize: { kind: 'eternalize', cost: [{ kind: 'mana', symbols: ['5', 'U', 'U'] }] },
@@ -274,6 +277,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   gift: { kind: 'gift', gift: 'card' },
   livingWeapon: { kind: 'livingWeapon' },
   jobSelect: { kind: 'jobSelect' },
+  forMirrodin: { kind: 'forMirrodin' },
   escalate: { kind: 'escalate', cost: [{ kind: 'mana', symbols: ['1'] }] },
   hideaway: { kind: 'hideaway', count: 3 },
   vanishing: { kind: 'vanishing', count: 3 },
@@ -343,7 +347,7 @@ describe('supported feature gate', () => {
                 kind === 'livingWeapon'
                 ? syntheticCard('SYNTHETIC Husk Blade')
                 : // Job select (CR 702.182a) is an Equipment's too.
-                  kind === 'jobSelect'
+                  kind === 'jobSelect' || kind === 'forMirrodin'
                   ? syntheticCard('SYNTHETIC Job Blade')
                   : // D-145: escalate belongs to a modal spell, Hideaway to a permanent (CR 702.120a, 702.75a).
                     kind === 'escalate'
@@ -356,19 +360,22 @@ describe('supported feature gate', () => {
                         : // D-151: read ahead belongs to a Saga with chapter abilities (CR 702.155b).
                           kind === 'aftermath'
                           ? syntheticCard('SYNTHETIC Rite // Toll')
-                          : kind === 'readAhead'
-                            ? syntheticCard('SYNTHETIC Reading Rite')
-                            : kind === 'reconfigure'
-                              ? // CR 702.151: an Equipment creature.
-                                syntheticCard('SYNTHETIC Reconfigure Blade')
-                              : kind === 'levelUp'
-                                ? // CR 702.87b: level up belongs to a leveler card.
-                                  syntheticCard('SYNTHETIC Leveler')
-                                : kind === 'rebound' || kind === 'cipher' || kind === 'paradigm'
-                                  ? sorceryWithKeyword(KEYWORD_SAMPLES[kind] as Keyword)
-                                  : kind === 'ravenous'
-                                    ? xCardWithKeyword(KEYWORD_SAMPLES[kind] as Keyword)
-                                    : cardWithKeyword(KEYWORD_SAMPLES[kind] as Keyword);
+                          : kind === 'fuse'
+                            ? // CR 702.102a: fuse belongs to a split card.
+                              syntheticCard('SYNTHETIC Flare // Rust')
+                            : kind === 'readAhead'
+                              ? syntheticCard('SYNTHETIC Reading Rite')
+                              : kind === 'reconfigure'
+                                ? // CR 702.151: an Equipment creature.
+                                  syntheticCard('SYNTHETIC Reconfigure Blade')
+                                : kind === 'levelUp'
+                                  ? // CR 702.87b: level up belongs to a leveler card.
+                                    syntheticCard('SYNTHETIC Leveler')
+                                  : kind === 'rebound' || kind === 'cipher' || kind === 'paradigm'
+                                    ? sorceryWithKeyword(KEYWORD_SAMPLES[kind] as Keyword)
+                                    : kind === 'ravenous'
+                                      ? xCardWithKeyword(KEYWORD_SAMPLES[kind] as Keyword)
+                                      : cardWithKeyword(KEYWORD_SAMPLES[kind] as Keyword);
       expect(validateCard(card), kind).toEqual([]);
     }
     for (const kind of NOT_EXECUTABLE_KEYWORDS) {
@@ -407,6 +414,7 @@ describe('supported feature gate', () => {
         'attackBatch',
         'attacks',
         'becomesAttached',
+        'becomesUnattached',
         'becomesBlocked',
         'becomesBlockedBy',
         'becomesMonstrous',
@@ -449,6 +457,7 @@ describe('supported feature gate', () => {
         // CR 714.2d (Narci, Fable Singer): "the final chapter ability of a Saga you control resolves".
         'finalChapterResolves',
         'explores',
+        'fights',
         'givesGift',
         'landfall',
         'lastCounterRemoved',
@@ -462,6 +471,7 @@ describe('supported feature gate', () => {
         'lifeLost',
         'losesGame',
         'milled',
+        'mutates',
         'noncombatDamageDealt',
         'dealtDamageToPlayer',
         'damageToPlayerPrevented',
@@ -531,6 +541,7 @@ describe('supported feature gate', () => {
     expect(SUPPORTED_FEATURES.triggerFeatures).toEqual([
       'interveningIf',
       'alone',
+      'blocksCreature',
       'attacksAt',
       // D-135: "enters untapped" and "dies or is put into exile".
       'entersUntapped',
@@ -561,12 +572,16 @@ describe('supported feature gate', () => {
       'tappedBy',
       'notAsAttacker',
       'tapBatch',
+      'becomesTappedDuringYourTurn',
+      'becomesTappedFirstTime',
       'entersFromGraveyard',
       // Unbound Flourishing: "activate an ability, if that ability's activation cost contains {X}".
       'activatesAbilityX',
       // Avalanche of Sector 7: "an opponent activates an ability of an artifact they control".
       'activatesAbilityOfSource',
       'activatesAbilitySacrificed',
+      // Verrak, Warped Sengir: "if life was paid to activate it" (CR 602.2).
+      'activatesAbilityLifePaid',
       // Flourishing Defenses: "Whenever a -1/-1 counter is put on a creature".
       'countersAddedEach',
       'countersAddedByOpponent',
@@ -580,8 +595,10 @@ describe('supported feature gate', () => {
       'castEnchantedPlayer',
       'attackBatchEnchantedPlayer',
       'attackBatchTotalPower',
+      'attackBatchExactly',
       'dealtDamageNoncombat',
       'dealtDamageExcess',
+      'dealtDamageFirstTime',
     ]);
     expect(SUPPORTED_FEATURES.manaAbilityCostKinds).toEqual([
       'tap',

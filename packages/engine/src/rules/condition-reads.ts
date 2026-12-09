@@ -49,6 +49,19 @@ export function spellsCastThisTurnHolds(
   seat: SeatId,
   condition: Extract<Condition, { kind: 'spellsCastThisTurn' }>,
 ): boolean {
+  // CR 102.2, 800.4a (Captain Mar-Vell): "an opponent has cast a spell" is one opponent still in the game, each counted on its own.
+  if (condition.opponent === true) {
+    return opponentsOf(state, seat).some((other) => spellsCastBy(state, other, condition));
+  }
+  return spellsCastBy(state, seat, condition);
+}
+
+/** The spells `seat` has cast this turn number at least `atLeast`, of the types the condition names (`spellsCastThisTurnHolds`). */
+function spellsCastBy(
+  state: GameState,
+  seat: SeatId,
+  condition: Extract<Condition, { kind: 'spellsCastThisTurn' }>,
+): boolean {
   const { ofTypes, notOfTypes } = condition;
   if (ofTypes === undefined && notOfTypes === undefined) {
     return getSeat(state, seat).spellsCastThisTurn >= condition.atLeast;

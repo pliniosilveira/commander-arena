@@ -1,6 +1,6 @@
 /**
  * Costs of the Hashaton deck program, group 2 (D-364, provisional): "pay that much life" (CR 119.4, 118.3), the life that caused the trigger the offer is
- * the effect of. Read only by `effect.pay` (the offer "you may pay that much life"); the lowering of any other cost refuses it.
+ * the effect of. Read only by `effect.pay` (the offer "you may pay that much life"; Verrak, Warped Sengir: "pay that much life again", the life paid for an ability, once more); the lowering of any other cost refuses it.
  */
 import { pattern } from '../../combinators';
 import type { IrCost } from '../../ir/types';
@@ -17,19 +17,21 @@ export const COST_PAY_LIFE_THAT_MUCH = defineRule<IrCost>({
   family: 'cost',
   leading: ['pay'],
   cites: ['CR 119.4 (Life)', 'CR 118.3 (Costs)', 'CR 119.9 (Life)'],
-  examples: ['Pay that much life', 'pay that much life'],
+  examples: ['Pay that much life', 'pay that much life', 'pay that much life again'],
   rejects: [
     'Pay that much',
     'Pay that many life',
     'Pay life',
     'Pay half that much life',
     'Pay that much life and',
+    'Pay that much life again and',
+    'Pay that much life once again',
     'Pay that much mana',
     'Pay twice that much life',
     'Pay 2 life',
   ],
   parse: (ctx, pos) => {
-    const r = pattern(/pay that much life(?![\p{L}\p{N}])/iu)(ctx, pos);
+    const r = pattern(/pay that much life(?: again)?(?![\p{L}\p{N}])/iu)(ctx, pos);
     if (!r.ok) return r;
     const span = { start: pos, end: r.pos };
     return {

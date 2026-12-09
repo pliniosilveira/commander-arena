@@ -23,6 +23,7 @@ import { SYNTHETIC_ATTACHMENT_LIST } from './synthetic-attachments';
 import { SYNTHETIC_ATTACK_BATCH_LIST } from './synthetic-attack-batch';
 import { SYNTHETIC_ATTACK_LIMIT_LIST } from './synthetic-attack-limits';
 import { SYNTHETIC_ATTACK_MAGNET_LIST } from './synthetic-attack-magnet';
+import { SYNTHETIC_AVENGERS_TRIGGERS_LIST } from './synthetic-avengers-triggers';
 import { SYNTHETIC_BATCH_LIST } from './synthetic-batch';
 import { SYNTHETIC_BIG_DISCOUNT_LIST } from './synthetic-big-discount';
 import { SYNTHETIC_BITE_EXCESS_LIST } from './synthetic-bite-excess';
@@ -34,6 +35,8 @@ import { SYNTHETIC_BRUNA_SEARCH_LIST } from './synthetic-bruna-search';
 import { SYNTHETIC_CANT_SACRIFICE_LIST } from './synthetic-cant-sacrifice';
 import { SYNTHETIC_CAST_ONCE_LIST } from './synthetic-cast-once';
 import { SYNTHETIC_CASTING_TARGETS_LIST } from './synthetic-casting-targets';
+import { SYNTHETIC_CATS_DOGS_G3_LIST } from './synthetic-cats-dogs-g3';
+import { SYNTHETIC_CATS_DOGS_G5_LIST } from './synthetic-cats-dogs-g5';
 import { SYNTHETIC_CHOOSE_ONE_LIST } from './synthetic-choose-one';
 import { SYNTHETIC_CHOSEN_LIST } from './synthetic-chosen';
 import { SYNTHETIC_CHOSEN_REVEAL_LIST } from './synthetic-chosen-reveal';
@@ -183,6 +186,7 @@ import { SYNTHETIC_MELD_LIST } from './synthetic-meld';
 import { SYNTHETIC_MIRACLE_LIST } from './synthetic-miracle';
 import { SYNTHETIC_MODAL_LIST } from './synthetic-modal';
 import { SYNTHETIC_MORPH_LIST } from './synthetic-morph';
+import { SYNTHETIC_MUTATE_LIST } from './synthetic-mutate';
 import { SYNTHETIC_NIV_DRAW_LIST } from './synthetic-niv-draw';
 import { SYNTHETIC_NIV_GROUP_2B_B_LIST } from './synthetic-niv-group-2b-b';
 import { SYNTHETIC_NIV_GROUP_3_A_LIST } from './synthetic-niv-group-3-a';
@@ -504,6 +508,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_REPEATABLE_LIST,
   ...SYNTHETIC_PT_LIST,
   ...SYNTHETIC_ALT_COST_LIST,
+  ...SYNTHETIC_MUTATE_LIST,
   ...SYNTHETIC_EXERT_LIST,
   ...SYNTHETIC_EXTRA_TURNS_LIST,
   ...SYNTHETIC_GRANTED_STATICS_LIST,
@@ -561,6 +566,8 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_DRAW_REVEAL_LIST,
   ...SYNTHETIC_PEACE_OFFERING_FISHER_LIST,
   ...SYNTHETIC_SQUIRREL_G1_LIST,
+  ...SYNTHETIC_CATS_DOGS_G3_LIST,
+  ...SYNTHETIC_CATS_DOGS_G5_LIST,
   ...SYNTHETIC_CANT_SACRIFICE_LIST,
   ...SYNTHETIC_CAST_ONCE_LIST,
   ...SYNTHETIC_COUNTERS_PLUS_LIST,
@@ -586,6 +593,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_HASHATON_G10_LIST,
   ...SYNTHETIC_HASHATON_G9_LIST,
   ...SYNTHETIC_HYLDA_G1_LIST,
+  ...SYNTHETIC_AVENGERS_TRIGGERS_LIST,
   ...SYNTHETIC_GALADRIEL_G1_LIST,
   ...SYNTHETIC_DANITHA_G1A_LIST,
   ...SYNTHETIC_DANITHA_G1B_LIST,

@@ -56,6 +56,7 @@ type StateAmount = Extract<
       | 'chosenValue'
       | 'statGapToMost'
       | 'opponentCount'
+      | 'opponentsPoisonCounters'
       | 'opponentsAttackedThisCombat'
       | 'movedCount'
       | 'cardsStillExiled'
@@ -128,6 +129,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'chosenValue' ||
     amount.kind === 'statGapToMost' ||
     amount.kind === 'opponentCount' ||
+    amount.kind === 'opponentsPoisonCounters' ||
     amount.kind === 'opponentsAttackedThisCombat' ||
     amount.kind === 'movedCount' ||
     amount.kind === 'cardsStillExiled' ||
@@ -547,6 +549,14 @@ export function amountOf(
   if (amount.kind === 'triggerCycleX') return ctx.triggerDamage ?? 0;
   // CR 508.1 (issue 81, The Ur-Sphinx): the creatures of the declaration that matched the batch trigger, carried as the number of its event.
   if (amount.kind === 'triggerAttackerCount') return ctx.triggerDamage ?? 0;
+  // CR 509.1h, 506.4 (She-Hulk, Wallbreaker): the creatures blocking the attacker the trigger is about, those still on the battlefield, as the instruction runs.
+  if (amount.kind === 'blockersOfTriggerSubject') {
+    const attacker = ctx.triggerSubject;
+    if (attacker === undefined) return 0;
+    return (state.combat?.blocks ?? []).filter(
+      (b) => b.attacker === attacker && state.objects[b.blocker]?.zone === 'battlefield',
+    ).length;
+  }
   // CR 603.2c (Malcolm): the opponents the batch's sources dealt damage to, carried as the number of its event.
   if (amount.kind === 'triggerDamagedPlayerCount') return ctx.triggerDamage ?? 0;
   // CR 205.2a, 603.2c: "for each card type among those cards": the types of the cards of the batch that caused the trigger, each once, as they are or as they last were.
@@ -781,6 +791,12 @@ export function stateAmountOf(
     case 'opponentCount':
       // CR 102.2, 102.3: the opponents of the controller still in the game.
       return opponentsOf(state, ctx.controller).length;
+    case 'opponentsPoisonCounters':
+      // CR 122.1, 102.2: the poison counters the opponents of the controller still in the game have between them, now.
+      return opponentsOf(state, ctx.controller).reduce(
+        (sum, seat) => sum + getSeat(state, seat).poison,
+        0,
+      );
     case 'opponentsAttackedThisCombat': {
       // CR 702.121a (Melee), 508.6: the opponents of the controller that creatures of the controller were declared attacking, in the combat phase in progress, each once.
       const record = state.combatAttacks;

@@ -68,6 +68,19 @@ export interface CardInstance {
   readonly isCommander: boolean;
 }
 
+/**
+ * One card or token that represents a merged permanent (CR 730.2, `GameObject.merged`). Exactly one of `card` and `token` is set; `face` is the face of the card that is up (always 0 for
+ * a token that has no back). `over` is true when the component was put on top of the permanent as it merged, false or absent when under; `mergedAt` is the timestamp (CR 613.7) of the
+ * merge, which is a copiable effect (CR 730.2a), and is absent on the component that was the permanent before any merge.
+ */
+export interface MergedComponent {
+  readonly card: CardId | null;
+  readonly token: TokenData | null;
+  readonly face: number;
+  readonly over?: true;
+  readonly mergedAt?: number;
+}
+
 /** One object in one zone (CR 109.1, 400.7). A new ObjectId on every zone change. */
 export interface GameObject {
   readonly id: ObjectId;
@@ -87,6 +100,11 @@ export interface GameObject {
    */
   readonly face: number;
   /**
+   * True on a split spell cast fused (CR 702.102a): the spell on the stack has the combined characteristics of both halves (CR 702.102b, 709.4d) and follows the left half, then the
+   * right (CR 702.102d); `face` stays 0. Only on a spell on the stack (and a copy of it, CR 707.10); any zone change drops it. Read the face through `printedFaceOf` (`rules/layouts.ts`).
+   */
+  readonly fused?: true;
+  /**
    * D-277 (CR 701.42a, 712.4a): present on a melded permanent, which is one object represented by two cards: `card` is the first card and this is the
    * second (the counterpart of its meld pair). It exists only on the battlefield and phased out (CR 712.8g: only there are the two cards one object); in
    * every other zone each card is an ordinary object with its own front face (CR 712.4b, 712.8a), and a permanent that leaves becomes two objects, one for
@@ -94,6 +112,13 @@ export interface GameObject {
    * (`rules/melded.ts`). Absent for everything else.
    */
   readonly meldedWith?: CardId;
+  /**
+   * CR 730.2, 702.140c (Mutate): present on a merged permanent, which is one object represented by more than one card or token: every component, top to bottom. The object keeps the id,
+   * timestamp, counters, damage, attachments and control of the permanent it was before the merge (CR 730.2b, 730.2c); `card`, `token` and `face` always mirror the TOPMOST component
+   * (CR 730.2a, 730.2d: it is a token only if the top component is one). The characteristics and abilities are derived from the components (`rules/copiable.ts`), never stored. Exists
+   * only on the battlefield and phased out; in every other zone each card is an object of its own (CR 730.3). Absent for everything else, and for a permanent never merged.
+   */
+  readonly merged?: readonly MergedComponent[];
   readonly tapped: boolean;
   readonly counters: Readonly<Record<string, number>>;
   /** Damage marked this turn (CR 120.3). Removed in cleanup (CR 514.2). */
@@ -226,6 +251,11 @@ export interface GameObject {
    * object after any zone change (CR 400.7) has none.
    */
   readonly exileIfDiesTurn?: number;
+  /**
+   * The numbers this permanent noted (`notesExiledManaValue`, Bell Borca, Spectral Sergeant; CR 202.3): the greatest mana value among the cards put into exile this turn (`turn` is
+   * `TurnState.number`) while it was on the battlefield. Not a copiable value; a new object after any zone change (CR 400.7) has none. Read through `greatestNoted`.
+   */
+  readonly exileNotes?: { readonly turn: number; readonly greatest: number };
   /**
    * Present (true) on an emblem (CR 114, D-201): an object in the command zone of the player who got it (`owner` and `controller`), with no characteristics but
    * the abilities its `token` record gives it, which work from there (CR 114.4): `derive` reads its static abilities and `findTriggers` its triggered ones.
@@ -821,6 +851,11 @@ export interface StackData {
    */
   readonly sacrificedAsCost?: readonly ObjectId[];
   /**
+   * For an activated ability whose cost paid life (CR 118.3, 119.4, 602.2b): how much, which the `activatesAbility` trigger's `lifePaidAsCost` and its "that much" (`triggerDamage`) read.
+   * Absent when no life was paid. Life paid for the mana of a mana ability is no cost of this ability.
+   */
+  readonly lifePaidAsCost?: number;
+  /**
    * For an activated ability whose cost discarded cards from the hand (CR 602.2b, 701.9a): the ids the cards have after the discard (in the graveyard, or in exile for madness), which
    * the condition `discardedAsCostMatches` reads (from last-known information once they have moved on, CR 113.7a). Absent for every other object.
    */
@@ -1111,8 +1146,13 @@ export const DEFAULT_SETTINGS: GameSettings = {
 export interface MeldOrder {
   /** The player who chooses the order and is asked. */
   readonly seat: SeatId;
-  readonly first: ObjectId;
-  readonly second: ObjectId;
+  /**
+   * The objects still to be put in order, in their default order (the first has the default place); two for a melded permanent (CR 712.21a), one for each component of a merged
+   * permanent that is not a token (CR 730.3a, 730.3b). The player is asked once for each but the last (the question names them in this order).
+   */
+  readonly objects: readonly ObjectId[];
+  /** The objects already chosen, from the top (graveyard, library) or the latest timestamp (exile) down; absent before the first answer. */
+  readonly chosen?: readonly ObjectId[];
   readonly zone: 'graveyard' | 'library' | 'exile';
 }
 
@@ -1132,6 +1172,11 @@ export interface LastKnownInfo {
    * the new object of a melded permanent finds both cards (`rules/melded.ts`, `successorsOf`). Absent for everything else.
    */
   readonly companionSuccessor?: ObjectId;
+  /**
+   * CR 730.3c (Mutate): for a merged permanent that left, the objects its other components became (`successor` is the top component's, or the commander's when it went to the command
+   * zone). An effect that can find the new object of a merged permanent finds all of them (`rules/melded.ts`, `successorsOf`). Absent for everything else.
+   */
+  readonly componentSuccessors?: readonly ObjectId[];
   readonly characteristics: Characteristics;
   readonly abilities: readonly Ability[];
   readonly power: number | null;
@@ -1874,6 +1919,8 @@ export type Instruction =
        * are then the opponents still to choose for, and the question is asked of the controller.
        */
       readonly perOpponent?: true;
+      /** `chooseOnePerOpponentDestroy` with `greatest`: the choice for each opponent is limited to their permanents with the greatest value of this stat among the candidates. */
+      readonly greatest?: 'power' | 'toughness' | 'manaValue';
       /**
        * `controllersMayExile` (Disorienting Choice, CR 608.2d): the permanents chosen, in `filter`'s place: each seat of `seats` is asked which of the ones it controls it exiles (any number, none included),
        * and every permanent picked is exiled together at the end instead of destroyed.
@@ -2170,6 +2217,8 @@ export type Instruction =
       readonly elseAnyToHand?: true;
       /** Every card of the top is revealed to everyone (`revealAll`, D-396, CR 701.20a): "Reveal the top five cards of your library". */
       readonly revealAll?: true;
+      /** `lookAtTop.movedIsRest`: the cards put into the graveyard are what `moved` names, not the cards taken. */
+      readonly movedIsRest?: true;
       /** With `revealAll`: the cards have been revealed (the event came out), so the instruction asks the question now (D-396). */
       readonly revealed?: true;
       /** "... and up to one Elf card from among them into your hand" (`take.alsoHand`, Bounty of Skemfar): after the take, one more card this filter matches may go into the hand. */
@@ -2262,7 +2311,22 @@ export type Instruction =
       readonly withCounters?: EntryCounter | readonly EntryCounter[];
       /** Retether: "Only creatures can be enchanted this way": the host must also have one of these types. */
       readonly hostTypes?: readonly CardType[];
+      /** Warp World (CR 303.4f): the Aura enters at the same time as the other cards of its stage, so it can enchant only a permanent that was already on the battlefield: these. */
+      readonly hostsAmong?: readonly ObjectId[];
       readonly chosen: readonly ObjectId[] | null;
+    }
+  /**
+   * `shuffleOwnedRevealPut` (Warp World; CR 701.24, 701.20a, 401.4): after every permanent the players owned went into their libraries, `reveal` shuffles each library of `counts` and reveals
+   * the top `count` cards of it; `put` (stage `index` of `stages`) puts the cards revealed that are still in a library and that stage's filter matches onto the battlefield together, and once
+   * every stage is done (`index` is `stages.length`) the cards revealed that are still in a library go on the bottom of their owners' libraries, each owner choosing the order. See rules/shuffle-owned.ts.
+   */
+  | {
+      readonly kind: 'warpReveal';
+      readonly stage: 'reveal' | 'put';
+      readonly counts: readonly { readonly seat: SeatId; readonly count: number }[];
+      readonly stages: readonly ObjectFilter[];
+      readonly revealed: readonly ObjectId[];
+      readonly index: number;
     }
   /**
    * "Proliferate" (`proliferate`, D-149, CR 701.34a): the controller chooses among the permanents that have a counter and the players with
@@ -2841,6 +2905,8 @@ export interface ResolutionContext {
   readonly entersAuraHost?: ObjectId;
   /** The creature the controller of a resolving spell with Cipher chose to encode the card on (CR 702.99), or null for none. Absent until answered; the spell is then put where it goes. */
   readonly cipherOn?: ObjectId | null;
+  /** CR 702.140c: whether the controller of a resolving mutating creature spell put it on top of the creature it merges with (true) or under it (false). Absent until answered. */
+  readonly mutateOver?: boolean;
   /** The protector the controller of a battle chose as it entered (CR 310.9a), for the move that asked. Absent until answered; cleared once that move is done. */
   readonly entersProtector?: SeatId;
   /**
@@ -2988,6 +3054,8 @@ export interface ThisWayCounts {
   readonly returned?: number;
   /** The nontoken creatures the controller of the effect controlled that a `destroy` destroyed (D-230). */
   readonly destroyedOwnNontoken?: number;
+  /** The creatures, tokens included, the controller of the effect controlled that a `destroy` destroyed (CR 701.8, 608.2h: "the number of creatures you controlled that were destroyed this way"). */
+  readonly destroyedOwnCreatures?: number;
   /** The nontoken creatures a `destroy` destroyed, whoever controlled them (CR 701.8, 608.2h: "for each nontoken creature destroyed this way"). */
   readonly destroyedNontokenCreatures?: number;
   /** The nonartifact creatures a `destroy` destroyed, tokens included, as they were as they were destroyed (CR 701.8, 608.2h: "the number of nonartifact creatures destroyed this way"). */
@@ -3204,6 +3272,8 @@ export type ContinuousChange =
       readonly castOnly?: true;
       /** "During any turn you attacked with a commander, you may play those cards" (`mayPlay.duringTurnsAttackedWithCommander`, issue 101): usable only in a turn the seat declared a commander as an attacker. */
       readonly whenAttackedWithCommander?: true;
+      /** "During any turn you attacked with a token, you may play that card" (`mayPlay.duringTurnsAttackedWithToken`, Neyali, Suns' Vanguard): usable only in a turn the seat declared a token as an attacker. */
+      readonly whenAttackedWithToken?: true;
       /**
        * "You may cast that card this turn without paying its mana cost" (`mayCast.free`, Lorehold group 2, CR 118.9): the card is cast for no mana cost, as the alternative cost `free`
        * (the plain cast, paying the mana cost, is not allowed by this permission). With `castOnly` (Lorehold group 2), or without it (`mayPlay.free`, Lobelia, Defender of Bag End: a land card
@@ -3356,6 +3426,8 @@ export type ContinuousChange =
   | { readonly kind: 'playerProtectionEverything' }
   /** Protection from a player given to the players of the effect until end of turn (CR 702.16k, `grantPlayerProtectionFromChosenPlayer`): from each object `from` controls, and each they own that nobody else controls. */
   | { readonly kind: 'playerProtectionFromPlayer'; readonly from: SeatId }
+  /** Protection from a color given to the players of the effect until end of turn (CR 702.16, `grantPlayerProtectionFromChosenColor`): from each source that has the color. */
+  | { readonly kind: 'playerProtectionFromColor'; readonly color: Color }
   /** Prevents all increases and decreases to the player's life total (D-607). */
   | { readonly kind: 'playerCantChangeLifeTotal' }
   /** The players of the effect can't cast spells until the effect ends (`playerCantCastSpells`, CR 101.2): read wherever the engine decides whether a spell can be cast (`rules/cast-restrictions.ts`). */
@@ -3589,6 +3661,8 @@ export type ContinuousChange =
       readonly kind: 'redirectDamage';
       readonly controller: SeatId;
       readonly target: ObjectId;
+      /** Heroic Sacrifice ("you and creatures you control"): only the permanents this filter matches, for `controller`, besides the player; absent, every permanent `controller` controls. */
+      readonly permanents?: ObjectFilter;
     };
 
 /**
@@ -3740,6 +3814,11 @@ export interface TurnLog {
    */
   readonly countersPutOn?: readonly { readonly object: ObjectId; readonly counter: string }[];
   /**
+   * Each permanent that became tapped this turn (CR 701.26a, Captain America, Living Legend: "if it's the first time that creature has become tapped this turn"), each once, by the id it had
+   * as it became tapped (CR 400.7). Recorded after the triggers of the event are found. Absent until a permanent was tapped, so the state of a game where none was is as it was.
+   */
+  readonly tapped?: readonly ObjectId[];
+  /**
    * Each time a player activated an ability of an artifact this turn, a mana ability included, in order (issue 128, Tezzeret, Betrayer of Flesh: "the first activated ability of an artifact you
    * activate each turn"). Kept only while a permanent has an ability that reads it (`abilityCostReduction` with `firstOfArtifactEachTurn`), so the log of every other game is as it was.
    */
@@ -3848,7 +3927,12 @@ export interface TurnLog {
    * creature that attacks in two combat phases appears twice. A creature put onto the battlefield attacking was never declared and is not here (CR 508.4).
    * Kept by the id the creature had as it attacked, so that a creature that has died since still counts for "you attacked with three or more creatures this turn".
    */
-  readonly attackedWith: readonly { readonly object: ObjectId; readonly seat: SeatId }[];
+  readonly attackedWith: readonly {
+    readonly object: ObjectId;
+    readonly seat: SeatId;
+    /** The creature was a token as it was declared (Neyali, Suns' Vanguard: "during any turn you attacked with a token"); a token that has left the battlefield has ceased to exist, so this is kept here. */
+    readonly token?: true;
+  }[];
   /**
    * Each player a creature was declared as an attacker attacking this turn (D-269, CR 508.6: a player has "attacked [a player]" if they declared
    * creatures as attackers attacking that player), in order: the creature and the player. A creature that attacks a planeswalker or a battle attacks

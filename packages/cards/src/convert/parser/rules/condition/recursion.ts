@@ -26,6 +26,7 @@ import {
   type FilterParts,
   MODIFIER,
   NO_PARTS,
+  PERMANENT_CARD_TYPES,
   permanentPhrase,
   toFilter,
   typeWords,
@@ -84,12 +85,24 @@ export const WHAT_IT_IS: Parser<IrFilter> = (ctx, pos) => {
     ),
     ([modifiers]) => ({ modifiers, subtypes: [] as string[], types: [] as string[] }),
   );
-  const r = choice(named, typed, modifiedCard)(ctx, pos);
+  // Lion Sash (CR 110.1, 108.1): "a permanent card" is a card of any permanent type (an artifact, creature, enchantment, land, planeswalker or battle card).
+  const permanentCard = map(pattern(new RegExp(`permanent card${BOUNDARY}`, 'iu')), () => ({
+    modifiers: [] as ((p: FilterParts) => FilterParts)[],
+    subtypes: [] as string[],
+    types: [] as string[],
+    anyOf: true,
+  }));
+  const r = choice(permanentCard, named, typed, modifiedCard)(ctx, pos);
   if (!r.ok) return r;
   const { modifiers, subtypes, types } = r.value;
+  const raw = ctx.text.slice(pos, r.pos);
+  const filter = whatItIs(modifiers, subtypes, types, raw);
   return {
     ok: true,
-    value: whatItIs(modifiers, subtypes, types, ctx.text.slice(pos, r.pos)),
+    value:
+      'anyOf' in r.value
+        ? { ...filter, anyOf: PERMANENT_CARD_TYPES.map((t): IrFilter => ({ types: [t], raw: t })) }
+        : filter,
     pos: r.pos,
   };
 };
@@ -156,6 +169,9 @@ export const CONDITION_IT_MATCHES = defineRule<IrCondition>({
     "it's an Elf Warrior",
     // Stage P32 (D-147): the same test said in the past, of a card an earlier instruction exiled.
     'it was a creature card',
+    // Lion Sash (CR 110.1): a card of any permanent type.
+    'it was a permanent card',
+    "it's a permanent card",
     // Princess Yue: the pronoun of a named card, in the past (a creature that died).
     'she was a nonland creature',
     'he was a legendary creature',
@@ -167,6 +183,9 @@ export const CONDITION_IT_MATCHES = defineRule<IrCondition>({
     'that card is a creature card',
     // Ringwraiths: only a supertype or a color, with no article and no type after it.
     'that creature is legendary',
+    // Jared Carthalion (CR 105.2b): the number of colors, said of an object an earlier instruction named.
+    'that card was all colors',
+    'that card was multicolored',
   ],
   rejects: [
     "it's a card",
@@ -180,6 +199,8 @@ export const CONDITION_IT_MATCHES = defineRule<IrCondition>({
     'it is a Zombie card',
     'it was Zombie',
     'it was not a creature card',
+    'it was a nonland permanent card',
+    'it was a permanent',
     'she is a nonland creature',
     'she was nonland creature',
     "that's a Zombie card",
@@ -189,6 +210,9 @@ export const CONDITION_IT_MATCHES = defineRule<IrCondition>({
     'that is a Plains',
     'that land card is a Plains',
     'that creature is not legendary',
+    'that card was all color',
+    'that card was not all colors',
+    'that card was all colors or multicolored',
     'that creature is',
     'it is legendary',
     'equipped creature is Vampire',
@@ -233,15 +257,28 @@ export const CONDITION_IT_MATCHES = defineRule<IrCondition>({
     if (!bare.ok) return bare;
     const what = lead.ok
       ? WHAT_IT_IS(ctx, lead.pos)
-      : map(
-          pattern(/(legendary|snow)(?![\p{L}\p{N}])/iu),
-          (m): IrFilter =>
-            whatItIs(
-              [(p) => ({ ...p, supertypes: [...p.supertypes, (m[1] ?? '').toLowerCase()] })],
-              [],
-              [],
-              m[0],
-            ),
+      : choice(
+          map(
+            pattern(/(legendary|snow)(?![\p{L}\p{N}])/iu),
+            (m): IrFilter =>
+              whatItIs(
+                [(p) => ({ ...p, supertypes: [...p.supertypes, (m[1] ?? '').toLowerCase()] })],
+                [],
+                [],
+                m[0],
+              ),
+          ),
+          // Jared Carthalion (CR 105.1, 105.2b): "If that card was all colors" or "multicolored", the number of colors the object has (the engine's `colorCount`).
+          map(
+            pattern(/(all colors|multicolored)(?![\p{L}\p{N}])/iu),
+            (m): IrFilter => ({
+              colorCount:
+                (m[1] ?? '').toLowerCase() === 'all colors'
+                  ? { cmp: 'equal', value: 5 }
+                  : { cmp: 'atLeast', value: 2 },
+              raw: m[0],
+            }),
+          ),
         )(ctx, bare.pos);
     if (!what.ok) return what;
     // The words that name the object: "it", or "that land" (stage P33); the binding pass finds what they mean.

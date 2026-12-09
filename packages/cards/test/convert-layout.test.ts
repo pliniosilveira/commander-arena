@@ -62,7 +62,7 @@ describe('the layout gate reads the engine registry', () => {
     expect(resolveLayout(syntheticCard()).reasons).toEqual([]);
   });
 
-  test.each(['flip', 'prototype', 'mutate', 'battle', 'token'])(
+  test.each(['flip', 'prototype', 'battle', 'token'])(
     'the layout %s is not modelled: face 0 as a normal card and a reason naming it',
     (layout) => {
       const resolved = resolveLayout(multi(layout, faces));
@@ -71,6 +71,12 @@ describe('the layout gate reads the engine registry', () => {
       expect(resolved.reasons).toEqual([`layout "${layout}" is not supported`]);
     },
   );
+
+  test('a mutate card (CR 702.140) is one face of the normal layout, with no reason', () => {
+    const resolved = resolveLayout(syntheticCard({}, { layout: 'mutate' }));
+    expect(resolved.layout).toBe('normal');
+    expect(resolved.reasons).toEqual([]);
+  });
 
   test('a leveler card (CR 711) is one face of the layout leveler, with no reason', () => {
     const resolved = resolveLayout(syntheticCard({}, { layout: 'leveler' }));
@@ -114,14 +120,31 @@ describe('what the engine reports about a split card, as the player is told it',
     expect(imported.support.unparsed.map((u) => u.face)).toEqual([1]);
   });
 
-  test('Fuse is refused, by its line (CR 702.102)', () => {
+  test('Fuse is read as the keyword of a plain split card (CR 702.102a)', () => {
     const fuse = (text: string) => ({
       ...singe,
       oracleText: `${text}\nFuse (You may cast one or both halves of this card from your hand.)`,
     });
     const imported = parse(multi('split', [fuse(singe.oracleText), mend], ['W', 'R']));
+    expect(imported.support.reasons).toEqual([]);
+    expect(imported.support.status).toBe('supported');
+  });
+
+  test('Fuse on a half that is not an instant or a sorcery is refused', () => {
+    const imported = parse(
+      multi(
+        'split',
+        [
+          {
+            ...singe,
+            oracleText: `${singe.oracleText}\nFuse (You may cast one or both halves of this card from your hand.)`,
+          },
+          { ...mend, typeLine: 'Enchantment', oracleText: 'You gain 4 life.' },
+        ],
+        ['W', 'R'],
+      ),
+    );
     expect(imported.support.status).toBe('unsupported');
-    expect(imported.support.reasons.join('\n')).toMatch(/Fuse/);
   });
 
   test('Aftermath is read as the keyword of its half (CR 702.127a)', () => {

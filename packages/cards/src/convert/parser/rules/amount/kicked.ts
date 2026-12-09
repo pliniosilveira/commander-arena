@@ -80,6 +80,8 @@ export const FOR_EACH_AMOUNTS = [
   // Exit from Exile deck (Journey to the Lost City): the creature cards the exile before it exiled.
   'amount.for-each-creature-card-among-those-cards',
   'amount.for-each-counter',
+  // Otharri, Suns' Glory (CR 122.1): the experience counters the controller has.
+  'amount.for-each-experience-counter',
   'amount.for-each-counter-kind',
   'amount.for-each-opponent',
   'amount.for-each-this-way',
@@ -101,16 +103,23 @@ export const FOR_EACH_AMOUNTS = [
   'amount.for-each-spell-color',
   // Ahoy Mateys deck, group 1 (Malcolm): the opponents a group of sources dealt damage to in one event.
   'amount.for-each-opponent-dealt-damage',
+  // She-Hulk, Wallbreaker (CR 509.1h): the creatures blocking the attacker the trigger is about.
+  'amount.for-each-creature-blocking-it',
   // Scions & Spellcraft deck, group A: the players who lost life, or were dealt combat damage by a source, this turn.
   'amount.for-each-player-who',
   // Arterial Alchemy (CR 102.2): "for each opponent you have", the opponents still in the game.
   'amount.for-each-opponent-you-have',
   // Counter Blitz deck, group C: the opponents who control a permanent of a kind.
   'amount.for-each-opponent-who-controls',
+  // Corrupted (Wurmquake, Glissa's Retriever): the opponents with three or more poison counters.
+  'amount.for-each-opponent-with-poison',
   // Blame Game deck, counting group: the opponents with a count of cards drawn or lands entered this turn.
   'amount.for-each-opponent-with-count',
   // Blame Game deck, counting group (Anya, Merciless Angel): the opponents below half the starting life total.
   'amount.for-each-opponent-below-half-life',
+  // Corrupting Influence deck, group 1 (CR 122.1): the poison counters the opponents have, or the controller of each creature affected has.
+  'amount.for-each-opponents-poison',
+  'amount.for-each-its-controller-poison',
   // Lock and Load (issue 121): the other instants and sorceries the controller has cast this turn.
   'amount.for-each-other-spell-cast',
   // D-654 (Hateful Eidolon): the Auras the controller controlled that were attached to the creature that died.

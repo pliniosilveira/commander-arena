@@ -4,6 +4,7 @@
  * cost grows with each target, so the most is found by trying 1, 2, 3 ... of the slot's legal targets. Read at CR 601.2c, before the targets are chosen, with the spell on the stack
  * (CR 601.2a). The question "may this be cast at all?" assumes no target, where the cost is the printed one.
  */
+
 import type { TargetSpec } from '../ast/types';
 import { definitionOf, patchObject } from '../state/ops';
 import type { CastingContext, GameState } from '../state/types';
@@ -15,6 +16,7 @@ import {
   canPaySpellCost,
   spellCost,
 } from './cast-cost';
+import { printedFaceOf } from './layouts';
 import { legalTargets, type SelectContext } from './select';
 
 /**
@@ -30,7 +32,7 @@ export function striveTargetCap(
   const spell = state.objects[casting.object];
   const stack = spell?.stack;
   if (spell === undefined || !stack || spell.card === null) return null;
-  const face = definitionOf(state, spell.card).faces[spell.face] ?? null;
+  const face = printedFaceOf(definitionOf(state, spell.card), spell);
   if (costPerExtraTargetOf(face) === null) return null;
   const spec = specs.find((s) => s.anyNumber === true);
   if (spec === undefined) return null;

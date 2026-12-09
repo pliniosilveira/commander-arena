@@ -53,4 +53,53 @@ export const TRIGGER_CREATURE_NOT_OWNED_DIES = defineRule<IrTrigger>({
   },
 });
 
-export const NOT_OWNED_DIES_TRIGGER_RULES = [TRIGGER_CREATURE_NOT_OWNED_DIES].map(quietly);
+const PERMANENT_ID = 'trigger.permanent-owned-by-another-dies';
+
+/**
+ * `trigger.permanent-owned-by-another-dies`: "a permanent owned by another player is put into a graveyard from the battlefield" (Kothophed, Soul Hoarder; CR 700.4, 603.10a,
+ * 108.3: the owner is the player whose deck the card started in, or who created the token, whoever controlled it as it went). The engine's `dies` over any permanent the controller
+ * of the ability does not own (`notOwnedByYou`). Not read: a kind of permanent, "another permanent", "an opponent", "you own", an event other than going to a graveyard.
+ */
+export const TRIGGER_PERMANENT_OWNED_BY_ANOTHER_DIES = defineRule<IrTrigger>({
+  id: PERMANENT_ID,
+  family: 'trigger',
+  leading: ['a'],
+  cites: [
+    'CR 700.4 (General)',
+    'CR 603.10a (Handling Triggered Abilities)',
+    'CR 108.3 (Owners and Controllers)',
+  ],
+  examples: [
+    'a permanent owned by another player is put into a graveyard from the battlefield',
+    'a permanent owned by another player dies',
+  ],
+  rejects: [
+    'a creature owned by another player is put into a graveyard from the battlefield',
+    'another permanent owned by another player is put into a graveyard from the battlefield',
+    'a permanent owned by an opponent is put into a graveyard from the battlefield',
+    'a permanent owned by another player enters',
+    'a permanent owned by another player is put into a graveyard from the battlefield or',
+    'a permanent you own is put into a graveyard from the battlefield',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /a permanent owned by another player (?:dies|is put into a graveyard from the battlefield)(?![\p{L}\p{N}'’])(?!\s+or\b)/iu,
+    )(ctx, pos);
+    if (!r.ok) return fail(ctx, pos);
+    const span = { start: pos, end: r.pos };
+    const subject = makeNoun(PERMANENT_ID, span, 'a', {
+      notOwnedByYou: true,
+      raw: 'a permanent owned by another player',
+    });
+    return {
+      ok: true,
+      value: { kind: 'trigger', event: 'dies', subject, args: {}, span, rule: PERMANENT_ID },
+      pos: r.pos,
+    };
+  },
+});
+
+export const NOT_OWNED_DIES_TRIGGER_RULES = [
+  TRIGGER_CREATURE_NOT_OWNED_DIES,
+  TRIGGER_PERMANENT_OWNED_BY_ANOTHER_DIES,
+].map(quietly);

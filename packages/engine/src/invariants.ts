@@ -19,6 +19,7 @@ import {
 } from './rules/alt-costs';
 import { derive } from './rules/derive';
 import { entersChoice, entersOptions } from './rules/enters';
+import { hasFuse } from './rules/layouts';
 import { faceOf } from './rules/legality';
 import { cardsOf, isCommanderCardId, meldCardsIssue } from './rules/melded';
 import { modalOfObject } from './rules/modes';
@@ -285,6 +286,18 @@ export function checkInvariants(state: GameState): string[] {
         problems.push(`${id} is a copy of a spell but is not a spell on the stack with no card`);
       }
     }
+    // CR 702.102a: only a spell on the stack is fused, and it is a card or a copy of a split card with Fuse.
+    if (obj.fused === true) {
+      const card = printedCard(obj);
+      if (
+        obj.zone !== 'stack' ||
+        obj.stack?.kind !== 'spell' ||
+        card === null ||
+        !hasFuse(definitionOf(state, card))
+      ) {
+        problems.push(`${id} is fused but is not a spell of a split card with Fuse`);
+      }
+    }
     // CR 708.2, 708.6 (D-308): a face-down object is a card on the battlefield (or phased out), and its label is its own among the face-down permanents.
     if (obj.faceDown !== undefined) {
       // CR 708.4: a card cast face down is a face-down spell on the stack until it resolves.
@@ -388,6 +401,44 @@ export function checkInvariants(state: GameState): string[] {
       state.definitions[state.cards[card]?.definition ?? -1]?.layout === 'meld'
     ) {
       problems.push(`${id} has the combined back face of a meld card but is not melded`);
+    }
+    // CR 730.2, 702.140c (Mutate): a merged permanent is one object on the battlefield (or phased out) represented by more than one card or token, `card`, `token` and `face` naming the
+    // top one; its original component is the one with no merge timestamp, and at most one of its cards is a commander (CR 903.3c, `rules/mutate.ts`).
+    if (obj.merged !== undefined) {
+      const top = obj.merged[0];
+      if (obj.zone !== 'battlefield' && obj.zone !== 'phased') {
+        problems.push(`${id} is merged but is in ${obj.zone}`);
+      }
+      if (obj.merged.length < 2 || top === undefined) {
+        problems.push(`${id} is merged but has fewer than two components`);
+      } else {
+        if (top.card !== obj.card || (top.token === null) !== (obj.token === null)) {
+          problems.push(
+            `${id} is merged but its card and token are not those of its top component`,
+          );
+        }
+        if (top.face !== obj.face)
+          problems.push(`${id} is merged but its face is not its top component's`);
+        if (obj.merged.some((part) => (part.card === null) === (part.token === null))) {
+          problems.push(`${id} is merged but a component is not exactly a card or a token`);
+        }
+        if (obj.merged.filter((part) => part.mergedAt === undefined).length !== 1) {
+          problems.push(`${id} is merged but does not have exactly one original component`);
+        }
+        if (obj.merged.filter((part) => isCommanderCardId(state, part.card)).length > 1) {
+          problems.push(`${id} is merged but has two commander cards`);
+        }
+        if (
+          obj.merged.some(
+            (part) =>
+              part.card !== null &&
+              part.card !== obj.card &&
+              state.cards[part.card]?.owner !== obj.owner,
+          )
+        ) {
+          problems.push(`${id} is merged with a card of another owner`);
+        }
+      }
     }
     // CR 722.3c (D-214): a prepared permanent and the copy of its prepare spell in exile name each other.
     if (obj.prepared === true) {

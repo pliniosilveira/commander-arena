@@ -1,0 +1,86 @@
+Commander
+1x Ixhel, Scion of Atraxa
+
+Mainboard
+1x Arcane Signet
+1x Beast Within
+1x Bilious Skulldweller
+1x Blight Mamba
+1x Blightbelly Rat
+1x Bojuka Bog
+1x Cankerbloom
+1x Canopy Vista
+1x Caress of Phyrexia
+1x Carrion Call
+1x Chromatic Lantern
+1x Command Tower
+1x Commander's Sphere
+1x Contagion Clasp
+1x Contaminant Grafter
+1x Culling Ritual
+1x Cultivate
+1x Evolution Sage
+1x Exotic Orchard
+1x Expand the Sphere
+1x Feed the Infection
+1x Fellwar Stone
+1x Fortified Village
+1x Fumigate
+1x Geth's Summons
+1x Ghostly Prison
+1x Glissa's Retriever
+1x Glistening Sphere
+1x Golgari Signet
+1x Grafted Exoskeleton
+1x Grateful Apparition
+1x Ichor Rats
+1x Ichorclaw Myr
+1x Infectious Inquiry
+1x Karn's Bastion
+1x Krosan Verge
+1x Merciless Eviction
+1x Moldervine Reclamation
+1x Mortify
+1x Mycosynth Fiend
+1x Myr Convert
+1x Myriad Landscape
+1x Necroblossom Snarl
+1x Night's Whisper
+1x Norn's Annex
+1x Norn's Choirmaster
+1x Norn's Decree
+1x Noxious Assault
+1x Noxious Revival
+1x Painful Truths
+1x Path of Ancestry
+1x Pestilent Syphoner
+1x Phyresis Outbreak
+1x Phyrexian Atlas
+1x Phyrexian Rebirth
+1x Phyrexian Swarmlord
+1x Plague Myr
+1x Plague Stinger
+1x Putrefy
+1x Sandsteppe Citadel
+1x Scavenging Ooze
+1x Shineshadow Snarl
+1x Sol Ring
+1x Sungrass Prairie
+1x Swords to Plowshares
+1x Tainted Field
+1x Tainted Wood
+1x Temple of Malady
+1x Temple of Plenty
+1x Temple of Silence
+1x Trailblazer's Boots
+1x Unnatural Restoration
+1x Vat Emergence
+1x Venomous Brutalizer
+1x Viridian Corrupter
+1x Vishgraz, the Doomhive
+1x Vraska's Fall
+1x Windborn Muse
+1x Wurmquake
+6x Plains
+6x Swamp
+8x Forest

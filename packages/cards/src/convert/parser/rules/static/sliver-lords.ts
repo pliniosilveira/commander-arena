@@ -9,6 +9,10 @@ import { BOUNDARY, SUBTYPE_WORD } from '../noun/phrases';
 import { defineRule, family } from '../registry';
 
 const PLAIN: { only: string[] } = { only: ['noun.plain-permanents'] };
+// Cadric, Soul Kindler (issue 165, CR 111.1): "The "legend rule" doesn't apply to tokens you control."
+const LEGEND_GROUP: { only: string[] } = {
+  only: ['noun.plain-permanents', 'noun.token-permanents'],
+};
 
 /** The filter keys the rules below keep: what the permanents are, whose they are and whether they are tokens. A quality the engine's filter does not read here is never dropped. */
 const OWN_KEYS: ReadonlySet<string> = new Set([
@@ -64,10 +68,14 @@ export const STATIC_LEGEND_RULE_DOESNT_APPLY = defineRule<IrStatic>({
     'The "legend rule" doesn\'t apply to Slivers you control.',
     'The “legend rule” doesn’t apply to Slivers you control.',
     'The "legend rule" doesn\'t apply to creatures you control.',
+    'The "legend rule" doesn\'t apply to tokens you control.',
+    'The "legend rule" doesn\'t apply to creature tokens you control.',
   ],
   rejects: [
     'The "legend rule" doesn\'t apply to Slivers you control',
     'The "legend rule" doesn\'t apply to Slivers.',
+    'The "legend rule" doesn\'t apply to tokens.',
+    'The "legend rule" doesn\'t apply to tokens your opponents control.',
     'The "legend rule" doesn\'t apply to Slivers your opponents control.',
     'The "legend rule" doesn\'t apply to other Slivers you control.',
     'The "legend rule" doesn\'t apply to Slivers you control and gain 1 life.',
@@ -80,7 +88,7 @@ export const STATIC_LEGEND_RULE_DOESNT_APPLY = defineRule<IrStatic>({
     // The words up to the group decide whether this is the statement at all: their failure is no trace in the diagnostics.
     const head = quiet(pattern(/the ["“]legend rule["”] doesn['’]t apply to /iu))(ctx, pos);
     if (!head.ok) return head;
-    const subject = quiet(family<IrNoun>('noun', PLAIN))(ctx, head.pos);
+    const subject = quiet(family<IrNoun>('noun', LEGEND_GROUP))(ctx, head.pos);
     if (!subject.ok) return subject;
     if (!isOwnGroup(subject.value)) return fail(ctx, pos);
     const end = literal('.')(ctx, subject.pos);

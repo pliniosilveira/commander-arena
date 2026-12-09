@@ -116,15 +116,10 @@ function basePtForCount(
   return basePtOf(ptBase, effectsOn(state, obj.id));
 }
 
-function countFresh(
-  state: GameState,
-  filter: ObjectFilter,
-  source: GameObject,
-  keywordsOf: KeywordsOf | undefined,
-): number {
-  const zone = filter.zone ?? (filter.stackKind ? 'stack' : 'battlefield');
+/** The context a count reads an object with: "you" is the controller of `source`, and `source` is what "other" leaves out. */
+function countContext(state: GameState, filter: ObjectFilter, source: GameObject) {
   const chosen = chosenOf(state, source.id);
-  const ctx = {
+  return {
     controller: controllerOf(state, source),
     source: source.id,
     ...(chosen === undefined ? {} : { sourceChosen: chosen }),
@@ -135,30 +130,84 @@ function countFresh(
       ? { attackers: (state.combat?.attackers ?? []).map((a) => a.object) }
       : {}),
   };
+}
+
+/** Whether one object is counted by the filter, read as a count reads (layers 1, 4 and 5, and the keywords after layer 6 or the base values only where the filter names them). */
+function countsObject(
+  state: GameState,
+  obj: GameObject,
+  filter: ObjectFilter,
+  ctx: ReturnType<typeof countContext>,
+  keywordsOf: KeywordsOf | undefined,
+): boolean {
+  // D-149: the keywords the object has after layer 6, only where the filter names one (the view keeps its mana value read lazily).
+  const view = (): FilterSubject => {
+    const typed = typeViewOf(state, obj);
+    // CR 208.4b: only a count that says "with base power N" or "with base power or toughness N" reads the base values.
+    const based = !readsBasePt(filter)
+      ? typed
+      : (() => {
+          const base = basePtForCount(state, obj, typed);
+          return Object.create(typed, {
+            basePower: { value: base.power, enumerable: true },
+            baseToughness: { value: base.toughness, enumerable: true },
+          }) as FilterSubject;
+        })();
+    return keywordsOf === undefined || !namesKeywords(filter)
+      ? based
+      : Object.create(based, { keywords: { value: keywordsOf(obj), enumerable: true } });
+  };
+  return matchesFilterWith(state, obj, view, filter, ctx);
+}
+
+function countFresh(
+  state: GameState,
+  filter: ObjectFilter,
+  source: GameObject,
+  keywordsOf: KeywordsOf | undefined,
+): number {
+  const zone = filter.zone ?? (filter.stackKind ? 'stack' : 'battlefield');
+  const ctx = countContext(state, filter, source);
   let total = 0;
   for (const id of objectsInZone(state, zone)) {
     const obj = state.objects[id];
     if (obj === undefined) continue;
-    // D-149: the keywords the object has after layer 6, only where the filter names one (the view keeps its mana value read lazily).
-    const view = (): FilterSubject => {
-      const typed = typeViewOf(state, obj);
-      // CR 208.4b: only a count that says "with base power N" or "with base power or toughness N" reads the base values.
-      const based = !readsBasePt(filter)
-        ? typed
-        : (() => {
-            const base = basePtForCount(state, obj, typed);
-            return Object.create(typed, {
-              basePower: { value: base.power, enumerable: true },
-              baseToughness: { value: base.toughness, enumerable: true },
-            }) as FilterSubject;
-          })();
-      return keywordsOf === undefined || !namesKeywords(filter)
-        ? based
-        : Object.create(based, { keywords: { value: keywordsOf(obj), enumerable: true } });
-    };
-    if (matchesFilterWith(state, obj, view, filter, ctx)) total += 1;
+    if (countsObject(state, obj, filter, ctx, keywordsOf)) total += 1;
   }
   return total;
+}
+
+/** A filter with its `other` taken off, kept by identity so the count of `countForSource` stays cached for it. */
+const withoutOther = new WeakMap<ObjectFilter, ObjectFilter>();
+
+/**
+ * CR 613.4c, 611.3a (Heroes' Podium, "Each legendary creature you control gets +1/+1 for each other legendary creature you control"): "other" in an amount a static ability counts for the
+ * permanent it is applied to means other than that permanent, the one the bonus goes to, not other than the permanent with the ability. For the permanent that has the ability itself
+ * (`~ gets +1/+1 for each other creature`) the two are the same, and so the plain count is used. Otherwise the count leaves out `recipient` and counts the source if it matches.
+ */
+function countForRecipient(
+  state: GameState,
+  filter: ObjectFilter,
+  source: GameObject,
+  recipient: GameObject,
+  keywordsOf?: KeywordsOf,
+): number {
+  if (filter.other !== true || recipient.id === source.id) {
+    return countForSource(state, filter, source, keywordsOf);
+  }
+  let plain = withoutOther.get(filter);
+  if (plain === undefined) {
+    const { other: _other, ...rest } = filter;
+    plain = rest;
+    withoutOther.set(filter, plain);
+  }
+  const zone = plain.zone ?? (plain.stackKind ? 'stack' : 'battlefield');
+  // The plain count of `countForSource` already leaves the source out only through `other`, which `plain` has not, so it counts the source and the recipient when they match.
+  const ctx = countContext(state, plain, source);
+  const all = countForSource(state, plain, source, keywordsOf);
+  const recipientCounted =
+    recipient.zone === zone && countsObject(state, recipient, plain, ctx, keywordsOf);
+  return all - (recipientCounted ? 1 : 0);
 }
 
 /**
@@ -399,6 +448,11 @@ function sharedCreatureTypesCount(state: GameState, recipient: GameObject): numb
   return n;
 }
 
+/** The greatest number `obj` noted this turn (`notesExiledManaValue`, `rules/exile-notes.ts`): 0 when it noted none (CR 604.3: a characteristic-defining ability works in every zone, and off the battlefield nothing is noted). */
+export function greatestNoted(state: GameState, obj: GameObject): number {
+  return obj.exileNotes?.turn === state.turn.number ? obj.exileNotes.greatest : 0;
+}
+
 /** The number a static ability's or a characteristic-defining ability's amount stands for right now. */
 export function staticAmountOf(
   state: GameState,
@@ -419,6 +473,8 @@ export function staticAmountOf(
   }
   // CR 205.3m, 613.4c (Coat of Arms): the other creatures on the battlefield with a creature type the permanent affected has, each counted once.
   if (amount.kind === 'sharedCreatureTypes') return sharedCreatureTypesCount(state, recipient);
+  // CR 105.2, 613.4c (Knight of New Alara): the colors the permanent affected has after layers 1, 4 and 5.
+  if (amount.kind === 'colorsOfAffected') return typeViewOf(state, recipient).colors.length;
   // CR 121.1, 613.4c (issue 128, Knowledge Is Power): the cards the controller has drawn so far this turn.
   if (amount.kind === 'cardsDrawnThisTurn')
     return getSeat(state, controllerOf(state, source)).cardsDrawnThisTurn;
@@ -437,6 +493,14 @@ export function staticAmountOf(
       ).length * (amount.factor ?? 1)
     );
   }
+  // CR 122.1, 102.2, 613.4c (Mycosynth Fiend): the poison counters the opponents of the controller have between them, as the characteristics are worked out.
+  if (amount.kind === 'opponentsPoisonCounters') {
+    const you = controllerOf(state, source);
+    return (
+      opponentsOf(state, you).reduce((sum, seat) => sum + getSeat(state, seat).poison, 0) *
+      (amount.factor ?? 1)
+    );
+  }
   // CR 104.3, 800.4a (Rampant Frogantua): every player who has lost the game, the controller included, as the characteristics are worked out.
   if (amount.kind === 'playersLost')
     return state.seats.filter((seat) => seat.hasLost).length * (amount.factor ?? 1);
@@ -445,6 +509,8 @@ export function staticAmountOf(
   if (amount.kind === 'commanderCasts')
     return commandersCastCount(state, controllerOf(state, source));
   if (amount.kind === 'partySize') return partySizeForSource(state, source);
+  // CR 604.3 (Bell Borca): the greatest number the permanent noted this turn.
+  if (amount.kind === 'greatestNoted') return greatestNoted(state, source);
   if (amount.kind === 'colorsAmong') return colorsAmongForSource(state, amount.filter, source);
   if (amount.kind === 'countersAmong')
     return countersAmongForSource(state, amount.filter, amount.counter, source);
@@ -453,7 +519,9 @@ export function staticAmountOf(
   if (amount.kind === 'greatestManaValueAmong')
     return greatestManaValueAmongForSource(state, amount.filter, source);
   if (amount.kind === 'times')
-    return amount.factor * countForSource(state, amount.of.filter, source, keywordsOf);
+    return (
+      amount.factor * countForRecipient(state, amount.of.filter, source, recipient, keywordsOf)
+    );
   // D-131: "the number of Zombies on the battlefield plus the number of Zombie cards in all graveyards".
   // CR 604.3, 208.2a: and "1 plus the number of card types among cards in your opponents' graveyards" (a number, a count of card types).
   if (amount.kind === 'sum') {
@@ -464,14 +532,14 @@ export function staticAmountOf(
           ? part
           : part.kind === 'cardTypesAmong'
             ? cardTypesAmongForSource(state, part.filter, source)
-            : countForSource(state, part.filter, source, keywordsOf)),
+            : countForRecipient(state, part.filter, source, recipient, keywordsOf)),
       0,
     );
   }
   // CR 205.2a, 604.3: the card types among the cards of a zone other than the battlefield.
   if (amount.kind === 'cardTypesAmong')
     return cardTypesAmongForSource(state, amount.filter, source);
-  return countForSource(state, amount.filter, source, keywordsOf);
+  return countForRecipient(state, amount.filter, source, recipient, keywordsOf);
 }
 
 /** What the characteristic-defining abilities of an object set: a number for each of power and toughness it defines. */

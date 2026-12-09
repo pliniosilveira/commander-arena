@@ -207,6 +207,8 @@ export function beginCast(
   } = {},
   /** The permanent type a card cast from the graveyard by `playFromGraveyardEachType` counts as (a card with several types: the player chooses one). */
   permanentType?: CardType,
+  /** CR 702.102a (Fuse): both halves of the split card are cast as one spell. */
+  fused = false,
 ): Result {
   const obj = getObject(state, objectId);
   // CR 722.3c (D-214): the copy of a prepare spell is cast as its own face.
@@ -230,7 +232,7 @@ export function beginCast(
           // CR 709.3: the half of a split card cast for a miracle a permanent gave it.
           alternative === 'miracle' ? face : 0,
         )
-      : !canCast(state, seat, obj, alternative, face)
+      : !canCast(state, seat, obj, alternative, face, fused)
   ) {
     return fail(
       alternative === 'flashback'
@@ -293,7 +295,12 @@ export function beginCast(
   const instantTap = resolving ? null : instantSpeedTapOf(state, seat, obj);
   // CR 601.2f (Rout): the mana the same permission has the caster pay in addition.
   const instantMana = resolving ? null : instantSpeedManaOf(state, seat, obj);
-  const moved = moveObject(state, { object: objectId, to: 'stack', face });
+  const moved = moveObject(state, {
+    object: objectId,
+    to: 'stack',
+    face,
+    ...(fused ? { fused: true as const } : {}),
+  });
   if (moved.kind !== 'done' || moved.newObject === null) return fail('The card could not move');
   const stackId = moved.newObject;
   // CR 722.3c, 601.2i (D-214): the prepared permanent loses the designation as the spell is cast (a cancelled cast restores the state before it).
@@ -653,10 +660,27 @@ function toKicker(state: GameState, events: GameEvent[]): Result {
     const only = casting.flashTargets ?? null;
     const kickedOk =
       asksKicker &&
-      targetsPossible(before, seat, spell, overloaded, true, only, alternative === 'bestow');
+      targetsPossible(
+        before,
+        seat,
+        spell,
+        overloaded,
+        true,
+        only,
+        alternative === 'bestow',
+        alternative === 'mutate',
+      );
     const unkickedOk =
-      targetsPossible(before, seat, spell, overloaded, false, only, alternative === 'bestow') &&
-      canPayRequest(before, seat, spell, { ...request, kicked: false });
+      targetsPossible(
+        before,
+        seat,
+        spell,
+        overloaded,
+        false,
+        only,
+        alternative === 'bestow',
+        alternative === 'mutate',
+      ) && canPayRequest(before, seat, spell, { ...request, kicked: false });
     if (kickedOk && !unkickedOk) {
       return afterKicker(
         patchObject(state, casting.object, { stack: { ...stack, kicked: true } }),

@@ -3,15 +3,10 @@
  * (CR 603.6a) and "~ dies or is put into exile from the battlefield" (CR 700.4, 603.6c, 603.10a). Each says what the text says;
  * what the engine can run is the lowering's business.
  */
-import { choice, fail, map, pattern, satisfy, sequence } from '../../combinators';
+import { choice, fail, map, pattern, sequence } from '../../combinators';
 import type { IrTrigger } from '../../ir/types';
 import { defineRule } from '../registry';
-import {
-  isPlainLandYouControl,
-  makeNoun,
-  permanentOrAttachedSubject,
-  triggerSubject,
-} from './subjects';
+import { makeNoun, permanentOrAttachedSubject, triggerSubject } from './subjects';
 
 const NOT_IN_WORD = '(?![\\p{L}\\p{N}])';
 
@@ -22,7 +17,7 @@ const ATTACHABLE_LEADING = ['~', 'another', 'a', 'an', 'equipped', 'enchanted'];
  * `trigger.enters-state`: "~ enters untapped", "~ enters tapped", "another creature you control enters untapped" (CR 603.6a: a
  * permanent entering the battlefield; CR 614.1c: a replacement effect may make it enter tapped, so how it entered is what it is
  * as the event is noticed). The state the permanent entered in, not one it was put in later. The engine's `entersBattlefield` with
- * `tapped`. A land you control is `trigger.landfall`'s ("a land you control enters" has no state in the engine).
+ * `tapped`. "A land you control enters" with no state is `trigger.landfall`'s.
  */
 export const TRIGGER_ENTERS_STATE = defineRule<IrTrigger>({
   id: 'trigger.enters-state',
@@ -39,6 +34,9 @@ export const TRIGGER_ENTERS_STATE = defineRule<IrTrigger>({
     '~ enters tapped',
     'another creature you control enters untapped',
     'a creature enters tapped',
+    // Tiller Engine (CR 603.6a, 614.1c): a land you control that entered tapped.
+    'a land you control enters tapped',
+    'a land you control enters untapped',
   ],
   rejects: [
     '~ enters',
@@ -47,13 +45,13 @@ export const TRIGGER_ENTERS_STATE = defineRule<IrTrigger>({
     '~ enter untapped',
     '~ enters untap',
     '~ enters tapped and attacking',
-    'a land you control enters untapped',
+    'a land enters under your control tapped',
     '~ dies untapped',
     '~ enters the battlefield tapped and',
   ],
   parse: (ctx, pos) => {
     const r = sequence(
-      satisfy(triggerSubject('trigger.enters-state'), (s) => !isPlainLandYouControl(s)),
+      triggerSubject('trigger.enters-state'),
       pattern(new RegExp(` enters(?: the battlefield)? (untapped|tapped)${NOT_IN_WORD}`, 'iu')),
     )(ctx, pos);
     if (!r.ok) return r;

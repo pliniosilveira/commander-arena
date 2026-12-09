@@ -460,7 +460,6 @@ describe('Citadel Siege: "at the beginning of combat on each opponent\'s turn" (
 
   test.each([
     "At the beginning of combat on each opponent's turns, tap target creature.",
-    "At the beginning of combat on each player's turn, tap target creature.",
     'At the beginning of combat on target opponent’s turn, tap target creature.',
   ])('near misses are not read: %s', (text) => {
     NOT_READ(text, 'creature');

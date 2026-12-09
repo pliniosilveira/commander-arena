@@ -129,6 +129,7 @@ import { runEmpowerJace } from './empower';
 import { requireAttackingPlayer } from './encore';
 import { gainEnergy, loseEnergy } from './energy';
 import { runEnterAttacking } from './enter-attacking';
+import { runEnterBlocking } from './enter-blocking';
 import { auraTokenCanEnterAttached, runEnterToken } from './enter-token';
 import { runGrantEntersWithCounters } from './enters-group';
 import { runGainEscape } from './escape-grant';
@@ -195,6 +196,7 @@ import {
   runPlayerCantCast,
   runPlayerLock,
   runPlayerProtectionFromChosen,
+  runPlayerProtectionFromChosenColor,
 } from './player-lock';
 import { runGrantPlayerManaAbility } from './player-mana';
 import { runPopulate } from './populate';
@@ -222,7 +224,12 @@ import { runRevealUntil } from './reveal-until';
 import { runRingTempts } from './ring';
 import { rollDice, rollDie } from './roll-die';
 import { runEachPlayerRollsBarHighest } from './roll-off';
-import { controlledCandidates, sacrificeCandidates, sacrificePermanent } from './sacrifice';
+import {
+  controlledCandidates,
+  sacrificeCandidates,
+  sacrificePermanent,
+  tapCandidates,
+} from './sacrifice';
 import { runChooseSacrifice, sacrificeInstructions } from './sacrifice-choice';
 import { runDiscard, runSearch } from './search';
 import { rememberSecretChoice, secretChoiceOf } from './secret-choice';
@@ -233,6 +240,7 @@ import {
   resolvePlayers,
   type SelectContext,
 } from './select';
+import { runWarpReveal, startShuffleOwned } from './shuffle-owned';
 import { recordTogether } from './simultaneous';
 import { runPair } from './soulbond';
 import { objectOrLki, sourceInfo } from './source-info';
@@ -518,6 +526,7 @@ export function runInstruction(
   if (instruction.kind === 'chooseMove') return runChooseMove(state, res, instruction);
   if (instruction.kind === 'chooseTap') return runChooseTap(state, res, instruction);
   if (instruction.kind === 'chooseEach') return runChooseEach(state, res, instruction);
+  if (instruction.kind === 'warpReveal') return runWarpReveal(state, res, instruction);
   if (instruction.kind === 'proliferate') return runProliferate(state, res, instruction, flow);
   if (instruction.kind === 'auraEntry') return runAuraEntry(state, res, instruction);
   if (instruction.kind === 'reselectAttack') return runReselectAttack(state, res, instruction);
@@ -740,6 +749,19 @@ export function runInstruction(
     ) {
       return done(state);
     }
+    // CR 608.2d, 701.26a (Kitt Kanto, Mayhem Diva): "you may tap two untapped creatures you control" with fewer than two: the player can't do it, so nothing is asked and it was not
+    // done (the "When you do" that follows reads that). One permanent is the choice of one, which a lone candidate leaves nothing to say no to either way.
+    if (
+      offered.kind === 'tap' &&
+      offered.objects.kind === 'choose' &&
+      offered.objects.anyNumber !== true &&
+      typeof offered.objects.count === 'number' &&
+      offered.objects.count >= 2 &&
+      tapCandidates(state, res.controller, res.source, offered.objects.filter).length <
+        offered.objects.count
+    ) {
+      return done(state);
+    }
     // D-258, CR 118.12a, 608.2d: "you may return an untapped Plains you control to its owner's hand" with no such permanent: the cost cannot be paid, so nothing is
     // asked and it was not paid (the "if you don't" that follows runs).
     if (
@@ -841,13 +863,9 @@ export function runInstruction(
       return { state, events: [], front: [], needs: result.decision };
     }
     // CR 400.7j: later parts of the effect can find the new object ("then return it").
-    // CR 712.21c (D-277): a melded permanent that left became two cards, and "it" finds both: the same is done to each.
+    // CR 712.21c, 730.3c (D-277): a melded or merged permanent that left became more than one object, and "it" finds all of them: the same is done to each.
     const movedObjects =
-      result.newObject === null
-        ? []
-        : result.alsoNewObject === undefined
-          ? [result.newObject]
-          : [result.newObject, result.alsoNewObject];
+      result.newObject === null ? [] : [result.newObject, ...(result.alsoNewObjects ?? [])];
     const lastMoved =
       instruction.notMoved === true
         ? (res.lastMoved ?? [])
@@ -1560,6 +1578,15 @@ function runEffect(
             if (obj === undefined) return false;
             const types = derive(state, obj).types;
             return types.includes('creature') && !types.includes('artifact');
+          }).length,
+          // CR 701.8, 608.2h (Kaya's Wrath): the creatures of the controller of the effect that were destroyed, tokens included, as they were as they were destroyed.
+          destroyedOwnCreatures: [...destroyed].filter((id) => {
+            const obj = state.objects[id];
+            return (
+              obj !== undefined &&
+              controllerOf(state, obj) === res.controller &&
+              derive(state, obj).types.includes('creature')
+            );
           }).length,
           destroyedOwnNontoken: [...destroyed].filter((id) => {
             const obj = state.objects[id];
@@ -2625,16 +2652,22 @@ function runEffect(
           ...(effect.runsAs === 'each' ? { as: seat } : {}),
         })),
       );
-    case 'forEachCreatedToken':
+    case 'forEachCreatedToken': {
       // CR 608.2c, 400.7j (Liberated Livestock): "For each of those tokens, ...": the effect is done once for each object the effect before it made or moved, one after the other,
       // with `moved` naming only that object while it runs.
+      // A sequence is taken apart so that each of its effects carries the token ("choose an Equipment, then attach it to the token", Goldwardens' Gambit): what a sequence queues
+      // runs later, after a decision, with whatever `moved` is by then.
+      const body = effect.effect.kind === 'sequence' ? effect.effect.effects : [effect.effect];
       return done(
         state,
         [],
         (res.createdTokens ?? [])
           .filter((id) => state.objects[id]?.zone === 'battlefield')
-          .map((id) => ({ kind: 'effect' as const, effect: effect.effect, moved: [id] })),
+          .flatMap((id) =>
+            body.map((each) => ({ kind: 'effect' as const, effect: each, moved: [id] })),
+          ),
       );
+    }
     case 'repeat': {
       // CR 608.2c, 701.38b ("For each Redhorn Pass vote, search ..."): the number is read as this instruction comes up, then the effect is done that many times, one after the other.
       const times = amountOf(state, effect.times, ctx, targets);
@@ -2686,7 +2719,10 @@ function runEffect(
       const lasts =
         effect.until === 'yourNextTurn'
           ? { until: { seat: res.controller, turnsTaken: taken + 1 } }
-          : { untilEndOfCombat: true as const };
+          : effect.until === 'endOfTurn'
+            ? // CR 514.2 (Hunter's Insight): "this turn" ends with the turn, not with the combat.
+              { untilEndOfTurn: true as const }
+            : { untilEndOfCombat: true as const };
       return done({
         ...state,
         delayedTriggers: [
@@ -2802,6 +2838,7 @@ function runEffect(
               ability: {
                 kind: 'triggered' as const,
                 trigger: { kind: 'dies' as const, what: {} },
+                ...(effect.targets === undefined ? {} : { targets: effect.targets }),
                 effect: effect.effect,
               },
             })),
@@ -2859,6 +2896,26 @@ function runEffect(
             ability: {
               kind: 'triggered' as const,
               trigger: { kind: 'dies' as const, what: effect.filter },
+              effect: effect.effect,
+            },
+          },
+        ],
+      });
+    case 'delayedBlocksTurn':
+      // CR 603.7, 603.7c, 509.1g, 514.2 (Noxious Assault): "Whenever a creature blocks this turn, ...": a delayed ability of the controller, made as the effect resolves, that triggers
+      // each time a creature the filter names is declared as a blocker until the end of the turn, once for each one; the blocker is its `triggerSubject`.
+      return done({
+        ...state,
+        delayedTriggers: [
+          ...state.delayedTriggers,
+          {
+            source: res.source,
+            controller: res.controller,
+            repeat: true as const,
+            untilEndOfTurn: true as const,
+            ability: {
+              kind: 'triggered' as const,
+              trigger: { kind: 'blocks' as const, what: effect.filter },
               effect: effect.effect,
             },
           },
@@ -3049,6 +3106,26 @@ function runEffect(
               ability,
               ...(readsMoved ? { movedBefore: ids } : {}),
             },
+          ],
+        });
+      }
+      // CR 603.7c, 122.6 (Foe-Razer Regent): "put two +1/+1 counters on it at the beginning of the next end step", about the permanent the trigger is about, bound as it is now
+      // (once it has left the battlefield it is a new object and nothing happens, CR 400.7).
+      if (effect.effect.kind === 'addCounters' && effect.effect.objects.kind === 'triggerSubject') {
+        const ids = resolveObjects(state, effect.effect.objects, ctx, targets).filter(
+          (id) => state.objects[id]?.zone === 'battlefield',
+        );
+        if (ids.length === 0) return done(state);
+        const ability: TriggeredAbility = {
+          kind: 'triggered',
+          trigger,
+          effect: { ...effect.effect, objects: { kind: 'boundObjects', ids } },
+        };
+        return done({
+          ...state,
+          delayedTriggers: [
+            ...state.delayedTriggers,
+            { source: res.source, controller: res.controller, ability },
           ],
         });
       }
@@ -3306,6 +3383,8 @@ function runEffect(
         kind: 'triggered',
         trigger: { kind: 'castSpell', filter: effect.filter, by: 'you' },
         effect: effect.effect,
+        // CR 603.3d (Showdown of the Skalds): the delayed ability's own targets are chosen as it goes on the stack.
+        ...(effect.targets === undefined ? {} : { targets: effect.targets }),
       };
       return done({
         ...state,
@@ -3863,6 +3942,9 @@ function runEffect(
     case 'enterAttacking':
       // CR 508.4 (D-151): creatures put onto the battlefield attacking (rules/enter-attacking.ts).
       return runEnterAttacking(state, res, effect, ctx, targets);
+    case 'enterBlocking':
+      // CR 506.3, 509.1g (Brimaz): creatures put onto the battlefield blocking (rules/enter-blocking.ts).
+      return runEnterBlocking(state, res, effect, ctx, targets);
     case 'mayPlay':
       // D-151: "You may play that card this turn" (rules/impulse.ts).
       return runMayPlay(state, res, effect, ctx);
@@ -5421,6 +5503,7 @@ function runEffect(
               : { kinds: effect.take.kinds, kindAt: 0, picked: [] as ObjectId[] }),
             // CR 701.20a (D-396): "Reveal the top five cards of your library" shows every one of them.
             ...(effect.revealAll === true ? { revealAll: true as const } : {}),
+            ...(effect.movedIsRest === true ? { movedIsRest: true as const } : {}),
             rest: effect.rest,
             chosen: null,
           },
@@ -5945,6 +6028,10 @@ function runEffect(
         ],
       );
 
+    case 'shuffleOwnedRevealPut':
+      // CR 701.24, 701.20a (Warp World): every permanent a player owns goes into their library, then the rest in stages (rules/shuffle-owned.ts).
+      return startShuffleOwned(state, effect, ctx, targets);
+
     case 'chooseOnePerOpponentDestroy':
       // CR 608.2d, 701.8 (Ultimate Magic: Meteor): the controller chooses one permanent for each opponent, in turn order (rules/choose-each.ts).
       return done(
@@ -5955,6 +6042,7 @@ function runEffect(
             kind: 'chooseEach',
             filter: effect.filter,
             perOpponent: true,
+            ...(effect.greatest === undefined ? {} : { greatest: effect.greatest }),
             seats: opponentsOf(state, res.controller),
             picked: [],
             chosen: null,
@@ -6244,6 +6332,10 @@ function runEffect(
     case 'grantPlayerProtectionFromChosenPlayer':
       // CR 702.16k (Guardian Archon): protection from the player the source chose secretly (`rules/player-lock.ts`).
       return runPlayerProtectionFromChosen(state, effect, ctx, targets);
+
+    case 'grantPlayerProtectionFromChosenColor':
+      // CR 702.16, 608.2d (Seht's Tiger): protection from the color a `chooseColor` of this resolution chose (`rules/player-lock.ts`).
+      return runPlayerProtectionFromChosenColor(state, effect, ctx, targets);
 
     case 'playerCantCastSpells':
       // CR 101.2, 611.2a: the players can't cast spells until end of turn (`rules/player-lock.ts`).

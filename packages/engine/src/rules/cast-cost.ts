@@ -67,7 +67,7 @@ import { escapeOf, grantedEscapeOf } from './escape-grant';
 import { faceDownByAlternative, faceDownSpellFields, isFaceDown } from './face-down';
 import { graveyardPlayPermission } from './graveyard-play';
 import { harmonizeReduction } from './harmonize';
-import { asFace } from './layouts';
+import { asFace, printedFaceOf } from './layouts';
 import { libraryCastSacrificeOf } from './library-cast-cost';
 import { grantedMiracleCost } from './mana-cost-keyword-grant';
 import { applyPaymentPlan, planFor } from './mana-engine';
@@ -162,6 +162,7 @@ export function isNamedAlternative(
     alternative === 'evoke' ||
     alternative === 'dash' ||
     alternative === 'bestow' ||
+    alternative === 'mutate' ||
     alternative === 'spectacle' ||
     alternative === 'freerunning' ||
     alternative === 'escape' ||
@@ -199,7 +200,7 @@ export function alternativeOfStack(
 function faceOfSpell(state: GameState, spell: GameObject): CardFace | null {
   const card = printedCard(spell);
   if (card === null) return null;
-  return definitionOf(state, card).faces[spell.face] ?? null;
+  return printedFaceOf(definitionOf(state, card), spell);
 }
 
 /**
@@ -211,8 +212,10 @@ export function castAs(
   seat: SeatId,
   face: number,
   alternative?: CastAlternative,
+  /** CR 702.102a: cast fused, both halves of a split card. */
+  fused = false,
 ): GameObject {
-  const spell = { ...asFace(obj, face), controller: seat };
+  const spell = { ...asFace(obj, face, fused), controller: seat };
   // CR 702.37c, 708.4: a card cast with its morph ability is turned face down before it is cast: every effect and cost that reads the spell sees a 2/2 face-down creature.
   const downBy = faceDownByAlternative(alternative);
   return downBy !== null ? { ...spell, ...faceDownSpellFields(downBy, 1) } : spell;
@@ -740,17 +743,24 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   // CR 702.56a (Psionic Ritual, "Replicate—Tap an untapped Horror you control"): a replicate cost that taps permanents is paid once for each time the caster chose, so that many are tapped;
   // `validateCard` refuses a face that also has a `tapPermanents` alternative cost.
   const replicaTap = replicate?.find((c) => c.kind === 'tapPermanents');
+  // CR 702.34a, 118.9, 118.3 (Battle Screech, "Flashback—Tap three untapped white creatures you control."): the permanents a flashback cost taps, chosen once the mana is paid.
+  const flashbackTapCost =
+    alternative === 'flashback'
+      ? (flashbackCostOf(face)?.find((c) => c.kind === 'tapPermanents') ?? null)
+      : null;
   const tap =
     tapAlt !== null
       ? { filter: tapAlt.filter, count: tapAlt.count }
       : additionalTap !== null
         ? additionalTap
-        : escalateTap?.kind === 'tapPermanents' && escalatedModes > 0
-          ? { filter: escalateTap.filter, count: escalateTap.count * escalatedModes }
-          : replicaTap?.kind === 'tapPermanents'
-            ? { filter: replicaTap.filter, count: replicaTap.count * (request.replicas ?? 0) }
-            : // CR 601.2h, 118.8 (Tegwyll's Scouring): the permanents the spell's own flash permission has the caster tap, recorded on the spell as it was cast.
-              (spell.stack?.instantSpeedTap ?? null);
+        : flashbackTapCost?.kind === 'tapPermanents'
+          ? { filter: flashbackTapCost.filter, count: flashbackTapCost.count }
+          : escalateTap?.kind === 'tapPermanents' && escalatedModes > 0
+            ? { filter: escalateTap.filter, count: escalateTap.count * escalatedModes }
+            : replicaTap?.kind === 'tapPermanents'
+              ? { filter: replicaTap.filter, count: replicaTap.count * (request.replicas ?? 0) }
+              : // CR 601.2h, 118.8 (Tegwyll's Scouring): the permanents the spell's own flash permission has the caster tap, recorded on the spell as it was cast.
+                (spell.stack?.instantSpeedTap ?? null);
   // Issue 159: a `sacrificeFromGraveyard` alternative cost also sacrifices that many permanents the caster controls (chosen like an additional cost's sacrifice).
   const sacAlt =
     alternative === 'sacrificeFromGraveyard'

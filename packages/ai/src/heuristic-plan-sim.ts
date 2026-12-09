@@ -108,7 +108,12 @@ export function windowOf(view: GameView, d: PendingDecision): Window | null {
 const same = (a: Action, o: PriorityDecision['options'][number]): boolean => {
   if (a.kind !== o.kind) return false;
   if (a.kind === 'castSpell' && o.kind === 'castSpell') {
-    return a.object === o.object && a.alternative === o.alternative && a.face === o.face;
+    return (
+      a.object === o.object &&
+      a.alternative === o.alternative &&
+      a.face === o.face &&
+      a.fused === o.fused
+    );
   }
   if (a.kind === 'activate' && o.kind === 'activate') {
     return a.object === o.object && a.abilityIndex === o.abilityIndex;

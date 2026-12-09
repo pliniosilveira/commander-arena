@@ -4,11 +4,14 @@
  * the permanent's controller. `moveObject` (zones.ts) asks `opponentGraveyardReplacement` for every move to a graveyard of a card, so destruction, mill, discard, a spell that
  * resolves and the rest are all covered. A replacement is read from the battlefield as the event begins (CR 614.12); the oldest permanent's applies when several do (CR 616.1, `docs/ROADMAP.md`).
  */
+
 import type { SeatId } from '../ids';
 import { definitionOf } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
 import { derive } from './derive';
+import { printedFaceOf } from './layouts';
+import { manaSpentOf } from './mana-spent';
 
 /** The counter the card is exiled with, or null when no permanent replaces it going to its owner's graveyard. */
 export function opponentGraveyardReplacement(state: GameState, card: GameObject): string | null {
@@ -33,13 +36,35 @@ export function opponentGraveyardReplacement(state: GameState, card: GameObject)
 }
 
 /**
+ * "If ~ would enter and it wasn't cast or no mana was spent to cast it, exile it instead." (Primeval Spawn; CR 614.1a, 614.12, 601.2h): whether `obj` (about to enter the battlefield, from
+ * the stack or another zone) has that ability on its printed face `face` and is neither a spell that was cast nor one with mana spent on it. A copy of a spell was not cast (CR 707.10).
+ */
+export function exilesItselfInsteadOfEntering(
+  state: GameState,
+  obj: GameObject,
+  face: number,
+): boolean {
+  if (obj.card === null) return false;
+  const printed = definitionOf(state, obj.card).faces[face];
+  if (
+    printed?.abilities.some(
+      (a) => a.kind === 'replacement' && a.replacement.kind === 'exileUnlessCastWithMana',
+    ) !== true
+  ) {
+    return false;
+  }
+  const cast = obj.zone === 'stack' && obj.stack?.kind === 'spell' && obj.copyOf === undefined;
+  return !cast || manaSpentOf(obj) === 0;
+}
+
+/**
  * "If ~ would be put into a graveyard from anywhere, exile it instead." (Luminous Phantom, issue 839; CR 614.1a, 614.6, 400.3): whether the object has that ability itself, as it is as the
  * event begins (CR 614.12). The printed face it has up is looked at first, which costs nothing and is false for almost every object; a permanent that lost its abilities no longer has it
  * (`derive`). A token is no card and is never put into a graveyard as one (CR 111.1).
  */
 export function exilesItselfInsteadOfGraveyard(state: GameState, obj: GameObject): boolean {
   if (obj.card === null) return false;
-  const printed = definitionOf(state, obj.card).faces[obj.face];
+  const printed = printedFaceOf(definitionOf(state, obj.card), obj);
   if (
     printed?.abilities.some(
       (a) => a.kind === 'replacement' && a.replacement.kind === 'exileInsteadOfGraveyard',

@@ -158,8 +158,19 @@ export function restrictionAllows(
     // Issue 115 (Corrupted Crossroads, CR 106.6, 702.114a): "a spell with devoid": the spell has the keyword; a colorless spell without it does not do (the card's ruling).
     if (restriction.devoid === true && !('devoid' in target && target.devoid === true))
       return false;
+    // CR 106.6, 205.4a (Plaza of Heroes): "a legendary spell": the spell is legendary as it is cast.
+    if (restriction.legendary === true && !('legendary' in target && target.legendary === true)) {
+      return false;
+    }
     // CR 105.2c, 106.6: "colorless spells": the spell has no color (a spell that does not say its colors is not known to be colorless).
     if (restriction.colorless === true && !('colors' in target && target.colors?.length === 0)) {
+      return false;
+    }
+    // CR 105.2b, 106.6: "a multicolored spell": two or more colors (a spell that does not say its colors is not known to be multicolored).
+    if (
+      restriction.multicolored === true &&
+      !('colors' in target && target.colors !== undefined && target.colors.length >= 2)
+    ) {
       return false;
     }
     // CR 105.2a, 106.6: "monocolored spells of that color": exactly one color, and it is the one named.

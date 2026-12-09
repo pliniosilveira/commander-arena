@@ -231,6 +231,69 @@ export const EFFECT_RESTRICT_EXCEPT = defineRule<Clauses>({
 });
 
 /**
+ * `effect.restrict-except-haste`: "target creature with haste can't be blocked this turn except by creatures with haste" (Speed, Young Avenger, CR 509.1b, 702.10, 611.2a): the
+ * engine's `restrict` of `cantBeBlocked` with `blockers`, the creatures that can't block it (every creature without haste, read as the blockers are declared). The creatures that are
+ * targets are those of `effect.restrict`. Not read: another keyword ("except by creatures with flying" has its own static rule), "except by creature", a missing "this turn", a
+ * source that is not a target, a rider after the exception.
+ */
+export const EFFECT_RESTRICT_EXCEPT_HASTE = defineRule<Clauses>({
+  id: `${RULE}-except-haste`,
+  family: 'effect',
+  leading: ['target', 'up', 'one', 'another'],
+  cites: [
+    'CR 509.1b (Declare Blockers Step)',
+    'CR 702.10 (Haste)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 613.11 (Interaction of Continuous Effects)',
+    'CR 514.2 (Cleanup Step)',
+  ],
+  examples: [
+    "target creature with haste can't be blocked this turn except by creatures with haste",
+    'target creature can’t be blocked this turn except by creatures with haste',
+    "another target creature you control can't be blocked this turn except by creatures with haste",
+  ],
+  rejects: [
+    "target creature can't be blocked this turn except by creatures with flying",
+    "target creature can't be blocked this turn except by creature with haste",
+    "target creature can't be blocked this turn except by creatures with haste.",
+    "target creature can't be blocked except by creatures with haste",
+    "target creature can't block this turn except by creatures with haste",
+    "target creature can't be blocked this turn except by creatures with haste and draw a card",
+    "target creature can't be blocked this turn except by creatures with first strike",
+    "~ can't be blocked this turn except by creatures with haste",
+  ],
+  parse: single(
+    `${RULE}-except-haste`,
+    chain(targetCreatures, (objects) =>
+      map(
+        spanned(
+          pattern(
+            /(?: can['’]t be blocked this turn except by creatures with haste)(?![\p{L}\p{N}])/iu,
+          ),
+        ),
+        (tailed) => [objects, tailed] as const,
+      ),
+    ),
+    ([objects, { span }]) => {
+      const kind: IrArg = {
+        kind: 'restrictionKind',
+        restriction: 'cantBeBlocked',
+        blockers: { types: ['creature'], notKeywords: ['haste'], raw: 'creatures with haste' },
+        span,
+        rule: `${RULE}-except-haste`,
+      };
+      const duration: IrDuration = {
+        kind: 'duration',
+        scope: 'thisTurn',
+        span,
+        rule: `${RULE}-except-haste`,
+      };
+      return { verb: 'restrict', args: { objects, restriction: kind }, duration };
+    },
+  ),
+});
+
+/**
  * `effect.restrict-all`: "creatures your opponents control attack this turn if able", "creatures
  * you control can't be blocked this turn" (CR 509.1b, 508.1d, 611.2a, 611.2c: the creatures are those
  * the words describe when the effect begins, and a creature that comes later is not affected). Every
@@ -574,6 +637,7 @@ export const EFFECT_RESTRICT_ATTACK_BLOCK = defineRule<Clauses>({
 export const RESTRICT_RULES = [
   // Before `effect.restrict`, whose words are a prefix of these.
   EFFECT_RESTRICT_EXCEPT,
+  EFFECT_RESTRICT_EXCEPT_HASTE,
   EFFECT_RESTRICT_ATTACK_BLOCK,
   EFFECT_RESTRICT,
   EFFECT_RESTRICT_ALL,

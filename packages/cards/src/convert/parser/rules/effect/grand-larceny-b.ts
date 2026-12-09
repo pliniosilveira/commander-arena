@@ -12,9 +12,12 @@ import { makeNoun } from '../trigger/subjects';
 import { flag } from './dragons';
 import { type Clauses, makeClause, single } from './operands';
 
-/** The player who does it: "that player" (the player of the trigger, or the one the text named before) or one target player or opponent. */
+/**
+ * The player who does it: "that player" (the player of the trigger, or the one the text named before), one target player or opponent, or the opponents with three or more poison counters
+ * (Ixhel, Scion of Atraxa: "each opponent who has three or more poison counters exiles the top card of their library face down").
+ */
 const SUBJECT = choice<IrNoun>(
-  family<IrNoun>('noun', { only: ['noun.that-player'] }),
+  family<IrNoun>('noun', { only: ['noun.that-player', 'noun.each-player-with-poison'] }),
   satisfy(
     family<IrNoun>('noun', { only: ['noun.player'] }),
     (noun) => noun.det === 'target' && noun.anyNumber !== true,
@@ -32,9 +35,10 @@ const TOP_ID = 'effect.player-exiles-top-of-their-library';
 export const EFFECT_PLAYER_EXILES_TOP = defineRule<Clauses>({
   id: TOP_ID,
   family: 'effect',
-  leading: ['that', 'target'],
+  leading: ['that', 'target', 'each'],
   cites: ['CR 701.13 (Exile)', 'CR 401.1 (Library)', 'CR 603.2 (Handling Triggered Abilities)'],
   examples: [
+    'each opponent who has three or more poison counters exiles the top card of their library face down',
     'that player exiles the top card of their library',
     'that player exiles the top two cards of their library',
     'target opponent exiles the top four cards of their library',
@@ -45,6 +49,7 @@ export const EFFECT_PLAYER_EXILES_TOP = defineRule<Clauses>({
   ],
   rejects: [
     'each opponent exiles the top card of their library',
+    'each opponent who has three or more poison counters exiles the top card of your library',
     'that player exiles the top card of your library',
     'that player exiles the top one cards of their library',
     'that player exiles the top card of their library face up',

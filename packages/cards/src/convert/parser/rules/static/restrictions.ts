@@ -55,8 +55,14 @@ export const STATIC_SELF = defineRule<IrStatic>({
     // CR 609.4, 702.3b (Weathered Sentinels): the players it may attack as though it didn't have defender are those who attacked its controller during their last turn.
     "~ can attack players who attacked you during their last turn as though it didn't have defender.",
     "~ can attack as though it didn't have defender.",
+    // CR 509.1c (Nacatl War-Pride): a requirement on the defending player, met by exactly one blocker.
+    '~ must be blocked by exactly one creature if able.',
   ],
   rejects: [
+    '~ must be blocked by exactly one creature if able',
+    '~ must be blocked by exactly two creatures if able.',
+    '~ must be blocked by one creature if able.',
+    '~ must be blocked by exactly one creature.',
     "~ can attack players who attacked you during their last turn as though they didn't have defender.",
     "~ can attack players who attacked you during their last turn as though it didn't have defender",
     "~ can attack players who attacked you this turn as though it didn't have defender.",

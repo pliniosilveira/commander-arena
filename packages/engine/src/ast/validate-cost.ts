@@ -255,6 +255,7 @@ const ALTERNATIVE_KINDS: readonly AlternativeCost['kind'][] = [
   'evoke',
   'dash',
   'bestow',
+  'mutate',
   'spectacle',
   'freerunning',
   'escape',
@@ -655,8 +656,8 @@ export function checkAbilityCostReduction(
     checkObjectsAbilityReduction(s, path, out);
     return;
   }
-  if (s.abilities === 'firstTargetingYourCreature') {
-    // CR 602.2b (Professor Hojo): the amount alone, read as a cost reduction's is.
+  if (s.abilities === 'firstTargetingYourCreature' || s.abilities === 'boast') {
+    // CR 602.2b (Professor Hojo, Dragonkin Berserker's Boast): the amount alone, read as a cost reduction's is.
     if (typeof s.amount === 'number') {
       if (!isCount(s.amount) || s.amount < 1) {
         issue(out, `${path}.amount`, 'a cost reduction must be a positive integer');

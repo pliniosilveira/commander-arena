@@ -322,6 +322,19 @@ export function lowerAmount(
         if (sacrificed !== null) return sacrificed;
         return { ok: true, value: { kind: 'thisWay', what: 'sacrificed' }, rule };
       }
+      // CR 608.2c, 122.1 (Ashling the Pilgrim): "remove all +1/+1 counters from ~, and it deals that much damage ...": right after an instruction that removed all the counters of a kind,
+      // "that much" is how many it removed (the engine's `thisWay`), not the amount of an event.
+      if (
+        amount.thatMany !== true &&
+        amount.life !== true &&
+        amount.scry !== true &&
+        amount.excess !== true &&
+        ctx.lastEffectKind === 'removeAllCounters'
+      ) {
+        const removed = needs('thisWay');
+        if (removed !== null) return removed;
+        return { ok: true, value: { kind: 'thisWay', what: 'countersRemoved' }, rule };
+      }
       // "You gain that much life" (stage P29, D-133): the damage of the event that caused the trigger; `validateCard`
       // checks the trigger is one that has it.
       const blocked = needs('triggerDamage');
@@ -342,6 +355,12 @@ export function lowerAmount(
       const blocked = needs('triggerAttackerCount');
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'triggerAttackerCount' }, rule };
+    }
+    case 'blockersOfTriggerSubject': {
+      // CR 509.1h (She-Hulk, Wallbreaker): "for each creature blocking it"; `validateCard` refuses it where the trigger is not about a creature becoming blocked.
+      const blocked = needs('blockersOfTriggerSubject');
+      if (blocked !== null) return blocked;
+      return { ok: true, value: { kind: 'blockersOfTriggerSubject' }, rule };
     }
     case 'cardTypesAmongThoseCards': {
       // CR 205.2a, 603.2c: "for each card type among those cards": the cards of a batch trigger; `validateCard` refuses it where the trigger has no cards.
@@ -507,6 +526,9 @@ export function lowerAmount(
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'energyPaidOrLostThisTurn' }, rule };
     }
+    case 'greatestNoted':
+      // Only a defined power or toughness reads the notes (`lowerDefinedPt`); anywhere else it is not lowered.
+      return { ok: false, needs: [], at: amount.span, rule };
     case 'partySize': {
       // CR 700.8 (Archpriest of Iona, Malakir Blood-Priest): the party of the controller, counted as the instruction runs.
       const blocked = needs('partySize');
@@ -1008,6 +1030,15 @@ export function lowerAmount(
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'opponentCount' }, rule };
     }
+    case 'opponentsPoison': {
+      // CR 122.1, 102.2 (Phyrexian Swarmlord): the poison counters the opponents have between them, read as the instruction runs.
+      const blocked = needs('opponentsPoisonCounters');
+      if (blocked !== null) return blocked;
+      return { ok: true, value: { kind: 'opponentsPoisonCounters' }, rule };
+    }
+    case 'affectedControllerPoison':
+      // Read by a pump effect's count only (`lowerCountedPtStep`): as another instruction's amount it names no object the engine reads.
+      return { ok: false, needs: [], at: amount.span, rule };
     case 'playersLost':
       // Read by a static ability's "+N/+N for each" only (`lowerStaticPtStep`): as an instruction's amount it is not a number the engine reads.
       return { ok: false, needs: [], at: amount.span, rule };
@@ -1123,7 +1154,8 @@ export function lowerAmount(
       // CR 608.2c (issue 144): "for each card put into your graveyard this way": the cards the move to the graveyard before it moved.
       const blocked = needs('movedCount');
       if (blocked !== null) return blocked;
-      if (ctx.lastEffectKind !== 'moveToZone')
+      // Dihada: after a reveal whose rest went into the graveyard, `moved` names exactly those cards (`lookAtTop.movedIsRest`).
+      if (ctx.lastEffectKind !== 'moveToZone' && !ctx.lastLookRestMoved)
         return { ok: false, needs: [], at: amount.span, rule };
       return { ok: true, value: { kind: 'movedCount' }, rule };
     }
@@ -1226,6 +1258,16 @@ export function lowerCountedPtStep(
 ): LowerResult<PtAmount> {
   if (typeof step !== 'number') return { ok: false, needs: [], at: count.span, rule };
   if (step === 0) return { ok: true, value: 0, rule };
+  // CR 122.1 (Phyresis Outbreak): "-1/-1 until end of turn for each poison counter its controller has": each creature's own count, the step its factor.
+  if (count.kind === 'affectedControllerPoison') {
+    const blocked = missingFeatures(['amount:affectedControllerPoison']);
+    if (blocked.length > 0) return { ok: false, needs: blocked, at: count.span, rule };
+    return {
+      ok: true,
+      value: { kind: 'affectedControllerPoison', ...(step === 1 ? {} : { factor: step }) },
+      rule,
+    };
+  }
   const counted = lowerAmount(count, ctx, rule);
   if (!counted.ok || step === 1) return counted;
   const missing = missingFeatures(['amount:times']);
@@ -1359,6 +1401,16 @@ export function lowerStaticPtStep(
       rule,
     };
   }
+  // CR 122.1, 102.2, 613.4c (Mycosynth Fiend): "+1/+1 for each poison counter your opponents have": the engine's `opponentsPoisonCounters`; the step is the factor.
+  if (count.kind === 'opponentsPoison') {
+    const missing = missingFeatures(['amount:opponentsPoisonCounters']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
+    return {
+      ok: true,
+      value: { kind: 'opponentsPoisonCounters', ...(step === 1 ? {} : { factor: step }) },
+      rule,
+    };
+  }
   // CR 104.3, 800.4a, 613.4c (Rampant Frogantua): "+10/+10 for each player who has lost the game": the engine's `playersLost`; the step is the factor.
   if (count.kind === 'playersLost') {
     const missing = missingFeatures(['amount:playersLost']);
@@ -1484,6 +1536,12 @@ export function lowerDefinedPt(
     }
     return { ok: true, value: { kind: 'lifeTotalOf', player: { kind: 'you' } }, rule };
   }
+  // CR 604.3 (Bell Borca, Spectral Sergeant): "equal to the greatest number noted for it this turn", the engine's `greatestNoted`.
+  if (count.kind === 'greatestNoted') {
+    const missing = missingFeatures(['amount:greatestNoted']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
+    return { ok: true, value: { kind: 'greatestNoted' }, rule };
+  }
   // CR 700.8, 604.3 (Archpriest of Iona): "equal to the number of creatures in your party", the engine's `partySize`.
   if (count.kind === 'partySize') {
     const lowered = lowerAmount(count, ctx, rule);
@@ -1590,6 +1648,7 @@ export const AMOUNT_NEEDS = [
   'amount:energyCounters',
   'amount:damagedExcessThisTurn',
   'amount:partySize',
+  'amount:greatestNoted',
   'amount:spellsCastThisTurn',
   'amount:greatestManaValueCast',
   'amount:cardsToGraveyardThisTurn',
@@ -1624,6 +1683,8 @@ export const AMOUNT_NEEDS = [
   'amount:extreme',
   'amount:opponentCount',
   'amount:playersLost',
+  'amount:opponentsPoisonCounters',
+  'amount:affectedControllerPoison',
   'amount:playerCount',
   'amount:opponentsWithMore',
   'amount:chosenPlayerLead',
@@ -1633,6 +1694,7 @@ export const AMOUNT_NEEDS = [
   'amount:triggerDamage',
   'amount:triggerTargetCount',
   'amount:triggerAttackerCount',
+  'amount:blockersOfTriggerSubject',
   'amount:triggerDamagedPlayerCount',
   'amount:cardTypesAmongTriggerCards',
   'amount:triggerSpellX',

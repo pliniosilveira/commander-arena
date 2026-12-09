@@ -204,6 +204,9 @@ function thisWayPhrase(what: ThisWayKind): string {
       return 'the number of permanents you sacrificed this way';
     case 'destroyed':
       return 'the number of permanents destroyed this way';
+    case 'destroyedOwnCreatures':
+      // Kaya's Wrath: the creatures the controller controlled that the destroy really destroyed.
+      return 'the number of creatures you controlled that were destroyed this way';
     case 'exiledCreatures':
       // Issue 81 (Mass Polymorph): the creatures an earlier exile exiled, tokens included.
       return 'the number of creatures exiled this way';
@@ -497,6 +500,9 @@ export function amountPhrase(amount: Amount, ctx: AmountContext = {}): string {
     case 'triggerDamagedPlayerCount':
       // CR 603.2c: "for each opponent dealt damage" of a batch damage trigger.
       return 'the number of opponents dealt damage';
+    case 'blockersOfTriggerSubject':
+      // CR 509.1h (She-Hulk, Wallbreaker): "for each creature blocking it".
+      return 'the number of creatures blocking it';
     case 'shortfall':
       // D-151 (CR 701.57): "the difference" between the limit and the mana value of the card found.
       return `the difference between ${amount.limit} and ${shortfallOf(amount.of)} mana value`;

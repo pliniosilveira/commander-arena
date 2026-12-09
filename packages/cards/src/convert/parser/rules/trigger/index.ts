@@ -33,6 +33,7 @@ import { ANGEL_TRIGGER_RULES } from './angels';
 import { ARTIFACT_TRIGGER_RULES } from './artifacts';
 import { ATTACK_A_PLAYER_TRIGGER_RULES } from './attack-a-player';
 import { ATTACKS_YOU_OR_WALKERS_TRIGGER_RULES } from './attacks-you-or-walkers';
+import { AVENGERS_TRIGGERS_TRIGGER_RULES } from './avengers-triggers';
 import { BLOCKED_BY_TRIGGER_RULES } from './blocked-by';
 import { BRAINSTEALER_G9_TRIGGER_RULES } from './brainstealer-g9';
 import { CAST_AND_DRAW_TRIGGER_RULES } from './cast-and-draw';
@@ -63,6 +64,7 @@ import { EXILE_CAST_TRIGGER_RULES } from './exile-cast';
 import { EXILE_COUNTER_TRIGGER_RULES } from './exile-counter';
 import { EXPEND_TRIGGER_RULES } from './expend';
 import { EXPLORES_TRIGGER_RULES } from './explores';
+import { FIGHTS_TRIGGER_RULES } from './fights';
 import { FINAL_CHAPTER_TRIGGER_RULES } from './final-chapter';
 import { FLINT_TRIGGER_RULES } from './flint';
 import { GALADRIEL_G1_TRIGGER_RULES } from './galadriel-g1';
@@ -83,6 +85,7 @@ import { LOSE_GAME_TRIGGER_RULES } from './lose-game';
 import { MARDU_SURGE_TRIGGER_RULES } from './mardu-surge';
 import { MILL_TRIGGER_RULES } from './mill';
 import { MIND_FLAYARRRS_G8_TRIGGER_RULES } from './mind-flayarrrs-g8';
+import { MUTATES_TRIGGER_RULES } from './mutates';
 import { NONCOMBAT_DAMAGE_TRIGGER_RULES } from './noncombat-damage';
 import { NOT_OWNED_DIES_TRIGGER_RULES } from './not-owned-dies';
 import { OPPONENT_ATTACKS_TRIGGER_RULES } from './opponent-attacks';
@@ -225,6 +228,8 @@ const OR_SUBJECTS_EVENT = choice(
   ANY_EVENT,
   EVENT_WORDS.leavesBattlefield,
   EVENT_WORDS.turnedFaceUp,
+  // Komainu Battle Armor (issue 147, CR 510.2, 603.2c): "~ or equipped creature deals combat damage to a player".
+  EVENT_WORDS.dealsCombatDamageToPlayer,
 );
 
 /** The events of `trigger.or`: those of any trigger of one subject, and (stage P36, D-178) "becomes the target of a spell". */
@@ -241,7 +246,12 @@ function trigger(
   rule: string,
   span: { start: number; end: number },
   event: string,
-  parts: { subject?: IrNoun; actor?: IrNoun; alternatives?: readonly IrTrigger[] } = {},
+  parts: {
+    subject?: IrNoun;
+    actor?: IrNoun;
+    recipient?: IrNoun;
+    alternatives?: readonly IrTrigger[];
+  } = {},
 ): IrTrigger {
   // Tectonic Giant: "becomes the target of a spell an opponent controls": the spell's controller is an opponent of the controller of the ability.
   if (event === 'becomesTargetSpellOpponent') {
@@ -650,6 +660,50 @@ export const TRIGGER_BLOCKS = singleEvent('trigger.blocks', 'blocks', {
 });
 
 /**
+ * `trigger.blocks-a-creature`: "~ blocks a creature", "equipped creature blocks a creature" (CR 509.3b: it triggers once for each attacking creature the creature blocks, and "that
+ * creature" of the effect is the one blocked; Brimaz, King of Oreskos; the engine's `blocks` with `blocksCreature`). Not read: "blocks a creature with flying" and the like, a plural
+ * subject, "blocks target creature", "blocks or attacks".
+ */
+export const TRIGGER_BLOCKS_A_CREATURE = defineRule<IrTrigger>({
+  id: 'trigger.blocks-a-creature',
+  family: 'trigger',
+  leading: ATTACHABLE_LEADING,
+  cites: ['CR 509.3b (Declare Blockers Step)', 'CR 509.1g (Declare Blockers Step)'],
+  examples: [
+    '~ blocks a creature',
+    'another creature you control blocks a creature',
+    'equipped creature blocks a creature',
+  ],
+  rejects: [
+    '~ blocks',
+    '~ blocks a creature with flying',
+    '~ blocks target creature',
+    '~ blocks a creature or attacks',
+    '~ block a creature',
+    '~ blocked a creature',
+    '~ blocks a creature and',
+    'you block a creature',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      permanentOrAttachedSubject('trigger.blocks-a-creature'),
+      pattern(/ blocks a creature(?![\p{L}\p{N}])(?! (?:with|or|and))/iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        ...trigger('trigger.blocks-a-creature', { start: pos, end: r.pos }, 'blocks', {
+          subject: r.value[0],
+        }),
+        blocksCreature: true,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `trigger.becomes-blocked`: "~ becomes blocked", "a creature you control becomes blocked" (CR 509.3c: it
  * triggers once for each attacking creature that has at least one creature declared as a blocker, however
  * many there are; stage P21, the engine's `becomesBlocked`, D-120). "Becomes blocked by a creature" is CR
@@ -831,8 +885,12 @@ export const TRIGGER_OR_SUBJECTS = defineRule<IrTrigger>({
     '~ or another permanent you control is turned face up',
     // Razorfield Ripper (issue 114, CR 301.5a, 301.5c, 508.1): this creature, or the creature it is attached to.
     '~ or equipped creature attacks',
+    // Komainu Battle Armor (issue 147, CR 510.2, 603.2c): combat damage to a player, one ability for either source.
+    '~ or equipped creature deals combat damage to a player',
   ],
   rejects: [
+    '~ or equipped creature deals combat damage to a player or',
+    '~ or equipped creature deals combat damage to an opponent',
     '~ or equipped creatures attacks',
     '~ or enchanted creature attacks',
     '~ or a creature leaves the battlefield',
@@ -859,10 +917,29 @@ export const TRIGGER_OR_SUBJECTS = defineRule<IrTrigger>({
     const [self, , other, event] = r.value;
     const span = { start: pos, end: r.pos };
     const subject = makeNoun('trigger.or-subjects', self.span, 'self', { raw: '~' });
-    const alternative = trigger('trigger.or-subjects', span, event, { subject: other });
+    // CR 603.2 (Komainu Battle Armor): the player hit is the antecedent of "that player" in the body.
+    const recipient =
+      event === 'dealsCombatDamageToPlayer'
+        ? {
+            recipient: makeNoun(
+              'trigger.or-subjects',
+              { start: r.pos - 'a player'.length, end: r.pos },
+              'eachPlayer',
+              { raw: 'a player' },
+            ),
+          }
+        : {};
+    const alternative = trigger('trigger.or-subjects', span, event, {
+      subject: other,
+      ...recipient,
+    });
     return {
       ok: true,
-      value: trigger('trigger.or-subjects', span, event, { subject, alternatives: [alternative] }),
+      value: trigger('trigger.or-subjects', span, event, {
+        subject,
+        ...recipient,
+        alternatives: [alternative],
+      }),
       pos: r.pos,
     };
   },
@@ -1495,6 +1572,8 @@ export const TRIGGER_LANDFALL = defineRule<IrTrigger>({
     'another land you control enters',
     'a creature you control enters',
     'a land you control enters or attacks',
+    'a land you control enters tapped',
+    'a land you control enters the battlefield untapped',
   ],
   parse: (ctx, pos) => {
     const r = choice(
@@ -1508,6 +1587,10 @@ export const TRIGGER_LANDFALL = defineRule<IrTrigger>({
       ),
     )(ctx, pos);
     if (!r.ok) return r;
+    // Tiller Engine: "a land you control enters tapped" says how it entered, which `trigger.enters-state` reads.
+    if (/^ (?:the battlefield )?(?:un)?tapped(?![\p{L}\p{N}])/iu.test(ctx.text.slice(r.pos))) {
+      return fail(ctx, pos);
+    }
     const span = { start: pos, end: r.pos };
     const subject = makeNoun('trigger.landfall', span, 'a', {
       types: ['land'],
@@ -1906,6 +1989,8 @@ export const TRIGGER_RULES = [
   ...COUNTERS_REMOVED_TRIGGER_RULES,
   // "an opponent casts a spell during your turn [and when ~ dies]" starts like `trigger.cast`, which stops before the rest, so it comes before it.
   ...CAST_DURING_TURN_TRIGGER_RULES,
+  // Avengers Assemble deck, triggers group: "a creature you control becomes tapped during your turn" starts like `trigger.becomes-tapped`, which stops before the rest.
+  ...AVENGERS_TRIGGERS_TRIGGER_RULES,
   // Astrologian's Planisphere: "you cast a noncreature spell and whenever you draw your third card each turn" starts like `trigger.cast`, which stops before the rest.
   ...CAST_AND_DRAW_TRIGGER_RULES,
   // Prismari deck, group 1 (D-638, D-644): "~ enters and whenever one or more creature tokens you control deal combat damage to a player" and "you cast ... from your hand" start like
@@ -1948,10 +2033,12 @@ export const TRIGGER_RULES = [
   ...BLOCKED_BY_TRIGGER_RULES,
   ...TURN_FACE_UP_TRIGGER_RULES,
   ...TRANSFORMS_TRIGGER_RULES,
+  ...MUTATES_TRIGGER_RULES,
   // Enduring Enchantments deck, group A (Narci, Fable Singer): "the final chapter ability of a Saga you control resolves".
   ...FINAL_CHAPTER_TRIGGER_RULES,
   // CR 701.44a: "a creature you control explores", with the card revealed.
   ...EXPLORES_TRIGGER_RULES,
+  ...FIGHTS_TRIGGER_RULES,
   ...ENCHANTED_MANA_TRIGGER_RULES,
   // Ever-Watching Threshold: "an opponent attacks" with no creatures named.
   ...OPPONENT_ATTACKS_TRIGGER_RULES,
@@ -2008,6 +2095,7 @@ export const TRIGGER_RULES = [
   TRIGGER_BECOMES_UNTAPPED,
   TRIGGER_BECOMES_MONSTROUS,
   TRIGGER_TURNED_FACE_UP,
+  TRIGGER_BLOCKS_A_CREATURE,
   TRIGGER_BLOCKS,
   TRIGGER_BECOMES_BLOCKED,
   TRIGGER_SACRIFICE,

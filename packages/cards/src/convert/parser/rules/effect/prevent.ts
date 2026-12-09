@@ -223,6 +223,18 @@ function scopeNode(
   return { kind: 'damageScope', scope, amount, span, rule };
 }
 
+/** "... that would be dealt this turn to Dogs you control" (Pack Leader, CR 615.1): the duration before the recipients. */
+const TURN_FIRST: Parser<readonly [Tail, IrDuration]> = map(
+  sequence(thisTurn(ALL), literal(' to '), ALL_TO),
+  ([duration, , to]) => [{ to }, duration] as const,
+);
+
+/** The recipients and the source, then the duration: "to you this turn", "by target creature this turn". */
+const TAIL_THEN_DURATION: Parser<readonly [Tail, IrDuration]> = map(
+  sequence(TAIL, choice(thisTurn(ALL), whileSelfRemains(ALL))),
+  ([tail, duration]) => [tail, duration] as const,
+);
+
 /**
  * `effect.prevent-all`: "Prevent all combat damage that would be dealt this turn.", "... to you
  * this turn", "... to you and creatures you control this turn", "... to and dealt by target
@@ -257,6 +269,9 @@ export const EFFECT_PREVENT_ALL = defineRule<Clauses>({
     'prevent all combat damage that would be dealt to it this turn',
     'prevent all combat damage that would be dealt to and dealt by target creature this turn',
     'prevent all combat damage that would be dealt by target creature this turn',
+    // Pack Leader: the duration before the recipients.
+    'prevent all combat damage that would be dealt this turn to Dogs you control',
+    'prevent all damage that would be dealt this turn to you',
     // Stage P32 (D-147): the sources are a group.
     'prevent all combat damage that would be dealt this turn by non-Spider creatures',
     "prevent all damage that would be dealt this turn by creatures you don't control",
@@ -286,6 +301,7 @@ export const EFFECT_PREVENT_ALL = defineRule<Clauses>({
     'prevent all combat damage that would be dealt to target creature and dealt by it this turn',
     'prevent all combat damage dealt this turn',
     'prevent all combat damage that would be dealt to it',
+    'prevent all combat damage that would be dealt this turn to two target creatures',
     'prevent all combat damage that would be dealt to them this turn',
     'prevent all combat damage that would be dealt to it and dealt by it this turn',
     'prevent the next 3 damage that would be dealt to you this turn',
@@ -298,15 +314,14 @@ export const EFFECT_PREVENT_ALL = defineRule<Clauses>({
     sequence(
       spanned(sequence(literal('prevent all '), DAMAGE_WORDS)),
       literal(' that would be dealt'),
-      TAIL,
-      choice(thisTurn(ALL), whileSelfRemains(ALL)),
+      choice(TURN_FIRST, TAIL_THEN_DURATION),
       // "... would be dealt this turn by non-Spider creatures" (stage P32): the group of sources after the duration.
       optional(
         map(quiet(sequence(literal(' by '), SOURCE_FILTER)), ([, group]) => group),
         null,
       ),
     ),
-    ([head, , tail, duration, after]) => {
+    ([head, , [tail, duration], after]) => {
       const byFilter = tail.byFilter ?? after ?? undefined;
       const args: Record<string, IrArg> = {
         scope: scopeNode(ALL, head.span, head.value[1], 'all'),

@@ -6,7 +6,7 @@
  * convention for a card with several faces); oracleId is null. The text describes what the AST
  * does; it is not Oracle text and none of these copies a real card.
  *
- * Split: SYNTHETIC Singe // Mend (two instants), SYNTHETIC Study // Zap (a sorcery and an instant), SYNTHETIC Rite // Toll (a sorcery and an Aftermath sorcery).
+ * Split: SYNTHETIC Flare // Rust (two instants with Fuse, each with a target called t1), SYNTHETIC Singe // Mend (two instants), SYNTHETIC Study // Zap (a sorcery and an instant), SYNTHETIC Rite // Toll (a sorcery and an Aftermath sorcery).
  * Adventure: SYNTHETIC Brawler Bear // Chop (the Adventure has a target), SYNTHETIC Wise Owl // Peek
  * (it has none). Modal double-faced: SYNTHETIC Ridge Drake // Ridge Pass (a creature and a land),
  * SYNTHETIC Zeal Charm // Shock Pass (a sorcery and a land that asks to pay 2 life), SYNTHETIC Twin
@@ -168,6 +168,39 @@ export const SYNTHETIC_LAYOUT_LIST: readonly CardDefinition[] = [
       }),
     ],
     ['B'],
+  ),
+  // ---- Split with Fuse (CR 702.102): two instants that each name their target t1
+  card(
+    'split',
+    [
+      face({
+        name: 'Flare',
+        manaCost: ['R'],
+        types: ['instant'],
+        colors: ['R'],
+        oracleText: 'Flare deals 2 damage to target creature.\nFuse',
+        abilities: [{ kind: 'keyword', keyword: { kind: 'fuse' } }],
+        spell: damageTarget(2),
+      }),
+      face({
+        name: 'Rust',
+        manaCost: ['1', 'W'],
+        types: ['instant'],
+        colors: ['W'],
+        oracleText: 'Destroy target artifact.\nFuse',
+        abilities: [{ kind: 'keyword', keyword: { kind: 'fuse' } }],
+        spell: {
+          targets: [
+            {
+              id: 't1',
+              what: { kind: 'object', filter: { zone: 'battlefield', types: ['artifact'] } },
+            },
+          ],
+          effect: { kind: 'destroy', objects: { kind: 'target', id: 't1' } },
+        },
+      }),
+    ],
+    ['W', 'R'],
   ),
   // ---- Adventure (CR 715): faces[0] the card, faces[1] its Adventure
   card(

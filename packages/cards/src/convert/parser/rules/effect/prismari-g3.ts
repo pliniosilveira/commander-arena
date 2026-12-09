@@ -115,8 +115,17 @@ export const EFFECT_CAST_FROM_AMONG = defineRule<Clauses>({
     'you may cast any number of spells from among cards exiled this way without paying their mana costs',
     'You may cast a spell from among them without paying its mana cost',
     'cast up to two spells from among the other cards exiled this way without paying their mana costs',
+    // Primeval Spawn (CR 608.2g, 202.3): the mana values of the spells cast add up to no more than the number.
+    'You may cast any number of spells with total mana value 10 or less from among them without paying their mana costs',
+    'you may cast any number of spells with total mana value 6 or less from among those cards without paying their mana costs',
   ],
   rejects: [
+    'you may cast any number of spells with total mana value 0 or less from among them without paying their mana costs',
+    'you may cast any number of spells with total mana value 10 or more from among them without paying their mana costs',
+    'you may cast up to two spells with total mana value 10 or less from among them without paying their mana costs',
+    'you may cast any number of spells with total mana value 10 or less from among them without paying its mana cost',
+    'you may cast any number of spells with total mana value 10 or less from among cards exiled with ~ without paying their mana costs',
+    'you may cast any number of spells with total mana value 10 or less from your hand without paying their mana costs',
     'you may cast up to two spells from among cards exiled with ~ with total mana value X or less without paying their mana costs',
     'you may cast any number of spells from among them with total mana value X or less without paying their mana costs',
     'you may cast any number of spells from among cards exiled with ~ with total mana value 4 or less without paying their mana costs',
@@ -173,6 +182,33 @@ export const EFFECT_CAST_FROM_AMONG = defineRule<Clauses>({
           ),
         ],
         pos: cards.pos,
+      };
+    }
+    // Primeval Spawn (CR 608.2g, 202.3): "any number of spells with total mana value 10 or less from among them": the mana values of the spells cast add up to no more than the number.
+    const fixedTotal = pattern(
+      /(you may )?cast any number of spells with total mana value ([1-9][0-9]*) or less from among (them|those cards) without paying their mana costs(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
+    if (fixedTotal.ok) {
+      const span = { start: pos, end: fixedTotal.pos };
+      const [, may = '', limit = ''] = fixedTotal.value;
+      return {
+        ok: true,
+        value: [
+          makeClause(
+            id,
+            'castFromAmong',
+            {
+              other: flag(id, false, span),
+              linked: flag(id, false, span),
+              may: flag(id, may !== '', span),
+              remember: flag(id, false, span),
+              any: flag(id, true, span),
+              totalN: number(Number(limit), span),
+            },
+            span,
+          ),
+        ],
+        pos: fixedTotal.pos,
       };
     }
     const head = pattern(

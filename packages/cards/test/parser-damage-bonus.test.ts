@@ -43,6 +43,15 @@ describe('the grammar reads the two cards', () => {
     ).toEqual([damageBonus({ types: ['artifact'], controller: 'you' }, 3)]);
   });
 
+  test("another source you control, plus 1 (Thor, Asgard's Avenger)", () => {
+    expect(
+      readAll(
+        'If another source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus 1 instead.',
+        'creature',
+      ).abilities,
+    ).toEqual([damageBonus({ other: true, controller: 'you' }, 1)]);
+  });
+
   test.each([
     ['a source of any player', SENTENCE.replace('a red source you control', 'a red source')],
     [

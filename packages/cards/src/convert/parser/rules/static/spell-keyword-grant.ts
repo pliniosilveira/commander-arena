@@ -16,6 +16,7 @@ const ALLOWED: ReadonlySet<string> = new Set([
   'subtypes',
   'notSubtypes',
   'colors',
+  'colorCount',
   'supertypes',
   'anyOf',
   'castFromHand',
@@ -49,6 +50,9 @@ export const STATIC_SPELLS_YOU_CAST_HAVE_KEYWORD = defineRule<IrStatic>({
     'Enchantment spells you cast from your hand have cascade.',
     'Creature spells you cast have cascade.',
     'Instant and sorcery spells you cast have demonstrate.',
+    // Fallaji Wayfarer (CR 105.2b): the number of colors of the spell.
+    'Multicolored spells you cast have convoke.',
+    'Monocolored creature spells you cast have convoke.',
   ],
   rejects: [
     'Creature spells you cast have demonstrate',
@@ -74,13 +78,15 @@ export const STATIC_SPELLS_YOU_CAST_HAVE_KEYWORD = defineRule<IrStatic>({
     'Creature spell you cast has demonstrate.',
     'Historic spells you cast have convoke.',
     'Nonlegendary creature spells you cast have convoke.',
+    'Multicolored spells your opponents cast have convoke.',
+    'Multicolored spells you cast have flying.',
   ],
   parse: (ctx, pos) => {
     // The words up to the keyword decide whether this is the statement at all ("Creature spells you cast cost {1} less" never was): their failure is no trace in the diagnostics.
     const r = sequence(
       quiet(
         sequence(
-          spellSubject(undefined, { supertypes: true }),
+          spellSubject(undefined, { supertypes: true, colorCount: true }),
           literal(' you cast'),
           // CR 601.2a: "from your hand" is the zone the spell is cast from (the engine's `castFromHand`).
           optional(

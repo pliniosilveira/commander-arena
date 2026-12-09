@@ -22,6 +22,7 @@
  *    a target of another mode), but its targets are numbered on, so the ids are unique across the modes
  *    (CR 601.2c: the targets of every chosen mode are announced together).
  */
+import { CREATURE_TYPES } from '../rules/noun/creature-types';
 import { foldTokenAbilities } from './fold-token';
 import {
   type IrAbility,
@@ -148,6 +149,7 @@ const PLAYER_DETS: ReadonlySet<IrNoun['det']> = new Set([
   // "each opponent who lost life this turn", "each opponent who was dealt combat damage by ~ this turn": several players, as above.
   'lostLifeThisTurn',
   'playersWithTurnCount',
+  'playersWithPoison',
   'lifeBelowHalfStarting',
   'combatDamagedThisTurn',
   // "each player who controls a creature with power 4 or greater": several players, as above.
@@ -176,7 +178,13 @@ type Pronoun =
 
 function classify(raw: string): Pronoun | null {
   const word = raw.trim().toLowerCase();
-  if (word === 'that player' || word === 'that opponent' || word === 'they') {
+  if (
+    word === 'that player' ||
+    word === 'that opponent' ||
+    word === 'they' ||
+    // Call the Coppercoats (CR 608.2c): the opponents an earlier "any number of target opponents" chose.
+    word === 'those opponents'
+  ) {
     return { kind: 'player' };
   }
   // D-392 (Hashaton, group 9): "that source's controller", the player a trigger about a source names.
@@ -227,11 +235,22 @@ const NON_CREATURE_PERMANENT_TYPES: ReadonlySet<string> = new Set([
   'land',
 ]);
 
+/** The creature types of CR 205.3m in the lower case `classify` reads them in ("that Hero" is the type "hero"). */
+const CREATURE_TYPE_WORDS: ReadonlySet<string> = new Set(
+  [...CREATURE_TYPES].map((t) => t.toLowerCase()),
+);
+
 /** Whether an antecedent's filter allows a noun of `type` ("that creature" needs a creature). */
 function compatible(filter: IrFilter, type: string | null): boolean {
-  if (type === null || filter.anyTarget === true) return true;
-  // "that spell" is a spell on the stack whatever its card types are (stage P27: "a creature spell ... copy that spell").
+  // "that spell" is a spell on the stack whatever its card types are (stage P27: "a creature spell ... copy that spell"); "any target" is never one (CR 115.4, Mana Cannons).
   if (type === 'spell') return filter.stackKind === 'spell';
+  if (type === null || filter.anyTarget === true) return true;
+  // "that Hero" (CR 205.3m): a creature type names a creature, whatever the antecedent says of its types ("a Hero you control" is a creature with the subtype).
+  if (CREATURE_TYPE_WORDS.has(type)) {
+    return (
+      filter.types === undefined || filter.types.length === 0 || filter.types.includes('creature')
+    );
+  }
   // "target nonland permanent card": "that land" cannot mean it (stage P33).
   if (filter.notTypes?.includes(type)) return false;
   // "target artifact or enchantment": "that creature" cannot mean it (D-063 anyOf).
@@ -617,6 +636,11 @@ class Binder {
     condition: IrCondition | undefined,
   ): IrCondition | undefined {
     const test = condition?.test;
+    // "..., if it's not a Kree, ..." (Captain Marvel, Apex Avenger): the denial of the same test, whose "it" is bound the same way.
+    if (condition !== undefined && test?.kind === 'not') {
+      const term = this.interveningObject(trigger, test.term);
+      return term === undefined ? condition : { ...condition, test: { ...test, term } };
+    }
     if (condition === undefined || test?.kind !== 'objectMatches') return condition;
     // "When ~ dies, if it was a creature, ..." (Enduring Tenacity): "it" is the card itself, which the lowering reads as `thisMatches`, not a permanent the event is about.
     if (trigger.subject?.det === 'self') return condition;
@@ -1305,8 +1329,12 @@ const SELF_EVENTS: ReadonlySet<string> = new Set([
   'becomesMonstrous',
   // CR 701.27e: the permanent has just transformed and is on the battlefield with its other face up.
   'transforms',
+  // CR 702.140d: the creature has just merged with another as a mutating creature spell resolved, and is on the battlefield.
+  'mutates',
   // CR 701.44a: the permanent has just explored and is still the object "it" names (it may have left; the engine reads it as it was).
   'explores',
+  // CR 701.14a: the creature has just fought and is still the object "it" names (it may have left; the engine reads it as it was).
+  'fights',
   // CR 701.40b, 708.8: the permanent has just been turned face up, and is on the battlefield.
   'turnedFaceUp',
   'finalChapterResolves',
@@ -1358,7 +1386,10 @@ export const ATTACKERS_REF = 'trigAttackers';
 
 /** Seeds a trigger's subject, actor and recipient as the first antecedents of whatever follows. */
 function seedTrigger(binder: Binder, source: IrTrigger): IrTrigger {
-  if (source.event === 'attackBatch' && source.attackingYourOpponents === true) {
+  if (
+    source.event === 'attackBatch' &&
+    (source.attackingYourOpponents === true || source.exactly === true)
+  ) {
     binder.seedAttackers(source);
   }
   // CR 508.6 (Firkraag): "that player" of "attack an opponent" is the opponent attacked.
@@ -1403,6 +1434,15 @@ function seedTrigger(binder: Binder, source: IrTrigger): IrTrigger {
   // CR 508.6 (Calculating Lich): "Whenever a creature attacks one of your opponents, that player loses 1 life": "that player" is the opponent attacked (the lowering reads it
   // as the engine's `triggerAttackedPlayer`).
   if (source.event === 'attacks' && source.at === 'opponent' && subject !== undefined) {
+    binder.seedControllerOfSubject(subject);
+  }
+  // Norn's Decree (CR 603.2c): "Whenever one or more creatures an opponent controls deal combat damage to you, that opponent gets a poison counter": "that opponent" is the controller of
+  // those creatures (the lowering reads it as the engine's `triggerSourceControllers`).
+  if (
+    source.event === 'combatDamageBatch' &&
+    source.damaged === 'you' &&
+    subject?.filter.controller === 'opponent'
+  ) {
     binder.seedControllerOfSubject(subject);
   }
   // Nihiloor (CR 108.3): "Whenever you attack with a creature an opponent owns, ... that player loses 2 life": the opponent who owns it (the lowering reads it as its owner).

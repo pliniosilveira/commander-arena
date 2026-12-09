@@ -463,6 +463,11 @@ function wordsOf(condition: Condition, negate: boolean, ctx: AmountContext): str
       return negate
         ? "that creature wasn't dealt excess damage this turn"
         : 'that creature was dealt excess damage this turn';
+    case 'triggerPlayerAttackedYouLastTurn':
+      // O-Kagachi (CR 508.6, 603.4): "if that player attacked you during their last turn".
+      return negate
+        ? "that player didn't attack you during their last turn"
+        : 'that player attacked you during their last turn';
     case 'triggerPlayerTurn':
       // Tataru Taru (CR 603.4, 500.1): "if it isn't that player's turn".
       return negate ? "it isn't that player's turn" : "it's that player's turn";

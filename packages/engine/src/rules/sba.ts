@@ -15,7 +15,7 @@
  * its chapter abilities is waiting or on the stack (rules/saga.ts; CR 714.4).
  * Not yet: Siege battles (CR 704.5v, which involves a triggered ability), spell copies.
  */
-import type { SeatId } from '../ids';
+import type { CardId, ObjectId, SeatId } from '../ids';
 import type { ChooseOptionDecision, NewDecision } from '../state/decisions';
 import type { GameEvent, LossReason } from '../state/events';
 import {
@@ -398,8 +398,10 @@ export function checkStateBasedActions(input: GameState): SbaResult {
 }
 
 /**
- * CR 712.21a, 712.21b (D-279): the first of the pairs of cards that a melded permanent became, which the player entitled to has not yet arranged. A pair whose cards are no longer
- * both in the zone they went to (or, in a graveyard or a library, next to each other: something moved or shuffled them) is dropped, with nothing asked.
+ * CR 712.21a, 712.21b, 730.3a, 730.3b (D-279): the first of the groups of cards that a melded or merged permanent became, which the player entitled to has not yet arranged. An object that
+ * is no longer in the zone it went to (a token component ceased to exist, a card moved) is left out; a group with fewer than two objects left, or whose cards are no longer next to each
+ * other in a graveyard or a library (something moved or shuffled them), is dropped with nothing asked. The question names the objects still undecided, in their default order, and the
+ * answer picks the one that goes next (`api.ts`, `answerMeldOrder`).
  */
 function meldOrderDecision(state: GameState): {
   state: GameState;
@@ -408,10 +410,11 @@ function meldOrderDecision(state: GameState): {
   const pending = state.meldOrders ?? [];
   let live = pending;
   for (const entry of pending) {
-    const a = state.objects[entry.first];
-    const b = state.objects[entry.second];
+    const here = entry.objects.filter(
+      (id) => state.objects[id]?.zone === entry.zone && state.objects[id]?.card != null,
+    );
     // The zone a graveyard or a library belongs to is the owner's, who is not always the player asked (CR 712.21b: exile is ordered by the player who exiled it).
-    const owner = a?.owner;
+    const owner = state.objects[here[0] ?? entry.objects[0] ?? ('' as ObjectId)]?.owner;
     const list =
       entry.zone === 'exile'
         ? state.exile
@@ -420,16 +423,18 @@ function meldOrderDecision(state: GameState): {
           : entry.zone === 'library'
             ? (state.seats[owner]?.library ?? [])
             : (state.seats[owner]?.graveyard ?? []);
+    const places = [...entry.objects, ...(entry.chosen ?? [])]
+      .filter((id) => state.objects[id]?.zone === entry.zone)
+      .map((id) => list.indexOf(id))
+      .sort((a, b) => a - b);
     const together =
-      a?.zone === entry.zone &&
-      b?.zone === entry.zone &&
-      (entry.zone === 'exile' ||
-        Math.abs(list.indexOf(entry.first) - list.indexOf(entry.second)) === 1);
-    if (!together || a === undefined || b === undefined || a.card === null || b.card === null) {
+      entry.zone === 'exile' ||
+      places.every((place, i) => i === 0 || place - (places[i - 1] ?? 0) === 1);
+    if (here.length < 2 || !together) {
       live = live.filter((e) => e !== entry);
       continue;
     }
-    const names = [definitionOf(state, a.card).name, definitionOf(state, b.card).name];
+    const names = here.map((id) => definitionOf(state, state.objects[id]?.card as CardId).name);
     return {
       state: live === pending ? state : { ...state, meldOrders: live },
       decision: {
@@ -437,8 +442,8 @@ function meldOrderDecision(state: GameState): {
         seat: entry.seat,
         purpose: 'meldOrder',
         options: names,
-        meldOrder: { first: entry.first, second: entry.second, zone: entry.zone },
-        source: entry.first,
+        meldOrder: { objects: here, zone: entry.zone },
+        source: here[0] as ObjectId,
         sourceName: names.join(' and '),
         sourceOracleText: '',
       },
