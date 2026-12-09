@@ -4889,6 +4889,11 @@ export type Effect =
        * other than the one the filter matched go to the bottom of that player's library in an order the seeded generator makes, and only the matching cards are what `moved` names afterwards.
        */
       readonly restToBottom?: true;
+      /**
+       * "Exile cards from the top of your library until you exile a nonland card. Put two time counters on that card." (Kang Prime, CR 701.13, 608.2c): the cards that were not the one the filter
+       * matched stay in exile, and only the matching card is what `moved` names afterwards ("that card"). Not with `outcome` or `restToBottom`.
+       */
+      readonly onlyFound?: true;
     }
   /**
    * "Target opponent chooses X cards from their hand. Look at those cards." and "Look at that player's hand." (Extract Brain, Silent-Blade Oni; CR 608.2d, 402.3): `player` names one

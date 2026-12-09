@@ -34,6 +34,7 @@ import {
   PREVENT_REFLECT_TRIPLE_JOINS,
 } from './segment-prevent-reflect';
 import { REVEAL_UNTIL_TRIPLE_JOINS } from './segment-reveal-until';
+import { SUSPEND_GRANT_PAIR_JOINS, SUSPEND_GRANT_TRIPLE_JOINS } from './segment-suspend-grant';
 
 export type FaceKind = 'spell' | 'permanent';
 
@@ -1904,6 +1905,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         ...CHOOSE_TARGET_REDIRECT_DIES_TRIPLE_JOINS,
         ...ASSIMILATE_TRIPLE_JOINS,
         ...REVEAL_UNTIL_TRIPLE_JOINS,
+        ...SUSPEND_GRANT_TRIPLE_JOINS,
       ].some(([first, second, third]) => said(a, first) && said(b, second) && said(c, third))
     ) {
       // Tempt with Discovery, Selvala, Explorer Returned: three sentences of one instruction (`segment-peace-offering.ts`).
@@ -2260,9 +2262,11 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         // Counter Blitz deck, group C (Summon: Valefor): each opponent's choice and the move of the permanents chosen.
         COUNTER_BLITZ_C_JOINS.some(([first, second]) => said(a, first) && said(b, second)) ||
         // Tempt with Bunnies: the offer to each opponent and what the controller does for each who accepts.
-        [...PEACE_OFFERING_PAIR_JOINS, ...PREVENT_REFLECT_PAIR_JOINS].some(
-          ([first, second]) => said(a, first) && said(b, second),
-        ) ||
+        [
+          ...PEACE_OFFERING_PAIR_JOINS,
+          ...PREVENT_REFLECT_PAIR_JOINS,
+          ...SUSPEND_GRANT_PAIR_JOINS,
+        ].some(([first, second]) => said(a, first) && said(b, second)) ||
         (said(a, EXILE_TOP_CARD_SENTENCE) && said(b, PLAY_UNTIL_EXILE_ANOTHER)) ||
         (said(a, MAY_EXILE_TOP_CARD_SENTENCE) && said(b, IF_YOU_DO_PLAY_UNTIL_EXILE_ANOTHER)) ||
         (said(a, EXILE_AT_RANDOM) && said(b, PLAY_THE_EXILED_CARD)) ||

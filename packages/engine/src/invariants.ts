@@ -581,7 +581,9 @@ export function checkInvariants(state: GameState): string[] {
         // The token a copy of an evoked or dashed permanent spell became remembers the cost too (CR 707.10), and a
         // token has no alternative costs to look up.
         obj.token === null &&
-        (obj.alt === 'unearth' || obj.alt === 'suspend'
+        // CR 702.62a, 400.7 (Kang Prime): a card given suspend in exile is cast by it, and the permanent it becomes has none: suspend is not looked for in the face.
+        obj.alt !== 'suspend' &&
+        (obj.alt === 'unearth'
           ? !face?.abilities.some((a) => a.kind === 'keyword' && a.keyword.kind === obj.alt) &&
             !(obj.alt === 'unearth' && obj.unearthGranted === true)
           : face?.alternativeCosts?.some((a) => a.kind === obj.alt) !== true &&
@@ -596,11 +598,8 @@ export function checkInvariants(state: GameState): string[] {
     if (obj.stack?.suspended === true) {
       if (obj.stack.kind !== 'spell' || obj.zone !== 'stack') {
         problems.push(`${id} was cast by suspend but is not a spell on the stack`);
-      } else if (
-        !face?.abilities.some((a) => a.kind === 'keyword' && a.keyword.kind === 'suspend')
-      ) {
-        problems.push(`${id} was cast by suspend but has no suspend ability`);
       }
+      // CR 702.62a, 400.7: no test of the suspend ability here: a card that was given suspend in exile (Kang Prime) is cast by it, and the spell it becomes is another object that no longer has it.
     }
     if (obj.foretoldTurn !== undefined) {
       if (obj.zone !== 'exile') problems.push(`${id} is foretold but is not in exile`);
