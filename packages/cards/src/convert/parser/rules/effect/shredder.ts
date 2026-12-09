@@ -34,7 +34,6 @@ export const EFFECT_COPIES_OF_SELF_ATTACKING_EACH_OTHER_OPPONENT = defineRule<Cl
   ],
   examples: [
     "for each other opponent, create a token that's a copy of ~ tapped and attacking that player, except it isn't legendary",
-    'for each other opponent, create a token that’s a copy of ~ tapped and attacking that player, except it isn’t legendary',
   ],
   rejects: [
     "for each opponent, create a token that's a copy of ~ tapped and attacking that player, except it isn't legendary",

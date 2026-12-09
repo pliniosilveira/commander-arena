@@ -270,6 +270,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Level up (CR 702.87a): the keyword line stands alone.
   'keyword.level-up': asIs,
   'token.copy': spell((e) => `Create ${e}.`),
+  // Tempestra (CR 707.9b): a token copy of a creature, except it isn't legendary.
+  'token.copy-it-not-legendary': spell((e) => `Create ${e}.`),
   'token.copy-that-creature': permanent((e) => `Whenever another creature enters, create ${e}.`),
   // Mishra deck, group C (Mirrorworks, Mishra, Eminent One).
   'token.copy-that-artifact': permanent((e) => `Whenever another artifact enters, create ${e}.`),
@@ -1684,6 +1686,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
   ),
   // Shellshock (CR 120.3): the creatures the damage before it was dealt to.
+  // Dimension X Pizzasaur (CR 122.1, 202.3): the counters among permanents, as the limit of a mana value.
+  'amount.number-of-counters-among': spell(
+    (e) => `Destroy target creature with mana value less than or equal to ${e}.`,
+  ),
   'amount.for-each-dealt-damage-this-way': spell(
     (e) => `~ deals 2 damage to target creature. Create a Mutagen token ${e}.`,
   ),

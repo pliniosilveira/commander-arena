@@ -50,7 +50,11 @@ export const EFFECT_CHOOSE_GRAVEYARD_CARDS = defineRule<Clauses>({
     sequence(
       literal('choose '),
       operands(['noun.target-cards-in-your-graveyard'], ID, {
-        accept: (noun) => noun.det === 'target' && noun.minTargets === undefined,
+        // "up to one" is `effect.choose-target` (Jolted Awake): this rule reads a number of cards above one.
+        accept: (noun) =>
+          noun.det === 'target' &&
+          noun.minTargets === undefined &&
+          (!noun.upTo || (noun.count?.kind === 'number' && noun.count.value > 1)),
         locate: (noun) => noun.span.start,
       }),
     ),
