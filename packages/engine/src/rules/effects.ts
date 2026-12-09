@@ -2891,6 +2891,26 @@ function runEffect(
           },
         ],
       });
+    case 'delayedBlocksTurn':
+      // CR 603.7, 603.7c, 509.1g, 514.2 (Noxious Assault): "Whenever a creature blocks this turn, ...": a delayed ability of the controller, made as the effect resolves, that triggers
+      // each time a creature the filter names is declared as a blocker until the end of the turn, once for each one; the blocker is its `triggerSubject`.
+      return done({
+        ...state,
+        delayedTriggers: [
+          ...state.delayedTriggers,
+          {
+            source: res.source,
+            controller: res.controller,
+            repeat: true as const,
+            untilEndOfTurn: true as const,
+            ability: {
+              kind: 'triggered' as const,
+              trigger: { kind: 'blocks' as const, what: effect.filter },
+              effect: effect.effect,
+            },
+          },
+        ],
+      });
     case 'delayedEntersTurn':
       // CR 603.7, 603.7c, 603.6a, 514.2 (Theoretical Duplication): "Whenever a nontoken creature an opponent controls enters this turn, ...": a delayed ability of the controller, made as
       // the effect resolves, that triggers each time a permanent the filter names enters until the end of the turn, once for each one; the permanent is its `triggerSubject`.

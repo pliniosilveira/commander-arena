@@ -536,6 +536,11 @@ export type Amount =
    */
   | { readonly kind: 'opponentCount' }
   /**
+   * "For each poison counter your opponents have" (CR 122.1, 102.2, 608.2c): the poison counters the opponents of the controller still in the game have between them, now (each
+   * opponent's own total, added). Valid wherever an amount of an effect is; a static ability's +N/+N reads it as `StaticPtAmount` of that name.
+   */
+  | { readonly kind: 'opponentsPoisonCounters' }
+  /**
    * "The amount of damage dealt to this creature this turn by sources they controlled" (Grothama, All-Devouring; CR 120.3, 608.2h, 603.10a): the damage the permanent the ability
    * belongs to has been dealt this turn, after prevention, combat or not, by sources the controller of the effect controlled as each dealt its damage (`by: 'you'`; in a `forEachPlayer`
    * with `runsAs: 'each'` that is each player in turn). The permanent is the object it was on the battlefield: once it has left, what it was dealt before it left is still read
@@ -888,7 +893,13 @@ export type PtAmount =
    * 'toughness' }` is "double its power and toughness"; either alone doubles only that. Only in the amounts of a `modifyPt` effect; it
    * makes one continuous effect for each creature affected, all read from the game before any of them applies.
    */
-  | { readonly kind: 'affected'; readonly stat: 'power' | 'toughness' };
+  | { readonly kind: 'affected'; readonly stat: 'power' | 'toughness' }
+  /**
+   * "Each creature your opponents control gets -1/-1 until end of turn for each poison counter its controller has" (Phyresis Outbreak; CR 122.1, 611.2c): the poison counters the controller
+   * of the creature the effect affects has as the effect resolves, times `factor` (a whole number, not 0; 1 when left out), each creature its own. Only in the amounts of a `modifyPt` effect;
+   * it makes one continuous effect for each creature affected, as `affected` does.
+   */
+  | { readonly kind: 'affectedControllerPoison'; readonly factor?: number };
 
 /**
  * What a static ability may add to power or toughness (D-115): a number, a count of objects, or a
@@ -960,6 +971,11 @@ export type StaticPtAmount =
    * (`SeatState.hasLost`), times `factor` (a whole number, not 0; 1 when left out), read each time the characteristics are worked out. Plain (+N/+N) only, in a `modifyPt`.
    */
   | { readonly kind: 'playersLost'; readonly factor?: number }
+  /**
+   * "~ gets +1/+1 for each poison counter your opponents have" (Mycosynth Fiend; CR 122.1, 102.2, 613.4c, 611.3a): the poison counters the opponents of the controller of the ability, still
+   * in the game, have between them, times `factor` (a whole number, not 0; 1 when left out), read each time the characteristics are worked out so it follows each change. Plain (+N/+N) only.
+   */
+  | { readonly kind: 'opponentsPoisonCounters'; readonly factor?: number }
   | CountAmount
   | { readonly kind: 'times'; readonly factor: number; readonly of: CountAmount }
   | { readonly kind: 'sum'; readonly of: readonly (CountAmount | StaticPtSumPart)[] };
@@ -2153,6 +2169,11 @@ export type PlayerSelector =
       readonly atLeast: number;
     }
   /**
+   * "Each opponent who has three or more poison counters", "for each opponent with three or more poison counters" (corrupted; CR 122.1, 102.2, 101.4): the players `of` names (`eachPlayer` or
+   * `eachOpponent`) who have at least `atLeast` poison counters (a whole number from 1; `SeatState.poison`), still in the game, in the order of CR 101.4. Read as the effect applies.
+   */
+  | { readonly kind: 'playersWithPoison'; readonly of: PlayerSelector; readonly atLeast: number }
+  /**
    * "Each of your opponents who was dealt combat damage by this creature or a Dragon this turn" (CR 120.2a, 510.2): the players `of` names (`eachPlayer` or `eachOpponent`) who were
    * dealt combat damage this turn by `byThis` (the permanent of the ability, read under the id it has, CR 608.2h) or by a source that matches `by` as it was when it dealt the damage
    * (its card types, subtypes and, with `controller`, who controlled it relative to the controller of the ability: `you` or `opponent`), still in the game, in the order of CR 101.4.
@@ -2277,6 +2298,13 @@ export interface TargetSpec {
    * for each opponent. Two targets controlled by the same player are not allowed. Only a slot of an ability or a spell with no `divide`.
    */
   readonly onePerOpponent?: true;
+  /**
+   * "For each opponent who has three or more poison counters as you cast this spell, put up to one target creature card from that player's graveyard onto the battlefield under your
+   * control" (Geth's Summons; CR 115.1, 601.2c, 122.1, 404.1): with `onePerOpponent`, only the opponents who have at least this many poison counters (a whole number from 1) as the targets
+   * are chosen have a target, so the slot takes at most one for each of them (none for the others). It limits the choice only: once chosen, a target stays legal whatever the player's
+   * poison counters do after (CR 608.2b reads the filter). Only with `onePerOpponent`.
+   */
+  readonly opponentsWithPoisonAtLeast?: number;
   /**
    * "Destroy any number of target tapped creatures with different controllers" (CR 115.1, 601.2c, 603.3d, Hylda group 3): no two targets of this slot are controlled by the same
    * player (the controllers may include the controller of the spell, unlike `onePerOpponent`). The slot takes any number of targets (`anyNumber`) or `max` of them, and the
@@ -4904,6 +4932,18 @@ export type Effect =
    */
   | {
       readonly kind: 'delayedEntersTurn';
+      readonly filter: ObjectFilter;
+      readonly effect: Effect;
+    }
+  /**
+   * "Whenever a creature blocks this turn, its controller gets a poison counter." (CR 603.7, 603.7c, 509.1g, 514.2, Noxious Assault): a delayed triggered ability of the controller of the
+   * spell or ability, created as it resolves (a creature that blocks before, while the spell is still on the stack, does not trigger it), that triggers as the `blocks` trigger does, once
+   * for each creature a filter names (read as it is on the battlefield, relative to the controller of the ability) that is declared as a blocker until the end of the turn, and ends with
+   * the turn (CR 514.2). Its source is the source of the spell that made it, which may be gone. `effect` runs each time, with the controller of the spell as "you"; the creature that
+   * blocked is its `triggerSubject` and it names no target.
+   */
+  | {
+      readonly kind: 'delayedBlocksTurn';
       readonly filter: ObjectFilter;
       readonly effect: Effect;
     }
@@ -8298,6 +8338,13 @@ export type Trigger =
       readonly to: ObjectFilter;
     }
   /**
+   * "Whenever this Equipment becomes unattached from a permanent" (Grafted Exoskeleton; CR 701.3d, 603.2): once each time the Aura, Equipment or Fortification with this ability stops being
+   * attached to a permanent that is still there or that has left (the event `unattached`: it moved to another permanent, the permanent left the battlefield or could no longer be equipped by
+   * it, or an effect unattached it), however it happened. `triggerSubject` is the permanent it was unattached from, as it last was if it has left, which "sacrifice that permanent" names. An
+   * attachment that leaves the battlefield has no ability to trigger (CR 603.10a: only leaves-the-battlefield abilities look back).
+   */
+  | { readonly kind: 'becomesUnattached' }
+  /**
    * "Whenever you scry" (CR 701.22, 603.2, D-513): once each time the player `who` names (relative to the controller of this ability) scries (the event `scried`: also a scry
    * of a library with no card, CR 701.22d; never "scry 0", CR 701.22b). `triggerDamage` is the number of cards looked at while scrying (the cards put back on top and on
    * the bottom, so at most the cards the library held), which `TargetSpec.upToTriggerAmount` and "that many" read.
@@ -8542,8 +8589,8 @@ export type Trigger =
   | {
       readonly kind: 'combatDamageBatch';
       readonly what: ObjectFilter;
-      /** `you`: only the controller of this ability ("deal combat damage to you", Tamiyo, Upriser Crowned); the others as above. */
-      readonly to: 'player' | 'opponent' | 'opponents' | 'you';
+      /** `you`: only the controller of this ability ("deal combat damage to you", Tamiyo, Upriser Crowned); `players` (Contaminant Grafter, "to one or more players", CR 603.2c): once for the whole event whichever players were damaged, as `opponents` but including the controller; the others as above. */
+      readonly to: 'player' | 'opponent' | 'opponents' | 'you' | 'players';
       readonly atLeast?: number;
       /**
        * "... while you're the monarch" (CR 725.2, 603.2: part of the event): the controller of this ability was the monarch as the damage was dealt, before the damage moved the
@@ -10149,6 +10196,12 @@ export type Condition =
    * as the attack is declared and again as the ability resolves, from the player the declaration attacked.
    */
   | { readonly kind: 'attackedHasMoreLifeThanOtherOpponent' }
+  /**
+   * "If one or more players being attacked are poisoned" (Norn's Decree, CR 508.1b, 603.4; a player is poisoned while they have one or more poison counters): at least one of the players
+   * the creatures of the `attackBatch` trigger's event were declared attacking (as players: not a planeswalker's or a battle's controller or protector, CR 506.3) has a poison counter.
+   * Read as the attack is declared and again as the ability resolves, from the declaration. Only the intervening "if" of an `attackBatch` trigger (`validateCard`).
+   */
+  | { readonly kind: 'attackedPlayerPoisoned' }
   /**
    * "If this is the second time this ability has resolved this turn" (Galadriel group 1, Elrond, Lord of Rivendell; CR 608.2c, 603.4): the triggered ability this
    * effect belongs to, counted with every other time it has begun to resolve this turn for the same permanent (a resolution is counted as it begins, so this one is

@@ -48,6 +48,8 @@ export function checkDragonsEffect(
           owner !== 'triggerPlayer' &&
           owner !== 'triggerDamagedPlayers' &&
           owner !== 'eachOpponent' &&
+          // Ixhel, Scion of Atraxa: "each opponent who has three or more poison counters exiles the top card of their library".
+          owner !== 'playersWithPoison' &&
           // Mind's Dilation (CR 608.2h): "that player exiles the top card of their library" in a cast trigger: the controller of the spell that was cast, from last-known information.
           !(
             e.from.kind === 'controllerOf' &&

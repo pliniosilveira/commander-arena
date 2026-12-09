@@ -262,6 +262,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // D-654: "an enchanted creature dies".
   'trigger.enchanted-creature-dies': whenever,
   'trigger.aura-becomes-attached': whenever,
+  'trigger.self-becomes-unattached': whenever,
   'keyword.replicate': asIs,
   'keyword.replicate-tap': asIs,
   'keyword.ward': asIs,
@@ -757,6 +758,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.that-attacking-player': permanent(
     (e) => `Whenever a player attacks one of your opponents, ${e} draws a card.`,
   ),
+  'noun.the-attacking-player': permanent((e) => `Whenever a player attacks, ${e} draws a card.`),
   'amount.that-much': permanent((e) => `Whenever ~ is dealt damage, you gain ${e} life.`),
   'noun.subtype-union': permanent((e) => `${cap(e)} get +1/+1.`),
   'noun.self-and-group': permanent((e) => `${cap(e)} get +1/+1.`),
@@ -1023,6 +1025,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.opponents-dealt-combat-damage': whenever,
   // Blame Game deck (Nelly Borca, Impulsive Accuser): the combat damage the creatures of the opponents deal to the other opponents.
   'trigger.opponents-creatures-damage-opponents': whenever,
+  // Corrupting Influence deck (Norn's Decree): the combat damage the creatures of the opponents deal to you.
+  'trigger.opponents-creatures-damage-you': whenever,
   // Blame Game deck (Hot Pursuit): "two or more players have lost the game" in an intervening "if".
   'condition.players-have-lost': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   'condition.damage-dealt-by-type': permanent(
@@ -1086,6 +1090,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // D-653: the intervening "if" of "a player attacks one of your opponents".
   'condition.attacked-has-more-life': permanent(
     (e) => `Whenever a player attacks one of your opponents, if ${e}, draw a card.`,
+  ),
+  // Norn's Decree (CR 508.1b): the intervening "if" of "a player attacks".
+  'condition.attacked-players-poisoned': permanent(
+    (e) => `Whenever a player attacks, if ${e}, draw a card.`,
   ),
   // Exterminator Magmarch (CR 603.4): the intervening "if" of a cast trigger about a spell that targets only a permanent an opponent controls.
   'condition.other-opponent-controls-targetable': permanent(
@@ -2479,6 +2487,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.each-player-who-lost-life': permanent(
     (e) => `At the beginning of your end step, ${e} loses 1 life.`,
   ),
+  // Corrupted: the players with three or more poison counters.
+  'noun.each-player-with-poison': permanent(
+    (e) => `At the beginning of your end step, ${e} loses 1 life.`,
+  ),
   'noun.each-player-who-dealt-combat-damage': permanent(
     (e) => `At the beginning of your end step, ${e} loses 1 life.`,
   ),
@@ -2493,6 +2505,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.for-each-opponent-who-controls': permanent(
     (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
   ),
+  // Corrupted: the opponents with three or more poison counters.
+  'amount.for-each-opponent-with-poison': permanent(
+    (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
+  ),
   // Blame Game deck, counting group.
   'amount.for-each-opponent-with-count': permanent(
     (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
@@ -2501,6 +2517,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
   ),
   'amount.for-each-player-lost': permanent((e) => `~ gets +10/+10 ${e}.`),
+  // Corrupting Influence deck, group 1.
+  'amount.for-each-opponents-poison': permanent((e) => `~ gets +1/+1 ${e}.`),
+  'amount.for-each-its-controller-poison': spell(
+    (e) => `Each creature your opponents control gets -1/-1 until end of turn ${e}.`,
+  ),
   'keyword.escalate-tap': asIs,
   // Abzan Armor deck.
   // From Cute to Brute deck, group E3 (Azor's Gateway).

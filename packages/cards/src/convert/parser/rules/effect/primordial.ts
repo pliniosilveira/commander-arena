@@ -2,9 +2,10 @@
  * Effect rules of the Diluvian Primordial group (First Flight deck): "for each opponent, you may cast up to one target instant or sorcery card from that player's graveyard
  * without paying its mana cost. If a spell cast this way would be put into a graveyard, exile it instead."
  */
-import { literal, optional, pattern, sequence } from '../../combinators';
+import { fail, literal, optional, pattern, sequence } from '../../combinators';
 import type { IrNoun } from '../../ir/types';
 import { BOUNDARY, graveyardPhrase } from '../noun/phrases';
+import { playersWithPoison } from '../noun/players-with-poison';
 import { defineRule, quietly, spanned } from '../registry';
 import { flag } from './dragons';
 import { type Clauses, makeClause } from './operands';
@@ -178,7 +179,87 @@ export const EFFECT_PUT_PER_OPPONENT_GRAVEYARD = defineRule<Clauses>({
   },
 });
 
+const POISON_PUT_ID = 'effect.put-per-poisoned-opponent-graveyard';
+
+/**
+ * `effect.put-per-poisoned-opponent-graveyard`: "for each opponent who has three or more poison counters as you cast ~, put up to one target creature card from that player's graveyard
+ * onto the battlefield under your control" (Geth's Summons; CR 115.1, 601.2c, 122.1, 404.1, 110.2a): one slot of targets, at most one card in the graveyard of each opponent who has at
+ * least that many poison counters as the spell is cast (the opponents are counted as the targets are chosen, not as the spell resolves), "up to one" letting a player choose none; the cards
+ * enter together under your control. The engine's `moveToZone` of the slot (`onePerOpponent` with `opponentsWithPoisonAtLeast`). Not read: no "as you cast ~" (the count would be another
+ * moment), a card without "up to", another count, a graveyard that is yours or any, "each player", "you may", another zone, "tapped", a join to another instruction.
+ */
+export const EFFECT_PUT_PER_POISONED_OPPONENT_GRAVEYARD = defineRule<Clauses>({
+  id: POISON_PUT_ID,
+  family: 'effect',
+  leading: ['for'],
+  cites: [
+    'CR 115.1 (Targets)',
+    'CR 601.2c (Casting Spells)',
+    'CR 122.1 (Counters)',
+    'CR 404.1 (Graveyard)',
+    'CR 110.2a (Permanents)',
+  ],
+  examples: [
+    "for each opponent who has three or more poison counters as you cast ~, put up to one target creature card from that player's graveyard onto the battlefield under your control",
+    "For each opponent who has three or more poison counters as you cast ~, put up to one target creature card from that player's graveyard onto the battlefield under your control",
+  ],
+  rejects: [
+    "for each opponent who has three or more poison counters, put up to one target creature card from that player's graveyard onto the battlefield under your control",
+    "for each opponent who has three or more poison counters as ~ resolves, put up to one target creature card from that player's graveyard onto the battlefield under your control",
+    "for each opponent who has three or fewer poison counters as you cast ~, put up to one target creature card from that player's graveyard onto the battlefield under your control",
+    "for each player who has three or more poison counters as you cast ~, put up to one target creature card from that player's graveyard onto the battlefield under your control",
+    "for each opponent who has three or more poison counters as you cast ~, put target creature card from that player's graveyard onto the battlefield under your control",
+    "for each opponent who has three or more poison counters as you cast ~, put up to two target creature cards from that player's graveyard onto the battlefield under your control",
+    'for each opponent who has three or more poison counters as you cast ~, put up to one target creature card from your graveyard onto the battlefield under your control',
+    "for each opponent who has three or more poison counters as you cast ~, you may put up to one target creature card from that player's graveyard onto the battlefield under your control",
+    "for each opponent who has three or more poison counters as you cast ~, put up to one target creature card from that player's graveyard onto the battlefield",
+    "for each opponent who has three or more poison counters as you cast ~, put up to one target creature card from that player's graveyard onto the battlefield under your control and draw a card",
+  ],
+  parse: (ctx, pos) => {
+    const lead = literal('for ')(ctx, pos);
+    if (!lead.ok) return lead;
+    const who = playersWithPoison(POISON_PUT_ID, [
+      { words: 'each opponent', group: 'eachOpponent' },
+    ])(ctx, lead.pos);
+    if (!who.ok || who.value.poisonAtLeast === undefined) return fail(ctx, pos);
+    const head = literal(' as you cast ~, put ')(ctx, who.pos);
+    if (!head.ok) return head;
+    const oneAt = head.pos + 'up to '.length;
+    const phrase = spanned(
+      sequence(literal('up to one target '), graveyardPhrase(false, 'fromThatPlayer')),
+    )(ctx, head.pos);
+    if (!phrase.ok) return phrase;
+    const tail = sequence(
+      literal(' onto the battlefield under your control'),
+      pattern(/(?=\.|$)/u),
+    )(ctx, phrase.pos);
+    if (!tail.ok) return tail;
+    const noun: IrNoun = {
+      kind: 'noun',
+      det: 'target',
+      filter: phrase.value.value[1],
+      count: { kind: 'number', value: 1, span: { start: oneAt, end: oneAt + 'one'.length } },
+      upTo: true,
+      plural: false,
+      other: false,
+      perOpponent: true,
+      perOpponentPoisonAtLeast: who.value.poisonAtLeast,
+      span: { start: head.pos, end: phrase.pos },
+      rule: POISON_PUT_ID,
+    };
+    const span = { start: pos, end: tail.pos };
+    return {
+      ok: true,
+      value: [
+        makeClause(POISON_PUT_ID, 'putPerPoisonedOpponentGraveyard', { objects: noun }, span),
+      ],
+      pos: tail.pos,
+    };
+  },
+});
+
 export const PRIMORDIAL_EFFECT_RULES = [
   EFFECT_CAST_PER_OPPONENT_GRAVEYARD_FREE,
   EFFECT_PUT_PER_OPPONENT_GRAVEYARD,
+  EFFECT_PUT_PER_POISONED_OPPONENT_GRAVEYARD,
 ].map(quietly);

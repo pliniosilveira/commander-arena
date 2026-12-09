@@ -1934,7 +1934,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
           'the source of the damage is on the battlefield: no zone, owner or stackKind',
         );
       }
-      if (!isOneOf(t.to, ['player', 'opponent', 'opponents', 'you'])) {
+      if (!isOneOf(t.to, ['player', 'opponent', 'opponents', 'you', 'players'])) {
         issue(out, `${path}.to`, `unknown recipient ${String(t.to)}`);
       }
       if (t.whileMonarch !== undefined && t.whileMonarch !== true) {
@@ -2221,6 +2221,9 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       if (t.duringTurn !== undefined && t.duringTurn !== 'you') {
         issue(out, `${path}.duringTurn`, 'duringTurn is you');
       }
+      break;
+    case 'becomesUnattached':
+      // CR 701.3d (Grafted Exoskeleton): no parameters.
       break;
     case 'becomesAttached':
       // CR 701.3 (Siona): the attachment and the permanent it became attached to are both permanents on the battlefield, read as they are now.
@@ -2510,6 +2513,7 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
     case 'leavesBatch':
     case 'entersBatch':
     case 'becomesAttached':
+    case 'becomesUnattached':
     case 'discarded':
     case 'permanentSacrificed':
     case 'dealsCombatDamage':
@@ -3321,6 +3325,17 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
             out,
             `${path}.interveningIf`,
             'attackersAtYouAtLeast reads the creatures of an attackBatch trigger: it is only valid in the intervening "if" of one',
+          );
+        }
+        // CR 508.1b, 603.4 (Norn's Decree): the declaration is what `attackedPlayerPoisoned` reads.
+        if (
+          conditionHas(a.interveningIf, 'attackedPlayerPoisoned') &&
+          a.trigger?.kind !== 'attackBatch'
+        ) {
+          issue(
+            out,
+            `${path}.interveningIf`,
+            'attackedPlayerPoisoned reads the players an attackBatch trigger attacked: it is only valid in the intervening "if" of one',
           );
         }
         // CR 603.4, 508.1b (Mirkwood Trapper): the declaration is what `attackersAttackedYou` reads.

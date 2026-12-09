@@ -145,3 +145,10 @@ test('the tooltip of a defined power or toughness', () => {
     'Defined by an ability: power equal to the number of cards in your hand, toughness equal to the number of lands you control',
   );
 });
+
+test('a pump by the poison counters of the creature’s own controller (CR 122.1)', () => {
+  const poison: PtAmount = { kind: 'affectedControllerPoison', factor: -1 };
+  expect(ptEffectText(modify(poison, poison) as Extract<Effect, { kind: 'modifyPt' }>)).toContain(
+    'the number of poison counters its controller has',
+  );
+});

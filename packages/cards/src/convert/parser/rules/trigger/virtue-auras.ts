@@ -2,7 +2,7 @@
  * Trigger rules of the Virtue and Valor deck (issue 139): "an Aura you control becomes attached to a creature you control" (Siona, Captain of the Pyleas; CR 701.3, 303.4f, 603.2).
  * Each says what the text says; what the engine can run is the lowering's business (`lower/triggers.ts`).
  */
-import { pattern } from '../../combinators';
+import { literal, pattern, sequence } from '../../combinators';
 import type { IrTrigger } from '../../ir/types';
 import { defineRule } from '../registry';
 import { makeNoun } from './subjects';
@@ -62,4 +62,58 @@ export const TRIGGER_AURA_BECOMES_ATTACHED = defineRule<IrTrigger>({
   },
 });
 
-export const VIRTUE_AURA_TRIGGER_RULES = [TRIGGER_AURA_BECOMES_ATTACHED];
+/**
+ * `trigger.self-becomes-unattached`: "~ becomes unattached from a permanent" (Grafted Exoskeleton; CR 701.3d: an Aura or Equipment that stops being attached to something becomes unattached
+ * from it, however that happens; CR 603.2). The permanent with the ability is the Aura or Equipment, and the permanent it came loose from is the one "that permanent" of the body names.
+ * The engine's `becomesUnattached`. Not read: another attachment ("an Equipment you control"), "from a creature", "from you", "from ~", "from that permanent", "or", other words after it.
+ */
+export const TRIGGER_SELF_BECOMES_UNATTACHED = defineRule<IrTrigger>({
+  id: 'trigger.self-becomes-unattached',
+  family: 'trigger',
+  leading: ['~'],
+  cites: ['CR 701.3d (Attach)', 'CR 603.2 (Handling Triggered Abilities)'],
+  examples: ['~ becomes unattached from a permanent'],
+  rejects: [
+    '~ becomes unattached',
+    '~ becomes unattached from a creature',
+    '~ becomes unattached from ~',
+    '~ becomes attached to a permanent',
+    '~ becomes unattached from a permanent or',
+    '~ is unattached from a permanent',
+    'an Equipment you control becomes unattached from a permanent',
+    '~ becomes unattached from a permanent you control',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      literal('~'),
+      pattern(
+        / becomes unattached from a permanent(?![\p{L}\p{N}])(?!\s+(?:or|you)(?![\p{L}\p{N}]))/iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: {
+        kind: 'trigger',
+        event: 'becomesUnattached',
+        // "That permanent" of the body is the permanent the Equipment came loose from, so that is the subject of the event.
+        subject: makeNoun(
+          'trigger.self-becomes-unattached',
+          { start: r.pos - 'a permanent'.length, end: r.pos },
+          'a',
+          { raw: 'a permanent' },
+        ),
+        args: {},
+        span,
+        rule: 'trigger.self-becomes-unattached',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+export const VIRTUE_AURA_TRIGGER_RULES = [
+  TRIGGER_AURA_BECOMES_ATTACHED,
+  TRIGGER_SELF_BECOMES_UNATTACHED,
+];

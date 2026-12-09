@@ -664,6 +664,9 @@ export function evaluateCondition(
         (ctx.triggerAttackedAt ?? []).filter((seat) => seat === ctx.controller).length >=
         condition.count
       );
+    case 'attackedPlayerPoisoned':
+      // CR 508.1b, 603.4 (Norn's Decree): a player poisoned has one or more poison counters; read from the declaration of the attack event this trigger came from.
+      return (ctx.triggerAttacked ?? []).some((seat) => getSeat(state, seat).poison > 0);
     case 'attackersAttackedYou':
       // CR 508.1b (D-149): read from the declaration of the attack event this trigger came from.
       return (ctx.triggerAttacked ?? []).includes(ctx.controller);

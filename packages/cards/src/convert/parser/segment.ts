@@ -555,6 +555,11 @@ const PUT_REST_OF_THOSE = /^put the rest of those cards [^.]*\.$/i;
 /** "Put up to two planeswalker cards from among them onto the battlefield." (Deploy the Gatewatch): the middle sentence of a look at the top cards, for `effect.look-put-up-to`. */
 const PUT_UP_TO_FROM_AMONG =
   /^put up to (?:two|three|four|\d+) [^.]* cards from among them onto the battlefield\.$/i;
+/** Expand the Sphere: the second and third sentences of its look at the top cards, for `effect.look-put-lands-proliferate`. */
+const PUT_UP_TO_LANDS_TAPPED_REST =
+  /^put up to \w+ land cards from among them onto the battlefield tapped and the rest on the bottom of your library in a random order\.$/i;
+const IF_FEWER_LANDS_PROLIFERATE =
+  /^if you put fewer than \w+ lands onto the battlefield this way, proliferate a number of times equal to the difference\.$/i;
 /** "Choose left or right." and "Until your next turn, each player may attack only the nearest opponent in the last chosen direction and ..." (Teyo): one instruction, kept together. */
 const CHOOSE_LEFT_OR_RIGHT = /^choose left or right\.$/i;
 const ATTACK_ONLY_NEAREST =
@@ -2294,6 +2299,15 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(a, REVEAL_UNTIL) &&
       said(b, MAY_CAST_THAT_CARD_FREE) &&
       said(c, PUT_REVEALED_NOT_CAST_BOTTOM)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, LOOK_AT_TOP) &&
+      said(b, PUT_UP_TO_LANDS_TAPPED_REST) &&
+      said(c, IF_FEWER_LANDS_PROLIFERATE)
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;

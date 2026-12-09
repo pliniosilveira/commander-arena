@@ -1816,6 +1816,22 @@ export function declareTargets(
         issue(out, `${p}.min`, '"up to one for each opponent" has no minimum');
       }
     }
+    if (spec.opponentsWithPoisonAtLeast !== undefined) {
+      // CR 122.1 (Geth's Summons): only the opponents with at least this many poison counters as the targets are chosen.
+      if (spec.onePerOpponent !== true) {
+        issue(out, `${p}.opponentsWithPoisonAtLeast`, 'it goes with onePerOpponent');
+      }
+      if (
+        !Number.isInteger(spec.opponentsWithPoisonAtLeast) ||
+        spec.opponentsWithPoisonAtLeast < 1
+      ) {
+        issue(
+          out,
+          `${p}.opponentsWithPoisonAtLeast`,
+          'opponentsWithPoisonAtLeast is a whole number of 1 or more',
+        );
+      }
+    }
     if (spec.totalPowerAtMost !== undefined) {
       // Reunion of the House (CR 115.1, 208.1): "any number of target creature cards with total power 10 or less".
       if (!Number.isInteger(spec.totalPowerAtMost) || spec.totalPowerAtMost < 0) {
@@ -2333,6 +2349,7 @@ export function selectsSeveralPlayers(sel: PlayerSelector | undefined): boolean 
     case 'combatDamagedByNamed':
     case 'lostLifeThisTurn':
     case 'playersWithTurnCount':
+    case 'playersWithPoison':
     case 'lifeBelowHalfStarting':
     case 'combatDamagedThisTurn':
     case 'discardedThisWay':
@@ -2502,6 +2519,19 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
       }
       if (sel.what !== 'cardsDrawn' && sel.what !== 'landsEntered') {
         issue(out, `${path}.what`, "'playersWithTurnCount' counts 'cardsDrawn' or 'landsEntered'");
+      }
+      if (!Number.isInteger(sel.atLeast) || sel.atLeast < 1) {
+        issue(out, `${path}.atLeast`, 'atLeast is a whole number of 1 or more');
+      }
+      break;
+    case 'playersWithPoison':
+      // CR 122.1: the players of a group (every player or every opponent) with at least a whole number of poison counters.
+      if (kindOf(sel.of) !== 'eachPlayer' && kindOf(sel.of) !== 'eachOpponent') {
+        issue(
+          out,
+          `${path}.of`,
+          "'playersWithPoison' reads the group 'eachPlayer' or 'eachOpponent'",
+        );
       }
       if (!Number.isInteger(sel.atLeast) || sel.atLeast < 1) {
         issue(out, `${path}.atLeast`, 'atLeast is a whole number of 1 or more');
@@ -2730,6 +2760,7 @@ export const PLAYER_ONLY = [
   'combatDamagedByNamed',
   'lostLifeThisTurn',
   'playersWithTurnCount',
+  'playersWithPoison',
   'lifeBelowHalfStarting',
   'combatDamagedThisTurn',
   'discardedThisWay',
@@ -2997,6 +3028,7 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'commanderManaValue':
     case 'commanderCasts':
     case 'partySize':
+    case 'opponentsPoisonCounters':
     case 'cardTypesAmong':
     case 'differentManaValuesAmong':
     case 'differentNamesAmong':
@@ -3757,6 +3789,7 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       }
       break;
     case 'opponentCount':
+    case 'opponentsPoisonCounters':
     case 'opponentsAttackedThisCombat':
     case 'creaturesAttackedThisTurn':
     case 'opponentsAttackedThisTurn':
@@ -4095,6 +4128,20 @@ export function checkPtAmount(
     }
     return;
   }
+  // CR 122.1 (Phyresis Outbreak): the poison of the controller of what the effect affects: only a `modifyPt` effect reads it, as `affected`.
+  if (a?.kind === 'affectedControllerPoison') {
+    if (!allowAffected) {
+      issue(
+        out,
+        path,
+        `${label} cannot read the poison counters of the controller of what it affects: only a modifyPt effect can`,
+      );
+    }
+    if (a.factor !== undefined && (!Number.isSafeInteger(a.factor) || a.factor === 0)) {
+      issue(out, `${path}.factor`, 'factor is a whole number other than 0');
+    }
+    return;
+  }
   if (a?.kind === 'times') {
     if (!Number.isSafeInteger(a.factor) || a.factor === 0) {
       issue(out, `${path}.factor`, 'a multiple needs a whole factor other than 0');
@@ -4267,6 +4314,17 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
   if (amount?.kind === 'opponentsBelowHalfStartingLife') {
     if (!plain) {
       issue(out, path, 'a characteristic-defining ability counts objects, not opponents');
+    }
+    const factor = (a as { factor?: unknown }).factor;
+    if (factor !== undefined && (!Number.isSafeInteger(factor) || factor === 0)) {
+      issue(out, `${path}.factor`, 'factor is a whole number other than 0');
+    }
+    return;
+  }
+  // CR 122.1, 102.2 (Mycosynth Fiend): "for each poison counter your opponents have": plain (+N/+N) only.
+  if (amount?.kind === 'opponentsPoisonCounters') {
+    if (!plain) {
+      issue(out, path, 'a characteristic-defining ability counts objects, not poison counters');
     }
     const factor = (a as { factor?: unknown }).factor;
     if (factor !== undefined && (!Number.isSafeInteger(factor) || factor === 0)) {
@@ -5287,6 +5345,7 @@ export function checkCondition(
         );
       }
       break;
+    case 'attackedPlayerPoisoned':
     case 'attackedHasMoreLifeThanOtherOpponent':
       // D-648: no parameters; where it may stand (the intervening "if" of a playerAttacksOpponent trigger) is checked with the trigger (validate.ts).
       break;
@@ -9506,6 +9565,25 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       );
       break;
     }
+    case 'delayedBlocksTurn': {
+      // CR 603.7c, 509.1g (Noxious Assault): the blockers are named by a filter of the battlefield, relative to the controller; what the ability does may name the creature that
+      // blocked (`triggerSubject`) and no target.
+      checkFilter(e.filter, `${path}.filter`, out);
+      if (e.filter?.zone !== undefined) {
+        issue(
+          out,
+          `${path}.filter`,
+          'the creatures that block are read as they are on the battlefield: no zone',
+        );
+      }
+      checkEffect(
+        e.effect,
+        `${path}.effect`,
+        { ...scope, targets: new Map(), triggerSubject: 'permanent' },
+        out,
+      );
+      break;
+    }
     case 'delayedEntersTurn': {
       // CR 603.7c, 603.6a (Theoretical Duplication): the permanents that enter are named by a filter of the battlefield, relative to the controller; what the ability does may
       // name the permanent that entered (`triggerSubject`) and no target.
@@ -12801,7 +12879,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         false,
         false,
         false,
-        false,
+        // CR 107.3c, 603.3d, 603.12 (Glissa's Retriever): "up to X target cards ..., where X is the number of opponents who have three or more poison counters": read as the reflexive ability is created.
+        true,
         false,
         false,
         false,

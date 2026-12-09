@@ -271,6 +271,41 @@ export const CONDITION_ATTACKED_HAS_MORE_LIFE = defineRule<IrCondition>({
 });
 
 /**
+ * `condition.attacked-players-poisoned`: "one or more players being attacked are poisoned" (Norn's Decree, CR 508.1b, 603.4; a player is poisoned while they have one or more poison
+ * counters): some player the declaration that triggered the ability attacked (as a player, not through a planeswalker or a battle) has a poison counter. The intervening "if" of a
+ * `trigger.player-attacks-bare` ability, which the lowering checks (the engine's `attackedPlayerPoisoned`). Not read: "a player being attacked", "you", another count.
+ */
+export const CONDITION_ATTACKED_PLAYERS_POISONED = defineRule<IrCondition>({
+  id: 'condition.attacked-players-poisoned',
+  family: 'condition',
+  leading: ['one'],
+  cites: ['CR 603.4 (Handling Triggered Abilities)', 'CR 508.1b (Declare Attackers Step)'],
+  examples: ['one or more players being attacked are poisoned'],
+  rejects: [
+    'one or more players being attacked is poisoned',
+    'one or more players being attacked are not poisoned',
+    'two or more players being attacked are poisoned',
+    'one or more opponents being attacked are poisoned',
+    'one or more players being attacked are poisoned and',
+    'each player being attacked is poisoned',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/one or more players being attacked are poisoned(?![\p{L}\p{N}])/iu)(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: conditionOf('condition.attacked-players-poisoned', pos, r.pos, {
+        kind: 'attackedPlayerPoisoned',
+      }),
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `condition.other-opponent-controls-targetable`: "another opponent controls one or more nonland permanents that spell could target" (Exterminator Magmarch, CR 603.4, 707.10e, 115.3): the
  * intervening "if" of a cast trigger about a spell that targets only a permanent an opponent controls; true when an opponent other than the one who controls it controls a nonland permanent the
  * spell could be aimed at (the engine's `spellCouldTarget` with `exceptTargetController`, which the lowering checks stands in a `castSpell` trigger of the controller).
@@ -314,5 +349,6 @@ export const ANGEL_CONDITION_RULES = [
   CONDITION_THOSE_ATTACKED_YOU,
   CONDITION_THOSE_ATTACKING_YOU,
   CONDITION_ATTACKED_HAS_MORE_LIFE,
+  CONDITION_ATTACKED_PLAYERS_POISONED,
   CONDITION_OTHER_OPPONENT_CONTROLS_TARGETABLE,
 ].map(quietly);
