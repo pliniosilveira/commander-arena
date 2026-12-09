@@ -1,7 +1,7 @@
 /**
  * Effect rules of the Quandrix Unlimited deck, group G: "Distribute X +1/+1 counters among any number of target creatures you control" (CR 601.2d, 122.6).
  */
-import { literal, map, pattern, sequence } from '../../combinators';
+import { choice, literal, map, pattern, satisfy, sequence } from '../../combinators';
 import type { IrAmount, IrCounterSpec, IrNoun } from '../../ir/types';
 import { defineRule, family, spanned } from '../registry';
 import { type Clauses, operands, single } from './operands';
@@ -28,9 +28,13 @@ export const EFFECT_DISTRIBUTE_COUNTERS = defineRule<Clauses>({
     'distribute X +1/+1 counters among any number of target creatures you control',
     'distribute three +1/+1 counters among any number of target creatures',
     'distribute 4 -1/-1 counters among any number of target creatures you don’t control',
+    // Abzan Charm (CR 601.2d, 115.1): one or two targets, each getting at least 1.
+    'distribute two +1/+1 counters among one or two target creatures',
   ],
   rejects: [
     'distribute X +1/+1 counters among target creatures you control',
+    'distribute two +1/+1 counters among one or three target creatures',
+    'distribute two +1/+1 counters among one or two target creature',
     'distribute X +1/+1 counters among up to three target creatures you control',
     'distribute X +1/+1 counter among any number of target creatures you control',
     'distribute X +1/+1 counters among any number of creatures you control',
@@ -56,7 +60,14 @@ export const EFFECT_DISTRIBUTE_COUNTERS = defineRule<Clauses>({
         }),
       ),
       literal(' counters among '),
-      family<IrNoun>('noun', { only: ['noun.any-number-targets'] }),
+      choice(
+        family<IrNoun>('noun', { only: ['noun.any-number-targets'] }),
+        // "one or two target creatures": at least one target, at most two (the noun's `minTargets` and count).
+        satisfy(
+          family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
+          (n) => n.minTargets === 1 && n.count?.kind === 'number' && n.count.value === 2,
+        ),
+      ),
     ),
     ([, count, , counter, , to]) => ({
       verb: 'distributeCounters',

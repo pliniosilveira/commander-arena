@@ -127,7 +127,9 @@ export function lowerKorvoldStatic(
       rule: ability.rule,
     };
   }
-  if (statement.condition !== undefined) return staticFailure(ability);
+  // Archelos, Lagoon Mystic (CR 611.3a, 614.12): "As long as ~ is tapped, other permanents enter tapped": only the groups that enter take an "as long as".
+  const groupEnters = effect.kind === 'groupEntersTapped' || effect.kind === 'groupEntersUntapped';
+  if (statement.condition !== undefined && !groupEnters) return staticFailure(ability);
   if (effect.kind === 'spellsCantBeCountered') {
     // "Creature spells you control can't be countered." (stage P40, D-186, CR 101.2): the engine's `spellsCantBeCountered`, with the filter of the
     // spells; the engine reads it against the spell on the stack, so the filter names no zone.
@@ -155,20 +157,25 @@ export function lowerKorvoldStatic(
   void zone;
   const what = lowerFilter({ ...subject, filter: rest });
   if (!what.ok) return what;
-  if (entersTapped) {
-    if (what.value.controller !== 'opponent' || subject.other) return staticFailure(ability);
-    return {
-      ok: true,
-      value: [
-        { kind: 'replacement', replacement: { kind: 'groupEntersTapped', what: what.value } },
-      ],
-      rule: ability.rule,
-    };
+  let condition: LowerResult<import('@commander-arena/engine').Condition> | undefined;
+  if (statement.condition !== undefined) {
+    condition = lowerCondition(statement.condition, true, ctx);
+    if (!condition.ok) return condition;
+  } else if (entersTapped && (what.value.controller !== 'opponent' || subject.other)) {
+    return staticFailure(ability);
   }
+  const conditional = condition?.ok === true ? { condition: condition.value } : {};
   return {
     ok: true,
     value: [
-      { kind: 'replacement', replacement: { kind: 'groupEntersUntapped', what: what.value } },
+      {
+        kind: 'replacement',
+        replacement: {
+          kind: entersTapped ? 'groupEntersTapped' : 'groupEntersUntapped',
+          what: what.value,
+        },
+        ...conditional,
+      },
     ],
     rule: ability.rule,
   };

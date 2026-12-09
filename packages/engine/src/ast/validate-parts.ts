@@ -10217,7 +10217,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (kindOf(e.objects) === 'choose') {
         checkChooseUntap(e.objects as ChooseSelector, `${path}.objects`, scope, out);
       } else {
-        checkObjectSelector(e.objects as ObjectSelector, `${path}.objects`, scope, out);
+        // Tiller Engine: "untap that land" names the permanent whose entering caused the trigger (CR 603.2), as "tap that permanent" does.
+        checkAffectedObjects(e.objects as ObjectSelector, `${path}.objects`, scope, out);
       }
       break;
     case 'removeAllPlayerCounters':

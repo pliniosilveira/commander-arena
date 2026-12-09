@@ -571,6 +571,12 @@ function simple(
     // so a sentence after others (its own condition beside it) is asked on its own, not for the ability as a whole.
     ...(verb === 'transform' ? { acceptsOptional: true as const } : {}),
     lower: (clause, ctx) =>
+      // Tiller Engine: "that land" of an untap names the permanent whose entering caused the trigger; after a death it would be a card in a graveyard.
+      (verb === 'untap' &&
+      (operand(clause, 'objects') as IrNoun | undefined)?.det === 'triggerSubject' &&
+      !ctx.entersTrigger
+        ? failure(clause)
+        : null) ??
       // CR 701.27a: only the permanent with the ability is transformed; "it" counts only where the binding pass resolved it to `~` (Elbrus: "unattach ~, then transform it").
       (verb === 'transform' && !transformsSelf(clause) ? failure(clause) : null) ??
       selfRefusal(clause, ctx) ??
@@ -613,7 +619,8 @@ function simple(
             ? // Charismatic Conqueror: "... enters, they may tap that permanent": the permanent whose entering caused the trigger.
               { moved: true, triggerSubject: true }
             : verb === 'untap'
-              ? { moved: true }
+              ? // Tiller Engine (CR 603.6a, 608.2c): "Whenever a land you control enters tapped, untap that land": the permanent whose entering caused the trigger.
+                { moved: true, triggerSubject: true }
               : verb === 'destroy'
                 ? // Teysa, Envoy of Ghosts (CR 603.7c, 608.2c): "destroy that creature" names the creature whose combat damage caused the trigger.
                   { triggerSubject: true }
