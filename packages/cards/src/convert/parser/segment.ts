@@ -948,6 +948,8 @@ const EACH_OPPONENT_GAINS_CONTROL =
 const FOR_EACH_OPPONENT_CHOOSE =
   /(?:^|, )for each opponent, choose an? [^.,]* that player controls\.$/i;
 const DESTROY_THE_CHOSEN_PERMANENTS = /^destroy the chosen permanents\.$/i;
+/** "... choose a creature with the greatest power among creatures that player controls. Destroy those creatures." (Highcliff Felidar, CR 608.2d): the destruction of the creatures just chosen. */
+const DESTROY_THOSE_CREATURES = /^destroy those creatures\.$/i;
 
 /**
  * "For each opponent, choose up to one target artifact or enchantment that player controls. For each permanent chosen this way, its controller may exile it. Then if one or more of the chosen
@@ -1271,6 +1273,23 @@ const FOR_EACH_NONLAND_REVEALED_INVESTIGATE =
   /^for each nonland card revealed this way, you investigate\.$/i;
 const THEN_EACH_PLAYER_DRAWS_A_CARD = /^then each player draws a card\.$/i;
 /**
+ * "Each player shuffles all permanents they own into their library, then reveals that many cards from the top of their library. Each player puts all artifact, creature, and land cards
+ * revealed this way onto the battlefield, then does the same for enchantment cards, then puts all cards revealed this way that weren't put onto the battlefield on the bottom of their
+ * library." (Warp World, CR 701.24, 701.20a, 401.4): the second sentence is about the cards the first one revealed, so the two are read as one instruction.
+ */
+const EACH_PLAYER_SHUFFLES_OWNED =
+  /^each player shuffles all permanents they own into their library, then reveals that many cards from the top of their library\.$/i;
+const EACH_PLAYER_PUTS_REVEALED_STAGES =
+  /^each player puts all [^.]* cards revealed this way onto the battlefield, then does the same for [^.]* cards, then puts all cards revealed this way that weren['’]t put onto the battlefield on the bottom of their library\.$/i;
+/**
+ * "Parley — At the beginning of combat on your turn, each player reveals the top card of their library. For each land card revealed this way, you create a 1/1 green and white Citizen creature
+ * token. Then creatures you control get +1/+1 until end of turn for each nonland card revealed this way. Then each player draws a card." (Phabine, Boss's Confidant, CR 701.20a, 608.2c): four
+ * sentences that are one instruction, kept together for `effect.parley-citizens-pump`.
+ */
+const FOR_EACH_LAND_REVEALED_TOKEN = /^for each land card revealed this way, you create [^.]*\.$/i;
+const THEN_CREATURES_GET_PER_NONLAND =
+  /^then creatures you control get \+1\/\+1 until end of turn for each nonland card revealed this way\.$/i;
+/**
  * "Whenever ~ enters or deals combat damage to a player, exile up to one target nonland permanent. For as long as that card remains exiled, its owner may cast it." (Aerial Extortionist,
  * issue 128, CR 608.2c, 611.2b): the second sentence is about the card the first one exiled, so the two are read as one instruction by `effect.exile-owner-may-cast`.
  */
@@ -1290,7 +1309,8 @@ const THAT_PLAYER_PUTS_REST_BOTTOM =
   /^that player puts the rest on the bottom of their library in a random order\.$/i;
 const FOR_EACH_REVEALED_THIS_WAY = /^for each [^.]*? card revealed this way, [^.]*\.$/i;
 /** "Otherwise, put that card into your hand." (Coiling Oracle, issue 310, CR 608.2c): the third sentence of the instruction of `REVEAL_TOP_CARD`, the card that is not of the kind goes into the hand. */
-const OTHERWISE_PUT_INTO_HAND = /^otherwise, put (?:that card|it) into your hand\.$/i;
+const OTHERWISE_PUT_INTO_HAND =
+  /^otherwise, (?:put (?:that card|it) into your hand|you may put (?:that card|it) on the bottom of your library)\.$/i;
 /**
  * "Reveal the top card of your library. You may cast it without paying its mana cost if it's a spell with lesser mana value. If you don't cast it, put it into your hand."
  * (CR 701.20a, 608.2g): three sentences that are one instruction (what is revealed, what may be cast and what happens to the card when it is not), kept together so
@@ -2038,6 +2058,16 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       i += 2;
     } else if (
       a !== undefined &&
+      d !== undefined &&
+      said(a, EACH_PLAYER_REVEALS_TOP) &&
+      said(b, FOR_EACH_LAND_REVEALED_TOKEN) &&
+      said(c, THEN_CREATURES_GET_PER_NONLAND) &&
+      said(d, THEN_EACH_PLAYER_DRAWS_A_CARD)
+    ) {
+      out.push({ start: a.start, end: d.end });
+      i += 3;
+    } else if (
+      a !== undefined &&
       c !== undefined &&
       said(a, EACH_PLAYER_REVEALS_TOP) &&
       said(b, FOR_EACH_NONLAND_REVEALED_INVESTIGATE) &&
@@ -2186,6 +2216,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, EACH_PLAYER_VOW_KEEP) && said(b, THOSE_CREATURES_CANT_ATTACK_YOU)) ||
         (said(a, OPPONENT_CHOOSES_EXILED) && said(b, PUT_THAT_CARD_BOTTOM_RETURN_OTHER)) ||
         (said(a, FOR_EACH_OPPONENT_CHOOSE) && said(b, DESTROY_THE_CHOSEN_PERMANENTS)) ||
+        (said(a, FOR_EACH_OPPONENT_CHOOSE) && said(b, DESTROY_THOSE_CREATURES)) ||
+        (said(a, EACH_PLAYER_SHUFFLES_OWNED) && said(b, EACH_PLAYER_PUTS_REVEALED_STAGES)) ||
         // Counter Blitz deck, group C (Summon: Valefor): each opponent's choice and the move of the permanents chosen.
         COUNTER_BLITZ_C_JOINS.some(([first, second]) => said(a, first) && said(b, second)) ||
         // Tempt with Bunnies: the offer to each opponent and what the controller does for each who accepts.

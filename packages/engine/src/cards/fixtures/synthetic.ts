@@ -34,6 +34,8 @@ import { SYNTHETIC_BRUNA_SEARCH_LIST } from './synthetic-bruna-search';
 import { SYNTHETIC_CANT_SACRIFICE_LIST } from './synthetic-cant-sacrifice';
 import { SYNTHETIC_CAST_ONCE_LIST } from './synthetic-cast-once';
 import { SYNTHETIC_CASTING_TARGETS_LIST } from './synthetic-casting-targets';
+import { SYNTHETIC_CATS_DOGS_G3_LIST } from './synthetic-cats-dogs-g3';
+import { SYNTHETIC_CATS_DOGS_G5_LIST } from './synthetic-cats-dogs-g5';
 import { SYNTHETIC_CHOOSE_ONE_LIST } from './synthetic-choose-one';
 import { SYNTHETIC_CHOSEN_LIST } from './synthetic-chosen';
 import { SYNTHETIC_CHOSEN_REVEAL_LIST } from './synthetic-chosen-reveal';
@@ -561,6 +563,8 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_DRAW_REVEAL_LIST,
   ...SYNTHETIC_PEACE_OFFERING_FISHER_LIST,
   ...SYNTHETIC_SQUIRREL_G1_LIST,
+  ...SYNTHETIC_CATS_DOGS_G3_LIST,
+  ...SYNTHETIC_CATS_DOGS_G5_LIST,
   ...SYNTHETIC_CANT_SACRIFICE_LIST,
   ...SYNTHETIC_CAST_ONCE_LIST,
   ...SYNTHETIC_COUNTERS_PLUS_LIST,

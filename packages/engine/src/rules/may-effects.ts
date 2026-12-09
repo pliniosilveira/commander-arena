@@ -119,6 +119,8 @@ export function runReflexive(
     abilityIndex: -1,
     ability,
     subject: null,
+    // CR 603.12, 608.2h (Kitt Kanto, Mayhem Diva): "that player" of the ability that creates it is the player of its event, which the reflexive ability reads as well.
+    ...(res.triggerPlayer === undefined ? {} : { player: res.triggerPlayer }),
     // D-231: "put that many +1/+1 counters": what this resolution counted, fixed as the ability is created.
     ...(effect.ifThisWay === undefined || res.thisWay === undefined
       ? {}

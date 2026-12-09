@@ -4,6 +4,7 @@
 import { fail, pattern } from '../../combinators';
 import type { IrFilter, IrNoun } from '../../ir/types';
 import { defineRule, quietly } from '../registry';
+import { flag } from './dragons';
 import { type Clauses, makeClause } from './operands';
 
 /**
@@ -70,6 +71,67 @@ export const EFFECT_FOR_EACH_OPPONENT_CHOOSE_DESTROY = defineRule<Clauses>({
   },
 });
 
-export const CHOOSE_PER_OPPONENT_EFFECT_RULES = [EFFECT_FOR_EACH_OPPONENT_CHOOSE_DESTROY].map(
-  quietly,
-);
+/**
+ * `effect.for-each-opponent-choose-greatest-destroy`: "for each opponent, choose a creature with the greatest power among creatures that player controls. Destroy those creatures"
+ * (Highcliff Felidar; CR 608.2d, 701.8, 208.1): the controller chooses, for each opponent, one of that opponent's creatures that have the greatest power among them (a tie is the
+ * controller's to break), and the creatures chosen are destroyed together. The engine's `chooseOnePerOpponentDestroy` with `greatest`. Not read: "each player", another stat, "least",
+ * another kind than creature, a verb other than destroy, a controller other than "that player".
+ */
+export const EFFECT_FOR_EACH_OPPONENT_CHOOSE_GREATEST_DESTROY = defineRule<Clauses>({
+  id: 'effect.for-each-opponent-choose-greatest-destroy',
+  family: 'effect',
+  leading: ['for'],
+  cites: [
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 701.8 (Destroy)',
+    'CR 208.1 (Power and Toughness)',
+  ],
+  examples: [
+    'for each opponent, choose a creature with the greatest power among creatures that player controls. Destroy those creatures',
+  ],
+  rejects: [
+    'for each opponent, choose a creature with the greatest power among creatures that player controls',
+    'for each opponent, choose a creature with the greatest power among creatures that player controls. Destroy those creatures.',
+    'for each player, choose a creature with the greatest power among creatures that player controls. Destroy those creatures',
+    'for each opponent, choose a creature with the least power among creatures that player controls. Destroy those creatures',
+    'for each opponent, choose a creature with the greatest power among creatures you control. Destroy those creatures',
+    'for each opponent, choose a creature with the greatest power among creatures that player controls. Exile those creatures',
+    'for each opponent, choose a creature with the greatest toughness among creatures that player controls. Destroy those creatures',
+    'for each opponent, choose a creature with the greatest power among creatures that player controls. Destroy those creatures and draw a card',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.for-each-opponent-choose-greatest-destroy';
+    const r = pattern(
+      /for each opponent, choose a creature with the greatest power among creatures that player controls\. destroy those creatures(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    const what: IrNoun = {
+      kind: 'noun',
+      det: 'a',
+      filter: { raw: 'creature', types: ['creature'] },
+      upTo: false,
+      plural: false,
+      other: false,
+      span,
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          id,
+          'chooseOnePerOpponentDestroy',
+          { what, greatestPower: flag(id, true, span) },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
+export const CHOOSE_PER_OPPONENT_EFFECT_RULES = [
+  EFFECT_FOR_EACH_OPPONENT_CHOOSE_DESTROY,
+  EFFECT_FOR_EACH_OPPONENT_CHOOSE_GREATEST_DESTROY,
+].map(quietly);

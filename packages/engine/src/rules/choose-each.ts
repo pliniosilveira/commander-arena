@@ -10,6 +10,7 @@ import type { ObjectId } from '../ids';
 import { objectsInZone } from '../state/ops';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
 import { controllerOf } from './control';
+import { greatestAmong } from './sacrifice-choice';
 import { matchesFilter } from './select';
 import { done, type StepOutcome } from './step-outcome';
 
@@ -89,10 +90,15 @@ export function runChooseEach(
   if (ins.perOpponent === true) {
     // CR 608.2d (`chooseOnePerOpponentDestroy`): the controller chooses one permanent for each opponent; an opponent with none to choose from is passed over.
     if (asked === undefined) return finish(state, ins.picked);
-    const legal = chooseEachCandidates(state, res, ins.filter).filter((id) => {
+    const theirs = chooseEachCandidates(state, res, ins.filter).filter((id) => {
       const obj = state.objects[id];
       return obj !== undefined && controllerOf(state, obj) === asked;
     });
+    // CR 608.2d, 208.1 (Highcliff Felidar): "a creature with the greatest power among creatures that player controls": only the tied ones of that opponent's.
+    const legal =
+      ins.greatest === undefined || theirs.length === 0
+        ? theirs
+        : greatestAmong(state, theirs, ins.greatest);
     if (legal.length === 0) return done(state, [], [{ ...ins, seats: ins.seats.slice(1) }]);
     return {
       state,

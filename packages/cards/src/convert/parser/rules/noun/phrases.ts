@@ -2048,6 +2048,49 @@ export function withoutZone(filter: IrFilter): IrFilter {
 }
 
 /**
+ * "green or white creature you control" (Fleetfoot Panther; CR 105.1, 105.2): colors said before the noun, joined with "or", mean at least one of them, which the engine's `colors`
+ * (every one) does not. The filter becomes a choice (`anyOf`) with one member for each color, as `withColorList` does for "that's green or blue". Only two colors, and not on a
+ * filter that has a color of its own.
+ */
+export function withColorPrefix(phrase: Parser<IrFilter>): Parser<IrFilter> {
+  const word = COLOR_WORDS.join('|');
+  const head = new RegExp(`(${word}) or (${word}) `, 'iu');
+  return (ctx, pos) => {
+    const lead = quiet(pattern(head))(ctx, pos);
+    if (!lead.ok) return phrase(ctx, pos);
+    const colors = [lead.value[1], lead.value[2]].map((c) => (c ?? '').toLowerCase());
+    const base = phrase(ctx, lead.pos);
+    if (!base.ok) return phrase(ctx, pos);
+    const filter = base.value;
+    if (
+      colors[0] === colors[1] ||
+      (filter.colors?.length ?? 0) > 0 ||
+      filter.colorless === true ||
+      filter.colorCount !== undefined
+    ) {
+      return phrase(ctx, pos);
+    }
+    const members = filter.anyOf ?? [{ raw: '' }];
+    const anyOf = members.flatMap((member) =>
+      colors.map(
+        (c): IrFilter => ({
+          ...member,
+          colors: [c],
+          raw: member.raw === '' ? c : `${member.raw} ${c}`,
+        }),
+      ),
+    );
+    const { anyOf: _own, ...outer } = filter;
+    void _own;
+    return {
+      ok: true,
+      value: { ...outer, anyOf, raw: ctx.text.slice(pos, base.pos) },
+      pos: base.pos,
+    };
+  };
+}
+
+/**
  * " that's green or blue", " that's white, blue, or black" (stage P48, D-205, CR 105.1, 105.2): the object has at least one of the colors named, which is
  * not what the engine's `colors` says (every one of them). The filter becomes a choice (`anyOf`) of the object with one of the colors: a choice of types
  * ("creature or planeswalker that's green or blue") gets one member for each type and color, a filter of one kind gets one member for each color. A filter that

@@ -128,6 +128,7 @@ import { runEmpowerJace } from './empower';
 import { requireAttackingPlayer } from './encore';
 import { gainEnergy, loseEnergy } from './energy';
 import { runEnterAttacking } from './enter-attacking';
+import { runEnterBlocking } from './enter-blocking';
 import { auraTokenCanEnterAttached, runEnterToken } from './enter-token';
 import { runGrantEntersWithCounters } from './enters-group';
 import { runGainEscape } from './escape-grant';
@@ -194,6 +195,7 @@ import {
   runPlayerCantCast,
   runPlayerLock,
   runPlayerProtectionFromChosen,
+  runPlayerProtectionFromChosenColor,
 } from './player-lock';
 import { runGrantPlayerManaAbility } from './player-mana';
 import { runPopulate } from './populate';
@@ -221,7 +223,12 @@ import { runRevealUntil } from './reveal-until';
 import { runRingTempts } from './ring';
 import { rollDice, rollDie } from './roll-die';
 import { runEachPlayerRollsBarHighest } from './roll-off';
-import { controlledCandidates, sacrificeCandidates, sacrificePermanent } from './sacrifice';
+import {
+  controlledCandidates,
+  sacrificeCandidates,
+  sacrificePermanent,
+  tapCandidates,
+} from './sacrifice';
 import { runChooseSacrifice, sacrificeInstructions } from './sacrifice-choice';
 import { runDiscard, runSearch } from './search';
 import { rememberSecretChoice, secretChoiceOf } from './secret-choice';
@@ -232,6 +239,7 @@ import {
   resolvePlayers,
   type SelectContext,
 } from './select';
+import { runWarpReveal, startShuffleOwned } from './shuffle-owned';
 import { recordTogether } from './simultaneous';
 import { runPair } from './soulbond';
 import { objectOrLki, sourceInfo } from './source-info';
@@ -517,6 +525,7 @@ export function runInstruction(
   if (instruction.kind === 'chooseMove') return runChooseMove(state, res, instruction);
   if (instruction.kind === 'chooseTap') return runChooseTap(state, res, instruction);
   if (instruction.kind === 'chooseEach') return runChooseEach(state, res, instruction);
+  if (instruction.kind === 'warpReveal') return runWarpReveal(state, res, instruction);
   if (instruction.kind === 'proliferate') return runProliferate(state, res, instruction, flow);
   if (instruction.kind === 'auraEntry') return runAuraEntry(state, res, instruction);
   if (instruction.kind === 'reselectAttack') return runReselectAttack(state, res, instruction);
@@ -736,6 +745,19 @@ export function runInstruction(
       offered.objects.atLeastOne === true &&
       offered.player === undefined &&
       sacrificeCandidates(state, res.controller, res.source, offered.objects.filter).length === 0
+    ) {
+      return done(state);
+    }
+    // CR 608.2d, 701.26a (Kitt Kanto, Mayhem Diva): "you may tap two untapped creatures you control" with fewer than two: the player can't do it, so nothing is asked and it was not
+    // done (the "When you do" that follows reads that). One permanent is the choice of one, which a lone candidate leaves nothing to say no to either way.
+    if (
+      offered.kind === 'tap' &&
+      offered.objects.kind === 'choose' &&
+      offered.objects.anyNumber !== true &&
+      typeof offered.objects.count === 'number' &&
+      offered.objects.count >= 2 &&
+      tapCandidates(state, res.controller, res.source, offered.objects.filter).length <
+        offered.objects.count
     ) {
       return done(state);
     }
@@ -3325,6 +3347,8 @@ function runEffect(
         kind: 'triggered',
         trigger: { kind: 'castSpell', filter: effect.filter, by: 'you' },
         effect: effect.effect,
+        // CR 603.3d (Showdown of the Skalds): the delayed ability's own targets are chosen as it goes on the stack.
+        ...(effect.targets === undefined ? {} : { targets: effect.targets }),
       };
       return done({
         ...state,
@@ -3882,6 +3906,9 @@ function runEffect(
     case 'enterAttacking':
       // CR 508.4 (D-151): creatures put onto the battlefield attacking (rules/enter-attacking.ts).
       return runEnterAttacking(state, res, effect, ctx, targets);
+    case 'enterBlocking':
+      // CR 506.3, 509.1g (Brimaz): creatures put onto the battlefield blocking (rules/enter-blocking.ts).
+      return runEnterBlocking(state, res, effect, ctx, targets);
     case 'mayPlay':
       // D-151: "You may play that card this turn" (rules/impulse.ts).
       return runMayPlay(state, res, effect, ctx);
@@ -5936,6 +5963,10 @@ function runEffect(
         ],
       );
 
+    case 'shuffleOwnedRevealPut':
+      // CR 701.24, 701.20a (Warp World): every permanent a player owns goes into their library, then the rest in stages (rules/shuffle-owned.ts).
+      return startShuffleOwned(state, effect, ctx, targets);
+
     case 'chooseOnePerOpponentDestroy':
       // CR 608.2d, 701.8 (Ultimate Magic: Meteor): the controller chooses one permanent for each opponent, in turn order (rules/choose-each.ts).
       return done(
@@ -5946,6 +5977,7 @@ function runEffect(
             kind: 'chooseEach',
             filter: effect.filter,
             perOpponent: true,
+            ...(effect.greatest === undefined ? {} : { greatest: effect.greatest }),
             seats: opponentsOf(state, res.controller),
             picked: [],
             chosen: null,
@@ -6235,6 +6267,10 @@ function runEffect(
     case 'grantPlayerProtectionFromChosenPlayer':
       // CR 702.16k (Guardian Archon): protection from the player the source chose secretly (`rules/player-lock.ts`).
       return runPlayerProtectionFromChosen(state, effect, ctx, targets);
+
+    case 'grantPlayerProtectionFromChosenColor':
+      // CR 702.16, 608.2d (Seht's Tiger): protection from the color a `chooseColor` of this resolution chose (`rules/player-lock.ts`).
+      return runPlayerProtectionFromChosenColor(state, effect, ctx, targets);
 
     case 'playerCantCastSpells':
       // CR 101.2, 611.2a: the players can't cast spells until end of turn (`rules/player-lock.ts`).

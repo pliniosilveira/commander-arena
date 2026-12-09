@@ -526,7 +526,6 @@ describe('trigger.blocks and trigger.becomes-blocked (CR 509.3a, 509.3c; D-120)'
   });
 
   test.each([
-    'Whenever ~ blocks a creature, draw a card.',
     'Whenever ~ becomes blocked by a creature, draw a card.',
     'Whenever ~ becomes blocked by a creature with flying, draw a card.',
     'Whenever ~ blocks or becomes blocked by a creature, draw a card.',

@@ -1863,6 +1863,10 @@ export interface IrToken extends IrNode {
    * an attacker. Only in the effect of "whenever one or more ... you control attack".
    */
   readonly tappedAndAttacking?: true;
+  /** "... token with vigilance that's attacking" (Brimaz, CR 508.4): the token enters untapped and attacking whom the source attacks, never declared as an attacker. Only in the effect of "whenever ~ attacks". */
+  readonly attackingPlain?: true;
+  /** "... token with vigilance that's blocking that creature" (Brimaz, CR 506.3e, 509.1g): the token enters blocking the creature the trigger's creature blocked, never declared as a blocker. Only in the effect of "whenever ~ blocks a creature". */
+  readonly blockingThatCreature?: true;
   /**
    * "... token that's tapped and attacking that player" (CR 508.4, 508.6): the token enters tapped and attacking the one player the trigger is about ("Whenever you attack a
    * player"), never declared as an attacker. Written by `effect.create-token`, in place of `tappedAndAttacking`.
@@ -2208,6 +2212,8 @@ export interface IrTrigger extends IrNode {
   readonly revealed?: 'land' | 'nonland';
   /** 'attacks' alone (stage P21, CR 506.5): it triggers only when the creature is the only one declared as an attacker. */
   readonly alone?: true;
+  /** 'blocks' (Brimaz, CR 509.3b): "blocks a creature", once for each attacking creature the subject blocks; "that creature" of the body is the one blocked. */
+  readonly blocksCreature?: true;
   /** 'becomesTarget' (stage P36, D-178, CR 603.2): "becomes the target of a spell", only a spell triggers it, not an ability. */
   readonly spellOnly?: true;
   /** 'becomesTarget' (Limit Break deck, Professor Hojo, CR 602.2): only an activated ability triggers it. */
@@ -2408,6 +2414,8 @@ export type IrRestrictionKind =
   // "~ can't be blocked except by three or more creatures" (Hosts of Mordor deck, CR 509.1b): like menace, with three blockers.
   | 'cantBeBlockedExceptByThreeOrMore'
   | 'mustBeBlocked'
+  // "~ must be blocked by exactly one creature if able" (Nacatl War-Pride, CR 509.1c): only of `~` itself.
+  | 'mustBeBlockedByExactlyOne'
   | 'mustBlock'
   // "Enchanted creature ... is goaded" (issue 201, CR 701.15): only of the permanent an Aura or Equipment is attached to.
   | 'goaded'
@@ -2711,7 +2719,12 @@ export type IrStaticEffect =
    */
   | { readonly kind: 'selfFlashIfPayMore'; readonly cost: readonly string[] }
   /** "Your opponents can't cast spells with mana value 3 or less." (stage P70, D-282, CR 101.2, 601.2). The subject is `you`. */
-  | { readonly kind: 'opponentsCantCastSpells'; readonly spells: IrFilter }
+  | {
+      readonly kind: 'opponentsCantCastSpells';
+      readonly spells: IrFilter;
+      /** "during combat" (Marisi, Breaker of the Coil, CR 500.1): only in the combat phase of any turn. */
+      readonly during?: 'combat';
+    }
   /**
    * "As long as a card exiled with ~ is a creature card, ~ has the power, toughness, and creature types of the last creature card
    * exiled with it. It's still a Shapeshifter." (stage P31, CR 607.2a, 613.4b, 205.1a): what the card the linked ability exiled gives.

@@ -153,6 +153,8 @@ interface Occurrence {
   readonly attacked?: readonly SeatId[];
   /** For `becomesBlockedBy` (CR 509.3d, 702.25a): the creature that was declared as a blocker of the subject, the one `triggerSources` names in the effect. */
   readonly blocker?: ObjectId;
+  /** For `blocks` with `blocksCreature` (CR 509.3b): the attacking creature the subject blocks, the one `triggerSources` names in the effect. */
+  readonly blocked?: ObjectId;
   /** For `attackBatch` (D-643): for each creature declared, the player it attacked or the controller of the planeswalker it attacked. */
   readonly attackedAt?: readonly SeatId[];
   /** For `votingFinished` (CR 701.38a): who voted for what in the vote that finished. */
@@ -409,9 +411,11 @@ function occurrences(
         : [];
     case 'blocks':
       // CR 509.1g, 702.45a: one occurrence for each creature declared as a blocker.
-      return event.kind === 'blockersDeclared'
-        ? event.blocks.map((b) => ({ subject: b.blocker, seat: event.seat }))
-        : [];
+      // CR 509.3b (Brimaz): "blocks a creature" is one occurrence for each attacker a blocker blocks, which `triggerSources` names.
+      if (event.kind !== 'blockersDeclared') return [];
+      return trigger.blocksCreature === true
+        ? event.blocks.map((b) => ({ subject: b.blocker, seat: event.seat, blocked: b.attacker }))
+        : event.blocks.map((b) => ({ subject: b.blocker, seat: event.seat }));
     case 'becomesBlocked':
       // CR 509.1h: an attacking creature becomes blocked once, however many creatures block it.
       return event.kind === 'blockersDeclared'
@@ -2298,6 +2302,7 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
             ...(occ.targetCount === undefined ? {} : { targetCount: occ.targetCount }),
             // CR 702.25a: "the blocking creature" is the creature this occurrence is about.
             ...(occ.blocker === undefined ? {} : { cards: [occ.blocker] }),
+            ...(occ.blocked === undefined ? {} : { cards: [occ.blocked] }),
             ...(occ.chapter === undefined ? {} : { chapter: occ.chapter }),
             ...(occ.attacked === undefined ? {} : { attacked: occ.attacked }),
             // CR 603.2c: "those creatures" of a batch that counts only the creatures attacking an opponent are those, not every creature declared.

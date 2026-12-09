@@ -322,6 +322,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.attached-keywords-if': asIs,
   'static.monarch-controls-attached': asIs,
   'static.group-then-conditional-also': asIs,
+  'static.group-also-conditional-suffix': asIs,
+  // Seht's Tiger (issue 147): the clauses are read inside an enters trigger.
+  'effect.you-gain-protection-from-chosen-color': permanent((e) => `When ~ enters, ${e}.`),
   'static.permanents': asIs,
   'static.self': asIs,
   // Stage P13: what a spell costs. The statements are lines of their own.
@@ -542,6 +545,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P21: blocks and becomes blocked.
   'trigger.attacks-alone': whenever,
   'trigger.blocks': whenever,
+  'trigger.blocks-a-creature': whenever,
   'trigger.becomes-blocked': whenever,
   'trigger.attacks-unblocked': whenever,
   'trigger.or': whenever,
@@ -1386,6 +1390,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.for-each-color': permanent((e) => `Equipped creature gets +1/+1 ${e}.`),
   'static.opponents-cant-cast': asIs,
   'static.opponents-cant-cast-spells': asIs,
+  'static.opponents-cant-cast-during-combat': asIs,
   'static.group-enters-untapped': asIs,
   'static.group-enters-tapped': asIs,
   'static.spells-cant-be-countered': asIs,
@@ -1726,6 +1731,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Hashaton deck, group 3 (D-378 to D-380): the two replacements of Bard and the static of Darksteel Angel are lines of their own.
   'replacement.draw-instead': asIs,
   'replacement.draw-redirect': asIs,
+  // Raining Cats and Dogs deck, group 3: Alms Collector's and Jinnie Fay's replacements are lines of their own.
+  'replacement.draw-split': asIs,
+  'replacement.tokens-either': asIs,
   'replacement.draw-reveal-until': asIs,
   'replacement.tokens-double': asIs,
   'replacement.tokens-plus-that-many': asIs,
