@@ -29,7 +29,10 @@
  * WINDOWS (any other priority decision) for instant-speed plays (the end-step set is vetted on the sample like a main-phase set):
  *  - after blockers are declared (declare-blockers step, empty stack): each instant-speed candidate is
  *    cast on the sample and the combat is played out; it is cast when it beats passing by `main.trickMargin`
- *    (reason `trick`, or `removal-attacker` for a removal spell). A pump that changes nothing is held;
+ *    (reason `trick`, or `removal-attacker` for a removal spell). A pump that changes nothing is held. Removal
+ *    is cast here only when the agent is in the combat (`inCombat`: it attacks, or an attacker is on it or on a
+ *    permanent of its): a creature attacking another player is left to them (issue 781), for the end step or
+ *    for the turn it threatens the agent;
  *  - the opponent's end step (empty stack): the set of instant-speed plays that uses the most mana
  *    (card draw, flash creatures, removal with a target), reason `end-step`; when none is cast and the casual
  *    rules pass, at the end step of the opponent just before the agent's turn, the activated ability that gains
@@ -46,7 +49,7 @@
  *
  * The numbers named `main.*` are fields of `AgentWeights` (`weights.ts`), read from `Think.weights`.
  */
-import type { Action, GameView, ObjectId, PriorityDecision } from '@commander-arena/engine';
+import type { Action, GameView, ObjectId, PriorityDecision, SeatId } from '@commander-arena/engine';
 import { flashesForCommander, isAura } from './casual-attachments';
 import { turnUpCandidates } from './casual-face-down';
 import { isHelpfulSpell } from './casual-helpful';
@@ -60,7 +63,7 @@ import {
   withFace,
 } from './casual-priority';
 import { chooseSecretReveal } from './casual-secret-player';
-import { manaValueOf } from './casual-view';
+import { findObject, manaValueOf } from './casual-view';
 import { type Activation, type RankedActivation, sorceryOnly, taps } from './heuristic-activations';
 import type { Think } from './heuristic-budget';
 import type { LookRecord } from './heuristic-combat-look';
@@ -224,6 +227,19 @@ function faceUpWindow(
     : { action: { kind: 'turnFaceUp', object: best.object }, reason: 'face-up' };
 }
 
+/**
+ * Whether the agent takes part in the combat (issue 781): it is the attacking player, or an attacker is on it or on a
+ * permanent it controls. With three or more players a combat between two others is theirs.
+ */
+function inCombat(view: GameView, me: SeatId): boolean {
+  if (view.activeSeat === me) return true;
+  return (view.combat?.attackers ?? []).some((a) =>
+    a.target.kind === 'player'
+      ? a.target.seat === me
+      : findObject(view, a.target.object)?.controller === me,
+  );
+}
+
 /** The window plays: after blocks, the opponent's end step, in response to a spell. */
 function windowPlay(
   view: GameView,
@@ -274,7 +290,9 @@ function windowPlay(
           isInstantSpeed(p.obj) &&
           !isCounter(p.obj) &&
           (isHelpfulSpell(p.obj) ||
-            (isRemovalSpell(p.obj) && bestRemovalTarget(view, p.obj, weights) !== null)),
+            (isRemovalSpell(p.obj) &&
+              inCombat(view, me) &&
+              bestRemovalTarget(view, p.obj, weights) !== null)),
       )
       .sort((a, b) => spendOf(b) - spendOf(a) || (a.obj.id < b.obj.id ? -1 : 1))
       .slice(0, 3);
