@@ -3019,7 +3019,7 @@ export type IrStaticEffect =
       readonly what: 'attack' | 'block';
       readonly max: number;
       /** "No more than one creature can attack ~ each combat" (The Eternal Wanderer): only the attackers of this permanent count. */
-      readonly against?: 'this';
+      readonly against?: 'this' | 'yourPlaneswalkers';
     }
   | { readonly kind: 'drawLimit'; readonly who: 'opponents' | 'players'; readonly max: number }
   /**
