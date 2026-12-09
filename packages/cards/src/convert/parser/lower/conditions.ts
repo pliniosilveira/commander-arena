@@ -860,6 +860,20 @@ export function lowerCondition(
         const matched = lowerFilter({ ...test.who, filter: test.filter });
         return matched.ok ? ok({ kind: 'thisMatches', filter: matched.value }) : matched;
       }
+      // "Whenever ~ attacks, double the number of +1/+1 counters on it. Then if it has power 10 or greater, ..." (Level Up, CR 208.1, 608.2c): "it" is the permanent with the ability
+      // (the binding pass made it the antecedent of the sentence before), as it is when the instruction is worked out: the engine's `thisMatches`.
+      if (
+        test.who.det === 'anaphor' &&
+        test.who.ref === 'self' &&
+        /^it$/iu.test(test.who.filter.raw) &&
+        ctx?.owner === 'ability' &&
+        !ctx.selfGone
+      ) {
+        const thisBlocked = missingFeatures(['condition:thisMatches']);
+        if (thisBlocked.length > 0) return failure(c, thisBlocked);
+        const matched = lowerFilter({ ...test.who, det: 'self', filter: test.filter });
+        return matched.ok ? ok({ kind: 'thisMatches', filter: matched.value }) : matched;
+      }
       const id = test.who.ref ?? '';
       // "Put a card exiled with ~ into its owner's graveyard. If it's a land card" (stage P50, D-207): the card the instruction before moved.
       if (id === 'moved') {

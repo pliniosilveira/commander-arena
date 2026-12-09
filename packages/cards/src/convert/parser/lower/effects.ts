@@ -2831,6 +2831,23 @@ const SACRIFICE: Lowering<IrClause, Effects> = {
         rule: clause.rule,
       };
     }
+    // "Target creature you control deals damage equal to its power to any other target. Then sacrifice it." (Special Move, CR 701.21a, 608.2c): "it" is a target of the spell, which the
+    // controller of the spell sacrifices; the engine sacrifices only a permanent the controller of the effect controls (CR 701.21a), so one that changed hands is left alone.
+    if (
+      what.det === 'anaphor' &&
+      /^t\d+$/u.test(what.ref ?? '') &&
+      arg(clause, 'player') === undefined &&
+      ctx.owner === 'spell' &&
+      // Only a target the spell's controller controls as it is chosen ("target creature you control"): "Destroy target creature. Sacrifice it." names a permanent the controller
+      // may not control, which stays unread.
+      ctx.targets.some(
+        (t) => t.id === what.ref && t.what.kind === 'object' && t.what.filter.controller === 'you',
+      )
+    ) {
+      const ref = objectRefOf(what, ctx);
+      if (!ref.ok) return ref;
+      return { ok: true, value: [{ kind: 'sacrifice', objects: ref.value }], rule: clause.rule };
+    }
     // "Whenever a Goblin or Orc you control deals combat damage to a player, you may sacrifice it." (Gorbag of Minas Morgul, CR 701.21a, 603.2c): "it" is the permanent the trigger is
     // about, which its controller (the controller of the ability) sacrifices; the engine's `sacrifice` of the `triggerSubject`.
     if (what.det === 'triggerSubject' && arg(clause, 'player') === undefined) {

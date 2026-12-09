@@ -26,6 +26,7 @@ import { AHOY_G7_NOUN_RULES } from './ahoy-g7';
 import { AHOY_G10_NOUN_RULES } from './ahoy-g10';
 import { AJANI_NOUN_RULES } from './ajani';
 import { ANGEL_NOUN_RULES } from './angels';
+import { ANY_OTHER_TARGET_NOUN_RULES } from './any-other-target';
 import { NOUN_ATTACKED_BY_IT } from './attacked';
 import { ATTACKING_YOU_NOUN_RULES } from './attacking-you';
 import { AURA_GRAVEYARD_NOUN_RULES } from './aura-graveyard';
@@ -1472,6 +1473,8 @@ export const NOUN_RULES = [
   ...CREATURES_NAMED_NOUN_RULES,
   // Stage P34 (D-152): "each other opponent" and "each of up to two other targets".
   ...DRAGON_NOUN_RULES,
+  // Special Move: "any other target", the second target of a bite.
+  ...ANY_OTHER_TARGET_NOUN_RULES,
   // D-295: "each of one or two targets".
   ...ONE_OR_TWO_NOUN_RULES,
   // Quandrix deck: "all creature tokens", before `noun.all-permanents`, whose phrase would stop at "creature".

@@ -731,6 +731,8 @@ export const PLAYER_SUBJECTS = [
   // Will of the Abzan: "any number of target opponents each sacrifice a creature with the greatest power among creatures that player controls and lose 3 life".
   'noun.any-number-target-opponents',
   'noun.each-other-player',
+  // Everything Pizza: "each of your opponents discards a card".
+  'noun.each-of-your-opponents',
   // Fractured Identity: "each player other than its controller creates a token that's a copy of it".
   'noun.each-player-other-than-its-controller',
   // Bounty Board: "each of its controller's opponents draws a card and gains 2 life".

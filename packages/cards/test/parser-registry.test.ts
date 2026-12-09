@@ -737,6 +737,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'noun.you-and-player': spell((e) => `${cap(e)} draw a card.`),
   'noun.each-other-player': spell((e) => `${cap(e)} draws a card.`),
+  'noun.each-of-your-opponents': spell((e) => `${cap(e)} draws a card.`),
   'noun.defending-player': spell((e) => `${cap(e)} draws a card.`),
   // Federation Fleet deck, group B: "each player other than its controller" after a target ("Exile target nonland permanent. ...").
   'noun.each-player-other-than-its-controller': spell(
@@ -1244,6 +1245,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'noun.each-other-opponent': spell((e) => `~ deals 1 damage to ${e}.`),
   'noun.other-targets': spell((e) => `~ deals 1 damage to any target and 1 damage to ${e}.`),
+  // Special Move: the second target of a bite.
+  'noun.any-other-target': spell(
+    (e) => `Target creature you control deals damage equal to its power to ${e}.`,
+  ),
   // D-654: the Auras the controller controlled that were attached to the creature that died.
   'amount.for-each-aura-attached': permanent(
     (e) => `Whenever an enchanted creature dies, draw a card ${e}.`,

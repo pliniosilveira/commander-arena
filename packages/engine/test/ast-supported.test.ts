@@ -506,6 +506,7 @@ describe('supported feature gate', () => {
       'moved',
       'putWithThis',
       'triggerSubject',
+      'target',
     ]);
     expect(SUPPORTED_FEATURES.tokenPresets).toEqual([
       'Treasure',

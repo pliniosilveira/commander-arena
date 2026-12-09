@@ -354,9 +354,39 @@ export const NOUN_EACH_OF_ITS_CONTROLLERS_OPPONENTS = defineRule<IrNoun>({
   },
 });
 
+/**
+ * `noun.each-of-your-opponents`: "each of your opponents" (Everything Pizza: "Each of your opponents discards a card."; CR 102.2, 101.4): the same players "each opponent" names, the
+ * engine's `eachOpponent`, which every effect that names players reads. Not read: "each of its controller's opponents" (`noun.each-of-its-controllers-opponents`), "each of your
+ * opponent", "each of you", "each of target opponents", "each of those opponents", "each of two opponents".
+ */
+export const NOUN_EACH_OF_YOUR_OPPONENTS = defineRule<IrNoun>({
+  id: 'noun.each-of-your-opponents',
+  family: 'noun',
+  leading: ['each'],
+  cites: ['CR 102.2 (Players)', 'CR 101.4 (Handling Simultaneous Decisions)'],
+  examples: ['each of your opponents', 'Each of your opponents'],
+  rejects: [
+    'each of your opponent',
+    'each of you',
+    'each of your opponents’',
+    'each of its controller’s opponents',
+    'each of those opponents',
+    'each of target opponents',
+    'each of two opponents',
+    'each opponent',
+    'each of your',
+  ],
+  parse: phrase(
+    'noun.each-of-your-opponents',
+    new RegExp(`each of your opponents${END}(?!['’])`, 'iu'),
+    (raw) => bare('eachOpponent', raw),
+  ),
+});
+
 export const PLAYER_NOUN_RULES = [
   NOUN_YOU_AND_PLAYER,
   NOUN_EACH_OTHER_PLAYER,
+  NOUN_EACH_OF_YOUR_OPPONENTS,
   NOUN_EACH_PLAYER_OTHER_THAN_ITS_CONTROLLER,
   NOUN_EACH_OF_ITS_CONTROLLERS_OPPONENTS,
   NOUN_DEFENDING_PLAYER,

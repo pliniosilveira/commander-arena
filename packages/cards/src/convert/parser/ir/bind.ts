@@ -118,6 +118,8 @@ interface Antecedent {
    * a +1/+1 counter on her") is the permanent that became the copy, never the creature copied. "It" keeps meaning the nearest object.
    */
   readonly copySource?: true;
+  /** The recipient of a bite ("Target creature you control deals damage equal to its power to any other target"): "it" of the sentence after it is the creature that dealt the damage, never this. */
+  readonly biteRecipient?: true;
 }
 
 const key = (span: Span) => `${span.start}:${span.end}`;
@@ -485,6 +487,7 @@ class Binder {
                     this.clauseVerb === 'grantAbilityPermanently') &&
                   /^it$/iu.test(noun.filter.raw.trim()))) &&
             (a.selfIt !== true || /^its?$/iu.test(noun.filter.raw.trim())) &&
+            (a.biteRecipient !== true || !/^it$/iu.test(noun.filter.raw.trim())) &&
             (a.copySource !== true || /^it$/iu.test(noun.filter.raw.trim())) &&
             (a.thatCardOnly !== true ||
               /^that card$/iu.test(noun.filter.raw.trim()) ||
@@ -1001,6 +1004,21 @@ class Binder {
       ) {
         this.antecedents.length = seen;
       }
+    }
+    // Special Move (CR 608.2c): "Target creature you control deals damage equal to its power to any other target. Then sacrifice it.": "it" is the creature that dealt the damage, the subject
+    // of the sentence, and not the recipient said after it ("that creature" still means the recipient).
+    const biteSource = args.source;
+    const biteRecipient = args.to;
+    if (
+      clause.verb === 'dealDamage' &&
+      biteSource?.kind === 'noun' &&
+      biteSource.det === 'target' &&
+      biteRecipient?.kind === 'noun' &&
+      biteRecipient.det === 'target'
+    ) {
+      const at = this.antecedents.findIndex((a) => a.noun.ref === biteRecipient.ref);
+      const found = this.antecedents[at];
+      if (found !== undefined) this.antecedents[at] = { ...found, biteRecipient: true };
     }
     // "unless that player pays {1}" (stage P18): the player who pays follows the clause's own nouns.
     const test = clause.condition?.test;
