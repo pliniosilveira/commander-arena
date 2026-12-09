@@ -524,7 +524,8 @@ const graveyardLimit: Parser<IrAmount> = choice(
   NUMBER_OF_ANY_COUNTERS(ID.targetGraveyard),
   // Carmen, Cruel Skymarcher (CR 202.3, 208.1): "with mana value less than or equal to ~'s power", the power of the permanent with the ability.
   (ctx, pos) => {
-    const r = pattern(/~['’]s power(?![\p{L}\p{N}'’])/iu)(ctx, pos);
+    // Helmut Zemo, Mastermind: a named character's own pronoun says the same ("with mana value less than or equal to his power").
+    const r = pattern(/(?:~['’]s|his|her) power(?![\p{L}\p{N}'’])/iu)(ctx, pos);
     if (!r.ok) return r;
     const span = { start: pos, end: r.pos };
     const of: IrNoun = {
@@ -597,11 +598,14 @@ export const NOUN_TARGET_GRAVEYARD_CARD = defineRule<IrNoun>({
     // Carmen, Cruel Skymarcher (CR 202.3, 208.1): a limit of the power of the permanent with the ability.
     "target permanent card with mana value less than or equal to ~'s power from your graveyard",
     "up to one target permanent card with mana value less than or equal to ~'s power from your graveyard",
+    // Helmut Zemo, Mastermind (CR 202.3, 208.1): the same limit, said with the pronoun of a named character.
+    'target instant or sorcery card with mana value less than or equal to his power from your graveyard',
   ],
   rejects: [
     "target creature card with power less than ~'s",
     "target creature card with power less than ~'s power from your graveyard",
     "target permanent card with mana value less than or equal to ~'s power",
+    'target permanent card with mana value less than or equal to its power from your graveyard',
     "target permanent card with mana value less than or equal to ~'s toughness from your graveyard",
     "target permanent card with mana value less than or equal to ~'s from your graveyard",
     "target creature card with mana value equal to that card's mana value from your graveyard",

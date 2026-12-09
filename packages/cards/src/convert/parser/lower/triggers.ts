@@ -2553,6 +2553,8 @@ function lowerTriggeredAbility(
     ((repeats && c.verb === 'search') ||
       // Lorehold group 1: "you may exile one of them from your graveyard": the engine's choice of none or one card is the question.
       c.verb === 'exileOneOfThem' ||
+      // Superior Foes of Spider-Man: "you may exile the top card of your library. If you do, you may play that card until ...": the engine's `may` of the exile asks the question, and the play reads what it did.
+      c.verb === 'mayExileTopPlayUntilAnother' ||
       c.verb === 'castCard' ||
       c.verb === 'castThisFromGraveyard' ||
       c.verb === 'castMovedFree' ||

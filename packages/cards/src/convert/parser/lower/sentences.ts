@@ -3198,6 +3198,43 @@ function lowerAmassReflexive(
   };
 }
 
+/**
+ * "If you cast a spell this way, put a +1/+1 counter on ~." (Helmut Zemo, Mastermind, CR 608.2c, 608.2g): the sentence after the engine's `castCard` (the offer to cast the target card, which asks
+ * the question itself and counts the cast as done when it is accepted), a `conditional` on `didPrevious` of its instructions. Only right after exactly one `castCard`; null when the sentence is
+ * not that condition, and any other shape of it is refused, never guessed.
+ */
+function lowerIfCastThisWay(
+  sentence: IrSentence,
+  previous: Step | undefined,
+  ctx: LowerContext,
+): LowerResult<Effects> | null {
+  if (sentence.condition?.test.kind !== 'castThisWay') return null;
+  const [effect, ...rest] = previous?.effects ?? [];
+  if (
+    effect?.kind !== 'castCard' ||
+    rest.length > 0 ||
+    sentence.reflexive === true ||
+    sentence.instead === true ||
+    sentence.where !== undefined ||
+    sentence.delayed !== undefined ||
+    sentence.otherwise === true ||
+    sentence.clauses.some((c) => c.optional || c.condition !== undefined)
+  ) {
+    return refuse(sentence);
+  }
+  const blocked = missingFeatures(['condition:didPrevious', 'effect:conditional']);
+  if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+  const after = lowerClauses(sentence.clauses, ctx);
+  if (!after.ok) return after;
+  return {
+    ok: true,
+    value: [
+      { kind: 'conditional', condition: { kind: 'didPrevious' }, effect: oneEffect(after.value) },
+    ],
+    rule: sentence.clauses[0]?.rule ?? sentence.rule,
+  };
+}
+
 /** The effects whose doing the engine can tell without a "may" (`didPrevious` reads them, D-139): those of `may`, and a tap. */
 const DONE_KINDS: ReadonlySet<string> = new Set([...MAY_KINDS, 'tap']);
 
@@ -4773,6 +4810,13 @@ function lowerStep(
   if (done !== null) {
     if (!done.ok) return stop(done);
     steps.push({ effects: done.value, replaceable: false });
+    return { last: i };
+  }
+  // "You may cast target instant or sorcery card ... from your graveyard. ... If you cast a spell this way, put a +1/+1 counter on ~." (Helmut Zemo, Mastermind, CR 608.2c, 608.2g).
+  const castThisWay = lowerIfCastThisWay(sentence, steps[steps.length - 1], ctx);
+  if (castThisWay !== null) {
+    if (!castThisWay.ok) return stop(castThisWay);
+    steps.push({ effects: castThisWay.value, replaceable: false });
     return { last: i };
   }
   // An "If you do" that no offer came before is a test on what the player did, which there is nothing to test.

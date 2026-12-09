@@ -987,6 +987,13 @@ const THEN_IF_CHOSEN_STILL_SEARCH =
 const EXILE_TOP_CARD_SENTENCE = /(?:^|, )exile the top card of your library\.$/i;
 const PLAY_UNTIL_EXILE_ANOTHER =
   /^you may play (?:that card|it) until you exile another card with ~\.$/i;
+/**
+ * "..., you may exile the top card of your library. If you do, you may play that card until you exile another card with ~." (Superior Foes of Spider-Man, CR 607.2a, 608.2c): the same permission,
+ * after an offer to exile the card; the two sentences are read as one instruction.
+ */
+const MAY_EXILE_TOP_CARD_SENTENCE = /(?:^|, )you may exile the top card of your library\.$/i;
+const IF_YOU_DO_PLAY_UNTIL_EXILE_ANOTHER =
+  /^if you do, you may play (?:that card|it) until you exile another card with ~\.$/i;
 
 /**
  * "An opponent chooses one of the exiled cards. You put that card on the bottom of your library and return the other to the battlefield tapped." (stage P72, D-232): the second
@@ -1083,7 +1090,7 @@ const CAST_SPELL_FROM_YOUR_GRAVEYARD_FREE =
  * Spellcraft deck, group G, CR 601.2, 614.1a): the rider of a cast that pays the mana cost (`effect.cast-own-graveyard-card`), so the two sentences are one instruction.
  */
 const CAST_FROM_YOUR_GRAVEYARD_PAID =
-  /(?:^|, )you may cast target [^.,]* cards? from your graveyard\.$/i;
+  /(?:^|, )you may cast target [^.,]* cards?(?: with mana value (?:less than or equal to (?:~['’]s|his|her) power|\d+ or less))? from your graveyard\.$/i;
 const CAST_FROM_YOUR_GRAVEYARD_FREE =
   /(?:^|, )you may cast target [^.,]* cards? [^.,]*from your graveyard without paying its mana cost\.$/i;
 
@@ -2249,6 +2256,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ([first, second]) => said(a, first) && said(b, second),
         ) ||
         (said(a, EXILE_TOP_CARD_SENTENCE) && said(b, PLAY_UNTIL_EXILE_ANOTHER)) ||
+        (said(a, MAY_EXILE_TOP_CARD_SENTENCE) && said(b, IF_YOU_DO_PLAY_UNTIL_EXILE_ANOTHER)) ||
         (said(a, EXILE_AT_RANDOM) && said(b, PLAY_THE_EXILED_CARD)) ||
         (said(a, CHOOSE_EXILED_WITH) && said(b, MAY_CAST_THAT_FREE)) ||
         (said(a, CHOOSE_GRAVEYARD_CARD_SENTENCE) && said(b, MAY_CAST_IT_THIS_TURN)) ||
