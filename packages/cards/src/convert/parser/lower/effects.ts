@@ -1083,10 +1083,47 @@ const RETURN: Lowering<IrClause, Effects> = {
     if (to === undefined || (to.zone !== 'hand' && to.zone !== 'battlefield')) {
       return failure(clause);
     }
+    // Alesha, Who Smiles at Death (CR 508.4): "... to the battlefield tapped and attacking" of a card a target names; read for no other return, so a flag is never dropped.
+    const aimed = operand(clause, 'objects');
+    if (to.attacking === true && aimed?.kind === 'noun' && aimed.det === 'target') {
+      if (
+        to.zone !== 'battlefield' ||
+        to.faceDown === true ||
+        to.transformed === true ||
+        to.from !== undefined ||
+        to.countersAmount !== undefined ||
+        operand(clause, 'attachTo') !== undefined
+      ) {
+        return failure(clause);
+      }
+      const blockedAttack = missingFeatures(['effect:enterAttacking', 'selector:moved']);
+      if (blockedAttack.length > 0) return failure(clause, blockedAttack);
+      const moved = eachObject(
+        clause,
+        ctx,
+        (objects) => ({
+          kind: 'moveToZone',
+          objects,
+          to: 'battlefield',
+          controller: to.whose ?? 'you',
+          tapped: true,
+          ...(to.counters === undefined ? {} : { withCounters: { ...to.counters } }),
+        }),
+        'objects',
+      );
+      return moved.ok
+        ? {
+            ...moved,
+            value: [...moved.value, { kind: 'enterAttacking', objects: { kind: 'moved' } }],
+          }
+        : moved;
+    }
     // "Return ~ to the battlefield with X +1/+1 counters on it" (Cosima, CR 122.6, 614.1c, 400.7): the card of an ability that works from exile, coming back with as many counters as the amount
     // the sentence defines, read before the card moves (the card that returns is a new object). Read nowhere else: the amount of a return is never dropped from another one.
     if (to.countersAmount !== undefined) return lowerReturnSelfWithCounters(clause, to, ctx);
     if (to.from === 'graveyard') return lowerReturnSelf(clause, to, ctx);
+    // "... tapped and attacking" is read only of a target card (above) and of the card of the source (`lowerReturnSelf`): any other return would drop the words.
+    if (to.attacking === true) return failure(clause);
     const zone = to.zone;
     const refused = selfRefusal(clause, ctx);
     if (refused !== null) return refused;

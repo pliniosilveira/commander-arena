@@ -527,6 +527,8 @@ export interface IrFilter {
    * during this turn (the engine's `putFromBattlefieldThisTurn`).
    */
   readonly putFromBattlefieldThisTurn?: true;
+  /** "that were put there from anywhere this turn" (Garna, the Bloodflame, CR 404.1, 400.7): the engine's `putIntoGraveyardThisTurn`. */
+  readonly putIntoGraveyardThisTurn?: true;
   /** "that was discarded or put there from a library this turn" (Ahoy Mateys deck, CR 701.9, 701.17): the engine's `discardedOrFromLibraryThisTurn`. */
   readonly discardedOrFromLibraryThisTurn?: true;
   /** "that was put there from their library this turn" (Captain N'ghathrod, CR 404.1, 701.17): the engine's `putFromLibraryThisTurn`. */
@@ -2878,6 +2880,8 @@ export type IrStaticEffect =
   | { readonly kind: 'opponentsCantWin' }
   /** "If an opponent would begin an extra turn, that player skips that turn instead." (Trouble in Pairs, CR 614.10, 500.7). The subject is `you`, the controller of the permanent. */
   | { readonly kind: 'opponentsSkipExtraTurns' }
+  /** "If a player would begin an extra turn, that player skips that turn instead." (Gerrard's Hourglass Pendant, CR 614.10, 500.7). The subject is `you`, the controller of the permanent. */
+  | { readonly kind: 'playersSkipExtraTurns' }
   /**
    * "You have protection from the chosen card type." (Hashaton deck group 6, D-377, CR 702.16a, 702.16b, 702.16e): the controller of the permanent has
    * protection from the card type it chose as it entered. The subject is `you`; the statement's `also` gives the same to "creatures you control".

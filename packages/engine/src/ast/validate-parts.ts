@@ -545,6 +545,7 @@ export function checkFilter(
     'powerGreaterThanSource',
     'powerAboveBase',
     'putFromBattlefieldThisTurn',
+    'putIntoGraveyardThisTurn',
     'discardedOrFromLibraryThisTurn',
     'putFromLibraryThisTurn',
     'notCastFromHand',
@@ -828,6 +829,13 @@ export function checkFilter(
     issue(
       out,
       `${path}.putFromBattlefieldThisTurn`,
+      "only a card in a graveyard was put there: the filter's zone is 'graveyard'",
+    );
+  }
+  if (f.putIntoGraveyardThisTurn === true && f.zone !== 'graveyard') {
+    issue(
+      out,
+      `${path}.putIntoGraveyardThisTurn`,
       "only a card in a graveyard was put there: the filter's zone is 'graveyard'",
     );
   }
@@ -1280,6 +1288,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.controllerDealtDamageBySource !== undefined ||
   f.controllerDealtCombatDamageByAtLeast !== undefined ||
   f.putFromBattlefieldThisTurn !== undefined ||
+  f.putIntoGraveyardThisTurn !== undefined ||
   f.discardedOrFromLibraryThisTurn !== undefined ||
   f.putFromLibraryThisTurn !== undefined ||
   f.enteredThisTurn !== undefined ||

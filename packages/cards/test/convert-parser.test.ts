@@ -2295,6 +2295,7 @@ describe('unmatched abilities', () => {
       'static.graveyard-play-once-each-turn',
       'static.opponents-cant-gain-life',
       'static.opponents-skip-extra-turns',
+      'static.players-skip-extra-turns',
       'static.opponent-search-top-only',
       'static.players-cant-gain-life',
       'static.damage-cant-be-prevented',

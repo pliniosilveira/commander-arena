@@ -2917,6 +2917,10 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
       // Trouble in Pairs: "If an opponent would begin an extra turn, that player skips that turn instead." is a static ability of the permanent (`static.opponents-skip-extra-turns`).
       !/^if an opponent would begin an extra turn, that player skips that turn instead\.$/iu.test(
         text,
+      ) &&
+      // Gerrard's Hourglass Pendant: "If a player would begin an extra turn, that player skips that turn instead." (`static.players-skip-extra-turns`).
+      !/^if a player would begin an extra turn, that player skips that turn instead\.$/iu.test(
+        text,
       ))
   ) {
     return { ...base, head: 'replacement' };
