@@ -4,9 +4,9 @@
  * player; only the words are new. The two sentences of one instruction are kept together by the segmenter (`segment.ts`).
  */
 import { fail, type Parser, pattern } from '../../combinators';
-import type { IrArg, IrNoun } from '../../ir/types';
+import type { IrArg, IrNoun, IrToken } from '../../ir/types';
 import { BOUNDARY, CARD_TYPES } from '../noun/phrases';
-import { defineRule } from '../registry';
+import { defineRule, family } from '../registry';
 import { type Clauses, makeClause } from './operands';
 
 const ID = 'effect.each-player-reveals-then-draws';
@@ -141,7 +141,65 @@ export const EFFECT_PARLEY_INVESTIGATE = defineRule<Clauses>({
   },
 });
 
+const CITIZENS_ID = 'effect.parley-citizens-pump';
+
+/**
+ * `effect.parley-citizens-pump`: "each player reveals the top card of their library. For each land card revealed this way, you create a 1/1 green and white Citizen creature token. Then
+ * creatures you control get +1/+1 until end of turn for each nonland card revealed this way. Then each player draws a card" (Phabine, Boss's Confidant; CR 701.20a: revealing shows the card
+ * and it stays on top, so the draw takes it; CR 111.1: tokens; CR 611.2a: a +1/+1 effect until end of turn; CR 608.2c: counted as the instruction resolves). The controller creates a token
+ * for each land card revealed, then their creatures (the tokens too) get +1/+1 for each card that was not a land, then every player draws a card. The four sentences are kept together
+ * by the segmenter (`segment.ts`). Not read: another count of cards, another kind of card for either count, another bonus, "each opponent", a draw but one card, more after it.
+ */
+export const EFFECT_PARLEY_CITIZENS_PUMP = defineRule<Clauses>({
+  id: CITIZENS_ID,
+  family: 'effect',
+  leading: ['each'],
+  cites: [
+    'CR 701.20a (Reveal)',
+    'CR 111.1 (Tokens)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 121.1 (Drawing a Card)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+  ],
+  examples: [
+    'each player reveals the top card of their library. For each land card revealed this way, you create a 1/1 green and white Citizen creature token. Then creatures you control get +1/+1 until end of turn for each nonland card revealed this way. Then each player draws a card',
+  ],
+  rejects: [
+    'each player reveals the top card of their library. For each land card revealed this way, you create a 1/1 green and white Citizen creature token. Then creatures you control get +1/+1 until end of turn for each nonland card revealed this way',
+    'each player reveals the top card of their library. For each land card revealed this way, you create a 1/1 green and white Citizen creature token. Then creatures you control get +1/+1 until end of turn for each land card revealed this way. Then each player draws a card',
+    'each player reveals the top card of their library. For each nonland card revealed this way, you create a 1/1 green and white Citizen creature token. Then creatures you control get +1/+1 until end of turn for each nonland card revealed this way. Then each player draws a card',
+    'each player reveals the top card of their library. For each land card revealed this way, you create a 1/1 green and white Citizen creature token. Then creatures you control get +2/+2 until end of turn for each nonland card revealed this way. Then each player draws a card',
+    'each player reveals the top two cards of their library. For each land card revealed this way, you create a 1/1 green and white Citizen creature token. Then creatures you control get +1/+1 until end of turn for each nonland card revealed this way. Then each player draws a card',
+    'each opponent reveals the top card of their library. For each land card revealed this way, you create a 1/1 green and white Citizen creature token. Then creatures you control get +1/+1 until end of turn for each nonland card revealed this way. Then each player draws a card',
+    'each player reveals the top card of their library. For each land card revealed this way, you create a 1/1 green and white Citizen creature token. Then creatures you control get +1/+1 until end of turn for each nonland card revealed this way. Then each player draws two cards',
+    'each player reveals the top card of their library. For each land card revealed this way, you create a 1/1 green and white Citizen creature token. Then creatures you control get +1/+1 until end of turn for each nonland card revealed this way. Then each player draws a card and loses 1 life',
+  ],
+  parse: (ctx, pos) => {
+    const head = pattern(
+      /each player reveals the top card of their library\. for each land card revealed this way, you create /iu,
+    )(ctx, pos);
+    if (!head.ok) return head;
+    const token = family<IrToken>('token', { only: ['token.predefined', 'token.custom'] })(
+      ctx,
+      head.pos,
+    );
+    if (!token.ok) return token;
+    const tail = pattern(
+      /\.\s+then creatures you control get \+1\/\+1 until end of turn for each nonland card revealed this way\.\s+then each player draws a card(?![\p{L}\p{N}])/iu,
+    )(ctx, token.pos);
+    if (!tail.ok) return tail;
+    if (/^(?:,| and\b| then\b)/iu.test(ctx.text.slice(tail.pos))) return fail(ctx, pos);
+    const span = { start: pos, end: tail.pos };
+    return {
+      ok: true,
+      value: [makeClause(CITIZENS_ID, 'revealLandTokenNonlandPump', { token: token.value }, span)],
+      pos: tail.pos,
+    };
+  },
+});
+
 export const PARLEY_EFFECT_RULES = [
   EFFECT_EACH_PLAYER_REVEALS_THEN_DRAWS,
   EFFECT_PARLEY_INVESTIGATE,
+  EFFECT_PARLEY_CITIZENS_PUMP,
 ];

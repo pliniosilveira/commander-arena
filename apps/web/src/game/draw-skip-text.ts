@@ -47,3 +47,8 @@ export function drawRedirectWording(): string {
 export function drawRevealWording(): string {
   return 'If you would draw a card, you may instead choose land or nonland and reveal cards from the top of your library until you reveal a card of the chosen kind. Put that card into your hand and put all other cards revealed this way on the bottom of your library in any order';
 }
+
+/** "If an opponent would draw two or more cards, instead you and that player each draw a card" (CR 614.1a, 121.2). */
+export function drawSplitWording(): string {
+  return 'If an opponent would draw two or more cards, instead you and that player each draw a card';
+}

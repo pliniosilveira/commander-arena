@@ -548,6 +548,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'grantPlayerProtectionEverything',
     // Guardian Archon: "You ... gain protection from the chosen player until end of turn" (`grantPlayerProtectionFromChosenPlayer`, CR 702.16k).
     'grantPlayerProtectionFromChosenPlayer',
+    // Seht's Tiger: "You gain protection from the color of your choice until end of turn" (`grantPlayerProtectionFromChosenColor`, CR 702.16).
+    'grantPlayerProtectionFromChosenColor',
     'preventPlayerLifeTotalChange',
     // CR 101.2: "You can't cast additional spells this turn."
     'playerCantCastSpells',
@@ -826,6 +828,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'eachPlayerChoosesDestroy',
     // Ultimate Magic: Meteor: "For each opponent, choose an artifact or land that player controls. Destroy the chosen permanents."
     'chooseOnePerOpponentDestroy',
+    // Warp World: "Each player shuffles all permanents they own into their library, then reveals that many cards ... "
+    'shuffleOwnedRevealPut',
     // Disorienting Choice: "For each permanent chosen this way, its controller may exile it."
     'controllersMayExile',
     // D-151: "exile the top card of your library. You may play that card this turn" (CR 701.13, 601.2, 305.1).
@@ -836,6 +840,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // D-356: "there is an additional beginning phase after this phase" (CR 500.8).
     'extraBeginningPhase',
     'enterAttacking',
+    // CR 506.3, 509.1g (Brimaz): "create a token that's blocking that creature".
+    'enterBlocking',
     // D-151: "exile cards until you exile a nonland card. You may cast it ... If you don't, put it into your hand", Discover (CR 701.57).
     'exileUntilCast',
     // "Reveal the top card of your library. You may cast it without paying its mana cost if it's a spell with lesser mana value. If you don't cast it, put it into your hand" (CR 701.20a, 608.2g).
@@ -1009,6 +1015,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
   triggerFeatures: [
     'interveningIf',
     'alone',
+    // CR 509.3b (Brimaz): "blocks a creature", a feature of the `blocks` trigger.
+    'blocksCreature',
     'attacksAt',
     'entersUntapped',
     'leavesToAnyOf',
@@ -1323,6 +1331,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'drawInstead',
     // CR 614.1a, 614.11, 504.1 (Notion Thief): "If an opponent would draw a card except the first one they draw in each of their draw steps, instead that player skips that draw and you draw a card."
     'drawRedirect',
+    // CR 614.1a, 614.11, 121.2 (Alms Collector): "If an opponent would draw two or more cards, instead you and that player each draw a card."
+    'drawSplit',
     // CR 614.1a, 616.1, 701.20 (Abundance): "If you would draw a card, you may instead choose land or nonland and reveal cards from the top of your library until you reveal a card of the chosen kind."
     'drawRevealUntil',
     // D-417 (CR 702.89a): "Umbra armor".
@@ -2721,6 +2731,8 @@ export const RESTRICTIONS: readonly Restriction[] = [
   'cantBeBlockedByMoreThanOne',
   'attacksEachCombat',
   'mustBeBlocked',
+  // CR 509.1c (Nacatl War-Pride): "This creature must be blocked by exactly one creature if able."
+  'mustBeBlockedByExactlyOne',
   'mustBlock',
   'doesntUntap',
   'cantBeCountered',
@@ -3084,6 +3096,7 @@ export type AbilityFeatureKind = (typeof ABILITY_FEATURES)[number];
 export const TRIGGER_FEATURES = [
   'interveningIf',
   'alone',
+  'blocksCreature',
   'attacksAt',
   'entersUntapped',
   'leavesToAnyOf',
@@ -4607,6 +4620,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   grantPlayerManaAbility: true,
   grantPlayerProtectionEverything: true,
   grantPlayerProtectionFromChosenPlayer: true,
+  grantPlayerProtectionFromChosenColor: true,
   preventPlayerLifeTotalChange: true,
   playerCantCastSpells: true,
   mill: true,
@@ -4842,12 +4856,14 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   proliferate: true,
   eachPlayerChoosesDestroy: true,
   chooseOnePerOpponentDestroy: true,
+  shuffleOwnedRevealPut: true,
   controllersMayExile: true,
   exileTop: true,
   mayPlay: true,
   extraCombat: true,
   extraBeginningPhase: true,
   enterAttacking: true,
+  enterBlocking: true,
   exileUntilCast: true,
   revealTopCast: true,
   mayCastEachType: true,
@@ -4945,6 +4961,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   losesGame: true,
   interveningIf: true,
   alone: true,
+  blocksCreature: true,
   attacksAt: true,
   entersUntapped: true,
   leavesToAnyOf: true,
@@ -5141,6 +5158,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   keepOneLoyalty: true,
   drawInstead: true,
   drawRedirect: true,
+  drawSplit: true,
   drawRevealUntil: true,
   umbraArmor: true,
 };

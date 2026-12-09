@@ -4462,7 +4462,12 @@ export type Effect =
        * "Reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, put that card into your hand." (CR 701.20, 608.2c, issue 310):
        * where the card goes when it does not match `ifMatches`, instead of staying on top. Only with `to`, and only into the hand.
        */
-      readonly otherwiseTo?: 'hand';
+      readonly otherwiseTo?: 'hand' | 'bottom';
+      /**
+       * "Otherwise, you may put that card on the bottom of your library" (Lurking Predators, CR 701.20a, 608.2d, 401.4): the card that does not match is moved to `otherwiseTo` only if the player who
+       * revealed it says so; otherwise it stays on top, revealed. Only with `to` and `otherwiseTo`, and not with `optional`.
+       */
+      readonly otherwiseOptional?: true;
       /**
        * "Reveal the top card of your library. You may put that card onto the battlefield if it's a permanent card with mana value 3 or less. Otherwise, put that card into your hand." (Matter
        * Reshaper, CR 701.20a, 608.2c, 608.2d): a card that matches is put onto the battlefield only if the player who revealed it says so (a `may`); when they decline, it goes where
@@ -4483,6 +4488,12 @@ export type Effect =
   | {
       readonly kind: 'revealTopBranches';
       readonly player: PlayerSelector;
+      /**
+       * "Each player reveals the top card of their library. For each land card revealed this way, you create a Citizen token. Then creatures you control get +1/+1 until end of turn for each nonland
+       * card revealed this way." (Phabine, Boss's Confidant, CR 608.2c, 101.4): every card is revealed first, and each branch is done for every player who revealed a card of its kind, in turn
+       * order, before the next branch starts, instead of every branch for one player and then the next.
+       */
+      readonly byBranch?: true;
       readonly branches: readonly {
         readonly ifMatches: ObjectFilter;
         readonly onMatch?: Effect;
@@ -4553,6 +4564,18 @@ export type Effect =
        */
       readonly asReturned?: true;
       readonly thatPlayerOrTheirPlaneswalkers?: true;
+    }
+  /**
+   * "Create a 1/1 white Cat Soldier creature token with vigilance that's blocking that creature" (CR 506.3, 509.1g, Brimaz, King of Oreskos): the second half, after an effect of the
+   * same sequence that put the creature onto the battlefield (a `createToken`): each creature `objects` names ('moved') that is on the battlefield, is controlled by a player who is
+   * defending, and is not blocking now starts blocking each attacking creature `blocking` names (`triggerSources`) that is still attacking that player or a permanent they control. It
+   * was never declared as a blocker, so no "whenever this blocks" trigger sees it (CR 509.3a, 509.3b). Nothing happens outside the combat phase or when nothing is left to block. Only in
+   * a triggered ability of `blocks` with `blocksCreature`.
+   */
+  | {
+      readonly kind: 'enterBlocking';
+      readonly objects: Extract<ObjectRef, { readonly kind: 'moved' }>;
+      readonly blocking: Extract<ObjectRef, { readonly kind: 'triggerSources' }>;
     }
   /**
    * "You may play that card this turn", "Until the end of your next turn, you may play those cards", "You may play those cards until your next end step"
@@ -5139,6 +5162,11 @@ export type Effect =
        * ability triggers at every such cast until the end of the turn, not only the next one. Its effect may also choose a permanent (`chooseObjects`) and copy the one chosen.
        */
       readonly repeat?: true;
+      /**
+       * "Whenever you cast a spell this turn, put a +1/+1 counter on target creature you control" (Showdown of the Skalds, CR 603.7, 603.3d, 115.1): the delayed ability has targets of its
+       * own, chosen as it goes on the stack at each cast (CR 603.3d), and an effect that reads them (`putCounters` on a `{ kind: 'target', id }`). With no legal target it is removed.
+       */
+      readonly targets?: readonly TargetSpec[];
     }
   /**
    * "Copy the next loyalty ability you activate this turn when you activate it", "Until end of turn, whenever you activate an ability of a planeswalker of that type, copy that ability", "When
@@ -6206,6 +6234,16 @@ export type Effect =
       readonly player: PlayerSelector;
       readonly duration: 'untilEndOfTurn';
     }
+  /**
+   * "You gain protection from the color of your choice until end of turn" (Seht's Tiger, CR 702.16, 702.16b, 702.16e, 608.2d): the players `player` names have protection from the color
+   * a `chooseColor` before it in the same resolution chose (a `chooseOption` decision of purpose `resolvingColor`): spells and abilities from a source of that color can't target
+   * them and damage from such a source is prevented. Nothing happens when no color was chosen. `duration` is `untilEndOfTurn`.
+   */
+  | {
+      readonly kind: 'grantPlayerProtectionFromChosenColor';
+      readonly player: PlayerSelector;
+      readonly duration: 'untilEndOfTurn';
+    }
   /** "Target player gains protection from everything until their next turn" (D-607, CR 702.16). */
   | {
       readonly kind: 'grantPlayerProtectionEverything';
@@ -6996,12 +7034,34 @@ export type Effect =
    */
   | { readonly kind: 'eachPlayerChoosesDestroy'; readonly filter: ObjectFilter }
   /**
+   * "Each player shuffles all permanents they own into their library, then reveals that many cards from the top of their library. Each player puts all artifact, creature, and land cards revealed
+   * this way onto the battlefield, then does the same for enchantment cards, then puts all cards revealed this way that weren't put onto the battlefield on the bottom of their library." (Warp
+   * World; CR 701.24, 701.20a, 110.2a, 303.4f, 401.4, 101.4, 608.2c): each player `players` names puts every permanent they own (tokens and commanders included) into their library, the
+   * permanents leaving the battlefield together, and shuffles; each then reveals as many cards from the top as they owned permanents (all of the library when it is shorter). Then, for each
+   * filter of `stages` in turn, every card revealed that is still in a library and that the filter matches (a filter for cards in a library: no zone, controller or owner) is put onto the
+   * battlefield under its owner's control, those of all the players together, an Aura choosing among the permanents that were on the battlefield before this stage (it enters attached, or
+   * stays where it is when it cannot); the other cards revealed go on the bottom of their owners' libraries, each owner choosing the order. See rules/shuffle-owned.ts.
+   */
+  | {
+      readonly kind: 'shuffleOwnedRevealPut';
+      readonly players: PlayerSelector;
+      readonly stages: readonly ObjectFilter[];
+    }
+  /**
    * "For each opponent, choose an artifact or land that player controls. Destroy the chosen permanents." (Ultimate Magic: Meteor; CR 608.2d, 701.8, 102.2): the controller of the effect
    * chooses one permanent `filter` matches (a permanent on the battlefield) from the permanents each opponent still in the game controls, in turn order (a `choosePermanent` decision
    * of purpose 'effect', exactly one), asked of the controller and not of the opponent; nothing is asked for an opponent with no candidate. Then every permanent chosen is destroyed
    * together. `filter` names what a permanent is, with no controller (the opponent is the player the choice is for). Works for any number of opponents. See rules/choose-each.ts.
    */
-  | { readonly kind: 'chooseOnePerOpponentDestroy'; readonly filter: ObjectFilter }
+  | {
+      readonly kind: 'chooseOnePerOpponentDestroy';
+      readonly filter: ObjectFilter;
+      /**
+       * "For each opponent, choose a creature with the greatest power among creatures that player controls. Destroy those creatures." (Highcliff Felidar, CR 608.2d, 701.8, 208.1): the
+       * choice for each opponent is limited to the permanents `filter` matches that have the greatest value of this stat among that opponent's (the controller chooses among the tied).
+       */
+      readonly greatest?: 'power' | 'toughness' | 'manaValue';
+    }
   /**
    * "For each permanent chosen this way, its controller may exile it." (Disorienting Choice; CR 608.2d, 101.4, 701.13): `objects` is a target slot (the permanents chosen as the spell was cast); each
    * of them that is still a legal target and on the battlefield is offered to the player who controls it now, which of them that player exiles (a `choosePermanent` decision of purpose 'effect',
@@ -7884,7 +7944,15 @@ export type Trigger =
    * in the declare blockers step, the blocker being the subject. A creature that blocks two attackers
    * (it cannot, without a special effect) would trigger once for the declaration.
    */
-  | { readonly kind: 'blocks'; readonly what: TriggerSubject }
+  | {
+      readonly kind: 'blocks';
+      readonly what: TriggerSubject;
+      /**
+       * "Whenever [a creature] blocks a creature" (CR 509.3b, Brimaz, King of Oreskos): once for each attacking creature the blocker blocks (two for a creature that blocks two), and the
+       * attacker it blocks is what `triggerSources` names in the effect ("that creature"), as long as it is still on the battlefield.
+       */
+      readonly blocksCreature?: true;
+    }
   /**
    * "Whenever [a creature] becomes blocked" (CR 509.1h, 702.45a, D-120): once for each attacking creature
    * that has one or more creatures declared as blockers for it, however many there are; the attacker is the
@@ -8799,6 +8867,8 @@ export type Trigger =
  *   one creature"; with menace nothing can block it, CR 702.111b);
  * - `attacksEachCombat`: it attacks each combat if able (CR 508.1d, a requirement);
  * - `mustBeBlocked`: it must be blocked if able (CR 509.1c, a requirement on the defending player, D-206);
+ * - `mustBeBlockedByExactlyOne`: it must be blocked by exactly one creature if able (CR 509.1c, Nacatl War-Pride: a requirement on the defending player, obeyed when exactly one creature
+ *   blocks it; when no declaration can give it exactly one blocker, any number of blockers, or none, is legal);
  * - `mustBlock`: it must block this turn if able (CR 509.1b, a requirement on its controller);
  * - `doesntUntap`: it doesn't untap during its controller's untap step (CR 502.3);
  * - `cantBeCountered`: a spell that can't be countered (CR 101.2, 701.6, 113.6g);
@@ -8821,6 +8891,7 @@ export type Restriction =
   | 'mayAssignDamageAsUnblocked'
   | 'cantBeBlockedByMoreThanOne'
   | 'mustBeBlocked'
+  | 'mustBeBlockedByExactlyOne'
   | 'mustBlock'
   | 'attacksEachCombat'
   | 'doesntUntap'
@@ -10848,6 +10919,19 @@ export type Replacement =
     }
   | { readonly kind: 'tokensInstead'; readonly what: ObjectFilter; readonly mode: 'double' }
   /**
+   * "If you would create one or more tokens, you may instead create that many 2/2 green Cat creature tokens with haste or that many 3/1 green Dog creature tokens with vigilance."
+   * (Jinnie Fay, Jetmir's Second; CR 614.1a, 614.5, 616.1): an optional replacement effect of a permanent for the tokens its controller would create. When it applies, the controller
+   * chooses one of `tokens` or none (declining leaves the tokens as they are): every token `what` matches among the ones created at once is replaced by as many of the token chosen
+   * (what the instruction said about the replaced tokens does not carry over, as for `thatMany`). It is applied once to one event (CR 614.5) and, as one effect among the others, in the
+   * order its controller chooses (CR 616.1). `tokens` are at least two tokens the text describes.
+   */
+  | {
+      readonly kind: 'tokensInstead';
+      readonly what: ObjectFilter;
+      readonly mode: 'either';
+      readonly tokens: readonly Extract<TokenSpec, { readonly kind: 'preset' | 'custom' }>[];
+    }
+  /**
    * "The first time you would create one or more tokens during each of your turns, you may instead choose a creature other than ~ and create that many tokens that are copies of that
    * creature." (Esix, Fractal Bloom; issue 128; CR 614.1a, 614.5, 616.1, 707.2, 111.4): a replacement effect of a permanent on the battlefield that applies only on its controller's turn and
    * only to the first creation of tokens by that player in the turn, whether or not anything applied to an earlier one (`TurnLog.tokensCreatedBy`: a token made before the permanent came under
@@ -11233,6 +11317,13 @@ export type Replacement =
    * would draw is not asked which (`docs/ROADMAP.md`, CR 616.1). It is the ability of the permanent (lost with "loses all abilities").
    */
   | { readonly kind: 'drawRedirect'; readonly exceptFirstInDrawStep: true }
+  /**
+   * "If an opponent would draw two or more cards, instead you and that player each draw a card." (Alms Collector, CR 614.1a, 614.11, 121.2, 616.1): a replacement effect of a permanent
+   * on the battlefield for each draw of two or more cards (one instruction, "draw three cards", not the one-card draws a `drawInstead` makes in its place) that an opponent of its
+   * controller would make. The draw does not happen; the controller of the permanent draws a card and then that player draws a card, draws of their own that the effects that did not
+   * replace this event can replace in turn (CR 614.5: this effect applies once to the event). It is the ability of the permanent (lost with "loses all abilities").
+   */
+  | { readonly kind: 'drawSplit' }
   /**
    * "If you would draw a card, you may instead choose land or nonland and reveal cards from the top of your library until you reveal a card of the chosen kind. Put that card into your
    * hand and put all other cards revealed this way on the bottom of your library in any order." (Abundance, CR 614.1a, 614.11, 701.20, 401.4, 616.1): an optional replacement effect of a
@@ -12513,7 +12604,15 @@ export type StaticEffect =
    * out of the filter (the announcement offers only those values, and the spell can be cast only if one of them can be paid). Activated abilities, lands and
    * special actions are not spells and are not stopped. Read where the engine decides whether a card can be cast (`rules/cast-restrictions.ts`).
    */
-  | { readonly kind: 'opponentsCantCastSpells'; readonly spells: ObjectFilter }
+  | {
+      readonly kind: 'opponentsCantCastSpells';
+      readonly spells: ObjectFilter;
+      /**
+       * "Your opponents can't cast spells during combat." (Marisi, Breaker of the Coil, CR 101.2, 500.1, 506.1): the restriction holds only while the turn is in its combat phase, in
+       * any player's turn. Left out, it holds at all times.
+       */
+      readonly during?: 'combat';
+    }
   /**
    * "Creature spells you control can't be countered." (CR 101.2, 701.6a, 604.1, D-185): while the permanent has the ability, a spell on the stack
    * that `spells` matches, as it is on the stack (its types, colors, mana value; `controller` is relative to the controller of the permanent: "you"),
