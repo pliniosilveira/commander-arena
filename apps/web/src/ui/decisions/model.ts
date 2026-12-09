@@ -5,6 +5,7 @@
  */
 import {
   type Action,
+  type AttackTarget,
   type DecisionHandlers,
   type GameView,
   handleDecision,
@@ -18,14 +19,16 @@ import { canPassTurn } from '../../policy/should-stop';
 import type { Interaction } from '../interaction';
 import { arrangeAction, arrangeDetail, arrangementComplete, arrangePrompt } from './arrange';
 import {
+  aimAt,
   allOut,
+  attackablePermanents,
   attackableSeats,
   attackButtonLabel,
   attackedSeats,
+  clickAttackCandidate,
   isRequiredAttacker,
   mustAttackText,
-  retargetToSeat,
-  toggleAttacker,
+  retargetAll,
 } from './attack';
 import { attackTargetPrompt } from './attack-target';
 import { taxDetail, taxRows } from './attack-tax';
@@ -54,7 +57,7 @@ import { keptDivisionText } from './copy-division';
 import { divisionComplete } from './damage';
 import { divisionHint, divisionLine, sharesLeft } from './divide';
 import { castBadge } from './flashback';
-import { type Index, nameOf, objectIndex, plural } from './lookup';
+import { attackTargetLabel, type Index, nameOf, objectIndex, plural } from './lookup';
 import {
   modesDetail,
   modesHint,
@@ -795,33 +798,77 @@ function handlers(
       const picked = new Set(ui.attacks.map((a) => a.attacker));
       const label = (id: ObjectId) => ui.attacks.find((a) => a.attacker === id);
       const seats = attackableSeats(d.candidates);
+      const attackable = attackablePermanents(d.candidates);
+      // The attacker the next click on a player or a planeswalker sets the target of (`aimAt`).
+      const aiming = ui.aiming !== null && picked.has(ui.aiming) ? ui.aiming : null;
+      const aimed = aiming === null ? undefined : label(aiming);
+      const table = view.seats.length > 2;
+      const nameTarget = (target: AttackTarget) =>
+        attackTargetLabel(target, index, view.viewer, view.seats.length);
+      // A click on a player or a planeswalker: the creature aimed attacks it, and so will the creatures chosen next.
+      const aimAtTarget = (target: AttackTarget, everyone = false) => {
+        if (everyone) {
+          update((u) => ({
+            ...u,
+            preferredTarget: target,
+            attacks: retargetAll(u.attacks, d.candidates, target),
+          }));
+          return;
+        }
+        const result = aimAt({ attacks: ui.attacks, aiming }, d.candidates, target);
+        if (result.refused && aiming !== null) {
+          ctl.explain?.(`${nameOf(index, aiming)} can't attack ${nameTarget(target)}.`);
+          return;
+        }
+        update((u) => ({
+          ...u,
+          preferredTarget: target,
+          attacks: aimAt({ attacks: u.attacks, aiming }, d.candidates, target).attacks,
+        }));
+      };
+      // Every creature that can attack is attacking: the same button then clears the attack (but for the required ones).
+      const allPicked =
+        d.candidates.length > 0 && d.candidates.every((c) => picked.has(c.attacker));
       // The cost of attacking (CR 508.1h, D-125): what the chosen attack would cost to pay.
       const taxLine = taxDetail(taxRows(d, ui.attacks, index, view.viewer, view.seats.length));
+      const aimLine =
+        aimed === undefined ||
+        (d.candidates.find((c) => c.attacker === aimed.attacker)?.targets.length ?? 0) < 2
+          ? null
+          : `${nameOf(index, aimed.attacker)} attacks ${nameTarget(aimed.target)}: click another player or planeswalker to change it.`;
       return {
         interaction: interaction({
-          clickable: new Set(d.candidates.map((c) => c.attacker)),
+          clickable: new Set([...d.candidates.map((c) => c.attacker), ...attackable]),
           selected: picked,
           clickableSeats: seats,
           selectedSeats: attackedSeats(ui.attacks),
           dimOthers: true,
           pendingAttacks: ui.attacks,
-          onObject: (id) => {
-            // CR 508.1d: a creature that attacks each combat if able stays in the attack.
+          ...(aiming === null ? {} : { aiming }),
+          onObject: (id, everyone) => {
+            // A planeswalker or a battle that may be attacked: it is aimed at, like a player.
+            if (attackable.has(id)) {
+              aimAtTarget({ kind: 'permanent', object: id }, everyone);
+              return;
+            }
+            // CR 508.1d: a creature that attacks each combat if able stays in the attack; a click can still aim it.
             if (picked.has(id) && isRequiredAttacker(d, id)) {
               ctl.explain?.(mustAttackText([nameOf(index, id)]));
+              update((u) => ({ ...u, aiming: id }));
               return;
             }
             update((u) => ({
               ...u,
-              attacks: toggleAttacker(u.attacks, d.candidates, id, u.preferredTarget, d.mustAttack),
+              ...clickAttackCandidate(
+                { attacks: u.attacks, aiming: u.aiming },
+                d.candidates,
+                id,
+                u.preferredTarget,
+                d.mustAttack,
+              ),
             }));
           },
-          onSeat: (seat) =>
-            update((u) => ({
-              ...u,
-              preferredTarget: { kind: 'player', seat },
-              attacks: retargetToSeat(u.attacks, d.candidates, seat),
-            })),
+          onSeat: (seat, everyone) => aimAtTarget({ kind: 'player', seat }, everyone),
           badge: (id) => {
             const pick = label(id);
             if (pick === undefined) return null;
@@ -829,18 +876,32 @@ function handlers(
             if (pick.target.kind === 'permanent') {
               return `${must ? 'Must attack' : 'Attacks'} ${nameOf(index, pick.target.object)}`;
             }
+            // At a table the player is named: each creature may attack another one.
+            if (table) return `${must ? 'Must attack' : 'Attacks'} ${nameTarget(pick.target)}`;
             return must ? 'Must attack' : 'Attacking';
           },
         }),
         bar: bar(
           d.candidates.length === 0 ? 'No creature can attack.' : 'Declare attackers.',
           [
-            button(
-              'all-out',
-              'Attack with all',
-              () => update((u) => ({ ...u, attacks: allOut(d.candidates, u.preferredTarget) })),
-              { disabled: d.candidates.length === 0 },
-            ),
+            allPicked
+              ? button(
+                  'all-out',
+                  'Clear attackers',
+                  () =>
+                    update((u) => ({
+                      ...u,
+                      attacks: u.attacks.filter((p) => d.mustAttack.includes(p.attacker)),
+                      aiming: null,
+                    })),
+                  { disabled: ui.attacks.every((p) => d.mustAttack.includes(p.attacker)) },
+                )
+              : button(
+                  'all-out',
+                  'Attack with all',
+                  () => update((u) => ({ ...u, attacks: allOut(d.candidates, u.preferredTarget) })),
+                  { disabled: d.candidates.length === 0 },
+                ),
             button(
               'attack',
               attackButtonLabel(ui.attacks.length),
@@ -860,7 +921,7 @@ function handlers(
                             ? ''
                             : ` ${mustAttackText(d.mustAttack.map((id) => nameOf(index, id)))}`
                         }`
-                  }${taxLine === null ? '' : ` ${taxLine}`}`,
+                  }${aimLine === null ? '' : ` ${aimLine}`}${taxLine === null ? '' : ` ${taxLine}`}`,
           },
         ),
       };

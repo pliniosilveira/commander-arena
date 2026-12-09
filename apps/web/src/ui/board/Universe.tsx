@@ -111,7 +111,7 @@ export function Universe({
                 if (!pickable) return;
                 const on = e.target instanceof Element ? e.target : null;
                 if (on?.closest(ON_SOMETHING) != null) return;
-                ix.onSeat(m.seat);
+                ix.onSeat(m.seat, e.shiftKey);
               }}
             >
               {m.content}
