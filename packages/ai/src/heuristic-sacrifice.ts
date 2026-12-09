@@ -9,8 +9,8 @@
  * WHEN (`sacrificeResponse`): at a priority decision with a doomed creature, every activated ability the
  * engine lists now whose cost sacrifices a permanent a doomed creature could pay (or the doomed permanent
  * itself, "Sacrifice this") is activated on the determinized sample and the turn played out (`scoreCast`).
- * The best is activated when it beats passing by `main.trickMargin` (reason `sacrifice-response`), a scry or
- * surveil it makes counted (`unseenGain`). Passing
+ * The best is activated when it beats passing by `main.trickMargin` (by anything at all when its only cost is the
+ * sacrifice, `sacrificeOnly`; reason `sacrifice-response`), a scry or surveil it makes counted (`unseenGain`). Passing
  * loses the creature on the sample too, so the scoring weighs only what the outlet gives; an outlet that would
  * eat a creature that is not doomed shows that loss and is held.
  *
@@ -113,6 +113,16 @@ function eatsDoomed(view: GameView, a: Activation, doomed: ReadonlySet<ObjectId>
   });
 }
 
+/**
+ * Whether the only cost of an activation is the sacrifice (issue 782: "Sacrifice a creature: 1 damage" on a creature
+ * that dies in combat). The doomed creature is lost anyway, so the outlet costs nothing and any gain is worth it; an
+ * outlet that also takes mana, a tap or a card keeps the `main.trickMargin` bar.
+ */
+function sacrificeOnly(view: GameView, a: Activation): boolean {
+  const cost = abilityOf(view, a)?.cost;
+  return cost !== undefined && cost.length > 0 && cost.every((c) => c.kind === 'sacrifice');
+}
+
 /** The outlet to activate now for a doomed creature, or null (see the module comment). */
 export function sacrificeResponse(
   view: GameView,
@@ -139,7 +149,7 @@ export function sacrificeResponse(
     const score = cast === null ? null : cast + unseenGain(view, action, think.weights);
     if (
       score !== null &&
-      score > base + think.weights.main.trickMargin &&
+      score > base + (sacrificeOnly(view, action) ? 0 : think.weights.main.trickMargin) &&
       (best === undefined || score > best.score)
     ) {
       best = { action, score };

@@ -66,6 +66,29 @@ describe('a doomed creature is given to the sacrifice outlet', () => {
     expect(actions[0]).toMatchObject({ kind: 'activate', object: g.id(GRAVE_CALLER.name) });
     expect(sacrificed(actions)[0]).toBe(bears);
   });
+
+  test('Grizzly Bears blocked by a 3/3 go to a "1 damage" outlet before damage, not the 1/1, opponent at 20', async () => {
+    // Issue 782. Wrong to pass here: the Bears die in the fight anyway, and the outlet turns them into 1 damage for free.
+    const g = scenario()
+      .define(BOMBARD_ENGINE)
+      .seat(0)
+      .battlefield(BOMBARD_ENGINE.name, BEARS, V1)
+      .library('Island', LIBRARY)
+      .seat(1)
+      .battlefield(V3)
+      .library('Island', LIBRARY)
+      .at('precombatMain', { active: 0 })
+      .build();
+    const bears = g.id(BEARS);
+    g.playCombat({
+      attack: [BEARS],
+      block: [{ blocker: V3, attacker: BEARS }],
+      until: 'declareBlockers',
+    });
+    const { actions } = await playUntilPass(g, 0, blunderAgent(), 4);
+    expect(actions[0]).toMatchObject({ kind: 'activate', object: g.id(BOMBARD_ENGINE.name) });
+    expect(sacrificed(actions)[0]).toBe(bears);
+  });
 });
 
 describe('burn abilities count toward lethal', () => {
