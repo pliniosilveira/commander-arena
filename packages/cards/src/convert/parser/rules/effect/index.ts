@@ -105,6 +105,7 @@ import { COUNTER_INTELLIGENCE_G2_EFFECT_RULES } from './counter-intelligence-g2'
 import { COUNTER_INTELLIGENCE_G3_EFFECT_RULES } from './counter-intelligence-g3';
 import { COUNTER_TRIGGER_EFFECT_RULES } from './counter-trigger';
 import { COUNTER_RULES } from './counters';
+import { COUNTERS_END_STEP_EFFECT_RULES } from './counters-end-step';
 import { CROSS_ZONE_EFFECT_RULES } from './cross-zone';
 import { DACK_EFFECT_RULES } from './dack';
 import { DAMAGE_BACK_TO_SELF_EFFECT_RULES } from './damage-back-to-self';
@@ -299,6 +300,7 @@ import { EFFECT_PAY } from './pay';
 import { EFFECT_PAY_ENERGY_ANY } from './pay-energy-any';
 import { PAY_HAND_OR_CANT_ATTACK_EFFECT_RULES } from './pay-hand-or-cant-attack';
 import { PAY_OR_CANT_ATTACK_EFFECT_RULES } from './pay-or-cant-attack';
+import { PAY_X_PLUS_EFFECT_RULES } from './pay-x-plus';
 import { PAY_X_REFLEXIVE_EFFECT_RULES } from './pay-x-reflexive';
 import { PEACE_OFFERING_EFFECT_RULES } from './peace-offering';
 import { PEACE_OFFERING_FISHER_EFFECT_RULES } from './peace-offering-fisher';
@@ -1845,6 +1847,8 @@ export const EFFECT_RULES = [
   ...VELOCI_B_EFFECT_RULES,
   // Ahoy Mateys deck, group 3: "Exile that token at end of combat.", "Look at defending player's hand. You may put ... tapped and attacking ..." and "Return that creature to its owner's hand at the beginning of the next end step." start like the plain exile, look and return rules, and are tried first.
   ...AHOY_G3_EFFECT_RULES,
+  // Foe-Razer Regent (issue 157): "put two +1/+1 counters on it at the beginning of the next end step" starts like the plain counters rule, and is tried first.
+  ...COUNTERS_END_STEP_EFFECT_RULES,
   ...EACH_SIDE_TARGET_EFFECT_RULES,
   ...CHOOSE_CREATURE_AND_OPPONENT_EFFECT_RULES,
   ...NEXT_COMBAT_DAMAGE_EFFECT_RULES,
@@ -2249,6 +2253,8 @@ export const EFFECT_RULES = [
   ...BRUNA_EFFECT_RULES,
   // Rose Room Treasurer: "pay {X}", the offer whose "When you do, ..." reads X.
   ...PAY_X_REFLEXIVE_EFFECT_RULES,
+  // Flameblast Dragon: "pay {X}{R}", the offer whose "If you do, ..." reads X.
+  ...PAY_X_PLUS_EFFECT_RULES,
   // D-270: "return the exiled cards to their owners' hands" (Angel of Serenity).
   ...CROSS_ZONE_EFFECT_RULES,
   // Stage P69 (D-271): rolling a die, "roll a four-sided die".

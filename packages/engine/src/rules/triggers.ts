@@ -649,6 +649,11 @@ function occurrences(
     case 'becomesMonstrous':
       // CR 701.37a, 701.37b: the permanent that became monstrous.
       return event.kind === 'becameMonstrous' ? [{ subject: event.object, seat: null }] : [];
+    case 'fights':
+      // CR 701.14a (Fight): each of the two creatures that fought is an occurrence, so "a creature you control fights" triggers once for each of mine.
+      return event.kind === 'fought'
+        ? event.objects.map((subject) => ({ subject, seat: null }))
+        : [];
     case 'explores':
       // CR 701.44a (Explore): the permanent that explored, with the card it revealed as `revealed`.
       return event.kind === 'explored'
@@ -1352,6 +1357,7 @@ function matches(
     case 'blocks':
     case 'becomesBlocked':
     case 'becomesUnblocked':
+    case 'fights':
       return matchesWhat(state, trigger.what, subject, candidate);
     case 'explores':
       // CR 701.44a: "explores a land card" / "explores a nonland card": the card revealed as the permanent explored.
@@ -1845,6 +1851,7 @@ function isRelevant(event: GameEvent): boolean {
     case 'transformed': // CR 701.27e
     case 'becameMonstrous': // CR 701.37: "When this creature becomes monstrous"
     case 'explored': // CR 701.44a
+    case 'fought': // CR 701.14a (Foe-Razer Regent): "whenever a creature you control fights"
     case 'tappedForMana':
     case 'becameTarget':
     case 'playerBecameTarget':
