@@ -29,7 +29,9 @@ import { ARDEN_CONDITION_RULES } from './arden';
 import { ARTIFACT_CONDITION_RULES } from './artifacts';
 import { ARVINOX_CONDITION_RULES } from './arvinox';
 import { ATTACKED_THIS_COMBAT_CONDITION_RULES } from './attacked-this-combat';
+import { ATTACKED_YOU_CONDITION_RULES } from './attacked-you';
 import { ATTACKING_OPPONENTS_CONDITION_RULES } from './attacking-opponents';
+import { AVENGERS_TRIGGERS_CONDITION_RULES } from './avengers-triggers';
 import { BRUNA_CONDITION_RULES } from './bruna';
 import { CONDITION_CAST_IN_OWN_MAIN_PHASE } from './cast-phase';
 import { CHOICE_RESULT_CONDITION_RULES } from './choice-results';
@@ -775,6 +777,8 @@ export const CONDITION_RULES = [
   ...VIRTUE_AURA_CONDITION_RULES,
   // Issue 89: "it's attacking one of your opponents".
   ...ATTACKING_OPPONENTS_CONDITION_RULES,
+  // Avengers Assemble deck (Avenge, Heroic Return): "a player attacked you during their last turn", "a creature is attacking you".
+  ...ATTACKED_YOU_CONDITION_RULES,
   // Lorwyn Eclipsed (Blight Curse deck): "you control that creature", "its toughness was less than 1", "you put a counter on a creature this turn".
   ...COUNTER_TRIGGER_CONDITION_RULES,
   ...SUBJECT_GREATER_CONDITION_RULES,
@@ -793,6 +797,7 @@ export const CONDITION_RULES = [
   ...GISA_G1_CONDITION_RULES,
   // Issue 42 (the Hylda deck, D-510): "it isn't being declared as an attacker".
   ...HYLDA_G1_CONDITION_RULES,
+  ...AVENGERS_TRIGGERS_CONDITION_RULES,
   ...MARDU_SURGE_CONDITION_RULES,
   // Twilight Diviner (Meren deck): "they entered or were cast from a graveyard".
   ...ENTERED_FROM_GRAVEYARD_CONDITION_RULES,

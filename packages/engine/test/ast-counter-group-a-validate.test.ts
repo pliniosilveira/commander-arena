@@ -172,12 +172,12 @@ describe('delayedDies (CR 603.7, 603.7c, 603.10a)', () => {
 
   test('another effect is refused: only the return of the card to the hand is run', () => {
     expect(messages(card(['enchantment'], delayed(draw)))).toContain(
-      "a delayedDies returns the card the permanent became to its owner's hand: a moveToZone of 'triggerCard' to 'hand'",
+      "a delayedDies without targets returns the card the permanent became to its owner's hand: a moveToZone of 'triggerCard' to 'hand'",
     );
     expect(
       messages(card(['enchantment'], delayed({ ...returned, to: 'exile' } as Effect))),
     ).toContain(
-      "a delayedDies returns the card the permanent became to its owner's hand: a moveToZone of 'triggerCard' to 'hand'",
+      "a delayedDies without targets returns the card the permanent became to its owner's hand: a moveToZone of 'triggerCard' to 'hand'",
     );
   });
 });

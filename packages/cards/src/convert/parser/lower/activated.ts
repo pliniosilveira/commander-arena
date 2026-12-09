@@ -126,6 +126,11 @@ function spendOnlyOf(clause: IrClause): ManaAbility['spendOnly'] | null {
   // "Spend this mana only to cast a spell with devoid." (issue 115, Corrupted Crossroads, CR 106.6, 702.114a).
   const devoid = clause.args.devoid;
   if (devoid?.kind === 'flag' && devoid.value) return plainClause(clause) ? { devoid: true } : null;
+  // "Spend this mana only to cast a legendary spell." (Plaza of Heroes, CR 106.6, 205.4a).
+  const legendary = clause.args.legendary;
+  if (legendary?.kind === 'flag' && legendary.value) {
+    return plainClause(clause) ? { legendary: true } : null;
+  }
   // "Spend this mana only to cast a multicolored spell." (Obsidian Obelisk, CR 106.6, 105.2b).
   const multicolored = clause.args.multicolored;
   if (multicolored?.kind === 'flag' && multicolored.value) {
@@ -545,9 +550,9 @@ function lowerManaAbility(
         : { kind: 'anyColorAmount', amount: amount.value };
   } else if (spec.what.kind === 'colorsAmongCards') {
     // "Add one mana of any color among legendary creature cards in your graveyard." (CR 106.1b, 105.2, 605.3b): the colors the cards have between them, read as the ability is
-    // activated. Cards of a zone outside the battlefield and the library (hidden information) only.
+    // activated. Cards of a zone outside the library (hidden information), or the permanents of the battlefield (Plaza of Heroes: "among legendary permanents you control").
     const zone = spec.what.of.filter.zone;
-    if (zone === undefined || zone === 'battlefield' || zone === 'library') return failure(ability);
+    if (zone === undefined || zone === 'library') return failure(ability);
     const cards = lowerFilter(spec.what.of);
     if (!cards.ok) return cards;
     // The colors are read before the costs are paid, so a cost that gives up a permanent could change them (`validateCard` refuses it too).
@@ -657,6 +662,7 @@ function lowerManaAbility(
     ...(spendOnly?.fromGraveyard === true ? (['ability:manaSpendOnlyFromGraveyard'] as const) : []),
     ...(spendOnly?.colorless === true ? (['ability:manaSpendOnlyColorless'] as const) : []),
     ...(spendOnly?.devoid === true ? (['ability:manaSpendOnlyDevoid'] as const) : []),
+    ...(spendOnly?.legendary === true ? (['ability:manaSpendOnlyLegendary'] as const) : []),
     ...(spendOnly?.multicolored === true ? (['ability:manaSpendOnlyMulticolored'] as const) : []),
     // Issue 115 (Eldrazi Temple): colorless spells of a subtype, and the abilities of colorless permanents of it.
     ...(spendOnly?.colorless === true && spendOnly.subtypes !== undefined
@@ -1641,6 +1647,7 @@ export const ACTIVATED_NEEDS: readonly FeatureRef[] = [
   'ability:manaSpendOnlyCommander',
   'ability:manaSpendOnlyColorlessKind',
   'ability:manaSpendOnlyDevoid',
+  'ability:manaSpendOnlyLegendary',
   'ability:manaSpendOnlyMulticolored',
   'ability:manaSpendOnlyTurnFaceUp',
   'ability:spendOnlyChosenColor',

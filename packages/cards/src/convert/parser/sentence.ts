@@ -705,6 +705,27 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
         those: (m[1]?.toLowerCase() === 'that creature' ? 'one' : 'several') as 'one' | 'several',
       }),
     ),
+    // Love on the Battlefield (CR 603.7, 603.7c, 510.2): "Whenever either of those creatures deals combat damage to a player this combat, ": the creatures an attack batch trigger
+    // named, for the combat; the creature that dealt the damage is the subject (`triggerSubject`) of what the sentence does.
+    map(
+      spanned(
+        literal('whenever either of those creatures deals combat damage to a player this combat, '),
+      ),
+      ({ span }) => ({
+        step: 'combatDamageThoseAttackers' as const,
+        whose: 'you' as const,
+        spell: {
+          kind: 'noun' as const,
+          det: 'triggerSubject' as const,
+          filter: { raw: 'either of those creatures', types: ['creature' as const] },
+          upTo: false,
+          plural: false,
+          other: false,
+          span,
+          rule: 'sentence.delayed-those-attackers',
+        },
+      }),
+    ),
     // Hunter's Insight (CR 603.7, 603.7c, 514.2): the creature a target before it named, each time it deals combat damage to a player or planeswalker, this turn.
     map(
       literal('whenever that creature deals combat damage to a player or planeswalker this turn, '),

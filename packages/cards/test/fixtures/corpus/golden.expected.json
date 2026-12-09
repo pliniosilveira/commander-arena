@@ -1,5 +1,5 @@
 {
-  "parserVersion": 274,
+  "parserVersion": 275,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -349,6 +349,14 @@
       "reasons": [],
       "ast": "4b494a97"
     },
+    "03c47f1c-02a7-428c-a126-9e85325ebc71": {
+      "name": "Heroic Sacrifice",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "73e1f8c7"
+    },
     "03d3fee8-f7de-4152-8c18-6d279cc6c125": {
       "name": "Heaven // Earth",
       "group": "acceptance",
@@ -452,6 +460,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "f7a4fdbf"
+    },
+    "04b907bf-c80c-4e92-9fea-26dc3d1aaf2a": {
+      "name": "Director Nick Fury",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "3fd75259"
     },
     "04c7f4fe-2098-4311-866d-6733c08d5178": {
       "name": "Nettlecyst",
@@ -1502,6 +1518,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "4545775e"
+    },
+    "0f7c7035-e395-4da5-8536-9f192d03e3ba": {
+      "name": "Falcon and Redwing",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "2c77989f"
     },
     "0f93d88c-9d2e-416d-a10b-99483360b1fb": {
       "name": "Zurgo Stormrender",
@@ -4057,6 +4081,14 @@
       "reasons": [],
       "ast": "c70649b5"
     },
+    "2e1bf860-22b6-4d08-9b9f-88038cd1dd3f": {
+      "name": "West Coast Expansion",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "6d59502d"
+    },
     "2e2ace5b-4018-43af-8e72-ebafec1a7739": {
       "name": "Harmonic Prodigy",
       "group": "acceptance",
@@ -4194,6 +4226,14 @@
       "reasons": [],
       "ast": "5f4d22c9"
     },
+    "2f4360f6-9ac7-499f-b0a5-769550ea15ba": {
+      "name": "Vision, Synthezoid Avenger",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "7c07ab93"
+    },
     "2f618a4a-8b76-4c87-baa7-fb6a17f6f51c": {
       "name": "Sunfrill Imitator",
       "group": "acceptance",
@@ -4233,6 +4273,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "0db1c71f"
+    },
+    "2fb0f2d2-ed1f-4181-91f2-684a71c34998": {
+      "name": "Speed, Young Avenger",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "84825568"
     },
     "2fb6f65f-a0fb-4d45-be1b-d6405e61d47a": {
       "name": "Bosh, Iron Golem",
@@ -6253,6 +6301,14 @@
       "reasons": [],
       "ast": "9bbd3c13"
     },
+    "44c2fefb-5de3-4406-955a-3fabc46357d0": {
+      "name": "Thor, Asgard's Avenger",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "9943f8e0"
+    },
     "44cbf70c-61cf-473e-901d-039956ced642": {
       "name": "Hraesvelgr of the First Brood",
       "group": "acceptance",
@@ -6837,6 +6893,14 @@
       "reasons": [],
       "ast": "4bdffd92"
     },
+    "4b7a8c05-15cd-452e-b9fc-83800e81793d": {
+      "name": "Heroic Return",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "a67b73b3"
+    },
     "4b8183e6-4ff2-4254-9ee0-0ebbf8cef4a3": {
       "name": "Fallen Ideal",
       "group": "acceptance",
@@ -7350,6 +7414,14 @@
       "reasons": [],
       "ast": "d208c5bc"
     },
+    "5063703b-ddb3-4680-8b16-4cd342dc7d0c": {
+      "name": "Shang-Chi and the Ten Rings",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "9dd1e5c9"
+    },
     "506667b1-7922-4959-a5b3-0f8abe8c3615": {
       "name": "Deadbridge Chant",
       "group": "acceptance",
@@ -7734,6 +7806,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "a414255a"
+    },
+    "54917578-9493-499e-b200-51d5cf7978ff": {
+      "name": "Rescue, Pepper Potts",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "bff2b24a"
     },
     "54c3d8ba-ee7c-4f15-8ee3-e5daf860b428": {
       "name": "Charnel Serenade",
@@ -9162,6 +9242,14 @@
       "reasons": [],
       "ast": "8f15458b"
     },
+    "645dbd86-fe30-4897-a3ca-633f07ec5b54": {
+      "name": "Love on the Battlefield",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "a76a0d04"
+    },
     "647feda9-2876-4430-902f-10dc1f4f99a9": {
       "name": "Ursine Monstrosity",
       "group": "acceptance",
@@ -9329,6 +9417,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "dadc1005"
+    },
+    "65a64759-3a93-4542-84fc-3af5ccb741f4": {
+      "name": "Avenge",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "847c528f"
     },
     "65c1cac7-87d1-4687-86ba-f7c63c4f8549": {
       "name": "Fire-Belly Changeling",
@@ -9553,6 +9649,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "5b69b82b"
+    },
+    "67aa946d-e694-494e-ba0c-44880d5bc03e": {
+      "name": "Captain America, Living Legend",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "e68ccdd1"
     },
     "67d29e56-9ca8-46bc-9ee0-20184e867ce4": {
       "name": "Summon: Valefor",
@@ -10177,6 +10281,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "7fa0d90c"
+    },
+    "6d86d783-7116-4426-8c0f-718c2d904887": {
+      "name": "Captain Marvel, Apex Avenger",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "d9e5ff54"
     },
     "6d9ab641-ba99-4b27-a84e-8c2ae57a2fc1": {
       "name": "Orochi Soul-Reaver",
@@ -11186,6 +11298,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "fcd6264e"
+    },
+    "787e6a7b-64f9-48ba-bccd-68dda3489b0f": {
+      "name": "Jocasta, Automaton Avenger",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "7508e69f"
     },
     "78826359-fe63-44ad-adc4-a17ffcd710e4": {
       "name": "Nature's Lore",
@@ -12990,6 +13110,14 @@
       "reasons": [],
       "ast": "36852ab2"
     },
+    "8c72d54e-97a6-408e-ae77-18d3c96b3bd8": {
+      "name": "Scarlet Witch, Chaotic Avenger",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "baf36f27"
+    },
     "8c8f93d7-d89a-401b-8764-76be71ad16e3": {
       "name": "Deification",
       "group": "acceptance",
@@ -13453,6 +13581,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "17b78702"
+    },
+    "916cf34a-fd2c-47fe-bebb-f7b52b3dabed": {
+      "name": "Captain America, Team Leader",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "fbd97284"
     },
     "917dc5a0-071d-4658-ab58-29ac841260f7": {
       "name": "Grave Endeavor",
@@ -14565,6 +14701,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "e013309c"
+    },
+    "9c58d241-4d9f-4b46-b8ee-f4587f9acfd6": {
+      "name": "Plaza of Heroes",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "f91e5141"
     },
     "9c77eb0a-543a-41db-ba1f-aa0163837ae0": {
       "name": "Ajani's Chosen",
@@ -16963,6 +17107,14 @@
       "reasons": [],
       "ast": "a40be3c9"
     },
+    "b4f35cdd-3857-4a7d-8ef6-df5424dd40e7": {
+      "name": "War Machine, Avenging Arsenal",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "05b0a9b2"
+    },
     "b545e26f-2034-409c-80cc-51b72e75e6e4": {
       "name": "Thwart the Grave",
       "group": "acceptance",
@@ -17099,6 +17251,14 @@
       "reasons": [],
       "ast": "fb4f7bdb"
     },
+    "b74c072d-77ac-460d-9d9c-75b25874f58b": {
+      "name": "Captain Mar-Vell, Space-Born",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "727883b8"
+    },
     "b75c3902-633e-4d24-acde-d7a9cc8f466e": {
       "name": "Glorybringer",
       "group": "acceptance",
@@ -17226,6 +17386,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "70c1afeb"
+    },
+    "b8a627a1-d6d7-45d1-aeea-ff7b834cbb29": {
+      "name": "Professor Hulk",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "7dec9d11"
     },
     "b8dab16c-681c-4abe-b164-fcfb5dc66678": {
       "name": "Nantuko Cultivator",
@@ -18259,6 +18427,14 @@
       "reasons": [],
       "ast": "a73ba198"
     },
+    "c46d6f42-5e50-4c0d-8908-360337285f83": {
+      "name": "Photon, Mighty Marvel",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "a0c0f260"
+    },
     "c48d844c-3976-4fa5-8e0d-3f0e535e7619": {
       "name": "Charming Prince",
       "group": "acceptance",
@@ -18418,6 +18594,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "5c967586"
+    },
+    "c5fc8e7c-a87e-4586-a13c-d30e0a3aafbf": {
+      "name": "Avengers Tower",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "4adc004c"
     },
     "c6639b52-b51d-46e7-a83c-c4621b1cecaa": {
       "name": "Ever-Watching Threshold",
@@ -18587,6 +18771,14 @@
       "reasons": [],
       "ast": "a8ada12e"
     },
+    "c81195d4-19c6-4cac-b312-7f5c33dff962": {
+      "name": "Iron Man, Armored Avenger",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "40d72a23"
+    },
     "c82cc78b-ffd6-4f72-881d-85913830feb2": {
       "name": "Immoral Bargain",
       "group": "acceptance",
@@ -18642,6 +18834,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "0558bd3b"
+    },
+    "c8d74a25-78a9-46ad-ab24-97f6221fd8dd": {
+      "name": "She-Hulk, Wallbreaker",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "9a87f3db"
     },
     "c8decfdf-1421-4649-acde-5215e7f08bb9": {
       "name": "Martial Impetus",
@@ -19018,6 +19218,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "b9ccb9b8"
+    },
+    "cc20f910-03e9-4019-a62a-2e713ddb3c06": {
+      "name": "Quicksilver, Speedster",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "b550e2f1"
     },
     "cc21b29f-2d1a-4769-9b65-f92bd2ca1cc8": {
       "name": "From the Catacombs",
@@ -20867,6 +21075,14 @@
       "reasons": [],
       "ast": "8f01b94e"
     },
+    "df81ecf2-b49e-4be2-8757-ee2050784c9e": {
+      "name": "Winter Soldier, Reborn Avenger",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "60d4851b"
+    },
     "df8e0d1b-b47c-4807-9c9b-84dcec835254": {
       "name": "Colossal Grave-Reaver",
       "group": "acceptance",
@@ -21603,6 +21819,14 @@
       "reasons": [],
       "ast": "5a33e938"
     },
+    "e90d6903-5415-4ddf-88c0-15ddd8614bde": {
+      "name": "Hawkeye, Avenging Archer",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "b2e69f7b"
+    },
     "e91240bc-4a13-4131-9379-5ddac6555f4a": {
       "name": "Adaptive Omnitool",
       "group": "training",
@@ -22058,6 +22282,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "43525dbf"
+    },
+    "ee3dfdb2-07ef-4ce2-9806-0a5b7f19aa67": {
+      "name": "Hercules, Olympian Hero",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "7e24fe5a"
     },
     "ee4b7aca-31dd-4369-8e85-b300892b9b41": {
       "name": "Perennial Behemoth",
@@ -22598,6 +22830,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "89b9a3b0"
+    },
+    "f334087a-deda-4e9e-ab58-68f7e226d7ce": {
+      "name": "Ant-Man, Elusive Avenger",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "d502d50e"
     },
     "f33cd975-ab70-4209-a6d8-e0d727772bf2": {
       "name": "Cold-Eyed Selkie",
@@ -23819,8 +24059,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2691,
-      "total": 2706
+      "supported": 2721,
+      "total": 2736
     }
   }
 }

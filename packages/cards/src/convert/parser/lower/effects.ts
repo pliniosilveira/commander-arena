@@ -35,6 +35,8 @@ import { ARDEN_LOWERINGS } from './arden';
 import { ASSIMILATE_LOWERINGS } from './assimilate';
 import { AURA_GRAVEYARD_LOWERINGS } from './aura-graveyard';
 import { lowerAuraToken } from './aura-token';
+import { AVENGERS_STATICS_LOWERINGS } from './avengers-statics';
+import { AVENGERS_TRIGGERS_LOWERINGS } from './avengers-triggers';
 import { BECOME_COPY_EXCEPT_TYPES_LOWERINGS } from './become-copy-except-types';
 import { BECOME_COPY_GRAVEYARD_LOWERINGS } from './become-copy-graveyard';
 import { BECOMES_PERMANENTLY_LOWERINGS } from './becomes-permanently';
@@ -333,6 +335,14 @@ function goneRefusal(clause: IrClause, ctx: LowerContext, verb: string): LowerFa
   if (verb !== 'tap' && verb !== 'untap' && verb !== 'exile') return null;
   const objects = operand(clause, 'objects');
   if (objects === undefined) return null;
+  // "When ~ dies, untap it" (CR 400.7, 701.26a): the permanent the trigger is about has become a card in a graveyard, which has no tapped state.
+  if (
+    verb !== 'exile' &&
+    ctx.diesTrigger &&
+    itemsOf(objects).some((item) => item.det === 'triggerSubject')
+  ) {
+    return failure(clause);
+  }
   // CR 400.7: the target an earlier instruction put onto the battlefield is "it" as the new object (`moved`), which "exile it" can name (Puppeteer Clique).
   return itemsOf(objects).some(
     (item) =>
@@ -584,7 +594,8 @@ function simple(
       // Tiller Engine: "that land" of an untap names the permanent whose entering caused the trigger; after a death it would be a card in a graveyard.
       (verb === 'untap' &&
       (operand(clause, 'objects') as IrNoun | undefined)?.det === 'triggerSubject' &&
-      !ctx.entersTrigger
+      !ctx.entersTrigger &&
+      !ctx.tapsTrigger
         ? failure(clause)
         : null) ??
       // CR 701.27a: only the permanent with the ability is transformed; "it" counts only where the binding pass resolved it to `~` (Elbrus: "unattach ~, then transform it").
@@ -629,7 +640,7 @@ function simple(
             ? // Charismatic Conqueror: "... enters, they may tap that permanent": the permanent whose entering caused the trigger.
               { moved: true, triggerSubject: true }
             : verb === 'untap'
-              ? // Tiller Engine (CR 603.6a, 608.2c): "Whenever a land you control enters tapped, untap that land": the permanent whose entering caused the trigger.
+              ? // Captain America, Living Legend (CR 701.26a) and Tiller Engine (CR 603.6a, 608.2c): "untap it" / "untap that land" names the permanent whose becoming tapped or entering caused the trigger.
                 { moved: true, triggerSubject: true }
               : verb === 'destroy'
                 ? // Teysa, Envoy of Ghosts (CR 603.7c, 608.2c): "destroy that creature" names the creature whose combat damage caused the trigger.
@@ -1858,6 +1869,7 @@ export function lowerMana(spec: IrManaSpec): ManaProduction | null {
     case 'colorsAmongCards':
     // Lowered by `lowerManaAbility`, which reads the filter of the cards; an instruction of a spell has no color choice.
     case 'thatColor':
+    case 'anyOneColorThatMuch':
     case 'anyOneColorX':
     case 'anyCombinationX':
     case 'anyCombinationRemoved':
@@ -2017,11 +2029,38 @@ const ADD_MANA: Lowering<IrClause, Effects> = {
       // and "in any combination of colors". "Different colors" is not said by `chooseOne` (below).
       const choice =
         spec.what.kind === 'anyColor' ||
+        spec.what.kind === 'anyOneColorThatMuch' ||
         spec.what.kind === 'oneOf' ||
         (spec.what.kind === 'anyCombination' && spec.what.distinct !== true);
       if (spec.what.kind !== 'symbols' && !choice) return failure(clause);
     }
     const keeps = stays ? { staysUntilEndOfTurn: true as const } : {};
+    // "Add that much mana of any one color." (Photon, Mighty Marvel, CR 106.1b, 120.3, 603.2): the color is chosen as the effect resolves, and as many mana of it as the damage of the event
+    // that caused the trigger (the engine's `triggerDamage`, which `validateCard` allows only in a trigger that has damage): the engine's `chooseOne` of the five colors, each option
+    // adding that many mana of its color.
+    if (spec.what.kind === 'anyOneColorThatMuch') {
+      if (arg(clause, 'times') !== undefined) return failure(clause);
+      const blocked = missingFeatures(['effect:chooseOne']);
+      if (blocked.length > 0) return failure(clause, blocked);
+      const amount = lowerAmount(spec.what.amount, ctx, clause.rule);
+      if (!amount.ok) return amount;
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'chooseOne',
+            options: (['W', 'U', 'B', 'R', 'G'] as const).map((color) => ({
+              label: `{${color}}`,
+              effect: {
+                kind: 'addMana',
+                mana: { kind: 'fixed', mana: [color], times: amount.value, ...keeps },
+              },
+            })),
+          },
+        ],
+        rule: clause.rule,
+      };
+    }
     // "Add {R} for each tapped land your opponents control." (stage P34, D-152, CR 106.1): the fixed mana once for each of an amount read
     // as the effect runs; a spell or a triggered ability only (a mana ability fixes its production before it resolves, CR 605.1a).
     if (arg(clause, 'times') !== undefined) {
@@ -4181,6 +4220,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...LIMIT_BREAK_G1_LOWERINGS,
   ...COUNTER_BLITZ_G_LOWERINGS,
   ...COUNTER_GROUP_A_LOWERINGS,
+  ...AVENGERS_STATICS_LOWERINGS,
   ...COUNTER_INTELLIGENCE_G2_LOWERINGS,
   ...COUNTER_INTELLIGENCE_G3_LOWERINGS,
   ...BERSERKER_LOWERINGS,
@@ -4242,6 +4282,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   // Lorehold Spirit deck, group 2 (issue 86): "Choose target card exiled with ~. You may cast that card this turn without paying its mana cost. ..."
   ...LOREHOLD_G2_LOWERINGS,
   ...FOOD_D_LOWERINGS,
+  ...AVENGERS_TRIGGERS_LOWERINGS,
   // Urianger Augurelt: "Look at the top card of your library. You may exile it face down." and "... you may play cards exiled with ~. Spells you cast this way cost {2} less to cast."
   ...ARCANUM_LOWERINGS,
   ...NIV_GROUP_3_C_LOWERINGS,
@@ -4391,6 +4432,8 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
         kind === 'youDont' ||
         kind === 'youCant' ||
         kind === 'notDeclaredAttacker' ||
+        kind === 'firstTimeBecameTapped' ||
+        kind === 'sourceDealtDamageToIt' ||
         kind === 'youAreDefendingPlayer' ||
         kind === 'damageDealtByType' ||
         kind === 'enteredFromGraveyard' ||

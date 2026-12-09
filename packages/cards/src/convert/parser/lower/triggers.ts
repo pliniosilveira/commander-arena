@@ -263,6 +263,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const blocked = missingFeatures([
         ...(t.noncombat === true ? (['trigger:dealtDamageNoncombat'] as const) : []),
         ...(t.excess === true ? (['trigger:dealtDamageExcess'] as const) : []),
+        ...(t.firstEachTurn === true ? (['trigger:dealtDamageFirstTime'] as const) : []),
       ]);
       if (blocked.length > 0) return failure(t, blocked);
       return ok({
@@ -271,15 +272,22 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         ...(t.combat === true ? { combat: true } : {}),
         ...(t.noncombat === true ? { noncombat: true } : {}),
         ...(t.excess === true ? { excess: true } : {}),
+        ...(t.firstEachTurn === true ? { firstTimeEachTurn: true as const } : {}),
       });
     }
     case 'becomesTapped': {
       const what = whatOf(t, ctx);
       if (!what.ok) return what;
+      // "Whenever a creature you control becomes tapped during your turn" (Captain America, Living Legend, CR 603.2, 500.1): only the controller's own turn is read.
+      if (t.duringTurn === 'opponent') return failure(t);
+      const duringBlocked =
+        t.duringTurn === 'you' ? missingFeatures(['trigger:becomesTappedDuringYourTurn']) : [];
+      if (duringBlocked.length > 0) return failure(t, duringBlocked);
+      const during = t.duringTurn === 'you' ? { duringTurn: 'you' as const } : {};
       // "Whenever you tap an untapped creature an opponent controls" (Hylda deck, D-510, CR 701.26a): the player who taps it, and "one or more" of them as one event.
       // The player is read only for a trigger about a filter (a trigger on `this` has one permanent and nothing a player taps to name).
       if (t.actor === undefined && t.batch !== true) {
-        return ok({ kind: 'becomesTapped', what: what.value });
+        return ok({ kind: 'becomesTapped', what: what.value, ...during });
       }
       const by = whoOf(t.actor);
       if (by === null || by === 'any' || 'kind' in what.value) return failure(t);
@@ -294,6 +302,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         by,
         ...(t.batch === true ? { batch: true as const } : {}),
         ...(t.duringTheirTurn === true ? { duringTheirTurn: true as const } : {}),
+        ...during,
       });
     }
     case 'scries': {
@@ -1015,10 +1024,15 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         const blocked = missingFeatures(['trigger:attackBatchTotalPower']);
         if (blocked.length > 0) return failure(t, blocked);
       }
+      if (t.exactly === true) {
+        const blocked = missingFeatures(['trigger:attackBatchExactly']);
+        if (blocked.length > 0) return failure(t, blocked);
+      }
       return ok({
         kind: 'attackBatch',
         who,
         atLeast: t.atLeast,
+        ...(t.exactly === true ? { exactly: true as const } : {}),
         ...(t.totalPowerAtLeast === undefined ? {} : { totalPowerAtLeast: t.totalPowerAtLeast }),
         ...(what === undefined ? {} : { what }),
         ...(t.attackedEnchantedPlayer === true ? { attackedEnchantedPlayer: true as const } : {}),
@@ -2003,7 +2017,9 @@ function lowerTriggeredAbility(
   // that attacked them, the engine's `triggerAttackers`.
   if (
     triggers.length > 0 &&
-    triggers.every((t) => t.kind === 'attackBatch' && t.attackingYourOpponents === true)
+    triggers.every(
+      (t) => t.kind === 'attackBatch' && (t.attackingYourOpponents === true || t.exactly === true),
+    )
   ) {
     const blocked = missingFeatures(['selector:triggerAttackers']);
     if (blocked.length === 0) ctx.eachMentions.set(ATTACKERS_REF, { kind: 'triggerAttackers' });
@@ -2218,6 +2234,27 @@ function lowerTriggeredAbility(
     const blocked = missingFeatures(['trigger:notAsAttacker']);
     if (blocked.length > 0) return failure(ifWritten, blocked);
     triggers[0] = { ...only, notAsAttacker: true };
+  } else if (ifWritten?.test.kind === 'firstTimeBecameTapped') {
+    // "Whenever a creature you control becomes tapped during your turn, if it's the first time that creature has become tapped this turn, ..." (Captain America, Living Legend, CR 701.26a,
+    // 603.4): the permanent's earlier taps are a part of the event of the one `becomesTapped` trigger, read as it happens from the turn log (the engine's `firstTimeEachTurn`).
+    const [only] = triggers;
+    if (events.length !== 1 || only?.kind !== 'becomesTapped' || only.batch === true) {
+      return failure(ifWritten, []);
+    }
+    const blocked = missingFeatures(['trigger:becomesTappedFirstTime']);
+    if (blocked.length > 0) return failure(ifWritten, blocked);
+    triggers[0] = { ...only, firstTimeEachTurn: true };
+  } else if (ifWritten?.test.kind === 'sourceDealtDamageToIt') {
+    // "Whenever a creature an opponent controls dies, if ~ dealt damage to it this turn, ..." (Hawkeye, Avenging Archer, CR 120.3, 603.10a, 400.7): the creature that died is one the source
+    // dealt damage to this turn, which is the engine's `dealtDamageBySourceThisTurn` of the subject of the one `dies` trigger (as Vampiric Dragon's), read from the turn log through the id
+    // the creature had on the battlefield. It is a part of the event, not an intervening "if" of its own.
+    const [only] = triggers;
+    if (events.length !== 1 || only?.kind !== 'dies' || 'kind' in only.what) {
+      return failure(ifWritten, []);
+    }
+    const blocked = missingFeatures(['selector:dealtDamageBySourceThisTurn']);
+    if (blocked.length > 0) return failure(ifWritten, blocked);
+    triggers[0] = { ...only, what: { ...only.what, dealtDamageBySourceThisTurn: true } };
   } else if (ifWritten !== undefined) {
     // D-271: "if ~ is in your graveyard" is read only here, as the intervening "if" (CR 603.4), and only for an ability that works from the graveyard (below).
     ctx.interveningCondition = true;
@@ -2345,6 +2382,7 @@ function lowerTriggeredAbility(
   );
   ctx.diesTrigger = triggers.every((t) => t.kind === 'dies');
   ctx.entersTrigger = triggers.length > 0 && triggers.every((t) => t.kind === 'entersBattlefield');
+  ctx.tapsTrigger = triggers.length > 0 && triggers.every((t) => t.kind === 'becomesTapped');
   // Athreos (CR 400.7, 603.10a): "dies or is put into exile ... return that card": the card is looked for in each zone the events name.
   ctx.triggerCardZones = triggerCardZonesOf(triggers);
   ctx.damageBatchTrigger = triggers.every((t) => t.kind === 'combatDamageBatch');
@@ -2520,6 +2558,8 @@ function lowerTriggeredAbility(
       c.verb === 'castMovedFree' ||
       // Prismari group 3 (D-660): "you may cast up to two spells from among ...": the engine's `castFree` asks which spells, and may stop.
       c.verb === 'castFromAmong' ||
+      // Scarlet Witch, Chaotic Avenger: "you may cast a Hero or noncreature spell from among cards exiled with ~ ...": the engine's `castFree` asks, and may be declined.
+      c.verb === 'castLinkedHeroOrNoncreature' ||
       // Issue 100 (Baral and Kari Zev): "you may cast a spell ... from your hand without paying its mana cost. If you don't, ...": the engine's `castFree` asks (and may be declined).
       c.verb === 'castFree' ||
       // Yusri, Fortune's Flame (CR 118.9): "you may cast spells from your hand this turn without paying their mana costs" is a permission, no question of the ability's.
@@ -2978,6 +3018,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:dealtDamage',
   'trigger:dealtDamageNoncombat',
   'trigger:dealtDamageExcess',
+  'trigger:dealtDamageFirstTime',
   'trigger:becomesTapped',
   'trigger:becomesUntapped',
   'trigger:becomesMonstrous',

@@ -145,6 +145,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - "Must be blocked by exactly one creature if able" (Nacatl War-Pride): the engine accepts the exceptions of CR 509.1c, but the block prompt and the AI allow at most one blocker even when no single block is possible.
 - Jinnie Fay's choice of Cats or Dogs is not asked for tokens a "would die" replacement or a mana ability's rider makes: it declines. Alms Collector does not split a draw that "draw two instead" already replaced.
 - "~ and at least two other creatures attacked this combat" (Kytheon): a creature removed from combat is no longer counted. CR 508.1 and 506.1 text unchecked (CR file missing).
+- "Dealt damage for the first time each turn" (Hercules): damage from several sources at once is one event per source, so only the first source triggers. Ruling unchecked.
 - "Attacks ~ during its controller's next turn if able" (Gideon, Battle-Forged): the controller is read as the effect resolves; a creature that changes controller before then still carries the requirement.
 - A planeswalker that "becomes a 5/5 Werewolf creature" without "still a planeswalker" is a creature only while the effect lasts (CR 205.1a unchecked; its real ruling not fetched). "Enters with an additional counter" until a turn reads one counter.
 - Krark's Thumb (`coinFlipTwice`): the controller never chooses which flip to ignore; the engine keeps a won flip when any coin won. A flip that is better lost, or an ignore the player would rather choose, is not offered.

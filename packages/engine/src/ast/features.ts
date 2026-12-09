@@ -152,6 +152,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manaSpendOnlyColorlessKind',
     // Issue 115 (Corrupted Crossroads): "Spend this mana only to cast a spell with devoid." (`ManaAbility.spendOnly.devoid`)
     'manaSpendOnlyDevoid',
+    // Plaza of Heroes: "Spend this mana only to cast a legendary spell." (`ManaAbility.spendOnly.legendary`)
+    'manaSpendOnlyLegendary',
     // CR 106.6, 105.2b (Obsidian Obelisk): "Spend this mana only to cast a multicolored spell." (`ManaAbility.spendOnly.multicolored`)
     'manaSpendOnlyMulticolored',
     // Overgrown Zealot: "Spend this mana only to turn permanents face up." (`ManaAbility.spendOnly.turnFaceUp`)
@@ -1063,6 +1065,9 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'tappedBy',
     'notAsAttacker',
     'tapBatch',
+    // Captain America, Living Legend: "Whenever a creature you control becomes tapped during your turn, if it's the first time that creature has become tapped this turn" (`becomesTapped` with `duringTurn`, `firstTimeEachTurn`).
+    'becomesTappedDuringYourTurn',
+    'becomesTappedFirstTime',
     // Twilight Diviner: "one or more other creatures you control enter, if they entered or were cast from a graveyard" (`entersBatch` with `fromGraveyard`).
     'entersFromGraveyard',
     // Unbound Flourishing: "activate an ability, if that ability's activation cost contains {X}" (`activatesAbility` with `xCost`, `anySource`).
@@ -1094,10 +1099,14 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attackBatchEnchantedPlayer',
     // Ugin's Mastery: "Whenever you attack with creatures with total power 6 or greater" (`attackBatch` with `totalPowerAtLeast`).
     'attackBatchTotalPower',
+    // Love on the Battlefield: "Whenever you attack with exactly two creatures" (`attackBatch` with `exactly`).
+    'attackBatchExactly',
     // "Whenever a creature is dealt noncombat damage" (`dealtDamage` with `noncombat`).
     'dealtDamageNoncombat',
     // Fall of Cair Andros: "Whenever a creature an opponent controls is dealt excess noncombat damage" (`dealtDamage` with `excess`).
     'dealtDamageExcess',
+    // Hercules, Olympian Hero: "Whenever ~ is dealt damage for the first time each turn" (`dealtDamage` with `firstTimeEachTurn`).
+    'dealtDamageFirstTime',
   ],
   keywordKinds: [
     'flying',
@@ -2079,6 +2088,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'opponentControlsAtLeast',
     // CR 109.4 (Hagra Mauling): "if an opponent controls no basic lands".
     'opponentControlsNone',
+    // CR 508.6 (Avenge): "if a player attacked you during their last turn".
+    'playerAttackedYouLastTurn',
     // D-139: "if you control the artifact with the greatest mana value or tied for the greatest mana value".
     'controlsGreatest',
     // D-139: "when this artifact enters during the declare attackers step" (`duringStep`).
@@ -2558,6 +2569,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // Issue 81 (Shark Typhoon): the X of the cycling cost, in a "when you cycle this card" trigger.
     'triggerCycleX',
     'triggerAttackerCount',
+    // CR 509.1h (She-Hulk, Wallbreaker): "for each creature blocking it" of a `becomesBlocked` trigger.
+    'blockersOfTriggerSubject',
     // CR 603.2c: "for each opponent dealt damage" of a `damageBatch` trigger.
     'triggerDamagedPlayerCount',
     // CR 205.2a, 603.2c: "for each card type among those cards" of a batch trigger.
@@ -2879,6 +2892,8 @@ export const ABILITY_FEATURES = [
   'manaSpendOnlyMulticolored',
   /** "Spend this mana only to cast a spell with devoid" (issue 115, CR 106.6, 702.114a): `ManaAbility.spendOnly.devoid`. */
   'manaSpendOnlyDevoid',
+  /** "Spend this mana only to cast a legendary spell" (Plaza of Heroes, CR 106.6, 205.4a): `ManaAbility.spendOnly.legendary`. */
+  'manaSpendOnlyLegendary',
   /** "Spend this mana only to turn permanents face up" (CR 106.6, 701.40b, Overgrown Zealot): `ManaAbility.spendOnly.turnFaceUp`. */
   'manaSpendOnlyTurnFaceUp',
   /** "Spend only mana of the chosen color to activate this ability" (issue 144, CR 602.2b): the `onlyChosenColor` of the mana cost of an activated ability. */
@@ -3180,6 +3195,10 @@ export const TRIGGER_FEATURES = [
   'notAsAttacker',
   /** "Whenever you tap one or more untapped creatures" (CR 603.2c, D-510): the engine's `becomesTapped` with `batch`. */
   'tapBatch',
+  /** "Whenever a creature you control becomes tapped during your turn" (CR 603.2, 500.1): the engine's `becomesTapped` with `duringTurn`. */
+  'becomesTappedDuringYourTurn',
+  /** "..., if it's the first time that creature has become tapped this turn" (CR 603.2, 701.26a): the engine's `becomesTapped` with `firstTimeEachTurn`. */
+  'becomesTappedFirstTime',
   /** "Whenever one or more creatures enter, if they entered or were cast from a graveyard" (CR 603.4, 603.6a, 601.2a): the engine's `entersBatch` with `fromGraveyard`. */
   'entersFromGraveyard',
   /** "Whenever you activate an ability, if its activation cost contains {X}" (CR 602.2b, 603.4): the engine's `activatesAbility` with `xCost` or `anySource`. */
@@ -3210,10 +3229,14 @@ export const TRIGGER_FEATURES = [
   'attackBatchEnchantedPlayer',
   /** "Whenever you attack with creatures with total power 6 or greater" (CR 508.1, 208.1, 603.2c): the engine's `attackBatch` with `totalPowerAtLeast`. */
   'attackBatchTotalPower',
+  /** "Whenever you attack with exactly two creatures" (CR 508.1, 603.2c): the engine's `attackBatch` with `exactly`. */
+  'attackBatchExactly',
   /** "Whenever a creature is dealt noncombat damage" (CR 120.2b, 603.2): the engine's `dealtDamage` with `noncombat`. */
   'dealtDamageNoncombat',
   /** "Whenever a creature is dealt excess damage" (CR 120.10, 603.2): the engine's `dealtDamage` with `excess`; `triggerDamage` is then the excess. */
   'dealtDamageExcess',
+  /** "Whenever this creature is dealt damage for the first time each turn" (CR 120.3, 603.2, Hercules, Olympian Hero): the engine's `dealtDamage` with `firstTimeEachTurn`. */
+  'dealtDamageFirstTime',
 ] as const;
 export type TriggerFeatureKind = (typeof TRIGGER_FEATURES)[number];
 
@@ -3795,6 +3818,8 @@ export const CONDITION_KINDS = [
   'opponentControlsAtLeast',
   /** "If an opponent controls no basic lands" (CR 109.4): the engine's `opponentControlsNone`. */
   'opponentControlsNone',
+  /** "If a player attacked you during their last turn" (CR 508.6, Avenge): the engine's `playerAttackedYouLastTurn`. */
+  'playerAttackedYouLastTurn',
   /** "If you do" (CR 603.12, D-135): the engine's `didPrevious`, after a `may` effect. */
   'didPrevious',
   /** "If the total mana value of the cards exiled this way is 13 or less" (CR 202.3, 608.2c, D-661): the engine's `movedTotalManaValue`. */
@@ -4370,6 +4395,8 @@ export const AMOUNT_KINDS = [
   'triggerCycleX',
   /** "that many" in a "whenever one or more Sphinxes attack" trigger (issue 81): the engine's `triggerAttackerCount`. */
   'triggerAttackerCount',
+  /** "for each creature blocking it" in a "whenever a Hero you control becomes blocked" trigger (CR 509.1h, She-Hulk, Wallbreaker): the engine's `blockersOfTriggerSubject`. */
+  'blockersOfTriggerSubject',
   /** "for each opponent dealt damage" in a "whenever one or more Pirates deal damage to your opponents" trigger: the engine's `triggerDamagedPlayerCount`. */
   'triggerDamagedPlayerCount',
   /** "For each card type among those cards" (CR 205.2a, 603.2c): the engine's `cardTypesAmongTriggerCards`, of a batch `putIntoGraveyard` trigger. */
@@ -4546,6 +4573,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   manaSpendOnlyColorless: true,
   manaSpendOnlyColorlessKind: true,
   manaSpendOnlyDevoid: true,
+  manaSpendOnlyLegendary: true,
   manaSpendOnlyMulticolored: true,
   manaSpendOnlyTurnFaceUp: true,
   spendOnlyChosenColor: true,
@@ -5058,6 +5086,8 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   entersBattlefieldFromExile: true,
   tappedBy: true,
   notAsAttacker: true,
+  becomesTappedDuringYourTurn: true,
+  becomesTappedFirstTime: true,
   tapBatch: true,
   entersFromGraveyard: true,
   activatesAbilityX: true,
@@ -5075,8 +5105,10 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   castEnchantedPlayer: true,
   attackBatchEnchantedPlayer: true,
   attackBatchTotalPower: true,
+  attackBatchExactly: true,
   dealtDamageNoncombat: true,
   dealtDamageExcess: true,
+  dealtDamageFirstTime: true,
 };
 const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   flying: true,

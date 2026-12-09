@@ -519,9 +519,15 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       const what = subjectPhrase(trigger.what, ctx);
       if (what === null) return null;
       // D-510 (CR 508.1f): "if it isn't being declared as an attacker" is part of the event.
+      // Captain America, Living Legend (CR 701.26a, 603.4): "during your turn", and "if it's the first time that creature has become tapped this turn".
+      const during = trigger.duringTurn === 'you' ? ' during your turn' : '';
+      const first =
+        trigger.firstTimeEachTurn === true
+          ? ", if it's the first time that creature has become tapped this turn"
+          : '';
       return trigger.notAsAttacker === true
-        ? `Whenever ${what} becomes tapped, if it isn't being declared as an attacker`
-        : `Whenever ${what} becomes tapped`;
+        ? `Whenever ${what} becomes tapped${during}, if it isn't being declared as an attacker${first}`
+        : `Whenever ${what} becomes tapped${during}${first}`;
     }
     case 'becomesAttached': {
       // CR 701.3 (Siona): "Whenever an Aura you control becomes attached to a creature you control".
@@ -973,6 +979,12 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       if (trigger.attackingYourOpponents === true) {
         return trigger.atLeast === 1 && trigger.what === undefined
           ? 'Whenever one or more creatures attack one of your opponents or a planeswalker they control'
+          : null;
+      }
+      // Love on the Battlefield (CR 508.1): "Whenever you attack with exactly two creatures".
+      if (trigger.exactly === true) {
+        return trigger.who === 'you' && trigger.what === undefined
+          ? `Whenever you attack with exactly ${SMALL_COUNT_WORDS[trigger.atLeast] ?? String(trigger.atLeast)} creatures`
           : null;
       }
       // D-187: "Whenever you attack" is one creature or more, said without the count.

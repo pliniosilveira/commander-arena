@@ -48,6 +48,8 @@ import { ASSIMILATE_EFFECT_RULES } from './assimilate';
 import { ATTACH_RULES } from './attach';
 import { AURA_GRAVEYARD_EFFECT_RULES } from './aura-graveyard';
 import { AURA_PER_TOKEN_EFFECT_RULES } from './aura-per-token';
+import { AVENGERS_STATICS_EFFECT_RULES } from './avengers-statics';
+import { AVENGERS_TRIGGERS_EFFECT_RULES } from './avengers-triggers';
 import { BECOMES_RULES } from './becomes';
 import { BECOMES_COPY_EXCEPT_TYPES_EFFECT_RULES } from './becomes-copy-except-types';
 import { BECOMES_COPY_GRAVEYARD_EFFECT_RULES } from './becomes-copy-graveyard';
@@ -360,6 +362,7 @@ import { RECURSION_EFFECT_RULES } from './recursion';
 import { REGENERATE_RULES } from './regenerate';
 import { RESTRICT_RULES } from './restrict';
 import { RETURN_CONTROL_EFFECT_RULES } from './return-control';
+import { RETURN_IT_SELF_ATTACKING_EFFECT_RULES } from './return-it-self-attacking';
 import { RETURN_IT_SELF_GRAVEYARD_EFFECT_RULES } from './return-it-self-graveyard';
 import { RETURNED_LAND_EFFECT_RULES } from './returned-land';
 import { REVEAL_CHOSEN_TYPE_EFFECT_RULES } from './reveal-chosen-type';
@@ -1201,17 +1204,23 @@ const RETURN_IT_FACE_DOWN: Parser<{ objects: IrNoun | IrNounList; to: IrZoneSpec
   ),
 );
 
-/** A creature's dies trigger may return the card that creature became to the battlefield. */
+/**
+ * A creature's dies trigger may return the card that creature became to the battlefield. Not "tapped and attacking": "it" there is the card of an ability that works from the
+ * graveyard (Jocasta, `effect.return-it-self-attacking`), which only that rule reads.
+ */
 const RETURN_IT_TO_BATTLEFIELD: Parser<{ objects: IrNoun | IrNounList; to: IrZoneSpec }> = quiet(
-  map(
-    sequence(
-      literal('return '),
-      operands(['noun.it'], 'effect.return'),
-      // Jolted Awake (issue 114): "return it from your graveyard to the battlefield", the zone said of the target card an earlier sentence chose.
-      optional(literal(' from your graveyard'), null),
-      TO_THE_BATTLEFIELD,
+  satisfy(
+    map(
+      sequence(
+        literal('return '),
+        operands(['noun.it'], 'effect.return'),
+        // Jolted Awake (issue 114): "return it from your graveyard to the battlefield", the zone said of the target card an earlier sentence chose.
+        optional(literal(' from your graveyard'), null),
+        TO_THE_BATTLEFIELD,
+      ),
+      ([, objects, , to]): { objects: IrNoun | IrNounList; to: IrZoneSpec } => ({ objects, to }),
     ),
-    ([, objects, , to]): { objects: IrNoun | IrNounList; to: IrZoneSpec } => ({ objects, to }),
+    ({ to }) => to.attacking !== true,
   ),
 );
 
@@ -1982,6 +1991,7 @@ export const EFFECT_RULES = [
   ...FOOD_D_EFFECT_RULES,
   // Urianger Augurelt: "look at the top card of your library. you may exile it face down" and "until end of turn, you may play cards exiled with ~. spells you cast this way cost {2} less to cast".
   ...ARCANUM_EFFECT_RULES,
+  ...AVENGERS_TRIGGERS_EFFECT_RULES,
   // Federation Fleet deck, group D: "you may reveal the top card of your library. Draw a card if it's an artifact card. If you don't draw a card this way, put two +1/+1 counters on ~."
   ...FEDERATION_D_EFFECT_RULES,
   // Galadriel deck, group 1 (issue 43): "reveal the top card of your library. If ...", "look at the top card ... you may put that card onto the battlefield" and "They become 5/5 Elemental
@@ -2039,6 +2049,7 @@ export const EFFECT_RULES = [
   ...ADAPT_EFFECT_RULES,
   // Final Fantasy X counter group A: "support 2", "put those counters on target permanent you control", Rikku's evasion, Together Forever.
   ...COUNTER_GROUP_A_EFFECT_RULES,
+  ...AVENGERS_STATICS_EFFECT_RULES,
   // Issue 121 (CR 601.2f, 702.40a, 702.85a): "the next instant or sorcery spell you cast this turn costs {X} less / has storm".
   ...NEXT_SPELL_EFFECT_RULES,
   // Will Kenrith (issue 167): "Until your next turn, up to two target creatures each have base power and toughness 0/3 and lose all abilities" and "... spells that player casts cost {2} less to cast".
@@ -2074,6 +2085,7 @@ export const EFFECT_RULES = [
   ...BECOMES_COPY_GRAVEYARD_EFFECT_RULES,
   ...BECOMES_COPY_EXCEPT_TYPES_EFFECT_RULES,
   ...RETURN_IT_SELF_GRAVEYARD_EFFECT_RULES,
+  ...RETURN_IT_SELF_ATTACKING_EFFECT_RULES,
   ...LAND_CREATURE_ABILITY_EFFECT_RULES,
   ...LAND_CREATURE_UNBLOCKABLE_EFFECT_RULES,
   ...MAY_BECOME_CREATURE_EFFECT_RULES,

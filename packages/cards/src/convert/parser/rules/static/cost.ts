@@ -207,6 +207,9 @@ const REDUCTION_CONDITIONS = [
   'condition.opponent-cards-in-graveyard',
   // Hagra Mauling: "~ costs {1} less to cast if an opponent controls no basic lands".
   'condition.opponent-controls-none',
+  // Avenge: "~ costs {2} less to cast if a player attacked you during their last turn". Heroic Return: "... if a creature is attacking you".
+  'condition.player-attacked-you-last-turn',
+  'condition.creature-attacking-you',
 ] as const;
 
 const REDUCTION_IF: Parser<IrCondition> = map(
@@ -268,6 +271,9 @@ export const STATIC_SELF_COST_REDUCTION = defineRule<IrStatic>({
     '~ costs {3} less to cast if an opponent has seven or more cards in their graveyard.',
     // Hagra Mauling: a condition on the basic lands of an opponent.
     '~ costs {1} less to cast if an opponent controls no basic lands.',
+    // Avenge, Heroic Return (CR 508.6, 506.4): a condition on the attacks against the controller.
+    '~ costs {2} less to cast if a player attacked you during their last turn.',
+    '~ costs {2} less to cast if a creature is attacking you.',
     // Valiant Changeling (CR 205.3m, 118.7a): a count of creature types, capped.
     "~ costs {1} less to cast for each creature type among creatures you control. This effect can't reduce the amount of mana this spell costs by more than {5}.",
     "~ costs {1} less to cast for each creature type among creatures you control. This effect can't reduce the amount of mana ~ costs by more than {5}.",
@@ -287,6 +293,8 @@ export const STATIC_SELF_COST_REDUCTION = defineRule<IrStatic>({
     '~ costs {2} less to cast for each creature on the battlefield.',
     '~ costs {3} less to cast if an opponent controls a creature with power 4 or greater.',
     '~ costs {3} less to cast if you control a creature with power 4 or greater',
+    '~ costs {2} less to cast if a player attacked you during their last turn',
+    '~ costs {2} less to cast if an opponent attacked you during their last turn.',
     '~ costs {3} less to cast if.',
     '~ costs {3} less to cast if you control a creature with power 4 or greater if you control a Dragon.',
     '~ costs {1} more to cast.',

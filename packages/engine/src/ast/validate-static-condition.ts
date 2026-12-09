@@ -69,6 +69,13 @@ const PLAIN_CONDITIONS: readonly Condition['kind'][] = [
 /** The conditions a permission to cast (`castAsThoughFlash`, `castFromTopOfLibrary`) reads as the spell is cast, with the power of permanents among them (CR 208.1). */
 const PERMISSION_CONDITIONS: readonly Condition['kind'][] = ['thisPowerParity'];
 
+/** The conditions a permanent's permission to cast as though it had flash reads as the spell is cast (CR 601.3b): those above, the state of the permanent itself and the spells cast this turn. */
+const FLASH_CONDITIONS: readonly Condition['kind'][] = [
+  ...PERMISSION_CONDITIONS,
+  'thisMatches',
+  'spellsCastThisTurn',
+];
+
 /** Whether a filter on the permanent itself tests a counter and nothing else (`hasCounter`, with the `raw` words the grammar keeps). */
 function onlyCounterTest(f: ObjectFilter | undefined): boolean {
   if (f === undefined || f.hasCounter === undefined) return false;
@@ -413,11 +420,13 @@ export function checkStaticCondition(
     if (kindOf(s.spells) !== 'this') {
       // CR 513.1, 601.3b: "During each opponent's end step, you may cast spells as though they had flash": read where the permission is used.
       if (kindOf(condition) === 'opponentsEndStep') return;
-      if (!PERMISSION_CONDITIONS.includes(condition?.kind)) {
+      // Quicksilver, Speedster ("As long as ~ is tapped"; `thisMatches`) and Captain Mar-Vell ("As long as an opponent has cast a spell this turn"; `spellsCastThisTurn`): read as
+      // the spell is cast, with `evaluateCondition` (`rules/own-flash.ts`), so the state of the permanent and the turn log may be read.
+      if (!FLASH_CONDITIONS.includes(condition?.kind)) {
         issue(
           out,
           `${path}.condition`,
-          `a permanent's permission to cast as though it had flash takes only a condition on the power of the permanent or on the permanents its controller controls, or the condition opponentsEndStep, not ${kindOf(condition)}`,
+          `a permanent's permission to cast as though it had flash takes only a condition on the power of the permanent, on whether it is tapped, on the permanents its controller controls or on the spells cast this turn, or the condition opponentsEndStep, not ${kindOf(condition)}`,
         );
         return;
       }

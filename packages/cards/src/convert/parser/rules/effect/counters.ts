@@ -658,7 +658,7 @@ export const EFFECT_ADD_COUNTERS_SELF_AND_OTHER = defineRule<Clauses>({
 
 /**
  * `effect.add-counters-other-and-self`: "Put a +1/+1 counter on target creature you control and a plan counter on ~" (issue 345, Claim the Kingdom; CR 122.6, 608.2c, 115.1): the
- * two instructions of `effect.add-counters-self-and-other` the other way round, a counter on a target and then one on the permanent itself. Only "a" before each counter, a single
+ * two instructions of `effect.add-counters-self-and-other` the other way round, a counter on a target (or on the creature the trigger is about, "that Hero") and then one on the permanent itself. Only "a" before each counter, a single
  * target and "~" last. Not read: another last object, a count of two, a list of three, a trailing clause.
  */
 export const EFFECT_ADD_COUNTERS_OTHER_AND_SELF = defineRule<Clauses>({
@@ -673,6 +673,9 @@ export const EFFECT_ADD_COUNTERS_OTHER_AND_SELF = defineRule<Clauses>({
   examples: [
     'put a +1/+1 counter on target creature you control and a plan counter on ~',
     'put a +1/+1 counter on up to one target creature and a charge counter on ~',
+    // Captain America, Team Leader (CR 608.2c): the creature the trigger is about, then the permanent itself.
+    'put a +1/+1 counter on that Hero and a +1/+1 counter on ~',
+    'put a +1/+1 counter on that creature and a +1/+1 counter on ~',
   ],
   rejects: [
     'put a +1/+1 counter on target creature you control and a plan counter on',
@@ -682,6 +685,8 @@ export const EFFECT_ADD_COUNTERS_OTHER_AND_SELF = defineRule<Clauses>({
     'put a +1/+1 counter on target creature you control and a plan counter on ~ and draw a card',
     'put a +1/+1 counter on each creature you control and a plan counter on ~',
     'put a +1/+1 counter on ~ and a plan counter on ~',
+    'put a +1/+1 counter on that Hero and a +1/+1 counter on that Hero',
+    'put a +1/+1 counter on that Hero and two +1/+1 counters on ~',
   ],
   parse: (ctx, pos) => {
     const id = 'effect.add-counters-other-and-self';
@@ -698,7 +703,9 @@ export const EFFECT_ADD_COUNTERS_OTHER_AND_SELF = defineRule<Clauses>({
       literal('put a '),
       item,
       literal(' counter on '),
-      family<IrNoun>('noun', { only: ['noun.target-permanent', 'noun.up-to-one-permanent'] }),
+      family<IrNoun>('noun', {
+        only: ['noun.target-permanent', 'noun.up-to-one-permanent', 'noun.that-object'],
+      }),
       literal(' and a '),
       item,
       literal(' counter on '),

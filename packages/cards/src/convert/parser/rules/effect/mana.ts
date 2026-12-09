@@ -17,7 +17,7 @@ import {
 import type { IrAmount, IrManaSpec, Span } from '../../ir/types';
 import { counted } from '../amount/count';
 import { FOR_EACH_TAIL } from '../amount/scaled';
-import { defineRule, spanned } from '../registry';
+import { defineRule, family, spanned } from '../registry';
 import { type Clauses, single } from './operands';
 
 /**
@@ -200,9 +200,13 @@ export const EFFECT_ADD_MANA = defineRule<Clauses>({
     'add one mana of any color among legendary creature cards in your graveyard',
     'add one mana of any color among cards in your graveyard',
     'add one mana of any color among creature cards in your graveyard',
+    // Plaza of Heroes: the permanents you control.
+    'add one mana of any color among legendary permanents you control',
     'add one mana of any color that a land an opponent controls could produce',
     'add one mana of any type that a land you control could produce',
     'add three mana of that type',
+    // Photon, Mighty Marvel (CR 106.1b, 120.3): as many mana as the damage, of one color.
+    'add that much mana of any one color',
     // Stage P33 (D-150, CR 106.1b, 607.2d): the color the permanent chose as it entered.
     'add one mana of the chosen color',
     // Stage P34 (D-152, CR 106.1b, 605.3b): two mana each of a color chosen on its own; the fixed mana once for each of a count (CR 106.1).
@@ -251,6 +255,9 @@ export const EFFECT_ADD_MANA = defineRule<Clauses>({
     'add one mana of any color among',
     'add one mana of any color among creatures you control and then draw a card',
     'add one mana of any color among creature card in your graveyard',
+    'add one mana of any color among other legendary permanents you control',
+    'add one mana of any color among legendary permanents',
+    'add one mana of any color among legendary permanents an opponent controls',
     'add one mana of any colors among creature cards in your graveyard',
     'add eleven mana of any one color',
     'add two mana of one color',
@@ -294,6 +301,10 @@ export const EFFECT_ADD_MANA = defineRule<Clauses>({
     'add one mana of that color',
     'add x mana of any one color for each creature you control',
     'add x mana of any color',
+    'add that much mana of any color',
+    'add that many mana of any one color',
+    'add that much mana of any one color for each creature you control',
+    'add that much mana',
     'add x mana in any combination of {b}',
     'add x mana in any combination of {b} and/or {b}',
     'add x mana in any combination of {b} and/or {c}',
@@ -354,7 +365,11 @@ export const EFFECT_ADD_MANA = defineRule<Clauses>({
             map(
               satisfy(
                 sequence(literal('one mana of any color among '), counted('effect.add-mana', true)),
-                ([, of]) => of.filter.card === true && !of.other,
+                // Plaza of Heroes (CR 106.1b, 605.3b): "among legendary permanents you control" names permanents of the battlefield, which no card of a zone is.
+                ([, of]) =>
+                  !of.other &&
+                  (of.filter.card === true ||
+                    (of.filter.zone === 'battlefield' && of.filter.controller === 'you')),
               ),
               ([, of]) => ({ kind: 'colorsAmongCards' as const, of }),
             ),
@@ -365,6 +380,14 @@ export const EFFECT_ADD_MANA = defineRule<Clauses>({
                 /an amount of mana of that color equal to your devotion to that color(?![\p{L}\p{N}])/iu,
               ),
               () => ({ kind: 'devotionToChosenColor' as const }),
+            ),
+            // Photon, Mighty Marvel (CR 106.1b, 120.3, 603.2): "that much mana of any one color", the damage of the event that caused the trigger, all of the one color the player chooses.
+            map(
+              sequence(
+                family<IrAmount>('amount', { only: ['amount.that-much'] }),
+                pattern(/ mana of any one color(?![\p{L}\p{N}])/iu),
+              ),
+              ([amount]) => ({ kind: 'anyOneColorThatMuch' as const, amount }),
             ),
             // Kami of Whispered Hopes (CR 106.1b, 107.3c): "X mana of any one color", X what the sentence's ", where X is ..." says; lowered only by a mana ability that has it.
             map(pattern(/x mana of any one color(?![\p{L}\p{N}])/iu), () => ({

@@ -408,6 +408,9 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
     // Master of Dark Rites: creature types joined by "and/or".
     'spend this mana only to cast Vampire, Cleric, and/or Demon spells',
     'spend this mana only to cast Vampire and/or Demon spells',
+    // Avengers Tower: "or to activate", with the infinitive marker.
+    'spend this mana only to cast a Hero spell or to activate an ability of a Hero source',
+    'spend this mana only to cast Hero spells or to activate abilities of Hero sources',
   ],
   rejects: [
     'spend this mana only to cast Vampire, Cleric and/or Demon spells',
@@ -441,6 +444,9 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
     'spend this mana only to cast a creature spell of the chosen type or activate an ability of a creature source of a chosen type',
     'spend this mana only to cast a creature spell of the chosen type or activate an ability',
     'spend this mana only to cast Elemental spells or activate abilities of Dragon sources',
+    'spend this mana only to cast a Hero spell or to activate an ability of a Dragon source',
+    'spend this mana only to cast a Hero spell or to activate an ability',
+    'spend this mana only to cast a Hero spell or activate to an ability of a Hero source',
     'spend this mana only to cast an Elemental spell or activate an ability of a Dragon',
     'spend this mana only to cast an Elemental spell or activate an ability of an Elemental you control',
     'spend this mana only to cast outlaw spells or activate abilities of Dragon sources',
@@ -533,8 +539,8 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
       }
       const m = pattern(
         onlyTypes
-          ? /(?: or activate abilities of ([\p{L}]+) sources| or activate an ability of an? ([\p{L}]+) source)(?![\p{L}\p{N}])/iu
-          : /(?: or activate abilities of ([\p{L}]+) sources| or activate an ability of an? ([\p{L}]+)(?: source)?)(?![\p{L}\p{N}])/iu,
+          ? /(?: or (?:to )?activate abilities of ([\p{L}]+) sources| or (?:to )?activate an ability of an? ([\p{L}]+) source)(?![\p{L}\p{N}])/iu
+          : /(?: or (?:to )?activate abilities of ([\p{L}]+) sources| or (?:to )?activate an ability of an? ([\p{L}]+)(?: source)?)(?![\p{L}\p{N}])/iu,
       )(ctx, phrase.pos);
       if (!m.ok) return null;
       const word = (m.value[1] ?? m.value[2] ?? '').toLowerCase();

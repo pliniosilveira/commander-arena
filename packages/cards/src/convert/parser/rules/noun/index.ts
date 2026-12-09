@@ -101,7 +101,7 @@ import { PLAYERS_WHO_CONTROL_NOUN_RULES } from './players-who-control';
 import { PLAYERS_WITH_POISON_NOUN_RULES } from './players-with-poison';
 import { POWER_ABOVE_TARGET_NOUN_RULES } from './power-above-target';
 import { PRISMARI_G2_NOUN_RULES } from './prismari-g2';
-import { NOUN_EACH_OF_THEM, NOUN_IT, NOUN_THAT_TOKEN, NOUN_THE_TOKEN } from './pronoun';
+import { NOUN_EACH_OF_THEM, NOUN_HE, NOUN_IT, NOUN_THAT_TOKEN, NOUN_THE_TOKEN } from './pronoun';
 import { QUANDRIX_NOUN_RULES } from './quandrix';
 import { QUANDRIX_D1_NOUN_RULES } from './quandrix-d1';
 import { QUANDRIX_G_NOUN_RULES, QUANDRIX_G_TARGET_NOUN_RULES } from './quandrix-g';
@@ -1612,6 +1612,7 @@ export const NOUN_RULES = [
   ...ETERNAL_MIGHT_NOUN_RULES,
   NOUN_PLAIN_PERMANENTS,
   NOUN_IT,
+  NOUN_HE,
   NOUN_EACH_OF_THEM,
   NOUN_THAT_TOKEN,
   NOUN_THE_TOKEN,
