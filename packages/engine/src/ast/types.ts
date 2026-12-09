@@ -7070,7 +7070,7 @@ export type Effect =
       /**
        * "You may cast any number of spells from among cards exiled with this artifact with total mana value X or less without paying their mana costs" (Rod of Absorption; CR 608.2g,
        * 202.3, 107.3a): the mana values of the spells cast this way add up to no more than this amount, read as the effect begins (the X of the ability). A card is offered only while
-       * its mana value in exile (an {X} in its cost counts 0) fits in what is left. Only with `max` `'any'` and `objects` `linkedExile`.
+       * its mana value in exile (an {X} in its cost counts 0) fits in what is left. Only with `max` `'any'` and `objects` `linkedExile` or `moved` (Primeval Spawn: "any number of spells with total mana value 10 or less from among them").
        */
       readonly totalManaValueAtMost?: Amount;
       /**
@@ -10794,6 +10794,13 @@ export type Replacement =
    * abilities no longer has it (CR 614.6: it works only while the object has the ability).
    */
   | { readonly kind: 'exileInsteadOfGraveyard' }
+  /**
+   * "If ~ would enter and it wasn't cast or no mana was spent to cast it, exile it instead." (Primeval Spawn; CR 614.1a, 614.12, 601.2h): the replacement effect of the object itself for
+   * its own entering the battlefield. The permanent is exiled instead of entering when it is not a spell that was cast (a card an effect put onto the battlefield from any zone, the copy of
+   * a spell, CR 707.10) or when no mana was spent to cast it (a spell cast without paying its mana cost, or for a cost reduced to nothing, CR 601.2h; what convoke, improvise or delve paid is
+   * not mana). It works while the object has the face with the ability up, as it is as it would enter.
+   */
+  | { readonly kind: 'exileUnlessCastWithMana' }
   | {
       readonly kind: 'exileInsteadOfOpponentGraveyard';
       /** The counter the card is exiled with ("with a void counter on it"). */

@@ -493,6 +493,10 @@ export function graveyardStaticWording(
 export function replacementWording(replacement: Replacement, noun = 'permanent'): string | null {
   // D-151 (CR 614.12): a permanent that enters as a copy, or with a choice among names the card gives.
   if (replacement.kind === 'entersAsCopy') return entersAsCopyText(replacement, noun);
+  // Primeval Spawn (CR 614.1a, 601.2h): the permanent that would enter without mana spent on it.
+  if (replacement.kind === 'exileUnlessCastWithMana') {
+    return `If this ${noun} would enter and it wasn't cast or no mana was spent to cast it, exile it instead`;
+  }
   if (replacement.kind === 'asEntersChoose') {
     // CR 119.4, 614.12: "As this artifact enters, pay any amount of life".
     if (replacement.what === 'lifePaid') return `As this ${noun} enters, pay any amount of life`;

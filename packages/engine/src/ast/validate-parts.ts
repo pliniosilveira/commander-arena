@@ -11268,11 +11268,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       // Rod of Absorption (CR 608.2g, 202.3): "with total mana value X or less": any number of the cards exiled with this permanent.
       if (e.totalManaValueAtMost !== undefined) {
-        if (e.max !== 'any' || kindOf(e.objects) !== 'linkedExile') {
+        if (
+          e.max !== 'any' ||
+          (kindOf(e.objects) !== 'linkedExile' && kindOf(e.objects) !== 'moved')
+        ) {
           issue(
             out,
             `${path}.totalManaValueAtMost`,
-            "a total mana value limits any number of spells cast from the cards exiled with this permanent ('linkedExile', max 'any')",
+            "a total mana value limits any number of spells cast from the cards exiled with this permanent ('linkedExile') or the cards an effect before moved ('moved'), max 'any'",
           );
         }
         checkAmount(e.totalManaValueAtMost, `${path}.totalManaValueAtMost`, scope, out);

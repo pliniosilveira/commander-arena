@@ -369,6 +369,7 @@ describe('unmatched abilities', () => {
       'replacement.would-die',
       'replacement.exile-instead-of-opponent-graveyard',
       'replacement.exile-instead-of-own-graveyard',
+      'replacement.exile-instead-of-entering-uncast',
       'replacement.life-gain-bonus',
       'replacement.life-gain-double',
       'replacement.energy-gain-double',

@@ -1593,6 +1593,12 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'exileInsteadOfGraveyard' });
   }
+  // Primeval Spawn (CR 614.1a, 614.12, 601.2h): "If ~ would enter and it wasn't cast or no mana was spent to cast it, exile it instead."
+  if (event.verb === 'wouldExileSelfInsteadOfEntering') {
+    const blocked = gate(ability, ['ability:replacement', 'replacement:exileUnlessCastWithMana']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'exileUnlessCastWithMana' });
+  }
   if (event.verb === 'wouldDie') {
     // CR 614.1a, 700.4 (stage P29, D-133): a creature that would die is exiled instead; the controller of the permanent
     // creates the token. The creature phrase is relative to that controller.
@@ -1982,6 +1988,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:wouldDie',
   'replacement:exileInsteadOfOpponentGraveyard',
   'replacement:exileInsteadOfGraveyard',
+  'replacement:exileUnlessCastWithMana',
   'replacement:entersTappedUnlessPays',
   'replacement:entersTappedUnlessReveals',
   'replacement:asEntersChoose',
