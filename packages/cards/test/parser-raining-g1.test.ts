@@ -33,7 +33,8 @@ describe('Brimaz, King of Oreskos: tokens that join the combat (CR 508.4, 506.3e
         ],
       },
     });
-    const effects = (ability as { effect: { effects: { tapped?: true }[] } }).effect.effects;
+    const effects = (ability as unknown as { effect: { effects: { tapped?: true }[] } }).effect
+      .effects;
     expect(effects[0]?.tapped).toBeUndefined();
   });
 
