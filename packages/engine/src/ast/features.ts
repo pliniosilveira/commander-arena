@@ -152,6 +152,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manaSpendOnlyColorlessKind',
     // Issue 115 (Corrupted Crossroads): "Spend this mana only to cast a spell with devoid." (`ManaAbility.spendOnly.devoid`)
     'manaSpendOnlyDevoid',
+    // Plaza of Heroes: "Spend this mana only to cast a legendary spell." (`ManaAbility.spendOnly.legendary`)
+    'manaSpendOnlyLegendary',
     // Overgrown Zealot: "Spend this mana only to turn permanents face up." (`ManaAbility.spendOnly.turnFaceUp`)
     'manaSpendOnlyTurnFaceUp',
     'spendOnlyChosenColor',
@@ -2050,6 +2052,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'opponentControlsAtLeast',
     // CR 109.4 (Hagra Mauling): "if an opponent controls no basic lands".
     'opponentControlsNone',
+    // CR 508.6 (Avenge): "if a player attacked you during their last turn".
+    'playerAttackedYouLastTurn',
     // D-139: "if you control the artifact with the greatest mana value or tied for the greatest mana value".
     'controlsGreatest',
     // D-139: "when this artifact enters during the declare attackers step" (`duringStep`).
@@ -2832,6 +2836,8 @@ export const ABILITY_FEATURES = [
   'manaSpendOnlyColorlessKind',
   /** "Spend this mana only to cast a spell with devoid" (issue 115, CR 106.6, 702.114a): `ManaAbility.spendOnly.devoid`. */
   'manaSpendOnlyDevoid',
+  /** "Spend this mana only to cast a legendary spell" (Plaza of Heroes, CR 106.6, 205.4a): `ManaAbility.spendOnly.legendary`. */
+  'manaSpendOnlyLegendary',
   /** "Spend this mana only to turn permanents face up" (CR 106.6, 701.40b, Overgrown Zealot): `ManaAbility.spendOnly.turnFaceUp`. */
   'manaSpendOnlyTurnFaceUp',
   /** "Spend only mana of the chosen color to activate this ability" (issue 144, CR 602.2b): the `onlyChosenColor` of the mana cost of an activated ability. */
@@ -3743,6 +3749,8 @@ export const CONDITION_KINDS = [
   'opponentControlsAtLeast',
   /** "If an opponent controls no basic lands" (CR 109.4): the engine's `opponentControlsNone`. */
   'opponentControlsNone',
+  /** "If a player attacked you during their last turn" (CR 508.6, Avenge): the engine's `playerAttackedYouLastTurn`. */
+  'playerAttackedYouLastTurn',
   /** "If you do" (CR 603.12, D-135): the engine's `didPrevious`, after a `may` effect. */
   'didPrevious',
   /** "If the total mana value of the cards exiled this way is 13 or less" (CR 202.3, 608.2c, D-661): the engine's `movedTotalManaValue`. */
@@ -4480,6 +4488,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   manaSpendOnlyColorless: true,
   manaSpendOnlyColorlessKind: true,
   manaSpendOnlyDevoid: true,
+  manaSpendOnlyLegendary: true,
   manaSpendOnlyTurnFaceUp: true,
   spendOnlyChosenColor: true,
   manaCountOwnCounters: true,

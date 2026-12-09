@@ -3351,6 +3351,11 @@ export interface SearchDestination {
  */
 export interface EntryCounter extends EnteringCounters {
   readonly ifType?: 'creature' | 'planeswalker';
+  /**
+   * "If a Hero enters this way, it enters with two additional +1/+1 counters on it" (Heroic Return, Winter Soldier; CR 614.1c, 122.6, 205.3m): the counters are put on only when the
+   * permanent has this creature type as it enters (its card's subtypes, and every creature type a characteristic-defining ability such as changeling gives it). Not with `ifType`.
+   */
+  readonly ifSubtype?: string;
 }
 
 /** Which damage a prevention effect covers (CR 615.1): all of it, or only combat or noncombat damage (CR 120.2). */
@@ -10188,6 +10193,12 @@ export type Condition =
    */
   | { readonly kind: 'opponentControlsNone'; readonly filter: ObjectFilter }
   /**
+   * "If a player attacked you during their last turn" (Avenge, CR 508.6, 506.3): some other player declared a creature as attacking the controller as a player (not a planeswalker or a
+   * battle the controller has: a player has "attacked [a player]" only for a creature declared attacking that player, CR 508.6) during the last turn that player took, which has ended
+   * (`GameState.attackedLastTurn`). A player who has taken no turn yet attacked nobody.
+   */
+  | { readonly kind: 'playerAttackedYouLastTurn' }
+  /**
    * "If you control the artifact with the greatest mana value or tied for the greatest mana value", "if you control the creature with
    * the greatest power" (D-139): among all the battlefield permanents the filter matches, whoever controls them, the one or ones with
    * the largest `stat` (as `derive` gives it now; a permanent with no such stat, a noncreature's power, is left out); true when the
@@ -12984,6 +12995,11 @@ export interface ManaAbility {
      * another spell (a colorless one included, the card's ruling) and never for an ability. Alone: no other `spendOnly` field.
      */
     readonly devoid?: true;
+    /**
+     * "Spend this mana only to cast a legendary spell." (Plaza of Heroes; CR 106.6, 205.4a): the mana can pay for a spell that is legendary as it is cast, whatever its card types, never for
+     * another spell and never for an ability. Alone: no other `spendOnly` field.
+     */
+    readonly legendary?: true;
     /**
      * "Spend this mana only to turn permanents face up." (Overgrown Zealot; CR 106.6, 116.2b, 701.40b): the mana can pay only the cost of the special action of turning a face-down
      * permanent face up (a morph cost, the mana cost of a manifested creature card), never a spell and never an ability. Alone: no other `spendOnly` field.

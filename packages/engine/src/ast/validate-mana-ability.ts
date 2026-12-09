@@ -651,6 +651,14 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
           issue(out, `${path}.spendOnly`, 'spendOnly devoid names nothing else');
         }
       }
+      // CR 106.6, 205.4a (Plaza of Heroes): "a legendary spell" stands alone.
+      if (only.legendary !== undefined) {
+        if (only.legendary !== true) {
+          issue(out, `${path}.spendOnly.legendary`, 'legendary must be true when present');
+        } else if (Object.keys(only).some((k) => k !== 'legendary')) {
+          issue(out, `${path}.spendOnly`, 'spendOnly legendary names nothing else');
+        }
+      }
       // CR 106.6, 108.3 (Thieving Varmint): "spells you don't own" stands alone.
       if (only.notOwned !== undefined && only.notOwned !== true) {
         issue(out, `${path}.spendOnly.notOwned`, 'notOwned must be true when present');
@@ -738,6 +746,7 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
         only.commander !== true &&
         only.colorless !== true &&
         only.devoid !== true &&
+        only.legendary !== true &&
         only.chosenType !== true &&
         only.qualities === undefined &&
         only.xCost !== true &&

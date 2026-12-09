@@ -1300,6 +1300,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'opponentControls'; readonly noun: IrNoun; readonly atLeast: IrAmount }
     // "an opponent controls no basic lands" (Hagra Mauling, CR 109.4): some one opponent controls none that match
     | { readonly kind: 'opponentControlsNone'; readonly noun: IrNoun }
+    // "a player attacked you during their last turn" (Avenge, CR 508.6): some other player attacked the controller as a player in the last turn they took
+    | { readonly kind: 'playerAttackedYouLastTurn' }
     // "it escaped" (CR 702.138b), stage P23: the permanent was cast with its escape cost; the rule that reads
     // it is the "unless" of a sacrifice (`condition.unless-escaped`), which wraps it in `not`
     | { readonly kind: 'escaped' }
@@ -1625,6 +1627,8 @@ export interface IrManaSpec extends IrNode {
     | { readonly kind: 'thatColor' }
     // "X mana of any one color, where X is ~'s power" (CR 106.1b, 107.3c): `count` mana of one color chosen as the ability resolves, X what the sentence defines
     | { readonly kind: 'anyOneColorX' }
+    // "that much mana of any one color" (Photon, Mighty Marvel, CR 106.1b, 120.3): as many mana as the damage of the event that caused the trigger, all of the one color the player chooses
+    | { readonly kind: 'anyOneColorThatMuch'; readonly amount: IrAmount }
     // "X mana in any combination of colors, where X is the greatest power among creatures you control" (Selvala, CR 106.1b, 107.3c): `count` mana, each of a color chosen on its own, X what the sentence defines
     | { readonly kind: 'anyCombinationX' }
     // "X mana in any combination of {B} and/or {R}" (Molten Slagheap, CR 106.1b, 107.3, 605.3b): each mana one of the `colors` (two to four different ones), X the counters the cost "Remove X ... counters from ~" of the same ability removes

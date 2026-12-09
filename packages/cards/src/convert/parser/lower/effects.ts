@@ -1807,6 +1807,7 @@ export function lowerMana(spec: IrManaSpec): ManaProduction | null {
     case 'colorsAmongCards':
     // Lowered by `lowerManaAbility`, which reads the filter of the cards; an instruction of a spell has no color choice.
     case 'thatColor':
+    case 'anyOneColorThatMuch':
     case 'anyOneColorX':
     case 'anyCombinationX':
     case 'anyCombinationRemoved':
@@ -1966,11 +1967,38 @@ const ADD_MANA: Lowering<IrClause, Effects> = {
       // and "in any combination of colors". "Different colors" is not said by `chooseOne` (below).
       const choice =
         spec.what.kind === 'anyColor' ||
+        spec.what.kind === 'anyOneColorThatMuch' ||
         spec.what.kind === 'oneOf' ||
         (spec.what.kind === 'anyCombination' && spec.what.distinct !== true);
       if (spec.what.kind !== 'symbols' && !choice) return failure(clause);
     }
     const keeps = stays ? { staysUntilEndOfTurn: true as const } : {};
+    // "Add that much mana of any one color." (Photon, Mighty Marvel, CR 106.1b, 120.3, 603.2): the color is chosen as the effect resolves, and as many mana of it as the damage of the event
+    // that caused the trigger (the engine's `triggerDamage`, which `validateCard` allows only in a trigger that has damage): the engine's `chooseOne` of the five colors, each option
+    // adding that many mana of its color.
+    if (spec.what.kind === 'anyOneColorThatMuch') {
+      if (arg(clause, 'times') !== undefined) return failure(clause);
+      const blocked = missingFeatures(['effect:chooseOne']);
+      if (blocked.length > 0) return failure(clause, blocked);
+      const amount = lowerAmount(spec.what.amount, ctx, clause.rule);
+      if (!amount.ok) return amount;
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'chooseOne',
+            options: (['W', 'U', 'B', 'R', 'G'] as const).map((color) => ({
+              label: `{${color}}`,
+              effect: {
+                kind: 'addMana',
+                mana: { kind: 'fixed', mana: [color], times: amount.value, ...keeps },
+              },
+            })),
+          },
+        ],
+        rule: clause.rule,
+      };
+    }
     // "Add {R} for each tapped land your opponents control." (stage P34, D-152, CR 106.1): the fixed mana once for each of an amount read
     // as the effect runs; a spell or a triggered ability only (a mana ability fixes its production before it resolves, CR 605.1a).
     if (arg(clause, 'times') !== undefined) {

@@ -2575,6 +2575,12 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `Whenever you attack with your commander, if this card is in your graveyard, you may ${e}.`,
   ),
+  // Avengers Assemble deck (mana costs): the cost conditions of Avenge and Heroic Return, and the counters of the Hero a spell returns.
+  'condition.player-attacked-you-last-turn': permanent((e) => `~ costs {2} less to cast if ${e}.`),
+  'condition.creature-attacking-you': permanent((e) => `~ costs {2} less to cast if ${e}.`),
+  'effect.if-type-enters-with-additional-counters': spell(
+    (e) => `Return target creature card from your graveyard to the battlefield. ${cap(e)}.`,
+  ),
 };
 
 function embedding(rule: PhraseRule<unknown>): Embed {

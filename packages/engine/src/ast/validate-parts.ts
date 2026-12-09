@@ -5234,6 +5234,7 @@ export function checkCondition(
         issue(out, `${path}.level`, 'a class level is a whole number from 1');
       }
       break;
+    case 'playerAttackedYouLastTurn':
     case 'cardLeftYourGraveyard':
     case 'descendedThisTurn':
     case 'playedLandThisTurn':
@@ -10577,6 +10578,15 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           }
           if (w?.ifType !== undefined && !isOneOf(w.ifType, ['creature', 'planeswalker'])) {
             issue(out, `${at}.ifType`, 'ifType is creature or planeswalker');
+          }
+          // Heroic Return (CR 205.3m): "If a Hero enters this way": a creature type, in place of a card type.
+          if (w?.ifSubtype !== undefined) {
+            if (typeof w.ifSubtype !== 'string' || w.ifSubtype === '') {
+              issue(out, `${at}.ifSubtype`, 'ifSubtype is a creature type');
+            }
+            if (w.ifType !== undefined) {
+              issue(out, `${at}.ifSubtype`, 'ifSubtype does not go with ifType');
+            }
           }
           // Gilraen (CR 122.6): more kinds of counter it enters with, each named once and not the first kind.
           const names = [w?.counter, ...(w?.also ?? []).map((a) => a?.counter)];
