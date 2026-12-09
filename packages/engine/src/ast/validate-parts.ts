@@ -5249,6 +5249,8 @@ export function checkCondition(
       // Issue 144: no parameters but `first` (Tifa, Martial Artist).
       if (c.first !== undefined && c.first !== true)
         issue(out, `${path}.first`, 'first is true or absent');
+      if (c.anyTurn !== undefined && c.anyTurn !== true)
+        issue(out, `${path}.anyTurn`, 'anyTurn is true or absent');
       break;
     case 'controlsGreatest':
       // D-139: the permanent with the greatest stat among those the filter matches; whose they are is the condition's business.

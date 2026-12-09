@@ -8706,6 +8706,12 @@ export type Trigger =
        */
       readonly includesSource?: true;
       /**
+       * "Whenever equipped creature and at least one other creature attack" (Glimmer Lens, CR 508.1, 301.5a, 603.2c; rule numbers unchecked): the creature the permanent with the ability
+       * is attached to must be one of the creatures the declaration holds that match `what`, and `atLeast` counts it (so "and at least one other creature" is `atLeast` 2). Only with
+       * `who` `any` (the equipped creature may be another player's); not with `includesSource`.
+       */
+      readonly includesEquipped?: true;
+      /**
        * "Whenever one or more creatures attack one of your opponents or a planeswalker they control" (Frontier Warmonger, CR 508.1b, 506.3, 603.2c): only the creatures declared as
        * attacking an opponent of the controller of this ability as a player, or a planeswalker an opponent controls, are counted (a creature attacking the controller, a planeswalker
        * of the controller or a battle is not), whoever declares them. `triggerAttackers` is then those creatures alone ("those creatures"). Not with `eachAttackedPlayer` or
@@ -10190,7 +10196,7 @@ export type Condition =
    * the condition's controller. Read where the condition is read; the stack empties before a phase ends (CR 117.4), so a spell resolving in a combat step is read in that phase.
    * `first` (Tifa, Martial Artist: "If it's the first combat phase of your turn"): it is also the first combat phase of this turn to have begun (`TurnLog.combatPhases`), an additional one counting as a combat phase.
    */
-  | { readonly kind: 'yourCombatPhase'; readonly first?: true }
+  | { readonly kind: 'yourCombatPhase'; readonly first?: true; readonly anyTurn?: true }
   /**
    * "During your turn, equipped creature has flying." (CR 611.3a, 613.8, D-206): true while the active player is the controller of the ability
    * or static ability. The active player is no characteristic and no layer changes it, so a static ability may read it. Read where the condition is

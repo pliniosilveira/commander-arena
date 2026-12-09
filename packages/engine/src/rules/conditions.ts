@@ -783,9 +783,9 @@ export function evaluateCondition(
       );
     case 'yourCombatPhase':
       // CR 506.1 (issue 144): the combat phase, of a turn of the controller (the beginning of combat, declare attackers, ... end of combat steps are all part of it).
-      // `first` (CR 500.8): the first combat phase to begin this turn, so an additional combat phase is the second.
+      // `first` (CR 500.8): the first combat phase to begin this turn, so an additional combat phase is the second. `anyTurn`: "of the turn" (Hexplate Wallbreaker), whoever's turn it is.
       return (
-        state.turn.activeSeat === ctx.controller &&
+        (condition.anyTurn === true || state.turn.activeSeat === ctx.controller) &&
         state.turn.phase === 'combat' &&
         (condition.first !== true || (state.turnLog.combatPhases ?? 0) === 1)
       );

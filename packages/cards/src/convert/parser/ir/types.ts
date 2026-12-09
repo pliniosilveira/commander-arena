@@ -1384,7 +1384,7 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'yourMainPhase' }
     // Issue 144 (CR 506.1): "it's your combat phase"
     // `first` (Limit Break deck, Tifa, Martial Artist): "it's the first combat phase of your turn"
-    | { readonly kind: 'yourCombatPhase'; readonly first?: true }
+    | { readonly kind: 'yourCombatPhase'; readonly first?: true; readonly anyTurn?: true }
     // Stage P49 (D-206): "during your turn" (CR 611.3a)
     | { readonly kind: 'yourTurn' }
     // Revenant Recon deck (Final-Word Phantom, CR 513.1): "during each opponent's end step"
@@ -2287,6 +2287,8 @@ export interface IrTrigger extends IrNode {
   readonly unlessExertedThisTurn?: true;
   /** 'attackBatch' "Whenever ~ and at least two other creatures attack" (Frontline Medic, CR 508.1): the permanent with the ability is one of the attackers counted. */
   readonly includesSource?: true;
+  /** 'attackBatch' "Whenever equipped creature and at least one other creature attack" (Glimmer Lens, CR 508.1, 301.5a): the creature the permanent with the ability is attached to is one of the attackers counted. */
+  readonly includesEquipped?: true;
   /** 'attackBatch' "Whenever one or more creatures attack one of your opponents or a planeswalker they control" (Frontier Warmonger, CR 508.1b, 506.3): only those creatures count. */
   readonly attackingYourOpponents?: true;
   /**
