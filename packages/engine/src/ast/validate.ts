@@ -3188,7 +3188,10 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         ...(a.trigger?.kind === 'playerAttacksOpponent' ||
         (a.trigger?.kind === 'attacks' && a.trigger.at === 'opponent') ||
         (a.trigger?.kind === 'attackBatch' &&
-          (a.trigger.eachAttackedPlayer === true || a.trigger.eachAttackedOpponent === true))
+          (a.trigger.eachAttackedPlayer === true ||
+            a.trigger.eachAttackedOpponent === true ||
+            // Archnemesis (CR 303.4m): the one player the Aura enchants, which the occurrence names as attacked.
+            (a.trigger.attackedEnchantedPlayer === true && a.trigger.who === 'you')))
           ? { triggerAttackedSingle: true }
           : {}),
         triggeredAbility: true,

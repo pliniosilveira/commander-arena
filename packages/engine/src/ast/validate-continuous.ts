@@ -102,6 +102,28 @@ function checkGrantAbility(
     });
     return;
   }
+  // CR 611.2a, 500.1, 514.2, 701.21a, 101.2 (Stilt-Man, Towering Terror): "It gains \"~ can't be sacrificed\" until the end of your next turn": the static ability `cantBeSacrificed`, the one a
+  // temporary grant of a static ability may give (the engine reads it from the abilities the object has after the layers, `mayHaveStatic`).
+  if (e.duration === 'untilEndOfYourNextTurn') {
+    if (!Array.isArray(e.abilities) || e.abilities.length === 0) {
+      issue(out, `${path}.abilities`, 'a grant gives at least one ability');
+      return;
+    }
+    e.abilities.forEach((a, i) => {
+      if (
+        a?.kind !== 'static' ||
+        a.static?.kind !== 'cantBeSacrificed' ||
+        a.condition !== undefined
+      ) {
+        issue(
+          out,
+          `${path}.abilities[${i}]`,
+          '"until the end of your next turn" gives the static ability cantBeSacrificed, with no condition, only',
+        );
+      }
+    });
+    return;
+  }
   if (e.duration !== 'permanent') {
     issue(
       out,
@@ -431,6 +453,8 @@ export function checkContinuousEffect(
     if (e.keyword?.kind === 'protection') {
       issue(out, `${path}.duration`, '"until your next turn" is not given with a protection');
     }
+  } else if (e.kind === 'grantAbility' && e.duration === 'untilEndOfYourNextTurn') {
+    // Stilt-Man, Towering Terror: the duration of a temporary grant of the static ability cantBeSacrificed (`checkGrantAbility` checks the abilities).
   } else if (e.kind === 'grantAbility' && e.duration === 'untilYourNextTurn') {
     // Issue 145 (Song of Freyalise, CR 611.2a, 500.1): the duration of a temporary grant of an activated, triggered or mana ability (`checkGrantAbility` checks the abilities).
   } else if (

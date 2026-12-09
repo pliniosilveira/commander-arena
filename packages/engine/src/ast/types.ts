@@ -6213,8 +6213,10 @@ export type Effect =
        * `untilYourNextTurn` (issue 145, Song of Freyalise, CR 611.2a, 500.1): "Until your next turn, creatures you control gain \"{T}: Add one mana of any color.\"": the permanents
        * `objects` names as the effect resolves (CR 611.2c) have the abilities until the next turn of the controller of the effect begins (the turn it resolves in not counted).
        * Only an activated, triggered or mana ability, as for `untilEndOfTurn`.
+       * `untilEndOfYourNextTurn` (Stilt-Man, Towering Terror, CR 611.2a, 500.1, 514.2): "It gains \"This permanent can't be sacrificed\" until the end of your next turn": the static ability
+       * `cantBeSacrificed` only, which lasts through the end of the next turn of the controller of the effect that comes after this moment (as `gainControl`'s duration of that name).
        */
-      readonly duration: 'untilEndOfTurn' | 'untilYourNextTurn' | 'permanent';
+      readonly duration: 'untilEndOfTurn' | 'untilYourNextTurn' | 'untilEndOfYourNextTurn' | 'permanent';
     }
   /**
    * "Target creature gains flying until end of turn": layer 6 (CR 613.1f), a keyword without parameters. D-451 (CR 702.16): or a protection, from named colors
@@ -7693,6 +7695,17 @@ export type Effect =
       readonly kind: 'attachToRandomOpponent';
       readonly object: ObjectRef;
       readonly other?: true;
+    }
+  /**
+   * "Whenever a player attacks you, you may attach this Aura to that player" (Archnemesis, CR 303.4m, 701.3, 303.4c, 702.16c): `object`, an Aura that enchants a player, becomes attached to the
+   * first player `player` names as the effect runs, when it could enchant that player (its enchant restriction, protection and hexproof-like rules for the controller of the effect); one it
+   * cannot enchant, a player already enchanted, a player who has left the game or an object that is not an Aura on the battlefield does nothing. Only for an Aura that enchants a player
+   * (`validateCard`). It was done (for "if you do") when the Aura moved.
+   */
+  | {
+      readonly kind: 'attachToPlayer';
+      readonly object: ObjectRef;
+      readonly player: PlayerSelector;
     }
   /**
    * An instruction that depends on the game as it is when the instruction runs (CR 608.2c: "If
@@ -13451,6 +13464,12 @@ export interface ModeChoice {
    * triggered ability that chooses exactly one mode (`min` 1, `max` 1), without `repeatable`, `maxIf`, `allOrNone` or `differentTargets`.
    */
   readonly random?: true;
+  /**
+   * "Choose one at random. If you discarded a card this turn, you choose one instead." (Typhoid Mary, Fractured; CR 700.2, 701.9): with `random`, the controller chooses the mode
+   * as for any "choose one" when they have discarded a card this turn as the triggered ability goes on the stack (`TurnLog.discards`, by seat); otherwise the engine draws it. Only
+   * with `random`.
+   */
+  readonly randomUnlessDiscarded?: true;
   /**
    * "Each mode must target a different player." (CR 700.2d): no target is chosen for two of the chosen modes (the targets of one mode may still be several). A set of modes
    * for which each target slot cannot get a target of its own is not offered. Not with `repeatable`.

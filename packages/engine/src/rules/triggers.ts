@@ -2374,7 +2374,15 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
             ...(occ.blocker === undefined ? {} : { cards: [occ.blocker] }),
             ...(occ.blocked === undefined ? {} : { cards: [occ.blocked] }),
             ...(occ.chapter === undefined ? {} : { chapter: occ.chapter }),
-            ...(occ.attacked === undefined ? {} : { attacked: occ.attacked }),
+            // CR 303.4m, 508.1b, 508.6 (Archnemesis): "Whenever you attack enchanted player, that player loses 2 life": the one player the Aura enchants, which is what "that player" names, even
+            // when the declaration attacked other players too (and whatever the Aura enchants by the time the ability resolves).
+            ...(ability.trigger.kind === 'attackBatch' &&
+            ability.trigger.attackedEnchantedPlayer === true &&
+            candidate.attachedToPlayer !== undefined
+              ? { attacked: [candidate.attachedToPlayer] }
+              : occ.attacked === undefined
+                ? {}
+                : { attacked: occ.attacked }),
             // CR 603.2c: "those creatures" of a batch that counts only the creatures attacking an opponent are those, not every creature declared.
             ...(occ.attackers === undefined || ability.trigger.kind !== 'attackBatch'
               ? {}

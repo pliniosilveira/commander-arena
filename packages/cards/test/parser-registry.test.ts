@@ -1328,6 +1328,15 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'modal.choose-random': permanent(
     (e) => `At the beginning of your end step, ${e}\n• Draw a card.\n• You gain 1 life.`,
   ),
+  // Doom Prevails deck, group misc2 (Typhoid Mary, Fractured; Archnemesis; Stilt-Man, Towering Terror).
+  'modal.choose-random-unless-discarded': permanent(
+    (e) => `At the beginning of your end step, ${e}\n• Draw a card.\n• You gain 1 life.`,
+  ),
+  'trigger.you-attack-enchanted-player': whenever,
+  'effect.gains-cant-be-sacrificed': permanent(
+    (e) =>
+      `Whenever one or more Villains you control deal combat damage to a player, gain control of target noncreature, nonland permanent that player controls until the end of your next turn. ${cap(e)}.`,
+  ),
   // Scriv, the Obligator (CR 303.4f): an Aura token created attached to a target, and the "it's attacking one of your opponents" condition.
   'token.aura': permanent(
     (e) =>

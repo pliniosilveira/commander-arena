@@ -1194,6 +1194,25 @@ class Binder {
     const bound = {
       ...body,
       sentences: body.sentences.map((s) => {
+        // Damocles Base (CR 701.55a): "that player faces a villainous choice — A, or B": each option is bound on its own, with the antecedents the sentence started with ("they" is the player of the
+        // trigger in both), and what one option names is not an antecedent of the other.
+        if (s.villainous !== undefined) {
+          const mark = this.antecedents.length;
+          const options = s.villainous.options.map((option) => {
+            const [bound] = this.body({
+              kind: 'body',
+              sentences: [option],
+              span: option.span,
+              rule: 'body',
+            }).sentences;
+            this.antecedents.length = mark;
+            return bound ?? option;
+          });
+          const [a, b] = options;
+          return a === undefined || b === undefined
+            ? s
+            : { ...s, villainous: { ...s.villainous, options: [a, b] as const } };
+        }
         // "If it's a Zombie card, ...": the pronoun of the condition (stage P30) comes before the clauses of its sentence.
         const test = s.condition?.test;
         // Bruse Tarl (CR 608.2c): "Exile the top card of your library. If it's a land card, ...": "it" of the test is the one card the exile took, the engine's `moved`.

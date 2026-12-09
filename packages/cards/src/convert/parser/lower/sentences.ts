@@ -4352,6 +4352,50 @@ type StepResult =
  * One sentence of a body (and the one after it, when an offer to pay takes both): pushes what it lowers onto `steps`.
  * An X the sentence defines ("..., where X is the number of Zombies you control") is `ctx.xIs` while it runs.
  */
+/**
+ * "That player faces a villainous choice — A, or B." (Damocles Base, CR 701.55a, 701.55b): the player of the trigger chooses one of the two options and all actions of the chosen one are
+ * performed (any option may be chosen even when it is impossible, CR 701.55b: the engine's `chooseOne` offers both). The engine's `chooseOne` with that player as the chooser; each option is
+ * the effects its sentence lowers to, with no targets of its own. Only the player of the trigger ("that player"): one player at a time (CR 701.55d for several players is not read).
+ */
+function lowerVillainous(
+  sentence: IrSentence,
+  villainous: NonNullable<IrSentence['villainous']>,
+  ctx: LowerContext,
+): LowerResult<Effects> {
+  const blocked = missingFeatures(['effect:chooseOne']);
+  if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+  if (
+    ctx.thatPlayer === null ||
+    sentence.condition !== undefined ||
+    sentence.where !== undefined ||
+    sentence.reflexive === true ||
+    sentence.instead === true ||
+    sentence.delayed !== undefined ||
+    sentence.mayBy !== undefined
+  ) {
+    return refuse(sentence);
+  }
+  const needsPlayer = missingFeatures(ctx.thatPlayer.needs);
+  if (needsPlayer.length > 0) return { ...refuse(sentence), needs: needsPlayer };
+  const targets = ctx.targets.length;
+  const options: Extract<Effect, { kind: 'chooseOne' }>['options'][number][] = [];
+  for (const [index, option] of villainous.options.entries()) {
+    const lowered = lowerSentences([option], ctx);
+    if (!lowered.ok) return lowered;
+    const [only] = lowered.value;
+    if (only === undefined || ctx.targets.length !== targets) return refuse(sentence);
+    options.push({
+      label: villainous.labels[index] ?? '',
+      effect: lowered.value.length === 1 ? only : { kind: 'sequence', effects: [...lowered.value] },
+    });
+  }
+  return {
+    ok: true,
+    value: [{ kind: 'chooseOne', options, chooser: ctx.thatPlayer.selector }],
+    rule: sentence.rule,
+  };
+}
+
 function lowerStep(
   sentences: readonly IrSentence[],
   i: number,
@@ -4360,6 +4404,12 @@ function lowerStep(
 ): StepResult {
   const sentence = sentences[i];
   if (sentence === undefined) return { last: i };
+  if (sentence.villainous !== undefined) {
+    const chosen = lowerVillainous(sentence, sentence.villainous, ctx);
+    if (!chosen.ok) return { stopped: chosen };
+    steps.push({ effects: chosen.value, replaceable: false });
+    return { last: i };
+  }
   const [first] = sentence.clauses;
   if (first === undefined) return { stopped: refuse(sentence) };
   const stop = (failed: LowerFailure): StepResult => ({ stopped: failed });

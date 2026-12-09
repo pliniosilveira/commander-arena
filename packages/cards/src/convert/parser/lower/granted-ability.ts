@@ -89,6 +89,45 @@ export const GRANT_ABILITY_PERMANENTLY: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "It gains \"~ can't be sacrificed\" until the end of your next turn" (Stilt-Man, Towering Terror; CR 611.2a, 613.1f, 701.21a, 101.2, 500.1): the engine's `grantAbility` of the static
+ * ability `cantBeSacrificed` to the permanent the sentence before named, through the end of the next turn of the controller.
+ */
+export const GRANT_CANT_BE_SACRIFICED: Lowering<IrClause, Effects> = {
+  head: 'grantCantBeSacrificed',
+  id: 'lower.grant-cant-be-sacrificed',
+  needs: ['effect:grantAbility', 'duration:untilEndOfNextTurn'],
+  takesDuration: true,
+  lower(clause, ctx) {
+    if (clause.duration?.scope !== 'untilEndOfNextTurn') return failure(clause);
+    const quoted = arg(clause, 'ability');
+    if (quoted?.kind !== 'quoted') return failure(clause);
+    const inner = (quoted as IrQuotedAbility).ability;
+    if (
+      inner.kind !== 'static' ||
+      inner.statement.effects.length !== 1 ||
+      inner.statement.effects[0]?.kind !== 'cantBeSacrificed' ||
+      inner.statement.also !== undefined ||
+      inner.statement.condition !== undefined
+    ) {
+      return failure(clause);
+    }
+    const made = eachObject(
+      clause,
+      ctx,
+      (objects) => ({
+        kind: 'grantAbility',
+        objects,
+        abilities: [{ kind: 'static', static: { kind: 'cantBeSacrificed' } }],
+        duration: 'untilEndOfYourNextTurn',
+      }),
+      'objects',
+      { token: true },
+    );
+    return made.ok && made.value.length === 1 ? made : failure(clause);
+  },
+};
+
+/**
  * "Until your next turn, creatures you control gain \"{T}: Add one mana of any color.\"" (issue 145, Song of Freyalise; CR 613.1f, 605.1a, 611.2a, 611.2c, 500.1): the engine's
  * `grantAbility` of a mana ability to the permanents the noun names as the effect resolves, until the next turn of the controller begins.
  */
