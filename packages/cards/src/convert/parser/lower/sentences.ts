@@ -676,6 +676,21 @@ function lowerEntersWithAdditional(
   if (count?.kind !== 'number' || counter?.kind !== 'name') return refuse(sentence);
   if (effect?.kind !== 'moveToZone' || rest.length > 0) return refuse(sentence);
   if (effect.to !== 'battlefield' || effect.withCounters !== undefined) return refuse(sentence);
+  // Heroic Return (CR 614.1c, 205.3m): "If a Hero enters this way, it enters with two additional +1/+1 counters on it": the counters of one permanent, when it is a creature of the type.
+  const subtype = clause.args.subtype;
+  if (subtype !== undefined) {
+    if (subtype.kind !== 'name' || effect.objects.kind !== 'target') return refuse(sentence);
+    return {
+      ok: true,
+      value: [
+        {
+          ...effect,
+          withCounters: { counter: counter.name, count: count.value, ifSubtype: subtype.name },
+        },
+      ],
+      rule: clause.rule,
+    };
+  }
   if (effect.objects.kind !== 'target' && effect.objects.kind !== 'each') {
     return refuse(sentence);
   }

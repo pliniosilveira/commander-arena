@@ -1043,6 +1043,11 @@ export function lowerCondition(
       if (!filter.ok) return filter;
       return ok({ kind: 'opponentControlsNone', filter: filter.value });
     }
+    case 'playerAttackedYouLastTurn': {
+      // CR 508.6 (Avenge): the attacks each other player declared in the last turn they took.
+      const blocked = missingFeatures(['condition:playerAttackedYouLastTurn']);
+      return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'playerAttackedYouLastTurn' });
+    }
     case 'controlsGreatest': {
       // Stage P31 (D-140): among all the permanents of the kind, whoever controls them; the filter names no controller.
       const blocked = missingFeatures(['condition:controlsGreatest']);
@@ -1522,6 +1527,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:wasCast',
   'condition:opponentControlsAtLeast',
   'condition:opponentControlsNone',
+  'condition:playerAttackedYouLastTurn',
   'condition:controlsGreatest',
   'condition:attackersAttackedYou',
   'condition:attackersAtYouAtLeast',

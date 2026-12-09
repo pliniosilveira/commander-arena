@@ -2549,6 +2549,12 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // New Blood (issue 135): "that creature" is the target of the line before it.
   'effect.change-text-creature-type': spell((e) => `Gain control of target creature. ${cap(e)}.`),
+  // Avengers Assemble deck (mana costs): the cost conditions of Avenge and Heroic Return, and the counters of the Hero a spell returns.
+  'condition.player-attacked-you-last-turn': permanent((e) => `~ costs {2} less to cast if ${e}.`),
+  'condition.creature-attacking-you': permanent((e) => `~ costs {2} less to cast if ${e}.`),
+  'effect.if-type-enters-with-additional-counters': spell(
+    (e) => `Return target creature card from your graveyard to the battlefield. ${cap(e)}.`,
+  ),
 };
 
 function embedding(rule: PhraseRule<unknown>): Embed {

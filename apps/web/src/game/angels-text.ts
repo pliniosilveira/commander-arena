@@ -33,6 +33,11 @@ import { COLOR_NAMES } from './words';
 
 type Counted = Extract<Replacement, { kind: 'othersEnterWithCounters' }>['count'];
 
+/** "a legendary spell" (CR 106.6, 205.4a): the restriction of mana that pays only a legendary spell. */
+function legendaryWords(restriction: { readonly legendary?: true }): string | null {
+  return restriction.legendary === true ? 'a legendary spell' : null;
+}
+
 /** "an additional +1/+1 counter", "2 additional -1/-1 counters". */
 function counterWords(counter: string, count: number): string {
   return count === 1
@@ -321,6 +326,7 @@ export function manaRestrictionWording(
   } else if (ability.spendOnly !== undefined) {
     // Issue 115: "colorless Eldrazi spells or activate abilities of colorless Eldrazi", "a spell with devoid".
     const spells =
+      legendaryWords(ability.spendOnly) ??
       spendOnEldraziWords(ability.spendOnly) ??
       (ability.spendOnly.alsoAbilities === true
         ? spendOnDragonWords(ability.spendOnly)
@@ -374,6 +380,7 @@ export function restrictionWords(restriction: PoolRestriction): string {
       // D-151: "Spend only to cast Dragon spells or activate abilities of Dragons".
       // Issue 115: "colorless Eldrazi spells or activate abilities of colorless Eldrazi", "a spell with devoid".
       const spells =
+        legendaryWords(restriction) ??
         spendOnEldraziWords(restriction) ??
         (restriction.alsoAbilities === true
           ? spendOnDragonWords(restriction)
