@@ -231,8 +231,10 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
       // "Tap three untapped Zombies you control" (stage P29, D-133, CR 118.3): the engine's `tapPermanents`, a cost of an
       // ordinary activated ability; D-625: of a mana ability too, one permanent ("{T}, Tap an untapped creature you control: Add one mana of any color").
       // CR 118.3, 601.2b (New Blood): and one permanent as an additional cost of a spell.
+      // CR 702.34a, 118.9 (Battle Screech, "Flashback—Tap three untapped white creatures you control."): and the cost of a flashback keyword.
       if (
         options.ordinary !== true &&
+        options.flashback !== true &&
         !(options.mana === true && cost.count === 1) &&
         !(options.additional === true && cost.count === 1 && !cost.what.other)
       ) {

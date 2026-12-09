@@ -79,6 +79,8 @@ export const SELECTOR_NEEDS: Readonly<Partial<Record<IrNoun['det'], FeatureRef>>
   lostLifeThisTurn: 'selector:lostLifeThisTurn',
   // CR 121.1: "each opponent who drew two or more cards this turn".
   playersWithTurnCount: 'selector:playersWithTurnCount',
+  // CR 122.1: "each opponent who has three or more poison counters" (corrupted).
+  playersWithPoison: 'selector:playersWithPoison',
   // CR 119.1: "each opponent whose life total is less than half their starting life total".
   lifeBelowHalfStarting: 'selector:lifeBelowHalfStarting',
   combatDamagedThisTurn: 'selector:combatDamagedThisTurn',
@@ -149,6 +151,8 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:upToTriggerAmount',
   // CR 107.3c, 603.3d: "return up to X target Zombie cards from your graveyard to the battlefield, where X is the number of opponents you have" (`TargetSpec.upToAmount`).
   'selector:upToAmount',
+  // Geth's Summons: "for each opponent who has three or more poison counters as you cast ~, put up to one target creature card from that player's graveyard ..." (`TargetSpec.opponentsWithPoisonAtLeast`).
+  'selector:opponentsWithPoison',
   // D-386: "X target creature cards from your graveyard" (`TargetSpec.countX`).
   'selector:countX',
   'selector:greatest',
@@ -1509,6 +1513,11 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
           return failure(noun, []);
         }
       }
+      if (noun.perOpponentPoisonAtLeast !== undefined) {
+        const blocked = missingFeatures(['selector:opponentsWithPoison']);
+        if (blocked.length > 0) return failure(noun, blocked);
+        if (noun.perOpponent !== true) return failure(noun, []);
+      }
       if (noun.everyController === true) {
         const blocked = missingFeatures(['selector:everyController']);
         if (blocked.length > 0) return failure(noun, blocked);
@@ -1559,7 +1568,14 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
               ...(noun.everyController === true ? { everyController: true as const } : {}),
             }
           : noun.perOpponent === true
-            ? { id, what: { kind: 'object', filter: filter.value }, onePerOpponent: true }
+            ? {
+                id,
+                what: { kind: 'object', filter: filter.value },
+                onePerOpponent: true,
+                ...(noun.perOpponentPoisonAtLeast === undefined
+                  ? {}
+                  : { opponentsWithPoisonAtLeast: noun.perOpponentPoisonAtLeast }),
+              }
             : upToAmount !== undefined
               ? { id, what: { kind: 'object', filter: filter.value }, upToAmount }
               : noun.upToTriggerAmount === true || upToCycleX
@@ -2291,6 +2307,15 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
         })
       );
     }
+    case 'playersWithPoison': {
+      // CR 122.1, 102.2: the players of the group (every player or every opponent) with at least a number of poison counters.
+      if (noun.whoGroup === undefined || noun.poisonAtLeast === undefined) return failure(noun, []);
+      const blocked = gate(noun, need === undefined ? [] : [need]);
+      return (
+        blocked ??
+        ok({ kind: 'playersWithPoison', of: { kind: noun.whoGroup }, atLeast: noun.poisonAtLeast })
+      );
+    }
     case 'combatDamagedThisTurn': {
       // CR 120.2a, 510.2: the players of the group dealt combat damage this turn by the permanent of the ability (an ability of a permanent: a spell is no source of combat damage it
       // could name) or by a source of a kind, which the turn log keeps as card types, subtypes and controller.
@@ -2390,6 +2415,13 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
       // D-648: "that opponent" of a trigger about a player attacking one of your opponents is the player attacked (any other trigger: the player the trigger names, below).
       if (/^that opponent$/iu.test(noun.filter.raw.trim()) && ctx.attackedPlayer !== null) {
         return gate(noun, ctx.attackedPlayer.needs) ?? ok(ctx.attackedPlayer.selector);
+      }
+      // Norn's Decree (CR 603.2c): "that opponent" of a trigger about the combat damage creatures an opponent controls dealt to you is the controller of those creatures.
+      if (/^that opponent$/iu.test(noun.filter.raw.trim()) && ctx.opponentCreaturesDamagedYou) {
+        return (
+          gate(noun, ['selector:triggerSourceControllers']) ??
+          ok({ kind: 'triggerSourceControllers' })
+        );
       }
       // "That player" in a trigger about a player's action (stage P18): the player the trigger names.
       if (noun.det === 'triggerActor' || noun.ref === 'trigActor') {

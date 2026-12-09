@@ -56,6 +56,7 @@ type StateAmount = Extract<
       | 'chosenValue'
       | 'statGapToMost'
       | 'opponentCount'
+      | 'opponentsPoisonCounters'
       | 'opponentsAttackedThisCombat'
       | 'movedCount'
       | 'cardsStillExiled'
@@ -128,6 +129,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'chosenValue' ||
     amount.kind === 'statGapToMost' ||
     amount.kind === 'opponentCount' ||
+    amount.kind === 'opponentsPoisonCounters' ||
     amount.kind === 'opponentsAttackedThisCombat' ||
     amount.kind === 'movedCount' ||
     amount.kind === 'cardsStillExiled' ||
@@ -776,6 +778,12 @@ export function stateAmountOf(
     case 'opponentCount':
       // CR 102.2, 102.3: the opponents of the controller still in the game.
       return opponentsOf(state, ctx.controller).length;
+    case 'opponentsPoisonCounters':
+      // CR 122.1, 102.2: the poison counters the opponents of the controller still in the game have between them, now.
+      return opponentsOf(state, ctx.controller).reduce(
+        (sum, seat) => sum + getSeat(state, seat).poison,
+        0,
+      );
     case 'opponentsAttackedThisCombat': {
       // CR 702.121a (Melee), 508.6: the opponents of the controller that creatures of the controller were declared attacking, in the combat phase in progress, each once.
       const record = state.combatAttacks;

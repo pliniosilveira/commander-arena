@@ -491,6 +491,14 @@ export function staticAmountOf(
       ).length * (amount.factor ?? 1)
     );
   }
+  // CR 122.1, 102.2, 613.4c (Mycosynth Fiend): the poison counters the opponents of the controller have between them, as the characteristics are worked out.
+  if (amount.kind === 'opponentsPoisonCounters') {
+    const you = controllerOf(state, source);
+    return (
+      opponentsOf(state, you).reduce((sum, seat) => sum + getSeat(state, seat).poison, 0) *
+      (amount.factor ?? 1)
+    );
+  }
   // CR 104.3, 800.4a (Rampant Frogantua): every player who has lost the game, the controller included, as the characteristics are worked out.
   if (amount.kind === 'playersLost')
     return state.seats.filter((seat) => seat.hasLost).length * (amount.factor ?? 1);

@@ -318,6 +318,11 @@ export interface LowerContext {
   /** True in the body of a trigger about a batch of combat damage (issue 81): "those creatures" are the creatures that dealt it (the engine's `triggerSources`). */
   damageBatchTrigger: boolean;
   /**
+   * True in the body of "Whenever one or more creatures an opponent controls deal combat damage to you" (Norn's Decree, CR 603.2c): "that opponent" is the controller of the creatures
+   * that dealt the damage, the engine's `triggerSourceControllers`, not the player damaged (who is the controller of the ability).
+   */
+  opponentCreaturesDamagedYou: boolean;
+  /**
    * True in the body of "Whenever a creature blocks ~" (Extraction Integrant, CR 509.3d): the trigger's subject is the blocker, which the engine names `triggerSources` (its own
    * `triggerSubject` is the permanent blocked), so "that creature" is read as `triggerSources` and nothing else may name the subject.
    */
@@ -756,6 +761,7 @@ export function newContext(
     diesTrigger: false,
     triggerCardZones: undefined,
     damageBatchTrigger: false,
+    opponentCreaturesDamagedYou: false,
     blockerTrigger: false,
     attackBatchThose: false,
     selfAttackTrigger: false,

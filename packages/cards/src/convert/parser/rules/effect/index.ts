@@ -39,6 +39,7 @@ import { ALL_CREATURE_TYPES_RULES } from './all-creature-types';
 import { ANGEL_EFFECT_RULES, UNTIL_SOURCE_LEAVES } from './angels';
 import { ANIMATE_LAND_EFFECT_RULES } from './animate-land';
 import { ANIMATE_LANDS_EFFECT_RULES } from './animate-lands';
+import { ANOTHER_TOKEN_PER_PLAYER_EFFECT_RULES } from './another-token-per-player';
 import { ARCANUM_EFFECT_RULES } from './arcanum';
 import { ARDEN_EFFECT_RULES } from './arden';
 import { ARTIFACT_EFFECT_RULES } from './artifacts';
@@ -107,6 +108,7 @@ import { COUNTER_INTELLIGENCE_G2_EFFECT_RULES } from './counter-intelligence-g2'
 import { COUNTER_INTELLIGENCE_G3_EFFECT_RULES } from './counter-intelligence-g3';
 import { COUNTER_TRIGGER_EFFECT_RULES } from './counter-trigger';
 import { COUNTER_RULES } from './counters';
+import { COUNTERS_END_STEP_EFFECT_RULES } from './counters-end-step';
 import { CROSS_ZONE_EFFECT_RULES } from './cross-zone';
 import { DACK_EFFECT_RULES } from './dack';
 import { DAMAGE_BACK_TO_SELF_EFFECT_RULES } from './damage-back-to-self';
@@ -163,6 +165,7 @@ import { EXILE_UNTIL_PUT_REST_BOTTOM_EFFECT_RULES } from './exile-until-put-rest
 import { EXILE_UNTIL_TARGET_RULES } from './exile-until-target';
 import { EXILECAST1_EFFECT_RULES } from './exilecast1';
 import { EXILED_WITH_EFFECT_RULES } from './exiled-with';
+import { EXPAND_SPHERE_EFFECT_RULES } from './expand-sphere';
 import { EXTRA_TURN_EFFECT_RULES } from './extra-turns';
 import { F144_EFFECT_RULES, F144_FIRST_EFFECT_RULES } from './f144';
 import { FAE_DOMINION_EFFECT_RULES } from './fae-dominion';
@@ -226,6 +229,7 @@ import { HYLDA_G2_EFFECT_RULES } from './hylda-g2';
 import { HYLDA_G3_EFFECT_RULES } from './hylda-g3';
 import { IMPULSE_EXILE_EFFECT_RULES } from './impulse-exile';
 import { INCUBATE_EFFECT_RULES } from './incubate';
+import { IXHEL_EFFECT_RULES } from './ixhel';
 import { JESKAI_CASTFREE_EFFECT_RULES } from './jeskai-castfree';
 import { JESKAI_FLASHBACK_EFFECT_RULES } from './jeskai-flashback';
 import { KEEP_DESTROY_REST_EFFECT_RULES } from './keep-destroy-rest';
@@ -302,6 +306,7 @@ import { EFFECT_PAY } from './pay';
 import { EFFECT_PAY_ENERGY_ANY } from './pay-energy-any';
 import { PAY_HAND_OR_CANT_ATTACK_EFFECT_RULES } from './pay-hand-or-cant-attack';
 import { PAY_OR_CANT_ATTACK_EFFECT_RULES } from './pay-or-cant-attack';
+import { PAY_X_PLUS_EFFECT_RULES } from './pay-x-plus';
 import { PAY_X_REFLEXIVE_EFFECT_RULES } from './pay-x-reflexive';
 import { PEACE_OFFERING_EFFECT_RULES } from './peace-offering';
 import { PEACE_OFFERING_FISHER_EFFECT_RULES } from './peace-offering-fisher';
@@ -1866,6 +1871,10 @@ export const EFFECT_RULES = [
   ...BRAINSTEALER_G9_EFFECT_RULES,
   // Arvinox, the Mind Flail: "exile the bottom card of each opponent's library face down" and the permission sentence for those cards start like the plain exile and "for as long as" rules, and are tried first.
   ...ARVINOX_EFFECT_RULES,
+  // Ixhel, Scion of Atraxa: "you may look at and play those cards for as long as they remain exiled, and you may spend mana as though ..." starts like the plain look-and-play rule, and is tried first.
+  ...IXHEL_EFFECT_RULES,
+  // Wurmquake: "for each opponent with three or more poison counters, you create another one of those tokens" starts like the plain "for each" rules, and is tried first.
+  ...ANOTHER_TOKEN_PER_PLAYER_EFFECT_RULES,
   ...FLINT_RIDER_EFFECT_RULES,
   ...VALKI_EFFECT_RULES,
   // Ahoy Mateys deck, group 10: "each creature that convoked ~ connives" and the reveal of each player's top card with a token for each nonland card; they start like other rules on "each" and are tried first.
@@ -1899,6 +1908,8 @@ export const EFFECT_RULES = [
   ...VELOCI_B_EFFECT_RULES,
   // Ahoy Mateys deck, group 3: "Exile that token at end of combat.", "Look at defending player's hand. You may put ... tapped and attacking ..." and "Return that creature to its owner's hand at the beginning of the next end step." start like the plain exile, look and return rules, and are tried first.
   ...AHOY_G3_EFFECT_RULES,
+  // Foe-Razer Regent (issue 157): "put two +1/+1 counters on it at the beginning of the next end step" starts like the plain counters rule, and is tried first.
+  ...COUNTERS_END_STEP_EFFECT_RULES,
   ...EACH_SIDE_TARGET_EFFECT_RULES,
   ...CHOOSE_CREATURE_AND_OPPONENT_EFFECT_RULES,
   ...NEXT_COMBAT_DAMAGE_EFFECT_RULES,
@@ -2312,6 +2323,8 @@ export const EFFECT_RULES = [
   ...BRUNA_EFFECT_RULES,
   // Rose Room Treasurer: "pay {X}", the offer whose "When you do, ..." reads X.
   ...PAY_X_REFLEXIVE_EFFECT_RULES,
+  // Flameblast Dragon: "pay {X}{R}", the offer whose "If you do, ..." reads X.
+  ...PAY_X_PLUS_EFFECT_RULES,
   // D-270: "return the exiled cards to their owners' hands" (Angel of Serenity).
   ...CROSS_ZONE_EFFECT_RULES,
   // Stage P69 (D-271): rolling a die, "roll a four-sided die".
@@ -2330,6 +2343,8 @@ export const EFFECT_RULES = [
   ...DAWNBREAK_EFFECT_RULES,
   // Stage P68 (D-229): the Hofri Ghostforge deck.
   ...HOFRI_EFFECT_RULES,
+  // Corrupting Influence deck, group 4 (issue 152): Expand the Sphere.
+  ...EXPAND_SPHERE_EFFECT_RULES,
   // CR 719.3a (Case cards): "~ becomes solved", the effect of "To solve".
   ...CASE_EFFECT_RULES,
   // Deck support issue 578 (Enduring Tenacity): "It's an enchantment." after the return of a card.

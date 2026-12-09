@@ -725,6 +725,8 @@ export const PLAYER_SUBJECTS = [
   // Papalymo Totolymo: "each opponent who lost life this turn sacrifices a creature with the greatest power among creatures they control".
   'noun.each-player-who-lost-life',
   'noun.each-player-who-dealt-combat-damage',
+  // Feed the Infection (corrupted): "each opponent who has three or more poison counters loses 3 life".
+  'noun.each-player-with-poison',
   'noun.you-and-player',
   // D-486: "any number of target players each lose 2 life and sacrifice a creature of their choice".
   'noun.any-number-target-players',
@@ -749,6 +751,8 @@ export const PLAYER_SUBJECTS = [
   'noun.that-player',
   // D-648: "that attacking player draws a card" (the player of a trigger about a player attacking one of your opponents).
   'noun.that-attacking-player',
+  // Norn's Decree: "the attacking player draws a card".
+  'noun.the-attacking-player',
   // Stage P33 (D-150): "they draw a card" (the player the text has just named).
   'noun.they',
 ] as const;

@@ -89,7 +89,7 @@ export function triggerHasPlayer(t: Trigger): boolean {
       return t.to === 'player';
     case 'combatDamageBatch':
       // Issue 508: the same for `opponents`, one trigger for the whole event.
-      return t.to !== 'opponents';
+      return t.to !== 'opponents' && t.to !== 'players';
     case 'dealsCombatDamage':
       // D-373: a planeswalker that is damaged is not a player, so "that player" would have no meaning.
       return t.to !== 'creature' && t.to !== 'playerOrPlaneswalker';

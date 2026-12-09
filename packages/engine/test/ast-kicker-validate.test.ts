@@ -371,7 +371,7 @@ describe('flashback', () => {
       'life paid must be at least 1',
     ]);
     expect(structure(spell([flashback({ kind: 'discard', count: 1 })], draw))).toEqual([
-      'a flashback cost may be mana, life, a sacrifice or an exile of X graveyard cards only',
+      'a flashback cost may be mana, life, a sacrifice, a tap or an exile of X graveyard cards only',
     ]);
     expect(structure(spell([flashback(mana('X'))], draw))).toEqual([
       'X in a flashback cost is not supported',

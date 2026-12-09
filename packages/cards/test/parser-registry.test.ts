@@ -262,6 +262,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // D-654: "an enchanted creature dies".
   'trigger.enchanted-creature-dies': whenever,
   'trigger.aura-becomes-attached': whenever,
+  'trigger.self-becomes-unattached': whenever,
   'keyword.replicate': asIs,
   'keyword.replicate-tap': asIs,
   'keyword.ward': asIs,
@@ -661,6 +662,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `At the beginning of your end step, choose target creature card in your graveyard. If that card's mana value is less than or equal to ${e}, return it to the battlefield.`,
   ),
+  'amount.for-each-experience-counter': spell((e) => `Draw a card ${e}.`),
   'amount.for-each-card-drawn': spell((e) => `Draw a card ${e}.`),
   'amount.for-each-spell-cast': spell((e) => `Draw a card ${e}.`),
   'amount.for-each-opponent-dealt-damage': permanent(
@@ -758,6 +760,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.that-attacking-player': permanent(
     (e) => `Whenever a player attacks one of your opponents, ${e} draws a card.`,
   ),
+  'noun.the-attacking-player': permanent((e) => `Whenever a player attacks, ${e} draws a card.`),
   'amount.that-much': permanent((e) => `Whenever ~ is dealt damage, you gain ${e} life.`),
   'noun.subtype-union': permanent((e) => `${cap(e)} get +1/+1.`),
   'noun.self-and-group': permanent((e) => `${cap(e)} get +1/+1.`),
@@ -1015,6 +1018,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.may-play-during-commander-attack-turns': permanent(
     (e) => `Whenever ~ attacks, exile the top two cards of your library. ${cap(e)}.`,
   ),
+  'effect.may-play-during-token-attack-turns': permanent(
+    (e) => `Whenever ~ attacks, exile the top card of your library. ${cap(e)}.`,
+  ),
   'effect.opponents-may-create-tokens': spell((e) => `${cap(e)}.`),
   // Draconic Dissent deck, group control (Reins of Power): "that opponent" is the player a sentence before it chose as a target.
   'effect.exchange-control-of-all': spell((e) => `Target opponent loses 1 life. ${cap(e)}.`),
@@ -1022,6 +1028,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.opponents-dealt-combat-damage': whenever,
   // Blame Game deck (Nelly Borca, Impulsive Accuser): the combat damage the creatures of the opponents deal to the other opponents.
   'trigger.opponents-creatures-damage-opponents': whenever,
+  // Corrupting Influence deck (Norn's Decree): the combat damage the creatures of the opponents deal to you.
+  'trigger.opponents-creatures-damage-you': whenever,
   // Blame Game deck (Hot Pursuit): "two or more players have lost the game" in an intervening "if".
   'condition.players-have-lost': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   'condition.damage-dealt-by-type': permanent(
@@ -1086,6 +1094,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.attacked-has-more-life': permanent(
     (e) => `Whenever a player attacks one of your opponents, if ${e}, draw a card.`,
   ),
+  // Norn's Decree (CR 508.1b): the intervening "if" of "a player attacks".
+  'condition.attacked-players-poisoned': permanent(
+    (e) => `Whenever a player attacks, if ${e}, draw a card.`,
+  ),
   // Exterminator Magmarch (CR 603.4): the intervening "if" of a cast trigger about a spell that targets only a permanent an opponent controls.
   'condition.other-opponent-controls-targetable': permanent(
     (e) =>
@@ -1098,6 +1110,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'noun.this-card': permanent(
     (e) => `When enchanted creature dies, return ${e} to its owner's hand.`,
+  ),
+  'noun.those-opponents': spell(
+    (e) =>
+      `Choose any number of target opponents. Create X 1/1 white Soldier creature tokens, where X is the number of creatures ${e.toLowerCase()} control.`,
   ),
   'noun.they': permanent((e) => `Whenever an opponent draws a card, ${e} lose 1 life.`),
   // Stage P34 (D-151, D-152): the Dragons slice. The statements and the replacement are lines of their own; the trigger follows "Whenever"; the
@@ -1443,6 +1459,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P49 (D-206): the Vraska deck's triggers, conditions and statics. A trigger follows "Whenever"; a condition follows the trigger it conditions or
   // "Then if" in a spell; the static is a line of its own.
   'keyword.job-select': asIs,
+  'keyword.for-mirrodin': asIs,
   'trigger.becomes-untapped': whenever,
   // Issue 103: "becomes monstrous" follows "Whenever"; the amount follows the damage to each opponent.
   'trigger.becomes-monstrous': whenever,
@@ -1453,6 +1470,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Narci, Fable Singer (issue 131).
   'trigger.final-chapter-resolves': whenever,
   'trigger.explores': whenever,
+  'trigger.fights': whenever,
   'amount.cards-in-hand-of-that-player': permanent(
     (e) => `At the beginning of each end step, ~ deals damage to each opponent ${e}.`,
   ),
@@ -1926,6 +1944,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.all-enchanted': spell((e) => `Destroy ${e}.`),
   'noun.all-not-legendary': spell((e) => `Destroy ${e}.`),
   'static.equip-cost-reduction': asIs,
+  'static.boast-ability-cost-reduction': asIs,
   // Stage P52 (D-210): the players an effect asks, and what the instructions before them did.
   // Issue 26 (the Danitha deck, D-403): the condition of the second sentence of an offer to put a card onto the battlefield.
   'condition.you-dont-put-it-onto-battlefield': spell(
@@ -2239,6 +2258,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.any-number-target-graveyard-cards-total-power': spell(
     (e) => `Return ${e} to the battlefield.`,
   ),
+  'noun.any-number-target-opponents-chosen': spell(
+    (e) => `Choose ${e.toLowerCase()}. Create a Treasure token.`,
+  ),
   'noun.any-number-target-opponents': spell((e) => `${cap(e)} lose 2 life.`),
   // Explosion of Riches: only a reflexive ability after a "may draw" takes a random target.
   'noun.target-opponent-at-random': spell(
@@ -2478,6 +2500,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.each-player-who-lost-life': permanent(
     (e) => `At the beginning of your end step, ${e} loses 1 life.`,
   ),
+  // Corrupted: the players with three or more poison counters.
+  'noun.each-player-with-poison': permanent(
+    (e) => `At the beginning of your end step, ${e} loses 1 life.`,
+  ),
   'noun.each-player-who-dealt-combat-damage': permanent(
     (e) => `At the beginning of your end step, ${e} loses 1 life.`,
   ),
@@ -2492,6 +2518,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.for-each-opponent-who-controls': permanent(
     (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
   ),
+  // Corrupted: the opponents with three or more poison counters.
+  'amount.for-each-opponent-with-poison': permanent(
+    (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
+  ),
   // Blame Game deck, counting group.
   'amount.for-each-opponent-with-count': permanent(
     (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
@@ -2500,6 +2530,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
   ),
   'amount.for-each-player-lost': permanent((e) => `~ gets +10/+10 ${e}.`),
+  // Corrupting Influence deck, group 1.
+  'amount.for-each-opponents-poison': permanent((e) => `~ gets +1/+1 ${e}.`),
+  'amount.for-each-its-controller-poison': spell(
+    (e) => `Each creature your opponents control gets -1/-1 until end of turn ${e}.`,
+  ),
   'keyword.escalate-tap': asIs,
   // Abzan Armor deck.
   // From Cute to Brute deck, group E3 (Azor's Gateway).

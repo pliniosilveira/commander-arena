@@ -116,6 +116,7 @@ const EXECUTABLE_KEYWORDS = [
   'gift', // scenario-xx-gift
   'livingWeapon', // scenario-xx-living-weapon
   'jobSelect', // convert-grammar-engine-p49 (Job select, D-206)
+  'forMirrodin', // convert-grammar-engine-rebellion-g1 (For Mirrodin!, CR 702.163)
   'readAhead', // scenario-xx-read-ahead
   'rebound', // convert-grammar-engine-scions-e
   'cipher', // scenario-xx-cipher
@@ -270,6 +271,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   gift: { kind: 'gift', gift: 'card' },
   livingWeapon: { kind: 'livingWeapon' },
   jobSelect: { kind: 'jobSelect' },
+  forMirrodin: { kind: 'forMirrodin' },
   escalate: { kind: 'escalate', cost: [{ kind: 'mana', symbols: ['1'] }] },
   hideaway: { kind: 'hideaway', count: 3 },
   vanishing: { kind: 'vanishing', count: 3 },
@@ -339,7 +341,7 @@ describe('supported feature gate', () => {
                 kind === 'livingWeapon'
                 ? syntheticCard('SYNTHETIC Husk Blade')
                 : // Job select (CR 702.182a) is an Equipment's too.
-                  kind === 'jobSelect'
+                  kind === 'jobSelect' || kind === 'forMirrodin'
                   ? syntheticCard('SYNTHETIC Job Blade')
                   : // D-145: escalate belongs to a modal spell, Hideaway to a permanent (CR 702.120a, 702.75a).
                     kind === 'escalate'
@@ -403,6 +405,7 @@ describe('supported feature gate', () => {
         'attackBatch',
         'attacks',
         'becomesAttached',
+        'becomesUnattached',
         'becomesBlocked',
         'becomesBlockedBy',
         'becomesMonstrous',
@@ -445,6 +448,7 @@ describe('supported feature gate', () => {
         // CR 714.2d (Narci, Fable Singer): "the final chapter ability of a Saga you control resolves".
         'finalChapterResolves',
         'explores',
+        'fights',
         'givesGift',
         'landfall',
         'lastCounterRemoved',

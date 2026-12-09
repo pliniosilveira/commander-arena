@@ -408,6 +408,14 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       if (!what.ok) return what;
       return ok({ kind: 'finalChapterResolves', what: what.value });
     }
+    case 'fights': {
+      // CR 701.14a: "a creature you control fights": the creature that fought is what "it" of the effect names.
+      const blocked = missingFeatures(['trigger:fights']);
+      if (blocked.length > 0) return failure(t, blocked);
+      const what = whatOf(t, ctx);
+      if (!what.ok) return what;
+      return ok({ kind: 'fights', what: what.value });
+    }
     case 'explores': {
       // CR 701.44a: "~ explores", "a creature you control explores a land card" (`revealed`: the card revealed).
       const blocked = missingFeatures(['trigger:explores']);
@@ -477,7 +485,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     case 'dealsCombatDamage': {
       const what = whatOf(t, ctx);
       // `opponents` is a recipient of the batch trigger only (`combatDamageBatch`); `you` is read here too (Teysa, Envoy of Ghosts: "deals combat damage to you").
-      if (t.damaged === 'opponents' || t.damaged === 'spellCaster') {
+      if (t.damaged === 'opponents' || t.damaged === 'players' || t.damaged === 'spellCaster') {
         return failure(t);
       }
       return what.ok
@@ -548,6 +556,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         (t.damaged !== 'player' &&
           t.damaged !== 'opponent' &&
           t.damaged !== 'opponents' &&
+          t.damaged !== 'players' &&
           t.damaged !== 'you')
       ) {
         return failure(t);
@@ -851,6 +860,12 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       if (missing.length > 0) return failure(t, missing);
       return ok({ kind: 'becomesAttached', what: what.value, to: to.value });
     }
+    case 'becomesUnattached': {
+      // "Whenever ~ becomes unattached from a permanent" (Grafted Exoskeleton, CR 701.3d): the Aura or Equipment with the ability; the permanent it came loose from is the trigger's subject.
+      const missing = missingFeatures(['trigger:becomesUnattached']);
+      if (missing.length > 0) return failure(t, missing);
+      return ok({ kind: 'becomesUnattached' });
+    }
     case 'diesBatch': {
       // "Whenever one or more other creatures and/or artifacts you control die" (stage P49, D-206, CR 603.10a, 603.2c).
       if (t.subject === undefined) return failure(t);
@@ -1021,6 +1036,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         ...(t.eachAttackedPlayer === true ? { eachAttackedPlayer: true as const } : {}),
         ...(t.eachAttackedOpponent === true ? { eachAttackedOpponent: true as const } : {}),
         ...(t.includesSource === true ? { includesSource: true as const } : {}),
+        ...(t.includesEquipped === true ? { includesEquipped: true as const } : {}),
         ...(t.attackingYourOpponents === true ? { attackingYourOpponents: true as const } : {}),
       });
     }
@@ -2331,6 +2347,15 @@ function lowerTriggeredAbility(
   // Athreos (CR 400.7, 603.10a): "dies or is put into exile ... return that card": the card is looked for in each zone the events name.
   ctx.triggerCardZones = triggerCardZonesOf(triggers);
   ctx.damageBatchTrigger = triggers.every((t) => t.kind === 'combatDamageBatch');
+  ctx.opponentCreaturesDamagedYou =
+    triggers.length > 0 &&
+    triggers.every(
+      (t) =>
+        t.kind === 'combatDamageBatch' &&
+        t.to === 'you' &&
+        'controller' in t.what &&
+        t.what.controller === 'opponent',
+    );
   ctx.blockerTrigger =
     events.length === 1 &&
     events[0]?.event === 'blockedBy' &&
@@ -2450,7 +2475,7 @@ function lowerTriggeredAbility(
   // "You may pay {4}. If you do, untap ~." (stage P21): the offer and what it buys are the engine's
   // `mayPay`, which asks its own question, so neither sentence is the ability's "you may".
   const offerSentence = (s: Sentence) =>
-    s.clauses.some((c) => c.verb === 'pay' || c.verb === 'payXAtMost');
+    s.clauses.some((c) => c.verb === 'pay' || c.verb === 'payXAtMost' || c.verb === 'payXPlus');
   // Death Toll deck, group D: "you may destroy another target creature. If a creature is destroyed this way, ..." is the same offer, and its sentence reads what the destroy did.
   const boughtSentence = (s: Sentence) =>
     s.condition?.test.kind === 'didPrevious' ||
@@ -2748,6 +2773,13 @@ function lowerTriggeredAbility(
   ) {
     return failure(ability);
   }
+  // Norn's Decree (CR 508.1b, 603.4): "if one or more players being attacked are poisoned" is about the players the declaration of an `attackBatch` trigger attacked.
+  if (
+    JSON.stringify(interveningIf ?? null).includes('"attackedPlayerPoisoned"') &&
+    !triggers.every((t) => t.kind === 'attackBatch')
+  ) {
+    return failure(ability);
+  }
   // Exterminator Magmarch (CR 603.4, 707.10e): "another opponent" is another than the one who controls what the spell targets, so the spell is one the controller cast that targets only a
   // permanent an opponent controls.
   if (
@@ -2950,6 +2982,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:becomesMonstrous',
   'trigger:transforms',
   'trigger:turnedFaceUp',
+  'trigger:fights',
   'trigger:finalChapterResolves',
   'trigger:explores',
   'trigger:blocks',
@@ -2976,6 +3009,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:diesBatch',
   'trigger:leavesBatch',
   'trigger:becomesAttached',
+  'trigger:becomesUnattached',
   'trigger:discarded',
   'trigger:exerted',
   'trigger:playsCard',

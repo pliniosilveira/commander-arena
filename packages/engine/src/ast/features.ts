@@ -707,6 +707,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'delayedDiesTurn',
     // Theoretical Duplication: "whenever a nontoken creature an opponent controls enters this turn, ..." (CR 603.7, 603.6a).
     'delayedEntersTurn',
+    // Noxious Assault: "whenever a creature blocks this turn, ..." (CR 603.7, 509.1g).
+    'delayedBlocksTurn',
     'delayedCombatDamage',
     // Together Forever (CR 603.7, 603.7c): "When that creature dies this turn, return that card to its owner's hand."
     'delayedDies',
@@ -890,6 +892,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'permanentSacrificed',
     // Virtue and Valor (Siona): "Whenever an Aura you control becomes attached to a creature you control".
     'becomesAttached',
+    // CR 701.3d (Grafted Exoskeleton): "Whenever this Equipment becomes unattached from a permanent".
+    'becomesUnattached',
     'becomesTapped',
     'becomesUntapped',
     // CR 701.37: "When this creature becomes monstrous".
@@ -900,6 +904,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'finalChapterResolves',
     // CR 701.44a: "Whenever a creature you control explores".
     'explores',
+    // CR 701.14: "Whenever a creature you control fights" (Foe-Razer Regent).
+    'fights',
     // CR 701.40b, 708.8: "Whenever a permanent you control is turned face up".
     'turnedFaceUp',
     'discarded',
@@ -1252,6 +1258,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'ravenous',
     // D-206: Job select (CR 702.182).
     'jobSelect',
+    // CR 702.163: For Mirrodin!.
+    'forMirrodin',
     // D-145: Escalate (CR 702.120) and Hideaway (CR 702.75).
     'escalate',
     'hideaway',
@@ -1556,6 +1564,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // "Each opponent who lost life this turn", "your opponents who were dealt combat damage by ~ or a Dragon this turn" (CR 119.3, 120.2a).
     'lostLifeThisTurn',
     'playersWithTurnCount',
+    // Corrupted (CR 122.1): "each opponent who has three or more poison counters" (`playersWithPoison`).
+    'playersWithPoison',
     'lifeBelowHalfStarting',
     'combatDamagedThisTurn',
     // D-648: "that opponent" of a `playerAttacksOpponent` trigger.
@@ -1866,6 +1876,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'upToTriggerAmount',
     // CR 107.3c, 603.3d: "return up to X target Zombie cards from your graveyard to the battlefield, where X is the number of opponents you have" (`TargetSpec.upToAmount`).
     'upToAmount',
+    // CR 122.1, 115.1 (Geth's Summons): "for each opponent who has three or more poison counters as you cast this spell, put up to one target creature card from that player's graveyard ..." (`TargetSpec.opponentsWithPoisonAtLeast`).
+    'opponentsWithPoison',
     // D-386 (provisional): "Return X target creature cards from your graveyard to your hand" (`TargetSpec.countX`).
     'countX',
     // Hylda group 3 (CR 115.1, 601.2c): "any number of target tapped creatures with different controllers" (`TargetSpec.differentControllers`).
@@ -2097,6 +2109,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attackersAtYouAtLeast',
     // D-648: "if that opponent has more life than another of your opponents".
     'attackedHasMoreLifeThanOtherOpponent',
+    // CR 508.1b (Norn's Decree): "if one or more players being attacked are poisoned".
+    'attackedPlayerPoisoned',
     // Galadriel group 1: "if this is the second time this ability has resolved this turn", "if you chose a creature other than ~ as your Ring-bearer".
     'abilityResolvedTimes',
     'ringBearerChosen',
@@ -2496,7 +2510,11 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'opponentsBelowHalfStartingLife',
     // CR 104.3, 800.4a (Rampant Frogantua): "for each player who has lost the game" (a static ability's +N/+N).
     'playersLost',
+    // CR 122.1 (Mycosynth Fiend): "for each poison counter your opponents have" (a static ability's +N/+N, an effect's amount).
+    'opponentsPoisonCounters',
     'affected',
+    // CR 122.1 (Phyresis Outbreak): "for each poison counter its controller has" (a `modifyPt` effect's amount).
+    'affectedControllerPoison',
     'half',
     'multiple',
     // D-321: "the number of cards in your hand minus 4".
@@ -3223,6 +3241,8 @@ export const SELECTOR_KINDS = [
   'lostLifeThisTurn',
   /** "Each opponent who drew two or more cards this turn", "who had two or more lands enter the battlefield under their control this turn" (CR 121.1): the players of a group with that count this turn. */
   'playersWithTurnCount',
+  /** "Each opponent who has three or more poison counters" (CR 122.1): the players of a group with at least that many poison counters. */
+  'playersWithPoison',
   /** "Each opponent whose life total is less than half their starting life total" (CR 119.1, 903.7): the players of a group below half the starting life total. */
   'lifeBelowHalfStarting',
   /** "Each of your opponents who was dealt combat damage by ~ or a Dragon this turn" (CR 120.2a, 510.2): the players of a group the turn log says that source hurt. */
@@ -3571,6 +3591,8 @@ export const SELECTOR_KINDS = [
   'upToTriggerAmount',
   /** "Up to X target Zombie cards ..., where X is the number of opponents you have" (CR 107.3c, 603.3d): the engine's `TargetSpec.upToAmount`, read as the ability triggers. */
   'upToAmount',
+  /** "For each opponent who has three or more poison counters as you cast this spell, ... up to one target creature card from that player's graveyard" (CR 122.1, 115.1): the engine's `TargetSpec.opponentsWithPoisonAtLeast`. */
+  'opponentsWithPoison',
   /** "X target creature cards" (CR 601.2b, 601.2c, D-386): the engine's `TargetSpec.countX`, as many targets as the X announced. */
   'countX',
   /** "Any number of target tapped creatures with different controllers" (CR 115.1, 601.2c, Hylda group 3): the engine's `TargetSpec.differentControllers`. */
@@ -3817,6 +3839,8 @@ export const CONDITION_KINDS = [
   'attackersAtYouAtLeast',
   /** "If that opponent has more life than another of your opponents" (CR 603.4, D-648): the engine's `attackedHasMoreLifeThanOtherOpponent`. */
   'attackedHasMoreLifeThanOtherOpponent',
+  /** "If one or more players being attacked are poisoned" (CR 508.1b, 603.4; Norn's Decree): the engine's `attackedPlayerPoisoned`. */
+  'attackedPlayerPoisoned',
   /** "If this is the second time this ability has resolved this turn" (CR 608.2c, Galadriel group 1): the engine's `abilityResolvedTimes`. */
   'abilityResolvedTimes',
   /** "If you chose a creature other than ~ as your Ring-bearer" (CR 701.54a, Galadriel group 1): the engine's `ringBearerChosen`. */
@@ -4278,6 +4302,10 @@ export const AMOUNT_KINDS = [
   'opponentsBelowHalfStartingLife',
   /** "For each player who has lost the game" (CR 104.3, 800.4a): the engine's `playersLost`, a static ability's +N/+N. */
   'playersLost',
+  /** "For each poison counter your opponents have" (CR 122.1, 102.2): the engine's `opponentsPoisonCounters`, a static ability's +N/+N or an effect's amount. */
+  'opponentsPoisonCounters',
+  /** "For each poison counter its controller has" (CR 122.1, Phyresis Outbreak): the engine's `affectedControllerPoison`, a `modifyPt` effect's amount. */
+  'affectedControllerPoison',
   /** "Double the power and toughness of each creature you control" (CR 701.10, D-145): the engine's `affected` power or toughness amount. */
   'affected',
   /** "Half the number of ..., rounded down" (D-131): the engine's `half`. */
@@ -4811,6 +4839,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   delayedCombatDamageBatchTurn: true,
   delayedDiesTurn: true,
   delayedEntersTurn: true,
+  delayedBlocksTurn: true,
   delayedCombatDamage: true,
   delayedDies: true,
   forEachPlayer: true,
@@ -4916,12 +4945,14 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   cleanupStep: true,
   permanentSacrificed: true,
   becomesAttached: true,
+  becomesUnattached: true,
   becomesTapped: true,
   becomesUntapped: true,
   becomesMonstrous: true,
   transforms: true,
   finalChapterResolves: true,
   explores: true,
+  fights: true,
   turnedFaceUp: true,
   discarded: true,
   diesBatch: true,
@@ -5137,6 +5168,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   exploit: true,
   ravenous: true,
   jobSelect: true,
+  forMirrodin: true,
   escalate: true,
   hideaway: true,
   vanishing: true,

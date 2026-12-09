@@ -17,7 +17,7 @@ import type { Ability, Effect, PtAmount } from '../ast/types';
 import { CREATURE_TYPES } from '../data/creature-types';
 import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
-import { allocateTimestamp } from '../state/ops';
+import { allocateTimestamp, getSeat } from '../state/ops';
 import type {
   ChosenTarget,
   ContinuousChange,
@@ -72,7 +72,14 @@ function changeOf(
     case 'setPt': {
       // CR 611.2c, 608.2h: what the amounts come to is fixed as the effect resolves; X is the X of the
       // spell or ability that resolves (D-115).
-      const now = own === undefined ? undefined : derive(state, own);
+      const now =
+        own === undefined
+          ? undefined
+          : {
+              ...derive(state, own),
+              // CR 122.1 (Phyresis Outbreak): the poison counters of the controller of the creature, as the effect resolves.
+              controllerPoison: getSeat(state, controllerOf(state, own)).poison,
+            };
       return {
         kind: node.kind,
         power: ptAmountOf(state, node.power, ctx, targets, now),
@@ -301,7 +308,8 @@ export function runContinuous(
   };
 }
 
-const readsAffected = (a: PtAmount): boolean => typeof a !== 'number' && a.kind === 'affected';
+const readsAffected = (a: PtAmount): boolean =>
+  typeof a !== 'number' && (a.kind === 'affected' || a.kind === 'affectedControllerPoison');
 
 /**
  * "Target creature becomes a copy of target creature" (CR 707.2, 613.2a): a layer 1 `copy` effect

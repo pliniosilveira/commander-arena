@@ -4,7 +4,7 @@
  * to as many as they could pay now, mana in the pool and from sources they may tap, CR 605.3a; nothing is asked when none could be paid). A positive number
  * is then paid as any "you may pay" cost is (`rules/pay-unless.ts`, a `payMana` decision, `cancel` means not paying), and once it is paid the reflexive
  * triggered ability is created (CR 603.12) with the number paid as "that much" (`rules/may-effects.ts`).
- * D-257: `atMost` caps the answer ("pay {X}, where X is less than or equal to the amount of life you gained"), and the symbol may be a generic {1}.
+ * Flameblast Dragon ("pay {X}{R}"): `plus` is mana paid once on top of the X. D-257: `atMost` caps the answer ("pay {X}, where X is less than or equal to the amount of life you gained"), and the symbol may be a generic {1}.
  */
 import type { Cost, Effect } from '../ast/types';
 import type { SeatId } from '../ids';
@@ -30,11 +30,20 @@ function repeated(symbols: readonly string[], times: number): string[] {
 }
 
 /** The most times `seat` could pay one payment of `symbols` right now (0 when not even once). */
-export function maxPayable(state: GameState, seat: SeatId, symbols: readonly string[]): number {
+export function maxPayable(
+  state: GameState,
+  seat: SeatId,
+  symbols: readonly string[],
+  plus: readonly string[] = [],
+): number {
   // CR 107.14, 118.3 (issue 105): energy is paid from the counters the player has, one for each time.
   if (symbols[0] === 'E') return getSeat(state, seat).energy ?? 0;
   let n = 0;
-  while (n < 40 && planFor(state, seat, repeated(symbols, n + 1), { ability: true }) !== null) {
+  // CR 107.3f, 118.3 (Flameblast Dragon, "pay {X}{R}"): the fixed part of the cost is paid once, with the X generic mana.
+  while (
+    n < 40 &&
+    planFor(state, seat, [...plus, ...repeated(symbols, n + 1)], { ability: true }) !== null
+  ) {
     n += 1;
   }
   return n;
@@ -43,7 +52,12 @@ export function maxPayable(state: GameState, seat: SeatId, symbols: readonly str
 /** `times` payments of the effect as a cost: energy counters for the symbol {E} (CR 107.14), mana otherwise. */
 function costOf(effect: PayAnyAmount, times: number): Cost[] {
   if (effect.symbol === 'E') return [{ kind: 'energy', count: times }];
-  return [{ kind: 'mana', symbols: repeated(symbolsPerPayment(effect), times) }];
+  return [
+    {
+      kind: 'mana',
+      symbols: [...(effect.plus ?? []), ...repeated(symbolsPerPayment(effect), times)],
+    },
+  ];
 }
 
 export function runPayAmount(
@@ -52,7 +66,7 @@ export function runPayAmount(
   ins: PayAmount,
 ): StepOutcome {
   if (ins.amount === null) {
-    const payable = maxPayable(state, ins.seat, symbolsPerPayment(ins.effect));
+    const payable = maxPayable(state, ins.seat, symbolsPerPayment(ins.effect), ins.effect.plus);
     // D-257: "where X is less than or equal to the amount of life you gained": a most the effect itself gives, read as it starts.
     const cap =
       ins.effect.atMost === undefined

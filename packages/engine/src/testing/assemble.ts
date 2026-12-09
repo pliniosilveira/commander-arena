@@ -335,6 +335,7 @@ export function assemble(
       life: s.life ?? settings.startingLife,
       poison: s.poison,
       ...(s.energy > 0 ? { energy: s.energy } : {}),
+      ...(s.experience > 0 ? { experience: s.experience } : {}),
       library: zones.library[id] ?? [],
       hand: zones.hand[id] ?? [],
       graveyard: zones.graveyard[id] ?? [],

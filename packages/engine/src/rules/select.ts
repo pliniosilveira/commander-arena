@@ -1708,6 +1708,15 @@ export function resolvePlayers(
                 ).length) >= selector.atLeast,
         ),
       );
+    case 'playersWithPoison':
+      // CR 122.1, 101.4: the players of the group with at least the number of poison counters, still in the game, in the order of CR 101.4.
+      return apnapOrder(
+        state,
+        resolvePlayers(state, selector.of, ctx, targets).filter(
+          (seat) =>
+            !getSeat(state, seat).hasLost && getSeat(state, seat).poison >= selector.atLeast,
+        ),
+      );
     case 'combatDamagedThisTurn': {
       // CR 120.2a, 510.2: the players of the group dealt combat damage this turn by the permanent of the ability or by a source of the kind, as it was when it dealt it.
       const by = selector.by;
@@ -1783,6 +1792,7 @@ export function isPlayerSelector(sel: ObjectSelector | PlayerSelector): sel is P
     sel.kind === 'combatDamagedByNamed' ||
     sel.kind === 'lostLifeThisTurn' ||
     sel.kind === 'playersWithTurnCount' ||
+    sel.kind === 'playersWithPoison' ||
     sel.kind === 'lifeBelowHalfStarting' ||
     sel.kind === 'combatDamagedThisTurn' ||
     sel.kind === 'giftRecipient' ||

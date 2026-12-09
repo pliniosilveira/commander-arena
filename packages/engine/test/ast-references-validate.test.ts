@@ -134,7 +134,11 @@ describe('amounts that read an object', () => {
       // CR 119.1 (Anya): +3/+3 for each opponent whose life total is less than half their starting life total.
       'opponentsBelowHalfStartingLife',
       'playersLost',
+      // CR 122.1: the poison counters of the opponents (Corrupting Influence deck).
+      'opponentsPoisonCounters',
       'affected',
+      // CR 122.1: each creature by its own controller's poison counters (Phyresis Outbreak).
+      'affectedControllerPoison',
       'half',
       'multiple',
       'minus',

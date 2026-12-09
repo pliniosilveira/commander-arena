@@ -79,7 +79,12 @@ export function declareAttackers(
       // CR 508.1: the player who declares the attackers is the one who attacked with them (issue 279).
       attackedWith: [
         ...state.turnLog.attackedWith,
-        ...attacks.map((a) => ({ object: a.attacker, seat })),
+        ...attacks.map((a) => ({
+          object: a.attacker,
+          seat,
+          // Neyali, Suns' Vanguard: whether it was a token is kept, as a token ceases to exist (CR 111.7, 704.5d) once it has left the battlefield.
+          ...(state.objects[a.attacker]?.token ? { token: true as const } : {}),
+        })),
       ],
       // CR 508.6 (D-269): only an attack on a player is an attack on that player; one on a planeswalker or a battle is not.
       attackedPlayers: [

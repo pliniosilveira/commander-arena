@@ -813,6 +813,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:costIncrease', 'static:abilityCostIncrease'];
     case 'abilityCostReduction':
     case 'firstTargetingAbilityCostReduction':
+    case 'boastAbilityCostReduction':
     case 'graveyardAbilityCostReduction':
     case 'permanentAbilityCostReduction':
     case 'creatureAbilityCostReductionByPower':
@@ -2138,6 +2139,27 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   // "Equip abilities you activate that target enchanted creature cost {3} less to activate." (Danitha group 3, D-428, CR 601.2f, 602.2b, 702.6a).
   if (first.kind === 'abilityCostReduction')
     return lowerAbilityCostReduction(ability, first, more.length, ctx);
+  // "Boast abilities you activate cost {1} less to activate for each Dragon you control." (Draconic Destruction group 4, Dragonkin Berserker, CR 702.142a, 601.2f, 602.2b).
+  if (first.kind === 'boastAbilityCostReduction') {
+    const { statement } = ability;
+    if (more.length > 0 || statement.condition !== undefined || statement.also !== undefined) {
+      return failure(ability);
+    }
+    const blocked = missingFeatures(['ability:static', 'static:abilityCostReduction']);
+    if (blocked.length > 0) return failure(ability, blocked);
+    const amount = lowerAmount(first.amount, ctx, ability.rule);
+    if (!amount.ok) return amount;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'static',
+          static: { kind: 'abilityCostReduction', abilities: 'boast', amount: amount.value },
+        },
+      ],
+      rule: ability.rule,
+    };
+  }
   // "The first activated ability you activate during your turn that targets a creature you control costs {2} less to activate." (Limit Break deck, Professor Hojo, CR 601.2f, 602.2b).
   if (first.kind === 'firstTargetingAbilityCostReduction') {
     const { statement } = ability;
