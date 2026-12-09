@@ -270,7 +270,10 @@ describe('the pronoun "it" in a trigger about ~ is ~ (D-082 follow-up)', () => {
       stoppedAt: 'that creature.',
     });
     expect(
-      dropped('Whenever another creature you control enters, regenerate that creature.', 'creature'),
+      dropped(
+        'Whenever another creature you control enters, regenerate that creature.',
+        'creature',
+      ),
     ).toMatchObject({ reason: 'unrecognised', stoppedAt: 'that creature.' });
   });
 
