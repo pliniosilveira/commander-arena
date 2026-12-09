@@ -1614,6 +1614,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
     case 'transforms':
     case 'finalChapterResolves':
     case 'explores':
+    case 'fights':
     case 'turnedFaceUp':
     case 'blocks':
     case 'becomesBlocked':
@@ -2503,6 +2504,7 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
     case 'transforms':
     case 'finalChapterResolves':
     case 'explores':
+    case 'fights':
     case 'turnedFaceUp':
     case 'blocks':
     case 'becomesBlocked':
@@ -3577,6 +3579,10 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           `${path}.equip`,
           'equip is written by the engine for the Equip keyword: a card writes the keyword',
         );
+      }
+      // CR 702.142a: the Boast marker, which a card data may write.
+      if (a.boast !== undefined && a.boast !== true) {
+        issue(out, `${path}.boast`, 'boast must be true when present');
       }
       if (a.activateOnlyIf !== undefined) {
         checkCondition(a.activateOnlyIf, `${path}.activateOnlyIf`, out);

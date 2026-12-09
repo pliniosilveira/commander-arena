@@ -23,6 +23,7 @@ import { STATIC_ATTACHED_BECOMES_WITH_ABILITY } from './attached-becomes-ability
 import { ATTACHED_CONDITION_STATIC_RULES } from './attached-conditions';
 import { BESTOW_PT_STATIC_RULES } from './bestow-pt';
 import { BLOCK_POWER_STATIC_RULES } from './block-power';
+import { BOAST_COST_REDUCTION_STATIC_RULES } from './boast-cost-reduction';
 import { CANT_BE_SACRIFICED_STATIC_RULES } from './cant-be-sacrificed';
 import { STATIC_CAST_FROM_HAND_FREE, STATIC_CAST_ONCE_EACH_TURN } from './cast-once';
 import { CAST_ONLY_DURING_STATIC_RULES } from './cast-only-during';
@@ -252,6 +253,8 @@ export const STATIC_RULES = [
   ...POWER_LESS_GOADED_STATIC_RULES,
   // Issue 26 (the Danitha deck, D-428): "Equip abilities you activate that target enchanted creature cost {3} less to activate."
   ...DANITHA_G3_STATIC_RULES,
+  // Draconic Destruction deck, group 4 (Dragonkin Berserker): "Boast abilities you activate cost {1} less to activate for each Dragon you control."
+  ...BOAST_COST_REDUCTION_STATIC_RULES,
   // Limit Break deck, group 4 (Professor Hojo): "The first activated ability you activate during your turn that targets a creature you control costs {2} less to activate."
   ...LIMIT_BREAK_G4_STATIC_RULES,
   ...GRAND_LARCENY_C_STATIC_RULES,

@@ -3604,14 +3604,16 @@ export type Effect =
    * the controller of the spell or ability that triggers each time that permanent deals combat damage, about that object only (CR 603.7c: it still triggers when the permanent changes
    * controller; it is the controller of the ability who is "you"). Left out, `to` is a player and the ability ends with the combat; `to` `any` is any recipient, once for each
    * permanent in each combat damage event however many objects and players it damages (CR 510.2: the damage of one step is dealt at once), and `until` `yourNextTurn` ends it as the
-   * next turn of the controller begins (CR 500.1), whether or not the source of the ability is still on the battlefield. `effect` runs each time, with the controller as "you".
+   * next turn of the controller begins (CR 500.1), whether or not the source of the ability is still on the battlefield. `to` `playerOrPlaneswalker` with `until` `endOfTurn`
+   * ("Choose target creature you control. Whenever that creature deals combat damage to a player or planeswalker this turn, draw that many cards.", Hunter's Insight; CR 603.7c, 514.2):
+   * the ability ends with the turn and triggers once for each player or planeswalker the permanent damages; `triggerDamage` is that damage. `effect` runs each time, with the controller as "you".
    */
   | {
       readonly kind: 'delayedCombatDamage';
       readonly objects: ObjectSelector;
       readonly effect: Effect;
-      readonly to?: 'any';
-      readonly until?: 'yourNextTurn';
+      readonly to?: 'any' | 'playerOrPlaneswalker';
+      readonly until?: 'yourNextTurn' | 'endOfTurn';
     }
   | { readonly kind: 'sequence'; readonly effects: readonly Effect[] }
   /**
@@ -4454,6 +4456,11 @@ export type Effect =
        * the cost (numbers and colors, no X or hybrid), paid as many times as the controller chooses, from none to as many times as they could pay now.
        */
       readonly cost?: readonly string[];
+      /**
+       * "You may pay {X}{R}. If you do, ..." (Flameblast Dragon, CR 107.3f, 118.1): mana paid once, on top of the X generic mana (the number of times `symbol` is paid). Numbers and colors, no X.
+       * The most X is what the controller could pay after it.
+       */
+      readonly plus?: readonly string[];
       readonly atMost?: Amount;
       readonly reflexive?: {
         readonly targets?: readonly TargetSpec[];
@@ -8438,6 +8445,12 @@ export type Trigger =
    */
   | { readonly kind: 'finalChapterResolves'; readonly what: TriggerSubject }
   /**
+   * "Whenever a creature you control fights" (CR 701.14, 603.2; Foe-Razer Regent): a creature fought (the event `fought`), once for each creature of the two that matches `what`, so two
+   * creatures you control that fight each other trigger it twice. It triggers also when a fighter has left the battlefield by the time the trigger is checked (it is read as it was).
+   * `triggerSubject` is the creature that fought; "it" in the effect names it.
+   */
+  | { readonly kind: 'fights'; readonly what: TriggerSubject }
+  /**
    * "Whenever a creature you control explores", "... explores a land card", "... explores a nonland card" (CR 701.44a, 603.2): a permanent explored (the event `explored`), once for
    * each time it explores. It triggers also when the permanent has left the battlefield before the effect told it to explore (it is read as it was). `revealed`: only when the card
    * revealed was a land card (`land`) or a nonland card (`nonland`; no card revealed counts as nonland, since the permanent gets the counter). `triggerSubject` is the exploring permanent.
@@ -12019,6 +12032,16 @@ export type StaticEffect =
       readonly amount: Amount;
     }
   /**
+   * "Boast abilities you activate cost {1} less to activate for each Dragon you control." (Dragonkin Berserker, CR 702.142a, 601.2f, 602.2b, 118.7): a static ability of a permanent on
+   * the battlefield that takes `amount` generic mana off the generic part of the first mana cost of every Boast ability (`boast: true`) its controller activates, whatever permanent it is
+   * on. Worked out as the ability is activated, with the other reductions (the amount is read then); never below zero, only the generic part, and the reductions of several permanents add up.
+   */
+  | {
+      readonly kind: 'abilityCostReduction';
+      readonly abilities: 'boast';
+      readonly amount: Amount;
+    }
+  /**
    * "Plotting cards from your hand costs {2} less." (Doc Aurlock, Grizzled Genius, CR 702.170a, 118.7): a static ability of a permanent on the battlefield that takes
    * `amount` generic mana off the generic part of the plot cost of each card its controller plots from their hand. Plotting is a special action, not a spell or an ability, so
    * this is no `costReduction`; it never takes the cost below zero and changes no colored mana, and every instance applies.
@@ -12968,6 +12991,11 @@ export type Ability =
        * a card never does (`validateCard` refuses it).
        */
       readonly equip?: true;
+      /**
+       * The ability is a Boast ability (CR 702.142a: "Boast — [Cost]: [Effect]"): what `abilityCostReduction` of `boast` names. The parser writes it with the restriction and the
+       * once-a-turn limit the keyword adds; it changes nothing else about the ability.
+       */
+      readonly boast?: true;
     }
   /** A mana ability (CR 605.1a): no target, produces mana, not a loyalty ability. */
   | ManaAbility;

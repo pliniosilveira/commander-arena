@@ -2089,13 +2089,18 @@ export interface IrSentence extends IrNode {
       | 'creatureDies'
       | 'permanentEnters'
       | 'creatureBlocks'
-      | 'combatDamageUntilNextTurn';
+      | 'combatDamageUntilNextTurn'
+      | 'combatDamageThatCreatureTurn';
     /**
      * `combatDamageUntilNextTurn` (Tamiyo, Field Researcher; CR 603.7, 603.7c, 510.2, 500.1): "Until your next turn, whenever either of those creatures deals combat damage, you draw a
      * card": a delayed ability for each creature the target slot before it chose, until the next turn of the controller. `those` is `several` for "either of those creatures" and `one` for
      * "that creature": the lowering finds the target slot it names, of up to that many creatures.
      */
     readonly those?: 'one' | 'several';
+    /**
+     * `combatDamageThatCreatureTurn` (Hunter's Insight; CR 603.7, 603.7c, 514.2): "Choose target creature you control. Whenever that creature deals combat damage to a player or planeswalker this
+     * turn, draw that many cards.": a delayed ability for the turn about the creature the one target slot before it chose.
+     */
     /**
      * `combatDamageToThatPlayer` (issue 144, CR 603.7, 603.7c, 510.3a): "Whenever a creature you control deals combat damage to that player this turn, create a tapped
      * Treasure token": a delayed ability for the turn, about the one player the spell's target named before it (the lowering finds that target).
@@ -2559,6 +2564,8 @@ export type IrStaticEffect =
   // "Equip abilities you activate that target enchanted creature cost {3} less to activate." (D-428, CR 601.2f, 602.2b, 702.6a): the generic mana taken off
   // Helitrooper: "that target ~" (`targetsSelf`): the creature with the ability, not the permanent an Aura enchants.
   | { readonly kind: 'abilityCostReduction'; readonly amount: number; readonly targetsSelf?: true }
+  // "Boast abilities you activate cost {1} less to activate for each Dragon you control." (Draconic Destruction deck, group 4, Dragonkin Berserker, CR 702.142a, 601.2f, 602.2b): the amount of generic mana taken off.
+  | { readonly kind: 'boastAbilityCostReduction'; readonly amount: IrAmount }
   // "The first activated ability you activate during your turn that targets a creature you control costs {2} less to activate." (Limit Break deck, Professor Hojo, CR 601.2f, 602.2b)
   | { readonly kind: 'firstTargetingAbilityCostReduction'; readonly amount: number }
   /** "Plotting cards from your hand costs {2} less." (Doc Aurlock, Grizzled Genius, CR 702.170a): the engine's `plotCostReduction`, generic mana only. */

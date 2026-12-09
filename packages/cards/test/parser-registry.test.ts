@@ -1467,6 +1467,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Narci, Fable Singer (issue 131).
   'trigger.final-chapter-resolves': whenever,
   'trigger.explores': whenever,
+  'trigger.fights': whenever,
   'amount.cards-in-hand-of-that-player': permanent(
     (e) => `At the beginning of each end step, ~ deals damage to each opponent ${e}.`,
   ),
@@ -1937,6 +1938,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.all-enchanted': spell((e) => `Destroy ${e}.`),
   'noun.all-not-legendary': spell((e) => `Destroy ${e}.`),
   'static.equip-cost-reduction': asIs,
+  'static.boast-ability-cost-reduction': asIs,
   // Stage P52 (D-210): the players an effect asks, and what the instructions before them did.
   // Issue 26 (the Danitha deck, D-403): the condition of the second sentence of an offer to put a card onto the battlefield.
   'condition.you-dont-put-it-onto-battlefield': spell(

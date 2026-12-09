@@ -55,7 +55,8 @@ export function adjustedAbility(
   const taxed = untargetedIncreaseFor(state, seat);
   // D-461: the reduction of a permanent's static ability for the activated abilities of cards in a graveyard.
   const { by: staticsBy, floor } = objectsReductionFor(state, seat, source);
-  let byStatics = staticsBy;
+  // CR 702.142a (Dragonkin Berserker): the Boast abilities of the activator cost less.
+  let byStatics = staticsBy + boastReductionFor(state, seat, ability);
   if (
     !worked &&
     ability.costReducedIf === undefined &&
@@ -122,6 +123,22 @@ function objectsReductionFor(
     }
   }
   return { by, floor };
+}
+
+/**
+ * "Boast abilities you activate cost {1} less to activate for each Dragon you control" (Dragonkin Berserker, CR 702.142a, 601.2f, 602.2b): how much the generic mana of this ability
+ * goes down for `seat` activating it, from the permanents of `seat` with an `abilityCostReduction` of `boast` when the ability is a Boast ability. The amount is read for the controller
+ * of the permanent that has the static ability; the reductions of several permanents add up.
+ */
+function boastReductionFor(state: GameState, seat: SeatId, ability: ActivatedAbility): number {
+  if (ability.boast !== true) return 0;
+  let total = 0;
+  for (const s of abilityReductionSources(state)) {
+    if (s.boast !== true || controllerOf(state, s.object) !== seat) continue;
+    const ctx = { controller: seat, source: s.object.id };
+    total += Math.max(0, amountOf(state, s.amount, ctx, []));
+  }
+  return total;
 }
 
 /** How much mana a cost has (CR 107.4): a generic number counts its value, any other symbol one, X nothing. */

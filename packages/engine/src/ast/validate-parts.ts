@@ -9383,6 +9383,16 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         scope.thisWay?.includes('exiledCreatures') === true,
         scope.graveyardCardTrigger === true,
       );
+      // Foe-Razer Regent (CR 603.7c): the permanent the trigger is about exists only in an ability with such a subject.
+      if (e.effect?.kind === 'addCounters' && kindOf(e.effect.objects) === 'triggerSubject') {
+        checkSubjectRef(
+          e.effect.objects as ObjectRef,
+          'permanent',
+          `${path}.effect.objects`,
+          scope,
+          out,
+        );
+      }
       // Depthshaker Titan (CR 603.7c): the delayed sacrifice of the targets of the ability names a target slot the ability declares.
       if (
         (e.effect?.kind === 'sacrifice' || e.effect?.kind === 'phaseOut') &&
@@ -9636,7 +9646,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'delayedCombatDamage':
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);
-      checkEffect(e.effect, `${path}.effect`, { ...scope, targets: new Map() }, out);
+      // CR 510.2 (Hunter's Insight): with `to` `playerOrPlaneswalker` the ability reads the combat damage it triggered for ("draw that many cards", `triggerDamage`).
+      checkEffect(
+        e.effect,
+        `${path}.effect`,
+        {
+          ...scope,
+          targets: new Map(),
+          ...(e.to === 'playerOrPlaneswalker' ? { triggerDamage: true } : {}),
+        },
+        out,
+      );
       break;
     case 'delayedCast':
       checkDelayedCast(e, path, scope, out);

@@ -28,6 +28,8 @@ export const EFFECT_SHUFFLE_GRAVEYARD_CARDS = defineRule<Clauses>({
     'target player shuffles up to three target cards from their graveyard into their library',
     'target player shuffles up to two target cards from their graveyard into their library',
     'target player shuffles target card from their graveyard into their library',
+    // Loaming Shaman (CR 115.1, 601.2c): none to all of the cards of that graveyard.
+    'target player shuffles any number of target cards from their graveyard into their library',
   ],
   rejects: [
     'target player shuffles up to three target cards from your graveyard into their library',
@@ -36,6 +38,8 @@ export const EFFECT_SHUFFLE_GRAVEYARD_CARDS = defineRule<Clauses>({
     'target player shuffles up to three cards from their graveyard into their library',
     'target player shuffles up to one target cards from their graveyard into their library',
     'target player shuffles three target cards from their graveyard into their library',
+    'target player shuffles any number of cards from their graveyard into their library',
+    'target player shuffles any number of target cards from a graveyard into their library',
     'target opponent shuffles up to three target cards from their graveyard into their library',
     'target player shuffles up to three target cards from their graveyard into their library and draws a card',
     'target player shuffles their graveyard into their library',
@@ -51,6 +55,7 @@ export const EFFECT_SHUFFLE_GRAVEYARD_CARDS = defineRule<Clauses>({
       literal(' shuffles '),
       spanned(
         choice(
+          map(literal('any number of target cards'), () => 0),
           map(
             sequence(
               literal('up to '),
@@ -68,17 +73,30 @@ export const EFFECT_SHUFFLE_GRAVEYARD_CARDS = defineRule<Clauses>({
       verb: 'shuffleGraveyardCards',
       args: {
         player,
-        cards: {
-          kind: 'noun',
-          det: 'target',
-          filter: { zone: 'graveyard', card: true, raw: 'cards from their graveyard' },
-          count: { kind: 'number', value: cards.value, span: cards.span },
-          upTo: cards.value > 1,
-          plural: cards.value > 1,
-          other: false,
-          span: cards.span,
-          rule: ID,
-        },
+        cards:
+          cards.value === 0
+            ? {
+                kind: 'noun',
+                det: 'target',
+                filter: { zone: 'graveyard', card: true, raw: 'cards from their graveyard' },
+                anyNumber: true,
+                upTo: false,
+                plural: true,
+                other: false,
+                span: cards.span,
+                rule: ID,
+              }
+            : {
+                kind: 'noun',
+                det: 'target',
+                filter: { zone: 'graveyard', card: true, raw: 'cards from their graveyard' },
+                count: { kind: 'number', value: cards.value, span: cards.span },
+                upTo: cards.value > 1,
+                plural: cards.value > 1,
+                other: false,
+                span: cards.span,
+                rule: ID,
+              },
       },
     }),
   ),

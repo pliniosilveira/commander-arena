@@ -1,5 +1,5 @@
 {
-  "parserVersion": 270,
+  "parserVersion": 271,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -525,6 +525,14 @@
       "reasons": [],
       "ast": "ed661185"
     },
+    "05b6f9e3-9acd-43a6-acff-caa811aaf0a1": {
+      "name": "Akoum Hellkite",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "9776244e"
+    },
     "05c5f17e-40f9-4259-9b03-03683e1c5ba6": {
       "name": "Tuvok, Chief Tactical Officer",
       "group": "acceptance",
@@ -652,6 +660,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "0047b40f"
+    },
+    "06b77a80-4968-4385-960a-fb66bb4faa94": {
+      "name": "Dragonkin Berserker",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "31e73259"
     },
     "06bb4272-25d1-46db-8585-15f919267e1e": {
       "name": "One with the Multiverse",
@@ -4322,6 +4338,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "e862b667"
+    },
+    "3180ee4f-66d7-4b73-bc10-9ee0c790ec18": {
+      "name": "Flameblast Dragon",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "63983b6e"
     },
     "31851cb6-0caf-4575-aa5e-41aeadccafc1": {
       "name": "Cait Sith, Fortune Teller",
@@ -11748,6 +11772,14 @@
       "reasons": [],
       "ast": "123ec85a"
     },
+    "80c26f58-04b0-4db0-b84e-9b136609abe0": {
+      "name": "Sarkhan, the Dragonspeaker",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "79caa4da"
+    },
     "80e9a42e-f4f4-4bfc-91a2-ad124737dca2": {
       "name": "Deep Forest Hermit",
       "group": "acceptance",
@@ -15062,6 +15094,14 @@
       "reasons": [],
       "ast": "b328329f"
     },
+    "a3f2c946-409f-4093-b4db-c954d3480a72": {
+      "name": "Runehorn Hellkite",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "a024a51c"
+    },
     "a41e632f-9d36-44d2-b1dd-e17df0d2486e": {
       "name": "Breathkeeper Seraph",
       "group": "acceptance",
@@ -15782,6 +15822,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "1298ec39"
+    },
+    "ac844303-487b-49e9-9170-02892153ca6a": {
+      "name": "Provoke the Trolls",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "8c498760"
     },
     "ac8952c9-bd30-48cd-b964-7e6271f9cbc8": {
       "name": "Sephara, Sky's Blade",
@@ -17531,6 +17579,14 @@
       "reasons": [],
       "ast": "3f14f6aa"
     },
+    "c02ed1b7-1f8d-4196-a9b6-65e1b5a763d7": {
+      "name": "Mordant Dragon",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "aea398de"
+    },
     "c0636d16-671c-4e80-af8c-67d80d2cd979": {
       "name": "Irregular Cohort",
       "group": "acceptance",
@@ -18899,6 +18955,14 @@
       "reasons": [],
       "ast": "76d86017"
     },
+    "cf7352bf-3971-4bb7-88b9-65ab9a219289": {
+      "name": "Loaming Shaman",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "42b02556"
+    },
     "cf747d6e-05ae-484d-9e72-1d0fb71fd4ff": {
       "name": "Solemn Recruit",
       "group": "acceptance",
@@ -18914,6 +18978,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "68e242c3"
+    },
+    "cf8a0782-f545-445e-abac-d9063dad696b": {
+      "name": "Hunter's Insight",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "65726156"
     },
     "cf9190e0-6f53-44fb-8afa-c16f5bf9829e": {
       "name": "Moonstone Eulogist",
@@ -20521,7 +20593,7 @@
       "status": "supported",
       "unparsed": [],
       "reasons": [],
-      "ast": "2257864b"
+      "ast": "42f6982a"
     },
     "e0cef79c-ad47-4cbc-9d73-a913e487ccb7": {
       "name": "Garruk, Cursed Huntsman",
@@ -20594,6 +20666,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "7c8b84dc"
+    },
+    "e1a776d2-fb3a-4215-a14e-4b6e9bda95df": {
+      "name": "Hunter's Prowess",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "49aa5b8a"
     },
     "e1c9783a-1d1b-40d7-872e-0ca11b229ce6": {
       "name": "Uthros Research Craft",
@@ -21035,6 +21115,14 @@
       "reasons": [],
       "ast": "33c58d3f"
     },
+    "e7dd3e2c-34a5-4097-b6d1-2ccd097fe57f": {
+      "name": "Foe-Razer Regent",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "12f884ed"
+    },
     "e7dfe47f-41fc-4071-9ad3-96cd8d9be52e": {
       "name": "Gylwain, Casting Director",
       "group": "acceptance",
@@ -21187,6 +21275,14 @@
       "reasons": [],
       "ast": "f024826f"
     },
+    "e958144e-01bc-46ff-8f56-ddf2eb098630": {
+      "name": "Thundermaw Hellkite",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "0058d1e3"
+    },
     "e97f9c2b-b41e-4f36-9245-77c0ac125647": {
       "name": "Bloodghast",
       "group": "acceptance",
@@ -21275,6 +21371,14 @@
       "reasons": [],
       "ast": "f9c9a0d3"
     },
+    "eab71e4e-27c3-4c41-b95f-259c1d14b97a": {
+      "name": "Dragon Mage",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "57f744e5"
+    },
     "ead4c01a-e2ae-49c9-95d9-651d81005907": {
       "name": "Satyr Wayfinder",
       "group": "acceptance",
@@ -21314,6 +21418,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "042fc0bd"
+    },
+    "eb287c04-97f5-4e47-beb1-66cc7d15e748": {
+      "name": "Atarka Monument",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "8ec816a3"
     },
     "eb56141a-eb43-40e9-8ff1-e0ef5424f6a4": {
       "name": "Subjugate the Hobbits",
@@ -23299,8 +23411,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2632,
-      "total": 2645
+      "supported": 2646,
+      "total": 2659
     }
   }
 }
