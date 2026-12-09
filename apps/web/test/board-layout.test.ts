@@ -470,20 +470,23 @@ describe('attacksOf', () => {
     { attacker: 'o1' as ObjectView['id'], target: { kind: 'player' as const, seat: 1 } },
   ];
   test('before the attack is declared, each pick is a pending arrow to the life of the player', () => {
-    const view = { combat: null } as unknown as GameView;
+    const view = { combat: null, battlefield: [] } as unknown as GameView;
     expect(attacksOf(view, pick)).toEqual([
       {
         key: 'o1>p1',
         attacker: '.u-ground .board-field [data-object-id="o1"]',
         target: '.u-ground .board-life[data-seat="1"]',
         blocked: false,
+        tramples: false,
         pending: true,
+        aiming: false,
       },
     ]);
     expect(attacksOf(view)).toEqual([]);
   });
   test('once declared, the combat draws the arrows and the picks are gone', () => {
     const view = {
+      battlefield: [],
       combat: {
         attackers: [
           { object: 'o2', target: { kind: 'player', seat: 2 }, blocked: false, blockedBy: [] },
