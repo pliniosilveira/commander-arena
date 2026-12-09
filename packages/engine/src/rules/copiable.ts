@@ -15,7 +15,7 @@
 import type { Ability } from '../ast/types';
 import type { CardDefinition, CardFace } from '../cards/definition';
 import { definitionOf, printedCard } from '../state/ops';
-import type { CopiableValues, GameObject, GameState } from '../state/types';
+import type { CopiableValues, GameObject, GameState, MergedComponent } from '../state/types';
 import { effectsOn } from './derive-layers';
 import { faceDownValuesOf, isFaceDown } from './face-down';
 import {
@@ -106,6 +106,11 @@ function valuesOfToken(token: NonNullable<GameObject['token']>, back = false): C
  */
 function printedValues(state: GameState, obj: GameObject): CopiableValues {
   if (obj.token) return valuesOfToken(obj.token, obj.face === 1);
+  return printedCardValues(state, obj);
+}
+
+/** What the card of `obj` (the one its `card` or `copyOf` names) prints at the face `obj` has up. */
+function printedCardValues(state: GameState, obj: GameObject): CopiableValues {
   // A copy of a spell has the printed values of the face it copies (CR 707.10, 707.2; D-129).
   const card = printedCard(obj);
   if (card === null) return NOTHING;
@@ -144,10 +149,74 @@ export function valuesToCopy(state: GameState, obj: GameObject): CopiableValues 
 
 /** The printed values with the copy effects and the doors of a Room, before what a level, counters or a designation gate; null for a face-down permanent. */
 function valuesBeforeCounters(state: GameState, obj: GameObject): CopiableValues | null {
-  let values = printedValues(state, obj);
+  const values =
+    obj.merged !== undefined && obj.merged.length > 1
+      ? mergedValues(state, obj, obj.merged)
+      : copiedValues(state, obj, printedValues(state, obj));
+  return inPlayValues(obj, values);
+}
+
+/** The values after the copy effects on `obj` have been applied to `printed` (layer 1, CR 613.2a), in timestamp order. */
+function copiedValues(state: GameState, obj: GameObject, printed: CopiableValues): CopiableValues {
+  let values = printed;
   for (const effect of effectsOn(state, obj.id)) {
     if (effect.change.kind === 'copy') values = effect.change.values;
   }
+  return values;
+}
+
+/**
+ * CR 730.2a, 702.140e, 613.7 (Mutate): the copiable values of a merged permanent. They start from what the component that was the permanent before any merge prints; then each copy
+ * effect and each merge, in timestamp order, applies as a copiable effect (CR 730.2a: "a copiable effect whose timestamp is the time the objects merged"). A merge over replaces the
+ * characteristics with those of the new component (CR 730.2a: only the topmost component's) and keeps the abilities of every component (CR 702.140e); a merge under keeps what the permanent
+ * had and adds the abilities of the new component; a copy effect replaces everything it copies (CR 707.2), the abilities of the components too, as the copy effect is later. Never stored.
+ */
+function mergedValues(
+  state: GameState,
+  obj: GameObject,
+  parts: readonly MergedComponent[],
+): CopiableValues {
+  const base = parts.find((part) => part.mergedAt === undefined) ?? parts[parts.length - 1];
+  let values = base === undefined ? NOTHING : valuesOfComponent(state, obj, base);
+  type Step =
+    | { readonly at: number; readonly copy: CopiableValues }
+    | { readonly at: number; readonly part: MergedComponent };
+  const steps: Step[] = [];
+  for (const effect of effectsOn(state, obj.id)) {
+    if (effect.change.kind === 'copy') {
+      steps.push({ at: effect.timestamp, copy: effect.change.values });
+    }
+  }
+  for (const part of parts) {
+    if (part.mergedAt !== undefined) steps.push({ at: part.mergedAt, part });
+  }
+  steps.sort((a, b) => a.at - b.at);
+  for (const step of steps) {
+    if ('copy' in step) {
+      values = step.copy;
+      continue;
+    }
+    const added = valuesOfComponent(state, obj, step.part);
+    values =
+      step.part.over === true
+        ? { ...added, abilities: [...added.abilities, ...values.abilities] }
+        : { ...values, abilities: [...values.abilities, ...added.abilities] };
+  }
+  return values;
+}
+
+/** The values a component of a merged permanent prints: its token's definition, or its card's face. */
+function valuesOfComponent(
+  state: GameState,
+  obj: GameObject,
+  part: MergedComponent,
+): CopiableValues {
+  if (part.token !== null) return valuesOfToken(part.token, part.face === 1);
+  return printedCardValues(state, { ...obj, card: part.card, token: null, face: part.face });
+}
+
+/** The values a permanent has in play: a face-down one has none of its own (null), a Room's locked half is blanked. */
+function inPlayValues(obj: GameObject, values: CopiableValues): CopiableValues | null {
   // Layer 1b (CR 613.2b, 708.2, 708.10): a face-down permanent has the characteristics of the rules for face-down permanents, applied after the copy effects, so one
   // that became a copy keeps them and one that is copied is copied as it is (CR 707.2).
   if (isFaceDown(obj)) return null;

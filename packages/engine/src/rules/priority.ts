@@ -52,6 +52,8 @@ const ALTERNATIVES = [
   'evoke',
   'dash',
   'bestow',
+  // CR 702.140a: Mutate.
+  'mutate',
   'spectacle',
   'freerunning',
   'morph',

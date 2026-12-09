@@ -21,6 +21,8 @@ const LAYOUT_FACES: Readonly<Record<string, { layout: CardLayout; faces: number 
   meld: { layout: 'meld', faces: 1 },
   // CR 711 (Leveler Cards): one face; the level symbols are lines of its text ("LEVEL 2-5", its power and toughness box, its abilities), read by the face parser.
   leveler: { layout: 'leveler', faces: 1 },
+  // CR 702.140: Scryfall's `mutate` layout is a creature card with Mutate; the engine has no layout of its own for it, the keyword is the cost.
+  mutate: { layout: 'normal', faces: 1 },
 };
 
 export interface ResolvedLayout {

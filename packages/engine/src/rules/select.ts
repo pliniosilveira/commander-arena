@@ -44,6 +44,7 @@ import { abilitiesHaveKeyword } from './keywords';
 import { manaValueOfCost } from './mana-value';
 import { commanderCardOf, successorsOf } from './melded';
 import { isModified } from './modified';
+import { MUTATE_TARGET_ID } from './mutate-target';
 import { hasNoAbilities, hasNoManaAbilities } from './no-abilities';
 import { playerCanBeTargetedBy } from './player-protection';
 import { playerStatOf } from './player-stat';
@@ -1020,15 +1021,20 @@ function legalTargetsOf(state: GameState, spec: TargetSpec, ctx: SelectContext):
   }
   const filter = spec.what.filter;
   const zone = filter.zone ?? (filter.stackKind ? 'stack' : 'battlefield');
+  // CR 702.140a (Mutate): a slot the engine makes itself may name the owner of its objects ("a non-Human creature with the same owner as this spell"); card text never does (`validateCard`).
+  const ownedCtx =
+    filter.owner === undefined || specId !== MUTATE_TARGET_ID
+      ? ctx
+      : { ...ctx, owners: resolvePlayers(state, filter.owner, ctx, ctx.targets ?? []) };
   for (const id of objectsInZone(state, zone)) {
     const obj = getObject(state, id);
     // A spell or ability on the stack never targets itself while it is being put there.
     if (obj.zone === 'stack' && (id === ctx.source || id === ctx.stackObject)) continue;
     const matchingContext =
       filter.manaValueAtMost === undefined && filter.manaValueBelow === undefined
-        ? ctx
+        ? ownedCtx
         : {
-            ...ctx,
+            ...ownedCtx,
             targets: [...(ctx.targets ?? []), { kind: 'object' as const, id, specId }],
           };
     if (

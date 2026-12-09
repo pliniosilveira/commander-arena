@@ -904,6 +904,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'becomesMonstrous',
     // CR 701.27e: "When this creature transforms into ~".
     'transforms',
+    // CR 702.140d: "Whenever this creature mutates".
+    'mutates',
     // CR 714.2d (Narci, Fable Singer): "Whenever the final chapter ability of a Saga you control resolves".
     'finalChapterResolves',
     // CR 701.44a: "Whenever a creature you control explores".
@@ -2643,6 +2645,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'evoke',
     'dash',
     'bestow',
+    // CR 702.140: Mutate.
+    'mutate',
     'spectacle',
     'freerunning',
     'escape',
@@ -4482,6 +4486,7 @@ export const CAST_ALTERNATIVE_KINDS = [
   'evoke',
   'dash',
   'bestow',
+  'mutate',
   'spectacle',
   'freerunning',
   'escape',
@@ -4999,6 +5004,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   becomesUntapped: true,
   becomesMonstrous: true,
   transforms: true,
+  mutates: true,
   finalChapterResolves: true,
   explores: true,
   fights: true,

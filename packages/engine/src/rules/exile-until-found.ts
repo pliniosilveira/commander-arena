@@ -10,7 +10,7 @@ import type { ObjectId } from '../ids';
 import { shuffle } from '../rng';
 import type { GameEvent } from '../state/events';
 import { getSeat } from '../state/ops';
-import type { ChosenTarget, GameState, ResolutionContext } from '../state/types';
+import type { ChosenTarget, GameState, Instruction, ResolutionContext } from '../state/types';
 import { moveInstructions } from './effect-support';
 import { apnapOrder, matchesFilter, resolvePlayers, type SelectContext } from './select';
 import { done, type StepOutcome } from './step-outcome';
@@ -65,6 +65,35 @@ export function runExileUntilFound(
     }
   }
   // CR 701.13, 401.4, 110.2a (Venture Forth): the card found goes onto the battlefield, the others on the bottom of the library in a random order (the seeded generator's).
+  // CR 701.13, 608.2d, 110.2a (Illuna, Apex of Wishes): the card found goes onto the battlefield or into the hand, as its controller chooses; the other cards stay exiled.
+  if (effect.outcome?.found === 'battlefieldOrHand') {
+    const moved = { kind: 'moved' } as const;
+    const choose: Instruction[] =
+      found.length === 0
+        ? []
+        : [
+            {
+              kind: 'chooseOne',
+              options: [
+                {
+                  label: 'Put it onto the battlefield',
+                  effect: {
+                    kind: 'moveToZone',
+                    objects: moved,
+                    to: 'battlefield',
+                    controller: 'you',
+                  },
+                },
+                {
+                  label: 'Put it into your hand',
+                  effect: { kind: 'moveToZone', objects: moved, to: 'hand' },
+                },
+              ],
+              chosen: null,
+            },
+          ];
+    return { ...done(next, events, choose), lastMoved: found };
+  }
   if (effect.outcome !== undefined) {
     const rest = exiled.filter((id) => !found.includes(id));
     const [order, rng] = shuffle(rest, next.rng);

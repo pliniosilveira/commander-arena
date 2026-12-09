@@ -862,13 +862,9 @@ export function runInstruction(
       return { state, events: [], front: [], needs: result.decision };
     }
     // CR 400.7j: later parts of the effect can find the new object ("then return it").
-    // CR 712.21c (D-277): a melded permanent that left became two cards, and "it" finds both: the same is done to each.
+    // CR 712.21c, 730.3c (D-277): a melded or merged permanent that left became more than one object, and "it" finds all of them: the same is done to each.
     const movedObjects =
-      result.newObject === null
-        ? []
-        : result.alsoNewObject === undefined
-          ? [result.newObject]
-          : [result.newObject, result.alsoNewObject];
+      result.newObject === null ? [] : [result.newObject, ...(result.alsoNewObjects ?? [])];
     const lastMoved =
       instruction.notMoved === true
         ? (res.lastMoved ?? [])

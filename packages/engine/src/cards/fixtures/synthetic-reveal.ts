@@ -97,6 +97,16 @@ export const SYNTHETIC_REVEAL_LIST: readonly CardDefinition[] = [
       put: 'hand',
     },
   ),
+  sorcery(
+    'SYNTHETIC Wish Dig',
+    'Exile cards from the top of your library until you exile a nonland permanent card. Put that card onto the battlefield or into your hand.',
+    {
+      kind: 'exileUntilFound',
+      players: { kind: 'you' },
+      filter: { notTypes: ['land', 'instant', 'sorcery'] },
+      outcome: { found: 'battlefieldOrHand', rest: 'exile' },
+    },
+  ),
   scout('SYNTHETIC Land Scout', false),
   scout('SYNTHETIC Tapped Scout', true),
 ];

@@ -30,6 +30,7 @@ export function runTurnFaceDown(
     if (obj === undefined || obj.zone !== 'battlefield' || obj.card === null) continue;
     if (isFaceDown(obj)) continue; // CR 708.2b
     if (obj.meldedWith !== undefined || isDoubleFaced(definitionOf(next, obj.card))) continue; // CR 712.16
+    if (obj.merged !== undefined) continue; // CR 730.2f, 730.2j: a merged permanent is not turned face down (docs/ROADMAP.md)
     next = setObject(next, withFaceDown(next, obj, 'morph'));
     events.push({ kind: 'turnedFaceDown', seat: controllerOf(next, obj), object: id });
     turned += 1;

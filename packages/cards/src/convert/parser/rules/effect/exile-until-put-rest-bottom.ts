@@ -52,4 +52,49 @@ export const EFFECT_EXILE_UNTIL_PUT_REST_BOTTOM = defineRule<Clauses>({
   ),
 });
 
-export const EXILE_UNTIL_PUT_REST_BOTTOM_EFFECT_RULES = [EFFECT_EXILE_UNTIL_PUT_REST_BOTTOM];
+const ID_EITHER = 'effect.exile-until-put-battlefield-or-hand';
+
+/**
+ * `effect.exile-until-put-battlefield-or-hand`: "Exile cards from the top of your library until you exile a nonland permanent card. Put that card onto the battlefield or into your hand."
+ * (Illuna, Apex of Wishes, CR 701.13, 608.2d, 110.2a). The two sentences are one instruction, kept together by the segmenter; the other exiled cards stay exiled. Not read: another
+ * player, "may", another place for the card, the rest anywhere, a second instruction in the same text.
+ */
+export const EFFECT_EXILE_UNTIL_PUT_BATTLEFIELD_OR_HAND = defineRule<Clauses>({
+  id: ID_EITHER,
+  family: 'effect',
+  leading: ['exile'],
+  cites: [
+    'CR 701.13 (Exile)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 110.2a (Permanents)',
+  ],
+  examples: [
+    'exile cards from the top of your library until you exile a nonland permanent card. Put that card onto the battlefield or into your hand',
+  ],
+  rejects: [
+    'exile cards from the top of your library until you exile a nonland permanent card',
+    'exile cards from the top of your library until you exile a nonland permanent card. Put that card onto the battlefield',
+    'exile cards from the top of your library until you exile a nonland permanent card. Put that card into your hand or onto the battlefield',
+    'exile cards from the top of your library until you exile a nonland permanent card. You may put that card onto the battlefield or into your hand',
+    "exile cards from the top of target player's library until you exile a nonland permanent card. Put that card onto the battlefield or into your hand",
+    'exile cards from the top of your library until you exile a nonland permanent card. Put that card onto the battlefield or into your hand and the rest on the bottom of your library',
+    'exile cards from the top of your library until you exile a nonland permanent card. Put that card onto the battlefield or into your hand. Draw a card',
+  ],
+  parse: single(
+    ID_EITHER,
+    sequence(
+      literal('exile cards from the top of your library until you exile '),
+      family<IrNoun>('noun', { only: ['noun.library-card'] }),
+      literal('. put that card onto the battlefield or into your hand'),
+    ),
+    ([, card]) => ({
+      verb: 'exileUntilPutBattlefieldOrHand',
+      args: { card: { ...card, upTo: false, plural: false } },
+    }),
+  ),
+});
+
+export const EXILE_UNTIL_PUT_REST_BOTTOM_EFFECT_RULES = [
+  EFFECT_EXILE_UNTIL_PUT_REST_BOTTOM,
+  EFFECT_EXILE_UNTIL_PUT_BATTLEFIELD_OR_HAND,
+];
