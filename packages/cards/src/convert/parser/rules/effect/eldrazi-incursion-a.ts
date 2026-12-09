@@ -142,7 +142,40 @@ export const EFFECT_SPEND_ONLY_DEVOID = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.spend-only-multicolored`: "Spend this mana only to cast a multicolored spell." (Obsidian Obelisk; CR 106.6; CR 105.2b: multicolored is two or more colors). The mana can pay
+ * for a spell that has two or more colors and nothing else. Not read: "multicolored spells" with another word, a creature or a type of spell, an ability.
+ */
+export const EFFECT_SPEND_ONLY_MULTICOLORED = defineRule<Clauses>({
+  id: 'effect.spend-only-multicolored',
+  family: 'effect',
+  leading: ['spend'],
+  cites: ['CR 106.6 (Mana)', 'CR 105.2b (Color)', 'CR 605.1a (Mana Abilities)'],
+  examples: ['spend this mana only to cast a multicolored spell'],
+  rejects: [
+    'spend this mana only to cast a monocolored spell',
+    'spend this mana only to cast a multicolored creature spell',
+    'spend this mana only to cast a multicolored spell or activate abilities',
+    'spend this mana only to cast a multicolored spell and draw a card',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/spend this mana only to cast a multicolored spell(?![\p{L}\p{N}])/iu)(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    const id = 'effect.spend-only-multicolored';
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: [makeClause(id, 'spendOnly', { multicolored: flag(id, span) }, span)],
+      pos: r.pos,
+    };
+  },
+});
+
 export const ELDRAZI_INCURSION_A_EFFECT_RULES = [
   EFFECT_SPEND_ONLY_COLORLESS_KIND,
   EFFECT_SPEND_ONLY_DEVOID,
+  EFFECT_SPEND_ONLY_MULTICOLORED,
 ].map(quietly);

@@ -577,12 +577,12 @@ export function checkFilter(
     if (f[key] !== undefined && f[key] !== true)
       issue(out, `${path}.${key}`, `${key} must be true`);
   }
-  // CR 601.2i: "the second spell you cast each turn" is the 2nd or a later one: a whole number of 2 or more.
+  // CR 601.2i: "the first spell you cast each turn" (Maelstrom Nexus) is the 1st, "the second spell" the 2nd or a later one: a whole number of 1 or more.
   if (
     f.nthSpellThisTurn !== undefined &&
-    (!Number.isInteger(f.nthSpellThisTurn) || f.nthSpellThisTurn < 2)
+    (!Number.isInteger(f.nthSpellThisTurn) || f.nthSpellThisTurn < 1)
   ) {
-    issue(out, `${path}.nthSpellThisTurn`, 'nthSpellThisTurn must be a whole number of 2 or more');
+    issue(out, `${path}.nthSpellThisTurn`, 'nthSpellThisTurn must be a whole number of 1 or more');
   }
   // CR 601.2h (Rain of Riches): "a spell that mana from a Treasure was spent to cast" names a subtype; "the first such spell each turn" needs it.
   if (

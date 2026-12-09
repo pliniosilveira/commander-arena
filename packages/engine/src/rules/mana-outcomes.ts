@@ -73,6 +73,8 @@ export function spendRestrictionOf(
   if (only.notOwned === true) return { kind: 'spellMatch', notOwned: true };
   // CR 106.6, 903.3 (Queen's Diamond): "Spend this mana only to cast your commander".
   if (only.commander === true) return { kind: 'spellMatch', commander: true };
+  // CR 105.2b, 106.6 (Obsidian Obelisk): "Spend this mana only to cast a multicolored spell".
+  if (only.multicolored === true) return { kind: 'spellMatch', multicolored: true };
   // Issue 115 (Corrupted Crossroads, CR 106.6, 702.114a): "Spend this mana only to cast a spell with devoid".
   if (only.devoid === true) return { kind: 'spellMatch', devoid: true };
   // CR 106.6, 107.3 (Elementalist's Palette): "Spend this mana only on costs that contain {X}".

@@ -51,6 +51,7 @@ import { MANA_SPENT_AMOUNT } from './mana-spent';
 import { NUMBER_OF_OPPONENTS_WHO_CONTROL } from './opponents-who-control';
 import { PARTY_SIZE_VALUE } from './party';
 import { NUMBER_OF_PLAYERS_WHO } from './players-who';
+import { SPELL_COLORS_AMOUNT } from './spells-cast-each';
 import { VOTES_AMOUNT } from './votes';
 
 const COLOR_WORD = pattern(/(white|blue|black|red|green)(?![\p{L}\p{N}])/iu);
@@ -783,6 +784,8 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     COUNTERS_REMOVED_THIS_WAY,
     CREATURE_CARDS_EXILED_THIS_WAY,
     COUNTERS_AMONG(rule),
+    // Mana Cannons (CR 105.2): "the number of colors that spell is", before the count of objects.
+    SPELL_COLORS_AMOUNT,
     NUMBER_OF(rule),
     GREATEST_SHARED_CREATURE_TYPE(rule),
     GREATEST_COUNT_OF_AN_OPPONENT(rule),
@@ -1248,6 +1251,8 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     "where X is that spell's mana value",
     'where X is the amount of mana spent to cast that spell',
     "where X is the greatest mana value among instant and sorcery spells you've cast this turn",
+    // Mana Cannons (CR 105.2, 601.2i): how many colors the spell that caused a cast trigger has.
+    'where X is the number of colors that spell is',
     // Stage P39 (D-184, CR 601.2h): the mana spent to cast the spell the ability is on.
     'where X is the amount of mana spent to cast it',
     // Issue 310 (Converge, CR 105.1): how many of the five colors the mana spent had.

@@ -1164,8 +1164,8 @@ export interface ObjectFilter {
   /**
    * "The second spell you cast each turn" (Alisaie Leveilleur, CR 601.2f, 601.2i, 604.2): the spell is the `nthSpellThisTurn`th spell its caster casts this turn, that is, exactly
    * `nthSpellThisTurn - 1` other spells were cast by that caster before it (`TurnLog.castSpells`; a copy is not cast, CR 707.10, and the spell itself is left out of the count
-   * whether or not it is logged yet). A whole number of 2 or more. Read from the turn log, so it is read as the cost is determined (a cost reduction, where the spell is not yet
-   * logged); refused in a static ability that nothing refreshes (a layer effect).
+   * whether or not it is logged yet). A whole number of 1 or more (1: "The first spell you cast each turn has cascade", Maelstrom Nexus, `grantKeywordToSpells`). Read from the turn log, so it is read as the
+   * cost is determined (a cost reduction, where the spell is not yet logged); refused in a static ability that nothing refreshes (a layer effect).
    */
   readonly nthSpellThisTurn?: number;
   /**
@@ -12903,6 +12903,11 @@ export interface ManaAbility {
      * `qualities`.
      */
     readonly monocoloredChosen?: true;
+    /**
+     * "Spend this mana only to cast a multicolored spell." (Obsidian Obelisk; CR 106.6, 105.2b): the mana can pay for a spell that has two or more colors (the colors it has as it is
+     * cast), never for another spell and never for an ability. Alone: no other `spendOnly` field.
+     */
+    readonly multicolored?: true;
     /**
      * "This mana can't be spent to pay generic mana costs." (CR 106.6; Jegantha, the Wellspring): the mana can pay for any spell or ability, but never a generic mana cost (a {N}, an
      * {X}, the generic part of a hybrid symbol such as {2/W}); it pays colored symbols. Alone: no `types`, `subtypes`, `chosenType`, `qualities`, `alsoAbilities`, `xCost`,
