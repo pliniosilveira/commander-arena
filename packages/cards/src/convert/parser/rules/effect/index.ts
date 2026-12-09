@@ -327,6 +327,7 @@ import { PREVENT_RULES } from './prevent';
 import { PRIMORDIAL_EFFECT_RULES } from './primordial';
 import { PRISMARI_G1_EFFECT_RULES } from './prismari-g1';
 import { PRISMARI_G2_EFFECT_RULES } from './prismari-g2';
+import { THAT_MUCH_MANA_EFFECT_RULES } from './that-much-mana';
 import { PRISMARI_G3_EFFECT_RULES } from './prismari-g3';
 import { PRODUCED_TYPE_MANA_EFFECT_RULES } from './produced-type-mana';
 import { PUMP_RULES } from './pump';
@@ -1870,6 +1871,8 @@ export const EFFECT_RULES = [
   // Issue 110 (Llanowar Loamspeaker): "target land you control becomes a 3/3 Elemental creature with haste until end of turn. It's still a land", before `effect.becomes`, which stops at "3/3".
   ...ANIMATE_LAND_EFFECT_RULES,
   ...PRISMARI_G2_EFFECT_RULES,
+  // Neheb, Dreadhorde Champion: "add that much {R}" (the number an earlier instruction counted).
+  ...THAT_MUCH_MANA_EFFECT_RULES,
   ...CHOOSE_NEW_TARGETS_EFFECT_RULES,
   ...MNEMONIC_DELUGE_EFFECT_RULES,
   ...MARDU_SURGE_EFFECT_RULES,

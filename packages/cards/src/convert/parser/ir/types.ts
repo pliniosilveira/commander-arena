@@ -921,6 +921,7 @@ export type IrAmount =
         | 'sacrificed'
         | 'destroyed'
         | 'destroyedOwnNontoken'
+        | 'destroyedOwnCreatures'
         | 'destroyedNontokenCreatures'
         | 'destroyedNonartifactCreatures'
         | 'destroyedCreaturesOfAffected'

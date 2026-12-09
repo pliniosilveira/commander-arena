@@ -2984,6 +2984,8 @@ export interface ThisWayCounts {
   readonly returned?: number;
   /** The nontoken creatures the controller of the effect controlled that a `destroy` destroyed (D-230). */
   readonly destroyedOwnNontoken?: number;
+  /** The creatures, tokens included, the controller of the effect controlled that a `destroy` destroyed (CR 701.8, 608.2h: "the number of creatures you controlled that were destroyed this way"). */
+  readonly destroyedOwnCreatures?: number;
   /** The nontoken creatures a `destroy` destroyed, whoever controlled them (CR 701.8, 608.2h: "for each nontoken creature destroyed this way"). */
   readonly destroyedNontokenCreatures?: number;
   /** The nonartifact creatures a `destroy` destroyed, tokens included, as they were as they were destroyed (CR 701.8, 608.2h: "the number of nonartifact creatures destroyed this way"). */

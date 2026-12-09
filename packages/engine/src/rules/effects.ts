@@ -1560,6 +1560,15 @@ function runEffect(
             const types = derive(state, obj).types;
             return types.includes('creature') && !types.includes('artifact');
           }).length,
+          // CR 701.8, 608.2h (Kaya's Wrath): the creatures of the controller of the effect that were destroyed, tokens included, as they were as they were destroyed.
+          destroyedOwnCreatures: [...destroyed].filter((id) => {
+            const obj = state.objects[id];
+            return (
+              obj !== undefined &&
+              controllerOf(state, obj) === res.controller &&
+              derive(state, obj).types.includes('creature')
+            );
+          }).length,
           destroyedOwnNontoken: [...destroyed].filter((id) => {
             const obj = state.objects[id];
             return (
