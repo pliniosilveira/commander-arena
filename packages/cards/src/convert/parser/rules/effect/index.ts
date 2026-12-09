@@ -161,6 +161,7 @@ import { EXILE_UNTIL_PUT_REST_BOTTOM_EFFECT_RULES } from './exile-until-put-rest
 import { EXILE_UNTIL_TARGET_RULES } from './exile-until-target';
 import { EXILECAST1_EFFECT_RULES } from './exilecast1';
 import { EXILED_WITH_EFFECT_RULES } from './exiled-with';
+import { EXPAND_SPHERE_EFFECT_RULES } from './expand-sphere';
 import { EXTRA_TURN_EFFECT_RULES } from './extra-turns';
 import { F144_EFFECT_RULES, F144_FIRST_EFFECT_RULES } from './f144';
 import { FAE_DOMINION_EFFECT_RULES } from './fae-dominion';
@@ -2267,6 +2268,8 @@ export const EFFECT_RULES = [
   ...DAWNBREAK_EFFECT_RULES,
   // Stage P68 (D-229): the Hofri Ghostforge deck.
   ...HOFRI_EFFECT_RULES,
+  // Corrupting Influence deck, group 4 (issue 152): Expand the Sphere.
+  ...EXPAND_SPHERE_EFFECT_RULES,
   // CR 719.3a (Case cards): "~ becomes solved", the effect of "To solve".
   ...CASE_EFFECT_RULES,
   // Deck support issue 578 (Enduring Tenacity): "It's an enchantment." after the return of a card.
