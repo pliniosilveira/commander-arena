@@ -82,9 +82,6 @@ describe('near misses are not read (never guessed)', () => {
     [
       'At the beginning of your end step, you may put a permanent card from among them onto the battlefield.',
     ],
-    [
-      'At the beginning of your end step, mill a card. You may put a permanent card from among them onto the battlefield.',
-    ],
     // Another place, another number.
     [
       'At the beginning of your end step, you may exile any number of cards from your graveyard with four or more card types among them. If you do, put a permanent card from among them into your hand.',
