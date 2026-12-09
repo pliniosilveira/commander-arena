@@ -1171,6 +1171,8 @@ describe('unmatched abilities', () => {
       'effect.becomes-land-creature-keywords-trailing',
       'effect.it-becomes-land-creature-keywords',
       'effect.lead-becomes-legendary-creature-keywords',
+      'effect.lead-becomes-legendary-colored-creature-keywords',
+      'effect.becomes-artifact-creature-keywords',
       'effect.becomes-land-creature-colored-keywords-trailing',
       'effect.becomes-land-creature-trailing-no-color',
       'effect.lead-becomes-land-creature-ability-x',
