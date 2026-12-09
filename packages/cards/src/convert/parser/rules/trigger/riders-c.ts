@@ -11,13 +11,13 @@ import { makeNoun } from './subjects';
 /**
  * `trigger.self-and-others-attack`: "~ and at least two other creatures attack" (CR 508.1, 603.2c: the attackers are declared together and the ability triggers once for the
  * declaration; the permanent with the ability must be one of them, and it counts). The engine's `attackBatch` of `who` "you" with `includesSource` and `atLeast` the number of
- * other creatures plus one; "at least one other creature" (Arthur, Marigold Knight) is two attackers. Not read: "other" with a kind of creature, "attacks", "attack you",
+ * other creatures plus one; "at least one other creature" (Arthur, Marigold Knight) is two attackers. "Equipped creature" (Glimmer Lens) is the same with `includesEquipped`: the creature the Equipment is attached to. Not read: "other" with a kind of creature, "attacks", "attack you",
  * more words after "attack".
  */
 export const TRIGGER_SELF_AND_OTHERS_ATTACK = defineRule<IrTrigger>({
   id: 'trigger.self-and-others-attack',
   family: 'trigger',
-  leading: ['~', 'this'],
+  leading: ['~', 'this', 'equipped'],
   cites: [
     'CR 508.1 (Declare Attackers Step)',
     'CR 603.2 (Handling Triggered Abilities)',
@@ -29,8 +29,14 @@ export const TRIGGER_SELF_AND_OTHERS_ATTACK = defineRule<IrTrigger>({
     'this creature and at least two other creatures attack',
     // Arthur, Marigold Knight (Family Matters deck, group C).
     '~ and at least one other creature attack',
+    // Glimmer Lens (Rebellion Rising deck, group 2): the creature an Equipment is attached to.
+    'equipped creature and at least one other creature attack',
+    'equipped creature and at least two other creatures attack',
   ],
   rejects: [
+    'equipped creature and at least one other creatures attack',
+    'enchanted creature and at least one other creature attack',
+    'equipped creature and at least one other creature attacks',
     '~ and at least one other creatures attack',
     '~ and at least one other creature attacks',
     '~ and at least two other creature attack',
@@ -48,7 +54,7 @@ export const TRIGGER_SELF_AND_OTHERS_ATTACK = defineRule<IrTrigger>({
   parse: (ctx, pos) => {
     const id = 'trigger.self-and-others-attack';
     const r = sequence(
-      pattern(/(?:~|this creature)(?![\p{L}\p{N}])/iu),
+      pattern(/(?:~|this creature|equipped creature)(?![\p{L}\p{N}])/iu),
       literal(' and at least '),
       choice(
         map(
@@ -63,15 +69,17 @@ export const TRIGGER_SELF_AND_OTHERS_ATTACK = defineRule<IrTrigger>({
     if (pattern(/(?:[\p{L}\p{N}]|\s+(?:you|a|and|or)(?![\p{L}\p{N}]))/iu)(ctx, r.pos).ok) {
       return fail(ctx, pos);
     }
-    const [, , others] = r.value;
+    const [subject, , others] = r.value;
+    // CR 301.5a (Glimmer Lens): "equipped creature" is the creature the Equipment with the ability is attached to, whoever controls it.
+    const equipped = /^equipped/iu.test(subject[0]);
     return {
       ok: true,
       value: {
         kind: 'trigger',
         event: 'attackBatch',
-        actor: makeNoun(id, { start: pos, end: pos }, 'you', { raw: '' }),
+        actor: makeNoun(id, { start: pos, end: pos }, equipped ? 'eachPlayer' : 'you', { raw: '' }),
         atLeast: others + 1,
-        includesSource: true,
+        ...(equipped ? { includesEquipped: true as const } : { includesSource: true as const }),
         args: {},
         span: { start: pos, end: r.pos },
         rule: id,
