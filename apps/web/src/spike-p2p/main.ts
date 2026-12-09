@@ -37,6 +37,7 @@ const rtts: number[] = [];
 let pageStart = performance.now();
 let connectClickedAt: number | null = null;
 let inviteShownAt = 0;
+let lastPairs = 'no pairs at all';
 
 // ---------------------------------------------------------------- codec
 
@@ -203,10 +204,26 @@ function newPeer(): RTCPeerConnection {
           `${Math.round(performance.now() - connectClickedAt)} ms`,
         );
       }
-      void pairReport(pc).then((r) => setResult(`pairs tried (at ${pc.connectionState})`, r));
+      const state = pc.connectionState;
+      void pairReport(pc).then((r) => {
+        // Chrome may forget the pairs once ICE fails: fall back on the last list seen while checking.
+        setResult(
+          `pairs tried (at ${state})`,
+          r === 'no pairs at all' ? `${lastPairs} (last seen while checking)` : r,
+        );
+      });
     }
   };
   pc.oniceconnectionstatechange = () => log(`ice: ${pc.iceConnectionState}`);
+  const watcher = setInterval(() => {
+    if (pc.connectionState === 'connected' || pc.connectionState === 'closed') return;
+    void pairReport(pc).then((r) => {
+      if (r !== 'no pairs at all') lastPairs = r;
+    });
+  }, 2000);
+  pc.addEventListener('connectionstatechange', () => {
+    if (pc.connectionState === 'failed' || pc.connectionState === 'closed') clearInterval(watcher);
+  });
   pc.onicegatheringstatechange = () => log(`gathering: ${pc.iceGatheringState}`);
   return pc;
 }
