@@ -5,7 +5,8 @@
  *
  * 1. The planner's plans failed `ESCALATE_AFTER_FAILURES` times in a row: refused by the check of
  *    `plan-schema.ts`, or a step that matched no legal action. A plan step executed resets the count.
- * 2. Lethal is really in range, by the summary's numbers (`lethalOnBoard`). The first version ("some side's total
+ * 2. An attack wins the game (`plan-win.ts`): the request names it.
+ * 3. Lethal is really in range, by the summary's numbers (`lethalOnBoard`). The first version ("some side's total
  *    power reaches some player's life") fired for nine plans in a row in the owner's three-player endgame, where
  *    life totals were low but nobody could finish anybody. Now:
  *    - the seat can deal lethal to an opponent this turn: its creatures that can attack (untapped, not summoning
@@ -18,6 +19,7 @@
  */
 import type { GameView, ObjectView } from '@commander-arena/engine';
 import { canPayAll, ownUnits, type Unit } from './heuristic-mana';
+import { winText } from './plan-win';
 
 export const ESCALATE_AFTER_FAILURES = 2;
 
@@ -102,6 +104,9 @@ export function escalationFor(failuresInARow: number, view: GameView): string | 
   if (failuresInARow >= ESCALATE_AFTER_FAILURES) {
     return `the last ${failuresInARow} plans could not be used`;
   }
+  // A winning split (`plan-win.ts`) is said first and in full: it names the attack.
+  const win = winText(view);
+  if (win !== null) return win;
   const lethal = lethalOnBoard(view);
   return lethal === null ? null : `lethal may be on the table: ${lethal}`;
 }

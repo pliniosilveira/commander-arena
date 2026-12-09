@@ -37,6 +37,7 @@ What you return: one JSON plan.
 
 How to plan
 - Think about what wins: the opponents' life and commander damage, your clock and theirs, what they can do on their turn from the cards they have shown and their decklist.
+- An attack that makes every remaining opponent lose wins the game: when there is one, plan it first, splitting your attackers between opponents as needed, and keep nothing back, since there is no crack-back after a win. With several opponents, knocking one out is worth a lot too. When the request says an attack wins the game, check its numbers and plan that attack unless you see a better win.
 - Spend your mana well across the turn, keep removal for real threats, do not attack into bad blocks, and keep enough back to survive the crack-back.
 - Keep the plan short and concrete: the next few plays, the attack, and the responses that matter.`;
 
