@@ -275,6 +275,8 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
     }
     // CR 608.2c: "Put a +1/+1 counter on each legendary creature you control. They gain ...": "they" is that group, only right after the counters.
     const lastLowered = lowered.value[lowered.value.length - 1];
+    // Dihada (CR 608.2c): "for each card put into your graveyard this way" after a reveal whose rest went into the graveyard.
+    ctx.lastLookRestMoved = lastLowered?.kind === 'lookAtTop' && lastLowered.movedIsRest === true;
     ctx.lastCounteredGroup =
       lastLowered?.kind === 'addCounters' && lastLowered.objects.kind === 'each'
         ? lastLowered.objects
@@ -777,8 +779,8 @@ function lowerMayPay(
   ctx: LowerContext,
   /** The sentences after the one of "When you do": they are part of that reflexive ability (CR 603.12), as in "... create a token. Sacrifice it at the beginning of the next end step." */
   rest: readonly IrSentence[] = [],
-  /** Lorcan: the sentence "It's a Warlock in addition to its other types." after the one of "If you do": what the payment buys is both (CR 608.2c, 613.1d). */
-  tail?: IrSentence,
+  /** Lorcan: the sentence "It's a Warlock in addition to its other types." after the one of "If you do": what the payment buys is both (CR 608.2c, 613.1d). Cadric: "That token gains haste. Sacrifice it at the beginning of the next end step." */
+  tail: readonly IrSentence[] = [],
 ): LowerResult<Effects> | null {
   const [clause, ...more] = sentence.clauses;
   if (clause?.verb !== 'pay') return null;
@@ -871,10 +873,7 @@ function lowerMayPay(
       rule: clause.rule,
     };
   }
-  const inner = lowerClauses(
-    tail === undefined ? next.clauses : [...next.clauses, ...tail.clauses],
-    ctx,
-  );
+  const inner = lowerClauses([...next.clauses, ...tail.flatMap((t) => t.clauses)], ctx);
   if (!inner.ok) return inner;
   if (!lossReadsAreOrdered(inner.value)) return refuse(next);
   return {
@@ -4376,23 +4375,36 @@ function lowerStep(
   const afterReflexive = sentences[i + 1]?.reflexive === true ? sentences.slice(i + 2) : [];
   // Lorcan (CR 608.2c, 613.1d): "you may pay life equal to its mana value. If you do, put it onto the battlefield under your control. It's a Warlock in addition to its other types.":
   // the last sentence is about what the payment put onto the battlefield, so it is part of what the payment buys.
-  const inAddition = sentences[i + 2];
-  const tail =
-    afterReflexive.length === 0 &&
-    sentences[i + 1]?.reflexive !== true &&
-    inAddition?.clauses.length === 1 &&
-    (inAddition.clauses[0]?.verb === 'becomesInAddition' ||
-      // Timothar, Baron of Bats: "It gains \"When ~ deals combat damage to a player, ...\"" is about the token the payment bought.
-      inAddition.clauses[0]?.verb === 'grantAbilityPermanently') &&
-    inAddition.condition === undefined
-      ? inAddition
-      : undefined;
+  const tail: IrSentence[] = [];
+  if (afterReflexive.length === 0 && sentences[i + 1]?.reflexive !== true) {
+    // Cadric, Soul Kindler (CR 608.2c, 111.1, 603.7): "If you do, create a token that's a copy of it. That token gains haste. Sacrifice it at the beginning of the next end step.": the
+    // sentences about the tokens the payment made (`grantKeywordToMade`, `sacrificeAtEndStepMade`) are part of what the payment buys.
+    const makes = sentences[i + 1]?.clauses.some((c) => c.verb === 'createToken') === true;
+    for (let j = i + 2; j < sentences.length; j += 1) {
+      const more = sentences[j];
+      const verb = more?.clauses[0]?.verb;
+      if (
+        more?.clauses.length !== 1 ||
+        more.condition !== undefined ||
+        !(
+          // Timothar, Baron of Bats: "It gains \"When ~ deals combat damage to a player, ...\"" is about the token the payment bought.
+          ((verb === 'becomesInAddition' || verb === 'grantAbilityPermanently') &&
+            tail.length === 0 &&
+            j === i + 2) ||
+          (makes && (verb === 'grantKeywordToMade' || verb === 'sacrificeAtEndStepMade'))
+        )
+      ) {
+        break;
+      }
+      tail.push(more);
+    }
+  }
   const offered = lowerMayPay(sentence, sentences[i + 1], ctx, afterReflexive, tail);
   if (offered !== null) {
     if (!offered.ok) return stop(offered);
     steps.push({ effects: offered.value, replaceable: false });
     return {
-      last: afterReflexive.length > 0 ? sentences.length - 1 : tail === undefined ? i + 1 : i + 2,
+      last: afterReflexive.length > 0 ? sentences.length - 1 : i + 1 + tail.length,
     };
   }
   // "You may discard a card. If you do, draw a card." and "You may exile it. When you do, ..." (stage P30, D-135, CR 608.2c, 603.12).

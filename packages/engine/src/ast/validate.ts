@@ -1758,6 +1758,9 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       if (t.fromExile !== undefined && t.fromExile !== true) {
         issue(out, `${path}.fromExile`, 'fromExile must be true when present');
       }
+      if (t.legendary !== undefined && t.legendary !== true) {
+        issue(out, `${path}.legendary`, 'legendary must be true when present');
+      }
       // Share the Spoils (CR 603.2, 607.2a): the player who plays the card, and a card played with the permission of this permanent's linked exile.
       if (t.who !== undefined && !isOneOf(t.who, ['you', 'opponent', 'any'])) {
         issue(out, `${path}.who`, `unknown player ${String(t.who)}`);
