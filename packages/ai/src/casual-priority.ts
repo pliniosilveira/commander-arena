@@ -224,6 +224,19 @@ export const withType = (p: Pick<Play, 'permanentType' | 'fused'>) => ({
 const isSpellLand = (p: Play): boolean =>
   p.obj.layout === 'modal_dfc' && p.obj.faces?.some((f) => !f.types.includes('land')) === true;
 
+const RETURNS_A_LAND = /return a land you control to its owner's hand/i;
+
+/**
+ * Whether playing this land only bounces it again: a bounce land ("When this enters, return a land
+ * you control to its owner's hand", Rakdos Carnarium) with no other land on the battlefield must
+ * return itself, so the land drop is spent for nothing (the trigger is mandatory and the land is
+ * the only legal choice).
+ */
+export function bouncesItself(view: GameView, o: ObjectView): boolean {
+  if (!RETURNS_A_LAND.test(o.oracleText)) return false;
+  return !view.battlefield.some((p) => p.controller === view.viewer && isLand(p));
+}
+
 /** Land to play: one that enters untapped if possible (a tapped land wastes this turn's mana). */
 export function chooseLand(lands: readonly Play[], draw: (n: number) => number): Play | undefined {
   const untapped = lands.filter((l) => !/enters (the battlefield )?tapped/i.test(l.obj.oracleText));
@@ -249,10 +262,11 @@ export function landPlays(view: GameView, d: PriorityDecision): Play[] {
           },
         ];
   });
-  const plain = plays.filter((p) => !isSpellLand(p));
+  const useful = plays.filter((p) => !bouncesItself(view, p.obj));
+  const plain = useful.filter((p) => !isSpellLand(p));
   if (plain.length > 0) return plain;
   const lands = view.battlefield.filter((o) => o.controller === view.viewer && isLand(o)).length;
-  return lands < 4 ? plays : [];
+  return lands < 4 ? useful : [];
 }
 
 /** CR 715.3: the text of an Adventure names a target (the spell needs one to be worth casting). */
