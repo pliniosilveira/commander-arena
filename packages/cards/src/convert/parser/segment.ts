@@ -663,6 +663,13 @@ const ADD_THAT_MUCH_SENTENCE = /^[^.]*\badd that much \{[WUBRGC]\}\.$/i;
 const ADD_X_COMBINATION_SENTENCE =
   /^(?:(?:when|whenever|at) [^,.]*, )?add x mana in any combination of colors, where x is [^.]*\.$/i;
 const SPEND_ONLY_SPELLS_SENTENCE = /^spend this mana only to cast spells\.$/i;
+/**
+ * "At the beginning of each combat, creatures you control gain first strike until end of turn if a creature you control has first strike. The same is true for flying, ..." (Odric, Lunarch
+ * Marshal, CR 702, 613.1f): the second sentence repeats the first for more keywords, so the two are read as one instruction (`effect.share-keywords`).
+ */
+const SHARE_KEYWORD_SENTENCE =
+  /^(?:(?:when|whenever|at) [^,.]*, )?creatures you control gain [^.]* until end of turn if a creature you control has [^.]*\.$/i;
+const THE_SAME_IS_TRUE_SENTENCE = /^the same is true for [^.]*\.$/i;
 const MANA_STAYS_SENTENCE =
   /^until end of turn, you don['’]t lose this mana as steps and phases end\.$/i;
 
@@ -2209,6 +2216,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, CAST_FROM_YOUR_GRAVEYARD_PAID) && said(b, EXILE_THAT_SPELL_INSTEAD_YOUR)) ||
         (said(a, CAST_SPELL_FROM_YOUR_GRAVEYARD_FREE) && said(b, EXILE_THAT_SPELL_INSTEAD_YOUR)) ||
         ((said(a, ADD_MANA_SENTENCE) || said(a, ADD_THAT_MUCH_SENTENCE)) && said(b, MANA_STAYS_SENTENCE)) ||
+        (said(a, SHARE_KEYWORD_SENTENCE) && said(b, THE_SAME_IS_TRUE_SENTENCE)) ||
         (said(a, CHOOSE_ODD_OR_EVEN) && said(b, RETURN_CHOSEN_PARITY)) ||
         ((said(a, CHOOSE_ODD_OR_EVEN) || said(a, TRIGGER_CHOOSE_ODD_OR_EVEN)) &&
           said(b, CHOSEN_PARITY_CANT_BLOCK)) ||

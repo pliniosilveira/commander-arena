@@ -41,6 +41,7 @@ import { BECOMES_PERMANENTLY_LOWERINGS } from './becomes-permanently';
 import { BERSERKER_LOWERINGS } from './berserker';
 import { BLIGHT_LOWERINGS } from './blight';
 import { BOLSTER_LOWERINGS } from './bolster';
+import { SHARE_KEYWORDS_LOWERINGS } from './share-keywords';
 import { BOTTOM_GRAVEYARD_LOWERINGS } from './bottom-graveyard';
 import { CASE_LOWERINGS } from './case-solved';
 import { CHANGE_TARGET } from './change-target';
@@ -4151,6 +4152,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...HASHATON_G7_LOWERINGS,
   ...HASHATON_GROUP_4_LOWERINGS,
   ...BOLSTER_LOWERINGS,
+  ...SHARE_KEYWORDS_LOWERINGS,
   ...ASSIMILATE_LOWERINGS,
   ...SAME_COUNTERS_LOWERINGS,
   ...TROYAN_G4_LOWERINGS,

@@ -327,6 +327,7 @@ import { PREVENT_RULES } from './prevent';
 import { PRIMORDIAL_EFFECT_RULES } from './primordial';
 import { PRISMARI_G1_EFFECT_RULES } from './prismari-g1';
 import { PRISMARI_G2_EFFECT_RULES } from './prismari-g2';
+import { SHARE_KEYWORDS_EFFECT_RULES } from './share-keywords';
 import { THAT_MUCH_MANA_EFFECT_RULES } from './that-much-mana';
 import { PRISMARI_G3_EFFECT_RULES } from './prismari-g3';
 import { PRODUCED_TYPE_MANA_EFFECT_RULES } from './produced-type-mana';
@@ -1873,6 +1874,8 @@ export const EFFECT_RULES = [
   ...PRISMARI_G2_EFFECT_RULES,
   // Neheb, Dreadhorde Champion: "add that much {R}" (the number an earlier instruction counted).
   ...THAT_MUCH_MANA_EFFECT_RULES,
+  // Odric, Lunarch Marshal: "creatures you control gain first strike until end of turn if a creature you control has first strike. The same is true for ...".
+  ...SHARE_KEYWORDS_EFFECT_RULES,
   ...CHOOSE_NEW_TARGETS_EFFECT_RULES,
   ...MNEMONIC_DELUGE_EFFECT_RULES,
   ...MARDU_SURGE_EFFECT_RULES,

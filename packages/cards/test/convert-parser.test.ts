@@ -1008,6 +1008,7 @@ describe('unmatched abilities', () => {
       'effect.switch-self-pt',
       'effect.switch-pt-each-target',
       'effect.add-that-much-mana',
+      'effect.share-keywords',
       'effect.choose-new-targets',
       'effect.exile-copy-card-times',
       'effect.create-tokens-per-opponent-tapped-attacking',
