@@ -295,9 +295,9 @@ const DAMAGE_AND_ATTACH: readonly Line[] = [
   },
   {
     kind: 'creature',
-    text: 'Sacrifice ~: It deals 1 damage to any target.',
+    text: 'Discard a card: It deals 1 damage to any target.',
     expect: no('It deals 1 damage to any target.', 'noun.it', { reason: 'unboundReference' }),
-    note: 'SYNTHETIC; "it" is a sacrificed permanent',
+    note: 'SYNTHETIC; "it" after a cost that names no permanent has nothing to mean (a sacrificed ~ is read since Exploding Barrel)',
   },
   {
     kind: 'equipment',
