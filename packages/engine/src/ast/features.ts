@@ -1412,6 +1412,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'Royal Role',
     'Sorcerer Role',
     'Junk',
+    'Mutagen',
     // CR 111.10g (Kamber, the Plunderer): "{1}, {T}, Discard a card, Sacrifice this token: Draw a card."
     'Blood',
     // Wreck Hunter (CR 111.10): "{T}: Add {C}. This mana can't be spent to cast a nonartifact spell."
@@ -2379,6 +2380,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'Royal Role',
     'Sorcerer Role',
     'Junk',
+    'Mutagen',
     'Blood',
     'Powerstone',
     'custom',
@@ -4129,6 +4131,7 @@ export const TOKEN_KINDS = [
   'Royal Role',
   'Sorcerer Role',
   'Junk',
+  'Mutagen',
   'Blood',
   'Powerstone',
   'custom',

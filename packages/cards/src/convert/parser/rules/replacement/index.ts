@@ -42,6 +42,7 @@ import { SKIP_DRAW_REPLACEMENT_RULES } from './skip-draw';
 import { SQUIRREL_G1_REPLACEMENT_RULES } from './squirrel-g1';
 import { TOKEN_COPY_CHOSEN_REPLACEMENT_RULES } from './token-copy-chosen';
 import { TOKEN_EACH_OF_REPLACEMENT_RULES } from './token-each-of';
+import { TOKEN_PLUS_PREDEFINED_REPLACEMENT_RULES } from './token-plus-predefined';
 import { TOKEN_SWAP_REPLACEMENT_RULES } from './token-swap';
 import { TRANSFORM_COPY_REPLACEMENT_RULES } from './transform-copy';
 import { UNLESS_RULES } from './unless';
@@ -528,6 +529,8 @@ export const REPLACEMENT_RULES = [
   ...HASHATON_G3_REPLACEMENT_RULES,
   // Squirreled Away deck, group 1: "..., those tokens plus that many ... are created instead" and "..., instead create one of each".
   ...SQUIRREL_G1_REPLACEMENT_RULES,
+  // Donatello, the Brains: "..., those tokens plus a Mutagen token are created instead."
+  ...TOKEN_PLUS_PREDEFINED_REPLACEMENT_RULES,
   // Most Wanted deck, group 2: "If you would create a Clue, Food, or Treasure token, instead create one of each."
   ...TOKEN_EACH_OF_REPLACEMENT_RULES,
   ...TOKEN_COPY_CHOSEN_REPLACEMENT_RULES,

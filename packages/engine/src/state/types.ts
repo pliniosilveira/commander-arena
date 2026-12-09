@@ -3037,6 +3037,8 @@ export interface ThisWayCounts {
   readonly damageDealt?: number;
   /** The excess damage (CR 120.10) `dealDamage` effects dealt to creatures and planeswalkers, for "the amount of excess damage dealt to that creature this way" (issue 144). */
   readonly excessDamageDealt?: number;
+  /** The objects a `dealDamage` really dealt damage to, each once (Shellshock: "for each creature dealt damage this way", CR 120.3, 608.2c); left out until there is one. */
+  readonly objectsDamaged?: number;
   /** The counters of every kind that `removeAllCounters` effects took off, for "for each counter removed this way" (CR 122.1). */
   readonly countersRemoved?: number;
   /** The players `dealDamage` effects really dealt damage to, after prevention (Chandra, Fire of Kaladesh: "each player dealt damage this way"), in the order they were dealt it. */

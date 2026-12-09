@@ -953,6 +953,7 @@ const FOR_EACH_OPPONENT_CHOOSE_TARGET =
   /^for each opponent, choose up to one target [^.,]* that player controls\.$/i;
 const CONTROLLER_MAY_EXILE_EACH_CHOSEN =
   /^for each permanent chosen this way, its controller may exile it\.$/i;
+const DEALS_DAMAGE_TO_EACH_OF_THOSE = /^~ deals (?:x|\d+) damage to each of those creatures\.$/i;
 const THEN_IF_CHOSEN_STILL_SEARCH =
   /^then if one or more of the chosen permanents are still on the battlefield, you search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle\.$/i;
 
@@ -2154,6 +2155,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, DELAYED_TOKENS_FOR_EACH_GRAVEYARD) && said(b, THOSE_TOKENS_HAVE_QUOTED_ABILITY)) ||
         (said(a, CREATE_TOKEN_FOR_EACH) && said(b, THOSE_TOKENS_HAVE_QUOTED_ABILITY)) ||
         (said(a, CHOOSE_PER_OPPONENT) && said(b, COPY_ONE_OF_THOSE)) ||
+        // Shellshock (CR 608.2d, 115.1): "For each opponent, choose up to one target creature that player controls. ~ deals X damage to each of those creatures."
+        (said(a, FOR_EACH_OPPONENT_CHOOSE_TARGET) && said(b, DEALS_DAMAGE_TO_EACH_OF_THOSE)) ||
         (said(a, CREATE_AURA_TOKEN) && said(b, TOKEN_HAS_ENCHANT)) ||
         (said(a, LOOK_AT_TOP_CARD) && said(b, IF_ITS_CARD_MAY_TAKE)) ||
         (said(a, LOOK_AT_TOP_CARD) && said(b, YOU_MAY_EXILE_IT_FACE_DOWN)) ||

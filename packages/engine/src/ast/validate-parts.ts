@@ -2818,6 +2818,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   discardedMost: 'a discard effect',
   discardedGreatest: 'a discard effect',
   damageDealt: 'a dealDamage effect',
+  objectsDamaged: 'a dealDamage effect',
   excessDamageDealt: 'a dealDamage effect',
   countersRemoved: 'a removeAllCounters, removeChosenCounters or removeCounters effect',
   searched: 'a search effect',
@@ -2876,7 +2877,7 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
       'landCardsToGraveyard',
     ];
   if (e?.kind === 'mill') return ['milledValue', 'milledCreature', 'milledLand'];
-  if (e?.kind === 'dealDamage') return ['damageDealt', 'excessDamageDealt'];
+  if (e?.kind === 'dealDamage') return ['damageDealt', 'excessDamageDealt', 'objectsDamaged'];
   // Federation Fleet group D (CR 122.6, 608.2c): "If you put two or more +1/+1 counters on creatures this way".
   if (e?.kind === 'addCounters') return ['countersPut'];
   // "You may reveal the top card of your library. Draw a card if it's an artifact card": what the effect done for a card of the kind produced.
@@ -6014,6 +6015,7 @@ const TOKEN_PRESET_NAMES: readonly TokenPreset[] = [
   'Royal Role',
   'Sorcerer Role',
   'Junk',
+  'Mutagen',
   'Blood',
   'Powerstone',
 ];

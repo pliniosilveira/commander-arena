@@ -1677,6 +1677,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.played-land-this-turn': permanent(
     (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
   ),
+  // Shellshock (CR 120.3): the creatures the damage before it was dealt to.
+  'amount.for-each-dealt-damage-this-way': spell(
+    (e) => `~ deals 2 damage to target creature. Create a Mutagen token ${e}.`,
+  ),
   'amount.for-each-nontoken-destroyed': spell(
     (e) => `Destroy all creatures. Then create a 3/2 red and white Spirit creature token ${e}.`,
   ),
@@ -1721,6 +1725,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.draw-reveal-until': asIs,
   'replacement.tokens-double': asIs,
   'replacement.tokens-plus-that-many': asIs,
+  // Donatello, the Brains: the line of its own.
+  'replacement.tokens-plus-predefined': asIs,
   'replacement.tokens-each-of': asIs,
   'replacement.tokens-copy-chosen': asIs,
   // Peace Offering deck, group F (Fisher's Talent): a level's replacement is a line of its own.

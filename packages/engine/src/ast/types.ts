@@ -762,6 +762,8 @@ export type ThisWayKind =
   | 'countersRemoved'
   // Issue 159 (Enter the God-Eternals): "you gain life equal to the damage dealt this way": the damage the `dealDamage` effects of this resolution dealt (what was prevented is not counted, CR 615.6).
   | 'damageDealt'
+  // Shellshock (CR 120.3, 608.2c): "for each creature dealt damage this way": the objects (not players) the `dealDamage` effects of this resolution really dealt damage to (prevented damage is not dealt), each once.
+  | 'objectsDamaged'
   // Issue 144 (CR 120.10, 608.2c): "the amount of excess damage dealt to that creature this way": the damage the `dealDamage` effects of this resolution dealt to creatures
   // (and planeswalkers) beyond lethal damage (beyond the loyalty, for a planeswalker), read as each was dealt.
   | 'excessDamageDealt'
@@ -3033,6 +3035,7 @@ export type TokenPreset =
   | 'Royal Role'
   | 'Sorcerer Role'
   | 'Junk'
+  | 'Mutagen'
   | 'Blood'
   | 'Powerstone';
 
@@ -10832,6 +10835,8 @@ export type Replacement =
    * It is the ability of a permanent on the battlefield, lost with "loses all abilities". `what` names no zone, owner, X, combat or stack kind.
    * `plusThatMany` (Chatterfang, Squirrel General): "..., those tokens plus that many 1/1 green Squirrel creature tokens are created instead": the tokens `what` matches stay
    * and as many of `token` as each of them are added, with what the instruction said about them (tapped) as for the original.
+   * `plusOne` (Donatello, the Brains): "..., those tokens plus a Mutagen token are created instead": as `plus`, but what the instruction said about the tokens (tapped) applies to the added token
+   * too (the Scryfall ruling of 2026-01-27 of the card), so it is added as an original token when any of the tokens `what` matched is one; not its abilities, which are the definition's.
    * `double` (D-378; the Hashaton deck, Bard, King of Dale): "If one or more tokens would be created under your control, twice that many of those tokens are
    * created instead." The tokens `what` matches stay what they are (the same definition and what the instruction said about them, tapped for one) and are
    * made twice over: there is no `token`. It is applied once to one event (CR 614.5), so two of them make four; it does not change which tokens, so the order
@@ -10843,7 +10848,7 @@ export type Replacement =
   | {
       readonly kind: 'tokensInstead';
       readonly what: ObjectFilter;
-      readonly mode: 'thatMany' | 'plus' | 'plusThatMany' | 'swap';
+      readonly mode: 'thatMany' | 'plus' | 'plusOne' | 'plusThatMany' | 'swap';
       readonly token: Extract<TokenSpec, { readonly kind: 'preset' | 'custom' }>;
     }
   | { readonly kind: 'tokensInstead'; readonly what: ObjectFilter; readonly mode: 'double' }

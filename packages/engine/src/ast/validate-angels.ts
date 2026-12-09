@@ -32,6 +32,7 @@ const EACH_OF_TOKENS: readonly string[] = [
   'Incubator',
   'Lander',
   'Junk',
+  'Mutagen',
 ];
 
 /** The trigger kinds D-149 adds. True when `t` is one of them (it was checked here). */
@@ -386,6 +387,7 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
         !isOneOf(r.mode, [
           'thatMany',
           'plus',
+          'plusOne',
           'plusThatMany',
           'swap',
           'double',

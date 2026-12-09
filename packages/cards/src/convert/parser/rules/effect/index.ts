@@ -76,6 +76,7 @@ import { CHOOSE_OPPONENT_EFFECT_RULES } from './choose-opponent';
 import { CHOOSE_OPPONENT_LIBRARY_CARD_EFFECT_RULES } from './choose-opponent-library-card';
 import { CHOOSE_PER_OPPONENT_EFFECT_RULES } from './choose-per-opponent';
 import { CHOOSE_PER_OPPONENT_COPY_EFFECT_RULES } from './choose-per-opponent-copy';
+import { CHOOSE_PER_OPPONENT_DAMAGE_EFFECT_RULES } from './choose-per-opponent-damage';
 import { CHOSEN_COLOR_MANA_EFFECT_RULES } from './chosen-color-mana';
 import { CLASH_DEFENDING_EFFECT_RULES } from './clash-defending';
 import { CLOAK_EFFECT_RULES } from './cloak';
@@ -1979,6 +1980,8 @@ export const EFFECT_RULES = [
   ...EXILE_TOP_UNTIL_ANOTHER_EFFECT_RULES,
   ...CHOOSE_PER_OPPONENT_EFFECT_RULES,
   ...CONTROLLERS_MAY_EXILE_EFFECT_RULES,
+  // Shellshock: "For each opponent, choose up to one target creature that player controls. ~ deals X damage to each of those creatures."
+  ...CHOOSE_PER_OPPONENT_DAMAGE_EFFECT_RULES,
   ...COUNTER_BLITZ_C_EFFECT_RULES,
   ...COUNTER_BLITZ_E_EFFECT_RULES,
   ...REVEAL_CHOSEN_TYPE_EFFECT_RULES,

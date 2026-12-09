@@ -1572,9 +1572,11 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
         ? 'swap'
         : event.args.plusThatMany !== undefined
           ? 'plusThatMany'
-          : event.args.plus === undefined
-            ? 'thatMany'
-            : 'plus',
+          : event.args.plusOne !== undefined
+            ? 'plusOne'
+            : event.args.plus === undefined
+              ? 'thatMany'
+              : 'plus',
       token: only.token,
     });
   }

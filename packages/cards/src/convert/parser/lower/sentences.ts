@@ -3455,6 +3455,7 @@ function countsWhatHappened(
         earlier.verb === 'removeCounterFromEachChosen'
       );
     }
+    case 'objectsDamaged':
     case 'excessDamageDealt':
     // Issue 144 (Goblin Negotiation): "tokens equal to the amount of excess damage dealt to that creature this way": a `dealDamage` before it.
     case 'damageDealt':

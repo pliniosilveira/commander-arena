@@ -519,6 +519,7 @@ describe('supported feature gate', () => {
       'Royal Role',
       'Sorcerer Role',
       'Junk',
+      'Mutagen',
       'Blood',
       'Powerstone',
     ]);

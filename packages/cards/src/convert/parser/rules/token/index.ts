@@ -112,6 +112,7 @@ const PREDEFINED = [
   'Royal Role',
   'Sorcerer Role',
   'Junk',
+  'Mutagen',
   'Blood',
   'Powerstone',
 ] as const;
@@ -186,6 +187,8 @@ export const TOKEN_PREDEFINED = defineRule<IrToken>({
     'a Sorcerer Role token',
     // CR 111.10t (Break Down).
     'a Junk token',
+    // Teenage Mutant Ninja Turtles (Raphael, the Muscle; Splinter, the Mentor): a Mutagen token.
+    'a Mutagen token',
     // CR 111.10 (Moonstone Eulogist): a Blood token.
     'a Blood token',
     // Wreck Hunter (CR 111.10): a Powerstone token, created tapped.

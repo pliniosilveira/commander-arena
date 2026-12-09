@@ -941,6 +941,7 @@ export type IrAmount =
         | 'exiledCreatures'
         | 'exiledCreatureCards'
         | 'damageDealt'
+        | 'objectsDamaged'
         | 'excessDamageDealt'
         | 'countersRemoved'
         | 'returned';
@@ -1824,6 +1825,7 @@ export interface IrToken extends IrNode {
     | 'Royal Role'
     | 'Sorcerer Role'
     | 'Junk'
+    | 'Mutagen'
     | 'Blood'
     | 'Powerstone';
   /** The Clue is made by the keyword action "investigate" (CR 701.16a, issue 128), not by "create a Clue token": the engine's `createToken` `investigate`. */

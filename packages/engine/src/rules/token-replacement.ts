@@ -276,6 +276,10 @@ function applyEffect(
       { definition: made, count: total, original: false },
     ];
   }
+  // Donatello, the Brains (the ruling of 2026-01-27): "those tokens plus a Mutagen token": what the instruction said about the tokens (tapped) applies to the added token too.
+  if (effect.replacement.mode === 'plusOne') {
+    return [...batch, { definition: made, count: 1, original: hit.some((part) => part.original) }];
+  }
   return [...batch, { definition: made, count: 1, original: false }];
 }
 
