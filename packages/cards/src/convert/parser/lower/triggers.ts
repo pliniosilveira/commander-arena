@@ -2030,6 +2030,7 @@ function lowerTriggeredAbility(
   ctx.combatDamageToCreatureTrigger =
     triggers.length > 0 &&
     triggers.every((t) => t.kind === 'dealsCombatDamage' && t.to === 'creature');
+  ctx.castTrigger = triggers.length > 0 && triggers.every((t) => t.kind === 'castSpell');
   ctx.combatDamageToPlayerTrigger =
     triggers.length > 0 &&
     triggers.every((t) => t.kind === 'dealsCombatDamage' && t.to === 'player');

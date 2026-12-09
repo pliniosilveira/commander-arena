@@ -15,6 +15,8 @@ const THOR =
 const QUICKSILVER = 'As long as ~ is tapped, you may cast spells as though they had flash.';
 const SPEED =
   "Haste\nWhenever you cast a noncreature spell, you may pay {1}. When you do, target creature with haste can't be blocked this turn except by creatures with haste.";
+const VISION =
+  "Flying\nWhenever a player casts a spell, if it isn't that player's turn, choose one —\n• Put a +1/+1 counter on ~.\n• ~ phases out. (Treat him and anything attached to him as though they don't exist until your next turn.)";
 const MAR_VELL =
   'Cosmic Awareness — As long as an opponent has cast a spell this turn, you may cast spells as though they had flash.';
 
@@ -115,6 +117,79 @@ describe('the engine plays what the grammar read', () => {
     g.passAll();
     g.expect.life(1, 36);
     g.expect.life(2, 36);
+  });
+
+  describe('Vision', () => {
+    const vision: CardDefinition = parsed(
+      'SYNTHETIC Parsed Vision',
+      'Legendary Artifact Creature — Robot',
+      VISION.replaceAll('~', 'SYNTHETIC Parsed Vision'),
+      { manaCost: '{4}', power: '3', toughness: '3' },
+    );
+
+    /** Seat 0 has Vision; `caster` casts a Bolt at itself in the turn of `active`. */
+    const board = (seats: 2 | 3, active: 0 | 1 | 2, caster: 0 | 1 | 2) => {
+      const b = scenario({ seats })
+        .define(vision)
+        .seat(0)
+        .battlefield(vision.name)
+        .library(...FILLER)
+        .seat(1)
+        .library(...FILLER);
+      const withCaster = [0, 1, 2].slice(0, seats).reduce(
+        (acc, s) =>
+          s === caster
+            ? acc
+                .seat(s as 0 | 1 | 2)
+                .hand(BOLT)
+                .battlefield('Mountain')
+            : acc,
+        b,
+      );
+      return withCaster.at('precombatMain', { active }).build();
+    };
+    test('is valid', () => {
+      expect(validateCard(vision)).toEqual([]);
+    });
+
+    test('a spell cast on the turn of another player puts a +1/+1 counter on it, with the first mode', () => {
+      const g = board(2, 1, 0);
+      // seat 0 casts on seat 1's turn: it needs priority, which the active seat passes
+      g.pass();
+      g.act(0).cast(BOLT, { targets: [{ player: 0 }], pay: true });
+      g.act(0).chooseModes(0);
+      g.passAll();
+      g.expect.pt(vision.name, 4, 4);
+    });
+
+    test('with the second mode it phases out and is not on the battlefield', () => {
+      const g = board(2, 1, 0);
+      g.pass();
+      g.act(0).cast(BOLT, { targets: [{ player: 0 }], pay: true });
+      g.act(0).chooseModes(1);
+      g.passAll();
+      expect(g.state.phased).toContain(g.id({ name: vision.name, zone: 'phased', seat: 0 }));
+      expect(g.state.battlefield).not.toContain(
+        g.id({ name: vision.name, zone: 'phased', seat: 0 }),
+      );
+    });
+
+    test('a spell cast on the turn of its own caster does not trigger it', () => {
+      const g = board(2, 0, 0);
+      g.act(0).cast(BOLT, { targets: [{ player: 1 }], pay: true });
+      expect(g.state.pending?.kind).not.toBe('chooseModes');
+      g.passAll();
+      g.expect.pt(vision.name, 3, 3);
+    });
+
+    test('a spell of any opponent on a turn that is not theirs triggers it, at three seats', () => {
+      const g = board(3, 1, 2);
+      g.pass();
+      g.act(2).cast(BOLT, { targets: [{ player: 2 }], pay: true });
+      g.act(0).chooseModes(0);
+      g.passAll();
+      g.expect.pt(vision.name, 4, 4);
+    });
   });
 
   test('Speed makes a creature with haste unblockable except by creatures with haste', () => {

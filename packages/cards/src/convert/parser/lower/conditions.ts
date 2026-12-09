@@ -453,7 +453,10 @@ export function lowerCondition(
     }
     case 'thatPlayersTurn': {
       // CR 603.4, 500.1 (Tataru Taru): "it isn't that player's turn", the player the trigger is about; read as the intervening "if" of a trigger about a player.
-      if (ctx?.thatPlayer?.selector.kind !== 'triggerPlayer' || ctx.interveningCondition !== true) {
+      // Vision (CR 601.2i): the player of "whenever a player casts a spell" is the spell's controller, which the engine also gives as the trigger player of a cast event.
+      const aboutTriggerPlayer =
+        ctx?.thatPlayer?.selector.kind === 'triggerPlayer' || ctx?.castTrigger === true;
+      if (!aboutTriggerPlayer || ctx?.interveningCondition !== true) {
         return failure(c, []);
       }
       const blocked = missingFeatures(['condition:triggerPlayerTurn', 'condition:not']);
