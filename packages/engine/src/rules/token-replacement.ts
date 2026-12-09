@@ -58,6 +58,8 @@ interface TokenEffect {
   readonly first?: true;
   /** The creature a copy effect copies; null for the answer that declines. */
   readonly copy?: ObjectId | null;
+  /** Jinnie Fay (`either`): the index of the token this answer makes; null for the answer that declines. */
+  readonly pick?: number | null;
   readonly object: ObjectId;
   readonly objectName: string;
   readonly replacement: Extract<
@@ -138,6 +140,25 @@ function tokenEffects(state: GameState, seat: SeatId): readonly TokenEffect[] {
         }
         return;
       }
+      // Jinnie Fay (CR 614.1a, 616.1): "you may instead create that many X tokens or that many Y tokens": one effect for each answer, declining first, sharing the ability's group
+      // (applying one uses the whole ability up). Unlike Esix it goes where its controller puts it among the other effects.
+      if (ability.replacement.mode === 'either') {
+        const group = effectKey(id, index);
+        for (const pick of [null, ...ability.replacement.tokens.map((_, i) => i)]) {
+          found.push({
+            timestamp: permanent.timestamp,
+            effect: {
+              key: `${group}:${pick === null ? 'decline' : `token:${pick}`}`,
+              group,
+              pick,
+              object: id,
+              objectName: d.name,
+              replacement: ability.replacement,
+            },
+          });
+        }
+        return;
+      }
       found.push({
         timestamp: permanent.timestamp,
         effect: {
@@ -167,6 +188,14 @@ function tokenEffects(state: GameState, seat: SeatId): readonly TokenEffect[] {
 
 /** The token a `thatMany` or `plus` effect makes; a `double` effect makes none of its own (it makes more of the tokens it names). */
 const madeBy = (effect: TokenEffect): TokenDefinition | null => {
+  if (effect.replacement.mode === 'either') {
+    const picked =
+      effect.pick === null || effect.pick === undefined
+        ? undefined
+        : effect.replacement.tokens[effect.pick];
+    if (picked === undefined) return null;
+    return picked.kind === 'preset' ? TOKEN_PRESETS[picked.preset] : picked.definition;
+  }
   if (
     effect.replacement.mode === 'double' ||
     effect.replacement.mode === 'eachOf' ||
@@ -254,6 +283,14 @@ function applyEffect(
   }
   const made = madeBy(effect);
   if (made === null) return batch;
+  // Jinnie Fay (CR 614.1a): the answer that names a token makes as many of it as the tokens it replaces (the answer that declines made `null` above and changes nothing).
+  if (effect.replacement.mode === 'either') {
+    const total = hit.reduce((n, part) => n + part.count, 0);
+    return [
+      ...batch.filter((part) => !hit.includes(part)),
+      { definition: made, count: total, original: false },
+    ];
+  }
   // CR 614.1a (Chatterfang): the matching tokens stay and as many more of the token are made as they are. What the instruction said about the tokens (tapped) applies to the
   // added ones too (the Scryfall ruling of 2021-06-18 of Chatterfang; not their abilities, which are the definition's), so each added part keeps `original` of its part.
   if (effect.replacement.mode === 'plusThatMany') {
@@ -426,6 +463,12 @@ const effectText = (effect: TokenEffect, state: GameState): string => {
       : `Create copies of ${derive(state, copied).name} instead`;
   }
   const made = madeBy(effect);
+  // Jinnie Fay (CR 614.1a): one answer for each token the creation may be made of instead, and one that leaves the tokens as they are.
+  if (effect.replacement.mode === 'either') {
+    return made === null
+      ? `Don't replace the tokens`
+      : `Create that many ${made.power}/${made.toughness} ${made.name} tokens instead`;
+  }
   if (effect.replacement.mode === 'eachOf') {
     return `Create one of each of ${effect.replacement.tokens.join(', ')} instead`;
   }

@@ -1723,6 +1723,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Hashaton deck, group 3 (D-378 to D-380): the two replacements of Bard and the static of Darksteel Angel are lines of their own.
   'replacement.draw-instead': asIs,
   'replacement.draw-redirect': asIs,
+  // Raining Cats and Dogs deck, group 3: Alms Collector's and Jinnie Fay's replacements are lines of their own.
+  'replacement.draw-split': asIs,
+  'replacement.tokens-either': asIs,
   'replacement.draw-reveal-until': asIs,
   'replacement.tokens-double': asIs,
   'replacement.tokens-plus-that-many': asIs,

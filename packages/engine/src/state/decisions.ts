@@ -1379,7 +1379,13 @@ export interface EnergyReplacementQuestion {
  * instead", one row because their order among themselves changes nothing).
  */
 export interface DrawReplacementChoice {
-  readonly kind: 'dredge' | 'drawReveal' | 'drawSkip' | 'drawRedirect' | 'drawInstead';
+  readonly kind:
+    | 'dredge'
+    | 'drawReveal'
+    | 'drawSkip'
+    | 'drawRedirect'
+    | 'drawSplit'
+    | 'drawInstead';
   /** The key of the row: what the answer's plan names. */
   readonly option: string;
   readonly text: string;
