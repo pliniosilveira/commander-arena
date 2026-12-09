@@ -269,6 +269,7 @@ import { SEARCH_PAIR_LOWERINGS } from './search-pair';
 import { SECRET_CHOICES_LOWERINGS } from './secret-choices';
 import { SECRET_PLAYER_LOWERINGS } from './secret-player';
 import { SECRET_VOTES_LOWERINGS } from './secret-votes';
+import { CREATURES_SHARE_KEYWORDS } from './share-keywords';
 import { SHELL_GAME_LOWERINGS } from './shell-game';
 import { SLIVER_D_LOWERINGS } from './sliver-d';
 import { SPELL_GAINS_KEYWORD } from './spell-keyword-grant';
@@ -3960,6 +3961,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   EACH_PLAYER_REVEALS_THEN_DRAWS,
   EACH_PLAYER_REVEALS_INVESTIGATES_DRAWS,
   ...ALEXANDER_LOWERINGS,
+  CREATURES_SHARE_KEYWORDS,
   // Witherbloom Witchcraft (issue 190): one reveal and a branch for each kind of card, a token among them.
   revealTopBranchesLowering(lowerCreateToken),
   ...JESKAI_CASTFREE_LOWERINGS,

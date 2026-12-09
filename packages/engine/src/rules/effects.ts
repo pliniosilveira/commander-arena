@@ -233,6 +233,7 @@ import {
   resolvePlayers,
   type SelectContext,
 } from './select';
+import { runShareKeywords } from './share-keywords';
 import { recordTogether } from './simultaneous';
 import { runPair } from './soulbond';
 import { objectOrLki, sourceInfo } from './source-info';
@@ -6061,6 +6062,10 @@ function runEffect(
     case 'revealTopCard':
       // CR 701.20a, 400.7j: reveal the top card; it is `moved` for the effects after it (rules/reveal-top-card.ts).
       return runRevealTopCard(state, effect, ctx, targets);
+
+    case 'shareKeywords':
+      // CR 702.9, 611.2a: each creature gains the keywords one of them has (rules/share-keywords.ts).
+      return runShareKeywords(state, effect, ctx, targets);
 
     case 'revealTopDuel':
       // CR 701.20a, 119.3: two players reveal, lose life equal to the other's card, and take their card (rules/reveal-top-duel.ts).

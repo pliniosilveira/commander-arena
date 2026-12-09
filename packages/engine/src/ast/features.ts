@@ -856,6 +856,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'revealTopDuel',
     // CR 701.20a, 400.7j: "reveal the top card of your library. Draw cards equal to that card's mana value" (the card revealed is `moved` for what follows).
     'revealTopCard',
+    // Concerted Effort (CR 702.9, 611.2a): "creatures you control gain flying until end of turn if a creature you control has flying. The same is true for fear, ...".
+    'shareKeywords',
     // CR 701.20a, 608.2c: "Reveal the top card of your library. If it's a creature card, ... If it's a land card, ..." (several branches on one revealed card).
     'revealTopBranches',
     // CR 702.5a, 613.1f: "it loses \"enchant creature card in a graveyard\" and gains \"enchant creature put onto the battlefield with this Aura\"" (Animate Dead).
@@ -4872,6 +4874,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   revealTop: true,
   revealTopDuel: true,
   revealTopCard: true,
+  shareKeywords: true,
   revealTopBranches: true,
   replaceEnchant: true,
   becomeAura: true,

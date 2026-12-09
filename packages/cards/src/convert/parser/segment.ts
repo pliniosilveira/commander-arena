@@ -1256,6 +1256,13 @@ const IF_REVEALED_BRANCH = /^if it['’]s an? [^.]*? card, [^.]*\.$/i;
  * "Each player reveals the top card of their library, then draws a card. For each nonland card revealed this way, put a +1/+1 counter on ~." (Federation Fleet deck, Ambassador K'Ehleyr, CR
  * 701.20a, 608.2c): the second sentence counts the cards the first one revealed, so the two are one instruction, kept together for `effect.each-player-reveals-then-draws`.
  */
+/**
+ * "Creatures you control gain flying until end of turn if a creature you control has flying. The same is true for fear, first strike, ..." (Concerted Effort, CR 702.9, 611.2a): the
+ * second sentence is about the keyword the first one tests, so the two are one instruction, kept together for `effect.creatures-share-keywords`.
+ */
+const CREATURES_GAIN_IF_HAS_SENTENCE =
+  /^creatures you control gain [a-z ]+ until end of turn if a creature you control has [a-z ]+\.$/i;
+const THE_SAME_IS_TRUE_FOR = /^the same is true for [^.]+\.$/i;
 const EACH_PLAYER_REVEALS_THEN_DRAWS_SENTENCE =
   /(?:^|, )each player reveals the top card of their library, then draws a card\.$/i;
 /**
@@ -2428,6 +2435,14 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       b !== undefined &&
       said(a, FOR_EACH_PERMANENT_DIFFERENT_OPPONENT) &&
       said(b, EACH_OPPONENT_GAINS_CONTROL)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+    } else if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, CREATURES_GAIN_IF_HAS_SENTENCE) &&
+      said(b, THE_SAME_IS_TRUE_FOR)
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;

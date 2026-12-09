@@ -455,3 +455,50 @@ describe('Grilka, Widowed Warrior: the stolen creature gains haste and a combat 
     g.expect.tapped('Treasure[0]');
   });
 });
+
+describe('Concerted Effort: creatures you control gain the keywords one of them has until end of turn (CR 702.9, 702.14, 702.16, 611.2a, 611.2c)', () => {
+  const EFFORT = parsed(
+    'SYNTHETIC Effort',
+    'Enchantment',
+    'At the beginning of each upkeep, creatures you control gain flying until end of turn if a creature you control has flying. The same is true for fear, first strike, double strike, landwalk, protection, trample, and vigilance.',
+    { manaCost: '{2}{W}{W}', colors: ['W'] },
+  );
+  const SWAMPWALKER = parsed(
+    'SYNTHETIC Swampwalker',
+    'Creature — Zombie',
+    'Swampwalk\nProtection from red',
+    { manaCost: '{1}{B}', colors: ['B'], power: '1', toughness: '1' },
+  );
+  test('a creature without flying gains it when another creature you control has it, and not otherwise', () => {
+    const g = scenario()
+      .define(EFFORT)
+      .seat(0)
+      .battlefield(EFFORT.name, 'Serra Angel', 'Grizzly Bears')
+      .library(...FILLER)
+      .seat(1)
+      .battlefield('Llanowar Elves')
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.advanceTo('upkeep', { turn: 'next' });
+    g.passAll();
+    g.expect.derived('Grizzly Bears', { keywords: ['flying', 'vigilance'] });
+    g.expect.derived('Llanowar Elves', { keywords: [] });
+  });
+
+  test('a landwalk and a protection are shared as the same land type and quality, and only what one of them has', () => {
+    const g = scenario()
+      .define(EFFORT)
+      .define(SWAMPWALKER)
+      .seat(0)
+      .battlefield(EFFORT.name, SWAMPWALKER.name, 'Grizzly Bears')
+      .library(...FILLER)
+      .seat(1)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.advanceTo('upkeep', { turn: 'next' });
+    g.passAll();
+    g.expect.derived('Grizzly Bears', { keywords: ['landwalk', 'protection'] });
+  });
+});

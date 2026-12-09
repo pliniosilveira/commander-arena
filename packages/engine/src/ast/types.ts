@@ -4536,6 +4536,18 @@ export type Effect =
    */
   | { readonly kind: 'revealTopCard'; readonly player: PlayerSelector }
   /**
+   * "Creatures you control gain flying until end of turn if a creature you control has flying. The same is true for fear, first strike, ..." (Concerted Effort, CR 702.9, 702.14,
+   * 702.16, 611.2a, 611.2c, 613.1f): every creature `objects` names (as the effect resolves) gains, until end of turn, each instance of the keywords of `keywords` that one of those
+   * creatures has: flying if one has flying, swampwalk if one has swampwalk (landwalks of different land types are different abilities, CR 702.14e), protection from red if one has it.
+   * Only `flying`, `fear`, `firstStrike`, `doubleStrike`, `landwalk`, `protection`, `trample` and `vigilance`; a protection that depends on a choice or a player of the permanent that has it
+   * (`chosenColor`, `chosenCardType`, `chosenPlayer`, `colorsNotInCommanderIdentity`) is not shared.
+   */
+  | {
+      readonly kind: 'shareKeywords';
+      readonly objects: ObjectSelector;
+      readonly keywords: readonly Keyword['kind'][];
+    }
+  /**
    * "It loses \"enchant creature card in a graveyard\" and gains \"enchant creature put onto the battlefield with this Aura.\"" (CR 702.5a, 613.1f, 611.2a, 303.4c; Animate Dead): the
    * Aura `objects` names (`this`) stops having the enchant ability `loses` and has the enchant ability `gains` instead, for as long as it stays on the battlefield (a layer 6 continuous
    * effect with its own timestamp; the permanent that leaves and returns is a new object, CR 400.7). What it may be attached to, and what state-based actions check (CR 704.5m), is read

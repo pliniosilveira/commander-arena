@@ -26,6 +26,18 @@ import {
   type Scope,
 } from './validate-parts';
 
+/** The keywords `shareKeywords` shares (Concerted Effort): the ones with a value to copy, and the ones without a parameter the card names. */
+export const SHAREABLE_KEYWORDS: readonly string[] = [
+  'flying',
+  'fear',
+  'firstStrike',
+  'doubleStrike',
+  'landwalk',
+  'protection',
+  'trample',
+  'vigilance',
+];
+
 /** The effect kinds D-151 adds. True when `e` is one of them (it was checked here). */
 export function checkDragonsEffect(
   e: Effect,
@@ -506,6 +518,19 @@ export function checkDragonsEffect(
     case 'revealTopCard':
       // CR 701.20a: the players who reveal the top card of their own library.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      return true;
+    case 'shareKeywords':
+      // CR 702.9, 702.14, 702.16, 611.2c: the creatures the effect names as it resolves share the keywords of the list that one of them has.
+      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      if (!Array.isArray(e.keywords) || e.keywords.length === 0) {
+        issue(out, `${path}.keywords`, 'shareKeywords needs at least one keyword');
+      } else {
+        for (const k of e.keywords) {
+          if (!SHAREABLE_KEYWORDS.includes(k)) {
+            issue(out, `${path}.keywords`, `shareKeywords cannot share ${String(k)}`);
+          }
+        }
+      }
       return true;
     case 'revealTopDuel':
       // CR 701.20a, 119.3: "the other player" is defined only when exactly two players are named, so the selector is `all` of two members.
