@@ -115,10 +115,22 @@ const CAST_FROM_AMONG: Lowering<IrClause, Effects> = {
       if (blocked.length > 0) return failure(clause, blocked);
       ctx.usesX = true;
     }
+    // Primeval Spawn (CR 608.2g, 202.3): "any number of spells with total mana value 10 or less from among them": a number, for the cards an instruction before it exiled.
+    const totalNumber =
+      arg(clause, 'totalN') === undefined ? undefined : amountArg(clause, 'totalN', ctx);
+    if (
+      totalNumber !== undefined &&
+      (!totalNumber.ok || typeof totalNumber.value !== 'number' || max !== 'any' || fromLinked)
+    ) {
+      return failure(clause);
+    }
     const effect: Effect = {
       kind: 'castFree',
       objects: fromLinked ? { kind: 'linkedExile' } : { kind: 'moved' },
       ...(total ? { totalManaValueAtMost: { kind: 'x' } as const } : {}),
+      ...(totalNumber?.ok === true && typeof totalNumber.value === 'number'
+        ? { totalManaValueAtMost: totalNumber.value }
+        : {}),
       ...(max === undefined ? {} : { max }),
       ...(offered === undefined ? {} : { filter: offered }),
       ...(remember ? { remember: true as const } : {}),

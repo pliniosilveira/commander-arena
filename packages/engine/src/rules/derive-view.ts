@@ -148,11 +148,15 @@ export function applyTypeAndColorLayers(
 ): TypeLayers {
   const changeling = hasPrintedKeyword(base.abilities, 'changeling');
   const devoid = hasPrintedKeyword(base.abilities, 'devoid');
+  // CR 604.3, 613.3 (Transguild Courier): "~ is all colors", a characteristic-defining ability read from the printed abilities in every zone, as Devoid is.
+  const allColors = base.abilities.some(
+    (a) => a.kind === 'static' && a.static.kind === 'allColors',
+  );
   const line = applyTypeLayer(base, withStaticTypes(obj, base.abilities, effects), changeling);
   return {
     types: line.types,
     subtypes: line.subtypes,
-    colors: applyColorLayer(base.colors, effects, devoid),
+    colors: applyColorLayer(base.colors, effects, devoid, allColors),
   };
 }
 

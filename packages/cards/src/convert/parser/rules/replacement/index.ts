@@ -29,6 +29,7 @@ import { ENTERS_AS_COPY_COUNTERS_RULES } from './enters-as-copy-counters';
 import { ENTERS_AS_COPY_CREATURE_BONUS_RULES } from './enters-as-copy-creature-bonus';
 import { ENTERS_EMBLEM_REPLACEMENT_RULES } from './enters-emblem';
 import { EXILE_PAIR_COPY_REPLACEMENT_RULES } from './exile-pair-copy';
+import { EXILE_UNCAST_REPLACEMENT_RULES } from './exile-uncast';
 import { EXPLORE_AGAIN_REPLACEMENT_RULES } from './explore-again';
 import { GISA_G5_REPLACEMENT_RULES } from './gisa-g5';
 import { HASHATON_G3_REPLACEMENT_RULES } from './hashaton-group-3';
@@ -489,6 +490,8 @@ export const REPLACEMENT_RULES = [
   ...TRANSFORM_COPY_REPLACEMENT_RULES,
   ...KICKED_REPLACEMENT_RULES,
   ...DIE_REPLACEMENT_RULES,
+  // Primeval Spawn: "If ~ would enter and it wasn't cast or no mana was spent to cast it, exile it instead."
+  ...EXILE_UNCAST_REPLACEMENT_RULES,
   // Stage P33 (D-150): "If you would gain life, you gain that much life plus 1 instead."
   ...ANGEL_REPLACEMENT_RULES,
   ...ENERGY_GAIN_REPLACEMENT_RULES,

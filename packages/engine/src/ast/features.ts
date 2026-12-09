@@ -152,6 +152,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manaSpendOnlyColorlessKind',
     // Issue 115 (Corrupted Crossroads): "Spend this mana only to cast a spell with devoid." (`ManaAbility.spendOnly.devoid`)
     'manaSpendOnlyDevoid',
+    // CR 106.6, 105.2b (Obsidian Obelisk): "Spend this mana only to cast a multicolored spell." (`ManaAbility.spendOnly.multicolored`)
+    'manaSpendOnlyMulticolored',
     // Overgrown Zealot: "Spend this mana only to turn permanents face up." (`ManaAbility.spendOnly.turnFaceUp`)
     'manaSpendOnlyTurnFaceUp',
     'spendOnlyChosenColor',
@@ -1299,6 +1301,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exileInsteadOfOpponentGraveyard',
     // Issue 839 (Luminous Phantom): "If ~ would be put into a graveyard from anywhere, exile it instead".
     'exileInsteadOfGraveyard',
+    // Primeval Spawn: "If ~ would enter and it wasn't cast or no mana was spent to cast it, exile it instead".
+    'exileUnlessCastWithMana',
     // D-149: "If you would gain life, you gain that much life plus 1 instead", "each other Angel you control enters with an
     // additional +1/+1 counter on it".
     'lifeGainBonus',
@@ -1998,6 +2002,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'triggerPlayerHasMore',
     // Tataru Taru: "if it isn't that player's turn" in a trigger about a player.
     'triggerPlayerTurn',
+    // O-Kagachi: "if that player attacked you during their last turn" in a trigger about a player.
+    'triggerPlayerAttackedYouLastTurn',
     // Fevered Visions: "if the player is your opponent and has four or more cards in hand" in the effect of a trigger about a player.
     'triggerPlayerIsOpponent',
     'triggerPlayerStat',
@@ -2295,6 +2301,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'beginGameOnBattlefield',
     // Death Toll deck, group C: "As long as ~ isn't on the battlefield, it's a 1/1 Insect creature in addition to its other types." (`creatureOffBattlefield`, CR 604.3).
     'creatureOffBattlefield',
+    // Painbow deck, group 1: "~ is all colors." (`allColors`, CR 604.3, 613.1e).
+    'allColors',
     // D-145: "can't attack or block unless you control another creature with power 4 or greater"; "Enchanted creature loses all
     // abilities and is a green Elk creature" (`loseAllAbilities`, `setColors`, `setTypes` without `additive`).
     'restrictionUnless',
@@ -2502,6 +2510,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'timesAttacked',
     // CR 205.3m (Coat of Arms): "for each other creature that shares a creature type with it".
     'sharedCreatureTypes',
+    // CR 105.2 (Knight of New Alara): "for each of its colors" (a static ability's +N/+N).
+    'colorsOfAffected',
     // Issue 81 (Omnath): "for each unspent mana you have" (a static ability's +N/+N).
     'unspentMana',
     // CR 122.1: "for each unity counter on this enchantment" (a static ability's +N/+N).
@@ -2863,6 +2873,8 @@ export const ABILITY_FEATURES = [
   'manaSpendOnlyColorless',
   /** "Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless Eldrazi" (issue 115, CR 106.6, 105.2c, 109.2): `spendOnly.colorless` with `subtypes`, and the abilities of colorless permanents of them (`abilitiesOfPermanents`). */
   'manaSpendOnlyColorlessKind',
+  /** "Spend this mana only to cast a multicolored spell" (Obsidian Obelisk, CR 106.6, 105.2b): `ManaAbility.spendOnly.multicolored`. */
+  'manaSpendOnlyMulticolored',
   /** "Spend this mana only to cast a spell with devoid" (issue 115, CR 106.6, 702.114a): `ManaAbility.spendOnly.devoid`. */
   'manaSpendOnlyDevoid',
   /** "Spend this mana only to turn permanents face up" (CR 106.6, 701.40b, Overgrown Zealot): `ManaAbility.spendOnly.turnFaceUp`. */
@@ -3729,6 +3741,8 @@ export const CONDITION_KINDS = [
   'triggerPlayerHasMore',
   /** "If it's that player's turn", the player being the one of the event (CR 603.4, 500.1, Tataru Taru): the engine's `triggerPlayerTurn`. */
   'triggerPlayerTurn',
+  /** "If that player attacked you during their last turn", the player being the one of the event (CR 508.6, 603.4, O-Kagachi): the engine's `triggerPlayerAttackedYouLastTurn`. */
+  'triggerPlayerAttackedYouLastTurn',
   /** "If the player is your opponent", the player being the one of the event (CR 603.2b, 102.2): the engine's `triggerPlayerIsOpponent`. */
   'triggerPlayerIsOpponent',
   /** "If the player has four or more cards in hand", the player being the one of the event (CR 402.1, 608.2c): the engine's `triggerPlayerStat`. */
@@ -4058,6 +4072,8 @@ export const STATIC_KINDS = [
   'beginGameOnBattlefield',
   /** "As long as ~ isn't on the battlefield, it's a 1/1 Insect creature in addition to its other types" (CR 604.3, 613.1d, 613.4a): the engine's `creatureOffBattlefield`. */
   'creatureOffBattlefield',
+  /** "~ is all colors" (CR 105.1, 604.3, 613.1e, 613.3): the engine's `allColors`. */
+  'allColors',
   /** "Can't attack or block unless you control another creature with power 4 or greater" (CR 508.1a, D-145): the engine's `restrictionUnless`. */
   'restrictionUnless',
   /** "Enchanted creature loses all abilities" (CR 613.1f, D-145): the engine's static `loseAllAbilities`. */
@@ -4294,6 +4310,8 @@ export const AMOUNT_KINDS = [
   'timesAttacked',
   /** "For each other creature on the battlefield that shares a creature type with it" (CR 205.3m, Coat of Arms): the engine's `sharedCreatureTypes`, a static ability's +N/+N. */
   'sharedCreatureTypes',
+  /** "+1/+1 for each of its colors" (CR 105.2, Knight of New Alara): the engine's `colorsOfAffected`, a static ability's +N/+N. */
+  'colorsOfAffected',
   /** "For each unspent mana you have" (CR 106.4, issue 81): the engine's `unspentMana`, a static ability's +N/+N. */
   'unspentMana',
   /** "For each unity counter on this enchantment" (CR 122.1, 613.4c): the engine's `countersOnSource`, a static ability's +N/+N. */
@@ -4526,6 +4544,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   manaSpendOnlyColorless: true,
   manaSpendOnlyColorlessKind: true,
   manaSpendOnlyDevoid: true,
+  manaSpendOnlyMulticolored: true,
   manaSpendOnlyTurnFaceUp: true,
   spendOnlyChosenColor: true,
   manaCountOwnCounters: true,
@@ -5193,6 +5212,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   wouldDie: true,
   exileInsteadOfOpponentGraveyard: true,
   exileInsteadOfGraveyard: true,
+  exileUnlessCastWithMana: true,
   lifeGainBonus: true,
   lifeGainDouble: true,
   energyGainDouble: true,

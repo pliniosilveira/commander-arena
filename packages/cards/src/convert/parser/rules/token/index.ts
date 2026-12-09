@@ -652,6 +652,78 @@ export const TOKEN_CUSTOM = defineRule<IrToken>({
 });
 
 /**
+ * `token.custom-all-colors`: "a 3/3 Kavu creature token with trample that's all colors" (Jared Carthalion; CR 111.3, 111.4, 105.1): a token whose colors are all five, said after its
+ * keywords instead of before its creature types. The engine's `createToken` with the five colors. Power and toughness are numbers, the creature types are written out, the keywords
+ * and quoted abilities are those `token.custom` reads. Not read: "colorless" or a color word as well, a count with the wrong number ("a ... tokens"), another ending ("that's all colors
+ * and attacking"), no "that's".
+ */
+export const TOKEN_CUSTOM_ALL_COLORS = defineRule<IrToken>({
+  id: 'token.custom-all-colors',
+  family: 'token',
+  leading: [],
+  cites: ['CR 111.3 (Tokens)', 'CR 111.4 (Tokens)', 'CR 105.1 (Colors)'],
+  examples: [
+    "a 3/3 Kavu creature token with trample that's all colors",
+    'a 3/3 Kavu creature token that’s all colors',
+    "a 2/2 Elemental creature token with flying and vigilance that's all colors",
+    'two 1/1 Elemental creature tokens that are all colors',
+    "a 1/1 Elemental artifact creature token that's all colors",
+  ],
+  rejects: [
+    "a 3/3 Kavu creature token with trample that's all color",
+    "a 3/3 red Kavu creature token with trample that's all colors",
+    "a 3/3 colorless Kavu creature token that's all colors",
+    "a 3/3 Kavu creature token with trample that's all colors and attacking",
+    'a 3/3 Kavu creature token with trample that is all colors',
+    'a 3/3 Kavu creature token with trample',
+    "two 1/1 Elemental creature tokens that's all colors",
+    'a 1/1 Elemental creature token that are all colors',
+    "a 3/3 Kavu creature that's all colors",
+    "a 3/3 kavu creature token that's all colors",
+    "an X/X Kavu creature token that's all colors",
+  ],
+  parse: node<Bare, IrToken>(
+    'token.custom-all-colors',
+    map(
+      satisfy(
+        sequence(
+          COUNT,
+          literal(' '),
+          pattern(/(\d+)\/(\d+) /),
+          SUBTYPES,
+          choice(
+            map(literal(' artifact creature'), () => ['artifact', 'creature']),
+            map(literal(' creature'), () => ['creature']),
+          ),
+          TOKEN_WORD,
+          optional(quiet(map(sequence(literal(' with '), TOKEN_WITH), ([, what]) => what)), {
+            keywords: [] as string[],
+            abilities: [] as IrQuotedAbility[],
+          }),
+          map(pattern(/ that(?:['’]s| are) all colors(?![\p{L}\p{N}])/iu), (m) =>
+            /are/iu.test(m[0]),
+          ),
+        ),
+        ([amount, , , , , plural, , pluralClause]) =>
+          amount.kind !== 'x' && amount.kind !== 'half' && plural === pluralClause,
+      ),
+      ([amount, , pt, subtypes, types, , { keywords, abilities }]): Bare => ({
+        kind: 'token',
+        power: Number(pt[1]),
+        toughness: Number(pt[2]),
+        colors: ['white', 'blue', 'black', 'red', 'green'],
+        types,
+        subtypes,
+        count: amount,
+        ...(keywords.length > 0 ? { keywords } : {}),
+        ...(abilities.length > 0 ? { abilities } : {}),
+      }),
+    ),
+    (b) => b,
+  ),
+});
+
+/**
  * `token.named-legendary`: "Smaug, a legendary 6/6 red Dragon creature token with flying, haste, and \"When Smaug dies, create fourteen Treasure
  * tokens.\"" (stage P45, D-197, CR 111.4, 205.4, 704.5j): one token with a name of its own that the effect gives, and the supertype legendary. The
  * name inside the quotes is the token (as `~` is the card in the text of a card). One token ("a"), as the legendary ones are: the legend rule would
@@ -1141,6 +1213,7 @@ export const TOKEN_COPY_THAT_CREATURE = defineRule<IrToken>({
 export const TOKEN_RULES = [
   TOKEN_PREDEFINED,
   TOKEN_CUSTOM,
+  TOKEN_CUSTOM_ALL_COLORS,
   TOKEN_NAMED_LEGENDARY,
   // Death Toll deck, group C: a token with no numbers whose own characteristic-defining ability defines them.
   TOKEN_DEFINED_PT,

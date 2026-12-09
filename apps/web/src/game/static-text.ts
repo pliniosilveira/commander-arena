@@ -305,6 +305,9 @@ export function lordWording(effect: StaticEffect, ctx: StaticContext): string | 
     case 'cantBeSacrificed':
       // CR 701.21a (Hithlain Rope): "This artifact can't be sacrificed".
       return `This ${ctx.noun} can't be sacrificed`;
+    case 'allColors':
+      // CR 105.1, 604.3 (Transguild Courier): "This creature is all colors".
+      return `This ${ctx.noun} is all colors`;
     case 'roomAbilitiesTriggerAgain':
       // CR 603.2d (Hama Pashar, Ruin Seeker).
       return 'Room abilities of dungeons you own trigger an additional time';
@@ -503,6 +506,10 @@ export function graveyardStaticWording(
 export function replacementWording(replacement: Replacement, noun = 'permanent'): string | null {
   // D-151 (CR 614.12): a permanent that enters as a copy, or with a choice among names the card gives.
   if (replacement.kind === 'entersAsCopy') return entersAsCopyText(replacement, noun);
+  // Primeval Spawn (CR 614.1a, 601.2h): the permanent that would enter without mana spent on it.
+  if (replacement.kind === 'exileUnlessCastWithMana') {
+    return `If this ${noun} would enter and it wasn't cast or no mana was spent to cast it, exile it instead`;
+  }
   if (replacement.kind === 'asEntersChoose') {
     // CR 119.4, 614.12: "As this artifact enters, pay any amount of life".
     if (replacement.what === 'lifePaid') return `As this ${noun} enters, pay any amount of life`;
@@ -693,7 +700,10 @@ export function lordWordings(abilities: readonly Ability[], ctx: StaticContext):
         a.kind === 'static'
           ? (cantCastWording(a) ?? conditionalWording(a, here))
           : a.kind === 'replacement'
-            ? replacementWording(a.replacement, here.noun)
+            ? // Archelos, Lagoon Mystic: a replacement with an "as long as" has no words here, so a condition is never dropped from what the player reads.
+              a.condition === undefined
+              ? replacementWording(a.replacement, here.noun)
+              : null
             : null;
       return text === null ? [] : [`${text}.`];
     }),

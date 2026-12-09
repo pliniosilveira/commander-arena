@@ -118,6 +118,7 @@ import { noteExiledCard } from './exile-notes';
 import { faceDownEntry } from './face-down';
 import { applyGraveyardRider } from './graveyard-play';
 import {
+  exilesItselfInsteadOfEntering,
   exilesItselfInsteadOfGraveyard,
   opponentGraveyardReplacement,
 } from './graveyard-replacement';
@@ -575,6 +576,14 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     derive(state, old).types.includes('creature');
   const dieInstead = dying ? dieReplacementFor(state, old, request.replacers) : null;
   if (dieInstead !== null) {
+    to = 'exile';
+    toSeat = null;
+  }
+  // CR 614.1a, 614.12, 601.2h (Primeval Spawn): "If ~ would enter and it wasn't cast or no mana was spent to cast it, exile it instead."
+  if (
+    to === 'battlefield' &&
+    exilesItselfInsteadOfEntering(state, old, faceAfter(state, old, request))
+  ) {
     to = 'exile';
     toSeat = null;
   }

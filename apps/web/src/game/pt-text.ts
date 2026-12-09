@@ -122,6 +122,10 @@ function partOf(amount: PtAmount | StaticPtAmount, ctx: AmountContext = {}): Par
       each: 'for each other creature on the battlefield that shares a creature type with it',
     };
   }
+  if (amount.kind === 'colorsOfAffected') {
+    // CR 105.2 (Knight of New Alara): "+1/+1 for each of its colors".
+    return { sign: '+', mag: '1', each: 'for each of its colors' };
+  }
   if (amount.kind === 'countersOnSource') {
     // CR 122.1 (Call for Unity): "+1/+1 for each unity counter on this permanent".
     return {

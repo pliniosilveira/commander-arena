@@ -693,6 +693,9 @@ const IF_YOU_DO_ADD_SENTENCE = /^if you do, add [^.]*\.$/i;
 const CHOOSE_ODD_OR_EVEN = /^(?:then )?choose odd or even\.$/i;
 const RETURN_CHOSEN_PARITY =
   /^return each creature with power of the chosen quality to its owner['’]s hand\.$/i;
+/** "Choose up to one creature. Destroy the rest." (Duneblast, CR 608.2d): the choice and the instruction that reads it are one instruction, kept together for `effect.choose-up-to-creatures-destroy-the-rest`. */
+const CHOOSE_UP_TO_CREATURES = /^choose up to (?:one|two|three|four|five) creatures?\.$/i;
+const DESTROY_THE_REST = /^destroy the rest\.$/i;
 /** "Whenever you attack, choose odd or even. Creatures with mana value of that quality can't block this turn." (Twins of Discord, issue 115): kept together for `effect.choose-parity-cant-block`. */
 const TRIGGER_CHOOSE_ODD_OR_EVEN = /^whenever [^,.]*, choose odd or even\.$/i;
 const CHOSEN_PARITY_CANT_BLOCK =
@@ -2262,6 +2265,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           said(b, MANA_STAYS_SENTENCE)) ||
         (said(a, SHARE_KEYWORD_SENTENCE) && said(b, THE_SAME_IS_TRUE_SENTENCE)) ||
         (said(a, CHOOSE_ODD_OR_EVEN) && said(b, RETURN_CHOSEN_PARITY)) ||
+        (said(a, CHOOSE_UP_TO_CREATURES) && said(b, DESTROY_THE_REST)) ||
         ((said(a, CHOOSE_ODD_OR_EVEN) || said(a, TRIGGER_CHOOSE_ODD_OR_EVEN)) &&
           said(b, CHOSEN_PARITY_CANT_BLOCK)) ||
         (said(a, CHOOSE_ANY_OPPONENT_AT_RANDOM) && said(b, ATTACKS_THAT_PLAYER_THIS_COMBAT)) ||

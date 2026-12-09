@@ -3,54 +3,54 @@
     "label": "soup 1",
     "steps": 400,
     "peak": 15,
-    "digest": "23b5151ef2a23ce2"
+    "digest": "dedab3c124160bab"
   },
   {
     "label": "soup 2",
     "steps": 400,
     "peak": 11,
-    "digest": "8a5ec6a028287db8"
+    "digest": "7801bf2198a6e1cc"
   },
   {
     "label": "soup 3",
     "steps": 400,
     "peak": 8,
-    "digest": "8d5f51eb2a99005f"
+    "digest": "a15886ede9f29855"
   },
   {
     "label": "combat 1",
     "steps": 400,
     "peak": 17,
-    "digest": "b906c8ec503351aa"
+    "digest": "0ae59ea675cf2787"
   },
   {
     "label": "board 1",
     "steps": 250,
     "peak": 70,
-    "digest": "e972e8871ef87df1"
+    "digest": "ab828834d079f86e"
   },
   {
     "label": "board 2",
     "steps": 195,
     "peak": 70,
-    "digest": "c02f4a63ee9985d4"
+    "digest": "bb98e980eab6010f"
   },
   {
     "label": "board 3",
     "steps": 130,
     "peak": 71,
-    "digest": "505f70f0864f6481"
+    "digest": "6b4f265c26d768fe"
   },
   {
     "label": "board 4",
     "steps": 234,
     "peak": 70,
-    "digest": "f491b108da6f4eca"
+    "digest": "25ac44a00abf8862"
   },
   {
     "label": "board 5",
     "steps": 57,
     "peak": 70,
-    "digest": "3100f5f849e7d52e"
+    "digest": "7797d1457254adcd"
   }
 ]

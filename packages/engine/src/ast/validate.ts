@@ -101,7 +101,11 @@ import {
   checkRedirectStatic,
   redirectFaceIssues,
 } from './validate-redirect';
-import { checkAttachedIf, checkStaticCondition } from './validate-static-condition';
+import {
+  checkAttachedIf,
+  checkReplacementCondition as checkEnteringCondition,
+  checkStaticCondition,
+} from './validate-static-condition';
 import { checkUmbraReplacement, umbraFaceIssues } from './validate-umbra';
 
 export type { AstIssue } from './validate-parts';
@@ -604,6 +608,7 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
       }
       break;
     case 'exileInsteadOfGraveyard':
+    case 'exileUnlessCastWithMana':
       // Issue 839 (Luminous Phantom): nothing to check, the object it replaces is the one with the ability.
       break;
     case 'exileInsteadOfOpponentGraveyard':
@@ -1088,6 +1093,9 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       if (s.kind === 'grantUnearthToGraveyardCards') {
         checkKeyword({ kind: 'unearth', cost: s.cost }, `${path}.cost`, out);
       }
+      break;
+    case 'allColors':
+      // CR 604.3: a characteristic-defining ability of the card itself; it has no parameter.
       break;
     case 'creatureOffBattlefield':
       // CR 604.3: a characteristic-defining ability of the card itself: a power and toughness (whole numbers, not negative) and at least one creature type.
@@ -2881,6 +2889,28 @@ function checkPairedPlacement(a: Ability, path: string, out: AstIssue[]): void {
   }
 }
 
+/** Archelos, Lagoon Mystic (CR 611.3a, 614.12): only a group that enters tapped or untapped takes an "as long as", read as a static ability's is. */
+function checkReplacementCondition(
+  a: Extract<Ability, { kind: 'replacement' }>,
+  path: string,
+  out: AstIssue[],
+): void {
+  if (a.condition === undefined) return;
+  const kind = a.replacement?.kind;
+  if (kind !== 'groupEntersTapped' && kind !== 'groupEntersUntapped') {
+    issue(
+      out,
+      `${path}.condition`,
+      'only a groupEntersTapped or groupEntersUntapped replacement takes a condition',
+    );
+    return;
+  }
+  if (a.functionsIn !== undefined) {
+    issue(out, `${path}.condition`, 'a replacement with a condition works on the battlefield');
+  }
+  checkEnteringCondition(a.condition, path, out);
+}
+
 function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
   checkPairedPlacement(a, path, out);
   switch (a?.kind) {
@@ -2890,6 +2920,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
     case 'replacement':
       checkReplacement(a.replacement, `${path}.replacement`, out);
       checkGraveyardAbility(a, path, out);
+      checkReplacementCondition(a, path, out);
       break;
     case 'level':
       // CR 716.2a (D-235): the abilities a class level bar adds from level `level` on: two or more of them is not a thing, a nested bar is not either.
@@ -3368,6 +3399,16 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
             out,
             `${path}.interveningIf`,
             'triggerPlayerTurn reads the player the event is about: it needs a trigger whose event is about a player',
+          );
+        }
+        if (
+          conditionHas(a.interveningIf, 'triggerPlayerAttackedYouLastTurn') &&
+          !triggerHasPlayer(a.trigger)
+        ) {
+          issue(
+            out,
+            `${path}.interveningIf`,
+            'triggerPlayerAttackedYouLastTurn reads the player the event is about: it needs a trigger whose event is about a player',
           );
         }
         if (

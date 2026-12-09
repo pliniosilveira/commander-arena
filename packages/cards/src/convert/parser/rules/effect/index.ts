@@ -82,6 +82,7 @@ import { CHOSEN_COLOR_MANA_EFFECT_RULES } from './chosen-color-mana';
 import { CLASH_DEFENDING_EFFECT_RULES } from './clash-defending';
 import { CLOAK_EFFECT_RULES } from './cloak';
 import { COIN_COUNT_EFFECT_RULES } from './coin-counts';
+import { COLOR_COUNTERS_EFFECT_RULES } from './color-counters';
 import { COLORS_AMONG_MANA_EFFECT_RULES } from './colors-among-mana';
 import { COMBAT_RULE_EFFECT_RULES } from './combat-rules';
 import { CONTROL_EFFECT_RULES } from './control';
@@ -826,6 +827,8 @@ export const EFFECT_EXILE = defineRule<Clauses>({
     'exile target creature and all other creatures with the same name as that creature',
     // Summary Dismissal (CR 406.1, 405.1): every other spell on the stack.
     'exile all other spells',
+    // O-Kagachi (CR 115.1, 109.4): the permanents of the player of the trigger.
+    'exile target nonland permanent that player controls',
   ],
   rejects: [
     'exile target creature until an opponent becomes the monarch or ~ leaves the battlefield',
@@ -870,6 +873,8 @@ export const EFFECT_EXILE = defineRule<Clauses>({
             // Sever the Bloodline (CR 201.2, 608.2c): "exile target creature and all other creatures with the same name as that creature".
             'noun.target-permanent-and-same-name-others',
             ...SELF_OR_PERMANENT_OPERANDS,
+            // O-Kagachi (CR 115.1, 109.4): "exile target nonland permanent that player controls", the permanents of the player of the trigger.
+            'noun.target-permanent-of-that-player',
             // Stage P30 (D-135): "you may exile it" (the card a permanent became when it died, or a target of the text).
             'noun.it',
             // Stage P49 (D-206): "you may exile that card from your graveyard" (the card a trigger is about, CR 701.9a).
@@ -1033,6 +1038,8 @@ const RETURN_TO_HAND = map(
     // "return target creature that player controls to its owner's hand" (Sigil of Sleep, CR 115.1, 109.4, 400.3): the permanents of the player of the trigger.
     operands(
       [
+        // Echoing Truth (CR 201.2, 608.2c): the target and every other permanent with its name, each to its owner's hand.
+        'noun.target-permanent-and-same-name-permanents',
         ...SELF_OR_PERMANENT_OPERANDS,
         'noun.target-permanent-of-that-player',
         // Run Away Together (issue 138): "choose two target creatures ... return those creatures to their owners' hands".
@@ -1494,6 +1501,8 @@ export const EFFECT_RETURN = defineRule<Clauses>({
   examples: [
     "return target creature to its owner's hand",
     'return target creature to its owner’s hand',
+    // Echoing Truth (CR 201.2, 400.3, 608.2c).
+    'return target nonland permanent and all other permanents with the same name as that permanent to their owners’ hands',
     "return all creatures to their owners' hands",
     'return target creature card from your graveyard to your hand',
     'return target creature card from your graveyard to the battlefield',
@@ -2229,6 +2238,8 @@ export const EFFECT_RULES = [
   ...ENDURING_SAGAS_EFFECT_RULES,
   // March of Progress: "For each creature chosen this way, create a token that's a copy of it."
   ...COPY_EACH_CHOSEN_EFFECT_RULES,
+  // Painbow deck, group 1 (Jared Carthalion): "For each of them, put a number of +1/+1 counters on it equal to the number of colors it is."
+  ...COLOR_COUNTERS_EFFECT_RULES,
   ...MOVE_COUNTERS_EFFECT_RULES,
   ...COUNTER_CHOICE_RULES,
   ...SEARCH_PAIR_RULES,

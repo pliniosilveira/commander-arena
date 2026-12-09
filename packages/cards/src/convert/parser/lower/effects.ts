@@ -57,6 +57,7 @@ import { CLASH_DEFENDING_LOWERINGS } from './clash-defending';
 import { amountArg, arg, type Effects, eachObject, failure, operand } from './clauses';
 import { CLOAK_LOWERINGS } from './cloak';
 import { COIN_COUNT_LOWERINGS } from './coin-counts';
+import { COLOR_COUNTERS_LOWERINGS } from './color-counters';
 import { lowerCondition } from './conditions';
 import {
   BECOMES,
@@ -580,6 +581,12 @@ function simple(
     // so a sentence after others (its own condition beside it) is asked on its own, not for the ability as a whole.
     ...(verb === 'transform' ? { acceptsOptional: true as const } : {}),
     lower: (clause, ctx) =>
+      // Tiller Engine: "that land" of an untap names the permanent whose entering caused the trigger; after a death it would be a card in a graveyard.
+      (verb === 'untap' &&
+      (operand(clause, 'objects') as IrNoun | undefined)?.det === 'triggerSubject' &&
+      !ctx.entersTrigger
+        ? failure(clause)
+        : null) ??
       // CR 701.27a: only the permanent with the ability is transformed; "it" counts only where the binding pass resolved it to `~` (Elbrus: "unattach ~, then transform it").
       (verb === 'transform' && !transformsSelf(clause) ? failure(clause) : null) ??
       selfRefusal(clause, ctx) ??
@@ -622,7 +629,8 @@ function simple(
             ? // Charismatic Conqueror: "... enters, they may tap that permanent": the permanent whose entering caused the trigger.
               { moved: true, triggerSubject: true }
             : verb === 'untap'
-              ? { moved: true }
+              ? // Tiller Engine (CR 603.6a, 608.2c): "Whenever a land you control enters tapped, untap that land": the permanent whose entering caused the trigger.
+                { moved: true, triggerSubject: true }
               : verb === 'destroy'
                 ? // Teysa, Envoy of Ghosts (CR 603.7c, 608.2c): "destroy that creature" names the creature whose combat damage caused the trigger.
                   { triggerSubject: true }
@@ -4117,6 +4125,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...COPY_CHOSEN_TOKEN_LOWERINGS,
   ...ENDURING_SAGAS_LOWERINGS,
   ...COPY_EACH_CHOSEN_LOWERINGS,
+  // Painbow deck, group 1 (Jared Carthalion): "For each of them, put a number of +1/+1 counters on it equal to the number of colors it is."
+  ...COLOR_COUNTERS_LOWERINGS,
   ...FLEET_E_LOWERINGS,
   ...FAMILY_MATTERS_C_LOWERINGS,
   // Federation Fleet deck, group F: creatures can't attack you until your next turn, a commander into the hand, Tuvok's reselection, Troi's free cast.
@@ -4367,9 +4377,11 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
                                     ? 'subjectControlledByYou'
                                     : test === 'thatPlayersTurn'
                                       ? 'triggerPlayerTurn'
-                                      : test === 'altCostPaid' || test === 'madnessCostPaid'
-                                        ? 'castForAlternative'
-                                        : test;
+                                      : test === 'thatPlayerAttackedYouLastTurn'
+                                        ? 'triggerPlayerAttackedYouLastTurn'
+                                        : test === 'altCostPaid' || test === 'madnessCostPaid'
+                                          ? 'castForAlternative'
+                                          : test;
     return failure(
       clause,
       kind === 'raw' ||

@@ -1,5 +1,5 @@
 {
-  "parserVersion": 272,
+  "parserVersion": 273,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -185,6 +185,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "1be618d3"
+    },
+    "01de1f9d-3b63-49b9-b2c6-929c2a69ef54": {
+      "name": "Fallaji Wayfarer",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "dbae3cbb"
     },
     "01deabbb-af6a-4998-99a7-35b7cfa9ef77": {
       "name": "Dreadhorde Invasion",
@@ -925,6 +933,30 @@
       "unparsed": [],
       "reasons": [],
       "ast": "3942760a"
+    },
+    "08daa30f-7ce0-4a72-b539-fbb0c585fd73": {
+      "name": "Illuna, Apex of Wishes",
+      "group": "acceptance",
+      "status": "unsupported",
+      "unparsed": [
+        {
+          "face": 0,
+          "ability": 0,
+          "text": "Mutate {3}{R/G}{U}{U}",
+          "reason": "unrecognised",
+          "closestRule": "none"
+        },
+        {
+          "face": 0,
+          "ability": 2,
+          "text": "Whenever ~ mutates, exile cards from the top of your library until you exile a nonland permanent card. Put that card onto the battlefield or into your hand.",
+          "reason": "unrecognised",
+          "slot": "trigger",
+          "closestRule": "trigger.enters-from-graveyard"
+        }
+      ],
+      "reasons": ["layout \"mutate\" is not supported"],
+      "ast": "7959de6b"
     },
     "08dcda8e-704d-444e-a7ca-34586a7f42a7": {
       "name": "Wreck Hunter",
@@ -1767,6 +1799,14 @@
       "reasons": [],
       "ast": "93e2c117"
     },
+    "14104a52-c4e8-4755-8196-7fa5c5a35f36": {
+      "name": "Duneblast",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "e0818fdb"
+    },
     "143a269a-b9ee-48ba-bd7b-4aa46eb36778": {
       "name": "Rakdos, Lord of Riots",
       "group": "acceptance",
@@ -2055,6 +2095,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "e3af3d22"
+    },
+    "170856f4-7c9d-494b-9bae-20e4d9eba0da": {
+      "name": "Knight of New Alara",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "fea9a04e"
     },
     "1733c71b-fd28-48dd-8a3d-41afd4b22f0e": {
       "name": "Hylda of the Icy Crown",
@@ -2712,6 +2760,14 @@
       "reasons": [],
       "ast": "129fb08a"
     },
+    "1ef2415f-f88f-41fb-b084-ea52631a60c1": {
+      "name": "Rienne, Angel of Rebirth",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "701d4065"
+    },
     "1f0548f8-5dec-44b5-b5a9-e55fa4366e08": {
       "name": "Enchanter's Bane",
       "group": "acceptance",
@@ -2879,6 +2935,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "e14dcceb"
+    },
+    "20cc0f3e-de69-4e5f-88b3-ae7e6c6b5996": {
+      "name": "Naya Charm",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "838834b6"
     },
     "20dbfc9a-172e-4065-bfde-d40de3131787": {
       "name": "Will Kenrith",
@@ -3407,6 +3471,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "b90f61a2"
+    },
+    "26d28b68-e03b-4367-ae4b-5e54f42f8a88": {
+      "name": "Mana Cannons",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ca752bef"
     },
     "26e555f1-e0ed-4b84-8783-1c0c968f462d": {
       "name": "Deathcap Cultivator",
@@ -4217,6 +4289,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "07e535bd"
+    },
+    "300715a0-4f95-4212-9e13-558434c9d1a4": {
+      "name": "O-Kagachi, Vengeful Kami",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "b82cdbcb"
     },
     "3029df1d-d02a-4fed-8ab4-000a2096f823": {
       "name": "Return to Dust",
@@ -5868,6 +5948,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "cccd0d21"
+    },
+    "4137a22c-f793-4e27-a9b2-72740a6e2121": {
+      "name": "Abzan Charm",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "f45f96a1"
     },
     "41459587-7509-404e-bd7d-fb8831dee789": {
       "name": "Hostile Desert",
@@ -8921,6 +9009,14 @@
       "reasons": [],
       "ast": "8f8794f9"
     },
+    "62f6baba-da3b-45b8-a3c1-efb75763cca8": {
+      "name": "Tiller Engine",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "225857d4"
+    },
     "63193ad4-bbd2-4cc3-98e2-9f6b985e8ae7": {
       "name": "Oft-Nabbed Goat",
       "group": "acceptance",
@@ -9362,6 +9458,30 @@
       "reasons": [],
       "ast": "3a94fff0"
     },
+    "66bef5a7-79b7-4a9c-98dc-8670f867f04c": {
+      "name": "Nethroi, Apex of Death",
+      "group": "acceptance",
+      "status": "unsupported",
+      "unparsed": [
+        {
+          "face": 0,
+          "ability": 0,
+          "text": "Mutate {4}{G/W}{B}{B}",
+          "reason": "unrecognised",
+          "closestRule": "none"
+        },
+        {
+          "face": 0,
+          "ability": 2,
+          "text": "Whenever ~ mutates, return any number of target creature cards with total power 10 or less from your graveyard to the battlefield.",
+          "reason": "unrecognised",
+          "slot": "trigger",
+          "closestRule": "trigger.enters-from-graveyard"
+        }
+      ],
+      "reasons": ["layout \"mutate\" is not supported"],
+      "ast": "86105f62"
+    },
     "66d65cda-e3d1-4a00-8ff3-c6d5ef0ab0c1": {
       "name": "Forbidden Alchemy",
       "group": "acceptance",
@@ -9578,6 +9698,14 @@
       "reasons": [],
       "ast": "a3a44dc7"
     },
+    "68cefb44-afad-4638-8fdc-65a099b51d55": {
+      "name": "Jenson Carthalion, Druid Exile",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ff6167a9"
+    },
     "68d97ebb-63f8-4795-bddb-03582e13b34d": {
       "name": "Duskana, the Rage Mother",
       "group": "acceptance",
@@ -9617,6 +9745,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "7d4fc79a"
+    },
+    "695ee4fe-356d-47fb-9442-d171b618151c": {
+      "name": "Chromanticore",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "d4b253ae"
     },
     "696363c9-e8a7-4c65-b65c-4a94891ec43d": {
       "name": "Gisa, the Hellraiser",
@@ -12332,6 +12468,14 @@
       "reasons": [],
       "ast": "2ca68135"
     },
+    "8687948c-456b-495b-9b31-f818c65624b6": {
+      "name": "Xyris, the Writhing Storm",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "9c256289"
+    },
     "868882d2-ed4e-4171-a17c-478a341080fb": {
       "name": "Prossh, Skyraider of Kher",
       "group": "acceptance",
@@ -12371,6 +12515,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "aefa5b8d"
+    },
+    "86f94f8e-f45e-42fc-8ad6-e9bdfaaa997d": {
+      "name": "Transguild Courier",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "17772965"
     },
     "86fb3749-37d6-48a6-8524-71e996850307": {
       "name": "High Market",
@@ -13446,6 +13598,14 @@
       "reasons": [],
       "ast": "5105267f"
     },
+    "92a5e50d-8477-4654-9c1b-219e4fe3c5ab": {
+      "name": "Obsidian Obelisk",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "31964c08"
+    },
     "92ac8aa4-e23c-4ed9-8317-c249a17ce3d2": {
       "name": "Eventide's Shadow",
       "group": "acceptance",
@@ -13469,6 +13629,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "51c2d5fa"
+    },
+    "92cc43e5-782f-4540-bc60-3d18f357caf3": {
+      "name": "Iridian Maelstrom",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "f3ce119d"
     },
     "92d95e12-fa51-4360-88e4-9078ccc5d8d3": {
       "name": "Cindervines",
@@ -14977,6 +15145,14 @@
       "reasons": [],
       "ast": "7f6fb610"
     },
+    "a11c6601-7e91-4def-bfea-bb34023ef3c6": {
+      "name": "Primeval Spawn",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "833b5691"
+    },
     "a145ff8c-5812-4bcb-bd16-9839dc25121d": {
       "name": "Storm-Kiln Artist",
       "group": "acceptance",
@@ -15674,6 +15850,14 @@
       "reasons": [],
       "ast": "763009b9"
     },
+    "a9946ea0-bf0e-4c9c-a3c6-21337a5029ab": {
+      "name": "Zaxara, the Exemplary",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "a4617c94"
+    },
     "a9a6c2ba-30ba-4e45-9ea0-ea9833342069": {
       "name": "Dragon Broodmother",
       "group": "acceptance",
@@ -15921,6 +16105,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "85687ea3"
+    },
+    "ac50ef98-1791-4dd4-9c1f-8cea7db7ade5": {
+      "name": "Maelstrom Archangel",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "f9d82dcc"
     },
     "ac675899-25bb-4f06-9c8c-bf188024495f": {
       "name": "Firemane Commando",
@@ -16538,6 +16730,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "7bbcd78a"
+    },
+    "b1c346a4-fc9b-474a-9d51-cac168e363fa": {
+      "name": "Maelstrom Nexus",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "78b993c1"
     },
     "b2354092-7a4c-4e69-9c0a-0a2e146dc00c": {
       "name": "Watcher of Hours",
@@ -19182,6 +19382,14 @@
       "reasons": [],
       "ast": "15755038"
     },
+    "cfc8372f-13b6-4628-84c7-066881b287f5": {
+      "name": "Radiant Flames",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ba208712"
+    },
     "cfc9a2f9-92fa-4608-b98d-f9763c89fc40": {
       "name": "Ob Nixilis of the Black Oath",
       "group": "acceptance",
@@ -19845,6 +20053,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "46bf9ea4"
+    },
+    "d6b6d965-1401-4566-adb3-90b03218af8d": {
+      "name": "Glint-Eye Nephilim",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "a7a66d21"
     },
     "d6c7d7a6-2d38-4c06-ab83-bee9cc18de52": {
       "name": "Guardian Scalelord",
@@ -21959,6 +22175,14 @@
       "reasons": [],
       "ast": "2bae1436"
     },
+    "ef100544-3e6d-4661-a1d1-8b02e58c059c": {
+      "name": "Echoing Truth",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "cee01246"
+    },
     "ef1e2d3d-e977-4729-9430-eba6242e5dfe": {
       "name": "Rain of Riches",
       "group": "acceptance",
@@ -23018,6 +23242,14 @@
       "reasons": [],
       "ast": "a03e1f12"
     },
+    "f9485c76-122d-4faf-9194-b84ed9c41378": {
+      "name": "Jared Carthalion",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "5b9ae8a2"
+    },
     "f95021cf-14c4-4792-8746-432bf9e7c1a9": {
       "name": "Crown of Gondor",
       "group": "acceptance",
@@ -23346,6 +23578,14 @@
       "reasons": [],
       "ast": "f123f3be"
     },
+    "fd19a009-d1ab-4148-a829-3d4c3af1b0b2": {
+      "name": "Archelos, Lagoon Mystic",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "5f46e744"
+    },
     "fd51dce2-8e8a-4686-910e-1bbc2825d190": {
       "name": "Radical Idea",
       "group": "acceptance",
@@ -23598,8 +23838,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2666,
-      "total": 2680
+      "supported": 2690,
+      "total": 2706
     }
   }
 }

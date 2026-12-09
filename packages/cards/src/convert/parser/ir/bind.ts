@@ -229,9 +229,9 @@ const NON_CREATURE_PERMANENT_TYPES: ReadonlySet<string> = new Set([
 
 /** Whether an antecedent's filter allows a noun of `type` ("that creature" needs a creature). */
 function compatible(filter: IrFilter, type: string | null): boolean {
-  if (type === null || filter.anyTarget === true) return true;
-  // "that spell" is a spell on the stack whatever its card types are (stage P27: "a creature spell ... copy that spell").
+  // "that spell" is a spell on the stack whatever its card types are (stage P27: "a creature spell ... copy that spell"); "any target" is never one (CR 115.4, Mana Cannons).
   if (type === 'spell') return filter.stackKind === 'spell';
+  if (type === null || filter.anyTarget === true) return true;
   // "target nonland permanent card": "that land" cannot mean it (stage P33).
   if (filter.notTypes?.includes(type)) return false;
   // "target artifact or enchantment": "that creature" cannot mean it (D-063 anyOf).

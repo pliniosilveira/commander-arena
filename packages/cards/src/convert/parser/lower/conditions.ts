@@ -460,6 +460,16 @@ export function lowerCondition(
       const turn: Condition = { kind: 'triggerPlayerTurn' };
       return ok(test.negated ? { kind: 'not', term: turn } : turn);
     }
+    case 'thatPlayerAttackedYouLastTurn': {
+      // CR 508.6, 603.4 (O-Kagachi): "that player attacked you during their last turn", the player the trigger is about; read as the intervening "if" of a trigger about a player.
+      if (ctx?.thatPlayer?.selector.kind !== 'triggerPlayer' || ctx.interveningCondition !== true) {
+        return failure(c, []);
+      }
+      const blocked = missingFeatures(['condition:triggerPlayerAttackedYouLastTurn']);
+      if (blocked.length > 0) return failure(c, blocked);
+      const attacked: Condition = { kind: 'triggerPlayerAttackedYouLastTurn' };
+      return ok(test.negated ? { kind: 'not', term: attacked } : attacked);
+    }
     case 'controlsThat': {
       // CR 603.10a, 608.2h (Auntie Ool, Cursewretch): "draw a card if you control that creature": the permanent the trigger is about, under the control it has or had as it left. "It" of
       // a trigger about the source is the source, which is the subject of its event too.
@@ -1510,6 +1520,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:subjectSharesNameWith',
   'condition:triggerPlayerHasMore',
   'condition:triggerPlayerTurn',
+  'condition:triggerPlayerAttackedYouLastTurn',
   'condition:damagedDealtExcessThisTurn',
   'condition:triggerPlayerIsOpponent',
   'condition:triggerPlayerStat',

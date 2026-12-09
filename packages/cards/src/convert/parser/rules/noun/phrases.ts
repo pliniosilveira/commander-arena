@@ -1912,6 +1912,14 @@ export function graveyardPhrase(
   };
   const one: Parser<IrFilter> = (ctx, pos) => {
     const r = sequence(
+      // Jared Carthalion (CR 105.2a, 105.2b): "target multicolored card from your graveyard", the number of colors the card has (the engine's `colorCount`).
+      optional(
+        choice(
+          map(literal('multicolored '), (): IrComparison => ({ cmp: 'atLeast', value: 2 })),
+          map(literal('monocolored '), (): IrComparison => ({ cmp: 'equal', value: 1 })),
+        ),
+        undefined,
+      ),
       words,
       pattern(new RegExp(`card${plural ? 's' : ''}${BOUNDARY}`, 'iu')),
       // "creature cards of that type from your graveyard" (CR 608.2d, 205.3m: Haunting Voyage, after "Choose a creature type"): the type chosen as the spell resolves.
@@ -1962,6 +1970,7 @@ export function graveyardPhrase(
     )(ctx, pos);
     if (!r.ok) return r;
     const [
+      colorCount,
       {
         types,
         anyOf,
@@ -2030,6 +2039,7 @@ export function graveyardPhrase(
               ? {}
               : { anyOf: subtypeAnyOf.map((w): IrFilter => ({ subtypes: [w], raw: w })) }),
           ...(historic === true ? { historic: true as const } : {}),
+          ...(colorCount === undefined ? {} : { colorCount }),
           ...(noAbilitiesCard ? { noAbilities: true as const } : {}),
           ...(chosen === undefined ? {} : { chosen }),
           ...(putThere === 'battlefield' ? { putFromBattlefieldThisTurn: true as const } : {}),
@@ -2065,6 +2075,40 @@ export function withoutZone(filter: IrFilter): IrFilter {
   const { zone, ...rest } = filter;
   void zone;
   return rest;
+}
+
+/**
+ * " that's all colors", " that isn't all colors" (Iridian Maelstrom, CR 105.1, 105.2): the object has all five colors (the engine's `colorCount` equal to 5), or does not (at most 4). Not
+ * read after a filter that already says a color, a number of colors or "colorless" (the two would be one condition said twice), nor "all color", "isn't all colors or blue".
+ */
+const ALL_COLORS_CLAUSE = new RegExp(`[ ]that(?:['’]s| isn['’]t) all colors${BOUNDARY}`, 'iu');
+
+export function withAllColorsClause(phrase: Parser<IrFilter>): Parser<IrFilter> {
+  return (ctx, pos) => {
+    const base = phrase(ctx, pos);
+    if (!base.ok) return base;
+    const clause = quiet(pattern(ALL_COLORS_CLAUSE))(ctx, base.pos);
+    if (!clause.ok) return base;
+    const filter = base.value;
+    if (
+      (filter.colors?.length ?? 0) > 0 ||
+      filter.colorless === true ||
+      filter.colorCount !== undefined ||
+      (filter.notColors?.length ?? 0) > 0
+    ) {
+      return base;
+    }
+    const isnt = /isn['’]t/iu.test(clause.value[0]);
+    return {
+      ok: true,
+      value: {
+        ...filter,
+        colorCount: isnt ? { cmp: 'atMost', value: 4 } : { cmp: 'equal', value: 5 },
+        raw: ctx.text.slice(pos, clause.pos),
+      },
+      pos: clause.pos,
+    };
+  };
 }
 
 /**

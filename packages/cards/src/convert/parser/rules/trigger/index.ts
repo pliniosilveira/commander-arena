@@ -1559,6 +1559,8 @@ export const TRIGGER_LANDFALL = defineRule<IrTrigger>({
     'another land you control enters',
     'a creature you control enters',
     'a land you control enters or attacks',
+    'a land you control enters tapped',
+    'a land you control enters the battlefield untapped',
   ],
   parse: (ctx, pos) => {
     const r = choice(
@@ -1572,6 +1574,10 @@ export const TRIGGER_LANDFALL = defineRule<IrTrigger>({
       ),
     )(ctx, pos);
     if (!r.ok) return r;
+    // Tiller Engine: "a land you control enters tapped" says how it entered, which `trigger.enters-state` reads.
+    if (/^ (?:the battlefield )?(?:un)?tapped(?![\p{L}\p{N}])/iu.test(ctx.text.slice(r.pos))) {
+      return fail(ctx, pos);
+    }
     const span = { start: pos, end: r.pos };
     const subject = makeNoun('trigger.landfall', span, 'a', {
       types: ['land'],

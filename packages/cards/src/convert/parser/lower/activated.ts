@@ -126,6 +126,11 @@ function spendOnlyOf(clause: IrClause): ManaAbility['spendOnly'] | null {
   // "Spend this mana only to cast a spell with devoid." (issue 115, Corrupted Crossroads, CR 106.6, 702.114a).
   const devoid = clause.args.devoid;
   if (devoid?.kind === 'flag' && devoid.value) return plainClause(clause) ? { devoid: true } : null;
+  // "Spend this mana only to cast a multicolored spell." (Obsidian Obelisk, CR 106.6, 105.2b).
+  const multicolored = clause.args.multicolored;
+  if (multicolored?.kind === 'flag' && multicolored.value) {
+    return plainClause(clause) ? { multicolored: true } : null;
+  }
   // "Spend this mana only to cast your commander." (Queen's Diamond, CR 106.6, 903.3, 903.8).
   const commander = clause.args.commander;
   if (commander?.kind === 'flag' && commander.value) {
@@ -652,6 +657,7 @@ function lowerManaAbility(
     ...(spendOnly?.fromGraveyard === true ? (['ability:manaSpendOnlyFromGraveyard'] as const) : []),
     ...(spendOnly?.colorless === true ? (['ability:manaSpendOnlyColorless'] as const) : []),
     ...(spendOnly?.devoid === true ? (['ability:manaSpendOnlyDevoid'] as const) : []),
+    ...(spendOnly?.multicolored === true ? (['ability:manaSpendOnlyMulticolored'] as const) : []),
     // Issue 115 (Eldrazi Temple): colorless spells of a subtype, and the abilities of colorless permanents of it.
     ...(spendOnly?.colorless === true && spendOnly.subtypes !== undefined
       ? (['ability:manaSpendOnlyColorlessKind'] as const)
@@ -1635,6 +1641,7 @@ export const ACTIVATED_NEEDS: readonly FeatureRef[] = [
   'ability:manaSpendOnlyCommander',
   'ability:manaSpendOnlyColorlessKind',
   'ability:manaSpendOnlyDevoid',
+  'ability:manaSpendOnlyMulticolored',
   'ability:manaSpendOnlyTurnFaceUp',
   'ability:spendOnlyChosenColor',
   'manaCost:tap',

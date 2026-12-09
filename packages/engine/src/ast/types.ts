@@ -947,6 +947,12 @@ export type StaticPtAmount =
    */
   | { readonly kind: 'sharedCreatureTypes' }
   /**
+   * "Each other multicolored creature you control gets +1/+1 for each of its colors" (Knight of New Alara; CR 105.2, 613.4c, 611.3a): how many of the five colors the creature this static
+   * ability affects has (a color counts once, colorless is no color, CR 105.2c), read through layers 1, 4 and 5 each time the characteristics are worked out (`typeViewOf`: no count reads
+   * layer 7, CR 613.8). Plain (+N/+N) only, in a `modifyPt` whose subject is a group of permanents, so "it" is each of them.
+   */
+  | { readonly kind: 'colorsOfAffected' }
+  /**
    * "Omnath gets +1/+1 for each unspent mana you have" (issue 81, CR 106.4, 613.4c): the number of mana in the pool of the controller of the ability, read each time the characteristics
    * are worked out. Plain (+N/+N) only, in a `modifyPt` of the permanent itself.
    */
@@ -1193,8 +1199,8 @@ export interface ObjectFilter {
   /**
    * "The second spell you cast each turn" (Alisaie Leveilleur, CR 601.2f, 601.2i, 604.2): the spell is the `nthSpellThisTurn`th spell its caster casts this turn, that is, exactly
    * `nthSpellThisTurn - 1` other spells were cast by that caster before it (`TurnLog.castSpells`; a copy is not cast, CR 707.10, and the spell itself is left out of the count
-   * whether or not it is logged yet). A whole number of 2 or more. Read from the turn log, so it is read as the cost is determined (a cost reduction, where the spell is not yet
-   * logged); refused in a static ability that nothing refreshes (a layer effect).
+   * whether or not it is logged yet). A whole number of 1 or more (1: "The first spell you cast each turn has cascade", Maelstrom Nexus, `grantKeywordToSpells`). Read from the turn log, so it is read as the
+   * cost is determined (a cost reduction, where the spell is not yet logged); refused in a static ability that nothing refreshes (a layer effect).
    */
   readonly nthSpellThisTurn?: number;
   /**
@@ -7206,7 +7212,7 @@ export type Effect =
       /**
        * "You may cast any number of spells from among cards exiled with this artifact with total mana value X or less without paying their mana costs" (Rod of Absorption; CR 608.2g,
        * 202.3, 107.3a): the mana values of the spells cast this way add up to no more than this amount, read as the effect begins (the X of the ability). A card is offered only while
-       * its mana value in exile (an {X} in its cost counts 0) fits in what is left. Only with `max` `'any'` and `objects` `linkedExile`.
+       * its mana value in exile (an {X} in its cost counts 0) fits in what is left. Only with `max` `'any'` and `objects` `linkedExile` or `moved` (Primeval Spawn: "any number of spells with total mana value 10 or less from among them").
        */
       readonly totalManaValueAtMost?: Amount;
       /**
@@ -10057,6 +10063,13 @@ export type Condition =
    */
   | { readonly kind: 'triggerPlayerTurn' }
   /**
+   * "If that player attacked you during their last turn" (O-Kagachi, Vengeful Kami; CR 508.6, 603.4): the player the event of the trigger is about (`triggerPlayer`) declared attackers
+   * attacking the controller of this ability as a player during the last turn that player took (`GameState.attackedLastTurn`; an attack on a planeswalker or a battle is not one on a
+   * player). Read as the ability triggers and again as it resolves (an intervening "if"), so the player stays on the stack with the ability. Only the intervening "if" of a trigger whose
+   * event is about a player; fails when there is none.
+   */
+  | { readonly kind: 'triggerPlayerAttackedYouLastTurn' }
+  /**
    * "If the player is your opponent" (Fevered Visions; CR 603.2b, 102.2, 608.2c): the player the event of the trigger is about (`triggerPlayer`: the active player of a step
    * trigger, the player who drew, ...) is an opponent of the controller of the ability, as the instruction comes up. False when there is no such player. Only in a `conditional`
    * effect of a triggered ability whose event is about a player, not an intervening "if" (which would read the player as the ability triggers).
@@ -10972,6 +10985,13 @@ export type Replacement =
    * abilities no longer has it (CR 614.6: it works only while the object has the ability).
    */
   | { readonly kind: 'exileInsteadOfGraveyard' }
+  /**
+   * "If ~ would enter and it wasn't cast or no mana was spent to cast it, exile it instead." (Primeval Spawn; CR 614.1a, 614.12, 601.2h): the replacement effect of the object itself for
+   * its own entering the battlefield. The permanent is exiled instead of entering when it is not a spell that was cast (a card an effect put onto the battlefield from any zone, the copy of
+   * a spell, CR 707.10) or when no mana was spent to cast it (a spell cast without paying its mana cost, or for a cost reduced to nothing, CR 601.2h; what convoke, improvise or delve paid is
+   * not mana). It works while the object has the face with the ability up, as it is as it would enter.
+   */
+  | { readonly kind: 'exileUnlessCastWithMana' }
   | {
       readonly kind: 'exileInsteadOfOpponentGraveyard';
       /** The counter the card is exiled with ("with a void counter on it"). */
@@ -11664,6 +11684,12 @@ export type StaticEffect =
       readonly toughness: number;
       readonly subtypes: readonly Subtype[];
     }
+  /**
+   * "~ is all colors." (Transguild Courier, Fallaji Wayfarer; CR 105.1, 604.3, 613.1e, 613.3): a characteristic-defining ability of the object itself, working in every zone: it is white, blue,
+   * black, red and green, in layer 5, applied first (the effects of the layer that come after, "becomes colorless", still replace it). It changes the colors only, never the color identity
+   * (CR 903.4, which is read from the card's text and mana cost). The subject is the object itself; the ability cannot be granted.
+   */
+  | { readonly kind: 'allColors' }
   | {
       /** CR 402.2: "You have no maximum hand size." */
       readonly kind: 'noMaximumHandSize';
@@ -12889,6 +12915,11 @@ export type Ability =
       readonly kind: 'replacement';
       readonly replacement: Replacement;
       /**
+       * "As long as ~ is tapped, other permanents enter tapped." (Archelos, Lagoon Mystic, CR 611.3a, 614.12): the replacement works only while the condition holds for the
+       * permanent with it, read as a static ability's "as long as" is (`staticConditionHolds`) each time a permanent enters. Only a `groupEntersTapped` or `groupEntersUntapped`.
+       */
+      readonly condition?: Condition;
+      /**
        * "As long as this card is in your graveyard, each Human creature you control enters with an additional +1/+1 counter on it." (Dearly Departed, CR 113.6b, 614.1c, 614.12): the
        * replacement works while its card is in its owner's graveyard, and not on the battlefield; "you" is the owner of the card. Only an `othersEnterWithCounters` replacement.
        */
@@ -13143,6 +13174,11 @@ export interface ManaAbility {
      * `qualities`.
      */
     readonly monocoloredChosen?: true;
+    /**
+     * "Spend this mana only to cast a multicolored spell." (Obsidian Obelisk; CR 106.6, 105.2b): the mana can pay for a spell that has two or more colors (the colors it has as it is
+     * cast), never for another spell and never for an ability. Alone: no other `spendOnly` field.
+     */
+    readonly multicolored?: true;
     /**
      * "This mana can't be spent to pay generic mana costs." (CR 106.6; Jegantha, the Wellspring): the mana can pay for any spell or ability, but never a generic mana cost (a {N}, an
      * {X}, the generic part of a hybrid symbol such as {2/W}); it pays colored symbols. Alone: no `types`, `subtypes`, `chosenType`, `qualities`, `alsoAbilities`, `xCost`,

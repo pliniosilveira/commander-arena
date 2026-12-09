@@ -374,6 +374,16 @@ export function checkAttachedIf(c: Condition, path: string, out: AstIssue[]): vo
 }
 
 /** The condition of the static ability `s`, if it has one. */
+/** Archelos, Lagoon Mystic (CR 611.3a): the "as long as" of a replacement of a group that enters: the same terms as a static ability's, read as a permanent enters. */
+export function checkReplacementCondition(
+  condition: Condition,
+  path: string,
+  out: AstIssue[],
+): void {
+  checkStaticTerm(condition, `${path}.condition`, out);
+  walk(condition, `${path}.condition`, out);
+}
+
 export function checkStaticCondition(
   s: StaticEffect,
   condition: Condition | undefined,

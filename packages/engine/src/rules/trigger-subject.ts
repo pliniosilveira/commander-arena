@@ -85,6 +85,9 @@ export function readsTriggerPlayer(ability: Ability): boolean {
       JSON.stringify(ability.targets ?? []).includes('"otherThanTriggerPlayer"') ||
       JSON.stringify(ability.interveningIf ?? null).includes('"triggerPlayerHasMore"') ||
       JSON.stringify(ability.interveningIf ?? null).includes('"triggerPlayerTurn"') ||
+      JSON.stringify(ability.interveningIf ?? null).includes(
+        '"triggerPlayerAttackedYouLastTurn"',
+      ) ||
       // CR 603.4 (Ghirapur Orrery): "if that player has no cards in hand" is read again as the ability resolves.
       JSON.stringify(ability.interveningIf ?? null).includes('"triggerPlayerStat"'))
   );

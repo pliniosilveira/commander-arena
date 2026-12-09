@@ -353,7 +353,7 @@ describe('the validator: a division and its damage go together, in a spell', () 
     ).toEqual([]);
   });
 
-  test('the effect of a mode cannot divide: the modes are chosen with the targets, one decision for all of them', () => {
+  test('a mode of a spell may divide among its own targets (CR 601.2d, Abzan Charm): the division is announced as the spell is cast', () => {
     const card = syntheticCard('SYNTHETIC Duel');
     const face = card.faces[0];
     if (face === undefined) throw new Error('no face');
@@ -380,7 +380,7 @@ describe('the validator: a division and its damage go together, in a spell', () 
     };
     // biome-ignore lint/suspicious/noExplicitAny: a deliberately malformed card for the validator
     const issues = validateCard(bad as any).map((i) => i.message);
-    expect(issues.join('\n')).toContain('can have a division');
+    expect(issues.join('\n')).not.toContain('can have a division');
   });
 });
 

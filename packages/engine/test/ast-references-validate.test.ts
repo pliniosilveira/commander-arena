@@ -127,6 +127,8 @@ describe('amounts that read an object', () => {
       'timesAttacked',
       // CR 205.3m (Coat of Arms): "for each other creature that shares a creature type with it".
       'sharedCreatureTypes',
+      // CR 105.2 (Knight of New Alara): "for each of its colors".
+      'colorsOfAffected',
       // Issue 81 (Omnath): "for each unspent mana you have".
       'unspentMana',
       // Call for Unity: "for each unity counter on ~".

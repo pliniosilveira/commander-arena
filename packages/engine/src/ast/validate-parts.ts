@@ -578,12 +578,12 @@ export function checkFilter(
     if (f[key] !== undefined && f[key] !== true)
       issue(out, `${path}.${key}`, `${key} must be true`);
   }
-  // CR 601.2i: "the second spell you cast each turn" is the 2nd or a later one: a whole number of 2 or more.
+  // CR 601.2i: "the first spell you cast each turn" (Maelstrom Nexus) is the 1st, "the second spell" the 2nd or a later one: a whole number of 1 or more.
   if (
     f.nthSpellThisTurn !== undefined &&
-    (!Number.isInteger(f.nthSpellThisTurn) || f.nthSpellThisTurn < 2)
+    (!Number.isInteger(f.nthSpellThisTurn) || f.nthSpellThisTurn < 1)
   ) {
-    issue(out, `${path}.nthSpellThisTurn`, 'nthSpellThisTurn must be a whole number of 2 or more');
+    issue(out, `${path}.nthSpellThisTurn`, 'nthSpellThisTurn must be a whole number of 1 or more');
   }
   // CR 601.2h (Rain of Riches): "a spell that mana from a Treasure was spent to cast" names a subtype; "the first such spell each turn" needs it.
   if (
@@ -4402,6 +4402,17 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
     }
     return;
   }
+  // CR 105.2 (Knight of New Alara): "for each of its colors": plain (+N/+N) only, read for the creature each effect affects.
+  if (amount?.kind === 'colorsOfAffected') {
+    if (!plain) {
+      issue(
+        out,
+        path,
+        'a characteristic-defining ability counts objects, not colors of the object',
+      );
+    }
+    return;
+  }
   // D-179: "for each color among permanents you control": plain (+N/+N) only, as it is not a count of objects a characteristic-defining ability sets.
   if (amount?.kind === 'colorsAmong') {
     if (!plain) {
@@ -5622,6 +5633,7 @@ export function checkCondition(
       }
       break;
     case 'triggerPlayerTurn':
+    case 'triggerPlayerAttackedYouLastTurn':
       // Where it may stand (an intervening "if" of a trigger whose event is about a player) is checked with the trigger (validate.ts).
       break;
     case 'triggerPlayerStat':
@@ -10350,7 +10362,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (kindOf(e.objects) === 'choose') {
         checkChooseUntap(e.objects as ChooseSelector, `${path}.objects`, scope, out);
       } else {
-        checkObjectSelector(e.objects as ObjectSelector, `${path}.objects`, scope, out);
+        // Tiller Engine: "untap that land" names the permanent whose entering caused the trigger (CR 603.2), as "tap that permanent" does.
+        checkAffectedObjects(e.objects as ObjectSelector, `${path}.objects`, scope, out);
       }
       break;
     case 'removeAllPlayerCounters':
@@ -11405,11 +11418,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       // Rod of Absorption (CR 608.2g, 202.3): "with total mana value X or less": any number of the cards exiled with this permanent.
       if (e.totalManaValueAtMost !== undefined) {
-        if (e.max !== 'any' || kindOf(e.objects) !== 'linkedExile') {
+        if (
+          e.max !== 'any' ||
+          (kindOf(e.objects) !== 'linkedExile' && kindOf(e.objects) !== 'moved')
+        ) {
           issue(
             out,
             `${path}.totalManaValueAtMost`,
-            "a total mana value limits any number of spells cast from the cards exiled with this permanent ('linkedExile', max 'any')",
+            "a total mana value limits any number of spells cast from the cards exiled with this permanent ('linkedExile') or the cards an effect before moved ('moved'), max 'any'",
           );
         }
         checkAmount(e.totalManaValueAtMost, `${path}.totalManaValueAtMost`, scope, out);

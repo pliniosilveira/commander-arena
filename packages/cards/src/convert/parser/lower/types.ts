@@ -327,6 +327,8 @@ export interface LowerContext {
    * `triggerSubject` is the permanent blocked), so "that creature" is read as `triggerSources` and nothing else may name the subject.
    */
   blockerTrigger: boolean;
+  /** True in the body of a trigger whose every event is a permanent entering (Tiller Engine, CR 603.6a): "that land" is the permanent that entered, which is still on the battlefield. */
+  entersTrigger: boolean;
   /**
    * True in the body of "Whenever you attack with eight or more creatures" (Champions from Beyond, CR 508.1, 603.2): the trigger has no filter on the creatures but "creature", so
    * "those creatures" are every creature of the declaration (the engine's `triggerAttackers`).
@@ -763,6 +765,7 @@ export function newContext(
     damageBatchTrigger: false,
     opponentCreaturesDamagedYou: false,
     blockerTrigger: false,
+    entersTrigger: false,
     attackBatchThose: false,
     selfAttackTrigger: false,
     blocksCreatureTrigger: false,

@@ -603,6 +603,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'token.predefined': spell((e) => `Create ${e}.`),
   'token.custom': spell((e) => `Create ${e}.`),
+  'token.custom-all-colors': spell((e) => `Create ${e}.`),
   'token.number-of': permanent((e) => `When ~ dies, create ${e}.`),
   'noun.self': spell((e) => `Put a +1/+1 counter on ${e}.`),
   'noun.a-permanent': spell((e) => `Sacrifice ${e}.`),
@@ -810,6 +811,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.would-die': asIs,
   'replacement.exile-instead-of-opponent-graveyard': asIs,
   'replacement.exile-instead-of-own-graveyard': asIs,
+  'replacement.exile-instead-of-entering-uncast': asIs,
   // Stage P30 (D-135, D-136): the recursion slice. "Gift a card" is a line of its own; the conditions begin a sentence or follow the
   // trigger; "enters untapped" and "dies or is put into exile" are triggers; the reduction of a cost ends an activated ability.
   'keyword.gift': asIs,
@@ -1563,6 +1565,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.spells-you-cast-have-keyword': asIs,
   'static.first-spell-from-exile-has-cascade': asIs,
   'static.first-spell-with-treasure-mana-has-cascade': asIs,
+  'static.first-spell-has-cascade': asIs,
   'static.each-spell-you-cast-has-replicate': asIs,
   'static.permanent-spells-from-hand-gain-evoke': asIs,
   'static.colorless-spells-from-hand-have-double-cascade': asIs,
@@ -1757,6 +1760,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.token-swap': asIs,
   'static.cant-have-counters': asIs,
   'static.cant-be-sacrificed': asIs,
+  'static.is-all-colors': asIs,
+  'static.pt-for-each-of-its-colors': asIs,
   'static.notes-exiled-mana-value': asIs,
   'amount.greatest-noted': permanent((e) => `~'s power is ${e}.`),
   'static.room-abilities-trigger-again': asIs,
@@ -1859,6 +1864,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Tataru Taru: the intervening "if" of a trigger about the player who drew.
   'condition.that-players-turn': permanent(
     (e) => `Whenever an opponent draws a card, if ${e}, create a tapped Treasure token.`,
+  ),
+  // O-Kagachi: the intervening "if" of a trigger about the player dealt combat damage.
+  'condition.that-player-attacked-you-last-turn': permanent(
+    (e) =>
+      `Whenever ~ deals combat damage to a player, if ${e}, exile target nonland permanent that player controls.`,
   ),
   // Meren of Clan Nel Toth: the condition leads the sentence that returns the card chosen before it.
   'condition.that-mana-value-at-most': permanent(
