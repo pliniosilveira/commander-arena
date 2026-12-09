@@ -1236,6 +1236,9 @@ const RETURN_THE_CHOSEN_CARDS: Parser<{ objects: IrNoun | IrNounList; to: IrZone
       // Spirit-Sister's Call: "return the chosen card from your graveyard to the battlefield", the zone said (a target of your graveyard, which the lowering checks).
       optional(literal(' from your graveyard'), null),
       TO_THE_BATTLEFIELD,
+      // "return them to the battlefield under their owners' control" (the flicker wording) is another rule's: never stop in front of a control clause this one does not read.
+      (ctx, pos) =>
+        ctx.text.startsWith(' under ', pos) ? fail(ctx, pos) : { ok: true, value: null, pos },
     ),
     ([, objects, , to]) => ({ objects, to }),
   ),
