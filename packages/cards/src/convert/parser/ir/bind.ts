@@ -1378,6 +1378,15 @@ function seedTrigger(binder: Binder, source: IrTrigger): IrTrigger {
   if (source.event === 'attacks' && source.at === 'opponent' && subject !== undefined) {
     binder.seedControllerOfSubject(subject);
   }
+  // Norn's Decree (CR 603.2c): "Whenever one or more creatures an opponent controls deal combat damage to you, that opponent gets a poison counter": "that opponent" is the controller of
+  // those creatures (the lowering reads it as the engine's `triggerSourceControllers`).
+  if (
+    source.event === 'combatDamageBatch' &&
+    source.damaged === 'you' &&
+    subject?.filter.controller === 'opponent'
+  ) {
+    binder.seedControllerOfSubject(subject);
+  }
   // Nihiloor (CR 108.3): "Whenever you attack with a creature an opponent owns, ... that player loses 2 life": the opponent who owns it (the lowering reads it as its owner).
   if (source.rule === 'trigger.attack-with-opponent-owned' && subject !== undefined) {
     binder.seedControllerOfSubject(subject);

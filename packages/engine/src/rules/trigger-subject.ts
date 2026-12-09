@@ -159,6 +159,8 @@ export function readsTriggerAttacked(ability: Ability): boolean {
       // D-648: the intervening "if" reads the player attacked, as the ability triggers and again as it resolves.
       JSON.stringify(ability.interveningIf ?? null).includes(
         '"attackedHasMoreLifeThanOtherOpponent"',
-      ))
+      ) ||
+      // CR 508.1b (Norn's Decree): the intervening "if" reads the players the declaration attacked.
+      JSON.stringify(ability.interveningIf ?? null).includes('"attackedPlayerPoisoned"'))
   );
 }

@@ -703,6 +703,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'delayedDiesTurn',
     // Theoretical Duplication: "whenever a nontoken creature an opponent controls enters this turn, ..." (CR 603.7, 603.6a).
     'delayedEntersTurn',
+    // Noxious Assault: "whenever a creature blocks this turn, ..." (CR 603.7, 509.1g).
+    'delayedBlocksTurn',
     'delayedCombatDamage',
     // Together Forever (CR 603.7, 603.7c): "When that creature dies this turn, return that card to its owner's hand."
     'delayedDies',
@@ -882,6 +884,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'permanentSacrificed',
     // Virtue and Valor (Siona): "Whenever an Aura you control becomes attached to a creature you control".
     'becomesAttached',
+    // CR 701.3d (Grafted Exoskeleton): "Whenever this Equipment becomes unattached from a permanent".
+    'becomesUnattached',
     'becomesTapped',
     'becomesUntapped',
     // CR 701.37: "When this creature becomes monstrous".
@@ -2081,6 +2085,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attackersAtYouAtLeast',
     // D-648: "if that opponent has more life than another of your opponents".
     'attackedHasMoreLifeThanOtherOpponent',
+    // CR 508.1b (Norn's Decree): "if one or more players being attacked are poisoned".
+    'attackedPlayerPoisoned',
     // Galadriel group 1: "if this is the second time this ability has resolved this turn", "if you chose a creature other than ~ as your Ring-bearer".
     'abilityResolvedTimes',
     'ringBearerChosen',
@@ -3786,6 +3792,8 @@ export const CONDITION_KINDS = [
   'attackersAtYouAtLeast',
   /** "If that opponent has more life than another of your opponents" (CR 603.4, D-648): the engine's `attackedHasMoreLifeThanOtherOpponent`. */
   'attackedHasMoreLifeThanOtherOpponent',
+  /** "If one or more players being attacked are poisoned" (CR 508.1b, 603.4; Norn's Decree): the engine's `attackedPlayerPoisoned`. */
+  'attackedPlayerPoisoned',
   /** "If this is the second time this ability has resolved this turn" (CR 608.2c, Galadriel group 1): the engine's `abilityResolvedTimes`. */
   'abilityResolvedTimes',
   /** "If you chose a creature other than ~ as your Ring-bearer" (CR 701.54a, Galadriel group 1): the engine's `ringBearerChosen`. */
@@ -4772,6 +4780,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   delayedCombatDamageBatchTurn: true,
   delayedDiesTurn: true,
   delayedEntersTurn: true,
+  delayedBlocksTurn: true,
   delayedCombatDamage: true,
   delayedDies: true,
   forEachPlayer: true,
@@ -4875,6 +4884,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   cleanupStep: true,
   permanentSacrificed: true,
   becomesAttached: true,
+  becomesUnattached: true,
   becomesTapped: true,
   becomesUntapped: true,
   becomesMonstrous: true,
