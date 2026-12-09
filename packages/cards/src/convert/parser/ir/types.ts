@@ -159,6 +159,7 @@ export interface IrNoun extends IrNode {
     | 'lostLifeThisTurn' // "each opponent who lost life this turn" (CR 119.3): the players of the group `whoGroup` who lost life this turn
     | 'lifeBelowHalfStarting' // "each opponent whose life total is less than half their starting life total" (CR 119.1): the players of the group `whoGroup` below half the starting life total
     | 'playersWithTurnCount' // "each opponent who drew two or more cards this turn" (CR 121.1): the players of the group `whoGroup` whose count `turnCount` reaches the number this turn
+    | 'playersWithPoison' // "each opponent who has three or more poison counters" (CR 122.1): the players of the group `whoGroup` with at least `poisonAtLeast` poison counters
     | 'combatDamagedThisTurn' // "your opponents who were dealt combat damage by ~ or a Dragon this turn" (CR 120.2a): the players of the group `whoGroup` that source hurt
     | 'eachPlayerControllingMore' // "the number of players who control more lands than you" (CR 102.1): the other players with more battlefield permanents like `of` than the controller
     | 'eachPlayerWithFewerThanMost' // "each player who controls fewer lands than the player who controls the most lands" (CR 102.1): the players with fewer permanents like `of` than the player with the most
@@ -259,7 +260,9 @@ export interface IrNoun extends IrNode {
   readonly of?: IrNoun;
   /** `det` `playersWithTurnCount`: what is counted this turn, cards drawn or lands that entered under the player's control, and the least number that counts (CR 121.1, 400.7). */
   readonly turnCount?: { readonly what: 'cardsDrawn' | 'landsEntered'; readonly atLeast: number };
-  /** `det` `lostLifeThisTurn`, `playersWithTurnCount` and `combatDamagedThisTurn`: the group the players are of, every player or every opponent (CR 102.1, 102.2). */
+  /** `det` `playersWithPoison`: the least number of poison counters that counts (CR 122.1). */
+  readonly poisonAtLeast?: number;
+  /** `det` `lostLifeThisTurn`, `playersWithTurnCount`, `playersWithPoison` and `combatDamagedThisTurn`: the group the players are of, every player or every opponent (CR 102.1, 102.2). */
   readonly whoGroup?: 'eachPlayer' | 'eachOpponent';
   /** `det` `discardedThisWay`: "who discarded their hand this way" (CR 701.9a): the players whose discard of their hand ran, an empty hand included; `whoGroup` narrows them. */
   readonly discardedHand?: true;
@@ -286,6 +289,11 @@ export interface IrNoun extends IrNode {
    * most one target controlled by each opponent; the filter's controller is `opponent`.
    */
   readonly perOpponent?: true;
+  /**
+   * "for each opponent who has three or more poison counters as you cast ~, put up to one target creature card from that player's graveyard onto the battlefield under your control"
+   * (Geth's Summons, CR 122.1, 115.1): with `perOpponent`, only the opponents with at least this many poison counters as the targets are chosen have a target.
+   */
+  readonly perOpponentPoisonAtLeast?: number;
   /** Set by bind(): 't1' for targets, 'b1' for bound results, 'trig' for the trigger subject. */
   readonly ref?: string;
 }

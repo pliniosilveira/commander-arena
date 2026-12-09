@@ -1542,6 +1542,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // "Each opponent who lost life this turn", "your opponents who were dealt combat damage by ~ or a Dragon this turn" (CR 119.3, 120.2a).
     'lostLifeThisTurn',
     'playersWithTurnCount',
+    // Corrupted (CR 122.1): "each opponent who has three or more poison counters" (`playersWithPoison`).
+    'playersWithPoison',
     'lifeBelowHalfStarting',
     'combatDamagedThisTurn',
     // D-648: "that opponent" of a `playerAttacksOpponent` trigger.
@@ -1850,6 +1852,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'upToTriggerAmount',
     // CR 107.3c, 603.3d: "return up to X target Zombie cards from your graveyard to the battlefield, where X is the number of opponents you have" (`TargetSpec.upToAmount`).
     'upToAmount',
+    // CR 122.1, 115.1 (Geth's Summons): "for each opponent who has three or more poison counters as you cast this spell, put up to one target creature card from that player's graveyard ..." (`TargetSpec.opponentsWithPoisonAtLeast`).
+    'opponentsWithPoison',
     // D-386 (provisional): "Return X target creature cards from your graveyard to your hand" (`TargetSpec.countX`).
     'countX',
     // Hylda group 3 (CR 115.1, 601.2c): "any number of target tapped creatures with different controllers" (`TargetSpec.differentControllers`).
@@ -3194,6 +3198,8 @@ export const SELECTOR_KINDS = [
   'lostLifeThisTurn',
   /** "Each opponent who drew two or more cards this turn", "who had two or more lands enter the battlefield under their control this turn" (CR 121.1): the players of a group with that count this turn. */
   'playersWithTurnCount',
+  /** "Each opponent who has three or more poison counters" (CR 122.1): the players of a group with at least that many poison counters. */
+  'playersWithPoison',
   /** "Each opponent whose life total is less than half their starting life total" (CR 119.1, 903.7): the players of a group below half the starting life total. */
   'lifeBelowHalfStarting',
   /** "Each of your opponents who was dealt combat damage by ~ or a Dragon this turn" (CR 120.2a, 510.2): the players of a group the turn log says that source hurt. */
@@ -3540,6 +3546,8 @@ export const SELECTOR_KINDS = [
   'upToTriggerAmount',
   /** "Up to X target Zombie cards ..., where X is the number of opponents you have" (CR 107.3c, 603.3d): the engine's `TargetSpec.upToAmount`, read as the ability triggers. */
   'upToAmount',
+  /** "For each opponent who has three or more poison counters as you cast this spell, ... up to one target creature card from that player's graveyard" (CR 122.1, 115.1): the engine's `TargetSpec.opponentsWithPoisonAtLeast`. */
+  'opponentsWithPoison',
   /** "X target creature cards" (CR 601.2b, 601.2c, D-386): the engine's `TargetSpec.countX`, as many targets as the X announced. */
   'countX',
   /** "Any number of target tapped creatures with different controllers" (CR 115.1, 601.2c, Hylda group 3): the engine's `TargetSpec.differentControllers`. */

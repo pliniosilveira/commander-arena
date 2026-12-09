@@ -658,6 +658,8 @@ function recipientText(
       return to.what === 'cardsDrawn'
         ? `each player who drew ${to.atLeast} or more cards this turn`
         : `each player who had ${to.atLeast} or more lands enter the battlefield under their control this turn`;
+    case 'playersWithPoison':
+      return `each player who has ${to.atLeast} or more poison counters`;
     case 'combatDamagedThisTurn':
       return `each player who was dealt combat damage this turn`;
     case 'all':
@@ -875,6 +877,7 @@ function payerWords(player: PlayerSelector): { readonly who: string; readonly th
     case 'attackedPlayers':
     case 'lostLifeThisTurn':
     case 'playersWithTurnCount':
+    case 'playersWithPoison':
     case 'lifeBelowHalfStarting':
     case 'combatDamagedThisTurn':
     case 'combatDamagedByNamed':
