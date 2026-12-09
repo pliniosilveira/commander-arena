@@ -344,6 +344,29 @@ export const TOKEN_PRESETS: Readonly<Record<TokenPreset, TokenDefinition>> = {
       },
     ],
   ),
+  // Mutagen (Teenage Mutant Ninja Turtles; the rulings of its cards, not the CR text, which was not checked here): a colorless artifact with the subtype Mutagen and "{1}, {T}, Sacrifice this token: Put a +1/+1 counter on target creature. Activate only as a sorcery."
+  Mutagen: artifactToken(
+    'Mutagen',
+    '{1}, {T}, Sacrifice this token: Put a +1/+1 counter on target creature. Activate only as a sorcery.',
+    [
+      {
+        kind: 'activated',
+        cost: [
+          { kind: 'mana', symbols: ['1'] },
+          { kind: 'tap' },
+          { kind: 'sacrifice', what: { kind: 'this' } },
+        ],
+        targets: [{ id: 'grown', what: { kind: 'object', filter: { types: ['creature'] } } }],
+        effect: {
+          kind: 'addCounters',
+          objects: { kind: 'target', id: 'grown' },
+          counter: '+1/+1',
+          count: 1,
+        },
+        timing: 'sorcery',
+      },
+    ],
+  ),
   // CR 111.10 (Wreck Hunter; the letter of the Powerstone subrule is unverified: the CR text is absent here): "{T}: Add {C}. This mana can't be spent to cast a nonartifact spell."
   Powerstone: artifactToken(
     'Powerstone',

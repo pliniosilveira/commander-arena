@@ -135,6 +135,12 @@ export type Amount =
    */
   | { readonly kind: 'timesKicked' }
   /**
+   * "For each time its squad cost was paid" (CR 702.157a, Squad): how many times the squad cost of the spell that is resolving, or of the permanent the source is (an enters trigger of a
+   * permanent that was cast), was paid as it was cast. Read from the source's own stack data, from the permanent that remembers it (`GameObject.squads`), or from last-known
+   * information once it has left (CR 113.7a). 0 for a permanent that was not cast.
+   */
+  | { readonly kind: 'timesSquadPaid' }
+  /**
    * "The amount of mana spent to cast it", "for each mana from an artifact source spent to cast it" (CR 601.2h, D-183): how much mana was spent on
    * the cost of the spell in all, or, with `fromType`, how much of it was made by a source with that card type ("artifact": a Treasure, a Sol Ring, an
    * artifact creature) or subtype ("Desert": Cataclysmic Prospecting, "for each mana from a Desert spent to cast this spell"). The spell is the source of a "When you cast this spell" ability (`castSpell` with `self`: read from its stack data, or from
@@ -782,6 +788,8 @@ export type ThisWayKind =
   | 'countersRemoved'
   // Issue 159 (Enter the God-Eternals): "you gain life equal to the damage dealt this way": the damage the `dealDamage` effects of this resolution dealt (what was prevented is not counted, CR 615.6).
   | 'damageDealt'
+  // Shellshock (CR 120.3, 608.2c): "for each creature dealt damage this way": the objects (not players) the `dealDamage` effects of this resolution really dealt damage to (prevented damage is not dealt), each once.
+  | 'objectsDamaged'
   // Issue 144 (CR 120.10, 608.2c): "the amount of excess damage dealt to that creature this way": the damage the `dealDamage` effects of this resolution dealt to creatures
   // (and planeswalkers) beyond lethal damage (beyond the loyalty, for a planeswalker), read as each was dealt.
   | 'excessDamageDealt'
@@ -3104,6 +3112,7 @@ export type TokenPreset =
   | 'Royal Role'
   | 'Sorcerer Role'
   | 'Junk'
+  | 'Mutagen'
   | 'Blood'
   | 'Powerstone';
 
@@ -5870,6 +5879,17 @@ export type Effect =
        * `createToken`'s `tapped` does. The attacking half is the `enterAttacking` effect after this one, which names the tokens made (`moved`).
        */
       readonly tapped?: true;
+      /**
+       * "..., except it isn't legendary" (Shredder, Shadow Master; Tempestra, Dame of Games; CR 707.9b, 205.4a): the copiable values of each token lack these supertypes. Never empty.
+       */
+      readonly removeSupertypes?: readonly Supertype[];
+      /**
+       * "Whenever ~ attacks a player, for each other opponent, create a token that's a copy of ~ tapped and attacking that player" (Shredder, Shadow Master; CR 508.4, 506.3, 111.2): the
+       * tokens are made once for each opponent of the controller still in the game other than the player the source attacks (in turn order), enter tapped and attacking that opponent
+       * (never declared as an attacker, so nothing that triggers on an attack sees them, CR 508.4), and `moved` names all of them afterwards. Nothing happens outside a combat or when the
+       * source is not attacking. Only with `tapped` and with `objects` the source itself (`validateCard`).
+       */
+      readonly attackingOtherOpponents?: true;
     }
   /**
    * "Remove all counters from it" (CR 122.1, 122.2, D-207): every counter of every kind on each permanent the selector names (a lore or a stun counter too),
@@ -8016,8 +8036,9 @@ export type Trigger =
        * `defendingYou` ("..., if you're the defending player", CR 508.5): the controller of this ability is the defending player of the creature as it was declared:
        * the player it attacks, the controller of the planeswalker or the protector of the battle it attacks.
        * `yourOpponents` ("attacks one of your opponents", CR 508.5): the defending player of the creature as it was declared (read as for `defendingYou`) is an opponent of the controller of this ability.
+       * `player` ("attacks a player", Shredder, Shadow Master; CR 508.1b): declared as attacking a player, whoever, and not a planeswalker or a battle.
        */
-      readonly at?: 'you' | 'youOrPlaneswalkers' | 'defendingYou' | 'opponent';
+      readonly at?: 'you' | 'youOrPlaneswalkers' | 'defendingYou' | 'opponent' | 'player';
     }
   /**
    * "Whenever you cast a spell", "whenever an opponent casts a spell" (CR 601.2i, 603.2): `by` is the
@@ -9398,6 +9419,12 @@ export type Keyword =
    */
   | { readonly kind: 'chooseBackground' }
   /**
+   * CR 702.124i ("Partner—Character select", Teenage Mutant Ninja Turtles): a partner variant: a deck-construction ability that lets its card be a commander together with
+   * another legendary card that also has "Partner—Character select", and does nothing in the game. Accepted so that a card with it validates; `packages/cards` checks the pair
+   * of commanders (D-053). It cannot be granted.
+   */
+  | { readonly kind: 'partnerCharacterSelect' }
+  /**
    * CR 903.3, 113.6n ("[this card] can be your commander", D-200): a deck-construction ability, like `partner`: it lets a card that is
    * not a legendary creature (a planeswalker) be a commander, and does nothing in the game. Accepted so that a card with it validates;
    * `packages/cards` reads the line when it checks a commander (D-053). It cannot be granted.
@@ -9728,6 +9755,13 @@ export type Keyword =
    */
   | { readonly kind: 'replicate'; readonly cost: readonly Cost[] }
   /**
+   * CR 702.157a (Squad): "As an additional cost to cast this spell, you may pay [cost] any number of times" and "When this creature enters, create a token that's a copy of it for
+   * each time its squad cost was paid." The count is asked as the spell is cast (`chooseX`, purpose 'squad', after the replicate question) and kept on the spell
+   * (`StackData.squads`); the permanent remembers it (`GameObject.squads`). The engine expands the keyword (`rules/derive-keywords.ts`) into the enters trigger, with the intervening
+   * "if" that the cost was paid at least once (`timesSquadPaid`). Mana only, no X; one squad ability per face.
+   */
+  | { readonly kind: 'squad'; readonly cost: readonly Cost[] }
+  /**
    * CR 702.84a (Unearth, D-124): "[Cost]: Return this card from your graveyard to the battlefield. It gains
    * haste. Exile it at the beginning of the next end step. If it would leave the battlefield, exile it instead
    * of putting it anywhere else. Activate only as a sorcery." An activated ability that functions from the
@@ -10036,7 +10070,13 @@ export type Condition =
    * an opponent of the condition's controller (`player`: `opponent`) or the controller itself (absent), has a life total below half the life total the players started the game with
    * (`GameSettings.startingLife`, the same for every player). Read from the seat's life as it is now, so a static ability reads it continuously.
    */
-  | { readonly kind: 'lifeBelowHalfStarting'; readonly player?: 'opponent' }
+  | {
+      readonly kind: 'lifeBelowHalfStarting';
+      /** `opponent`: some opponent; `any` (Game Over: "a player's life total"): some player still in the game, the controller included; absent: the controller. */
+      readonly player?: 'opponent' | 'any';
+      /** Game Over (CR 119.1, 107.1c): "less than or equal to half their starting life total": half the starting life total itself counts. */
+      readonly orEqual?: true;
+    }
   /**
    * "As long as it's untapped", "if this is a Zombie" (D-133): the permanent the condition belongs to (`this`) matches
    * the filter (its types, subtypes, colors, tapped status, ...), read as it is now, or as it last was when it has left.
@@ -11152,6 +11192,8 @@ export type Replacement =
    * It is the ability of a permanent on the battlefield, lost with "loses all abilities". `what` names no zone, owner, X, combat or stack kind.
    * `plusThatMany` (Chatterfang, Squirrel General): "..., those tokens plus that many 1/1 green Squirrel creature tokens are created instead": the tokens `what` matches stay
    * and as many of `token` as each of them are added, with what the instruction said about them (tapped) as for the original.
+   * `plusOne` (Donatello, the Brains): "..., those tokens plus a Mutagen token are created instead": as `plus`, but what the instruction said about the tokens (tapped) applies to the added token
+   * too (the Scryfall ruling of 2026-01-27 of the card), so it is added as an original token when any of the tokens `what` matched is one; not its abilities, which are the definition's.
    * `double` (D-378; the Hashaton deck, Bard, King of Dale): "If one or more tokens would be created under your control, twice that many of those tokens are
    * created instead." The tokens `what` matches stay what they are (the same definition and what the instruction said about them, tapped for one) and are
    * made twice over: there is no `token`. It is applied once to one event (CR 614.5), so two of them make four; it does not change which tokens, so the order
@@ -11163,7 +11205,7 @@ export type Replacement =
   | {
       readonly kind: 'tokensInstead';
       readonly what: ObjectFilter;
-      readonly mode: 'thatMany' | 'plus' | 'plusThatMany' | 'swap';
+      readonly mode: 'thatMany' | 'plus' | 'plusOne' | 'plusThatMany' | 'swap';
       readonly token: Extract<TokenSpec, { readonly kind: 'preset' | 'custom' }>;
     }
   | { readonly kind: 'tokensInstead'; readonly what: ObjectFilter; readonly mode: 'double' }
@@ -12617,6 +12659,8 @@ export type StaticEffect =
         | { readonly kind: 'creatureDealsCombatDamageToPlayer' }
         // Panoptic Projektor (CR 603.2d, 701.40b, 708.8): "If turning a face-down permanent face up causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a permanent turned face up (`turnedFaceUp`, the permanent's own "When this creature is turned face up" included), whoever turned it, counts. A replacement effect ("As this is turned face up") is not a trigger and is not doubled.
         | { readonly kind: 'permanentTurnedFaceUp' }
+        // Krang, the All-Powerful (CR 603.2d, 121.1): "If a player drawing a card causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a player drawing a card (`drawn`, whoever draws and whichever `who` it names) counts.
+        | { readonly kind: 'cardDrawn' }
         // Wayta, Trainer Prodigy (CR 603.2d, 120.3): "If a creature you control being dealt damage causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a creature the doubler's controller controls being dealt damage (`dealtDamage`, the creature's own "Whenever this creature is dealt damage" included) counts.
         | { readonly kind: 'creatureDealtDamage' }
         // Yarok, the Desecrated (CR 603.2d, 603.6a): "If a permanent entering causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a permanent entering the battlefield, under any player's control (`entersBattlefield`, `entersBatch`, `landfall`) counts.
@@ -12697,6 +12741,13 @@ export type StaticEffect =
        * `dealtToYouAndYourPermanents`: the recipient is the controller or any permanent on the battlefield they control, this one included.
        */
       readonly half?: true;
+      /**
+       * "If damage would be dealt to another creature you control, prevent that damage. Put a +1/+1 counter on that creature for each 1 damage prevented this way." (Vigor, CR 615.1, 615.5,
+       * 122.6): the additional effect of the prevention, which happens as the damage is prevented: the controller of the permanent with the ability puts one counter of this kind (a
+       * power and toughness counter, `+1/+1` or `-1/-1`) on the permanent the damage would have been dealt to for each point of damage this prevention prevented (what it leaves, with
+       * `keep` or `half`, is not prevented). Only with `dealtToYourOther` or `dealtToYour`, where the recipient is a permanent.
+       */
+      readonly countersPrevented?: string;
     }
   /**
    * "Damage isn't removed from this creature during cleanup steps." (CR 514.2, 113.6, D-192): a static ability of a permanent: at the cleanup

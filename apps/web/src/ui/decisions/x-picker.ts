@@ -18,6 +18,11 @@ export function isReplicate(d: Partial<Pick<ChooseXDecision, 'purpose'>>): boole
   return d.purpose === 'replicate';
 }
 
+/** True for the number of times a Squad cost is paid (CR 702.157a), asked like a Multikicker. */
+export function isSquad(d: Partial<Pick<ChooseXDecision, 'purpose'>>): boolean {
+  return d.purpose === 'squad';
+}
+
 /** True for "you may pay any amount of {R}" (CR 118.1, D-151): how many times to pay one symbol, from 0, with no way back. */
 export function isPayAnyAmount(d: Partial<Pick<ChooseXDecision, 'purpose'>>): boolean {
   return d.purpose === 'payAnyAmount';
@@ -36,7 +41,12 @@ export function isChooseNumber(d: Partial<Pick<ChooseXDecision, 'purpose'>>): bo
 /** True for a question that counts how many times a cost is paid or how many cards are drawn, or chooses a number: Multikicker, Replicate, any amount of a symbol, draw up to, choose a number. */
 export function isCount(d: Partial<Pick<ChooseXDecision, 'purpose'>>): boolean {
   return (
-    isMultikicker(d) || isReplicate(d) || isPayAnyAmount(d) || isDrawUpTo(d) || isChooseNumber(d)
+    isMultikicker(d) ||
+    isReplicate(d) ||
+    isSquad(d) ||
+    isPayAnyAmount(d) ||
+    isDrawUpTo(d) ||
+    isChooseNumber(d)
   );
 }
 
@@ -133,6 +143,7 @@ export function xPrompt(
 ): string {
   if (isMultikicker(d)) return multikickerPrompt(d);
   if (isReplicate(d)) return replicatePrompt(d);
+  if (isSquad(d)) return squadPrompt(d);
   if (isPayAnyAmount(d)) return payAmountPrompt(d);
   if (isDrawUpTo(d)) return drawUpToPrompt(d);
   if (isChooseNumber(d)) return chooseNumberPrompt({ ...d, min: d.min ?? 0 });
@@ -223,6 +234,18 @@ export function replicatePrompt(d: Pick<ChooseXDecision, 'cost' | 'max'>): strin
 export function replicateButtonText(times: number): string {
   if (times <= 0) return "Don't replicate";
   return times === 1 ? 'Replicate once' : `Replicate ${times} times`;
+}
+
+/** "Squad {1}{W}: how many times? You can afford up to 3." (CR 702.157a). */
+export function squadPrompt(d: Pick<ChooseXDecision, 'cost' | 'max'>): string {
+  const cost = d.cost === undefined ? '' : ` ${unlessCostText(d.cost)}`;
+  return `Squad${cost}: how many times? You can afford up to ${d.max}.`;
+}
+
+/** "Don't pay squad", "Pay squad once", "Pay squad 3 times": the confirm button of the squad question. */
+export function squadButtonText(times: number): string {
+  if (times <= 0) return "Don't pay squad";
+  return times === 1 ? 'Pay squad once' : `Pay squad ${times} times`;
 }
 
 /** The symbols of the cost paid each time: `['R']` for "any amount of {R}"; none when the decision names no cost. */

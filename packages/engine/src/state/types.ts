@@ -316,6 +316,8 @@ export interface GameObject {
    * last-known information once the permanent has left. Absent otherwise; a permanent that was not cast never has it.
    */
   readonly offspringPaid?: true;
+  /** How many times the squad cost of the spell this permanent came from was paid (CR 702.157a); at least 1 when present. Absent for a permanent that was not cast with it. */
+  readonly squads?: number;
   /**
    * True for a permanent that came from a spell whose offspring cost was paid when the cost was one a static ability gave the spell (`grantKeywordToSpells` of `offspring`;
    * `StackData.offspringGranted`): its face has no offspring ability, so the permanent has the trigger that makes the token itself (`rules/derive.ts`). Absent otherwise.
@@ -588,6 +590,8 @@ export interface StackData {
    * made for the spell are copied), which makes no difference to it: only casting triggers Replicate.
    */
   readonly replicated?: number;
+  /** How many times the squad cost was paid (CR 702.157a), at least 1 when present; the permanent the spell becomes remembers it (`GameObject.squads`). */
+  readonly squads?: number;
   /**
    * True when the buyback cost was paid as the spell was cast (CR 702.27a, Galadriel group 3): the card returns to its owner's hand instead of the graveyard as the spell
    * resolves (`rules/stack.ts`). Absent for a spell with no buyback and for one whose caster did not pay it. A copy of the spell has it too (CR 707.10), which makes no
@@ -3105,6 +3109,8 @@ export interface ThisWayCounts {
   readonly damageDealt?: number;
   /** The excess damage (CR 120.10) `dealDamage` effects dealt to creatures and planeswalkers, for "the amount of excess damage dealt to that creature this way" (issue 144). */
   readonly excessDamageDealt?: number;
+  /** The objects a `dealDamage` really dealt damage to, each once (Shellshock: "for each creature dealt damage this way", CR 120.3, 608.2c); left out until there is one. */
+  readonly objectsDamaged?: number;
   /** The counters of every kind that `removeAllCounters` effects took off, for "for each counter removed this way" (CR 122.1). */
   readonly countersRemoved?: number;
   /** The players `dealDamage` effects really dealt damage to, after prevention (Chandra, Fire of Kaladesh: "each player dealt damage this way"), in the order they were dealt it. */

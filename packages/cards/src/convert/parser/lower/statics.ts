@@ -1894,6 +1894,23 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
         rule: ability.rule,
       };
     }
+    if (first.causeDrawn === true) {
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'static',
+            static: {
+              kind: 'doubleTriggers',
+              subject: subject.value,
+              cause: { kind: 'cardDrawn' },
+            },
+            ...linked,
+          },
+        ],
+        rule: ability.rule,
+      };
+    }
     if (first.causeTurnedFaceUp === true) {
       return {
         ok: true,

@@ -14,7 +14,7 @@ import { defineRule } from '../registry';
 export const CONDITION_THAT_OBJECT_POWER = defineRule<IrCondition>({
   id: 'condition.that-object-power',
   family: 'condition',
-  leading: ['that', '~'],
+  leading: ['that', '~', 'it'],
   cites: ['CR 208.1 (Power and Toughness)', 'CR 608.2c (Resolving Spells and Abilities)'],
   examples: [
     'that creature has power 7 or greater',
@@ -23,8 +23,17 @@ export const CONDITION_THAT_OBJECT_POWER = defineRule<IrCondition>({
     // Limit Break deck, group 1 (Cloud, Ex-SOLDIER, CR 208.1): the permanent with the ability, as it is now.
     '~ has power 7 or greater',
     '~ has power 3 or less',
+    // Level Up (CR 208.1, 608.2c): "it" is the permanent an earlier instruction of the text named, as it is now.
+    'it has power 10 or greater',
+    'it has power 3 or less',
   ],
   rejects: [
+    'it has power',
+    'it has power ten or greater',
+    'it has power 10 or more',
+    'it had power 10 or greater',
+    'it has toughness 10 or greater',
+    'its power is 10 or greater',
     'that creature has power',
     'that creature has power seven or greater',
     'that creature has power 7 or more',
@@ -70,19 +79,20 @@ export const CONDITION_THAT_OBJECT_POWER = defineRule<IrCondition>({
       };
     }
     const r = pattern(
-      /that (creature|permanent) has power (\d+) or (greater|less)(?![\p{L}\p{N}])/iu,
+      /(?:that (creature|permanent)|it) has power (\d+) or (greater|less)(?![\p{L}\p{N}])/iu,
     )(ctx, pos);
     if (!r.ok) return r;
     const value = Number(r.value[2]);
     if (!Number.isSafeInteger(value)) return fail(ctx, pos);
+    const subject = r.value[1] === undefined ? 'it' : `that ${r.value[1].toLowerCase()}`;
     const that: IrNoun = {
       kind: 'noun',
       det: 'anaphor',
-      filter: { raw: `that ${(r.value[1] ?? '').toLowerCase()}` },
+      filter: { raw: subject },
       upTo: false,
       plural: false,
       other: false,
-      span: { start: pos, end: pos + 5 + (r.value[1] ?? '').length },
+      span: { start: pos, end: pos + subject.length },
       rule: 'condition.that-object-power',
     };
     const filter: IrFilter = {

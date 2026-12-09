@@ -69,4 +69,50 @@ export const CONDITION_LIFE_BELOW_HALF_STARTING = defineRule<IrCondition>({
   },
 });
 
-export const LIFE_BELOW_HALF_CONDITION_RULES = [CONDITION_LIFE_BELOW_HALF_STARTING];
+/**
+ * `condition.life-at-most-half-starting` (Game Over): "a player's life total is less than or equal to half their starting life total" (CR 119.1, 103.4, 903.7, 107.1c): some player
+ * still in the game, the controller included, is at or below half the life total the players started with. The engine's `lifeBelowHalfStarting` with `player: any` and `orEqual`.
+ * Not read: "less than half" (the other rule), "an opponent's", "each player's", "more than or equal to", another fraction, "your starting life total".
+ */
+export const CONDITION_LIFE_AT_MOST_HALF_STARTING = defineRule<IrCondition>({
+  id: 'condition.life-at-most-half-starting',
+  family: 'condition',
+  leading: ['a'],
+  cites: [
+    'CR 119.1 (Life)',
+    'CR 103.4 (Starting the Game)',
+    'CR 903.7 (Commander)',
+    'CR 107.1c (Numbers)',
+  ],
+  examples: ["a player's life total is less than or equal to half their starting life total"],
+  rejects: [
+    "a player's life total is less than half their starting life total",
+    "an opponent's life total is less than or equal to half their starting life total",
+    "each player's life total is less than or equal to half their starting life total",
+    "a player's life total is greater than or equal to half their starting life total",
+    "a player's life total is less than or equal to a third of their starting life total",
+    "a player's life total is less than or equal to half your starting life total",
+    "a player's life total is less than or equal to half their starting life",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /a player['’]s life total is less than or equal to half their starting life total(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'lifeBelowHalfStarting', player: 'any', orEqual: true },
+        span: { start: pos, end: r.pos },
+        rule: 'condition.life-at-most-half-starting',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+export const LIFE_BELOW_HALF_CONDITION_RULES = [
+  CONDITION_LIFE_BELOW_HALF_STARTING,
+  CONDITION_LIFE_AT_MOST_HALF_STARTING,
+];

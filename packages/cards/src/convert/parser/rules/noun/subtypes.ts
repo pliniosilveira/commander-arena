@@ -27,6 +27,7 @@ export const OTHER_SUBTYPES: ReadonlySet<string> = new Set([
   'Fortification',
   'Gold',
   'Junk',
+  'Mutagen',
   'Lander',
   'Map',
   'Powerstone',

@@ -126,6 +126,8 @@ const LABELS: Readonly<Record<string, readonly [short: string, full: string]>> =
   buyback: ['Bb', 'Buyback'],
   // Offspring (CR 702.175a): the cost rides in the chip (`PARAMETERIZED`).
   offspring: ['Off', 'Offspring'],
+  // Squad (CR 702.157a): the cost rides in the chip (`PARAMETERIZED`).
+  squad: ['Sqd', 'Squad'],
   // Level up (CR 702.87a): the cost rides in the chip (`PARAMETERIZED`).
   levelUp: ['Lvl', 'Level up'],
   // Gift (D-135, CR 702.174): what is given rides in the tooltip (`PARAMETERIZED`).
@@ -231,6 +233,11 @@ const PARAMETERIZED: Readonly<
   offspring: (text) =>
     [...text.matchAll(/offspring\s*((?:\{[^}]+\})+)/gi)].map(
       (m) => ['Off', withCost('Offspring', m[1] ?? '')] as const,
+    ),
+  // "Squad {1}{W}": one chip per instance (CR 702.157a).
+  squad: (text) =>
+    [...text.matchAll(/squad\s*((?:\{[^}]+\})+)/gi)].map(
+      (m) => ['Sqd', withCost('Squad', m[1] ?? '')] as const,
     ),
   // "Level up {1}{G}": one chip per instance (CR 702.87a).
   levelUp: (text) =>

@@ -114,6 +114,13 @@ interface Antecedent {
   readonly thatCardOnly?: true;
   /** A target of an `exile` instruction (Ruinous Intrusion, CR 608.2c): only "the permanent exiled this way" may mean it. */
   readonly exiled?: true;
+  /**
+   * The object "~ becomes a copy of up to one other target creature you control, except her name is ~ ..." copies (Irma, Part-Time Mutant): "her" or "him" of the sentence after it ("Then put
+   * a +1/+1 counter on her") is the permanent that became the copy, never the creature copied. "It" keeps meaning the nearest object.
+   */
+  readonly copySource?: true;
+  /** The recipient of a bite ("Target creature you control deals damage equal to its power to any other target"): "it" of the sentence after it is the creature that dealt the damage, never this. */
+  readonly biteRecipient?: true;
 }
 
 const key = (span: Span) => `${span.start}:${span.end}`;
@@ -502,6 +509,8 @@ class Binder {
                     this.clauseVerb === 'grantAbilityPermanently') &&
                   /^it$/iu.test(noun.filter.raw.trim()))) &&
             (a.selfIt !== true || /^its?$/iu.test(noun.filter.raw.trim())) &&
+            (a.biteRecipient !== true || !/^it$/iu.test(noun.filter.raw.trim())) &&
+            (a.copySource !== true || /^it$/iu.test(noun.filter.raw.trim())) &&
             (a.thatCardOnly !== true ||
               /^that card$/iu.test(noun.filter.raw.trim()) ||
               // Revenant Recon deck (Twilight Prophet): "Reveal the top card of your library and put it into your hand": "it" is the card revealed, the engine's `moved`.
@@ -731,6 +740,9 @@ class Binder {
           noun: out,
           kind: isPlayerNoun(out) ? 'player' : 'object',
           ...(this.clauseVerb === 'exile' ? { exiled: true as const } : {}),
+          ...(this.clauseVerb === 'becomeCopyItKeepingAbility'
+            ? { copySource: true as const }
+            : {}),
         });
       }
     } else if (noun.det === 'self') {
@@ -1019,6 +1031,21 @@ class Binder {
       ) {
         this.antecedents.length = seen;
       }
+    }
+    // Special Move (CR 608.2c): "Target creature you control deals damage equal to its power to any other target. Then sacrifice it.": "it" is the creature that dealt the damage, the subject
+    // of the sentence, and not the recipient said after it ("that creature" still means the recipient).
+    const biteSource = args.source;
+    const biteRecipient = args.to;
+    if (
+      clause.verb === 'dealDamage' &&
+      biteSource?.kind === 'noun' &&
+      biteSource.det === 'target' &&
+      biteRecipient?.kind === 'noun' &&
+      biteRecipient.det === 'target'
+    ) {
+      const at = this.antecedents.findIndex((a) => a.noun.ref === biteRecipient.ref);
+      const found = this.antecedents[at];
+      if (found !== undefined) this.antecedents[at] = { ...found, biteRecipient: true };
     }
     // "unless that player pays {1}" (stage P18): the player who pays follows the clause's own nouns.
     const test = clause.condition?.test;
@@ -1505,8 +1532,12 @@ export function bind(ability: IrAbility, options: BindOptions = {}): BindResult 
       // means in the body. A sacrificed or exiled `~` is gone, and costs of {T} or mana name no
       // object, so neither gives "it" a meaning.
       // "{1}{W}, Discard this card: It deals 4 damage ..." (stage P68, D-229): the card discarded is what "it" means; it is the source of the ability, read from last-known information.
+      // "{8}, {T}, Sacrifice ~: It deals 20 damage to target creature." (Exploding Barrel, CR 602.2c, 113.7a): the sacrificed `~` is what "it" means, the source of the ability read from last-known information.
       const costs = ability.costs.find(
-        (c) => c.kind === 'removeCounters' || c.kind === 'discardThis',
+        (c) =>
+          c.kind === 'removeCounters' ||
+          c.kind === 'discardThis' ||
+          (c.kind === 'sacrifice' && c.what.det === 'self' && c.also === undefined),
       );
       if (costs !== undefined) binder.seed(selfNoun(costs), 'triggerSubject', true);
       if (ability.modal !== undefined) {

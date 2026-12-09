@@ -136,6 +136,8 @@ function manaColorAnswer(view: GameView, d: ChooseXDecision): number {
 export function chooseXAnswer(view: GameView, d: ChooseXDecision): Action {
   if (d.purpose === 'multikicker') return chooseKicksAnswer(view, d);
   if (d.purpose === 'replicate') return chooseReplicasAnswer(view, d);
+  // CR 702.157a: every payment makes a token copy, so it pays as often as it can, as for Replicate.
+  if (d.purpose === 'squad') return chooseReplicasAnswer(view, d);
   // D-151: "pay any amount of {R}. When you do, it deals that much damage": all it can pay, the damage goes to the opponent or a creature it kills.
   if (d.purpose === 'payAnyAmount') return { kind: 'chooseX', value: d.max };
   // D-217: "may draw up to two cards": drawing is a gain, so as many as it may.

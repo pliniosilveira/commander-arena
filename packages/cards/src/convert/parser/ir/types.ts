@@ -962,6 +962,7 @@ export type IrAmount =
         | 'exiledCreatures'
         | 'exiledCreatureCards'
         | 'damageDealt'
+        | 'objectsDamaged'
         | 'excessDamageDealt'
         | 'countersRemoved'
         | 'returned';
@@ -1173,7 +1174,11 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'castFromGraveyardThisTurn' }
     | { readonly kind: 'lifeGainedAndLostThisTurn' }
     // "an opponent's life total is less than half their starting life total" (Anya, Merciless Angel, CR 119.1, 903.7)
-    | { readonly kind: 'lifeBelowHalfStarting'; readonly player?: 'opponent' }
+    | {
+        readonly kind: 'lifeBelowHalfStarting';
+        readonly player?: 'opponent' | 'any';
+        readonly orEqual?: true;
+      }
     // "a player lost 4 or more life this turn" (CR 119.3, 603.4): some player, any player
     | {
         readonly kind: 'aPlayerLostLifeThisTurn';
@@ -1864,6 +1869,7 @@ export interface IrToken extends IrNode {
     | 'Royal Role'
     | 'Sorcerer Role'
     | 'Junk'
+    | 'Mutagen'
     | 'Blood'
     | 'Powerstone';
   /** The Clue is made by the keyword action "investigate" (CR 701.16a, issue 128), not by "create a Clue token": the engine's `createToken` `investigate`. */
@@ -2291,7 +2297,7 @@ export interface IrTrigger extends IrNode {
    * 'attacks' at someone (stage P29, D-133, CR 508.1b): "attacks you" (`you`) or "attacks you or a planeswalker you control"
    * (`youOrPlaneswalkers`); left out, an attack at anyone. `defendingYou`: "..., if you're the defending player" (CR 508.5). `yourOpponents`: "attacks one of your opponents" (CR 508.5).
    */
-  readonly at?: 'you' | 'youOrPlaneswalkers' | 'defendingYou' | 'opponent';
+  readonly at?: 'you' | 'youOrPlaneswalkers' | 'defendingYou' | 'opponent' | 'player';
   /** 'dealtDamage': "is dealt combat damage" rather than "is dealt damage" (stage P29, D-133). */
   readonly combat?: true;
   /** 'dealtDamage': "is dealt noncombat damage" (CR 120.2b, 603.2). */
@@ -2952,6 +2958,8 @@ export type IrStaticEffect =
       readonly causeDealtDamage?: true;
       /** Panoptic Projektor: "If turning a face-down permanent face up causes a triggered ability ... to trigger". */
       readonly causeTurnedFaceUp?: true;
+      /** Krang, the All-Powerful: "If a player drawing a card causes a triggered ability ... to trigger". */
+      readonly causeDrawn?: true;
       /** Yarok, the Desecrated: "If a permanent entering causes a triggered ability ... to trigger". */
       readonly causeEnters?: true;
       /** Issue 105 (Panharmonicon): with `causeEnters`, only a permanent that is one of these card types as it enters. */
@@ -3026,6 +3034,8 @@ export type IrStaticEffect =
       readonly keep?: number;
       /** "Prevent half that damage, rounded up" (Gisela, Blade of Goldnight). */
       readonly half?: true;
+      /** "Put a +1/+1 counter on that creature for each 1 damage prevented this way" (Vigor): the counter put on the recipient. */
+      readonly countersPrevented?: string;
     }
   /**
    * "Each opponent can't draw more than one card each turn." (Narset, Parter of Veils, CR 121.2b): the engine's `drawLimit`. The subject is `~`.

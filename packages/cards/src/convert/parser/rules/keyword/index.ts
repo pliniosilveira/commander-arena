@@ -25,11 +25,13 @@ import { NINJUTSU_KEYWORD_RULES } from './ninjutsu';
 import { numberedKeyword } from './numbered';
 import { OFFERING_RULES } from './offering';
 import { OFFSPRING_KEYWORD_RULES } from './offspring';
+import { PARTNER_CHARACTER_SELECT_KEYWORD_RULES } from './partner-character-select';
 import { PARTNER_WITH_KEYWORD_RULES } from './partner-with';
 import { PLOT_KEYWORD_RULES } from './plot';
 import { protectionKeyword } from './protection';
 import { simpleKeyword } from './simple';
 import { SPEED_KEYWORD_RULES } from './speed';
+import { SQUAD_KEYWORD_RULES } from './squad';
 import { STATION_KEYWORD_RULES } from './station';
 import { TRANSMUTE_KEYWORD_RULES } from './transmute';
 import { TYPECYCLING_RULES } from './typecycling';
@@ -291,7 +293,6 @@ export const KEYWORD_LINE = defineRule<readonly IrKeyword[]>({
     'Flying, ward {2}.',
     'Partner with a friend',
     'Partner—Friends forever',
-    'Partner—Character select',
     'Friends forever',
     'Doctor’s companion',
     'Toxic',
@@ -468,6 +469,7 @@ export const KEYWORD_RULES = [
   // D-490 (Gisa deck, group 3): "Partner with Regna, the Redeemer" starts like the plain keyword Partner, which `keyword.line` reads a prefix of: tried first.
   ...PARTNER_WITH_KEYWORD_RULES,
   ...DECK_LIMIT_KEYWORD_RULES,
+  ...PARTNER_CHARACTER_SELECT_KEYWORD_RULES,
   ...COMPANION_KEYWORD_RULES,
   KEYWORD_LINE,
   KEYWORD_CYCLING,
@@ -501,6 +503,8 @@ export const KEYWORD_RULES = [
   ...GALADRIEL_G3_KEYWORD_RULES,
   // Animated Army deck (issue 110): "Offspring {1}".
   ...OFFSPRING_KEYWORD_RULES,
+  // CR 702.157a (Squad): "Squad {1}{W}".
+  ...SQUAD_KEYWORD_RULES,
   // Mind Flayarrrs deck, group 8: "Replicate—Tap an untapped Horror you control."
   ...MIND_FLAYARRRS_G8_KEYWORD_RULES,
   // CR 702.170a (Plot): "Plot {3}{U}".

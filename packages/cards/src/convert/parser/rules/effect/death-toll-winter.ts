@@ -101,7 +101,7 @@ const WITH_A_COUNTER: Parser<{ readonly counter: string; readonly count: number 
 export const EFFECT_PUT_PERMANENT_FROM_AMONG_EXILED = defineRule<Clauses>({
   id: PUT_RULE,
   family: 'effect',
-  leading: ['put'],
+  leading: ['you', 'put'],
   cites: [
     'CR 608.2c (Resolving Spells and Abilities)',
     'CR 110.4a (Permanents)',
@@ -111,6 +111,7 @@ export const EFFECT_PUT_PERMANENT_FROM_AMONG_EXILED = defineRule<Clauses>({
     'put a permanent card from among them onto the battlefield with a finality counter on it',
     'put a permanent card from among them onto the battlefield',
     'put a permanent card from among them onto the battlefield with a +1/+1 counter on it',
+    'you may put a permanent card from among them onto the battlefield',
   ],
   rejects: [
     'put a permanent card from among them into your hand',
@@ -126,13 +127,14 @@ export const EFFECT_PUT_PERMANENT_FROM_AMONG_EXILED = defineRule<Clauses>({
   parse: single(
     PUT_RULE,
     sequence(
+      optional(literal('you may '), null),
       literal('put '),
       PERMANENT_TAKEN_CARD,
       literal(' from among them'),
       spanned(sequence(literal(' onto the battlefield'), optional(WITH_A_COUNTER, null))),
       pattern(/(?![\p{L}\p{N}])(?!\s+(?:and|then)(?![\p{L}\p{N}]))/u),
     ),
-    ([, objects, , to]) => {
+    ([may, , objects, , to]) => {
       const counters = to.value[1];
       const spec: IrZoneSpec = {
         kind: 'zoneSpec',
@@ -141,7 +143,13 @@ export const EFFECT_PUT_PERMANENT_FROM_AMONG_EXILED = defineRule<Clauses>({
         span: to.span,
         rule: PUT_RULE,
       };
-      return { verb: 'putPermanentFromAmongExiled', args: { objects, to: spec } };
+      const offer: IrFlag = {
+        kind: 'flag',
+        value: may !== null,
+        span: { start: 0, end: 0 },
+        rule: PUT_RULE,
+      };
+      return { verb: 'putPermanentFromAmongExiled', args: { objects, to: spec, may: offer } };
     },
   ),
 });

@@ -284,6 +284,7 @@ import { SECRET_PLAYER_LOWERINGS } from './secret-player';
 import { SECRET_VOTES_LOWERINGS } from './secret-votes';
 import { SHARE_KEYWORDS_LOWERINGS } from './share-keywords';
 import { SHELL_GAME_LOWERINGS } from './shell-game';
+import { SHREDDER_LOWERINGS } from './shredder';
 import { SLIVER_D_LOWERINGS } from './sliver-d';
 import { SPELL_GAINS_KEYWORD } from './spell-keyword-grant';
 import { SPELLS_CANT_BE_COUNTERED_THIS_TURN_LOWERINGS } from './spells-cant-be-countered-this-turn';
@@ -1189,6 +1190,22 @@ const RETURN: Lowering<IrClause, Effects> = {
         ],
         rule: clause.rule,
       };
+    }
+    // "Choose up to four target creature cards in your graveyard. Return them to the battlefield." (Continue?, CR 608.2c, 601.2c, 400.7): "them" are the target cards an earlier instruction
+    // chose from a graveyard, still there (one an earlier instruction moved is a new object, so is never read).
+    if (
+      chosen?.kind === 'noun' &&
+      chosen.det !== 'target' &&
+      /^them$/iu.test(chosen.filter.raw.trim())
+    ) {
+      const spec = ctx.targets.find((t) => t.id === chosen.ref);
+      if (
+        spec?.what.kind !== 'object' ||
+        spec.what.filter.zone !== 'graveyard' ||
+        ctx.removed.has(spec.id)
+      ) {
+        return failure(clause);
+      }
     }
     // "Return it to the battlefield" of a dies or leaves trigger (D-568): `it` is the card the
     // permanent became. The same words in a spell or an unrelated trigger do not establish a card to return.
@@ -2911,6 +2928,23 @@ const SACRIFICE: Lowering<IrClause, Effects> = {
         rule: clause.rule,
       };
     }
+    // "Target creature you control deals damage equal to its power to any other target. Then sacrifice it." (Special Move, CR 701.21a, 608.2c): "it" is a target of the spell, which the
+    // controller of the spell sacrifices; the engine sacrifices only a permanent the controller of the effect controls (CR 701.21a), so one that changed hands is left alone.
+    if (
+      what.det === 'anaphor' &&
+      /^t\d+$/u.test(what.ref ?? '') &&
+      arg(clause, 'player') === undefined &&
+      ctx.owner === 'spell' &&
+      // Only a target the spell's controller controls as it is chosen ("target creature you control"): "Destroy target creature. Sacrifice it." names a permanent the controller
+      // may not control, which stays unread.
+      ctx.targets.some(
+        (t) => t.id === what.ref && t.what.kind === 'object' && t.what.filter.controller === 'you',
+      )
+    ) {
+      const ref = objectRefOf(what, ctx);
+      if (!ref.ok) return ref;
+      return { ok: true, value: [{ kind: 'sacrifice', objects: ref.value }], rule: clause.rule };
+    }
     // "Whenever a Goblin or Orc you control deals combat damage to a player, you may sacrifice it." (Gorbag of Minas Morgul, CR 701.21a, 603.2c): "it" is the permanent the trigger is
     // about, which its controller (the controller of the ability) sacrifices; the engine's `sacrifice` of the `triggerSubject`.
     if (what.det === 'triggerSubject' && arg(clause, 'player') === undefined) {
@@ -2919,6 +2953,21 @@ const SACRIFICE: Lowering<IrClause, Effects> = {
       const ref = objectRefOf(what, ctx, { triggerSubject: true });
       if (!ref.ok) return ref;
       return { ok: true, value: [{ kind: 'sacrifice', objects: ref.value }], rule: clause.rule };
+    }
+    // Foot Chopper (CR 701.21a, 603.2, 113.7a): "Whenever equipped creature deals combat damage to a player, you may sacrifice it.": "it" is the creature whose event it was, which the engine
+    // names `triggerSubject` (the host is read from the attachment, which is gone once the creature is), sacrificed by the controller of the ability.
+    if (
+      (what.det === 'equipped' || what.det === 'enchanted') &&
+      ctx.attachedTrigger &&
+      arg(clause, 'player') === undefined
+    ) {
+      const blocked = missingFeatures(['selector:triggerSubject']);
+      if (blocked.length > 0) return failure(clause, blocked);
+      return {
+        ok: true,
+        value: [{ kind: 'sacrifice', objects: { kind: 'triggerSubject' } }],
+        rule: clause.rule,
+      };
     }
     if (what.det !== 'a') return failure(clause);
     // "Any number of other permanents" and "a creature with the greatest power among creatures they control" (stage P30, D-135).
@@ -4166,6 +4215,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...HATE_MIRAGE_LOWERINGS,
   ...WILD_RICOCHET_LOWERINGS,
   ...KIMAHRI_LOWERINGS,
+  ...SHREDDER_LOWERINGS,
   ...RIDERS_B_LOWERINGS,
   ...COPY_CHOSEN_TOKEN_LOWERINGS,
   ...ENDURING_SAGAS_LOWERINGS,

@@ -21,6 +21,7 @@ export const KEYWORD_PARTNER_WITH = defineRule<readonly IrKeyword[]>({
     'Partner with Regna, the Redeemer',
     'Partner with Pir, Imaginative Rascal',
     'partner with Toothy, Imaginary Friend',
+    'Partner with Bebop, Skull & Crossbones',
     'Partner with Brallin, Skyshark Rider',
     'Partner with Rowan, the Rebel',
   ],
@@ -39,7 +40,7 @@ export const KEYWORD_PARTNER_WITH = defineRule<readonly IrKeyword[]>({
   parse: (ctx, pos) => {
     const r = spanned(
       pattern(
-        /[Pp]artner with ([A-Z][\p{L}'’-]*(?:,? (?:[A-Z][\p{L}'’-]*|the|of|a|an|in|to|de|la|le|von|van))*)(?![\p{L}\p{N}'’,.-])/u,
+        /[Pp]artner with ([A-Z][\p{L}'’-]*(?:,? (?:[A-Z][\p{L}'’-]*|the|of|a|an|in|to|de|la|le|von|van)|,? & [A-Z][\p{L}'’-]*)*)(?![\p{L}\p{N}'’,.-])/u,
       ),
     )(ctx, pos);
     if (!r.ok) return r;

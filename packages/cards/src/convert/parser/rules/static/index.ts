@@ -77,6 +77,7 @@ import { OPPONENTS_END_STEP_STATIC_RULES } from './opponents-end-step';
 import { PERMANENT_ABILITY_COST_STATIC_RULES } from './permanent-ability-cost';
 import { PLAY_RULE_STATIC_RULES } from './play-rules';
 import { POWER_LESS_GOADED_STATIC_RULES } from './power-less-goaded';
+import { PREVENT_COUNTERS_STATIC_RULES } from './prevent-counters';
 import { PRISMARI_G1_STATIC_RULES } from './prismari-g1';
 import { PT_COUNT_STATIC_RULES } from './pt-count';
 import { PT_COUNTERS_ON_SOURCE_STATIC_RULES } from './pt-counters-on-source';
@@ -272,6 +273,8 @@ export const STATIC_RULES = [
   ...GISA_G4_STATIC_RULES,
   // Veloci-Ramp-Tor deck, group B (issue 137): "If a source would deal damage to another Dinosaur you control, prevent all but 1 of that damage."
   ...VELOCI_B_STATIC_RULES,
+  // Teenage Mutant Ninja Turtles Commander deck (Vigor): "If damage would be dealt to another creature you control, prevent that damage. Put a +1/+1 counter on that creature for each 1 damage prevented this way."
+  ...PREVENT_COUNTERS_STATIC_RULES,
   // Food and Fellowship deck, group B (Sam): "Activated abilities of Foods you control cost {1} less to activate."
   ...PERMANENT_ABILITY_COST_STATIC_RULES,
   // Prismari deck, group 1 (D-641): "~ costs {2}{R} more to cast for each target beyond the first.".

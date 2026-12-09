@@ -248,6 +248,9 @@ function thisWayPhrase(what: ThisWayKind): string {
     case 'destroyedNonartifactCreatures':
       // Join the Collective: "the number of nonartifact creatures destroyed this way".
       return 'the number of nonartifact creatures destroyed this way';
+    case 'objectsDamaged':
+      // Shellshock (CR 608.2c): "for each creature dealt damage this way".
+      return 'the number of creatures dealt damage this way';
     case 'playersDrew':
       return 'the number of players who drew a card this way';
     case 'playersPut':

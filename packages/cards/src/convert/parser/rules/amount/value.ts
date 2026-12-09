@@ -286,7 +286,7 @@ const AGGREGATE = (rule: string): Parser<IrAmount> => {
  * "the number of counters among creatures target player controls" (Ferrafor, Young Yew; CR 122.1, 608.2c): the counters of every kind on the objects a group names, added together.
  * The engine's `aggregate` of the stat `counters`. The group is plural, as in a count of objects; "counters" has no kind of its own (the total of every kind).
  */
-const COUNTERS_AMONG = (rule: string): Parser<IrAmount> => {
+export const COUNTERS_AMONG = (rule: string): Parser<IrAmount> => {
   const group = counted(rule, true);
   return (ctx, pos) => {
     const head = spanned(pattern(/the number of counters among /iu))(ctx, pos);

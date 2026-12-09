@@ -1164,6 +1164,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 100.2a: "A deck can have up to nine cards named ~": a deck-construction line with no effect in a game.
     'deckLimit',
     'chooseBackground',
+    'partnerCharacterSelect',
     // CR 702.139a: Companion functions outside the game: a deck-construction line with no effect in a game.
     'companion',
     // D-200: "~ can be your commander".
@@ -1266,6 +1267,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'buyback',
     // CR 702.175a: Offspring.
     'offspring',
+    // CR 702.157a: Squad.
+    'squad',
     'gravestorm',
     // CR 702.88a: Rebound.
     'rebound',
@@ -1443,7 +1446,16 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
   // D-139: `each`, "each player sacrifices all permanents they control that ..." (every permanent by its own controller).
   // D-639: `moved` for "Sacrifice those tokens" (the tokens an effect before it made, CR 603.7c) in a delayed ability and after the effect that made them.
   // CR 701.21a, 603.2c (Gorbag of Minas Morgul): `triggerSubject`, "you may sacrifice it" in a trigger about a permanent its controller controls.
-  sacrificeSelectors: ['this', 'choose', 'each', 'moved', 'putWithThis', 'triggerSubject'],
+  // CR 701.21a (Special Move): `target`, "Then sacrifice it." after a spell's own target; a permanent its controller no longer controls is left alone.
+  sacrificeSelectors: [
+    'this',
+    'choose',
+    'each',
+    'moved',
+    'putWithThis',
+    'triggerSubject',
+    'target',
+  ],
   // Treasure's mana ability, and the activated abilities of Food and Clue (CR 111.10a, b, f).
   tokenPresets: [
     'Treasure',
@@ -1461,6 +1473,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'Royal Role',
     'Sorcerer Role',
     'Junk',
+    'Mutagen',
     // CR 111.10g (Kamber, the Plunderer): "{1}, {T}, Discard a card, Sacrifice this token: Draw a card."
     'Blood',
     // Wreck Hunter (CR 111.10): "{T}: Add {C}. This mana can't be spent to cast a nonartifact spell."
@@ -2448,6 +2461,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'Royal Role',
     'Sorcerer Role',
     'Junk',
+    'Mutagen',
     'Blood',
     'Powerstone',
     'custom',
@@ -2473,6 +2487,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'poisonShortfall',
     'countOf',
     'timesKicked',
+    // CR 702.157a: "for each time its squad cost was paid".
+    'timesSquadPaid',
     // D-183: "the amount of mana spent to cast it".
     'manaSpent',
     'times',
@@ -4257,6 +4273,7 @@ export const TOKEN_KINDS = [
   'Royal Role',
   'Sorcerer Role',
   'Junk',
+  'Mutagen',
   'Blood',
   'Powerstone',
   'custom',
@@ -4289,6 +4306,8 @@ export const AMOUNT_KINDS = [
   'countOf',
   /** "For each time it was kicked" (CR 702.33c): the engine's `timesKicked`. */
   'timesKicked',
+  /** "For each time its squad cost was paid" (CR 702.157a): the engine's `timesSquadPaid`. */
+  'timesSquadPaid',
   /** "The amount of mana spent to cast it", "for each mana from an artifact source spent to cast it" (CR 601.2h, D-183): the engine's `manaSpent`. */
   'manaSpent',
   /** "The total life lost this way" (CR 702.101a, D-120): the engine's `lifeLostThisWay`. */
@@ -5169,6 +5188,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   kicker: true,
   buyback: true,
   offspring: true,
+  squad: true,
   flashback: true,
   prowess: true,
   ward: true,
@@ -5185,6 +5205,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   partnerWith: true,
   deckLimit: true,
   chooseBackground: true,
+  partnerCharacterSelect: true,
   companion: true,
   canBeCommander: true,
   compleated: true,

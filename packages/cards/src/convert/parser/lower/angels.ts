@@ -406,6 +406,9 @@ export function lowerAngelStatic(
             ...(recipients === undefined ? {} : { recipients }),
             ...(effect.keep === undefined ? {} : { keep: effect.keep }),
             ...(effect.half === true ? { half: true as const } : {}),
+            ...(effect.countersPrevented === undefined
+              ? {}
+              : { countersPrevented: effect.countersPrevented }),
           },
         });
         break;

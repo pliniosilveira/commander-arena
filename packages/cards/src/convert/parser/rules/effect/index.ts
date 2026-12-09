@@ -80,6 +80,7 @@ import { CHOOSE_OPPONENT_EFFECT_RULES } from './choose-opponent';
 import { CHOOSE_OPPONENT_LIBRARY_CARD_EFFECT_RULES } from './choose-opponent-library-card';
 import { CHOOSE_PER_OPPONENT_EFFECT_RULES } from './choose-per-opponent';
 import { CHOOSE_PER_OPPONENT_COPY_EFFECT_RULES } from './choose-per-opponent-copy';
+import { CHOOSE_PER_OPPONENT_DAMAGE_EFFECT_RULES } from './choose-per-opponent-damage';
 import { CHOSEN_COLOR_MANA_EFFECT_RULES } from './chosen-color-mana';
 import { CLASH_DEFENDING_EFFECT_RULES } from './clash-defending';
 import { CLOAK_EFFECT_RULES } from './cloak';
@@ -233,6 +234,7 @@ import { HYLDA_G2_EFFECT_RULES } from './hylda-g2';
 import { HYLDA_G3_EFFECT_RULES } from './hylda-g3';
 import { IMPULSE_EXILE_EFFECT_RULES } from './impulse-exile';
 import { INCUBATE_EFFECT_RULES } from './incubate';
+import { IRMA_EFFECT_RULES } from './irma';
 import { IXHEL_EFFECT_RULES } from './ixhel';
 import { JESKAI_CASTFREE_EFFECT_RULES } from './jeskai-castfree';
 import { JESKAI_FLASHBACK_EFFECT_RULES } from './jeskai-flashback';
@@ -247,6 +249,7 @@ import { LAND_CREATURE_COLORED_KEYWORDS_EFFECT_RULES } from './land-creature-col
 import { LAND_CREATURE_COLORLESS_EFFECT_RULES } from './land-creature-colorless';
 import { LAND_CREATURE_KEYWORDS_EFFECT_RULES } from './land-creature-keywords';
 import { LAND_CREATURE_UNBLOCKABLE_EFFECT_RULES } from './land-creature-unblockable';
+import { LEAD_BASE_PT_EFFECT_RULES } from './lead-base-pt';
 import { LEAD_BASE_PT_GAINS_EFFECT_RULES } from './lead-base-pt-gains';
 import { LEAD_GAIN_NEXT_TURN_EFFECT_RULES } from './lead-gain-next-turn';
 import { LEAD_PUMP_GRANT_ABILITY_RULES } from './lead-pump-grant-ability-all';
@@ -390,6 +393,7 @@ import { SECRET_VOTES_EFFECT_RULES } from './secret-votes';
 import { SEEK_OUT_EFFECT_RULES } from './seek-out';
 import { SHARE_KEYWORDS_EFFECT_RULES } from './share-keywords';
 import { SHELL_GAME_EFFECT_RULES } from './shell-game';
+import { SHREDDER_EFFECT_RULES } from './shredder';
 import { SLIVER_D_EFFECT_RULES } from './sliver-d';
 import { SONG_FREYALISE_EFFECT_RULES } from './song-freyalise';
 import { SPELL_GAINS_EFFECT_RULES } from './spell-gains';
@@ -739,6 +743,7 @@ export const EFFECT_DESTROY = defineRule<Clauses>({
     'destroy target creature',
     'destroy all nonland permanents',
     'destroy each creature',
+    'destroy each creature you don’t control that was dealt damage this turn',
     'destroy target artifact, target creature, target enchantment, and target land',
     'destroy two target creatures',
     'destroy ~',
@@ -760,30 +765,44 @@ export const EFFECT_DESTROY = defineRule<Clauses>({
     'destroy that card',
     'destroy up to two target creature',
     'destroy target card from a graveyard',
+    'destroy target creature that was dealt damage this turn',
   ],
   parse: single(
     'effect.destroy',
-    sequence(
-      literal('destroy '),
-      // "destroy target artifact or enchantment that player controls" (Trygon Predator, CR 701.8, 109.4): the permanents of the player of the trigger.
-      operands(
-        [
-          // Maelstrom Pulse (CR 201.2, 608.2c): the target and every other permanent with its name.
-          'noun.target-permanent-and-same-name-permanents',
-          ...SELF_OR_PERMANENT_OPERANDS,
-          'noun.target-permanent-of-that-player',
-          // "destroy target nonland permanent of that player's choice that one of your opponents controls" (Bladegriff Prototype, CR 603.3d).
-          'noun.target-permanent-of-that-players-choice',
-          // Otherworldly Escort (CR 120.3): "destroy target creature that dealt damage to you this turn".
-          'noun.target-creature-dealt-damage-to-you',
-          // Teysa, Envoy of Ghosts (CR 608.2c): "destroy that creature" / "destroy it", the object the binding pass names (the creature that dealt the damage, a target of the text).
-          'noun.it',
-          'noun.that-object',
-        ],
-        'effect.destroy',
+    satisfy(
+      sequence(
+        literal('destroy '),
+        // "destroy target artifact or enchantment that player controls" (Trygon Predator, CR 701.8, 109.4): the permanents of the player of the trigger.
+        operands(
+          [
+            // Maelstrom Pulse (CR 201.2, 608.2c): the target and every other permanent with its name.
+            'noun.target-permanent-and-same-name-permanents',
+            ...SELF_OR_PERMANENT_OPERANDS,
+            'noun.target-permanent-of-that-player',
+            // "destroy target nonland permanent of that player's choice that one of your opponents controls" (Bladegriff Prototype, CR 603.3d).
+            'noun.target-permanent-of-that-players-choice',
+            // Otherworldly Escort (CR 120.3): "destroy target creature that dealt damage to you this turn".
+            'noun.target-creature-dealt-damage-to-you',
+            // Teysa, Envoy of Ghosts (CR 608.2c): "destroy that creature" / "destroy it", the object the binding pass names (the creature that dealt the damage, a target of the text).
+            'noun.it',
+            'noun.that-object',
+          ],
+          'effect.destroy',
+        ),
+        // Swift Demise (CR 120.3, 701.8): "destroy each creature you don't control that was dealt damage this turn", read from the turn log; only for "each" and "all".
+        optional(pattern(/ that was dealt damage this turn(?![\p{L}\p{N}])/iu), null),
       ),
+      (r) => r[2] === null || (r[1].kind === 'noun' && r[1].det === 'each'),
     ),
-    ([, objects]) => ({ verb: 'destroy', args: { objects } }),
+    ([, objects, dealt]) => ({
+      verb: 'destroy',
+      args: {
+        objects:
+          dealt !== null && objects.kind === 'noun'
+            ? { ...objects, filter: { ...objects.filter, dealtDamageThisTurn: true as const } }
+            : objects,
+      },
+    }),
   ),
 });
 
@@ -1271,10 +1290,13 @@ const RETURN_THE_CHOSEN_CARDS: Parser<{ objects: IrNoun | IrNounList; to: IrZone
   map(
     sequence(
       literal('return '),
-      operands(['noun.the-chosen-cards'], 'effect.return'),
+      operands(['noun.the-chosen-cards', 'noun.them'], 'effect.return'),
       // Spirit-Sister's Call: "return the chosen card from your graveyard to the battlefield", the zone said (a target of your graveyard, which the lowering checks).
       optional(literal(' from your graveyard'), null),
       TO_THE_BATTLEFIELD,
+      // "return them to the battlefield under their owners' control" (the flicker wording) is another rule's: never stop in front of a control clause this one does not read.
+      (ctx, pos) =>
+        ctx.text.startsWith(' under ', pos) ? fail(ctx, pos) : { ok: true, value: null, pos },
     ),
     ([, objects, , to]) => ({ objects, to }),
   ),
@@ -1579,6 +1601,8 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     // D-362 (Victimize): the cards an earlier sentence chose as targets.
     'return the chosen cards to the battlefield',
     'return the chosen cards to the battlefield tapped',
+    // Continue? (CR 608.2c): the cards an earlier sentence chose as targets from a graveyard, said "them" (the lowering checks they are).
+    'return them to the battlefield',
     // Spirit-Sister's Call: the one card chosen, with its zone said.
     'return the chosen card from your graveyard to the battlefield',
     'return the chosen card to the battlefield',
@@ -1947,11 +1971,14 @@ export const EFFECT_RULES = [
   // Prismari deck, group 1 (issue 87, D-638 to D-645): "populate", the sentences about the tokens an instruction just made ("Sacrifice it at the beginning of the next end step.",
   // "Exile them ...", "They gain haste."), "choose any number of target creatures", "choose a token you control" and "~ becomes a copy of ..." start like the plain sacrifice, exile,
   // choose and gain rules, and are tried first.
+  // Shredder, Shadow Master: "sacrifice those tokens at end of combat", of which the plain "sacrifice those tokens" of the Prismari rules is a prefix.
+  ...SHREDDER_EFFECT_RULES,
   ...PRISMARI_G1_EFFECT_RULES,
   ...HATE_MIRAGE_EFFECT_RULES,
   ...WILD_RICOCHET_EFFECT_RULES,
   // Kimahri, Valiant Guardian (CR 707.9b): "have ~ become a copy of that creature, except its name is ~ and it has vigilance and this ability".
   ...KIMAHRI_EFFECT_RULES,
+  ...IRMA_EFFECT_RULES,
   // Prismari deck, group 2 (issue 87, D-647 and later): "for each opponent, create ... tokens that attack that opponent ...", "add ... Until end of turn, you don't lose this mana ...",
   // "exile ~ with three time counters on it" and "exile up to one target ... card from your graveyard and copy it. You may cast the copy ..." start like the plain "for each", add and exile
   // rules, and are tried first.
@@ -2079,6 +2106,8 @@ export const EFFECT_RULES = [
   ...MISC1_EFFECT_RULES,
   ...CHOOSE_PER_OPPONENT_EFFECT_RULES,
   ...CONTROLLERS_MAY_EXILE_EFFECT_RULES,
+  // Shellshock: "For each opponent, choose up to one target creature that player controls. ~ deals X damage to each of those creatures."
+  ...CHOOSE_PER_OPPONENT_DAMAGE_EFFECT_RULES,
   ...COUNTER_BLITZ_C_EFFECT_RULES,
   ...COUNTER_BLITZ_E_EFFECT_RULES,
   ...REVEAL_CHOSEN_TYPE_EFFECT_RULES,
@@ -2334,6 +2363,8 @@ export const EFFECT_RULES = [
   ...REVEAL_TOP_MAY_PUT_EFFECT_RULES,
   ...DEFENDING_EXILES_EFFECT_RULES,
   ...LEAD_BASE_PT_GAINS_EFFECT_RULES,
+  // Turtle Power deck (Double Jump): "Until end of turn, it has base power and toughness 5/5."
+  ...LEAD_BASE_PT_EFFECT_RULES,
   ...GRANT_PERMANENTLY_EFFECT_RULES,
   // From Cute to Brute deck, group F2 (Cosima): "return ~ to the battlefield with X +1/+1 counters on it".
   ...COSIMA_F2_EFFECT_RULES,

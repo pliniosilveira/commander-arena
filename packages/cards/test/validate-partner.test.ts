@@ -56,6 +56,36 @@ describe('canPair', () => {
     expect(canPair(f1, partnerA)).toBe(false); // CR 702.124f: variants cannot be combined
   });
 
+  test('partner--Character select pairs only with another Character select card (CR 702.124i, 702.124f)', () => {
+    const turtle = legend('Synthetic Turtle', ['G'], {
+      text: 'Partner—Character select (You can have two commanders if both have this ability.)',
+    });
+    const reporter = legend('Synthetic Reporter', ['U'], {
+      text: 'Whenever a Ninja enters, investigate.\nPartner—Character select',
+    });
+    const friend = legend('Synthetic Friend', ['W'], { text: 'Partner—Friends forever' });
+    const withNamed = legend('Synthetic Named', ['R'], { text: 'Partner with Synthetic Turtle' });
+    expect(canPair(turtle, reporter)).toBe(true);
+    expect(canPair(reporter, turtle)).toBe(true);
+    expect(canPair(turtle, friend)).toBe(false);
+    expect(canPair(turtle, partnerA)).toBe(false);
+    expect(canPair(partnerA, reporter)).toBe(false);
+    expect(canPair(turtle, withNamed)).toBe(false);
+    expect(canPair(turtle, turtle)).toBe(false);
+  });
+
+  test('partner with names whose text has an ampersand or a comma pair each other (CR 702.124j)', () => {
+    const bebop = legend('Bebop, Skull & Crossbones', ['B'], {
+      text: 'Partner with Rocksteady, Mutant Marauder (When this creature enters, target player may put Rocksteady into their hand from their library, then shuffle.)',
+    });
+    const rocksteady = legend('Rocksteady, Mutant Marauder', ['G'], {
+      text: 'Partner with Bebop, Skull & Crossbones (When this creature enters, target player may put Bebop into their hand from their library, then shuffle.)',
+    });
+    expect(canPair(bebop, rocksteady)).toBe(true);
+    expect(canPair(rocksteady, bebop)).toBe(true);
+    expect(canPair(bebop, partnerA)).toBe(false);
+  });
+
   test('choose a Background pairs with a legendary Background only (CR 702.124k)', () => {
     const chooser = legend('Synthetic Chooser', ['G'], {
       text: 'Choose a Background (You can have a Background as a second commander.)',
@@ -121,6 +151,17 @@ describe('validateDeck with two commanders', () => {
     const result = validateDeck({ commanders: [partnerA, plain], main: fullMain(2) });
     expect(result.ok).toBe(false);
     expect(result.issues.map((i) => i.code)).toEqual(['partner']);
+  });
+
+  test('two Character select commanders are a legal pair, a mismatched pair is a partner error', () => {
+    const turtle = legend('Synthetic Turtle', ['G'], { text: 'Partner—Character select' });
+    const reporter = legend('Synthetic Reporter', ['U'], { text: 'Partner—Character select' });
+    const friend = legend('Synthetic Friend', ['W'], { text: 'Partner—Friends forever' });
+    const legal = validateDeck({ commanders: [turtle, reporter], main: fullMain(2) });
+    expect(legal.ok).toBe(true);
+    const mismatched = validateDeck({ commanders: [turtle, friend], main: fullMain(2) });
+    expect(mismatched.ok).toBe(false);
+    expect(mismatched.issues.map((i) => i.code)).toEqual(['partner']);
   });
 
   test('a lone Background is not an eligible commander', () => {

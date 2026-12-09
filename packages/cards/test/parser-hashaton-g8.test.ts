@@ -76,7 +76,7 @@ describe('Victimize: "Choose two target creature cards in your graveyard. Sacrif
     'Choose two target creature cards from your graveyard. Sacrifice a creature. If you do, return the chosen cards to the battlefield tapped.',
     "Choose two target creature cards in an opponent's graveyard. Sacrifice a creature. If you do, return the chosen cards to the battlefield tapped.",
     'Choose two target creature cards in a graveyard. Sacrifice a creature. If you do, return the chosen cards to the battlefield tapped.',
-    'Choose up to two target creature cards in your graveyard. Sacrifice a creature. If you do, return the chosen cards to the battlefield tapped.',
+    'Choose any number of target creature cards in your graveyard. Sacrifice a creature. If you do, return the chosen cards to the battlefield tapped.',
     // the return: where, which cards
     'Choose two target creature cards in your graveyard. Sacrifice a creature. If you do, return the chosen cards to your hand.',
     'Choose two target creature cards in your graveyard. Sacrifice a creature. If you do, return the chosen card to the battlefield tapped.',

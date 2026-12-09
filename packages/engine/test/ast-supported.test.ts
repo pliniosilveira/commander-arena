@@ -46,6 +46,7 @@ const EXECUTABLE_KEYWORDS = [
   'partnerWith', // scenario-xx-gisa-g3-sacrifice-x
   'deckLimit', // convert-grammar-engine-witch-king (a deck-construction line, no effect in a game)
   'chooseBackground', // scenario-xx-choose-background
+  'partnerCharacterSelect', // scenario-xx-partner-character-select
   'companion', // parser-companion (CR 702.139a: functions outside the game, no effect in a game)
   'canBeCommander', // scenario-xx-planeswalker-commander
   'ascend', // scenario-xx-ascend
@@ -78,6 +79,7 @@ const EXECUTABLE_KEYWORDS = [
   'kickerAndOr', // scenario-kicker-and-or
   'buyback', // scenario-xx-galadriel-g3-spells
   'offspring', // scenario-xx-offspring
+  'squad', // scenario-xx-squad
   'skulk', // scenario-xx-keywords2-combat
   'battleCry', // scenario-xx-keywords2-combat
   'mentor', // scenario-xx-keywords2-combat
@@ -195,6 +197,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   partnerWith: { kind: 'partnerWith', name: 'SYNTHETIC Partner Quarry' },
   deckLimit: { kind: 'deckLimit', limit: 9 },
   chooseBackground: { kind: 'chooseBackground' },
+  partnerCharacterSelect: { kind: 'partnerCharacterSelect' },
   companion: { kind: 'companion', condition: { kind: 'noRepeatedManaSymbol' } },
   canBeCommander: { kind: 'canBeCommander' },
   ascend: { kind: 'ascend' },
@@ -234,6 +237,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   },
   buyback: { kind: 'buyback', cost: [{ kind: 'mana', symbols: ['2'] }] },
   offspring: { kind: 'offspring', cost: [{ kind: 'mana', symbols: ['1'] }] },
+  squad: { kind: 'squad', cost: [{ kind: 'mana', symbols: ['1', 'W'] }] },
   skulk: { kind: 'skulk' },
   battleCry: { kind: 'battleCry' },
   mentor: { kind: 'mentor' },
@@ -513,6 +517,7 @@ describe('supported feature gate', () => {
       'moved',
       'putWithThis',
       'triggerSubject',
+      'target',
     ]);
     expect(SUPPORTED_FEATURES.tokenPresets).toEqual([
       'Treasure',
@@ -530,6 +535,7 @@ describe('supported feature gate', () => {
       'Royal Role',
       'Sorcerer Role',
       'Junk',
+      'Mutagen',
       'Blood',
       'Powerstone',
     ]);

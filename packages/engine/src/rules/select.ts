@@ -722,6 +722,18 @@ export function manaValueLimitOf(
         : { ...ctx, owners: resolvePlayers(state, owner, ctx, ctx.targets ?? []) };
     return countMatching(state, amount.filter, countedContext);
   }
+  // CR 122.1, 202.3 (Dimension X Pizzasaur): "with mana value less than or equal to the number of counters among permanents you control": the counters of every kind on the permanents the
+  // filter names, added together, read as the targets are chosen and again as the ability resolves.
+  if (amount.kind === 'aggregate') {
+    const zone = amount.filter.zone ?? 'battlefield';
+    let total = 0;
+    for (const id of objectsInZone(state, zone)) {
+      const obj = getObject(state, id);
+      if (!matchesFilter(state, obj, amount.filter, ctx)) continue;
+      total += Object.values(obj.counters).reduce((n, c) => n + c, 0);
+    }
+    return total;
+  }
   // CR 122.1, 603.10a: "with mana value less than or equal to the number of counters on that creature": the counters the permanent the trigger is about had, as it last was.
   if (amount.kind === 'countersOn' && amount.of.kind === 'triggerSubject') {
     const subject =
