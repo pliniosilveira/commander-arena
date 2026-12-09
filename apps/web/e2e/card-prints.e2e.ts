@@ -145,26 +145,18 @@ test.describe('a built-in deck', () => {
   test('draws a card in the printing its list names and does not offer to change it', async ({
     page,
   }) => {
-    // The Zombies list names the commander as `Ghoulcaller Gisa (fdc) 6`; one collection request asks for every listed printing.
-    await page.route('https://api.scryfall.com/**', (route) =>
-      route.fulfill({
+    // The Zombies list names the commander as `Ghoulcaller Gisa (fdc) 6`, and the snapshot stores that printing's picture
+    // links (#793): the deck screen draws it from them at once, so no collection request is made for it (#841).
+    const scryfall: string[] = [];
+    await page.route('https://api.scryfall.com/**', (route) => {
+      scryfall.push(route.request().url());
+      return route.fulfill({
         status: 200,
         headers: CORS,
         contentType: 'application/json',
-        body: JSON.stringify({
-          object: 'list',
-          data: [
-            {
-              id: 'listed',
-              name: 'Ghoulcaller Gisa',
-              set: 'fdc',
-              collector_number: '6',
-              image_uris: image('listed'),
-            },
-          ],
-        }),
-      }),
-    );
+        body: JSON.stringify({ object: 'list', data: [] }),
+      });
+    });
     await images(page);
     await page.goto('/');
     await page.getByRole('button', { name: 'My decks' }).click();
@@ -175,8 +167,10 @@ test.describe('a built-in deck', () => {
     await row.getByRole('button', { name: /^View/ }).click();
     await expect(page.locator('.deck-card img').first()).toHaveAttribute(
       'src',
-      /normal\/front\/listed\.jpg/,
+      /normal\/front\/9\/0\/909e62fa-4585-495e-812b-5df56af24610\.jpg/,
     );
+    // (The deck's tokens are looked up by search; the listed printing is not.)
+    expect(scryfall.filter((url) => url.includes('/cards/collection'))).toEqual([]);
     await page.locator('.deck-card').first().click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.locator('img.deck-card-large')).toBeVisible();
