@@ -13,7 +13,7 @@ import { ABZAN_ARMOR_STATIC_RULES } from './abzan-armor';
 import { ADAMANTOISE_STATIC_RULES } from './adamantoise';
 import { ALL_COLORS_STATIC_RULES } from './all-colors';
 import { ALSO_TYPES_STATIC_RULES } from './also-types';
-import { ANGEL_PROTECTION_RULES } from './angels';
+import { ANGEL_PLANESWALKER_GRANT_RULES, ANGEL_PROTECTION_RULES } from './angels';
 import { ANGEL_PLAY_RULES } from './angels-play';
 import { ANIMATE_STATIC_RULES } from './animate';
 import { ARCANE_ADAPTATION_STATIC_RULES } from './arcane-adaptation';
@@ -166,6 +166,7 @@ export const STATIC_RULES = [
   ...GROUP_CONDITIONAL_ALSO_STATIC_RULES,
   // Legends' Legacy deck (issue 165, Tenza, Godo's Maul): "Equipped creature gets +1/+1. As long as it's legendary, it gets an additional +2/+2. ...", before `static.attached`, which reads its first sentence.
   ...LEGENDS_LEGACY_STATIC_RULES,
+  ...ANGEL_PLANESWALKER_GRANT_RULES,
   ...GRANT_STATIC_RULES,
   // Multiclass Baldric: "Equipped creature has lifelink if you control a Cleric, deathtouch if ...", "As long as you have a full party, prevent all damage that would be dealt to equipped creature."
   ...ATTACHED_CONDITION_STATIC_RULES,

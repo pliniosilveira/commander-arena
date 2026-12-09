@@ -3,62 +3,63 @@ Commander
 
 Mainboard
 1x Adarkar Wastes
+1x Aether Channeler
 1x Aminatou's Augury
-1x Anthropological Mission
 1x Arcane Signet
 1x Archaeomancer's Map
+1x Archon of Absolution
 1x Augury Owl
+1x Baird, Steward of Argive
 1x Bender's Waterskin
 1x Brainstone
 1x Brainstorm
+1x Brainsurge
 1x Bronze Walrus
 1x Command Tower
 1x Counterspell
 1x Cryptic Annelid
 1x Crystal Grotto
 1x Deification
+1x Denzilore Fatehold
 1x Deserted Beach
 1x Devout Invocation
 1x Disenchant
 1x Dovin's Veto
-1x Emergency Powers
-1x Entreat the Angels
 1x Fabled Passage
+1x Faerie Mastermind
 1x Faerie Seer
-1x Finale of Glory
+1x Fog Bank
 1x Foresee
 1x Fumigate
 1x Generous Gift
 1x Gideon's Memorial
 1x Glacial Fortress
-1x Heliod's Intervention
 1x Index
 1x Intangible Virtue
 1x Interplanar Beacon
-10x Island
+12x Island
 1x Jace, Mirror Mage
-1x Knight of the White Orchid
 1x Live Long and Prosper
-1x Loyal Warhound
 1x Mana Geode
 1x Matoya, Archon Elder
-1x Mind's Desire
 1x Mnemonic Deluge
-1x Multiple Choice
 1x Myriad Landscape
-1x Mystic Confluence
 1x Mystic Sanctuary
 1x Mystic Speculation
+1x Negate
 1x Netherese Puzzle-Ward
 1x Oath of Teferi
+1x Overflowing Insight
 1x Path to Exile
 1x Perplexing Test
-10x Plains
+8x Plains
 1x Ponder
 1x Pongify
 1x Prairie Stream
 1x Preordain
+1x Prince Imrahil the Fair
 1x Princess Yue
+1x Promise of Loyalty
 1x Reality Shift
 1x Regenerations Restored
 1x Reliquary Tower
@@ -69,7 +70,6 @@ Mainboard
 1x Serum Visions
 1x Skullclamp
 1x Sol Ring
-1x Sphinx's Revelation
 1x Storm Herd
 1x Stroke of Midnight
 1x Swords to Plowshares
@@ -77,9 +77,9 @@ Mainboard
 1x Temple of Enlightenment
 1x The Grey Havens
 1x Thought Vessel
+1x Tomik, Orzhov Lawmage
 1x Turbulent Shore
 1x Vanquish the Horde
-1x Verge Rangers
 1x Wall of Denial
 1x Wisdom of Ages
 1x Zhalfirin Void

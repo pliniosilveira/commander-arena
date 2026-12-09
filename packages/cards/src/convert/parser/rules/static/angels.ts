@@ -500,6 +500,51 @@ export const STATIC_COMBAT_CREATURE_LIMIT = defineRule<IrStatic>({
 });
 
 /**
+ * `static.combat-creature-limit-planeswalkers`: `Planeswalkers you control have "No more than one creature can attack ~ each combat."` (Tomik, Orzhov Lawmage; CR 508.1c, 604.1, 613.1f):
+ * each planeswalker its controller has is limited as The Eternal Wanderer is, counting only the creatures that attack that planeswalker. The engine's `combatCreatureLimit` with
+ * `against: 'yourPlaneswalkers'`. Only "one creature", "attack" and "each combat" in the quotation.
+ */
+export const STATIC_COMBAT_CREATURE_LIMIT_PLANESWALKERS = defineRule<IrStatic>({
+  id: 'static.combat-creature-limit-planeswalkers',
+  family: 'static',
+  leading: ['planeswalkers'],
+  cites: [
+    'CR 508.1c (Declare Attackers Step)',
+    'CR 604.1 (Handling Static Abilities)',
+    'CR 613.1f (Layers)',
+  ],
+  examples: [
+    'Planeswalkers you control have "No more than one creature can attack ~ each combat."',
+    'Planeswalkers you control have “No more than one creature can attack ~ each combat.”',
+  ],
+  rejects: [
+    'Planeswalkers you control have "No more than one creature can attack each combat."',
+    'Planeswalkers you control have "No more than one creature can block ~ each combat."',
+    'Planeswalkers you control have "No more than two creatures can attack ~ each combat."',
+    'Creatures you control have "No more than one creature can attack ~ each combat."',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        /planeswalkers you control have ["“]no more than one creature can attack ~ each combat\.["”](?![\p{L}\p{N}])/iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: staticOf(
+        'static.combat-creature-limit-planeswalkers',
+        subjectNoun('self', '~', r.value.span, 'static.combat-creature-limit-planeswalkers'),
+        [{ kind: 'combatCreatureLimit', what: 'attack', max: 1, against: 'yourPlaneswalkers' }],
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `static.draw-limit`: "Each opponent can't draw more than one card each turn." (Narset, Parter of Veils; CR 121.2b, 604.1): the opponents of the controller draw at most that many cards
  * in a turn. The engine's `drawLimit`. Only "each opponent" or "your opponents" and a number of cards written as a word or a digit; "each player" is `players`. Not read: "more than one card
  * each turn" with another span ("each combat"), "you can't draw", "can't draw cards", a condition, "unless".
@@ -763,3 +808,8 @@ export const ANGEL_PROTECTION_RULES = [
   STATIC_CANT_CAST_EARLY,
   STATIC_CANT_CAST_UNLESS_OPPONENT_LOST_LIFE,
 ].map(quietly);
+
+/** Elminster deck (issue 870, Tomik, Orzhov Lawmage): read before `static.permanents`, which reads "Planeswalkers you control have ..." as a grant it cannot run. */
+export const ANGEL_PLANESWALKER_GRANT_RULES = [STATIC_COMBAT_CREATURE_LIMIT_PLANESWALKERS].map(
+  quietly,
+);
