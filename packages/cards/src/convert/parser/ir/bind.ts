@@ -582,7 +582,12 @@ class Binder {
         (a) =>
           a.kind === 'object' &&
           a.noun.det === 'target' &&
-          a.noun.filter.controller === 'opponent' &&
+          // Declaration in Stone (CR 109.4, 608.2h): "Exile target creature and all other creatures its controller controls with the same name as that creature. That player investigates ...":
+          // a target creature of no controller named is as good, the player is the one who controls it.
+          (a.noun.filter.controller === 'opponent' ||
+            (a.noun.filter.controller === undefined &&
+              a.noun.filter.types?.length === 1 &&
+              a.noun.filter.types[0] === 'creature')) &&
           !a.noun.plural,
       );
       if (target !== undefined) {

@@ -428,6 +428,7 @@ import { EFFECT_VENTURE } from './venture';
 import { VOTE_EFFECT_RULES } from './vote';
 import { VOTE_PERMANENTS_EFFECT_RULES } from './vote-permanents';
 import { VRASKA_EFFECT_RULES } from './vraska';
+import { WHILE_COUNTER_PT_RULES } from './while-counter-pt';
 import { WILD_RICOCHET_EFFECT_RULES } from './wild-ricochet';
 import { WILDFIRE_DEVILS_EFFECT_RULES } from './wildfire-devils';
 import { WIN_GAME_EFFECT_RULES } from './win-game';
@@ -902,6 +903,8 @@ export const EFFECT_EXILE = defineRule<Clauses>({
             'noun.target-permanent-and-same-name-tokens',
             // Sever the Bloodline (CR 201.2, 608.2c): "exile target creature and all other creatures with the same name as that creature".
             'noun.target-permanent-and-same-name-others',
+            // Declaration in Stone (CR 201.2, 608.2c): "exile target creature and all other creatures its controller controls with the same name as that creature".
+            'noun.target-permanent-and-same-name-others-of-controller',
             ...SELF_OR_PERMANENT_OPERANDS,
             // O-Kagachi (CR 115.1, 109.4): "exile target nonland permanent that player controls", the permanents of the player of the trigger.
             'noun.target-permanent-of-that-player',
@@ -2515,6 +2518,7 @@ export const EFFECT_RULES = [
   ...ALL_CREATURE_TYPES_RULES,
   ...RESTRICT_RULES,
   ...BECOMES_RULES,
+  ...WHILE_COUNTER_PT_RULES,
   // Most Wanted deck, group 2 (Vihaan, Goldwaker): "have Treasures you control become 3/3 Construct Assassin artifact creatures in addition to their other types until end of turn".
   ...HAVE_GROUP_BECOMES_RULES,
   ...GROUP_BASE_PT_RULES,
