@@ -53,6 +53,11 @@ function amountWords(amount: Amount | PtAmount | DefinedPtAmount, ctx: AmountCon
     case 'affected':
       // D-145: "+X/+0 where X is its power": the creature each effect is for.
       return `its ${amount.stat}`;
+    case 'affectedControllerPoison':
+      // CR 122.1 (Phyresis Outbreak): each creature is changed by its own controller's poison counters.
+      return amount.factor === undefined || amount.factor === 1
+        ? 'the number of poison counters its controller has'
+        : `${amount.factor} times the number of poison counters its controller has`;
     default:
       // D-131: the amounts that read the game (greatest power, devotion, half ...) say themselves.
       return amountPhrase(amount, ctx);
