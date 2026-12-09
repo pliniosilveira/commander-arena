@@ -674,7 +674,10 @@ export function lordWordings(abilities: readonly Ability[], ctx: StaticContext):
         a.kind === 'static'
           ? (cantCastWording(a) ?? conditionalWording(a, here))
           : a.kind === 'replacement'
-            ? replacementWording(a.replacement, here.noun)
+            ? // Archelos, Lagoon Mystic: a replacement with an "as long as" has no words here, so a condition is never dropped from what the player reads.
+              a.condition === undefined
+              ? replacementWording(a.replacement, here.noun)
+              : null
             : null;
       return text === null ? [] : [`${text}.`];
     }),

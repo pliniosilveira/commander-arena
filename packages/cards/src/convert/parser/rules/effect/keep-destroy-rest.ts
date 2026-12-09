@@ -16,7 +16,7 @@ const COUNT_WORDS: Readonly<Record<string, number>> = {
 };
 
 /**
- * `effect.choose-up-to-creatures-destroy-the-rest`: "choose up to two creatures, then destroy the rest" (CR 608.2d, 701.8a). The controller chooses among all the creatures, whoever
+ * `effect.choose-up-to-creatures-destroy-the-rest`: "choose up to two creatures, then destroy the rest" (CR 608.2d, 701.8a); the two sentences "choose up to one creature. Destroy the rest." (Duneblast) are the same instruction. The controller chooses among all the creatures, whoever
  * controls them (a creature with shroud may be chosen: nothing targets), and every other creature is destroyed. The engine's `chooseObjects` and a `destroy` of each creature but the
  * chosen. Not read: any number, a number above five, a kind of permanent other than creatures, "the others", another verb, more words after it.
  */
@@ -29,6 +29,8 @@ export const EFFECT_CHOOSE_UP_TO_CREATURES_DESTROY_THE_REST = defineRule<Clauses
     'choose up to two creatures, then destroy the rest',
     'choose up to one creature, then destroy the rest',
     'choose up to three creatures, then destroy the rest',
+    // Duneblast: two sentences that `splitSentences` keeps together.
+    'choose up to one creature. Destroy the rest',
   ],
   rejects: [
     'choose any number of creatures, then destroy the rest',
@@ -39,11 +41,13 @@ export const EFFECT_CHOOSE_UP_TO_CREATURES_DESTROY_THE_REST = defineRule<Clauses
     'choose up to nine creatures, then destroy the rest',
     'choose up to two creatures, then destroy the rest and draw a card',
     'choose up to two target creatures, then destroy the rest',
+    'choose up to one creature. Destroy the others',
+    'choose up to one creature. Exile the rest',
   ],
   parse: (ctx, pos) => {
     const r = spanned(
       pattern(
-        /choose up to (one|two|three|four|five) creatures?, then destroy the rest(?![\p{L}\p{N}]| and )/iu,
+        /choose up to (one|two|three|four|five) creatures?(?:, then |\. )destroy the rest(?![\p{L}\p{N}]| and )/iu,
       ),
     )(ctx, pos);
     if (!r.ok) return r;

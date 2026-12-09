@@ -1022,6 +1022,8 @@ const RETURN_TO_HAND = map(
     // "return target creature that player controls to its owner's hand" (Sigil of Sleep, CR 115.1, 109.4, 400.3): the permanents of the player of the trigger.
     operands(
       [
+        // Echoing Truth (CR 201.2, 608.2c): the target and every other permanent with its name, each to its owner's hand.
+        'noun.target-permanent-and-same-name-permanents',
         ...SELF_OR_PERMANENT_OPERANDS,
         'noun.target-permanent-of-that-player',
         // Run Away Together (issue 138): "choose two target creatures ... return those creatures to their owners' hands".
@@ -1448,6 +1450,8 @@ export const EFFECT_RETURN = defineRule<Clauses>({
   examples: [
     "return target creature to its owner's hand",
     'return target creature to its owner’s hand',
+    // Echoing Truth (CR 201.2, 400.3, 608.2c).
+    'return target nonland permanent and all other permanents with the same name as that permanent to their owners’ hands',
     "return all creatures to their owners' hands",
     'return target creature card from your graveyard to your hand',
     'return target creature card from your graveyard to the battlefield',

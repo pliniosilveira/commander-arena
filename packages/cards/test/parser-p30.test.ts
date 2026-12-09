@@ -689,7 +689,7 @@ describe('"enters untapped" and "enters tapped" (CR 603.6a, 614.1c)', () => {
     'When ~ enters untapped or attacks, draw a card.',
     'When ~ enters untap, draw a card.',
     'When ~ dies untapped, draw a card.',
-    'Whenever a land you control enters untapped, draw a card.',
+    'Whenever a land you control enters untapped or tapped, draw a card.',
     'When ~ enters tapped and attacking, draw a card.',
   ])('%s is not read', (text) => {
     expect(drop(text, 'creature')).toMatchObject({ reason: 'unrecognised' });

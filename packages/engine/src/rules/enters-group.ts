@@ -20,6 +20,7 @@ import { derive } from './derive';
 import { manaSpentOf } from './mana-spent';
 import { effectEnd } from './player-flash';
 import { countMatching, matchesFilter } from './select';
+import { staticConditionHolds } from './static-conditions';
 import { done, type StepOutcome } from './step-outcome';
 
 type OthersEnter = Extract<Replacement, { kind: 'othersEnterWithCounters' }>;
@@ -296,6 +297,9 @@ export function groupEntersUntapped(state: GameState, entering: GameObject): boo
         ability.replacement.kind === 'groupEntersUntapped' &&
         // CR 113.6b: an ability that works from the graveyard does not work on the battlefield.
         ability.functionsIn !== 'graveyard' &&
+        // CR 611.3a (Archelos, Lagoon Mystic): the "as long as" of the ability, for the permanent as it would be on the battlefield.
+        (ability.condition === undefined ||
+          staticConditionHolds(state, ability.condition, entering)) &&
         matchesFilter(state, entering, { ...ability.replacement.what, zone: 'battlefield' }, own)
       ) {
         return true;
@@ -307,6 +311,13 @@ export function groupEntersUntapped(state: GameState, entering: GameObject): boo
     if (permanent === undefined || !mayHaveReplacement(state, permanent)) continue;
     for (const ability of derive(state, permanent).abilities) {
       if (ability.kind !== 'replacement' || ability.replacement.kind !== 'groupEntersUntapped') {
+        continue;
+      }
+      // CR 611.3a (Archelos, Lagoon Mystic): "as long as ~ is untapped, other permanents enter untapped".
+      if (
+        ability.condition !== undefined &&
+        !staticConditionHolds(state, ability.condition, permanent)
+      ) {
         continue;
       }
       const ctx = { controller: controllerOf(state, permanent), source: id };
@@ -327,6 +338,13 @@ export function groupEntersTapped(state: GameState, entering: GameObject): boole
     if (permanent === undefined || !mayHaveReplacement(state, permanent)) continue;
     for (const ability of derive(state, permanent).abilities) {
       if (ability.kind !== 'replacement' || ability.replacement.kind !== 'groupEntersTapped') {
+        continue;
+      }
+      // CR 611.3a (Archelos, Lagoon Mystic): "as long as ~ is tapped, other permanents enter tapped".
+      if (
+        ability.condition !== undefined &&
+        !staticConditionHolds(state, ability.condition, permanent)
+      ) {
         continue;
       }
       const ctx = { controller: controllerOf(state, permanent), source: id };

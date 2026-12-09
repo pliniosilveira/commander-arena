@@ -12654,6 +12654,11 @@ export type Ability =
       readonly kind: 'replacement';
       readonly replacement: Replacement;
       /**
+       * "As long as ~ is tapped, other permanents enter tapped." (Archelos, Lagoon Mystic, CR 611.3a, 614.12): the replacement works only while the condition holds for the
+       * permanent with it, read as a static ability's "as long as" is (`staticConditionHolds`) each time a permanent enters. Only a `groupEntersTapped` or `groupEntersUntapped`.
+       */
+      readonly condition?: Condition;
+      /**
        * "As long as this card is in your graveyard, each Human creature you control enters with an additional +1/+1 counter on it." (Dearly Departed, CR 113.6b, 614.1c, 614.12): the
        * replacement works while its card is in its owner's graveyard, and not on the battlefield; "you" is the owner of the card. Only an `othersEnterWithCounters` replacement.
        */

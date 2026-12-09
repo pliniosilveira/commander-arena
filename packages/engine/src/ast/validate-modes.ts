@@ -64,7 +64,8 @@ export function checkModes(
       mode.targets,
       `${p}.targets`,
       out,
-      false,
+      // CR 601.2d (Abzan Charm): a mode of a spell divides among its own targets as the spell is cast; the modes of an ability do not.
+      spell,
       false,
       false,
       countXAllowed,
