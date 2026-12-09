@@ -53,25 +53,40 @@ function GroupTile({
   const pick = first !== undefined && ix.clickable.has(first.id) ? first.id : null;
   const popW = Math.round(96 * scale);
 
+  // The member list stands beside the pile, never over it: it is placed from the pile as it is now and
+  // follows it while open. A pile that moves after the list opened (the board lays out again as a combat
+  // begins, slowly on a loaded machine) would else leave the list over its own tile, and the list keeps
+  // the pointer, so it never closes: a click on that tile waits for it forever.
   useLayoutEffect(() => {
     const el = ref.current;
     if (!open || el === null) return;
-    const rect = el.getBoundingClientRect();
-    // While the camera has moved the table, a fixed box is placed from the table and drawn at its
-    // scale (`universe-camera.ts`). At home `frame` is the window and `scale` 1.
-    const frame = fixedFrame(el);
-    const left = Math.max(8, Math.min(rect.left, window.innerWidth - 8 - 384 * frame.scale));
-    setPos(
-      rect.top > window.innerHeight / 2
-        ? {
-            left: (left - frame.left) / frame.scale,
-            bottom: (frame.bottom - rect.top - 4) / frame.scale,
-          }
-        : {
-            left: (left - frame.left) / frame.scale,
-            top: (rect.bottom - 4 - frame.top) / frame.scale,
-          },
-    );
+    let frame = 0;
+    let placed = '';
+    const place = () => {
+      const rect = el.getBoundingClientRect();
+      // While the camera has moved the table, a fixed box is placed from the table and drawn at its
+      // scale (`universe-camera.ts`). At home `frame` is the window and `scale` 1.
+      const around = fixedFrame(el);
+      const left = Math.max(8, Math.min(rect.left, window.innerWidth - 8 - 384 * around.scale));
+      const next: CSSProperties =
+        rect.top > window.innerHeight / 2
+          ? {
+              left: (left - around.left) / around.scale,
+              bottom: (around.bottom - rect.top - 4) / around.scale,
+            }
+          : {
+              left: (left - around.left) / around.scale,
+              top: (rect.bottom - 4 - around.top) / around.scale,
+            };
+      const key = JSON.stringify(next);
+      if (key !== placed) {
+        placed = key;
+        setPos(next);
+      }
+      frame = requestAnimationFrame(place);
+    };
+    place();
+    return () => cancelAnimationFrame(frame);
   }, [open]);
 
   useEffect(() => {
