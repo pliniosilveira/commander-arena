@@ -2696,7 +2696,12 @@ export type IrStaticEffect =
    */
   | { readonly kind: 'selfFlashIfPayMore'; readonly cost: readonly string[] }
   /** "Your opponents can't cast spells with mana value 3 or less." (stage P70, D-282, CR 101.2, 601.2). The subject is `you`. */
-  | { readonly kind: 'opponentsCantCastSpells'; readonly spells: IrFilter }
+  | {
+      readonly kind: 'opponentsCantCastSpells';
+      readonly spells: IrFilter;
+      /** "during combat" (Marisi, Breaker of the Coil, CR 500.1): only in the combat phase of any turn. */
+      readonly during?: 'combat';
+    }
   /**
    * "As long as a card exiled with ~ is a creature card, ~ has the power, toughness, and creature types of the last creature card
    * exiled with it. It's still a Shapeshifter." (stage P31, CR 607.2a, 613.4b, 205.1a): what the card the linked ability exiled gives.

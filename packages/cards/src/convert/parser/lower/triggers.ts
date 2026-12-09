@@ -1214,7 +1214,16 @@ function hasAttachedSubject(t: Trigger): boolean {
  */
 function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] {
   const [only, ...more] = events;
-  if (only === undefined || more.length > 0) return null;
+  if (only === undefined) return null;
+  // Komainu Battle Armor (CR 603.2c): "~ or equipped creature deals combat damage to a player" is one ability for either source, each an engine ability of its own with the same
+  // player damaged.
+  if (
+    more.length > 0 &&
+    events.every((e) => e.event === 'dealsCombatDamage' && e.recipient !== undefined)
+  ) {
+    return { selector: { kind: 'triggerPlayer' }, needs: ['selector:triggerPlayer'] };
+  }
+  if (more.length > 0) return null;
   if (only.event === 'cast' || only.event === 'castOrCopy') {
     return {
       selector: { kind: 'controllerOf', of: { kind: 'triggerSubject' } },

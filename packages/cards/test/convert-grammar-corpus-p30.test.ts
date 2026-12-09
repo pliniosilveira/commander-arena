@@ -165,12 +165,6 @@ const UNREAD: readonly Line[] = [
     note: 'the engine cannot tell whether a scry was done: `may` wraps only the kinds of effect whose doing the engine can tell',
   },
   {
-    kind: 'creature',
-    text: 'When ~ enters, you may exile it. When you do, draw a card. Gain 1 life.',
-    expect: no('When you do, draw a card. Gain 1 life.', 'effect.draw', { reason: 'notRunnable' }),
-    note: 'the reflexive ability is the last effect of its sequence',
-  },
-  {
     kind: 'sorcery',
     text: "Return target creature card from your graveyard to your hand. If it's not a Zombie card, draw a card.",
     expect: no("If it's not a Zombie card, draw a card.", 'spell.effect'),

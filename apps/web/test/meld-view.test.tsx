@@ -156,6 +156,12 @@ describe('the words of the pair', () => {
       ),
     ).toBe("Your opponents can't cast spells with mana value 3 or less");
   });
+
+  test('the same restriction in the combat phase only (Marisi, Breaker of the Coil)', () => {
+    expect(
+      lordWording({ kind: 'opponentsCantCastSpells', spells: {}, during: 'combat' }, {} as never),
+    ).toBe("Your opponents can't cast spells during combat");
+  });
 });
 
 describe('the commander question (CR 903.9b, 903.9c)', () => {

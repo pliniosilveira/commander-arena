@@ -70,6 +70,8 @@ export const GAIN_SUBJECTS: readonly string[] = [
   'noun.that-object',
   // Stage P49 (D-206): "That token gains haste until end of turn".
   'noun.that-token',
+  // Kitt Kanto, Mayhem Diva (issue 147): "target creature that player controls gets +2/+2 and gains trample until end of turn", the player the trigger is about.
+  'noun.target-permanent-of-that-player',
 ];
 
 /**

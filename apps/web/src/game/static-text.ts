@@ -351,7 +351,10 @@ export function lordWording(effect: StaticEffect, ctx: StaticContext): string | 
     case 'opponentsCantCastSpells': {
       // D-282 (CR 101.2, 601.2): "Your opponents can't cast spells with mana value 3 or less".
       const spells = spellsPhrase(effect.spells);
-      return spells === null ? null : `Your opponents can't cast ${spells}`;
+      // Marisi, Breaker of the Coil (CR 500.1): "Your opponents can't cast spells during combat".
+      return spells === null
+        ? null
+        : `Your opponents can't cast ${spells}${effect.during === 'combat' ? ' during combat' : ''}`;
     }
     case 'castAsThoughFlash': {
       // D-408 (CR 601.3b, 113.6d): the spell's own permission, "You may cast this spell as though it had flash" (its condition is worded by `conditionalWording`).
