@@ -1816,6 +1816,22 @@ export function declareTargets(
         issue(out, `${p}.min`, '"up to one for each opponent" has no minimum');
       }
     }
+    if (spec.opponentsWithPoisonAtLeast !== undefined) {
+      // CR 122.1 (Geth's Summons): only the opponents with at least this many poison counters as the targets are chosen.
+      if (spec.onePerOpponent !== true) {
+        issue(out, `${p}.opponentsWithPoisonAtLeast`, 'it goes with onePerOpponent');
+      }
+      if (
+        !Number.isInteger(spec.opponentsWithPoisonAtLeast) ||
+        spec.opponentsWithPoisonAtLeast < 1
+      ) {
+        issue(
+          out,
+          `${p}.opponentsWithPoisonAtLeast`,
+          'opponentsWithPoisonAtLeast is a whole number of 1 or more',
+        );
+      }
+    }
     if (spec.totalPowerAtMost !== undefined) {
       // Reunion of the House (CR 115.1, 208.1): "any number of target creature cards with total power 10 or less".
       if (!Number.isInteger(spec.totalPowerAtMost) || spec.totalPowerAtMost < 0) {
@@ -2333,6 +2349,7 @@ export function selectsSeveralPlayers(sel: PlayerSelector | undefined): boolean 
     case 'combatDamagedByNamed':
     case 'lostLifeThisTurn':
     case 'playersWithTurnCount':
+    case 'playersWithPoison':
     case 'lifeBelowHalfStarting':
     case 'combatDamagedThisTurn':
     case 'discardedThisWay':
@@ -2502,6 +2519,19 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
       }
       if (sel.what !== 'cardsDrawn' && sel.what !== 'landsEntered') {
         issue(out, `${path}.what`, "'playersWithTurnCount' counts 'cardsDrawn' or 'landsEntered'");
+      }
+      if (!Number.isInteger(sel.atLeast) || sel.atLeast < 1) {
+        issue(out, `${path}.atLeast`, 'atLeast is a whole number of 1 or more');
+      }
+      break;
+    case 'playersWithPoison':
+      // CR 122.1: the players of a group (every player or every opponent) with at least a whole number of poison counters.
+      if (kindOf(sel.of) !== 'eachPlayer' && kindOf(sel.of) !== 'eachOpponent') {
+        issue(
+          out,
+          `${path}.of`,
+          "'playersWithPoison' reads the group 'eachPlayer' or 'eachOpponent'",
+        );
       }
       if (!Number.isInteger(sel.atLeast) || sel.atLeast < 1) {
         issue(out, `${path}.atLeast`, 'atLeast is a whole number of 1 or more');
@@ -2730,6 +2760,7 @@ export const PLAYER_ONLY = [
   'combatDamagedByNamed',
   'lostLifeThisTurn',
   'playersWithTurnCount',
+  'playersWithPoison',
   'lifeBelowHalfStarting',
   'combatDamagedThisTurn',
   'discardedThisWay',
@@ -12837,7 +12868,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         false,
         false,
         false,
-        false,
+        // CR 107.3c, 603.3d, 603.12 (Glissa's Retriever): "up to X target cards ..., where X is the number of opponents who have three or more poison counters": read as the reflexive ability is created.
+        true,
         false,
         false,
         false,

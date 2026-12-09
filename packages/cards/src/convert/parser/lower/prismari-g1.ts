@@ -142,7 +142,12 @@ const CREATE_OF_THOSE: Lowering<IrClause, Effects> = {
     // D-646: the token of the instruction before, whatever kind ("create three of those tokens instead" after a 1/1 Elemental as after a copy).
     const last = ctx.lastToken;
     const count = arg(clause, 'count');
-    if (last?.kind !== 'createToken' || count === undefined || count.kind !== 'number') {
+    // Wurmquake (CR 111.4, 608.2c): "for each opponent with three or more poison counters, you create another one of those tokens": a `playerCount` of the players, as the instruction runs.
+    if (
+      last?.kind !== 'createToken' ||
+      count === undefined ||
+      (count.kind !== 'number' && count.kind !== 'playerCount')
+    ) {
       return failure(clause);
     }
     const amount = lowerAmount(count, ctx, clause.rule);

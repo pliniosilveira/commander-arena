@@ -2169,6 +2169,11 @@ export type PlayerSelector =
       readonly atLeast: number;
     }
   /**
+   * "Each opponent who has three or more poison counters", "for each opponent with three or more poison counters" (corrupted; CR 122.1, 102.2, 101.4): the players `of` names (`eachPlayer` or
+   * `eachOpponent`) who have at least `atLeast` poison counters (a whole number from 1; `SeatState.poison`), still in the game, in the order of CR 101.4. Read as the effect applies.
+   */
+  | { readonly kind: 'playersWithPoison'; readonly of: PlayerSelector; readonly atLeast: number }
+  /**
    * "Each of your opponents who was dealt combat damage by this creature or a Dragon this turn" (CR 120.2a, 510.2): the players `of` names (`eachPlayer` or `eachOpponent`) who were
    * dealt combat damage this turn by `byThis` (the permanent of the ability, read under the id it has, CR 608.2h) or by a source that matches `by` as it was when it dealt the damage
    * (its card types, subtypes and, with `controller`, who controlled it relative to the controller of the ability: `you` or `opponent`), still in the game, in the order of CR 101.4.
@@ -2293,6 +2298,13 @@ export interface TargetSpec {
    * for each opponent. Two targets controlled by the same player are not allowed. Only a slot of an ability or a spell with no `divide`.
    */
   readonly onePerOpponent?: true;
+  /**
+   * "For each opponent who has three or more poison counters as you cast this spell, put up to one target creature card from that player's graveyard onto the battlefield under your
+   * control" (Geth's Summons; CR 115.1, 601.2c, 122.1, 404.1): with `onePerOpponent`, only the opponents who have at least this many poison counters (a whole number from 1) as the targets
+   * are chosen have a target, so the slot takes at most one for each of them (none for the others). It limits the choice only: once chosen, a target stays legal whatever the player's
+   * poison counters do after (CR 608.2b reads the filter). Only with `onePerOpponent`.
+   */
+  readonly opponentsWithPoisonAtLeast?: number;
   /**
    * "Destroy any number of target tapped creatures with different controllers" (CR 115.1, 601.2c, 603.3d, Hylda group 3): no two targets of this slot are controlled by the same
    * player (the controllers may include the controller of the spell, unlike `onePerOpponent`). The slot takes any number of targets (`anyNumber`) or `max` of them, and the

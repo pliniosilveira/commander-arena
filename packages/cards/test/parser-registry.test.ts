@@ -2467,6 +2467,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.each-player-who-lost-life': permanent(
     (e) => `At the beginning of your end step, ${e} loses 1 life.`,
   ),
+  // Corrupted: the players with three or more poison counters.
+  'noun.each-player-with-poison': permanent(
+    (e) => `At the beginning of your end step, ${e} loses 1 life.`,
+  ),
   'noun.each-player-who-dealt-combat-damage': permanent(
     (e) => `At the beginning of your end step, ${e} loses 1 life.`,
   ),
@@ -2479,6 +2483,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Counter Blitz deck, group C.
   'amount.for-each-opponent-who-controls': permanent(
+    (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
+  ),
+  // Corrupted: the opponents with three or more poison counters.
+  'amount.for-each-opponent-with-poison': permanent(
     (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
   ),
   // Blame Game deck, counting group.

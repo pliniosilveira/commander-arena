@@ -169,6 +169,12 @@ export function playerSubject(
         } this turn`,
         base: false,
       };
+    case 'playersWithPoison':
+      // CR 122.1: "each opponent who has three or more poison counters".
+      return {
+        text: `${playerSubject(player.of, target).text} who has ${player.atLeast} or more poison counters`,
+        base: false,
+      };
     case 'combatDamagedThisTurn':
       // CR 120.2a: "each opponent who was dealt combat damage by this creature this turn".
       return {

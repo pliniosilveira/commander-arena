@@ -105,6 +105,8 @@ export const FOR_EACH_AMOUNTS = [
   'amount.for-each-opponent-you-have',
   // Counter Blitz deck, group C: the opponents who control a permanent of a kind.
   'amount.for-each-opponent-who-controls',
+  // Corrupted (Wurmquake, Glissa's Retriever): the opponents with three or more poison counters.
+  'amount.for-each-opponent-with-poison',
   // Blame Game deck, counting group: the opponents with a count of cards drawn or lands entered this turn.
   'amount.for-each-opponent-with-count',
   // Blame Game deck, counting group (Anya, Merciless Angel): the opponents below half the starting life total.
