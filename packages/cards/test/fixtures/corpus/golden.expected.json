@@ -1,5 +1,5 @@
 {
-  "parserVersion": 276,
+  "parserVersion": 277,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -11450,6 +11450,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "f5a7851a"
+    },
+    "7a501f7e-eec8-45f7-9ac3-483fd8f5ca5e": {
+      "name": "Tomik, Orzhov Lawmage",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "2a1fb640"
     },
     "7a56c6e1-0509-4783-9b29-cf3163977166": {
       "name": "Serra's Emissary",
@@ -24027,8 +24035,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2723,
-      "total": 2736
+      "supported": 2724,
+      "total": 2737
     }
   }
 }

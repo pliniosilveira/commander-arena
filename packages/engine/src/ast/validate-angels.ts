@@ -708,7 +708,10 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
       if (!isCount(s.max) || s.max < 1) {
         issue(out, `${path}.max`, 'the most creatures is a whole number of at least 1');
       }
-      if (s.against !== undefined && (s.against !== 'this' || s.what !== 'attack')) {
+      if (
+        s.against !== undefined &&
+        ((s.against !== 'this' && s.against !== 'yourPlaneswalkers') || s.what !== 'attack')
+      ) {
         issue(
           out,
           `${path}.against`,

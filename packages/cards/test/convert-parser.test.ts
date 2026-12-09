@@ -2243,6 +2243,7 @@ describe('unmatched abilities', () => {
       'static.group-then-conditional-also',
       'static.group-also-conditional-suffix',
       'static.attached-then-conditional-more',
+      'static.combat-creature-limit-planeswalkers',
       'static.attached',
       'static.permanents',
       'static.each',
