@@ -85,9 +85,9 @@ const UNREAD: readonly Line[] = [
   },
   {
     kind: 'creature',
-    text: 'Squad {2}',
-    expect: no('Squad {2}', NONE),
-    note: 'SYNTHETIC; a keyword of a mechanic the engine does not have is not read',
+    text: 'Squad—Pay 2 life.',
+    expect: no('Squad—Pay 2 life.', NONE),
+    note: 'SYNTHETIC; a squad cost that is not mana is not read (CR 702.157a)',
   },
   {
     kind: 'creature',
