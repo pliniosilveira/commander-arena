@@ -35,6 +35,7 @@ import { AHOY_G3_EFFECT_RULES } from './ahoy-g3';
 import { AHOY_G7_EFFECT_RULES } from './ahoy-g7';
 import { AHOY_G8_EFFECT_RULES } from './ahoy-g8';
 import { AHOY_G10_EFFECT_RULES } from './ahoy-g10';
+import { ALEXANDER_EFFECT_RULES } from './alexander';
 import { ALL_CREATURE_TYPES_RULES } from './all-creature-types';
 import { ANGEL_EFFECT_RULES, UNTIL_SOURCE_LEAVES } from './angels';
 import { ANIMATE_LAND_EFFECT_RULES } from './animate-land';
@@ -2225,6 +2226,7 @@ export const EFFECT_RULES = [
   ...WITHERBLOOM_A_EFFECT_RULES,
   // Federation Fleet deck, group B: "each player reveals the top card of their library, then draws a card. For each nonland card revealed this way, put a +1/+1 counter on ~."
   ...PARLEY_EFFECT_RULES,
+  ...ALEXANDER_EFFECT_RULES,
   ...BECOMES_PERMANENTLY_EFFECT_RULES,
   ...REVEAL_TOP_MAY_PUT_EFFECT_RULES,
   ...DEFENDING_EXILES_EFFECT_RULES,

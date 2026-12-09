@@ -784,7 +784,9 @@ export type ThisWayKind =
   | 'chosenStillOnBattlefield'
   // Havoc Eater (CR 701.15a, 701.15d, 608.2c): "the total power of creatures goaded this way": the power, as each was goaded, of the creatures the `goad` effects of this resolution goaded
   // (one the same player had goaded already is not goaded again, so it is not counted).
-  | 'goadedPower';
+  | 'goadedPower'
+  // Alexander, Ship's Fool (CR 701.20a, 202.3, 608.2c): "the greatest mana value among cards revealed this way": the greatest mana value of the cards `revealTopCard` effects of this resolution revealed.
+  | 'revealedGreatest';
 
 /**
  * A designation a player can have (CR 725.1, D-131): the monarch (one player at most, `GameState.monarch`) and the city's blessing (CR 702.131c, D-264:
@@ -3690,6 +3692,11 @@ export type Effect =
        * recipient that is not a creature, the whole amount goes to the recipient. Only with `from`, and a recipient that is an object.
        */
       readonly trampleExcess?: true;
+      /**
+       * "~ deals X damage to a random opponent" (Alexander, Ship's Fool, CR 101.4, 120.3): the one recipient is one opponent of the controller still in the game, picked by the game's seeded
+       * generator as the effect runs (no damage when there is none). Only with `to` `eachOpponent`, and not with `from` or `trampleExcess`.
+       */
+      readonly randomOpponent?: true;
     }
   /**
    * The damage a spell divided as it was cast (CR 601.2d, 120.3, D-145): each target of the slot `to` names, if it is still legal as the

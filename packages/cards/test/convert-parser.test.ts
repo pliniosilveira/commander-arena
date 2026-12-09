@@ -1548,6 +1548,8 @@ describe('unmatched abilities', () => {
       'effect.reveal-top-branches',
       'effect.each-player-reveals-then-draws',
       'effect.parley-investigate',
+      'effect.each-player-reveals-top-then-draws',
+      'effect.damage-random-opponent-greatest-revealed',
       'effect.becomes-artifact-creature-permanently',
       'effect.have-become-artifact-creature-permanently',
       'effect.becomes-creature-type-permanently',

@@ -28,6 +28,7 @@ import { AHOY_G3_LOWERINGS } from './ahoy-g3';
 import { AHOY_G7_LOWERINGS } from './ahoy-g7';
 import { AHOY_G8_LOWERINGS } from './ahoy-g8';
 import { AHOY_G10_LOWERINGS, revealEachTokenLowering } from './ahoy-g10';
+import { ALEXANDER_LOWERINGS } from './alexander';
 import { lowerAmount } from './amounts';
 import { ANGEL_LOWERINGS } from './angels';
 import { ARCANUM_LOWERINGS } from './arcanum';
@@ -3958,6 +3959,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   // Federation Fleet deck, group B (Ambassador K'Ehleyr): every player reveals the top card of their library and draws a card, a counter for each nonland card revealed.
   EACH_PLAYER_REVEALS_THEN_DRAWS,
   EACH_PLAYER_REVEALS_INVESTIGATES_DRAWS,
+  ...ALEXANDER_LOWERINGS,
   // Witherbloom Witchcraft (issue 190): one reveal and a branch for each kind of card, a token among them.
   revealTopBranchesLowering(lowerCreateToken),
   ...JESKAI_CASTFREE_LOWERINGS,

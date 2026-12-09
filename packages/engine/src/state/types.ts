@@ -3086,6 +3086,8 @@ export interface ThisWayCounts {
   readonly exiledPowerOwn?: number;
   /** The total power, as each was goaded, of the creatures `goad` effects goaded (Havoc Eater: "the total power of creatures goaded this way", CR 701.15a); left out until some are goaded. */
   readonly goadedPower?: number;
+  /** The greatest mana value among the cards `revealTopCard` effects revealed (Alexander, Ship's Fool: "the greatest mana value among cards revealed this way", CR 701.20a, 202.3); left out until a card is revealed. */
+  readonly revealedGreatest?: number;
 }
 
 /** An attacking creature (CR 508.1k). `blocked` stays true even if its blockers leave (CR 509.1h). */

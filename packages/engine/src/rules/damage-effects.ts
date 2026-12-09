@@ -12,7 +12,9 @@ import type { Effect, ObjectSelector, PlayerSelector } from '../ast/types';
 import type { ObjectId } from '../ids';
 import type { DamageRecipient } from '../state/combat-types';
 import type { GameEvent } from '../state/events';
+import { opponentsOf } from '../state/ops';
 import type { ChosenTarget, GameObject, GameState, ResolutionContext } from '../state/types';
+import { pickRandom } from './attack-random-opponent';
 import { controllerOf } from './control';
 import {
   dealDamageAsking,
@@ -80,14 +82,24 @@ export function runDealDamage(
   const kind = effect.to.kind;
   const playerOnly = PLAYER_ONLY_KINDS.includes(kind);
   // The selector kinds are shared between object and player selectors only for `target`.
-  const seats =
+  let seats =
     playerOnly || kind === 'target'
       ? resolvePlayers(state, effect.to as PlayerSelector, ctx, targets)
       : [];
+  // Alexander, Ship's Fool (CR 101.4, 120.3): "to a random opponent": one of the opponents still in the game, picked by the seeded generator as the effect runs. A damage instruction
+  // that asks about a replacement effect runs again from the state before the pick, so it picks the same player again.
+  let rolled = state;
+  if (effect.randomOpponent === true) {
+    const opponents = opponentsOf(state, res.controller);
+    if (opponents.length === 0) return done(state);
+    const [one, rng] = pickRandom(opponents, state.rng);
+    rolled = { ...state, rng };
+    seats = [one];
+  }
   const objects = playerOnly
     ? []
     : resolveObjects(state, effect.to as ObjectSelector, ctx, targets);
-  let next = state;
+  let next = rolled;
   const events: GameEvent[] = [];
   for (const seat of seats) {
     const dealt = perHand ? (next.seats[seat]?.hand.length ?? 0) : amount;

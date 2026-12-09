@@ -401,3 +401,26 @@ describe('Rite of Ascension (shape): "Whenever you attack, for each opponent you
     g.expect.invariants();
   });
 });
+
+describe("Alexander, Ship's Fool: reveal, draw, then damage to a random opponent (CR 701.20a, 120.3, 202.3, 608.2c)", () => {
+  const ALEX = parsed(
+    'SYNTHETIC Alexander',
+    'Legendary Creature — Human Child',
+    '{T}: Each player reveals the top card of their library, then draws a card. ~ deals X damage to a random opponent, where X is the greatest mana value among cards revealed this way.',
+    { manaCost: '{2}{R}', colors: ['R'], power: '2', toughness: '2' },
+  );
+  test('deals damage equal to the greatest mana value revealed, to the only opponent', () => {
+    const g = scenario()
+      .define(ALEX)
+      .seat(0)
+      .battlefield(ALEX.name)
+      .library('Forest', 'Forest', 'Forest')
+      .seat(1)
+      .library('Grizzly Bears', 'Forest', 'Forest')
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).activate(ALEX.name);
+    g.passAll();
+    g.expect.life(1, 40 - 2);
+  });
+});

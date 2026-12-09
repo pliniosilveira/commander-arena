@@ -2838,6 +2838,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   discardedTypeCount: 'a discard effect',
   chosenStillOnBattlefield: 'a controllersMayExile effect',
   goadedPower: 'a goad effect',
+  revealedGreatest: 'a revealTopCard effect',
 };
 
 /** Every `thisWay` count, one source of truth for the validator (the conditions and the amounts both read them from `ThisWayCounts`, D-131, D-210, D-358). */
@@ -2907,6 +2908,8 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
   if (e?.kind === 'controllersMayExile') return ['chosenStillOnBattlefield'];
   // Havoc Eater (CR 701.15a): "the total power of creatures goaded this way".
   if (e?.kind === 'goad') return ['goadedPower'];
+  // Alexander, Ship's Fool (CR 701.20a): "the greatest mana value among cards revealed this way".
+  if (e?.kind === 'revealTopCard') return ['revealedGreatest'];
   // D-210: what the players asked do is counted whether or not anyone accepts (the counts are 0 then).
   // "Discard a card or sacrifice a permanent" (Eumidian Wastewaker): what the declined (otherwise) effect does is counted too.
   if (e?.kind === 'playersMay') {
@@ -8267,6 +8270,21 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       checkDamageRecipient(e.to, `${path}.to`, scope, out);
       if (e.from !== undefined) checkDamageSource(e.from, `${path}.from`, scope, out);
+      if (e.randomOpponent !== undefined) {
+        if (e.randomOpponent !== true)
+          issue(out, `${path}.randomOpponent`, 'randomOpponent must be true when present');
+        if (
+          kindOf(e.to) !== 'eachOpponent' ||
+          e.from !== undefined ||
+          e.trampleExcess !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.randomOpponent`,
+            'randomOpponent picks one of the opponents: it needs to eachOpponent, and no from or trampleExcess',
+          );
+        }
+      }
       // D-145: "if it has trample, excess damage is dealt to that creature's controller instead": a creature deals the damage to creatures.
       if (e.trampleExcess !== undefined) {
         if (e.trampleExcess !== true)

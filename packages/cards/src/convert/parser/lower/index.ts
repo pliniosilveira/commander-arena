@@ -14,6 +14,7 @@ import {
 } from './abilities';
 import { ACTIVATED_NEEDS, lowerActivated } from './activated';
 import { ADAMANTOISE_NEEDS, lowerRedirectDamage } from './adamantoise';
+import { ALEXANDER_NEEDS } from './alexander';
 import { AMOUNT_NEEDS } from './amounts';
 import { ANGEL_NEEDS } from './angels';
 import { ARDEN_NEEDS } from './arden';
@@ -240,6 +241,7 @@ export const DECLARED_NEEDS: readonly FeatureRef[] = [
     ...REVEAL_TOP_DUEL_NEEDS,
     ...ELVEN_COUNCIL_REVEAL_NEEDS,
     ...REVEAL_TOP_CARD_NEEDS,
+    ...ALEXANDER_NEEDS,
     ...PLANESWALKER_NEEDS,
     ...THEN_MAY_RETURN_NEEDS,
     ...DESTINY_NEEDS,
