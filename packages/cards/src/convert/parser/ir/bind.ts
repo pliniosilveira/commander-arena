@@ -141,6 +141,7 @@ const PLAYER_DETS: ReadonlySet<IrNoun['det']> = new Set([
   // "each opponent who lost life this turn", "each opponent who was dealt combat damage by ~ this turn": several players, as above.
   'lostLifeThisTurn',
   'playersWithTurnCount',
+  'playersWithPoison',
   'lifeBelowHalfStarting',
   'combatDamagedThisTurn',
   // "each player who controls a creature with power 4 or greater": several players, as above.
@@ -1376,6 +1377,15 @@ function seedTrigger(binder: Binder, source: IrTrigger): IrTrigger {
   // CR 508.6 (Calculating Lich): "Whenever a creature attacks one of your opponents, that player loses 1 life": "that player" is the opponent attacked (the lowering reads it
   // as the engine's `triggerAttackedPlayer`).
   if (source.event === 'attacks' && source.at === 'opponent' && subject !== undefined) {
+    binder.seedControllerOfSubject(subject);
+  }
+  // Norn's Decree (CR 603.2c): "Whenever one or more creatures an opponent controls deal combat damage to you, that opponent gets a poison counter": "that opponent" is the controller of
+  // those creatures (the lowering reads it as the engine's `triggerSourceControllers`).
+  if (
+    source.event === 'combatDamageBatch' &&
+    source.damaged === 'you' &&
+    subject?.filter.controller === 'opponent'
+  ) {
     binder.seedControllerOfSubject(subject);
   }
   // Nihiloor (CR 108.3): "Whenever you attack with a creature an opponent owns, ... that player loses 2 life": the opponent who owns it (the lowering reads it as its owner).

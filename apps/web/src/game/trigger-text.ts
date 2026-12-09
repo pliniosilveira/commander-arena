@@ -529,6 +529,9 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       const to = filterPhrase(trigger.to);
       return what === null || to === null ? null : `Whenever ${what} becomes attached to ${to}`;
     }
+    case 'becomesUnattached':
+      // CR 701.3d (Grafted Exoskeleton): the Equipment with the ability stops being attached to a permanent.
+      return 'Whenever this permanent becomes unattached from a permanent';
     case 'scries':
       // D-513 (CR 701.22): once each time the player scries.
       return `Whenever ${trigger.who === 'you' ? 'you scry' : `${BY_WORDS[trigger.who]} scries`}`;
@@ -978,9 +981,11 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       const whom =
         trigger.to === 'opponents'
           ? 'your opponents'
-          : trigger.to === 'opponent'
-            ? 'an opponent'
-            : 'a player';
+          : trigger.to === 'players'
+            ? 'one or more players'
+            : trigger.to === 'opponent'
+              ? 'an opponent'
+              : 'a player';
       return `Whenever ${words} or more ${things} deal combat damage to ${whom}`;
     }
     case 'damageBatch': {

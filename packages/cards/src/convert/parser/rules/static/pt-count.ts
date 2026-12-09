@@ -46,6 +46,8 @@ export const FOR_EACH = family<IrAmount>('amount', {
     'amount.for-each-opponent-below-half-life',
     // Rampant Frogantua (CR 104.3, 800.4a): the players who have lost the game.
     'amount.for-each-player-lost',
+    // Mycosynth Fiend (CR 122.1, 102.2): the poison counters the opponents have between them.
+    'amount.for-each-opponents-poison',
   ],
 });
 
