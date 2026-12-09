@@ -2549,6 +2549,20 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // New Blood (issue 135): "that creature" is the target of the line before it.
   'effect.change-text-creature-type': spell((e) => `Gain control of target creature. ${cap(e)}.`),
+  // Avengers Assemble deck, group "triggers" (issue 82): attack, tap and combat triggers.
+  'trigger.becomes-tapped-during-your-turn': whenever,
+  'trigger.attack-with-your-commander': whenever,
+  'trigger.attack-with-exactly': whenever,
+  'condition.first-time-became-tapped': permanent(
+    (e) => `Whenever a creature you control becomes tapped, if ${e}, untap it.`,
+  ),
+  'condition.self-dealt-damage-to-it': permanent(
+    (e) => `Whenever a creature an opponent controls dies, if ${e}, draw a card.`,
+  ),
+  'effect.return-it-self-attacking': permanent(
+    (e) =>
+      `Whenever you attack with your commander, if this card is in your graveyard, you may ${e}.`,
+  ),
 };
 
 function embedding(rule: PhraseRule<unknown>): Embed {

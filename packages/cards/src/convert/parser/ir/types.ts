@@ -1112,6 +1112,10 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'ringBearerChosen' }
     // "it isn't being declared as an attacker" (Hylda deck group 1, D-510, CR 508.1f): part of the event of "becomes tapped", read by the trigger's lowering
     | { readonly kind: 'notDeclaredAttacker' }
+    // "it's the first time that creature has become tapped this turn" (Captain America, Living Legend, CR 701.26a, 603.4): part of the event of "becomes tapped", read by the trigger's lowering
+    | { readonly kind: 'firstTimeBecameTapped' }
+    // "~ dealt damage to it this turn" (Hawkeye, Avenging Archer, CR 120.3, 603.4): part of the subject of a "dies" trigger, read by the trigger's lowering
+    | { readonly kind: 'sourceDealtDamageToIt' }
     /** "you activated a loyalty ability of a planeswalker this turn" (The Chain Veil; CR 606.3): "you didn't" is `not` of this. */
     | { readonly kind: 'loyaltyActivatedThisTurn' }
     // "if any of that damage was dealt by a Warrior" (issue 101, Mindblade Render, CR 510.2, 603.4): a part of the filter of the sources of a combat damage batch trigger
@@ -2071,7 +2075,8 @@ export interface IrSentence extends IrNode {
       | 'combatDamageBatch'
       | 'creatureDies'
       | 'permanentEnters'
-      | 'combatDamageUntilNextTurn';
+      | 'combatDamageUntilNextTurn'
+      | 'combatDamageThoseAttackers';
     /**
      * `combatDamageUntilNextTurn` (Tamiyo, Field Researcher; CR 603.7, 603.7c, 510.2, 500.1): "Until your next turn, whenever either of those creatures deals combat damage, you draw a
      * card": a delayed ability for each creature the target slot before it chose, until the next turn of the controller. `those` is `several` for "either of those creatures" and `one` for
@@ -2260,6 +2265,8 @@ export interface IrTrigger extends IrNode {
    * types the card played has ("a card with two or more card types").
    */
   readonly atLeast?: number;
+  /** 'attackBatch' "Whenever you attack with exactly two creatures" (Love on the Battlefield, CR 508.1, 603.2c): the creatures declared that match are exactly `atLeast`, no more and no fewer. */
+  readonly exactly?: true;
   /** 'enters' (Faldorn, CR 603.6a): "enters from exile", the permanent came from exile. 'playsCard' (Urianger Augurelt, CR 305.1, 601.2a): "you play a land from exile or cast a spell from exile", only a card played or cast from exile. */
   readonly fromExile?: true;
   /**

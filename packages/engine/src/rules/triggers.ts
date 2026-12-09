@@ -1305,6 +1305,18 @@ function matches(
       );
     }
     case 'becomesTapped':
+      // CR 603.2, 500.1 (Captain America, Living Legend): "during your turn": the active player is the controller of this ability.
+      if (trigger.duringTurn === 'you' && state.turn.activeSeat !== candidate.controller) {
+        return false;
+      }
+      // CR 603.2, 701.26a (Captain America): "the first time that creature has become tapped this turn": the turn log (recorded after the triggers of an event are found) has no earlier
+      // tap of this same object.
+      if (
+        trigger.firstTimeEachTurn === true &&
+        (occ.subject === null || (state.turnLog.tapped ?? []).includes(occ.subject))
+      ) {
+        return false;
+      }
       // CR 701.26a, 508.1f (D-510): who tapped it, relative to the controller of this ability, and "if it isn't being declared as an attacker".
       if (trigger.by === 'you' && occ.seat !== candidate.controller) return false;
       if (trigger.by === 'opponent' && (occ.seat === null || occ.seat === candidate.controller)) {
@@ -1569,7 +1581,14 @@ function matches(
         candidate.id,
         ctx,
       );
-      if (members.length < trigger.atLeast) return false;
+      // CR 508.1, 603.2c (Love on the Battlefield): "attack with exactly two creatures": no more than the number, as they are declared.
+      if (
+        trigger.exactly === true
+          ? members.length !== trigger.atLeast
+          : members.length < trigger.atLeast
+      ) {
+        return false;
+      }
       // CR 508.1, 208.1 (Ugin's Mastery): "creatures with total power 6 or greater": the power of the creatures declared, each as it is as they are declared (CR 107.1b: not below 0).
       return (
         trigger.totalPowerAtLeast === undefined ||
@@ -2721,12 +2740,29 @@ function recordCountersPut(state: GameState, events: readonly GameEvent[]): Game
   };
 }
 
+/**
+ * CR 701.26a (Captain America, Living Legend: "if it's the first time that creature has become tapped this turn"): records, in the turn log, every permanent that became tapped in these
+ * events, each once, by the id it has (CR 400.7). Called after the triggers of the events are found, so a trigger that reads the log sees only the taps before them. Absent until one was
+ * tapped, so the state of a game where none was is as it was.
+ */
+function recordTapped(state: GameState, events: readonly GameEvent[]): GameState {
+  const seen = state.turnLog.tapped ?? [];
+  const added = events.flatMap((e) =>
+    e.kind === 'tapped' && !seen.includes(e.object) ? [e.object] : [],
+  );
+  if (added.length === 0) return state;
+  return {
+    ...state,
+    turnLog: { ...state.turnLog, tapped: [...seen, ...new Set(added)] },
+  };
+}
+
 /** Adds the triggers the events cause to the pending list (CR 603.2, 603.3). */
 export function collectTriggers(recorded: GameState, events: readonly GameEvent[]): GameState {
   const input = recordCountersPut(recorded, events);
   const limited = limitOncePerTurn(input, findTriggers(input, events));
   // CR 702.179d: the inherent speed ability, which belongs to no object; its once-each-turn count is in the turn log.
-  const speeding = findSpeedTriggers(limited.state, events);
+  const speeding = findSpeedTriggers(recordTapped(limited.state, events), events);
   const state = speeding.state;
   const speed = speeding.found;
   // D-220 (CR 603.2d): "If a triggered ability of ... triggers, that ability triggers an additional time."

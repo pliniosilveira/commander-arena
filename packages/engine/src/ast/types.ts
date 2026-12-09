@@ -8210,6 +8210,17 @@ export type Trigger =
       readonly by?: 'you' | 'opponent';
       readonly notAsAttacker?: true;
       readonly batch?: true;
+      /**
+       * "Whenever a creature you control becomes tapped during your turn" (Captain America, Living Legend; CR 603.2, 500.1): only while the active player is the controller of this ability,
+       * read as the permanent becomes tapped.
+       */
+      readonly duringTurn?: 'you';
+      /**
+       * "..., if it's the first time that creature has become tapped this turn" (Captain America, Living Legend; CR 603.2, 603.4, 701.26a): only the first time this turn that this permanent
+       * (the same object, CR 400.7) changes from untapped to tapped, read as it happens from the turn log (`TurnLog.tapped`), so a permanent that was untapped and tapped again does not trigger
+       * it again. Not with `batch`.
+       */
+      readonly firstTimeEachTurn?: true;
     }
   /**
    * "Whenever an Aura you control becomes attached to a creature you control" (Siona, Captain of the Pyleas; CR 701.3, 303.4f, 603.2, 603.10: no leaves-the-battlefield look back): once
@@ -8717,6 +8728,11 @@ export type Trigger =
        * much power together as they are declared (a whole number of 1 or more); once for the declaration.
        */
       readonly totalPowerAtLeast?: number;
+      /**
+       * "Whenever you attack with exactly two creatures" (Love on the Battlefield, CR 508.1, 603.2c): the creatures counted (`what`, as `atLeast` counts them) are exactly `atLeast`, no more
+       * and no fewer, as they are declared; once for the declaration. Not with `totalPowerAtLeast`.
+       */
+      readonly exactly?: true;
     }
   /**
    * "Whenever one or more creatures an opponent controls attack you and aren't blocked" (CR 509.1h, 603.2, 508.1b): once for each player `who` names (relative to the controller
