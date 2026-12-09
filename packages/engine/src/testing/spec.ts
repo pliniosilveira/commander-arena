@@ -160,11 +160,12 @@ export function validatePlacement(p: Placement, def: CardDefinition, seatCount =
     o.protector !== undefined ||
     o.attachedTo !== undefined ||
     o.meldedWith !== undefined ||
+    o.merged !== undefined ||
     o.pairedWith !== undefined ||
     o.chosen !== undefined;
   if (p.zone !== 'battlefield' && battlefieldOnly) {
     throw new ScenarioError(
-      `${where}: face, tapped, damage, counters, fresh, controller, protector, attachedTo, meldedWith, pairedWith and chosen only apply to the battlefield`,
+      `${where}: face, tapped, damage, counters, fresh, controller, protector, attachedTo, meldedWith, merged, pairedWith and chosen only apply to the battlefield`,
     );
   }
   if (p.zone === 'battlefield') {
@@ -189,6 +190,11 @@ export function validatePlacement(p: Placement, def: CardDefinition, seatCount =
           `${where}: a melded permanent has its combined back face up, face 1 (CR 712.8g)`,
         );
       }
+    }
+    if (o.merged !== undefined && (o.merged.length === 0 || !types.includes('creature'))) {
+      throw new ScenarioError(
+        `${where}: merged names the creatures under this creature in a merged permanent (CR 730.2), at least one`,
+      );
     }
     if (
       o.attachedTo !== undefined &&

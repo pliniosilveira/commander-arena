@@ -143,6 +143,13 @@ export interface PermanentOptions extends PlaceOptions {
    */
   readonly meldedWith?: string;
   /**
+   * CR 730.2, 702.140c (Mutate): this creature is the TOP component of a merged permanent whose other components, from the one just under it down to the bottom one (the permanent
+   * before any merge), are the creature cards placed on the battlefield that these references name (label or card name, each matching exactly one other placement of the same seat).
+   * The placements named are not objects of their own: they become components, each merged over the one below it, with the merge timestamps in the order of the placements.
+   * To see the other ways to merge (under, a spell that mutates), cast the mutating spell instead.
+   */
+  readonly merged?: readonly string[];
+  /**
    * D-285 (CR 702.95b): the creature is paired with another creature, named by label or card name (it must match exactly one other permanent on the
    * battlefield; for a melded permanent, name its first card). The pair is formed by the player who controls both, written on both permanents (the other
    * placement may name this one too, and must then agree). Refused: a creature that is not a creature on its face, two controllers, a second pairing.

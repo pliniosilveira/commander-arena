@@ -807,6 +807,7 @@ function triggerSubjectFilter(t: Trigger): ObjectFilter | null {
     case 'becomesUntapped':
     case 'becomesMonstrous':
     case 'transforms':
+    case 'mutates':
     case 'finalChapterResolves':
     case 'explores':
     case 'fights':

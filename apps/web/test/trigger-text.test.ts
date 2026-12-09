@@ -295,6 +295,7 @@ const SAMPLES: Record<Trigger['kind'], Trigger> = {
   becomesUntapped: { kind: 'becomesUntapped', what: { kind: 'this' } },
   becomesMonstrous: { kind: 'becomesMonstrous', what: { kind: 'this' } },
   transforms: { kind: 'transforms', what: { kind: 'this' } },
+  mutates: { kind: 'mutates', what: { kind: 'this' } },
   explores: { kind: 'explores', what: { kind: 'this' } },
   fights: { kind: 'fights', what: { kind: 'this' } },
   connives: { kind: 'connives', what: { kind: 'this' } },

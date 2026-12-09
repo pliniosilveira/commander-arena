@@ -216,6 +216,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.evoke-exile': asIs,
   'keyword.dash': asIs,
   'keyword.bestow': asIs,
+  'keyword.mutate': asIs,
   // Eldrazi Incursion deck, group F (Elder Deep-Fiend).
   'keyword.emerge': asIs,
   'keyword.offering': asIs,
@@ -696,6 +697,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
       'Exile the top four cards of your library. You may put any number of land cards from among them onto the battlefield.',
   ),
   'effect.exile-until-put-rest-bottom': spell((e) => `${cap(e)}.`),
+  'effect.exile-until-put-battlefield-or-hand': spell((e) => `${cap(e)}.`),
   'effect.may-play-this-way-free': spell(
     (e) =>
       `Exile the top three cards of your library. Until the end of your next turn, you may play those cards. If ~ was cast from a graveyard, ${e}.`,
@@ -1488,6 +1490,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.turned-face-up': whenever,
   'trigger.you-turn-face-up': whenever,
   'trigger.transforms-into-self': whenever,
+  'trigger.mutates-self': whenever,
   // Narci, Fable Singer (issue 131).
   'trigger.final-chapter-resolves': whenever,
   'trigger.explores': whenever,

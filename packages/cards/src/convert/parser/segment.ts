@@ -855,6 +855,8 @@ const EXILE_UNTIL_A_CARD =
   /^exile cards from the top of your library until you exile an? [^.,]*\.$/i;
 const PUT_FOUND_REST_BOTTOM =
   /^put that card onto the battlefield and the rest on the bottom of your library in a random order\.$/i;
+/** "Put that card onto the battlefield or into your hand." (Illuna, Apex of Wishes): the second sentence of `effect.exile-until-put-battlefield-or-hand`. */
+const PUT_FOUND_BATTLEFIELD_OR_HAND = /^put that card onto the battlefield or into your hand\.$/i;
 const MAY_CAST_FREE_IF =
   /^you may cast it without paying its mana cost if that spell['’]s mana value is \d+ or less\.$/i;
 const ELSE_INTO_HAND = /^if you don['’]t, put that card into your hand\.$/i;
@@ -2094,7 +2096,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       a !== undefined &&
       b !== undefined &&
       said(a, EXILE_UNTIL_A_CARD) &&
-      said(b, PUT_FOUND_REST_BOTTOM)
+      (said(b, PUT_FOUND_REST_BOTTOM) || said(b, PUT_FOUND_BATTLEFIELD_OR_HAND))
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;

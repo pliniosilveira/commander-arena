@@ -241,7 +241,8 @@ function attackedWithCommanderThisTurn(state: GameState, seat: SeatId): boolean 
   return state.turnLog.attackedWith.some((a) => {
     if (a.seat !== seat) return false;
     const obj = state.objects[a.object];
-    return obj !== undefined && isCommanderCardId(state, obj.card);
+    // CR 903.3b-c: a melded or merged permanent is a commander when one of its cards is.
+    return obj !== undefined && isCommanderObject(state, obj);
   });
 }
 
@@ -748,6 +749,8 @@ export function targetsPossible(
   only: ObjectFilter | null = null,
   /** CR 702.103b: the spell would be cast for its bestow cost (it needs a creature to target). */
   bestowed = obj.stack?.alt === 'bestow',
+  /** CR 702.140a: the spell would be cast for its mutate cost (it needs a non-Human creature with the same owner to target). */
+  mutating = obj.stack?.alt === 'mutate',
 ): boolean {
   // CR 702.96b: an overloaded spell needs no target (the "each" of its text affects what matches).
   if (overloaded) return true;
@@ -762,7 +765,7 @@ export function targetsPossible(
       ? [false, true]
       : [obj.stack?.giftTo !== undefined];
   return giftBranches.some((giftPromised) => {
-    const specs = targetSpecsOf(state, obj, false, kicked, giftPromised, bestowed);
+    const specs = targetSpecsOf(state, obj, false, kicked, giftPromised, bestowed, mutating);
     // D-408: a spell with nothing it must target cannot meet "if it targets a commander".
     const restricted = only === null ? -1 : flashSlotOf(specs);
     if (only !== null && restricted < 0) return false;
@@ -1043,6 +1046,7 @@ export function canCast(
         kicked,
         timing.onlyTargets,
         alternative === 'bestow',
+        alternative === 'mutate',
       ),
   );
 }

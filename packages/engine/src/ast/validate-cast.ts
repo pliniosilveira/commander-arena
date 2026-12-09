@@ -280,6 +280,10 @@ export function checkCastFace(
   if (alternatives.some((a) => a?.kind === 'bestow') && !face.types.includes('creature')) {
     issue(out, `${path}.alternativeCosts`, 'bestow is on a creature card (CR 702.103a)');
   }
+  // CR 702.140a: mutate is on a creature card (a mutating creature spell merges with a non-Human creature).
+  if (alternatives.some((a) => a?.kind === 'mutate') && !face.types.includes('creature')) {
+    issue(out, `${path}.alternativeCosts`, 'mutate is on a creature card (CR 702.140a)');
+  }
   // CR 702.137a: spectacle is a way to cast a spell, so it is on a card that is not a land.
   if (alternatives.some((a) => a?.kind === 'spectacle') && face.types.includes('land')) {
     issue(out, `${path}.alternativeCosts`, 'spectacle is on a spell, not on a land (CR 702.137a)');

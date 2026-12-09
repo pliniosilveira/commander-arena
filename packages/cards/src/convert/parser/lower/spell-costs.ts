@@ -433,6 +433,7 @@ const NAMED_ALTERNATIVES = [
   'evoke',
   'dash',
   'bestow',
+  'mutate',
   'spectacle',
   'freerunning',
   'escape',
@@ -510,6 +511,7 @@ export function lowerAlternativeKeyword(ability: IrKeyword): SpellCostLowering |
   // A hybrid symbol or an {X} is refused here, as the engine's own check would; Miracle's, Harmonize's and Madness's costs may have an {X} (D-274, CR 107.3a).
   const cost = lowerCost(only, {
     x: kind === 'miracle' || kind === 'harmonize' || kind === 'madness',
+    hybrid: kind === 'mutate',
   });
   if (!cost.ok) return cost;
   // CR 119.4: the life of a madness cost, as the engine pays it with the mana.
@@ -550,6 +552,7 @@ export const ALTERNATIVE_COST_NEEDS: readonly FeatureRef[] = [
   'castAlternative:evoke',
   'castAlternative:dash',
   'castAlternative:bestow',
+  'castAlternative:mutate',
   'castAlternative:spectacle',
   'castAlternative:freerunning',
   'castAlternative:escape',

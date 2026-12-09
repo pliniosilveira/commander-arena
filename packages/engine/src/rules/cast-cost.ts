@@ -161,6 +161,7 @@ export function isNamedAlternative(
     alternative === 'evoke' ||
     alternative === 'dash' ||
     alternative === 'bestow' ||
+    alternative === 'mutate' ||
     alternative === 'spectacle' ||
     alternative === 'freerunning' ||
     alternative === 'escape' ||

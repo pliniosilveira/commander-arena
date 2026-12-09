@@ -15,8 +15,15 @@ import type { CardId, ObjectId } from '../ids';
 import { definitionOf, getObject, patchObject, patchSeat } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 
-/** The cards that represent the object, in order: its `card` and, for a melded permanent, the second card (CR 712.4a). Empty for a token or an ability. */
+/**
+ * The cards that represent the object, in order: its `card` and, for a melded permanent, the second card (CR 712.4a); for a merged permanent every component that is a card, top to
+ * bottom (CR 730.2). Empty for a token (one that is not merged with a card) or an ability.
+ */
 export function cardsOf(obj: GameObject): readonly CardId[] {
+  if (obj.merged !== undefined) {
+    const cards = obj.merged.flatMap((part) => (part.card === null ? [] : [part.card]));
+    return obj.meldedWith === undefined ? cards : [...cards, obj.meldedWith];
+  }
   if (obj.card === null) return [];
   return obj.meldedWith === undefined ? [obj.card] : [obj.card, obj.meldedWith];
 }
@@ -26,9 +33,13 @@ export function cardsOf(obj: GameObject): readonly CardId[] {
  * is that player's commander). A token, a permanent copying a commander and an ability are never commanders.
  *
  * A melded permanent's commander card is always its first card, the one `GameObject.card` names: the meld effect puts the commander's exile object first
- * (`rules/meld.ts`) and `checkInvariants` fails on a melded permanent whose second card is the only commander. So the first card is the only one to read.
+ * (`rules/meld.ts`) and `checkInvariants` fails on a melded permanent whose second card is the only commander. So the first card is the only one to read. CR 903.3c: a merged
+ * permanent one of whose components is a commander card is that player's commander, wherever in the stack of components the card is; a merge never holds two (`rules/mutate.ts`).
  */
 export function commanderCardOf(state: GameState, obj: GameObject): CardId | null {
+  if (obj.merged !== undefined) {
+    return obj.merged.find((part) => isCommanderCardId(state, part.card))?.card ?? null;
+  }
   return isCommanderCardId(state, obj.card) ? obj.card : null;
 }
 
@@ -43,8 +54,8 @@ export function isCommanderObject(state: GameState, obj: GameObject): boolean {
 }
 
 /**
- * CR 712.21c, 400.7: the objects a permanent that left became, in the order of its cards: the one `successor` names and, when it was a melded permanent, the
- * second card's. An effect that can find "the new object" finds both cards and does the same to each (CR 712.21c). Each is returned only while `keep` says
+ * CR 712.21c, 730.3c, 400.7: the objects a permanent that left became, in the order of its cards: the one `successor` names and, when it was a melded permanent, the
+ * second card's, or, when it was a merged permanent, those of its other components. An effect that can find "the new object" finds both cards and does the same to each (CR 712.21c). Each is returned only while `keep` says
  * it is still where the effect looks for it.
  */
 export function successorsOf(
@@ -55,7 +66,11 @@ export function successorsOf(
   const info = state.lki[id];
   if (info === undefined) return [];
   const found: ObjectId[] = [];
-  for (const next of [info.successor, info.companionSuccessor]) {
+  for (const next of [
+    info.successor,
+    info.companionSuccessor,
+    ...(info.componentSuccessors ?? []),
+  ]) {
     if (next === undefined) continue;
     const obj = state.objects[next];
     if (obj !== undefined && keep(obj)) found.push(next);
@@ -131,35 +146,38 @@ export function meldedManaCost(state: GameState, obj: GameObject): readonly stri
 }
 
 /**
- * CR 712.21a, 712.21b (D-279): puts `top` above `other`, the two cards a melded permanent became in the zone it left for, which are next to each other in a graveyard or a
- * library of their owner (the top of a library is its first card, the top of a graveyard its last); in exile `top` is made the card exiled last, the one with the
- * later timestamp (the player who exiled the permanent chooses, an exception to CR 613.7m). Who chooses is the caller's business (`MeldOrder.seat`). Does nothing
- * when they already are in that order.
+ * CR 712.21a, 712.21b, 730.3a, 730.3b (D-279): puts the objects `order` (the cards a melded or merged permanent became in the zone it left for, which are next to each other in a
+ * graveyard or a library of their owner) in that order, the first on top: the top of a library is its first card and the top of a graveyard its last; in exile the first is made the card
+ * exiled last, the one with the latest timestamp (the player who exiled the permanent chooses, an exception to CR 613.7m). Who chooses is the caller's business (`MeldOrder.seat`). The
+ * objects take the places they occupy together, so nothing else moves. Does nothing for one that is no longer in the zone.
  */
 export function arrangeMeldedCards(
   state: GameState,
   zone: 'graveyard' | 'library' | 'exile',
-  top: ObjectId,
-  other: ObjectId,
+  order: readonly ObjectId[],
 ): GameState {
+  if (order.length < 2) return state;
   if (zone === 'exile') {
-    const a = getObject(state, top);
-    const b = getObject(state, other);
-    if (a.timestamp > b.timestamp) return state;
-    return patchObject(patchObject(state, top, { timestamp: b.timestamp }), other, {
-      timestamp: a.timestamp,
+    const stamps = order.map((id) => getObject(state, id).timestamp).sort((a, b) => b - a);
+    let next = state;
+    order.forEach((id, i) => {
+      next = patchObject(next, id, { timestamp: stamps[i] ?? 0 });
     });
+    return next;
   }
-  const seat = getObject(state, top).owner;
+  const seat = getObject(state, order[0] as ObjectId).owner;
   const seatState = state.seats[seat];
   if (seatState === undefined) return state;
   const list = zone === 'library' ? seatState.library : seatState.graveyard;
-  const i = list.indexOf(top);
-  const j = list.indexOf(other);
-  if (i < 0 || j < 0) return state;
-  // The top of a library is index 0, so the card on top has the lower index; the top of a graveyard is its last card.
-  const inOrder = zone === 'library' ? i < j : i > j;
-  if (inOrder) return state;
-  const swapped = list.map((id) => (id === top ? other : id === other ? top : id));
-  return patchSeat(state, seat, zone === 'library' ? { library: swapped } : { graveyard: swapped });
+  const places = order.map((id) => list.indexOf(id));
+  if (places.some((place) => place < 0)) return state;
+  // The top of a library is index 0, so the card on top has the lowest place; the top of a graveyard is its last card.
+  const sorted = [...places].sort((a, b) => (zone === 'library' ? a - b : b - a));
+  const placed = new Map(sorted.map((place, i) => [place, order[i] as ObjectId]));
+  const arranged = list.map((id, place) => placed.get(place) ?? id);
+  return patchSeat(
+    state,
+    seat,
+    zone === 'library' ? { library: arranged } : { graveyard: arranged },
+  );
 }

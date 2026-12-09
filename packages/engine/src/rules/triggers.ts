@@ -664,6 +664,9 @@ function occurrences(
     case 'transforms':
       // CR 701.27e: the permanent that transformed (the same object, other face up).
       return event.kind === 'transformed' ? [{ subject: event.object, seat: null }] : [];
+    case 'mutates':
+      // CR 702.140d: the merged permanent a mutating creature spell merged with (the same object as before, CR 730.2b).
+      return event.kind === 'mutated' ? [{ subject: event.object, seat: null }] : [];
     case 'becomesMonstrous':
       // CR 701.37a, 701.37b: the permanent that became monstrous.
       return event.kind === 'becameMonstrous' ? [{ subject: event.object, seat: null }] : [];
@@ -1399,6 +1402,7 @@ function matches(
     case 'becomesUntapped':
     case 'becomesMonstrous':
     case 'transforms':
+    case 'mutates':
     case 'finalChapterResolves':
     case 'connives': // CR 701.50f
     case 'blocks':
@@ -1920,6 +1924,7 @@ function isRelevant(event: GameEvent): boolean {
     case 'unattached': // CR 701.3d (Grafted Exoskeleton): "whenever this Equipment becomes unattached from a permanent"
     case 'attached': // CR 701.3 (Siona): "whenever an Aura you control becomes attached to ..."
     case 'transformed': // CR 701.27e
+    case 'mutated': // CR 702.140d: "Whenever this creature mutates"
     case 'becameMonstrous': // CR 701.37: "When this creature becomes monstrous"
     case 'explored': // CR 701.44a
     case 'fought': // CR 701.14a (Foe-Razer Regent): "whenever a creature you control fights"
@@ -2006,7 +2011,10 @@ function battlefieldBefore(state: GameState, events: readonly GameEvent[]): Obje
   for (let i = events.length - 1; i >= 0; i -= 1) {
     const e = events[i];
     if (e?.kind === 'zoneChanged') {
-      if (e.toZone === 'battlefield') members = members.filter((m) => m !== e.to);
+      // CR 730.2b: a spell that merged with a permanent did not put anything onto the battlefield (its event is a component's).
+      if (e.toZone === 'battlefield' && e.component !== true) {
+        members = members.filter((m) => m !== e.to);
+      }
       // D-277 (CR 712.21): a melded permanent that left is one permanent, though two events say where its cards went.
       if (e.fromZone === 'battlefield' && e.component !== true) members.push(e.from);
     } else if (e?.kind === 'tokenCreated') {

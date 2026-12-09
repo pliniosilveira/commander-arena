@@ -9495,11 +9495,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       checkLibraryFilter(e.filter, `${path}.filter`, out, scope);
       // Venture Forth (CR 701.13, 401.4): the card found goes onto the battlefield, the rest to the bottom of the library; the library is the controller's own.
       if (e.outcome !== undefined) {
-        if (e.outcome.found !== 'battlefield' || e.outcome.rest !== 'bottomRandom') {
+        const battlefield = e.outcome.found === 'battlefield' && e.outcome.rest === 'bottomRandom';
+        // Illuna, Apex of Wishes: the card found goes onto the battlefield or into the hand of the controller's choice, the rest stays exiled.
+        const either = e.outcome.found === 'battlefieldOrHand' && e.outcome.rest === 'exile';
+        if (!battlefield && !either) {
           issue(
             out,
             `${path}.outcome`,
-            'then puts the card found onto the battlefield and the rest on the bottom in a random order',
+            'then puts the card found onto the battlefield and the rest on the bottom in a random order, or the card found onto the battlefield or into the hand and the rest stays exiled',
           );
         }
         if (kindOf(e.players) !== 'you') {

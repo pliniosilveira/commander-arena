@@ -86,6 +86,7 @@ import { LOSE_GAME_TRIGGER_RULES } from './lose-game';
 import { MARDU_SURGE_TRIGGER_RULES } from './mardu-surge';
 import { MILL_TRIGGER_RULES } from './mill';
 import { MIND_FLAYARRRS_G8_TRIGGER_RULES } from './mind-flayarrrs-g8';
+import { MUTATES_TRIGGER_RULES } from './mutates';
 import { NONCOMBAT_DAMAGE_TRIGGER_RULES } from './noncombat-damage';
 import { NOT_OWNED_DIES_TRIGGER_RULES } from './not-owned-dies';
 import { OPPONENT_ATTACKS_TRIGGER_RULES } from './opponent-attacks';
@@ -2023,6 +2024,7 @@ export const TRIGGER_RULES = [
   ...BLOCKED_BY_TRIGGER_RULES,
   ...TURN_FACE_UP_TRIGGER_RULES,
   ...TRANSFORMS_TRIGGER_RULES,
+  ...MUTATES_TRIGGER_RULES,
   // Enduring Enchantments deck, group A (Narci, Fable Singer): "the final chapter ability of a Saga you control resolves".
   ...FINAL_CHAPTER_TRIGGER_RULES,
   // CR 701.44a: "a creature you control explores", with the card revealed.
