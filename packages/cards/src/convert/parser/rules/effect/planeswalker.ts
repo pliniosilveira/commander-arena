@@ -92,11 +92,17 @@ export const EFFECT_EMPOWER_JACE = defineRule<Clauses>({
 
 /** The quoted text of an emblem: an ability of its own, static or triggered, "this emblem" being the emblem (CR 114.3). */
 export const EMBLEM_ABILITY: Parser<IrQuotedAbility> = (ctx, pos) =>
-  readQuotedAbility(ctx, pos, { mana: false, statics: true, self: 'this emblem' });
+  readQuotedAbility(ctx, pos, {
+    mana: false,
+    statics: true,
+    self: 'this emblem',
+    // "At the beginning of your draw step, draw two additional cards" and "..." (Sarkhan, the Dragonspeaker): a quote that is not the last has no period.
+    unpunctuated: true,
+  });
 
 /**
  * `effect.get-emblem`: `You get an emblem with "Creatures you control get +2/+2 and have flying."` (CR 114.1, 114.2: the player gets an object in the
- * command zone, CR 114.3: with the abilities in the quotes and nothing else). One quoted ability, static or triggered: the ones the engine's emblems have
+ * command zone, CR 114.3: with the abilities in the quotes and nothing else). One quoted ability, static or triggered, or two joined by "and" (Sarkhan, the Dragonspeaker): the ones the engine's emblems have
  * (CR 114.4). The text in the quotes is read as an ability of its own, and "this emblem" in it is the emblem. A second sentence after the quote is another
  * clause.
  */
@@ -109,8 +115,12 @@ export const EFFECT_GET_EMBLEM = defineRule<Clauses>({
     'you get an emblem with "Creatures you control get +1/+1."',
     'You get an emblem with "Whenever you cast a spell, this emblem deals 5 damage to any target."',
     'you get an emblem with "Lands you control have indestructible."',
+    'You get an emblem with "At the beginning of your draw step, draw two additional cards" and "At the beginning of your end step, discard your hand."',
   ],
   rejects: [
+    'you get an emblem with "Creatures you control get +1/+1." and',
+    'you get an emblem with "Creatures you control get +1/+1." and "Draw a card."',
+    'you get an emblem with "Creatures you control get +1/+1." or "Lands you control have indestructible."',
     'you get an emblem',
     'you get an emblem with',
     'you get an emblem with Creatures you control get +1/+1.',
@@ -122,8 +132,21 @@ export const EFFECT_GET_EMBLEM = defineRule<Clauses>({
   ],
   parse: single(
     'effect.get-emblem',
-    map(sequence(literal('you get an emblem with '), EMBLEM_ABILITY), ([, quoted]) => quoted),
-    (quoted) => ({ verb: 'getEmblem', args: { emblem: quoted } }),
+    map(
+      sequence(
+        literal('you get an emblem with '),
+        EMBLEM_ABILITY,
+        optional(
+          map(sequence(literal(' and '), EMBLEM_ABILITY), ([, second]) => second),
+          null,
+        ),
+      ),
+      ([, quoted, second]) => ({ quoted, second }),
+    ),
+    ({ quoted, second }) => ({
+      verb: 'getEmblem',
+      args: second === null ? { emblem: quoted } : { emblem: quoted, emblemSecond: second },
+    }),
   ),
 });
 

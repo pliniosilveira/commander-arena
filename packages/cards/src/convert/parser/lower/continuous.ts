@@ -691,9 +691,24 @@ function becoming(
       ...(types.cardTypes === undefined ? {} : { types: types.cardTypes as CardType[] }),
       ...(types.subtypes.length === 0 ? {} : { subtypes: types.subtypes }),
       ...(types.additive === true ? { additive: true as const } : {}),
-      ...(types.supertypes === undefined ? {} : { supertypes: types.supertypes as Supertype[] }),
+      ...(types.supertypes === undefined || types.additive !== true
+        ? {}
+        : { supertypes: types.supertypes as Supertype[] }),
       duration,
     });
+    // CR 205.4a, 205.1a (Sarkhan, the Dragonspeaker): "becomes a legendary 4/4 red Dragon creature" replaces the card types and adds the supertype: a second, additive effect of the
+    // same layer (the engine adds supertypes only with types it adds).
+    if (types.supertypes !== undefined && types.additive !== true) {
+      out.push({
+        kind: 'setTypes',
+        objects,
+        ...(types.cardTypes === undefined ? {} : { types: types.cardTypes as CardType[] }),
+        ...(types.subtypes.length === 0 ? {} : { subtypes: types.subtypes }),
+        additive: true,
+        supertypes: types.supertypes as Supertype[],
+        duration,
+      });
+    }
     // CR 205.3m, 613.1d: "with all creature types" is the layer 4 effect of its own (the engine keeps it apart from the types listed).
     if (types.allCreatureTypes === true) {
       out.push({ kind: 'setTypes', objects, allCreatureTypes: true, duration });
