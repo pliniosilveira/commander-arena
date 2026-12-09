@@ -2433,6 +2433,11 @@ export type IrStaticEffect =
    */
   | { readonly kind: 'ptSharedCreatureTypes'; readonly power: boolean; readonly toughness: boolean }
   /**
+   * "Each other multicolored creature you control gets +1/+1 for each of its colors" (Knight of New Alara, CR 105.2, 613.4c): +1 to each stat whose flag is set, for each color the
+   * creature the effect affects has (the engine's `colorsOfAffected`).
+   */
+  | { readonly kind: 'ptColorsOfAffected'; readonly power: boolean; readonly toughness: boolean }
+  /**
    * "~'s power and toughness are each equal to the number of cards in your hand", "~'s power is equal to
    * ..." (stage P20, CR 604.3, 208.2a): a characteristic-defining ability; `stats` is what the text
    * defines and `count` the number it is equal to (`amount.number-of`).
@@ -2901,6 +2906,8 @@ export type IrStaticEffect =
   | { readonly kind: 'cantHaveCounters'; readonly counter: string }
   /** "This artifact can't be sacrificed." (CR 701.21a, 101.2; Hithlain Rope). The subject is `~`. */
   | { readonly kind: 'cantBeSacrificed' }
+  /** "~ is all colors." (Transguild Courier; CR 105.1, 604.3, 613.1e): a characteristic-defining ability of the permanent itself, the engine's `allColors`. The subject is `~`. */
+  | { readonly kind: 'allColors' }
   /** "Room abilities of dungeons you own trigger an additional time." (Hama Pashar, Ruin Seeker; CR 603.2d, 309.4c). The subject is "room abilities", read only for its span. */
   | { readonly kind: 'roomAbilitiesTriggerAgain' }
   /**

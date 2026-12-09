@@ -56,6 +56,7 @@ import { CLASH_DEFENDING_LOWERINGS } from './clash-defending';
 import { amountArg, arg, type Effects, eachObject, failure, operand } from './clauses';
 import { CLOAK_LOWERINGS } from './cloak';
 import { COIN_COUNT_LOWERINGS } from './coin-counts';
+import { COLOR_COUNTERS_LOWERINGS } from './color-counters';
 import { lowerCondition } from './conditions';
 import {
   BECOMES,
@@ -4028,6 +4029,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...COPY_CHOSEN_TOKEN_LOWERINGS,
   ...ENDURING_SAGAS_LOWERINGS,
   ...COPY_EACH_CHOSEN_LOWERINGS,
+  // Painbow deck, group 1 (Jared Carthalion): "For each of them, put a number of +1/+1 counters on it equal to the number of colors it is."
+  ...COLOR_COUNTERS_LOWERINGS,
   ...FLEET_E_LOWERINGS,
   ...FAMILY_MATTERS_C_LOWERINGS,
   // Federation Fleet deck, group F: creatures can't attack you until your next turn, a commander into the hand, Tuvok's reselection, Troi's free cast.

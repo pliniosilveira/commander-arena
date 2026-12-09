@@ -298,6 +298,9 @@ export function lordWording(effect: StaticEffect, ctx: StaticContext): string | 
     case 'cantBeSacrificed':
       // CR 701.21a (Hithlain Rope): "This artifact can't be sacrificed".
       return `This ${ctx.noun} can't be sacrificed`;
+    case 'allColors':
+      // CR 105.1, 604.3 (Transguild Courier): "This creature is all colors".
+      return `This ${ctx.noun} is all colors`;
     case 'roomAbilitiesTriggerAgain':
       // CR 603.2d (Hama Pashar, Ruin Seeker).
       return 'Room abilities of dungeons you own trigger an additional time';

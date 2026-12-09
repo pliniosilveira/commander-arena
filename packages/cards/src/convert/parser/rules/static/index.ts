@@ -11,6 +11,7 @@ import type { IrStatic } from '../../ir/types';
 import { defineRule } from '../registry';
 import { ABZAN_ARMOR_STATIC_RULES } from './abzan-armor';
 import { ADAMANTOISE_STATIC_RULES } from './adamantoise';
+import { ALL_COLORS_STATIC_RULES } from './all-colors';
 import { ALSO_TYPES_STATIC_RULES } from './also-types';
 import { ANGEL_PROTECTION_RULES } from './angels';
 import { ANGEL_PLAY_RULES } from './angels-play';
@@ -240,6 +241,8 @@ export const STATIC_RULES = [
   // Hashaton deck, group 3 (D-380): "Creatures you control can't have -1/-1 counters put on them."
   ...HASHATON_G3_STATIC_RULES,
   ...CANT_BE_SACRIFICED_STATIC_RULES,
+  // Painbow deck, group 1 (Transguild Courier): "~ is all colors."
+  ...ALL_COLORS_STATIC_RULES,
   // Quantum Quandrix deck (Ruxa, Patient Professor): "For each creature you control with no abilities, you may have that creature assign its combat damage as though it weren't blocked."
   ...FOR_EACH_UNBLOCKED_STATIC_RULES,
   // Issue 139 (Indomitable Might): "Enchanted creature's controller may have it assign its combat damage as though it weren't blocked."

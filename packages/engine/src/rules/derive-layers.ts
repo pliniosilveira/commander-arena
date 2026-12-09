@@ -23,6 +23,7 @@
 import type { Ability, Keyword } from '../ast/types';
 import {
   type CardType,
+  COLORS,
   type Color,
   LAND_TYPES,
   type Subtype,
@@ -159,14 +160,16 @@ export function applyNameEffects(base: string, effects: readonly ContinuousEffec
 /**
  * Layer 5: "becomes [color]" effects replace the colors (CR 105.3); the last one wins. Devoid (CR 702.114a)
  * is a characteristic-defining ability, applied first in its layer (CR 613.3): the object is colorless
- * before any effect gives it a color.
+ * before any effect gives it a color. So is "~ is all colors" (`allColors`, CR 604.3): every color before any effect.
  */
 export function applyColorLayer(
   base: readonly Color[],
   effects: readonly ContinuousEffect[],
   devoid = false,
+  allColors = false,
 ): readonly Color[] {
-  let colors: readonly Color[] = devoid ? NO_COLORS : base;
+  // CR 604.3, 613.3 (Transguild Courier): "~ is all colors" is a characteristic-defining ability too, applied first in layer 5.
+  let colors: readonly Color[] = allColors ? COLORS : devoid ? NO_COLORS : base;
   for (const e of ofKind(effects, 'setColors')) {
     // CR 105.3, 613.1e: "in addition to its other colors" adds to the colors the object has; otherwise they replace them.
     colors = [
