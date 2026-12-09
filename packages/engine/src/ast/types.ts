@@ -9438,12 +9438,6 @@ export type Keyword =
    */
   | { readonly kind: 'aftermath' }
   /**
-   * CR 702.102 (Fuse; rules text not checked in this repository): "You may cast one or both halves of this card from your hand." A static ability printed on both halves of a split card
-   * (CR 709). Cast from the hand, the card may be cast as both halves at once: one spell, offered as the `castSpell` `face` that is one past the last half (`rules/fuse.ts`), with the combined
-   * characteristics and mana cost of the card (CR 709.4b, 709.4c), the targets of both halves, and the left half's instructions followed by the right half's. Never granted.
-   */
-  | { readonly kind: 'fuse' }
-  /**
    * CR 702.40a (Storm, D-129): "When you cast this spell, copy it for each other spell that was cast before it this
    * turn. If the spell has any targets, you may choose new targets for any of the copies." A triggered ability of the
    * spell, expanded by `derive` (`rules/derive-keywords.ts`) into `castSpell` with `self` and the `storm` effect. Each

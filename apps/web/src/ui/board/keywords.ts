@@ -97,7 +97,6 @@ const LABELS: Readonly<Record<string, readonly [short: string, full: string]>> =
   retrace: ['Rtr', 'Retrace'],
   jumpStart: ['JmS', 'Jump-start'],
   aftermath: ['Aft', 'Aftermath'],
-  fuse: ['Fus', 'Fuse'],
   // Ascend on a permanent (D-264, CR 702.131b).
   ascend: ['Asc', 'Ascend'],
   soulbond: ['Sbd', 'Soulbond'],

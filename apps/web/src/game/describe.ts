@@ -521,11 +521,8 @@ export function describeEvent(
           : `, replicated ${event.replicas === 1 ? 'once' : `${event.replicas} times`}`;
       // Gift (CR 702.174a, D-135): "promising Opponent a gift".
       const how = `${alternative}${x}${kickedText(event)}${replicas}${event.boughtBack === true ? ', with buyback' : ''}${event.offspring === true ? ', with its offspring cost paid' : ''}${giftedText(event.gift, viewer, seatCount)}${suspended}`;
-      // The face cast is named, never the card's "A // B" (CR 709.3, 715.3, 712.11b); both halves of a fused split card are named (CR 702.102).
-      const cast =
-        event.fused === true
-          ? `${name(event.object)} (both halves, fused)`
-          : (faceNameIn(after, event.object, event.face ?? 0) ?? name(event.object));
+      // The face cast is named, never the card's "A // B" (CR 709.3, 715.3, 712.11b).
+      const cast = faceNameIn(after, event.object, event.face ?? 0) ?? name(event.object);
       return line(
         'major',
         `${who(event.seat)} ${verb(event.seat, 'cast', 'casts')} ${cast}${tax}${how}.`,

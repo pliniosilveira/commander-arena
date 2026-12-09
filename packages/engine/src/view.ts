@@ -25,7 +25,6 @@ import { derive, oracleTextOf } from './rules/derive';
 import { DUNGEONS, roomData } from './rules/dungeon-data';
 import { faceDownBy, faceDownLabel, withoutFaceDown } from './rules/face-down';
 import { turnUpSymbols } from './rules/face-down-legality';
-import { faceAt } from './rules/fuse';
 import { goadersOf } from './rules/goad';
 import { INHERENT_TEXT, inherentName } from './rules/inherent';
 import { keywordsOf } from './rules/keywords';
@@ -719,7 +718,7 @@ function castCostFields(
 } {
   if (obj.card === null || obj.zone === 'battlefield') return {};
   const castCost = castCostOf(state, obj);
-  const face = faceAt(definitionOf(state, obj.card), obj.face);
+  const face = definitionOf(state, obj.card).faces[obj.face];
   const commanderTaxLife =
     obj.zone === 'command' && face?.commanderTaxLife !== undefined
       ? face.commanderTaxLife * (state.commanderCasts[obj.card] ?? 0)
@@ -1015,10 +1014,9 @@ function objectView(state: GameState, id: ObjectId, viewer: SeatId): ObjectView 
       ? {}
       : {
           modes: obj.stack.chosenModes,
-          modeTexts: (
-            modalOfObject(obj, (def == null ? undefined : faceAt(def, obj.face))?.spell)?.modes ??
-            []
-          ).map((m) => m.text),
+          modeTexts: (modalOfObject(obj, def?.faces[obj.face]?.spell)?.modes ?? []).map(
+            (m) => m.text,
+          ),
         }),
     ...(obj.chosen === undefined ? {} : { chosen: obj.chosen }),
     // The secret choice is the chooser's own until it is revealed (CR 701.20a).

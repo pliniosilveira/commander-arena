@@ -19,7 +19,6 @@ import {
 } from './rules/alt-costs';
 import { derive } from './rules/derive';
 import { entersChoice, entersOptions } from './rules/enters';
-import { fusedFaceIndex } from './rules/layouts';
 import { faceOf } from './rules/legality';
 import { cardsOf, isCommanderCardId, meldCardsIssue } from './rules/melded';
 import { modalOfObject } from './rules/modes';
@@ -355,10 +354,7 @@ export function checkInvariants(state: GameState): string[] {
     if (
       card === null
         ? obj.face !== 0 && !(obj.face === 1 && obj.token?.back !== undefined)
-        : obj.face < 0 ||
-          (obj.face >= Math.max(1, faces.length) &&
-            // CR 702.102 (Fuse): both halves cast as one spell are the face one past the last half, on the stack only.
-            !(obj.zone === 'stack' && obj.face === fusedFaceIndex(definitionOf(state, card))))
+        : obj.face < 0 || obj.face >= Math.max(1, faces.length)
     ) {
       problems.push(`${id} has face ${obj.face}, which its card does not have`);
     }

@@ -114,28 +114,14 @@ describe('what the engine reports about a split card, as the player is told it',
     expect(imported.support.unparsed.map((u) => u.face)).toEqual([1]);
   });
 
-  test('Fuse is read as the keyword of both halves (CR 702.102)', () => {
-    const fuse = (half: typeof singe) => ({
-      ...half,
-      oracleText: `${half.oracleText}\nFuse (You may cast one or both halves of this card from your hand.)`,
+  test('Fuse is refused, by its line (CR 702.102)', () => {
+    const fuse = (text: string) => ({
+      ...singe,
+      oracleText: `${text}\nFuse (You may cast one or both halves of this card from your hand.)`,
     });
-    const imported = parse(multi('split', [fuse(singe), fuse(mend)], ['W', 'R']));
-    expect(imported.support.status).toBe('supported');
-    for (const face of imported.definition.faces) {
-      expect(face.abilities).toEqual([{ kind: 'keyword', keyword: { kind: 'fuse' } }]);
-    }
-  });
-
-  test('Fuse on halves of two card types is refused (the fused timing is not run)', () => {
-    const fuse = (half: typeof singe) => ({
-      ...half,
-      oracleText: `${half.oracleText}\nFuse (You may cast one or both halves of this card from your hand.)`,
-    });
-    const imported = parse(
-      multi('split', [fuse(singe), fuse({ ...mend, typeLine: 'Sorcery' })], ['W', 'R']),
-    );
+    const imported = parse(multi('split', [fuse(singe.oracleText), mend], ['W', 'R']));
     expect(imported.support.status).toBe('unsupported');
-    expect(imported.support.reasons.join('\n')).toMatch(/fuse/);
+    expect(imported.support.reasons.join('\n')).toMatch(/Fuse/);
   });
 
   test('Aftermath is read as the keyword of its half (CR 702.127a)', () => {

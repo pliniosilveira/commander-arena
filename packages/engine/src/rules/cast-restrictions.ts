@@ -9,7 +9,6 @@ import type { GameObject, GameState, StackData } from '../state/types';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
 import { derive } from './derive';
-import { faceAt } from './fuse';
 import { castIsLocked } from './player-lock';
 import { mayHaveStatic } from './printed-statics';
 import { matchesFilter } from './select';
@@ -106,7 +105,7 @@ export function castForbiddenByOwnAbility(
   spell: GameObject,
 ): boolean {
   const card = printedCard(spell);
-  const face = card === null ? undefined : faceAt(definitionOf(state, card), spell.face);
+  const face = card === null ? undefined : definitionOf(state, card).faces[spell.face];
   if (face === undefined) return false;
   if (legendarySpellWithoutLegend(state, seat, face)) return true;
   return face.abilities.some(

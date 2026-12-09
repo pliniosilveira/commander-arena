@@ -39,32 +39,12 @@ import { meldedManaCost } from './melded';
 export function castableFaces(def: CardDefinition): readonly number[] {
   switch (def.layout) {
     case 'split':
-      // CR 702.102 (Fuse): both halves cast as one spell, the face one past the last half (`rules/fuse.ts`); `castZone` allows it from the hand only.
-      return hasFuse(def)
-        ? [...def.faces.map((_, index) => index), def.faces.length]
-        : def.faces.map((_, index) => index);
     case 'adventure':
     case 'modal_dfc':
       return def.faces.map((_, index) => index);
     default:
       return [0];
   }
-}
-
-/** Whether `def` is a split card of two halves with Fuse (CR 702.102): its two halves may be cast together from the hand. */
-export function hasFuse(def: CardDefinition): boolean {
-  return (
-    def.layout === 'split' &&
-    def.faces.length === 2 &&
-    def.faces.some((face) =>
-      face.abilities.some((a) => a.kind === 'keyword' && a.keyword.kind === 'fuse'),
-    )
-  );
-}
-
-/** The `face` of a split card with Fuse cast as both halves (CR 702.102): one past the last half; null for a card without Fuse. */
-export function fusedFaceIndex(def: CardDefinition): number | null {
-  return hasFuse(def) ? def.faces.length : null;
 }
 
 /** Whether a player chooses a face when casting or playing the card (the options carry `face`). */

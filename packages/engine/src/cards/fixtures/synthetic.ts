@@ -105,7 +105,6 @@ import { SYNTHETIC_FETCH_GRANTS_LIST } from './synthetic-fetch-grants';
 import { SYNTHETIC_FIGHT_LIST } from './synthetic-fight';
 import { SYNTHETIC_FOLLOWUP_LIST } from './synthetic-followups';
 import { SYNTHETIC_FREE_CAST_LIST } from './synthetic-free-cast';
-import { SYNTHETIC_FUSE_LIST } from './synthetic-fuse';
 import { SYNTHETIC_G8_LIST } from './synthetic-g8';
 import { SYNTHETIC_GALADRIEL_G1_LIST } from './synthetic-galadriel-g1';
 import { SYNTHETIC_GALADRIEL_G2_LIST } from './synthetic-galadriel-g2';
@@ -691,7 +690,6 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_BIG_DISCOUNT_LIST,
   ...SYNTHETIC_ESCALATE_LIST,
   ...SYNTHETIC_BITE_EXCESS_LIST,
-  ...SYNTHETIC_FUSE_LIST,
   ...SYNTHETIC_PREVENTION_BY_LIST,
   ...SYNTHETIC_DOUBLING_LIST,
   ...SYNTHETIC_POLYMORPH_LIST,

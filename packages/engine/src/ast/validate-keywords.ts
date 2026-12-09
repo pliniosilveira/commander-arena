@@ -55,7 +55,6 @@ const PLAIN: readonly Keyword['kind'][] = [
   'jumpStart',
   'undaunted',
   'aftermath',
-  'fuse',
   'storm',
   'gravestorm',
   'rebound',

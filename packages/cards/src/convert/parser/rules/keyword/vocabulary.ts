@@ -55,7 +55,6 @@ export type SimpleKeyword = Extract<
   | 'jumpStart'
   | 'undaunted'
   | 'aftermath'
-  | 'fuse'
   | 'rebound'
   | 'cipher'
   | 'paradigm'
@@ -154,8 +153,6 @@ export const SIMPLE_KEYWORDS: readonly (readonly [string, SimpleKeyword])[] = [
   ['undaunted', 'undaunted'],
   // CR 702.127a (Aftermath): printed on the second half of a split card, never granted (the engine's GRANTABLE_KEYWORDS does not list it).
   ['aftermath', 'aftermath'],
-  // CR 702.102 (Fuse): printed on both halves of a split card, never granted (the engine's GRANTABLE_KEYWORDS does not list it).
-  ['fuse', 'fuse'],
   // CR 702.88a (Rebound): printed on an instant or a sorcery, never granted (the engine's GRANTABLE_KEYWORDS does not list it).
   ['rebound', 'rebound'],
   // CR 702.99 (Cipher): printed on an instant or a sorcery, never granted (the engine's GRANTABLE_KEYWORDS does not list it).

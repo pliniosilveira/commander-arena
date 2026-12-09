@@ -65,7 +65,6 @@ import { emergeReduction } from './emerge';
 import { lifeOf } from './enters';
 import { escapeOf, grantedEscapeOf } from './escape-grant';
 import { faceDownByAlternative, faceDownSpellFields, isFaceDown } from './face-down';
-import { faceAt } from './fuse';
 import { graveyardPlayPermission } from './graveyard-play';
 import { harmonizeReduction } from './harmonize';
 import { asFace } from './layouts';
@@ -200,7 +199,7 @@ export function alternativeOfStack(
 function faceOfSpell(state: GameState, spell: GameObject): CardFace | null {
   const card = printedCard(spell);
   if (card === null) return null;
-  return faceAt(definitionOf(state, card), spell.face) ?? null;
+  return definitionOf(state, card).faces[spell.face] ?? null;
 }
 
 /**

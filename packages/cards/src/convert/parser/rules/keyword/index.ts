@@ -179,8 +179,6 @@ export const KEYWORD_LINE = defineRule<readonly IrKeyword[]>({
     // CR 702.127a: Aftermath on the second half of a split card (the reminder text is stripped before the line is read).
     'Aftermath',
     'aftermath',
-    // CR 702.102: Fuse on each half of a split card (the reminder text is stripped before the line is read).
-    'Fuse',
     'Bushido 1',
     'Bushido 2',
     // Stage P40 (D-186, CR 702.82a, 702.136a): Devour N and Riot.

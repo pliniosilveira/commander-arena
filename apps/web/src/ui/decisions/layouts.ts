@@ -59,11 +59,6 @@ const spellFaceKind = (card: ObjectView, face: number): 'Adventure' | 'Omen' | n
       ? 'Omen'
       : 'Adventure';
 
-/** Whether `face` is both halves of a split card with Fuse cast as one spell (CR 702.102): the face one past the last half. */
-export function isFusedFace(card: ObjectView, face: number | undefined): boolean {
-  return card.layout === 'split' && face !== undefined && face === (card.faces?.length ?? -1);
-}
-
 /** What a chooser item is called: the verb and the face's own name, and the line under it. */
 export interface FaceLabel {
   readonly label: string;
@@ -80,15 +75,6 @@ export function faceLabel(
   option: CastOption | PlayOption,
   card: ObjectView | undefined,
 ): FaceLabel | null {
-  // CR 702.102 (Fuse): the option one past the last half casts both halves as one spell.
-  if (option.kind === 'castSpell' && card !== undefined && isFusedFace(card, option.face)) {
-    const halves = card.faces ?? [];
-    const [left] = halves;
-    return {
-      label: `Cast both halves: ${halves.map((f) => f.name).join(' and ')} (fused)`,
-      detail: left === undefined ? '' : `${halves.map(faceCostText).join('')} · ${typeLine(left)}`,
-    };
-  }
   const face = option.face === undefined ? undefined : card?.faces?.[option.face];
   if (face === undefined || card === undefined || option.face === undefined) return null;
   if (option.kind === 'playLand') return { label: `Play ${face.name}`, detail: faceLine(face) };
@@ -244,8 +230,6 @@ export function faceFacts(card: ObjectView): string[] {
   if (isBackFaceUp(card)) facts.push('Back face up');
   else if (spellFaceKind(card, card.face) !== null && card.zone === 'stack') {
     facts.push(`Cast as ${spellFaceKind(card, card.face) === 'Omen' ? 'an Omen' : 'an Adventure'}`);
-  } else if (card.layout === 'split' && card.zone === 'stack' && isFusedFace(card, card.face)) {
-    facts.push(`Cast as both halves (fused): ${card.faces.map((f) => f.name).join(' and ')}`);
   } else if (card.layout === 'split' && card.zone === 'stack') {
     facts.push(`Cast as ${card.faces[card.face]?.name ?? 'one half'}`);
   }

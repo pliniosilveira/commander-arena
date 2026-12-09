@@ -101,7 +101,6 @@ const EXECUTABLE_KEYWORDS = [
   'plot', // scenario-xx-plot
   'compleated', // convert-grammar-engine-blight-curse-oneoffs-b
   'aftermath', // scenario-xx-aftermath
-  'fuse', // scenario-xx-fuse
   'unearth', // scenario-xx-unearth
   'encore', // scenario-xx-encore
   'eternalize', // scenario-xx-hashaton-g5
@@ -258,7 +257,6 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   plot: { kind: 'plot', cost: [{ kind: 'mana', symbols: ['2', 'U'] }] },
   compleated: { kind: 'compleated' },
   aftermath: { kind: 'aftermath' },
-  fuse: { kind: 'fuse' },
   unearth: { kind: 'unearth', cost: [{ kind: 'mana', symbols: ['R'] }] },
   encore: { kind: 'encore', cost: [{ kind: 'mana', symbols: ['3', 'R'] }] },
   eternalize: { kind: 'eternalize', cost: [{ kind: 'mana', symbols: ['5', 'U', 'U'] }] },
@@ -358,22 +356,19 @@ describe('supported feature gate', () => {
                         : // D-151: read ahead belongs to a Saga with chapter abilities (CR 702.155b).
                           kind === 'aftermath'
                           ? syntheticCard('SYNTHETIC Rite // Toll')
-                          : // CR 702.102: Fuse is on both halves of a split card.
-                            kind === 'fuse'
-                            ? syntheticCard('SYNTHETIC Leap // Kick')
-                            : kind === 'readAhead'
-                              ? syntheticCard('SYNTHETIC Reading Rite')
-                              : kind === 'reconfigure'
-                                ? // CR 702.151: an Equipment creature.
-                                  syntheticCard('SYNTHETIC Reconfigure Blade')
-                                : kind === 'levelUp'
-                                  ? // CR 702.87b: level up belongs to a leveler card.
-                                    syntheticCard('SYNTHETIC Leveler')
-                                  : kind === 'rebound' || kind === 'cipher' || kind === 'paradigm'
-                                    ? sorceryWithKeyword(KEYWORD_SAMPLES[kind] as Keyword)
-                                    : kind === 'ravenous'
-                                      ? xCardWithKeyword(KEYWORD_SAMPLES[kind] as Keyword)
-                                      : cardWithKeyword(KEYWORD_SAMPLES[kind] as Keyword);
+                          : kind === 'readAhead'
+                            ? syntheticCard('SYNTHETIC Reading Rite')
+                            : kind === 'reconfigure'
+                              ? // CR 702.151: an Equipment creature.
+                                syntheticCard('SYNTHETIC Reconfigure Blade')
+                              : kind === 'levelUp'
+                                ? // CR 702.87b: level up belongs to a leveler card.
+                                  syntheticCard('SYNTHETIC Leveler')
+                                : kind === 'rebound' || kind === 'cipher' || kind === 'paradigm'
+                                  ? sorceryWithKeyword(KEYWORD_SAMPLES[kind] as Keyword)
+                                  : kind === 'ravenous'
+                                    ? xCardWithKeyword(KEYWORD_SAMPLES[kind] as Keyword)
+                                    : cardWithKeyword(KEYWORD_SAMPLES[kind] as Keyword);
       expect(validateCard(card), kind).toEqual([]);
     }
     for (const kind of NOT_EXECUTABLE_KEYWORDS) {

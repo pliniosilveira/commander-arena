@@ -19,7 +19,7 @@
  * judged as that face (`asFace`) and the agent plays one face per card (`pickFace`): an Adventure
  * card casts the Adventure first when its text names a target (and a hostile one exists), else the
  * creature, and the creature later from exile; a split or modal card casts the first face it can
- * afford and finds worthwhile, or both halves of a card with Fuse when it may. A modal card's land face is played only while the agent has fewer
+ * afford and finds worthwhile. A modal card's land face is played only while the agent has fewer
  * than four lands and has no other land to play.
  */
 import type {
@@ -263,13 +263,6 @@ const namesTarget = (o: ObjectView): boolean => /\btarget\b/i.test(o.oracleText)
 function pickFace(faces: readonly Play[]): Play | undefined {
   const [first] = faces;
   if (first === undefined || faces.length === 1) return first;
-  // CR 702.102 (Fuse): both halves cast as one spell (the face one past the last half) when the engine offers it, which it does only when both halves have their targets and the
-  // mana pays for both; otherwise one half, as for any split card.
-  if (first.obj.layout === 'split') {
-    const halves = first.obj.faces?.length ?? 0;
-    const fused = faces.find((p) => p.face === halves && p.alt === undefined);
-    if (fused !== undefined) return fused;
-  }
   if (first.obj.layout === 'adventure') {
     const adventure = faces.find((p) => p.face === 1);
     if (adventure !== undefined && namesTarget(adventure.obj)) return adventure;
