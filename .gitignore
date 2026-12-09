@@ -11,6 +11,8 @@ test-results/
 .test-results/
 playwright-report/
 .wrangler/
+# Local secrets of `wrangler dev` (the accounts' client ids and secrets, SPEC 4.4): never committed
+.dev.vars*
 # Wizards' text, not redistributed (D-246): the Comprehensive Rules and the Update Bulletins are fetched by the owner with `pnpm rules:fetch`
 docs/rules/comprehensive-rules.txt
 docs/rules/bulletins/
