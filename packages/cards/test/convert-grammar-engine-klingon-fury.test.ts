@@ -1,7 +1,7 @@
 // Klingon Fury deck (issue 77): the engine plays what the grammar reads. The texts are the real wording under SYNTHETIC names.
 // Pins: CR 611.3a (continuous effects from a static ability), CR 613.4c, CR 702.11 (Hexproof), CR 302.6.
 import { scenario } from '@commander-arena/engine/testing';
-import { describe, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { parsed } from './convert-grammar-helpers';
 
 const FILLER = ['Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest'] as const;
@@ -33,5 +33,82 @@ describe('K\'Vort-Class Raider: "During your turn, ~ and creatures you control h
     const theirs = build(1);
     theirs.expect.derived(RAIDER.name, { keywords: [] });
     theirs.expect.derived('Grizzly Bears', { keywords: [] });
+  });
+});
+
+describe('Own the Day: "Untap all creatures that attacked this turn." (CR 508.1, 508.4, 608.2c)', () => {
+  const DAY = parsed(
+    'SYNTHETIC Seize Dawn',
+    'Sorcery',
+    'Untap all creatures that attacked this turn.',
+    {
+      manaCost: '{R}',
+      colors: ['R'],
+    },
+  );
+  const build = () =>
+    scenario()
+      .define(DAY)
+      .seat(0)
+      .battlefield('Grizzly Bears', 'Mountain')
+      .hand(DAY.name)
+      .library(...FILLER)
+      .seat(1)
+      .battlefield('Llanowar Elves', { tapped: true })
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('untaps the creatures that attacked, not the ones that did not, whoever controls them', () => {
+    const g = build();
+    g.advanceTo('declareAttackers');
+    g.act(0).attack('Grizzly Bears');
+    g.advanceTo('postcombatMain');
+    g.expect.tapped('Grizzly Bears', true);
+    g.act(0).cast(DAY.name, { pay: true });
+    g.passAll();
+    g.expect.tapped('Grizzly Bears', false);
+    g.expect.tapped('Llanowar Elves', true);
+  });
+
+  test('before any attack it untaps nothing', () => {
+    const g = build();
+    g.act(0).cast(DAY.name, { pay: true });
+    g.passAll();
+    g.expect.tapped('Llanowar Elves', true);
+  });
+});
+
+describe('Own the Day: "~ costs {1} less to cast for each opponent you attacked this turn." (CR 508.1b, 508.6, 601.2f)', () => {
+  const DAY = parsed(
+    'SYNTHETIC Dawn Rush',
+    'Sorcery',
+    '~ costs {1} less to cast for each opponent you attacked this turn.\nUntap all creatures that attacked this turn.',
+    { manaCost: '{2}{R}', colors: ['R'] },
+  );
+  const build = () =>
+    scenario()
+      .define(DAY)
+      .seat(0)
+      .battlefield('Grizzly Bears', 'Mountain', 'Mountain')
+      .hand(DAY.name)
+      .library(...FILLER)
+      .seat(1)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+  const canCast = (g: ReturnType<typeof build>) =>
+    g.legalActions(0).some((a) => a.kind === 'castSpell' && a.object === g.id(DAY.name));
+
+  test('two lands do not pay for it before attacking, and do after attacking the opponent', () => {
+    const g = build();
+    expect(canCast(g)).toBe(false);
+    g.advanceTo('declareAttackers');
+    g.act(0).attack('Grizzly Bears');
+    g.advanceTo('postcombatMain');
+    g.act(0).cast(DAY.name, { pay: true });
+    g.passAll();
+    g.expect.tapped('Mountain[0]', true);
+    g.expect.tapped('Mountain[1]', true);
   });
 });

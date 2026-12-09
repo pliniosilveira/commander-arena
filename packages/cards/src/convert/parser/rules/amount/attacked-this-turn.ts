@@ -42,4 +42,46 @@ export const AMOUNT_FOR_EACH_CREATURE_ATTACKED = defineRule<IrAmount>({
   },
 });
 
-export const ATTACKED_THIS_TURN_AMOUNT_RULES = [AMOUNT_FOR_EACH_CREATURE_ATTACKED];
+/**
+ * `amount.for-each-opponent-attacked`: "for each opponent you attacked this turn" (Own the Day; CR 508.1b, 508.6, 601.2f: each opponent a creature of the controller was declared attacking as a
+ * player counts once, counted as the cost is determined). The engine's `opponentsAttackedThisTurn`. Not read: "opponents" (plural), "this combat", another span, an opponent "who", another
+ * player ("each player you attacked").
+ */
+export const AMOUNT_FOR_EACH_OPPONENT_ATTACKED = defineRule<IrAmount>({
+  id: 'amount.for-each-opponent-attacked',
+  family: 'amount',
+  leading: ['for'],
+  cites: [
+    'CR 508.1b (Declare Attackers Step)',
+    'CR 508.6 (Declare Attackers Step)',
+    'CR 601.2f (Casting Spells)',
+  ],
+  examples: [
+    'for each opponent you attacked this turn',
+    'For each opponent you attacked this turn',
+  ],
+  rejects: [
+    'for each opponent you attacked',
+    'for each opponent you attacked this combat',
+    'for each opponent you attacked last turn',
+    'for each opponents you attacked this turn',
+    'for each player you attacked this turn',
+    'for each opponent that attacked this turn',
+    'for each opponent',
+    'for each creature you attacked this turn',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/for each opponent you attacked this turn(?![\p{L}\p{N}])/iu)(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: { kind: 'opponentsAttackedThisTurn', span: { start: pos, end: r.pos } },
+      pos: r.pos,
+    };
+  },
+});
+
+export const ATTACKED_THIS_TURN_AMOUNT_RULES = [
+  AMOUNT_FOR_EACH_CREATURE_ATTACKED,
+  AMOUNT_FOR_EACH_OPPONENT_ATTACKED,
+];

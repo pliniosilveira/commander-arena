@@ -205,6 +205,8 @@ export interface FilterContext {
   readonly damagedObjects?: readonly ObjectId[];
   /** The permanents turned face up this turn (`turnedFaceUpThisTurn`, CR 701.40b): the turn log, read by the caller; absent fails the flag closed. */
   readonly turnedUp?: readonly ObjectId[];
+  /** The creatures declared as attackers this turn (`attackedThisTurn`, CR 508.1): the turn log (`TurnLog.attackedWith`), read by the caller; absent fails the flag closed. */
+  readonly attackedObjects?: readonly ObjectId[];
   /** The permanents the source of the ability dealt damage to this turn (`dealtDamageBySourceThisTurn`, CR 120.3): the turn log, read by the caller; absent fails the flag closed. */
   readonly damagedBySource?: readonly ObjectId[];
   /** The sources that dealt damage to the controller this turn (`dealtDamageToYouThisTurn`, CR 120.3): the turn log, read by the caller; absent fails the flag closed. */
@@ -715,6 +717,9 @@ export function matchesFilterWith(
   if (filter.enteredThisTurn === true && !(ctx.entered ?? []).includes(obj.id)) return false;
   // CR 701.40b, 400.7: "that was turned face up this turn": the same object was turned face up during this turn.
   if (filter.turnedFaceUpThisTurn === true && !(ctx.turnedUp ?? []).includes(obj.id)) return false;
+  // CR 508.1 (Own the Day): "creatures that attacked this turn".
+  if (filter.attackedThisTurn === true && !(ctx.attackedObjects ?? []).includes(obj.id))
+    return false;
   if (filter.dealtDamageThisTurn === true && !(ctx.damagedObjects ?? []).includes(obj.id)) {
     return false;
   }

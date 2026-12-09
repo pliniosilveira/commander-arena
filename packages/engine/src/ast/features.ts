@@ -1603,6 +1603,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'dealtDamageBySourceThisTurn',
     // Kaust: "a creature you control that was turned face up this turn" (`ObjectFilter.turnedFaceUpThisTurn`).
     'turnedFaceUpThisTurn',
+    // Own the Day: "untap all creatures that attacked this turn" (`ObjectFilter.attackedThisTurn`).
+    'attackedThisTurn',
     // Otherworldly Escort: "target creature that dealt damage to you this turn" (`ObjectFilter.dealtDamageToYouThisTurn`).
     'dealtDamageToYouThisTurn',
     // Lorehold group 2: "target card exiled with this creature" (`ObjectFilter.exiledWithSource`).
@@ -3247,6 +3249,8 @@ export const SELECTOR_KINDS = [
   'dealtDamageBySourceThisTurn',
   /** "A creature that was turned face up this turn" (CR 701.40b, Kaust): the engine's `ObjectFilter.turnedFaceUpThisTurn`. */
   'turnedFaceUpThisTurn',
+  /** "Creatures that attacked this turn" (CR 508.1, Own the Day): the engine's `ObjectFilter.attackedThisTurn`. */
+  'attackedThisTurn',
   /** "Target creature that dealt damage to you this turn" (CR 120.3, Otherworldly Escort): the engine's `ObjectFilter.dealtDamageToYouThisTurn`. */
   'dealtDamageToYouThisTurn',
   /** "Target card exiled with this creature" (CR 607.2a, Lorehold group 2): the engine's `ObjectFilter.exiledWithSource`. */

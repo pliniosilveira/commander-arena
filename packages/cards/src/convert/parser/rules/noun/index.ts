@@ -72,6 +72,7 @@ import {
   HYLDA_G2_TARGET_NOUN_RULES,
 } from './hylda-g2';
 import { HYLDA_G3_NOUN_RULES } from './hylda-g3';
+import { KLINGON_FURY_NOUN_RULES } from './klingon-fury';
 import { KORVOLD_EARLY_NOUN_RULES, KORVOLD_NOUN_RULES } from './korvold';
 import { LIBRARY_NOUN_RULES } from './library';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_BELOW_POWER } from './library-mv-below-power';
@@ -1425,6 +1426,8 @@ export const NOUN_COMMANDER_CREATURES_YOU_OWN = defineRule<IrNoun>({
 });
 
 export const NOUN_RULES = [
+  // Issue 77 (Own the Day): "all creatures that attacked this turn", before `noun.all-permanents` stops at "all creatures".
+  ...KLINGON_FURY_NOUN_RULES,
   NOUN_COMMANDER_CREATURES_YOU_OWN,
   NOUN_ANY_TARGET,
   // Stage P37 (D-180): "target player or planeswalker" and "each creature that player controls", whose first words are those of `noun.player`

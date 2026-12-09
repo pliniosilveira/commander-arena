@@ -1205,6 +1205,12 @@ export interface ObjectFilter {
    */
   readonly turnedFaceUpThisTurn?: true;
   /**
+   * "Creatures that attacked this turn" (Own the Day, World at War; CR 508.1, 508.4): the permanent was declared as an attacker in any combat phase this turn and is still the same object
+   * (one put onto the battlefield attacking was never declared, so it does not match). Read from `TurnLog.attackedWith` where the filter is matched against the game (a target slot, an `each`
+   * selector); refused in a static ability, as `enteredThisTurn` is, and for a zone other than the battlefield.
+   */
+  readonly attackedThisTurn?: true;
+  /**
    * "Destroy target creature that dealt damage to you this turn" (Otherworldly Escort, CR 120.3, 400.7): the permanent dealt damage this turn (combat or not, damage that was prevented
    * excluded) to the controller of the ability or spell the filter is read for, and is still the same object as it dealt it. Read from the turn log where the filter is matched against
    * the game (a target slot, an `each` selector); refused in a static ability, as `enteredThisTurn` is, and for a zone other than the battlefield.

@@ -414,6 +414,8 @@ import { YOU_MAY_HAVE_EFFECT_RULES } from './you-may-have';
 
 /** What "tap" and "untap" act on: a permanent, `~`, or "it" (stage P15). */
 const TAP_OPERANDS = [
+  // Issue 77 (Own the Day, CR 508.1): "untap all creatures that attacked this turn", before the plain "all creatures".
+  'noun.all-attacked-this-turn',
   ...SELF_OR_PERMANENT_OPERANDS,
   'noun.it',
   // Stage P31 (D-140): "tap enchanted creature" (the permanent the Aura is attached to).
@@ -1771,6 +1773,7 @@ function tapRule(verb: 'tap' | 'untap'): ReturnType<typeof defineRule<Clauses>> 
             'untap another target artifact',
             'untap target Forest',
             'untap that land',
+            'untap all creatures that attacked this turn',
           ],
     rejects:
       verb === 'tap'
