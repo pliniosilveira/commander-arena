@@ -140,6 +140,7 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 
 One line per known limit, at most 40 words; delete the line in the change that fixes it. Behaviour follows the Comprehensive Rules; a disagreeing ruling is a bug to report.
 
+- Ixhel, Scion of Atraxa: the controller exiles the top card of each poisoned opponent's library, not that opponent; same result with no choices, and not yet distinguishable by effects that care who exiles.
 - "Must be blocked by exactly one creature if able" (Nacatl War-Pride): the engine accepts the exceptions of CR 509.1c, but the block prompt and the AI allow at most one blocker even when no single block is possible.
 - Jinnie Fay's choice of Cats or Dogs is not asked for tokens a "would die" replacement or a mana ability's rider makes: it declines. Alms Collector does not split a draw that "draw two instead" already replaced.
 - "~ and at least two other creatures attacked this combat" (Kytheon): a creature removed from combat is no longer counted. CR 508.1 and 506.1 text unchecked (CR file missing).

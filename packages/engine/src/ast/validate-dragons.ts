@@ -48,6 +48,8 @@ export function checkDragonsEffect(
           owner !== 'triggerPlayer' &&
           owner !== 'triggerDamagedPlayers' &&
           owner !== 'eachOpponent' &&
+          // Ixhel, Scion of Atraxa: "each opponent who has three or more poison counters exiles the top card of their library".
+          owner !== 'playersWithPoison' &&
           // Mind's Dilation (CR 608.2h): "that player exiles the top card of their library" in a cast trigger: the controller of the spell that was cast, from last-known information.
           !(
             e.from.kind === 'controllerOf' &&
@@ -309,6 +311,27 @@ export function checkDragonsEffect(
             out,
             `${path}.duringTurnsAttackedWithCommander`,
             'a permission for turns of a commander attack lasts while exiled and is not castOnly',
+          );
+        }
+      }
+      // Neyali, Suns' Vanguard (CR 111.1, 508.1): "during any turn you attacked with a token": as the commander form, it lasts while exiled and is to play; the two forms are not combined.
+      if (e.duringTurnsAttackedWithToken !== undefined) {
+        if (e.duringTurnsAttackedWithToken !== true) {
+          issue(
+            out,
+            `${path}.duringTurnsAttackedWithToken`,
+            'duringTurnsAttackedWithToken must be true when present',
+          );
+        }
+        if (
+          e.lasts !== 'whileExiled' ||
+          e.castOnly !== undefined ||
+          e.duringTurnsAttackedWithCommander !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.duringTurnsAttackedWithToken`,
+            'a permission for turns of a token attack lasts while exiled, is not castOnly and is not combined with the commander form',
           );
         }
       }
@@ -700,6 +723,19 @@ export function checkDragonsEffect(
           out,
           `${path}.symbol`,
           `a symbol of mana paid any number of times, not ${JSON.stringify(e.symbol)}`,
+        );
+      }
+      if (
+        e.plus !== undefined &&
+        (!Array.isArray(e.plus) ||
+          e.plus.length === 0 ||
+          e.symbol !== '1' ||
+          !e.plus.every((s) => typeof s === 'string' && /^(?:\d+|[WUBRGC])$/.test(s)))
+      ) {
+        issue(
+          out,
+          `${path}.plus`,
+          'the mana paid once besides X is numbers and colors, and goes with a generic {1} symbol',
         );
       }
       if (e.paid !== undefined) {

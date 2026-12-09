@@ -227,6 +227,11 @@ export interface GameObject {
    */
   readonly exileIfDiesTurn?: number;
   /**
+   * The numbers this permanent noted (`notesExiledManaValue`, Bell Borca, Spectral Sergeant; CR 202.3): the greatest mana value among the cards put into exile this turn (`turn` is
+   * `TurnState.number`) while it was on the battlefield. Not a copiable value; a new object after any zone change (CR 400.7) has none. Read through `greatestNoted`.
+   */
+  readonly exileNotes?: { readonly turn: number; readonly greatest: number };
+  /**
    * Present (true) on an emblem (CR 114, D-201): an object in the command zone of the player who got it (`owner` and `controller`), with no characteristics but
    * the abilities its `token` record gives it, which work from there (CR 114.4): `derive` reads its static abilities and `findTriggers` its triggered ones.
    * It is not a card and not a permanent, never leaves the command zone (CR 114.5) and is not a token that ceases to exist there (CR 704.5d is about the
@@ -816,6 +821,11 @@ export interface StackData {
    * (D-491): the ids they had, which the amount and the condition `sacrificedAsCost` count (absent when none was). Absent for every other object.
    */
   readonly sacrificedAsCost?: readonly ObjectId[];
+  /**
+   * For an activated ability whose cost paid life (CR 118.3, 119.4, 602.2b): how much, which the `activatesAbility` trigger's `lifePaidAsCost` and its "that much" (`triggerDamage`) read.
+   * Absent when no life was paid. Life paid for the mana of a mana ability is no cost of this ability.
+   */
+  readonly lifePaidAsCost?: number;
   /**
    * For an activated ability whose cost discarded cards from the hand (CR 602.2b, 701.9a): the ids the cards have after the discard (in the graveyard, or in exile for madness), which
    * the condition `discardedAsCostMatches` reads (from last-known information once they have moved on, CR 113.7a). Absent for every other object.
@@ -2168,6 +2178,8 @@ export type Instruction =
       readonly elseAnyToHand?: true;
       /** Every card of the top is revealed to everyone (`revealAll`, D-396, CR 701.20a): "Reveal the top five cards of your library". */
       readonly revealAll?: true;
+      /** `lookAtTop.movedIsRest`: the cards put into the graveyard are what `moved` names, not the cards taken. */
+      readonly movedIsRest?: true;
       /** With `revealAll`: the cards have been revealed (the event came out), so the instruction asks the question now (D-396). */
       readonly revealed?: true;
       /** "... and up to one Elf card from among them into your hand" (`take.alsoHand`, Bounty of Skemfar): after the take, one more card this filter matches may go into the hand. */
@@ -3001,6 +3013,8 @@ export interface ThisWayCounts {
   readonly returned?: number;
   /** The nontoken creatures the controller of the effect controlled that a `destroy` destroyed (D-230). */
   readonly destroyedOwnNontoken?: number;
+  /** The creatures, tokens included, the controller of the effect controlled that a `destroy` destroyed (CR 701.8, 608.2h: "the number of creatures you controlled that were destroyed this way"). */
+  readonly destroyedOwnCreatures?: number;
   /** The nontoken creatures a `destroy` destroyed, whoever controlled them (CR 701.8, 608.2h: "for each nontoken creature destroyed this way"). */
   readonly destroyedNontokenCreatures?: number;
   /** The nonartifact creatures a `destroy` destroyed, tokens included, as they were as they were destroyed (CR 701.8, 608.2h: "the number of nonartifact creatures destroyed this way"). */
@@ -3215,6 +3229,8 @@ export type ContinuousChange =
       readonly castOnly?: true;
       /** "During any turn you attacked with a commander, you may play those cards" (`mayPlay.duringTurnsAttackedWithCommander`, issue 101): usable only in a turn the seat declared a commander as an attacker. */
       readonly whenAttackedWithCommander?: true;
+      /** "During any turn you attacked with a token, you may play that card" (`mayPlay.duringTurnsAttackedWithToken`, Neyali, Suns' Vanguard): usable only in a turn the seat declared a token as an attacker. */
+      readonly whenAttackedWithToken?: true;
       /**
        * "You may cast that card this turn without paying its mana cost" (`mayCast.free`, Lorehold group 2, CR 118.9): the card is cast for no mana cost, as the alternative cost `free`
        * (the plain cast, paying the mana cost, is not allowed by this permission). With `castOnly` (Lorehold group 2), or without it (`mayPlay.free`, Lobelia, Defender of Bag End: a land card
@@ -3861,7 +3877,12 @@ export interface TurnLog {
    * creature that attacks in two combat phases appears twice. A creature put onto the battlefield attacking was never declared and is not here (CR 508.4).
    * Kept by the id the creature had as it attacked, so that a creature that has died since still counts for "you attacked with three or more creatures this turn".
    */
-  readonly attackedWith: readonly { readonly object: ObjectId; readonly seat: SeatId }[];
+  readonly attackedWith: readonly {
+    readonly object: ObjectId;
+    readonly seat: SeatId;
+    /** The creature was a token as it was declared (Neyali, Suns' Vanguard: "during any turn you attacked with a token"); a token that has left the battlefield has ceased to exist, so this is kept here. */
+    readonly token?: true;
+  }[];
   /**
    * Each player a creature was declared as an attacker attacking this turn (D-269, CR 508.6: a player has "attacked [a player]" if they declared
    * creatures as attackers attacking that player), in order: the creature and the player. A creature that attacks a planeswalker or a battle attacks

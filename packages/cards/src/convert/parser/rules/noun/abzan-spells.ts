@@ -149,7 +149,46 @@ export const NOUN_ANY_NUMBER_TARGET_OPPONENTS = defineRule<IrNoun>({
   ),
 });
 
+/**
+ * `noun.any-number-target-opponents-chosen`: "any number of target opponents" with no "each" after it (Call the Coppercoats, CR 115.1, 102.2, 601.2c): the opponents a sentence of its own
+ * chooses ("Choose any number of target opponents."), which a later sentence names as "those opponents". One slot of targets, none at least and every opponent at most (the engine's
+ * `anyNumber` player slot). Not read: the "each" form (`noun.any-number-target-opponents`), a number, "up to", "players", the singular, "other".
+ */
+export const NOUN_ANY_NUMBER_TARGET_OPPONENTS_CHOSEN = defineRule<IrNoun>({
+  id: 'noun.any-number-target-opponents-chosen',
+  family: 'noun',
+  leading: ['any'],
+  cites: ['CR 115.1 (Targets)', 'CR 102.2 (Players)', 'CR 601.2c (Casting Spells)'],
+  examples: ['any number of target opponents', 'Any number of target opponents'],
+  rejects: [
+    'any number of target opponents each',
+    'any number of target opponent',
+    'any number of target players',
+    'any number of opponents',
+    'up to two target opponents',
+    'any number of other target opponents',
+    'any number of target opponents and',
+  ],
+  parse: node<string, IrNoun>(
+    'noun.any-number-target-opponents-chosen',
+    map(
+      pattern(new RegExp(`any number of target opponents(?! each)${BOUNDARY}`, 'iu')),
+      (m) => m[0],
+    ),
+    (raw) => ({
+      kind: 'noun',
+      det: 'target',
+      filter: { player: 'opponent', raw },
+      upTo: false,
+      plural: true,
+      other: false,
+      anyNumber: true,
+    }),
+  ),
+});
+
 export const ABZAN_SPELLS_NOUN_RULES = [
+  NOUN_ANY_NUMBER_TARGET_OPPONENTS_CHOSEN,
   NOUN_ANY_NUMBER_TARGET_OPPONENTS,
   NOUN_ALL_WITH_POWER_AT_LEAST_CHOSEN_NUMBER,
   NOUN_ANY_NUMBER_TARGET_GRAVEYARD_CARDS_TOTAL_POWER,

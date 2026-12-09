@@ -18,6 +18,7 @@ import { FAE_DOMINION_AMOUNT_RULES } from './fae-dominion';
 import { FEATHER_G1_AMOUNT_RULES } from './feather-g1';
 import { FLINT_AMOUNT_RULES } from './flint';
 import { GALADRIEL_G2_AMOUNT_RULES } from './galadriel-g2';
+import { GREATEST_NOTED_AMOUNT_RULES } from './greatest-noted';
 import { HALF_X_AMOUNT_RULES } from './half-x';
 import { HAND_OF_THAT_PLAYER_AMOUNT_RULES } from './hand-of-that-player';
 import { HASHATON_G2_AMOUNT_RULES } from './hashaton-group-2';
@@ -35,10 +36,12 @@ import { AMOUNT_FOR_EACH_COLOR_SPENT, AMOUNT_FOR_EACH_MANA_SPENT } from './mana-
 import { NUMBER_LEADING, NUMBER_WORDS } from './number-words';
 import { OPPONENTS_BELOW_HALF_LIFE_AMOUNT_RULES } from './opponents-below-half-life';
 import { OPPONENTS_WHO_CONTROL_AMOUNT_RULES } from './opponents-who-control';
+import { OPPONENTS_WITH_POISON_AMOUNT_RULES } from './opponents-with-poison';
 import { PARTY_AMOUNT_RULES } from './party';
 import { PLAYERS_LOST_AMOUNT_RULES } from './players-lost';
 import { PLAYERS_WHO_AMOUNT_RULES } from './players-who';
 import { PLAYERS_WITH_COUNT_AMOUNT_RULES } from './players-with-count';
+import { POISON_COUNTERS_AMOUNT_RULES } from './poison-counters';
 import { QUANDRIX_G_AMOUNT_RULES } from './quandrix-g';
 import { SPELLS_CAST_EACH_AMOUNT_RULES } from './spells-cast-each';
 import { THAT_NUMBER_AMOUNT_RULES } from './that-number';
@@ -535,7 +538,11 @@ export const AMOUNT_RULES = [
   ...PLAYERS_WITH_COUNT_AMOUNT_RULES,
   ...OPPONENTS_BELOW_HALF_LIFE_AMOUNT_RULES,
   ...PLAYERS_LOST_AMOUNT_RULES,
+  // Corrupting Influence deck, group 1: "for each poison counter your opponents have", "... its controller has".
+  ...POISON_COUNTERS_AMOUNT_RULES,
   ...OPPONENTS_WHO_CONTROL_AMOUNT_RULES,
+  // Corrupted (Wurmquake, Glissa's Retriever): "for each opponent with three or more poison counters".
+  ...OPPONENTS_WITH_POISON_AMOUNT_RULES,
   ...CHOSEN_PLAYER_LEAD_AMOUNT_RULES,
   // Lock and Load (issue 121): "for each other instant and sorcery spell you've cast this turn".
   AMOUNT_FOR_EACH_OTHER_SPELL_CAST,
@@ -543,6 +550,8 @@ export const AMOUNT_RULES = [
   ...EXPERIENCE_AMOUNT_RULES,
   // Party (CR 700.8): "for each creature in your party".
   ...PARTY_AMOUNT_RULES,
+  // Bell Borca, Spectral Sergeant: "equal to the greatest number noted for it this turn".
+  ...GREATEST_NOTED_AMOUNT_RULES,
   AMOUNT_NUMBER,
   AMOUNT_X,
   AMOUNT_ARTICLE,

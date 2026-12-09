@@ -204,6 +204,9 @@ function thisWayPhrase(what: ThisWayKind): string {
       return 'the number of permanents you sacrificed this way';
     case 'destroyed':
       return 'the number of permanents destroyed this way';
+    case 'destroyedOwnCreatures':
+      // Kaya's Wrath: the creatures the controller controlled that the destroy really destroyed.
+      return 'the number of creatures you controlled that were destroyed this way';
     case 'exiledCreatures':
       // Issue 81 (Mass Polymorph): the creatures an earlier exile exiled, tokens included.
       return 'the number of creatures exiled this way';

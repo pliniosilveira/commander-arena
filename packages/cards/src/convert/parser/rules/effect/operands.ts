@@ -143,6 +143,9 @@ export const DAMAGE_RECIPIENTS = [
 const NEXT_CLAUSE_VERB =
   /^ (?:gains?|loses?|draws?|discards?|mills?|sacrifices?|creates?|investigates?|puts?|deals?|becomes?|may|can|controls?|adds?|returns?|exiles?|destroys?|shuffles?|scry|scries|surveils?)(?![\p{L}\p{N}])/iu;
 
+/** "~ deals" and "it deals" after a list item: the item is the subject of a damage clause, which follows the list. */
+const SELF_DEALS = /^ deals?(?![\p{L}\p{N}])/iu;
+
 /** Refuses an operand the verb cannot take, failing at the words that were refused. */
 export interface Restriction {
   readonly accept: (noun: IrNoun) => boolean;
@@ -168,7 +171,11 @@ export function operands(
     const player =
       ['you', 'eachPlayer', 'eachOpponent'].includes(r.value.det) ||
       (r.value.det === 'target' && r.value.filter.player !== undefined);
-    return player && NEXT_CLAUSE_VERB.test(ctx.text.slice(r.pos)) ? fail(ctx, pos) : r;
+    // Ashling the Pilgrim: "remove all +1/+1 counters from ~, and ~ deals that much damage ...": the permanent that deals the damage is the subject of the next clause, not a second operand.
+    const dealer =
+      (r.value.det === 'self' || r.value.det === 'anaphor') &&
+      SELF_DEALS.test(ctx.text.slice(r.pos));
+    return (player && NEXT_CLAUSE_VERB.test(ctx.text.slice(r.pos))) || dealer ? fail(ctx, pos) : r;
   };
   const item =
     restriction === undefined

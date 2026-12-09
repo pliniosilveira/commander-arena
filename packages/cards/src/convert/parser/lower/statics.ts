@@ -475,6 +475,9 @@ function effectOf(
     case 'allColors':
       // CR 604.3: a characteristic-defining ability, said of the permanent itself.
       return subject.kind === 'this' ? ok({ kind: 'allColors' }) : failure(at);
+    case 'notesExiledManaValue':
+      // CR 202.3 (Bell Borca, Spectral Sergeant): said of the permanent itself.
+      return subject.kind === 'this' ? ok({ kind: 'notesExiledManaValue' }) : failure(at);
     case 'cantHaveCounters':
       // CR 122.6, 101.2 (Hashaton deck group 3, D-380): the permanents the subject names can't have counters of the kind put on them: a group, `~` or the attached permanent.
       return subject.kind === 'filter' || subject.kind === 'this' || subject.kind === 'attached'
@@ -722,9 +725,11 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
           ? 'amount:lifeTotalOf'
           : effect.count.kind === 'partySize'
             ? 'amount:partySize'
-            : effect.count.kind === 'cardTypesAmong'
-              ? 'amount:cardTypesAmong'
-              : 'amount:countOf',
+            : effect.count.kind === 'greatestNoted'
+              ? 'amount:greatestNoted'
+              : effect.count.kind === 'cardTypesAmong'
+                ? 'amount:cardTypesAmong'
+                : 'amount:countOf',
       ];
     case 'grantKeyword':
       // D-186: riot is read by the engine from the group's static ability as a permanent enters, and listed as a keyword of its own.
@@ -819,6 +824,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:costIncrease', 'static:abilityCostIncrease'];
     case 'abilityCostReduction':
     case 'firstTargetingAbilityCostReduction':
+    case 'boastAbilityCostReduction':
     case 'graveyardAbilityCostReduction':
     case 'permanentAbilityCostReduction':
     case 'creatureAbilityCostReductionByPower':
@@ -912,6 +918,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:opponentsCantWin'];
     case 'opponentsSkipExtraTurns':
       return ['static:opponentsSkipExtraTurns'];
+    case 'playersSkipExtraTurns':
+      return ['static:playersSkipExtraTurns'];
     case 'cantGainLife':
       return ['static:cantGainLife'];
     case 'damageCantBePrevented':
@@ -932,6 +940,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:cantBeSacrificed'];
     case 'allColors':
       return ['static:allColors'];
+    case 'notesExiledManaValue':
+      return ['static:notesExiledManaValue'];
     case 'combatCreatureLimit':
       return ['static:combatCreatureLimit'];
     case 'drawLimit':
@@ -2145,6 +2155,27 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   // "Equip abilities you activate that target enchanted creature cost {3} less to activate." (Danitha group 3, D-428, CR 601.2f, 602.2b, 702.6a).
   if (first.kind === 'abilityCostReduction')
     return lowerAbilityCostReduction(ability, first, more.length, ctx);
+  // "Boast abilities you activate cost {1} less to activate for each Dragon you control." (Draconic Destruction group 4, Dragonkin Berserker, CR 702.142a, 601.2f, 602.2b).
+  if (first.kind === 'boastAbilityCostReduction') {
+    const { statement } = ability;
+    if (more.length > 0 || statement.condition !== undefined || statement.also !== undefined) {
+      return failure(ability);
+    }
+    const blocked = missingFeatures(['ability:static', 'static:abilityCostReduction']);
+    if (blocked.length > 0) return failure(ability, blocked);
+    const amount = lowerAmount(first.amount, ctx, ability.rule);
+    if (!amount.ok) return amount;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'static',
+          static: { kind: 'abilityCostReduction', abilities: 'boast', amount: amount.value },
+        },
+      ],
+      rule: ability.rule,
+    };
+  }
   // "The first activated ability you activate during your turn that targets a creature you control costs {2} less to activate." (Limit Break deck, Professor Hojo, CR 601.2f, 602.2b).
   if (first.kind === 'firstTargetingAbilityCostReduction') {
     const { statement } = ability;
@@ -2603,6 +2634,7 @@ export const STATIC_NEEDS: readonly FeatureRef[] = [
   'static:cantHaveCounters',
   'static:cantBeSacrificed',
   'static:allColors',
+  'static:notesExiledManaValue',
   'ability:functionsInGraveyard',
   'ability:staticCondition',
   'staticSubject:this',

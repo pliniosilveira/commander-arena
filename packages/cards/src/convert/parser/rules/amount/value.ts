@@ -49,6 +49,7 @@ import { TIMES_KICKED_VALUE } from './kicked';
 import { COLORS_AMONG_VALUE } from './korvold';
 import { MANA_SPENT_AMOUNT } from './mana-spent';
 import { NUMBER_OF_OPPONENTS_WHO_CONTROL } from './opponents-who-control';
+import { NUMBER_OF_OPPONENTS_WITH_POISON } from './opponents-with-poison';
 import { PARTY_SIZE_VALUE } from './party';
 import { NUMBER_OF_PLAYERS_WHO } from './players-who';
 import { SPELL_COLORS_AMOUNT } from './spells-cast-each';
@@ -802,6 +803,8 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     NUMBER_OF_OPPONENTS_WITH_MORE,
     // Counter Blitz deck, group C (Summon: Yojimbo): "the number of opponents who control a creature with power 4 or greater".
     NUMBER_OF_OPPONENTS_WHO_CONTROL,
+    // Corrupted (Glissa's Retriever): "the number of opponents who have three or more poison counters".
+    NUMBER_OF_OPPONENTS_WITH_POISON,
     COMMANDER_MANA_VALUE,
     STAT_OF(rule),
     MANA_VALUE_OF(rule),

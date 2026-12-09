@@ -278,6 +278,16 @@ export function checkAngelsTrigger(t: Trigger, path: string, out: AstIssue[]): b
       if (t.includesSource === true && t.who !== 'you') {
         issue(out, `${path}.includesSource`, "includesSource is about the creatures of 'you'");
       }
+      if (t.includesEquipped !== undefined && t.includesEquipped !== true) {
+        issue(out, `${path}.includesEquipped`, 'includesEquipped is true when present');
+      }
+      if (t.includesEquipped === true && (t.who !== 'any' || t.includesSource === true)) {
+        issue(
+          out,
+          `${path}.includesEquipped`,
+          "includesEquipped is about the creatures of 'any' and does not go with includesSource",
+        );
+      }
       if (t.attackingYourOpponents !== undefined && t.attackingYourOpponents !== true) {
         issue(out, `${path}.attackingYourOpponents`, 'attackingYourOpponents is true when present');
       }
@@ -672,6 +682,7 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
     case 'cantLoseGame':
     case 'opponentsCantWin':
     case 'opponentsSkipExtraTurns': // CR 614.10: no field
+    case 'playersSkipExtraTurns': // CR 614.10: no field
       return true;
     case 'playerProtection':
       // CR 702.16 (D-376): the chosen card type (the card must ask the question, `validate-chosen.ts`) or card types it names.
@@ -734,6 +745,9 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
           'opponentSearchTopOnly searches a whole number of cards, one or more',
         );
       }
+      return true;
+    case 'notesExiledManaValue':
+      // CR 202.3: said of the permanent itself, with nothing to check.
       return true;
     case 'cantBeSacrificed':
       // CR 701.21a: said of the permanent itself, with nothing to check.

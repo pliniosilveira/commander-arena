@@ -2,11 +2,11 @@
  * Static rule of Call for Unity (Food and Fellowship deck): "Creatures you control get +1/+1 for each unity counter on ~." (CR 122.1, 613.4c, 611.3a), and of Gavel of the Righteous
  * (Counter Intelligence deck): "Equipped creature gets +1/+1 for each counter on ~." (every kind of counter).
  */
-import { choice, fail, optional, pattern, quiet, sequence } from '../../combinators';
+import { choice, fail, map, optional, pattern, quiet, sequence } from '../../combinators';
 import type { IrNoun, IrStatic } from '../../ir/types';
 import { defineRule, family } from '../registry';
 import { staticOf } from './angels-words';
-import { areTypes } from './grants';
+import { areTypes, HAS_WHAT } from './grants';
 
 const SINGULAR_SUBJECTS = ['noun.self', 'noun.attached-permanent'];
 const PLURAL_SUBJECTS = ['noun.plain-permanents', 'noun.other-permanents'];
@@ -33,6 +33,9 @@ export const STATIC_PT_COUNTERS_ON_SOURCE = defineRule<IrStatic>({
     '~ gets +0/+1 for each charge counter on ~.',
     // Reaper's Scythe: what an Equipment gives, worked out from its own counters (CR 301.5a, 613.4c), and a type added (CR 205.1b).
     'Equipped creature gets +1/+1 for each soul counter on ~ and is an Assassin in addition to its other types.',
+    // Mace of the Valiant: a keyword the Equipment gives besides.
+    'Equipped creature gets +1/+1 for each charge counter on ~ and has vigilance.',
+    'Creatures you control get +1/+1 for each unity counter on ~ and have flying.',
     'Enchanted creature gets +1/+1 for each unity counter on ~.',
     // Gavel of the Righteous: every counter on the Equipment, whatever its kind.
     'Equipped creature gets +1/+1 for each counter on ~.',
@@ -51,18 +54,36 @@ export const STATIC_PT_COUNTERS_ON_SOURCE = defineRule<IrStatic>({
     'Creatures you control get +1/+1 for each counters on ~.',
     'Creatures you control get +1/+1 for each creature counter on ~.',
     'Creatures you control get +1/+1 for each unity counter on ~ until end of turn.',
-    'Creatures you control get +1/+1 for each unity counter on ~ and have flying.',
-    'Equipped creature gets +1/+1 for each soul counter on ~ and has flying.',
+    'Equipped creature gets +1/+1 for each soul counter on ~ and have flying.',
+    'Creatures you control get +1/+1 for each unity counter on ~ and has flying.',
   ],
   parse: (ctx, pos) => {
     const verb = (only: readonly string[], gets: string) =>
       sequence(quiet(family<IrNoun>('noun', { only })), pattern(new RegExp(` ${gets} `, 'u')));
     const subject = choice(verb(SINGULAR_SUBJECTS, 'gets'), verb(PLURAL_SUBJECTS, 'get'))(ctx, pos);
     if (!subject.ok) return subject;
+    // Mace of the Valiant: "... and has vigilance", what the subject has besides (CR 613.1f), with the verb of the subject.
+    const singular = subject.value[1][0].trim() === 'gets';
+    const andHas = map(
+      sequence(
+        pattern(singular ? /(?: and |, and |, )has /iu : /(?: and |, and |, )have /iu),
+        HAS_WHAT,
+      ),
+      ([, what]) => what,
+    );
     const r = sequence(
       pattern(/\+([01])\/\+([01])(?![\p{L}\p{N}/])/u),
       pattern(/ for each (?:([+-]\d+\/[+-]\d+|[a-z]+) )?counter on ~(?![\p{L}\p{N}])/u),
-      optional(sequence(pattern(/(?: and |, and |, )/iu), quiet(areTypes(false))), null),
+      optional(
+        choice(
+          map(
+            sequence(pattern(/(?: and |, and |, )/iu), quiet(areTypes(false))),
+            ([, what]) => what,
+          ),
+          andHas,
+        ),
+        null,
+      ),
       pattern(/\./u),
     )(ctx, subject.pos);
     if (!r.ok) return r;
@@ -88,7 +109,7 @@ export const STATIC_PT_COUNTERS_ON_SOURCE = defineRule<IrStatic>({
             toughness: toughness === 1,
             ...(counter === undefined ? {} : { counter }),
           },
-          ...(tail ? tail[1] : []),
+          ...(tail ?? []),
         ],
         pos,
         r.pos,

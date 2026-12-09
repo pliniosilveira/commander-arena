@@ -130,6 +130,11 @@ export const GET_EMBLEM: Lowering<IrClause, Effects> = {
     if (quoted?.kind !== 'quoted') return failure(clause);
     const abilities = lowerEmblemAbilities(quoted, ctx);
     if (!abilities.ok) return abilities;
+    // "... with "A" and "B"" (Sarkhan, the Dragonspeaker): the emblem has the abilities of both quotes.
+    const second = arg(clause, 'emblemSecond');
+    if (second !== undefined && second.kind !== 'quoted') return failure(clause);
+    const more = second === undefined ? undefined : lowerEmblemAbilities(second, ctx);
+    if (more !== undefined && !more.ok) return more;
     // "Target opponent gets an emblem with ..." (Ob Nixilis Reignited): the player the clause names gets it.
     const who = arg(clause, 'who');
     if (who !== undefined && who.kind !== 'noun') return failure(clause);
@@ -137,8 +142,8 @@ export const GET_EMBLEM: Lowering<IrClause, Effects> = {
     if (player !== undefined && !player.ok) return player;
     const effect: Effect = {
       kind: 'createEmblem',
-      abilities: [...abilities.value],
-      text: quoted.text ?? '',
+      abilities: [...abilities.value, ...(more === undefined ? [] : more.value)],
+      text: [quoted.text ?? '', second?.text ?? ''].filter((t) => t !== '').join('\n'),
       ...(player === undefined ? {} : { player: player.value }),
     };
     return { ok: true, value: [effect], rule: clause.rule };

@@ -538,6 +538,92 @@ const TAKE_CLAUSE: Parser<TakeClause> = choice(
   ),
 );
 
+/** The count of cards looked at by `effect.look-take`: a number of two or more, or "X ... where X is ..." (Seismic Sense). */
+const COUNTED_OR_WHERE_X: Parser<IrArg> = choice(
+  map(sequence(AT_LEAST(2), literal(' cards of your library. you may reveal ')), ([n]): IrArg => n),
+  map(
+    sequence(
+      literal('x cards of your library, '),
+      family<IrAmount>('amount', { only: ['amount.where-x'] }),
+      literal('. you may reveal '),
+    ),
+    ([, n]): IrArg => n,
+  ),
+);
+
+/** The three sentences of a `lookTake` ("look at the top N cards of your library. You may reveal a <kind> card from among them and put it into your hand. Put the rest ...", CR 401.2, 701.20a), with the way the count is read. */
+export function lookTakeParse(id: string, count: Parser<IrArg>) {
+  return single(
+    id,
+    sequence(
+      literal('look at the top '),
+      count,
+      TAKE_CLAUSE,
+      // "Then put the rest on the bottom of your library in any order." (Ancient Stirrings): the same third sentence, with a leading "Then" (CR 608.2c: in the order written).
+      choice(literal('. put the rest '), literal('. then put the rest ')),
+      spanned(
+        choice(
+          // "on the bottom in a random order" is the wording of the newer cards (stage P32).
+          map(
+            pattern(/on the bottom (?:of your library )?in a random order(?![\p{L}\p{N}])/iu),
+            () => 'bottomRandom' as const,
+          ),
+          // "in any order" (CR 401.4: the player who owns the cards chooses the order, which stays hidden): the engine's `bottomChosen`.
+          map(
+            pattern(/on the bottom of your library in any order(?![\p{L}\p{N}])/iu),
+            () => 'bottomChosen' as const,
+          ),
+          map(literal('into your graveyard'), () => 'graveyard' as const),
+        ),
+      ),
+    ),
+    ([, count, { take, atMost, where, anyNumber }, , rest]) => ({
+      verb: 'lookTake',
+      args: {
+        count,
+        take,
+        // Set when the rest go to the graveyard; the bottom in a random order otherwise.
+        toGraveyard: {
+          kind: 'flag',
+          value: rest.value === 'graveyard',
+          span: rest.span,
+          rule: id,
+        },
+        // Set when the rest go on the bottom in an order the player chooses (CR 401.4).
+        ...(rest.value === 'bottomChosen'
+          ? {
+              chosenOrder: {
+                kind: 'flag' as const,
+                value: true,
+                span: rest.span,
+                rule: id,
+              },
+            }
+          : {}),
+        // Set when the card taken goes onto the battlefield; into the hand otherwise.
+        ontoBattlefield: {
+          kind: 'flag',
+          value: where.value.toLowerCase() === 'onto the battlefield',
+          span: where.span,
+          rule: id,
+        },
+        ...(atMost === null ? {} : { manaValueAtMost: atMost }),
+        // "any number of cards of the chosen type ... the revealed cards" (For the Ancestors): every card that matches may be taken.
+        ...(anyNumber
+          ? {
+              anyNumber: {
+                kind: 'flag' as const,
+                value: true,
+                span: take.span,
+                rule: id,
+              },
+            }
+          : {}),
+      },
+    }),
+  );
+}
+
 /**
  * `effect.look-take`: "look at the top six cards of your library. You may reveal an artifact card from among them and put it into your
  * hand. Put the rest on the bottom of your library in a random order" (stage P31, D-140, CR 401.2, 701.20a: revealing shows the card,
@@ -599,89 +685,7 @@ export const EFFECT_LOOK_TAKE = defineRule<Clauses>({
     'look at the top six cards of your library. You may reveal a Dragon or Elf creature card from among them and put it into your hand. Put the rest on the bottom of your library in a random order',
     'look at the top six cards of your library. You may reveal an instant, sorcery, or sorcery card from among them and put it into your hand. Put the rest on the bottom of your library in a random order',
   ],
-  parse: single(
-    'effect.look-take',
-    sequence(
-      literal('look at the top '),
-      // "X cards of your library, where X is the number of lands you control" (Seismic Sense): X is read as the effect resolves.
-      choice(
-        map(
-          sequence(AT_LEAST(2), literal(' cards of your library. you may reveal ')),
-          ([n]): IrArg => n,
-        ),
-        map(
-          sequence(
-            literal('x cards of your library, '),
-            family<IrAmount>('amount', { only: ['amount.where-x'] }),
-            literal('. you may reveal '),
-          ),
-          ([, n]): IrArg => n,
-        ),
-      ),
-      TAKE_CLAUSE,
-      // "Then put the rest on the bottom of your library in any order." (Ancient Stirrings): the same third sentence, with a leading "Then" (CR 608.2c: in the order written).
-      choice(literal('. put the rest '), literal('. then put the rest ')),
-      spanned(
-        choice(
-          // "on the bottom in a random order" is the wording of the newer cards (stage P32).
-          map(
-            pattern(/on the bottom (?:of your library )?in a random order(?![\p{L}\p{N}])/iu),
-            () => 'bottomRandom' as const,
-          ),
-          // "in any order" (CR 401.4: the player who owns the cards chooses the order, which stays hidden): the engine's `bottomChosen`.
-          map(
-            pattern(/on the bottom of your library in any order(?![\p{L}\p{N}])/iu),
-            () => 'bottomChosen' as const,
-          ),
-          map(literal('into your graveyard'), () => 'graveyard' as const),
-        ),
-      ),
-    ),
-    ([, count, { take, atMost, where, anyNumber }, , rest]) => ({
-      verb: 'lookTake',
-      args: {
-        count,
-        take,
-        // Set when the rest go to the graveyard; the bottom in a random order otherwise.
-        toGraveyard: {
-          kind: 'flag',
-          value: rest.value === 'graveyard',
-          span: rest.span,
-          rule: 'effect.look-take',
-        },
-        // Set when the rest go on the bottom in an order the player chooses (CR 401.4).
-        ...(rest.value === 'bottomChosen'
-          ? {
-              chosenOrder: {
-                kind: 'flag' as const,
-                value: true,
-                span: rest.span,
-                rule: 'effect.look-take',
-              },
-            }
-          : {}),
-        // Set when the card taken goes onto the battlefield; into the hand otherwise.
-        ontoBattlefield: {
-          kind: 'flag',
-          value: where.value.toLowerCase() === 'onto the battlefield',
-          span: where.span,
-          rule: 'effect.look-take',
-        },
-        ...(atMost === null ? {} : { manaValueAtMost: atMost }),
-        // "any number of cards of the chosen type ... the revealed cards" (For the Ancestors): every card that matches may be taken.
-        ...(anyNumber
-          ? {
-              anyNumber: {
-                kind: 'flag' as const,
-                value: true,
-                span: take.span,
-                rule: 'effect.look-take',
-              },
-            }
-          : {}),
-      },
-    }),
-  ),
+  parse: lookTakeParse('effect.look-take', COUNTED_OR_WHERE_X),
 });
 
 /**

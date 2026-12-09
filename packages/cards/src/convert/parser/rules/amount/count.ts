@@ -72,6 +72,9 @@ const ITS_CONTROLLER_CONTROLS = pattern(new RegExp(` its controller controls${BO
  */
 const THAT_PLAYER_CONTROLS = pattern(new RegExp(` that player controls${BOUNDARY}`, 'iu'));
 
+/** " those opponents control" (Call the Coppercoats, CR 109.4, 608.2c): the permanents of the opponents an earlier sentence chose as targets, which the binding pass finds. */
+const THOSE_OPPONENTS_CONTROL = pattern(new RegExp(` those opponents control${BOUNDARY}`, 'iu'));
+
 /** " they control": the permanents of the player an earlier noun of the text names (see `battlefield`). */
 const THEY_CONTROL = pattern(new RegExp(` they control${BOUNDARY}`, 'iu'));
 
@@ -199,9 +202,14 @@ function battlefield(plural: boolean): Parser<{ filter: IrFilter; other: boolean
       const targeted = TARGET_PLAYER_CONTROLS(ctx, end);
       const itsController = targeted.ok ? null : ITS_CONTROLLER_CONTROLS(ctx, end);
       // Death Toll deck, group D (CR 109.4, 608.2c): "the greatest power among creatures they control": "they" is the player the text names before, which the binding pass finds.
-      const they = targeted.ok || itsController?.ok === true ? null : THEY_CONTROL(ctx, end);
+      const those =
+        targeted.ok || itsController?.ok === true ? null : THOSE_OPPONENTS_CONTROL(ctx, end);
+      const they =
+        targeted.ok || itsController?.ok === true || those?.ok === true
+          ? null
+          : THEY_CONTROL(ctx, end);
       const thatPlayer =
-        targeted.ok || itsController?.ok === true || they?.ok === true
+        targeted.ok || itsController?.ok === true || those?.ok === true || they?.ok === true
           ? null
           : THAT_PLAYER_CONTROLS(ctx, end);
       if (itsController?.ok === true) {
@@ -219,6 +227,11 @@ function battlefield(plural: boolean): Parser<{ filter: IrFilter; other: boolean
         };
         filter = { ...filter, controller: { noun: controller } };
         end = itsController.pos;
+      } else if (those?.ok === true) {
+        const player = family<IrNoun>('noun', { only: ['noun.those-opponents'] })(ctx, end + 1);
+        if (!player.ok) return fail(ctx, end);
+        filter = { ...filter, controller: { noun: player.value } };
+        end = those.pos;
       } else if (they?.ok === true) {
         const player = family<IrNoun>('noun', { only: ['noun.they'] })(ctx, end + 1);
         if (!player.ok) return fail(ctx, end);

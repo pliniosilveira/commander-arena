@@ -136,7 +136,11 @@ describe('amounts that read an object', () => {
       // CR 119.1 (Anya): +3/+3 for each opponent whose life total is less than half their starting life total.
       'opponentsBelowHalfStartingLife',
       'playersLost',
+      // CR 122.1: the poison counters of the opponents (Corrupting Influence deck).
+      'opponentsPoisonCounters',
       'affected',
+      // CR 122.1: each creature by its own controller's poison counters (Phyresis Outbreak).
+      'affectedControllerPoison',
       'half',
       'multiple',
       'minus',
@@ -185,6 +189,8 @@ describe('amounts that read an object', () => {
       'energyCounters',
       'damagedExcessThisTurn',
       'partySize',
+      // CR 604.3 (Bell Borca): "the greatest number noted for it this turn".
+      'greatestNoted',
       // D-638 (CR 601.2i): the instants and sorceries cast this turn.
       'spellsCastThisTurn',
       // D-646 (CR 202.3, 601.2i): the greatest mana value among the spells cast this turn.

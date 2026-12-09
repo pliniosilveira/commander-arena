@@ -159,6 +159,7 @@ export interface IrNoun extends IrNode {
     | 'lostLifeThisTurn' // "each opponent who lost life this turn" (CR 119.3): the players of the group `whoGroup` who lost life this turn
     | 'lifeBelowHalfStarting' // "each opponent whose life total is less than half their starting life total" (CR 119.1): the players of the group `whoGroup` below half the starting life total
     | 'playersWithTurnCount' // "each opponent who drew two or more cards this turn" (CR 121.1): the players of the group `whoGroup` whose count `turnCount` reaches the number this turn
+    | 'playersWithPoison' // "each opponent who has three or more poison counters" (CR 122.1): the players of the group `whoGroup` with at least `poisonAtLeast` poison counters
     | 'combatDamagedThisTurn' // "your opponents who were dealt combat damage by ~ or a Dragon this turn" (CR 120.2a): the players of the group `whoGroup` that source hurt
     | 'eachPlayerControllingMore' // "the number of players who control more lands than you" (CR 102.1): the other players with more battlefield permanents like `of` than the controller
     | 'eachPlayerWithFewerThanMost' // "each player who controls fewer lands than the player who controls the most lands" (CR 102.1): the players with fewer permanents like `of` than the player with the most
@@ -259,7 +260,9 @@ export interface IrNoun extends IrNode {
   readonly of?: IrNoun;
   /** `det` `playersWithTurnCount`: what is counted this turn, cards drawn or lands that entered under the player's control, and the least number that counts (CR 121.1, 400.7). */
   readonly turnCount?: { readonly what: 'cardsDrawn' | 'landsEntered'; readonly atLeast: number };
-  /** `det` `lostLifeThisTurn`, `playersWithTurnCount` and `combatDamagedThisTurn`: the group the players are of, every player or every opponent (CR 102.1, 102.2). */
+  /** `det` `playersWithPoison`: the least number of poison counters that counts (CR 122.1). */
+  readonly poisonAtLeast?: number;
+  /** `det` `lostLifeThisTurn`, `playersWithTurnCount`, `playersWithPoison` and `combatDamagedThisTurn`: the group the players are of, every player or every opponent (CR 102.1, 102.2). */
   readonly whoGroup?: 'eachPlayer' | 'eachOpponent';
   /** `det` `discardedThisWay`: "who discarded their hand this way" (CR 701.9a): the players whose discard of their hand ran, an empty hand included; `whoGroup` narrows them. */
   readonly discardedHand?: true;
@@ -286,6 +289,11 @@ export interface IrNoun extends IrNode {
    * most one target controlled by each opponent; the filter's controller is `opponent`.
    */
   readonly perOpponent?: true;
+  /**
+   * "for each opponent who has three or more poison counters as you cast ~, put up to one target creature card from that player's graveyard onto the battlefield under your control"
+   * (Geth's Summons, CR 122.1, 115.1): with `perOpponent`, only the opponents with at least this many poison counters as the targets are chosen have a target.
+   */
+  readonly perOpponentPoisonAtLeast?: number;
   /** Set by bind(): 't1' for targets, 'b1' for bound results, 'trig' for the trigger subject. */
   readonly ref?: string;
 }
@@ -367,6 +375,8 @@ export interface IrFilter {
   readonly targets?: IrFilter;
   /** "from an artifact or enchantment source" (Green Slime, CR 113.7a): the source of the ability on the stack the filter names is an object this filter matches (the engine's `abilitySource`). */
   readonly abilitySource?: IrFilter;
+  /** "from another legendary source" (The Peregrine Dynamo, CR 113.7a): inside an `abilitySource`, the source is read in whatever zone it is (the engine's `anyZone`). */
+  readonly anyZone?: true;
   /** "that targets only a single creature you control" (issue 144, CR 115.9c): a spell whose chosen targets are one object of this kind, however many times it was chosen. */
   readonly targetsOnly?: IrFilter;
   /** "that targets you" (Siren Stormtamer, CR 115.1, 601.2c): a spell or ability with a chosen target that is the player the filter is read for ("you"). Only a member of a choice on the stack. */
@@ -527,6 +537,8 @@ export interface IrFilter {
    * during this turn (the engine's `putFromBattlefieldThisTurn`).
    */
   readonly putFromBattlefieldThisTurn?: true;
+  /** "that were put there from anywhere this turn" (Garna, the Bloodflame, CR 404.1, 400.7): the engine's `putIntoGraveyardThisTurn`. */
+  readonly putIntoGraveyardThisTurn?: true;
   /** "that was discarded or put there from a library this turn" (Ahoy Mateys deck, CR 701.9, 701.17): the engine's `discardedOrFromLibraryThisTurn`. */
   readonly discardedOrFromLibraryThisTurn?: true;
   /** "that was put there from their library this turn" (Captain N'ghathrod, CR 404.1, 701.17): the engine's `putFromLibraryThisTurn`. */
@@ -761,6 +773,8 @@ export type IrAmount =
   | { readonly kind: 'energyCounters'; readonly span: Span }
   // "the number of creatures in your party" (CR 700.8): the party of the controller, up to one each of Cleric, Rogue, Warrior and Wizard
   | { readonly kind: 'partySize'; readonly span: Span }
+  // "the greatest number noted for it this turn" (Bell Borca, Spectral Sergeant, CR 604.3): the greatest of the numbers the permanent's own noting ability kept this turn
+  | { readonly kind: 'greatestNoted'; readonly span: Span }
   // "the number of instant and sorcery spells you've cast this turn" (Prismari deck group 1, D-638, CR 601.2i): the spells the controller has cast so far this turn, of the card types named.
   | {
       readonly kind: 'spellsCastThisTurn';
@@ -857,6 +871,10 @@ export type IrAmount =
   | { readonly kind: 'opponentCount'; readonly span: Span }
   // "for each player who has lost the game" (CR 104.3, 800.4a): the players, the controller included, who have lost; read by a static ability's +N/+N only
   | { readonly kind: 'playersLost'; readonly span: Span }
+  // "for each poison counter your opponents have" (CR 122.1, 102.2): the poison counters the opponents have between them
+  | { readonly kind: 'opponentsPoison'; readonly span: Span }
+  // "for each poison counter its controller has" (Phyresis Outbreak, CR 122.1): the controller's poison counters, for each creature a pump affects
+  | { readonly kind: 'affectedControllerPoison'; readonly span: Span }
   // "for each player who lost life this turn", "the number of your opponents who were dealt combat damage by ~ this turn" (CR 102.1): the players the noun names
   | { readonly kind: 'playerCount'; readonly of: IrNoun; readonly span: Span }
   // "half the number of Zombies you control, rounded down" (CR 107.1a: the rounding is stated)
@@ -921,6 +939,7 @@ export type IrAmount =
         | 'sacrificed'
         | 'destroyed'
         | 'destroyedOwnNontoken'
+        | 'destroyedOwnCreatures'
         | 'destroyedNontokenCreatures'
         | 'destroyedNonartifactCreatures'
         | 'destroyedCreaturesOfAffected'
@@ -1126,6 +1145,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'costContainsX' }
     // "if one or more permanents were sacrificed to activate it" (Ashnod the Uncaring, CR 602.2b, 603.4): part of the event of the activation trigger, read by its lowering
     | { readonly kind: 'sacrificedToActivate' }
+    // "if life was paid to activate it" (Verrak, Warped Sengir, CR 602.2b, 119.4, 603.4): part of the event of the activation trigger, read by its lowering
+    | { readonly kind: 'lifePaidToActivate' }
     // "you control a commander" (CR 903.3d), stage P13; stage P29: "you control your commander" (`yours`, CR 903.3)
     | { readonly kind: 'controlCommander'; readonly yours?: true }
     // Stage P29 (D-133): "you have 30 or more life", "you have at least 7 life more than your starting life total"
@@ -1372,6 +1393,7 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'youAreDefendingPlayer' }
     /** "that opponent has more life than another of your opponents" (D-653, CR 603.4): the player a `playerAttacksOpponent` trigger is about. */
     | { readonly kind: 'attackedHasMoreLife' }
+    | { readonly kind: 'attackedPlayerPoisoned' } // "one or more players being attacked are poisoned" (Norn's Decree, CR 508.1b)
     /** "another opponent controls one or more nonland permanents that spell could target" (Exterminator Magmarch, CR 603.4, 707.10e): the engine's `spellCouldTarget` with `exceptTargetController`. */
     | { readonly kind: 'spellCouldTargetOtherOpponent' }
     // Stage P33 (D-150): "you control three or more lands with the same name": some name is shared by at least that many of the permanents
@@ -1386,7 +1408,7 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'yourMainPhase' }
     // Issue 144 (CR 506.1): "it's your combat phase"
     // `first` (Limit Break deck, Tifa, Martial Artist): "it's the first combat phase of your turn"
-    | { readonly kind: 'yourCombatPhase'; readonly first?: true }
+    | { readonly kind: 'yourCombatPhase'; readonly first?: true; readonly anyTurn?: true }
     // Stage P49 (D-206): "during your turn" (CR 611.3a)
     | { readonly kind: 'yourTurn' }
     // Revenant Recon deck (Final-Word Phantom, CR 513.1): "during each opponent's end step"
@@ -2077,13 +2099,19 @@ export interface IrSentence extends IrNode {
       | 'combatDamageBatch'
       | 'creatureDies'
       | 'permanentEnters'
-      | 'combatDamageUntilNextTurn';
+      | 'creatureBlocks'
+      | 'combatDamageUntilNextTurn'
+      | 'combatDamageThatCreatureTurn';
     /**
      * `combatDamageUntilNextTurn` (Tamiyo, Field Researcher; CR 603.7, 603.7c, 510.2, 500.1): "Until your next turn, whenever either of those creatures deals combat damage, you draw a
      * card": a delayed ability for each creature the target slot before it chose, until the next turn of the controller. `those` is `several` for "either of those creatures" and `one` for
      * "that creature": the lowering finds the target slot it names, of up to that many creatures.
      */
     readonly those?: 'one' | 'several';
+    /**
+     * `combatDamageThatCreatureTurn` (Hunter's Insight; CR 603.7, 603.7c, 514.2): "Choose target creature you control. Whenever that creature deals combat damage to a player or planeswalker this
+     * turn, draw that many cards.": a delayed ability for the turn about the creature the one target slot before it chose.
+     */
     /**
      * `combatDamageToThatPlayer` (issue 144, CR 603.7, 603.7c, 510.3a): "Whenever a creature you control deals combat damage to that player this turn, create a tapped
      * Treasure token": a delayed ability for the turn, about the one player the spell's target named before it (the lowering finds that target).
@@ -2216,6 +2244,7 @@ export interface IrTrigger extends IrNode {
     | 'player'
     | 'opponent'
     | 'opponents'
+    | 'players' // 'combatDamageBatch' "to one or more players" (Contaminant Grafter, CR 603.2c): one trigger for the whole event
     | 'creature'
     | 'playerOrPlaneswalker'
     | 'you'
@@ -2270,6 +2299,8 @@ export interface IrTrigger extends IrNode {
   readonly atLeast?: number;
   /** 'enters' (Faldorn, CR 603.6a): "enters from exile", the permanent came from exile. 'playsCard' (Urianger Augurelt, CR 305.1, 601.2a): "you play a land from exile or cast a spell from exile", only a card played or cast from exile. */
   readonly fromExile?: true;
+  /** 'playsCard' (Shanid, Sleepers' Scourge, CR 205.4a): "you play a legendary land or cast a legendary spell", only a card that is legendary as it is played or cast. */
+  readonly legendary?: true;
   /**
    * 'tappedForMana' "Whenever enchanted land is tapped for mana" (CR 106.12, 605.1b, 303.4): the permanent the Aura is attached to (the `subject` says its kind) is tapped for mana by whoever
    * controls it, and the mana is theirs: the engine's `tappedForMana` with `by: 'tapper'` and `hostOfSource`.
@@ -2295,6 +2326,8 @@ export interface IrTrigger extends IrNode {
   readonly unlessExertedThisTurn?: true;
   /** 'attackBatch' "Whenever ~ and at least two other creatures attack" (Frontline Medic, CR 508.1): the permanent with the ability is one of the attackers counted. */
   readonly includesSource?: true;
+  /** 'attackBatch' "Whenever equipped creature and at least one other creature attack" (Glimmer Lens, CR 508.1, 301.5a): the creature the permanent with the ability is attached to is one of the attackers counted. */
+  readonly includesEquipped?: true;
   /** 'attackBatch' "Whenever one or more creatures attack one of your opponents or a planeswalker they control" (Frontier Warmonger, CR 508.1b, 506.3): only those creatures count. */
   readonly attackingYourOpponents?: true;
   /**
@@ -2549,6 +2582,8 @@ export type IrStaticEffect =
   // "Equip abilities you activate that target enchanted creature cost {3} less to activate." (D-428, CR 601.2f, 602.2b, 702.6a): the generic mana taken off
   // Helitrooper: "that target ~" (`targetsSelf`): the creature with the ability, not the permanent an Aura enchants.
   | { readonly kind: 'abilityCostReduction'; readonly amount: number; readonly targetsSelf?: true }
+  // "Boast abilities you activate cost {1} less to activate for each Dragon you control." (Draconic Destruction deck, group 4, Dragonkin Berserker, CR 702.142a, 601.2f, 602.2b): the amount of generic mana taken off.
+  | { readonly kind: 'boastAbilityCostReduction'; readonly amount: IrAmount }
   // "The first activated ability you activate during your turn that targets a creature you control costs {2} less to activate." (Limit Break deck, Professor Hojo, CR 601.2f, 602.2b)
   | { readonly kind: 'firstTargetingAbilityCostReduction'; readonly amount: number }
   /** "Plotting cards from your hand costs {2} less." (Doc Aurlock, Grizzled Genius, CR 702.170a): the engine's `plotCostReduction`, generic mana only. */
@@ -2898,6 +2933,8 @@ export type IrStaticEffect =
   | { readonly kind: 'opponentsCantWin' }
   /** "If an opponent would begin an extra turn, that player skips that turn instead." (Trouble in Pairs, CR 614.10, 500.7). The subject is `you`, the controller of the permanent. */
   | { readonly kind: 'opponentsSkipExtraTurns' }
+  /** "If a player would begin an extra turn, that player skips that turn instead." (Gerrard's Hourglass Pendant, CR 614.10, 500.7). The subject is `you`, the controller of the permanent. */
+  | { readonly kind: 'playersSkipExtraTurns' }
   /**
    * "You have protection from the chosen card type." (Hashaton deck group 6, D-377, CR 702.16a, 702.16b, 702.16e): the controller of the permanent has
    * protection from the card type it chose as it entered. The subject is `you`; the statement's `also` gives the same to "creatures you control".
@@ -2923,6 +2960,8 @@ export type IrStaticEffect =
   | { readonly kind: 'cantBeSacrificed' }
   /** "~ is all colors." (Transguild Courier; CR 105.1, 604.3, 613.1e): a characteristic-defining ability of the permanent itself, the engine's `allColors`. The subject is `~`. */
   | { readonly kind: 'allColors' }
+  /** "Note the mana value of each card as it's put into exile." (Bell Borca, Spectral Sergeant; CR 202.3, 604.1). The subject is `~`. */
+  | { readonly kind: 'notesExiledManaValue' }
   /** "Room abilities of dungeons you own trigger an additional time." (Hama Pashar, Ruin Seeker; CR 603.2d, 309.4c). The subject is "room abilities", read only for its span. */
   | { readonly kind: 'roomAbilitiesTriggerAgain' }
   /**
@@ -3356,6 +3395,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'experienceCounters',
   'energyCounters',
   'partySize',
+  'greatestNoted',
   'spellsCastThisTurn',
   'greatestManaValueCast',
   'cardsToGraveyardThisTurn',
@@ -3369,6 +3409,8 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'commanderColors',
   'opponentCount',
   'playersLost',
+  'opponentsPoison',
+  'affectedControllerPoison',
   'playerCount',
   'commanderManaValue',
   'commanderCasts',

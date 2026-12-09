@@ -1622,6 +1622,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
     case 'transforms':
     case 'finalChapterResolves':
     case 'explores':
+    case 'fights':
     case 'turnedFaceUp':
     case 'blocks':
     case 'becomesBlocked':
@@ -1768,6 +1769,9 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       }
       if (t.fromExile !== undefined && t.fromExile !== true) {
         issue(out, `${path}.fromExile`, 'fromExile must be true when present');
+      }
+      if (t.legendary !== undefined && t.legendary !== true) {
+        issue(out, `${path}.legendary`, 'legendary must be true when present');
       }
       // Share the Spoils (CR 603.2, 607.2a): the player who plays the card, and a card played with the permission of this permanent's linked exile.
       if (t.who !== undefined && !isOneOf(t.who, ['you', 'opponent', 'any'])) {
@@ -1942,7 +1946,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
           'the source of the damage is on the battlefield: no zone, owner or stackKind',
         );
       }
-      if (!isOneOf(t.to, ['player', 'opponent', 'opponents', 'you'])) {
+      if (!isOneOf(t.to, ['player', 'opponent', 'opponents', 'you', 'players'])) {
         issue(out, `${path}.to`, `unknown recipient ${String(t.to)}`);
       }
       if (t.whileMonarch !== undefined && t.whileMonarch !== true) {
@@ -2230,6 +2234,9 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
         issue(out, `${path}.duringTurn`, 'duringTurn is you');
       }
       break;
+    case 'becomesUnattached':
+      // CR 701.3d (Grafted Exoskeleton): no parameters.
+      break;
     case 'becomesAttached':
       // CR 701.3 (Siona): the attachment and the permanent it became attached to are both permanents on the battlefield, read as they are now.
       for (const key of ['what', 'to'] as const) {
@@ -2447,6 +2454,8 @@ function hasDamage(t: Trigger): boolean {
     // Issue 103: all the combat damage the sources dealt to the player, "that damage".
     t?.kind === 'combatDamageBatch' ||
     t?.kind === 'lifeGained' ||
+    // CR 602.2b, 119.4 (Verrak): "pay that much life again": the life the ability's cost paid.
+    (t?.kind === 'activatesAbility' && t.lifePaidAsCost === true) ||
     // CR 119.3: "Whenever an opponent loses life, ... that many": the life that event lost. A batch spans several events, so it has no one amount.
     (t?.kind === 'lifeLost' && t.batch !== true) ||
     // CR 122.6: "Whenever you put one or more +1/+1 counters on a creature, you gain that much life": the counters this instance of putting put on.
@@ -2508,6 +2517,7 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
     case 'transforms':
     case 'finalChapterResolves':
     case 'explores':
+    case 'fights':
     case 'turnedFaceUp':
     case 'blocks':
     case 'becomesBlocked':
@@ -2518,6 +2528,7 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
     case 'leavesBatch':
     case 'entersBatch':
     case 'becomesAttached':
+    case 'becomesUnattached':
     case 'discarded':
     case 'permanentSacrificed':
     case 'dealsCombatDamage':
@@ -3354,6 +3365,17 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
             'attackersAtYouAtLeast reads the creatures of an attackBatch trigger: it is only valid in the intervening "if" of one',
           );
         }
+        // CR 508.1b, 603.4 (Norn's Decree): the declaration is what `attackedPlayerPoisoned` reads.
+        if (
+          conditionHas(a.interveningIf, 'attackedPlayerPoisoned') &&
+          a.trigger?.kind !== 'attackBatch'
+        ) {
+          issue(
+            out,
+            `${path}.interveningIf`,
+            'attackedPlayerPoisoned reads the players an attackBatch trigger attacked: it is only valid in the intervening "if" of one',
+          );
+        }
         // CR 603.4, 508.1b (Mirkwood Trapper): the declaration is what `attackersAttackedYou` reads.
         if (
           conditionHas(a.interveningIf, 'attackersAttackedYou') &&
@@ -3603,6 +3625,10 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           `${path}.equip`,
           'equip is written by the engine for the Equip keyword: a card writes the keyword',
         );
+      }
+      // CR 702.142a: the Boast marker, which a card data may write.
+      if (a.boast !== undefined && a.boast !== true) {
+        issue(out, `${path}.boast`, 'boast must be true when present');
       }
       if (a.activateOnlyIf !== undefined) {
         checkCondition(a.activateOnlyIf, `${path}.activateOnlyIf`, out);

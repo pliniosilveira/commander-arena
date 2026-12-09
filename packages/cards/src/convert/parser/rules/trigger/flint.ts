@@ -53,4 +53,57 @@ export const TRIGGER_PLAY_CARD_FROM_EXILE = defineRule<IrTrigger>({
   },
 });
 
-export const FLINT_TRIGGER_RULES = [TRIGGER_PLAY_CARD_FROM_EXILE].map(quietly);
+const LEGENDARY_ID = 'trigger.play-legendary-land-or-cast-legendary-spell';
+
+/**
+ * `trigger.play-legendary-land-or-cast-legendary-spell`: "you play a legendary land or cast a legendary spell" (CR 305.1, 601.2a, 205.4a, 603.2: a land is played and a spell is cast, and
+ * either is a legendary card when it has the supertype legendary). The engine's `playsCard` with `legendary`. Not read: another player, the past tense, only the land or only the spell,
+ * another supertype or a card type ("a legendary creature spell"), "play" for both halves, a longer list.
+ */
+export const TRIGGER_PLAY_LEGENDARY_LAND_OR_CAST_LEGENDARY_SPELL = defineRule<IrTrigger>({
+  id: LEGENDARY_ID,
+  family: 'trigger',
+  leading: ['you'],
+  cites: [
+    'CR 305.1 (Lands)',
+    'CR 601.2a (Casting Spells)',
+    'CR 205.4a (Supertypes)',
+    'CR 603.2 (Handling Triggered Abilities)',
+  ],
+  examples: ['you play a legendary land or cast a legendary spell'],
+  rejects: [
+    'you play a legendary land',
+    'you cast a legendary spell',
+    'you cast a legendary spell or play a legendary land',
+    'an opponent plays a legendary land or casts a legendary spell',
+    'you played a legendary land or cast a legendary spell',
+    'you play a basic land or cast a legendary spell',
+    'you play a legendary land or cast a legendary creature spell',
+    'you play a legendary land or cast a legendary spell or',
+    'you play a legendary land or play a legendary spell',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /you play a legendary land or cast a legendary spell(?![\p{L}\p{N}])(?! or\b)/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'trigger',
+        event: 'playsCard',
+        actor: makeNoun(LEGENDARY_ID, { start: pos, end: pos + 3 }, 'you', { raw: 'you' }),
+        legendary: true,
+        args: {},
+        span: { start: pos, end: r.pos },
+        rule: LEGENDARY_ID,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+export const FLINT_TRIGGER_RULES = [
+  TRIGGER_PLAY_CARD_FROM_EXILE,
+  TRIGGER_PLAY_LEGENDARY_LAND_OR_CAST_LEGENDARY_SPELL,
+].map(quietly);

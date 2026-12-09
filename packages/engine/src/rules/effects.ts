@@ -1582,6 +1582,15 @@ function runEffect(
             const types = derive(state, obj).types;
             return types.includes('creature') && !types.includes('artifact');
           }).length,
+          // CR 701.8, 608.2h (Kaya's Wrath): the creatures of the controller of the effect that were destroyed, tokens included, as they were as they were destroyed.
+          destroyedOwnCreatures: [...destroyed].filter((id) => {
+            const obj = state.objects[id];
+            return (
+              obj !== undefined &&
+              controllerOf(state, obj) === res.controller &&
+              derive(state, obj).types.includes('creature')
+            );
+          }).length,
           destroyedOwnNontoken: [...destroyed].filter((id) => {
             const obj = state.objects[id];
             return (
@@ -2646,16 +2655,22 @@ function runEffect(
           ...(effect.runsAs === 'each' ? { as: seat } : {}),
         })),
       );
-    case 'forEachCreatedToken':
+    case 'forEachCreatedToken': {
       // CR 608.2c, 400.7j (Liberated Livestock): "For each of those tokens, ...": the effect is done once for each object the effect before it made or moved, one after the other,
       // with `moved` naming only that object while it runs.
+      // A sequence is taken apart so that each of its effects carries the token ("choose an Equipment, then attach it to the token", Goldwardens' Gambit): what a sequence queues
+      // runs later, after a decision, with whatever `moved` is by then.
+      const body = effect.effect.kind === 'sequence' ? effect.effect.effects : [effect.effect];
       return done(
         state,
         [],
         (res.createdTokens ?? [])
           .filter((id) => state.objects[id]?.zone === 'battlefield')
-          .map((id) => ({ kind: 'effect' as const, effect: effect.effect, moved: [id] })),
+          .flatMap((id) =>
+            body.map((each) => ({ kind: 'effect' as const, effect: each, moved: [id] })),
+          ),
       );
+    }
     case 'repeat': {
       // CR 608.2c, 701.38b ("For each Redhorn Pass vote, search ..."): the number is read as this instruction comes up, then the effect is done that many times, one after the other.
       const times = amountOf(state, effect.times, ctx, targets);
@@ -2707,7 +2722,10 @@ function runEffect(
       const lasts =
         effect.until === 'yourNextTurn'
           ? { until: { seat: res.controller, turnsTaken: taken + 1 } }
-          : { untilEndOfCombat: true as const };
+          : effect.until === 'endOfTurn'
+            ? // CR 514.2 (Hunter's Insight): "this turn" ends with the turn, not with the combat.
+              { untilEndOfTurn: true as const }
+            : { untilEndOfCombat: true as const };
       return done({
         ...state,
         delayedTriggers: [
@@ -2880,6 +2898,26 @@ function runEffect(
             ability: {
               kind: 'triggered' as const,
               trigger: { kind: 'dies' as const, what: effect.filter },
+              effect: effect.effect,
+            },
+          },
+        ],
+      });
+    case 'delayedBlocksTurn':
+      // CR 603.7, 603.7c, 509.1g, 514.2 (Noxious Assault): "Whenever a creature blocks this turn, ...": a delayed ability of the controller, made as the effect resolves, that triggers
+      // each time a creature the filter names is declared as a blocker until the end of the turn, once for each one; the blocker is its `triggerSubject`.
+      return done({
+        ...state,
+        delayedTriggers: [
+          ...state.delayedTriggers,
+          {
+            source: res.source,
+            controller: res.controller,
+            repeat: true as const,
+            untilEndOfTurn: true as const,
+            ability: {
+              kind: 'triggered' as const,
+              trigger: { kind: 'blocks' as const, what: effect.filter },
               effect: effect.effect,
             },
           },
@@ -3070,6 +3108,26 @@ function runEffect(
               ability,
               ...(readsMoved ? { movedBefore: ids } : {}),
             },
+          ],
+        });
+      }
+      // CR 603.7c, 122.6 (Foe-Razer Regent): "put two +1/+1 counters on it at the beginning of the next end step", about the permanent the trigger is about, bound as it is now
+      // (once it has left the battlefield it is a new object and nothing happens, CR 400.7).
+      if (effect.effect.kind === 'addCounters' && effect.effect.objects.kind === 'triggerSubject') {
+        const ids = resolveObjects(state, effect.effect.objects, ctx, targets).filter(
+          (id) => state.objects[id]?.zone === 'battlefield',
+        );
+        if (ids.length === 0) return done(state);
+        const ability: TriggeredAbility = {
+          kind: 'triggered',
+          trigger,
+          effect: { ...effect.effect, objects: { kind: 'boundObjects', ids } },
+        };
+        return done({
+          ...state,
+          delayedTriggers: [
+            ...state.delayedTriggers,
+            { source: res.source, controller: res.controller, ability },
           ],
         });
       }
@@ -5419,6 +5477,7 @@ function runEffect(
               : { kinds: effect.take.kinds, kindAt: 0, picked: [] as ObjectId[] }),
             // CR 701.20a (D-396): "Reveal the top five cards of your library" shows every one of them.
             ...(effect.revealAll === true ? { revealAll: true as const } : {}),
+            ...(effect.movedIsRest === true ? { movedIsRest: true as const } : {}),
             rest: effect.rest,
             chosen: null,
           },

@@ -51,4 +51,54 @@ export const CONDITION_SACRIFICED_TO_ACTIVATE = defineRule<IrCondition>({
   },
 });
 
-export const SACRIFICED_TO_ACTIVATE_CONDITION_RULES = [CONDITION_SACRIFICED_TO_ACTIVATE];
+const LIFE_ID = 'condition.life-paid-to-activate';
+
+/**
+ * `condition.life-paid-to-activate`: "life was paid to activate it" (Verrak, Warped Sengir; CR 602.2b, 118.3, 119.4, 603.4), the intervening "if" of "Whenever you activate an ability that isn't a
+ * mana ability": a payment of life that is a cost of the ability itself. Read like the sacrifice, as a part of the engine's `activatesAbility` event (`lifePaidAsCost`). Only the whole phrase. Not read:
+ * "mana was paid", "life was lost", "life was paid to cast it", "life was paid to activate that ability", a join with another condition.
+ */
+export const CONDITION_LIFE_PAID_TO_ACTIVATE = defineRule<IrCondition>({
+  id: LIFE_ID,
+  family: 'condition',
+  leading: ['life'],
+  cites: [
+    'CR 602.2b (Activating Activated Abilities)',
+    'CR 118.3 (Costs)',
+    'CR 119.4 (Life)',
+    'CR 603.4 (Handling Triggered Abilities)',
+  ],
+  examples: ['life was paid to activate it'],
+  rejects: [
+    'mana was paid to activate it',
+    'life was lost to activate it',
+    'life was paid to cast it',
+    'life was paid to activate that ability',
+    'life was paid to activate it and',
+    'life was paid to activate it or',
+    'life was paid',
+    'one life was paid to activate it',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/life was paid to activate it(?![\p{L}\p{N}'’])(?! (?:and|or)\b)/iu)(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'lifePaidToActivate' },
+        span: { start: pos, end: r.pos },
+        rule: LIFE_ID,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+export const SACRIFICED_TO_ACTIVATE_CONDITION_RULES = [
+  CONDITION_SACRIFICED_TO_ACTIVATE,
+  CONDITION_LIFE_PAID_TO_ACTIVATE,
+];

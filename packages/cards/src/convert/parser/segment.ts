@@ -555,6 +555,11 @@ const PUT_REST_OF_THOSE = /^put the rest of those cards [^.]*\.$/i;
 /** "Put up to two planeswalker cards from among them onto the battlefield." (Deploy the Gatewatch): the middle sentence of a look at the top cards, for `effect.look-put-up-to`. */
 const PUT_UP_TO_FROM_AMONG =
   /^put up to (?:two|three|four|\d+) [^.]* cards from among them onto the battlefield\.$/i;
+/** Expand the Sphere: the second and third sentences of its look at the top cards, for `effect.look-put-lands-proliferate`. */
+const PUT_UP_TO_LANDS_TAPPED_REST =
+  /^put up to \w+ land cards from among them onto the battlefield tapped and the rest on the bottom of your library in a random order\.$/i;
+const IF_FEWER_LANDS_PROLIFERATE =
+  /^if you put fewer than \w+ lands onto the battlefield this way, proliferate a number of times equal to the difference\.$/i;
 /** "Choose left or right." and "Until your next turn, each player may attack only the nearest opponent in the last chosen direction and ..." (Teyo): one instruction, kept together. */
 const CHOOSE_LEFT_OR_RIGHT = /^choose left or right\.$/i;
 const ATTACK_ONLY_NEAREST =
@@ -654,6 +659,8 @@ const MAY_HAVE_THAT_PLAYER_SHUFFLE = /^you may have that player shuffle\.$/i;
  * says what happens to the mana the first adds, so the two are read as one instruction (`effect.add-mana-stays`).
  */
 const ADD_MANA_SENTENCE = /^add [^.]*\.$/i;
+/** Neheb, Dreadhorde Champion: "If you do, draw that many cards and add that much {R}.", whose mana the next sentence keeps (`effect.add-that-much-mana`). */
+const ADD_THAT_MUCH_SENTENCE = /^[^.]*\badd that much \{[WUBRGC]\}\.$/i;
 /**
  * "Whenever ~ attacks, add X mana in any combination of colors, where X is the total power of attacking creatures. Spend this mana only to cast spells. Until end of turn, you don't lose this
  * mana as steps and phases end." (Klauth, Unrivaled Ancient, CR 106.6, 500.5): the three sentences are one instruction (`effect.add-mana-combination-spells-stays`); the first may follow the comma of a trigger.
@@ -661,6 +668,13 @@ const ADD_MANA_SENTENCE = /^add [^.]*\.$/i;
 const ADD_X_COMBINATION_SENTENCE =
   /^(?:(?:when|whenever|at) [^,.]*, )?add x mana in any combination of colors, where x is [^.]*\.$/i;
 const SPEND_ONLY_SPELLS_SENTENCE = /^spend this mana only to cast spells\.$/i;
+/**
+ * "At the beginning of each combat, creatures you control gain first strike until end of turn if a creature you control has first strike. The same is true for flying, ..." (Odric, Lunarch
+ * Marshal, CR 702, 613.1f): the second sentence repeats the first for more keywords, so the two are read as one instruction (`effect.share-keywords`).
+ */
+const SHARE_KEYWORD_SENTENCE =
+  /^(?:(?:when|whenever|at) [^,.]*, )?creatures you control gain [^.]* until end of turn if a creature you control has [^.]*\.$/i;
+const THE_SAME_IS_TRUE_SENTENCE = /^the same is true for [^.]*\.$/i;
 const MANA_STAYS_SENTENCE =
   /^until end of turn, you don['’]t lose this mana as steps and phases end\.$/i;
 
@@ -1170,6 +1184,12 @@ const PUT_HAND_REST_GRAVEYARD =
  */
 const PUT_ONE_OTHER_GRAVEYARD =
   /^put one of them into your hand and the other into your graveyard\.$/i;
+/**
+ * "Reveal the top four cards of your library. Put any number of legendary cards from among them into your hand and the rest into your graveyard." (Dihada, Binder of Wills, CR 701.20a,
+ * 608.2d): the second sentence says what is done with the cards the first one reveals, so the two are one instruction (`effect.reveal-put-any-hand-rest-graveyard`).
+ */
+const PUT_ANY_NUMBER_HAND_REST_GRAVEYARD =
+  /^put any number of legendary cards from among them into your hand and the rest into your graveyard\.$/i;
 const PUT_ONE_PILE =
   /^put one pile into your hand and the other (?:into your graveyard|on the bottom of your library in any order)\.$/i;
 /**
@@ -2241,7 +2261,9 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, CAST_FROM_YOUR_GRAVEYARD_FREE) && said(b, EXILE_THAT_SPELL_INSTEAD_YOUR)) ||
         (said(a, CAST_FROM_YOUR_GRAVEYARD_PAID) && said(b, EXILE_THAT_SPELL_INSTEAD_YOUR)) ||
         (said(a, CAST_SPELL_FROM_YOUR_GRAVEYARD_FREE) && said(b, EXILE_THAT_SPELL_INSTEAD_YOUR)) ||
-        (said(a, ADD_MANA_SENTENCE) && said(b, MANA_STAYS_SENTENCE)) ||
+        ((said(a, ADD_MANA_SENTENCE) || said(a, ADD_THAT_MUCH_SENTENCE)) &&
+          said(b, MANA_STAYS_SENTENCE)) ||
+        (said(a, SHARE_KEYWORD_SENTENCE) && said(b, THE_SAME_IS_TRUE_SENTENCE)) ||
         (said(a, CHOOSE_ODD_OR_EVEN) && said(b, RETURN_CHOSEN_PARITY)) ||
         (said(a, CHOOSE_UP_TO_CREATURES) && said(b, DESTROY_THE_REST)) ||
         ((said(a, CHOOSE_ODD_OR_EVEN) || said(a, TRIGGER_CHOOSE_ODD_OR_EVEN)) &&
@@ -2260,6 +2282,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, REVEAL_THE_TOP) && said(b, PUT_ALL_FROM_AMONG)) ||
         (said(a, REVEAL_THE_TOP) && said(b, PUT_UP_TO_TOTAL_SACRIFICED)) ||
         (said(a, REVEAL_TOP_LEAD) && said(b, PUT_ALL_REVEALED_HAND)) ||
+        (said(a, REVEAL_TOP_LEAD) && said(b, PUT_ANY_NUMBER_HAND_REST_GRAVEYARD)) ||
         (said(a, CHOOSE_PER_PLAYER_GRAVEYARD) && said(b, PUT_THOSE_CARDS_ONTO)) ||
         (said(a, CHOOSE_TARGET_CREATURE) && said(b, WHEN_THAT_CREATURE_DIES_RETURN)) ||
         (said(a, OPPONENTS_CHOOSE_GRAVEYARD_CARD) && said(b, RETURN_EACH_CARD_CHOSEN)) ||
@@ -2298,6 +2321,15 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(a, REVEAL_UNTIL) &&
       said(b, MAY_CAST_THAT_CARD_FREE) &&
       said(c, PUT_REVEALED_NOT_CAST_BOTTOM)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, LOOK_AT_TOP) &&
+      said(b, PUT_UP_TO_LANDS_TAPPED_REST) &&
+      said(c, IF_FEWER_LANDS_PROLIFERATE)
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;
@@ -2952,6 +2984,10 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
       ) &&
       // Trouble in Pairs: "If an opponent would begin an extra turn, that player skips that turn instead." is a static ability of the permanent (`static.opponents-skip-extra-turns`).
       !/^if an opponent would begin an extra turn, that player skips that turn instead\.$/iu.test(
+        text,
+      ) &&
+      // Gerrard's Hourglass Pendant: "If a player would begin an extra turn, that player skips that turn instead." (`static.players-skip-extra-turns`).
+      !/^if a player would begin an extra turn, that player skips that turn instead\.$/iu.test(
         text,
       ))
   ) {

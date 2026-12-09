@@ -46,10 +46,13 @@ export const FOR_EACH = family<IrAmount>('amount', {
     'amount.for-each-opponent-below-half-life',
     // Rampant Frogantua (CR 104.3, 800.4a): the players who have lost the game.
     'amount.for-each-player-lost',
+    // Mycosynth Fiend (CR 122.1, 102.2): the poison counters the opponents have between them.
+    'amount.for-each-opponents-poison',
   ],
 });
 
-const SINGULAR_SUBJECTS = ['noun.self', 'noun.attached-permanent'];
+// Heroes' Podium (issue 165, CR 613.4c): "Each legendary creature you control gets +1/+1 for each other legendary creature you control."
+const SINGULAR_SUBJECTS = ['noun.self', 'noun.attached-permanent', 'noun.each-permanent'];
 const PLURAL_SUBJECTS = [
   'noun.plain-permanents',
   'noun.other-permanents',
@@ -142,6 +145,9 @@ export const STATIC_PT_COUNT = defineRule<IrStatic>({
     // CR 208.4b (Sword of the Squeak): the count names a base power or toughness, which the engine reads without the counted objects' counters and "+N/+N" effects.
     'Equipped creature gets +1/+1 for each creature you control with base power or toughness 1.',
     '~ gets +1/+1 for each creature you control with base power 1.',
+    // Heroes' Podium (issue 165, CR 613.4c): "each" in the singular, "other" read for each creature of the group.
+    'Each legendary creature you control gets +1/+1 for each other legendary creature you control.',
+    'Each creature you control gets +1/+0 for each artifact you control.',
   ],
   rejects: [
     '~ gets +1/+1 for each artifact you control',
@@ -163,6 +169,8 @@ export const STATIC_PT_COUNT = defineRule<IrStatic>({
     '~ gets +1/+1 for each burden counter on ~.',
     'Creatures you control get +1/+1.',
     'Target creature gets +1/+1 for each artifact you control.',
+    'Each creature you control get +1/+1 for each artifact you control.',
+    'Each creatures you control gets +1/+1 for each artifact you control.',
   ],
   parse: countStatement('static.pt-count'),
 });
@@ -256,10 +264,9 @@ export const STATIC_DEFINES_PT = defineRule<IrStatic>({
   parse: (ctx, pos) => {
     const head = DEFINES(ctx, pos);
     if (!head.ok) return head;
-    const count = family<IrAmount>('amount', { only: ['amount.equal-to', 'amount.number-of'] })(
-      ctx,
-      head.pos,
-    );
+    const count = family<IrAmount>('amount', {
+      only: ['amount.equal-to', 'amount.number-of', 'amount.greatest-noted'],
+    })(ctx, head.pos);
     if (!count.ok) return count;
     // The engine reads a count, or the sum of counts (stage P28: "... plus the number of Zombie cards in all
     // graveyards"); "twice", "half", a greatest power and the rest are other statements.
@@ -273,6 +280,8 @@ export const STATIC_DEFINES_PT = defineRule<IrStatic>({
       count.value.kind !== 'sum' &&
       count.value.kind !== 'devotion' &&
       count.value.kind !== 'partySize' &&
+      // Bell Borca, Spectral Sergeant (CR 604.3): the greatest number the permanent noted this turn.
+      count.value.kind !== 'greatestNoted' &&
       // Toph, the Blind Bandit (CR 122.1, 604.3): "the number of +1/+1 counters on lands you control".
       count.value.kind !== 'countersOnGroup' &&
       // CR 205.2a (Polygoyf): the card types among cards in all graveyards, with the toughness stated as that number plus a whole number.

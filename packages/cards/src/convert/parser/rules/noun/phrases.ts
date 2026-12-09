@@ -1472,27 +1472,33 @@ export function subtypeAndOrSpellListPhrase(): Parser<IrFilter> {
  * " that was put there from the battlefield this turn" (stage P37, D-180, CR 700.4): a card in a graveyard that went there from the battlefield
  * during this turn (a creature that died, an artifact that was destroyed).
  */
-const PUT_THERE_THIS_TURN: Parser<'battlefield' | 'discardedOrLibrary' | 'library'> = choice(
-  map(
-    // "all creature cards ... that were put there from the battlefield this turn" (Thrilling Encore, issue 138): the plural of the same words.
-    pattern(
-      new RegExp(` that (?:was|were) put there from the battlefield this turn${BOUNDARY}`, 'iu'),
+const PUT_THERE_THIS_TURN: Parser<'battlefield' | 'anywhere' | 'discardedOrLibrary' | 'library'> =
+  choice(
+    // Garna, the Bloodflame (CR 404.1, 400.7): "all creature cards in your graveyard that were put there from anywhere this turn", read only of the plural.
+    map(
+      pattern(new RegExp(` that were put there from anywhere this turn${BOUNDARY}`, 'iu')),
+      () => 'anywhere' as const,
     ),
-    () => 'battlefield' as const,
-  ),
-  // Ahoy Mateys deck, Ghost of Ramirez DePietro (CR 701.9, 701.17): "that was discarded or put there from a library this turn".
-  map(
-    pattern(
-      new RegExp(` that was discarded or put there from a library this turn${BOUNDARY}`, 'iu'),
+    map(
+      // "all creature cards ... that were put there from the battlefield this turn" (Thrilling Encore, issue 138): the plural of the same words.
+      pattern(
+        new RegExp(` that (?:was|were) put there from the battlefield this turn${BOUNDARY}`, 'iu'),
+      ),
+      () => 'battlefield' as const,
     ),
-    () => 'discardedOrLibrary' as const,
-  ),
-  // Captain N'ghathrod (CR 404.1, 701.17): "that was put there from their library this turn", read only of an opponent's graveyard.
-  map(
-    pattern(new RegExp(` that was put there from their library this turn${BOUNDARY}`, 'iu')),
-    () => 'library' as const,
-  ),
-);
+    // Ahoy Mateys deck, Ghost of Ramirez DePietro (CR 701.9, 701.17): "that was discarded or put there from a library this turn".
+    map(
+      pattern(
+        new RegExp(` that was discarded or put there from a library this turn${BOUNDARY}`, 'iu'),
+      ),
+      () => 'discardedOrLibrary' as const,
+    ),
+    // Captain N'ghathrod (CR 404.1, 701.17): "that was put there from their library this turn", read only of an opponent's graveyard.
+    map(
+      pattern(new RegExp(` that was put there from their library this turn${BOUNDARY}`, 'iu')),
+      () => 'library' as const,
+    ),
+  );
 
 /** The artifact and enchantment types (CR 205.3g, 205.3h) a graveyard phrase may name in a choice without a card type ("Equipment or Vehicle card"): none is a creature type. */
 const NONCREATURE_PERMANENT_SUBTYPES: ReadonlySet<string> = new Set([
@@ -1694,7 +1700,8 @@ export function graveyardPhrase(
     const plain =
       parts.colors.length === 0 &&
       parts.notColors.length === 0 &&
-      parts.supertypes.length === 0 &&
+      // Primevals' Glorious Rebirth (CR 205.4): "legendary permanent card", a legendary card of any permanent type; another supertype is more than this reading says.
+      parts.supertypes.every((s) => s === 'legendary') &&
       parts.tapped === undefined &&
       parts.token === undefined &&
       parts.notSubtypes.length === 0 &&
@@ -1715,7 +1722,12 @@ export function graveyardPhrase(
     if (!plain || left.length === 0) return fail(ctx, pos);
     // Issue 114 (CR 205.2a): a card of two types is of both, so "nonland" also leaves out an artifact land or a creature land (Dryad Arbor) the choice of types would match.
     const notTypes = parts.notTypes.length > 0 ? { notTypes: parts.notTypes } : {};
-    return { ok: true, value: { types: [], anyOf: left, subtypes: [], ...notTypes }, pos: r.pos };
+    const supertypes = parts.supertypes.length > 0 ? { supertypes: [...parts.supertypes] } : {};
+    return {
+      ok: true,
+      value: { types: [], anyOf: left, subtypes: [], ...notTypes, ...supertypes },
+      pos: r.pos,
+    };
   };
   // "artifact, creature, or non-Aura enchantment card" (stage P68, D-230, CR 205.2a, 205.3h): a choice of card types in which the last is an enchantment that is no Aura.
   const withNonAura: Parser<CardWords> = (ctx, pos) => {
@@ -1988,10 +2000,17 @@ export function graveyardPhrase(
       lesser,
     ] = r.value;
     // The words about a discard or a library are read only of "a card in a graveyard" (any graveyard), the phrase of Ghost of Ramirez DePietro.
+    if (putThere === 'anywhere' && !plural) return fail(ctx, pos);
     if (putThere === 'discardedOrLibrary' && preposition !== 'inAny') return fail(ctx, pos);
     if (putThere === 'library' && preposition !== 'inOpponents') return fail(ctx, pos);
     // "basic" is read only of a land card ("basic land card"): CR 205.4a, basic is a supertype that only lands have.
-    if (supertypes !== undefined && !types.includes('land')) return fail(ctx, pos);
+    if (
+      supertypes !== undefined &&
+      !types.includes('land') &&
+      !supertypes.every((t) => t === 'legendary')
+    ) {
+      return fail(ctx, pos);
+    }
     const filter = toFilter(
       'graveyard',
       {
@@ -2024,6 +2043,7 @@ export function graveyardPhrase(
           ...(noAbilitiesCard ? { noAbilities: true as const } : {}),
           ...(chosen === undefined ? {} : { chosen }),
           ...(putThere === 'battlefield' ? { putFromBattlefieldThisTurn: true as const } : {}),
+          ...(putThere === 'anywhere' ? { putIntoGraveyardThisTurn: true as const } : {}),
           ...(putThere === 'discardedOrLibrary'
             ? { discardedOrFromLibraryThisTurn: true as const }
             : {}),

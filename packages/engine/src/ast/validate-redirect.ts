@@ -64,6 +64,7 @@ function checkDamageBonus(
         f.controllerDealtDamageBySource !== undefined ||
         f.controllerDealtCombatDamageByAtLeast !== undefined ||
         f.putFromBattlefieldThisTurn !== undefined ||
+        f.putIntoGraveyardThisTurn !== undefined ||
         f.discardedOrFromLibraryThisTurn !== undefined ||
         f.putFromLibraryThisTurn !== undefined ||
         f.enteredThisTurn !== undefined ||
@@ -129,6 +130,7 @@ export function checkRedirectReplacement(r: Replacement, path: string, out: AstI
         f.controllerDealtDamageBySource !== undefined ||
         f.controllerDealtCombatDamageByAtLeast !== undefined ||
         f.putFromBattlefieldThisTurn !== undefined ||
+        f.putIntoGraveyardThisTurn !== undefined ||
         f.discardedOrFromLibraryThisTurn !== undefined ||
         f.putFromLibraryThisTurn !== undefined ||
         f.enteredThisTurn !== undefined ||

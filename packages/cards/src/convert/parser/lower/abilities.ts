@@ -159,14 +159,21 @@ function lowerEquipCosts(
   };
 }
 
-/** The flashback cost that sacrifices permanents or exiles X cards of the graveyard: each of mana, life, one sacrifice and one exile at most once, as the engine's `checkFlashbackCost` takes them. */
+/** The flashback cost that sacrifices permanents or exiles X cards of the graveyard: each of mana, life, one sacrifice, one tap and one exile at most once, as the engine's `checkFlashbackCost` takes them. */
 function lowerFlashbackSacrifice(
   ability: IrKeyword,
   written: readonly IrCost[],
 ): LowerResult<readonly Ability[]> {
   const kinds = written.map((c) => c.kind);
   if (
-    kinds.some((k) => k !== 'mana' && k !== 'payLife' && k !== 'sacrifice' && k !== 'exile') ||
+    kinds.some(
+      (k) =>
+        k !== 'mana' &&
+        k !== 'payLife' &&
+        k !== 'sacrifice' &&
+        k !== 'exile' &&
+        k !== 'tapPermanents',
+    ) ||
     new Set(kinds).size !== kinds.length
   ) {
     return failure(ability);
@@ -295,9 +302,12 @@ function lowerCostedKeyword(
     return lowerEquipCosts(ability, [only, ...more], 'ward');
   }
   // "Flashback—Sacrifice three creatures." (Dread Return, CR 702.34a, 118.9, 701.21a): one sacrifice of the caster's permanents, alone or with a mana cost or a payment of life.
+  // "Flashback—Tap three untapped white creatures you control." (Battle Screech, CR 118.3): one tap of the caster's permanents, the same way.
   if (
     name === 'flashback' &&
-    (ability.cost ?? []).some((c) => c.kind === 'sacrifice' || c.kind === 'exile') &&
+    (ability.cost ?? []).some(
+      (c) => c.kind === 'sacrifice' || c.kind === 'exile' || c.kind === 'tapPermanents',
+    ) &&
     ability.params.length === 0
   ) {
     return lowerFlashbackSacrifice(ability, ability.cost ?? []);
@@ -506,17 +516,21 @@ function lowerLivingWeapon(ability: IrKeyword, ctx: LowerContext): LowerResult<r
   if (ability.params.length > 0 || (ability.cost ?? []).length > 0) return failure(ability);
   if (!ctx.faceSubtypes.includes('Equipment')) return failure(ability);
   // Job select (CR 702.182a, stage P49, D-206) has the same shape: a token, then the Equipment attached to it.
-  const job = ability.name === 'jobSelect';
-  const blocked = gate(ability, [
-    'ability:keyword',
-    job ? 'keyword:jobSelect' : 'keyword:livingWeapon',
-  ]);
+  // For Mirrodin! (CR 702.163a) is the same again with a Rebel token.
+  const kind =
+    ability.name === 'jobSelect'
+      ? 'jobSelect'
+      : ability.name === 'forMirrodin'
+        ? 'forMirrodin'
+        : 'livingWeapon';
+  const blocked = gate(ability, ['ability:keyword', `keyword:${kind}`]);
   if (blocked !== null) return blocked;
-  return {
-    ok: true,
-    value: [{ kind: 'keyword', keyword: { kind: job ? 'jobSelect' : 'livingWeapon' } }],
-    rule: job ? 'keyword.job-select' : 'keyword.living-weapon',
-  };
+  const rule = {
+    jobSelect: 'keyword.job-select',
+    forMirrodin: 'keyword.for-mirrodin',
+    livingWeapon: 'keyword.living-weapon',
+  }[kind];
+  return { ok: true, value: [{ kind: 'keyword', keyword: { kind } }], rule };
 }
 
 /**
@@ -805,7 +819,11 @@ export function lowerKeyword(
   if (ability.name === 'suspend') return lowerSuspend(ability);
   if (ability.name === 'storm' || ability.name === 'gravestorm') return lowerStorm(ability);
   if (ability.name === 'gift') return lowerGift(ability);
-  if (ability.name === 'livingWeapon' || ability.name === 'jobSelect') {
+  if (
+    ability.name === 'livingWeapon' ||
+    ability.name === 'jobSelect' ||
+    ability.name === 'forMirrodin'
+  ) {
     return lowerLivingWeapon(ability, ctx);
   }
   if (ability.name === 'canBeCommander') return lowerCanBeCommander(ability);
@@ -2007,6 +2025,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:gift',
   'keyword:livingWeapon',
   'keyword:jobSelect',
+  'keyword:forMirrodin',
   'keyword:canBeCommander',
   'keyword:startYourEngines',
   'keyword:hideaway',

@@ -301,8 +301,8 @@ const PRONOUNS: readonly Line[] = [
   {
     kind: 'creature',
     text: 'When ~ enters, sacrifice that creature.',
-    expect: no('that creature.', 'effect.sacrifice'),
-    note: 'SYNTHETIC; "that creature" is not read as a noun by a sacrifice (counters read it since Lulu)',
+    expect: OK,
+    note: 'SYNTHETIC; "that creature" is read as a noun by a sacrifice (Corrupting Influence deck)',
   },
   {
     kind: 'equipment',
