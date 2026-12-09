@@ -135,12 +135,6 @@ export type Amount =
    */
   | { readonly kind: 'timesKicked' }
   /**
-   * "For each time its squad cost was paid" (Imperial Hullbreachers; CR 702.157a): how many times the squad cost of the spell that is resolving, or of the permanent the source is, was
-   * paid as the spell was cast, read from the source's own stack data, from the permanent that remembers it (`GameObject.squads`), or from last-known information once it has left.
-   * The engine writes it from the Squad keyword (`rules/derive-keywords.ts`); a card needs a squad ability to use it.
-   */
-  | { readonly kind: 'timesSquadPaid' }
-  /**
    * "The amount of mana spent to cast it", "for each mana from an artifact source spent to cast it" (CR 601.2h, D-183): how much mana was spent on
    * the cost of the spell in all, or, with `fromType`, how much of it was made by a source with that card type ("artifact": a Treasure, a Sol Ring, an
    * artifact creature) or subtype ("Desert": Cataclysmic Prospecting, "for each mana from a Desert spent to cast this spell"). The spell is the source of a "When you cast this spell" ability (`castSpell` with `self`: read from its stack data, or from
@@ -9027,13 +9021,6 @@ export type Keyword =
    */
   | { readonly kind: 'offspring'; readonly cost: readonly Cost[] }
   /**
-   * CR 702.157a (Squad): two linked abilities of a creature card. An additional cost the caster may pay any number of times (asked while casting like Replicate's count, `chooseX` of
-   * purpose 'replicate', and kept on the spell as `StackData.replicated`), and an enters trigger with an intervening "if its squad cost was paid" (`squadPaid`, CR 603.4) that creates a
-   * token that's a copy of the creature for each time it was paid (`timesSquadPaid`), all at once, which the engine writes from the keyword (`rules/derive-keywords.ts`). The permanent
-   * remembers the count (`GameObject.squads`). A token is not cast, so its copies pay no squad cost. One squad per card (CR 702.157b is not supported), only `mana` costs without {X}.
-   */
-  | { readonly kind: 'squad'; readonly cost: readonly Cost[] }
-  /**
    * CR 702.34a (Flashback), on an instant or sorcery: it may be cast from its owner's graveyard by
    * paying `cost` rather than its mana cost (an alternative cost, CR 118.9), and a spell cast that
    * way is exiled instead of going anywhere else when it leaves the stack. `mana` and `payLife` costs, and one `sacrifice` of `count` permanents that match a filter
@@ -10185,8 +10172,6 @@ export type Condition =
    * keyword, which the face must have (`validateCard`).
    */
   | { readonly kind: 'offspringPaid' }
-  /** "If its squad cost was paid" (CR 702.157a, 603.4): the squad cost was paid at least once as the spell was cast; the condition of the keyword's own enters trigger, so a card needs a squad ability. */
-  | { readonly kind: 'squadPaid' }
   /**
    * "If an opponent controls four or more nonbasic lands" (D-135): some one opponent of the controller controls at least
    * `count` permanents on the battlefield that match the filter (not the opponents together). `filter` names no zone or

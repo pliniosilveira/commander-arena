@@ -1231,10 +1231,6 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     ...(to === 'battlefield' && old.stack?.kind === 'spell' && old.stack.castFrom !== undefined
       ? { castFrom: old.stack.castFrom }
       : {}),
-    // CR 702.157a: a permanent that came from a spell whose squad cost was paid remembers how many times ("if its squad cost was paid").
-    ...(to === 'battlefield' && old.stack?.kind === 'spell' && (old.stack.replicated ?? 0) > 0
-      ? { squads: old.stack.replicated ?? 0 }
-      : {}),
     // CR 702.175a: a permanent that came from a spell whose offspring cost was paid remembers it ("if its offspring cost was paid").
     ...(to === 'battlefield' && old.stack?.offspringPaid === true
       ? { offspringPaid: true as const }

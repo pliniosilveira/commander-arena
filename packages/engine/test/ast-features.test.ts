@@ -185,7 +185,6 @@ describe('the dimensions', () => {
       'giftPromised',
       // CR 702.175a: "if its offspring cost was paid".
       'offspringPaid',
-      'squadPaid',
       'opponentControlsAtLeast',
       'opponentControlsNone',
       // D-139: "if you control the artifact with the greatest mana value or tied".

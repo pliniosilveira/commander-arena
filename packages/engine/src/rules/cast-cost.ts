@@ -50,7 +50,6 @@ import {
   namedAlternativeCostOf,
   offspringCostOf,
   replicateCostOf,
-  squadCostOf,
 } from './alt-costs';
 import { beholdCandidates } from './behold';
 import { colorReductionFor, reduceColored } from './color-reduction';
@@ -369,8 +368,7 @@ export function replicateCostFor(
   spell: GameObject,
   face: CardFace | null,
 ): readonly Cost[] | null {
-  // CR 702.157a (Squad): the cost paid any number of times is asked and counted as Replicate's is (`StackData.replicated`), the enters trigger of the keyword reads the count.
-  const printed = replicateCostOf(face) ?? squadCostOf(face);
+  const printed = replicateCostOf(face);
   if (printed !== null) return printed;
   for (const a of derive(state, spell).abilities) {
     if (a.kind === 'keyword' && a.keyword.kind === 'replicate') return a.keyword.cost;

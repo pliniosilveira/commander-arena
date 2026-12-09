@@ -15,15 +15,7 @@ import type { CardFace } from '../cards/definition';
 
 function keywordCost(
   face: CardFace | null,
-  kind:
-    | 'kicker'
-    | 'multikicker'
-    | 'flashback'
-    | 'replicate'
-    | 'escalate'
-    | 'buyback'
-    | 'offspring'
-    | 'squad',
+  kind: 'kicker' | 'multikicker' | 'flashback' | 'replicate' | 'escalate' | 'buyback' | 'offspring',
 ): readonly Cost[] | null {
   for (const a of face?.abilities ?? []) {
     if (a.kind !== 'keyword') continue;
@@ -61,11 +53,6 @@ export function buybackCostOf(face: CardFace | null): readonly Cost[] | null {
 /** The offspring cost of the face, or null when it has none (CR 702.175a): an optional additional cost, mana only. */
 export function offspringCostOf(face: CardFace | null): readonly Cost[] | null {
   return keywordCost(face, 'offspring');
-}
-
-/** The squad cost of the face, or null when it has none (CR 702.157a): an additional cost paid any number of times. */
-export function squadCostOf(face: CardFace | null): readonly Cost[] | null {
-  return keywordCost(face, 'squad');
 }
 
 /** The multikicker cost of the face, or null when it has none (CR 702.33c: a kicker cost paid any number of times). */

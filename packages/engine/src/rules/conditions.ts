@@ -28,7 +28,7 @@ import {
 import { controlledSince, controllerOf } from './control';
 import { derive } from './derive';
 import { designationHolders, hasMaxSpeed } from './designations';
-import { kickedWith, squadsPaidOf } from './kicks';
+import { kickedWith } from './kicks';
 import { manaSpentOf } from './mana-spent';
 import { manaValueOfCost } from './mana-value';
 import { ownsAndControlsNamedHolds } from './meld-condition';
@@ -211,11 +211,6 @@ export function evaluateCondition(
       // last-known information does once it has left (CR 113.7a), as the trigger resolves after the spell was countered.
       const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
       return source !== null && (source.stack?.replicated ?? 0) > 0;
-    }
-    case 'squadPaid': {
-      // CR 702.157a, 603.4: the spell carries the count on the stack and the permanent it became keeps it (`GameObject.squads`); once either has left, its last-known information does.
-      const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
-      return source !== null && squadsPaidOf(source) > 0;
     }
     case 'offspringPaid': {
       // CR 702.175a, 603.4: the spell carries the fact on the stack and the permanent it became keeps it (`GameObject.offspringPaid`); once either has left, its last-known

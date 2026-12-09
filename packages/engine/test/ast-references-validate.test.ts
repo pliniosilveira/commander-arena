@@ -75,7 +75,6 @@ describe('amounts that read an object', () => {
       'poisonShortfall',
       'countOf',
       'timesKicked',
-      'timesSquadPaid',
       // D-183: "the amount of mana spent to cast it".
       'manaSpent',
       'times',

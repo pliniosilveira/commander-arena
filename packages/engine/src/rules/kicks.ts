@@ -8,12 +8,6 @@ import type { ManaSymbol } from '../mana/types';
 import { definitionOf, printedCard } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 
-/** How many times the squad cost of the spell, or of the spell the permanent came from, was paid (CR 702.157a): 0 for an object whose squad cost was not paid. */
-export function squadsPaidOf(obj: GameObject | null): number {
-  if (obj === null) return 0;
-  return obj.stack?.replicated ?? obj.squads ?? 0;
-}
-
 export function timesKickedOf(obj: GameObject | null): number {
   if (obj === null) return 0;
   const counted = obj.stack?.kicks ?? obj.kicks;
