@@ -866,6 +866,8 @@ export function lowerCondition(
         test.who.det === 'anaphor' &&
         test.who.ref === 'self' &&
         /^it$/iu.test(test.who.filter.raw) &&
+        // Only the power test of `condition.that-object-power`: any other "it" test ("if it's a land card") may mean a card an instruction before moved, so it is not guessed.
+        test.filter.power !== undefined &&
         ctx?.owner === 'ability' &&
         !ctx.selfGone
       ) {
