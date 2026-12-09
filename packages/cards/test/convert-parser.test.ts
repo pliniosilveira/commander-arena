@@ -1076,6 +1076,8 @@ describe('unmatched abilities', () => {
       'effect.deal-damage-to-itself',
       'effect.exile-it-with-counter',
       'effect.remove-counter-from-owned-exiled-card',
+      'effect.exile-with-time-counters-suspend',
+      'effect.exile-top-until-time-counters-suspend',
       'effect.deal-damage-to-its-controller',
       'effect.exile-top-each-library',
       'effect.exile-all-but-bottom-card',
