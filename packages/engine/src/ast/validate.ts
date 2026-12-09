@@ -2436,6 +2436,8 @@ function hasDamage(t: Trigger): boolean {
     // Issue 103: all the combat damage the sources dealt to the player, "that damage".
     t?.kind === 'combatDamageBatch' ||
     t?.kind === 'lifeGained' ||
+    // CR 602.2b, 119.4 (Verrak): "pay that much life again": the life the ability's cost paid.
+    (t?.kind === 'activatesAbility' && t.lifePaidAsCost === true) ||
     // CR 119.3: "Whenever an opponent loses life, ... that many": the life that event lost. A batch spans several events, so it has no one amount.
     (t?.kind === 'lifeLost' && t.batch !== true) ||
     // CR 122.6: "Whenever you put one or more +1/+1 counters on a creature, you gain that much life": the counters this instance of putting put on.

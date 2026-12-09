@@ -53,6 +53,9 @@ function amountWords(amount: Amount | PtAmount | DefinedPtAmount, ctx: AmountCon
     case 'affected':
       // D-145: "+X/+0 where X is its power": the creature each effect is for.
       return `its ${amount.stat}`;
+    case 'greatestNoted':
+      // CR 604.3 (Bell Borca, Spectral Sergeant): the notes the permanent keeps for the turn.
+      return 'the greatest number noted for it this turn';
     default:
       // D-131: the amounts that read the game (greatest power, devotion, half ...) say themselves.
       return amountPhrase(amount, ctx);

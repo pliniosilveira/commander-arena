@@ -1053,6 +1053,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'activatesAbilityOfSource',
     // Ashnod the Uncaring: "if one or more permanents were sacrificed to activate it" (`activatesAbility` with `sacrificedAsCost`).
     'activatesAbilitySacrificed',
+    // Verrak, Warped Sengir: "if life was paid to activate it" (`activatesAbility` with `lifePaidAsCost`).
+    'activatesAbilityLifePaid',
     // Flourishing Defenses: "Whenever a -1/-1 counter is put on a creature" (`countersAdded` with `each`).
     'countersAddedEach',
     // Bold Plagiarist: "Whenever an opponent puts one or more counters on a creature they control" (`countersAdded` with `by` "opponent" and `byControls`),
@@ -2303,6 +2305,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cantHaveCounters',
     // CR 701.21a, 101.2: "This artifact can't be sacrificed."
     'cantBeSacrificed',
+    // CR 202.3 (Bell Borca, Spectral Sergeant): "Note the mana value of each card as it's put into exile."
+    'notesExiledManaValue',
     // CR 603.2d, 309.4c: "Room abilities of dungeons you own trigger an additional time."
     'roomAbilitiesTriggerAgain',
     // D-220: "If a triggered ability of ... triggers, that ability triggers an additional time" (`doubleTriggers`).
@@ -2531,6 +2535,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'damagedExcessThisTurn',
     // CR 700.8: "the number of creatures in your party".
     'partySize',
+    // Bell Borca, Spectral Sergeant: "~'s power is equal to the greatest number noted for it this turn" (CR 604.3).
+    'greatestNoted',
     // D-638: "the number of instant and sorcery spells you've cast this turn" (CR 601.2i).
     'spellsCastThisTurn',
     // D-646: "the greatest mana value among instant and sorcery spells you've cast this turn" (CR 202.3, 601.2i).
@@ -3129,6 +3135,8 @@ export const TRIGGER_FEATURES = [
   'activatesAbilityOfSource',
   /** "Whenever you activate an ability, if one or more permanents were sacrificed to activate it" (CR 602.2b, 603.4): the engine's `activatesAbility` with `sacrificedAsCost`. */
   'activatesAbilitySacrificed',
+  /** "Whenever you activate an ability, if life was paid to activate it" (CR 602.2b, 119.4, 603.4): the engine's `activatesAbility` with `lifePaidAsCost`. */
+  'activatesAbilityLifePaid',
   /** "Whenever a -1/-1 counter is put on a creature" (CR 122.6, 603.2): the engine's `countersAdded` with `each`, once for each counter. */
   'countersAddedEach',
   /** "Whenever an opponent puts one or more counters on a creature they control" (CR 122.6, 109.4): the engine's `countersAdded` with `by` "opponent" and `byControls`. */
@@ -4043,6 +4051,8 @@ export const STATIC_KINDS = [
   'cantHaveCounters',
   /** "This artifact can't be sacrificed" (CR 701.21a, 101.2): the engine's `cantBeSacrificed`. */
   'cantBeSacrificed',
+  /** "Note the mana value of each card as it's put into exile" (CR 202.3, Bell Borca, Spectral Sergeant): the engine's `notesExiledManaValue`. */
+  'notesExiledManaValue',
   /** "Room abilities of dungeons you own trigger an additional time" (CR 603.2d, 309.4c): the engine's `roomAbilitiesTriggerAgain`. */
   'roomAbilitiesTriggerAgain',
   /** "If a triggered ability of a Wizard you control triggers, that ability triggers an additional time" (CR 603.2d, D-220): `doubleTriggers`. */
@@ -4313,6 +4323,8 @@ export const AMOUNT_KINDS = [
   'damagedExcessThisTurn',
   /** "The number of creatures in your party" (CR 700.8): the engine's `partySize`, an effect's amount, a cost reduction's, a condition's (a full party) or a characteristic-defining ability's. */
   'partySize',
+  /** "~'s power is equal to the greatest number noted for it this turn" (CR 604.3, Bell Borca): the engine's `greatestNoted`, a characteristic-defining ability's. */
+  'greatestNoted',
   /** "The number of instant and sorcery spells you've cast this turn" (CR 601.2i, D-638): the engine's `spellsCastThisTurn`. */
   'spellsCastThisTurn',
   /** "The greatest mana value among instant and sorcery spells you've cast this turn" (CR 202.3, 601.2i, D-646): the engine's `greatestManaValueCast`. */
@@ -4969,6 +4981,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   activatesAbilityX: true,
   activatesAbilityOfSource: true,
   activatesAbilitySacrificed: true,
+  activatesAbilityLifePaid: true,
   countersAddedEach: true,
   countersAddedByOpponent: true,
   lifeLostBatch: true,

@@ -840,7 +840,7 @@ function lowerMayPay(
     // Issue 105 (CR 107.14): energy is paid for a `mayPay` as an `unlessPays` pays it.
     const lowered = lowerCost(item, {
       hybrid: true,
-      eventLife: ctx.lifeGainTrigger === true,
+      eventLife: ctx.lifeGainTrigger === true || ctx.lifePaidTrigger === true,
       ...(item.kind === 'energy' || item.kind === 'putOpponentExile' ? { unless: true } : {}),
     });
     if (!lowered.ok) return lowered;

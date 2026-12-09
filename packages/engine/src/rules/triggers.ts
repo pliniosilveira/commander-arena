@@ -755,7 +755,17 @@ function occurrences(
       return event.kind === 'abilityActivated' &&
         (event.fromBattlefield === true || trigger.anySource === true) &&
         event.stackObject !== null
-        ? [{ subject: event.stackObject, seat: event.seat, player: event.seat }]
+        ? [
+            {
+              subject: event.stackObject,
+              seat: event.seat,
+              player: event.seat,
+              // CR 119.4, 602.2b (Verrak): the life the cost paid, which "that much" reads as `triggerDamage`.
+              ...(trigger.lifePaidAsCost === true
+                ? { damage: state.objects[event.stackObject]?.stack?.lifePaidAsCost ?? 0 }
+                : {}),
+            },
+          ]
         : [];
     case 'playsCard':
       // CR 305.1, 601.2: a land played (the land is the subject, as it is on the battlefield) or a spell cast (as it is on the stack), by the player the event names.
@@ -1405,6 +1415,14 @@ function matches(
         trigger.kind === 'activatesAbility' &&
         trigger.sacrificedAsCost === true &&
         (subject?.stack?.sacrificedAsCost?.length ?? 0) === 0
+      ) {
+        return false;
+      }
+      // CR 602.2b, 118.3, 119.4, 603.4 (Verrak, Warped Sengir): "if life was paid to activate it": a payment of life that is a cost of the ability itself.
+      if (
+        trigger.kind === 'activatesAbility' &&
+        trigger.lifePaidAsCost === true &&
+        (subject?.stack?.lifePaidAsCost ?? 0) <= 0
       ) {
         return false;
       }

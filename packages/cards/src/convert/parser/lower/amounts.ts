@@ -507,6 +507,9 @@ export function lowerAmount(
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'energyPaidOrLostThisTurn' }, rule };
     }
+    case 'greatestNoted':
+      // Only a defined power or toughness reads the notes (`lowerDefinedPt`); anywhere else it is not lowered.
+      return { ok: false, needs: [], at: amount.span, rule };
     case 'partySize': {
       // CR 700.8 (Archpriest of Iona, Malakir Blood-Priest): the party of the controller, counted as the instruction runs.
       const blocked = needs('partySize');
@@ -1484,6 +1487,12 @@ export function lowerDefinedPt(
     }
     return { ok: true, value: { kind: 'lifeTotalOf', player: { kind: 'you' } }, rule };
   }
+  // CR 604.3 (Bell Borca, Spectral Sergeant): "equal to the greatest number noted for it this turn", the engine's `greatestNoted`.
+  if (count.kind === 'greatestNoted') {
+    const missing = missingFeatures(['amount:greatestNoted']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
+    return { ok: true, value: { kind: 'greatestNoted' }, rule };
+  }
   // CR 700.8, 604.3 (Archpriest of Iona): "equal to the number of creatures in your party", the engine's `partySize`.
   if (count.kind === 'partySize') {
     const lowered = lowerAmount(count, ctx, rule);
@@ -1590,6 +1599,7 @@ export const AMOUNT_NEEDS = [
   'amount:energyCounters',
   'amount:damagedExcessThisTurn',
   'amount:partySize',
+  'amount:greatestNoted',
   'amount:spellsCastThisTurn',
   'amount:greatestManaValueCast',
   'amount:cardsToGraveyardThisTurn',

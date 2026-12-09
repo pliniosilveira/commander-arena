@@ -981,6 +981,9 @@ export function checkFilter(
         'the source of an ability is a permanent on the battlefield: no zone or stackKind',
       );
     }
+    if (f.abilitySource.anyZone === true && f.abilitySource.zone !== undefined) {
+      issue(out, `${path}.abilitySource`, 'anyZone names no zone: the source is read where it is');
+    }
     checkFilter(f.abilitySource, `${path}.abilitySource`, out);
   }
   // CR 115.1: "that targets a player" is about a spell or ability on the stack, as `targetsObject` is.
@@ -4377,6 +4380,17 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
         out,
         path,
         'a party size is the amount of a characteristic-defining ability, not a plain static power/toughness modifier',
+      );
+    }
+    return;
+  }
+  // CR 604.3 (Bell Borca, Spectral Sergeant): "equal to the greatest number noted for it this turn": a characteristic-defining ability only.
+  if (amount?.kind === 'greatestNoted') {
+    if (plain) {
+      issue(
+        out,
+        path,
+        'a noted number is the amount of a characteristic-defining ability, not a plain static power/toughness modifier',
       );
     }
     return;

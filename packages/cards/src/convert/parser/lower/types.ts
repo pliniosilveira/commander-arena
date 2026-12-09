@@ -383,6 +383,8 @@ export interface LowerContext {
   discardTogether: boolean;
   /** True in the body of a triggered ability whose every event is life being gained (D-256, CR 119.9): `triggerDamage` is the life gained. */
   lifeGainTrigger: boolean;
+  /** True in the body of a triggered ability whose every event is an activation that paid life (Verrak, Warped Sengir, CR 602.2b, 119.4): `triggerDamage` is the life paid, which "pay that much life again" pays once more. */
+  lifePaidTrigger: boolean;
   /** True in the body of a triggered ability whose every event is one card put into a graveyard (Lorcan, CR 603.2, 404.1): "it" is that card, the engine's `triggerCard`, and its mana value the engine's `triggerSubject`. */
   graveyardCardTrigger: boolean;
   /**
@@ -652,6 +654,7 @@ export function newContext(
     discardedCardValue: false,
     discardTogether: false,
     lifeGainTrigger: false,
+    lifePaidTrigger: false,
     graveyardCardTrigger: false,
     graveyardCardOfEvent: false,
     spellGrant: false,

@@ -227,6 +227,11 @@ export interface GameObject {
    */
   readonly exileIfDiesTurn?: number;
   /**
+   * The numbers this permanent noted (`notesExiledManaValue`, Bell Borca, Spectral Sergeant; CR 202.3): the greatest mana value among the cards put into exile this turn (`turn` is
+   * `TurnState.number`) while it was on the battlefield. Not a copiable value; a new object after any zone change (CR 400.7) has none. Read through `greatestNoted`.
+   */
+  readonly exileNotes?: { readonly turn: number; readonly greatest: number };
+  /**
    * Present (true) on an emblem (CR 114, D-201): an object in the command zone of the player who got it (`owner` and `controller`), with no characteristics but
    * the abilities its `token` record gives it, which work from there (CR 114.4): `derive` reads its static abilities and `findTriggers` its triggered ones.
    * It is not a card and not a permanent, never leaves the command zone (CR 114.5) and is not a token that ceases to exist there (CR 704.5d is about the
@@ -816,6 +821,11 @@ export interface StackData {
    * (D-491): the ids they had, which the amount and the condition `sacrificedAsCost` count (absent when none was). Absent for every other object.
    */
   readonly sacrificedAsCost?: readonly ObjectId[];
+  /**
+   * For an activated ability whose cost paid life (CR 118.3, 119.4, 602.2b): how much, which the `activatesAbility` trigger's `lifePaidAsCost` and its "that much" (`triggerDamage`) read.
+   * Absent when no life was paid. Life paid for the mana of a mana ability is no cost of this ability.
+   */
+  readonly lifePaidAsCost?: number;
   /**
    * For an activated ability whose cost discarded cards from the hand (CR 602.2b, 701.9a): the ids the cards have after the discard (in the graveyard, or in exile for madness), which
    * the condition `discardedAsCostMatches` reads (from last-known information once they have moved on, CR 113.7a). Absent for every other object.
