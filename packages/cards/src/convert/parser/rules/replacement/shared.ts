@@ -134,7 +134,7 @@ export function countersTail(
       count,
       literal(' '),
       spanned(pattern(/[+-]\d+\/[+-]\d+|[a-z]+/i)),
-      pattern(/ counters? on it/i),
+      pattern(/ counters? on (?:it|him|her)(?![\p{L}\p{N}])/iu),
       allowEach
         ? optional(
             quiet(

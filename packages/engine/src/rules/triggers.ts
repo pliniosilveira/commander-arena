@@ -1716,6 +1716,10 @@ function matches(
           ...(trigger.filter.types ?? []),
           ...(trigger.filter.anyOf ?? []).flatMap((m) => m.types ?? []),
         ];
+        // CR 205.3, 601.2i (Lady Loki): "your first instant, sorcery, or Villain spell each turn": a member of the filter that names a subtype also makes a spell of that kind.
+        const wantedSubtypes = (trigger.filter.anyOf ?? []).flatMap((m) =>
+          m.types === undefined ? (m.subtypes ?? []) : [],
+        );
         // Issue 81 (Plan for All Outcomes): "your first noncreature spell each turn": the card types the spell must not have (`notTypes`), with no type to name.
         const unwanted = trigger.filter.notTypes ?? [];
         // CR 700.12 (Discreet Retreat): "your first outlaw spell each turn": the spells that were outlaws as they were cast.
@@ -1724,7 +1728,9 @@ function matches(
           (s) =>
             s.seat === occ.seat &&
             (!outlawOnly || s.outlaw === true) &&
-            (wanted.length === 0 || s.types.some((t) => wanted.includes(t))) &&
+            (wanted.length + wantedSubtypes.length === 0 ||
+              s.types.some((t) => wanted.includes(t)) ||
+              (s.subtypes ?? []).some((t) => wantedSubtypes.includes(t))) &&
             !s.types.some((t) => unwanted.includes(t)),
         );
         if (same.length !== 1) return false;

@@ -213,6 +213,7 @@ import { MANIFEST_DREAD_LOWERINGS } from './manifest-dread';
 import { MARDU_SURGE_LOWERINGS } from './mardu-surge';
 import { MAY_PLAY_THIS_WAY_FREE_LOWERINGS } from './may-play-this-way-free';
 import { MELD_LOWERINGS } from './meld';
+import { MISC1_LOWERINGS } from './misc1';
 import { MISHRA_E2_LOWERINGS } from './mishra-e2';
 import { MONARCH_LOWERINGS } from './monarch';
 import { MOVE_COUNTERS_LOWERINGS } from './move-counters';
@@ -4233,6 +4234,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   // Quandrix Unlimited deck, group D2: reveal X cards or until X cards of a kind, the cards of the kind onto the battlefield tapped.
   ...QUANDRIX_D2_LOWERINGS,
   ...EXILE_UNTIL_CAST_LOWERINGS,
+  ...MISC1_LOWERINGS,
   ...DAMAGE_BATCH_LOWERINGS,
   ...SUSPECT_LOWERINGS,
   ...MONARCH_LOWERINGS,

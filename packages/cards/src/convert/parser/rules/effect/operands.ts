@@ -104,6 +104,8 @@ export const DAMAGE_RECIPIENTS = [
   'noun.target-opponent-at-random',
   // D-295: "each of one or two targets".
   'noun.one-or-two-targets',
+  // Batroc the Leaper (CR 107.3c, 603.3d): "each of up to X targets, where X is ...".
+  'noun.each-of-up-to-x-targets',
   'noun.player',
   // Stage P37 (D-180): "target player or planeswalker" and "each creature that player controls".
   'noun.player-or-planeswalker',

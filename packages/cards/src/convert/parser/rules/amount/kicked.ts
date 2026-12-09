@@ -8,8 +8,9 @@ import { type Parser, pattern } from '../../combinators';
 import type { IrAmount } from '../../ir/types';
 import { defineRule } from '../registry';
 
-const TIMES_KICKED = /for each time (it|~) was kicked(?![\p{L}\p{N}])/iu;
-const NUMBER_OF_TIMES_KICKED = /the number of times (it|~) was kicked(?![\p{L}\p{N}])/iu;
+// Batroc the Leaper (CR 109.1): a creature the text names by a person's pronoun, "he" or "she", is the same object "it" says.
+const TIMES_KICKED = /for each time (it|he|she|~) was kicked(?![\p{L}\p{N}])/iu;
+const NUMBER_OF_TIMES_KICKED = /the number of times (it|he|she|~) was kicked(?![\p{L}\p{N}])/iu;
 
 /**
  * "the number of times ~ was kicked", read after "where X is" and "equal to" (`amount/value.ts`; Marshal's Anthem, CR 702.33c, 107.3c): the engine's `timesKicked`, the kicks of the
@@ -46,6 +47,8 @@ export const AMOUNT_TIMES_KICKED = defineRule<IrAmount>({
     'for each time it was kicked',
     'for each time ~ was kicked',
     'For each time it was kicked',
+    'for each time he was kicked',
+    'for each time she was kicked',
   ],
   rejects: [
     'for each time',

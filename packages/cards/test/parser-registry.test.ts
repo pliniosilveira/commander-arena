@@ -1309,6 +1309,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Whenever ~ deals combat damage to a creature, if ${e}, you get {E}.`,
   ),
   // Blaster Hulk (issue 114): the targets of a divided damage, none to that many of any kind.
+  // Batroc the Leaper (issue 83): the recipients of damage "to each of up to X targets", X being the number of times it was kicked.
+  'noun.each-of-up-to-x-targets': permanent(
+    (e) =>
+      `When ~ enters, it deals damage equal to its power to ${e}, where X is the number of times it was kicked.`,
+  ),
   'noun.up-to-n-targets-bare': spell((e) => `~ deals 8 damage divided as you choose among ${e}.`),
   'condition.that-spells-stat': permanent(
     (e) => `Whenever you cast a creature spell, if ${e}, you gain 1 life.`,
