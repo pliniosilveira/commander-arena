@@ -1,5 +1,5 @@
 {
-  "parserVersion": 268,
+  "parserVersion": 269,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -1912,6 +1912,14 @@
       "reasons": [],
       "ast": "484f78a6"
     },
+    "15fbb7b1-c62d-4f82-9f35-2c10299779f4": {
+      "name": "Lurking Predators",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "8c2ecab1"
+    },
     "162572f2-1757-42e9-bd97-e6bd9a762c0e": {
       "name": "Ashaya, Soul of the Wild",
       "group": "acceptance",
@@ -2015,6 +2023,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "d3bef44a"
+    },
+    "17475cf0-661d-4361-827b-1e4d638089f1": {
+      "name": "Marisi, Breaker of the Coil",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "4c3c87f4"
     },
     "17492186-9814-4c41-8111-1f000a96c212": {
       "name": "Hobbit Hole",
@@ -3391,6 +3407,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "61887e91"
+    },
+    "278e51fe-3cd9-4c82-bd81-2164771f8611": {
+      "name": "Alms Collector",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "d35d4a4d"
     },
     "27b047e3-0d41-45e2-98e9-9391d7923a1e": {
       "name": "Exotic Orchard",
@@ -4907,6 +4931,14 @@
       "reasons": [],
       "ast": "fa6b2297"
     },
+    "3701ed34-a97c-4d7b-a15a-4faec02ef24b": {
+      "name": "Pack Leader",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "2edc0d5a"
+    },
     "37513bd8-7303-4ac6-a7a7-224184faf758": {
       "name": "Theorist's Sanctum",
       "group": "acceptance",
@@ -5909,6 +5941,14 @@
       "reasons": [],
       "ast": "91abc806"
     },
+    "43296f8b-58d9-446e-a538-1c4921552c41": {
+      "name": "Highcliff Felidar",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ab68eac4"
+    },
     "432b37a5-d32a-4b78-91ab-860aa026b7cc": {
       "name": "Archangel Avacyn // Avacyn, the Purifier",
       "group": "acceptance",
@@ -6412,6 +6452,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "cec09982"
+    },
+    "49471b65-be9d-4ded-b2e5-dfc81b306b54": {
+      "name": "Brimaz, King of Oreskos",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "0e920d11"
     },
     "49479778-c4c0-43ba-a7b7-45f00d067462": {
       "name": "Maze's End",
@@ -7102,6 +7150,14 @@
       "reasons": [],
       "ast": "708dc8fd"
     },
+    "50330e48-db74-4c5f-a0bc-f9a8607e8f31": {
+      "name": "Lion Sash",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "a76c63ce"
+    },
     "504cc26d-3fd5-4391-9d30-f0614e5c8bbc": {
       "name": "Dream Pillager",
       "group": "acceptance",
@@ -7125,6 +7181,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "554ba9ae"
+    },
+    "50a228a2-c8b6-4416-b0ab-417926a9b9b6": {
+      "name": "Warp World",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "0c5c2260"
     },
     "50e7ae38-2a66-4e32-bfb3-fefbae0caa61": {
       "name": "Swarmyard Massacre",
@@ -8337,6 +8401,14 @@
       "reasons": [],
       "ast": "709ee0e9"
     },
+    "5e4d69de-1876-49a8-8ec6-a891d4a84ccf": {
+      "name": "Komainu Battle Armor",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "c968f84a"
+    },
     "5e62b51d-faec-4aa0-9504-cf2c282d08ea": {
       "name": "Rakdos Charm",
       "group": "acceptance",
@@ -8569,6 +8641,14 @@
       "reasons": [],
       "ast": "33e2a302"
     },
+    "6107f9aa-3373-4166-b4b8-a26fd6d69c72": {
+      "name": "Showdown of the Skalds",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "1a7e38a2"
+    },
     "610af0f7-b5e3-43fb-9d02-7c59bd99034c": {
       "name": "Tear Asunder",
       "group": "holdout",
@@ -8664,6 +8744,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "dd505212"
+    },
+    "61fbaaf2-4286-4e9a-b9cb-aa31262b596a": {
+      "name": "Jinnie Fay, Jetmir's Second",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "dd38ed83"
     },
     "6227fb65-d7ef-4bc6-a076-9aa10941632c": {
       "name": "Hatchery Sliver",
@@ -9394,6 +9482,14 @@
       "reasons": [],
       "ast": "0775952a"
     },
+    "692fdca7-0eff-4d2d-b744-213b6f6e18fb": {
+      "name": "Nacatl War-Pride",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "bd4d4615"
+    },
     "69428825-3c40-486d-b051-14e97a598ce6": {
       "name": "Gonti's Aether Heart",
       "group": "acceptance",
@@ -10041,6 +10137,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "c92ebd8f"
+    },
+    "70697ad7-d4bb-4b63-b895-bbb69e9d04e1": {
+      "name": "Phabine, Boss's Confidant",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "c3f84b5f"
     },
     "706ae742-1807-44b7-a4fa-f2e26f61519a": {
       "name": "Wild Growth",
@@ -11259,6 +11363,14 @@
       "reasons": [],
       "ast": "294af99f"
     },
+    "7d71a78d-fda8-424d-b343-b901a0df3acf": {
+      "name": "Seht's Tiger",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "5f2dfe17"
+    },
     "7d881c57-0bd9-4c57-aa4a-b10808b86143": {
       "name": "Dimir Signet",
       "group": "training",
@@ -12318,6 +12430,14 @@
       "reasons": [],
       "ast": "e88b1343"
     },
+    "8ade0824-9fd0-417d-94dd-ac399e35b582": {
+      "name": "Skyhunter Strike Force",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "f248778a"
+    },
     "8b1aa532-4f19-407e-83a5-13b3160ad8c2": {
       "name": "Chittering Witch",
       "group": "acceptance",
@@ -12421,6 +12541,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "7b79c5f1"
+    },
+    "8bf8e846-9d10-4dbc-a379-df37bb9fb6d4": {
+      "name": "Temur Sabertooth",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "a4751da9"
     },
     "8c0520fa-276b-4d21-b4a9-dce1fce59f6b": {
       "name": "Shark Typhoon",
@@ -15007,6 +15135,14 @@
       "reasons": [],
       "ast": "93101be9"
     },
+    "a5fdc358-25de-4a5b-b965-53a01df6019c": {
+      "name": "Hungry Lynx",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "9420f8b2"
+    },
     "a620a765-97ba-4687-acfd-4dec7da75d9f": {
       "name": "Departed Deckhand",
       "group": "acceptance",
@@ -16474,6 +16610,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "0ed07664"
+    },
+    "b6e3af71-0d68-4bf0-b886-c29dae15e9ae": {
+      "name": "Kitt Kanto, Mayhem Diva",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "01fc8981"
     },
     "b6ec5a5c-144d-4ac3-bd05-2dc360c670fd": {
       "name": "Tempest Caller",
@@ -19611,6 +19755,14 @@
       "reasons": [],
       "ast": "4fcb6936"
     },
+    "d99e8f94-4a8a-42a1-b5d0-2b08cacb8676": {
+      "name": "Fleetfoot Panther",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "d7782a20"
+    },
     "d9a10971-f32b-4978-952d-fed0a5bc9e36": {
       "name": "Krosan Verge",
       "group": "acceptance",
@@ -19730,6 +19882,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "85de2c4d"
+    },
+    "da72a4bc-ce6f-4b72-bc66-2ee33cfa87df": {
+      "name": "Jetmir, Nexus of Revels",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "9bdfb7e9"
     },
     "da93264e-4e04-401a-9809-e4e1056cf604": {
       "name": "Inkshield",
@@ -22971,8 +23131,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2591,
-      "total": 2604
+      "supported": 2611,
+      "total": 2624
     }
   }
 }

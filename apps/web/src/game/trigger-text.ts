@@ -477,7 +477,10 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
     case 'blocks': {
       // CR 509.1g (D-120): once for each creature declared as a blocker.
       const what = subjectPhrase(trigger.what, ctx);
-      return what === null ? null : `Whenever ${what} blocks`;
+      // CR 509.3b (Brimaz): "blocks a creature", once for each attacking creature blocked.
+      return what === null
+        ? null
+        : `Whenever ${what} blocks${trigger.blocksCreature === true ? ' a creature' : ''}`;
     }
     case 'becomesBlocked': {
       // CR 509.1h (D-120): once for each attacking creature that has a blocker.

@@ -31,8 +31,15 @@ export const TOKEN_COPIES_X = defineRule<IrToken>({
     'X tokens that are copies of ~',
     // Aggressive Biomancy (CR 707.9b): the copies have one more ability.
     'X tokens that are copies of target creature you control, except they have "When ~ enters, it fights up to one target creature you don\'t control."',
+    // Nacatl War-Pride (CR 508.4, 110.5b): the copies enter tapped and attacking, said of all of them after the source.
+    'X tokens that are copies of it and that are tapped and attacking',
+    'X tokens that are copies of ~ and that are tapped and attacking',
   ],
   rejects: [
+    'X tokens that are copies of it and that are tapped',
+    'X tokens that are copies of it and that are attacking',
+    'X tokens that are copies of it and that are tapped and attacking a player',
+    'X tokens that are copies of it and that are tapped and attacking, except they have haste',
     'two tokens that are copies of another target creature you control',
     'X token that is a copy of another target creature you control',
     'X tokens that are a copy of target creature',
@@ -56,12 +63,22 @@ export const TOKEN_COPIES_X = defineRule<IrToken>({
           map(sequence(literal(', except they have '), QUOTED), ([, quoted]) => quoted),
           null,
         ),
+        optional(
+          map(
+            pattern(
+              / and that are tapped and attacking(?![\p{L}\p{N}'’]|\s+(?:a|that|and|or)(?![\p{L}\p{N}]))/iu,
+            ),
+            () => true as const,
+          ),
+          null,
+        ),
       ),
-      ([count, , copyOf, quoted]): Bare => ({
+      ([count, , copyOf, quoted, attacking]): Bare => ({
         kind: 'token',
         copyOf,
         count,
         ...(quoted === null ? {} : { copyAbilities: [quoted] }),
+        ...(attacking === null ? {} : { tappedAndAttacking: true as const }),
       }),
     ),
     (b) => b,

@@ -225,6 +225,8 @@ const OR_SUBJECTS_EVENT = choice(
   ANY_EVENT,
   EVENT_WORDS.leavesBattlefield,
   EVENT_WORDS.turnedFaceUp,
+  // Komainu Battle Armor (issue 147, CR 510.2, 603.2c): "~ or equipped creature deals combat damage to a player".
+  EVENT_WORDS.dealsCombatDamageToPlayer,
 );
 
 /** The events of `trigger.or`: those of any trigger of one subject, and (stage P36, D-178) "becomes the target of a spell". */
@@ -241,7 +243,12 @@ function trigger(
   rule: string,
   span: { start: number; end: number },
   event: string,
-  parts: { subject?: IrNoun; actor?: IrNoun; alternatives?: readonly IrTrigger[] } = {},
+  parts: {
+    subject?: IrNoun;
+    actor?: IrNoun;
+    recipient?: IrNoun;
+    alternatives?: readonly IrTrigger[];
+  } = {},
 ): IrTrigger {
   // Tectonic Giant: "becomes the target of a spell an opponent controls": the spell's controller is an opponent of the controller of the ability.
   if (event === 'becomesTargetSpellOpponent') {
@@ -640,6 +647,50 @@ export const TRIGGER_BLOCKS = singleEvent('trigger.blocks', 'blocks', {
 });
 
 /**
+ * `trigger.blocks-a-creature`: "~ blocks a creature", "equipped creature blocks a creature" (CR 509.3b: it triggers once for each attacking creature the creature blocks, and "that
+ * creature" of the effect is the one blocked; Brimaz, King of Oreskos; the engine's `blocks` with `blocksCreature`). Not read: "blocks a creature with flying" and the like, a plural
+ * subject, "blocks target creature", "blocks or attacks".
+ */
+export const TRIGGER_BLOCKS_A_CREATURE = defineRule<IrTrigger>({
+  id: 'trigger.blocks-a-creature',
+  family: 'trigger',
+  leading: ATTACHABLE_LEADING,
+  cites: ['CR 509.3b (Declare Blockers Step)', 'CR 509.1g (Declare Blockers Step)'],
+  examples: [
+    '~ blocks a creature',
+    'another creature you control blocks a creature',
+    'equipped creature blocks a creature',
+  ],
+  rejects: [
+    '~ blocks',
+    '~ blocks a creature with flying',
+    '~ blocks target creature',
+    '~ blocks a creature or attacks',
+    '~ block a creature',
+    '~ blocked a creature',
+    '~ blocks a creature and',
+    'you block a creature',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      permanentOrAttachedSubject('trigger.blocks-a-creature'),
+      pattern(/ blocks a creature(?![\p{L}\p{N}])(?! (?:with|or|and))/iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        ...trigger('trigger.blocks-a-creature', { start: pos, end: r.pos }, 'blocks', {
+          subject: r.value[0],
+        }),
+        blocksCreature: true,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `trigger.becomes-blocked`: "~ becomes blocked", "a creature you control becomes blocked" (CR 509.3c: it
  * triggers once for each attacking creature that has at least one creature declared as a blocker, however
  * many there are; stage P21, the engine's `becomesBlocked`, D-120). "Becomes blocked by a creature" is CR
@@ -821,8 +872,12 @@ export const TRIGGER_OR_SUBJECTS = defineRule<IrTrigger>({
     '~ or another permanent you control is turned face up',
     // Razorfield Ripper (issue 114, CR 301.5a, 301.5c, 508.1): this creature, or the creature it is attached to.
     '~ or equipped creature attacks',
+    // Komainu Battle Armor (issue 147, CR 510.2, 603.2c): combat damage to a player, one ability for either source.
+    '~ or equipped creature deals combat damage to a player',
   ],
   rejects: [
+    '~ or equipped creature deals combat damage to a player or',
+    '~ or equipped creature deals combat damage to an opponent',
     '~ or equipped creatures attacks',
     '~ or enchanted creature attacks',
     '~ or a creature leaves the battlefield',
@@ -849,10 +904,29 @@ export const TRIGGER_OR_SUBJECTS = defineRule<IrTrigger>({
     const [self, , other, event] = r.value;
     const span = { start: pos, end: r.pos };
     const subject = makeNoun('trigger.or-subjects', self.span, 'self', { raw: '~' });
-    const alternative = trigger('trigger.or-subjects', span, event, { subject: other });
+    // CR 603.2 (Komainu Battle Armor): the player hit is the antecedent of "that player" in the body.
+    const recipient =
+      event === 'dealsCombatDamageToPlayer'
+        ? {
+            recipient: makeNoun(
+              'trigger.or-subjects',
+              { start: r.pos - 'a player'.length, end: r.pos },
+              'eachPlayer',
+              { raw: 'a player' },
+            ),
+          }
+        : {};
+    const alternative = trigger('trigger.or-subjects', span, event, {
+      subject: other,
+      ...recipient,
+    });
     return {
       ok: true,
-      value: trigger('trigger.or-subjects', span, event, { subject, alternatives: [alternative] }),
+      value: trigger('trigger.or-subjects', span, event, {
+        subject,
+        ...recipient,
+        alternatives: [alternative],
+      }),
       pos: r.pos,
     };
   },
@@ -1997,6 +2071,7 @@ export const TRIGGER_RULES = [
   TRIGGER_BECOMES_UNTAPPED,
   TRIGGER_BECOMES_MONSTROUS,
   TRIGGER_TURNED_FACE_UP,
+  TRIGGER_BLOCKS_A_CREATURE,
   TRIGGER_BLOCKS,
   TRIGGER_BECOMES_BLOCKED,
   TRIGGER_SACRIFICE,

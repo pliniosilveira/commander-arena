@@ -102,6 +102,31 @@ export function runPlayerProtectionFromChosen(
   return done({ ...stamped, continuousEffects: [...stamped.continuousEffects, made] });
 }
 
+/**
+ * "You gain protection from the color of your choice until end of turn" (Seht's Tiger, CR 702.16, 608.2d): the players named have protection from the color a `chooseColor` earlier in
+ * the same resolution chose (`ctx.sourceChosen.color`), until end of turn. Nothing happens when no color was chosen.
+ */
+export function runPlayerProtectionFromChosenColor(
+  state: GameState,
+  node: Extract<Effect, { kind: 'grantPlayerProtectionFromChosenColor' }>,
+  ctx: SelectContext,
+  targets: readonly ChosenTarget[],
+): StepOutcome {
+  const color = ctx.sourceChosen?.color;
+  const players = resolvePlayers(state, node.player, ctx, targets);
+  if (color === undefined || players.length === 0) return done(state);
+  const [timestamp, stamped] = allocateTimestamp(state);
+  const made: ContinuousEffect = {
+    id: `ce${timestamp}`,
+    timestamp,
+    objects: [],
+    players: [...players],
+    until: 'endOfTurn',
+    change: { kind: 'playerProtectionFromColor', color },
+  };
+  return done({ ...stamped, continuousEffects: [...stamped.continuousEffects, made] });
+}
+
 /** Applies the player-wide effect through the beginning of each named player's next turn. */
 export function runPlayerLock(
   state: GameState,
