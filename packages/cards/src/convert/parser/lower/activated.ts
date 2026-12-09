@@ -1433,6 +1433,8 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
         (c) =>
           c.kind === 'mana' ||
           c.kind === 'exileThis' ||
+          // CR 118.3, 602.2 (Otharri, Suns' Glory): "Tap an untapped Rebel you control" taps other permanents, paid wherever the ability works.
+          c.kind === 'tapPermanents' ||
           // CR 701.21a (Jarad, Golgari Lich Lord): permanents you control are sacrificed wherever the ability works ("Sacrifice a Swamp and a Forest: Return this card from your graveyard to your hand"); the card itself is not.
           (c.kind === 'sacrifice' && !('kind' in c.what)) ||
           (c.kind === 'returnToHand' && typeof c.what === 'object' && !('kind' in c.what)),

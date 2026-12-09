@@ -371,6 +371,61 @@ export const EFFECT_MAY_PLAY_DURING_COMMANDER_ATTACK_TURNS = defineRule<Clauses>
 });
 
 /**
+ * `effect.may-play-during-token-attack-turns`: "During any turn you attacked with a token, you may play that card." (Neyali, Suns' Vanguard; CR 111.1, 508.1, 601.2, 305.1): the card
+ * an earlier instruction exiled may be played, cast or played as a land, for as long as it stays in exile, in the turns the controller attacked with a token. The engine's `mayPlay`
+ * with `duringTurnsAttackedWithToken`. Not read: another turn condition, "a creature", "this turn", "cast", no "any", "those cards" (a card is exiled, not several).
+ */
+export const EFFECT_MAY_PLAY_DURING_TOKEN_ATTACK_TURNS = defineRule<Clauses>({
+  id: 'effect.may-play-during-token-attack-turns',
+  family: 'effect',
+  leading: ['during'],
+  cites: ['CR 111.1 (Tokens)', 'CR 508.1 (Declare Attackers Step)', 'CR 601.2 (Casting Spells)'],
+  examples: [
+    'during any turn you attacked with a token, you may play that card',
+    'During any turn you attacked with a token, you may play that card',
+  ],
+  rejects: [
+    'during any turn you attacked with a creature, you may play that card',
+    'during this turn you attacked with a token, you may play that card',
+    'during any turn you attacked with a token, you may cast that card',
+    'during any turn you attacked with a token, you may play that card and draw a card',
+    'during any turn you attacked with a token, you may play those cards',
+    'during any turn you attacked with a commander, you may play that card',
+    'during any turn you attacked with tokens, you may play that card',
+    'during any turn you attacked with a token you may play that card',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.may-play-during-token-attack-turns';
+    const r = spanned(
+      pattern(
+        new RegExp(
+          `during any turn you attacked with a token, you may play that card${BOUNDARY}(?!,| and\\b| then\\b)`,
+          'iu',
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const flag: IrFlag = { kind: 'flag', value: true, span: r.value.span, rule: id };
+    const duration: IrDuration = {
+      kind: 'duration',
+      scope: 'whileExiled',
+      span: r.value.span,
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: [
+        {
+          ...makeClause(id, 'mayPlay', { duringTokenAttackTurns: flag }, r.value.span),
+          duration,
+        },
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `effect.double-tokens-this-turn`: "Until end of turn, if one or more tokens would be created under your control, twice that many of those tokens are created instead." (CR 614.1a,
  * 614.5, 611.2a; Kaya, Geist Hunter): the replacement effect of the doubling permanents, as an effect that lasts until the turn ends. The engine's `doubleTokens`. Not read: another
  * duration, a kind of token, "an opponent's", a different count, no "instead".
@@ -420,5 +475,6 @@ export const MARDU_SURGE_EFFECT_RULES = [
   EFFECT_MAY_PLAY_LANDS_CAST_SPELLS_FREE,
   EFFECT_EXILE_TOP_EQUAL_TO_DIFFERENT_NAMES,
   EFFECT_MAY_PLAY_DURING_COMMANDER_ATTACK_TURNS,
+  EFFECT_MAY_PLAY_DURING_TOKEN_ATTACK_TURNS,
   EFFECT_DOUBLE_TOKENS_THIS_TURN,
 ];

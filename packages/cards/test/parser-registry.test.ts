@@ -655,6 +655,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `At the beginning of your end step, choose target creature card in your graveyard. If that card's mana value is less than or equal to ${e}, return it to the battlefield.`,
   ),
+  'amount.for-each-experience-counter': spell((e) => `Draw a card ${e}.`),
   'amount.for-each-card-drawn': spell((e) => `Draw a card ${e}.`),
   'amount.for-each-spell-cast': spell((e) => `Draw a card ${e}.`),
   'amount.for-each-opponent-dealt-damage': permanent(
@@ -1007,6 +1008,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.exile-top-equal-to-different-names': permanent((e) => `Whenever ~ attacks, ${e}.`),
   'effect.may-play-during-commander-attack-turns': permanent(
     (e) => `Whenever ~ attacks, exile the top two cards of your library. ${cap(e)}.`,
+  ),
+  'effect.may-play-during-token-attack-turns': permanent(
+    (e) => `Whenever ~ attacks, exile the top card of your library. ${cap(e)}.`,
   ),
   'effect.opponents-may-create-tokens': spell((e) => `${cap(e)}.`),
   // Draconic Dissent deck, group control (Reins of Power): "that opponent" is the player a sentence before it chose as a target.

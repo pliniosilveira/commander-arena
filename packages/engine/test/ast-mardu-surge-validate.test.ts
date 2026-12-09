@@ -240,4 +240,27 @@ describe('Neriv: differently named permanents and the turns of a commander attac
       messages(creature([play({ duringTurnsAttackedWithCommander: true, castOnly: true })])),
     ).toContain('a permission for turns of a commander attack');
   });
+
+  test('duringTurnsAttackedWithToken lasts while exiled, is not castOnly and is not combined with the commander form', () => {
+    const play = (extra: object, lasts: 'whileExiled' | 'endOfTurn' = 'whileExiled'): Ability =>
+      onAttack({
+        kind: 'sequence',
+        effects: [exileSome(1), { kind: 'mayPlay', objects: { kind: 'moved' }, lasts, ...extra }],
+      });
+    expect(validateCard(creature([play({ duringTurnsAttackedWithToken: true })]))).toEqual([]);
+    for (const extra of [
+      { duringTurnsAttackedWithToken: true, castOnly: true },
+      { duringTurnsAttackedWithToken: true, duringTurnsAttackedWithCommander: true },
+    ]) {
+      expect(messages(creature([play(extra)])), JSON.stringify(extra)).toContain(
+        'a permission for turns of a token attack',
+      );
+    }
+    expect(messages(creature([play({ duringTurnsAttackedWithToken: false })]))).toContain(
+      'must be true when present',
+    );
+    expect(
+      messages(creature([play({ duringTurnsAttackedWithToken: true }, 'endOfTurn')])),
+    ).toContain('a permission for turns of a token attack lasts while exiled');
+  });
 });
