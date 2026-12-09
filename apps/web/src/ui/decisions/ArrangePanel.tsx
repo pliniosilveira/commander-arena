@@ -28,7 +28,8 @@ type Control = 'card' | 'earlier' | 'later' | 'flip';
  * between the piles with a click on it, with its buttons, with Up and Down on the focused card, or
  * by dragging it; Left and Right (or the arrow buttons) move it within its pile; Enter confirms.
  * After a move the focus follows the card. The cards come from `view.pendingCards`, which the
- * engine fills for the deciding viewer alone. There is no cancel: the effect is resolving.
+ * engine fills for the deciding viewer alone. There is no cancel: the effect is resolving, but the dialog can be closed to look at the board
+ * (the choice is kept, and Confirm waits in the dock until it is open again).
  */
 export function ArrangePanel({
   decision,
@@ -36,12 +37,15 @@ export function ArrangePanel({
   ui,
   model,
   update,
+  close,
 }: {
   decision: ArrangeCardsDecision;
   view: GameView;
   ui: UiState;
   model: DecisionModel;
   update: (change: (ui: UiState) => UiState) => void;
+  /** Closes the dialog to look at the board; the dock's "Open" button brings it back. */
+  close?: (() => void) | undefined;
 }) {
   const hoverProps = useHoverProps();
   const arrangement = ui.arrange;
@@ -99,6 +103,17 @@ export function ArrangePanel({
 
   return (
     <Dialog label={model.bar.prompt} className="dec-arrange">
+      {close === undefined ? null : (
+        <button
+          type="button"
+          className="dec-order-close dec-step"
+          aria-label="Close to look at the board"
+          title="Close to look at the board"
+          onClick={close}
+        >
+          ×
+        </button>
+      )}
       <h2 className="dec-title">{model.bar.prompt}</h2>
       <p className="dec-sub">
         {hasOtherPile(decision)

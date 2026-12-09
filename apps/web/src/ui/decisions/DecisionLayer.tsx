@@ -117,7 +117,9 @@ export function DecisionLayer({ children }: { children: ReactNode }) {
   const waitsForPicker = builtModel !== null && questionZone !== null && !pickerOpen;
   // The trigger order is a dialog: closed it shows the board, and Confirm waits in the dock until
   // the dialog is open again. Closing belongs to one decision.
-  const orderClosed = pending?.kind === 'orderTriggers' && orderClosedFor === pending.id;
+  // The scry / surveil / reorder dialog closes the same way.
+  const closable = pending?.kind === 'orderTriggers' || pending?.kind === 'arrangeCards';
+  const orderClosed = closable && orderClosedFor === pending.id;
   const model =
     builtModel !== null && waitsForPicker
       ? {
@@ -126,11 +128,15 @@ export function DecisionLayer({ children }: { children: ReactNode }) {
             setPickerRequest((n) => n + 1),
           ),
         }
-      : builtModel !== null && pending?.kind === 'orderTriggers'
+      : builtModel !== null && closable
         ? {
             ...builtModel,
             bar: orderClosed
-              ? barWhileClosed(builtModel.bar, 'trigger order', () => setOrderClosedFor(null))
+              ? barWhileClosed(
+                  { ...builtModel.bar, inOverlay: false },
+                  pending.kind === 'arrangeCards' ? 'card order' : 'trigger order',
+                  () => setOrderClosedFor(null),
+                )
               : { ...builtModel.bar, inOverlay: true },
           }
         : builtModel;
