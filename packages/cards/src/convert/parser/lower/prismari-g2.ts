@@ -48,6 +48,8 @@ const COPY_CARD_AND_CAST: Lowering<IrClause, Effects> = {
       kind: 'copyCardAndCast',
       objects: { kind: 'moved' },
       ...(times === undefined ? {} : { times }),
+      // "Cast the copies if able" (Spelltwine): the cast is not optional.
+      ...(arg(clause, 'mandatory')?.kind === 'flag' ? { mandatory: true as const } : {}),
     };
     return { ok: true, value: [effect], rule: clause.rule };
   },

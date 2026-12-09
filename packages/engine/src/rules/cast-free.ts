@@ -202,7 +202,8 @@ export function runCastFree(
       purpose: 'cast',
       zone,
       legal,
-      min: 0,
+      // Spelltwine (CR 608.2g): "cast the copies if able" leaves no choice to cast none while a copy can be cast.
+      min: ins.mandatory === true ? 1 : 0,
       max: 1,
       reveal: false,
       // CR 402.3, 608.2g: the controller looks at the cards of the hand, all of them (`looked`), though only the ones that can be cast are offered.
@@ -245,14 +246,16 @@ export function runCastFree(
                         ? 'by discarding a card rather than paying its mana cost'
                         : 'by paying its alternative cost'
             }`
-          : // D-660: "up to two spells from among them", "any number of spells from among them": one at a time, until the player stops.
-            `You may cast ${
-              ins.remaining === 'any'
-                ? 'any number of spells'
-                : `up to ${ins.remaining === 1 ? 'one more spell' : `${ins.remaining} spells`}`
-            } from ${
-              ins.objects.kind === 'choose' ? 'your hand' : 'among the exiled cards'
-            } without paying their mana costs`,
+          : ins.mandatory === true
+            ? 'Cast one of the copies without paying its mana cost'
+            : // D-660: "up to two spells from among them", "any number of spells from among them": one at a time, until the player stops.
+              `You may cast ${
+                ins.remaining === 'any'
+                  ? 'any number of spells'
+                  : `up to ${ins.remaining === 1 ? 'one more spell' : `${ins.remaining} spells`}`
+              } from ${
+                ins.objects.kind === 'choose' ? 'your hand' : 'among the exiled cards'
+              } without paying their mana costs`,
     },
   };
 }

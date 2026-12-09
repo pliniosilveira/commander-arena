@@ -3628,6 +3628,11 @@ export type Effect =
        * the cost of not paying one. Left out, the copy is cast without paying its mana cost. A copy the controller cannot pay for is not offered (CR 601.2h).
        */
       readonly cost?: readonly Cost[];
+      /**
+       * "Copy those cards. Cast the copies if able without paying their mana costs." (Spelltwine, CR 707.12, 608.2g): the copies are not optional, so the controller must cast each copy
+       * that can be cast (in the order they choose), and each question needs a card while one can be cast. Left out, casting is optional ("you may cast").
+       */
+      readonly mandatory?: true;
     }
   /**
    * "You may cast a copy of it from exile without paying its mana cost" for a card that is named by its card, not by an object (Paradigm, `rules/paradigm.ts`; CR 707.12, 608.2g, 704.5e):
@@ -5422,6 +5427,11 @@ export type Effect =
       readonly kind: 'exile';
       readonly objects: ObjectSelector;
       readonly linked?: true;
+      /**
+       * "Exile target card from your graveyard and target card from an opponent's graveyard. Copy those cards." (Spelltwine, CR 608.2c, 400.7j): the second exile of one instruction that names
+       * several targets keeps the cards the exile before it moved, so `moved` after it names the cards of both ("those cards"). Valid only straight after another `exile` of the same sequence.
+       */
+      readonly alsoMoved?: true;
       /**
        * "Exile an instant or sorcery card at random from your graveyard" (Arcane Bombardment, issue 121, CR 701.13): of the objects `objects` names, one is exiled, picked by the game's seeded
        * generator (nobody chooses); with one or none there is nothing to pick. With `each` of a filter of cards in a zone outside the battlefield.

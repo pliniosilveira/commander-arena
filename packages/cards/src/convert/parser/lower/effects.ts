@@ -652,6 +652,23 @@ function simple(
                   : {},
       ),
   };
+  if (verb === 'exile') {
+    return {
+      ...lowering,
+      lower(clause, ctx) {
+        const result = lowering.lower(clause, ctx);
+        // Spelltwine: "Exile target card from your graveyard and target card from an opponent's graveyard. Copy those cards.": the exiles after the first keep what `moved` names.
+        if (!result.ok || clause.args.keepMoved === undefined) return result;
+        return {
+          ...result,
+          value: result.value.map(
+            (effect, i): Effect =>
+              i > 0 && effect.kind === 'exile' ? { ...effect, alsoMoved: true } : effect,
+          ),
+        };
+      },
+    };
+  }
   if (verb !== 'transform') return lowering;
   return {
     ...lowering,

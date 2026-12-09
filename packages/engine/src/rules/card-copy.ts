@@ -51,6 +51,7 @@ export function copyCardsAndCast(
   times: number,
   cost: readonly Cost[] | undefined,
   controller: SeatId,
+  mandatory = false,
 ): StepOutcome {
   if (cards.length === 0) return done(state);
   let withCopies = state;
@@ -73,7 +74,12 @@ export function copyCardsAndCast(
           objects: { kind: 'moved' },
           play: false,
           chosen: null,
-          ...(copies.length > 1 ? { remaining: 'any' as const } : {}),
+          // Spelltwine (CR 608.2g, "cast the copies if able"): each copy must be cast, so the question comes once for each copy, and asks for a card while one can be cast.
+          ...(mandatory
+            ? { remaining: copies.length, mandatory: true as const }
+            : copies.length > 1
+              ? { remaining: 'any' as const }
+              : {}),
           ...(cost === undefined ? {} : { payInstead: cost }),
         },
       ],

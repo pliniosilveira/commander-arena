@@ -396,6 +396,7 @@ import { SLIVER_D_EFFECT_RULES } from './sliver-d';
 import { SONG_FREYALISE_EFFECT_RULES } from './song-freyalise';
 import { SPELL_GAINS_EFFECT_RULES } from './spell-gains';
 import { SPELLS_CANT_BE_COUNTERED_THIS_TURN_EFFECT_RULES } from './spells-cant-be-countered-this-turn';
+import { SPELLTWINE_EFFECT_RULES } from './spelltwine';
 import { SPEND_QUALITIES_EFFECT_RULES } from './spend-qualities';
 import { SQUIRRELED_G4_EFFECT_RULES } from './squirreled-g4';
 import { STACK_SPELLS_D_EFFECT_RULES } from './stack-spells-d';
@@ -1986,6 +1987,7 @@ export const EFFECT_RULES = [
   ...SHARE_KEYWORDS_EFFECT_RULES,
   ...CHOOSE_NEW_TARGETS_EFFECT_RULES,
   ...MNEMONIC_DELUGE_EFFECT_RULES,
+  ...SPELLTWINE_EFFECT_RULES,
   ...MARDU_SURGE_EFFECT_RULES,
   // Quantum Quandrix (Crafty Cutpurse): "each token that would be created under an opponent's control this turn ..." starts like a plain "each" rule, and is tried first.
   ...TOKEN_CONTROL_EFFECT_RULES,

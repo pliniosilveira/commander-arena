@@ -2837,6 +2837,8 @@ export type Instruction =
       readonly seat?: SeatId;
       /** `remember` (Cmdr. Troi): the spell cast is what `moved` names afterwards. */
       readonly remember?: true;
+      /** `copyCardAndCast.mandatory` (Spelltwine, CR 608.2g): "cast the copies if able": the question needs a card while one can be cast (min 1). */
+      readonly mandatory?: true;
       /** `copyCardAndCast.cost` (Blue Mage's Cane, CR 118.9): the mana paid rather than the mana cost. */
       readonly payInstead?: readonly Cost[];
       /** `castFree.creatureGains` (Strago and Relm): what a creature spell cast by this effect gives the permanent it becomes. */
