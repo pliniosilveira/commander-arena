@@ -4275,9 +4275,11 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
                                     ? 'subjectControlledByYou'
                                     : test === 'thatPlayersTurn'
                                       ? 'triggerPlayerTurn'
-                                      : test === 'altCostPaid' || test === 'madnessCostPaid'
-                                        ? 'castForAlternative'
-                                        : test;
+                                      : test === 'thatPlayerAttackedYouLastTurn'
+                                        ? 'triggerPlayerAttackedYouLastTurn'
+                                        : test === 'altCostPaid' || test === 'madnessCostPaid'
+                                          ? 'castForAlternative'
+                                          : test;
     return failure(
       clause,
       kind === 'raw' ||

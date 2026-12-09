@@ -604,6 +604,7 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
       }
       break;
     case 'exileInsteadOfGraveyard':
+    case 'exileUnlessCastWithMana':
       // Issue 839 (Luminous Phantom): nothing to check, the object it replaces is the one with the ability.
       break;
     case 'exileInsteadOfOpponentGraveyard':
@@ -3341,6 +3342,16 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
             out,
             `${path}.interveningIf`,
             'triggerPlayerTurn reads the player the event is about: it needs a trigger whose event is about a player',
+          );
+        }
+        if (
+          conditionHas(a.interveningIf, 'triggerPlayerAttackedYouLastTurn') &&
+          !triggerHasPlayer(a.trigger)
+        ) {
+          issue(
+            out,
+            `${path}.interveningIf`,
+            'triggerPlayerAttackedYouLastTurn reads the player the event is about: it needs a trigger whose event is about a player',
           );
         }
         if (

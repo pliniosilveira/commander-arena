@@ -815,6 +815,8 @@ export const EFFECT_EXILE = defineRule<Clauses>({
     'exile target creature and all other creatures with the same name as that creature',
     // Summary Dismissal (CR 406.1, 405.1): every other spell on the stack.
     'exile all other spells',
+    // O-Kagachi (CR 115.1, 109.4): the permanents of the player of the trigger.
+    'exile target nonland permanent that player controls',
   ],
   rejects: [
     'exile target creature until an opponent becomes the monarch or ~ leaves the battlefield',
@@ -859,6 +861,8 @@ export const EFFECT_EXILE = defineRule<Clauses>({
             // Sever the Bloodline (CR 201.2, 608.2c): "exile target creature and all other creatures with the same name as that creature".
             'noun.target-permanent-and-same-name-others',
             ...SELF_OR_PERMANENT_OPERANDS,
+            // O-Kagachi (CR 115.1, 109.4): "exile target nonland permanent that player controls", the permanents of the player of the trigger.
+            'noun.target-permanent-of-that-player',
             // Stage P30 (D-135): "you may exile it" (the card a permanent became when it died, or a target of the text).
             'noun.it',
             // Stage P49 (D-206): "you may exile that card from your graveyard" (the card a trigger is about, CR 701.9a).

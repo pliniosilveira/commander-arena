@@ -1107,6 +1107,12 @@ export function evaluateCondition(
     case 'triggerPlayerTurn':
       // CR 603.4, 500.1: "that player", the player the event is about, is the active player.
       return ctx.triggerPlayer !== undefined && state.turn.activeSeat === ctx.triggerPlayer;
+    case 'triggerPlayerAttackedYouLastTurn':
+      // CR 508.6, 603.4 (O-Kagachi): "that player", the player the event is about, declared attackers at the controller of the ability in the last turn that player took.
+      return (
+        ctx.triggerPlayer !== undefined &&
+        (state.attackedLastTurn?.[ctx.triggerPlayer] ?? []).includes(ctx.controller)
+      );
     case 'triggerPlayerIsOpponent':
       // CR 603.2b, 102.2: "that player", the player the event is about, is an opponent of the controller of the ability.
       return (

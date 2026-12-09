@@ -140,6 +140,7 @@ describe('the dimensions', () => {
       'putCountersThisTurn',
       'triggerPlayerHasMore',
       'triggerPlayerTurn',
+      'triggerPlayerAttackedYouLastTurn',
       'triggerPlayerIsOpponent',
       'triggerPlayerStat',
       'triggerPlayerControlsCommander',

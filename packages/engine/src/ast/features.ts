@@ -1281,6 +1281,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exileInsteadOfOpponentGraveyard',
     // Issue 839 (Luminous Phantom): "If ~ would be put into a graveyard from anywhere, exile it instead".
     'exileInsteadOfGraveyard',
+    // Primeval Spawn: "If ~ would enter and it wasn't cast or no mana was spent to cast it, exile it instead".
+    'exileUnlessCastWithMana',
     // D-149: "If you would gain life, you gain that much life plus 1 instead", "each other Angel you control enters with an
     // additional +1/+1 counter on it".
     'lifeGainBonus',
@@ -1972,6 +1974,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'triggerPlayerHasMore',
     // Tataru Taru: "if it isn't that player's turn" in a trigger about a player.
     'triggerPlayerTurn',
+    // O-Kagachi: "if that player attacked you during their last turn" in a trigger about a player.
+    'triggerPlayerAttackedYouLastTurn',
     // Fevered Visions: "if the player is your opponent and has four or more cards in hand" in the effect of a trigger about a player.
     'triggerPlayerIsOpponent',
     'triggerPlayerStat',
@@ -3680,6 +3684,8 @@ export const CONDITION_KINDS = [
   'triggerPlayerHasMore',
   /** "If it's that player's turn", the player being the one of the event (CR 603.4, 500.1, Tataru Taru): the engine's `triggerPlayerTurn`. */
   'triggerPlayerTurn',
+  /** "If that player attacked you during their last turn", the player being the one of the event (CR 508.6, 603.4, O-Kagachi): the engine's `triggerPlayerAttackedYouLastTurn`. */
+  'triggerPlayerAttackedYouLastTurn',
   /** "If the player is your opponent", the player being the one of the event (CR 603.2b, 102.2): the engine's `triggerPlayerIsOpponent`. */
   'triggerPlayerIsOpponent',
   /** "If the player has four or more cards in hand", the player being the one of the event (CR 402.1, 608.2c): the engine's `triggerPlayerStat`. */
@@ -5123,6 +5129,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   wouldDie: true,
   exileInsteadOfOpponentGraveyard: true,
   exileInsteadOfGraveyard: true,
+  exileUnlessCastWithMana: true,
   lifeGainBonus: true,
   lifeGainDouble: true,
   energyGainDouble: true,

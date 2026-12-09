@@ -9,6 +9,7 @@ import { definitionOf } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
 import { derive } from './derive';
+import { manaSpentOf } from './mana-spent';
 
 /** The counter the card is exiled with, or null when no permanent replaces it going to its owner's graveyard. */
 export function opponentGraveyardReplacement(state: GameState, card: GameObject): string | null {
@@ -30,6 +31,28 @@ export function opponentGraveyardReplacement(state: GameState, card: GameObject)
     }
   }
   return null;
+}
+
+/**
+ * "If ~ would enter and it wasn't cast or no mana was spent to cast it, exile it instead." (Primeval Spawn; CR 614.1a, 614.12, 601.2h): whether `obj` (about to enter the battlefield, from
+ * the stack or another zone) has that ability on its printed face `face` and is neither a spell that was cast nor one with mana spent on it. A copy of a spell was not cast (CR 707.10).
+ */
+export function exilesItselfInsteadOfEntering(
+  state: GameState,
+  obj: GameObject,
+  face: number,
+): boolean {
+  if (obj.card === null) return false;
+  const printed = definitionOf(state, obj.card).faces[face];
+  if (
+    printed?.abilities.some(
+      (a) => a.kind === 'replacement' && a.replacement.kind === 'exileUnlessCastWithMana',
+    ) !== true
+  ) {
+    return false;
+  }
+  const cast = obj.zone === 'stack' && obj.stack?.kind === 'spell' && obj.copyOf === undefined;
+  return !cast || manaSpentOf(obj) === 0;
 }
 
 /**

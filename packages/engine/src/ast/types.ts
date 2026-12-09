@@ -7070,7 +7070,7 @@ export type Effect =
       /**
        * "You may cast any number of spells from among cards exiled with this artifact with total mana value X or less without paying their mana costs" (Rod of Absorption; CR 608.2g,
        * 202.3, 107.3a): the mana values of the spells cast this way add up to no more than this amount, read as the effect begins (the X of the ability). A card is offered only while
-       * its mana value in exile (an {X} in its cost counts 0) fits in what is left. Only with `max` `'any'` and `objects` `linkedExile`.
+       * its mana value in exile (an {X} in its cost counts 0) fits in what is left. Only with `max` `'any'` and `objects` `linkedExile` or `moved` (Primeval Spawn: "any number of spells with total mana value 10 or less from among them").
        */
       readonly totalManaValueAtMost?: Amount;
       /**
@@ -9878,6 +9878,13 @@ export type Condition =
    */
   | { readonly kind: 'triggerPlayerTurn' }
   /**
+   * "If that player attacked you during their last turn" (O-Kagachi, Vengeful Kami; CR 508.6, 603.4): the player the event of the trigger is about (`triggerPlayer`) declared attackers
+   * attacking the controller of this ability as a player during the last turn that player took (`GameState.attackedLastTurn`; an attack on a planeswalker or a battle is not one on a
+   * player). Read as the ability triggers and again as it resolves (an intervening "if"), so the player stays on the stack with the ability. Only the intervening "if" of a trigger whose
+   * event is about a player; fails when there is none.
+   */
+  | { readonly kind: 'triggerPlayerAttackedYouLastTurn' }
+  /**
    * "If the player is your opponent" (Fevered Visions; CR 603.2b, 102.2, 608.2c): the player the event of the trigger is about (`triggerPlayer`: the active player of a step
    * trigger, the player who drew, ...) is an opponent of the controller of the ability, as the instruction comes up. False when there is no such player. Only in a `conditional`
    * effect of a triggered ability whose event is about a player, not an intervening "if" (which would read the player as the ability triggers).
@@ -10787,6 +10794,13 @@ export type Replacement =
    * abilities no longer has it (CR 614.6: it works only while the object has the ability).
    */
   | { readonly kind: 'exileInsteadOfGraveyard' }
+  /**
+   * "If ~ would enter and it wasn't cast or no mana was spent to cast it, exile it instead." (Primeval Spawn; CR 614.1a, 614.12, 601.2h): the replacement effect of the object itself for
+   * its own entering the battlefield. The permanent is exiled instead of entering when it is not a spell that was cast (a card an effect put onto the battlefield from any zone, the copy of
+   * a spell, CR 707.10) or when no mana was spent to cast it (a spell cast without paying its mana cost, or for a cost reduced to nothing, CR 601.2h; what convoke, improvise or delve paid is
+   * not mana). It works while the object has the face with the ability up, as it is as it would enter.
+   */
+  | { readonly kind: 'exileUnlessCastWithMana' }
   | {
       readonly kind: 'exileInsteadOfOpponentGraveyard';
       /** The counter the card is exiled with ("with a void counter on it"). */
