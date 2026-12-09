@@ -1,5 +1,5 @@
 {
-  "parserVersion": 278,
+  "parserVersion": 279,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -4418,6 +4418,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "8ceba38d"
+    },
+    "307e68e0-5095-474c-af02-bfcb2e463763": {
+      "name": "Spelltwine",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "52a7901a"
     },
     "3093796d-c429-4c79-a33a-31226e00b12c": {
       "name": "Gluttonous Hellkite",
@@ -24371,8 +24379,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2766,
-      "total": 2779
+      "supported": 2767,
+      "total": 2780
     }
   }
 }
