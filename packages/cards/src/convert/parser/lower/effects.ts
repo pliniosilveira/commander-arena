@@ -307,6 +307,7 @@ import { VELOCI_B_LOWERINGS } from './veloci-b';
 import { VOTE_PERMANENTS_LOWERINGS } from './vote-permanents';
 import { VRASKA_LOWERINGS } from './vraska';
 import { VRONOS_LOWERINGS } from './vronos';
+import { WHILE_COUNTER_PT_LOWERINGS } from './while-counter-pt';
 import { WILD_RICOCHET_LOWERINGS } from './wild-ricochet';
 import { WILDFIRE_DEVILS_LOWERINGS } from './wildfire-devils';
 import { WIN_GAME_LOWERINGS } from './win-game';
@@ -394,7 +395,11 @@ const GOAD: Lowering<IrClause, Effects> = {
   lower(clause, ctx) {
     const operandNoun = operand(clause, 'objects');
     if (operandNoun?.kind !== 'noun') return failure(clause);
-    const object = objectSelectorOf(operandNoun, ctx, { moved: true, token: true });
+    const object = objectSelectorOf(operandNoun, ctx, {
+      moved: true,
+      token: true,
+      triggerSubject: true,
+    });
     if (!object.ok) return object;
     // "The tokens are goaded for the rest of the game" (CR 701.15a, 611.2b): no end.
     const forever = arg(clause, 'forever');
@@ -4398,6 +4403,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...MARDU_SURGE_LOWERINGS,
   ...TOKEN_CONTROL_LOWERINGS,
   ...MOVE_COUNTERS_LOWERINGS,
+  ...WHILE_COUNTER_PT_LOWERINGS,
   ...COUNTER_CHOICE_LOWERINGS,
   ...SEARCH_PAIR_LOWERINGS,
   ...ENCHANTED_PLAYER_LOWERINGS,

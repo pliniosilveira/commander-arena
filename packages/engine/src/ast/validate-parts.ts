@@ -9324,8 +9324,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     case 'goad':
-      // D-639 (CR 701.15a): each creature the selector names is goaded by the controller of the effect.
-      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      // D-639 (CR 701.15a): each creature the selector names is goaded by the controller of the effect; "goad that creature" may be the creature the trigger is about (Kros, Defense Contractor).
+      checkAffectedObjects(e.objects, `${path}.objects`, scope, out);
       if (e.forever !== undefined && e.forever !== true) {
         issue(out, `${path}.forever`, 'forever must be true when present');
       }

@@ -6110,6 +6110,12 @@ export type Effect =
       readonly objects: ObjectSelector;
       readonly power: PtAmount;
       readonly toughness: PtAmount;
+      /**
+       * "That creature has base power and toughness 3/1 for as long as it has a feather counter on it" (Aven Mimeomancer, CR 611.2b, 122.1, 613.4b): as for `setTypes.whileHasCounter`, each
+       * object the selector names as the effect begins has it only while it is on the battlefield with a counter of this kind, and for good no longer once it stops. With `duration`
+       * `permanent`.
+       */
+      readonly whileHasCounter?: string;
       /** `untilYourNextTurn` (CR 611.2a, 500.1; Will Kenrith): the objects named as the effect resolves (CR 611.2c) have it until the next turn of the controller begins, the turn it resolves in not counted. */
       readonly duration: Duration | 'untilYourNextTurn';
     }
@@ -6275,6 +6281,12 @@ export type Effect =
        * controller of the object as it is then, a layer 2 effect read first, CR 613.1b), the way a granted static ability "during your turn" is. Only a keyword without parameters.
        */
       readonly duringYourTurn?: true;
+      /**
+       * "That creature has flying for as long as it has a feather counter on it" (Aven Mimeomancer, CR 611.2b, 122.1): as for `setTypes.whileHasCounter`, the keyword is given to each object
+       * the selector names as the effect begins only while it is on the battlefield with a counter of this kind, and for good no longer once it stops. With `duration` `permanent`, and a
+       * keyword without parameters.
+       */
+      readonly whileHasCounter?: string;
       /**
        * `forAsLongAsThisRemains` (D-207, CR 611.2b): "gains hexproof for as long as this Saga remains on the battlefield": ends, for good, when the
        * permanent with the ability leaves the battlefield; does nothing when it is not there as the effect would begin. Only in an ability of a permanent.

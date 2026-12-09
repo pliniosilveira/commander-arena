@@ -1472,6 +1472,8 @@ export const AMOUNT_FOR_EACH_THIS_WAY = defineRule<IrAmount>({
     'for each permanent sacrificed this way',
     'for each card exiled this way',
     'for each creature card exiled this way',
+    // Declaration in Stone (CR 608.2c): a creature that is a card (never a token) the exile before it exiled.
+    'for each nontoken creature exiled this way',
     'for each card discarded this way',
     'for each counter removed this way',
     'for each creature destroyed this way',
@@ -1493,6 +1495,8 @@ export const AMOUNT_FOR_EACH_THIS_WAY = defineRule<IrAmount>({
     'for each creature card put into a graveyard',
     'for each creature sacrificed',
     'for each creature exiled this way',
+    'for each nontoken creatures exiled this way',
+    'for each nontoken creature exiled',
     'for each opponent who drew this way',
     'for each opponent who drew a card',
     'for each creatures sacrificed this way',
@@ -1515,10 +1519,9 @@ export const AMOUNT_FOR_EACH_THIS_WAY = defineRule<IrAmount>({
       };
     }
     // The Binding of the Titans (CR 608.2c, 404.1): "for each creature card exiled this way": the creature cards (never tokens) the `exile` before it exiled.
-    const exiledCreatureCards = pattern(/for each creature card exiled this way(?![\p{L}\p{N}])/iu)(
-      ctx,
-      pos,
-    );
+    const exiledCreatureCards = pattern(
+      /for each (?:creature card|nontoken creature) exiled this way(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
     if (exiledCreatureCards.ok) {
       return {
         ok: true,
