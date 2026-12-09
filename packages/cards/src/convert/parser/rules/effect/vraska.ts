@@ -430,7 +430,7 @@ export const EFFECT_CONNIVE = defineRule<Clauses>({
     choice(
       map(
         sequence(
-          operands(['noun.self', 'noun.it', 'noun.target-permanent'], 'effect.connive'),
+          operands(['noun.self', 'noun.it', 'noun.he', 'noun.target-permanent'], 'effect.connive'),
           pattern(/ connives(?![\p{L}\p{N}])/iu),
         ),
         ([objects]) => objects,
@@ -439,7 +439,7 @@ export const EFFECT_CONNIVE = defineRule<Clauses>({
       map(
         sequence(
           literal('have '),
-          operands(['noun.self', 'noun.it', 'noun.target-permanent'], 'effect.connive'),
+          operands(['noun.self', 'noun.it', 'noun.he', 'noun.target-permanent'], 'effect.connive'),
           pattern(/ connive(?![\p{L}\p{N}])(?! \d)/iu),
         ),
         ([, objects]) => objects,
