@@ -1008,6 +1008,15 @@ export function lowerAmount(
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'opponentCount' }, rule };
     }
+    case 'opponentsPoison': {
+      // CR 122.1, 102.2 (Phyrexian Swarmlord): the poison counters the opponents have between them, read as the instruction runs.
+      const blocked = needs('opponentsPoisonCounters');
+      if (blocked !== null) return blocked;
+      return { ok: true, value: { kind: 'opponentsPoisonCounters' }, rule };
+    }
+    case 'affectedControllerPoison':
+      // Read by a pump effect's count only (`lowerCountedPtStep`): as another instruction's amount it names no object the engine reads.
+      return { ok: false, needs: [], at: amount.span, rule };
     case 'playersLost':
       // Read by a static ability's "+N/+N for each" only (`lowerStaticPtStep`): as an instruction's amount it is not a number the engine reads.
       return { ok: false, needs: [], at: amount.span, rule };
@@ -1226,6 +1235,16 @@ export function lowerCountedPtStep(
 ): LowerResult<PtAmount> {
   if (typeof step !== 'number') return { ok: false, needs: [], at: count.span, rule };
   if (step === 0) return { ok: true, value: 0, rule };
+  // CR 122.1 (Phyresis Outbreak): "-1/-1 until end of turn for each poison counter its controller has": each creature's own count, the step its factor.
+  if (count.kind === 'affectedControllerPoison') {
+    const blocked = missingFeatures(['amount:affectedControllerPoison']);
+    if (blocked.length > 0) return { ok: false, needs: blocked, at: count.span, rule };
+    return {
+      ok: true,
+      value: { kind: 'affectedControllerPoison', ...(step === 1 ? {} : { factor: step }) },
+      rule,
+    };
+  }
   const counted = lowerAmount(count, ctx, rule);
   if (!counted.ok || step === 1) return counted;
   const missing = missingFeatures(['amount:times']);
@@ -1356,6 +1375,16 @@ export function lowerStaticPtStep(
         kind: 'opponentsBelowHalfStartingLife',
         ...(step === 1 ? {} : { factor: step }),
       },
+      rule,
+    };
+  }
+  // CR 122.1, 102.2, 613.4c (Mycosynth Fiend): "+1/+1 for each poison counter your opponents have": the engine's `opponentsPoisonCounters`; the step is the factor.
+  if (count.kind === 'opponentsPoison') {
+    const missing = missingFeatures(['amount:opponentsPoisonCounters']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
+    return {
+      ok: true,
+      value: { kind: 'opponentsPoisonCounters', ...(step === 1 ? {} : { factor: step }) },
       rule,
     };
   }
@@ -1624,6 +1653,8 @@ export const AMOUNT_NEEDS = [
   'amount:extreme',
   'amount:opponentCount',
   'amount:playersLost',
+  'amount:opponentsPoisonCounters',
+  'amount:affectedControllerPoison',
   'amount:playerCount',
   'amount:opponentsWithMore',
   'amount:chosenPlayerLead',

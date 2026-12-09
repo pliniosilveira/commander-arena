@@ -109,6 +109,9 @@ export const FOR_EACH_AMOUNTS = [
   'amount.for-each-opponent-with-count',
   // Blame Game deck, counting group (Anya, Merciless Angel): the opponents below half the starting life total.
   'amount.for-each-opponent-below-half-life',
+  // Corrupting Influence deck, group 1 (CR 122.1): the poison counters the opponents have, or the controller of each creature affected has.
+  'amount.for-each-opponents-poison',
+  'amount.for-each-its-controller-poison',
   // Lock and Load (issue 121): the other instants and sorceries the controller has cast this turn.
   'amount.for-each-other-spell-cast',
   // D-654 (Hateful Eidolon): the Auras the controller controlled that were attached to the creature that died.

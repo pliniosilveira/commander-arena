@@ -39,6 +39,7 @@ import { PARTY_AMOUNT_RULES } from './party';
 import { PLAYERS_LOST_AMOUNT_RULES } from './players-lost';
 import { PLAYERS_WHO_AMOUNT_RULES } from './players-who';
 import { PLAYERS_WITH_COUNT_AMOUNT_RULES } from './players-with-count';
+import { POISON_COUNTERS_AMOUNT_RULES } from './poison-counters';
 import { QUANDRIX_G_AMOUNT_RULES } from './quandrix-g';
 import { SPELLS_CAST_EACH_AMOUNT_RULES } from './spells-cast-each';
 import { THAT_NUMBER_AMOUNT_RULES } from './that-number';
@@ -535,6 +536,8 @@ export const AMOUNT_RULES = [
   ...PLAYERS_WITH_COUNT_AMOUNT_RULES,
   ...OPPONENTS_BELOW_HALF_LIFE_AMOUNT_RULES,
   ...PLAYERS_LOST_AMOUNT_RULES,
+  // Corrupting Influence deck, group 1: "for each poison counter your opponents have", "... its controller has".
+  ...POISON_COUNTERS_AMOUNT_RULES,
   ...OPPONENTS_WHO_CONTROL_AMOUNT_RULES,
   ...CHOSEN_PLAYER_LEAD_AMOUNT_RULES,
   // Lock and Load (issue 121): "for each other instant and sorcery spell you've cast this turn".

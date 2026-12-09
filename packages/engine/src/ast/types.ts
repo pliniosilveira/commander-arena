@@ -536,6 +536,11 @@ export type Amount =
    */
   | { readonly kind: 'opponentCount' }
   /**
+   * "For each poison counter your opponents have" (CR 122.1, 102.2, 608.2c): the poison counters the opponents of the controller still in the game have between them, now (each
+   * opponent's own total, added). Valid wherever an amount of an effect is; a static ability's +N/+N reads it as `StaticPtAmount` of that name.
+   */
+  | { readonly kind: 'opponentsPoisonCounters' }
+  /**
    * "The amount of damage dealt to this creature this turn by sources they controlled" (Grothama, All-Devouring; CR 120.3, 608.2h, 603.10a): the damage the permanent the ability
    * belongs to has been dealt this turn, after prevention, combat or not, by sources the controller of the effect controlled as each dealt its damage (`by: 'you'`; in a `forEachPlayer`
    * with `runsAs: 'each'` that is each player in turn). The permanent is the object it was on the battlefield: once it has left, what it was dealt before it left is still read
@@ -888,7 +893,13 @@ export type PtAmount =
    * 'toughness' }` is "double its power and toughness"; either alone doubles only that. Only in the amounts of a `modifyPt` effect; it
    * makes one continuous effect for each creature affected, all read from the game before any of them applies.
    */
-  | { readonly kind: 'affected'; readonly stat: 'power' | 'toughness' };
+  | { readonly kind: 'affected'; readonly stat: 'power' | 'toughness' }
+  /**
+   * "Each creature your opponents control gets -1/-1 until end of turn for each poison counter its controller has" (Phyresis Outbreak; CR 122.1, 611.2c): the poison counters the controller
+   * of the creature the effect affects has as the effect resolves, times `factor` (a whole number, not 0; 1 when left out), each creature its own. Only in the amounts of a `modifyPt` effect;
+   * it makes one continuous effect for each creature affected, as `affected` does.
+   */
+  | { readonly kind: 'affectedControllerPoison'; readonly factor?: number };
 
 /**
  * What a static ability may add to power or toughness (D-115): a number, a count of objects, or a
@@ -960,6 +971,11 @@ export type StaticPtAmount =
    * (`SeatState.hasLost`), times `factor` (a whole number, not 0; 1 when left out), read each time the characteristics are worked out. Plain (+N/+N) only, in a `modifyPt`.
    */
   | { readonly kind: 'playersLost'; readonly factor?: number }
+  /**
+   * "~ gets +1/+1 for each poison counter your opponents have" (Mycosynth Fiend; CR 122.1, 102.2, 613.4c, 611.3a): the poison counters the opponents of the controller of the ability, still
+   * in the game, have between them, times `factor` (a whole number, not 0; 1 when left out), read each time the characteristics are worked out so it follows each change. Plain (+N/+N) only.
+   */
+  | { readonly kind: 'opponentsPoisonCounters'; readonly factor?: number }
   | CountAmount
   | { readonly kind: 'times'; readonly factor: number; readonly of: CountAmount }
   | { readonly kind: 'sum'; readonly of: readonly (CountAmount | StaticPtSumPart)[] };
