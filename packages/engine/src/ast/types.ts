@@ -3514,7 +3514,7 @@ export type Effect =
   /**
    * "For each of those tokens, you may put an Aura card from your hand and/or graveyard onto the battlefield attached to it." (Liberated Livestock, CR 608.2c, 400.7j, 303.4f): `effect` is
    * done once for each token the `createToken` effects before it in this resolution made (those still on the battlefield), one after the other, with `moved` naming that one token alone
-   * while it runs (so `attachTo` `moved` is that token). Valid only after a `createToken` in the same sequence.
+   * while it runs (so `attachTo` `moved` is that token). Valid only after a `createToken` in the same sequence (Goldwardens' Gambit: `effect` may be a `sequence`, each effect of it run with that token: "choose an Equipment you control, then attach it to the token").
    */
   | { readonly kind: 'forEachCreatedToken'; readonly effect: Effect }
   | { readonly kind: 'prepare'; readonly objects: ObjectSelector }
@@ -9636,7 +9636,12 @@ export type Keyword =
    * CR 702.182a (Job select, D-206): "When this Equipment enters, create a 1/1 colorless Hero creature token, then attach this to it." A triggered
    * ability the engine writes itself (`rules/derive-keywords.ts`), as for Living weapon; only on an Equipment (`validateCard`).
    */
-  | { readonly kind: 'jobSelect' };
+  | { readonly kind: 'jobSelect' }
+  /**
+   * CR 702.163a (For Mirrodin!): "When this Equipment enters, create a 2/2 red Rebel creature token, then attach this to it." A triggered
+   * ability the engine writes itself (`rules/derive-keywords.ts`), as for Living weapon; only on an Equipment (`validateCard`).
+   */
+  | { readonly kind: 'forMirrodin' };
 
 // ---- Conditions
 

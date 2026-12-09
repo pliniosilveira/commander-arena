@@ -63,6 +63,7 @@ const PLAIN: readonly Keyword['kind'][] = [
   'exploit',
   'ravenous',
   'jobSelect',
+  'forMirrodin',
 ];
 
 /** Checks the keyword when it is one of the batch; false when it is some other keyword. */

@@ -505,17 +505,21 @@ function lowerLivingWeapon(ability: IrKeyword, ctx: LowerContext): LowerResult<r
   if (ability.params.length > 0 || (ability.cost ?? []).length > 0) return failure(ability);
   if (!ctx.faceSubtypes.includes('Equipment')) return failure(ability);
   // Job select (CR 702.182a, stage P49, D-206) has the same shape: a token, then the Equipment attached to it.
-  const job = ability.name === 'jobSelect';
-  const blocked = gate(ability, [
-    'ability:keyword',
-    job ? 'keyword:jobSelect' : 'keyword:livingWeapon',
-  ]);
+  // For Mirrodin! (CR 702.163a) is the same again with a Rebel token.
+  const kind =
+    ability.name === 'jobSelect'
+      ? 'jobSelect'
+      : ability.name === 'forMirrodin'
+        ? 'forMirrodin'
+        : 'livingWeapon';
+  const blocked = gate(ability, ['ability:keyword', `keyword:${kind}`]);
   if (blocked !== null) return blocked;
-  return {
-    ok: true,
-    value: [{ kind: 'keyword', keyword: { kind: job ? 'jobSelect' : 'livingWeapon' } }],
-    rule: job ? 'keyword.job-select' : 'keyword.living-weapon',
-  };
+  const rule = {
+    jobSelect: 'keyword.job-select',
+    forMirrodin: 'keyword.for-mirrodin',
+    livingWeapon: 'keyword.living-weapon',
+  }[kind];
+  return { ok: true, value: [{ kind: 'keyword', keyword: { kind } }], rule };
 }
 
 /**
@@ -804,7 +808,11 @@ export function lowerKeyword(
   if (ability.name === 'suspend') return lowerSuspend(ability);
   if (ability.name === 'storm' || ability.name === 'gravestorm') return lowerStorm(ability);
   if (ability.name === 'gift') return lowerGift(ability);
-  if (ability.name === 'livingWeapon' || ability.name === 'jobSelect') {
+  if (
+    ability.name === 'livingWeapon' ||
+    ability.name === 'jobSelect' ||
+    ability.name === 'forMirrodin'
+  ) {
     return lowerLivingWeapon(ability, ctx);
   }
   if (ability.name === 'canBeCommander') return lowerCanBeCommander(ability);
@@ -1957,6 +1965,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:gift',
   'keyword:livingWeapon',
   'keyword:jobSelect',
+  'keyword:forMirrodin',
   'keyword:canBeCommander',
   'keyword:startYourEngines',
   'keyword:hideaway',

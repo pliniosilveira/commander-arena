@@ -16,12 +16,18 @@ function checkLivingWeapon(face: CardFace, path: string, out: AstIssue[]): void 
   face.abilities.forEach((a, i) => {
     if (
       a?.kind !== 'keyword' ||
-      (a.keyword?.kind !== 'livingWeapon' && a.keyword?.kind !== 'jobSelect')
+      (a.keyword?.kind !== 'livingWeapon' &&
+        a.keyword?.kind !== 'jobSelect' &&
+        a.keyword?.kind !== 'forMirrodin')
     )
       return;
     if (!face.types.includes('artifact') || !face.subtypes.includes('Equipment')) {
       const [name, rule] =
-        a.keyword.kind === 'jobSelect' ? ['job select', '702.182a'] : ['living weapon', '702.92a'];
+        a.keyword.kind === 'jobSelect'
+          ? ['job select', '702.182a']
+          : a.keyword.kind === 'forMirrodin'
+            ? ['for mirrodin!', '702.163a']
+            : ['living weapon', '702.92a'];
       issue(
         out,
         `${path}.abilities[${i}]`,
