@@ -419,6 +419,8 @@ export function staticAmountOf(
   }
   // CR 205.3m, 613.4c (Coat of Arms): the other creatures on the battlefield with a creature type the permanent affected has, each counted once.
   if (amount.kind === 'sharedCreatureTypes') return sharedCreatureTypesCount(state, recipient);
+  // CR 105.2, 613.4c (Knight of New Alara): the colors the permanent affected has after layers 1, 4 and 5.
+  if (amount.kind === 'colorsOfAffected') return typeViewOf(state, recipient).colors.length;
   // CR 121.1, 613.4c (issue 128, Knowledge Is Power): the cards the controller has drawn so far this turn.
   if (amount.kind === 'cardsDrawnThisTurn')
     return getSeat(state, controllerOf(state, source)).cardsDrawnThisTurn;

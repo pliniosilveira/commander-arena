@@ -934,6 +934,12 @@ export type StaticPtAmount =
    */
   | { readonly kind: 'sharedCreatureTypes' }
   /**
+   * "Each other multicolored creature you control gets +1/+1 for each of its colors" (Knight of New Alara; CR 105.2, 613.4c, 611.3a): how many of the five colors the creature this static
+   * ability affects has (a color counts once, colorless is no color, CR 105.2c), read through layers 1, 4 and 5 each time the characteristics are worked out (`typeViewOf`: no count reads
+   * layer 7, CR 613.8). Plain (+N/+N) only, in a `modifyPt` whose subject is a group of permanents, so "it" is each of them.
+   */
+  | { readonly kind: 'colorsOfAffected' }
+  /**
    * "Omnath gets +1/+1 for each unspent mana you have" (issue 81, CR 106.4, 613.4c): the number of mana in the pool of the controller of the ability, read each time the characteristics
    * are worked out. Plain (+N/+N) only, in a `modifyPt` of the permanent itself.
    */
@@ -11473,6 +11479,12 @@ export type StaticEffect =
       readonly toughness: number;
       readonly subtypes: readonly Subtype[];
     }
+  /**
+   * "~ is all colors." (Transguild Courier, Fallaji Wayfarer; CR 105.1, 604.3, 613.1e, 613.3): a characteristic-defining ability of the object itself, working in every zone: it is white, blue,
+   * black, red and green, in layer 5, applied first (the effects of the layer that come after, "becomes colorless", still replace it). It changes the colors only, never the color identity
+   * (CR 903.4, which is read from the card's text and mana cost). The subject is the object itself; the ability cannot be granted.
+   */
+  | { readonly kind: 'allColors' }
   | {
       /** CR 402.2: "You have no maximum hand size." */
       readonly kind: 'noMaximumHandSize';

@@ -80,6 +80,7 @@ import { CHOSEN_COLOR_MANA_EFFECT_RULES } from './chosen-color-mana';
 import { CLASH_DEFENDING_EFFECT_RULES } from './clash-defending';
 import { CLOAK_EFFECT_RULES } from './cloak';
 import { COIN_COUNT_EFFECT_RULES } from './coin-counts';
+import { COLOR_COUNTERS_EFFECT_RULES } from './color-counters';
 import { COLORS_AMONG_MANA_EFFECT_RULES } from './colors-among-mana';
 import { COMBAT_RULE_EFFECT_RULES } from './combat-rules';
 import { CONTROL_EFFECT_RULES } from './control';
@@ -2165,6 +2166,8 @@ export const EFFECT_RULES = [
   ...ENDURING_SAGAS_EFFECT_RULES,
   // March of Progress: "For each creature chosen this way, create a token that's a copy of it."
   ...COPY_EACH_CHOSEN_EFFECT_RULES,
+  // Painbow deck, group 1 (Jared Carthalion): "For each of them, put a number of +1/+1 counters on it equal to the number of colors it is."
+  ...COLOR_COUNTERS_EFFECT_RULES,
   ...MOVE_COUNTERS_EFFECT_RULES,
   ...COUNTER_CHOICE_RULES,
   ...SEARCH_PAIR_RULES,

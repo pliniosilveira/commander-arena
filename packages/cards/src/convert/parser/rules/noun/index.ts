@@ -91,6 +91,7 @@ import {
   PLURAL_TYPE_UNION,
   permanentPhrase,
   spellPhrase,
+  withAllColorsClause,
   withColorList,
 } from './phrases';
 import { PLANESWALKER_PARTY_NOUN_RULES } from './planeswalker-party';
@@ -1273,6 +1274,9 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
     // Swarmyard Massacre (CR 205.3d): the creatures with none of the creature types named.
     "each creature that isn't an Insect, Rat, Spider, or Squirrel",
     "each creature that isn't a Rat",
+    // Iridian Maelstrom (CR 105.1): the creatures that have all five colors, or not.
+    "each creature that isn't all colors",
+    "each creature you control that's all colors",
     // Massacre Girl (CR 109.1): every one but the source of the ability, said after the phrase.
     'each creature other than ~',
     'each creature you control other than ~',
@@ -1290,6 +1294,9 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
     "each creature that isn't an Insect, Rat, Spider, or Rat",
     "each creature that's a Rat or Squirrel",
     "each creature that isn't an Insects",
+    "each creature that isn't all color",
+    "each creature that isn't all colors or blue",
+    "each blue creature that isn't all colors",
     'each creatures',
     'all creatures',
     'each opponent',
@@ -1312,7 +1319,7 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
             map(literal('other '), () => true),
             false,
           ),
-          withSubtypeClause(permanentPhrase(false, 'all'), 'hasNot'),
+          withAllColorsClause(withSubtypeClause(permanentPhrase(false, 'all'), 'hasNot')),
           // "that entered this turn" (CR 400.7): the permanents that entered the battlefield during this turn.
           optional(
             choice(

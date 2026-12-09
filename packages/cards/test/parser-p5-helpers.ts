@@ -21,7 +21,14 @@ export const END = 'untilEndOfTurn' as const;
 export const T1 = { kind: 'target', id: 't1' } as const;
 export const THIS = { kind: 'this' } as const;
 
-export type FaceType = 'instant' | 'sorcery' | 'creature' | 'enchantment' | 'artifact' | 'land';
+export type FaceType =
+  | 'instant'
+  | 'sorcery'
+  | 'creature'
+  | 'enchantment'
+  | 'artifact'
+  | 'land'
+  | 'planeswalker';
 
 /** One face of the given type through the grammar, with the spell rules on an instant or sorcery. */
 export function read(text: string, type: FaceType = 'instant', subtypes: readonly string[] = []) {

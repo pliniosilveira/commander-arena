@@ -472,6 +472,9 @@ function effectOf(
     case 'cantBeSacrificed':
       // CR 701.21a, 101.2: said of the permanent itself.
       return subject.kind === 'this' ? ok({ kind: 'cantBeSacrificed' }) : failure(at);
+    case 'allColors':
+      // CR 604.3: a characteristic-defining ability, said of the permanent itself.
+      return subject.kind === 'this' ? ok({ kind: 'allColors' }) : failure(at);
     case 'cantHaveCounters':
       // CR 122.6, 101.2 (Hashaton deck group 3, D-380): the permanents the subject names can't have counters of the kind put on them: a group, `~` or the attached permanent.
       return subject.kind === 'filter' || subject.kind === 'this' || subject.kind === 'attached'
@@ -570,6 +573,14 @@ function effectOf(
         subject,
         power: effect.power ? { kind: 'sharedCreatureTypes' } : 0,
         toughness: effect.toughness ? { kind: 'sharedCreatureTypes' } : 0,
+      });
+    case 'ptColorsOfAffected':
+      // CR 105.2, 613.4c (Knight of New Alara): +1 for each color the creature affected has, worked out as the characteristics are.
+      return ok({
+        kind: 'modifyPt',
+        subject,
+        power: effect.power ? { kind: 'colorsOfAffected' } : 0,
+        toughness: effect.toughness ? { kind: 'colorsOfAffected' } : 0,
       });
     case 'ptTimesAttacked':
       // CR 508.1, 613.4c (stage P41, D-188): +1 for each time the creature affected has attacked this turn, read from the turn log as it is looked at.
@@ -824,6 +835,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:modifyPt', 'amount:timesAttacked'];
     case 'ptSharedCreatureTypes':
       return ['static:modifyPt', 'amount:sharedCreatureTypes'];
+    case 'ptColorsOfAffected':
+      return ['static:modifyPt', 'amount:colorsOfAffected'];
     case 'ptUnspentMana':
       return ['static:modifyPt', 'amount:unspentMana'];
     case 'ptCountersOnSource':
@@ -917,6 +930,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:cantHaveCounters'];
     case 'cantBeSacrificed':
       return ['static:cantBeSacrificed'];
+    case 'allColors':
+      return ['static:allColors'];
     case 'combatCreatureLimit':
       return ['static:combatCreatureLimit'];
     case 'drawLimit':
@@ -1120,6 +1135,7 @@ function takesCondition(effect: IrStaticEffect): boolean {
     case 'ptCount':
     case 'ptTimesAttacked':
     case 'ptSharedCreatureTypes':
+    case 'ptColorsOfAffected':
     case 'ptCountersOnSource':
     case 'grantKeyword':
     case 'grantEquip':
@@ -2579,6 +2595,7 @@ export const STATIC_NEEDS: readonly FeatureRef[] = [
   'static:playerProtection',
   'static:cantHaveCounters',
   'static:cantBeSacrificed',
+  'static:allColors',
   'ability:functionsInGraveyard',
   'ability:staticCondition',
   'staticSubject:this',

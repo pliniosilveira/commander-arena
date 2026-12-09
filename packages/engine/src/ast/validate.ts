@@ -1094,6 +1094,9 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         checkKeyword({ kind: 'unearth', cost: s.cost }, `${path}.cost`, out);
       }
       break;
+    case 'allColors':
+      // CR 604.3: a characteristic-defining ability of the card itself; it has no parameter.
+      break;
     case 'creatureOffBattlefield':
       // CR 604.3: a characteristic-defining ability of the card itself: a power and toughness (whole numbers, not negative) and at least one creature type.
       if (!isCount(s.power) || !isCount(s.toughness)) {
