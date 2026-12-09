@@ -649,6 +649,22 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
       if (s.half !== undefined && (s.half !== true || s.keep !== undefined)) {
         issue(out, `${path}.half`, 'half is true, and not together with keep');
       }
+      if (s.countersPrevented !== undefined) {
+        if (!isOneOf(s.countersPrevented, ['+1/+1', '-1/-1'])) {
+          issue(
+            out,
+            `${path}.countersPrevented`,
+            'countersPrevented is a +1/+1 or a -1/-1 counter',
+          );
+        }
+        if (s.events !== 'dealtToYourOther' && s.events !== 'dealtToYour') {
+          issue(
+            out,
+            `${path}.countersPrevented`,
+            'countersPrevented goes only with dealtToYourOther and dealtToYour (the recipient is a permanent)',
+          );
+        }
+      }
       return true;
     case 'blockTax':
       checkBlockTax(s, path, out);

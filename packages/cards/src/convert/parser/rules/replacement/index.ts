@@ -16,6 +16,7 @@ import { COUNTER_BLITZ_G_REPLACEMENT_RULES } from './counter-blitz-g';
 import { COUNTER_INTELLIGENCE_G2_REPLACEMENT_RULES } from './counter-intelligence-g2';
 import { COUNTERS_PLUS_REPLACEMENT_RULES } from './counters-plus';
 import { DAMAGE_BONUS_REPLACEMENT_RULES } from './damage-bonus';
+import { DAMAGE_DOUBLE_COUNTERS_REPLACEMENT_RULES } from './damage-double-counters';
 import { DANITHA_G4_REPLACEMENT_RULES } from './danitha-g4';
 import { DIE_REPLACEMENT_RULES } from './die';
 import { DRAGON_REPLACEMENT_RULES } from './dragons';
@@ -521,6 +522,8 @@ export const REPLACEMENT_RULES = [
   ...ADAMANTOISE_REPLACEMENT_RULES,
   // Tannuk deck (issue 347): "If a red source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus 2 instead."
   ...DAMAGE_BONUS_REPLACEMENT_RULES,
+  // Teenage Mutant Ninja Turtles Commander deck (Raphael, the Muscle): "Double all damage that creatures you control with counters on them would deal."
+  ...DAMAGE_DOUBLE_COUNTERS_REPLACEMENT_RULES,
   // Stage P66 (D-219): "If one or more artifact tokens would be created under your control, ... are created instead."
   ...EDHREC_REPLACEMENT_RULES,
   // Issue 25 (D-332): "If you would draw a card while your library has no cards in it, skip that draw instead."

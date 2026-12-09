@@ -464,6 +464,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.cast-with-keyword': whenever,
   'trigger.cast-or-land-enters-from-exile': whenever,
   'trigger.token-combat-damage-batch': whenever,
+  // Teenage Mutant Ninja Turtles Commander deck (Heroes in a Half Shell, Raphael, Vigor).
+  'trigger.combat-damage-batch-subtypes': whenever,
+  'replacement.damage-double-counters': asIs,
+  'static.prevent-to-other-put-counters': asIs,
   'trigger.enters-and-token-damage': permanent((e) => `When ${e}, you gain 1 life.`),
   'effect.exile-instead-when-leaving': permanent(
     (e) => `{T}: Return target creature card from your graveyard to the battlefield. ${cap(e)}.`,

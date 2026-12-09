@@ -720,6 +720,7 @@ export const EFFECT_DESTROY = defineRule<Clauses>({
     'destroy target creature',
     'destroy all nonland permanents',
     'destroy each creature',
+    'destroy each creature you don’t control that was dealt damage this turn',
     'destroy target artifact, target creature, target enchantment, and target land',
     'destroy two target creatures',
     'destroy ~',
@@ -741,30 +742,44 @@ export const EFFECT_DESTROY = defineRule<Clauses>({
     'destroy that card',
     'destroy up to two target creature',
     'destroy target card from a graveyard',
+    'destroy target creature that was dealt damage this turn',
   ],
   parse: single(
     'effect.destroy',
-    sequence(
-      literal('destroy '),
-      // "destroy target artifact or enchantment that player controls" (Trygon Predator, CR 701.8, 109.4): the permanents of the player of the trigger.
-      operands(
-        [
-          // Maelstrom Pulse (CR 201.2, 608.2c): the target and every other permanent with its name.
-          'noun.target-permanent-and-same-name-permanents',
-          ...SELF_OR_PERMANENT_OPERANDS,
-          'noun.target-permanent-of-that-player',
-          // "destroy target nonland permanent of that player's choice that one of your opponents controls" (Bladegriff Prototype, CR 603.3d).
-          'noun.target-permanent-of-that-players-choice',
-          // Otherworldly Escort (CR 120.3): "destroy target creature that dealt damage to you this turn".
-          'noun.target-creature-dealt-damage-to-you',
-          // Teysa, Envoy of Ghosts (CR 608.2c): "destroy that creature" / "destroy it", the object the binding pass names (the creature that dealt the damage, a target of the text).
-          'noun.it',
-          'noun.that-object',
-        ],
-        'effect.destroy',
+    satisfy(
+      sequence(
+        literal('destroy '),
+        // "destroy target artifact or enchantment that player controls" (Trygon Predator, CR 701.8, 109.4): the permanents of the player of the trigger.
+        operands(
+          [
+            // Maelstrom Pulse (CR 201.2, 608.2c): the target and every other permanent with its name.
+            'noun.target-permanent-and-same-name-permanents',
+            ...SELF_OR_PERMANENT_OPERANDS,
+            'noun.target-permanent-of-that-player',
+            // "destroy target nonland permanent of that player's choice that one of your opponents controls" (Bladegriff Prototype, CR 603.3d).
+            'noun.target-permanent-of-that-players-choice',
+            // Otherworldly Escort (CR 120.3): "destroy target creature that dealt damage to you this turn".
+            'noun.target-creature-dealt-damage-to-you',
+            // Teysa, Envoy of Ghosts (CR 608.2c): "destroy that creature" / "destroy it", the object the binding pass names (the creature that dealt the damage, a target of the text).
+            'noun.it',
+            'noun.that-object',
+          ],
+          'effect.destroy',
+        ),
+        // Swift Demise (CR 120.3, 701.8): "destroy each creature you don't control that was dealt damage this turn", read from the turn log; only for "each" and "all".
+        optional(pattern(/ that was dealt damage this turn(?![\p{L}\p{N}])/iu), null),
       ),
+      (r) => r[2] === null || (r[1].kind === 'noun' && r[1].det === 'each'),
     ),
-    ([, objects]) => ({ verb: 'destroy', args: { objects } }),
+    ([, objects, dealt]) => ({
+      verb: 'destroy',
+      args: {
+        objects:
+          dealt !== null && objects.kind === 'noun'
+            ? { ...objects, filter: { ...objects.filter, dealtDamageThisTurn: true as const } }
+            : objects,
+      },
+    }),
   ),
 });
 

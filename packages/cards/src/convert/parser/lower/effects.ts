@@ -2840,6 +2840,21 @@ const SACRIFICE: Lowering<IrClause, Effects> = {
       if (!ref.ok) return ref;
       return { ok: true, value: [{ kind: 'sacrifice', objects: ref.value }], rule: clause.rule };
     }
+    // Foot Chopper (CR 701.21a, 603.2, 113.7a): "Whenever equipped creature deals combat damage to a player, you may sacrifice it.": "it" is the creature whose event it was, which the engine
+    // names `triggerSubject` (the host is read from the attachment, which is gone once the creature is), sacrificed by the controller of the ability.
+    if (
+      (what.det === 'equipped' || what.det === 'enchanted') &&
+      ctx.attachedTrigger &&
+      arg(clause, 'player') === undefined
+    ) {
+      const blocked = missingFeatures(['selector:triggerSubject']);
+      if (blocked.length > 0) return failure(clause, blocked);
+      return {
+        ok: true,
+        value: [{ kind: 'sacrifice', objects: { kind: 'triggerSubject' } }],
+        rule: clause.rule,
+      };
+    }
     if (what.det !== 'a') return failure(clause);
     // "Any number of other permanents" and "a creature with the greatest power among creatures they control" (stage P30, D-135).
     const blocked = missingFeatures([

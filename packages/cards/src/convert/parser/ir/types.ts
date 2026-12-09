@@ -2935,6 +2935,8 @@ export type IrStaticEffect =
       readonly keep?: number;
       /** "Prevent half that damage, rounded up" (Gisela, Blade of Goldnight). */
       readonly half?: true;
+      /** "Put a +1/+1 counter on that creature for each 1 damage prevented this way" (Vigor): the counter put on the recipient. */
+      readonly countersPrevented?: string;
     }
   /**
    * "Each opponent can't draw more than one card each turn." (Narset, Parter of Veils, CR 121.2b): the engine's `drawLimit`. The subject is `~`.

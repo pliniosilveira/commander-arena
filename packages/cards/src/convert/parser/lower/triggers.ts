@@ -2009,7 +2009,11 @@ function lowerTriggeredAbility(
     triggers.every(
       (t) =>
         // Fiendlash (CR 120.3, 603.2): "Whenever equipped creature is dealt damage, it deals damage equal to its power": "it" is the creature that was damaged, the trigger's subject.
-        (t.kind === 'attacks' || t.kind === 'dies' || t.kind === 'dealtDamage') &&
+        // Foot Chopper (CR 510.2, 603.2): "Whenever equipped creature deals combat damage to a player, you may sacrifice it. If you do, draw cards equal to its power."
+        (t.kind === 'attacks' ||
+          t.kind === 'dies' ||
+          t.kind === 'dealtDamage' ||
+          t.kind === 'dealsCombatDamage') &&
         'kind' in t.what &&
         t.what.kind === 'attached',
     );

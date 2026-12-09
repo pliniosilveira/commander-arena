@@ -1833,8 +1833,16 @@ function lowerMay(
   if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
   if (sentence.condition !== undefined || sentence.instead === true) return refuse(sentence);
   // Armix, Filigree Thrasher (CR 107.3c, 603.12): "..., where X is ..." of the reflexive ability defines the X its own clauses read (read below), as it does in `lowerDoneReflexive`.
+  // Bebop, Skull & Crossbones (CR 107.3c, 122.1; ruling: X is calculated only once): "you may draw X cards, where X is the number of counters on ~. If you do, you lose X life.": the number
+  // of counters on the permanent itself, which an offer to draw cards cannot change, so reading it again for the sentence after the offer gives the same number.
+  const stableWhere =
+    !reflexive &&
+    sentence.where?.kind === 'countersOn' &&
+    sentence.where.of.det === 'self' &&
+    sentence.where.counter === undefined &&
+    sentence.clauses.every((c) => c.verb === 'draw');
   if (
-    sentence.where !== undefined ||
+    (sentence.where !== undefined && !stableWhere) ||
     (next.where !== undefined && !reflexive) ||
     next.instead === true
   ) {

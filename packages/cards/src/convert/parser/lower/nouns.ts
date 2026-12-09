@@ -2111,6 +2111,18 @@ function selectorOf(
       }
     );
   }
+  // CR 603.2c, 510.2 (Heroes in a Half Shell): "those creatures" of "Whenever one or more Mutants you control deal combat damage to a player" are the creatures that dealt the damage,
+  // the engine's `triggerSources`; the `triggerSubject` of such a trigger names no one object.
+  if (ctx.damageBatchTrigger && noun.det === 'triggerSubject' && noun.plural) {
+    if (options.triggerSubject !== true) return failure(noun, []);
+    return (
+      gate(noun, ['selector:triggerSources']) ?? {
+        ok: true,
+        value: { kind: 'triggerSources' },
+        rule: noun.rule,
+      }
+    );
+  }
   return objectRefOf(noun, ctx, options);
 }
 

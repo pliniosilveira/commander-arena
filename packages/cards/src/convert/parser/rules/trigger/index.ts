@@ -45,6 +45,7 @@ import { CONTROL_TRIGGER_RULES } from './control';
 import { CONTROL_GAIN_TRIGGER_RULES } from './control-gain';
 import { COUNTERS_REMOVED_TRIGGER_RULES } from './counters-removed';
 import { DAMAGE_BATCH_TRIGGER_RULES } from './damage-batch';
+import { DAMAGE_BATCH_SUBTYPES_TRIGGER_RULES } from './damage-batch-subtypes';
 import { DAMAGE_PREVENTED_TRIGGER_RULES } from './damage-prevented';
 import { DEALS_DAMAGE_TRIGGER_RULES } from './deals-damage';
 import { DEALT_DAMAGE_BY_DIES_TRIGGER_RULES } from './dealt-damage-by-dies';
@@ -1988,6 +1989,8 @@ export const TRIGGER_RULES = [
   // Stage P31 (D-140): a group dealing combat damage, tapping for mana, a state, and "enters during the declare attackers step", which
   // `trigger.enters` would stop at.
   ...ARTIFACT_TRIGGER_RULES,
+  // Teenage Mutant Ninja Turtles Commander deck (Heroes in a Half Shell): "one or more Mutants, Ninjas, and/or Turtles you control deal combat damage to a player".
+  ...DAMAGE_BATCH_SUBTYPES_TRIGGER_RULES,
   TRIGGER_ENTERS,
   TRIGGER_PERMANENT_PUT_INTO_GRAVEYARD,
   TRIGGER_DIES,

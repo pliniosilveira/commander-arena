@@ -12343,6 +12343,13 @@ export type StaticEffect =
        * `dealtToYouAndYourPermanents`: the recipient is the controller or any permanent on the battlefield they control, this one included.
        */
       readonly half?: true;
+      /**
+       * "If damage would be dealt to another creature you control, prevent that damage. Put a +1/+1 counter on that creature for each 1 damage prevented this way." (Vigor, CR 615.1, 615.5,
+       * 122.6): the additional effect of the prevention, which happens as the damage is prevented: the controller of the permanent with the ability puts one counter of this kind (a
+       * power and toughness counter, `+1/+1` or `-1/-1`) on the permanent the damage would have been dealt to for each point of damage this prevention prevented (what it leaves, with
+       * `keep` or `half`, is not prevented). Only with `dealtToYourOther` or `dealtToYour`, where the recipient is a permanent.
+       */
+      readonly countersPrevented?: string;
     }
   /**
    * "Damage isn't removed from this creature during cleanup steps." (CR 514.2, 113.6, D-192): a static ability of a permanent: at the cleanup
