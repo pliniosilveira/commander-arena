@@ -239,6 +239,7 @@ import {
   resolvePlayers,
   type SelectContext,
 } from './select';
+import { runWarpReveal, startShuffleOwned } from './shuffle-owned';
 import { recordTogether } from './simultaneous';
 import { runPair } from './soulbond';
 import { objectOrLki, sourceInfo } from './source-info';
@@ -524,6 +525,7 @@ export function runInstruction(
   if (instruction.kind === 'chooseMove') return runChooseMove(state, res, instruction);
   if (instruction.kind === 'chooseTap') return runChooseTap(state, res, instruction);
   if (instruction.kind === 'chooseEach') return runChooseEach(state, res, instruction);
+  if (instruction.kind === 'warpReveal') return runWarpReveal(state, res, instruction);
   if (instruction.kind === 'proliferate') return runProliferate(state, res, instruction, flow);
   if (instruction.kind === 'auraEntry') return runAuraEntry(state, res, instruction);
   if (instruction.kind === 'reselectAttack') return runReselectAttack(state, res, instruction);
@@ -5939,6 +5941,10 @@ function runEffect(
         ],
       );
 
+    case 'shuffleOwnedRevealPut':
+      // CR 701.24, 701.20a (Warp World): every permanent a player owns goes into their library, then the rest in stages (rules/shuffle-owned.ts).
+      return startShuffleOwned(state, effect, ctx, targets);
+
     case 'chooseOnePerOpponentDestroy':
       // CR 608.2d, 701.8 (Ultimate Magic: Meteor): the controller chooses one permanent for each opponent, in turn order (rules/choose-each.ts).
       return done(
@@ -5949,6 +5955,7 @@ function runEffect(
             kind: 'chooseEach',
             filter: effect.filter,
             perOpponent: true,
+            ...(effect.greatest === undefined ? {} : { greatest: effect.greatest }),
             seats: opponentsOf(state, res.controller),
             picked: [],
             chosen: null,

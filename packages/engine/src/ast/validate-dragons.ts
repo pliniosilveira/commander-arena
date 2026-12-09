@@ -521,6 +521,9 @@ export function checkDragonsEffect(
     case 'revealTopBranches': {
       // CR 701.20a, 608.2c: the players who reveal, and the branches each described by what the card in the library is.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      if (e.byBranch !== undefined && e.byBranch !== true) {
+        issue(out, `${path}.byBranch`, 'byBranch is true when present');
+      }
       if (!Array.isArray(e.branches) || e.branches.length === 0) {
         issue(out, `${path}.branches`, 'a revealTopBranches has at least one branch');
         return true;
@@ -635,11 +638,24 @@ export function checkDragonsEffect(
         // Galadriel group 1: what is done when the card revealed matches. It reads nothing of the card (the engine does not name it), so no target and no "it".
         checkEffect(e.onMatch, `${path}.onMatch`, { ...scope, xAllowed: false }, out);
       }
-      if (e.otherwiseTo !== undefined && (e.otherwiseTo !== 'hand' || e.to === undefined)) {
+      if (
+        e.otherwiseTo !== undefined &&
+        (!isOneOf(e.otherwiseTo, ['hand', 'bottom']) || e.to === undefined)
+      ) {
         issue(
           out,
           `${path}.otherwiseTo`,
-          'otherwiseTo is "hand", and only with `to` (a card that matches onMatch stays on top)',
+          'otherwiseTo is "hand" or "bottom", and only with `to` (a card that matches onMatch stays on top)',
+        );
+      }
+      if (
+        e.otherwiseOptional !== undefined &&
+        (e.otherwiseOptional !== true || e.otherwiseTo === undefined || e.optional !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.otherwiseOptional`,
+          'otherwiseOptional is true, and only with `otherwiseTo`, not with `optional`',
         );
       }
       if (

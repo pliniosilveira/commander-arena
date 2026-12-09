@@ -37,6 +37,12 @@ const OTHERWISE_INTO_HAND = new RegExp(
   'iu',
 );
 
+/** ". Otherwise, you may put that card on the bottom of your library" (Lurking Predators, CR 608.2d, 401.4): the card that is not of the kind may go to the bottom. */
+const OTHERWISE_MAY_BOTTOM = new RegExp(
+  `\\.\\s+otherwise, you may put (?:that card|it) on the bottom of your library${BOUNDARY}`,
+  'iu',
+);
+
 /** What is done when the card revealed is of the kind: the effects of `effect.reveal-top-then`. */
 type Then = 'draw' | 'battlefield' | 'battlefieldTapped' | 'hand';
 
@@ -75,6 +81,8 @@ export const EFFECT_REVEAL_TOP_THEN = defineRule<Clauses>({
     "reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, put that card into your hand",
     // Nissa, Sage Animist (CR 608.2c): the same card, said "it".
     "reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, put it into your hand",
+    // Lurking Predators (CR 608.2d, 401.4): the card that is not of the kind may go to the bottom.
+    "reveal the top card of your library. If it's a creature card, put it onto the battlefield. Otherwise, you may put that card on the bottom of your library",
     'reveal the top card of your library. If a land card is revealed this way, put it onto the battlefield tapped',
     'reveal the top card of your library. If a creature card is revealed this way, draw a card',
     'reveal the top card of your library. If a land card is revealed this way, put it onto the battlefield',
@@ -101,6 +109,8 @@ export const EFFECT_REVEAL_TOP_THEN = defineRule<Clauses>({
     "reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, put that card into your graveyard",
     "reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, put that card into your hand and draw a card",
     "reveal the top card of your library. If it's a land card, put it into your hand. Otherwise, put that card into your hand",
+    "reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, you may put that card on the top of your library",
+    "reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, you may put that card on the bottom of your library and draw a card",
   ],
   parse: (ctx, pos) => {
     const id = 'effect.reveal-top-then';
@@ -119,11 +129,11 @@ export const EFFECT_REVEAL_TOP_THEN = defineRule<Clauses>({
     const then = THEN(ctx, middle.pos);
     if (!then.ok) return then;
     // "... put it onto the battlefield. Otherwise, put that card into your hand." (CR 608.2c): the card that is not of the kind goes into the hand. Only after a card put onto the battlefield.
-    const otherwise =
-      then.value === 'battlefield' || then.value === 'battlefieldTapped'
-        ? pattern(OTHERWISE_INTO_HAND)(ctx, then.pos)
-        : null;
-    const end = otherwise?.ok === true ? otherwise.pos : then.pos;
+    const onBattlefield = then.value === 'battlefield' || then.value === 'battlefieldTapped';
+    const otherwise = onBattlefield ? pattern(OTHERWISE_INTO_HAND)(ctx, then.pos) : null;
+    const mayBottom = onBattlefield ? pattern(OTHERWISE_MAY_BOTTOM)(ctx, then.pos) : null;
+    const end =
+      otherwise?.ok === true ? otherwise.pos : mayBottom?.ok === true ? mayBottom.pos : then.pos;
     if (MORE_AFTER.test(ctx.text.slice(end))) return fail(ctx, pos);
     const span = { start: pos, end };
     const args: Record<string, IrArg> = {
@@ -132,6 +142,7 @@ export const EFFECT_REVEAL_TOP_THEN = defineRule<Clauses>({
       ...(then.value === 'draw' ? {} : { hand: flag(id, then.value === 'hand', span) }),
       ...(then.value === 'battlefieldTapped' ? { tapped: flag(id, true, span) } : {}),
       ...(otherwise?.ok === true ? { otherwise: flag(id, true, span) } : {}),
+      ...(mayBottom?.ok === true ? { otherwiseBottom: flag(id, true, span) } : {}),
     };
     const clause = makeClause(id, 'revealTopThen', args, span);
     return {

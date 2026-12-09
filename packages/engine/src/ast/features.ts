@@ -828,6 +828,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'eachPlayerChoosesDestroy',
     // Ultimate Magic: Meteor: "For each opponent, choose an artifact or land that player controls. Destroy the chosen permanents."
     'chooseOnePerOpponentDestroy',
+    // Warp World: "Each player shuffles all permanents they own into their library, then reveals that many cards ... "
+    'shuffleOwnedRevealPut',
     // Disorienting Choice: "For each permanent chosen this way, its controller may exile it."
     'controllersMayExile',
     // D-151: "exile the top card of your library. You may play that card this turn" (CR 701.13, 601.2, 305.1).
@@ -4854,6 +4856,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   proliferate: true,
   eachPlayerChoosesDestroy: true,
   chooseOnePerOpponentDestroy: true,
+  shuffleOwnedRevealPut: true,
   controllersMayExile: true,
   exileTop: true,
   mayPlay: true,
