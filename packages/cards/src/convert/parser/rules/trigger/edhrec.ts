@@ -5,7 +5,7 @@
  */
 
 import { CREATURE_TYPES } from '@commander-arena/engine';
-import { fail, literal, map, pattern, sequence } from '../../combinators';
+import { choice, fail, literal, map, pattern, sequence } from '../../combinators';
 import type { IrFilter, IrNoun, IrTrigger } from '../../ir/types';
 import { permanentPhrase, spellPhrase, withoutZone } from '../noun/phrases';
 import { defineRule, family, quietly, spanned } from '../registry';
@@ -32,6 +32,8 @@ export const TRIGGER_ATTACK_ONE_OR_MORE = defineRule<IrTrigger>({
     'one or more Angels you control attack',
     'one or more Demons you control attack a player',
     'one or more Dragons you control attack an opponent',
+    'one or more tokens you control attack a player',
+    'one or more creature tokens you control attack',
   ],
   rejects: [
     'one or more creatures attack you',
@@ -53,12 +55,17 @@ export const TRIGGER_ATTACK_ONE_OR_MORE = defineRule<IrTrigger>({
     'one or more Dragons you control attack an opponent or',
     'one or more Dragons attack an opponent',
     'one or more creatures attack an opponent',
+    'one or more tokens attack',
+    'one or more tokens you control attack a player and',
   ],
   parse: (ctx, pos) => {
     const id = 'trigger.attack-one-or-more';
     const lead = literal('one or more ')(ctx, pos);
     if (!lead.ok) return lead;
-    const phrase = spanned(map(permanentPhrase(true, 'all'), withoutZone))(ctx, lead.pos);
+    // Neyali, Suns' Vanguard (CR 111.1): "one or more tokens you control attack a player"; the kind of token is read only when no other reading of the phrase fits.
+    const phrase = spanned(
+      map(choice(permanentPhrase(true, 'all'), permanentPhrase(true, 'all', true)), withoutZone),
+    )(ctx, lead.pos);
     if (!phrase.ok) return phrase;
     const verb = pattern(/ attack(?![\p{L}\p{N}])(?!\s+(?:you|or|and)(?![\p{L}\p{N}]))/iu)(
       ctx,

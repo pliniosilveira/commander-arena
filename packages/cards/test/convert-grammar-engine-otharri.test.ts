@@ -14,12 +14,12 @@ const OTHARRI: CardDefinition = parsed(
   'Flying, lifelink, haste\nWhenever ~ attacks, you get an experience counter. Then create a 2/2 red Rebel creature token that’s tapped and attacking for each experience counter you have.\n{2}{R}{W}, Tap an untapped Rebel you control: Return this card from your graveyard to the battlefield tapped.',
   { manaCost: '{3}{R}{W}', power: '3', toughness: '4', colors: ['R', 'W'] },
 );
-const REBEL: CardDefinition = parsed(
-  'SYNTHETIC Rebel Scout',
-  'Creature — Rebel',
-  'Vigilance',
-  { manaCost: '{1}{W}', power: '1', toughness: '1', colors: ['W'] },
-);
+const REBEL: CardDefinition = parsed('SYNTHETIC Rebel Scout', 'Creature — Rebel', 'Vigilance', {
+  manaCost: '{1}{W}',
+  power: '1',
+  toughness: '1',
+  colors: ['W'],
+});
 const FILLER = Array.from({ length: 10 }, () => 'Forest');
 
 describe('the parsed abilities', () => {
@@ -51,7 +51,7 @@ describe('Otharri attacks (CR 122.1, 508.4, 608.2c)', () => {
       .build();
     g.playCombat({
       attack: [{ attacker: OTHARRI.name, target: { player: 1 } }],
-      until: 'declareAttackers',
+      until: 'declareBlockers',
     });
     g.passAll();
     return g;

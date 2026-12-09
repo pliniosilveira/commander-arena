@@ -1015,6 +1015,7 @@ describe('unmatched abilities', () => {
       'effect.may-play-lands-cast-spells-free',
       'effect.exile-top-equal-to-different-names',
       'effect.may-play-during-commander-attack-turns',
+      'effect.may-play-during-token-attack-turns',
       'effect.double-tokens-this-turn',
       'effect.opponent-tokens-created-under-your-control',
       'effect.exile-two-piles',

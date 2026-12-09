@@ -4590,6 +4590,12 @@ export type Effect =
        * turn in which the controller declared a commander of theirs as an attacker (any combat phase), read from the turn log; it lasts as `lasts` says (`whileExiled`). Not with `castOnly`.
        */
       readonly duringTurnsAttackedWithCommander?: true;
+      /**
+       * "During any turn you attacked with a token, you may play that card." (Neyali, Suns' Vanguard; CR 111.1, 508.1, 611.2): as `duringTurnsAttackedWithCommander`, for a token the controller declared
+       * as an attacker (any combat phase; a token put onto the battlefield attacking was never declared, CR 508.4), read from the turn log even when the token has since left the battlefield.
+       * Not with `castOnly`, and not with the commander form.
+       */
+      readonly duringTurnsAttackedWithToken?: true;
       /** How long the permission lasts. Named `lasts`, not `until`: `exile` has an `until` of another kind, which would make it a discriminant of the union. */
       readonly lasts: PlayUntil;
       /**
