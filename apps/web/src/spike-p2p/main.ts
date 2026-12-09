@@ -36,6 +36,7 @@ const results: Record<string, string> = {};
 const rtts: number[] = [];
 let pageStart = performance.now();
 let connectClickedAt: number | null = null;
+let inviteShownAt = 0;
 
 // ---------------------------------------------------------------- codec
 
@@ -148,6 +149,37 @@ function shortUa(): string {
 
 // ---------------------------------------------------------------- WebRTC
 
+/** The candidates a description carries, by type and address kind, e.g. "srflx udp (IPv6) ×1". No address is shown. */
+function describeCandidates(sdp: string): string {
+  const counts = new Map<string, number>();
+  for (const line of sdp.split(/\r?\n/)) {
+    const m = /^a=candidate:\S+ \d+ (\S+) \d+ (\S+) \d+ typ (\S+)/.exec(line);
+    if (m === null) continue;
+    const key = `${m[3]} ${m[1]?.toLowerCase()} ${addressKind(m[2] ?? '')}`;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  if (counts.size === 0) return 'NONE';
+  return [...counts].map(([k, n]) => `${k} ×${n}`).join(', ');
+}
+
+/** Every candidate pair ICE tried, with its state and how many checks got an answer. */
+async function pairReport(pc: RTCPeerConnection): Promise<string> {
+  const stats = await pc.getStats();
+  const kind = (id: string): string => {
+    const c = stats.get(id);
+    if (c === undefined) return '?';
+    return `${c.candidateType ?? '?'} ${addressKind(typeof c.address === 'string' ? c.address : '')}`;
+  };
+  const lines: string[] = [];
+  stats.forEach((r) => {
+    if (r.type !== 'candidate-pair') return;
+    lines.push(
+      `${kind(r.localCandidateId)} → ${kind(r.remoteCandidateId)}: ${r.state}, checks sent ${r.requestsSent ?? 0}, answers ${r.responsesReceived ?? 0}, checks received ${r.requestsReceived ?? 0}`,
+    );
+  });
+  return lines.length === 0 ? 'no pairs at all' : lines.join(' | ');
+}
+
 /** The kind of an address, never the address itself, so a screenshot of the log is safe to share. */
 function addressKind(address: string | null): string {
   if (address === null || address === '') return '';
@@ -164,6 +196,15 @@ function newPeer(): RTCPeerConnection {
     setState(pc.connectionState, kind);
     setResult('connection state', pc.connectionState);
     if (pc.connectionState === 'connected') void showPair(pc);
+    if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') {
+      if (connectClickedAt !== null) {
+        setResult(
+          `time from pasting the reply to ${pc.connectionState}`,
+          `${Math.round(performance.now() - connectClickedAt)} ms`,
+        );
+      }
+      void pairReport(pc).then((r) => setResult(`pairs tried (at ${pc.connectionState})`, r));
+    }
   };
   pc.oniceconnectionstatechange = () => log(`ice: ${pc.iceConnectionState}`);
   pc.onicegatheringstatechange = () => log(`gathering: ${pc.iceGatheringState}`);
@@ -383,6 +424,7 @@ function hostPage(): void {
     await recordGathering('offer', g, code);
     setResult('invite link length', `${link.length} chars`);
     linkBox.value = link;
+    inviteShownAt = performance.now();
     linkStep.append(
       copyButton('Copy link', () => link),
       shareButton(() => link),
@@ -395,6 +437,11 @@ function hostPage(): void {
       try {
         const sdp = await decode(replyBox.value);
         connectClickedAt = performance.now();
+        setResult('reply: candidates (what the guest sent)', describeCandidates(sdp));
+        setResult(
+          'wait between the invite and the reply',
+          `${Math.round((connectClickedAt - inviteShownAt) / 1000)} s`,
+        );
         await pc.setRemoteDescription({ type: 'answer', sdp });
         connect.disabled = true;
         setState('connecting…');
@@ -419,6 +466,7 @@ async function guestPage(code: string): Promise<void> {
   setState('reading the invite…');
   try {
     const offer = await decode(code);
+    setResult('invite: candidates (what the host sent)', describeCandidates(offer));
     const pc = newPeer();
     pc.ondatachannel = (e) => wireChannel(e.channel, pc);
     await pc.setRemoteDescription({ type: 'offer', sdp: offer });
@@ -440,6 +488,20 @@ async function guestPage(code: string): Promise<void> {
 }
 
 pageStart = performance.now();
+let hiddenAt: number | null = null;
+let longestHiddenMs = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    hiddenAt = performance.now();
+    log('page hidden (another app or tab in front)');
+  } else if (hiddenAt !== null) {
+    const ms = performance.now() - hiddenAt;
+    longestHiddenMs = Math.max(longestHiddenMs, ms);
+    hiddenAt = null;
+    log(`page visible again after ${(ms / 1000).toFixed(1)} s`);
+    setResult('longest time the page was hidden', `${(longestHiddenMs / 1000).toFixed(1)} s`);
+  }
+});
 if (location.hash.startsWith(OFFER_PREFIX))
   void guestPage(location.hash.slice(OFFER_PREFIX.length));
 else hostPage();
