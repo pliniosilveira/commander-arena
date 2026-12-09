@@ -81,7 +81,42 @@ export const AMOUNT_FOR_EACH_OPPONENT_ATTACKED = defineRule<IrAmount>({
   },
 });
 
+/**
+ * `amount.number-of-opponents-attacked`: "the number of opponents you attacked this turn" (The Beacon of Kahless: "Add an amount of mana of that color equal to the number of opponents you
+ * attacked this turn"; CR 508.1b, 508.6). The engine's `opponentsAttackedThisTurn`, the same count as "for each opponent you attacked this turn". Not read: "the number of opponents" alone,
+ * "this combat", another span, another player ("the number of players you attacked").
+ */
+export const AMOUNT_NUMBER_OF_OPPONENTS_ATTACKED = defineRule<IrAmount>({
+  id: 'amount.number-of-opponents-attacked',
+  family: 'amount',
+  leading: ['the'],
+  cites: ['CR 508.1b (Declare Attackers Step)', 'CR 508.6 (Declare Attackers Step)'],
+  examples: [
+    'the number of opponents you attacked this turn',
+    'The number of opponents you attacked this turn',
+  ],
+  rejects: [
+    'the number of opponents you attacked',
+    'the number of opponents you attacked this combat',
+    'the number of opponents you attacked last turn',
+    'the number of players you attacked this turn',
+    'the number of opponent you attacked this turn',
+    'the number of opponents',
+    'the number of creatures you attacked this turn',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/the number of opponents you attacked this turn(?![\p{L}\p{N}])/iu)(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: { kind: 'opponentsAttackedThisTurn', span: { start: pos, end: r.pos } },
+      pos: r.pos,
+    };
+  },
+});
+
 export const ATTACKED_THIS_TURN_AMOUNT_RULES = [
   AMOUNT_FOR_EACH_CREATURE_ATTACKED,
   AMOUNT_FOR_EACH_OPPONENT_ATTACKED,
+  AMOUNT_NUMBER_OF_OPPONENTS_ATTACKED,
 ];

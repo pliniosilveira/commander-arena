@@ -332,3 +332,38 @@ describe('Sword of Light and Shadow: "you gain 3 life and you may return up to o
     g.expect.zone('Llanowar Elves', 'graveyard', { seat: 0 });
   });
 });
+
+describe('The Beacon of Kahless: "Choose a color. Add an amount of mana of that color equal to the number of opponents you attacked this turn." (CR 605.3b, 508.1b, 508.6)', () => {
+  const BEACON = parsed(
+    'SYNTHETIC Beacon',
+    'Legendary Artifact',
+    '{T}: Add one mana of any color.\nBattlefront — {T}: Choose a color. Add an amount of mana of that color equal to the number of opponents you attacked this turn.',
+    { manaCost: '{2}{R}', colors: ['R'] },
+  );
+  const build = () =>
+    scenario()
+      .define(BEACON)
+      .seat(0)
+      .battlefield(BEACON.name, 'Grizzly Bears')
+      .library(...FILLER)
+      .seat(1)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('adds one mana of the chosen color for the opponent attacked', () => {
+    const g = build();
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).attack('Grizzly Bears');
+    g.advanceTo('postcombatMain');
+    g.act(0).tapForMana(BEACON.name, { ability: 1, color: 'R' });
+    g.expect.pool(0, 'R');
+  });
+
+  test('offers no color before an opponent was attacked this turn (no mana would be made)', () => {
+    const g = build();
+    expect(() => g.act(0).tapForMana(BEACON.name, { ability: 1, color: 'R' })).toThrow(
+      /cannot make R mana/,
+    );
+  });
+});
