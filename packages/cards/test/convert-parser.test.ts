@@ -781,7 +781,6 @@ describe('unmatched abilities', () => {
       'condition.treasure-mana-spent',
       'condition.discarded-card-has-madness',
       'condition.spell-mana-value-or-more',
-      'condition.spell-was-all-colors',
       'condition.total-mana-value-exiled-this-way',
       'condition.two-milled-cards-share-all-types',
       'condition.spells-cast-this-turn',
