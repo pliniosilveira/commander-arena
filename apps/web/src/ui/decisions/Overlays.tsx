@@ -66,7 +66,7 @@ export interface OverlayProps {
   readonly error: string | null;
   /** The screen before the opening hand is up: Start game moves on to the mulligan. */
   readonly intro?: { readonly onStart: () => void } | null;
-  /** The trigger order dialog can be closed to look at the board; the layer owns whether it is. */
+  /** The trigger order and arrange (scry) dialogs can be closed to look at the board; the layer owns whether it is. */
   readonly orderDialog?: { readonly closed: boolean; readonly close: () => void };
   /**
    * While the player's answer is sent and the game has not replied (the AI may be deciding a long
@@ -178,9 +178,18 @@ export function ModalOverlay(props: OverlayProps): ReactNode {
         </Dialog>
       ),
 
-    arrangeCards: (d) => (
-      <ArrangePanel key={d.id} decision={d} view={view} ui={ui} model={model} update={update} />
-    ),
+    arrangeCards: (d) =>
+      props.orderDialog?.closed === true ? null : (
+        <ArrangePanel
+          key={d.id}
+          decision={d}
+          view={view}
+          ui={ui}
+          model={model}
+          update={update}
+          close={props.orderDialog?.close}
+        />
+      ),
 
     mulligan: (d) => {
       if (props.intro) return <IntroScreen view={view} onStart={props.intro.onStart} />;

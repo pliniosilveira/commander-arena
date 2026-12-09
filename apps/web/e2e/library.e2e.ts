@@ -94,7 +94,7 @@ test('a scry from an enters trigger: the keyboard moves a card to the bottom and
   await expect(dialog).toContainText(
     'Scry 2: choose the cards to put on the bottom and the order.',
   );
-  // The default is everything on top in the order looked at; there is no way out.
+  // The default is everything on top in the order looked at; there is no cancel.
   await expect(dialog.getByRole('region', { name: 'Top pile' })).toBeVisible();
   await expect(dialog.getByRole('region', { name: 'Bottom pile' })).toBeVisible();
   await expect(pile(dialog, 'top')).toHaveCount(2);
@@ -104,6 +104,13 @@ test('a scry from an enters trigger: the keyboard moves a card to the bottom and
   await expect(confirm(dialog)).toBeEnabled();
   await page.keyboard.press('Escape');
   await expect(dialog).toBeVisible();
+
+  // The dialog closes to show the board (issue 855); the choice waits in the dock and comes back.
+  await dialog.getByRole('button', { name: 'Close to look at the board' }).click();
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole('button', { name: 'Open card order' }).click();
+  await expect(dialog).toBeVisible();
+  await expect(pile(dialog, 'top')).toHaveCount(2);
 
   // The first card has the focus. Right moves it behind the other one, Down sends it to the bottom.
   const first = pile(dialog, 'top').first();
