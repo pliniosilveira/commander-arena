@@ -2383,6 +2383,13 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
       if (/^that opponent$/iu.test(noun.filter.raw.trim()) && ctx.attackedPlayer !== null) {
         return gate(noun, ctx.attackedPlayer.needs) ?? ok(ctx.attackedPlayer.selector);
       }
+      // Norn's Decree (CR 603.2c): "that opponent" of a trigger about the combat damage creatures an opponent controls dealt to you is the controller of those creatures.
+      if (/^that opponent$/iu.test(noun.filter.raw.trim()) && ctx.opponentCreaturesDamagedYou) {
+        return (
+          gate(noun, ['selector:triggerSourceControllers']) ??
+          ok({ kind: 'triggerSourceControllers' })
+        );
+      }
       // "That player" in a trigger about a player's action (stage P18): the player the trigger names.
       if (noun.det === 'triggerActor' || noun.ref === 'trigActor') {
         if (ctx.thatPlayer === null)

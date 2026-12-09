@@ -220,6 +220,8 @@ describe('the dimensions', () => {
       'attackersAtYouAtLeast',
       // D-648: "if that opponent has more life than another of your opponents".
       'attackedHasMoreLifeThanOtherOpponent',
+      // CR 508.1b (Norn's Decree): "if one or more players being attacked are poisoned".
+      'attackedPlayerPoisoned',
       // Galadriel group 1: "if this is the second time this ability has resolved this turn", "if you chose a creature other than ~ as your Ring-bearer".
       'abilityResolvedTimes',
       'ringBearerChosen',

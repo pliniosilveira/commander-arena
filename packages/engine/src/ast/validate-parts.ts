@@ -5312,6 +5312,7 @@ export function checkCondition(
         );
       }
       break;
+    case 'attackedPlayerPoisoned':
     case 'attackedHasMoreLifeThanOtherOpponent':
       // D-648: no parameters; where it may stand (the intervening "if" of a playerAttacksOpponent trigger) is checked with the trigger (validate.ts).
       break;
@@ -9514,6 +9515,25 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         );
       }
       // Infested Thrinax: what the ability does may name the permanent that died (`triggerSubject`), as it last existed on the battlefield (CR 603.10a), and no target.
+      checkEffect(
+        e.effect,
+        `${path}.effect`,
+        { ...scope, targets: new Map(), triggerSubject: 'permanent' },
+        out,
+      );
+      break;
+    }
+    case 'delayedBlocksTurn': {
+      // CR 603.7c, 509.1g (Noxious Assault): the blockers are named by a filter of the battlefield, relative to the controller; what the ability does may name the creature that
+      // blocked (`triggerSubject`) and no target.
+      checkFilter(e.filter, `${path}.filter`, out);
+      if (e.filter?.zone !== undefined) {
+        issue(
+          out,
+          `${path}.filter`,
+          'the creatures that block are read as they are on the battlefield: no zone',
+        );
+      }
       checkEffect(
         e.effect,
         `${path}.effect`,

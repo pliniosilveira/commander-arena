@@ -1374,6 +1374,7 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'youAreDefendingPlayer' }
     /** "that opponent has more life than another of your opponents" (D-653, CR 603.4): the player a `playerAttacksOpponent` trigger is about. */
     | { readonly kind: 'attackedHasMoreLife' }
+    | { readonly kind: 'attackedPlayerPoisoned' } // "one or more players being attacked are poisoned" (Norn's Decree, CR 508.1b)
     /** "another opponent controls one or more nonland permanents that spell could target" (Exterminator Magmarch, CR 603.4, 707.10e): the engine's `spellCouldTarget` with `exceptTargetController`. */
     | { readonly kind: 'spellCouldTargetOtherOpponent' }
     // Stage P33 (D-150): "you control three or more lands with the same name": some name is shared by at least that many of the permanents
@@ -2075,6 +2076,7 @@ export interface IrSentence extends IrNode {
       | 'combatDamageBatch'
       | 'creatureDies'
       | 'permanentEnters'
+      | 'creatureBlocks'
       | 'combatDamageUntilNextTurn';
     /**
      * `combatDamageUntilNextTurn` (Tamiyo, Field Researcher; CR 603.7, 603.7c, 510.2, 500.1): "Until your next turn, whenever either of those creatures deals combat damage, you draw a
@@ -2212,6 +2214,7 @@ export interface IrTrigger extends IrNode {
     | 'player'
     | 'opponent'
     | 'opponents'
+    | 'players' // 'combatDamageBatch' "to one or more players" (Contaminant Grafter, CR 603.2c): one trigger for the whole event
     | 'creature'
     | 'playerOrPlaneswalker'
     | 'you'

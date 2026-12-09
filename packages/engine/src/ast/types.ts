@@ -4895,6 +4895,18 @@ export type Effect =
       readonly effect: Effect;
     }
   /**
+   * "Whenever a creature blocks this turn, its controller gets a poison counter." (CR 603.7, 603.7c, 509.1g, 514.2, Noxious Assault): a delayed triggered ability of the controller of the
+   * spell or ability, created as it resolves (a creature that blocks before, while the spell is still on the stack, does not trigger it), that triggers as the `blocks` trigger does, once
+   * for each creature a filter names (read as it is on the battlefield, relative to the controller of the ability) that is declared as a blocker until the end of the turn, and ends with
+   * the turn (CR 514.2). Its source is the source of the spell that made it, which may be gone. `effect` runs each time, with the controller of the spell as "you"; the creature that
+   * blocked is its `triggerSubject` and it names no target.
+   */
+  | {
+      readonly kind: 'delayedBlocksTurn';
+      readonly filter: ObjectFilter;
+      readonly effect: Effect;
+    }
+  /**
    * "Choose target opponent. Whenever a creature you control deals combat damage to that player this turn, create a tapped Treasure token." (CR 603.7, 603.7c, 510.3a, 514.2, issue 144,
    * Great Train Heist): a delayed triggered ability of the controller of the spell or ability, created as it resolves, that triggers each time a source `filter` names (a creature the
    * controller controls, as it is when the damage is dealt) deals combat damage to the one player `player` names, until the end of the turn (CR 514.2), once for each such creature
@@ -8240,6 +8252,13 @@ export type Trigger =
       readonly to: ObjectFilter;
     }
   /**
+   * "Whenever this Equipment becomes unattached from a permanent" (Grafted Exoskeleton; CR 701.3d, 603.2): once each time the Aura, Equipment or Fortification with this ability stops being
+   * attached to a permanent that is still there or that has left (the event `unattached`: it moved to another permanent, the permanent left the battlefield or could no longer be equipped by
+   * it, or an effect unattached it), however it happened. `triggerSubject` is the permanent it was unattached from, as it last was if it has left, which "sacrifice that permanent" names. An
+   * attachment that leaves the battlefield has no ability to trigger (CR 603.10a: only leaves-the-battlefield abilities look back).
+   */
+  | { readonly kind: 'becomesUnattached' }
+  /**
    * "Whenever you scry" (CR 701.22, 603.2, D-513): once each time the player `who` names (relative to the controller of this ability) scries (the event `scried`: also a scry
    * of a library with no card, CR 701.22d; never "scry 0", CR 701.22b). `triggerDamage` is the number of cards looked at while scrying (the cards put back on top and on
    * the bottom, so at most the cards the library held), which `TargetSpec.upToTriggerAmount` and "that many" read.
@@ -8484,8 +8503,8 @@ export type Trigger =
   | {
       readonly kind: 'combatDamageBatch';
       readonly what: ObjectFilter;
-      /** `you`: only the controller of this ability ("deal combat damage to you", Tamiyo, Upriser Crowned); the others as above. */
-      readonly to: 'player' | 'opponent' | 'opponents' | 'you';
+      /** `you`: only the controller of this ability ("deal combat damage to you", Tamiyo, Upriser Crowned); `players` (Contaminant Grafter, "to one or more players", CR 603.2c): once for the whole event whichever players were damaged, as `opponents` but including the controller; the others as above. */
+      readonly to: 'player' | 'opponent' | 'opponents' | 'you' | 'players';
       readonly atLeast?: number;
       /**
        * "... while you're the monarch" (CR 725.2, 603.2: part of the event): the controller of this ability was the monarch as the damage was dealt, before the damage moved the
@@ -10077,6 +10096,12 @@ export type Condition =
    * as the attack is declared and again as the ability resolves, from the player the declaration attacked.
    */
   | { readonly kind: 'attackedHasMoreLifeThanOtherOpponent' }
+  /**
+   * "If one or more players being attacked are poisoned" (Norn's Decree, CR 508.1b, 603.4; a player is poisoned while they have one or more poison counters): at least one of the players
+   * the creatures of the `attackBatch` trigger's event were declared attacking (as players: not a planeswalker's or a battle's controller or protector, CR 506.3) has a poison counter.
+   * Read as the attack is declared and again as the ability resolves, from the declaration. Only the intervening "if" of an `attackBatch` trigger (`validateCard`).
+   */
+  | { readonly kind: 'attackedPlayerPoisoned' }
   /**
    * "If this is the second time this ability has resolved this turn" (Galadriel group 1, Elrond, Lord of Rivendell; CR 608.2c, 603.4): the triggered ability this
    * effect belongs to, counted with every other time it has begun to resolve this turn for the same permanent (a resolution is counted as it begins, so this one is

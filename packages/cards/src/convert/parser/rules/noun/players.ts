@@ -263,6 +263,31 @@ export const NOUN_THAT_ATTACKING_PLAYER = defineRule<IrNoun>({
 });
 
 /**
+ * `noun.the-attacking-player`: "the attacking player" (Norn's Decree: "Whenever a player attacks, ..., the attacking player draws a card."; CR 508.1, 603.2c): the player who declared the
+ * attackers of the trigger, as "that attacking player" is, bound to the player of the trigger and lowered to it; a text with no such trigger has no player to point at. Not read: the plural,
+ * "that attacking player" (its own rule), "the attacking player each" (the two-player noun of `noun.players-you-and`).
+ */
+export const NOUN_THE_ATTACKING_PLAYER = defineRule<IrNoun>({
+  id: 'noun.the-attacking-player',
+  family: 'noun',
+  leading: ['the'],
+  cites: ['CR 508.1 (Declare Attackers Step)', 'CR 603.2c (Handling Triggered Abilities)'],
+  examples: ['the attacking player', 'The attacking player'],
+  rejects: [
+    'the attacking players',
+    'the attacking',
+    'that attacking player',
+    'the attacking player each',
+    'the defending player',
+  ],
+  parse: phrase(
+    'noun.the-attacking-player',
+    new RegExp(`the attacking player${END}(?!['’])(?! each${END})`, 'iu'),
+    (raw) => bare('triggerActor', raw.toLowerCase(), { ref: 'trigActor' }),
+  ),
+});
+
+/**
  * `noun.each-player-other-than-its-controller`: "each player other than its controller" (Fractured Identity: "Exile target nonland permanent. Each player other than its controller creates a
  * token that's a copy of it."; CR 102.1, 109.4, 101.4): every player in the game but the controller of an object an earlier part of the text named, read from its last-known information
  * when it has left (CR 608.2h). The object is a pronoun like any other, left to the binding pass; the lowering names the players the engine's `eachPlayerExcept` of that controller. Not read:
@@ -364,5 +389,6 @@ export const PLAYER_NOUN_RULES = [
   NOUN_ENTERED_CHOSEN_PLAYER,
   NOUN_THAT_PLAYER,
   NOUN_THAT_ATTACKING_PLAYER,
+  NOUN_THE_ATTACKING_PLAYER,
   NOUN_THEY,
 ];
