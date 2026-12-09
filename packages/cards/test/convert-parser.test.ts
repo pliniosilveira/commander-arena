@@ -2316,6 +2316,7 @@ describe('unmatched abilities', () => {
       'static.same-name-goaded',
       'static.power-less-goaded',
       'static.equip-cost-reduction',
+      'static.boast-ability-cost-reduction',
       'static.first-targeting-ability-cost-reduction',
       'static.plot-cost-reduction',
       'static.pay-mana-alt-cost',

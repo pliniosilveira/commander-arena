@@ -179,6 +179,8 @@ export interface AbilityReductionSource {
   readonly firstOfArtifactEachTurn?: true;
   /** "The first activated ability you activate during your turn that targets a creature you control costs {2} less" (Professor Hojo): see `abilityCostReduction`. */
   readonly firstTargetingYourCreature?: true;
+  /** "Boast abilities you activate cost {1} less to activate for each Dragon you control" (Dragonkin Berserker, CR 702.142a): see `abilityCostReduction`. */
+  readonly boast?: true;
   readonly amount: Amount;
 }
 
@@ -575,7 +577,9 @@ function abilityReductionsOf(
             }
           : a.static.abilities === 'firstTargetingYourCreature'
             ? { object, firstTargetingYourCreature: true, amount: a.static.amount }
-            : { object, targeting: a.static.targeting, amount: a.static.amount },
+            : a.static.abilities === 'boast'
+              ? { object, boast: true, amount: a.static.amount }
+              : { object, targeting: a.static.targeting, amount: a.static.amount },
       );
     }
   }
