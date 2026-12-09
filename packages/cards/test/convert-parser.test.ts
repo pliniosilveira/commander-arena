@@ -2117,6 +2117,8 @@ describe('unmatched abilities', () => {
       'amount.for-each-opponent-with-count',
       'amount.for-each-opponent-below-half-life',
       'amount.for-each-player-lost',
+      'amount.for-each-opponents-poison',
+      'amount.for-each-its-controller-poison',
       'amount.for-each-opponent-who-controls',
       'amount.equal-to-the-difference',
       'amount.for-each-other-spell-cast',

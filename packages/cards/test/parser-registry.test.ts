@@ -2481,6 +2481,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
   ),
   'amount.for-each-player-lost': permanent((e) => `~ gets +10/+10 ${e}.`),
+  // Corrupting Influence deck, group 1.
+  'amount.for-each-opponents-poison': permanent((e) => `~ gets +1/+1 ${e}.`),
+  'amount.for-each-its-controller-poison': spell(
+    (e) => `Each creature your opponents control gets -1/-1 until end of turn ${e}.`,
+  ),
   'keyword.escalate-tap': asIs,
   // Abzan Armor deck.
   // From Cute to Brute deck, group E3 (Azor's Gateway).

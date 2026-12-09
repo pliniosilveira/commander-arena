@@ -2997,6 +2997,7 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'commanderManaValue':
     case 'commanderCasts':
     case 'partySize':
+    case 'opponentsPoisonCounters':
     case 'cardTypesAmong':
     case 'differentManaValuesAmong':
     case 'differentNamesAmong':
@@ -3757,6 +3758,7 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       }
       break;
     case 'opponentCount':
+    case 'opponentsPoisonCounters':
     case 'opponentsAttackedThisCombat':
     case 'creaturesAttackedThisTurn':
     case 'opponentsAttackedThisTurn':
@@ -4095,6 +4097,20 @@ export function checkPtAmount(
     }
     return;
   }
+  // CR 122.1 (Phyresis Outbreak): the poison of the controller of what the effect affects: only a `modifyPt` effect reads it, as `affected`.
+  if (a?.kind === 'affectedControllerPoison') {
+    if (!allowAffected) {
+      issue(
+        out,
+        path,
+        `${label} cannot read the poison counters of the controller of what it affects: only a modifyPt effect can`,
+      );
+    }
+    if (a.factor !== undefined && (!Number.isSafeInteger(a.factor) || a.factor === 0)) {
+      issue(out, `${path}.factor`, 'factor is a whole number other than 0');
+    }
+    return;
+  }
   if (a?.kind === 'times') {
     if (!Number.isSafeInteger(a.factor) || a.factor === 0) {
       issue(out, `${path}.factor`, 'a multiple needs a whole factor other than 0');
@@ -4267,6 +4283,17 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
   if (amount?.kind === 'opponentsBelowHalfStartingLife') {
     if (!plain) {
       issue(out, path, 'a characteristic-defining ability counts objects, not opponents');
+    }
+    const factor = (a as { factor?: unknown }).factor;
+    if (factor !== undefined && (!Number.isSafeInteger(factor) || factor === 0)) {
+      issue(out, `${path}.factor`, 'factor is a whole number other than 0');
+    }
+    return;
+  }
+  // CR 122.1, 102.2 (Mycosynth Fiend): "for each poison counter your opponents have": plain (+N/+N) only.
+  if (amount?.kind === 'opponentsPoisonCounters') {
+    if (!plain) {
+      issue(out, path, 'a characteristic-defining ability counts objects, not poison counters');
     }
     const factor = (a as { factor?: unknown }).factor;
     if (factor !== undefined && (!Number.isSafeInteger(factor) || factor === 0)) {
