@@ -87,4 +87,66 @@ export const STATIC_OPPONENTS_CANT_CAST_SPELLS = defineRule<IrStatic>({
   },
 });
 
-export const MELD_STATIC_RULES = [STATIC_OPPONENTS_CANT_CAST_SPELLS];
+/**
+ * `static.opponents-cant-cast-during-combat`: "Your opponents can't cast spells during combat." (Marisi, Breaker of the Coil; CR 101.2, 500.1, 506.1, 604.1): while the permanent has the
+ * ability no opponent of its controller can cast a spell in the combat phase of any turn, by any means; abilities and lands are not spells. The subject is the controller. The engine's
+ * `opponentsCantCastSpells` of every spell with `during: 'combat'`. Not read: another subject ("each opponent", "players"), another time ("during your turn" has its own rule, "during
+ * combat on your turn"), a kind of spell, "or activate abilities", no period.
+ */
+export const STATIC_OPPONENTS_CANT_CAST_DURING_COMBAT = defineRule<IrStatic>({
+  id: 'static.opponents-cant-cast-during-combat',
+  family: 'static',
+  leading: ['your'],
+  cites: [
+    'CR 101.2 (The Magic Golden Rules)',
+    'CR 500.1 (Beginning of Turn)',
+    'CR 506.1 (Combat Phase)',
+    'CR 604.1 (Handling Static Abilities)',
+  ],
+  examples: [
+    "Your opponents can't cast spells during combat.",
+    'Your opponents can’t cast spells during combat.',
+  ],
+  rejects: [
+    "Your opponents can't cast spells during combat",
+    "Each opponent can't cast spells during combat.",
+    "Your opponents can't cast spells.",
+    "Your opponents can't cast spells during your turn.",
+    "Your opponents can't cast creature spells during combat.",
+    "Your opponents can't cast spells or activate abilities during combat.",
+    "Your opponents can't cast spells during combat on your turn.",
+    "You can't cast spells during combat.",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/your opponents can['’]t cast spells during combat\./iu)(ctx, pos);
+    if (!r.ok) return r;
+    const id = 'static.opponents-cant-cast-during-combat';
+    const span = { start: pos, end: r.pos };
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'you',
+      filter: { raw: 'you' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos, end: pos + 4 },
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [{ kind: 'opponentsCantCastSpells', spells: { raw: 'spells' }, during: 'combat' }],
+        span,
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+export const MELD_STATIC_RULES = [
+  STATIC_OPPONENTS_CANT_CAST_SPELLS,
+  STATIC_OPPONENTS_CANT_CAST_DURING_COMBAT,
+];

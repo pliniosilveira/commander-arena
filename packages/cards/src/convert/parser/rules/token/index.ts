@@ -429,6 +429,29 @@ export function customToken(count: Parser<IrAmount>, pluralOnly = false): Parser
           ),
           null,
         ),
+        // CR 508.4 (Brimaz): "that's attacking", untapped (not "attacking that opponent"/"that player", which name whom). CR 506.3e, 509.1g (Brimaz): "that's blocking that creature".
+        optional(
+          quiet(
+            map(
+              choice(
+                map(
+                  pattern(
+                    /\s+that['’]s attacking(?![\p{L}\p{N}'’])(?! that (?:opponent|player)(?![\p{L}\p{N}]))(?!\s+(?:a|and|or)(?![\p{L}\p{N}]))/iu,
+                  ),
+                  () => 'attacking' as const,
+                ),
+                map(
+                  pattern(
+                    /\s+that['’]s blocking that creature(?![\p{L}\p{N}'’])(?!\s+(?:a|and|or)(?![\p{L}\p{N}]))/iu,
+                  ),
+                  () => 'blocking' as const,
+                ),
+              ),
+              (kind) => kind,
+            ),
+          ),
+          null,
+        ),
         // CR 111.4 (Murmuration): the name after the keywords, "a 1/2 blue Bird creature token with flying named Storm Crow"; read only after keywords and with no name before them.
         optional(
           quiet(
@@ -440,7 +463,7 @@ export function customToken(count: Parser<IrAmount>, pluralOnly = false): Parser
           null,
         ),
       ),
-      ([amount, , , pt, , , , , plural, named, withs, , , namedAfter]) =>
+      ([amount, , , pt, , , , , plural, named, withs, , , , namedAfter]) =>
         ((amount.kind !== 'x' && amount.kind !== 'half' && !pluralOnly) || plural) &&
         ((pt[1] === 'X' && pt[2] === 'X') || (pt[1] !== 'X' && pt[2] !== 'X')) &&
         (namedAfter === null ||
@@ -460,9 +483,12 @@ export function customToken(count: Parser<IrAmount>, pluralOnly = false): Parser
       { keywords, abilities },
       attackingThatOpponent,
       tappedAndAttacking,
+      untappedJoins,
       namedAfter,
     ]): Bare => ({
       kind: 'token',
+      ...(untappedJoins === 'attacking' ? { attackingPlain: true as const } : {}),
+      ...(untappedJoins === 'blocking' ? { blockingThatCreature: true as const } : {}),
       ...(attackingThatOpponent === null ? {} : { attackingThatOpponent }),
       ...(tappedAndAttacking === null ? {} : { tappedAndAttacking }),
       ...(tapped === null ? {} : { tapped: true as const }),
@@ -553,6 +579,10 @@ export const TOKEN_CUSTOM = defineRule<IrToken>({
     'a 1/1 red Goblin creature token with "Creatures you control attack each combat if able."',
     'a 1/1 red Pirate creature token with "~ can\'t block" and "Creatures you control attack each combat if able."',
     // CR 508.4, 110.5b: a token that enters tapped and attacking (after an attack batch trigger the lowering names the player).
+    // Brimaz (CR 508.4, 506.3e, 509.1g): untapped and attacking, and blocking the creature the trigger is about.
+    "a 1/1 red Goblin creature token that's attacking",
+    "a 1/1 white Cat Soldier creature token with vigilance that's attacking",
+    "a 1/1 white Cat Soldier creature token with vigilance that's blocking that creature",
     "a 1/1 red Goblin creature token that's tapped and attacking",
     'a 1/1 red Goblin creature token that’s tapped and attacking',
     "a 1/1 white Soldier creature token with flying that's tapped and attacking",
@@ -564,7 +594,13 @@ export const TOKEN_CUSTOM = defineRule<IrToken>({
     'a 2/2 black Horror artifact enchantment creature token',
     "a 1/1 red Goblin creature token that's tapped and attacking and",
     "a 1/1 red Goblin creature token that's tapped",
-    "a 1/1 red Goblin creature token that's attacking",
+    "a 1/1 red Goblin creature token that's attacking a player",
+    "a 1/1 red Goblin creature token that's attacking that player",
+    "a 1/1 red Goblin creature token that's attacking and blocking",
+    "a 1/1 red Goblin creature token that's blocking",
+    "a 1/1 red Goblin creature token that's blocking that creature and",
+    "a 1/1 red Goblin creature token that's blocking that creature and that's attacking",
+    "a 1/1 red Goblin creature token that's blocking it",
     "a 1/1 red Goblin creature token that's untapped and attacking",
     "a 1/1 red Goblin creature token that's tapped and attacking a player",
     "a tapped 1/1 red Goblin creature token that's tapped and attacking that opponent",

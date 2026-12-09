@@ -521,6 +521,9 @@ export function checkDragonsEffect(
     case 'revealTopBranches': {
       // CR 701.20a, 608.2c: the players who reveal, and the branches each described by what the card in the library is.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      if (e.byBranch !== undefined && e.byBranch !== true) {
+        issue(out, `${path}.byBranch`, 'byBranch is true when present');
+      }
       if (!Array.isArray(e.branches) || e.branches.length === 0) {
         issue(out, `${path}.branches`, 'a revealTopBranches has at least one branch');
         return true;
@@ -635,11 +638,24 @@ export function checkDragonsEffect(
         // Galadriel group 1: what is done when the card revealed matches. It reads nothing of the card (the engine does not name it), so no target and no "it".
         checkEffect(e.onMatch, `${path}.onMatch`, { ...scope, xAllowed: false }, out);
       }
-      if (e.otherwiseTo !== undefined && (e.otherwiseTo !== 'hand' || e.to === undefined)) {
+      if (
+        e.otherwiseTo !== undefined &&
+        (!isOneOf(e.otherwiseTo, ['hand', 'bottom']) || e.to === undefined)
+      ) {
         issue(
           out,
           `${path}.otherwiseTo`,
-          'otherwiseTo is "hand", and only with `to` (a card that matches onMatch stays on top)',
+          'otherwiseTo is "hand" or "bottom", and only with `to` (a card that matches onMatch stays on top)',
+        );
+      }
+      if (
+        e.otherwiseOptional !== undefined &&
+        (e.otherwiseOptional !== true || e.otherwiseTo === undefined || e.optional !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.otherwiseOptional`,
+          'otherwiseOptional is true, and only with `otherwiseTo`, not with `optional`',
         );
       }
       if (
@@ -850,6 +866,23 @@ export function checkDragonsEffect(
         issue(out, `${path}.asReturned`, 'asReturned is written by the engine for Ninjutsu');
       } else if (scope.attackTrigger !== true && scope.attackBatchTrigger !== true) {
         issue(out, path, 'a creature enters attacking in a triggered ability of an attack');
+      }
+      return true;
+    case 'enterBlocking':
+      // CR 506.3, 509.1g: the creatures an earlier effect of the sequence put onto the battlefield, blocking the creature that was blocked.
+      if (kindOf(e.objects) !== 'moved') {
+        issue(out, `${path}.objects`, "the creatures that enter blocking are what moved: 'moved'");
+      } else {
+        checkRef(e.objects, 'object', `${path}.objects`, scope, out);
+      }
+      if (kindOf(e.blocking) !== 'triggerSources') {
+        issue(
+          out,
+          `${path}.blocking`,
+          "what is blocked is the attacker of the trigger: 'triggerSources'",
+        );
+      } else {
+        checkRef(e.blocking, 'object', `${path}.blocking`, scope, out);
       }
       return true;
     default:

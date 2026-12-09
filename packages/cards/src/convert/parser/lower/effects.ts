@@ -43,6 +43,7 @@ import { BLIGHT_LOWERINGS } from './blight';
 import { BOLSTER_LOWERINGS } from './bolster';
 import { BOTTOM_GRAVEYARD_LOWERINGS } from './bottom-graveyard';
 import { CASE_LOWERINGS } from './case-solved';
+import { CATS_DOGS_G5_LOWERINGS } from './cats-dogs-g5';
 import { CHANGE_TARGET } from './change-target';
 import { CHOOSE_A_PLAYER_LOWERINGS } from './choose-a-player';
 import { CHOOSE_COPY_PAY_LOWERINGS } from './choose-copy-pay';
@@ -225,7 +226,11 @@ import {
   recipientOf,
 } from './nouns';
 import { OPPONENT_REVEALS_PUT_LOWERINGS } from './opponent-reveals-put';
-import { EACH_PLAYER_REVEALS_INVESTIGATES_DRAWS, EACH_PLAYER_REVEALS_THEN_DRAWS } from './parley';
+import {
+  EACH_PLAYER_REVEALS_INVESTIGATES_DRAWS,
+  EACH_PLAYER_REVEALS_THEN_DRAWS,
+  revealLandTokenNonlandPumpLowering,
+} from './parley';
 import { PARTY_LOWERINGS } from './party';
 import { PARTY_TIME_LIBRARY_LOWERINGS } from './party-time-library';
 import { peaceOfferingLowerings } from './peace-offering';
@@ -235,6 +240,7 @@ import { PLANESWALKER_LOWERINGS } from './planeswalker';
 import { PLAYER_CHOICES_LOWERINGS } from './player-choices';
 import { PLAYER_CHOOSES_ATTACKER_LOWERINGS } from './player-chooses-attacker';
 import { PLAYER_MANA_ABILITY_LOWERINGS } from './player-mana-ability';
+import { PLAYER_PROTECTION_COLOR_LOWERINGS } from './player-protection-color';
 import { PLAYERS_PUT_FROM_HAND_LOWERINGS } from './players-put-from-hand';
 import { POPULATE_LOWERINGS } from './populate';
 import { PREPARE_LOWERINGS } from './prepare';
@@ -3340,6 +3346,45 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
       rule: clause.rule,
     };
   }
+  // Brimaz (CR 508.4): "create a 1/1 white Cat Soldier creature token with vigilance that's attacking": the token enters untapped, then `enterAttacking` puts it in the combat against
+  // whom the source attacks, never declared as an attacker. Only where the source is the attacker, as the tapped form is.
+  if (token.attackingPlain === true && ctx.selfAttackTrigger) {
+    const blockedAttack = missingFeatures(['effect:enterAttacking']);
+    if (blockedAttack.length > 0) {
+      return { ok: false, needs: blockedAttack, at: token.span, rule: token.rule };
+    }
+    const { attackingPlain: _flag, ...plain } = token;
+    const inner = lowerCreateToken({ ...clause, args: { ...clause.args, token: plain } }, ctx);
+    if (!inner.ok) return inner;
+    return {
+      ok: true,
+      value: [...inner.value, { kind: 'enterAttacking', objects: { kind: 'moved' } }],
+      rule: clause.rule,
+    };
+  }
+  // Brimaz (CR 506.3e, 509.1g): "... token with vigilance that's blocking that creature": the token enters, then `enterBlocking` puts it in the combat blocking the creature the trigger's
+  // creature blocked (`triggerSources`), never declared as a blocker. Only in the effect of "whenever ~ blocks a creature".
+  if (token.blockingThatCreature === true && ctx.blocksCreatureTrigger) {
+    const blockedBlock = missingFeatures(['effect:enterBlocking', 'selector:triggerSources']);
+    if (blockedBlock.length > 0) {
+      return { ok: false, needs: blockedBlock, at: token.span, rule: token.rule };
+    }
+    const { blockingThatCreature: _flag, ...plain } = token;
+    const inner = lowerCreateToken({ ...clause, args: { ...clause.args, token: plain } }, ctx);
+    if (!inner.ok) return inner;
+    return {
+      ok: true,
+      value: [
+        ...inner.value,
+        { kind: 'enterBlocking', objects: { kind: 'moved' }, blocking: { kind: 'triggerSources' } },
+      ],
+      rule: clause.rule,
+    };
+  }
+  // The words say where the token joins the combat, which only the two triggers above know: anywhere else the effect is not read (never made without them).
+  if (token.attackingPlain === true || token.blockingThatCreature === true) {
+    return failure(clause);
+  }
   // Issue 144 (CR 508.4, 110.5b): "create a 1/1 red Goblin creature token that's tapped and attacking": the token enters tapped, then the engine's `enterAttacking` puts it in the combat
   // against whom the source attacks, never declared as an attacker. Only where the source is the attacker ("Whenever this creature attacks"): anywhere else the controller chooses whom
   // it attacks (CR 508.4), which the engine does not ask.
@@ -4021,7 +4066,10 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...AHOY_G7_LOWERINGS,
   // Ahoy Mateys deck, group 10: "Each creature that convoked this spell connives.", "Each player reveals the top card of their library. For each nonland card revealed this way, you create a Map token."
   ...AHOY_G10_LOWERINGS,
+  ...CATS_DOGS_G5_LOWERINGS,
   revealEachTokenLowering(lowerCreateToken),
+  // Raining Cats and Dogs deck, group 5 (Phabine): the parley with a Citizen for each land and a pump for each nonland.
+  revealLandTokenNonlandPumpLowering(lowerCreateToken),
   ...peaceOfferingLowerings(lowerCreateToken),
   // Peace Offering deck, group F (Fisher's Talent): "Look at the top card of your library. You may reveal it if it's a land card. Create ... if you revealed it this way."
   lookTopMayRevealCreateLowering(lowerCreateToken),
@@ -4130,6 +4178,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...DEATH_TOLL_C_LOWERINGS,
   // Hylda deck, group 3 (issue 42): "shuffle ~ and target creature ... into their owners' libraries".
   ...HYLDA_G3_LOWERINGS,
+  ...PLAYER_PROTECTION_COLOR_LOWERINGS,
   ...FLASH_PERMISSION_LOWERINGS,
   ...PLAYER_MANA_ABILITY_LOWERINGS,
   // Lorehold Spirit deck, group 1 (issue 86): "exile one of them from your graveyard", "shuffle any number of target cards from your graveyard into your library" and "each creature deals damage to itself".

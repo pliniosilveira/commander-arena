@@ -2122,7 +2122,7 @@ export function checkRef(
         issue(
           out,
           path,
-          "'triggerSources' needs a triggered ability of a combatDamageBatch or becomesBlockedBy trigger",
+          "'triggerSources' needs a triggered ability of a combatDamageBatch, becomesBlockedBy or blocks (blocksCreature) trigger",
         );
       }
       break;
@@ -7743,8 +7743,10 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
  * What a delayed cast trigger may do (CR 603.7c: nothing of the spell or ability that created it is left to name, so it does something to the spell that was cast, or something
  * only the controller does): copy the spell that was cast (D-336), or draw cards and gain life, alone or in a sequence (Quandrix Unlimited group E, Brass Infiniscope).
  */
-function isDelayedCastBody(e: Effect | undefined): boolean {
+function isDelayedCastBody(e: Effect | undefined, targeted = false): boolean {
   if (e === undefined || e === null) return false;
+  // CR 603.3d, 122.1 (Showdown of the Skalds): counters on the object a target of the delayed ability itself names.
+  if (e.kind === 'addCounters') return targeted && kindOf(e.objects) === 'target';
   if (e.kind === 'copySpell') return kindOf(e.spell) === 'triggerSubject';
   // CR 614.1c, 122.6 (Yuna, Grand Summoner): the spell that was cast enters with counters.
   if (e.kind === 'spellEntersWithCounters') return true;
@@ -7758,7 +7760,11 @@ function isDelayedCastBody(e: Effect | undefined): boolean {
     return e.token?.kind === 'copyOf' && kindOf(e.token.object) === 'chosen';
   }
   if (e.kind === 'sequence') {
-    return Array.isArray(e.effects) && e.effects.length > 0 && e.effects.every(isDelayedCastBody);
+    return (
+      Array.isArray(e.effects) &&
+      e.effects.length > 0 &&
+      e.effects.every((x) => isDelayedCastBody(x, targeted))
+    );
   }
   return false;
 }
@@ -7784,11 +7790,12 @@ export function checkDelayedCast(
   if (e.repeat !== undefined && e.repeat !== true) {
     issue(out, `${path}.repeat`, 'repeat must be true when present');
   }
-  if (!isDelayedCastBody(e.effect)) {
+  const own = (e.targets ?? []).length > 0;
+  if (!isDelayedCastBody(e.effect, own)) {
     issue(
       out,
       `${path}.effect`,
-      'a delayed cast trigger copies the spell that was cast or gives it sunburst, copies a permanent it chooses, or its controller draws cards and gains life',
+      'a delayed cast trigger copies the spell that was cast or gives it sunburst, copies a permanent it chooses, puts counters on a target of its own, or its controller draws cards and gains life',
     );
     return;
   }
@@ -7797,7 +7804,8 @@ export function checkDelayedCast(
     `${path}.effect`,
     {
       owner: 'ability',
-      targets: new Map(),
+      // CR 603.3d (Showdown of the Skalds): the targets of the delayed ability itself, chosen as it goes on the stack.
+      targets: declareTargets(e.targets, `${path}.targets`, out),
       xAllowed: false,
       triggerSubject: 'stack',
       triggerPlayer: true,
@@ -8898,6 +8906,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     }
     case 'grantPlayerProtectionFromChosenPlayer':
+    case 'grantPlayerProtectionFromChosenColor':
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
       if (e.duration !== 'untilEndOfTurn') {
         issue(out, `${path}.duration`, 'this player protection lasts until end of turn');
@@ -13246,9 +13255,41 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.filter.zone`, 'the permanents are on the battlefield');
       }
       break;
+    case 'shuffleOwnedRevealPut':
+      // CR 701.24, 701.20a, 110.2a (Warp World): the players, and for each stage a filter of the cards revealed from a library.
+      checkPlayerSelector(e.players, `${path}.players`, scope, out);
+      if (!Array.isArray(e.stages) || e.stages.length === 0) {
+        issue(out, `${path}.stages`, 'a shuffleOwnedRevealPut has at least one stage');
+        break;
+      }
+      for (const [i, stage] of e.stages.entries()) {
+        checkFilter(stage, `${path}.stages[${i}]`, out);
+        if (
+          filterSome(
+            stage,
+            (f) =>
+              f.zone !== undefined ||
+              f.controller !== undefined ||
+              f.owner !== undefined ||
+              f.stackKind !== undefined ||
+              f.other !== undefined ||
+              readsCombatOrSource(f),
+          )
+        ) {
+          issue(
+            out,
+            `${path}.stages[${i}]`,
+            'the cards are in a library: no zone, controller, owner, stackKind, other, or anything read from the game',
+          );
+        }
+      }
+      break;
     case 'chooseOnePerOpponentDestroy':
       // CR 608.2d (Ultimate Magic: Meteor): the permanents are a filter of the battlefield with no controller (each opponent's own permanents are the candidates for that opponent).
       checkFilter(e.filter, `${path}.filter`, out);
+      if (e.greatest !== undefined && !isOneOf(e.greatest, ['power', 'toughness', 'manaValue'])) {
+        issue(out, `${path}.greatest`, 'greatest is power, toughness or manaValue');
+      }
       if (e.filter?.zone !== undefined && e.filter.zone !== 'battlefield') {
         issue(out, `${path}.filter.zone`, 'the permanents are on the battlefield');
       }
