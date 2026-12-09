@@ -2760,7 +2760,11 @@ function recordTapped(state: GameState, events: readonly GameEvent[]): GameState
   if (added.length === 0) return state;
   return {
     ...state,
-    turnLog: { ...state.turnLog, tapped: [...seen, ...new Set(added)] },
+    // In the order of the ids, not of the taps: the same permanents tapped in another order (paying for a spell by hand or automatically) is the same state.
+    turnLog: {
+      ...state.turnLog,
+      tapped: [...seen, ...new Set(added)].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1))),
+    },
   };
 }
 

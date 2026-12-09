@@ -325,6 +325,14 @@ function goneRefusal(clause: IrClause, ctx: LowerContext, verb: string): LowerFa
   if (verb !== 'tap' && verb !== 'untap' && verb !== 'exile') return null;
   const objects = operand(clause, 'objects');
   if (objects === undefined) return null;
+  // "When ~ dies, untap it" (CR 400.7, 701.26a): the permanent the trigger is about has become a card in a graveyard, which has no tapped state.
+  if (
+    verb !== 'exile' &&
+    ctx.diesTrigger &&
+    itemsOf(objects).some((item) => item.det === 'triggerSubject')
+  ) {
+    return failure(clause);
+  }
   // CR 400.7: the target an earlier instruction put onto the battlefield is "it" as the new object (`moved`), which "exile it" can name (Puppeteer Clique).
   return itemsOf(objects).some(
     (item) =>
