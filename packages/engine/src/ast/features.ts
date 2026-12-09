@@ -152,6 +152,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manaSpendOnlyColorlessKind',
     // Issue 115 (Corrupted Crossroads): "Spend this mana only to cast a spell with devoid." (`ManaAbility.spendOnly.devoid`)
     'manaSpendOnlyDevoid',
+    // CR 106.6, 105.2b (Obsidian Obelisk): "Spend this mana only to cast a multicolored spell." (`ManaAbility.spendOnly.multicolored`)
+    'manaSpendOnlyMulticolored',
     // Overgrown Zealot: "Spend this mana only to turn permanents face up." (`ManaAbility.spendOnly.turnFaceUp`)
     'manaSpendOnlyTurnFaceUp',
     'spendOnlyChosenColor',
@@ -2821,6 +2823,8 @@ export const ABILITY_FEATURES = [
   'manaSpendOnlyColorless',
   /** "Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless Eldrazi" (issue 115, CR 106.6, 105.2c, 109.2): `spendOnly.colorless` with `subtypes`, and the abilities of colorless permanents of them (`abilitiesOfPermanents`). */
   'manaSpendOnlyColorlessKind',
+  /** "Spend this mana only to cast a multicolored spell" (Obsidian Obelisk, CR 106.6, 105.2b): `ManaAbility.spendOnly.multicolored`. */
+  'manaSpendOnlyMulticolored',
   /** "Spend this mana only to cast a spell with devoid" (issue 115, CR 106.6, 702.114a): `ManaAbility.spendOnly.devoid`. */
   'manaSpendOnlyDevoid',
   /** "Spend this mana only to turn permanents face up" (CR 106.6, 701.40b, Overgrown Zealot): `ManaAbility.spendOnly.turnFaceUp`. */
@@ -4461,6 +4465,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   manaSpendOnlyColorless: true,
   manaSpendOnlyColorlessKind: true,
   manaSpendOnlyDevoid: true,
+  manaSpendOnlyMulticolored: true,
   manaSpendOnlyTurnFaceUp: true,
   spendOnlyChosenColor: true,
   manaCountOwnCounters: true,

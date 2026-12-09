@@ -12904,6 +12904,11 @@ export interface ManaAbility {
      */
     readonly monocoloredChosen?: true;
     /**
+     * "Spend this mana only to cast a multicolored spell." (Obsidian Obelisk; CR 106.6, 105.2b): the mana can pay for a spell that has two or more colors (the colors it has as it is
+     * cast), never for another spell and never for an ability. Alone: no other `spendOnly` field.
+     */
+    readonly multicolored?: true;
+    /**
      * "This mana can't be spent to pay generic mana costs." (CR 106.6; Jegantha, the Wellspring): the mana can pay for any spell or ability, but never a generic mana cost (a {N}, an
      * {X}, the generic part of a hybrid symbol such as {2/W}); it pays colored symbols. Alone: no `types`, `subtypes`, `chosenType`, `qualities`, `alsoAbilities`, `xCost`,
      * `abilitiesOnly` or `monocoloredChosen`.

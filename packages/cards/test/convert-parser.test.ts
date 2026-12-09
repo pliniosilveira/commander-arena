@@ -1388,6 +1388,7 @@ describe('unmatched abilities', () => {
       'effect.spend-only-commander',
       'effect.spend-only-colorless-kind',
       'effect.spend-only-devoid',
+      'effect.spend-only-multicolored',
       'effect.mana-rider-copy',
       'effect.mana-rider-copy-ability',
       'effect.copy-spell-for-each',
