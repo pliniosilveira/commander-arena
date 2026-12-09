@@ -181,6 +181,7 @@ describe('amounts that read an object', () => {
       'votesForObject',
       // D-450: "for each card you've drawn this turn" (CR 121.1).
       'cardsDrawnThisTurn',
+      'cardsDiscardedThisTurn',
       'creaturesAttackedThisTurn',
       'opponentsAttackedThisTurn',
       // CR 107.14 (Blaster Hulk): the energy paid or lost this turn.
