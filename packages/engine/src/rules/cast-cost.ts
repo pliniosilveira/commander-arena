@@ -66,7 +66,7 @@ import { escapeOf, grantedEscapeOf } from './escape-grant';
 import { faceDownByAlternative, faceDownSpellFields, isFaceDown } from './face-down';
 import { graveyardPlayPermission } from './graveyard-play';
 import { harmonizeReduction } from './harmonize';
-import { asFace } from './layouts';
+import { asFace, printedFaceOf } from './layouts';
 import { libraryCastSacrificeOf } from './library-cast-cost';
 import { grantedMiracleCost } from './mana-cost-keyword-grant';
 import { applyPaymentPlan, planFor } from './mana-engine';
@@ -198,7 +198,7 @@ export function alternativeOfStack(
 function faceOfSpell(state: GameState, spell: GameObject): CardFace | null {
   const card = printedCard(spell);
   if (card === null) return null;
-  return definitionOf(state, card).faces[spell.face] ?? null;
+  return printedFaceOf(definitionOf(state, card), spell);
 }
 
 /**
@@ -210,8 +210,10 @@ export function castAs(
   seat: SeatId,
   face: number,
   alternative?: CastAlternative,
+  /** CR 702.102a: cast fused, both halves of a split card. */
+  fused = false,
 ): GameObject {
-  const spell = { ...asFace(obj, face), controller: seat };
+  const spell = { ...asFace(obj, face, fused), controller: seat };
   // CR 702.37c, 708.4: a card cast with its morph ability is turned face down before it is cast: every effect and cost that reads the spell sees a 2/2 face-down creature.
   const downBy = faceDownByAlternative(alternative);
   return downBy !== null ? { ...spell, ...faceDownSpellFields(downBy, 1) } : spell;

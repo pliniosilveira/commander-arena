@@ -36,6 +36,7 @@ import type {
   PriorityDecision,
   TargetsDecision,
 } from '@commander-arena/engine';
+import { printedFaceOf } from '@commander-arena/engine';
 import { helpsItsTarget, hurtsItsTarget } from './casual-helpful';
 import { chooseModesAnswer, isModalText, modeLines } from './casual-modes';
 import { type Play, spendOf } from './casual-priority';
@@ -90,8 +91,11 @@ export function threatened(view: GameView): ObjectView[] {
 /** What resolves of an object on the stack, from the engine's parsed abilities: an ability's own, a spell's face (read on the sample). */
 function partOf(o: ObjectView, sample: GameState) {
   if (o.ability !== undefined) return o.ability;
-  const card = sample.objects[o.id]?.card;
+  const obj = sample.objects[o.id];
+  const card = obj?.card;
   const def = card === undefined || card === null ? undefined : definitionOf(sample, card);
+  // CR 702.102d: a fused split spell resolves as both halves, the left one first.
+  if (obj?.fused === true && def !== undefined) return printedFaceOf(def, obj)?.spell ?? null;
   return def?.faces[o.face ?? 0]?.spell ?? null;
 }
 

@@ -50,7 +50,7 @@ import {
 import { harmonizeWays } from './harmonize';
 import { hasGrantedJumpStart } from './jump-start-grant';
 import { hasKeyword } from './keywords';
-import { asFace, castableFaces, choosesFace, isOmenFace } from './layouts';
+import { asFace, castableFaces, choosesFace, hasFuse, isOmenFace } from './layouts';
 import { libraryLandPermission } from './library-play';
 import { linkedExilePlayPermitted } from './linked-exile-play';
 import { madnessCostOf } from './madness';
@@ -906,7 +906,10 @@ export function canCast(
   obj: GameObject,
   alternative?: CastAlternative,
   face = 0,
+  /** CR 702.102a (Fuse): both halves of the split card are cast as one spell, from the hand and for the mana costs together. */
+  fused = false,
 ): boolean {
+  if (fused && !mayCastFused(state, seat, obj, alternative, face)) return false;
   // CR 722.3c (D-214): the copy of a prepare spell in exile is cast as the spell it is (its own face), not as a card.
   const castCard = obj.prepareOf === undefined ? obj.card : (obj.copyOf ?? null);
   if (
@@ -963,7 +966,7 @@ export function canCast(
   ) {
     return false;
   }
-  const spell = castAs(obj, seat, face, alternative);
+  const spell = castAs(obj, seat, face, alternative, fused);
   const types = derive(state, spell).types;
   if (types.includes('land')) return false;
   // CR 101.2 (D-149): "You can't cast ~ during your first, second, or third turns of the game".
@@ -1041,6 +1044,28 @@ export function canCast(
         timing.onlyTargets,
         alternative === 'bestow',
       ),
+  );
+}
+
+/**
+ * CR 702.102a (Fuse): a split card with Fuse in its owner's hand is cast as both halves at once, paying no alternative cost; it has no face of its own (`face` 0) and is not an Aftermath or
+ * prepare spell.
+ */
+function mayCastFused(
+  state: GameState,
+  seat: SeatId,
+  obj: GameObject,
+  alternative: CastAlternative | undefined,
+  face: number,
+): boolean {
+  return (
+    face === 0 &&
+    alternative === undefined &&
+    obj.zone === 'hand' &&
+    obj.owner === seat &&
+    obj.card !== null &&
+    obj.prepareOf === undefined &&
+    hasFuse(definitionOf(state, obj.card))
   );
 }
 
@@ -1177,6 +1202,8 @@ export interface FaceOption {
   readonly object: ObjectId;
   /** Present exactly when the card has more than one face to choose from. */
   readonly face?: number;
+  /** CR 702.102a (Fuse): the option that casts both halves of the card as one spell; it has no `face`. */
+  readonly fused?: true;
   /** A card of the graveyard cast by `playFromGraveyardEachType` that can be cast as several permanent types: one option for each. */
   readonly permanentType?: CardType;
 }
@@ -1251,11 +1278,19 @@ export function castableObjects(state: GameState, seat: SeatId): FaceOption[] {
     ...playable,
     ...(top === undefined ? [] : [top]),
   ];
-  return withTypeChoices(
-    state,
-    seat,
-    faceOptions(state, candidates, (obj, face) => canCast(state, seat, obj, undefined, face)),
+  const fusedOptions: FaceOption[] = zoneList(state, 'hand', seat).flatMap((id) =>
+    canCast(state, seat, getObject(state, id), undefined, 0, true)
+      ? [{ object: id, fused: true as const }]
+      : [],
   );
+  return [
+    ...withTypeChoices(
+      state,
+      seat,
+      faceOptions(state, candidates, (obj, face) => canCast(state, seat, obj, undefined, face)),
+    ),
+    ...fusedOptions,
+  ];
 }
 
 /**

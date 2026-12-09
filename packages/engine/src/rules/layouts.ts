@@ -22,6 +22,7 @@
  * battlefield; it is 0 everywhere else, so a card that changes zone is its front face again.
  */
 
+import type { SpellText, TargetSpec } from '../ast/types';
 import type { CardDefinition, CardFace } from '../cards/definition';
 import type { CardType } from '../characteristics';
 import {
@@ -58,8 +59,8 @@ export function isDoubleFaced(def: CardDefinition): boolean {
 }
 
 /** The object as if it were being cast (or played) with `face` up: the stack face, CR 712.11c. */
-export function asFace(obj: GameObject, face: number): GameObject {
-  return { ...obj, zone: 'stack', face };
+export function asFace(obj: GameObject, face: number, fused = false): GameObject {
+  return { ...obj, zone: 'stack', face, ...(fused ? { fused: true as const } : {}) };
 }
 
 function union<T>(lists: readonly (readonly T[])[]): T[] {
@@ -126,9 +127,92 @@ export function doorsOfDefinition(def: CardDefinition): readonly [CopiableValues
   return [valuesOfPrintedFace(left), valuesOfPrintedFace(right)];
 }
 
-/** Whether the object, in this zone, has the combined characteristics of a split card. */
+/** Whether the object, in this zone, has the combined characteristics of a split card: outside the stack, and on it when cast fused (CR 702.102b, 709.4d). */
 export function hasCombinedFaces(def: CardDefinition, obj: GameObject): boolean {
-  return def.layout === 'split' && obj.zone !== 'stack';
+  return def.layout === 'split' && (obj.zone !== 'stack' || obj.fused === true);
+}
+
+/** Whether the split card has Fuse (CR 702.102a): a half carries the keyword. */
+export function hasFuse(def: CardDefinition): boolean {
+  return (
+    def.layout === 'split' &&
+    def.faces.length === 2 &&
+    def.faces.some((f) =>
+      f.abilities.some((a) => a.kind === 'keyword' && a.keyword.kind === 'fuse'),
+    )
+  );
+}
+
+const TARGET_REFS = ['ownedByTarget', 'differentFrom', 'sameControllerAs', 'chosenByControllerOf'];
+
+/**
+ * `node` with every target id of `ids` renamed by `rename`: a slot's own `id`, the `{ kind: 'target', id }` that reads it and the earlier-slot references of a slot
+ * (`ownedByTarget`, `differentFrom`, `sameControllerAs`, `chosenByControllerOf`, `alsoDifferentFrom`). A reference this misses points at a slot that does not exist, and validation
+ * refuses the fused face.
+ */
+function renameTargets(
+  node: unknown,
+  ids: ReadonlySet<string>,
+  rename: (id: string) => string,
+): unknown {
+  if (Array.isArray(node)) return node.map((n) => renameTargets(n, ids, rename));
+  if (node === null || typeof node !== 'object') return node;
+  const record = node as Record<string, unknown>;
+  const isRef = record.kind === 'target' || 'what' in record;
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(record)) {
+    if (key === 'id' && isRef && typeof value === 'string' && ids.has(value)) {
+      out[key] = rename(value);
+    } else if (TARGET_REFS.includes(key) && typeof value === 'string' && ids.has(value)) {
+      out[key] = rename(value);
+    } else if (key === 'alsoDifferentFrom' && Array.isArray(value)) {
+      out[key] = value.map((v) => (typeof v === 'string' && ids.has(v) ? rename(v) : v));
+    } else {
+      out[key] = renameTargets(value, ids, rename);
+    }
+  }
+  return out;
+}
+
+function renamedHalf(face: CardFace, prefix: string): SpellText {
+  const spell = face.spell ?? {};
+  const ids = new Set((spell.targets ?? []).map((t) => t.id));
+  return renameTargets(spell, ids, (id) => `${prefix}${id}`) as SpellText;
+}
+
+const fused = new WeakMap<object, CardFace>();
+
+/**
+ * The one face of a fused split spell (CR 702.102b, 709.4d): the characteristics of both halves combined (the combined name, mana cost, colors and types, `combinedValues`), and a spell
+ * text that has the target slots of both halves and follows the left half's instructions, then the right's (CR 702.102d). The target ids are renamed per half (`f0t1`, `f1t1`) so
+ * that two halves that both call their target `t1` do not clash. Made once per definition.
+ */
+export function fusedFace(def: CardDefinition): CardFace {
+  let face = fused.get(def);
+  if (face === undefined) {
+    const { characteristics, abilities } = combinedValues(def);
+    const [left, right] = def.faces;
+    if (left === undefined || right === undefined) throw new Error(`${def.name} has no two halves`);
+    const l = renamedHalf(left, 'f0');
+    const r = renamedHalf(right, 'f1');
+    const targets: TargetSpec[] = [...(l.targets ?? []), ...(r.targets ?? [])];
+    const effects = [l.effect, r.effect].filter((e) => e !== undefined);
+    face = {
+      ...characteristics,
+      abilities,
+      spell: {
+        ...(targets.length > 0 ? { targets } : {}),
+        ...(effects.length > 0 ? { effect: { kind: 'sequence', effects } } : {}),
+      },
+    };
+    fused.set(def, face);
+  }
+  return face;
+}
+
+/** The printed face of the object on the stack or in a zone: the combined face of a fused split spell (CR 702.102b), else the face that is up. */
+export function printedFaceOf(def: CardDefinition, obj: GameObject): CardFace | null {
+  return obj.fused === true ? fusedFace(def) : (def.faces[obj.face] ?? null);
 }
 
 /**

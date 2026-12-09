@@ -102,10 +102,14 @@ function nameOfFace(def: CardDefinition, obj: GameObject): string {
 
 /** The name of face `face` of the card behind `id`, or null when it is not a multi-face card. */
 function faceNameIn(state: GameState, id: ObjectId, face: number): string | null {
-  const card = state.objects[id]?.card;
+  const obj = state.objects[id];
+  const card = obj?.card;
   const at = card === null || card === undefined ? undefined : state.cards[card]?.definition;
   const def = at === undefined ? undefined : state.definitions[at];
-  return def !== undefined && (def.faces?.length ?? 0) > 1 ? (def.faces[face]?.name ?? null) : null;
+  if (def === undefined || (def.faces?.length ?? 0) <= 1) return null;
+  // CR 702.102b: a fused split spell is named by both halves.
+  if (obj?.fused === true) return def.faces.map((f) => f.name).join(' // ');
+  return def.faces[face]?.name ?? null;
 }
 
 function nameIn(state: GameState, id: ObjectId): string | null {

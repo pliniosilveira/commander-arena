@@ -343,6 +343,7 @@ const OBJECT_VIEW_FIELDS: Readonly<Record<keyof ObjectView, FieldClass>> = {
   additionalCostChoice: 'public',
   flashbackCost: 'public',
   face: 'masked',
+  fused: 'masked',
   faces: 'masked',
   layout: 'masked',
   meld: 'masked',

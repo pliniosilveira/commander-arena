@@ -87,6 +87,11 @@ export interface GameObject {
    */
   readonly face: number;
   /**
+   * True on a split spell cast fused (CR 702.102a): the spell on the stack has the combined characteristics of both halves (CR 702.102b, 709.4d) and follows the left half, then the
+   * right (CR 702.102d); `face` stays 0. Only on a spell on the stack (and a copy of it, CR 707.10); any zone change drops it. Read the face through `printedFaceOf` (`rules/layouts.ts`).
+   */
+  readonly fused?: true;
+  /**
    * D-277 (CR 701.42a, 712.4a): present on a melded permanent, which is one object represented by two cards: `card` is the first card and this is the
    * second (the counterpart of its meld pair). It exists only on the battlefield and phased out (CR 712.8g: only there are the two cards one object); in
    * every other zone each card is an ordinary object with its own front face (CR 712.4b, 712.8a), and a permanent that leaves becomes two objects, one for

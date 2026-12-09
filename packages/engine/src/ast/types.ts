@@ -9633,6 +9633,12 @@ export type Keyword =
    */
   | { readonly kind: 'aftermath' }
   /**
+   * CR 702.102a (Fuse): a static ability of a split card that works while it is in its owner's hand: the player may cast both halves, and the spell cast this way is a fused split spell with the combined characteristics of both halves (CR 702.102b, 709.4d) and its
+   * controller follows the left half's instructions, then the right's (CR 702.102d). The engine offers it as a `castSpell` with `fused` (`rules/legality.ts`); the halves are combined by
+   * `fusedFace` (`rules/layouts.ts`). Printed on a half of a split card, never granted (not in GRANTABLE_KEYWORDS).
+   */
+  | { readonly kind: 'fuse' }
+  /**
    * CR 702.40a (Storm, D-129): "When you cast this spell, copy it for each other spell that was cast before it this
    * turn. If the spell has any targets, you may choose new targets for any of the copies." A triggered ability of the
    * spell, expanded by `derive` (`rules/derive-keywords.ts`) into `castSpell` with `self` and the `storm` effect. Each

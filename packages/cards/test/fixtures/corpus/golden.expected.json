@@ -1,5 +1,5 @@
 {
-  "parserVersion": 274,
+  "parserVersion": 275,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -14273,29 +14273,10 @@
     "9842734c-1eac-4509-a731-4c22017ae586": {
       "name": "Wear // Tear",
       "group": "acceptance",
-      "status": "unsupported",
-      "unparsed": [
-        {
-          "face": 0,
-          "ability": 1,
-          "text": "Fuse",
-          "reason": "unrecognised",
-          "slot": "effect",
-          "closestRule": "none"
-        },
-        {
-          "face": 1,
-          "ability": 1,
-          "text": "Fuse",
-          "reason": "unrecognised",
-          "slot": "effect",
-          "closestRule": "none"
-        }
-      ],
-      "reasons": [
-        "layout: layout split with Fuse (CR 702.102) is not implemented by the engine yet"
-      ],
-      "ast": "ffb875c8"
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "fa2a8386"
     },
     "98441834-7da0-4d9f-88a4-a342a9b2a4c3": {
       "name": "Crawling Sensation",
@@ -24078,7 +24059,7 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2720,
+      "supported": 2721,
       "total": 2736
     }
   }

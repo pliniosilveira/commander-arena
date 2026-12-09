@@ -9,6 +9,7 @@
  */
 import type { CardDefinition, CardFace } from '../cards/definition';
 import { CARD_TYPES, COLORS, isPermanentType, SUPERTYPES } from '../characteristics';
+import { fusedFace, hasFuse } from '../rules/layouts';
 import { RESTRICTIONS } from './features';
 import { unsupportedFeatureIssues } from './supported';
 import type {
@@ -4556,6 +4557,8 @@ export function validateCardStructure(def: CardDefinition): AstIssue[] {
     }
   });
   out.push(...layoutStructureIssues(def));
+  // CR 702.102b: a split card with Fuse is also checked as the one spell it is cast as.
+  if (hasFuse(def)) checkFace(fusedFace(def), 'fused', def.support === 'supported', out);
   return out;
 }
 

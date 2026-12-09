@@ -1225,6 +1225,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'jumpStart',
     // CR 702.127a: Aftermath, one half of a split card cast from the graveyard.
     'aftermath',
+    // CR 702.102a: Fuse, both halves of a split card cast from the hand as one spell.
+    'fuse',
     // D-124: Unearth (CR 702.84a).
     'unearth',
     // D-185: Encore (CR 702.141a), Devour (CR 702.82a) and Riot (CR 702.136a).
@@ -5196,6 +5198,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   retrace: true,
   jumpStart: true,
   aftermath: true,
+  fuse: true,
   unearth: true,
   encore: true,
   eternalize: true,

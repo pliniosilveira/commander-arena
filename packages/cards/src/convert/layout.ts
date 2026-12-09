@@ -56,7 +56,7 @@ function adventureReasons(faces: ResolvedLayout['faces']): string[] {
  * A layout the engine models but does not list (saga before it ran, say) keeps all its faces and
  * says "is not supported yet"; `validateCard` would report the same.
  *
- * Scryfall's `split` also covers Fuse, Aftermath and Room cards; those are the engine's to refuse
+ * Scryfall's `split` also covers Fuse, Aftermath and Room cards; the engine refuses what it does not run of them
  * (`layoutSupportIssues`, by the keyword line or a permanent half) and arrive from `validateCard`.
  */
 export function resolveLayout(stored: StoredCard): ResolvedLayout {

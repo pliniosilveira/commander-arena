@@ -201,6 +201,8 @@ export interface Play {
    * mana is spent), and used only for a card with no ordinary cast, while the life left stays above `PAY_LIFE_ABOVE`.
    */
   readonly lifeForMana?: true;
+  /** CR 702.102a (Fuse): the play that casts both halves of a split card as one spell (the engine's option has `fused` and no face). */
+  readonly fused?: true;
   /** The named alternative cost the play pays (Overload, Evoke, Dash, Spectacle: `casual-alt-costs.ts`, D-121, D-124). */
   readonly alt?: NamedAlternativeKind;
   /** The permanent type of a card cast from the graveyard by `playFromGraveyardEachType` that has more than one: the engine lists one option for each, the first one is played. */
@@ -212,9 +214,11 @@ export interface Play {
 
 export const withFace = (face: number | undefined) => (face === undefined ? {} : { face });
 
-/** The permanent type the engine's option of a graveyard cast carries, to be given back with the action. */
-export const withType = (p: Pick<Play, 'permanentType'>) =>
-  p.permanentType === undefined ? {} : { permanentType: p.permanentType };
+/** The permanent type the engine's option of a graveyard cast carries, and whether it casts both halves (Fuse), to be given back with the action. */
+export const withType = (p: Pick<Play, 'permanentType' | 'fused'>) => ({
+  ...(p.permanentType === undefined ? {} : { permanentType: p.permanentType }),
+  ...(p.fused === true ? { fused: true as const } : {}),
+});
 
 /** Whether a land option is the back-face land of a modal double-faced card that is also a spell. */
 const isSpellLand = (p: Play): boolean =>
@@ -263,6 +267,9 @@ const namesTarget = (o: ObjectView): boolean => /\btarget\b/i.test(o.oracleText)
 function pickFace(faces: readonly Play[]): Play | undefined {
   const [first] = faces;
   if (first === undefined || faces.length === 1) return first;
+  // CR 702.102a: both halves of a split card with Fuse, when that is worth casting and can be paid, is the better cast.
+  const both = faces.find((p) => p.fused === true);
+  if (both !== undefined) return both;
   if (first.obj.layout === 'adventure') {
     const adventure = faces.find((p) => p.face === 1);
     if (adventure !== undefined && namesTarget(adventure.obj)) return adventure;
@@ -318,6 +325,7 @@ export function spellPlays(
       ...(life ? { lifeForMana: true as const } : {}),
       ...(alt === undefined ? {} : { alt }),
       ...(o.permanentType === undefined ? {} : { permanentType: o.permanentType }),
+      ...(o.fused === true ? { fused: true as const } : {}),
     };
     if (!allowed(view, play.obj, activations)) continue;
     // CR 118.9: paying life rather than mana is a last resort of the agent: never when it would leave it in danger (as for a shock land), and no spell with an {X} (it asks the

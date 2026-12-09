@@ -230,6 +230,8 @@ function copyObject(
     owner: controller,
     controller,
     face: original.face,
+    // CR 707.10: the copy of a fused split spell is a fused split spell.
+    ...(original.fused === true ? { fused: true as const } : {}),
     tapped: false,
     counters: {},
     damage: 0,

@@ -207,6 +207,8 @@ export interface MoveRequest {
    * on the stack (CR 712.13) and an object going anywhere else has face 0 (CR 712.8a, 715.4).
    */
   readonly face?: number;
+  /** The card is cast fused (CR 702.102a): the spell on the stack has the combined characteristics of both halves. Only for a move to the stack; any later move drops it. */
+  readonly fused?: true;
   /** The card is exiled as a resolved Adventure (CR 715.3d): its owner may cast it from exile. */
   readonly onAdventure?: true;
   /**
@@ -1217,6 +1219,8 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     controller,
     // Only a spell on the stack and a permanent have a face other than the front one.
     face: !becomesToken && (to === 'stack' || to === 'battlefield') ? faceIndex : 0,
+    // CR 702.102a: a fused split spell exists only on the stack.
+    ...(to === 'stack' && request.fused === true ? { fused: true as const } : {}),
     // CR 701.42a, 712.4a (D-277): the second card of the melded permanent.
     ...(partner?.card != null ? { meldedWith: partner.card } : {}),
     tapped,
