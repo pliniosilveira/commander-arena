@@ -1997,6 +1997,8 @@ export const EFFECT_RULES = [
   // Neheb, Dreadhorde Champion: "add that much {R}" (the number an earlier instruction counted).
   ...THAT_MUCH_MANA_EFFECT_RULES,
   // Odric, Lunarch Marshal: "creatures you control gain first strike until end of turn if a creature you control has first strike. The same is true for ...".
+  // Concerted Effort reads before Odric's rule: a list with a landwalk is its.
+  ...CREATURES_SHARE_KEYWORDS_EFFECT_RULES,
   ...SHARE_KEYWORDS_EFFECT_RULES,
   ...CHOOSE_NEW_TARGETS_EFFECT_RULES,
   ...MNEMONIC_DELUGE_EFFECT_RULES,
@@ -2367,7 +2369,6 @@ export const EFFECT_RULES = [
   ...PARLEY_EFFECT_RULES,
   ...ALEXANDER_EFFECT_RULES,
   ...GRILKA_EFFECT_RULES,
-  ...CREATURES_SHARE_KEYWORDS_EFFECT_RULES,
   // Raining Cats and Dogs deck, group 5: Warp World.
   ...CATS_DOGS_G5_EFFECT_RULES,
   ...BECOMES_PERMANENTLY_EFFECT_RULES,

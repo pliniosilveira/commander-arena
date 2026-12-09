@@ -14,7 +14,7 @@ const NAME = '(?:flying|fear|first strike|double strike|landwalk|protection|tram
  * `effect.creatures-share-keywords`: "creatures you control gain flying until end of turn if a creature you control has flying. The same is true for fear, first strike, double strike,
  * landwalk, protection, trample, and vigilance" (CR 702.9, 702.14, 702.16, 611.2a, 611.2c, 613.1f). The creatures you control as it resolves gain, until end of turn, each of the listed
  * keywords that one of them has, with its land type or quality (the engine's `shareKeywords`). Not read: a keyword the engine cannot share, another group of creatures, another duration,
- * a list with neither landwalk nor protection (`effect.share-keywords` reads those), a keyword that is not the one tested, the second sentence missing or not a list, a list that names a keyword twice, more after it.
+ * a list without landwalk (`effect.share-keywords` reads those), a keyword that is not the one tested, the second sentence missing or not a list, a list that names a keyword twice, more after it.
  */
 export const EFFECT_CREATURES_SHARE_KEYWORDS = defineRule<Clauses>({
   id: ID,
@@ -29,7 +29,7 @@ export const EFFECT_CREATURES_SHARE_KEYWORDS = defineRule<Clauses>({
   ],
   examples: [
     'creatures you control gain flying until end of turn if a creature you control has flying. The same is true for fear, first strike, double strike, landwalk, protection, trample, and vigilance',
-    'creatures you control gain flying until end of turn if a creature you control has flying. The same is true for fear, protection, and trample',
+    'creatures you control gain flying until end of turn if a creature you control has flying. The same is true for fear, landwalk, and trample',
   ],
   rejects: [
     'creatures you control gain flying until end of turn if a creature you control has flying',
@@ -53,8 +53,8 @@ export const EFFECT_CREATURES_SHARE_KEYWORDS = defineRule<Clauses>({
     const names = [r.value[1] ?? '', ...(r.value[2] ?? '').split(/, and |, | and /iu)].map((n) =>
       n.toLowerCase(),
     );
-    // `effect.share-keywords` reads the keywords without a value: this rule is for a list that has a landwalk or a protection.
-    if (!names.some((n) => n === 'landwalk' || n === 'protection')) return fail(ctx, pos);
+    // `effect.share-keywords` reads the keywords without a value: this rule is for a list that has a landwalk.
+    if (!names.includes('landwalk')) return fail(ctx, pos);
     // A keyword named twice is a different sentence from the one the engine reads.
     if (new Set(names).size !== names.length) return fail(ctx, pos);
     const span = { start: pos, end: r.pos };
