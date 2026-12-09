@@ -122,7 +122,8 @@ export function modelLabel(model: string | null): string {
  * commander", a card of the AI's hidden hand): no plan rationale, no verdict, reason or drift note of a check, no
  * adjust, no mulligan reason (the engine's own line says the seat kept or took a mulligan, as for any player). Only
  * the neutral status shows: the switches between Claude and the offline AI with their reason, which are about the
- * connection, not the game. The reasoning stays in the game record (`GameRecord.claude`), for after the game.
+ * connection, not the game. The winning attack the built-in AI made in Claude's place (`plan-win.ts`) shows too: it is
+ * on the board for all to see, and names no hidden card. The reasoning stays in the game record (`GameRecord.claude`), for after the game.
  */
 export function noteLine(note: PlanNote): { text: string; major: boolean } | null {
   switch (note.kind) {
@@ -131,6 +132,13 @@ export function noteLine(note: PlanNote): { text: string; major: boolean } | nul
     case 'fallback':
       return {
         text: `Claude's ${ROLE_WORDS[note.role]} call failed (${failureWords(note.failure)}).`,
+        major: false,
+      };
+    case 'win':
+      return {
+        text: note.planned
+          ? "Claude's plan missed a winning attack; the built-in AI made it."
+          : 'An attack wins the game here; the built-in AI made it.',
         major: false,
       };
     case 'plan':
