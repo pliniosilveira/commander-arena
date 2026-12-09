@@ -9505,6 +9505,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      // Kang Prime (CR 701.13, 608.2c): only the card found is "that card"; the others stay exiled, so it cannot also send them to the library.
+      if (
+        e.onlyFound !== undefined &&
+        (e.onlyFound !== true || e.outcome !== undefined || e.restToBottom !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.onlyFound`,
+          'onlyFound is true and does not go with outcome or restToBottom',
+        );
+      }
       break;
     case 'opponentChoosesCard':
       // D-660 (CR 608.2d): an opponent chooses among the cards an earlier effect moved, which a filter describes (cards in exile: no zone, controller or owner).

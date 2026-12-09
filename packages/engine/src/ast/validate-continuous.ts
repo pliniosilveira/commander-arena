@@ -515,6 +515,16 @@ export function checkContinuousEffect(
             `an effect cannot give protection from ${String((e.keyword as { from: unknown }).from)}: only a static ability can`,
           );
         }
+      } else if (e.keyword?.kind === 'suspend') {
+        // CR 702.62a, 400.7 (Kang Prime, Doom's Time Platform): "it gains suspend" is given to a card in exile for as long as it stays there (the next zone change makes
+        // another object); only the two abilities that work in exile are used, so it names no number or cost, and it has no end of its own.
+        if (e.duration !== 'permanent' || e.keyword.count !== 0 || e.keyword.cost?.length !== 0) {
+          issue(
+            out,
+            `${path}.keyword`,
+            'a granted suspend is permanent, with count 0 and no cost (it works in exile only)',
+          );
+        }
       } else if (!GRANTABLE_KEYWORDS.includes(e.keyword?.kind)) {
         issue(
           out,
