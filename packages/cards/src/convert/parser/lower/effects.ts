@@ -35,6 +35,7 @@ import { ARDEN_LOWERINGS } from './arden';
 import { ASSIMILATE_LOWERINGS } from './assimilate';
 import { AURA_GRAVEYARD_LOWERINGS } from './aura-graveyard';
 import { lowerAuraToken } from './aura-token';
+import { AVENGERS_STATICS_LOWERINGS } from './avengers-statics';
 import { BECOME_COPY_EXCEPT_TYPES_LOWERINGS } from './become-copy-except-types';
 import { BECOME_COPY_GRAVEYARD_LOWERINGS } from './become-copy-graveyard';
 import { BECOMES_PERMANENTLY_LOWERINGS } from './becomes-permanently';
@@ -4082,6 +4083,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...LIMIT_BREAK_G1_LOWERINGS,
   ...COUNTER_BLITZ_G_LOWERINGS,
   ...COUNTER_GROUP_A_LOWERINGS,
+  ...AVENGERS_STATICS_LOWERINGS,
   ...COUNTER_INTELLIGENCE_G2_LOWERINGS,
   ...COUNTER_INTELLIGENCE_G3_LOWERINGS,
   ...BERSERKER_LOWERINGS,

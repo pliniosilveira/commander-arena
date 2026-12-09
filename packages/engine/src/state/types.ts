@@ -3583,6 +3583,8 @@ export type ContinuousChange =
       readonly kind: 'redirectDamage';
       readonly controller: SeatId;
       readonly target: ObjectId;
+      /** Heroic Sacrifice ("you and creatures you control"): only the permanents this filter matches, for `controller`, besides the player; absent, every permanent `controller` controls. */
+      readonly permanents?: ObjectFilter;
     };
 
 /**

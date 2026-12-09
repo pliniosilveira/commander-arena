@@ -16,6 +16,10 @@
 import type { Span } from './ir/types';
 import { CHAPTER_PREFIX } from './roman';
 import { ASSIMILATE_TRIPLE_JOINS } from './segment-assimilate';
+import {
+  CHOOSE_TARGET_REDIRECT_DIES_SPELL,
+  CHOOSE_TARGET_REDIRECT_DIES_TRIPLE_JOINS,
+} from './segment-avengers-statics';
 import { COUNTER_BLITZ_C_JOINS } from './segment-counter-blitz-c';
 import { COUNTER_BLITZ_E_SEARCH_JOIN } from './segment-counter-blitz-e';
 import { CHOOSE_TARGET_CREATURE, WHEN_THAT_CREATURE_DIES_RETURN } from './segment-counter-group-a';
@@ -1839,6 +1843,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       [
         ...PEACE_OFFERING_TRIPLE_JOINS,
         ...PREVENT_REFLECT_TRIPLE_JOINS,
+        ...CHOOSE_TARGET_REDIRECT_DIES_TRIPLE_JOINS,
         ...ASSIMILATE_TRIPLE_JOINS,
         ...REVEAL_UNTIL_TRIPLE_JOINS,
       ].some(([first, second, third]) => said(a, first) && said(b, second) && said(c, third))
@@ -2876,7 +2881,10 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
 
   // Gideon's Sacrifice (CR 614.9): "... is dealt to the chosen permanent instead" belongs to the redirection effect the spell makes, not to a replacement effect of a permanent: the text is a spell of
   // two sentences (`effect.choose-redirect-damage`).
-  if (CHOOSE_REDIRECT_DAMAGE_SPELL.test(text) && costColon(text) <= 0) {
+  if (
+    (CHOOSE_REDIRECT_DAMAGE_SPELL.test(text) || CHOOSE_TARGET_REDIRECT_DIES_SPELL.test(text)) &&
+    costColon(text) <= 0
+  ) {
     return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
   }
 

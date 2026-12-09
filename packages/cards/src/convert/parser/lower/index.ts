@@ -19,6 +19,7 @@ import { ANGEL_NEEDS } from './angels';
 import { ARDEN_NEEDS } from './arden';
 import { ATTACHMENT_NEEDS } from './attachments';
 import { AURA_GRAVEYARD_NEEDS } from './aura-graveyard';
+import { AVENGERS_STATICS_NEEDS } from './avengers-statics';
 import { BERSERKER_NEEDS } from './berserker';
 import { CHOOSE_PER_OPPONENT_COPY_NEEDS } from './choose-per-opponent-copy';
 import { CLASH_DEFENDING_NEEDS } from './clash-defending';
@@ -222,6 +223,7 @@ export const DECLARED_NEEDS: readonly FeatureRef[] = [
     ...COUNTER_BLITZ_G_NEEDS,
     ...ENTERS_EMBLEM_NEEDS,
     ...COUNTER_GROUP_A_NEEDS,
+    ...AVENGERS_STATICS_NEEDS,
     ...COUNTER_INTELLIGENCE_G2_NEEDS,
     ...COUNTER_INTELLIGENCE_G3_NEEDS,
     ...BERSERKER_NEEDS,
