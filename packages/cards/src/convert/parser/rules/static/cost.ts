@@ -112,6 +112,8 @@ function reduction(): Parser<IrAmount> {
           'amount.for-each-opponents-life-lost',
           // Rowdy Research (issue 111): "costs {1} less to cast for each creature that attacked this turn".
           'amount.for-each-creature-attacked',
+          // Fast Forward (CR 508.1b, 508.6): "costs {1} less to cast for each opponent you attacked this turn".
+          'amount.for-each-opponent-attacked',
           // Blaster Hulk (issue 114, CR 107.14): "costs {1} less to cast for each {E} you've paid or lost this turn".
           'amount.for-each-energy-paid-or-lost',
         ],
@@ -207,6 +209,8 @@ const REDUCTION_CONDITIONS = [
   'condition.opponent-cards-in-graveyard',
   // Hagra Mauling: "~ costs {1} less to cast if an opponent controls no basic lands".
   'condition.opponent-controls-none',
+  // Game Over: "~ costs {2} less to cast if a player's life total is less than or equal to half their starting life total".
+  'condition.life-at-most-half-starting',
 ] as const;
 
 const REDUCTION_IF: Parser<IrCondition> = map(
@@ -268,10 +272,14 @@ export const STATIC_SELF_COST_REDUCTION = defineRule<IrStatic>({
     '~ costs {3} less to cast if an opponent has seven or more cards in their graveyard.',
     // Hagra Mauling: a condition on the basic lands of an opponent.
     '~ costs {1} less to cast if an opponent controls no basic lands.',
+    // Game Over: a condition on any player's life total.
+    "~ costs {2} less to cast if a player's life total is less than or equal to half their starting life total.",
     // Valiant Changeling (CR 205.3m, 118.7a): a count of creature types, capped.
     "~ costs {1} less to cast for each creature type among creatures you control. This effect can't reduce the amount of mana this spell costs by more than {5}.",
     "~ costs {1} less to cast for each creature type among creatures you control. This effect can't reduce the amount of mana ~ costs by more than {5}.",
     '~ costs {1} less to cast for each creature type among creatures you control.',
+    // Fast Forward (CR 508.1b, 508.6): a count of the opponents attacked this turn.
+    '~ costs {1} less to cast for each opponent you attacked this turn.',
   ],
   rejects: [
     "~ costs {1} less to cast for each creature type among creatures you control. This effect can't reduce the amount of mana this spell costs by more than {W}.",

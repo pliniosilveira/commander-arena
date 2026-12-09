@@ -1143,7 +1143,11 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'castFromGraveyardThisTurn' }
     | { readonly kind: 'lifeGainedAndLostThisTurn' }
     // "an opponent's life total is less than half their starting life total" (Anya, Merciless Angel, CR 119.1, 903.7)
-    | { readonly kind: 'lifeBelowHalfStarting'; readonly player?: 'opponent' }
+    | {
+        readonly kind: 'lifeBelowHalfStarting';
+        readonly player?: 'opponent' | 'any';
+        readonly orEqual?: true;
+      }
     // "a player lost 4 or more life this turn" (CR 119.3, 603.4): some player, any player
     | {
         readonly kind: 'aPlayerLostLifeThisTurn';
@@ -2867,6 +2871,8 @@ export type IrStaticEffect =
       readonly causeDealtDamage?: true;
       /** Panoptic Projektor: "If turning a face-down permanent face up causes a triggered ability ... to trigger". */
       readonly causeTurnedFaceUp?: true;
+      /** Krang, the All-Powerful: "If a player drawing a card causes a triggered ability ... to trigger". */
+      readonly causeDrawn?: true;
       /** Yarok, the Desecrated: "If a permanent entering causes a triggered ability ... to trigger". */
       readonly causeEnters?: true;
       /** Issue 105 (Panharmonicon): with `causeEnters`, only a permanent that is one of these card types as it enters. */

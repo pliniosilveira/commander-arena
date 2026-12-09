@@ -396,6 +396,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Flint deck (issue 685): the count of the spell's own cost reduction.
   'amount.for-each-opponents-life-lost': spell((e) => `~ costs {1} less to cast ${e}.`),
   'amount.for-each-creature-attacked': spell((e) => `~ costs {1} less to cast ${e}.`),
+  'amount.for-each-opponent-attacked': spell((e) => `~ costs {1} less to cast ${e}.`),
   // Issue 114 (Blaster Hulk, CR 107.14).
   'amount.for-each-energy-paid-or-lost': spell((e) => `~ costs {1} less to cast ${e}.`),
   // Celeborn the Wise (issue 98): the cards of the scry that caused the trigger.
@@ -849,6 +850,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Hagra Mauling: an opponent without a basic land, in the condition of a reduction of the spell's own cost.
   'condition.opponent-controls-none': permanent((e) => `~ costs {1} less to cast if ${e}.`),
+  'condition.life-at-most-half-starting': permanent((e) => `~ costs {2} less to cast if ${e}.`),
   'restriction.cost-reduction': permanent(
     (e) => `{4}{B}{B}: Return this card from your graveyard to the battlefield. ${e}`,
   ),
@@ -993,6 +995,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.others-enter-with-x-counters': asIs,
   'static.face-down-enter-with-counter': asIs,
   'static.triggers-additional-time-turned-face-up': asIs,
+  'static.triggers-additional-time-drawn': asIs,
   'static.tap-alt-cost': asIs,
   'trigger.life-gained': whenever,
   'trigger.investigates': whenever,

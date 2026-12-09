@@ -209,6 +209,7 @@ export function lowerCondition(
         : ok({
             kind: 'lifeBelowHalfStarting',
             ...(test.player === undefined ? {} : { player: test.player }),
+            ...(test.orEqual === true ? { orEqual: true as const } : {}),
           });
     }
     case 'lifeGainedThisTurn': {

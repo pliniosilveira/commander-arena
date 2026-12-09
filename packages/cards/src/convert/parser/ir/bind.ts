@@ -1450,8 +1450,12 @@ export function bind(ability: IrAbility, options: BindOptions = {}): BindResult 
       // means in the body. A sacrificed or exiled `~` is gone, and costs of {T} or mana name no
       // object, so neither gives "it" a meaning.
       // "{1}{W}, Discard this card: It deals 4 damage ..." (stage P68, D-229): the card discarded is what "it" means; it is the source of the ability, read from last-known information.
+      // "{8}, {T}, Sacrifice ~: It deals 20 damage to target creature." (Exploding Barrel, CR 602.2c, 113.7a): the sacrificed `~` is what "it" means, the source of the ability read from last-known information.
       const costs = ability.costs.find(
-        (c) => c.kind === 'removeCounters' || c.kind === 'discardThis',
+        (c) =>
+          c.kind === 'removeCounters' ||
+          c.kind === 'discardThis' ||
+          (c.kind === 'sacrifice' && c.what.det === 'self' && c.also === undefined),
       );
       if (costs !== undefined) binder.seed(selfNoun(costs), 'triggerSubject', true);
       if (ability.modal !== undefined) {

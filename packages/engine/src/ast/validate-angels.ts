@@ -770,6 +770,7 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
           kindOf(s.cause) === 'creatureAttacks' ||
           kindOf(s.cause) === 'creatureDealsCombatDamageToPlayer' ||
           kindOf(s.cause) === 'permanentTurnedFaceUp' ||
+          kindOf(s.cause) === 'cardDrawn' ||
           kindOf(s.cause) === 'creatureDealtDamage' ||
           kindOf(s.cause) === 'permanentEnters'
         ) {
@@ -792,7 +793,7 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
           issue(
             out,
             `${path}.cause`,
-            'the cause of an additional trigger is castOrCopySpell, creatureAttacks, creatureDealsCombatDamageToPlayer, creatureDealtDamage, permanentTurnedFaceUp or permanentEnters',
+            'the cause of an additional trigger is castOrCopySpell, creatureAttacks, creatureDealsCombatDamageToPlayer, creatureDealtDamage, permanentTurnedFaceUp, cardDrawn or permanentEnters',
           );
         } else {
           const spell = (s.cause as Extract<typeof s.cause, { kind: 'castOrCopySpell' }>).spell;

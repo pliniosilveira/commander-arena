@@ -9787,7 +9787,13 @@ export type Condition =
    * an opponent of the condition's controller (`player`: `opponent`) or the controller itself (absent), has a life total below half the life total the players started the game with
    * (`GameSettings.startingLife`, the same for every player). Read from the seat's life as it is now, so a static ability reads it continuously.
    */
-  | { readonly kind: 'lifeBelowHalfStarting'; readonly player?: 'opponent' }
+  | {
+      readonly kind: 'lifeBelowHalfStarting';
+      /** `opponent`: some opponent; `any` (Game Over: "a player's life total"): some player still in the game, the controller included; absent: the controller. */
+      readonly player?: 'opponent' | 'any';
+      /** Game Over (CR 119.1, 107.1c): "less than or equal to half their starting life total": half the starting life total itself counts. */
+      readonly orEqual?: true;
+    }
   /**
    * "As long as it's untapped", "if this is a Zombie" (D-133): the permanent the condition belongs to (`this`) matches
    * the filter (its types, subtypes, colors, tapped status, ...), read as it is now, or as it last was when it has left.
@@ -12282,6 +12288,8 @@ export type StaticEffect =
         | { readonly kind: 'creatureDealsCombatDamageToPlayer' }
         // Panoptic Projektor (CR 603.2d, 701.40b, 708.8): "If turning a face-down permanent face up causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a permanent turned face up (`turnedFaceUp`, the permanent's own "When this creature is turned face up" included), whoever turned it, counts. A replacement effect ("As this is turned face up") is not a trigger and is not doubled.
         | { readonly kind: 'permanentTurnedFaceUp' }
+        // Krang, the All-Powerful (CR 603.2d, 121.1): "If a player drawing a card causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a player drawing a card (`drawn`, whoever draws and whichever `who` it names) counts.
+        | { readonly kind: 'cardDrawn' }
         // Wayta, Trainer Prodigy (CR 603.2d, 120.3): "If a creature you control being dealt damage causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a creature the doubler's controller controls being dealt damage (`dealtDamage`, the creature's own "Whenever this creature is dealt damage" included) counts.
         | { readonly kind: 'creatureDealtDamage' }
         // Yarok, the Desecrated (CR 603.2d, 603.6a): "If a permanent entering causes a triggered ability of a permanent you control to trigger": only a trigger whose event is a permanent entering the battlefield, under any player's control (`entersBattlefield`, `entersBatch`, `landfall`) counts.

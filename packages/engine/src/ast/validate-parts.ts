@@ -5669,8 +5669,11 @@ export function checkCondition(
       break;
     case 'lifeBelowHalfStarting':
       // CR 119.1, 903.7: "an opponent's life total is less than half their starting life total".
-      if (c.player !== undefined && c.player !== 'opponent') {
-        issue(out, `${path}.player`, 'player must be opponent when present');
+      if (c.player !== undefined && c.player !== 'opponent' && c.player !== 'any') {
+        issue(out, `${path}.player`, 'player must be opponent or any when present');
+      }
+      if (c.orEqual !== undefined && c.orEqual !== true) {
+        issue(out, `${path}.orEqual`, 'orEqual, when given, must be true');
       }
       break;
     case 'lifeGainedAndLostThisTurn':

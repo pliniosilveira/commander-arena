@@ -286,8 +286,15 @@ function wordsOf(condition: Condition, negate: boolean, ctx: AmountContext): str
     case 'lifeTotal':
       return lifeWords(condition, negate);
     case 'lifeBelowHalfStarting': {
-      const who = condition.player === 'opponent' ? "an opponent's" : 'your';
-      return `${who} life total is ${negate ? 'not ' : ''}less than half ${condition.player === 'opponent' ? 'their' : 'your'} starting life total`;
+      const who =
+        condition.player === 'any'
+          ? "a player's"
+          : condition.player === 'opponent'
+            ? "an opponent's"
+            : 'your';
+      const their = condition.player === undefined ? 'your' : 'their';
+      const than = condition.orEqual === true ? 'less than or equal to' : 'less than';
+      return `${who} life total is ${negate ? 'not ' : ''}${than} half ${their} starting life total`;
     }
     case 'thisMatches':
       return thisWords(condition, negate);

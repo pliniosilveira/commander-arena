@@ -69,6 +69,61 @@ export const STATIC_TRIGGERS_ADDITIONAL_TIME_TURNED_FACE_UP = defineRule<IrStati
   },
 });
 
-export const TURN_UP_DOUBLING_STATIC_RULES = [STATIC_TRIGGERS_ADDITIONAL_TIME_TURNED_FACE_UP].map(
-  quietly,
-);
+/**
+ * `static.triggers-additional-time-drawn` (Krang, the All-Powerful): "If a player drawing a card causes a triggered ability of a permanent you control to trigger, that ability
+ * triggers an additional time." (CR 603.2d, 121.1: the cause is any player drawing a card; the abilities that trigger on that draw trigger once more). The permanents are "a
+ * permanent you control". Not read: "you" drawing, another kind of permanent, another number of times, a second sentence, drawing cards (plural).
+ */
+export const STATIC_TRIGGERS_ADDITIONAL_TIME_DRAWN = defineRule<IrStatic>({
+  id: 'static.triggers-additional-time-drawn',
+  family: 'static',
+  leading: ['if'],
+  cites: [
+    'CR 603.2d (Handling Triggered Abilities)',
+    'CR 121.1 (Drawing a Card)',
+    'CR 604.1 (Handling Static Abilities)',
+  ],
+  examples: [
+    'If a player drawing a card causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.',
+  ],
+  rejects: [
+    'If a player drawing a card causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time',
+    'If a player drawing a card causes a triggered ability of a creature you control to trigger, that ability triggers an additional time.',
+    'If a player drawing a card causes a triggered ability of a permanent to trigger, that ability triggers an additional time.',
+    'If a player drawing a card causes an activated ability of a permanent you control to trigger, that ability triggers an additional time.',
+    'If a player drawing a card causes a triggered ability of a permanent you control to trigger, that ability triggers two additional times.',
+    'If you drawing a card causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.',
+    'If a player drawing cards causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.',
+    'If a player drawing a card causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time. Draw a card.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.triggers-additional-time-drawn';
+    const r = sequence(
+      literal(
+        'if a player drawing a card causes a triggered ability of a permanent you control to trigger',
+      ),
+      literal(', that ability triggers an additional time.'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter: { controller: 'you', raw: 'permanent' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos, end: r.pos },
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: staticOf(id, subject, [{ kind: 'doubleTriggers', causeDrawn: true }], pos, r.pos),
+      pos: r.pos,
+    };
+  },
+});
+
+export const TURN_UP_DOUBLING_STATIC_RULES = [
+  STATIC_TRIGGERS_ADDITIONAL_TIME_TURNED_FACE_UP,
+  STATIC_TRIGGERS_ADDITIONAL_TIME_DRAWN,
+].map(quietly);
