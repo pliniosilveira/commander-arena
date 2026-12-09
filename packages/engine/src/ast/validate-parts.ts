@@ -13239,9 +13239,41 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.filter.zone`, 'the permanents are on the battlefield');
       }
       break;
+    case 'shuffleOwnedRevealPut':
+      // CR 701.24, 701.20a, 110.2a (Warp World): the players, and for each stage a filter of the cards revealed from a library.
+      checkPlayerSelector(e.players, `${path}.players`, scope, out);
+      if (!Array.isArray(e.stages) || e.stages.length === 0) {
+        issue(out, `${path}.stages`, 'a shuffleOwnedRevealPut has at least one stage');
+        break;
+      }
+      for (const [i, stage] of e.stages.entries()) {
+        checkFilter(stage, `${path}.stages[${i}]`, out);
+        if (
+          filterSome(
+            stage,
+            (f) =>
+              f.zone !== undefined ||
+              f.controller !== undefined ||
+              f.owner !== undefined ||
+              f.stackKind !== undefined ||
+              f.other !== undefined ||
+              readsCombatOrSource(f),
+          )
+        ) {
+          issue(
+            out,
+            `${path}.stages[${i}]`,
+            'the cards are in a library: no zone, controller, owner, stackKind, other, or anything read from the game',
+          );
+        }
+      }
+      break;
     case 'chooseOnePerOpponentDestroy':
       // CR 608.2d (Ultimate Magic: Meteor): the permanents are a filter of the battlefield with no controller (each opponent's own permanents are the candidates for that opponent).
       checkFilter(e.filter, `${path}.filter`, out);
+      if (e.greatest !== undefined && !isOneOf(e.greatest, ['power', 'toughness', 'manaValue'])) {
+        issue(out, `${path}.greatest`, 'greatest is power, toughness or manaValue');
+      }
       if (e.filter?.zone !== undefined && e.filter.zone !== 'battlefield') {
         issue(out, `${path}.filter.zone`, 'the permanents are on the battlefield');
       }

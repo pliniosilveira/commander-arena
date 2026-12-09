@@ -43,6 +43,7 @@ import { BLIGHT_LOWERINGS } from './blight';
 import { BOLSTER_LOWERINGS } from './bolster';
 import { BOTTOM_GRAVEYARD_LOWERINGS } from './bottom-graveyard';
 import { CASE_LOWERINGS } from './case-solved';
+import { CATS_DOGS_G5_LOWERINGS } from './cats-dogs-g5';
 import { CHANGE_TARGET } from './change-target';
 import { CHOOSE_A_PLAYER_LOWERINGS } from './choose-a-player';
 import { CHOOSE_COPY_PAY_LOWERINGS } from './choose-copy-pay';
@@ -224,7 +225,11 @@ import {
   recipientOf,
 } from './nouns';
 import { OPPONENT_REVEALS_PUT_LOWERINGS } from './opponent-reveals-put';
-import { EACH_PLAYER_REVEALS_INVESTIGATES_DRAWS, EACH_PLAYER_REVEALS_THEN_DRAWS } from './parley';
+import {
+  EACH_PLAYER_REVEALS_INVESTIGATES_DRAWS,
+  EACH_PLAYER_REVEALS_THEN_DRAWS,
+  revealLandTokenNonlandPumpLowering,
+} from './parley';
 import { PARTY_LOWERINGS } from './party';
 import { PARTY_TIME_LIBRARY_LOWERINGS } from './party-time-library';
 import { peaceOfferingLowerings } from './peace-offering';
@@ -4053,7 +4058,10 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...AHOY_G7_LOWERINGS,
   // Ahoy Mateys deck, group 10: "Each creature that convoked this spell connives.", "Each player reveals the top card of their library. For each nonland card revealed this way, you create a Map token."
   ...AHOY_G10_LOWERINGS,
+  ...CATS_DOGS_G5_LOWERINGS,
   revealEachTokenLowering(lowerCreateToken),
+  // Raining Cats and Dogs deck, group 5 (Phabine): the parley with a Citizen for each land and a pump for each nonland.
+  revealLandTokenNonlandPumpLowering(lowerCreateToken),
   ...peaceOfferingLowerings(lowerCreateToken),
   // Peace Offering deck, group F (Fisher's Talent): "Look at the top card of your library. You may reveal it if it's a land card. Create ... if you revealed it this way."
   lookTopMayRevealCreateLowering(lowerCreateToken),

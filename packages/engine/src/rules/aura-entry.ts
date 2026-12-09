@@ -46,6 +46,7 @@ export function withAuraEntries(
   state: GameState,
   moves: readonly Instruction[],
   hostTypes?: readonly CardType[],
+  hostsAmong?: readonly ObjectId[],
 ): Instruction[] {
   return moves.map((m) =>
     // CR 712.14a: a card that enters transformed enters as its back face, which is no Aura: it chooses nothing.
@@ -57,6 +58,7 @@ export function withAuraEntries(
           ...(m.controller === undefined ? {} : { controller: m.controller }),
           ...(m.withCounters === undefined ? {} : { withCounters: m.withCounters }),
           ...(hostTypes === undefined ? {} : { hostTypes }),
+          ...(hostsAmong === undefined ? {} : { hostsAmong }),
           chosen: null,
         }
       : m,
@@ -69,6 +71,7 @@ function hostsFor(
   obj: GameObject,
   seat: SeatId,
   hostTypes?: readonly CardType[],
+  hostsAmong?: readonly ObjectId[],
 ): ObjectId[] {
   const found = enchantFilterOfCard(state, obj);
   if (found === null || found.filter.kind !== 'object') return [];
@@ -77,6 +80,7 @@ function hostsFor(
     const host = state.objects[id];
     return (
       host !== undefined &&
+      (hostsAmong === undefined || hostsAmong.includes(id)) &&
       matchesFilter(state, host, filter, { controller: seat, source: obj.id }) &&
       // Retether (CR 303.4f): "Only creatures can be enchanted this way."
       (hostTypes === undefined || derive(state, host).types.some((t) => hostTypes.includes(t)))
@@ -103,7 +107,7 @@ export function runAuraEntry(
   // An object that already left (an earlier instruction moved it) is skipped (CR 608.2c).
   if (obj === undefined) return done(state);
   const seat = instruction.controller === 'owner' ? obj.owner : res.controller;
-  const hosts = hostsFor(state, obj, seat, instruction.hostTypes);
+  const hosts = hostsFor(state, obj, seat, instruction.hostTypes, instruction.hostsAmong);
   // CR 303.4g: no legal object to enchant: the Aura remains in its current zone.
   if (hosts.length === 0) return done(state);
   const chosen = instruction.chosen?.[0] ?? (hosts.length === 1 ? hosts[0] : undefined);

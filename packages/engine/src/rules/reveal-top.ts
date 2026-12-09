@@ -5,7 +5,7 @@
  * otherwise it stays on top, or (`otherwiseTo`) goes into their hand.
  */
 import type { Effect } from '../ast/types';
-import type { SeatId } from '../ids';
+import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { getSeat } from '../state/ops';
 import type { ChosenTarget, GameState, Instruction, ResolutionContext } from '../state/types';
@@ -15,6 +15,14 @@ import { matchesFilter, resolvePlayers, type SelectContext } from './select';
 import { done, type StepOutcome } from './step-outcome';
 
 type RevealTop = Extract<Effect, { kind: 'revealTop' }>;
+
+/** Where a card that does not match goes: the hand, or the bottom of its owner's library (CR 401.4). */
+function otherwiseMove(top: ObjectId, to: 'hand' | 'bottom'): Effect {
+  const objects = { kind: 'boundObjects', ids: [top], zone: 'library' } as const;
+  return to === 'bottom'
+    ? { kind: 'moveToZone', objects, to: 'library', position: 'bottom' }
+    : { kind: 'moveToZone', objects, to: 'hand' };
+}
 
 export function runRevealTop(
   state: GameState,
@@ -68,11 +76,7 @@ export function runRevealTop(
             effect: {
               kind: 'conditional',
               condition: { kind: 'not', term: { kind: 'didPrevious' } },
-              effect: {
-                kind: 'moveToZone',
-                objects: { kind: 'boundObjects', ids: [top], zone: 'library' },
-                to: effect.otherwiseTo,
-              },
+              effect: otherwiseMove(top, effect.otherwiseTo),
             },
           });
         }
@@ -90,7 +94,18 @@ export function runRevealTop(
       }
     } else if (effect.otherwiseTo !== undefined) {
       // "Otherwise, put that card into your hand" (issue 310): the card revealed is not of the kind, so it leaves the top of the library for the hand of the player who revealed it.
-      moves.push(...moveInstructions([top], effect.otherwiseTo, 'top', false, undefined));
+      if (effect.otherwiseOptional === true) {
+        // "Otherwise, you may put that card on the bottom of your library" (Lurking Predators, CR 608.2d): the player who revealed it is asked; a card they keep stays on top.
+        moves.push({
+          kind: 'effect',
+          as: seat,
+          effect: { kind: 'may', effect: otherwiseMove(top, effect.otherwiseTo) },
+        });
+      } else if (effect.otherwiseTo === 'bottom') {
+        moves.push(...moveInstructions([top], 'library', 'bottom', false, undefined));
+      } else {
+        moves.push(...moveInstructions([top], effect.otherwiseTo, 'top', false, undefined));
+      }
     }
   }
   return done(state, events, moves);

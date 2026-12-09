@@ -4462,7 +4462,12 @@ export type Effect =
        * "Reveal the top card of your library. If it's a land card, put it onto the battlefield. Otherwise, put that card into your hand." (CR 701.20, 608.2c, issue 310):
        * where the card goes when it does not match `ifMatches`, instead of staying on top. Only with `to`, and only into the hand.
        */
-      readonly otherwiseTo?: 'hand';
+      readonly otherwiseTo?: 'hand' | 'bottom';
+      /**
+       * "Otherwise, you may put that card on the bottom of your library" (Lurking Predators, CR 701.20a, 608.2d, 401.4): the card that does not match is moved to `otherwiseTo` only if the player who
+       * revealed it says so; otherwise it stays on top, revealed. Only with `to` and `otherwiseTo`, and not with `optional`.
+       */
+      readonly otherwiseOptional?: true;
       /**
        * "Reveal the top card of your library. You may put that card onto the battlefield if it's a permanent card with mana value 3 or less. Otherwise, put that card into your hand." (Matter
        * Reshaper, CR 701.20a, 608.2c, 608.2d): a card that matches is put onto the battlefield only if the player who revealed it says so (a `may`); when they decline, it goes where
@@ -4483,6 +4488,12 @@ export type Effect =
   | {
       readonly kind: 'revealTopBranches';
       readonly player: PlayerSelector;
+      /**
+       * "Each player reveals the top card of their library. For each land card revealed this way, you create a Citizen token. Then creatures you control get +1/+1 until end of turn for each nonland
+       * card revealed this way." (Phabine, Boss's Confidant, CR 608.2c, 101.4): every card is revealed first, and each branch is done for every player who revealed a card of its kind, in turn
+       * order, before the next branch starts, instead of every branch for one player and then the next.
+       */
+      readonly byBranch?: true;
       readonly branches: readonly {
         readonly ifMatches: ObjectFilter;
         readonly onMatch?: Effect;
@@ -7023,12 +7034,34 @@ export type Effect =
    */
   | { readonly kind: 'eachPlayerChoosesDestroy'; readonly filter: ObjectFilter }
   /**
+   * "Each player shuffles all permanents they own into their library, then reveals that many cards from the top of their library. Each player puts all artifact, creature, and land cards revealed
+   * this way onto the battlefield, then does the same for enchantment cards, then puts all cards revealed this way that weren't put onto the battlefield on the bottom of their library." (Warp
+   * World; CR 701.24, 701.20a, 110.2a, 303.4f, 401.4, 101.4, 608.2c): each player `players` names puts every permanent they own (tokens and commanders included) into their library, the
+   * permanents leaving the battlefield together, and shuffles; each then reveals as many cards from the top as they owned permanents (all of the library when it is shorter). Then, for each
+   * filter of `stages` in turn, every card revealed that is still in a library and that the filter matches (a filter for cards in a library: no zone, controller or owner) is put onto the
+   * battlefield under its owner's control, those of all the players together, an Aura choosing among the permanents that were on the battlefield before this stage (it enters attached, or
+   * stays where it is when it cannot); the other cards revealed go on the bottom of their owners' libraries, each owner choosing the order. See rules/shuffle-owned.ts.
+   */
+  | {
+      readonly kind: 'shuffleOwnedRevealPut';
+      readonly players: PlayerSelector;
+      readonly stages: readonly ObjectFilter[];
+    }
+  /**
    * "For each opponent, choose an artifact or land that player controls. Destroy the chosen permanents." (Ultimate Magic: Meteor; CR 608.2d, 701.8, 102.2): the controller of the effect
    * chooses one permanent `filter` matches (a permanent on the battlefield) from the permanents each opponent still in the game controls, in turn order (a `choosePermanent` decision
    * of purpose 'effect', exactly one), asked of the controller and not of the opponent; nothing is asked for an opponent with no candidate. Then every permanent chosen is destroyed
    * together. `filter` names what a permanent is, with no controller (the opponent is the player the choice is for). Works for any number of opponents. See rules/choose-each.ts.
    */
-  | { readonly kind: 'chooseOnePerOpponentDestroy'; readonly filter: ObjectFilter }
+  | {
+      readonly kind: 'chooseOnePerOpponentDestroy';
+      readonly filter: ObjectFilter;
+      /**
+       * "For each opponent, choose a creature with the greatest power among creatures that player controls. Destroy those creatures." (Highcliff Felidar, CR 608.2d, 701.8, 208.1): the
+       * choice for each opponent is limited to the permanents `filter` matches that have the greatest value of this stat among that opponent's (the controller chooses among the tied).
+       */
+      readonly greatest?: 'power' | 'toughness' | 'manaValue';
+    }
   /**
    * "For each permanent chosen this way, its controller may exile it." (Disorienting Choice; CR 608.2d, 101.4, 701.13): `objects` is a target slot (the permanents chosen as the spell was cast); each
    * of them that is still a legal target and on the battlefield is offered to the player who controls it now, which of them that player exiles (a `choosePermanent` decision of purpose 'effect',
