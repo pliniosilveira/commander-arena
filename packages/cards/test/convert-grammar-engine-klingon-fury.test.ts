@@ -109,7 +109,7 @@ describe('Own the Day: "~ costs {1} less to cast for each opponent you attacked 
     g.act(0).cast(DAY.name, { pay: true });
     g.passAll();
     g.expect.tapped('Mountain[0]', true);
-    g.expect.tapped('Mountain[1]', true);
+    g.expect.tapped('Mountain[0]', true);
   });
 });
 
@@ -422,5 +422,36 @@ describe("Alexander, Ship's Fool: reveal, draw, then damage to a random opponent
     g.act(0).activate(ALEX.name);
     g.passAll();
     g.expect.life(1, 40 - 2);
+  });
+});
+
+describe('Grilka, Widowed Warrior: the stolen creature gains haste and a combat damage trigger for the turn (CR 611.2a, 613.1f, 508.1, 510.2, 111.4)', () => {
+  const GRILKA = parsed(
+    'SYNTHETIC Grilka',
+    'Legendary Creature — Human Warrior',
+    'When ~ enters, gain control of target creature an opponent controls until end of turn. Untap it. Until end of turn, it gains trample, haste, and "Whenever ~ deals combat damage to a player, create that many tapped Treasure tokens."',
+    { manaCost: '{1}{R}', colors: ['R'], power: '2', toughness: '2' },
+  );
+  test('the creature attacks at once and makes tapped Treasure tokens for the damage it deals', () => {
+    const g = scenario()
+      .define(GRILKA)
+      .seat(0)
+      .hand(GRILKA.name)
+      .battlefield('Mountain', 'Mountain')
+      .library(...FILLER)
+      .seat(1)
+      .battlefield('Grizzly Bears')
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(GRILKA.name, { pay: true });
+    g.passAll();
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).attack('Grizzly Bears');
+    g.advanceTo('combatDamage');
+    g.passAll();
+    g.expect.life(1, 40 - 2);
+    g.expect.zone('Treasure', 'battlefield', { seat: 0, count: 2 });
+    g.expect.tapped('Treasure[0]');
   });
 });

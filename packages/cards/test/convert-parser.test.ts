@@ -1550,6 +1550,7 @@ describe('unmatched abilities', () => {
       'effect.parley-investigate',
       'effect.each-player-reveals-top-then-draws',
       'effect.damage-random-opponent-greatest-revealed',
+      'effect.lead-it-gains-keywords-and-ability',
       'effect.becomes-artifact-creature-permanently',
       'effect.have-become-artifact-creature-permanently',
       'effect.becomes-creature-type-permanently',
