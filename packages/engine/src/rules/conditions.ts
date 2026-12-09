@@ -536,6 +536,11 @@ export function evaluateCondition(
         );
       });
     }
+    case 'playerAttackedYouLastTurn':
+      // CR 508.6 (Avenge): the players each other player attacked in the last turn they took (`rolledAttackedLastTurn`, kept as that turn ends).
+      return Object.entries(state.attackedLastTurn ?? {}).some(
+        ([seat, attacked]) => Number(seat) !== ctx.controller && attacked.includes(ctx.controller),
+      );
     case 'controlsGreatest': {
       // D-139: among the permanents that match, the largest value of the stat; the condition's controller controls one that
       // has it (a tie counts for each tied permanent). A permanent with no such stat is left out.

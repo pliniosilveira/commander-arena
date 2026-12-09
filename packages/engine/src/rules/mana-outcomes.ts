@@ -75,6 +75,8 @@ export function spendRestrictionOf(
   if (only.commander === true) return { kind: 'spellMatch', commander: true };
   // Issue 115 (Corrupted Crossroads, CR 106.6, 702.114a): "Spend this mana only to cast a spell with devoid".
   if (only.devoid === true) return { kind: 'spellMatch', devoid: true };
+  // CR 106.6, 205.4a (Plaza of Heroes): "Spend this mana only to cast a legendary spell".
+  if (only.legendary === true) return { kind: 'spellMatch', legendary: true };
   // CR 106.6, 107.3 (Elementalist's Palette): "Spend this mana only on costs that contain {X}".
   if (only.xCost === true) return { kind: 'xCost' };
   // CR 106.6, 701.40b (Overgrown Zealot): "Spend this mana only to turn permanents face up".
