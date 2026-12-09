@@ -3,12 +3,14 @@
  * says when it can't be cast. It is checked wherever the engine decides whether a card can be cast, so a cast of any kind (from the hand,
  * the command zone, with an alternative cost, for free as an effect resolves) obeys it: "can't" beats "can" (CR 101.2).
  */
+
 import type { SeatId } from '../ids';
 import { definitionOf, printedCard } from '../state/ops';
 import type { GameObject, GameState, StackData } from '../state/types';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
 import { derive } from './derive';
+import { printedFaceOf } from './layouts';
 import { castIsLocked } from './player-lock';
 import { mayHaveStatic } from './printed-statics';
 import { matchesFilter } from './select';
@@ -107,7 +109,8 @@ export function castForbiddenByOwnAbility(
   spell: GameObject,
 ): boolean {
   const card = printedCard(spell);
-  const face = card === null ? undefined : definitionOf(state, card).faces[spell.face];
+  const face =
+    card === null ? undefined : (printedFaceOf(definitionOf(state, card), spell) ?? undefined);
   if (face === undefined) return false;
   if (legendarySpellWithoutLegend(state, seat, face)) return true;
   return face.abilities.some(

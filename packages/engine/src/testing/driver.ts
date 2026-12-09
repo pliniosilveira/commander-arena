@@ -287,7 +287,8 @@ export function createDriver(initial: GameState, options: DriverOptions = {}): S
     };
     const tries: TryVerbs = {
       playLand: (card, o) => tryApply(seat, playLandAction(ctx, seat, card, o?.face)),
-      cast: (card, o) => tryApply(seat, castAction(ctx, seat, card, o?.alternative, o?.face)),
+      cast: (card, o) =>
+        tryApply(seat, castAction(ctx, seat, card, o?.alternative, o?.face, undefined, o?.fused)),
       tapForMana: (card, o) => tryApply(seat, tapAction(ctx, seat, card, o)),
       activate: (card, o) => tryApply(seat, activateAction(ctx, seat, card, o?.ability)),
       suspend: (card) => tryApply(seat, specialAction(ctx, seat, 'suspend', card)),
@@ -306,7 +307,7 @@ export function createDriver(initial: GameState, options: DriverOptions = {}): S
       seat,
       playLand: (card, o) => run(playLandAction(ctx, seat, card, o?.face)),
       cast(card, o: CastOptions = {}) {
-        apply(seat, castAction(ctx, seat, card, o.alternative, o.face, o.permanentType));
+        apply(seat, castAction(ctx, seat, card, o.alternative, o.face, o.permanentType, o.fused));
         const h = handle();
         if (o.modes !== undefined && state.casting?.stage === 'modes') h.modes(...o.modes);
         if (o.kicked !== undefined && state.casting?.stage === 'kicker') h.kicker(o.kicked);

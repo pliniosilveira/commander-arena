@@ -19,6 +19,7 @@ import {
 } from './rules/alt-costs';
 import { derive } from './rules/derive';
 import { entersChoice, entersOptions } from './rules/enters';
+import { hasFuse } from './rules/layouts';
 import { faceOf } from './rules/legality';
 import { cardsOf, isCommanderCardId, meldCardsIssue } from './rules/melded';
 import { modalOfObject } from './rules/modes';
@@ -283,6 +284,18 @@ export function checkInvariants(state: GameState): string[] {
         state.cards[obj.copyOf] === undefined
       ) {
         problems.push(`${id} is a copy of a spell but is not a spell on the stack with no card`);
+      }
+    }
+    // CR 702.102a: only a spell on the stack is fused, and it is a card or a copy of a split card with Fuse.
+    if (obj.fused === true) {
+      const card = printedCard(obj);
+      if (
+        obj.zone !== 'stack' ||
+        obj.stack?.kind !== 'spell' ||
+        card === null ||
+        !hasFuse(definitionOf(state, card))
+      ) {
+        problems.push(`${id} is fused but is not a spell of a split card with Fuse`);
       }
     }
     // CR 708.2, 708.6 (D-308): a face-down object is a card on the battlefield (or phased out), and its label is its own among the face-down permanents.

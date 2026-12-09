@@ -2,19 +2,21 @@
  * The face of a spell and the target slots of a spell or ability on the stack (CR 601.2c, 113.7a), apart from `rules/legality.ts` (which re-exports them) so that the code that
  * reads "a permanent that spell could target" (`rules/copy-candidates.ts`, read by conditions) does not import the legality of casting, which reads conditions itself.
  */
+
 import type { TargetSpec } from '../ast/types';
 import type { CardFace } from '../cards/definition';
 import { definitionOf, printedCard } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { auraTargetSpec, BESTOW_TARGET_SPEC } from './attach';
 import { castInOwnMainPhase } from './cast-phase';
+import { printedFaceOf } from './layouts';
 import { chosenModeSpecs, modalOfAbility, modalOfSpellText } from './modes';
 
 export function faceOf(state: GameState, obj: GameObject): CardFace | null {
   // A copy of a spell has the face it copies (CR 707.10, D-129).
   const card = printedCard(obj);
   if (card === null) return null;
-  return definitionOf(state, card).faces[obj.face] ?? null;
+  return printedFaceOf(definitionOf(state, card), obj);
 }
 
 /**

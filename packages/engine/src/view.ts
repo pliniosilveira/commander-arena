@@ -2,6 +2,7 @@
  * Hidden information (SPEC 4.2): `getView(state, seat)` returns only what that seat may know.
  * No opponent hand contents, no library order. The AI only ever receives views.
  */
+
 import type {
   Cost,
   DungeonId,
@@ -28,6 +29,7 @@ import { turnUpSymbols } from './rules/face-down-legality';
 import { goadersOf } from './rules/goad';
 import { INHERENT_TEXT, inherentName } from './rules/inherent';
 import { keywordsOf } from './rules/keywords';
+import { printedFaceOf } from './rules/layouts';
 import { loyaltyLimitReached } from './rules/loyalty';
 import { isSummoningSick, wouldBeSummoningSick } from './rules/mana-engine';
 import { landManaTypes } from './rules/mana-outcomes';
@@ -396,6 +398,8 @@ export interface ObjectView {
    * stack (CR 709.4). Absent for a single-faced card and for a token.
    */
   readonly face?: number;
+  /** True on a split spell cast fused (CR 702.102a): it has the combined characteristics of both halves while `face` stays 0. */
+  readonly fused?: true;
   /**
    * Every face of such a card, in definition order, for the preview panel and a face chooser: each
    * face's printed characteristics (name, mana cost, colors, type line, power, toughness, rules
@@ -718,7 +722,7 @@ function castCostFields(
 } {
   if (obj.card === null || obj.zone === 'battlefield') return {};
   const castCost = castCostOf(state, obj);
-  const face = definitionOf(state, obj.card).faces[obj.face];
+  const face = printedFaceOf(definitionOf(state, obj.card), obj);
   const commanderTaxLife =
     obj.zone === 'command' && face?.commanderTaxLife !== undefined
       ? face.commanderTaxLife * (state.commanderCasts[obj.card] ?? 0)
@@ -1014,9 +1018,10 @@ function objectView(state: GameState, id: ObjectId, viewer: SeatId): ObjectView 
       ? {}
       : {
           modes: obj.stack.chosenModes,
-          modeTexts: (modalOfObject(obj, def?.faces[obj.face]?.spell)?.modes ?? []).map(
-            (m) => m.text,
-          ),
+          modeTexts: (
+            modalOfObject(obj, (def == null ? undefined : printedFaceOf(def, obj))?.spell)?.modes ??
+            []
+          ).map((m) => m.text),
         }),
     ...(obj.chosen === undefined ? {} : { chosen: obj.chosen }),
     // The secret choice is the chooser's own until it is revealed (CR 701.20a).
@@ -1035,6 +1040,7 @@ function objectView(state: GameState, id: ObjectId, viewer: SeatId): ObjectView 
     ...(down === null && def !== null && def.faces.length > 1 && def.layout !== 'meld'
       ? {
           face: obj.face,
+          ...(obj.fused === true ? { fused: true as const } : {}),
           layout: def.layout,
           faces: def.faces.map(({ abilities: _abilities, spell: _spell, ...printed }) => printed),
         }

@@ -239,6 +239,7 @@ function isOffered(options: readonly PriorityOption[], action: Action): boolean 
         o.object === action.object &&
         o.alternative === action.alternative &&
         (o.face ?? 0) === (action.face ?? 0) &&
+        (o.fused === true) === (action.fused === true) &&
         sameType(o.permanentType, action.permanentType)
       );
     }
@@ -1094,6 +1095,7 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
             false,
             {},
             action.permanentType,
+            action.fused === true,
           );
         case 'suspend':
         case 'foretell':

@@ -114,14 +114,31 @@ describe('what the engine reports about a split card, as the player is told it',
     expect(imported.support.unparsed.map((u) => u.face)).toEqual([1]);
   });
 
-  test('Fuse is refused, by its line (CR 702.102)', () => {
+  test('Fuse is read as the keyword of a plain split card (CR 702.102a)', () => {
     const fuse = (text: string) => ({
       ...singe,
       oracleText: `${text}\nFuse (You may cast one or both halves of this card from your hand.)`,
     });
     const imported = parse(multi('split', [fuse(singe.oracleText), mend], ['W', 'R']));
+    expect(imported.support.reasons).toEqual([]);
+    expect(imported.support.status).toBe('supported');
+  });
+
+  test('Fuse on a half that is not an instant or a sorcery is refused', () => {
+    const imported = parse(
+      multi(
+        'split',
+        [
+          {
+            ...singe,
+            oracleText: `${singe.oracleText}\nFuse (You may cast one or both halves of this card from your hand.)`,
+          },
+          { ...mend, typeLine: 'Enchantment', oracleText: 'You gain 4 life.' },
+        ],
+        ['W', 'R'],
+      ),
+    );
     expect(imported.support.status).toBe('unsupported');
-    expect(imported.support.reasons.join('\n')).toMatch(/Fuse/);
   });
 
   test('Aftermath is read as the keyword of its half (CR 702.127a)', () => {

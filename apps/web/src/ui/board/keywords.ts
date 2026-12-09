@@ -101,6 +101,8 @@ const LABELS: Readonly<Record<string, readonly [short: string, full: string]>> =
   retrace: ['Rtr', 'Retrace'],
   jumpStart: ['JmS', 'Jump-start'],
   aftermath: ['Aft', 'Aftermath'],
+  // CR 702.102a: Fuse, both halves of a split card cast from the hand.
+  fuse: ['Fus', 'Fuse'],
   // Ascend on a permanent (D-264, CR 702.131b).
   ascend: ['Asc', 'Ascend'],
   soulbond: ['Sbd', 'Soulbond'],

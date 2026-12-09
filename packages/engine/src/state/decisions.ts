@@ -52,6 +52,8 @@ export type PriorityOption =
       readonly object: ObjectId;
       readonly alternative?: CastAlternativeKind;
       readonly face?: number;
+      /** CR 702.102a (Fuse): the option that casts both halves of a split card with Fuse from the hand as one spell; it has no `face`. */
+      readonly fused?: true;
       /**
        * A card cast from the graveyard by `playFromGraveyardEachType` that has more than one permanent type still free (an artifact creature) has one option for each: the type the
        * spell is cast as, whose slot it uses. Absent for every other cast. An action that leaves it out lets the engine choose.

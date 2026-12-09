@@ -357,6 +357,8 @@ export function castAction(
   alternative?: CastAlternativeKind,
   face?: number,
   permanentType?: CardType,
+  /** CR 702.102a: cast both halves of a split card with Fuse. */
+  fused?: boolean,
 ): Action {
   const zones: readonly Zone[] =
     alternative === 'flashback' ||
@@ -393,7 +395,7 @@ export function castAction(
     kind: 'castSpell',
     object: obj.id,
     ...(alternative === undefined ? {} : { alternative }),
-    ...faceField(ctx, obj, face),
+    ...(fused === true ? { fused: true as const } : faceField(ctx, obj, face)),
     ...(permanentType === undefined ? {} : { permanentType }),
   };
 }
@@ -469,7 +471,15 @@ export function specToAction(ctx: RefContext, seat: SeatId, spec: ActionSpec): A
   if (spec === 'pass') return { kind: 'pass' };
   if ('playLand' in spec) return playLandAction(ctx, seat, spec.playLand, spec.face);
   if ('cast' in spec)
-    return castAction(ctx, seat, spec.cast, spec.alternative, spec.face, spec.permanentType);
+    return castAction(
+      ctx,
+      seat,
+      spec.cast,
+      spec.alternative,
+      spec.face,
+      spec.permanentType,
+      spec.fused,
+    );
   if ('activate' in spec) return activateAction(ctx, seat, spec.activate, spec.ability);
   if ('suspend' in spec) return specialAction(ctx, seat, 'suspend', spec.suspend);
   if ('foretell' in spec) return specialAction(ctx, seat, 'foretell', spec.foretell);

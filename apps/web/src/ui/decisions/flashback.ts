@@ -32,6 +32,8 @@ export function castAction(option: CastOption): Extract<Action, { kind: 'castSpe
     object: option.object,
     ...(option.alternative === undefined ? {} : { alternative: option.alternative }),
     ...(option.face === undefined ? {} : { face: option.face }),
+    // CR 702.102a (Fuse): the option that casts both halves of a split card.
+    ...(option.fused === true ? { fused: true as const } : {}),
     // `playFromGraveyardEachType`: the permanent type the card is cast as, one option for each (Muldrotha).
     ...(option.permanentType === undefined ? {} : { permanentType: option.permanentType }),
   };

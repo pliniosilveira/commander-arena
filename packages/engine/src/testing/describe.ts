@@ -51,7 +51,7 @@ export function describeAction(state: GameState, action: Action): string {
     case 'playLand':
       return `${action.kind} ${named(action.object)}${action.face ? ` (face ${action.face})` : ''}`;
     case 'castSpell':
-      return `castSpell ${named(action.object)}${action.alternative ? ` (${action.alternative})` : ''}${action.face ? ` (face ${action.face})` : ''}`;
+      return `castSpell ${named(action.object)}${action.alternative ? ` (${action.alternative})` : ''}${action.face ? ` (face ${action.face})` : ''}${action.fused ? ' (fused)' : ''}`;
     case 'bringCompanion':
       return 'bringCompanion';
     case 'suspend':

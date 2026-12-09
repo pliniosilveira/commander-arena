@@ -4,11 +4,13 @@
  * the permanent's controller. `moveObject` (zones.ts) asks `opponentGraveyardReplacement` for every move to a graveyard of a card, so destruction, mill, discard, a spell that
  * resolves and the rest are all covered. A replacement is read from the battlefield as the event begins (CR 614.12); the oldest permanent's applies when several do (CR 616.1, `docs/ROADMAP.md`).
  */
+
 import type { SeatId } from '../ids';
 import { definitionOf } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
 import { derive } from './derive';
+import { printedFaceOf } from './layouts';
 import { manaSpentOf } from './mana-spent';
 
 /** The counter the card is exiled with, or null when no permanent replaces it going to its owner's graveyard. */
@@ -62,7 +64,7 @@ export function exilesItselfInsteadOfEntering(
  */
 export function exilesItselfInsteadOfGraveyard(state: GameState, obj: GameObject): boolean {
   if (obj.card === null) return false;
-  const printed = definitionOf(state, obj.card).faces[obj.face];
+  const printed = printedFaceOf(definitionOf(state, obj.card), obj);
   if (
     printed?.abilities.some(
       (a) => a.kind === 'replacement' && a.replacement.kind === 'exileInsteadOfGraveyard',

@@ -3,10 +3,12 @@
  * for Multikicker, 1 for Kicker paid once, 0 for none. Read from the object, which is the spell on the
  * stack or the permanent that remembers it, or its last-known information once it has left (CR 113.7a).
  */
+
 import type { Ability } from '../ast/types';
 import type { ManaSymbol } from '../mana/types';
 import { definitionOf, printedCard } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
+import { printedFaceOf } from './layouts';
 
 export function timesKickedOf(obj: GameObject | null): number {
   if (obj === null) return 0;
@@ -27,7 +29,8 @@ export function kickedWith(
 ): boolean {
   // The face as `faceOf` reads it (a copy of a spell has the face it copies); not imported from `legality.ts`, which imports this module.
   const card = printedCard(obj);
-  const face = card === null ? undefined : definitionOf(state, card).faces[obj.face];
+  const face =
+    card === null ? undefined : (printedFaceOf(definitionOf(state, card), obj) ?? undefined);
   const abilities: readonly Ability[] = face?.abilities ?? obj.token?.abilities ?? [];
   let costs: readonly (readonly { readonly kind: string }[])[] = [];
   for (const a of abilities) {
