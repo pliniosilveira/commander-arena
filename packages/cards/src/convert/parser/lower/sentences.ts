@@ -3997,7 +3997,7 @@ export const COMBAT_DAMAGE_UNTIL_NEXT_TURN_NEEDS: readonly FeatureRef[] = [
  */
 function lowerCombatDamageUntilNextTurn(
   sentence: IrSentence,
-  those: 'one' | 'several',
+  those: 'one' | 'several' | 'perOpponent',
   i: number,
   steps: Step[],
   ctx: LowerContext,
@@ -4022,7 +4022,10 @@ function lowerCombatDamageUntilNextTurn(
     return stop(refuse(sentence));
   }
   const max = slot.max ?? 1;
-  if (those === 'several' ? max < 2 : max !== 1) return stop(refuse(sentence));
+  // Kang Dynasty: "any of those creatures" is the creatures a slot with a target for each opponent chose (`onePerOpponent`), and the damage is to a player.
+  if (those === 'perOpponent') {
+    if (slot.onePerOpponent !== true) return stop(refuse(sentence));
+  } else if (those === 'several' ? max < 2 : max !== 1) return stop(refuse(sentence));
   const before = ctx.targets.length;
   const inner = lowerClauses(sentence.clauses, ctx);
   if (!inner.ok) return stop(inner);
@@ -4031,7 +4034,7 @@ function lowerCombatDamageUntilNextTurn(
   const effect: Effect = {
     kind: 'delayedCombatDamage',
     objects: { kind: 'target', id: slot.id },
-    to: 'any',
+    ...(those === 'perOpponent' ? {} : { to: 'any' as const }),
     until: 'yourNextTurn',
     effect: oneEffect(inner.value),
   };

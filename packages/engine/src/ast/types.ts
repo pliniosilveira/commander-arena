@@ -605,6 +605,13 @@ export type Amount =
    */
   | { readonly kind: 'cardsDrawnThisTurn' }
   /**
+   * "For each card you've discarded this turn" (Living Laser; CR 701.9a, 608.2h): the number of cards the controller of the spell or ability has discarded this turn
+   * (`TurnLog.discards`: every discard counts, a card exiled by madness, CR 702.35a, included; a card put into a graveyard any other way does not), counted as the instruction
+   * runs, so a card discarded by an earlier instruction of the same resolution counts. Not valid in a static ability, a trigger's subject or a characteristic-defining ability:
+   * nothing refreshes a layer effect when a card is discarded.
+   */
+  | { readonly kind: 'cardsDiscardedThisTurn' }
+  /**
    * "For each creature that attacked this turn" (Rowdy Research; CR 508.1, 601.2f): the number of different creatures that were declared as attackers this turn by any player, in any combat
    * phase (a creature that attacked twice counts once; one put onto the battlefield attacking was never declared, CR 508.4; one that has since left the battlefield still counts), read from
    * `TurnLog.attackedWith`. Read as the amount is evaluated (a cost reduction reads it as the cost is determined). Not for a static ability's power or toughness.

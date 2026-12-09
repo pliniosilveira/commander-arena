@@ -707,6 +707,18 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
         those: (m[1]?.toLowerCase() === 'that creature' ? 'one' : 'several') as 'one' | 'several',
       }),
     ),
+    // Kang Dynasty (CR 603.7, 603.7c, 510.2, 500.1, 115.1): "Until your next turn, whenever any of those creatures deals combat damage to a player, ": a delayed ability for each creature the
+    // slot before it chose with one target for each opponent, until the next turn of the controller.
+    map(
+      literal(
+        'until your next turn, whenever any of those creatures deals combat damage to a player, ',
+      ),
+      () => ({
+        step: 'combatDamageUntilNextTurn' as const,
+        whose: 'you' as const,
+        those: 'perOpponent' as const,
+      }),
+    ),
     // Love on the Battlefield (CR 603.7, 603.7c, 510.2): "Whenever either of those creatures deals combat damage to a player this combat, ": the creatures an attack batch trigger
     // named, for the combat; the creature that dealt the damage is the subject (`triggerSubject`) of what the sentence does.
     map(

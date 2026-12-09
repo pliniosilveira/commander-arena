@@ -761,6 +761,8 @@ export type IrAmount =
     }
   // "for each card you've drawn this turn" (Feather deck group 1, D-450, CR 121.1): the cards the controller has drawn so far this turn
   | { readonly kind: 'cardsDrawnThisTurn'; readonly span: Span }
+  // "for each card you've discarded this turn" (Living Laser, CR 701.9a): the cards the controller has discarded so far this turn
+  | { readonly kind: 'cardsDiscardedThisTurn'; readonly span: Span }
   // "for each creature that attacked this turn" (Rowdy Research, CR 508.1): the different creatures declared as attackers this turn
   | { readonly kind: 'creaturesAttackedThisTurn'; readonly span: Span }
   // "the number of opponents you attacked this turn" (Korok, Liberated Rage, CR 508.1b, 508.6): the different opponents attacked as players this turn
@@ -2122,7 +2124,7 @@ export interface IrSentence extends IrNode {
      * card": a delayed ability for each creature the target slot before it chose, until the next turn of the controller. `those` is `several` for "either of those creatures" and `one` for
      * "that creature": the lowering finds the target slot it names, of up to that many creatures.
      */
-    readonly those?: 'one' | 'several';
+    readonly those?: 'one' | 'several' | 'perOpponent';
     /**
      * `combatDamageThatCreatureTurn` (Hunter's Insight; CR 603.7, 603.7c, 514.2): "Choose target creature you control. Whenever that creature deals combat damage to a player or planeswalker this
      * turn, draw that many cards.": a delayed ability for the turn about the creature the one target slot before it chose.
@@ -3409,6 +3411,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'enteredThisTurn',
   'diedThisTurn',
   'cardsDrawnThisTurn',
+  'cardsDiscardedThisTurn',
   'creaturesAttackedThisTurn',
   'opponentsAttackedThisTurn',
   'energyPaidOrLostThisTurn',

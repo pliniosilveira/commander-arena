@@ -96,6 +96,8 @@ export const FOR_EACH_AMOUNTS = [
   'amount.for-each-nontoken-destroyed',
   // Feather deck group 1 (D-450): the cards the controller has drawn this turn.
   'amount.for-each-card-drawn',
+  // Living Laser (CR 701.9a): the cards the controller has discarded this turn.
+  'amount.for-each-card-discarded',
   // Issue 145 (Aetherflux Reservoir): the spells the controller has cast this turn.
   'amount.for-each-spell-cast',
   'amount.for-each-spell-color',

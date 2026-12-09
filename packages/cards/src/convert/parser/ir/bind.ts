@@ -475,6 +475,9 @@ class Binder {
             (a.groupLine !== true || /^those /iu.test(noun.filter.raw.trim())) &&
             (a.tokens !== true || pronoun.each === true) &&
             (a.noun.plural ||
+              // Kang Dynasty (CR 115.1, 608.2c): "For each opponent, tap up to one target creature that player controls. Goad those creatures": the one slot takes a target for each opponent,
+              // and "those creatures" are the ones it chose.
+              (a.noun.perOpponent === true && /^those /iu.test(noun.filter.raw.trim())) ||
               (a.noun.det === 'each' && /^(?:each of )?those /iu.test(noun.filter.raw.trim()))),
         );
         break;

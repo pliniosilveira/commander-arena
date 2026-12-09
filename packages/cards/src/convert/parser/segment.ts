@@ -1441,6 +1441,13 @@ const NAMED_TOKEN_ENTERS_TAPPED_ATTACKING = /^[^.]+ enters tapped and attacking\
 const CREATE_COPY_TOKEN = /(?:^|, )create a token that['’]s a copy of [^.]*\.$/i;
 const TOKEN_ENTERS_TAPPED_ATTACKING_THAT_PLAYER =
   /^the token enters tapped and attacking that player\.$/i;
+/**
+ * "For each card you've discarded this turn, create a token that's a copy of ~, except the token isn't legendary. The tokens enter tapped and attacking." (Living Laser, CR 508.4, 110.5b):
+ * the second sentence says how the copies of the first enter, so the two are one instruction (`effect.for-each-create`).
+ */
+const FOR_EACH_CREATE_COPY_TOKEN =
+  /(?:^|, )for each [^.,]*, create a token that['’]s a copy of [^.]*\.$/i;
+const TOKENS_ENTER_TAPPED_ATTACKING = /^the tokens enter tapped and attacking\.$/i;
 const TOKENS_HAVE_QUOTED_ABILITY = /^they have ["“].*["”]\.?$/i;
 /**
  * "At the beginning of the next end step, if any of those cards remain exiled, put them into your graveyard, then create a 0/1 colorless Eldrazi Spawn creature token for each card put
@@ -2216,6 +2223,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, CREATE_TOKENS) && said(b, TOKENS_HAVE_QUOTED_ABILITY)) ||
         (said(a, CREATE_NAMED_TOKEN) && said(b, NAMED_TOKEN_ENTERS_TAPPED_ATTACKING)) ||
         (said(a, CREATE_COPY_TOKEN) && said(b, TOKEN_ENTERS_TAPPED_ATTACKING_THAT_PLAYER)) ||
+        (said(a, FOR_EACH_CREATE_COPY_TOKEN) && said(b, TOKENS_ENTER_TAPPED_ATTACKING)) ||
         (said(a, LOOK_AT_DEFENDERS_HAND) && said(b, PUT_CREATURE_FROM_IT_ATTACKING)) ||
         (said(a, DELAYED_TOKENS_FOR_EACH_GRAVEYARD) && said(b, THOSE_TOKENS_HAVE_QUOTED_ABILITY)) ||
         (said(a, CREATE_TOKEN_FOR_EACH) && said(b, THOSE_TOKENS_HAVE_QUOTED_ABILITY)) ||

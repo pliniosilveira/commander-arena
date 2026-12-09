@@ -70,6 +70,7 @@ export function discardOne(
           ...moved.state,
           turnLog: {
             ...moved.state.turnLog,
+
             discardedOrFromLibrary: [
               ...(moved.state.turnLog.discardedOrFromLibrary ?? []),
               moved.newObject,
