@@ -1123,7 +1123,8 @@ export function lowerAmount(
       // CR 608.2c (issue 144): "for each card put into your graveyard this way": the cards the move to the graveyard before it moved.
       const blocked = needs('movedCount');
       if (blocked !== null) return blocked;
-      if (ctx.lastEffectKind !== 'moveToZone')
+      // Dihada: after a reveal whose rest went into the graveyard, `moved` names exactly those cards (`lookAtTop.movedIsRest`).
+      if (ctx.lastEffectKind !== 'moveToZone' && !ctx.lastLookRestMoved)
         return { ok: false, needs: [], at: amount.span, rule };
       return { ok: true, value: { kind: 'movedCount' }, rule };
     }

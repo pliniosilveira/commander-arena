@@ -619,7 +619,10 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     case 'playsCard': {
       // "Whenever you play a card with two or more card types" (Death Toll deck, group D, CR 305.1, 601.2, 205.2a): the player is the controller of the ability.
       // Urianger Augurelt: "you play a land from exile or cast a spell from exile" names no number of card types, only the zone.
-      if (t.actor?.det !== 'you' || (t.atLeast === undefined && t.fromExile !== true)) {
+      if (
+        t.actor?.det !== 'you' ||
+        (t.atLeast === undefined && t.fromExile !== true && t.legendary !== true)
+      ) {
         return failure(t);
       }
       const blocked = missingFeatures(['trigger:playsCard']);
@@ -629,6 +632,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
             kind: 'playsCard',
             ...(t.atLeast === undefined ? {} : { minCardTypes: t.atLeast }),
             ...(t.fromExile === true ? { fromExile: true as const } : {}),
+            ...(t.legendary === true ? { legendary: true as const } : {}),
           });
     }
     case 'exploits': {

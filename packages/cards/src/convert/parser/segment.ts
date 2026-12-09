@@ -1165,6 +1165,12 @@ const PUT_HAND_REST_GRAVEYARD =
  */
 const PUT_ONE_OTHER_GRAVEYARD =
   /^put one of them into your hand and the other into your graveyard\.$/i;
+/**
+ * "Reveal the top four cards of your library. Put any number of legendary cards from among them into your hand and the rest into your graveyard." (Dihada, Binder of Wills, CR 701.20a,
+ * 608.2d): the second sentence says what is done with the cards the first one reveals, so the two are one instruction (`effect.reveal-put-any-hand-rest-graveyard`).
+ */
+const PUT_ANY_NUMBER_HAND_REST_GRAVEYARD =
+  /^put any number of legendary cards from among them into your hand and the rest into your graveyard\.$/i;
 const PUT_ONE_PILE =
   /^put one pile into your hand and the other (?:into your graveyard|on the bottom of your library in any order)\.$/i;
 /**
@@ -2224,6 +2230,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, REVEAL_THE_TOP) && said(b, PUT_ALL_FROM_AMONG)) ||
         (said(a, REVEAL_THE_TOP) && said(b, PUT_UP_TO_TOTAL_SACRIFICED)) ||
         (said(a, REVEAL_TOP_LEAD) && said(b, PUT_ALL_REVEALED_HAND)) ||
+        (said(a, REVEAL_TOP_LEAD) && said(b, PUT_ANY_NUMBER_HAND_REST_GRAVEYARD)) ||
         (said(a, CHOOSE_PER_PLAYER_GRAVEYARD) && said(b, PUT_THOSE_CARDS_ONTO)) ||
         (said(a, CHOOSE_TARGET_CREATURE) && said(b, WHEN_THAT_CREATURE_DIES_RETURN)) ||
         (said(a, OPPONENTS_CHOOSE_GRAVEYARD_CARD) && said(b, RETURN_EACH_CARD_CHOSEN)) ||

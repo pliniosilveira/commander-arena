@@ -62,6 +62,7 @@ import { HOFRI_STATIC_RULES } from './hofri';
 import { JESKAI_FLASHBACK_STATIC_RULES } from './jeskai-flashback';
 import { KOPALA_STATIC_RULES } from './kopala';
 import { KORVOLD_STATIC_RULES } from './korvold';
+import { LEGENDS_LEGACY_STATIC_RULES } from './legends-legacy';
 import { LIMIT_BREAK_G4_STATIC_RULES } from './limit-break-g4';
 import { LINKED_EXILE_PLAY_STATIC_RULES } from './linked-exile-play';
 import { MANA_COST_KEYWORD_GRANT_STATIC_RULES } from './mana-cost-keyword-grant';
@@ -159,6 +160,8 @@ export const STATIC_RULES = [
   ...MANA_COST_KEYWORD_GRANT_STATIC_RULES,
   // Blood Rites deck (issue 135, Radiant Destiny): "Creatures you control of the chosen type get +1/+1. As long as you have the city's blessing, they also have vigilance.", before `static.permanents`, which reads its first sentence.
   ...GROUP_CONDITIONAL_ALSO_STATIC_RULES,
+  // Legends' Legacy deck (issue 165, Tenza, Godo's Maul): "Equipped creature gets +1/+1. As long as it's legendary, it gets an additional +2/+2. ...", before `static.attached`, which reads its first sentence.
+  ...LEGENDS_LEGACY_STATIC_RULES,
   ...GRANT_STATIC_RULES,
   // Multiclass Baldric: "Equipped creature has lifelink if you control a Cleric, deathtouch if ...", "As long as you have a full party, prevent all damage that would be dealt to equipped creature."
   ...ATTACHED_CONDITION_STATIC_RULES,

@@ -49,7 +49,8 @@ export const FOR_EACH = family<IrAmount>('amount', {
   ],
 });
 
-const SINGULAR_SUBJECTS = ['noun.self', 'noun.attached-permanent'];
+// Heroes' Podium (issue 165, CR 613.4c): "Each legendary creature you control gets +1/+1 for each other legendary creature you control."
+const SINGULAR_SUBJECTS = ['noun.self', 'noun.attached-permanent', 'noun.each-permanent'];
 const PLURAL_SUBJECTS = [
   'noun.plain-permanents',
   'noun.other-permanents',
@@ -142,6 +143,9 @@ export const STATIC_PT_COUNT = defineRule<IrStatic>({
     // CR 208.4b (Sword of the Squeak): the count names a base power or toughness, which the engine reads without the counted objects' counters and "+N/+N" effects.
     'Equipped creature gets +1/+1 for each creature you control with base power or toughness 1.',
     '~ gets +1/+1 for each creature you control with base power 1.',
+    // Heroes' Podium (issue 165, CR 613.4c): "each" in the singular, "other" read for each creature of the group.
+    'Each legendary creature you control gets +1/+1 for each other legendary creature you control.',
+    'Each creature you control gets +1/+0 for each artifact you control.',
   ],
   rejects: [
     '~ gets +1/+1 for each artifact you control',
@@ -163,6 +167,8 @@ export const STATIC_PT_COUNT = defineRule<IrStatic>({
     '~ gets +1/+1 for each burden counter on ~.',
     'Creatures you control get +1/+1.',
     'Target creature gets +1/+1 for each artifact you control.',
+    'Each creature you control get +1/+1 for each artifact you control.',
+    'Each creatures you control gets +1/+1 for each artifact you control.',
   ],
   parse: countStatement('static.pt-count'),
 });
