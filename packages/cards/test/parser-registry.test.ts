@@ -1731,6 +1731,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.token-swap': asIs,
   'static.cant-have-counters': asIs,
   'static.cant-be-sacrificed': asIs,
+  'static.notes-exiled-mana-value': asIs,
+  'amount.greatest-noted': permanent((e) => `~'s power is ${e}.`),
   'static.room-abilities-trigger-again': asIs,
   'static.for-each-assign-as-unblocked': asIs,
   'static.attached-assign-as-unblocked': asIs,
@@ -2061,6 +2063,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.sacrificed-to-activate': permanent(
     (e) =>
       `Whenever you activate an ability of an artifact or creature that isn't a mana ability, if ${e}, you may copy that ability. You may choose new targets for the copy.`,
+  ),
+  // Verrak, Warped Sengir: the intervening "if" of the activation trigger, and its payment of life.
+  'condition.life-paid-to-activate': permanent(
+    (e) =>
+      `Whenever you activate an ability that isn't a mana ability, if ${e}, you may pay that much life again. If you do, copy that ability. You may choose new targets for the copy.`,
   ),
   // Issue 100 (Baral and Kari Zev): "you cast your first instant or sorcery spell each turn".
   'trigger.cast-first-of-kind': whenever,

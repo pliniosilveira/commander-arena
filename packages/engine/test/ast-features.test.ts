@@ -377,6 +377,7 @@ describe('the dimensions', () => {
       'playerProtection',
       'cantHaveCounters',
       'cantBeSacrificed',
+      'notesExiledManaValue',
       'roomAbilitiesTriggerAgain',
       'doubleTriggers',
       'cantCastThis',

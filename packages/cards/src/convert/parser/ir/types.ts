@@ -367,6 +367,8 @@ export interface IrFilter {
   readonly targets?: IrFilter;
   /** "from an artifact or enchantment source" (Green Slime, CR 113.7a): the source of the ability on the stack the filter names is an object this filter matches (the engine's `abilitySource`). */
   readonly abilitySource?: IrFilter;
+  /** "from another legendary source" (The Peregrine Dynamo, CR 113.7a): inside an `abilitySource`, the source is read in whatever zone it is (the engine's `anyZone`). */
+  readonly anyZone?: true;
   /** "that targets only a single creature you control" (issue 144, CR 115.9c): a spell whose chosen targets are one object of this kind, however many times it was chosen. */
   readonly targetsOnly?: IrFilter;
   /** "that targets you" (Siren Stormtamer, CR 115.1, 601.2c): a spell or ability with a chosen target that is the player the filter is read for ("you"). Only a member of a choice on the stack. */
@@ -763,6 +765,8 @@ export type IrAmount =
   | { readonly kind: 'energyCounters'; readonly span: Span }
   // "the number of creatures in your party" (CR 700.8): the party of the controller, up to one each of Cleric, Rogue, Warrior and Wizard
   | { readonly kind: 'partySize'; readonly span: Span }
+  // "the greatest number noted for it this turn" (Bell Borca, Spectral Sergeant, CR 604.3): the greatest of the numbers the permanent's own noting ability kept this turn
+  | { readonly kind: 'greatestNoted'; readonly span: Span }
   // "the number of instant and sorcery spells you've cast this turn" (Prismari deck group 1, D-638, CR 601.2i): the spells the controller has cast so far this turn, of the card types named.
   | {
       readonly kind: 'spellsCastThisTurn';
@@ -1129,6 +1133,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'costContainsX' }
     // "if one or more permanents were sacrificed to activate it" (Ashnod the Uncaring, CR 602.2b, 603.4): part of the event of the activation trigger, read by its lowering
     | { readonly kind: 'sacrificedToActivate' }
+    // "if life was paid to activate it" (Verrak, Warped Sengir, CR 602.2b, 119.4, 603.4): part of the event of the activation trigger, read by its lowering
+    | { readonly kind: 'lifePaidToActivate' }
     // "you control a commander" (CR 903.3d), stage P13; stage P29: "you control your commander" (`yours`, CR 903.3)
     | { readonly kind: 'controlCommander'; readonly yours?: true }
     // Stage P29 (D-133): "you have 30 or more life", "you have at least 7 life more than your starting life total"
@@ -2908,6 +2914,8 @@ export type IrStaticEffect =
   | { readonly kind: 'cantHaveCounters'; readonly counter: string }
   /** "This artifact can't be sacrificed." (CR 701.21a, 101.2; Hithlain Rope). The subject is `~`. */
   | { readonly kind: 'cantBeSacrificed' }
+  /** "Note the mana value of each card as it's put into exile." (Bell Borca, Spectral Sergeant; CR 202.3, 604.1). The subject is `~`. */
+  | { readonly kind: 'notesExiledManaValue' }
   /** "Room abilities of dungeons you own trigger an additional time." (Hama Pashar, Ruin Seeker; CR 603.2d, 309.4c). The subject is "room abilities", read only for its span. */
   | { readonly kind: 'roomAbilitiesTriggerAgain' }
   /**
@@ -3341,6 +3349,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'experienceCounters',
   'energyCounters',
   'partySize',
+  'greatestNoted',
   'spellsCastThisTurn',
   'greatestManaValueCast',
   'cardsToGraveyardThisTurn',

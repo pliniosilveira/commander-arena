@@ -472,6 +472,9 @@ function effectOf(
     case 'cantBeSacrificed':
       // CR 701.21a, 101.2: said of the permanent itself.
       return subject.kind === 'this' ? ok({ kind: 'cantBeSacrificed' }) : failure(at);
+    case 'notesExiledManaValue':
+      // CR 202.3 (Bell Borca, Spectral Sergeant): said of the permanent itself.
+      return subject.kind === 'this' ? ok({ kind: 'notesExiledManaValue' }) : failure(at);
     case 'cantHaveCounters':
       // CR 122.6, 101.2 (Hashaton deck group 3, D-380): the permanents the subject names can't have counters of the kind put on them: a group, `~` or the attached permanent.
       return subject.kind === 'filter' || subject.kind === 'this' || subject.kind === 'attached'
@@ -711,9 +714,11 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
           ? 'amount:lifeTotalOf'
           : effect.count.kind === 'partySize'
             ? 'amount:partySize'
-            : effect.count.kind === 'cardTypesAmong'
-              ? 'amount:cardTypesAmong'
-              : 'amount:countOf',
+            : effect.count.kind === 'greatestNoted'
+              ? 'amount:greatestNoted'
+              : effect.count.kind === 'cardTypesAmong'
+                ? 'amount:cardTypesAmong'
+                : 'amount:countOf',
       ];
     case 'grantKeyword':
       // D-186: riot is read by the engine from the group's static ability as a permanent enters, and listed as a keyword of its own.
@@ -919,6 +924,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:cantHaveCounters'];
     case 'cantBeSacrificed':
       return ['static:cantBeSacrificed'];
+    case 'notesExiledManaValue':
+      return ['static:notesExiledManaValue'];
     case 'combatCreatureLimit':
       return ['static:combatCreatureLimit'];
     case 'drawLimit':
@@ -2581,6 +2588,7 @@ export const STATIC_NEEDS: readonly FeatureRef[] = [
   'static:playerProtection',
   'static:cantHaveCounters',
   'static:cantBeSacrificed',
+  'static:notesExiledManaValue',
   'ability:functionsInGraveyard',
   'ability:staticCondition',
   'staticSubject:this',

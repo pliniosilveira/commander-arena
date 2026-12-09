@@ -991,6 +991,11 @@ export type DefinedPtAmount =
    * or keyword, and the permanents it matches are those after layers 1, 4 and 5 (counters belong to no layer, CR 613.8, so the count cannot loop). A characteristic-defining ability only.
    */
   | { readonly kind: 'countersAmong'; readonly filter: ObjectFilter; readonly counter?: string }
+  /**
+   * "~'s power is equal to the greatest number noted for it this turn" (Bell Borca, Spectral Sergeant; CR 604.3, 208.2a): the greatest of the numbers the permanent's own
+   * `notesExiledManaValue` ability noted this turn, 0 when it noted none (and anywhere but the battlefield, where nothing is noted). A characteristic-defining ability only.
+   */
+  | { readonly kind: 'greatestNoted' }
   | { readonly kind: 'times'; readonly factor: number; readonly of: CountAmount }
   | { readonly kind: 'sum'; readonly of: readonly (CountAmount | StaticPtSumPart)[] };
 
@@ -1672,6 +1677,11 @@ export interface ObjectFilter {
    * matches filters.
    */
   readonly abilitySource?: ObjectFilter;
+  /**
+   * "From another legendary source" (The Peregrine Dynamo, CR 113.7a, 109.1: a source is a permanent, a spell or a card in any zone): only inside an `abilitySource`, the object matches in the
+   * zone it is in (as it was, from last-known information, once it has left), whichever that is, and the filter names no `zone`. Without it a source is a permanent on the battlefield.
+   */
+  readonly anyZone?: true;
   /**
    * "A spell that targets a player" (CR 115.1, 601.2c, Shiko and Narset, Unified: "copy that spell if it targets a permanent or player", read as a disjunction of `targetsObject`
    * of a permanent and this): a spell or ability on the stack with at least one chosen target that is a player. Read as `targetsObject` is, with the same limits.
@@ -8033,6 +8043,12 @@ export type Trigger =
        * the ability is activated.
        */
       readonly sacrificedAsCost?: true;
+      /**
+       * "Whenever you activate an ability that isn't a mana ability, if life was paid to activate it" (Verrak, Warped Sengir, CR 602.2b, 118.3, 119.4, 603.4): only an ability whose
+       * activation cost paid life (`StackData.lifePaidAsCost` of the ability on the stack is more than 0). Life paid for a mana ability is no cost of this ability. The condition is about
+       * the event itself, so it is read as the ability is activated. The life paid is the event's amount, which "that much" (`triggerDamage`) names.
+       */
+      readonly lifePaidAsCost?: true;
     }
   | { readonly kind: 'upkeep'; readonly whose: 'you' | 'each' }
   | { readonly kind: 'endStep'; readonly whose: 'you' | 'each' }
@@ -12231,6 +12247,13 @@ export type StaticEffect =
    * itself. The ability of the permanent: lost with "loses all abilities".
    */
   | { readonly kind: 'cantBeSacrificed' }
+  /**
+   * "Note the mana value of each card as it's put into exile." (Bell Borca, Spectral Sergeant; CR 202.3, 400.7, 604.1): while the permanent has the ability and is on the battlefield, each
+   * card put into exile (a token is no card) has its mana value noted for the permanent: the mana value of the card in exile, an {X} in its mana cost counting 0 (CR 202.3e). The notes
+   * belong to the permanent and to the turn (`GameObject.exileNotes`): the amount `greatestNoted` reads the greatest of this turn's. Said of the permanent itself. The ability of the
+   * permanent: lost with "loses all abilities".
+   */
+  | { readonly kind: 'notesExiledManaValue' }
   /**
    * "Room abilities of dungeons you own trigger an additional time." (Hama Pashar, Ruin Seeker; CR 603.2d, 309.4c): while the permanent has the ability, each room ability of the dungeon
    * of its controller (the dungeon they own in the command zone) triggers once more as the venture marker moves into the room: the same room ability, a second time, and the marker does

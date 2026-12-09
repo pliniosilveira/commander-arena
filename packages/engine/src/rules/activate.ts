@@ -337,6 +337,7 @@ export function payCosts(state: GameState, events: GameEvent[]): Result {
   events.push(...paid.events);
   if (removedCount !== null) paid.state = rememberCountersRemoved(paid.state, removedCount);
   if (paid.rolled !== undefined) paid.state = rememberDieRolled(paid.state, paid.rolled);
+  if (costs.life > 0) paid.state = rememberLifePaid(paid.state, costs.life);
   // D-625 (CR 601.2h): the permanents to tap are chosen first when there is mana to pay too, so the mana comes from the sources still untapped.
   if (costs.tapPermanents !== null && costs.mana.length > 0) {
     return payTap(paid.state, events, costs.tapPermanents);
@@ -493,6 +494,14 @@ function rememberDieRolled(state: GameState, result: number): GameState {
   const stack = object === undefined ? undefined : state.objects[object]?.stack;
   if (object === undefined || stack == null) return state;
   return patchObject(state, object, { stack: { ...stack, dieRolledAsCost: result } });
+}
+
+/** Remembers the life the ability's cost paid, for the trigger `activatesAbility` with `lifePaidAsCost` (CR 118.3, 119.4, 602.2b). */
+function rememberLifePaid(state: GameState, life: number): GameState {
+  const object = state.casting?.object;
+  const stack = object === undefined ? undefined : state.objects[object]?.stack;
+  if (object === undefined || stack == null) return state;
+  return patchObject(state, object, { stack: { ...stack, lifePaidAsCost: life } });
 }
 
 /** Remembers the permanents sacrificed to pay the ability's cost, for `sacrificedCost` (D-133). */

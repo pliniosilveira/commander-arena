@@ -284,7 +284,12 @@ export function matchesFilter(
     const from = source === null ? null : objectOrLki(state, source);
     return (
       from !== null &&
-      matchesFilter(state, from, abilitySource, ctx) &&
+      matchesFilter(
+        state,
+        from,
+        abilitySource.anyZone === true ? { ...abilitySource, zone: from.zone } : abilitySource,
+        ctx,
+      ) &&
       matchesFilter(state, obj, rest, ctx)
     );
   }

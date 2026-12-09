@@ -448,6 +448,11 @@ function sharedCreatureTypesCount(state: GameState, recipient: GameObject): numb
   return n;
 }
 
+/** The greatest number `obj` noted this turn (`notesExiledManaValue`, `rules/exile-notes.ts`): 0 when it noted none (CR 604.3: a characteristic-defining ability works in every zone, and off the battlefield nothing is noted). */
+export function greatestNoted(state: GameState, obj: GameObject): number {
+  return obj.exileNotes?.turn === state.turn.number ? obj.exileNotes.greatest : 0;
+}
+
 /** The number a static ability's or a characteristic-defining ability's amount stands for right now. */
 export function staticAmountOf(
   state: GameState,
@@ -494,6 +499,8 @@ export function staticAmountOf(
   if (amount.kind === 'commanderCasts')
     return commandersCastCount(state, controllerOf(state, source));
   if (amount.kind === 'partySize') return partySizeForSource(state, source);
+  // CR 604.3 (Bell Borca): the greatest number the permanent noted this turn.
+  if (amount.kind === 'greatestNoted') return greatestNoted(state, source);
   if (amount.kind === 'colorsAmong') return colorsAmongForSource(state, amount.filter, source);
   if (amount.kind === 'countersAmong')
     return countersAmongForSource(state, amount.filter, amount.counter, source);

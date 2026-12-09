@@ -719,6 +719,9 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
         );
       }
       return true;
+    case 'notesExiledManaValue':
+      // CR 202.3: said of the permanent itself, with nothing to check.
+      return true;
     case 'cantBeSacrificed':
       // CR 701.21a: said of the permanent itself, with nothing to check.
       return true;

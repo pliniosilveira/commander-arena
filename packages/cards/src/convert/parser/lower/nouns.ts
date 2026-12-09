@@ -844,6 +844,7 @@ function lowerFilterAt(
         }),
     ...(filter.commander === undefined ? {} : { commander: filter.commander }),
     ...(filter.notCommander === true ? { notCommander: true as const } : {}),
+    ...(filter.anyZone === true && inner ? { anyZone: true as const } : {}),
     ...(filter.isSelf === true ? { isSource: true as const } : {}),
     ...(filter.manaValueX === true ? { manaValueX: true as const } : {}),
     ...(filter.manaValueTriggerAmount === true ? { manaValueTriggerAmount: true as const } : {}),
