@@ -9547,7 +9547,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'delayedCombatDamage':
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);
-      checkEffect(e.effect, `${path}.effect`, { ...scope, targets: new Map() }, out);
+      // CR 510.2 (Hunter's Insight): with `to` `playerOrPlaneswalker` the ability reads the combat damage it triggered for ("draw that many cards", `triggerDamage`).
+      checkEffect(
+        e.effect,
+        `${path}.effect`,
+        {
+          ...scope,
+          targets: new Map(),
+          ...(e.to === 'playerOrPlaneswalker' ? { triggerDamage: true } : {}),
+        },
+        out,
+      );
       break;
     case 'delayedCast':
       checkDelayedCast(e, path, scope, out);

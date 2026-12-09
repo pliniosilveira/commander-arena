@@ -691,6 +691,14 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
         those: (m[1]?.toLowerCase() === 'that creature' ? 'one' : 'several') as 'one' | 'several',
       }),
     ),
+    // Hunter's Insight (CR 603.7, 603.7c, 514.2): the creature a target before it named, each time it deals combat damage to a player or planeswalker, this turn.
+    map(
+      literal('whenever that creature deals combat damage to a player or planeswalker this turn, '),
+      () => ({
+        step: 'combatDamageThatCreatureTurn' as const,
+        whose: 'you' as const,
+      }),
+    ),
     // Massacre Girl (CR 603.7, 603.10a, 700.4): the creatures that die, any player's, for the rest of the turn.
     map(literal('whenever a creature dies this turn, '), () => ({
       step: 'creatureDies' as const,

@@ -1101,6 +1101,7 @@ describe('unmatched abilities', () => {
       'effect.gain-your-choice-of-keywords',
       'effect.each-player-chooses-a-party-and-sacrifices-the-rest',
       'effect.gain-keyword-and-ability',
+      'effect.lead-pump-gain-keyword-and-ability',
       'effect.gain-life-and-draw-equal',
       'effect.draw-and-lose-life-equal',
       'effect.greatest-discarders-lose-life',

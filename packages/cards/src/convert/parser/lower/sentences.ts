@@ -3529,6 +3529,14 @@ function thisWaysAreSupported(
           if (before.some((earlier) => earlier.verb === 'sacrifice')) return sentence;
           continue;
         }
+        // Hunter's Insight (CR 510.2): in the first instruction of the delayed ability "that many" is the damage dealt; `lowerCombatDamageThatCreatureTurn` rewrites it and refuses any left.
+        if (
+          amount.thatMany === true &&
+          sentence.delayed?.step === 'combatDamageThatCreatureTurn' &&
+          clause === sentence.clauses[0]
+        ) {
+          continue;
+        }
         // Issue 105 (CR 107.14, 608.2c): "If you do, put that many +1/+1 counters" after "you may pay one or more {E}" counts the energy paid, which `lowerPayEnergyAny` reads.
         if (
           amount.thatMany === true &&
@@ -3822,6 +3830,70 @@ function lowerCombatDamageUntilNextTurn(
     objects: { kind: 'target', id: slot.id },
     to: 'any',
     until: 'yourNextTurn',
+    effect: oneEffect(inner.value),
+  };
+  steps.push({ effects: [effect], replaceable: false });
+  return { last: i };
+}
+
+/**
+ * "Choose target creature you control. Whenever that creature deals combat damage to a player or planeswalker this turn, draw that many cards." (Hunter's Insight; CR 603.7, 603.7c, 514.2):
+ * the sentence is what a delayed triggered ability does, for the creature the one target slot before it chose, which the engine's `delayedCombatDamage` with `to` `playerOrPlaneswalker`
+ * and `until` `endOfTurn` creates. The sentence names no target of its own, and a test, a "you may" or a "where X" in it is not read inside it.
+ */
+function lowerCombatDamageThatCreatureTurn(
+  sentence: IrSentence,
+  i: number,
+  steps: Step[],
+  ctx: LowerContext,
+): StepResult {
+  const stop = (failed: LowerFailure): StepResult => ({ stopped: failed });
+  const blocked = missingFeatures(['effect:delayedCombatDamage', 'selector:target']);
+  if (blocked.length > 0) return stop({ ...refuse(sentence), needs: blocked });
+  if (
+    sentence.condition !== undefined ||
+    sentence.where !== undefined ||
+    sentence.reflexive === true ||
+    sentence.instead === true ||
+    sentence.clauses.some((c) => c.optional || c.condition !== undefined)
+  ) {
+    return stop(refuse(sentence));
+  }
+  const slots = ctx.targets.filter(
+    (t) => t.what.kind === 'object' && (t.what.filter.types ?? []).includes('creature'),
+  );
+  const [slot] = slots;
+  if (slots.length !== 1 || slot === undefined || ctx.targets.length !== 1) {
+    return stop(refuse(sentence));
+  }
+  if ((slot.max ?? 1) !== 1 || (slot.min ?? 1) !== 1) return stop(refuse(sentence));
+  const before = ctx.targets.length;
+  // CR 510.2, 603.2 ("draw that many cards"): in the first instruction "that many" is the combat damage the creature dealt, the amount of the event (`triggerDamage`); after any other
+  // instruction it may count what that one did, so it is left for the lowering to refuse.
+  const damage = (amount: IrAmount): IrAmount =>
+    amount.kind === 'thisWay' && amount.thatMany === true
+      ? { kind: 'triggerDamage', span: amount.span }
+      : amount;
+  const clauses = sentence.clauses.map((clause, n) =>
+    n > 0
+      ? clause
+      : {
+          ...clause,
+          args: Object.fromEntries(
+            Object.entries(clause.args).map(([key, a]) => [key, isIrAmount(a) ? damage(a) : a]),
+          ),
+        },
+  );
+  if (clauses.some((c) => thisWaysOf(c).length > 0)) return stop(refuse(sentence));
+  const inner = lowerClauses(clauses, ctx);
+  if (!inner.ok) return stop(inner);
+  // What the ability does reads nothing the spell chose (CR 603.7c): no target of its own.
+  if (ctx.targets.length !== before) return stop(refuse(sentence));
+  const effect: Effect = {
+    kind: 'delayedCombatDamage',
+    objects: { kind: 'target', id: slot.id },
+    to: 'playerOrPlaneswalker',
+    until: 'endOfTurn',
     effect: oneEffect(inner.value),
   };
   steps.push({ effects: [effect], replaceable: false });
@@ -4161,6 +4233,9 @@ function lowerStep(
     if (step === 'combatDamageBatch') return lowerCombatDamageBatch(sentence, i, steps, ctx);
     if (step === 'creatureDies') return lowerCreatureDies(sentence, i, steps, ctx);
     if (step === 'permanentEnters') return lowerPermanentEnters(sentence, i, steps, ctx);
+    if (step === 'combatDamageThatCreatureTurn') {
+      return lowerCombatDamageThatCreatureTurn(sentence, i, steps, ctx);
+    }
     if (step === 'combatDamageUntilNextTurn') {
       return lowerCombatDamageUntilNextTurn(
         sentence,
