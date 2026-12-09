@@ -275,3 +275,60 @@ describe('Kang: goaded "for as long as you control ~" and "one or more goaded cr
     g.expect.counters(KANG.name, { '+1/+1': 1 });
   });
 });
+
+describe('Sword of Light and Shadow: "you gain 3 life and you may return up to one target creature card from your graveyard to your hand." (CR 608.2d, 603.5)', () => {
+  const SWORD = parsed(
+    'SYNTHETIC Light Blade',
+    'Artifact — Equipment',
+    [
+      'Equipped creature gets +2/+2 and has protection from white and from black.',
+      'Whenever equipped creature deals combat damage to a player, you gain 3 life and you may return up to one target creature card from your graveyard to your hand.',
+      'Equip {2}',
+    ].join('\n'),
+    { manaCost: '{3}' },
+  );
+  const build = () =>
+    scenario()
+      .define(SWORD)
+      .seat(0)
+      .battlefield(SWORD.name, 'Grizzly Bears', 'Mountain', 'Mountain')
+      .graveyard('Llanowar Elves')
+      .library(...FILLER)
+      .seat(1)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+  const swing = (g: ReturnType<typeof build>) => {
+    const equip = g
+      .legalActions(0)
+      .find((a) => a.kind === 'activate' && a.object === g.id(SWORD.name));
+    if (equip?.kind !== 'activate') throw new Error('expected an equip action');
+    g.act(0).activate(SWORD.name, { ability: equip.abilityIndex }).targets(['Grizzly Bears']).pay();
+    g.passAll();
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).attack('Grizzly Bears');
+    for (let i = 0; i < 12 && g.state.pending?.kind !== 'targets'; i += 1) g.pass();
+    g.act(0).chooseTargets({ name: 'Llanowar Elves' });
+  };
+
+  test('combat damage gains 3 life and the creature card can come back', () => {
+    const g = build();
+    swing(g);
+    g.passAll();
+    g.act(0).accept();
+    g.passAll();
+    g.expect.life(0, 43);
+    g.expect.zone('Llanowar Elves', 'hand', { seat: 0 });
+    g.expect.invariants();
+  });
+
+  test('declining the return still gains the life', () => {
+    const g = build();
+    swing(g);
+    g.passAll();
+    g.act(0).decline();
+    g.passAll();
+    g.expect.life(0, 43);
+    g.expect.zone('Llanowar Elves', 'graveyard', { seat: 0 });
+  });
+});

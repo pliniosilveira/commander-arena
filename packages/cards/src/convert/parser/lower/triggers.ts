@@ -2487,8 +2487,20 @@ function lowerTriggeredAbility(
     s.condition !== undefined && s.clauses.every((c) => c.verb === 'attach' && c.optional);
   const permission = (s: Sentence) =>
     conditionalAttach(s) || s.clauses.every((c) => c.verb === 'mayPlay' || asksItself(c));
+  // Sword of Light and Shadow (CR 608.2d): "you gain 3 life and you may return ...": the offer is the last instruction only, the engine's `may` of it (`lowerAndMay`), so the ability has no "you may" of its own.
+  const andMay = (s: Sentence) => {
+    const last = s.clauses[s.clauses.length - 1];
+    const before = s.clauses.slice(0, -1);
+    return (
+      last?.optional === true &&
+      before.length > 0 &&
+      before.every((c) => !c.optional) &&
+      before[before.length - 1]?.connector === 'and'
+    );
+  };
   const ownMay = (s: Sentence, i: number) =>
     !permission(s) &&
+    !andMay(s) &&
     !unlessSentence(s) &&
     !offerSentence(s) &&
     !boughtSentence(s) &&

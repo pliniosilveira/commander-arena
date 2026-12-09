@@ -1610,6 +1610,51 @@ function lowerRepeatWhile(
 }
 
 /**
+ * "You gain 3 life and you may return up to one target creature card from your graveyard to your hand." (Sword of Light and Shadow, CR 608.2d, 603.5): instructions that happen, then
+ * one the controller may decline as it comes up: the engine's `may` of that last instruction (one of `MAY_KINDS`), after the others. Nothing follows the offer and no clause before it
+ * is optional; null when the sentence is not such a one, a reading that does not fit is refused.
+ */
+function lowerAndMay(sentence: IrSentence, ctx: LowerContext): LowerResult<Effects> | null {
+  const offer = sentence.clauses[sentence.clauses.length - 1];
+  const before = sentence.clauses.slice(0, -1);
+  if (
+    offer === undefined ||
+    before.length === 0 ||
+    !offer.optional ||
+    before.some((c) => c.optional) ||
+    before[before.length - 1]?.connector !== 'and'
+  ) {
+    return null;
+  }
+  if (
+    sentence.condition !== undefined ||
+    sentence.instead === true ||
+    sentence.otherwise === true ||
+    sentence.where !== undefined ||
+    sentence.reflexive === true ||
+    sentence.delayed !== undefined ||
+    sentence.mayBy !== undefined ||
+    offer.condition !== undefined ||
+    offer.duration !== undefined
+  ) {
+    return refuse(sentence);
+  }
+  const blocked = missingFeatures(['effect:may']);
+  if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+  const done = lowerClauses(before, ctx);
+  if (!done.ok) return done;
+  const offered = lowerClauses([{ ...offer, optional: false }], ctx);
+  if (!offered.ok) return offered;
+  const [only, ...more] = offered.value;
+  if (only === undefined || more.length > 0 || !MAY_KINDS.has(only.kind)) return refuse(sentence);
+  return {
+    ok: true,
+    value: [...done.value, { kind: 'may', effect: only }],
+    rule: sentence.clauses[0]?.rule ?? sentence.rule,
+  };
+}
+
+/**
  * "You may shuffle." (Ponder, stage P63, D-216, CR 608.2d, 701.24): a sentence of one optional instruction, with no "if you do" after it, is the engine's `may`
  * of that instruction, asked as it comes up. Only the instructions of `LONE_MAY_KINDS`; null when the sentence is not such an offer.
  */
@@ -4412,6 +4457,13 @@ function lowerStep(
   if (lone !== null) {
     if (!lone.ok) return stop(lone);
     steps.push({ effects: lone.value, replaceable: false });
+    return { last: i };
+  }
+  // "You gain 3 life and you may return ..." (Sword of Light and Shadow, CR 608.2d): an offer after instructions of the same sentence.
+  const andMay = lowerAndMay(sentence, ctx);
+  if (andMay !== null) {
+    if (!andMay.ok) return stop(andMay);
+    steps.push({ effects: andMay.value, replaceable: false });
     return { last: i };
   }
   // "When this land enters, sacrifice it. When you do, ..." (stage P36, D-178, CR 603.12): the reflexive ability of an instruction that is not an offer.

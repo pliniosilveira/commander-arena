@@ -80,11 +80,24 @@ const CLAUSES: Parser<{ items: ClauseGroup[]; joins: string[] }> = listWithJoins
 export const THEN_YOU_MAY = ', then you may ';
 
 /**
+ * The joins of "..., and you may ..." and "... and you may ..." (Sword of Light and Shadow: "you gain 3 life and you may return up to one target creature card ..."; CR 608.2d, 603.5):
+ * the instruction after it is an offer, and what is before it is not.
+ */
+const AND_YOU_MAY = ' and you may ';
+const COMMA_AND_YOU_MAY = ', and you may ';
+const isOfferJoin = (join: string | undefined): boolean =>
+  join === THEN_YOU_MAY || join === AND_YOU_MAY || join === COMMA_AND_YOU_MAY;
+
+/**
  * "Create a Food token, then you may exile three cards from your graveyard." (Squirreled Away deck, group 4, CR 608.2d): the join of an offer that follows an instruction in the same
  * sentence. Only where the plain ", then" with what follows does not read (a text the grammar read before keeps its reading), so a "you may" the clause rules already know is theirs.
  */
 const THEN_MAY_JOIN: Parser<string> = (ctx, pos) => {
-  const join = literal(THEN_YOU_MAY)(ctx, pos);
+  const join = choice(
+    literal(THEN_YOU_MAY),
+    literal(AND_YOU_MAY),
+    literal(COMMA_AND_YOU_MAY),
+  )(ctx, pos);
   if (!join.ok) return join;
   const plain = CLAUSE_JOIN(ctx, pos);
   if (plain.ok && CLAUSE_ITEM(ctx, plain.pos).ok) return fail(ctx, pos);
@@ -1043,14 +1056,14 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
     }
     const optionalClauses = prefix.value === 'you';
     // "..., then you may ...": the offer is the last group only (the "you may" covers what follows it, and nothing is read between two offers).
-    if (joins.some((j, i) => j === THEN_YOU_MAY && (i !== joins.length - 1 || optionalClauses))) {
+    if (joins.some((j, i) => isOfferJoin(j) && (i !== joins.length - 1 || optionalClauses))) {
       return fail(ctx, prefix.pos);
     }
     // "Each player may discard a card.", "Target opponent may have you draw three cards." (stage P52, D-210): the question is the sentence's, not each clause's.
     const mayBy = prefix.value === null || prefix.value === 'you' ? undefined : prefix.value;
     const clauses = items.flatMap((group, i) => {
       const join = joins[i];
-      const offered = optionalClauses || (i > 0 && joins[i - 1] === THEN_YOU_MAY);
+      const offered = optionalClauses || (i > 0 && isOfferJoin(joins[i - 1]));
       const marked = (offered ? group.map((c) => ({ ...c, optional: true })) : group).map((c) =>
         unlessPays === null ? c : { ...c, condition: unlessPays },
       );
