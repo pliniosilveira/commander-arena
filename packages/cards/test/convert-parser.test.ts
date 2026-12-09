@@ -1771,6 +1771,7 @@ describe('unmatched abilities', () => {
       'effect.lead-gain-all',
       'effect.gain-lose-all-creature-types',
       'effect.restrict-except',
+      'effect.restrict-except-haste',
       'effect.restrict-attack-block',
       'effect.restrict',
       'effect.restrict-all',

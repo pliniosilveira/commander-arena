@@ -13,6 +13,8 @@ const BEARS = 'Grizzly Bears';
 const THOR =
   'If another source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus 1 instead.';
 const QUICKSILVER = 'As long as ~ is tapped, you may cast spells as though they had flash.';
+const SPEED =
+  "Haste\nWhenever you cast a noncreature spell, you may pay {1}. When you do, target creature with haste can't be blocked this turn except by creatures with haste.";
 const MAR_VELL =
   'Cosmic Awareness — As long as an opponent has cast a spell this turn, you may cast spells as though they had flash.';
 
@@ -46,6 +48,13 @@ describe('the grammar reads the wordings', () => {
       static: { kind: 'castAsThoughFlash', spells: { controller: 'you' } },
       condition: { kind: 'spellsCastThisTurn', atLeast: 1, opponent: true },
     });
+  });
+
+  test('Speed: the reflexive trigger restricts a target creature with haste; the creatures without haste are the blockers that can not block', () => {
+    const [, trigger] = readAll(SPEED, 'creature').abilities;
+    expect(JSON.stringify(trigger)).toContain(
+      '"effect":{"kind":"restrict","objects":{"kind":"target","id":"t1"},"restriction":"cantBeBlocked","blockers":{"types":["creature"],"notKeywords":["haste"]},"duration":"untilEndOfTurn"}',
+    );
   });
 
   test.each([
@@ -106,6 +115,42 @@ describe('the engine plays what the grammar read', () => {
     g.passAll();
     g.expect.life(1, 36);
     g.expect.life(2, 36);
+  });
+
+  test('Speed makes a creature with haste unblockable except by creatures with haste', () => {
+    const speed: CardDefinition = parsed(
+      'SYNTHETIC Parsed Speed',
+      'Legendary Creature — Mutant',
+      SPEED,
+      { manaCost: '{1}{R}', colors: ['R'], power: '2', toughness: '2' },
+    );
+    expect(validateCard(speed)).toEqual([]);
+    const g = scenario()
+      .seat(0)
+      .define(speed)
+      .battlefield(speed.name, 'Mountain', 'Mountain')
+      .hand(BOLT)
+      .library(...FILLER)
+      .seat(1)
+      .battlefield(BEARS, 'Raging Goblin')
+      .library(...FILLER)
+      .at('precombatMain', { active: 0, turn: 1 })
+      .build();
+    g.act(0).cast(BOLT, { targets: [{ player: 1 }], pay: true });
+    g.passAll();
+    g.act(0).accept();
+    g.act(0).payAuto();
+    g.act(0).chooseTargets({ name: speed.name, seat: 0 });
+    g.passAll();
+    g.advanceTo('declareAttackers');
+    g.act(0).attack([speed.name]);
+    g.passAll();
+    const bears = g.act(1).try.declareBlockers([{ blocker: BEARS, attacker: speed.name }]);
+    expect(bears.ok).toBe(false);
+    const goblin = g
+      .act(1)
+      .try.declareBlockers([{ blocker: 'Raging Goblin', attacker: speed.name }]);
+    expect(goblin.ok).toBe(true);
   });
 
   test('Quicksilver lets a creature spell be cast on the opponent turn only while it is tapped', () => {
