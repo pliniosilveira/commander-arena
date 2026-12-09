@@ -263,6 +263,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const blocked = missingFeatures([
         ...(t.noncombat === true ? (['trigger:dealtDamageNoncombat'] as const) : []),
         ...(t.excess === true ? (['trigger:dealtDamageExcess'] as const) : []),
+        ...(t.firstEachTurn === true ? (['trigger:dealtDamageFirstTime'] as const) : []),
       ]);
       if (blocked.length > 0) return failure(t, blocked);
       return ok({
@@ -271,6 +272,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         ...(t.combat === true ? { combat: true } : {}),
         ...(t.noncombat === true ? { noncombat: true } : {}),
         ...(t.excess === true ? { excess: true } : {}),
+        ...(t.firstEachTurn === true ? { firstTimeEachTurn: true as const } : {}),
       });
     }
     case 'becomesTapped': {
@@ -2902,6 +2904,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:dealtDamage',
   'trigger:dealtDamageNoncombat',
   'trigger:dealtDamageExcess',
+  'trigger:dealtDamageFirstTime',
   'trigger:becomesTapped',
   'trigger:becomesUntapped',
   'trigger:becomesMonstrous',

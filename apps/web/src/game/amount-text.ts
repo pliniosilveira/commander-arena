@@ -494,6 +494,9 @@ export function amountPhrase(amount: Amount, ctx: AmountContext = {}): string {
     case 'triggerDamagedPlayerCount':
       // CR 603.2c: "for each opponent dealt damage" of a batch damage trigger.
       return 'the number of opponents dealt damage';
+    case 'blockersOfTriggerSubject':
+      // CR 509.1h (She-Hulk, Wallbreaker): "for each creature blocking it".
+      return 'the number of creatures blocking it';
     case 'shortfall':
       // D-151 (CR 701.57): "the difference" between the limit and the mana value of the card found.
       return `the difference between ${amount.limit} and ${shortfallOf(amount.of)} mana value`;

@@ -1078,6 +1078,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'dealtDamageNoncombat',
     // Fall of Cair Andros: "Whenever a creature an opponent controls is dealt excess noncombat damage" (`dealtDamage` with `excess`).
     'dealtDamageExcess',
+    // Hercules, Olympian Hero: "Whenever ~ is dealt damage for the first time each turn" (`dealtDamage` with `firstTimeEachTurn`).
+    'dealtDamageFirstTime',
   ],
   keywordKinds: [
     'flying',
@@ -2508,6 +2510,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // Issue 81 (Shark Typhoon): the X of the cycling cost, in a "when you cycle this card" trigger.
     'triggerCycleX',
     'triggerAttackerCount',
+    // CR 509.1h (She-Hulk, Wallbreaker): "for each creature blocking it" of a `becomesBlocked` trigger.
+    'blockersOfTriggerSubject',
     // CR 603.2c: "for each opponent dealt damage" of a `damageBatch` trigger.
     'triggerDamagedPlayerCount',
     // CR 205.2a, 603.2c: "for each card type among those cards" of a batch trigger.
@@ -3153,6 +3157,8 @@ export const TRIGGER_FEATURES = [
   'dealtDamageNoncombat',
   /** "Whenever a creature is dealt excess damage" (CR 120.10, 603.2): the engine's `dealtDamage` with `excess`; `triggerDamage` is then the excess. */
   'dealtDamageExcess',
+  /** "Whenever this creature is dealt damage for the first time each turn" (CR 120.3, 603.2, Hercules, Olympian Hero): the engine's `dealtDamage` with `firstTimeEachTurn`. */
+  'dealtDamageFirstTime',
 ] as const;
 export type TriggerFeatureKind = (typeof TRIGGER_FEATURES)[number];
 
@@ -4287,6 +4293,8 @@ export const AMOUNT_KINDS = [
   'triggerCycleX',
   /** "that many" in a "whenever one or more Sphinxes attack" trigger (issue 81): the engine's `triggerAttackerCount`. */
   'triggerAttackerCount',
+  /** "for each creature blocking it" in a "whenever a Hero you control becomes blocked" trigger (CR 509.1h, She-Hulk, Wallbreaker): the engine's `blockersOfTriggerSubject`. */
+  'blockersOfTriggerSubject',
   /** "for each opponent dealt damage" in a "whenever one or more Pirates deal damage to your opponents" trigger: the engine's `triggerDamagedPlayerCount`. */
   'triggerDamagedPlayerCount',
   /** "For each card type among those cards" (CR 205.2a, 603.2c): the engine's `cardTypesAmongTriggerCards`, of a batch `putIntoGraveyard` trigger. */
@@ -4982,6 +4990,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   attackBatchTotalPower: true,
   dealtDamageNoncombat: true,
   dealtDamageExcess: true,
+  dealtDamageFirstTime: true,
 };
 const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   flying: true,

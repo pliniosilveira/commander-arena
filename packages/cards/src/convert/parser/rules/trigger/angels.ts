@@ -413,8 +413,8 @@ const ORDINALS: ReadonlyMap<string, number> = new Map(
 
 /**
  * `trigger.nth-counter-put`: "the twelfth hour counter is put on ~" (Midnight Clock, CR 122.6, 603.2): the instance of putting that makes the number of counters of the kind on the permanent reach the
- * ordinal. The engine's `countersAdded` with `reaches`. Not read: "the first" (a count of one is "one or more"), a kind of counter left out, a counter of +1/+1 (the ordinal says a named kind), another
- * subject than the permanent named, "you put".
+ * ordinal. The engine's `countersAdded` with `reaches`. Not read: "the first" (a count of one is "one or more"), a kind of counter left out, another subject than the permanent named, "you put".
+ * A counter of +1/+1 is a kind like any other ("the tenth +1/+1 counter is put on ~", Shang-Chi and the Ten Rings).
  */
 export const TRIGGER_NTH_COUNTER_PUT = defineRule<IrTrigger>({
   id: 'trigger.nth-counter-put',
@@ -425,6 +425,7 @@ export const TRIGGER_NTH_COUNTER_PUT = defineRule<IrTrigger>({
     'the twelfth hour counter is put on ~',
     'the third time counter is put on ~',
     'the twentieth page counter is put on ~',
+    'the tenth +1/+1 counter is put on ~',
   ],
   rejects: [
     'the first hour counter is put on ~',
@@ -433,11 +434,13 @@ export const TRIGGER_NTH_COUNTER_PUT = defineRule<IrTrigger>({
     'the twelfth hour counters are put on ~',
     'the twelfth hour counter is removed from ~',
     'the twelve hour counter is put on ~',
+    'the tenth +1/+1 counters are put on ~',
+    'the first +1/+1 counter is put on ~',
     'you put the twelfth hour counter on ~',
   ],
   parse: (ctx, pos) => {
     const id = 'trigger.nth-counter-put';
-    const head = pattern(/the ([a-z]+) ([a-z]+) counter is put on /iu)(ctx, pos);
+    const head = pattern(/the ([a-z]+) ([a-z]+|[+-]\d+\/[+-]\d+) counter is put on /iu)(ctx, pos);
     if (!head.ok) return head;
     const reaches = ORDINALS.get((head.value[1] ?? '').toLowerCase());
     const counter = (head.value[2] ?? '').toLowerCase();

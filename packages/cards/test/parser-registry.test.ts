@@ -2547,6 +2547,14 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.target-graveyard-card-shared-zone': spell(
     (e) => `Return ${e} and target land card from your graveyard to the battlefield.`,
   ),
+  // Avengers Assemble deck, group "counters" (She-Hulk, Captain America, Hercules): the object a trigger is about, said by "he", and the blockers of the attacker it is about.
+  'noun.he': spell(
+    (e) =>
+      `Target creature gets +1/+1 until end of turn. ${cap(e)} gains trample until end of turn.`,
+  ),
+  'amount.for-each-creature-blocking-it': permanent(
+    (e) => `Whenever a creature you control becomes blocked, put a +1/+1 counter on it ${e}.`,
+  ),
   // New Blood (issue 135): "that creature" is the target of the line before it.
   'effect.change-text-creature-type': spell((e) => `Gain control of target creature. ${cap(e)}.`),
 };

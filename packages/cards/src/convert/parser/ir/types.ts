@@ -978,6 +978,8 @@ export type IrAmount =
   | { readonly kind: 'triggerTargetCount'; readonly span: Span }
   // Issue 81 (The Ur-Sphinx): "that many" in a "whenever one or more Sphinxes attack" trigger: the creatures of the declaration the trigger counted
   | { readonly kind: 'triggerAttackerCount'; readonly span: Span }
+  // She-Hulk, Wallbreaker (CR 509.1h): "for each creature blocking it": the creatures blocking the attacker a `becomesBlocked` trigger is about
+  | { readonly kind: 'blockersOfTriggerSubject'; readonly span: Span }
   // Ahoy Mateys deck, Malcolm: "for each opponent dealt damage": the opponents the group of sources of a damage batch trigger damaged
   | { readonly kind: 'triggerDamagedPlayerCount'; readonly span: Span }
   // Death Toll deck, Polluted Cistern (CR 205.2a, 603.2c): "for each card type among those cards", the card types of the cards a batch trigger saw, each once
@@ -2291,7 +2293,8 @@ export interface IrTrigger extends IrNode {
   readonly attackingYourOpponents?: true;
   /**
    * 'lifeGained' and 'lifeLost': "for the first time each turn" (stage P33, D-150, CR 119.9): only the first gain of the player in the turn. Stage P34 (D-152,
-   * CR 508.1, 500.8): 'attacks' "for the first time each turn", only the first time the creature was declared as an attacker this turn.
+   * CR 508.1, 500.8): 'attacks' "for the first time each turn", only the first time the creature was declared as an attacker this turn. 'dealtDamage' "is dealt damage for the first time
+   * each turn" (Hercules, Olympian Hero; CR 120.3, 603.2): only the first damage the permanent is dealt in the turn.
    */
   readonly firstEachTurn?: true;
   /** 'lifeLost' "for the first time during each of their turns" (Valgavoth; CR 119.3, 603.2): only a loss in a turn of the player who lost the life; with `firstEachTurn`. */
@@ -3372,6 +3375,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'countersRemovedAsCost',
   'triggerTargetCount',
   'triggerAttackerCount',
+  'blockersOfTriggerSubject',
   'triggerDamagedPlayerCount',
   'cardTypesAmongThoseCards',
   'shortfall',

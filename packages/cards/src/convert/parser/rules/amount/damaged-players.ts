@@ -36,4 +36,38 @@ export const AMOUNT_FOR_EACH_OPPONENT_DEALT_DAMAGE = defineRule<IrAmount>({
   },
 });
 
-export const DAMAGED_PLAYERS_AMOUNT_RULES = [AMOUNT_FOR_EACH_OPPONENT_DEALT_DAMAGE];
+/**
+ * `amount.for-each-creature-blocking-it`: "for each creature blocking it" (She-Hulk, Wallbreaker: "put a +1/+1 counter on that Hero for each creature blocking it"; CR 509.1h, 506.4,
+ * 608.2c): the creatures blocking the attacker a `becomesBlocked` trigger is about, counted as the instruction runs. The engine's `blockersOfTriggerSubject`, which `validateCard` allows only
+ * in such a trigger. Not read: "for each creature blocking", "for each creature blocking that creature", "for each blocking creature", the plural, "for each creature that blocked it".
+ */
+export const AMOUNT_FOR_EACH_CREATURE_BLOCKING_IT = defineRule<IrAmount>({
+  id: 'amount.for-each-creature-blocking-it',
+  family: 'amount',
+  leading: ['for'],
+  cites: ['CR 509.1h (Declare Blockers Step)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  examples: ['for each creature blocking it'],
+  rejects: [
+    'for each creature blocking',
+    'for each creature blocking that creature',
+    'for each creatures blocking it',
+    'for each creature that blocked it',
+    'for each creature blocking it this turn',
+    'each creature blocking it',
+    'for each blocking creature',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/for each creature blocking it(?![\p{L}\p{N}])/iu)(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: { kind: 'blockersOfTriggerSubject', span: { start: pos, end: r.pos } },
+      pos: r.pos,
+    };
+  },
+});
+
+export const DAMAGED_PLAYERS_AMOUNT_RULES = [
+  AMOUNT_FOR_EACH_OPPONENT_DEALT_DAMAGE,
+  AMOUNT_FOR_EACH_CREATURE_BLOCKING_IT,
+];

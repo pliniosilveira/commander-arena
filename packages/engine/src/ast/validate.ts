@@ -1697,6 +1697,9 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       if (t.excess !== undefined && t.excess !== true) {
         issue(out, `${path}.excess`, 'excess must be true when present');
       }
+      if (t.firstTimeEachTurn !== undefined && t.firstTimeEachTurn !== true) {
+        issue(out, `${path}.firstTimeEachTurn`, 'firstTimeEachTurn must be true when present');
+      }
       break;
     case 'castSpell':
       checkFilter(t.filter, `${path}.filter`, out);
@@ -3092,6 +3095,10 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         // CR 701.38a (Erestor of the Council): the ability reads who voted for what in the vote that finished.
         ...(a.trigger.kind === 'votingFinished' ? { voteTrigger: true } : {}),
         ...(a.trigger.kind === 'attackBatch' ? { triggerAttackerCount: true } : {}),
+        // CR 509.1h (She-Hulk, Wallbreaker): "each creature blocking it" counts the blockers of the attacker the trigger is about.
+        ...(a.trigger.kind === 'becomesBlocked' || a.trigger.kind === 'becomesBlockedBy'
+          ? { blockedTriggerSubject: true }
+          : {}),
         ...(a.trigger.kind === 'damageBatch' && a.trigger.to === 'opponents'
           ? { triggerDamagedPlayerCount: true, triggerDamagedPlayers: true }
           : {}),

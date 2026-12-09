@@ -499,6 +499,12 @@ export type Amount =
    */
   | { readonly kind: 'triggerAttackerCount' }
   /**
+   * "Whenever a Hero you control becomes blocked, put a +1/+1 counter on that Hero for each creature blocking it" (She-Hulk, Wallbreaker, CR 509.1h, 509.3c, 608.2c): the number of
+   * creatures that block the creature the trigger is about (`triggerSubject`, the attacker), counted as the instruction runs: a blocker that has left the battlefield since is no longer
+   * blocking (CR 506.4). 0 once the attacker is no longer in combat. Valid only in the effect of a `becomesBlocked` or `becomesBlockedBy` trigger.
+   */
+  | { readonly kind: 'blockersOfTriggerSubject' }
+  /**
    * "You create a Treasure token for each opponent dealt damage" (Malcolm, CR 603.2c, 120.2): the number of different opponents of the controller that the sources of a `damageBatch`
    * trigger with `to: 'opponents'` dealt damage to in the event. Valid only in the effect of such a trigger.
    */
@@ -8166,6 +8172,12 @@ export type Trigger =
       readonly combat?: true;
       readonly noncombat?: true;
       readonly excess?: true;
+      /**
+       * "Whenever this creature is dealt damage for the first time each turn" (Hercules, Olympian Hero; CR 120.3, 603.2): only the damage that makes the permanent a permanent that
+       * has been dealt damage this turn, the first source's damage to it in the turn (`damageDealt.first`); damage dealt to it later in the turn, even at the same time by another
+       * source, triggers nothing. Damage that is entirely prevented was never dealt, so it is not "the first time" either.
+       */
+      readonly firstTimeEachTurn?: true;
     }
   /**
    * "Whenever [this | a permanent] leaves the battlefield" (CR 603.6c, 603.10a, D-111): looks back in time,
