@@ -12527,12 +12527,14 @@ export type StaticEffect =
    * lets it be (CR 508.1d). Several such abilities give the least `max`. Read from the abilities of the permanents on the battlefield after the layers.
    * With `against: 'this'` ("No more than one creature can attack The Eternal Wanderer each combat", `what` is `attack`) the limit counts only the creatures declared as attacking the
    * permanent that has the ability, not those attacking a player or another permanent; it is a limit of its own (`attackLimitsAgainst`), several on one permanent give the least.
+   * With `against: 'yourPlaneswalkers'` (`Planeswalkers you control have "No more than one creature can attack this planeswalker each combat."`, Tomik, Orzhov Lawmage) every planeswalker the
+   * controller of the permanent controls has that limit of its own, as the planeswalkers are now (a planeswalker that is not one any more, or that changes controller, is not limited).
    */
   | {
       readonly kind: 'combatCreatureLimit';
       readonly what: 'attack' | 'block';
       readonly max: number;
-      readonly against?: 'this';
+      readonly against?: 'this' | 'yourPlaneswalkers';
     }
   | { readonly kind: 'drawLimit'; readonly who: 'opponents' | 'players'; readonly max: number }
   /**

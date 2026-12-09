@@ -4,6 +4,7 @@
  */
 import type { ObjectId } from '../ids';
 import type { GameState } from '../state/types';
+import { controllerOf } from './control';
 import { derive } from './derive';
 import { mayHaveStatic } from './printed-statics';
 
@@ -33,26 +34,46 @@ export interface AttackLimitAgainst {
   readonly max: number;
 }
 
-/** The permanents on the battlefield that limit how many creatures can attack them (`combatCreatureLimit` with `against: 'this'`), the least limit of each. */
+/**
+ * The permanents on the battlefield that limit how many creatures can attack them, the least limit of each: a permanent's own `combatCreatureLimit` with `against: 'this'`, and the limit
+ * every planeswalker its controller controls has from a permanent with `against: 'yourPlaneswalkers'` (Tomik, Orzhov Lawmage; CR 508.1c, 604.1, 613.1f).
+ */
 export function attackLimitsAgainst(state: GameState): AttackLimitAgainst[] {
-  const out: AttackLimitAgainst[] = [];
+  const least = new Map<ObjectId, number>();
+  const add = (permanent: ObjectId, max: number): void => {
+    const known = least.get(permanent);
+    least.set(permanent, known === undefined ? max : Math.min(known, max));
+  };
   for (const id of state.battlefield) {
     const obj = state.objects[id];
     if (obj === undefined || !mayHaveStatic(state, obj, 'combatCreatureLimit')) continue;
-    let least: number | null = null;
     for (const a of derive(state, obj).abilities) {
       if (
-        a.kind === 'static' &&
-        a.static.kind === 'combatCreatureLimit' &&
-        a.static.what === 'attack' &&
-        a.static.against === 'this'
+        a.kind !== 'static' ||
+        a.static.kind !== 'combatCreatureLimit' ||
+        a.static.what !== 'attack' ||
+        a.static.against === undefined
       ) {
-        least = least === null ? a.static.max : Math.min(least, a.static.max);
+        continue;
+      }
+      if (a.static.against === 'this') {
+        add(id, a.static.max);
+        continue;
+      }
+      const owner = controllerOf(state, obj);
+      for (const otherId of state.battlefield) {
+        const other = state.objects[otherId];
+        if (
+          other !== undefined &&
+          controllerOf(state, other) === owner &&
+          derive(state, other).types.includes('planeswalker')
+        ) {
+          add(otherId, a.static.max);
+        }
       }
     }
-    if (least !== null) out.push({ permanent: id, max: least });
   }
-  return out;
+  return [...least].map(([permanent, max]) => ({ permanent, max }));
 }
 
 /** How many more creatures may be declared as blockers in this combat: the limit less the creatures already declared (several defending players declare one after the other); null with no limit. */

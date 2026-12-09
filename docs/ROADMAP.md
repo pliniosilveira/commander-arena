@@ -141,6 +141,7 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 
 One line per known limit, at most 40 words; delete the line in the change that fixes it. Behaviour follows the Comprehensive Rules; a disagreeing ruling is a bug to report.
 
+- Tomik, Orzhov Lawmage: the planeswalker attack limit is read as one static ability of the creature, not an ability given to each planeswalker, so a planeswalker that loses its abilities is still limited.
 - Fuse: only halves that are instants or sorceries with plain spell text (no modes, X, additional or alternative costs, or other keywords) are cast fused.
 - Ixhel, Scion of Atraxa: the controller exiles the top card of each poisoned opponent's library, not that opponent; same result with no choices, and not yet distinguishable by effects that care who exiles.
 - "Must be blocked by exactly one creature if able" (Nacatl War-Pride): the engine accepts the exceptions of CR 509.1c, but the block prompt and the AI allow at most one blocker even when no single block is possible.

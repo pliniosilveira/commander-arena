@@ -954,6 +954,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.prevent-damage-around': asIs,
   'static.draw-limit': asIs,
   'static.combat-creature-limit': asIs,
+  'static.combat-creature-limit-planeswalkers': asIs,
   'static.prevent-all-but': asIs,
   'static.prevent-all-but-to-other': asIs,
   'static.prevent-damage-to-your-group': asIs,
