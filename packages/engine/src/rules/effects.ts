@@ -2646,16 +2646,22 @@ function runEffect(
           ...(effect.runsAs === 'each' ? { as: seat } : {}),
         })),
       );
-    case 'forEachCreatedToken':
+    case 'forEachCreatedToken': {
       // CR 608.2c, 400.7j (Liberated Livestock): "For each of those tokens, ...": the effect is done once for each object the effect before it made or moved, one after the other,
       // with `moved` naming only that object while it runs.
+      // A sequence is taken apart so that each of its effects carries the token ("choose an Equipment, then attach it to the token", Goldwardens' Gambit): what a sequence queues
+      // runs later, after a decision, with whatever `moved` is by then.
+      const body = effect.effect.kind === 'sequence' ? effect.effect.effects : [effect.effect];
       return done(
         state,
         [],
         (res.createdTokens ?? [])
           .filter((id) => state.objects[id]?.zone === 'battlefield')
-          .map((id) => ({ kind: 'effect' as const, effect: effect.effect, moved: [id] })),
+          .flatMap((id) =>
+            body.map((each) => ({ kind: 'effect' as const, effect: each, moved: [id] })),
+          ),
       );
+    }
     case 'repeat': {
       // CR 608.2c, 701.38b ("For each Redhorn Pass vote, search ..."): the number is read as this instruction comes up, then the effect is done that many times, one after the other.
       const times = amountOf(state, effect.times, ctx, targets);
@@ -2883,6 +2889,26 @@ function runEffect(
             ability: {
               kind: 'triggered' as const,
               trigger: { kind: 'dies' as const, what: effect.filter },
+              effect: effect.effect,
+            },
+          },
+        ],
+      });
+    case 'delayedBlocksTurn':
+      // CR 603.7, 603.7c, 509.1g, 514.2 (Noxious Assault): "Whenever a creature blocks this turn, ...": a delayed ability of the controller, made as the effect resolves, that triggers
+      // each time a creature the filter names is declared as a blocker until the end of the turn, once for each one; the blocker is its `triggerSubject`.
+      return done({
+        ...state,
+        delayedTriggers: [
+          ...state.delayedTriggers,
+          {
+            source: res.source,
+            controller: res.controller,
+            repeat: true as const,
+            untilEndOfTurn: true as const,
+            ability: {
+              kind: 'triggered' as const,
+              trigger: { kind: 'blocks' as const, what: effect.filter },
               effect: effect.effect,
             },
           },

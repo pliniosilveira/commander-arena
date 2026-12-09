@@ -26,6 +26,8 @@ import {
   othersEnterWithCountersWording,
 } from './angels-text';
 import {
+  FOR_MIRRODIN_REMINDER,
+  hasForMirrodin,
   hasJobSelect,
   hasLivingWeapon,
   JOB_SELECT_REMINDER,
@@ -666,6 +668,7 @@ export function lordWordings(abilities: readonly Ability[], ctx: StaticContext):
   const living = [
     ...(hasLivingWeapon(abilities) ? [LIVING_WEAPON_REMINDER] : []),
     ...(hasJobSelect(abilities) ? [JOB_SELECT_REMINDER] : []),
+    ...(hasForMirrodin(abilities) ? [FOR_MIRRODIN_REMINDER] : []),
   ];
   const hostType = hostTypeOf(abilities);
   const here: StaticContext = hostType === undefined ? ctx : { ...ctx, hostType };

@@ -265,12 +265,15 @@ describe('the pronoun "it" in a trigger about ~ is ~ (D-082 follow-up)', () => {
 
   // Counters now read "that creature" (Lulu, Stern Guardian: "Choose target creature attacking you. Put a stun counter on that creature."); a sacrifice still does not.
   test('"that creature" is not read as a noun by every verb: after ~ or after another subject', () => {
-    expect(dropped('When ~ enters, sacrifice that creature.', 'creature')).toMatchObject({
+    expect(dropped('When ~ enters, regenerate that creature.', 'creature')).toMatchObject({
       reason: 'unrecognised',
       stoppedAt: 'that creature.',
     });
     expect(
-      dropped('Whenever another creature you control enters, sacrifice that creature.', 'creature'),
+      dropped(
+        'Whenever another creature you control enters, regenerate that creature.',
+        'creature',
+      ),
     ).toMatchObject({ reason: 'unrecognised', stoppedAt: 'that creature.' });
   });
 

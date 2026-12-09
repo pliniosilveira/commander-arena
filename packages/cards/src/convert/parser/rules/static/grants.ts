@@ -205,7 +205,7 @@ const EQUIP_GRANT: Parser<Effects> = (ctx, pos) => {
 };
 
 /** What a subject has: keywords it can be granted, one ability in quotes, a protection (stage P70) or (stage P31) a base power and toughness. */
-const HAS_WHAT: Parser<Effects> = choice(
+export const HAS_WHAT: Parser<Effects> = choice(
   QUOTED_MANA,
   QUOTED_ABILITY,
   QUOTED_COST_INCREASE,

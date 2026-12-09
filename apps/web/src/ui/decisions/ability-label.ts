@@ -658,6 +658,8 @@ function recipientText(
       return to.what === 'cardsDrawn'
         ? `each player who drew ${to.atLeast} or more cards this turn`
         : `each player who had ${to.atLeast} or more lands enter the battlefield under their control this turn`;
+    case 'playersWithPoison':
+      return `each player who has ${to.atLeast} or more poison counters`;
     case 'combatDamagedThisTurn':
       return `each player who was dealt combat damage this turn`;
     case 'all':
@@ -876,6 +878,7 @@ function payerWords(player: PlayerSelector): { readonly who: string; readonly th
     case 'attackedPlayers':
     case 'lostLifeThisTurn':
     case 'playersWithTurnCount':
+    case 'playersWithPoison':
     case 'lifeBelowHalfStarting':
     case 'combatDamagedThisTurn':
     case 'combatDamagedByNamed':
@@ -1785,6 +1788,11 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       // CR 603.7, 603.10a: a delayed ability for the turn, for each creature that dies.
       const inner = effectText(effect.effect, ability, self, defs);
       return inner === '' ? UNSAID : `Whenever a creature dies this turn, ${lower(inner)}`;
+    }
+    case 'delayedBlocksTurn': {
+      // CR 603.7, 509.1g: a delayed ability for the turn, for each creature that blocks.
+      const inner = effectText(effect.effect, ability, self, defs);
+      return inner === '' ? UNSAID : `Whenever a creature blocks this turn, ${lower(inner)}`;
     }
     case 'delayedEntersTurn': {
       // CR 603.7, 603.6a: a delayed ability for the turn, for each permanent that enters.

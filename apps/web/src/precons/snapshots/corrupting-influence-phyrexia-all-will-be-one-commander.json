@@ -1,0 +1,3499 @@
+{
+  "id": "corrupting-influence-phyrexia-all-will-be-one-commander",
+  "name": "Corrupting Influence",
+  "blurb": "A Commander precon led by Ixhel, Scion of Atraxa.",
+  "source": "oracle_cards-2026-11-24T22-02-02-009-00-00.jsonl.gz",
+  "decklist": "Commander\n1x Ixhel, Scion of Atraxa\n\nMainboard\n1x Arcane Signet\n1x Beast Within\n1x Bilious Skulldweller\n1x Blight Mamba\n1x Blightbelly Rat\n1x Bojuka Bog\n1x Cankerbloom\n1x Canopy Vista\n1x Caress of Phyrexia\n1x Carrion Call\n1x Chromatic Lantern\n1x Command Tower\n1x Commander's Sphere\n1x Contagion Clasp\n1x Contaminant Grafter\n1x Culling Ritual\n1x Cultivate\n1x Evolution Sage\n1x Exotic Orchard\n1x Expand the Sphere\n1x Feed the Infection\n1x Fellwar Stone\n1x Fortified Village\n1x Fumigate\n1x Geth's Summons\n1x Ghostly Prison\n1x Glissa's Retriever\n1x Glistening Sphere\n1x Golgari Signet\n1x Grafted Exoskeleton\n1x Grateful Apparition\n1x Ichor Rats\n1x Ichorclaw Myr\n1x Infectious Inquiry\n1x Karn's Bastion\n1x Krosan Verge\n1x Merciless Eviction\n1x Moldervine Reclamation\n1x Mortify\n1x Mycosynth Fiend\n1x Myr Convert\n1x Myriad Landscape\n1x Necroblossom Snarl\n1x Night's Whisper\n1x Norn's Annex\n1x Norn's Choirmaster\n1x Norn's Decree\n1x Noxious Assault\n1x Noxious Revival\n1x Painful Truths\n1x Path of Ancestry\n1x Pestilent Syphoner\n1x Phyresis Outbreak\n1x Phyrexian Atlas\n1x Phyrexian Rebirth\n1x Phyrexian Swarmlord\n1x Plague Myr\n1x Plague Stinger\n1x Putrefy\n1x Sandsteppe Citadel\n1x Scavenging Ooze\n1x Shineshadow Snarl\n1x Sol Ring\n1x Sungrass Prairie\n1x Swords to Plowshares\n1x Tainted Field\n1x Tainted Wood\n1x Temple of Malady\n1x Temple of Plenty\n1x Temple of Silence\n1x Trailblazer's Boots\n1x Unnatural Restoration\n1x Vat Emergence\n1x Venomous Brutalizer\n1x Viridian Corrupter\n1x Vishgraz, the Doomhive\n1x Vraska's Fall\n1x Windborn Muse\n1x Wurmquake\n6x Plains\n6x Swamp\n8x Forest\n",
+  "set": "Phyrexia: All Will Be One Commander",
+  "year": 2023,
+  "cards": [
+    {
+      "oracleId": "0bc7f093-bef0-4f1a-852c-4b75ebf54838",
+      "scryfallId": "795df2ee-fbfc-4961-852c-e3ec50cc52da",
+      "name": "Arcane Signet",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Arcane Signet",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "oracleText": "{T}: Add one mana of any color in your commander's color identity.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/7/9/795df2ee-fbfc-4961-852c-e3ec50cc52da.jpg?1793021117",
+            "large": "https://cards.scryfall.io/large/front/7/9/795df2ee-fbfc-4961-852c-e3ec50cc52da.jpg?1793021117",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/7/9/795df2ee-fbfc-4961-852c-e3ec50cc52da.jpg?1793021117"
+          },
+          "artist": "Tomáš Honz"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 3,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "7735eeba-693b-47e2-bd51-414379cf1016",
+      "scryfallId": "1929cf4b-0d18-4f7d-a631-621a378ff015",
+      "name": "Beast Within",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Beast Within",
+          "manaCost": "{2}{G}",
+          "typeLine": "Instant",
+          "oracleText": "Destroy target permanent. Its controller creates a 3/3 green Beast creature token.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/9/1929cf4b-0d18-4f7d-a631-621a378ff015.jpg?1793281367",
+            "large": "https://cards.scryfall.io/large/front/1/9/1929cf4b-0d18-4f7d-a631-621a378ff015.jpg?1793281367",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/9/1929cf4b-0d18-4f7d-a631-621a378ff015.jpg?1793281367"
+          },
+          "artist": "Filipe Pagliuso"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "G"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 25,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Beast",
+          "component": "token"
+        },
+        {
+          "name": "Beast Within",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "83bf5610-a798-4508-88d2-c60d96f60d23",
+      "scryfallId": "dfb81cb1-ac56-4803-a962-359854a447df",
+      "name": "Bilious Skulldweller",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Bilious Skulldweller",
+          "manaCost": "{B}",
+          "typeLine": "Creature — Phyrexian Insect",
+          "oracleText": "Deathtouch\nToxic 1 (Players dealt combat damage by this creature also get a poison counter.)",
+          "power": "1",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/d/f/dfb81cb1-ac56-4803-a962-359854a447df.jpg?1783918051",
+            "large": "https://cards.scryfall.io/large/front/d/f/dfb81cb1-ac56-4803-a962-359854a447df.jpg?1783918051",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/d/f/dfb81cb1-ac56-4803-a962-359854a447df.jpg?1783918051"
+          },
+          "artist": "Svetlin Velinov"
+        }
+      ],
+      "cmc": 1,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [
+        "Toxic",
+        "Deathtouch"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 4577,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Poison Counter",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Bilious Skulldweller",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "e11a856c-31d3-4f4b-a517-8a5134b88517",
+      "scryfallId": "cf9b3335-565c-406d-bd94-f36974602552",
+      "name": "Blight Mamba",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Blight Mamba",
+          "manaCost": "{1}{G}",
+          "typeLine": "Creature — Phyrexian Snake",
+          "oracleText": "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\n{1}{G}: Regenerate this creature.",
+          "power": "1",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/c/f/cf9b3335-565c-406d-bd94-f36974602552.jpg?1783941720",
+            "large": "https://cards.scryfall.io/large/front/c/f/cf9b3335-565c-406d-bd94-f36974602552.jpg?1783941720",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/c/f/cf9b3335-565c-406d-bd94-f36974602552.jpg?1783941720"
+          },
+          "artist": "Drew Baker"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "G"
+      ],
+      "keywords": [
+        "Regenerate",
+        "Infect"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 8113,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Poison Counter",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Blight Mamba",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "b0102259-7a2c-470e-b04b-4a1f615d057c",
+      "scryfallId": "9255cd01-a611-4fec-b9ec-b271687740ba",
+      "name": "Blightbelly Rat",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Blightbelly Rat",
+          "manaCost": "{1}{B}",
+          "typeLine": "Creature — Phyrexian Rat",
+          "oracleText": "Toxic 1 (Players dealt combat damage by this creature also get a poison counter.)\nWhen this creature dies, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/9/2/9255cd01-a611-4fec-b9ec-b271687740ba.jpg?1783918051",
+            "large": "https://cards.scryfall.io/large/front/9/2/9255cd01-a611-4fec-b9ec-b271687740ba.jpg?1783918051",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/9/2/9255cd01-a611-4fec-b9ec-b271687740ba.jpg?1783918051"
+          },
+          "artist": "Yeong-Hao Han"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [
+        "Toxic",
+        "Proliferate"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 2841,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Poison Counter",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Blightbelly Rat",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "04b7362d-0490-4cb0-b5d7-2a7732f659ce",
+      "scryfallId": "55b5b094-9d2d-4d96-b90c-78fecdae725a",
+      "name": "Bojuka Bog",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Bojuka Bog",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped.\nWhen this land enters, exile target player's graveyard.\n{T}: Add {B}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/5/5/55b5b094-9d2d-4d96-b90c-78fecdae725a.jpg?1783903734",
+            "large": "https://cards.scryfall.io/large/front/5/5/55b5b094-9d2d-4d96-b90c-78fecdae725a.jpg?1783903734",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/5/5/55b5b094-9d2d-4d96-b90c-78fecdae725a.jpg?1783903734"
+          },
+          "artist": "Howard Lyon"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "B"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 24,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "d5b80895-621a-40df-bf48-6c7295658f21",
+      "scryfallId": "89b39293-6f57-4294-85fc-c718bdbb4d40",
+      "name": "Cankerbloom",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Cankerbloom",
+          "manaCost": "{1}{G}",
+          "typeLine": "Creature — Phyrexian Fungus",
+          "oracleText": "{1}, Sacrifice this creature: Choose one —\n• Destroy target artifact.\n• Destroy target enchantment.\n• Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+          "power": "3",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/9/89b39293-6f57-4294-85fc-c718bdbb4d40.jpg?1783918019",
+            "large": "https://cards.scryfall.io/large/front/8/9/89b39293-6f57-4294-85fc-c718bdbb4d40.jpg?1783918019",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/9/89b39293-6f57-4294-85fc-c718bdbb4d40.jpg?1783918019"
+          },
+          "artist": "Nicholas Gregory"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "G"
+      ],
+      "keywords": [
+        "Proliferate"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 848,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "dcb7e046-f01b-497c-88e5-57794eb30ce5",
+      "scryfallId": "dbded07b-46d4-4efe-9ab1-00b8b1ae8e5a",
+      "name": "Canopy Vista",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Canopy Vista",
+          "manaCost": "",
+          "typeLine": "Land — Forest Plains",
+          "oracleText": "({T}: Add {G} or {W}.)\nThis land enters tapped unless you control two or more basic lands.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/d/b/dbded07b-46d4-4efe-9ab1-00b8b1ae8e5a.jpg?1793281447",
+            "large": "https://cards.scryfall.io/large/front/d/b/dbded07b-46d4-4efe-9ab1-00b8b1ae8e5a.jpg?1793281447",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/d/b/dbded07b-46d4-4efe-9ab1-00b8b1ae8e5a.jpg?1793281447"
+          },
+          "artist": "John Thacker"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "G",
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "G",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 107,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "8253fcac-0c07-41e8-afa4-34021f9ef6f4",
+      "scryfallId": "5ef987ad-a3dc-4ef5-90ec-9a8cfa95965b",
+      "name": "Caress of Phyrexia",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Caress of Phyrexia",
+          "manaCost": "{3}{B}{B}",
+          "typeLine": "Sorcery",
+          "oracleText": "Target player draws three cards, loses 3 life, and gets three poison counters.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/5/e/5ef987ad-a3dc-4ef5-90ec-9a8cfa95965b.jpg?1783941315",
+            "large": "https://cards.scryfall.io/large/front/5/e/5ef987ad-a3dc-4ef5-90ec-9a8cfa95965b.jpg?1783941315",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/5/e/5ef987ad-a3dc-4ef5-90ec-9a8cfa95965b.jpg?1783941315"
+          },
+          "artist": "Karl Kopinski"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 11446,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Poison Counter",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Caress of Phyrexia",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "8f1e8f25-ee23-40a6-a3f2-369bb960267f",
+      "scryfallId": "bc3c1a8e-3bdb-42cf-9442-5de7e4670d66",
+      "name": "Carrion Call",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Carrion Call",
+          "manaCost": "{3}{G}",
+          "typeLine": "Instant",
+          "oracleText": "Create two 1/1 green Phyrexian Insect creature tokens with infect. (They deal damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/b/c/bc3c1a8e-3bdb-42cf-9442-5de7e4670d66.jpg?1783941719",
+            "large": "https://cards.scryfall.io/large/front/b/c/bc3c1a8e-3bdb-42cf-9442-5de7e4670d66.jpg?1783941719",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/b/c/bc3c1a8e-3bdb-42cf-9442-5de7e4670d66.jpg?1783941719"
+          },
+          "artist": "Adrian Smith"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "G"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 17189,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Poison Counter",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Carrion Call",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Phyrexian Insect",
+          "component": "token"
+        }
+      ]
+    },
+    {
+      "oracleId": "539f5396-d99a-417d-a84c-dff7930b5900",
+      "scryfallId": "9b29492a-8bdd-4806-8d1b-3058ed277cc1",
+      "name": "Chromatic Lantern",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Chromatic Lantern",
+          "manaCost": "{3}",
+          "typeLine": "Artifact",
+          "oracleText": "Lands you control have \"{T}: Add one mana of any color.\"\n{T}: Add one mana of any color.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/9/b/9b29492a-8bdd-4806-8d1b-3058ed277cc1.jpg?1787743253",
+            "large": "https://cards.scryfall.io/large/front/9/b/9b29492a-8bdd-4806-8d1b-3058ed277cc1.jpg?1787743253",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/9/b/9b29492a-8bdd-4806-8d1b-3058ed277cc1.jpg?1787743253"
+          },
+          "artist": "Jung Park"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 86,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+      "scryfallId": "a73297d2-580c-4174-a427-265f6916d09f",
+      "name": "Command Tower",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Command Tower",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "{T}: Add one mana of any color in your commander's color identity.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/7/a73297d2-580c-4174-a427-265f6916d09f.jpg?1793021256",
+            "large": "https://cards.scryfall.io/large/front/a/7/a73297d2-580c-4174-a427-265f6916d09f.jpg?1793021256",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/7/a73297d2-580c-4174-a427-265f6916d09f.jpg?1793021256"
+          },
+          "artist": "Arthur Yuan"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 2,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Command Tower",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Tower Winder",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "0b67c4e2-f88b-4e01-85a1-9d5f5b8db13b",
+      "scryfallId": "a145fe99-1cca-45c6-aa7e-ec5d8a7bcd13",
+      "name": "Commander's Sphere",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Commander's Sphere",
+          "manaCost": "{3}",
+          "typeLine": "Artifact",
+          "oracleText": "{T}: Add one mana of any color in your commander's color identity.\nSacrifice this artifact: Draw a card.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/1/a145fe99-1cca-45c6-aa7e-ec5d8a7bcd13.jpg?1793021131",
+            "large": "https://cards.scryfall.io/large/front/a/1/a145fe99-1cca-45c6-aa7e-ec5d8a7bcd13.jpg?1793021131",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/1/a145fe99-1cca-45c6-aa7e-ec5d8a7bcd13.jpg?1793021131"
+          },
+          "artist": "Eric Wilkerson"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 57,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "43f2d81e-aa01-4fa9-9046-6a27a05dbd2d",
+      "scryfallId": "edd7f08a-3baf-4fb0-921e-b0e7b4a1a545",
+      "name": "Contagion Clasp",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Contagion Clasp",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "oracleText": "When this artifact enters, put a -1/-1 counter on target creature.\n{4}, {T}: Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/e/d/edd7f08a-3baf-4fb0-921e-b0e7b4a1a545.jpg?1783904529",
+            "large": "https://cards.scryfall.io/large/front/e/d/edd7f08a-3baf-4fb0-921e-b0e7b4a1a545.jpg?1783904529",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/e/d/edd7f08a-3baf-4fb0-921e-b0e7b4a1a545.jpg?1783904529"
+          },
+          "artist": "Anthony Palumbo"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [],
+      "keywords": [
+        "Proliferate"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 1415,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "ba922414-878f-4261-9bce-500c5c9e9506",
+      "scryfallId": "0ef2f776-ff35-464b-bfcf-075c9ae4baa7",
+      "name": "Contaminant Grafter",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Contaminant Grafter",
+          "manaCost": "{4}{G}",
+          "typeLine": "Creature — Phyrexian Druid",
+          "oracleText": "Trample, toxic 1\nWhenever one or more creatures you control deal combat damage to one or more players, proliferate.\nCorrupted — At the beginning of your end step, if an opponent has three or more poison counters, draw a card, then you may put a land card from your hand onto the battlefield.",
+          "power": "5",
+          "toughness": "5",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/0/e/0ef2f776-ff35-464b-bfcf-075c9ae4baa7.jpg?1783918158",
+            "large": "https://cards.scryfall.io/large/front/0/e/0ef2f776-ff35-464b-bfcf-075c9ae4baa7.jpg?1783918158",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/0/e/0ef2f776-ff35-464b-bfcf-075c9ae4baa7.jpg?1783918158"
+          },
+          "artist": "Lars Grant-West"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "G"
+      ],
+      "keywords": [
+        "Toxic",
+        "Trample",
+        "Corrupted",
+        "Proliferate"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 4135,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Poison Counter",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Contaminant Grafter",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "15e5136e-ed15-49a8-b027-e09436673fb4",
+      "scryfallId": "abaad8c5-763d-4276-9b19-623cd19f59b9",
+      "name": "Culling Ritual",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Culling Ritual",
+          "manaCost": "{2}{B}{G}",
+          "typeLine": "Sorcery",
+          "oracleText": "Destroy each nonland permanent with mana value 2 or less. Add {B} or {G} for each permanent destroyed this way.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B",
+            "G"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/b/abaad8c5-763d-4276-9b19-623cd19f59b9.jpg?1783903755",
+            "large": "https://cards.scryfall.io/large/front/a/b/abaad8c5-763d-4276-9b19-623cd19f59b9.jpg?1783903755",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/b/abaad8c5-763d-4276-9b19-623cd19f59b9.jpg?1783903755"
+          },
+          "artist": "Lorenzo Mastroianni"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "B",
+        "G"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "G"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 598,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "8b755881-a72d-4e21-a369-d2924eb4585a",
+      "scryfallId": "a78f5d3f-74d6-4ec1-89c4-e24639d3f4ba",
+      "name": "Cultivate",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Cultivate",
+          "manaCost": "{2}{G}",
+          "typeLine": "Sorcery",
+          "oracleText": "Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/7/a78f5d3f-74d6-4ec1-89c4-e24639d3f4ba.jpg?1793281380",
+            "large": "https://cards.scryfall.io/large/front/a/7/a78f5d3f-74d6-4ec1-89c4-e24639d3f4ba.jpg?1793281380",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/7/a78f5d3f-74d6-4ec1-89c4-e24639d3f4ba.jpg?1793281380"
+          },
+          "artist": "Ariel Orea"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "G"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 20,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "b45fdeab-00cc-4422-af9f-66f30a880a7c",
+      "scryfallId": "1d58d08d-cd62-416d-8d8e-7d9c56d5c4da",
+      "name": "Evolution Sage",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Evolution Sage",
+          "manaCost": "{2}{G}",
+          "typeLine": "Creature — Elf Druid",
+          "oracleText": "Landfall — Whenever a land you control enters, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+          "power": "3",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/d/1d58d08d-cd62-416d-8d8e-7d9c56d5c4da.jpg?1783904546",
+            "large": "https://cards.scryfall.io/large/front/1/d/1d58d08d-cd62-416d-8d8e-7d9c56d5c4da.jpg?1783904546",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/d/1d58d08d-cd62-416d-8d8e-7d9c56d5c4da.jpg?1783904546"
+          },
+          "artist": "Simon Dominic"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "G"
+      ],
+      "keywords": [
+        "Proliferate",
+        "Landfall"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 399,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "27b047e3-0d41-45e2-98e9-9391d7923a1e",
+      "scryfallId": "0a4a51a3-fb8b-4611-8f94-fbcab547423c",
+      "name": "Exotic Orchard",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Exotic Orchard",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "{T}: Add one mana of any color that a land an opponent controls could produce.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/0/a/0a4a51a3-fb8b-4611-8f94-fbcab547423c.jpg?1793021293",
+            "large": "https://cards.scryfall.io/large/front/0/a/0a4a51a3-fb8b-4611-8f94-fbcab547423c.jpg?1793021293",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/0/a/0a4a51a3-fb8b-4611-8f94-fbcab547423c.jpg?1793021293"
+          },
+          "artist": "Leon Tukker"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 9,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "0fac3187-9b86-4854-854b-a4c203526a64",
+      "scryfallId": "572e174e-99f7-4b5e-8506-1833adddbf07",
+      "name": "Expand the Sphere",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Expand the Sphere",
+          "manaCost": "{3}{G}",
+          "typeLine": "Sorcery",
+          "oracleText": "Look at the top six cards of your library. Put up to two land cards from among them onto the battlefield tapped and the rest on the bottom of your library in a random order. If you put fewer than two lands onto the battlefield this way, proliferate a number of times equal to the difference. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/5/7/572e174e-99f7-4b5e-8506-1833adddbf07.jpg?1783918016",
+            "large": "https://cards.scryfall.io/large/front/5/7/572e174e-99f7-4b5e-8506-1833adddbf07.jpg?1783918016",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/5/7/572e174e-99f7-4b5e-8506-1833adddbf07.jpg?1783918016"
+          },
+          "artist": "Sergey Glushakov"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "G"
+      ],
+      "keywords": [
+        "Proliferate"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 5434,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "405a2cf9-62a0-460c-bf2a-ce4c351b61ce",
+      "scryfallId": "9f013a1a-d4b9-4380-9802-c299ee6c4492",
+      "name": "Feed the Infection",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Feed the Infection",
+          "manaCost": "{3}{B}",
+          "typeLine": "Sorcery",
+          "oracleText": "You draw three cards and you lose 3 life.\nCorrupted — Each opponent who has three or more poison counters loses 3 life.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/9/f/9f013a1a-d4b9-4380-9802-c299ee6c4492.jpg?1783918046",
+            "large": "https://cards.scryfall.io/large/front/9/f/9f013a1a-d4b9-4380-9802-c299ee6c4492.jpg?1783918046",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/9/f/9f013a1a-d4b9-4380-9802-c299ee6c4492.jpg?1783918046"
+          },
+          "artist": "Jason A. Engle"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [
+        "Corrupted"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 10859,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "95560508-7ac9-4be9-8a3f-3c7d5b52807b",
+      "scryfallId": "3ef87948-0ad9-4757-a692-2262c8e24367",
+      "name": "Fellwar Stone",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Fellwar Stone",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "oracleText": "{T}: Add one mana of any color that a land an opponent controls could produce.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/3/e/3ef87948-0ad9-4757-a692-2262c8e24367.jpg?1785759354",
+            "large": "https://cards.scryfall.io/large/front/3/e/3ef87948-0ad9-4757-a692-2262c8e24367.jpg?1785759354",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/3/e/3ef87948-0ad9-4757-a692-2262c8e24367.jpg?1785759354"
+          },
+          "artist": "John Avon"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 17,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6",
+      "scryfallId": "2e781bfd-f8cb-4d20-b977-4359f3a21311",
+      "name": "Forest",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Forest",
+          "manaCost": "",
+          "typeLine": "Basic Land — Forest",
+          "oracleText": "({T}: Add {G}.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/2/e/2e781bfd-f8cb-4d20-b977-4359f3a21311.jpg?1791578317",
+            "large": "https://cards.scryfall.io/large/front/2/e/2e781bfd-f8cb-4d20-b977-4359f3a21311.jpg?1791578317",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/2/e/2e781bfd-f8cb-4d20-b977-4359f3a21311.jpg?1791578317"
+          },
+          "artist": "Samuele Bandini"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "G"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "G"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": null,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Forest",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Gilt-Leaf Alchemist",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "56f1a16a-9f41-41fb-b580-c200bca27cd6",
+      "scryfallId": "b0a062a6-fec2-48f8-9e13-f2126791c768",
+      "name": "Fortified Village",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Fortified Village",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "As this land enters, you may reveal a Forest or Plains card from your hand. If you don't, this land enters tapped.\n{T}: Add {G} or {W}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/b/0/b0a062a6-fec2-48f8-9e13-f2126791c768.jpg?1793281454",
+            "large": "https://cards.scryfall.io/large/front/b/0/b0a062a6-fec2-48f8-9e13-f2126791c768.jpg?1793281454",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/b/0/b0a062a6-fec2-48f8-9e13-f2126791c768.jpg?1793281454"
+          },
+          "artist": "Nadia Hurianova"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "G",
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "G",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 341,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "b17ea905-0696-4e58-b564-557e87236e27",
+      "scryfallId": "976f6850-e646-4b51-a103-25240658672d",
+      "name": "Fumigate",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Fumigate",
+          "manaCost": "{3}{W}{W}",
+          "typeLine": "Sorcery",
+          "oracleText": "Destroy all creatures. You gain 1 life for each creature destroyed this way.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/9/7/976f6850-e646-4b51-a103-25240658672d.jpg?1783906046",
+            "large": "https://cards.scryfall.io/large/front/9/7/976f6850-e646-4b51-a103-25240658672d.jpg?1783906046",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/9/7/976f6850-e646-4b51-a103-25240658672d.jpg?1783906046"
+          },
+          "artist": "Svetlin Velinov"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 1000,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "c345be5e-243d-44c8-a7c7-280bdb235223",
+      "scryfallId": "9cdab166-c0d2-45c4-8326-f4670cd7efd4",
+      "name": "Geth's Summons",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Geth's Summons",
+          "manaCost": "{2}{B}{B}",
+          "typeLine": "Sorcery",
+          "oracleText": "Return up to one target creature card from your graveyard to the battlefield.\nCorrupted — For each opponent who has three or more poison counters as you cast this spell, put up to one target creature card from that player's graveyard onto the battlefield under your control.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/9/c/9cdab166-c0d2-45c4-8326-f4670cd7efd4.jpg?1783918160",
+            "large": "https://cards.scryfall.io/large/front/9/c/9cdab166-c0d2-45c4-8326-f4670cd7efd4.jpg?1783918160",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/9/c/9cdab166-c0d2-45c4-8326-f4670cd7efd4.jpg?1783918160"
+          },
+          "artist": "Johann Bodin"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [
+        "Corrupted"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 9470,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "e828b189-0e8f-43b8-b909-4c23e742e028",
+      "scryfallId": "e1f723a8-0be9-4270-b451-a52d6b2fda4e",
+      "name": "Ghostly Prison",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Ghostly Prison",
+          "manaCost": "{2}{W}",
+          "typeLine": "Enchantment",
+          "oracleText": "Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking you.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/e/1/e1f723a8-0be9-4270-b451-a52d6b2fda4e.jpg?1783903809",
+            "large": "https://cards.scryfall.io/large/front/e/1/e1f723a8-0be9-4270-b451-a52d6b2fda4e.jpg?1783903809",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/e/1/e1f723a8-0be9-4270-b451-a52d6b2fda4e.jpg?1783903809"
+          },
+          "artist": "Wayne England"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 160,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "d099be2e-1879-4bb0-a27d-a386308387c0",
+      "scryfallId": "81836d7f-ba8d-4c52-8b1f-c86b422e23b5",
+      "name": "Glissa's Retriever",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Glissa's Retriever",
+          "manaCost": "{5}{G}",
+          "typeLine": "Creature — Phyrexian Beast",
+          "oracleText": "Haste, toxic 3 (Players dealt combat damage by this creature also get three poison counters.)\nThis creature can't be blocked by creatures with power 2 or less.\nCorrupted — When this creature dies, exile it. When you do, return up to X target cards from your graveyard to your hand, where X is the number of opponents who have three or more poison counters.",
+          "power": "6",
+          "toughness": "6",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/1/81836d7f-ba8d-4c52-8b1f-c86b422e23b5.jpg?1783918157",
+            "large": "https://cards.scryfall.io/large/front/8/1/81836d7f-ba8d-4c52-8b1f-c86b422e23b5.jpg?1783918157",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/1/81836d7f-ba8d-4c52-8b1f-c86b422e23b5.jpg?1783918157"
+          },
+          "artist": "Josu Hernaiz"
+        }
+      ],
+      "cmc": 6,
+      "colorIdentity": [
+        "G"
+      ],
+      "keywords": [
+        "Toxic",
+        "Haste",
+        "Corrupted"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 9970,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Poison Counter",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Glissa's Retriever",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "15679808-baba-4a11-b111-f313ce24197f",
+      "scryfallId": "b825db05-7e95-400b-944b-526cfa6addc0",
+      "name": "Glistening Sphere",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Glistening Sphere",
+          "manaCost": "{3}",
+          "typeLine": "Artifact",
+          "oracleText": "This artifact enters tapped.\nWhen this artifact enters, proliferate.\n{T}: Add one mana of any color.\nCorrupted — {T}: Add three mana of any one color. Activate only if an opponent has three or more poison counters.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/b/8/b825db05-7e95-400b-944b-526cfa6addc0.jpg?1783918158",
+            "large": "https://cards.scryfall.io/large/front/b/8/b825db05-7e95-400b-944b-526cfa6addc0.jpg?1783918158",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/b/8/b825db05-7e95-400b-944b-526cfa6addc0.jpg?1783918158"
+          },
+          "artist": "Tuan Duong Chu"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [],
+      "keywords": [
+        "Corrupted",
+        "Proliferate"
+      ],
+      "producedMana": [
+        "B",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 2948,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "1cf51f50-24e4-48d0-95b3-1dad3ffa4bf5",
+      "scryfallId": "95103b4c-d0c0-40fa-9ddd-c7416455ca0c",
+      "name": "Golgari Signet",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Golgari Signet",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "oracleText": "{1}, {T}: Add {B}{G}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/9/5/95103b4c-d0c0-40fa-9ddd-c7416455ca0c.jpg?1783909585",
+            "large": "https://cards.scryfall.io/large/front/9/5/95103b4c-d0c0-40fa-9ddd-c7416455ca0c.jpg?1783909585",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/9/5/95103b4c-d0c0-40fa-9ddd-c7416455ca0c.jpg?1783909585"
+          },
+          "artist": "Raoul Vitale"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "B",
+        "G"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "G"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 756,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "f4350c4e-7e53-4401-b889-14bed27bee9c",
+      "scryfallId": "f86a9d3f-43a8-4da3-9eed-353582986140",
+      "name": "Grafted Exoskeleton",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Grafted Exoskeleton",
+          "manaCost": "{4}",
+          "typeLine": "Artifact — Equipment",
+          "oracleText": "Equipped creature gets +2/+2 and has infect. (It deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\nWhenever this Equipment becomes unattached from a permanent, sacrifice that permanent.\nEquip {2}",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/8/f86a9d3f-43a8-4da3-9eed-353582986140.jpg?1783941266",
+            "large": "https://cards.scryfall.io/large/front/f/8/f86a9d3f-43a8-4da3-9eed-353582986140.jpg?1783941266",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/8/f86a9d3f-43a8-4da3-9eed-353582986140.jpg?1783941266"
+          },
+          "artist": "Allen Williams"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [],
+      "keywords": [
+        "Equip"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 2316,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Poison Counter",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Grafted Exoskeleton",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "f1b3e0fc-1dc3-4eba-bd54-557f036f5ea9",
+      "scryfallId": "5e1cf888-dd41-4cc2-a16e-3414ef7a78ed",
+      "name": "Grateful Apparition",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Grateful Apparition",
+          "manaCost": "{1}{W}",
+          "typeLine": "Creature — Spirit",
+          "oracleText": "Flying\nWhenever this creature deals combat damage to a player or planeswalker, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+          "power": "1",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/5/e/5e1cf888-dd41-4cc2-a16e-3414ef7a78ed.jpg?1783915449",
+            "large": "https://cards.scryfall.io/large/front/5/e/5e1cf888-dd41-4cc2-a16e-3414ef7a78ed.jpg?1783915449",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/5/e/5e1cf888-dd41-4cc2-a16e-3414ef7a78ed.jpg?1783915449"
+          },
+          "artist": "Izzy"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [
+        "Flying",
+        "Proliferate"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 1810,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "f8148664-49c0-421f-93a5-cd59e4e9ea36",
+      "scryfallId": "2013aed6-7415-4bf0-a3bb-46d6beecbaff",
+      "name": "Ichor Rats",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Ichor Rats",
+          "manaCost": "{1}{B}{B}",
+          "typeLine": "Creature — Phyrexian Rat",
+          "oracleText": "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\nWhen this creature enters, each player gets a poison counter.",
+          "power": "2",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/2/0/2013aed6-7415-4bf0-a3bb-46d6beecbaff.jpg?1783941730",
+            "large": "https://cards.scryfall.io/large/front/2/0/2013aed6-7415-4bf0-a3bb-46d6beecbaff.jpg?1783941730",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/2/0/2013aed6-7415-4bf0-a3bb-46d6beecbaff.jpg?1783941730"
+          },
+          "artist": "Matt Stewart"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [
+        "Infect"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 3307,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Poison Counter",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Ichor Rats",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "8462a2fa-944b-4fff-a161-10345690b56f",
+      "scryfallId": "faef8b8b-2c45-4fed-b6ba-a8ac49c66330",
+      "name": "Ichorclaw Myr",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Ichorclaw Myr",
+          "manaCost": "{2}",
+          "typeLine": "Artifact Creature — Phyrexian Myr",
+          "oracleText": "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\nWhenever this creature becomes blocked, it gets +2/+2 until end of turn.",
+          "power": "1",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/a/faef8b8b-2c45-4fed-b6ba-a8ac49c66330.jpg?1783941706",
+            "large": "https://cards.scryfall.io/large/front/f/a/faef8b8b-2c45-4fed-b6ba-a8ac49c66330.jpg?1783941706",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/a/faef8b8b-2c45-4fed-b6ba-a8ac49c66330.jpg?1783941706"
+          },
+          "artist": "Eric Deschamps"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [],
+      "keywords": [
+        "Infect"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 4650,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Poison Counter",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Ichorclaw Myr",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "66051196-53ea-4461-b241-205df9395b3b",
+      "scryfallId": "0a10f284-b043-4307-bdc7-6dad47cc9221",
+      "name": "Infectious Inquiry",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Infectious Inquiry",
+          "manaCost": "{2}{B}",
+          "typeLine": "Sorcery",
+          "oracleText": "You draw two cards and you lose 2 life. Each opponent gets a poison counter.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/0/a/0a10f284-b043-4307-bdc7-6dad47cc9221.jpg?1783918045",
+            "large": "https://cards.scryfall.io/large/front/0/a/0a10f284-b043-4307-bdc7-6dad47cc9221.jpg?1783918045",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/0/a/0a10f284-b043-4307-bdc7-6dad47cc9221.jpg?1783918045"
+          },
+          "artist": "Eli Minaya"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 2482,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Poison Counter",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Infectious Inquiry",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "9fb7982f-fe35-4dea-a515-a0039ddbbaec",
+      "scryfallId": "ab866ec4-dcb4-47ef-8de1-a369986609c0",
+      "name": "Ixhel, Scion of Atraxa",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Ixhel, Scion of Atraxa",
+          "manaCost": "{1}{W}{B}{G}",
+          "typeLine": "Legendary Creature — Phyrexian Angel",
+          "oracleText": "Flying, vigilance, toxic 2\nCorrupted — At the beginning of your end step, each opponent who has three or more poison counters exiles the top card of their library face down. You may look at and play those cards for as long as they remain exiled, and you may spend mana as though it were mana of any color to cast those spells.",
+          "power": "2",
+          "toughness": "5",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B",
+            "G",
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/b/ab866ec4-dcb4-47ef-8de1-a369986609c0.jpg?1783918163",
+            "large": "https://cards.scryfall.io/large/front/a/b/ab866ec4-dcb4-47ef-8de1-a369986609c0.jpg?1783918163",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/b/ab866ec4-dcb4-47ef-8de1-a369986609c0.jpg?1783918163"
+          },
+          "artist": "Campbell White"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "B",
+        "G",
+        "W"
+      ],
+      "keywords": [
+        "Flying",
+        "Toxic",
+        "Vigilance",
+        "Corrupted"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 5934,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Poison Counter",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Ixhel, Scion of Atraxa",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "9fb8cd81-403a-4988-8f1c-b8eccf8abd9c",
+      "scryfallId": "22017ec2-3552-4865-af76-dba042b141f5",
+      "name": "Karn's Bastion",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Karn's Bastion",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "{T}: Add {C}.\n{4}, {T}: Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/2/2/22017ec2-3552-4865-af76-dba042b141f5.jpg?1783906011",
+            "large": "https://cards.scryfall.io/large/front/2/2/22017ec2-3552-4865-af76-dba042b141f5.jpg?1783906011",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/2/2/22017ec2-3552-4865-af76-dba042b141f5.jpg?1783906011"
+          },
+          "artist": "Adam Paquette"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [
+        "Proliferate"
+      ],
+      "producedMana": [
+        "C"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 208,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "d9a10971-f32b-4978-952d-fed0a5bc9e36",
+      "scryfallId": "19fc5bec-f877-430c-8e83-e6c5fe97f3c4",
+      "name": "Krosan Verge",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Krosan Verge",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped.\n{T}: Add {C}.\n{2}, {T}, Sacrifice this land: Search your library for a Forest card and a Plains card, put them onto the battlefield tapped, then shuffle.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/9/19fc5bec-f877-430c-8e83-e6c5fe97f3c4.jpg?1783911875",
+            "large": "https://cards.scryfall.io/large/front/1/9/19fc5bec-f877-430c-8e83-e6c5fe97f3c4.jpg?1783911875",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/9/19fc5bec-f877-430c-8e83-e6c5fe97f3c4.jpg?1783911875"
+          },
+          "artist": "Tony Szczudlo"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "C"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 1049,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "3c8d4999-e18b-48d8-8ed9-f2feaa38300d",
+      "scryfallId": "1d395707-4e6d-4e2c-b977-d9b8c0c9eb80",
+      "name": "Merciless Eviction",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Merciless Eviction",
+          "manaCost": "{4}{W}{B}",
+          "typeLine": "Sorcery",
+          "oracleText": "Choose one —\n• Exile all artifacts.\n• Exile all creatures.\n• Exile all enchantments.\n• Exile all planeswalkers.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B",
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/d/1d395707-4e6d-4e2c-b977-d9b8c0c9eb80.jpg?1783921409",
+            "large": "https://cards.scryfall.io/large/front/1/d/1d395707-4e6d-4e2c-b977-d9b8c0c9eb80.jpg?1783921409",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/d/1d395707-4e6d-4e2c-b977-d9b8c0c9eb80.jpg?1783921409"
+          },
+          "artist": "Richard Wright"
+        }
+      ],
+      "cmc": 6,
+      "colorIdentity": [
+        "B",
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 3319,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "68639a3d-2192-4921-8298-c76bb0cd6b02",
+      "scryfallId": "f3e93085-ffcb-4f48-8649-3fcbc5e97699",
+      "name": "Moldervine Reclamation",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Moldervine Reclamation",
+          "manaCost": "{3}{B}{G}",
+          "typeLine": "Enchantment",
+          "oracleText": "Whenever a creature you control dies, you gain 1 life and draw a card.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B",
+            "G"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/3/f3e93085-ffcb-4f48-8649-3fcbc5e97699.jpg?1783903749",
+            "large": "https://cards.scryfall.io/large/front/f/3/f3e93085-ffcb-4f48-8649-3fcbc5e97699.jpg?1783903749",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/3/f3e93085-ffcb-4f48-8649-3fcbc5e97699.jpg?1783903749"
+          },
+          "artist": "Antonio José Manzanedo"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "B",
+        "G"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 1013,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "faa01ed1-ccfa-4e58-951f-cd81f9068027",
+      "scryfallId": "88e85619-3a7d-48c2-b9b0-20718c913696",
+      "name": "Mortify",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Mortify",
+          "manaCost": "{1}{W}{B}",
+          "typeLine": "Instant",
+          "oracleText": "Destroy target creature or enchantment.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B",
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/8/88e85619-3a7d-48c2-b9b0-20718c913696.jpg?1783908910",
+            "large": "https://cards.scryfall.io/large/front/8/8/88e85619-3a7d-48c2-b9b0-20718c913696.jpg?1783908910",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/8/88e85619-3a7d-48c2-b9b0-20718c913696.jpg?1783908910"
+          },
+          "artist": "Nils Hamm"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "B",
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 584,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "e7c4bc25-806c-4a75-85bf-a0e66308d5d8",
+      "scryfallId": "bdcd1b8e-9f1f-48a3-b7a1-43a32cc03bb1",
+      "name": "Mycosynth Fiend",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Mycosynth Fiend",
+          "manaCost": "{2}{G}",
+          "typeLine": "Creature — Phyrexian Horror",
+          "oracleText": "This creature gets +1/+1 for each poison counter your opponents have.",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/b/d/bdcd1b8e-9f1f-48a3-b7a1-43a32cc03bb1.jpg?1783941301",
+            "large": "https://cards.scryfall.io/large/front/b/d/bdcd1b8e-9f1f-48a3-b7a1-43a32cc03bb1.jpg?1783941301",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/b/d/bdcd1b8e-9f1f-48a3-b7a1-43a32cc03bb1.jpg?1783941301"
+          },
+          "artist": "Kev Walker"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "G"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 19524,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "6abf433e-27da-4abb-b262-3af792a1db23",
+      "scryfallId": "9df0adcf-7ad0-4d70-8dcd-28f69471495b",
+      "name": "Myr Convert",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Myr Convert",
+          "manaCost": "{2}",
+          "typeLine": "Artifact Creature — Phyrexian Myr",
+          "oracleText": "Toxic 1 (Players dealt combat damage by this creature also get a poison counter.)\n{T}, Pay 2 life: Add one mana of any color.",
+          "power": "2",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/9/d/9df0adcf-7ad0-4d70-8dcd-28f69471495b.jpg?1783917989",
+            "large": "https://cards.scryfall.io/large/front/9/d/9df0adcf-7ad0-4d70-8dcd-28f69471495b.jpg?1783917989",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/9/d/9df0adcf-7ad0-4d70-8dcd-28f69471495b.jpg?1783917989"
+          },
+          "artist": "José Parodi"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [],
+      "keywords": [
+        "Toxic"
+      ],
+      "producedMana": [
+        "B",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 2489,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Poison Counter",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Myr Convert",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "2549bc57-9ffb-4053-9f10-f2a5f792b845",
+      "scryfallId": "a0e2098f-1d94-491a-a7e9-a45a9f69e3a8",
+      "name": "Myriad Landscape",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Myriad Landscape",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped.\n{T}: Add {C}.\n{2}, {T}, Sacrifice this land: Search your library for up to two basic land cards that share a land type, put them onto the battlefield tapped, then shuffle.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/0/a0e2098f-1d94-491a-a7e9-a45a9f69e3a8.jpg?1783906009",
+            "large": "https://cards.scryfall.io/large/front/a/0/a0e2098f-1d94-491a-a7e9-a45a9f69e3a8.jpg?1783906009",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/0/a0e2098f-1d94-491a-a7e9-a45a9f69e3a8.jpg?1783906009"
+          },
+          "artist": "Richard Wright"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "C"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 31,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "761ee6f9-b0fa-43c9-8d1f-9591ea18e52d",
+      "scryfallId": "4355ba23-de6a-4f18-baf4-82ae47cc2965",
+      "name": "Necroblossom Snarl",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Necroblossom Snarl",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "As this land enters, you may reveal a Swamp or Forest card from your hand. If you don't, this land enters tapped.\n{T}: Add {B} or {G}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/4/3/4355ba23-de6a-4f18-baf4-82ae47cc2965.jpg?1783903729",
+            "large": "https://cards.scryfall.io/large/front/4/3/4355ba23-de6a-4f18-baf4-82ae47cc2965.jpg?1783903729",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/4/3/4355ba23-de6a-4f18-baf4-82ae47cc2965.jpg?1783903729"
+          },
+          "artist": "Sam Burley"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "B",
+        "G"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "G"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 548,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "7ffae8f8-3006-4969-a339-6d30678f87ea",
+      "scryfallId": "8c8f954b-0da2-412c-ad7a-86225bb330ea",
+      "name": "Night's Whisper",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Night's Whisper",
+          "manaCost": "{1}{B}",
+          "typeLine": "Sorcery",
+          "oracleText": "You draw two cards and lose 2 life.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/c/8c8f954b-0da2-412c-ad7a-86225bb330ea.jpg?1793197480",
+            "large": "https://cards.scryfall.io/large/front/8/c/8c8f954b-0da2-412c-ad7a-86225bb330ea.jpg?1793197480",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/c/8c8f954b-0da2-412c-ad7a-86225bb330ea.jpg?1793197480"
+          },
+          "artist": "Runa I. Rosenberger"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 175,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "9a1fbe72-4a17-42be-8e23-d7d30a5e59c1",
+      "scryfallId": "d25bbe18-709c-4ed3-a047-5578ecfaaba7",
+      "name": "Norn's Annex",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Norn's Annex",
+          "manaCost": "{3}{W/P}{W/P}",
+          "typeLine": "Artifact",
+          "oracleText": "({W/P} can be paid with either {W} or 2 life.)\nCreatures can't attack you or planeswalkers you control unless their controller pays {W/P} for each of those creatures.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/d/2/d25bbe18-709c-4ed3-a047-5578ecfaaba7.jpg?1783915448",
+            "large": "https://cards.scryfall.io/large/front/d/2/d25bbe18-709c-4ed3-a047-5578ecfaaba7.jpg?1783915448",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/d/2/d25bbe18-709c-4ed3-a047-5578ecfaaba7.jpg?1783915448"
+          },
+          "artist": "James Paick"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 1932,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "bad6a5a9-7010-418d-b042-182926aa999d",
+      "scryfallId": "c7459da4-1081-4550-88c4-936f3662c5c8",
+      "name": "Norn's Choirmaster",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Norn's Choirmaster",
+          "manaCost": "{3}{W}{W}",
+          "typeLine": "Creature — Phyrexian Angel",
+          "oracleText": "Flying, first strike\nWhenever a commander you control enters or attacks, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+          "power": "5",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/c/7/c7459da4-1081-4550-88c4-936f3662c5c8.jpg?1789752845",
+            "large": "https://cards.scryfall.io/large/front/c/7/c7459da4-1081-4550-88c4-936f3662c5c8.jpg?1789752845",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/c/7/c7459da4-1081-4550-88c4-936f3662c5c8.jpg?1789752845"
+          },
+          "artist": "Jason A. Engle"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [
+        "Flying",
+        "First strike",
+        "Proliferate"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 3221,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "92c43ee1-0f7d-4993-8d3a-689cc87d7480",
+      "scryfallId": "76f28aa2-1c18-4d58-a3f9-6cd5b49280d8",
+      "name": "Norn's Decree",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Norn's Decree",
+          "manaCost": "{2}{W}",
+          "typeLine": "Enchantment",
+          "oracleText": "Whenever one or more creatures an opponent controls deal combat damage to you, that opponent gets a poison counter.\nWhenever a player attacks, if one or more players being attacked are poisoned, the attacking player draws a card.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/7/6/76f28aa2-1c18-4d58-a3f9-6cd5b49280d8.jpg?1783918161",
+            "large": "https://cards.scryfall.io/large/front/7/6/76f28aa2-1c18-4d58-a3f9-6cd5b49280d8.jpg?1783918161",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/7/6/76f28aa2-1c18-4d58-a3f9-6cd5b49280d8.jpg?1783918161"
+          },
+          "artist": "Néstor Ossandón Leal"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 4251,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Poison Counter",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Norn's Decree",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "95c0611a-b6f1-4cb8-8b47-73aa9c2a7d2c",
+      "scryfallId": "9649de6c-a9f7-4f0a-8bf7-cacaea60ed54",
+      "name": "Noxious Assault",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Noxious Assault",
+          "manaCost": "{3}{G}{G}",
+          "typeLine": "Sorcery",
+          "oracleText": "Creatures you control get +2/+2 until end of turn. Whenever a creature blocks this turn, its controller gets a poison counter.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/9/6/9649de6c-a9f7-4f0a-8bf7-cacaea60ed54.jpg?1783918012",
+            "large": "https://cards.scryfall.io/large/front/9/6/9649de6c-a9f7-4f0a-8bf7-cacaea60ed54.jpg?1783918012",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/9/6/9649de6c-a9f7-4f0a-8bf7-cacaea60ed54.jpg?1783918012"
+          },
+          "artist": "Billy Christian"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "G"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 7945,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Poison Counter",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Noxious Assault",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "97cabeda-9fe3-490d-99b4-4c8d87c17157",
+      "scryfallId": "1bdd1243-1d14-496a-9b7a-0c5b34461361",
+      "name": "Noxious Revival",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Noxious Revival",
+          "manaCost": "{G/P}",
+          "typeLine": "Instant",
+          "oracleText": "({G/P} can be paid with either {G} or 2 life.)\nPut target card from a graveyard on top of its owner's library.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/b/1bdd1243-1d14-496a-9b7a-0c5b34461361.jpg?1783941300",
+            "large": "https://cards.scryfall.io/large/front/1/b/1bdd1243-1d14-496a-9b7a-0c5b34461361.jpg?1783941300",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/b/1bdd1243-1d14-496a-9b7a-0c5b34461361.jpg?1783941300"
+          },
+          "artist": "Matt Stewart"
+        }
+      ],
+      "cmc": 1,
+      "colorIdentity": [
+        "G"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 639,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "58a2d15f-1b4b-4303-b524-8cc0d1b3e7d2",
+      "scryfallId": "66376402-2b5b-4568-a507-e2f1dc367a54",
+      "name": "Painful Truths",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Painful Truths",
+          "manaCost": "{2}{B}",
+          "typeLine": "Sorcery",
+          "oracleText": "Converge — You draw X cards and lose X life, where X is the number of colors of mana spent to cast this spell.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/6/6/66376402-2b5b-4568-a507-e2f1dc367a54.jpg?1793197488",
+            "large": "https://cards.scryfall.io/large/front/6/6/66376402-2b5b-4568-a507-e2f1dc367a54.jpg?1793197488",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/6/6/66376402-2b5b-4568-a507-e2f1dc367a54.jpg?1793197488"
+          },
+          "artist": "David Szabo"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [
+        "Converge"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 1757,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "b473e293-59e3-4e04-acf2-622604aeb25f",
+      "scryfallId": "4ac05a29-0722-4d8b-80e9-a46c38491c14",
+      "name": "Path of Ancestry",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Path of Ancestry",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped.\n{T}: Add one mana of any color in your commander's color identity. When that mana is spent to cast a creature spell that shares a creature type with your commander, scry 1. (Look at the top card of your library. You may put that card on the bottom.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/4/a/4ac05a29-0722-4d8b-80e9-a46c38491c14.jpg?1793021342",
+            "large": "https://cards.scryfall.io/large/front/4/a/4ac05a29-0722-4d8b-80e9-a46c38491c14.jpg?1793021342",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/4/a/4ac05a29-0722-4d8b-80e9-a46c38491c14.jpg?1793021342"
+          },
+          "artist": "Arthur Yuan"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [
+        "Scry"
+      ],
+      "producedMana": [
+        "B",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 15,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "1b27303b-756e-45b9-956f-6bbbd83d31ab",
+      "scryfallId": "947a1e44-3485-4e24-a34d-6c318584743c",
+      "name": "Pestilent Syphoner",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Pestilent Syphoner",
+          "manaCost": "{1}{B}",
+          "typeLine": "Creature — Phyrexian Insect",
+          "oracleText": "Flying\nToxic 1 (Players dealt combat damage by this creature also get a poison counter.)",
+          "power": "1",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/9/4/947a1e44-3485-4e24-a34d-6c318584743c.jpg?1783918043",
+            "large": "https://cards.scryfall.io/large/front/9/4/947a1e44-3485-4e24-a34d-6c318584743c.jpg?1783918043",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/9/4/947a1e44-3485-4e24-a34d-6c318584743c.jpg?1783918043"
+          },
+          "artist": "Brian Valeza"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [
+        "Flying",
+        "Toxic"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 6682,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Pestilent Syphoner",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Poison Counter",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "47148b5d-3850-4614-822e-6ef2755996f8",
+      "scryfallId": "812498c8-974c-460c-b782-506f5f735346",
+      "name": "Phyresis Outbreak",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Phyresis Outbreak",
+          "manaCost": "{2}{B}",
+          "typeLine": "Sorcery",
+          "oracleText": "Each opponent gets a poison counter. Then each creature your opponents control gets -1/-1 until end of turn for each poison counter its controller has.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/1/812498c8-974c-460c-b782-506f5f735346.jpg?1783918160",
+            "large": "https://cards.scryfall.io/large/front/8/1/812498c8-974c-460c-b782-506f5f735346.jpg?1783918160",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/1/812498c8-974c-460c-b782-506f5f735346.jpg?1783918160"
+          },
+          "artist": "Matthew G. Lewis"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 3764,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Phyresis Outbreak",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Poison Counter",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "b85d54e9-4f21-4440-9fd4-7b73b560c99d",
+      "scryfallId": "b5adb509-6ad3-4838-925d-1cafa926b83a",
+      "name": "Phyrexian Atlas",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Phyrexian Atlas",
+          "manaCost": "{3}",
+          "typeLine": "Artifact",
+          "oracleText": "{T}: Add one mana of any color.\nCorrupted — Whenever this artifact becomes tapped, each opponent who has three or more poison counters loses 1 life.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/b/5/b5adb509-6ad3-4838-925d-1cafa926b83a.jpg?1783917988",
+            "large": "https://cards.scryfall.io/large/front/b/5/b5adb509-6ad3-4838-925d-1cafa926b83a.jpg?1783917988",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/b/5/b5adb509-6ad3-4838-925d-1cafa926b83a.jpg?1783917988"
+          },
+          "artist": "Septian Fajrianto"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [],
+      "keywords": [
+        "Corrupted"
+      ],
+      "producedMana": [
+        "B",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 8013,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "6ef3c75d-6af2-4ea0-b98d-96c5d7d3af58",
+      "scryfallId": "5516854d-ace3-4e02-a2d1-f780c3b15e37",
+      "name": "Phyrexian Rebirth",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Phyrexian Rebirth",
+          "manaCost": "{4}{W}{W}",
+          "typeLine": "Sorcery",
+          "oracleText": "Destroy all creatures, then create an X/X colorless Phyrexian Horror artifact creature token, where X is the number of creatures destroyed this way.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/5/5/5516854d-ace3-4e02-a2d1-f780c3b15e37.jpg?1783917180",
+            "large": "https://cards.scryfall.io/large/front/5/5/5516854d-ace3-4e02-a2d1-f780c3b15e37.jpg?1783917180",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/5/5/5516854d-ace3-4e02-a2d1-f780c3b15e37.jpg?1783917180"
+          },
+          "artist": "Scott Chou"
+        }
+      ],
+      "cmc": 6,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 4452,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Phyrexian Rebirth",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Phyrexian Horror",
+          "component": "token"
+        }
+      ]
+    },
+    {
+      "oracleId": "4fc2755c-ae7b-4147-a573-b33679a461e8",
+      "scryfallId": "8a91dea7-9792-4714-82b0-ba2c06cef304",
+      "name": "Phyrexian Swarmlord",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Phyrexian Swarmlord",
+          "manaCost": "{4}{G}{G}",
+          "typeLine": "Creature — Phyrexian Insect Horror",
+          "oracleText": "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\nAt the beginning of your upkeep, create a 1/1 green Phyrexian Insect creature token with infect for each poison counter your opponents have.",
+          "power": "4",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/a/8a91dea7-9792-4714-82b0-ba2c06cef304.jpg?1783941300",
+            "large": "https://cards.scryfall.io/large/front/8/a/8a91dea7-9792-4714-82b0-ba2c06cef304.jpg?1783941300",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/a/8a91dea7-9792-4714-82b0-ba2c06cef304.jpg?1783941300"
+          },
+          "artist": "Svetlin Velinov"
+        }
+      ],
+      "cmc": 6,
+      "colorIdentity": [
+        "G"
+      ],
+      "keywords": [
+        "Infect"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 5137,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Phyrexian Swarmlord",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Poison Counter",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Phyrexian Insect",
+          "component": "token"
+        }
+      ]
+    },
+    {
+      "oracleId": "2f328e05-5edf-4b21-9c2a-50dcf1e7b3ec",
+      "scryfallId": "5cc8b864-c6db-4e4d-b9bc-ec84a4c3aa79",
+      "name": "Plague Myr",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Plague Myr",
+          "manaCost": "{2}",
+          "typeLine": "Artifact Creature — Phyrexian Myr",
+          "oracleText": "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\n{T}: Add {C}.",
+          "power": "1",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/5/c/5cc8b864-c6db-4e4d-b9bc-ec84a4c3aa79.jpg?1783941271",
+            "large": "https://cards.scryfall.io/large/front/5/c/5cc8b864-c6db-4e4d-b9bc-ec84a4c3aa79.jpg?1783941271",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/5/c/5cc8b864-c6db-4e4d-b9bc-ec84a4c3aa79.jpg?1783941271"
+          },
+          "artist": "Efrem Palacios"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [],
+      "keywords": [
+        "Infect"
+      ],
+      "producedMana": [
+        "C"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 2151,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Plague Myr",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Poison Counter",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "047e761e-7bbe-403b-86d7-cb9fb0b20b21",
+      "scryfallId": "aae856bc-f65f-42ba-9344-1a30b356c041",
+      "name": "Plague Stinger",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Plague Stinger",
+          "manaCost": "{1}{B}",
+          "typeLine": "Creature — Phyrexian Insect Horror",
+          "oracleText": "Flying\nInfect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)",
+          "power": "1",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/a/aae856bc-f65f-42ba-9344-1a30b356c041.jpg?1783941730",
+            "large": "https://cards.scryfall.io/large/front/a/a/aae856bc-f65f-42ba-9344-1a30b356c041.jpg?1783941730",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/a/aae856bc-f65f-42ba-9344-1a30b356c041.jpg?1783941730"
+          },
+          "artist": "Ryan Pancoast"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [
+        "Flying",
+        "Infect"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 4625,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Plague Stinger",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Poison Counter",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "bc71ebf6-2056-41f7-be35-b2e5c34afa99",
+      "scryfallId": "09ac862f-0a51-44dd-b86f-9412b8218b13",
+      "name": "Plains",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Plains",
+          "manaCost": "",
+          "typeLine": "Basic Land — Plains",
+          "oracleText": "({T}: Add {W}.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/0/9/09ac862f-0a51-44dd-b86f-9412b8218b13.jpg?1791578423",
+            "large": "https://cards.scryfall.io/large/front/0/9/09ac862f-0a51-44dd-b86f-9412b8218b13.jpg?1791578423",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/0/9/09ac862f-0a51-44dd-b86f-9412b8218b13.jpg?1791578423"
+          },
+          "artist": "Shahab Alizadeh"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": null,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "9b271430-f53d-42d6-a547-2f286dd9bcb6",
+      "scryfallId": "ad6ed9f1-2014-49e2-91c6-2b55c8d60cdc",
+      "name": "Putrefy",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Putrefy",
+          "manaCost": "{1}{B}{G}",
+          "typeLine": "Instant",
+          "oracleText": "Destroy target artifact or creature. It can't be regenerated.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B",
+            "G"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/d/ad6ed9f1-2014-49e2-91c6-2b55c8d60cdc.jpg?1783904538",
+            "large": "https://cards.scryfall.io/large/front/a/d/ad6ed9f1-2014-49e2-91c6-2b55c8d60cdc.jpg?1783904538",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/d/ad6ed9f1-2014-49e2-91c6-2b55c8d60cdc.jpg?1783904538"
+          },
+          "artist": "Igor Kieryluk"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "B",
+        "G"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 348,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "544dbabd-cbfc-40da-a5ba-2fea9cddb453",
+      "scryfallId": "e7482def-e87e-4a7f-9c18-7859483b2a66",
+      "name": "Sandsteppe Citadel",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Sandsteppe Citadel",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped.\n{T}: Add {W}, {B}, or {G}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/e/7/e7482def-e87e-4a7f-9c18-7859483b2a66.jpg?1783904520",
+            "large": "https://cards.scryfall.io/large/front/e/7/e7482def-e87e-4a7f-9c18-7859483b2a66.jpg?1783904520",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/e/7/e7482def-e87e-4a7f-9c18-7859483b2a66.jpg?1783904520"
+          },
+          "artist": "Diego Gisbert"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "B",
+        "G",
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "G",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 514,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "1ff25f67-36a7-4cfa-a2b1-2135b5b6fb67",
+      "scryfallId": "8c504c23-1e9a-411b-9cfe-4180d0c744f6",
+      "name": "Scavenging Ooze",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Scavenging Ooze",
+          "manaCost": "{1}{G}",
+          "typeLine": "Creature — Ooze",
+          "oracleText": "{G}: Exile target card from a graveyard. If it was a creature card, put a +1/+1 counter on this creature and you gain 1 life.",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/c/8c504c23-1e9a-411b-9cfe-4180d0c744f6.jpg?1783909056",
+            "large": "https://cards.scryfall.io/large/front/8/c/8c504c23-1e9a-411b-9cfe-4180d0c744f6.jpg?1783909056",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/c/8c504c23-1e9a-411b-9cfe-4180d0c744f6.jpg?1783909056"
+          },
+          "artist": "Austin Hsu"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "G"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 1606,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "c9fc13d6-bd10-47bc-b2b6-7f67a1f3371e",
+      "scryfallId": "6e6147c6-0b51-4e33-a90b-94ed296e665e",
+      "name": "Shineshadow Snarl",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Shineshadow Snarl",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "As this land enters, you may reveal a Plains or Swamp card from your hand. If you don't, this land enters tapped.\n{T}: Add {W} or {B}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/6/e/6e6147c6-0b51-4e33-a90b-94ed296e665e.jpg?1793021367",
+            "large": "https://cards.scryfall.io/large/front/6/e/6e6147c6-0b51-4e33-a90b-94ed296e665e.jpg?1793021367",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/6/e/6e6147c6-0b51-4e33-a90b-94ed296e665e.jpg?1793021367"
+          },
+          "artist": "Raymond Swanland"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "B",
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 420,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "6ad8011d-3471-4369-9d68-b264cc027487",
+      "scryfallId": "fc817e07-c1f3-469f-9cf7-0945dea7400f",
+      "name": "Sol Ring",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Sol Ring",
+          "manaCost": "{1}",
+          "typeLine": "Artifact",
+          "oracleText": "{T}: Add {C}{C}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/c/fc817e07-c1f3-469f-9cf7-0945dea7400f.jpg?1793021181",
+            "large": "https://cards.scryfall.io/large/front/f/c/fc817e07-c1f3-469f-9cf7-0945dea7400f.jpg?1793021181",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/c/fc817e07-c1f3-469f-9cf7-0945dea7400f.jpg?1793021181"
+          },
+          "artist": "Hector Ortiz"
+        }
+      ],
+      "cmc": 1,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "C"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 1,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "0a28dff0-2bd6-4105-b73a-b6c4735833fd",
+      "scryfallId": "841f369e-6532-469c-8565-78094b33a3d9",
+      "name": "Sungrass Prairie",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Sungrass Prairie",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "{1}, {T}: Add {G}{W}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/4/841f369e-6532-469c-8565-78094b33a3d9.jpg?1783903191",
+            "large": "https://cards.scryfall.io/large/front/8/4/841f369e-6532-469c-8565-78094b33a3d9.jpg?1783903191",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/4/841f369e-6532-469c-8565-78094b33a3d9.jpg?1783903191"
+          },
+          "artist": "Pablo Mendoza"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "G",
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "G",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 438,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "56719f6a-1a6c-4c0a-8d21-18f7d7350b68",
+      "scryfallId": "b233b117-9369-45c1-80c5-cc857386b6be",
+      "name": "Swamp",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Swamp",
+          "manaCost": "",
+          "typeLine": "Basic Land — Swamp",
+          "oracleText": "({T}: Add {B}.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/b/2/b233b117-9369-45c1-80c5-cc857386b6be.jpg?1791578437",
+            "large": "https://cards.scryfall.io/large/front/b/2/b233b117-9369-45c1-80c5-cc857386b6be.jpg?1791578437",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/b/2/b233b117-9369-45c1-80c5-cc857386b6be.jpg?1791578437"
+          },
+          "artist": "Maojin Lee"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "B"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": null,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "b1544f21-7e98-461b-aed5-e748b0168c52",
+      "scryfallId": "4645eebf-c9fc-4ee7-b646-61dc1205b4b0",
+      "name": "Swords to Plowshares",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Swords to Plowshares",
+          "manaCost": "{W}",
+          "typeLine": "Instant",
+          "oracleText": "Exile target creature. Its controller gains life equal to its power.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/4/6/4645eebf-c9fc-4ee7-b646-61dc1205b4b0.jpg?1793111861",
+            "large": "https://cards.scryfall.io/large/front/4/6/4645eebf-c9fc-4ee7-b646-61dc1205b4b0.jpg?1793111861",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/4/6/4645eebf-c9fc-4ee7-b646-61dc1205b4b0.jpg?1793111861"
+          },
+          "artist": "Pablo Mendoza"
+        }
+      ],
+      "cmc": 1,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 11,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "439de49b-1091-4688-9ffb-80a025df31c2",
+      "scryfallId": "c6eeab6f-a738-4005-91c2-a5f81df5c569",
+      "name": "Tainted Field",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Tainted Field",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "{T}: Add {C}.\n{T}: Add {W} or {B}. Activate only if you control a Swamp.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/c/6/c6eeab6f-a738-4005-91c2-a5f81df5c569.jpg?1783909567",
+            "large": "https://cards.scryfall.io/large/front/c/6/c6eeab6f-a738-4005-91c2-a5f81df5c569.jpg?1783909567",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/c/6/c6eeab6f-a738-4005-91c2-a5f81df5c569.jpg?1783909567"
+          },
+          "artist": "Alayna Danner"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "B",
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "C",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 461,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "fa6d05a1-3df4-4751-b1a0-8d9693faec73",
+      "scryfallId": "3da7ab6b-b10a-4786-b1eb-92de7e66690e",
+      "name": "Tainted Wood",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Tainted Wood",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "{T}: Add {C}.\n{T}: Add {B} or {G}. Activate only if you control a Swamp.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/3/d/3da7ab6b-b10a-4786-b1eb-92de7e66690e.jpg?1783909564",
+            "large": "https://cards.scryfall.io/large/front/3/d/3da7ab6b-b10a-4786-b1eb-92de7e66690e.jpg?1783909564",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/3/d/3da7ab6b-b10a-4786-b1eb-92de7e66690e.jpg?1783909564"
+          },
+          "artist": "Rob Alexander"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "B",
+        "G"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "C",
+        "G"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 456,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "dc55421f-dee8-4263-9df0-2365df5f14bb",
+      "scryfallId": "1ca36218-db87-4e44-8606-2a516504ed20",
+      "name": "Temple of Malady",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Temple of Malady",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped.\nWhen this land enters, scry 1. (Look at the top card of your library. You may put that card on the bottom.)\n{T}: Add {B} or {G}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/c/1ca36218-db87-4e44-8606-2a516504ed20.jpg?1783903717",
+            "large": "https://cards.scryfall.io/large/front/1/c/1ca36218-db87-4e44-8606-2a516504ed20.jpg?1783903717",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/c/1ca36218-db87-4e44-8606-2a516504ed20.jpg?1783903717"
+          },
+          "artist": "Titus Lunter"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "B",
+        "G"
+      ],
+      "keywords": [
+        "Scry"
+      ],
+      "producedMana": [
+        "B",
+        "G"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 386,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "e521322b-0e83-458c-8936-7021a80ee279",
+      "scryfallId": "ee59cd8e-490f-4382-a4e9-c6e2341897f1",
+      "name": "Temple of Plenty",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Temple of Plenty",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped.\nWhen this land enters, scry 1. (Look at the top card of your library. You may put that card on the bottom.)\n{T}: Add {G} or {W}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/e/e/ee59cd8e-490f-4382-a4e9-c6e2341897f1.jpg?1793281523",
+            "large": "https://cards.scryfall.io/large/front/e/e/ee59cd8e-490f-4382-a4e9-c6e2341897f1.jpg?1793281523",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/e/e/ee59cd8e-490f-4382-a4e9-c6e2341897f1.jpg?1793281523"
+          },
+          "artist": "Pace Wilder"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "G",
+        "W"
+      ],
+      "keywords": [
+        "Scry"
+      ],
+      "producedMana": [
+        "G",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 520,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "e6e6fce8-0f6a-4b84-865e-d4e4a4182f9f",
+      "scryfallId": "f7d3770f-cde6-4e29-8cbf-fe841634a5d7",
+      "name": "Temple of Silence",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Temple of Silence",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped.\nWhen this land enters, scry 1. (Look at the top card of your library. You may put that card on the bottom.)\n{T}: Add {W} or {B}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/7/f7d3770f-cde6-4e29-8cbf-fe841634a5d7.jpg?1783903716",
+            "large": "https://cards.scryfall.io/large/front/f/7/f7d3770f-cde6-4e29-8cbf-fe841634a5d7.jpg?1783903716",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/7/f7d3770f-cde6-4e29-8cbf-fe841634a5d7.jpg?1783903716"
+          },
+          "artist": "Karl Kopinski"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "B",
+        "W"
+      ],
+      "keywords": [
+        "Scry"
+      ],
+      "producedMana": [
+        "B",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 314,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "634d5009-cbf3-44cb-8c15-7057f501a210",
+      "scryfallId": "aa05985b-e2cb-412f-a2ad-b8d723d9f451",
+      "name": "Trailblazer's Boots",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Trailblazer's Boots",
+          "manaCost": "{2}",
+          "typeLine": "Artifact — Equipment",
+          "oracleText": "Equipped creature has nonbasic landwalk. (It can't be blocked as long as defending player controls a nonbasic land.)\nEquip {2}",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/a/aa05985b-e2cb-412f-a2ad-b8d723d9f451.jpg?1783911885",
+            "large": "https://cards.scryfall.io/large/front/a/a/aa05985b-e2cb-412f-a2ad-b8d723d9f451.jpg?1783911885",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/a/aa05985b-e2cb-412f-a2ad-b8d723d9f451.jpg?1783911885"
+          },
+          "artist": "Zoltan Boros & Gabor Szikszai"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [],
+      "keywords": [
+        "Equip"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 659,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "05d1e797-bda2-4411-a546-919493768650",
+      "scryfallId": "4d4e6a91-59cc-4f7f-af25-16acabdafb1a",
+      "name": "Unnatural Restoration",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Unnatural Restoration",
+          "manaCost": "{1}{G}",
+          "typeLine": "Sorcery",
+          "oracleText": "Return target permanent card from your graveyard to your hand. Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/4/d/4d4e6a91-59cc-4f7f-af25-16acabdafb1a.jpg?1783918006",
+            "large": "https://cards.scryfall.io/large/front/4/d/4d4e6a91-59cc-4f7f-af25-16acabdafb1a.jpg?1783918006",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/4/d/4d4e6a91-59cc-4f7f-af25-16acabdafb1a.jpg?1783918006"
+          },
+          "artist": "Jeremy Wilson"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "G"
+      ],
+      "keywords": [
+        "Proliferate"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 1567,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "03e59169-d8f8-40da-b5f7-645d16365e7b",
+      "scryfallId": "3a2aeaeb-7853-4588-8a5e-cfd997ba8515",
+      "name": "Vat Emergence",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Vat Emergence",
+          "manaCost": "{4}{B}",
+          "typeLine": "Sorcery",
+          "oracleText": "Put target creature card from a graveyard onto the battlefield under your control. Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/3/a/3a2aeaeb-7853-4588-8a5e-cfd997ba8515.jpg?1783918038",
+            "large": "https://cards.scryfall.io/large/front/3/a/3a2aeaeb-7853-4588-8a5e-cfd997ba8515.jpg?1783918038",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/3/a/3a2aeaeb-7853-4588-8a5e-cfd997ba8515.jpg?1783918038"
+          },
+          "artist": "Andreas Zafiratos"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [
+        "Proliferate"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 5169,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "766c3528-2c5c-4e92-aa85-b1e0e115d491",
+      "scryfallId": "dd9df44a-a0ab-435f-914c-aa11cd88f4ec",
+      "name": "Venomous Brutalizer",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Venomous Brutalizer",
+          "manaCost": "{2}{G}{G}",
+          "typeLine": "Creature — Phyrexian Knight",
+          "oracleText": "Toxic 3 (Players dealt combat damage by this creature also get three poison counters.)\nWhen this creature enters, you may pay {1}{G}. If you do, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+          "power": "4",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/d/d/dd9df44a-a0ab-435f-914c-aa11cd88f4ec.jpg?1783918006",
+            "large": "https://cards.scryfall.io/large/front/d/d/dd9df44a-a0ab-435f-914c-aa11cd88f4ec.jpg?1783918006",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/d/d/dd9df44a-a0ab-435f-914c-aa11cd88f4ec.jpg?1783918006"
+          },
+          "artist": "Mike Jordana"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "G"
+      ],
+      "keywords": [
+        "Toxic",
+        "Proliferate"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 8036,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Poison Counter",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Venomous Brutalizer",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "8ba5e97b-3eac-4291-8674-4b402a5554bc",
+      "scryfallId": "d3178acf-9c5a-418c-bbf7-8e430534396d",
+      "name": "Viridian Corrupter",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Viridian Corrupter",
+          "manaCost": "{1}{G}{G}",
+          "typeLine": "Creature — Phyrexian Elf Shaman",
+          "oracleText": "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\nWhen this creature enters, destroy target artifact.",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/d/3/d3178acf-9c5a-418c-bbf7-8e430534396d.jpg?1783941270",
+            "large": "https://cards.scryfall.io/large/front/d/3/d3178acf-9c5a-418c-bbf7-8e430534396d.jpg?1783941270",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/d/3/d3178acf-9c5a-418c-bbf7-8e430534396d.jpg?1783941270"
+          },
+          "artist": "Matt Cavotta"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "G"
+      ],
+      "keywords": [
+        "Infect"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 6414,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Poison Counter",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Viridian Corrupter",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "7b1599c0-bb4f-48f8-a358-dc60166b13e7",
+      "scryfallId": "fb1d33b2-9082-4043-8e52-a5c2f3a174ba",
+      "name": "Vishgraz, the Doomhive",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Vishgraz, the Doomhive",
+          "manaCost": "{2}{W}{B}{G}",
+          "typeLine": "Legendary Creature — Phyrexian Insect",
+          "oracleText": "Menace, toxic 1 (Players dealt combat damage by this creature also get a poison counter.)\nWhen Vishgraz enters, create three 1/1 colorless Phyrexian Mite artifact creature tokens with toxic 1 and \"This token can't block.\"\nVishgraz gets +1/+1 for each poison counter your opponents have.",
+          "power": "3",
+          "toughness": "3",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B",
+            "G",
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/b/fb1d33b2-9082-4043-8e52-a5c2f3a174ba.jpg?1783918162",
+            "large": "https://cards.scryfall.io/large/front/f/b/fb1d33b2-9082-4043-8e52-a5c2f3a174ba.jpg?1783918162",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/b/fb1d33b2-9082-4043-8e52-a5c2f3a174ba.jpg?1783918162"
+          },
+          "artist": "Andrew Mar"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "B",
+        "G",
+        "W"
+      ],
+      "keywords": [
+        "Toxic",
+        "Menace"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 6953,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Phyrexian Mite",
+          "component": "token"
+        },
+        {
+          "name": "Poison Counter",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Vishgraz, the Doomhive",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "33fd9192-3e9b-4d3a-92aa-06de29d449df",
+      "scryfallId": "0173b7b4-2832-4943-ba45-8ba498d7a056",
+      "name": "Vraska's Fall",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Vraska's Fall",
+          "manaCost": "{2}{B}",
+          "typeLine": "Instant",
+          "oracleText": "Each opponent sacrifices a creature or planeswalker of their choice and gets a poison counter.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "B"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/0/1/0173b7b4-2832-4943-ba45-8ba498d7a056.jpg?1783918037",
+            "large": "https://cards.scryfall.io/large/front/0/1/0173b7b4-2832-4943-ba45-8ba498d7a056.jpg?1783918037",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/0/1/0173b7b4-2832-4943-ba45-8ba498d7a056.jpg?1783918037"
+          },
+          "artist": "Dibujante Nocturno"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "B"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 2353,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Vraska's Fall",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Poison Counter",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "75e09ac6-d789-4c4d-9aca-845d68f3899f",
+      "scryfallId": "3ce8b722-7bc0-4053-8627-7846f9d17eda",
+      "name": "Windborn Muse",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Windborn Muse",
+          "manaCost": "{3}{W}",
+          "typeLine": "Creature — Spirit",
+          "oracleText": "Flying\nCreatures can't attack you unless their controller pays {2} for each creature they control that's attacking you.",
+          "power": "2",
+          "toughness": "3",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/3/c/3ce8b722-7bc0-4053-8627-7846f9d17eda.jpg?1783913021",
+            "large": "https://cards.scryfall.io/large/front/3/c/3ce8b722-7bc0-4053-8627-7846f9d17eda.jpg?1783913021",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/3/c/3ce8b722-7bc0-4053-8627-7846f9d17eda.jpg?1783913021"
+          },
+          "artist": "Adam Rex"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 1002,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "0eeb9a62-1b36-42f5-8820-3331fa5ca3a6",
+      "scryfallId": "94f0a15e-9437-4aa9-86c5-482008124617",
+      "name": "Wurmquake",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Wurmquake",
+          "manaCost": "{4}{G}{G}",
+          "typeLine": "Sorcery",
+          "oracleText": "Corrupted — Create an X/X green Phyrexian Wurm creature token with trample and toxic 1, where X is the amount of mana spent to cast this spell. Then for each opponent with three or more poison counters, you create another one of those tokens.\nFlashback {8}{G}{G} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "G"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/9/4/94f0a15e-9437-4aa9-86c5-482008124617.jpg?1783918157",
+            "large": "https://cards.scryfall.io/large/front/9/4/94f0a15e-9437-4aa9-86c5-482008124617.jpg?1783918157",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/9/4/94f0a15e-9437-4aa9-86c5-482008124617.jpg?1783918157"
+          },
+          "artist": "Xavier Ribeiro"
+        }
+      ],
+      "cmc": 6,
+      "colorIdentity": [
+        "G"
+      ],
+      "keywords": [
+        "Corrupted",
+        "Flashback"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 14321,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Wurmquake",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Poison Counter",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Phyrexian Wurm",
+          "component": "token"
+        }
+      ]
+    }
+  ]
+}

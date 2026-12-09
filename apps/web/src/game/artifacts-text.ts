@@ -472,6 +472,15 @@ export const LIVING_WEAPON_REMINDER =
 export const JOB_SELECT_REMINDER =
   'Job select (When this Equipment enters, create a 1/1 colorless Hero creature token, then attach this to it.)';
 
+/** For Mirrodin!'s reminder text (CR 702.163a). */
+export const FOR_MIRRODIN_REMINDER =
+  'For Mirrodin! (When this Equipment enters, create a 2/2 red Rebel creature token, then attach this to it.)';
+
+/** True when the abilities have For Mirrodin! (CR 702.163). */
+export function hasForMirrodin(abilities: readonly Ability[]): boolean {
+  return abilities.some((a) => a.kind === 'keyword' && a.keyword.kind === 'forMirrodin');
+}
+
 /** True when the abilities have Job select (CR 702.182). */
 export function hasJobSelect(abilities: readonly Ability[]): boolean {
   return abilities.some((a) => a.kind === 'keyword' && a.keyword.kind === 'jobSelect');

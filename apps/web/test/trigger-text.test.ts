@@ -290,6 +290,7 @@ const SAMPLES: Record<Trigger['kind'], Trigger> = {
     what: { subtypes: ['Aura'], controller: 'you' },
     to: { types: ['creature'], controller: 'you' },
   },
+  becomesUnattached: { kind: 'becomesUnattached' },
   becomesTapped: { kind: 'becomesTapped', what: { kind: 'this' } },
   becomesUntapped: { kind: 'becomesUntapped', what: { kind: 'this' } },
   becomesMonstrous: { kind: 'becomesMonstrous', what: { kind: 'this' } },

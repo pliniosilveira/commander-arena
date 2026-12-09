@@ -1065,6 +1065,11 @@ export function lowerCondition(
         ? failure(c, blocked)
         : ok({ kind: 'attackedHasMoreLifeThanOtherOpponent' });
     }
+    case 'attackedPlayerPoisoned': {
+      // CR 508.1b, 603.4 (Norn's Decree): read from the declaration of the `attackBatch` trigger the ability belongs to, as its intervening "if"; `validateCard` refuses it anywhere else.
+      const blocked = missingFeatures(['condition:attackedPlayerPoisoned']);
+      return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'attackedPlayerPoisoned' });
+    }
     case 'spellCouldTargetOtherOpponent': {
       // CR 603.4, 707.10e (Exterminator Magmarch): the permanents of an opponent other than the one who controls what the spell targets that the spell could target; the ability must be a
       // cast trigger of the controller about a spell that targets only a permanent an opponent controls (the lowering of the trigger checks it).
@@ -1283,7 +1288,11 @@ export function lowerCondition(
       const blocked = missingFeatures(['condition:yourCombatPhase']);
       return blocked.length > 0
         ? failure(c, blocked)
-        : ok({ kind: 'yourCombatPhase', ...(test.first === true ? { first: true as const } : {}) });
+        : ok({
+            kind: 'yourCombatPhase',
+            ...(test.first === true ? { first: true as const } : {}),
+            ...(test.anyTurn === true ? { anyTurn: true as const } : {}),
+          });
     }
     case 'playerDealtDamage': {
       // CR 120.3 (stage P34, D-152): the damage the player was dealt by any source this turn.
@@ -1526,6 +1535,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:attackersAttackedYou',
   'condition:attackersAtYouAtLeast',
   'condition:attackedHasMoreLifeThanOtherOpponent',
+  'condition:attackedPlayerPoisoned',
   'condition:spellCouldTarget',
   'condition:sameNameAtLeast',
   'condition:attackingMostLife',

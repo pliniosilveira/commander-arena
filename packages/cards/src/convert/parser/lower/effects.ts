@@ -139,6 +139,7 @@ import { EXILE_UNTIL_CAST_LOWERINGS } from './exile-until-cast';
 import { EXILE_UNTIL_PUT_REST_BOTTOM_LOWERINGS } from './exile-until-put-rest-bottom';
 import { EXILECAST1_LOWERINGS } from './exilecast1';
 import { EXILED_WITH_LOWERINGS } from './exiled-with';
+import { EXPAND_SPHERE_LOWERINGS } from './expand-sphere';
 import { F144_LOWERINGS } from './f144';
 import { FAMILY_MATTERS_C_LOWERINGS } from './family-matters-c';
 import { FEATHER_G2_LOWERINGS } from './feather-g2';
@@ -4008,6 +4009,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...BECOME_COPY_GRAVEYARD_LOWERINGS,
   ...HASHATON_G5_LOWERINGS,
   ...HOFRI_LOWERINGS,
+  ...EXPAND_SPHERE_LOWERINGS,
   ...CASE_LOWERINGS,
   ...ENDURING_LOWERINGS,
   ...CHOOSE_COPY_PAY_LOWERINGS,

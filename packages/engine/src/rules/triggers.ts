@@ -142,6 +142,8 @@ interface Occurrence {
   readonly countersPut?: number;
   /** For `becomesAttached` (CR 701.3): the permanent the attachment became attached to. */
   readonly host?: ObjectId;
+  /** For `becomesUnattached` (CR 701.3d): the Aura or Equipment that became unattached, while `subject` is the permanent it was attached to. */
+  readonly attachment?: ObjectId;
   /** For `becomesTapped`: the permanent was tapped as it was declared as an attacker (CR 508.1f, D-510). */
   readonly attacker?: true;
   /** For `doorUnlocked`: which half of the Room was unlocked, 0 the left half and 1 the right half (CR 709.5h). */
@@ -577,6 +579,11 @@ function occurrences(
       // CR 701.3, 303.4f (Siona): the Aura or Equipment that became attached, and the permanent it became attached to.
       return event.kind === 'attached'
         ? [{ subject: event.object, seat: null, host: event.to }]
+        : [];
+    case 'becomesUnattached':
+      // CR 701.3d (Grafted Exoskeleton): the permanent it stopped being attached to is the subject; the Equipment is the one with the ability.
+      return event.kind === 'unattached'
+        ? [{ subject: event.from, seat: null, attachment: event.object }]
         : [];
     case 'becomesTapped':
       // CR 701.26a, 508.1f (D-510): the permanent that went from untapped to tapped, the player who tapped it (none when no player did) and whether it was declared as an attacker.
@@ -1313,6 +1320,9 @@ function matches(
         matchesFilter(state, host, { ...trigger.to, zone: 'battlefield' }, ctx)
       );
     }
+    case 'becomesUnattached':
+      // CR 701.3d: only the attachment that came loose has this ability to trigger.
+      return occ.attachment === candidate.id;
     case 'becomesTapped':
       // CR 701.26a, 508.1f (D-510): who tapped it, relative to the controller of this ability, and "if it isn't being declared as an attacker".
       if (trigger.by === 'you' && occ.seat !== candidate.controller) return false;
@@ -1851,6 +1861,7 @@ function isRelevant(event: GameEvent): boolean {
     case 'tapped':
     case 'untapped':
     case 'chapterAbilityResolved': // CR 714.2d: "Whenever the final chapter ability of a Saga you control resolves"
+    case 'unattached': // CR 701.3d (Grafted Exoskeleton): "whenever this Equipment becomes unattached from a permanent"
     case 'attached': // CR 701.3 (Siona): "whenever an Aura you control becomes attached to ..."
     case 'transformed': // CR 701.27e
     case 'becameMonstrous': // CR 701.37: "When this creature becomes monstrous"
@@ -1894,7 +1905,7 @@ function isRelevant(event: GameEvent): boolean {
 /**
  * CR 603.2c: the creatures of a declaration an `attackBatch` trigger counts (all of them when it names no filter). CR 508.1b, 506.3 (Frontier Warmonger): with
  * `attackingYourOpponents`, only those declared as attacking an opponent of `controller` as a player or a planeswalker an opponent controls. CR 508.1 (Frontline Medic): with
- * `includesSource`, none unless the permanent with the ability (`source`) is among them, as it counts too.
+ * `includesSource`, none unless the permanent with the ability (`source`) is among them, as it counts too; with `includesEquipped`, none unless the creature it is attached to is.
  */
 function attackBatchMembers(
   state: GameState,
@@ -1923,7 +1934,13 @@ function attackBatchMembers(
     const creature = objectOrLki(state, id);
     return creature !== null && matchesFilter(state, creature, trigger.what, ctx);
   });
-  return trigger.includesSource === true && !members.includes(source) ? [] : members;
+  if (trigger.includesSource === true && !members.includes(source)) return [];
+  // CR 508.1, 301.5a (Glimmer Lens): "equipped creature and at least one other creature attack": the creature the permanent is attached to is one of those counted.
+  if (trigger.includesEquipped === true) {
+    const host = objectOrLki(state, source)?.attachedTo ?? null;
+    if (host === null || !members.includes(host)) return [];
+  }
+  return members;
 }
 
 /** The battlefield as it was before the events happened, by undoing their zone changes. */
@@ -2372,7 +2389,7 @@ function batchTriggers(
         continue;
       }
       if (trigger.kind !== 'combatDamageBatch' || damage.length === 0) continue;
-      if (trigger.to === 'opponents') {
+      if (trigger.to === 'opponents' || trigger.to === 'players') {
         found.push(
           ...opponentsCombatBatchTriggers(
             state,
@@ -2472,7 +2489,10 @@ function opponentsCombatBatchTriggers(
     const monarchThen = moved?.kind === 'monarchChanged' ? moved.from : state.monarch;
     if (monarchThen !== candidate.controller) return [];
   }
-  const toOpponents = damage.filter((d) => d.seat !== candidate.controller);
+  // `players` (Contaminant Grafter, CR 603.2c): the same once-per-event trigger, the controller's own damage included.
+  const toOpponents = damage.filter(
+    (d) => trigger.to === 'players' || d.seat !== candidate.controller,
+  );
   const sources = [...new Set(toOpponents.map((d) => d.source))].filter((source) => {
     const obj = objectOrLki(state, source);
     return (

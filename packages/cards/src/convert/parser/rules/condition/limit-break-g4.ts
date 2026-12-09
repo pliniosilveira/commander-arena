@@ -63,8 +63,7 @@ export const CONDITION_THIS_POWER = defineRule<IrCondition>({
 
 /**
  * `condition.first-combat-phase`: "it's the first combat phase of your turn" (CR 506.1, 500.8: the first combat phase of a turn to begin, so an additional combat phase is the second; Tifa,
- * Martial Artist). The engine's `yourCombatPhase` with `first`, read as the instruction runs. Not read: another phase or ordinal ("second"), another turn ("of each turn", "of the turn"),
- * "it's not", "it's your first combat phase" (the turn is said), a step.
+ * Martial Artist). The engine's `yourCombatPhase` with `first`, read as the instruction runs. Of "the turn" (Hexplate Wallbreaker) it is `anyTurn`: whoever's turn it is. Not read: another phase or ordinal ("second"), "of each turn", "it's not", "it's your first combat phase" (the turn is said), a step.
  */
 export const CONDITION_FIRST_COMBAT_PHASE = defineRule<IrCondition>({
   id: 'condition.first-combat-phase',
@@ -75,11 +74,11 @@ export const CONDITION_FIRST_COMBAT_PHASE = defineRule<IrCondition>({
     "it's the first combat phase of your turn",
     'it’s the first combat phase of your turn',
     'it is the first combat phase of your turn',
+    "it's the first combat phase of the turn",
   ],
   rejects: [
     "it's the first combat phase of your turn.",
     "it's the second combat phase of your turn",
-    "it's the first combat phase of the turn",
     "it's the first combat phase of each turn",
     "it's not the first combat phase of your turn",
     "it's the first main phase of your turn",
@@ -88,14 +87,17 @@ export const CONDITION_FIRST_COMBAT_PHASE = defineRule<IrCondition>({
   ],
   parse: (ctx, pos) => {
     const r = pattern(
-      new RegExp(`it(?:['’]s| is) the first combat phase of your turn${END}`, 'iu'),
+      new RegExp(`it(?:['’]s| is) the first combat phase of (your|the) turn${END}`, 'iu'),
     )(ctx, pos);
     if (!r.ok) return r;
+    const anyTurn = /of the turn/iu.test(r.value[0]);
     return {
       ok: true,
       value: {
         kind: 'condition',
-        test: { kind: 'yourCombatPhase', first: true },
+        test: anyTurn
+          ? { kind: 'yourCombatPhase', first: true, anyTurn: true }
+          : { kind: 'yourCombatPhase', first: true },
         span: { start: pos, end: r.pos },
         rule: 'condition.first-combat-phase',
       },

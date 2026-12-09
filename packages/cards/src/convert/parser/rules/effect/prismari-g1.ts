@@ -379,6 +379,8 @@ export const EFFECT_CHOOSE_ANY_NUMBER_TARGET = defineRule<Clauses>({
     'choose any number of target creatures you control',
     'choose any number of target creatures',
     'choose any number of other target creatures you control',
+    // Call the Coppercoats (CR 115.1, 102.2): opponents, which a later sentence calls "those opponents".
+    'choose any number of target opponents',
   ],
   rejects: [
     'choose any number of creatures you control',
@@ -392,10 +394,14 @@ export const EFFECT_CHOOSE_ANY_NUMBER_TARGET = defineRule<Clauses>({
     'effect.choose-any-number-target',
     sequence(
       literal('choose '),
-      operands(['noun.any-number-targets'], 'effect.choose-any-number-target', {
-        accept: (noun) => noun.det === 'target' && noun.anyNumber === true,
-        locate: (noun) => noun.span.start,
-      }),
+      operands(
+        ['noun.any-number-targets', 'noun.any-number-target-opponents-chosen'],
+        'effect.choose-any-number-target',
+        {
+          accept: (noun) => noun.det === 'target' && noun.anyNumber === true,
+          locate: (noun) => noun.span.start,
+        },
+      ),
     ),
     ([, what]) => ({ verb: 'chooseTarget', args: { what } }),
   ),
