@@ -1157,6 +1157,8 @@ export interface IrCondition extends IrNode {
         readonly ofTypes?: readonly string[];
         // Lyse Hext: "two or more noncreature spells": only the spells with none of these card types count
         readonly notOfTypes?: readonly string[];
+        // Captain Mar-Vell (CR 102.2): "an opponent has cast a spell this turn": one opponent of the controller, not the controller
+        readonly opponent?: true;
       }
     // Issue 345 (CR 601.2i): "no spells were cast last turn" (`none`), "a player cast two or more spells last turn" (`aPlayerAtLeast`)
     | {

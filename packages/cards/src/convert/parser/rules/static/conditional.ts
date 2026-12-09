@@ -60,6 +60,8 @@ const STATIC_CONDITIONS = [
   'condition.this-entered-this-turn',
   // Lyse Hext (CR 601.2i, 611.3a): "you've cast two or more noncreature spells this turn", a read of the turn log.
   'condition.spells-cast-this-turn',
+  // Captain Mar-Vell (CR 601.2i, 102.2): "an opponent has cast a spell this turn", a read of the turn log.
+  'condition.opponent-cast-spell-this-turn',
   // Fortune Teller's Talent (CR 601.2i): "you've cast a spell this turn".
   'condition.cast-a-spell-this-turn',
   // Arixmethes, Slumbering Isle: "~ has a slumber counter on it", a plain test of the layer 4 effect that makes it a land.

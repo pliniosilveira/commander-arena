@@ -5701,6 +5701,10 @@ export function checkCondition(
           issue(out, `${path}.notOfTypes`, 'ofTypes and notOfTypes are not read together');
         }
       }
+      // CR 102.2 (Captain Mar-Vell): "an opponent has cast a spell this turn".
+      if (c.opponent !== undefined && c.opponent !== true) {
+        issue(out, `${path}.opponent`, 'opponent must be true when present');
+      }
       break;
     case 'loyaltyAbilityActivatedThisTurn':
       break;

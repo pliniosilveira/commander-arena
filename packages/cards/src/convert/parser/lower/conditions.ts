@@ -248,6 +248,7 @@ export function lowerCondition(
             atLeast: test.atLeast,
             ...(test.ofTypes === undefined ? {} : { ofTypes: test.ofTypes as CardType[] }),
             ...(test.notOfTypes === undefined ? {} : { notOfTypes: test.notOfTypes as CardType[] }),
+            ...(test.opponent === true ? { opponent: true as const } : {}),
           });
     }
     case 'spellsCastLastTurn': {

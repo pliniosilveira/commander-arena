@@ -10383,6 +10383,11 @@ export type Condition =
        * count (`TurnLog.castSpells`). Not with `ofTypes`. Being a read of the turn log, it is a condition a static ability may have (no layer changes what was cast, CR 613.8).
        */
       readonly notOfTypes?: readonly CardType[];
+      /**
+       * "As long as an opponent has cast a spell this turn" (Captain Mar-Vell, CR 601.2i, 102.2): some opponent of the controller who is still in the game has cast at least `atLeast`
+       * spells this turn (each opponent counted on its own, at any number of seats), not the controller. Read from the turn log, so a static ability may have it as an "as long as".
+       */
+      readonly opponent?: true;
     }
   /**
    * "If no spells were cast last turn", "if a player cast two or more spells last turn" (issue 345, CR 601.2i, 603.4): read from `GameState.lastTurnSpellsCast`, the spells each player cast in
