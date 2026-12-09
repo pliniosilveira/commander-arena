@@ -1,5 +1,5 @@
 {
-  "parserVersion": 277,
+  "parserVersion": 278,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -1719,6 +1719,14 @@
       "reasons": [],
       "ast": "becae9c0"
     },
+    "12401ad1-b5c9-43dc-9389-04aaf5db8b26": {
+      "name": "Tempestra, Dame of Games",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "aee3ba3d"
+    },
     "126a5d0b-e7d6-458e-87af-47d845678014": {
       "name": "Cyberdrive Awakener",
       "group": "acceptance",
@@ -2136,6 +2144,14 @@
       "reasons": [],
       "ast": "63bacb23"
     },
+    "175c76c8-f36c-4948-aaa8-0208eac5f0d3": {
+      "name": "Continue?",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "0a60ad47"
+    },
     "178a79e2-64fd-4777-95fe-98b7834a642a": {
       "name": "Quartzwood Crasher",
       "group": "acceptance",
@@ -2528,6 +2544,14 @@
       "reasons": [],
       "ast": "f5077df0"
     },
+    "1ba2f763-5895-4663-b38f-95591ebb2ef4": {
+      "name": "Donatello, the Brains",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "f0daa4d2"
+    },
     "1ba92b64-d821-4c24-aed6-fc90d0c63c10": {
       "name": "Wrathful Raptors",
       "group": "acceptance",
@@ -2767,6 +2791,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "129fb08a"
+    },
+    "1eed017a-342a-47a8-9395-890ef0bd1eb2": {
+      "name": "Foot Chopper",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "4bb156f4"
     },
     "1ef2415f-f88f-41fb-b084-ea52631a60c1": {
       "name": "Rienne, Angel of Rebirth",
@@ -3024,6 +3056,14 @@
       "reasons": [],
       "ast": "62480e03"
     },
+    "212fdb7c-1c7e-4eed-b1ed-bcc14a425da8": {
+      "name": "Lita, Little Orphan Amphibian",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "8e0211f4"
+    },
     "213fbbdd-f1bc-4bba-9124-7b26e9a706c8": {
       "name": "Goblin Lackey",
       "group": "acceptance",
@@ -3103,6 +3143,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "76d1c09a"
+    },
+    "22008c3b-6e15-41cc-a15c-7871495191aa": {
+      "name": "Raphael, the Muscle",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "751d9437"
     },
     "2207fb3f-45a1-401b-99e9-f75723495c3f": {
       "name": "Rendmaw, Creaking Nest",
@@ -3711,6 +3759,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "31a97c21"
+    },
+    "29a9aff7-184c-459d-8002-e0287d978764": {
+      "name": "Dimension X Pizzasaur",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "72311803"
     },
     "29cf1dc2-3a6a-4a8b-8d61-4b6f0e74f271": {
       "name": "Estinien Varlineau",
@@ -6397,6 +6453,14 @@
       "reasons": [],
       "ast": "3c5fa0b9"
     },
+    "466d5226-f4c7-4d69-9f56-4f893010127f": {
+      "name": "Krang, the All-Powerful",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "698b2477"
+    },
     "46779609-4fa7-4fd2-b5b4-7d4d749339e6": {
       "name": "Courser of Kruphix",
       "group": "acceptance",
@@ -6452,6 +6516,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "758a57d4"
+    },
+    "46ea8d02-b087-44f7-8403-93ffc1d3a8ad": {
+      "name": "Leonardo, the Balance",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "aa8ba850"
     },
     "46eefc72-2d9e-4389-8ae1-26d9ee472b5c": {
       "name": "Tolaria West",
@@ -6636,6 +6708,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "9a0df7e4"
+    },
+    "4900c157-8d9f-4f92-aaca-5246b6e2832e": {
+      "name": "April O'Neil, Live on the Scene",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "3e92329e"
     },
     "490ac985-79b5-438d-a2e7-f47683b29683": {
       "name": "Kolvori, God of Kinship // The Ringhart Crest",
@@ -7421,6 +7501,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "554ba9ae"
+    },
+    "506a972d-d226-44dc-95b7-a6e7a63d76cd": {
+      "name": "Rocksteady, Mutant Marauder",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "776853cf"
     },
     "50a228a2-c8b6-4416-b0ab-417926a9b9b6": {
       "name": "Warp World",
@@ -8222,6 +8310,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "ea349d17"
+    },
+    "59a405d7-2f28-41b8-a5bb-011f45a5fdf2": {
+      "name": "Bebop, Skull & Crossbones",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "efffd60d"
     },
     "59b2a90e-542f-4fb0-b290-ac79dc2892a4": {
       "name": "Stitch in Time",
@@ -10506,6 +10602,14 @@
       "reasons": [],
       "ast": "e50941a9"
     },
+    "70787d8b-0a40-43ea-837a-9617dc13e7e5": {
+      "name": "Vigor",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "7bd26577"
+    },
     "7080fb43-5d93-41f5-87d3-bc1801805ea0": {
       "name": "Rites of Flourishing",
       "group": "acceptance",
@@ -10971,6 +11075,14 @@
       "reasons": [],
       "ast": "0b88f6d5"
     },
+    "7564afbb-b29e-4234-a3b2-3354c6f5c90a": {
+      "name": "Special Move",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "a16505f1"
+    },
     "7565c101-a479-4812-9d18-63918084bfca": {
       "name": "Tetzimoc, Primal Death",
       "group": "acceptance",
@@ -11186,6 +11298,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "4963006e"
+    },
+    "77ccafd9-6d76-4658-81ab-bde0454fcc15": {
+      "name": "Endless Foot Assault",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "de3f2ca7"
     },
     "77cf4fb1-593f-4240-96d9-6ae9084baeac": {
       "name": "Thalisse, Reverent Medium",
@@ -11899,6 +12019,14 @@
       "reasons": [],
       "ast": "0a7f5afc"
     },
+    "7eaf3fd0-e141-42c2-874d-b471f4a94ad2": {
+      "name": "Swift Demise",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "611ceb7f"
+    },
     "7ecfa47e-1165-46a6-884c-290b1c14d020": {
       "name": "Etched Oracle",
       "group": "acceptance",
@@ -12163,6 +12291,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "771fe367"
+    },
+    "82800275-1edf-4aa0-af9e-59dea82d7c6a": {
+      "name": "Exploding Barrel",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "b5c5792b"
     },
     "8294539d-7982-4ec9-8392-99eed78542f5": {
       "name": "Battle for Bretagard",
@@ -12771,6 +12907,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "623a10d5"
+    },
+    "88cd43ce-b168-45a4-8d29-6cac5ab42857": {
+      "name": "Level Up",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "f07d0edc"
     },
     "88d0a394-79e2-42ac-9a37-1a7b78231941": {
       "name": "Thunderclap Drake",
@@ -13934,6 +14078,14 @@
       "reasons": [],
       "ast": "03fb6d2d"
     },
+    "94751968-e006-45d0-970b-0ed45d28e6cc": {
+      "name": "Big Mother Mouser",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "79ce0462"
+    },
     "949a02ad-7530-4b2b-a1e3-0c70324e23d6": {
       "name": "Dead Before Sunrise",
       "group": "acceptance",
@@ -15022,6 +15174,14 @@
       "reasons": [],
       "ast": "e305ff62"
     },
+    "9f2f12cc-0adb-482d-bbce-05e4ce8850c4": {
+      "name": "Heroes in a Half Shell",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "bd5c628e"
+    },
     "9f36dd20-350c-4046-b57f-e6b5cc9aa999": {
       "name": "Embrace the Unknown",
       "group": "acceptance",
@@ -15510,6 +15670,14 @@
       "reasons": [],
       "ast": "32e7cccb"
     },
+    "a4374baa-a846-4b34-afbf-6bb7feb4648c": {
+      "name": "Electric Seaweed",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "57fdca2e"
+    },
     "a450ef56-8511-43e0-bdca-0c25f54ba338": {
       "name": "Wild-Magic Sorcerer",
       "group": "acceptance",
@@ -15895,6 +16063,14 @@
       "reasons": [],
       "ast": "2b85aec8"
     },
+    "a8e55287-f0df-46f2-a41d-27bea90216cc": {
+      "name": "Arcade Cabinet",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "2b4d2ede"
+    },
     "a9243760-b9b1-4d43-8550-3528b5571dae": {
       "name": "Ardbert, Warrior of Darkness",
       "group": "acceptance",
@@ -16015,6 +16191,14 @@
       "reasons": [],
       "ast": "844655b9"
     },
+    "aa481983-8f1a-4519-9371-5e7edcd3274f": {
+      "name": "Everything Pizza",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "1bc533c6"
+    },
     "aa64f830-b9b6-4d5e-9a5d-f9e120089335": {
       "name": "Scouring Swarm",
       "group": "acceptance",
@@ -16134,6 +16318,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "00a36809"
+    },
+    "ab9ff8e9-0ffa-4ccf-a4bf-8505079616f6": {
+      "name": "Casey Jones, Back Alley Brute",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "be67ad9e"
     },
     "abaddcce-9039-4b4e-baf8-fdab304b5c52": {
       "name": "Sword of Hours",
@@ -17563,6 +17755,14 @@
       "reasons": [],
       "ast": "499dbb27"
     },
+    "ba64d3a9-08b4-4b12-b011-e41b00815277": {
+      "name": "Mole Module",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "11a5889c"
+    },
     "ba72d4a9-6f36-4796-bd71-2342fa9b4a30": {
       "name": "Yuna, Grand Summoner",
       "group": "acceptance",
@@ -18443,6 +18643,14 @@
       "reasons": [],
       "ast": "8b774edd"
     },
+    "c4fb12cb-05e1-4df2-b62e-3391621a601b": {
+      "name": "Here Comes a New Hero!",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "51c29e32"
+    },
     "c4fe854e-8783-492e-bb2e-9f242ada8a5b": {
       "name": "Blight Mound",
       "group": "acceptance",
@@ -18883,6 +19091,14 @@
       "reasons": [],
       "ast": "e9043f07"
     },
+    "c92f78c4-c8ec-4bdb-85f4-3a206b709f0f": {
+      "name": "Fast Forward",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "4d91bf62"
+    },
     "c97361b5-af16-4a7b-af85-a429dbaf4ad2": {
       "name": "Mind Stone",
       "group": "training",
@@ -18954,6 +19170,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "ececb964"
+    },
+    "ca0cc02b-b106-4eca-9388-d4b48dd3be49": {
+      "name": "Corpsejack Menace",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "3c803e5e"
     },
     "ca14f1b6-e8c2-4ea5-9375-5ed63f355052": {
       "name": "Thoughtbound Phantasm",
@@ -19090,6 +19314,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "d6aaae01"
+    },
+    "cb3072c7-393c-43d9-a2c9-f918bd0fd7be": {
+      "name": "Double Jump // Flying Kick",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "1c08afad"
     },
     "cb377c27-39a6-42b4-8c89-80a9a2350e81": {
       "name": "Solar Transformer",
@@ -19346,6 +19578,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "ae734dc7"
+    },
+    "cd8761ef-b57b-456b-aa12-374ac825087e": {
+      "name": "Roadkill Rodney",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ebd58bdc"
     },
     "cdc4048a-73ec-4ec1-a179-2b36c397bf1a": {
       "name": "Dakmor Salvage",
@@ -20347,6 +20587,14 @@
       "reasons": [],
       "ast": "704353cd"
     },
+    "d81fc181-ecb0-43a5-88e8-c61aca3428d8": {
+      "name": "High Score",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "2f3d2c81"
+    },
     "d82618e7-494a-46d0-a19e-9cc647f96cfe": {
       "name": "Sage of the Maze",
       "group": "acceptance",
@@ -20635,6 +20883,14 @@
       "reasons": [],
       "ast": "8a20f7a6"
     },
+    "da359f85-7a11-4575-848d-642d1ae0ddbb": {
+      "name": "Rat King, Pale Piper",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "e13b0fb2"
+    },
     "da3e7d3d-2ca0-40c3-9602-fca37c92f507": {
       "name": "Emry, Lurker of the Loch",
       "group": "acceptance",
@@ -20859,6 +21115,14 @@
       "reasons": [],
       "ast": "a7433434"
     },
+    "dd01ef1f-f6be-498f-82e0-dc04833e685f": {
+      "name": "Big Apple, 3 a.m.",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "2b525f55"
+    },
     "dd45c284-c34c-4085-8066-dbeee223fb6e": {
       "name": "March of Progress",
       "group": "acceptance",
@@ -21010,6 +21274,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "c7fd7eac"
+    },
+    "deda54da-4fcc-4da3-9337-7768a2db3283": {
+      "name": "Irma, Part-Time Mutant",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "9f3837a3"
     },
     "dee99df5-628f-4a4e-a203-4dfddc927373": {
       "name": "Vivid Meadow",
@@ -21347,6 +21619,14 @@
       "reasons": [],
       "ast": "0b6af8f2"
     },
+    "e326b5a1-f8ce-471b-8663-ec1ba649b24f": {
+      "name": "Game Over",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "afcf1d4e"
+    },
     "e330412f-46a1-4e7c-8766-f644606049e0": {
       "name": "Into the Pit",
       "group": "acceptance",
@@ -21538,6 +21818,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "09b9cf72"
+    },
+    "e6490e98-37a9-4a8b-a04c-cceeb22b0c35": {
+      "name": "Mona Lisa, Science Geek",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "55389498"
     },
     "e6873252-653a-47a8-99b7-b2ef70aa1f7f": {
       "name": "Ancient Adamantoise",
@@ -21971,6 +22259,14 @@
       "reasons": [],
       "ast": "e9da4a94"
     },
+    "eb002bbc-08df-4bf0-bea3-46494ad261b6": {
+      "name": "Turtle Lair",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "2e4c9c28"
+    },
     "eb2094cf-b4be-4f52-8615-e179ef7c741d": {
       "name": "Mobilized District",
       "group": "acceptance",
@@ -22307,6 +22603,14 @@
       "reasons": [],
       "ast": "f911d921"
     },
+    "ee82947d-1cf0-4c53-84d4-81f81c6201ee": {
+      "name": "Shredder, Shadow Master",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "b4a7c812"
+    },
     "eea18c55-8695-4ba1-9b38-3e7638692f5f": {
       "name": "Saw in Half",
       "group": "acceptance",
@@ -22603,6 +22907,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "593e6493"
+    },
+    "f11e914c-16bc-4836-bc14-bc1b5de9cd87": {
+      "name": "Michelangelo, the Heart",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "01027ed2"
     },
     "f122624f-f30d-444e-a62a-939829241045": {
       "name": "Kami of Whispered Hopes",
@@ -22910,6 +23222,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "b8bc1bbf"
+    },
+    "f406630b-d9f1-4fc5-b3f3-5327384b2901": {
+      "name": "Shellshock",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "141c57c7"
     },
     "f424b5e9-8f02-4491-a7d8-c7e088611c6a": {
       "name": "Warden of Evos Isle",
@@ -23815,6 +24135,14 @@
       "reasons": [],
       "ast": "7e7ae5b4"
     },
+    "fdcb016e-36e7-46b3-9dff-20b9b9cc421d": {
+      "name": "Splinter, the Mentor",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "03171cff"
+    },
     "fdd3482d-7bce-411b-80c4-956a12fc143d": {
       "name": "Darksteel Monolith",
       "group": "acceptance",
@@ -23976,6 +24304,14 @@
       "reasons": [],
       "ast": "4babdb53"
     },
+    "ff8f5a4b-112a-425e-b489-7ee26d1d9fb3": {
+      "name": "Voracious Hydra",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "e3d84b1e"
+    },
     "ff94e2d5-8ba1-4f6c-916d-58235a60743e": {
       "name": "Leori, Sparktouched Hunter",
       "group": "acceptance",
@@ -24035,8 +24371,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2724,
-      "total": 2737
+      "supported": 2766,
+      "total": 2779
     }
   }
 }

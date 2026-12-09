@@ -51,6 +51,7 @@ import {
   TOKEN_COPY_EXCEPT_SET_TYPES,
 } from './copy-except-types';
 import { TOKEN_COPY_EXILED_CARD } from './copy-exiled-card';
+import { COPY_IT_NOT_LEGENDARY_TOKEN_RULES } from './copy-it-not-legendary';
 import { FAMILY_MATTERS_C_TOKEN_RULES } from './family-matters-c';
 import { GALADRIEL_G3_TOKEN_RULES } from './galadriel-g3';
 import { TOKEN_COPIES_X } from './prismari-g1';
@@ -112,6 +113,7 @@ const PREDEFINED = [
   'Royal Role',
   'Sorcerer Role',
   'Junk',
+  'Mutagen',
   'Blood',
   'Powerstone',
 ] as const;
@@ -186,6 +188,8 @@ export const TOKEN_PREDEFINED = defineRule<IrToken>({
     'a Sorcerer Role token',
     // CR 111.10t (Break Down).
     'a Junk token',
+    // Teenage Mutant Ninja Turtles (Raphael, the Muscle; Splinter, the Mentor): a Mutagen token.
+    'a Mutagen token',
     // CR 111.10 (Moonstone Eulogist): a Blood token.
     'a Blood token',
     // Wreck Hunter (CR 111.10): a Powerstone token, created tapped.
@@ -1245,6 +1249,8 @@ export const TOKEN_RULES = [
   ...GALADRIEL_G3_TOKEN_RULES,
   // Family Matters deck, group C: "..., except the token isn't legendary" and "..., except it's 1/1", before the plain copies.
   ...FAMILY_MATTERS_C_TOKEN_RULES,
+  // Tempestra, Dame of Games: "..., except it isn't legendary" of a token copy.
+  ...COPY_IT_NOT_LEGENDARY_TOKEN_RULES,
   // Federation Fleet deck, group A (Reg Barclay): "..., except it isn't legendary, it's an Illusion artifact in addition to its other types, and it has haste".
   ...SEEK_OUT_TOKEN_RULES,
   ...AURA_TOKEN_RULES,

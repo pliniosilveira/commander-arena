@@ -59,6 +59,7 @@ export function payableSpellTargets(
     ...(stack.kicks === undefined ? {} : { kicks: stack.kicks }),
     ...(stack.kickers === undefined ? {} : { kickers: stack.kickers }),
     ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
+    ...(stack.squads === undefined ? {} : { squads: stack.squads }),
     x: stack.x ?? 0,
   };
   // With no target chosen yet no reduction by the target applies: the cost as it stands without any.

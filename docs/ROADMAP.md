@@ -141,6 +141,7 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 
 One line per known limit, at most 40 words; delete the line in the change that fixes it. Behaviour follows the Comprehensive Rules; a disagreeing ruling is a bug to report.
 
+- "For each other opponent, create a token that's a copy of ~ tapped and attacking that player" (Shredder): makes no tokens if ~ left combat before it resolves; a token attacks the player, never a planeswalker or battle.
 - Tomik, Orzhov Lawmage: the planeswalker attack limit is read as one static ability of the creature, not an ability given to each planeswalker, so a planeswalker that loses its abilities is still limited.
 - Fuse: only halves that are instants or sorceries with plain spell text (no modes, X, additional or alternative costs, or other keywords) are cast fused.
 - Ixhel, Scion of Atraxa: the controller exiles the top card of each poisoned opponent's library, not that opponent; same result with no choices, and not yet distinguishable by effects that care who exiles.
@@ -155,6 +156,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Karplusan Minotaur (`TargetSpec.chosenBy` opponent): in 3 or 4 seats the first opponent in turn order chooses the target, not each opponent in turn.
 - "Choose a number" with no bound (`chooseNumber`) offers 0 to 20 only; a larger number is not offered.
 - Yusri ("for each flip you lose, ~ deals 2 damage to you"): the damage is one event of twice the flips lost, not one event for each flip.
+- Mutagen token (`cards/tokens.ts`): defined from the rulings of the Turtle Power cards; the CR 111.10 subrule letter and text were not checked (CR file missing).
 - Link import reads Archidekt only (issue 308). Moxfield sends no CORS headers and may block cloud servers; a copy of the site without the Worker (GitHub Pages) has no link import.
 - Offering (Blast-Furnace Hellkite): a sacrificed permanent whose mana cost has a hybrid or Phyrexian symbol is not offered, and offering is not asked when cast with an alternative cost (CR 702.48).
 - A per-permanent attack limit (The Eternal Wanderer) is not reconciled with "attacks this planeswalker if able" requirements on the same creature; the engine only enforces the limit. The web shows the engine's refusal, not the limit.
@@ -219,6 +221,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Printings are kept by card name for the game on the table: on a card both decks name, a basic land above all, the player's printing is drawn for the opponent's copies too.
 - A "you may" on the first of several sentences is a `may` of that instruction only for `addCounters`; for any other first instruction it stays unread. `loseKeyword` takes keywords without parameters only.
 - A replicate cost that taps a permanent is refused with convoke, improvise, delve or a tapping alternative cost, and with mana in the same cost.
+- Squad: only a mana cost without {X} is read, and a second squad ability on one face is refused (the engine asks one count). The rules text was not available (rule number unverified).
 - "Tap X untapped tokens you control: Add X mana in any combination of colors" (Hazel of the Rootbloom) is never part of automatic payment and has no control in the web's payment prompt: activate it at priority, then cast.
 - Exploit: the rules text was not available; a creature already gone as its exploit ability resolves does not trigger its exploit abilities (unverified).
 - "That was dealt damage this turn" is read only in "costs {3} less to cast if it targets a creature that was dealt damage this turn"; as a target or group wording elsewhere it stays unread.

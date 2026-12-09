@@ -222,6 +222,14 @@ export function createDriver(initial: GameState, options: DriverOptions = {}): S
         apply(seat, { kind: 'chooseX', value: count });
         return handle();
       },
+      squads(count) {
+        const d = pendingOf('chooseX');
+        if (d.kind !== 'chooseX' || d.purpose !== 'squad') {
+          throw new ScenarioError('The engine is not asking how many times to pay the squad cost');
+        }
+        apply(seat, { kind: 'chooseX', value: count });
+        return handle();
+      },
       x(value) {
         pendingOf('chooseX');
         apply(seat, { kind: 'chooseX', value });
@@ -316,6 +324,7 @@ export function createDriver(initial: GameState, options: DriverOptions = {}): S
           if (state.pending.purpose === 'gift') h.gift(o.gift);
         }
         if (o.replicas !== undefined && state.casting?.stage === 'kicker') h.replicas(o.replicas);
+        if (o.squads !== undefined && state.casting?.stage === 'kicker') h.squads(o.squads);
         if (o.bought !== undefined && state.pending?.kind === 'confirmOptional') {
           if (state.pending.purpose === 'buyback') h.buyback(o.bought);
         }

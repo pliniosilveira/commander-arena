@@ -209,6 +209,7 @@ export function lowerCondition(
         : ok({
             kind: 'lifeBelowHalfStarting',
             ...(test.player === undefined ? {} : { player: test.player }),
+            ...(test.orEqual === true ? { orEqual: true as const } : {}),
           });
     }
     case 'lifeGainedThisTurn': {
@@ -871,6 +872,22 @@ export function lowerCondition(
         const thisBlocked = missingFeatures(['condition:thisMatches']);
         if (thisBlocked.length > 0) return failure(c, thisBlocked);
         const matched = lowerFilter({ ...test.who, filter: test.filter });
+        return matched.ok ? ok({ kind: 'thisMatches', filter: matched.value }) : matched;
+      }
+      // "Whenever ~ attacks, double the number of +1/+1 counters on it. Then if it has power 10 or greater, ..." (Level Up, CR 208.1, 608.2c): "it" is the permanent with the ability
+      // (the binding pass made it the antecedent of the sentence before), as it is when the instruction is worked out: the engine's `thisMatches`.
+      if (
+        test.who.det === 'anaphor' &&
+        test.who.ref === 'self' &&
+        /^it$/iu.test(test.who.filter.raw) &&
+        // Only the power test of `condition.that-object-power`: any other "it" test ("if it's a land card") may mean a card an instruction before moved, so it is not guessed.
+        test.filter.power !== undefined &&
+        ctx?.owner === 'ability' &&
+        !ctx.selfGone
+      ) {
+        const thisBlocked = missingFeatures(['condition:thisMatches']);
+        if (thisBlocked.length > 0) return failure(c, thisBlocked);
+        const matched = lowerFilter({ ...test.who, det: 'self', filter: test.filter });
         return matched.ok ? ok({ kind: 'thisMatches', filter: matched.value }) : matched;
       }
       const id = test.who.ref ?? '';

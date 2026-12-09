@@ -32,6 +32,7 @@ const EACH_OF_TOKENS: readonly string[] = [
   'Incubator',
   'Lander',
   'Junk',
+  'Mutagen',
 ];
 
 /** The trigger kinds D-149 adds. True when `t` is one of them (it was checked here). */
@@ -402,6 +403,7 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
         !isOneOf(r.mode, [
           'thatMany',
           'plus',
+          'plusOne',
           'plusThatMany',
           'swap',
           'double',
@@ -680,6 +682,22 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
       if (s.half !== undefined && (s.half !== true || s.keep !== undefined)) {
         issue(out, `${path}.half`, 'half is true, and not together with keep');
       }
+      if (s.countersPrevented !== undefined) {
+        if (!isOneOf(s.countersPrevented, ['+1/+1', '-1/-1'])) {
+          issue(
+            out,
+            `${path}.countersPrevented`,
+            'countersPrevented is a +1/+1 or a -1/-1 counter',
+          );
+        }
+        if (s.events !== 'dealtToYourOther' && s.events !== 'dealtToYour') {
+          issue(
+            out,
+            `${path}.countersPrevented`,
+            'countersPrevented goes only with dealtToYourOther and dealtToYour (the recipient is a permanent)',
+          );
+        }
+      }
       return true;
     case 'blockTax':
       checkBlockTax(s, path, out);
@@ -792,6 +810,7 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
           kindOf(s.cause) === 'creatureAttacks' ||
           kindOf(s.cause) === 'creatureDealsCombatDamageToPlayer' ||
           kindOf(s.cause) === 'permanentTurnedFaceUp' ||
+          kindOf(s.cause) === 'cardDrawn' ||
           kindOf(s.cause) === 'creatureDealtDamage' ||
           kindOf(s.cause) === 'permanentEnters'
         ) {
@@ -814,7 +833,7 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
           issue(
             out,
             `${path}.cause`,
-            'the cause of an additional trigger is castOrCopySpell, creatureAttacks, creatureDealsCombatDamageToPlayer, creatureDealtDamage, permanentTurnedFaceUp or permanentEnters',
+            'the cause of an additional trigger is castOrCopySpell, creatureAttacks, creatureDealsCombatDamageToPlayer, creatureDealtDamage, permanentTurnedFaceUp, cardDrawn or permanentEnters',
           );
         } else {
           const spell = (s.cause as Extract<typeof s.cause, { kind: 'castOrCopySpell' }>).spell;

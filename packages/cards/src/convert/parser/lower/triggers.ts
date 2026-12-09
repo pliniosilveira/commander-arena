@@ -2065,7 +2065,11 @@ function lowerTriggeredAbility(
     triggers.every(
       (t) =>
         // Fiendlash (CR 120.3, 603.2): "Whenever equipped creature is dealt damage, it deals damage equal to its power": "it" is the creature that was damaged, the trigger's subject.
-        (t.kind === 'attacks' || t.kind === 'dies' || t.kind === 'dealtDamage') &&
+        // Foot Chopper (CR 510.2, 603.2): "Whenever equipped creature deals combat damage to a player, you may sacrifice it. If you do, draw cards equal to its power."
+        (t.kind === 'attacks' ||
+          t.kind === 'dies' ||
+          t.kind === 'dealtDamage' ||
+          t.kind === 'dealsCombatDamage') &&
         'kind' in t.what &&
         t.what.kind === 'attached',
     );
@@ -2579,6 +2583,8 @@ function lowerTriggeredAbility(
       c.verb === 'putFromAmong' ||
       // Journey to the Lost City: "you may put a land card from among those cards onto the battlefield": the engine's choice of none or one exiled card is the offer.
       c.verb === 'putFromAmongExiled' ||
+      // Mole Module (CR 608.2d): "mill four cards. You may put a permanent card from among them onto the battlefield": the engine's choice of none or one milled card is the offer.
+      (c.verb === 'putPermanentFromAmongExiled' && sentences.length > 1) ||
       // Zimone, Mystery Unraveler: "Otherwise, you may turn a permanent you control face up": the engine's choice of none or one face-down permanent is the offer.
       c.verb === 'turnFaceUpChosen' ||
       // Kimahri, Valiant Guardian (CR 707.9b): "Then you may have ~ become a copy of that creature, except ...": the lowering wraps the copy in the engine's `may`.

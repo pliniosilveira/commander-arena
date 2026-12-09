@@ -105,6 +105,7 @@ import {
 } from './damage-effects';
 import { runDoubleNextCombatDamage } from './damage-once';
 import { askingFlow, type OrderFlow, quietFlow } from './damage-order';
+import { defendingPlayerOf } from './defending';
 import { derive } from './derive';
 import { UNEARTH_EXILE_ABILITY } from './derive-alt';
 import { commanderManaValues } from './derive-count';
@@ -4547,6 +4548,14 @@ function runEffect(
         wanted.push({
           definition: {
             ...values.characteristics,
+            // CR 707.9b, 205.4a: "except it isn't legendary": the copiable values of the token lack the supertypes the exception names.
+            ...(effect.removeSupertypes === undefined
+              ? {}
+              : {
+                  supertypes: values.characteristics.supertypes.filter(
+                    (t) => !(effect.removeSupertypes ?? []).includes(t),
+                  ),
+                }),
             abilities: [...values.abilities, ...(effect.abilities ?? [])],
             ...(prepareOf === null ? {} : { prepareOf }),
             ...(values.doors === undefined ? {} : { doors: values.doors }),
@@ -4555,6 +4564,26 @@ function runEffect(
           count: 1,
           original: true,
         });
+      }
+      // CR 508.4, 506.3 (Shredder, Shadow Master): "for each other opponent, create a token that's a copy of ~ tapped and attacking that player": one token for each opponent other than the
+      // player the source attacks, in turn order, each entering the combat attacking its opponent (never declared as an attacker, so no attack trigger sees it).
+      if (effect.attackingOtherOpponents === true) {
+        const defending = defendingPlayerOf(state, res.source);
+        if (state.combat === null || defending === null) return done(state);
+        let next = state;
+        const events: GameEvent[] = [];
+        const front: Instruction[] = [];
+        let created: ObjectId[] = [];
+        for (const opponent of resolvePlayers(state, { kind: 'eachOpponent' }, ctx, targets)) {
+          if (opponent === defending) continue;
+          const made = makeSettled(next, res, res.controller, wanted, true, flow);
+          if (made.kind === 'asked') return asking(state, made);
+          next = enterCombatAttacking(made.state, made.created, opponent);
+          events.push(...made.events);
+          front.push(...made.front);
+          created = [...created, ...made.created];
+        }
+        return { ...done(next, events, front), lastMoved: created, performed: created.length };
       }
       // D-639 (CR 110.5b): "create a tapped and attacking token that's a copy of that token": the tokens enter tapped.
       const made = makeSettled(state, res, res.controller, wanted, effect.tapped === true, flow);

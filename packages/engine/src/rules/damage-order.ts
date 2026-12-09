@@ -327,15 +327,17 @@ export function applyModifier(current: Settling, modifier: DamageModifier): Sett
           }
         : {}),
       riders:
-        origin.kind === 'shield'
-          ? withRider(
-              current.riders,
-              origin.shield,
-              current.amount,
-              current.to,
-              current.event.source,
-            )
-          : current.riders,
+        origin.kind === 'static'
+          ? staticRider(current, origin.prevention, current.amount - kept)
+          : origin.kind === 'shield'
+            ? withRider(
+                current.riders,
+                origin.shield,
+                current.amount,
+                current.to,
+                current.event.source,
+              )
+            : current.riders,
     };
   }
   const shield = origin.shield;
@@ -356,6 +358,19 @@ export function applyModifier(current: Settling, modifier: DamageModifier): Sett
     lane: lane(take),
     riders: withRider(current.riders, shield, take, current.to, current.event.source),
   };
+}
+
+/** CR 615.5, 122.6 (Vigor): the counters a static prevention puts on the permanent the damage would have been dealt to, one for each point of damage it prevented. */
+function staticRider(
+  current: Settling,
+  prevention: StaticPrevention,
+  prevented: number,
+): readonly Rider[] {
+  const counters = prevention.countersPrevented;
+  if (counters === undefined || prevented <= 0 || current.to.kind !== 'object') {
+    return current.riders;
+  }
+  return [...current.riders, { ...counters, count: prevented, object: current.to.id }];
 }
 
 /** CR 615.5: the additional effect of a shield, "for each 1 damage prevented this way, create a token", for the `prevented` damage it took. */
@@ -422,6 +437,8 @@ interface Outcome {
   readonly amount: number;
   readonly to: DamageRecipient;
   readonly left: ReadonlyMap<string, readonly number[]>;
+  /** The counters the prevention effects applied so far put on the recipient (Vigor): more is better for the player. */
+  readonly counters: number;
   readonly key: string;
 }
 
@@ -435,11 +452,14 @@ function summarize(current: Settling, members: readonly Member[]): Outcome {
     left.set(m.group, list);
   }
   for (const list of left.values()) list.sort((a, b) => b - a);
-  const key = `${current.amount}|${current.amount > 0 ? recipientKey(current.to) : '-'}|${[...left]
+  const counters = current.riders.reduce((n, r) => ('counter' in r ? n + r.count : n), 0);
+  const key = `${current.amount}|${counters}|${current.amount > 0 ? recipientKey(current.to) : '-'}|${[
+    ...left,
+  ]
     .map(([g, l]) => `${g}=${l.join(',')}`)
     .sort()
     .join(';')}`;
-  return { amount: current.amount, to: current.to, left, key };
+  return { amount: current.amount, to: current.to, left, counters, key };
 }
 
 /**
@@ -449,7 +469,7 @@ function summarize(current: Settling, members: readonly Member[]): Outcome {
  * results that each keep something the other loses do not dominate each other, and ask.
  */
 function dominates(a: Outcome, b: Outcome): boolean {
-  if (a.amount > b.amount) return false;
+  if (a.amount > b.amount || a.counters < b.counters) return false;
   if (a.amount > 0 && recipientKey(a.to) !== recipientKey(b.to)) return false;
   for (const [group, theirs] of b.left) {
     const mine = a.left.get(group) ?? [];

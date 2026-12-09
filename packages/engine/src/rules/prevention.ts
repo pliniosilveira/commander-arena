@@ -197,6 +197,8 @@ export interface StaticPrevention {
   readonly keep?: number;
   /** The counter this prevention removes from the permanent for each damage event it prevents (issue 159). */
   readonly removeCounter?: string;
+  /** "Put a +1/+1 counter on that creature for each 1 damage prevented this way" (Vigor, CR 615.5): the counter put on the recipient, and who puts it (the controller of the permanent with the ability). */
+  readonly countersPrevented?: { readonly counter: string; readonly controller: SeatId };
 }
 
 /**
@@ -320,6 +322,9 @@ function aroundPreventions(
           ...(a.static.recipients === undefined ? {} : { recipients: a.static.recipients }),
           ...(a.static.keep === undefined ? {} : { keep: a.static.keep }),
           ...(a.static.half === true ? { half: true as const } : {}),
+          ...(a.static.countersPrevented === undefined
+            ? {}
+            : { countersPrevented: { counter: a.static.countersPrevented, controller } }),
         });
       }
     });

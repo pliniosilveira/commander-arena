@@ -94,6 +94,8 @@ export const FOR_EACH_AMOUNTS = [
   'amount.for-each-own-nontoken-destroyed',
   // Ahoy Mateys deck, group 5 (Blood Money): the nontoken creatures of any player that an earlier destroy destroyed.
   'amount.for-each-nontoken-destroyed',
+  // Shellshock (CR 120.3): the creatures an earlier damage instruction dealt damage to.
+  'amount.for-each-dealt-damage-this-way',
   // Feather deck group 1 (D-450): the cards the controller has drawn this turn.
   'amount.for-each-card-drawn',
   // Issue 145 (Aetherflux Reservoir): the spells the controller has cast this turn.

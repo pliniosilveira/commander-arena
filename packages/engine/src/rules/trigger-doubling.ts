@@ -124,6 +124,10 @@ function causedBy(
     // CR 603.2d, 701.40b (Panoptic Projektor): the event is a face-down permanent turned face up, by any player.
     return trigger.ability.kind === 'triggered' && trigger.ability.trigger.kind === 'turnedFaceUp';
   }
+  if (cause.kind === 'cardDrawn') {
+    // CR 603.2d, 121.1 (Krang, the All-Powerful): the event is a player drawing a card, whoever draws it.
+    return trigger.ability.kind === 'triggered' && trigger.ability.trigger.kind === 'drawn';
+  }
   if (cause.kind === 'creatureDealtDamage') {
     // CR 603.2d, 120.3 (Wayta, Trainer Prodigy): the event is a creature the doubler's controller controls being dealt damage, by any source. The creature is the one the trigger is about.
     if (trigger.ability.kind !== 'triggered' || trigger.ability.trigger.kind !== 'dealtDamage') {

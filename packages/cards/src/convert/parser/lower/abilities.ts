@@ -87,6 +87,7 @@ const KEYWORD_RULE = {
   escalate: 'keyword.escalate',
   buyback: 'keyword.buyback',
   offspring: 'keyword.offspring',
+  squad: 'keyword.squad',
   plot: 'keyword.plot',
   ninjutsu: 'keyword.ninjutsu',
   transmute: 'keyword.transmute',
@@ -111,6 +112,7 @@ type CostedKeyword =
   | 'escalate'
   | 'buyback'
   | 'offspring'
+  | 'squad'
   | 'plot'
   | 'ninjutsu'
   | 'transmute';
@@ -337,6 +339,7 @@ function lowerCostedKeyword(
     name === 'cumulativeUpkeep' ||
     name === 'buyback' ||
     name === 'offspring' ||
+    name === 'squad' ||
     name === 'plot' ||
     name === 'ninjutsu' ||
     name === 'transmute'
@@ -807,6 +810,7 @@ export function lowerKeyword(
     ability.name === 'escalate' ||
     ability.name === 'buyback' ||
     ability.name === 'offspring' ||
+    ability.name === 'squad' ||
     ability.name === 'plot' ||
     ability.name === 'ninjutsu' ||
     ability.name === 'transmute' ||
@@ -865,6 +869,17 @@ export function lowerKeyword(
       ok: true,
       value: [{ kind: 'keyword', keyword: { kind: 'partnerWith', name: named.name } }],
       rule: 'keyword.partner-with',
+    };
+  }
+  // CR 702.124i: "Partner—Character select": a deck-construction line with no effect in a game.
+  if (ability.name === 'partnerCharacterSelect') {
+    if (ability.params.length !== 0) return failure(ability);
+    const blocked = gate(ability, ['ability:keyword', 'keyword:partnerCharacterSelect']);
+    if (blocked !== null) return blocked;
+    return {
+      ok: true,
+      value: [{ kind: 'keyword', keyword: { kind: 'partnerCharacterSelect' } }],
+      rule: 'keyword.partner-character-select',
     };
   }
   // CR 100.2a: "A deck can have up to nine cards named ~": a deck-construction line, no effect in a game.
@@ -1634,9 +1649,11 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
         ? 'swap'
         : event.args.plusThatMany !== undefined
           ? 'plusThatMany'
-          : event.args.plus === undefined
-            ? 'thatMany'
-            : 'plus',
+          : event.args.plusOne !== undefined
+            ? 'plusOne'
+            : event.args.plus === undefined
+              ? 'thatMany'
+              : 'plus',
       token: only.token,
     });
   }
@@ -2006,6 +2023,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:graft',
   'keyword:bloodthirst',
   'keyword:partnerWith',
+  'keyword:partnerCharacterSelect',
   'keyword:deckLimit',
   'keyword:companion',
   'keyword:bushido',
@@ -2034,6 +2052,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:replicate',
   'keyword:buyback',
   'keyword:offspring',
+  'keyword:squad',
   'keyword:plot',
   'keyword:ninjutsu',
   'keyword:transmute',

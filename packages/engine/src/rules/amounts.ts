@@ -578,6 +578,11 @@ export function amountOf(
   if (amount.kind === 'timesKicked') {
     return ctx.source === null ? 0 : timesKickedOf(objectOrLki(state, ctx.source));
   }
+  // CR 702.157a: "for each time its squad cost was paid": the source's own count, or what its last-known information says.
+  if (amount.kind === 'timesSquadPaid') {
+    const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
+    return source === null ? 0 : (source.stack?.squads ?? source.squads ?? 0);
+  }
   // D-183: "the amount of mana spent to cast it": the spell that is the source (a `castSpell` trigger with `self`), as it is or as it last was.
   if (amount.kind === 'manaSpent') {
     // D-217 (CR 113.7a): "the amount of mana spent to cast that spell": the spell the ability targeted, as it last was once countered.

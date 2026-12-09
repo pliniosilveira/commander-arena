@@ -45,6 +45,7 @@ import {
   answerPayment,
   answerPayOptions,
   answerReplicas,
+  answerSquads,
   answerTargets,
   answerX,
   beginCast,
@@ -1500,6 +1501,8 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
       if (d.purpose === 'multikicker') return answerKicks(state, action.value);
       // CR 702.56a (D-129): the count of Replicate is asked the same way.
       if (d.purpose === 'replicate') return answerReplicas(state, action.value);
+      // CR 702.157a: the count of Squad is asked the same way.
+      if (d.purpose === 'squad') return answerSquads(state, action.value);
       return answerX(state, action.value);
     }
     case 'chooseModes': {

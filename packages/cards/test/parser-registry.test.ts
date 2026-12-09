@@ -272,6 +272,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Level up (CR 702.87a): the keyword line stands alone.
   'keyword.level-up': asIs,
   'token.copy': spell((e) => `Create ${e}.`),
+  // Tempestra (CR 707.9b): a token copy of a creature, except it isn't legendary.
+  'token.copy-it-not-legendary': spell((e) => `Create ${e}.`),
   'token.copy-that-creature': permanent((e) => `Whenever another creature enters, create ${e}.`),
   // Mishra deck, group C (Mirrorworks, Mishra, Eminent One).
   'token.copy-that-artifact': permanent((e) => `Whenever another artifact enters, create ${e}.`),
@@ -400,6 +402,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Flint deck (issue 685): the count of the spell's own cost reduction.
   'amount.for-each-opponents-life-lost': spell((e) => `~ costs {1} less to cast ${e}.`),
   'amount.for-each-creature-attacked': spell((e) => `~ costs {1} less to cast ${e}.`),
+  'amount.for-each-opponent-attacked': spell((e) => `~ costs {1} less to cast ${e}.`),
   // Issue 114 (Blaster Hulk, CR 107.14).
   'amount.for-each-energy-paid-or-lost': spell((e) => `~ costs {1} less to cast ${e}.`),
   // Celeborn the Wise (issue 98): the cards of the scry that caused the trigger.
@@ -470,6 +473,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.cast-with-keyword': whenever,
   'trigger.cast-or-land-enters-from-exile': whenever,
   'trigger.token-combat-damage-batch': whenever,
+  // Teenage Mutant Ninja Turtles Commander deck (Heroes in a Half Shell, Raphael, Vigor).
+  'trigger.combat-damage-batch-subtypes': whenever,
+  'replacement.damage-double-counters': asIs,
+  'static.prevent-to-other-put-counters': asIs,
   'trigger.enters-and-token-damage': permanent((e) => `When ${e}, you gain 1 life.`),
   'effect.exile-instead-when-leaving': permanent(
     (e) => `{T}: Return target creature card from your graveyard to the battlefield. ${cap(e)}.`,
@@ -741,6 +748,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'noun.you-and-player': spell((e) => `${cap(e)} draw a card.`),
   'noun.each-other-player': spell((e) => `${cap(e)} draws a card.`),
+  'noun.each-of-your-opponents': spell((e) => `${cap(e)} draws a card.`),
   'noun.defending-player': spell((e) => `${cap(e)} draws a card.`),
   // Federation Fleet deck, group B: "each player other than its controller" after a target ("Exile target nonland permanent. ...").
   'noun.each-player-other-than-its-controller': spell(
@@ -856,6 +864,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Hagra Mauling: an opponent without a basic land, in the condition of a reduction of the spell's own cost.
   'condition.opponent-controls-none': permanent((e) => `~ costs {1} less to cast if ${e}.`),
+  'condition.life-at-most-half-starting': permanent((e) => `~ costs {2} less to cast if ${e}.`),
   'restriction.cost-reduction': permanent(
     (e) => `{4}{B}{B}: Return this card from your graveyard to the battlefield. ${e}`,
   ),
@@ -1002,6 +1011,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.others-enter-with-x-counters': asIs,
   'static.face-down-enter-with-counter': asIs,
   'static.triggers-additional-time-turned-face-up': asIs,
+  'static.triggers-additional-time-drawn': asIs,
   'static.tap-alt-cost': asIs,
   'trigger.life-gained': whenever,
   'trigger.investigates': whenever,
@@ -1264,6 +1274,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'noun.each-other-opponent': spell((e) => `~ deals 1 damage to ${e}.`),
   'noun.other-targets': spell((e) => `~ deals 1 damage to any target and 1 damage to ${e}.`),
+  // Special Move: the second target of a bite.
+  'noun.any-other-target': spell(
+    (e) => `Target creature you control deals damage equal to its power to ${e}.`,
+  ),
   // D-654: the Auras the controller controlled that were attached to the creature that died.
   'amount.for-each-aura-attached': permanent(
     (e) => `Whenever an enchanted creature dies, draw a card ${e}.`,
@@ -1547,6 +1561,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.may-cast-one-from-among-those': spell((e) => `${cap(e)}.`),
   'keyword.buyback': asIs,
   'keyword.offspring': asIs,
+  'keyword.squad': asIs,
+  'keyword.partner-character-select': asIs,
   // Plot (issue 121): the keyword line stands alone.
   'keyword.plot': asIs,
   // Ninjutsu (CR 702.49a): the keyword line stands alone.
@@ -1715,6 +1731,14 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.played-land-this-turn': permanent(
     (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
   ),
+  // Shellshock (CR 120.3): the creatures the damage before it was dealt to.
+  // Dimension X Pizzasaur (CR 122.1, 202.3): the counters among permanents, as the limit of a mana value.
+  'amount.number-of-counters-among': spell(
+    (e) => `Destroy target creature with mana value less than or equal to ${e}.`,
+  ),
+  'amount.for-each-dealt-damage-this-way': spell(
+    (e) => `~ deals 2 damage to target creature. Create a Mutagen token ${e}.`,
+  ),
   'amount.for-each-nontoken-destroyed': spell(
     (e) => `Destroy all creatures. Then create a 3/2 red and white Spirit creature token ${e}.`,
   ),
@@ -1762,6 +1786,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.draw-reveal-until': asIs,
   'replacement.tokens-double': asIs,
   'replacement.tokens-plus-that-many': asIs,
+  // Donatello, the Brains: the line of its own.
+  'replacement.tokens-plus-predefined': asIs,
   'replacement.tokens-each-of': asIs,
   'replacement.tokens-copy-chosen': asIs,
   // Peace Offering deck, group F (Fisher's Talent): a level's replacement is a line of its own.

@@ -753,6 +753,12 @@ export function checkFilter(
       (a?.kind === 'countersOn' && a.of?.kind === 'triggerSubject') ||
       // CR 122.1, 113.7a (Blast Zone): "with mana value equal to the number of charge counters on ~", the permanent with the ability as it is or as it last was.
       (a?.kind === 'countersOn' && a.of?.kind === 'this') ||
+      // CR 122.1, 202.3 (Dimension X Pizzasaur): "with mana value less than or equal to the number of counters among permanents you control": the total of the counters of every kind on the
+      // permanents a filter names, which names no target.
+      (a?.kind === 'aggregate' &&
+        a.stat === 'counters' &&
+        (a as { how?: string }).how === 'total' &&
+        (a as { chosen?: string }).chosen === undefined) ||
       // Arcane Endeavor (CR 706.3): "less than or equal to the other result", a result of the dice rolled earlier in the resolution (the castFree check reads the roll before it).
       (limitKey === 'manaValueAtMost' &&
         (a?.kind === 'dieResult' || a?.kind === 'otherDieResult')) ||
@@ -761,7 +767,7 @@ export function checkFilter(
       issue(
         out,
         `${path}.${limitKey}`,
-        'the limit is a number, the power of this or of the permanent that triggered the ability, the damage that triggered it, the X of this spell, the mana value of the spell that triggered it, the counters on the permanent that triggered it, the counters on this permanent or a result of a die',
+        'the limit is a number, the power of this or of the permanent that triggered the ability, the damage that triggered it, the X of this spell, the mana value of the spell that triggered it, the counters on the permanent that triggered it, the counters on this permanent, the counters among a group of permanents or a result of a die',
       );
     }
     // CR 107.3a: "each nonland permanent with mana value X or less" reads the X announced for the spell or ability that has the selector.
@@ -2865,6 +2871,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   discardedMost: 'a discard effect',
   discardedGreatest: 'a discard effect',
   damageDealt: 'a dealDamage effect',
+  objectsDamaged: 'a dealDamage effect',
   excessDamageDealt: 'a dealDamage effect',
   countersRemoved: 'a removeAllCounters, removeChosenCounters or removeCounters effect',
   searched: 'a search effect',
@@ -2924,7 +2931,7 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
       'landCardsToGraveyard',
     ];
   if (e?.kind === 'mill') return ['milledValue', 'milledCreature', 'milledLand'];
-  if (e?.kind === 'dealDamage') return ['damageDealt', 'excessDamageDealt'];
+  if (e?.kind === 'dealDamage') return ['damageDealt', 'excessDamageDealt', 'objectsDamaged'];
   // Federation Fleet group D (CR 122.6, 608.2c): "If you put two or more +1/+1 counters on creatures this way".
   if (e?.kind === 'addCounters') return ['countersPut'];
   // "You may reveal the top card of your library. Draw a card if it's an artifact card": what the effect done for a card of the kind produced.
@@ -3067,6 +3074,7 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'lifeGainedOrLostThisTurn':
     case 'enteredThisTurn':
     case 'diedThisTurn':
+    case 'timesSquadPaid':
       checkAmount(a, path, NO_SCOPE, out);
       break;
     case 'countersOn':
@@ -3824,6 +3832,9 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       break;
     case 'timesKicked':
       // D-110: the card must have a kicker or multikicker (`checkCastFace`).
+      break;
+    case 'timesSquadPaid':
+      // CR 702.157a: the count of the squad cost of the source, 0 when it has none.
       break;
     case 'manaSpent':
       // D-183: the spell that is the source of "When you cast this spell" paid for itself; nothing else has mana spent to cast it to read.
@@ -5770,8 +5781,11 @@ export function checkCondition(
       break;
     case 'lifeBelowHalfStarting':
       // CR 119.1, 903.7: "an opponent's life total is less than half their starting life total".
-      if (c.player !== undefined && c.player !== 'opponent') {
-        issue(out, `${path}.player`, 'player must be opponent when present');
+      if (c.player !== undefined && c.player !== 'opponent' && c.player !== 'any') {
+        issue(out, `${path}.player`, 'player must be opponent or any when present');
+      }
+      if (c.orEqual !== undefined && c.orEqual !== true) {
+        issue(out, `${path}.orEqual`, 'orEqual, when given, must be true');
       }
       break;
     case 'lifeGainedAndLostThisTurn':
@@ -6130,6 +6144,7 @@ const TOKEN_PRESET_NAMES: readonly TokenPreset[] = [
   'Royal Role',
   'Sorcerer Role',
   'Junk',
+  'Mutagen',
   'Blood',
   'Powerstone',
 ];
@@ -8598,7 +8613,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (
         kindOf(e.objects) !== 'each' &&
         kindOf(e.objects) !== 'target' &&
-        kindOf(e.objects) !== 'chosen'
+        kindOf(e.objects) !== 'chosen' &&
+        !(e.attackingOtherOpponents === true && kindOf(e.objects) === 'this')
       ) {
         issue(
           out,
@@ -8610,6 +8626,25 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       if (e.tapped !== undefined && e.tapped !== true) {
         issue(out, `${path}.tapped`, 'tapped must be true when present');
+      }
+      if (
+        e.removeSupertypes !== undefined &&
+        (!Array.isArray(e.removeSupertypes) || e.removeSupertypes.length === 0)
+      ) {
+        issue(out, `${path}.removeSupertypes`, 'removeSupertypes must be a non-empty list');
+      }
+      if (e.attackingOtherOpponents !== undefined) {
+        if (
+          e.attackingOtherOpponents !== true ||
+          e.tapped !== true ||
+          kindOf(e.objects) !== 'this'
+        ) {
+          issue(
+            out,
+            `${path}.attackingOtherOpponents`,
+            'attackingOtherOpponents is true, with tapped, and copies this permanent',
+          );
+        }
       }
       if (e.abilities !== undefined) {
         if (!Array.isArray(e.abilities))

@@ -1218,7 +1218,7 @@ function matchesWhat(
  */
 function attacksAt(
   state: GameState,
-  at: 'you' | 'youOrPlaneswalkers' | 'defendingYou' | 'opponent' | undefined,
+  at: 'you' | 'youOrPlaneswalkers' | 'defendingYou' | 'opponent' | 'player' | undefined,
   target: AttackTarget | undefined,
   you: SeatId,
 ): boolean {
@@ -1226,6 +1226,8 @@ function attacksAt(
   if (target === undefined) return false;
   // CR 508.1b, 508.6: "attacks one of your opponents": a player other than the controller, as a player.
   if (at === 'opponent') return target.kind === 'player' && target.seat !== you;
+  // CR 508.1b (Shredder, Shadow Master): "attacks a player": declared as attacking a player, not a planeswalker or a battle.
+  if (at === 'player') return target.kind === 'player';
   if (target.kind === 'player') return target.seat === you;
   if (at === 'you') return false;
   // CR 508.5: the defending player of a creature attacking a planeswalker or a battle is the controller or the protector.

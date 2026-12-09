@@ -142,12 +142,12 @@ describe('sacrifice selectors', () => {
     ).toEqual(['faces[0].abilities[0].effect.objects.filter.zone']);
   });
 
-  test('sacrificing "each" permanent runs (D-139: each by its own controller); a target is well-formed but not executable yet', () => {
+  test('sacrificing "each" permanent and a target both run', () => {
     const each = card({ kind: 'each', filter: { types: ['creature'] } });
     expect(validateCardStructure(each)).toEqual([]);
     expect(messages(each)).toEqual([]);
     const target = card({ kind: 'target', id: 't1' });
-    expect(messages(target)).toContainEqual(expect.stringContaining('sacrificing "target"'));
+    expect(messages(target).filter((m) => m.includes('sacrificing'))).toEqual([]);
   });
 });
 

@@ -1336,6 +1336,26 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
             of: limit.value,
             ...(dynamic.counter === undefined ? {} : { counter: dynamic.counter }),
           };
+        } else if (dynamic.kind === 'aggregate' && dynamic.stat === 'counters') {
+          // "with mana value less than or equal to the number of counters among permanents you control" (Dimension X Pizzasaur, CR 122.1, 202.3): the total of the counters of every kind
+          // on the permanents the group names, read as the targets are chosen and again as the ability resolves (the engine's `aggregate`). The group names no target.
+          const blockedAmong = missingFeatures(['amount:aggregate']);
+          if (blockedAmong.length > 0) return failure(noun, blockedAmong);
+          if (
+            dynamic.how !== 'total' ||
+            dynamic.asCast === true ||
+            typeof dynamic.of.filter.controller === 'object'
+          ) {
+            return failure(noun, []);
+          }
+          const group = lowerFilter(dynamic.of);
+          if (!group.ok) return group;
+          atMost = {
+            kind: 'aggregate',
+            how: dynamic.how,
+            stat: 'counters',
+            filter: group.value,
+          };
         } else {
           if (dynamic.kind !== 'countOf' || typeof dynamic.of.filter.controller !== 'object') {
             return failure(noun, []);
@@ -2106,6 +2126,18 @@ function selectorOf(
   }
   // CR 509.3d (Extraction Integrant): "that creature" of "Whenever a creature blocks ~" is the creature that blocked, the engine's `triggerSources` (its `triggerSubject` is `~`).
   if (ctx.blockerTrigger && noun.det === 'triggerSubject') {
+    if (options.triggerSubject !== true) return failure(noun, []);
+    return (
+      gate(noun, ['selector:triggerSources']) ?? {
+        ok: true,
+        value: { kind: 'triggerSources' },
+        rule: noun.rule,
+      }
+    );
+  }
+  // CR 603.2c, 510.2 (Heroes in a Half Shell): "those creatures" of "Whenever one or more Mutants you control deal combat damage to a player" are the creatures that dealt the damage,
+  // the engine's `triggerSources`; the `triggerSubject` of such a trigger names no one object.
+  if (ctx.damageBatchTrigger && noun.det === 'triggerSubject' && noun.plural) {
     if (options.triggerSubject !== true) return failure(noun, []);
     return (
       gate(noun, ['selector:triggerSources']) ?? {
