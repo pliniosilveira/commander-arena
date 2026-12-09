@@ -10,6 +10,7 @@ import type {
   MulliganBottomDecision,
   MulliganDecision,
   ObjectId,
+  ObjectView,
   TargetsDecision,
 } from '@commander-arena/engine';
 import { attachmentContext, chooseAuraHost, chooseEquipTarget } from './casual-attachments';
@@ -20,6 +21,7 @@ import { hasMadness } from './casual-later';
 import { helpedPlayer } from './casual-player-help';
 import { activatedAbilityOf, chooseTriggerTargets, triggeredAbilityOf } from './casual-triggers';
 import { findObject, isCreature, isLand, manaValueOf, powerOf } from './casual-view';
+import { unitsOf } from './heuristic-mana';
 
 /** A hand with 2 to 5 lands is kept (CR 103.5); anything else is mulliganed while that is allowed. */
 export const KEEP_MIN_LANDS = 2;
@@ -99,6 +101,10 @@ export function chooseCardsToLose(
  * How much the agent likes a target. This favours the opponent's things, which suits the hostile
  * spells the fixtures contain (burn, removal, bounce, discard, counterspells). It is a placeholder
  * for the real heuristic AI, which will weigh targets by what the spell does.
+ *
+ * Among noncreature permanents the bigger one ranks first (issue 795: an artifact removal took a rock
+ * that makes one mana and left Sol Ring): two points for each mana it makes, one for each point of
+ * mana value. The bonus stays below 1, so a noncreature permanent still ranks below a player.
  */
 function targetScore(view: GameView, t: ChosenTarget): number {
   if (t.kind === 'player') {
@@ -111,7 +117,13 @@ function targetScore(view: GameView, t: ChosenTarget): number {
   }
   const o = findObject(view, t.id);
   if (o === undefined || o.controller === view.viewer) return 0;
-  return isCreature(o) ? 4 + powerOf(o) / 100 : 2;
+  return isCreature(o) ? 4 + powerOf(o) / 100 : 2 + Math.min(permanentSize(o), 90) / 100;
+}
+
+/** The mana a permanent makes when untapped (its units, `heuristic-mana.ts`), twice, plus its mana value. */
+function permanentSize(o: ObjectView): number {
+  const units = unitsOf({ ...o, tapped: false, summoningSick: false }).length;
+  return 2 * units + manaValueOf(o);
 }
 
 /**
