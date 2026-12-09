@@ -60,6 +60,7 @@ export const PLAYER_ONLY_KINDS: readonly string[] = [
   'combatDamagedByNamed',
   'lostLifeThisTurn',
   'playersWithTurnCount',
+  'playersWithPoison',
   'lifeBelowHalfStarting',
   'combatDamagedThisTurn',
   // CR 101.4, 608.2d (Prisoner's Dilemma): "deals 12 damage to each opponent who chose silence".
@@ -76,8 +77,16 @@ export function ptAmountOf(
   ctx: SelectContext,
   targets: readonly ChosenTarget[],
   /** The power and toughness the affected object has now, for `affected` ("double its power", D-145, CR 701.10b). */
-  own?: { readonly power: number | null; readonly toughness: number | null },
+  own?: {
+    readonly power: number | null;
+    readonly toughness: number | null;
+    /** The poison counters of the controller of the affected object, for `affectedControllerPoison` (CR 122.1). */
+    readonly controllerPoison?: number;
+  },
 ): number {
+  if (typeof amount !== 'number' && amount.kind === 'affectedControllerPoison') {
+    return (own?.controllerPoison ?? 0) * (amount.factor ?? 1);
+  }
   if (typeof amount !== 'number' && amount.kind === 'affected') {
     return (amount.stat === 'power' ? own?.power : own?.toughness) ?? 0;
   }

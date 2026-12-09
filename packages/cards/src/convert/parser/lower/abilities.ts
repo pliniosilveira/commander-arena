@@ -15,6 +15,7 @@ import type {
   ObjectFilter,
   Supertype,
   TokenPreset,
+  TokenSpec,
 } from '@commander-arena/engine';
 import { CARD_TYPES, isNonCreatureSubtype, SUPERTYPES } from '@commander-arena/engine';
 import type { IrAbility, IrCost, IrKeyword } from '../ir/types';
@@ -158,14 +159,21 @@ function lowerEquipCosts(
   };
 }
 
-/** The flashback cost that sacrifices permanents or exiles X cards of the graveyard: each of mana, life, one sacrifice and one exile at most once, as the engine's `checkFlashbackCost` takes them. */
+/** The flashback cost that sacrifices permanents or exiles X cards of the graveyard: each of mana, life, one sacrifice, one tap and one exile at most once, as the engine's `checkFlashbackCost` takes them. */
 function lowerFlashbackSacrifice(
   ability: IrKeyword,
   written: readonly IrCost[],
 ): LowerResult<readonly Ability[]> {
   const kinds = written.map((c) => c.kind);
   if (
-    kinds.some((k) => k !== 'mana' && k !== 'payLife' && k !== 'sacrifice' && k !== 'exile') ||
+    kinds.some(
+      (k) =>
+        k !== 'mana' &&
+        k !== 'payLife' &&
+        k !== 'sacrifice' &&
+        k !== 'exile' &&
+        k !== 'tapPermanents',
+    ) ||
     new Set(kinds).size !== kinds.length
   ) {
     return failure(ability);
@@ -294,9 +302,12 @@ function lowerCostedKeyword(
     return lowerEquipCosts(ability, [only, ...more], 'ward');
   }
   // "Flashback—Sacrifice three creatures." (Dread Return, CR 702.34a, 118.9, 701.21a): one sacrifice of the caster's permanents, alone or with a mana cost or a payment of life.
+  // "Flashback—Tap three untapped white creatures you control." (Battle Screech, CR 118.3): one tap of the caster's permanents, the same way.
   if (
     name === 'flashback' &&
-    (ability.cost ?? []).some((c) => c.kind === 'sacrifice' || c.kind === 'exile') &&
+    (ability.cost ?? []).some(
+      (c) => c.kind === 'sacrifice' || c.kind === 'exile' || c.kind === 'tapPermanents',
+    ) &&
     ability.params.length === 0
   ) {
     return lowerFlashbackSacrifice(ability, ability.cost ?? []);
@@ -505,17 +516,21 @@ function lowerLivingWeapon(ability: IrKeyword, ctx: LowerContext): LowerResult<r
   if (ability.params.length > 0 || (ability.cost ?? []).length > 0) return failure(ability);
   if (!ctx.faceSubtypes.includes('Equipment')) return failure(ability);
   // Job select (CR 702.182a, stage P49, D-206) has the same shape: a token, then the Equipment attached to it.
-  const job = ability.name === 'jobSelect';
-  const blocked = gate(ability, [
-    'ability:keyword',
-    job ? 'keyword:jobSelect' : 'keyword:livingWeapon',
-  ]);
+  // For Mirrodin! (CR 702.163a) is the same again with a Rebel token.
+  const kind =
+    ability.name === 'jobSelect'
+      ? 'jobSelect'
+      : ability.name === 'forMirrodin'
+        ? 'forMirrodin'
+        : 'livingWeapon';
+  const blocked = gate(ability, ['ability:keyword', `keyword:${kind}`]);
   if (blocked !== null) return blocked;
-  return {
-    ok: true,
-    value: [{ kind: 'keyword', keyword: { kind: job ? 'jobSelect' : 'livingWeapon' } }],
-    rule: job ? 'keyword.job-select' : 'keyword.living-weapon',
-  };
+  const rule = {
+    jobSelect: 'keyword.job-select',
+    forMirrodin: 'keyword.for-mirrodin',
+    livingWeapon: 'keyword.living-weapon',
+  }[kind];
+  return { ok: true, value: [{ kind: 'keyword', keyword: { kind } }], rule };
 }
 
 /**
@@ -804,7 +819,11 @@ export function lowerKeyword(
   if (ability.name === 'suspend') return lowerSuspend(ability);
   if (ability.name === 'storm' || ability.name === 'gravestorm') return lowerStorm(ability);
   if (ability.name === 'gift') return lowerGift(ability);
-  if (ability.name === 'livingWeapon' || ability.name === 'jobSelect') {
+  if (
+    ability.name === 'livingWeapon' ||
+    ability.name === 'jobSelect' ||
+    ability.name === 'forMirrodin'
+  ) {
     return lowerLivingWeapon(ability, ctx);
   }
   if (ability.name === 'canBeCommander') return lowerCanBeCommander(ability);
@@ -1489,6 +1508,13 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'drawRedirect', exceptFirstInDrawStep: true });
   }
+  if (event.verb === 'drawSplit') {
+    // "If an opponent would draw two or more cards, instead you and that player each draw a card." (Alms Collector, CR 614.1a, 614.11, 121.2): the engine's `drawSplit` of the permanent.
+    if (event.condition !== undefined) return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:drawSplit']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'drawSplit' });
+  }
   if (event.verb === 'drawRevealUntil') {
     // "If you would draw a card, you may instead choose land or nonland and reveal cards from the top of your library until you reveal a card of the chosen kind. ..." (Abundance, CR
     // 614.1a, 616.1, 701.20): the engine's `drawRevealUntil` of the permanent.
@@ -1531,6 +1557,42 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     const { zone, ...filter } = what.value;
     void zone;
     return built({ kind: 'tokensInstead', what: filter, mode: 'double' });
+  }
+  if (event.verb === 'tokensInstead' && event.args.either !== undefined) {
+    // "If you would create one or more tokens, you may instead create that many 2/2 green Cat creature tokens with haste or that many 3/1 green Dog creature tokens with vigilance."
+    // (Raining Cats and Dogs deck group 3, Jinnie Fay, CR 614.1a, 616.1): the engine's `tokensInstead` in `either` mode, whose tokens are the two the text describes.
+    const objects = event.args.what;
+    const first = event.args.token;
+    const second = event.args.token2;
+    if (objects?.kind !== 'noun' || first?.kind !== 'token' || second?.kind !== 'token') {
+      return failure(ability);
+    }
+    const blocked = gate(ability, ['ability:replacement', 'replacement:tokensInstead']);
+    if (blocked !== null) return blocked;
+    const what = lowerFilter(objects);
+    if (!what.ok) return what;
+    const { zone, ...filter } = what.value;
+    void zone;
+    const tokens: Extract<TokenSpec, { kind: 'preset' | 'custom' }>[] = [];
+    for (const token of [first, second]) {
+      const made = lowerClause(
+        { ...event, verb: 'createToken', args: { token }, optional: false },
+        newContext('ability', []),
+      );
+      if (!made.ok) return made;
+      const [only, ...rest] = made.value;
+      if (
+        only?.kind !== 'createToken' ||
+        rest.length > 0 ||
+        only.token.kind === 'copyOf' ||
+        only.tapped !== undefined ||
+        only.controller !== undefined
+      ) {
+        return failure(ability);
+      }
+      tokens.push(only.token);
+    }
+    return built({ kind: 'tokensInstead', what: filter, mode: 'either', tokens });
   }
   if (event.verb === 'tokensInstead') {
     // "If one or more artifact tokens would be created under your control, that many ... are created instead" (stage P66, D-219, CR 614.1a, 616.1): the engine's
@@ -1592,6 +1654,12 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     const blocked = gate(ability, ['ability:replacement', 'replacement:exileInsteadOfGraveyard']);
     if (blocked !== null) return blocked;
     return built({ kind: 'exileInsteadOfGraveyard' });
+  }
+  // Primeval Spawn (CR 614.1a, 614.12, 601.2h): "If ~ would enter and it wasn't cast or no mana was spent to cast it, exile it instead."
+  if (event.verb === 'wouldExileSelfInsteadOfEntering') {
+    const blocked = gate(ability, ['ability:replacement', 'replacement:exileUnlessCastWithMana']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'exileUnlessCastWithMana' });
   }
   if (event.verb === 'wouldDie') {
     // CR 614.1a, 700.4 (stage P29, D-133): a creature that would die is exiled instead; the controller of the permanent
@@ -1957,6 +2025,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:gift',
   'keyword:livingWeapon',
   'keyword:jobSelect',
+  'keyword:forMirrodin',
   'keyword:canBeCommander',
   'keyword:startYourEngines',
   'keyword:hideaway',
@@ -1982,6 +2051,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:wouldDie',
   'replacement:exileInsteadOfOpponentGraveyard',
   'replacement:exileInsteadOfGraveyard',
+  'replacement:exileUnlessCastWithMana',
   'replacement:entersTappedUnlessPays',
   'replacement:entersTappedUnlessReveals',
   'replacement:asEntersChoose',
@@ -1997,6 +2067,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:damageDouble',
   'replacement:drawInstead',
   'replacement:drawRedirect',
+  'replacement:drawSplit',
   'replacement:drawRevealUntil',
   'replacement:umbraArmor',
 ];

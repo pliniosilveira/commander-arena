@@ -658,6 +658,8 @@ function recipientText(
       return to.what === 'cardsDrawn'
         ? `each player who drew ${to.atLeast} or more cards this turn`
         : `each player who had ${to.atLeast} or more lands enter the battlefield under their control this turn`;
+    case 'playersWithPoison':
+      return `each player who has ${to.atLeast} or more poison counters`;
     case 'combatDamagedThisTurn':
       return `each player who was dealt combat damage this turn`;
     case 'all':
@@ -715,6 +717,7 @@ const RESTRICTION_EFFECT: Readonly<Record<Restriction, string>> = {
   cantBeBlockedByMoreThanOne: "can't be blocked by more than one creature",
   attacksEachCombat: 'attacks if able',
   mustBeBlocked: 'must be blocked if able',
+  mustBeBlockedByExactlyOne: 'must be blocked by exactly one creature if able',
   mustBlock: 'must block this turn if able',
   doesntUntap: "doesn't untap",
   cantBeCountered: "can't be countered",
@@ -875,6 +878,7 @@ function payerWords(player: PlayerSelector): { readonly who: string; readonly th
     case 'attackedPlayers':
     case 'lostLifeThisTurn':
     case 'playersWithTurnCount':
+    case 'playersWithPoison':
     case 'lifeBelowHalfStarting':
     case 'combatDamagedThisTurn':
     case 'combatDamagedByNamed':
@@ -1129,9 +1133,15 @@ function sequenceText(
     const text =
       effect.kind === 'mayPlay'
         ? mayPlayText(effect, several)
-        : effect.kind === 'enterAttacking'
+        : effect.kind === 'enterAttacking' || effect.kind === 'enterBlocking'
           ? ''
           : effectText(effect, ability, self, defs);
+    if (effect.kind === 'enterBlocking') {
+      // CR 506.3e (Brimaz): "create a token that's blocking that creature", said with the creation that made the token.
+      const last = out.length - 1;
+      if (last >= 0) out[last] = `${out[last]} that's blocking that creature`;
+      continue;
+    }
     if (effect.kind === 'enterAttacking') {
       const last = out.length - 1;
       // D-639 (CR 508.4): "create a tapped token that's a copy of that token" is "create a tapped and attacking token ...".
@@ -1779,6 +1789,11 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       const inner = effectText(effect.effect, ability, self, defs);
       return inner === '' ? UNSAID : `Whenever a creature dies this turn, ${lower(inner)}`;
     }
+    case 'delayedBlocksTurn': {
+      // CR 603.7, 509.1g: a delayed ability for the turn, for each creature that blocks.
+      const inner = effectText(effect.effect, ability, self, defs);
+      return inner === '' ? UNSAID : `Whenever a creature blocks this turn, ${lower(inner)}`;
+    }
     case 'delayedEntersTurn': {
       // CR 603.7, 603.6a: a delayed ability for the turn, for each permanent that enters.
       const inner = effectText(effect.effect, ability, self, defs);
@@ -1914,7 +1929,8 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       // D-356 (CR 500.8): "After this phase, there is an additional beginning phase".
       return EXTRA_BEGINNING_PHASE_TEXT;
     case 'enterAttacking':
-      // D-151 (CR 508.4): said with the move that put the creature onto the battlefield (`sequenceText`).
+    case 'enterBlocking':
+      // D-151 (CR 508.4, 506.3e): said with the move that put the creature onto the battlefield (`sequenceText`).
       return UNSAID;
     case 'revealTop':
       // D-151 (CR 701.20): "Target player reveals the top card of their library. If it's a permanent card, they put it ...".

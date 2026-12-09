@@ -115,9 +115,11 @@ import {
 } from './enters-remove-counters';
 import { canReveal, revealChoices, revealEvents, revealQuestion } from './enters-reveal';
 import { withoutRun } from './enters-run';
+import { noteExiledCard } from './exile-notes';
 import { faceDownEntry } from './face-down';
 import { applyGraveyardRider } from './graveyard-play';
 import {
+  exilesItselfInsteadOfEntering,
   exilesItselfInsteadOfGraveyard,
   opponentGraveyardReplacement,
 } from './graveyard-replacement';
@@ -575,6 +577,14 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     derive(state, old).types.includes('creature');
   const dieInstead = dying ? dieReplacementFor(state, old, request.replacers) : null;
   if (dieInstead !== null) {
+    to = 'exile';
+    toSeat = null;
+  }
+  // CR 614.1a, 614.12, 601.2h (Primeval Spawn): "If ~ would enter and it wasn't cast or no mana was spent to cast it, exile it instead."
+  if (
+    to === 'battlefield' &&
+    exilesItselfInsteadOfEntering(state, old, faceAfter(state, old, request))
+  ) {
     to = 'exile';
     toSeat = null;
   }
@@ -1593,6 +1603,10 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   if (voidCounter !== null && to === 'exile' && next.objects[newId] !== undefined) {
     const exiled = getObject(next, newId);
     next = patchObject(next, newId, { counters: { ...exiled.counters, [voidCounter]: 1 } });
+  }
+  // CR 202.3, 400.7 (Bell Borca, Spectral Sergeant): "Note the mana value of each card as it's put into exile."
+  if (to === 'exile' && created.card !== null && next.objects[newId] !== undefined) {
+    next = noteExiledCard(next, newId);
   }
   // CR 603.2, 404.1: a card put into a graveyard from anywhere ("whenever a land card is put into your graveyard ... for the first time each turn").
   if (to === 'graveyard' && created.card !== null) {

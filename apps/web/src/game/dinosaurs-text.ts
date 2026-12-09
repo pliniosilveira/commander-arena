@@ -168,7 +168,12 @@ export function castFreeText(effect: Extract<Effect, { kind: 'castFree' }>): str
   // D-660 (CR 608.2g): "You may cast up to two spells from among the cards without paying their mana costs", "... any number of spells ...".
   if (effect.max !== undefined) {
     const spells = effect.max === 'any' ? 'any number of spells' : `up to ${effect.max} spells`;
-    return `You may cast ${spells} from among those cards without paying their mana costs`;
+    // CR 608.2g, 202.3 (Primeval Spawn): "... with total mana value 10 or less ...".
+    const total =
+      typeof effect.totalManaValueAtMost === 'number'
+        ? ` with total mana value ${effect.totalManaValueAtMost} or less`
+        : '';
+    return `You may cast ${spells}${total} from among those cards without paying their mana costs`;
   }
   let what: string;
   let from = '';

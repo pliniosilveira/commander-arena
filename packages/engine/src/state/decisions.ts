@@ -442,6 +442,11 @@ export interface DeclareBlockersDecision extends DecisionBase {
     readonly maxBlockers?: number;
     /** "Must be blocked if able" (D-206, CR 509.1c): a declaration that could block it and does not is refused. */
     readonly mustBeBlocked?: true;
+    /**
+     * "Must be blocked by exactly one creature if able" (CR 509.1c, Nacatl War-Pride): set with `mustBeBlocked` and `maxBlockers` 1 when one creature may block it (no menace), so a
+     * declaration obeys it with a single blocker. When a creature must be blocked by exactly one creature but cannot be (menace), none of the three is set.
+     */
+    readonly mustBeBlockedByExactlyOne?: true;
   }[];
   /** "No more than one creature can block each combat" (CR 509.1b, Silent Arbiter): the most creatures this declaration may block with (the limit less those already declared). Absent with no limit. */
   readonly maxBlockers?: number;
@@ -1374,7 +1379,13 @@ export interface EnergyReplacementQuestion {
  * instead", one row because their order among themselves changes nothing).
  */
 export interface DrawReplacementChoice {
-  readonly kind: 'dredge' | 'drawReveal' | 'drawSkip' | 'drawRedirect' | 'drawInstead';
+  readonly kind:
+    | 'dredge'
+    | 'drawReveal'
+    | 'drawSkip'
+    | 'drawRedirect'
+    | 'drawSplit'
+    | 'drawInstead';
   /** The key of the row: what the answer's plan names. */
   readonly option: string;
   readonly text: string;

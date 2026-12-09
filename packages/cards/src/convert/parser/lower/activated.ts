@@ -131,6 +131,11 @@ function spendOnlyOf(clause: IrClause): ManaAbility['spendOnly'] | null {
   if (legendary?.kind === 'flag' && legendary.value) {
     return plainClause(clause) ? { legendary: true } : null;
   }
+  // "Spend this mana only to cast a multicolored spell." (Obsidian Obelisk, CR 106.6, 105.2b).
+  const multicolored = clause.args.multicolored;
+  if (multicolored?.kind === 'flag' && multicolored.value) {
+    return plainClause(clause) ? { multicolored: true } : null;
+  }
   // "Spend this mana only to cast your commander." (Queen's Diamond, CR 106.6, 903.3, 903.8).
   const commander = clause.args.commander;
   if (commander?.kind === 'flag' && commander.value) {
@@ -658,6 +663,7 @@ function lowerManaAbility(
     ...(spendOnly?.colorless === true ? (['ability:manaSpendOnlyColorless'] as const) : []),
     ...(spendOnly?.devoid === true ? (['ability:manaSpendOnlyDevoid'] as const) : []),
     ...(spendOnly?.legendary === true ? (['ability:manaSpendOnlyLegendary'] as const) : []),
+    ...(spendOnly?.multicolored === true ? (['ability:manaSpendOnlyMulticolored'] as const) : []),
     // Issue 115 (Eldrazi Temple): colorless spells of a subtype, and the abilities of colorless permanents of it.
     ...(spendOnly?.colorless === true && spendOnly.subtypes !== undefined
       ? (['ability:manaSpendOnlyColorlessKind'] as const)
@@ -1024,6 +1030,8 @@ interface Restrictions {
   readonly costReducedBy?: { readonly amount: Amount };
   /** "Activate only once each turn." (stage P31, D-140, CR 602.5b). */
   readonly oncePerTurn?: true;
+  /** "Boast — [Cost]: [Effect]" (CR 702.142a): the ability is a Boast ability, which "Boast abilities you activate cost {1} less" names. */
+  readonly boast?: true;
   /** "Activate no more than twice each turn." (CR 602.5b): at most this many activations a turn, 2 or more. */
   readonly timesPerTurn?: number;
   /** "Activate only once." (Stalking Leonin): once in the life of the object, the engine's `exhaust` count. */
@@ -1196,6 +1204,7 @@ function restrictionsOf(
     ...(costReducedBy === undefined ? {} : { costReducedBy }),
     ...(costReducedIfTargets === undefined ? {} : { costReducedIfTargets }),
     ...(oncePerTurn ? { oncePerTurn: true as const } : {}),
+    ...(ability.boast === true ? { boast: true as const } : {}),
     ...(timesPerTurn === undefined ? {} : { timesPerTurn }),
     ...(once ? { once: true as const } : {}),
     ...(activator === undefined ? {} : { activator }),
@@ -1353,6 +1362,7 @@ function restrictionFields(restrictions: Restrictions) {
       ? {}
       : { costReducedIfTargets: restrictions.costReducedIfTargets }),
     ...(restrictions.oncePerTurn === true ? { oncePerTurn: true as const } : {}),
+    ...(restrictions.boast === true ? { boast: true as const } : {}),
     ...(restrictions.timesPerTurn === undefined ? {} : { timesPerTurn: restrictions.timesPerTurn }),
     ...(restrictions.once === true ? { exhaust: true as const } : {}),
     ...(restrictions.activator === undefined ? {} : { activator: restrictions.activator }),
@@ -1439,6 +1449,8 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
         (c) =>
           c.kind === 'mana' ||
           c.kind === 'exileThis' ||
+          // CR 118.3, 602.2 (Otharri, Suns' Glory): "Tap an untapped Rebel you control" taps other permanents, paid wherever the ability works.
+          c.kind === 'tapPermanents' ||
           // CR 701.21a (Jarad, Golgari Lich Lord): permanents you control are sacrificed wherever the ability works ("Sacrifice a Swamp and a Forest: Return this card from your graveyard to your hand"); the card itself is not.
           (c.kind === 'sacrifice' && !('kind' in c.what)) ||
           (c.kind === 'returnToHand' && typeof c.what === 'object' && !('kind' in c.what)),
@@ -1636,6 +1648,7 @@ export const ACTIVATED_NEEDS: readonly FeatureRef[] = [
   'ability:manaSpendOnlyColorlessKind',
   'ability:manaSpendOnlyDevoid',
   'ability:manaSpendOnlyLegendary',
+  'ability:manaSpendOnlyMulticolored',
   'ability:manaSpendOnlyTurnFaceUp',
   'ability:spendOnlyChosenColor',
   'manaCost:tap',

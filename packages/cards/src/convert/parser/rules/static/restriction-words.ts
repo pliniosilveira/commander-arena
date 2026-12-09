@@ -240,6 +240,8 @@ export function restrictionPhrase(subject: RestrictionSubject): Parser<IrStaticE
       ),
       phrase("doesn['’]t untap during your untap step", 'doesntUntap'),
       phrase("can['’]t be countered", 'cantBeCountered'),
+      // CR 509.1c (Nacatl War-Pride): "~ must be blocked by exactly one creature if able", said of `~` itself.
+      phrase('must be blocked by exactly one creature if able', 'mustBeBlockedByExactlyOne'),
     );
   }
   if (subject === 'attached') {

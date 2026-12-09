@@ -142,6 +142,7 @@ const PLAYER_DETS: ReadonlySet<IrNoun['det']> = new Set([
   // "each opponent who lost life this turn", "each opponent who was dealt combat damage by ~ this turn": several players, as above.
   'lostLifeThisTurn',
   'playersWithTurnCount',
+  'playersWithPoison',
   'lifeBelowHalfStarting',
   'combatDamagedThisTurn',
   // "each player who controls a creature with power 4 or greater": several players, as above.
@@ -170,7 +171,13 @@ type Pronoun =
 
 function classify(raw: string): Pronoun | null {
   const word = raw.trim().toLowerCase();
-  if (word === 'that player' || word === 'that opponent' || word === 'they') {
+  if (
+    word === 'that player' ||
+    word === 'that opponent' ||
+    word === 'they' ||
+    // Call the Coppercoats (CR 608.2c): the opponents an earlier "any number of target opponents" chose.
+    word === 'those opponents'
+  ) {
     return { kind: 'player' };
   }
   // D-392 (Hashaton, group 9): "that source's controller", the player a trigger about a source names.
@@ -228,9 +235,9 @@ const CREATURE_TYPE_WORDS: ReadonlySet<string> = new Set(
 
 /** Whether an antecedent's filter allows a noun of `type` ("that creature" needs a creature). */
 function compatible(filter: IrFilter, type: string | null): boolean {
-  if (type === null || filter.anyTarget === true) return true;
-  // "that spell" is a spell on the stack whatever its card types are (stage P27: "a creature spell ... copy that spell").
+  // "that spell" is a spell on the stack whatever its card types are (stage P27: "a creature spell ... copy that spell"); "any target" is never one (CR 115.4, Mana Cannons).
   if (type === 'spell') return filter.stackKind === 'spell';
+  if (type === null || filter.anyTarget === true) return true;
   // "that Hero" (CR 205.3m): a creature type names a creature, whatever the antecedent says of its types ("a Hero you control" is a creature with the subtype).
   if (CREATURE_TYPE_WORDS.has(type)) {
     return (
@@ -1297,6 +1304,8 @@ const SELF_EVENTS: ReadonlySet<string> = new Set([
   'transforms',
   // CR 701.44a: the permanent has just explored and is still the object "it" names (it may have left; the engine reads it as it was).
   'explores',
+  // CR 701.14a: the creature has just fought and is still the object "it" names (it may have left; the engine reads it as it was).
+  'fights',
   // CR 701.40b, 708.8: the permanent has just been turned face up, and is on the battlefield.
   'turnedFaceUp',
   'finalChapterResolves',
@@ -1396,6 +1405,15 @@ function seedTrigger(binder: Binder, source: IrTrigger): IrTrigger {
   // CR 508.6 (Calculating Lich): "Whenever a creature attacks one of your opponents, that player loses 1 life": "that player" is the opponent attacked (the lowering reads it
   // as the engine's `triggerAttackedPlayer`).
   if (source.event === 'attacks' && source.at === 'opponent' && subject !== undefined) {
+    binder.seedControllerOfSubject(subject);
+  }
+  // Norn's Decree (CR 603.2c): "Whenever one or more creatures an opponent controls deal combat damage to you, that opponent gets a poison counter": "that opponent" is the controller of
+  // those creatures (the lowering reads it as the engine's `triggerSourceControllers`).
+  if (
+    source.event === 'combatDamageBatch' &&
+    source.damaged === 'you' &&
+    subject?.filter.controller === 'opponent'
+  ) {
     binder.seedControllerOfSubject(subject);
   }
   // Nihiloor (CR 108.3): "Whenever you attack with a creature an opponent owns, ... that player loses 2 life": the opponent who owns it (the lowering reads it as its owner).

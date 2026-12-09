@@ -285,6 +285,19 @@ export function minBlockersOf(state: GameState, attacker: GameObject): number {
 }
 
 /**
+ * CR 509.1c (Nacatl War-Pride): the attacker "must be blocked by exactly one creature if able" and one creature may block it (not a creature with menace or the like, which no
+ * single creature can block, so the requirement cannot be obeyed and sets nothing).
+ */
+export function exactlyOneBlocker(state: GameState, attacker: ObjectId): boolean {
+  const object = getObject(state, attacker);
+  return (
+    hasRestriction(state, object, 'mustBeBlockedByExactlyOne') &&
+    minBlockersOf(state, object) <= 1 &&
+    !hasRestriction(state, object, 'cantBeBlocked')
+  );
+}
+
+/**
  * The evasion and "can't be blocked" restrictions of CR 509.1b that look at the attacker: a creature
  * that can't be blocked, landwalk (CR 702.14c), fear (CR 702.36b), intimidate (CR 702.13b),
  * skulk (CR 702.118b) and shadow (CR 702.28b, both directions). Different evasion abilities are cumulative (CR 509.1b).
@@ -434,8 +447,9 @@ function unmetBlockRequirements(
   candidates: readonly { blocker: ObjectId; canBlock: ObjectId[] }[],
   blocks: readonly { blocker: ObjectId; attacker: ObjectId }[],
 ): boolean {
-  const required = [...new Set(candidates.flatMap((c) => c.canBlock))].filter((a) =>
-    hasRestriction(state, getObject(state, a), 'mustBeBlocked'),
+  const required = [...new Set(candidates.flatMap((c) => c.canBlock))].filter(
+    (a) =>
+      hasRestriction(state, getObject(state, a), 'mustBeBlocked') || exactlyOneBlocker(state, a),
   );
   const requiredBlockers = candidates
     .filter((c) => hasRestriction(state, getObject(state, c.blocker), 'mustBlock'))
@@ -454,7 +468,11 @@ function unmetBlockRequirements(
   const minFor = (attacker: ObjectId) =>
     attackerRules.find((a) => a.attacker === attacker)?.min ?? 1;
   const score = (assignment: readonly { blocker: ObjectId; attacker: ObjectId }[]) =>
-    required.filter((a) => assignment.filter((b) => b.attacker === a).length >= need(a)).length +
+    required.filter((a) => {
+      const count = assignment.filter((b) => b.attacker === a).length;
+      // CR 509.1c (Nacatl War-Pride): "by exactly one creature" is obeyed by one blocker and by no more.
+      return exactlyOneBlocker(state, a) ? count === 1 : count >= need(a);
+    }).length +
     requiredBlockers.filter((b) => assignment.some((entry) => entry.blocker === b)).length;
   const valid = (assignment: readonly { blocker: ObjectId; attacker: ObjectId }[]) =>
     [...new Set(assignment.map((b) => b.attacker))].every((attacker) => {

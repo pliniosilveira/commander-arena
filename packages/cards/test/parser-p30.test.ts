@@ -621,10 +621,6 @@ describe('"When you do, ..." is a reflexive triggered ability (CR 603.12)', () =
 
   test.each([
     ['When you do, draw a card.', 'nothing was offered'],
-    [
-      'you may exile it. When you do, draw a card. Gain 1 life.',
-      'the reflexive ability is the last effect',
-    ],
     ['you may exile it. When you do, you may draw a card.', 'what follows is not optional'],
     ['you may scry 1. When you do, draw a card.', 'the engine cannot tell whether a scry was done'],
     ['you may exile it. When you do, draw a card instead.', 'an "instead" is another statement'],
@@ -689,7 +685,7 @@ describe('"enters untapped" and "enters tapped" (CR 603.6a, 614.1c)', () => {
     'When ~ enters untapped or attacks, draw a card.',
     'When ~ enters untap, draw a card.',
     'When ~ dies untapped, draw a card.',
-    'Whenever a land you control enters untapped, draw a card.',
+    'Whenever a land you control enters untapped or tapped, draw a card.',
     'When ~ enters tapped and attacking, draw a card.',
   ])('%s is not read', (text) => {
     expect(drop(text, 'creature')).toMatchObject({ reason: 'unrecognised' });

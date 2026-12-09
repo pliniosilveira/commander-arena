@@ -146,6 +146,10 @@ export type GameEvent =
       readonly sources: readonly ObjectId[];
       readonly count: number;
     }
+  /**
+   * A draw of two or more cards of `seat` was replaced by one card for the controller of `source` and one for `seat` (Alms Collector, CR 614.1a, 121.2): the draws follow in the events.
+   */
+  | { readonly kind: 'drawSplit'; readonly seat: SeatId; readonly source: ObjectId }
   | { readonly kind: 'libraryShuffled'; readonly seat: SeatId }
   /**
    * CR 706.1, 706.2 (D-271): `seat` rolled a die of `sides` sides; `result` is the natural result, drawn from the seeded generator of the game, and `modifier` (Danse Macabre) the

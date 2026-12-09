@@ -240,7 +240,7 @@ describe('what a gain does not read', () => {
   test.each([
     // No duration: a keyword gain with none would last for ever (CR 611.2a), a different effect.
     ['Target creature gains flying.', '.'],
-    ['Target creature gains flying until your next turn.', 'until your next turn.'],
+    ['Target creature gains flying until your next end step.', 'until your next end step.'],
     // A list written the wrong way fails at the wrong separator (Oracle: "A, B, and C").
     [
       'Target creature gains flying, first strike and vigilance until end of turn.',

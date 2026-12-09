@@ -643,6 +643,14 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
           'spendOnly colorless names nothing else but subtypes and their abilities',
         );
       }
+      // CR 105.2b, 106.6 (Obsidian Obelisk): "a multicolored spell" stands alone.
+      if (only.multicolored !== undefined) {
+        if (only.multicolored !== true) {
+          issue(out, `${path}.spendOnly.multicolored`, 'multicolored must be true when present');
+        } else if (Object.keys(only).some((k) => k !== 'multicolored')) {
+          issue(out, `${path}.spendOnly`, 'spendOnly multicolored names nothing else');
+        }
+      }
       // Issue 115 (Corrupted Crossroads, CR 702.114a): "a spell with devoid" stands alone.
       if (only.devoid !== undefined) {
         if (only.devoid !== true) {
@@ -747,6 +755,7 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
         only.colorless !== true &&
         only.devoid !== true &&
         only.legendary !== true &&
+        only.multicolored !== true &&
         only.chosenType !== true &&
         only.qualities === undefined &&
         only.xCost !== true &&

@@ -45,6 +45,7 @@ import { BLIGHT_LOWERINGS } from './blight';
 import { BOLSTER_LOWERINGS } from './bolster';
 import { BOTTOM_GRAVEYARD_LOWERINGS } from './bottom-graveyard';
 import { CASE_LOWERINGS } from './case-solved';
+import { CATS_DOGS_G5_LOWERINGS } from './cats-dogs-g5';
 import { CHANGE_TARGET } from './change-target';
 import { CHOOSE_A_PLAYER_LOWERINGS } from './choose-a-player';
 import { CHOOSE_COPY_PAY_LOWERINGS } from './choose-copy-pay';
@@ -58,6 +59,7 @@ import { CLASH_DEFENDING_LOWERINGS } from './clash-defending';
 import { amountArg, arg, type Effects, eachObject, failure, operand } from './clauses';
 import { CLOAK_LOWERINGS } from './cloak';
 import { COIN_COUNT_LOWERINGS } from './coin-counts';
+import { COLOR_COUNTERS_LOWERINGS } from './color-counters';
 import { lowerCondition } from './conditions';
 import {
   BECOMES,
@@ -140,6 +142,7 @@ import { EXILE_UNTIL_CAST_LOWERINGS } from './exile-until-cast';
 import { EXILE_UNTIL_PUT_REST_BOTTOM_LOWERINGS } from './exile-until-put-rest-bottom';
 import { EXILECAST1_LOWERINGS } from './exilecast1';
 import { EXILED_WITH_LOWERINGS } from './exiled-with';
+import { EXPAND_SPHERE_LOWERINGS } from './expand-sphere';
 import { F144_LOWERINGS } from './f144';
 import { FAMILY_MATTERS_C_LOWERINGS } from './family-matters-c';
 import { FEATHER_G2_LOWERINGS } from './feather-g2';
@@ -196,6 +199,7 @@ import { KEFKA_LOWERINGS } from './kefka';
 import { KENRITH_LOWERINGS } from './kenrith';
 import { KIMAHRI_LOWERINGS } from './kimahri';
 import { KORVOLD_LOWERINGS } from './korvold';
+import { LEGENDS_LEGACY_LOWERINGS } from './legends-legacy';
 import { LIBRARY_LOOK_LOWERINGS } from './library-look';
 import { LIBRARY_TOP_LOWERINGS } from './library-top';
 import { LIMIT_BREAK_G1_LOWERINGS } from './limit-break-g1';
@@ -226,7 +230,11 @@ import {
   recipientOf,
 } from './nouns';
 import { OPPONENT_REVEALS_PUT_LOWERINGS } from './opponent-reveals-put';
-import { EACH_PLAYER_REVEALS_INVESTIGATES_DRAWS, EACH_PLAYER_REVEALS_THEN_DRAWS } from './parley';
+import {
+  EACH_PLAYER_REVEALS_INVESTIGATES_DRAWS,
+  EACH_PLAYER_REVEALS_THEN_DRAWS,
+  revealLandTokenNonlandPumpLowering,
+} from './parley';
 import { PARTY_LOWERINGS } from './party';
 import { PARTY_TIME_LIBRARY_LOWERINGS } from './party-time-library';
 import { peaceOfferingLowerings } from './peace-offering';
@@ -236,6 +244,7 @@ import { PLANESWALKER_LOWERINGS } from './planeswalker';
 import { PLAYER_CHOICES_LOWERINGS } from './player-choices';
 import { PLAYER_CHOOSES_ATTACKER_LOWERINGS } from './player-chooses-attacker';
 import { PLAYER_MANA_ABILITY_LOWERINGS } from './player-mana-ability';
+import { PLAYER_PROTECTION_COLOR_LOWERINGS } from './player-protection-color';
 import { PLAYERS_PUT_FROM_HAND_LOWERINGS } from './players-put-from-hand';
 import { POPULATE_LOWERINGS } from './populate';
 import { PREPARE_LOWERINGS } from './prepare';
@@ -270,6 +279,7 @@ import { SEARCH_PAIR_LOWERINGS } from './search-pair';
 import { SECRET_CHOICES_LOWERINGS } from './secret-choices';
 import { SECRET_PLAYER_LOWERINGS } from './secret-player';
 import { SECRET_VOTES_LOWERINGS } from './secret-votes';
+import { SHARE_KEYWORDS_LOWERINGS } from './share-keywords';
 import { SHELL_GAME_LOWERINGS } from './shell-game';
 import { SLIVER_D_LOWERINGS } from './sliver-d';
 import { SPELL_GAINS_KEYWORD } from './spell-keyword-grant';
@@ -581,6 +591,13 @@ function simple(
     // so a sentence after others (its own condition beside it) is asked on its own, not for the ability as a whole.
     ...(verb === 'transform' ? { acceptsOptional: true as const } : {}),
     lower: (clause, ctx) =>
+      // Tiller Engine: "that land" of an untap names the permanent whose entering caused the trigger; after a death it would be a card in a graveyard.
+      (verb === 'untap' &&
+      (operand(clause, 'objects') as IrNoun | undefined)?.det === 'triggerSubject' &&
+      !ctx.entersTrigger &&
+      !ctx.tapsTrigger
+        ? failure(clause)
+        : null) ??
       // CR 701.27a: only the permanent with the ability is transformed; "it" counts only where the binding pass resolved it to `~` (Elbrus: "unattach ~, then transform it").
       (verb === 'transform' && !transformsSelf(clause) ? failure(clause) : null) ??
       selfRefusal(clause, ctx) ??
@@ -623,7 +640,7 @@ function simple(
             ? // Charismatic Conqueror: "... enters, they may tap that permanent": the permanent whose entering caused the trigger.
               { moved: true, triggerSubject: true }
             : verb === 'untap'
-              ? // Captain America, Living Legend (CR 701.26a): "untap it" names the permanent whose becoming tapped caused the trigger.
+              ? // Captain America, Living Legend (CR 701.26a) and Tiller Engine (CR 603.6a, 608.2c): "untap it" / "untap that land" names the permanent whose becoming tapped or entering caused the trigger.
                 { moved: true, triggerSubject: true }
               : verb === 'destroy'
                 ? // Teysa, Envoy of Ghosts (CR 603.7c, 608.2c): "destroy that creature" names the creature whose combat damage caused the trigger.
@@ -1094,10 +1111,47 @@ const RETURN: Lowering<IrClause, Effects> = {
     if (to === undefined || (to.zone !== 'hand' && to.zone !== 'battlefield')) {
       return failure(clause);
     }
+    // Alesha, Who Smiles at Death (CR 508.4): "... to the battlefield tapped and attacking" of a card a target names; read for no other return, so a flag is never dropped.
+    const aimed = operand(clause, 'objects');
+    if (to.attacking === true && aimed?.kind === 'noun' && aimed.det === 'target') {
+      if (
+        to.zone !== 'battlefield' ||
+        to.faceDown === true ||
+        to.transformed === true ||
+        to.from !== undefined ||
+        to.countersAmount !== undefined ||
+        operand(clause, 'attachTo') !== undefined
+      ) {
+        return failure(clause);
+      }
+      const blockedAttack = missingFeatures(['effect:enterAttacking', 'selector:moved']);
+      if (blockedAttack.length > 0) return failure(clause, blockedAttack);
+      const moved = eachObject(
+        clause,
+        ctx,
+        (objects) => ({
+          kind: 'moveToZone',
+          objects,
+          to: 'battlefield',
+          controller: to.whose ?? 'you',
+          tapped: true,
+          ...(to.counters === undefined ? {} : { withCounters: { ...to.counters } }),
+        }),
+        'objects',
+      );
+      return moved.ok
+        ? {
+            ...moved,
+            value: [...moved.value, { kind: 'enterAttacking', objects: { kind: 'moved' } }],
+          }
+        : moved;
+    }
     // "Return ~ to the battlefield with X +1/+1 counters on it" (Cosima, CR 122.6, 614.1c, 400.7): the card of an ability that works from exile, coming back with as many counters as the amount
     // the sentence defines, read before the card moves (the card that returns is a new object). Read nowhere else: the amount of a return is never dropped from another one.
     if (to.countersAmount !== undefined) return lowerReturnSelfWithCounters(clause, to, ctx);
     if (to.from === 'graveyard') return lowerReturnSelf(clause, to, ctx);
+    // "... tapped and attacking" is read only of a target card (above) and of the card of the source (`lowerReturnSelf`): any other return would drop the words.
+    if (to.attacking === true) return failure(clause);
     const zone = to.zone;
     const refused = selfRefusal(clause, ctx);
     if (refused !== null) return refused;
@@ -3371,6 +3425,45 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
       rule: clause.rule,
     };
   }
+  // Brimaz (CR 508.4): "create a 1/1 white Cat Soldier creature token with vigilance that's attacking": the token enters untapped, then `enterAttacking` puts it in the combat against
+  // whom the source attacks, never declared as an attacker. Only where the source is the attacker, as the tapped form is.
+  if (token.attackingPlain === true && ctx.selfAttackTrigger) {
+    const blockedAttack = missingFeatures(['effect:enterAttacking']);
+    if (blockedAttack.length > 0) {
+      return { ok: false, needs: blockedAttack, at: token.span, rule: token.rule };
+    }
+    const { attackingPlain: _flag, ...plain } = token;
+    const inner = lowerCreateToken({ ...clause, args: { ...clause.args, token: plain } }, ctx);
+    if (!inner.ok) return inner;
+    return {
+      ok: true,
+      value: [...inner.value, { kind: 'enterAttacking', objects: { kind: 'moved' } }],
+      rule: clause.rule,
+    };
+  }
+  // Brimaz (CR 506.3e, 509.1g): "... token with vigilance that's blocking that creature": the token enters, then `enterBlocking` puts it in the combat blocking the creature the trigger's
+  // creature blocked (`triggerSources`), never declared as a blocker. Only in the effect of "whenever ~ blocks a creature".
+  if (token.blockingThatCreature === true && ctx.blocksCreatureTrigger) {
+    const blockedBlock = missingFeatures(['effect:enterBlocking', 'selector:triggerSources']);
+    if (blockedBlock.length > 0) {
+      return { ok: false, needs: blockedBlock, at: token.span, rule: token.rule };
+    }
+    const { blockingThatCreature: _flag, ...plain } = token;
+    const inner = lowerCreateToken({ ...clause, args: { ...clause.args, token: plain } }, ctx);
+    if (!inner.ok) return inner;
+    return {
+      ok: true,
+      value: [
+        ...inner.value,
+        { kind: 'enterBlocking', objects: { kind: 'moved' }, blocking: { kind: 'triggerSources' } },
+      ],
+      rule: clause.rule,
+    };
+  }
+  // The words say where the token joins the combat, which only the two triggers above know: anywhere else the effect is not read (never made without them).
+  if (token.attackingPlain === true || token.blockingThatCreature === true) {
+    return failure(clause);
+  }
   // Issue 144 (CR 508.4, 110.5b): "create a 1/1 red Goblin creature token that's tapped and attacking": the token enters tapped, then the engine's `enterAttacking` puts it in the combat
   // against whom the source attacks, never declared as an attacker. Only where the source is the attacker ("Whenever this creature attacks"): anywhere else the controller chooses whom
   // it attacks (CR 508.4), which the engine does not ask.
@@ -4002,6 +4095,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...BECOME_COPY_GRAVEYARD_LOWERINGS,
   ...HASHATON_G5_LOWERINGS,
   ...HOFRI_LOWERINGS,
+  ...EXPAND_SPHERE_LOWERINGS,
   ...CASE_LOWERINGS,
   ...ENDURING_LOWERINGS,
   ...CHOOSE_COPY_PAY_LOWERINGS,
@@ -4052,7 +4146,10 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...AHOY_G7_LOWERINGS,
   // Ahoy Mateys deck, group 10: "Each creature that convoked this spell connives.", "Each player reveals the top card of their library. For each nonland card revealed this way, you create a Map token."
   ...AHOY_G10_LOWERINGS,
+  ...CATS_DOGS_G5_LOWERINGS,
   revealEachTokenLowering(lowerCreateToken),
+  // Raining Cats and Dogs deck, group 5 (Phabine): the parley with a Citizen for each land and a pump for each nonland.
+  revealLandTokenNonlandPumpLowering(lowerCreateToken),
   ...peaceOfferingLowerings(lowerCreateToken),
   // Peace Offering deck, group F (Fisher's Talent): "Look at the top card of your library. You may reveal it if it's a land card. Create ... if you revealed it this way."
   lookTopMayRevealCreateLowering(lowerCreateToken),
@@ -4067,6 +4164,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...COPY_CHOSEN_TOKEN_LOWERINGS,
   ...ENDURING_SAGAS_LOWERINGS,
   ...COPY_EACH_CHOSEN_LOWERINGS,
+  // Painbow deck, group 1 (Jared Carthalion): "For each of them, put a number of +1/+1 counters on it equal to the number of colors it is."
+  ...COLOR_COUNTERS_LOWERINGS,
   ...FLEET_E_LOWERINGS,
   ...FAMILY_MATTERS_C_LOWERINGS,
   // Federation Fleet deck, group F: creatures can't attack you until your next turn, a commander into the hand, Tuvok's reselection, Troi's free cast.
@@ -4158,8 +4257,10 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...REVEAL_CHOSEN_TYPE_LOWERINGS,
   ...RETURNED_LAND_LOWERINGS,
   ...DEATH_TOLL_C_LOWERINGS,
+  ...LEGENDS_LEGACY_LOWERINGS,
   // Hylda deck, group 3 (issue 42): "shuffle ~ and target creature ... into their owners' libraries".
   ...HYLDA_G3_LOWERINGS,
+  ...PLAYER_PROTECTION_COLOR_LOWERINGS,
   ...FLASH_PERMISSION_LOWERINGS,
   ...PLAYER_MANA_ABILITY_LOWERINGS,
   // Lorehold Spirit deck, group 1 (issue 86): "exile one of them from your graveyard", "shuffle any number of target cards from your graveyard into your library" and "each creature deals damage to itself".
@@ -4192,6 +4293,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...HASHATON_G7_LOWERINGS,
   ...HASHATON_GROUP_4_LOWERINGS,
   ...BOLSTER_LOWERINGS,
+  ...SHARE_KEYWORDS_LOWERINGS,
   ...ASSIMILATE_LOWERINGS,
   ...SAME_COUNTERS_LOWERINGS,
   ...TROYAN_G4_LOWERINGS,
@@ -4316,9 +4418,11 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
                                     ? 'subjectControlledByYou'
                                     : test === 'thatPlayersTurn'
                                       ? 'triggerPlayerTurn'
-                                      : test === 'altCostPaid' || test === 'madnessCostPaid'
-                                        ? 'castForAlternative'
-                                        : test;
+                                      : test === 'thatPlayerAttackedYouLastTurn'
+                                        ? 'triggerPlayerAttackedYouLastTurn'
+                                        : test === 'altCostPaid' || test === 'madnessCostPaid'
+                                          ? 'castForAlternative'
+                                          : test;
     return failure(
       clause,
       kind === 'raw' ||
@@ -4338,6 +4442,7 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
         kind === 'discardedCardHasKeyword' ||
         kind === 'costContainsX' ||
         kind === 'sacrificedToActivate' ||
+        kind === 'lifePaidToActivate' ||
         kind === 'unlessReturn' ||
         kind === 'diesThisWay' ||
         kind === 'thePlayerIs' ||

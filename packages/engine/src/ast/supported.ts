@@ -809,6 +809,7 @@ function triggerSubjectFilter(t: Trigger): ObjectFilter | null {
     case 'transforms':
     case 'finalChapterResolves':
     case 'explores':
+    case 'fights':
     case 'turnedFaceUp':
     case 'blocks':
     case 'becomesBlocked':
@@ -1140,6 +1141,8 @@ function walkAbility(
           'payLife',
           'sacrifice',
           'exileFromGraveyard',
+          // CR 118.3, 118.9 (Battle Screech): "Flashback—Tap three untapped white creatures you control" (rules/cast-cost.ts `flashbackTapCost`).
+          'tapPermanents',
         ]);
       } else if (a.keyword.kind === 'ninjutsu') {
         // CR 702.49a (unverified): paid like any activation cost; only mana is run (rules/derive-keywords.ts adds the return of an unblocked attacker).

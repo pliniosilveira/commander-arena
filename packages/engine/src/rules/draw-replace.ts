@@ -87,3 +87,26 @@ export function drawRedirectsOf(
   }
   return out;
 }
+
+/**
+ * CR 614.1a, 614.11, 121.2 (Alms Collector): the permanents whose `drawSplit` replaces a draw of two or more cards of `seat` that is about to happen, oldest first: those controlled by an
+ * opponent of `seat` (every other player). The event is the whole instruction ("draw three cards"), so the caller asks only for the first card of an instruction of two or more draws
+ * that no `drawInstead` made.
+ */
+export function drawSplitsOf(state: GameState, seat: SeatId): ObjectId[] {
+  const out: ObjectId[] = [];
+  for (const id of state.battlefield) {
+    const obj = state.objects[id];
+    if (obj === undefined) continue;
+    const controller = controllerOf(state, obj);
+    if (controller === seat || !opponentsOf(state, controller).includes(seat)) continue;
+    if (
+      derive(state, obj).abilities.some(
+        (a) => a.kind === 'replacement' && a.replacement.kind === 'drawSplit',
+      )
+    ) {
+      out.push(id);
+    }
+  }
+  return out;
+}

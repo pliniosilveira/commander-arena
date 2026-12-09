@@ -464,6 +464,16 @@ export function lowerCondition(
       const turn: Condition = { kind: 'triggerPlayerTurn' };
       return ok(test.negated ? { kind: 'not', term: turn } : turn);
     }
+    case 'thatPlayerAttackedYouLastTurn': {
+      // CR 508.6, 603.4 (O-Kagachi): "that player attacked you during their last turn", the player the trigger is about; read as the intervening "if" of a trigger about a player.
+      if (ctx?.thatPlayer?.selector.kind !== 'triggerPlayer' || ctx.interveningCondition !== true) {
+        return failure(c, []);
+      }
+      const blocked = missingFeatures(['condition:triggerPlayerAttackedYouLastTurn']);
+      if (blocked.length > 0) return failure(c, blocked);
+      const attacked: Condition = { kind: 'triggerPlayerAttackedYouLastTurn' };
+      return ok(test.negated ? { kind: 'not', term: attacked } : attacked);
+    }
     case 'controlsThat': {
       // CR 603.10a, 608.2h (Auntie Ool, Cursewretch): "draw a card if you control that creature": the permanent the trigger is about, under the control it has or had as it left. "It" of
       // a trigger about the source is the source, which is the subject of its event too.
@@ -1074,6 +1084,11 @@ export function lowerCondition(
         ? failure(c, blocked)
         : ok({ kind: 'attackedHasMoreLifeThanOtherOpponent' });
     }
+    case 'attackedPlayerPoisoned': {
+      // CR 508.1b, 603.4 (Norn's Decree): read from the declaration of the `attackBatch` trigger the ability belongs to, as its intervening "if"; `validateCard` refuses it anywhere else.
+      const blocked = missingFeatures(['condition:attackedPlayerPoisoned']);
+      return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'attackedPlayerPoisoned' });
+    }
     case 'spellCouldTargetOtherOpponent': {
       // CR 603.4, 707.10e (Exterminator Magmarch): the permanents of an opponent other than the one who controls what the spell targets that the spell could target; the ability must be a
       // cast trigger of the controller about a spell that targets only a permanent an opponent controls (the lowering of the trigger checks it).
@@ -1292,7 +1307,11 @@ export function lowerCondition(
       const blocked = missingFeatures(['condition:yourCombatPhase']);
       return blocked.length > 0
         ? failure(c, blocked)
-        : ok({ kind: 'yourCombatPhase', ...(test.first === true ? { first: true as const } : {}) });
+        : ok({
+            kind: 'yourCombatPhase',
+            ...(test.first === true ? { first: true as const } : {}),
+            ...(test.anyTurn === true ? { anyTurn: true as const } : {}),
+          });
     }
     case 'playerDealtDamage': {
       // CR 120.3 (stage P34, D-152): the damage the player was dealt by any source this turn.
@@ -1336,6 +1355,7 @@ export function lowerCondition(
     }
     case 'costContainsX':
     case 'sacrificedToActivate':
+    case 'lifePaidToActivate':
     case 'notDeclaredAttacker':
     case 'firstTimeBecameTapped':
     case 'sourceDealtDamageToIt':
@@ -1511,6 +1531,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:subjectSharesNameWith',
   'condition:triggerPlayerHasMore',
   'condition:triggerPlayerTurn',
+  'condition:triggerPlayerAttackedYouLastTurn',
   'condition:damagedDealtExcessThisTurn',
   'condition:triggerPlayerIsOpponent',
   'condition:triggerPlayerStat',
@@ -1538,6 +1559,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:attackersAttackedYou',
   'condition:attackersAtYouAtLeast',
   'condition:attackedHasMoreLifeThanOtherOpponent',
+  'condition:attackedPlayerPoisoned',
   'condition:spellCouldTarget',
   'condition:sameNameAtLeast',
   'condition:attackingMostLife',

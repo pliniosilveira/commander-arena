@@ -11,8 +11,11 @@ export function spendOnEldraziWords(spend: {
   readonly colorless?: true;
   readonly alsoAbilities?: true;
   readonly devoid?: true;
+  readonly multicolored?: true;
 }): string | null {
   if (spend.devoid === true) return 'a spell with devoid';
+  // CR 105.2b (Obsidian Obelisk): a spell with two or more colors.
+  if (spend.multicolored === true) return 'a multicolored spell';
   const subtypes = spend.subtypes ?? [];
   if (spend.colorless !== true || subtypes.length === 0 || spend.types !== undefined) return null;
   const spells = `colorless ${subtypes.join(' or ')} spells`;

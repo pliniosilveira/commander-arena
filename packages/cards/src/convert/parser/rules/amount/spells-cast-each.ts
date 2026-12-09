@@ -84,6 +84,26 @@ export const AMOUNT_FOR_EACH_SPELL_COLOR = defineRule<IrAmount>({
   },
 });
 
+/**
+ * "the number of colors that spell is" (Mana Cannons; CR 105.2: how many of the five colors the spell has, colorless is none; CR 601.2i), a value phrase (`where X is ...`, `equal to
+ * ...`). "That spell" is the spell whose cast caused the trigger, which the lowering reads as the engine's `triggerSubject`. Not read: another object ("that card"), "the number of
+ * colors of that spell", "that spell has".
+ */
+export const SPELL_COLORS_AMOUNT = (
+  ctx: Parameters<ReturnType<typeof pattern>>[0],
+  pos: number,
+) => {
+  const m = pattern(/the number of colors (that spell) is(?![\p{L}\p{N}])/iu)(ctx, pos);
+  if (!m.ok) return m;
+  const of = possessedNoun(
+    'amount.where-x',
+    `${m.value[1] ?? ''}'s`,
+    pos + 'the number of colors '.length,
+  );
+  const value: IrAmount = { kind: 'colorsOf', of, span: { start: pos, end: m.pos } };
+  return { ok: true as const, value, pos: m.pos };
+};
+
 export const SPELLS_CAST_EACH_AMOUNT_RULES = [
   AMOUNT_FOR_EACH_SPELL_CAST,
   AMOUNT_FOR_EACH_SPELL_COLOR,

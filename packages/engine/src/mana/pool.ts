@@ -166,6 +166,13 @@ export function restrictionAllows(
     if (restriction.colorless === true && !('colors' in target && target.colors?.length === 0)) {
       return false;
     }
+    // CR 105.2b, 106.6: "a multicolored spell": two or more colors (a spell that does not say its colors is not known to be multicolored).
+    if (
+      restriction.multicolored === true &&
+      !('colors' in target && target.colors !== undefined && target.colors.length >= 2)
+    ) {
+      return false;
+    }
     // CR 105.2a, 106.6: "monocolored spells of that color": exactly one color, and it is the one named.
     if (restriction.monocolored !== undefined) {
       const colors = 'colors' in target ? (target.colors ?? []) : [];

@@ -284,7 +284,12 @@ export function matchesFilter(
     const from = source === null ? null : objectOrLki(state, source);
     return (
       from !== null &&
-      matchesFilter(state, from, abilitySource, ctx) &&
+      matchesFilter(
+        state,
+        from,
+        abilitySource.anyZone === true ? { ...abilitySource, zone: from.zone } : abilitySource,
+        ctx,
+      ) &&
       matchesFilter(state, obj, rest, ctx)
     );
   }
@@ -432,6 +437,14 @@ export function matchesFilter(
     ...(filter.putFromBattlefieldThisTurn === true
       ? { graveyarded: state.turnLog.graveyarded }
       : {}),
+    ...(filter.putIntoGraveyardThisTurn === true
+      ? {
+          graveyardedAnywhere: [
+            ...state.turnLog.graveyarded,
+            ...(state.turnLog.graveyardedElsewhere ?? []),
+          ],
+        }
+      : {}),
     ...(filter.discardedOrFromLibraryThisTurn === true
       ? { discardedOrFromLibrary: state.turnLog.discardedOrFromLibrary ?? [] }
       : {}),
@@ -526,6 +539,7 @@ function readsGame(f: ObjectFilter): boolean {
     f.controllerDealtDamageBySource === true ||
     f.controllerDealtCombatDamageByAtLeast !== undefined ||
     f.putFromBattlefieldThisTurn === true ||
+    f.putIntoGraveyardThisTurn === true ||
     f.discardedOrFromLibraryThisTurn === true ||
     f.putFromLibraryThisTurn === true ||
     f.enteredThisTurn === true ||
@@ -1694,6 +1708,15 @@ export function resolvePlayers(
                 ).length) >= selector.atLeast,
         ),
       );
+    case 'playersWithPoison':
+      // CR 122.1, 101.4: the players of the group with at least the number of poison counters, still in the game, in the order of CR 101.4.
+      return apnapOrder(
+        state,
+        resolvePlayers(state, selector.of, ctx, targets).filter(
+          (seat) =>
+            !getSeat(state, seat).hasLost && getSeat(state, seat).poison >= selector.atLeast,
+        ),
+      );
     case 'combatDamagedThisTurn': {
       // CR 120.2a, 510.2: the players of the group dealt combat damage this turn by the permanent of the ability or by a source of the kind, as it was when it dealt it.
       const by = selector.by;
@@ -1769,6 +1792,7 @@ export function isPlayerSelector(sel: ObjectSelector | PlayerSelector): sel is P
     sel.kind === 'combatDamagedByNamed' ||
     sel.kind === 'lostLifeThisTurn' ||
     sel.kind === 'playersWithTurnCount' ||
+    sel.kind === 'playersWithPoison' ||
     sel.kind === 'lifeBelowHalfStarting' ||
     sel.kind === 'combatDamagedThisTurn' ||
     sel.kind === 'giftRecipient' ||

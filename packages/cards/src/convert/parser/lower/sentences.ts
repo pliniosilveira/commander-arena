@@ -276,6 +276,8 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
     }
     // CR 608.2c: "Put a +1/+1 counter on each legendary creature you control. They gain ...": "they" is that group, only right after the counters.
     const lastLowered = lowered.value[lowered.value.length - 1];
+    // Dihada (CR 608.2c): "for each card put into your graveyard this way" after a reveal whose rest went into the graveyard.
+    ctx.lastLookRestMoved = lastLowered?.kind === 'lookAtTop' && lastLowered.movedIsRest === true;
     ctx.lastCounteredGroup =
       lastLowered?.kind === 'addCounters' && lastLowered.objects.kind === 'each'
         ? lastLowered.objects
@@ -793,8 +795,8 @@ function lowerMayPay(
   ctx: LowerContext,
   /** The sentences after the one of "When you do": they are part of that reflexive ability (CR 603.12), as in "... create a token. Sacrifice it at the beginning of the next end step." */
   rest: readonly IrSentence[] = [],
-  /** Lorcan: the sentence "It's a Warlock in addition to its other types." after the one of "If you do": what the payment buys is both (CR 608.2c, 613.1d). */
-  tail?: IrSentence,
+  /** Lorcan: the sentence "It's a Warlock in addition to its other types." after the one of "If you do": what the payment buys is both (CR 608.2c, 613.1d). Cadric: "That token gains haste. Sacrifice it at the beginning of the next end step." */
+  tail: readonly IrSentence[] = [],
 ): LowerResult<Effects> | null {
   const [clause, ...more] = sentence.clauses;
   if (clause?.verb !== 'pay') return null;
@@ -856,7 +858,7 @@ function lowerMayPay(
     // Issue 105 (CR 107.14): energy is paid for a `mayPay` as an `unlessPays` pays it.
     const lowered = lowerCost(item, {
       hybrid: true,
-      eventLife: ctx.lifeGainTrigger === true,
+      eventLife: ctx.lifeGainTrigger === true || ctx.lifePaidTrigger === true,
       ...(item.kind === 'energy' || item.kind === 'putOpponentExile' ? { unless: true } : {}),
     });
     if (!lowered.ok) return lowered;
@@ -887,10 +889,7 @@ function lowerMayPay(
       rule: clause.rule,
     };
   }
-  const inner = lowerClauses(
-    tail === undefined ? next.clauses : [...next.clauses, ...tail.clauses],
-    ctx,
-  );
+  const inner = lowerClauses([...next.clauses, ...tail.flatMap((t) => t.clauses)], ctx);
   if (!inner.ok) return inner;
   if (!lossReadsAreOrdered(inner.value)) return refuse(next);
   return {
@@ -1132,6 +1131,60 @@ function lowerPayXAtMost(
 }
 
 /**
+ * "You may pay {X}{R}. If you do, it deals X damage to any target." (Flameblast Dragon, CR 107.3f, 118.1, 608.2c): the offer and the sentence after it are one engine `payAnyAmount` of a
+ * generic {1} paid X times with the fixed mana of the cost (`plus`) paid once, and an "If you do" (`ifPaid`): the controller chooses X as the ability resolves, pays it, and when they paid
+ * at least one the instruction after runs at once with X the number paid. The targets of that instruction are the ability's own, chosen when it went on the stack. The offer is one clause
+ * that "you may" made optional; the sentence after it is "If you do," and the last of the body. Null when the sentence is not such an offer; one that does not fit is refused.
+ */
+function lowerPayXPlus(
+  sentence: IrSentence,
+  sentences: readonly IrSentence[],
+  i: number,
+  ctx: LowerContext,
+): LowerResult<Effects> | null {
+  const [clause, ...more] = sentence.clauses;
+  if (clause?.verb !== 'payXPlus') return null;
+  const next = sentences[i + 1];
+  const mana = clause.args.mana;
+  if (
+    more.length > 0 ||
+    !clause.optional ||
+    clause.condition !== undefined ||
+    clause.duration !== undefined ||
+    sentence.condition !== undefined ||
+    sentence.where !== undefined ||
+    sentence.reflexive === true ||
+    mana?.kind !== 'manaSpec' ||
+    mana.what.kind !== 'symbols' ||
+    next?.condition?.test.kind !== 'didPrevious' ||
+    next.instead === true ||
+    next.where !== undefined ||
+    next.reflexive === true ||
+    next.clauses.some((c) => c.optional) ||
+    i + 2 < sentences.length
+  ) {
+    return refuse(sentence);
+  }
+  const blocked = missingFeatures(['effect:payAnyAmount', 'amount:x']);
+  if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+  // The X of the follow-up is the number paid, which this effect defines: the text of the ability has no X of its own to announce (CR 107.3f).
+  const usedX = ctx.usesX;
+  ctx.usesX = false;
+  const after = lowerClauses(next.clauses, ctx);
+  const readX = ctx.usesX;
+  ctx.usesX = usedX;
+  if (!after.ok) return after;
+  if (!readX) return refuse(next);
+  const effect: Effect = {
+    kind: 'payAnyAmount',
+    symbol: '1',
+    plus: [...mana.what.symbols],
+    ifPaid: oneEffect(after.value),
+  };
+  return { ok: true, value: [effect], rule: clause.rule };
+}
+
+/**
  * "You may pay one or more {E}. If you do, create an X/X ... where X is the amount of {E} paid this way." and "... When you do, ~ deals that much damage to each other creature."
  * (issue 105, CR 107.14, 118.3, 603.12, 608.2c): the offer and the sentence after it are one engine `payAnyAmount` of the energy symbol. The player chooses how many counters to pay,
  * from none to as many as they have, and when they paid at least one the next sentence runs at once with X (and "that many") the number paid ("If you do"), or goes on the stack
@@ -1282,6 +1335,8 @@ const MAY_KINDS: ReadonlySet<string> = new Set([
   'untap',
   // Skyfisher Spider (CR 608.2c, 119.3): "you may gain 1 life for each creature card in your graveyard. If you do, ...": done when some life was gained.
   'gainLife',
+  // Kitt Kanto, Mayhem Diva (CR 701.26a, 608.2c, 603.12): "you may tap two untapped creatures you control. When you do, ...": done when the permanents were tapped.
+  'tap',
   // Workshop Elders (CR 608.2c, 613.1d): "you may have target noncreature artifact you control become a 0/0 artifact creature. If you do, ...": a permanent made to be such a creature is something done.
   'setTypes',
 ]);
@@ -1367,7 +1422,8 @@ function lowerThoseGroup(
     sentence.clauses.length === 0 ||
     sentence.clauses.length > 2 ||
     sentence.clauses.some(
-      (c) => c.optional || (c.verb !== 'untapThose' && c.verb !== 'pumpThose'),
+      (c) =>
+        c.optional || (c.verb !== 'untapThose' && c.verb !== 'pumpThose' && c.verb !== 'tapThose'),
     ) ||
     sentence.where !== undefined ||
     sentence.instead === true ||
@@ -1381,13 +1437,16 @@ function lowerThoseGroup(
     (e.kind === 'modifyPt' || e.kind === 'grantKeyword' || e.kind === 'untap') &&
     e.objects.kind === 'each'
       ? e.objects
-      : e.kind === 'gainControl' && e.objects.kind === 'target'
-        ? e.objects
-        : // Call for Aid (CR 611.2c, 400.7j): the permanents a group `gainControl` took are "those creatures": the engine's `moved`, as the filter of the group (the creatures the other player
-          // controls) no longer names them once they are controlled by you.
-          e.kind === 'gainControl' && e.objects.kind === 'each'
-          ? ({ kind: 'moved' } as const)
-          : null,
+      : // Thundermaw Hellkite (CR 608.2c): "deals 1 damage to each creature with flying your opponents control. Tap those creatures.": the group the damage named.
+        e.kind === 'dealDamage' && e.to.kind === 'each'
+        ? e.to
+        : e.kind === 'gainControl' && e.objects.kind === 'target'
+          ? e.objects
+          : // Call for Aid (CR 611.2c, 400.7j): the permanents a group `gainControl` took are "those creatures": the engine's `moved`, as the filter of the group (the creatures the other player
+            // controls) no longer names them once they are controlled by you.
+            e.kind === 'gainControl' && e.objects.kind === 'each'
+            ? ({ kind: 'moved' } as const)
+            : null,
   );
   // Champions from Beyond (CR 508.1): with no instruction before it, "those creatures" of an attack batch trigger are the creatures the attack declared.
   if (before === undefined && ctx.attackBatchThose) {
@@ -1404,6 +1463,12 @@ function lowerThoseGroup(
   }
   const effects: Effect[] = [];
   for (const clause of sentence.clauses) {
+    if (clause.verb === 'tapThose') {
+      const blocked = missingFeatures(['effect:tap']);
+      if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+      effects.push({ kind: 'tap', objects: first });
+      continue;
+    }
     if (clause.verb === 'untapThose') {
       const blocked = missingFeatures(['effect:untap']);
       if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
@@ -1440,6 +1505,39 @@ function lowerThoseGroup(
     ok: true,
     value: [{ kind: 'conditional', condition: condition.value, effect: oneEffect(effects) }],
     rule,
+  };
+}
+
+/**
+ * "Put two +1/+1 counters on it at the beginning of the next end step." (Foe-Razer Regent, CR 603.7, 603.7c, 122.6): the counters instruction the clause reads, as the engine's
+ * `delayedTrigger` at the end step. Only counters on the permanent the trigger is about ("it", `triggerSubject`), which the engine binds as the ability is created; any other object is
+ * refused, never guessed.
+ */
+function lowerCountersAtEndStep(sentence: IrSentence, ctx: LowerContext): LowerResult<Effects> {
+  const [clause, ...more] = sentence.clauses;
+  if (
+    clause === undefined ||
+    more.length > 0 ||
+    clause.optional ||
+    sentence.condition !== undefined ||
+    sentence.where !== undefined ||
+    sentence.reflexive === true ||
+    sentence.delayed !== undefined
+  ) {
+    return refuse(sentence);
+  }
+  const blocked = missingFeatures(['effect:delayedTrigger', 'effect:addCounters']);
+  if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+  const lowered = lowerClauses([{ ...clause, verb: 'addCounters' }], ctx);
+  if (!lowered.ok) return lowered;
+  const [only, ...rest] = lowered.value;
+  if (only?.kind !== 'addCounters' || rest.length > 0 || only.objects.kind !== 'triggerSubject') {
+    return refuse(sentence);
+  }
+  return {
+    ok: true,
+    value: [{ kind: 'delayedTrigger', at: { step: 'endStep', whose: 'each' }, effect: only }],
+    rule: clause.rule,
   };
 }
 
@@ -1867,8 +1965,9 @@ function lowerMay(
   if (reflexive && next.clauses.some((c) => c.verb === 'putFromZone' && c.optional)) {
     return refuse(next);
   }
-  // A reflexive ability is the last effect of its sequence (`validateCard`).
-  if (reflexive && i + 2 < sentences.length) return refuse(next);
+  // A reflexive ability is the last effect of its sequence (`validateCard`): the sentences after the one of "When you do" are part of it (Kitt Kanto, Mayhem Diva: "... gains trample
+  // until end of turn. Goad that creature."), as they are for `lowerMayPay`.
+  const reflexiveRest = reflexive ? sentences.slice(i + 2) : [];
   const offered = lowerClauses(
     // Lorehold group 1: "you may exile one of them from your graveyard" keeps its "you may": the engine's choice of none or one card is that offer.
     sentence.clauses.map((c) => ({
@@ -1998,7 +2097,11 @@ function lowerMay(
         };
   const outerX = ctx.xIs;
   if (defined !== null) ctx.xIs = defined;
-  const effect = lowerReflexive(next, ctx);
+  if (defined !== null && reflexiveRest.length > 0) return refuse(next);
+  const effect =
+    reflexiveRest.length === 0
+      ? lowerReflexive(next, ctx)
+      : lowerReflexiveBody(next, reflexiveRest, ctx);
   ctx.xIs = outerX;
   if (!effect.ok) return effect;
   if (defined !== null) {
@@ -2009,6 +2112,7 @@ function lowerMay(
     ok: true,
     value: [may, effect.value],
     rule: sentence.clauses[0]?.rule ?? sentence.rule,
+    ...(reflexiveRest.length > 0 ? { last: sentences.length - 1 } : {}),
   };
 }
 
@@ -3416,6 +3520,7 @@ function countsWhatHappened(
     case 'destroyedNontokenCreatures':
     case 'destroyedNonartifactCreatures':
     case 'destroyedOwnNontoken':
+    case 'destroyedOwnCreatures':
       // Stage P68 (D-230): "for each nontoken creature you controlled that was destroyed this way": a `destroy` of creatures before it.
       return (
         earlier.verb === 'destroy' && names(earlier.args.objects).every((n) => n === 'creature')
@@ -3543,6 +3648,14 @@ function thisWaysAreSupported(
         // of the text that also sacrifices makes the words ambiguous, so it is refused, never guessed.
         if (isCostSacrificeCount(amount, ctx)) {
           if (before.some((earlier) => earlier.verb === 'sacrifice')) return sentence;
+          continue;
+        }
+        // Hunter's Insight (CR 510.2): in the first instruction of the delayed ability "that many" is the damage dealt; `lowerCombatDamageThatCreatureTurn` rewrites it and refuses any left.
+        if (
+          amount.thatMany === true &&
+          sentence.delayed?.step === 'combatDamageThatCreatureTurn' &&
+          clause === sentence.clauses[0]
+        ) {
           continue;
         }
         // Issue 105 (CR 107.14, 608.2c): "If you do, put that many +1/+1 counters" after "you may pay one or more {E}" counts the energy paid, which `lowerPayEnergyAny` reads.
@@ -3787,6 +3900,51 @@ function lowerPermanentEnters(
   return { last: i };
 }
 
+/** What "Whenever a creature blocks this turn, ..." needs of the engine (Noxious Assault). */
+export const CREATURE_BLOCKS_NEEDS: readonly FeatureRef[] = ['effect:delayedBlocksTurn'];
+
+/**
+ * "Whenever a creature blocks this turn, its controller gets a poison counter." (Noxious Assault, CR 603.7, 603.7c, 509.1g, 514.2): the sentence is what a delayed triggered ability
+ * does, for the turn, which the engine's `delayedBlocksTurn` creates as the instructions before it have been done; the creature that blocks is `triggerSubject`. The sentence names no
+ * target of its own, and a test, a "you may" or a "where X" in it is not read inside it.
+ */
+function lowerCreatureBlocks(
+  sentence: IrSentence,
+  i: number,
+  steps: Step[],
+  ctx: LowerContext,
+): StepResult {
+  const stop = (failed: LowerFailure): StepResult => ({ stopped: failed });
+  const blocked = missingFeatures(CREATURE_BLOCKS_NEEDS);
+  if (blocked.length > 0) return stop({ ...refuse(sentence), needs: blocked });
+  const subject = sentence.delayed?.spell;
+  if (
+    subject === undefined ||
+    sentence.condition !== undefined ||
+    sentence.where !== undefined ||
+    sentence.reflexive === true ||
+    sentence.instead === true ||
+    sentence.clauses.some((c) => c.optional || c.condition !== undefined)
+  ) {
+    return stop(refuse(sentence));
+  }
+  const filter = lowerFilter(subject);
+  if (!filter.ok) return stop(filter);
+  const before = ctx.targets.length;
+  const inner = lowerClauses(sentence.clauses, ctx);
+  if (!inner.ok) return stop(inner);
+  // What the ability does reads nothing the spell chose (CR 603.7c): no target of its own.
+  if (ctx.targets.length !== before) return stop(refuse(sentence));
+  const { zone: _zone, ...battlefield } = filter.value;
+  const effect: Effect = {
+    kind: 'delayedBlocksTurn',
+    filter: battlefield,
+    effect: oneEffect(inner.value),
+  };
+  steps.push({ effects: [effect], replaceable: false });
+  return { last: i };
+}
+
 /** What "Until your next turn, whenever either of those creatures deals combat damage, ..." needs of the engine (Tamiyo, Field Researcher). */
 export const COMBAT_DAMAGE_UNTIL_NEXT_TURN_NEEDS: readonly FeatureRef[] = [
   'effect:delayedCombatDamage',
@@ -3838,6 +3996,70 @@ function lowerCombatDamageUntilNextTurn(
     objects: { kind: 'target', id: slot.id },
     to: 'any',
     until: 'yourNextTurn',
+    effect: oneEffect(inner.value),
+  };
+  steps.push({ effects: [effect], replaceable: false });
+  return { last: i };
+}
+
+/**
+ * "Choose target creature you control. Whenever that creature deals combat damage to a player or planeswalker this turn, draw that many cards." (Hunter's Insight; CR 603.7, 603.7c, 514.2):
+ * the sentence is what a delayed triggered ability does, for the creature the one target slot before it chose, which the engine's `delayedCombatDamage` with `to` `playerOrPlaneswalker`
+ * and `until` `endOfTurn` creates. The sentence names no target of its own, and a test, a "you may" or a "where X" in it is not read inside it.
+ */
+function lowerCombatDamageThatCreatureTurn(
+  sentence: IrSentence,
+  i: number,
+  steps: Step[],
+  ctx: LowerContext,
+): StepResult {
+  const stop = (failed: LowerFailure): StepResult => ({ stopped: failed });
+  const blocked = missingFeatures(['effect:delayedCombatDamage', 'selector:target']);
+  if (blocked.length > 0) return stop({ ...refuse(sentence), needs: blocked });
+  if (
+    sentence.condition !== undefined ||
+    sentence.where !== undefined ||
+    sentence.reflexive === true ||
+    sentence.instead === true ||
+    sentence.clauses.some((c) => c.optional || c.condition !== undefined)
+  ) {
+    return stop(refuse(sentence));
+  }
+  const slots = ctx.targets.filter(
+    (t) => t.what.kind === 'object' && (t.what.filter.types ?? []).includes('creature'),
+  );
+  const [slot] = slots;
+  if (slots.length !== 1 || slot === undefined || ctx.targets.length !== 1) {
+    return stop(refuse(sentence));
+  }
+  if ((slot.max ?? 1) !== 1 || (slot.min ?? 1) !== 1) return stop(refuse(sentence));
+  const before = ctx.targets.length;
+  // CR 510.2, 603.2 ("draw that many cards"): in the first instruction "that many" is the combat damage the creature dealt, the amount of the event (`triggerDamage`); after any other
+  // instruction it may count what that one did, so it is left for the lowering to refuse.
+  const damage = (amount: IrAmount): IrAmount =>
+    amount.kind === 'thisWay' && amount.thatMany === true
+      ? { kind: 'triggerDamage', span: amount.span }
+      : amount;
+  const clauses = sentence.clauses.map((clause, n) =>
+    n > 0
+      ? clause
+      : {
+          ...clause,
+          args: Object.fromEntries(
+            Object.entries(clause.args).map(([key, a]) => [key, isIrAmount(a) ? damage(a) : a]),
+          ),
+        },
+  );
+  if (clauses.some((c) => thisWaysOf(c).length > 0)) return stop(refuse(sentence));
+  const inner = lowerClauses(clauses, ctx);
+  if (!inner.ok) return stop(inner);
+  // What the ability does reads nothing the spell chose (CR 603.7c): no target of its own.
+  if (ctx.targets.length !== before) return stop(refuse(sentence));
+  const effect: Effect = {
+    kind: 'delayedCombatDamage',
+    objects: { kind: 'target', id: slot.id },
+    to: 'playerOrPlaneswalker',
+    until: 'endOfTurn',
     effect: oneEffect(inner.value),
   };
   steps.push({ effects: [effect], replaceable: false });
@@ -3998,8 +4220,11 @@ export function lowerDelayedCast(
   // An X in what the spell does is the X of the spell cast (CR 107.3), only when the spell is one with an {X} in its mana cost.
   const before = ctx.castTriggerX;
   ctx.castTriggerX = filter.value.xInManaCost === true;
+  const targetsBefore = ctx.targets.length;
   const inner = lowerClauses(sentence.clauses, ctx);
   ctx.castTriggerX = before;
+  // CR 603.3d (Showdown of the Skalds): the targets of what the delayed ability does are its own, not the spell's that made it.
+  const own = ctx.targets.splice(targetsBefore);
   if (!inner.ok) return inner;
   const effect = oneEffect(inner.value);
   const onlyCopy =
@@ -4017,13 +4242,22 @@ export function lowerDelayedCast(
     copy.token.object.kind === 'chosen' &&
     copy.token.object.id === choice.id &&
     rest.length === 0;
-  if (!(onlyCopy || onlyOwn || copiesChosen)) return refuse(sentence);
+  // CR 122.1, 603.3d: counters on the one object a target of the ability names.
+  const countersOnTarget =
+    inner.value.length === 1 &&
+    effect.kind === 'addCounters' &&
+    effect.objects.kind === 'target' &&
+    own.length === 1 &&
+    own[0]?.id === effect.objects.id;
+  if (own.length > 0 && !countersOnTarget) return refuse(sentence);
+  if (!(onlyCopy || onlyOwn || copiesChosen || countersOnTarget)) return refuse(sentence);
   return {
     ok: true,
     value: {
       kind: 'delayedCast',
       filter: filter.value,
       effect,
+      ...(own.length > 0 ? { targets: own } : {}),
       ...(sentence.delayed?.repeat === true ? { repeat: true as const } : {}),
     },
     rule: sentence.rule,
@@ -4217,8 +4451,12 @@ function lowerStep(
     if (step === 'combatDamageBatch') return lowerCombatDamageBatch(sentence, i, steps, ctx);
     if (step === 'creatureDies') return lowerCreatureDies(sentence, i, steps, ctx);
     if (step === 'permanentEnters') return lowerPermanentEnters(sentence, i, steps, ctx);
+    if (step === 'creatureBlocks') return lowerCreatureBlocks(sentence, i, steps, ctx);
     if (step === 'combatDamageThoseAttackers') {
       return lowerCombatDamageThoseAttackers(sentence, i, steps, ctx);
+    }
+    if (step === 'combatDamageThatCreatureTurn') {
+      return lowerCombatDamageThatCreatureTurn(sentence, i, steps, ctx);
     }
     if (step === 'combatDamageUntilNextTurn') {
       return lowerCombatDamageUntilNextTurn(
@@ -4308,6 +4546,12 @@ function lowerStep(
   if (payX !== null) {
     if (!payX.ok) return stop(payX);
     steps.push({ effects: payX.value, replaceable: false });
+    return { last: i + 1 };
+  }
+  const payPlus = lowerPayXPlus(sentence, sentences, i, ctx);
+  if (payPlus !== null) {
+    if (!payPlus.ok) return stop(payPlus);
+    steps.push({ effects: payPlus.value, replaceable: false });
     return { last: i + 1 };
   }
   const payAny = lowerPayAnyAmount(sentence, sentences, i, ctx);
@@ -4434,23 +4678,36 @@ function lowerStep(
   const afterReflexive = sentences[i + 1]?.reflexive === true ? sentences.slice(i + 2) : [];
   // Lorcan (CR 608.2c, 613.1d): "you may pay life equal to its mana value. If you do, put it onto the battlefield under your control. It's a Warlock in addition to its other types.":
   // the last sentence is about what the payment put onto the battlefield, so it is part of what the payment buys.
-  const inAddition = sentences[i + 2];
-  const tail =
-    afterReflexive.length === 0 &&
-    sentences[i + 1]?.reflexive !== true &&
-    inAddition?.clauses.length === 1 &&
-    (inAddition.clauses[0]?.verb === 'becomesInAddition' ||
-      // Timothar, Baron of Bats: "It gains \"When ~ deals combat damage to a player, ...\"" is about the token the payment bought.
-      inAddition.clauses[0]?.verb === 'grantAbilityPermanently') &&
-    inAddition.condition === undefined
-      ? inAddition
-      : undefined;
+  const tail: IrSentence[] = [];
+  if (afterReflexive.length === 0 && sentences[i + 1]?.reflexive !== true) {
+    // Cadric, Soul Kindler (CR 608.2c, 111.1, 603.7): "If you do, create a token that's a copy of it. That token gains haste. Sacrifice it at the beginning of the next end step.": the
+    // sentences about the tokens the payment made (`grantKeywordToMade`, `sacrificeAtEndStepMade`) are part of what the payment buys.
+    const makes = sentences[i + 1]?.clauses.some((c) => c.verb === 'createToken') === true;
+    for (let j = i + 2; j < sentences.length; j += 1) {
+      const more = sentences[j];
+      const verb = more?.clauses[0]?.verb;
+      if (
+        more?.clauses.length !== 1 ||
+        more.condition !== undefined ||
+        !(
+          // Timothar, Baron of Bats: "It gains \"When ~ deals combat damage to a player, ...\"" is about the token the payment bought.
+          ((verb === 'becomesInAddition' || verb === 'grantAbilityPermanently') &&
+            tail.length === 0 &&
+            j === i + 2) ||
+          (makes && (verb === 'grantKeywordToMade' || verb === 'sacrificeAtEndStepMade'))
+        )
+      ) {
+        break;
+      }
+      tail.push(more);
+    }
+  }
   const offered = lowerMayPay(sentence, sentences[i + 1], ctx, afterReflexive, tail);
   if (offered !== null) {
     if (!offered.ok) return stop(offered);
     steps.push({ effects: offered.value, replaceable: false });
     return {
-      last: afterReflexive.length > 0 ? sentences.length - 1 : tail === undefined ? i + 1 : i + 2,
+      last: afterReflexive.length > 0 ? sentences.length - 1 : i + 1 + tail.length,
     };
   }
   // "You may discard a card. If you do, draw a card." and "You may exile it. When you do, ..." (stage P30, D-135, CR 608.2c, 603.12).
@@ -4491,10 +4748,17 @@ function lowerStep(
     return { last: conditionalExile.last ?? i + 1 };
   }
   // "creatures you control get +1/+1 until end of turn. Untap those creatures." (stage P64, D-217, CR 611.2c): the group the instruction before it named.
-  if (first.verb === 'untapThose' || first.verb === 'pumpThose') {
+  if (first.verb === 'untapThose' || first.verb === 'pumpThose' || first.verb === 'tapThose') {
     const untapped = lowerThoseGroup(sentence, steps[steps.length - 1], ctx);
     if (!untapped.ok) return stop(untapped);
     steps.push({ effects: untapped.value, replaceable: false });
+    return { last: i };
+  }
+  // "Whenever a creature you control fights, put two +1/+1 counters on it at the beginning of the next end step." (Foe-Razer Regent, CR 603.7, 603.7c, 122.6).
+  if (first.verb === 'addCountersAtEndStep') {
+    const delayed = lowerCountersAtEndStep(sentence, ctx);
+    if (!delayed.ok) return stop(delayed);
+    steps.push({ effects: delayed.value, replaceable: false });
     return { last: i };
   }
   // "Goad all creatures your opponents control. Until your next turn, those creatures can't block." (Riders of Rohan deck, group B, CR 611.2c): the group the goad before it named.

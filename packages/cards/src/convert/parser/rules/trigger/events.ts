@@ -92,6 +92,9 @@ export const TRIGGER_STEP = defineRule<IrTrigger>({
     'the beginning of combat on each opponent’s turn',
     "the beginning of combat on each opponent's turn",
     'the beginning of each combat',
+    // Kitt Kanto, Mayhem Diva (issue 147): every player's beginning of combat, the same step as "each combat".
+    'the beginning of combat on each player’s turn',
+    "the beginning of combat on each player's turn",
     'the beginning of the end of combat step',
     'end of combat',
     'end of combat on your turn',
@@ -102,7 +105,7 @@ export const TRIGGER_STEP = defineRule<IrTrigger>({
     'the beginning of your end step',
     'the beginning of combat',
     'the beginning of combat on each opponent’s turns',
-    'the beginning of combat on each player’s turn',
+    'the beginning of combat on each player’s turns',
     'the beginning of your next draw step',
     'the beginning of your main phase',
     'the beginning of each of their main phases',
@@ -170,6 +173,11 @@ export const TRIGGER_STEP = defineRule<IrTrigger>({
           () => 'eachOpponent' as const,
         ),
         map(pattern(new RegExp(`each combat${NOT_IN_WORD}`, 'iu')), () => 'eachPlayer' as const),
+        // Kitt Kanto, Mayhem Diva: "combat on each player's turn", the beginning of combat of every turn.
+        map(
+          pattern(new RegExp(`combat on each player['’]s turn${NOT_IN_WORD}`, 'iu')),
+          () => 'eachPlayer' as const,
+        ),
       ),
     )(ctx, pos);
     if (combat.ok) {

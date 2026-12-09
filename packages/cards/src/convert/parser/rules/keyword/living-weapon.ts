@@ -43,4 +43,26 @@ export const KEYWORD_JOB_SELECT = defineRule<readonly IrKeyword[]>({
   ),
 });
 
-export const LIVING_WEAPON_KEYWORD_RULES = [KEYWORD_LIVING_WEAPON, KEYWORD_JOB_SELECT];
+/** `keyword.for-mirrodin`: "For Mirrodin!" (CR 702.163a). No parameter; the reminder text in parentheses is dropped before the line is read. */
+export const KEYWORD_FOR_MIRRODIN = defineRule<readonly IrKeyword[]>({
+  id: 'keyword.for-mirrodin',
+  family: 'keyword',
+  leading: ['for'],
+  cites: ['CR 702.163a (For Mirrodin!)'],
+  examples: ['For Mirrodin!', 'for Mirrodin!'],
+  rejects: ['For Mirrodin! 2', 'For Mirrodin', 'For Mirrodin!, flying', 'For', 'For Mirrodin!!'],
+  parse: map(
+    node<RegExpExecArray, IrKeyword>(
+      'keyword.for-mirrodin',
+      pattern(/for mirrodin!(?![\p{L}\p{N}!])/iu),
+      () => ({ kind: 'keyword', name: 'forMirrodin', params: [] }),
+    ),
+    (keyword): readonly IrKeyword[] => [keyword],
+  ),
+});
+
+export const LIVING_WEAPON_KEYWORD_RULES = [
+  KEYWORD_LIVING_WEAPON,
+  KEYWORD_JOB_SELECT,
+  KEYWORD_FOR_MIRRODIN,
+];

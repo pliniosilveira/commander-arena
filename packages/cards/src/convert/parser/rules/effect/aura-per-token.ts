@@ -55,4 +55,49 @@ export const EFFECT_FOR_EACH_TOKEN_PUT_AURA_ATTACHED = defineRule<Clauses>({
   },
 });
 
-export const AURA_PER_TOKEN_EFFECT_RULES = [EFFECT_FOR_EACH_TOKEN_PUT_AURA_ATTACHED];
+const ATTACH_ID = 'effect.for-each-token-attach-equipment';
+
+/**
+ * `effect.for-each-token-attach-equipment`: "For each of those tokens, you may attach an Equipment you control to it." (Goldwardens' Gambit; CR 608.2c, 701.3a, 301.5c: the controller goes through the
+ * tokens the instructions before it made, one after the other, and may attach an Equipment they control to that token; one that cannot be attached there stays where it is). The engine's
+ * `forEachCreatedToken` of a choice of an Equipment and an `attach`. Not read: "each of those creatures", another kind of permanent, "target", another host than the token, no "may", another
+ * sentence or a second instruction after it.
+ */
+export const EFFECT_FOR_EACH_TOKEN_ATTACH_EQUIPMENT = defineRule<Clauses>({
+  id: ATTACH_ID,
+  family: 'effect',
+  leading: ['for'],
+  cites: [
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 701.3a (Attach)',
+    'CR 301.5c (Artifacts)',
+  ],
+  examples: ['for each of those tokens, you may attach an Equipment you control to it'],
+  rejects: [
+    'for each of those creatures, you may attach an Equipment you control to it',
+    'for each of those tokens, you may attach an Aura you control to it',
+    'for each of those tokens, attach an Equipment you control to it',
+    'for each of those tokens, you may attach an Equipment you control to target creature',
+    'for each of those tokens, you may attach an Equipment you control to it and draw a card',
+    'for each of those tokens, you may attach an Equipment to it',
+    'you may attach an Equipment you control to it',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        /for each of those tokens, you may attach an Equipment you control to it(?![\p{L}\p{N}])(?!\s*(?:,|and\b|then\b))/iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [makeClause(ATTACH_ID, 'forEachTokenAttachEquipment', {}, r.value.span)],
+      pos: r.pos,
+    };
+  },
+});
+
+export const AURA_PER_TOKEN_EFFECT_RULES = [
+  EFFECT_FOR_EACH_TOKEN_PUT_AURA_ATTACHED,
+  EFFECT_FOR_EACH_TOKEN_ATTACH_EQUIPMENT,
+];

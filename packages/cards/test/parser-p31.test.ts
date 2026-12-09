@@ -1212,10 +1212,6 @@ describe('effects: discard unless, look at the top, put from the hand, tap X, re
       "Whenever ~ attacks, deals 1 damage to the player or planeswalker it's attacking.",
       'creature',
     ],
-    [
-      'Whenever ~ attacks, you may tap two untapped Myr you control. If you do, draw a card.',
-      'creature',
-    ],
     ['Draw a card. X is the number of creatures you control.', 'instant'],
 
     [

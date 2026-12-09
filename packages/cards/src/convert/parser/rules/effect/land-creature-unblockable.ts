@@ -18,7 +18,7 @@ import { type Clauses, makeClause } from './operands';
 const LEAD_ID = 'effect.lead-becomes-land-creature-unblockable';
 const TRAILING_ID = 'effect.becomes-artifact-creature-unblockable';
 
-const COLORS =
+export const COLORS =
   /(white|blue|black|red|green)(?: and (white|blue|black|red|green))?(?![\p{L}\p{N}]) /iu;
 
 type Spanned<T> = { value: T; span: Span };

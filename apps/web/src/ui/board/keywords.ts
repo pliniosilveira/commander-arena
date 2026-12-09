@@ -3,7 +3,11 @@
  * the full name rides in the tooltip.
  */
 import type { ObjectView, Restriction } from '@commander-arena/engine';
-import { JOB_SELECT_REMINDER, LIVING_WEAPON_REMINDER } from '../../game/artifacts-text';
+import {
+  FOR_MIRRODIN_REMINDER,
+  JOB_SELECT_REMINDER,
+  LIVING_WEAPON_REMINDER,
+} from '../../game/artifacts-text';
 import { ESCALATE_REMINDER, hideawayReminder } from '../../game/dinosaurs-text';
 import { DETHRONE_REMINDER, MYRIAD_REMINDER, READ_AHEAD_REMINDER } from '../../game/dragons-text';
 import { EMBALM_REMINDER } from '../../game/embalm-text';
@@ -128,6 +132,8 @@ const LABELS: Readonly<Record<string, readonly [short: string, full: string]>> =
   livingWeapon: ['LW', LIVING_WEAPON_REMINDER],
   // Job select (D-206).
   jobSelect: ['JS', JOB_SELECT_REMINDER],
+  // For Mirrodin! (CR 702.163).
+  forMirrodin: ['FM', FOR_MIRRODIN_REMINDER],
   // The Dinosaurs slice (D-145): the cost or number rides in the chip (`PARAMETERIZED`), the reminder in the tooltip.
   escalate: ['Esc', 'Escalate'],
   hideaway: ['Hid', 'Hideaway'],
@@ -320,6 +326,7 @@ const RESTRICTIONS: Readonly<Record<Restriction, readonly [short: string, full: 
   cantBeBlockedByMoreThanOne: ['Blk≤1', "Can't be blocked by more than one creature"],
   attacksEachCombat: ['Atk!', 'Attacks each combat'],
   mustBeBlocked: ['Blk!', 'Must be blocked if able'],
+  mustBeBlockedByExactlyOne: ['Blk=1', 'Must be blocked by exactly one creature if able'],
   mustBlock: ['Blk!', 'Must block this turn if able'],
   doesntUntap: ['NoUnt', "Doesn't untap"],
   cantBeCountered: ['NoCtr', "Can't be countered"],

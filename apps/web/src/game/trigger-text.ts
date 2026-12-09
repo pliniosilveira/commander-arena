@@ -477,7 +477,10 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
     case 'blocks': {
       // CR 509.1g (D-120): once for each creature declared as a blocker.
       const what = subjectPhrase(trigger.what, ctx);
-      return what === null ? null : `Whenever ${what} blocks`;
+      // CR 509.3b (Brimaz): "blocks a creature", once for each attacking creature blocked.
+      return what === null
+        ? null
+        : `Whenever ${what} blocks${trigger.blocksCreature === true ? ' a creature' : ''}`;
     }
     case 'becomesBlocked': {
       // CR 509.1h (D-120): once for each attacking creature that has a blocker.
@@ -532,6 +535,9 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       const to = filterPhrase(trigger.to);
       return what === null || to === null ? null : `Whenever ${what} becomes attached to ${to}`;
     }
+    case 'becomesUnattached':
+      // CR 701.3d (Grafted Exoskeleton): the Equipment with the ability stops being attached to a permanent.
+      return 'Whenever this permanent becomes unattached from a permanent';
     case 'scries':
       // D-513 (CR 701.22): once each time the player scries.
       return `Whenever ${trigger.who === 'you' ? 'you scry' : `${BY_WORDS[trigger.who]} scries`}`;
@@ -576,6 +582,11 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       const what = subjectPhrase(trigger.what, ctx);
       if (what === null) return null;
       return `Whenever the final chapter ability of ${what} resolves`;
+    }
+    case 'fights': {
+      // CR 701.14: "Whenever a creature you control fights".
+      const what = subjectPhrase(trigger.what, ctx);
+      return what === null ? null : `Whenever ${what} fights`;
     }
     case 'explores': {
       // CR 701.44a: "Whenever a creature you control explores a land card".
@@ -957,6 +968,13 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
         const others = trigger.atLeast - 1;
         return `Whenever this creature and at least ${SMALL_COUNT_WORDS[others] ?? String(others)} other creatures attack`;
       }
+      // Glimmer Lens (CR 508.1, 301.5a): "Whenever equipped creature and at least one other creature attack".
+      if (trigger.includesEquipped === true) {
+        const others = trigger.atLeast - 1;
+        return others === 1
+          ? 'Whenever equipped creature and at least one other creature attack'
+          : `Whenever equipped creature and at least ${SMALL_COUNT_WORDS[others] ?? String(others)} other creatures attack`;
+      }
       // Frontier Warmonger (CR 508.1b, 506.3): only the creatures attacking one of your opponents or a planeswalker they control.
       if (trigger.attackingYourOpponents === true) {
         return trigger.atLeast === 1 && trigger.what === undefined
@@ -987,9 +1005,11 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       const whom =
         trigger.to === 'opponents'
           ? 'your opponents'
-          : trigger.to === 'opponent'
-            ? 'an opponent'
-            : 'a player';
+          : trigger.to === 'players'
+            ? 'one or more players'
+            : trigger.to === 'opponent'
+              ? 'an opponent'
+              : 'a player';
       return `Whenever ${words} or more ${things} deal combat damage to ${whom}`;
     }
     case 'damageBatch': {

@@ -1472,27 +1472,33 @@ export function subtypeAndOrSpellListPhrase(): Parser<IrFilter> {
  * " that was put there from the battlefield this turn" (stage P37, D-180, CR 700.4): a card in a graveyard that went there from the battlefield
  * during this turn (a creature that died, an artifact that was destroyed).
  */
-const PUT_THERE_THIS_TURN: Parser<'battlefield' | 'discardedOrLibrary' | 'library'> = choice(
-  map(
-    // "all creature cards ... that were put there from the battlefield this turn" (Thrilling Encore, issue 138): the plural of the same words.
-    pattern(
-      new RegExp(` that (?:was|were) put there from the battlefield this turn${BOUNDARY}`, 'iu'),
+const PUT_THERE_THIS_TURN: Parser<'battlefield' | 'anywhere' | 'discardedOrLibrary' | 'library'> =
+  choice(
+    // Garna, the Bloodflame (CR 404.1, 400.7): "all creature cards in your graveyard that were put there from anywhere this turn", read only of the plural.
+    map(
+      pattern(new RegExp(` that were put there from anywhere this turn${BOUNDARY}`, 'iu')),
+      () => 'anywhere' as const,
     ),
-    () => 'battlefield' as const,
-  ),
-  // Ahoy Mateys deck, Ghost of Ramirez DePietro (CR 701.9, 701.17): "that was discarded or put there from a library this turn".
-  map(
-    pattern(
-      new RegExp(` that was discarded or put there from a library this turn${BOUNDARY}`, 'iu'),
+    map(
+      // "all creature cards ... that were put there from the battlefield this turn" (Thrilling Encore, issue 138): the plural of the same words.
+      pattern(
+        new RegExp(` that (?:was|were) put there from the battlefield this turn${BOUNDARY}`, 'iu'),
+      ),
+      () => 'battlefield' as const,
     ),
-    () => 'discardedOrLibrary' as const,
-  ),
-  // Captain N'ghathrod (CR 404.1, 701.17): "that was put there from their library this turn", read only of an opponent's graveyard.
-  map(
-    pattern(new RegExp(` that was put there from their library this turn${BOUNDARY}`, 'iu')),
-    () => 'library' as const,
-  ),
-);
+    // Ahoy Mateys deck, Ghost of Ramirez DePietro (CR 701.9, 701.17): "that was discarded or put there from a library this turn".
+    map(
+      pattern(
+        new RegExp(` that was discarded or put there from a library this turn${BOUNDARY}`, 'iu'),
+      ),
+      () => 'discardedOrLibrary' as const,
+    ),
+    // Captain N'ghathrod (CR 404.1, 701.17): "that was put there from their library this turn", read only of an opponent's graveyard.
+    map(
+      pattern(new RegExp(` that was put there from their library this turn${BOUNDARY}`, 'iu')),
+      () => 'library' as const,
+    ),
+  );
 
 /** The artifact and enchantment types (CR 205.3g, 205.3h) a graveyard phrase may name in a choice without a card type ("Equipment or Vehicle card"): none is a creature type. */
 const NONCREATURE_PERMANENT_SUBTYPES: ReadonlySet<string> = new Set([
@@ -1694,7 +1700,8 @@ export function graveyardPhrase(
     const plain =
       parts.colors.length === 0 &&
       parts.notColors.length === 0 &&
-      parts.supertypes.length === 0 &&
+      // Primevals' Glorious Rebirth (CR 205.4): "legendary permanent card", a legendary card of any permanent type; another supertype is more than this reading says.
+      parts.supertypes.every((s) => s === 'legendary') &&
       parts.tapped === undefined &&
       parts.token === undefined &&
       parts.notSubtypes.length === 0 &&
@@ -1715,7 +1722,12 @@ export function graveyardPhrase(
     if (!plain || left.length === 0) return fail(ctx, pos);
     // Issue 114 (CR 205.2a): a card of two types is of both, so "nonland" also leaves out an artifact land or a creature land (Dryad Arbor) the choice of types would match.
     const notTypes = parts.notTypes.length > 0 ? { notTypes: parts.notTypes } : {};
-    return { ok: true, value: { types: [], anyOf: left, subtypes: [], ...notTypes }, pos: r.pos };
+    const supertypes = parts.supertypes.length > 0 ? { supertypes: [...parts.supertypes] } : {};
+    return {
+      ok: true,
+      value: { types: [], anyOf: left, subtypes: [], ...notTypes, ...supertypes },
+      pos: r.pos,
+    };
   };
   // "artifact, creature, or non-Aura enchantment card" (stage P68, D-230, CR 205.2a, 205.3h): a choice of card types in which the last is an enchantment that is no Aura.
   const withNonAura: Parser<CardWords> = (ctx, pos) => {
@@ -1900,6 +1912,14 @@ export function graveyardPhrase(
   };
   const one: Parser<IrFilter> = (ctx, pos) => {
     const r = sequence(
+      // Jared Carthalion (CR 105.2a, 105.2b): "target multicolored card from your graveyard", the number of colors the card has (the engine's `colorCount`).
+      optional(
+        choice(
+          map(literal('multicolored '), (): IrComparison => ({ cmp: 'atLeast', value: 2 })),
+          map(literal('monocolored '), (): IrComparison => ({ cmp: 'equal', value: 1 })),
+        ),
+        undefined,
+      ),
       words,
       pattern(new RegExp(`card${plural ? 's' : ''}${BOUNDARY}`, 'iu')),
       // "creature cards of that type from your graveyard" (CR 608.2d, 205.3m: Haunting Voyage, after "Choose a creature type"): the type chosen as the spell resolves.
@@ -1950,6 +1970,7 @@ export function graveyardPhrase(
     )(ctx, pos);
     if (!r.ok) return r;
     const [
+      colorCount,
       {
         types,
         anyOf,
@@ -1979,10 +2000,17 @@ export function graveyardPhrase(
       lesser,
     ] = r.value;
     // The words about a discard or a library are read only of "a card in a graveyard" (any graveyard), the phrase of Ghost of Ramirez DePietro.
+    if (putThere === 'anywhere' && !plural) return fail(ctx, pos);
     if (putThere === 'discardedOrLibrary' && preposition !== 'inAny') return fail(ctx, pos);
     if (putThere === 'library' && preposition !== 'inOpponents') return fail(ctx, pos);
     // "basic" is read only of a land card ("basic land card"): CR 205.4a, basic is a supertype that only lands have.
-    if (supertypes !== undefined && !types.includes('land')) return fail(ctx, pos);
+    if (
+      supertypes !== undefined &&
+      !types.includes('land') &&
+      !supertypes.every((t) => t === 'legendary')
+    ) {
+      return fail(ctx, pos);
+    }
     const filter = toFilter(
       'graveyard',
       {
@@ -2011,9 +2039,11 @@ export function graveyardPhrase(
               ? {}
               : { anyOf: subtypeAnyOf.map((w): IrFilter => ({ subtypes: [w], raw: w })) }),
           ...(historic === true ? { historic: true as const } : {}),
+          ...(colorCount === undefined ? {} : { colorCount }),
           ...(noAbilitiesCard ? { noAbilities: true as const } : {}),
           ...(chosen === undefined ? {} : { chosen }),
           ...(putThere === 'battlefield' ? { putFromBattlefieldThisTurn: true as const } : {}),
+          ...(putThere === 'anywhere' ? { putIntoGraveyardThisTurn: true as const } : {}),
           ...(putThere === 'discardedOrLibrary'
             ? { discardedOrFromLibraryThisTurn: true as const }
             : {}),
@@ -2045,6 +2075,83 @@ export function withoutZone(filter: IrFilter): IrFilter {
   const { zone, ...rest } = filter;
   void zone;
   return rest;
+}
+
+/**
+ * " that's all colors", " that isn't all colors" (Iridian Maelstrom, CR 105.1, 105.2): the object has all five colors (the engine's `colorCount` equal to 5), or does not (at most 4). Not
+ * read after a filter that already says a color, a number of colors or "colorless" (the two would be one condition said twice), nor "all color", "isn't all colors or blue".
+ */
+const ALL_COLORS_CLAUSE = new RegExp(`[ ]that(?:['’]s| isn['’]t) all colors${BOUNDARY}`, 'iu');
+
+export function withAllColorsClause(phrase: Parser<IrFilter>): Parser<IrFilter> {
+  return (ctx, pos) => {
+    const base = phrase(ctx, pos);
+    if (!base.ok) return base;
+    const clause = quiet(pattern(ALL_COLORS_CLAUSE))(ctx, base.pos);
+    if (!clause.ok) return base;
+    const filter = base.value;
+    if (
+      (filter.colors?.length ?? 0) > 0 ||
+      filter.colorless === true ||
+      filter.colorCount !== undefined ||
+      (filter.notColors?.length ?? 0) > 0
+    ) {
+      return base;
+    }
+    const isnt = /isn['’]t/iu.test(clause.value[0]);
+    return {
+      ok: true,
+      value: {
+        ...filter,
+        colorCount: isnt ? { cmp: 'atMost', value: 4 } : { cmp: 'equal', value: 5 },
+        raw: ctx.text.slice(pos, clause.pos),
+      },
+      pos: clause.pos,
+    };
+  };
+}
+
+/**
+ * "green or white creature you control" (Fleetfoot Panther; CR 105.1, 105.2): colors said before the noun, joined with "or", mean at least one of them, which the engine's `colors`
+ * (every one) does not. The filter becomes a choice (`anyOf`) with one member for each color, as `withColorList` does for "that's green or blue". Only two colors, and not on a
+ * filter that has a color of its own.
+ */
+export function withColorPrefix(phrase: Parser<IrFilter>): Parser<IrFilter> {
+  const word = COLOR_WORDS.join('|');
+  const head = new RegExp(`(${word}) or (${word}) `, 'iu');
+  return (ctx, pos) => {
+    const lead = quiet(pattern(head))(ctx, pos);
+    if (!lead.ok) return phrase(ctx, pos);
+    const colors = [lead.value[1], lead.value[2]].map((c) => (c ?? '').toLowerCase());
+    const base = phrase(ctx, lead.pos);
+    if (!base.ok) return phrase(ctx, pos);
+    const filter = base.value;
+    if (
+      colors[0] === colors[1] ||
+      (filter.colors?.length ?? 0) > 0 ||
+      filter.colorless === true ||
+      filter.colorCount !== undefined
+    ) {
+      return phrase(ctx, pos);
+    }
+    const members = filter.anyOf ?? [{ raw: '' }];
+    const anyOf = members.flatMap((member) =>
+      colors.map(
+        (c): IrFilter => ({
+          ...member,
+          colors: [c],
+          raw: member.raw === '' ? c : `${member.raw} ${c}`,
+        }),
+      ),
+    );
+    const { anyOf: _own, ...outer } = filter;
+    void _own;
+    return {
+      ok: true,
+      value: { ...outer, anyOf, raw: ctx.text.slice(pos, base.pos) },
+      pos: base.pos,
+    };
+  };
 }
 
 /**

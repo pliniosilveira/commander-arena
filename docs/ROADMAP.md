@@ -140,11 +140,15 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 
 One line per known limit, at most 40 words; delete the line in the change that fixes it. Behaviour follows the Comprehensive Rules; a disagreeing ruling is a bug to report.
 
+- Ixhel, Scion of Atraxa: the controller exiles the top card of each poisoned opponent's library, not that opponent; same result with no choices, and not yet distinguishable by effects that care who exiles.
+- "Must be blocked by exactly one creature if able" (Nacatl War-Pride): the engine accepts the exceptions of CR 509.1c, but the block prompt and the AI allow at most one blocker even when no single block is possible.
+- Jinnie Fay's choice of Cats or Dogs is not asked for tokens a "would die" replacement or a mana ability's rider makes: it declines. Alms Collector does not split a draw that "draw two instead" already replaced.
 - "~ and at least two other creatures attacked this combat" (Kytheon): a creature removed from combat is no longer counted. CR 508.1 and 506.1 text unchecked (CR file missing).
 - "Dealt damage for the first time each turn" (Hercules): damage from several sources at once is one event per source, so only the first source triggers. Ruling unchecked.
 - "Attacks ~ during its controller's next turn if able" (Gideon, Battle-Forged): the controller is read as the effect resolves; a creature that changes controller before then still carries the requirement.
 - A planeswalker that "becomes a 5/5 Werewolf creature" without "still a planeswalker" is a creature only while the effect lasts (CR 205.1a unchecked; its real ruling not fetched). "Enters with an additional counter" until a turn reads one counter.
 - Krark's Thumb (`coinFlipTwice`): the controller never chooses which flip to ignore; the engine keeps a won flip when any coin won. A flip that is better lost, or an ignore the player would rather choose, is not offered.
+- Primeval Spawn (`exileUnlessCastWithMana`): read from the printed face only, so a permanent that enters as a copy of it does not exile itself.
 - Karplusan Minotaur (`TargetSpec.chosenBy` opponent): in 3 or 4 seats the first opponent in turn order chooses the target, not each opponent in turn.
 - "Choose a number" with no bound (`chooseNumber`) offers 0 to 20 only; a larger number is not offered.
 - Yusri ("for each flip you lose, ~ deals 2 damage to you"): the damage is one event of twice the flips lost, not one event for each flip.

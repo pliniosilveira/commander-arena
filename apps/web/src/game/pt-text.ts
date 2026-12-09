@@ -53,6 +53,14 @@ function amountWords(amount: Amount | PtAmount | DefinedPtAmount, ctx: AmountCon
     case 'affected':
       // D-145: "+X/+0 where X is its power": the creature each effect is for.
       return `its ${amount.stat}`;
+    case 'greatestNoted':
+      // CR 604.3 (Bell Borca, Spectral Sergeant): the notes the permanent keeps for the turn.
+      return 'the greatest number noted for it this turn';
+    case 'affectedControllerPoison':
+      // CR 122.1 (Phyresis Outbreak): each creature is changed by its own controller's poison counters.
+      return amount.factor === undefined || amount.factor === 1
+        ? 'the number of poison counters its controller has'
+        : `${amount.factor} times the number of poison counters its controller has`;
     default:
       // D-131: the amounts that read the game (greatest power, devotion, half ...) say themselves.
       return amountPhrase(amount, ctx);
@@ -113,6 +121,10 @@ function partOf(amount: PtAmount | StaticPtAmount, ctx: AmountContext = {}): Par
       mag: '1',
       each: 'for each other creature on the battlefield that shares a creature type with it',
     };
+  }
+  if (amount.kind === 'colorsOfAffected') {
+    // CR 105.2 (Knight of New Alara): "+1/+1 for each of its colors".
+    return { sign: '+', mag: '1', each: 'for each of its colors' };
   }
   if (amount.kind === 'countersOnSource') {
     // CR 122.1 (Call for Unity): "+1/+1 for each unity counter on this permanent".
