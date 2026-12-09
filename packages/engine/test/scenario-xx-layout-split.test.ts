@@ -3,8 +3,7 @@
 // 709.3a) and exists on the stack (CR 709.3b); in every other zone the card has both halves'
 // characteristics combined (CR 709.4): both names, the combined mana cost (a mana value that is the
 // sum, colors of both, CR 709.4b), the card types of both and the abilities of both (CR 709.4c).
-// Fuse, Aftermath and the permanent split cards of CR 709.5 are not supported (validateCard says so,
-// see layout-validate.test.ts). Cards are SYNTHETIC (src/cards/fixtures/synthetic-layouts.ts).
+// Fuse is pinned in scenario-xx-fuse.test.ts; what validateCard refuses is in layout-validate.test.ts. Cards are SYNTHETIC (src/cards/fixtures/synthetic-layouts.ts).
 import { describe, expect, test } from 'vitest';
 import {
   type Action,

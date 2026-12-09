@@ -13,6 +13,7 @@ import { alternativeOf } from './alt-costs';
 import { controllerOf } from './control';
 import { derive } from './derive';
 import { altCostGrantSources } from './derive-statics';
+import { faceAt } from './fuse';
 import { matchesFilter } from './select';
 import { staticConditionHolds } from './static-conditions';
 
@@ -153,7 +154,7 @@ export function evokeGrantData(
   zone: GameObject['zone'] | undefined,
 ): { readonly evokeGrant: { readonly cost: readonly Cost[] } } | Record<never, never> {
   if (spell.card === null) return {};
-  const face = definitionOf(state, spell.card).faces[spell.face] ?? null;
+  const face = faceAt(definitionOf(state, spell.card), spell.face) ?? null;
   if (alternativeOf(face, 'evoke') !== null) return {};
   const granted = grantedEvokeOf(state, seat, spell, zone);
   return granted === null ? {} : { evokeGrant: { cost: granted.cost } };

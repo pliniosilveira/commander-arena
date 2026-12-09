@@ -21,6 +21,7 @@ import { definitionOf } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
 import { type ManaCostKeywordGrantSource, manaCostKeywordGrantSources } from './derive-statics';
+import { faceAt } from './fuse';
 import { matchesFilter } from './select';
 import { staticConditionHolds } from './static-conditions';
 
@@ -123,7 +124,7 @@ export function staticEscapeOf(state: GameState, obj: GameObject): Escape | null
   const def = definitionOf(state, card.card);
   const faceIndex = obj.zone === 'stack' ? obj.face : 0;
   if (faceIndex !== 0 && def.layout !== 'split') return null;
-  const symbols = manaCostOf(def.faces[faceIndex] ?? null);
+  const symbols = manaCostOf(faceAt(def, faceIndex) ?? null);
   if (symbols === null) return null;
   const [grant] = grantsFor(state, card.owner, card, 'escape', 'graveyard');
   if (grant === undefined) return null;

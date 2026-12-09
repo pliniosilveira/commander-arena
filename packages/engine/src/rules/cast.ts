@@ -107,6 +107,7 @@ import { loseEnergy } from './energy';
 import { escapeGrantData } from './escape-grant';
 import { faceDownByAlternative, faceDownSpellFields, nextFaceDownNumber } from './face-down';
 import { freeCastSlotToUse } from './free-cast';
+import { faceAt, isFusedFace } from './fuse';
 import { graveyardPlayPermission, markGraveyardPlay, riderOf, slotOf } from './graveyard-play';
 import { harmonizeWays } from './harmonize';
 import {
@@ -326,7 +327,7 @@ export function beginCast(
       ...(castAtInstantSpeedRider(
         state,
         seat,
-        obj.card === null ? null : (definitionOf(state, obj.card).faces[face] ?? null),
+        obj.card === null ? null : (faceAt(definitionOf(state, obj.card), face) ?? null),
       )
         ? { sacrificeAtCleanup: true as const }
         : {}),
@@ -336,7 +337,7 @@ export function beginCast(
       // CR 702.127a (Aftermath): the half was cast from a graveyard.
       ...(zone === 'graveyard' &&
       obj.card !== null &&
-      hasAftermath(definitionOf(state, obj.card).faces[face] ?? null)
+      hasAftermath(faceAt(definitionOf(state, obj.card), face) ?? null)
         ? { aftermath: true as const }
         : {}),
       // D-667 (CR 702.81a): cast from the graveyard by its retrace ability.
@@ -368,13 +369,15 @@ export function beginCast(
       ...(alternative === 'miracle' &&
       obj.miracleGrant !== undefined &&
       obj.card !== null &&
-      namedAlternativeCostOf(definitionOf(state, obj.card).faces[face] ?? null, 'miracle') === null
+      namedAlternativeCostOf(faceAt(definitionOf(state, obj.card), face) ?? null, 'miracle') ===
+        null
         ? { miracleGrant: obj.miracleGrant }
         : {}),
       // CR 702.35a, 613.1f: the madness a permanent gave the card (its cost is the card's mana cost), kept for the spell on the stack, which is a new object (CR 400.7).
       ...(alternative === 'madness' &&
       obj.card !== null &&
-      namedAlternativeCostOf(definitionOf(state, obj.card).faces[face] ?? null, 'madness') === null
+      namedAlternativeCostOf(faceAt(definitionOf(state, obj.card), face) ?? null, 'madness') ===
+        null
         ? { madnessGrant: true as const }
         : {}),
       // CR 702.74a, 118.9: the evoke cost a static ability gave the spell as it was cast (`grantAlternativeCostToSpells`), kept so the permanent still has it when the source has left.
@@ -2484,6 +2487,10 @@ function finishCast(state: GameState, events: GameEvent[]): Result {
     ...(obj.stack?.giftTo === undefined ? {} : { gift: obj.stack.giftTo }),
     ...(cast === undefined ? {} : { alternative: cast }),
     ...(obj.face !== 0 ? { face: obj.face } : {}),
+    // CR 702.102: both halves of a split card with Fuse cast as one spell.
+    ...(obj.card !== null && isFusedFace(definitionOf(next, obj.card), obj.face)
+      ? { fused: true as const }
+      : {}),
     ...(obj.stack?.x == null ? {} : { x: obj.stack.x }),
     ...(obj.stack?.suspended === true ? { suspended: true as const } : {}),
     ...(spentOnSpell > 0

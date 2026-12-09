@@ -8,13 +8,14 @@ import { definitionOf, printedCard } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { auraTargetSpec, BESTOW_TARGET_SPEC } from './attach';
 import { castInOwnMainPhase } from './cast-phase';
+import { faceAt } from './fuse';
 import { chosenModeSpecs, modalOfAbility, modalOfSpellText } from './modes';
 
 export function faceOf(state: GameState, obj: GameObject): CardFace | null {
   // A copy of a spell has the face it copies (CR 707.10, D-129).
   const card = printedCard(obj);
   if (card === null) return null;
-  return definitionOf(state, card).faces[obj.face] ?? null;
+  return faceAt(definitionOf(state, card), obj.face) ?? null;
 }
 
 /**

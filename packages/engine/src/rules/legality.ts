@@ -42,6 +42,7 @@ import { emergeCandidates, emergeOf } from './emerge';
 import { escapeOf, grantedEscapeOf } from './escape-grant';
 import { hasGrantedFlashback } from './flashback-grant';
 import { freeCastCards, freeCastSlots } from './free-cast';
+import { faceAt, isFusedFace } from './fuse';
 import {
   graveyardCastTypes,
   graveyardPlayPermission,
@@ -538,6 +539,10 @@ export function castZone(
       ? 'exile'
       : null;
   }
+  // CR 702.102 (Fuse; rules text not checked): both halves of a split card with Fuse are cast together from its owner's hand only, paying the combined mana cost (no alternative cost).
+  if (obj.card !== null && isFusedFace(definitionOf(state, obj.card), faceIndex)) {
+    return alternative === undefined && obj.zone === 'hand' && obj.owner === seat ? 'hand' : null;
+  }
   // CR 601.2, 305.1 (D-187): a card in exile that another player owns may be cast by a player an effect let ("You may look at and play those cards"),
   // and an Adventure the player cast from a card they do not own is theirs to cast from exile (CR 715.3d: its controller exiles it, and that player may
   // play it).
@@ -563,7 +568,7 @@ export function castZone(
     return null;
   // CR 702.127a (Aftermath): a half with Aftermath is cast from a graveyard and from no other zone, paying its own mana cost (it takes no alternative cost); the other half of the
   // card is cast as any split half is.
-  if (obj.card !== null && hasAftermath(definitionOf(state, obj.card).faces[faceIndex] ?? null)) {
+  if (obj.card !== null && hasAftermath(faceAt(definitionOf(state, obj.card), faceIndex) ?? null)) {
     return alternative === undefined && obj.zone === 'graveyard' && obj.owner === seat
       ? 'graveyard'
       : null;
@@ -838,7 +843,7 @@ export function alternativeCostAllowed(
   // CR 702.96a: the text change of an overload cost is one the engine must be able to make.
   if (
     kind === 'overload' &&
-    overloadedText(definitionOf(state, obj.card).faces[face]?.spell) === null
+    overloadedText(faceAt(definitionOf(state, obj.card), face)?.spell) === null
   ) {
     return false;
   }
@@ -1127,7 +1132,7 @@ export function canCastDuringResolution(
       alternative === 'miracle' &&
       obj.miracleGrant !== undefined &&
       obj.card !== null &&
-      (definitionOf(state, obj.card).faces[face]?.manaCost?.length ?? 0) > 0
+      (faceAt(definitionOf(state, obj.card), face)?.manaCost?.length ?? 0) > 0
     )
   ) {
     return false;

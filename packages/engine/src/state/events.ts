@@ -261,6 +261,8 @@ export type GameEvent =
        * an Adventure (CR 715.3), the back face of a modal double-faced card (CR 712.11b).
        */
       readonly face?: number;
+      /** Present (true) when both halves of a split card with Fuse were cast as one spell (CR 702.102; `face` is then one past the last half). */
+      readonly fused?: true;
       /** The X announced for the spell (CR 107.3a, D-103); present when it had an X to announce. */
       readonly x?: number;
       /** Present (true) when it was cast as the effect of its suspend ability (CR 702.62a, D-128). */

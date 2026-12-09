@@ -7,12 +7,13 @@
 import type { CardDefinition, CardFace } from '../cards/definition';
 import { isPermanentType } from '../characteristics';
 import { isRoomDefinition } from '../rules/layouts';
+import { fuseSupportIssues } from './validate-fuse';
 import type { AstIssue } from './validate-parts';
 
 const isSpellFace = (face: CardFace): boolean =>
   face.types.includes('instant') || face.types.includes('sorcery');
 
-/** Whether the face's rules text starts a line with the keyword (Fuse, Aftermath). */
+/** Whether the face's rules text starts a line with the keyword (Aftermath). */
 function hasKeywordLine(face: CardFace, keyword: string): boolean {
   return face.oracleText.split('\n').some((line) => new RegExp(`^${keyword}\\b`, 'i').test(line));
 }
@@ -459,14 +460,9 @@ export function layoutStructureIssues(def: CardDefinition): AstIssue[] {
 export function layoutSupportIssues(def: CardDefinition): AstIssue[] {
   const out: AstIssue[] = [];
   sagaSupportIssues(def, out);
+  // CR 702.102 (Fuse): both halves cast as one spell (`rules/fuse.ts`), for the halves it is built for.
+  fuseSupportIssues(def, out);
   if (def.layout === 'split') {
-    // CR 702.102 (Fuse) casts both halves at once: not run.
-    if (def.faces.some((face) => hasKeywordLine(face, 'Fuse'))) {
-      out.push({
-        path: 'layout',
-        message: 'layout split with Fuse (CR 702.102) is not implemented by the engine yet',
-      });
-    }
     // CR 702.127a (Aftermath) is run when its keyword is on the half; a line of that name that the
     // card does not carry as the keyword is text the engine did not read.
     def.faces.forEach((face, i) => {

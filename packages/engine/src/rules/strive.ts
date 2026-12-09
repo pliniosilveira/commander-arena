@@ -15,6 +15,7 @@ import {
   canPaySpellCost,
   spellCost,
 } from './cast-cost';
+import { faceAt } from './fuse';
 import { legalTargets, type SelectContext } from './select';
 
 /**
@@ -30,7 +31,7 @@ export function striveTargetCap(
   const spell = state.objects[casting.object];
   const stack = spell?.stack;
   if (spell === undefined || !stack || spell.card === null) return null;
-  const face = definitionOf(state, spell.card).faces[spell.face] ?? null;
+  const face = faceAt(definitionOf(state, spell.card), spell.face) ?? null;
   if (costPerExtraTargetOf(face) === null) return null;
   const spec = specs.find((s) => s.anyNumber === true);
   if (spec === undefined) return null;

@@ -8,6 +8,7 @@ import type { CardFace } from '../cards/definition';
 import { allocateTimestamp, definitionOf, getSeat } from '../state/ops';
 import type { ContinuousEffect, GameObject, GameState, ResolutionContext } from '../state/types';
 import { alternativeOf } from './alt-costs';
+import { faceAt } from './fuse';
 import { staticEscapeOf } from './mana-cost-keyword-grant';
 import { matchesFilter } from './select';
 import { done, type StepOutcome } from './step-outcome';
@@ -93,7 +94,7 @@ export function escapeGrantData(
   | { readonly escapeGrant: { readonly cost: readonly Cost[]; readonly exile: number } }
   | Record<never, never> {
   if (obj.card === null) return {};
-  if (alternativeOf(definitionOf(state, obj.card).faces[face] ?? null, 'escape') !== null)
+  if (alternativeOf(faceAt(definitionOf(state, obj.card), face) ?? null, 'escape') !== null)
     return {};
   // The card as the face it is cast as: a cost made from the mana cost is that face's (CR 709.3).
   const granted = grantedEscapeOf(

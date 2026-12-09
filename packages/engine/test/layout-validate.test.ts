@@ -1,7 +1,7 @@
 // What validateCard says about the multi-face layouts (SPEC 17.2 A7, D-007): the face count of each
 // layout (CR 709, 712, 715), the Adventure being an instant or sorcery (CR 715.2), and the layouts
 // and features of them the engine does not run, each refused with a reason that names the layout:
-// Fuse (CR 702.102), an Aftermath line not read as the keyword (CR 702.127), the permanent split cards of CR 709.5 (Rooms), a
+// a Fuse or an Aftermath line not read as the keyword (CR 702.102, 702.127), the permanent split cards of CR 709.5 (Rooms), a
 // transforming card with a battle back face (a planeswalker back face is run), flashback away from the front face,
 // and the layouts flip and meld. Cards are SYNTHETIC.
 import { describe, expect, test } from 'vitest';
@@ -116,9 +116,18 @@ describe('what is refused, naming the layout', () => {
     const fuse = withFace(SPLIT, 0, {
       oracleText: 'Fuse (You may cast one or both halves.)\nSinge deals 2.',
     });
+    // The line without the keyword: text the engine did not read (CR 702.102 is run for the keyword, `scenario-xx-fuse.test.ts`).
     expect(messages(fuse)).toEqual([
-      'layout split with Fuse (CR 702.102) is not implemented by the engine yet',
+      'layout split with a Fuse line that is not the keyword (CR 702.102)',
     ]);
+    const keyword = withFace(fuse, 0, {
+      abilities: [{ kind: 'keyword', keyword: { kind: 'fuse' } }],
+    });
+    expect(messages(keyword)).toEqual([]);
+    // On a layout other than split, the keyword is refused.
+    expect(messages(asLayout(keyword, 'modal_dfc')).some((m) => m.includes('fuse on layout'))).toBe(
+      true,
+    );
     const aftermath = withFace(SPLIT, 1, {
       oracleText: 'Aftermath (Cast this spell only from your graveyard.)',
     });

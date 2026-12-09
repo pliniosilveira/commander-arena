@@ -30,6 +30,7 @@ import { definitionOf, getSeat, patchObject } from '../state/ops';
 import type { GameObject, GameState, Instruction, ResolutionContext } from '../state/types';
 import { namedAlternativeCostOf } from './alt-costs';
 import { derive } from './derive';
+import { faceAt } from './fuse';
 import { grantedMiracleCost, grantedMiracleOf } from './mana-cost-keyword-grant';
 import { sourceInfo } from './source-info';
 import { done, type StepOutcome } from './step-outcome';
@@ -55,7 +56,7 @@ export function miracleCostOf(
   if (printed !== null) return faceIndex === 0 ? printed : null;
   const granted = obj.miracleGrant ?? grantedMiracleOf(state, obj);
   if (granted === null) return null;
-  return grantedMiracleCost(def.faces[faceIndex] ?? null, granted.reduce, reduceGeneric);
+  return grantedMiracleCost(faceAt(def, faceIndex) ?? null, granted.reduce, reduceGeneric);
 }
 
 /**

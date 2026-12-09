@@ -18,6 +18,7 @@ import { definitionOf, printedCard } from '../state/ops';
 import type { CopiableValues, GameObject, GameState } from '../state/types';
 import { effectsOn } from './derive-layers';
 import { faceDownValuesOf, isFaceDown } from './face-down';
+import { faceAt } from './fuse';
 import {
   combinedValues,
   doorsOfDefinition,
@@ -111,7 +112,8 @@ function printedValues(state: GameState, obj: GameObject): CopiableValues {
   if (card === null) return NOTHING;
   const def = definitionOf(state, card);
   if (hasCombinedFaces(def, obj)) return combinedOf(def);
-  const face = def.faces[obj.face];
+  // CR 702.102: a split card cast as both halves (Fuse) has the face of the fused spell on the stack.
+  const face = faceAt(def, obj.face);
   if (!face) throw new Error(`Object ${obj.id} has no face ${obj.face}`);
   return valuesOfFace(def, face);
 }

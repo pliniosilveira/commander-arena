@@ -9,6 +9,7 @@ import { definitionOf } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
 import { derive } from './derive';
+import { faceAt } from './fuse';
 
 /** The counter the card is exiled with, or null when no permanent replaces it going to its owner's graveyard. */
 export function opponentGraveyardReplacement(state: GameState, card: GameObject): string | null {
@@ -39,7 +40,7 @@ export function opponentGraveyardReplacement(state: GameState, card: GameObject)
  */
 export function exilesItselfInsteadOfGraveyard(state: GameState, obj: GameObject): boolean {
   if (obj.card === null) return false;
-  const printed = definitionOf(state, obj.card).faces[obj.face];
+  const printed = faceAt(definitionOf(state, obj.card), obj.face);
   if (
     printed?.abilities.some(
       (a) => a.kind === 'replacement' && a.replacement.kind === 'exileInsteadOfGraveyard',
