@@ -1240,6 +1240,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'ravenous',
     // D-206: Job select (CR 702.182).
     'jobSelect',
+    // CR 702.163: For Mirrodin!.
+    'forMirrodin',
     // D-145: Escalate (CR 702.120) and Hideaway (CR 702.75).
     'escalate',
     'hideaway',
@@ -5094,6 +5096,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   exploit: true,
   ravenous: true,
   jobSelect: true,
+  forMirrodin: true,
   escalate: true,
   hideaway: true,
   vanishing: true,

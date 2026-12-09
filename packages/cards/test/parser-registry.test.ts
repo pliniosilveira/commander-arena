@@ -1435,6 +1435,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P49 (D-206): the Vraska deck's triggers, conditions and statics. A trigger follows "Whenever"; a condition follows the trigger it conditions or
   // "Then if" in a spell; the static is a line of its own.
   'keyword.job-select': asIs,
+  'keyword.for-mirrodin': asIs,
   'trigger.becomes-untapped': whenever,
   // Issue 103: "becomes monstrous" follows "Whenever"; the amount follows the damage to each opponent.
   'trigger.becomes-monstrous': whenever,
