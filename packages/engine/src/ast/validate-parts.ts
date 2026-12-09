@@ -11143,7 +11143,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         e.take?.any !== undefined &&
         (e.take.any !== true ||
           e.revealAll !== true ||
-          e.take.to !== 'battlefield' ||
+          (e.take.to !== 'battlefield' && e.take.to !== 'hand') ||
           e.take.max !== 1 ||
           e.take.all !== undefined ||
           e.take.min !== undefined ||
@@ -11154,8 +11154,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(
           out,
           `${path}.take.any`,
-          'any is true, and only for a reveal of the top (revealAll) whose cards go onto the battlefield, with max 1 and no all, min, totalManaValue, hidden or elseAnyToHand',
+          'any is true, and only for a reveal of the top (revealAll) whose cards go onto the battlefield or into the hand, with max 1 and no all, min, totalManaValue, hidden or elseAnyToHand',
         );
+      }
+      // Dihada (CR 608.2c): `moved` names the cards put into the graveyard, so there is a rest and it goes there.
+      if (e.movedIsRest !== undefined && (e.movedIsRest !== true || e.rest !== 'graveyard')) {
+        issue(out, `${path}.movedIsRest`, 'movedIsRest is true, and only with rest graveyard');
       }
       // Bounty of Skemfar (CR 701.20, 608.2d): "up to one land card ... onto the battlefield tapped and up to one Elf card ... into your hand": a second take of the revealed cards.
       if (e.take?.alsoHand !== undefined) {

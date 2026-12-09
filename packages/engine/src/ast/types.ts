@@ -6960,7 +6960,7 @@ export type Effect =
         /**
          * "You may put any number of permanent cards with mana value X or less from among them onto the battlefield" (Genesis Wave, CR 701.20, 608.2c, 202.3): the player may take any
          * number of the cards that match, up to every card looked at, whose number is not known until the effect runs (`count` may be X); `max` is 1 and unread. Only with `revealAll` and
-         * `to: 'battlefield'`, with no `all`, `min`, `totalManaValue`, `hidden` or `elseAnyToHand`.
+         * `to: 'battlefield'` or `'hand'` (Dihada), with no `all`, `min`, `totalManaValue`, `hidden` or `elseAnyToHand`.
          */
         readonly any?: true;
         /**
@@ -6977,6 +6977,11 @@ export type Effect =
        * looked at) chooses, an `arrangeCards` decision of purpose `bottom`; the order stays hidden.
        */
       readonly rest: 'bottomRandom' | 'graveyard' | 'top' | 'bottomChosen' | 'topChosen';
+      /**
+       * "Create a Treasure token for each card put into your graveyard this way" (Dihada, CR 608.2c): the effects after it read `moved` and `movedCount` as the cards the rest
+       * put into the graveyard only, not the cards taken. Only with `rest` `graveyard`.
+       */
+      readonly movedIsRest?: true;
     }
   /**
    * "Proliferate" (CR 701.34a, D-149): the controller chooses any number of permanents and/or players that have a counter, and each chosen
@@ -7919,6 +7924,8 @@ export type Trigger =
        * triggers it; a card played or cast from anywhere else does not.
        */
       readonly fromExile?: true;
+      /** "Whenever you play a legendary land or cast a legendary spell" (Shanid, Sleepers' Scourge, CR 205.4a): only a card with the supertype legendary, as it is played or cast. */
+      readonly legendary?: true;
       /**
        * "Whenever a player plays a land or casts a spell from among cards exiled with ~" (Share the Spoils, CR 305.1, 601.2a, 607.2a, 603.2): the player is the one `who` names, relative to the
        * controller of the ability (`you` when left out); `triggerPlayer` is the player who played the card. With `fromLinkedExile`, only a card played with the permission of this permanent's

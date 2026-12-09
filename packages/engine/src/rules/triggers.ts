@@ -1620,6 +1620,8 @@ function matches(
         (trigger.fromLinkedExile !== true || occ.viaLinkedExile === candidate.id) &&
         // Urianger Augurelt (CR 305.1, 601.2a): "a land from exile or a spell from exile".
         (trigger.fromExile !== true || occ.fromZone === 'exile') &&
+        // Shanid, Sleepers' Scourge (CR 205.4a): a legendary land or a legendary spell.
+        (trigger.legendary !== true || derive(state, subject).supertypes.includes('legendary')) &&
         derive(state, subject).types.length >= (trigger.minCardTypes ?? 1)
       );
     case 'castSpell':

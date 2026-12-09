@@ -5392,6 +5392,7 @@ function runEffect(
               : { kinds: effect.take.kinds, kindAt: 0, picked: [] as ObjectId[] }),
             // CR 701.20a (D-396): "Reveal the top five cards of your library" shows every one of them.
             ...(effect.revealAll === true ? { revealAll: true as const } : {}),
+            ...(effect.movedIsRest === true ? { movedIsRest: true as const } : {}),
             rest: effect.rest,
             chosen: null,
           },

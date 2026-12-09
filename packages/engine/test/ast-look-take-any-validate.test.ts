@@ -44,7 +44,7 @@ describe('lookAtTop that lets the player take any number of the cards that match
 
   test.each([
     ['a look, not a reveal', { revealAll: undefined }, { any: true }],
-    ['the hand', {}, { any: true, to: 'hand' }],
+    ['exile', {}, { any: true, to: 'exile' }],
     ['a card taken at least once', {}, { any: true, min: 1 }],
     ['a total mana value', {}, { any: true, totalManaValue: 4 }],
     ['every card at once', {}, { any: true, all: true }],
@@ -53,6 +53,26 @@ describe('lookAtTop that lets the player take any number of the cards that match
     ['a value other than true', {}, { any: false }],
   ])('is refused with %s', (_name, extra, take) => {
     expect(messages(reveal(take, extra)).join('\n')).toMatch(/any is true/);
+  });
+});
+
+describe('lookAtTop whose `moved` names the cards the rest put into the graveyard (Dihada, CR 608.2c)', () => {
+  test('is accepted with any number of cards into the hand and the rest into the graveyard', () => {
+    expect(
+      messages(reveal({ any: true, to: 'hand' }, { count: 4, movedIsRest: true }), false),
+    ).toEqual([]);
+  });
+
+  test.each([
+    ['a rest on the bottom', { rest: 'bottomRandom' }],
+    ['a value other than true', { movedIsRest: false }],
+  ])('is refused with %s', (_name, extra) => {
+    expect(
+      messages(
+        reveal({ any: true, to: 'hand' }, { count: 4, movedIsRest: true, ...extra }),
+        false,
+      ).join('\n'),
+    ).toMatch(/movedIsRest is true/);
   });
 });
 
