@@ -1828,6 +1828,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.that-players-turn': permanent(
     (e) => `Whenever an opponent draws a card, if ${e}, create a tapped Treasure token.`,
   ),
+  // O-Kagachi: the intervening "if" of a trigger about the player dealt combat damage.
+  'condition.that-player-attacked-you-last-turn': permanent(
+    (e) =>
+      `Whenever ~ deals combat damage to a player, if ${e}, exile target nonland permanent that player controls.`,
+  ),
   // Meren of Clan Nel Toth: the condition leads the sentence that returns the card chosen before it.
   'condition.that-mana-value-at-most': permanent(
     (e) =>

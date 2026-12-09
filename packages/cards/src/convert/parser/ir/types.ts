@@ -1230,6 +1230,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'subjectControllerHasMore'; readonly stat: 'lands' | 'creatures' }
     // "it isn't that player's turn" (Tataru Taru, CR 603.4, 500.1): the player the event of a trigger is about is (or, negated, is not) the active player
     | { readonly kind: 'thatPlayersTurn'; readonly negated: boolean }
+    // "that player attacked you during their last turn" (O-Kagachi, CR 508.6, 603.4): the player the event of a trigger is about declared attackers at the controller in their last turn
+    | { readonly kind: 'thatPlayerAttackedYouLastTurn'; readonly negated: boolean }
     // "that creature was dealt excess damage this turn" (Overclocked Electromancer, CR 120.10, 603.4): the creature the combat damage of the trigger was dealt to
     | { readonly kind: 'damagedDealtExcessThisTurn' }
     // "~ is paired with another creature" (D-286, CR 702.95b): the permanent the ability is on is paired

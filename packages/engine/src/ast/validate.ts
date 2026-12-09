@@ -3344,6 +3344,16 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           );
         }
         if (
+          conditionHas(a.interveningIf, 'triggerPlayerAttackedYouLastTurn') &&
+          !triggerHasPlayer(a.trigger)
+        ) {
+          issue(
+            out,
+            `${path}.interveningIf`,
+            'triggerPlayerAttackedYouLastTurn reads the player the event is about: it needs a trigger whose event is about a player',
+          );
+        }
+        if (
           conditionHas(a.interveningIf, 'ringBearerChosen') &&
           a.trigger?.kind !== 'ringTempted'
         ) {

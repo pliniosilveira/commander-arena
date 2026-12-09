@@ -802,6 +802,7 @@ describe('unmatched abilities', () => {
       'condition.that-player-more-lands',
       'condition.opponents-control-at-least',
       'condition.that-players-turn',
+      'condition.that-player-attacked-you-last-turn',
       'condition.you-dont-put-it-onto-battlefield',
       'condition.if-you-dont',
       'condition.if-you-cant',

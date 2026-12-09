@@ -9878,6 +9878,13 @@ export type Condition =
    */
   | { readonly kind: 'triggerPlayerTurn' }
   /**
+   * "If that player attacked you during their last turn" (O-Kagachi, Vengeful Kami; CR 508.6, 603.4): the player the event of the trigger is about (`triggerPlayer`) declared attackers
+   * attacking the controller of this ability as a player during the last turn that player took (`GameState.attackedLastTurn`; an attack on a planeswalker or a battle is not one on a
+   * player). Read as the ability triggers and again as it resolves (an intervening "if"), so the player stays on the stack with the ability. Only the intervening "if" of a trigger whose
+   * event is about a player; fails when there is none.
+   */
+  | { readonly kind: 'triggerPlayerAttackedYouLastTurn' }
+  /**
    * "If the player is your opponent" (Fevered Visions; CR 603.2b, 102.2, 608.2c): the player the event of the trigger is about (`triggerPlayer`: the active player of a step
    * trigger, the player who drew, ...) is an opponent of the controller of the ability, as the instruction comes up. False when there is no such player. Only in a `conditional`
    * effect of a triggered ability whose event is about a player, not an intervening "if" (which would read the player as the ability triggers).

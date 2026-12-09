@@ -5536,6 +5536,7 @@ export function checkCondition(
       }
       break;
     case 'triggerPlayerTurn':
+    case 'triggerPlayerAttackedYouLastTurn':
       // Where it may stand (an intervening "if" of a trigger whose event is about a player) is checked with the trigger (validate.ts).
       break;
     case 'triggerPlayerStat':
