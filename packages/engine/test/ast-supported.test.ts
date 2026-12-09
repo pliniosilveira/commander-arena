@@ -113,6 +113,7 @@ const EXECUTABLE_KEYWORDS = [
   'storm', // scenario-xx-storm
   'gravestorm', // convert-grammar-engine-issue58-d
   'replicate', // scenario-xx-replicate
+  'squad', // convert-grammar-engine-klingon-fury
   'gift', // scenario-xx-gift
   'livingWeapon', // scenario-xx-living-weapon
   'jobSelect', // convert-grammar-engine-p49 (Job select, D-206)
@@ -267,6 +268,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   storm: { kind: 'storm' },
   gravestorm: { kind: 'gravestorm' },
   replicate: { kind: 'replicate', cost: [{ kind: 'mana', symbols: ['R'] }] },
+  squad: { kind: 'squad', cost: [{ kind: 'mana', symbols: ['2'] }] },
   gift: { kind: 'gift', gift: 'card' },
   livingWeapon: { kind: 'livingWeapon' },
   jobSelect: { kind: 'jobSelect' },

@@ -507,6 +507,7 @@ export function checkCastFace(
       | 'multikicker'
       | 'buyback'
       | 'offspring'
+      | 'squad'
       | 'retrace'
       | 'rebound'
       | 'cipher'
@@ -577,6 +578,20 @@ export function checkCastFace(
     (mentionsKind(abilities, 'offspringPaid') || mentionsKind(spell, 'offspringPaid'))
   ) {
     issue(out, path, 'offspringPaid needs an offspring ability (CR 702.175a)');
+  }
+  // CR 702.157a: squad is on a creature card, whose enters trigger it is (a permanent spell that is not a creature has no copy to make of a creature).
+  if (has('squad') && !face.types.includes('creature')) {
+    issue(out, `${path}.abilities`, 'squad is on a creature card (CR 702.157a)');
+  }
+  // CR 702.157a: "if its squad cost was paid" and "for each time its squad cost was paid" belong to the keyword's own trigger.
+  if (
+    !has('squad') &&
+    (mentionsKind(abilities, 'squadPaid') ||
+      mentionsKind(spell, 'squadPaid') ||
+      mentionsKind(abilities, 'timesSquadPaid') ||
+      mentionsKind(spell, 'timesSquadPaid'))
+  ) {
+    issue(out, path, 'squadPaid and timesSquadPaid need a squad ability (CR 702.157a)');
   }
   // CR 702.88a: "Rebound appears on some instants and sorceries".
   if (has('rebound') && !face.types.includes('instant') && !face.types.includes('sorcery')) {

@@ -264,6 +264,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.aura-becomes-attached': whenever,
   'keyword.replicate': asIs,
   'keyword.replicate-tap': asIs,
+  'keyword.squad': asIs,
   'keyword.ward': asIs,
   'keyword.crew': asIs,
   'keyword.station': asIs,

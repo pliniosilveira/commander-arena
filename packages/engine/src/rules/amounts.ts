@@ -20,7 +20,7 @@ import { derive } from './derive';
 import { commandersCastCount, commandersManaValue } from './derive-count';
 import { devotionOf } from './devotion';
 import { energyPaidOrLostThisTurn } from './energy';
-import { timesKickedOf } from './kicks';
+import { squadsPaidOf, timesKickedOf } from './kicks';
 import { manaSpentOf } from './mana-spent';
 import { manaValueOfCost } from './mana-value';
 import { partySizeOf } from './party';
@@ -563,6 +563,10 @@ export function amountOf(
   if (amount.kind === 'triggerSpellX') {
     const spell = ctx.triggerSubject === undefined ? null : objectOrLki(state, ctx.triggerSubject);
     return spell?.stack?.x ?? 0;
+  }
+  // CR 702.157a: "for each time its squad cost was paid": the source's own count, or what its last-known information says.
+  if (amount.kind === 'timesSquadPaid') {
+    return ctx.source === null ? 0 : squadsPaidOf(objectOrLki(state, ctx.source));
   }
   // D-110: "for each time it was kicked": the source's own count, or what its last-known information says.
   if (amount.kind === 'timesKicked') {

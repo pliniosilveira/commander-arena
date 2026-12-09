@@ -287,6 +287,11 @@ export interface GameObject {
    */
   readonly offspringPaid?: true;
   /**
+   * How many times the squad cost of the spell the permanent came from was paid (CR 702.157a), at least 1 when present: "when this creature enters, if its squad cost was paid" and
+   * "for each time its squad cost was paid" read it, from last-known information once the permanent has left. The spell kept the count as `StackData.replicated`. Absent otherwise.
+   */
+  readonly squads?: number;
+  /**
    * True for a permanent that came from a spell whose offspring cost was paid when the cost was one a static ability gave the spell (`grantKeywordToSpells` of `offspring`;
    * `StackData.offspringGranted`): its face has no offspring ability, so the permanent has the trigger that makes the token itself (`rules/derive.ts`). Absent otherwise.
    */

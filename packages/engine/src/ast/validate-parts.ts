@@ -3784,6 +3784,8 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
     case 'timesKicked':
       // D-110: the card must have a kicker or multikicker (`checkCastFace`).
       break;
+    case 'timesSquadPaid': // CR 702.157a: the face must have the Squad keyword (`checkCastFace`)
+      break;
     case 'manaSpent':
       // D-183: the spell that is the source of "When you cast this spell" paid for itself; nothing else has mana spent to cast it to read.
       if (a.of !== undefined) {
@@ -5329,6 +5331,7 @@ export function checkCondition(
       break;
     case 'giftPromised': // D-135: the face must have the Gift keyword (`checkCastFace`)
     case 'offspringPaid': // CR 702.175a: the face must have the Offspring keyword (`checkCastFace`)
+    case 'squadPaid': // CR 702.157a: the face must have the Squad keyword (`checkCastFace`)
       break;
     case 'lifeTotal':
       if (c.player !== undefined && c.player !== 'opponent') {

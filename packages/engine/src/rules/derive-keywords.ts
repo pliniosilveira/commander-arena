@@ -937,6 +937,23 @@ export const OFFSPRING_ABILITY: Ability = {
   },
 };
 
+/**
+ * CR 702.157a (Squad), the trigger half: "When this creature enters, if its squad cost was paid, create a token that's a copy of it for each time its squad cost was paid." The
+ * condition is checked as it triggers and as it resolves (CR 603.4) and the permanent remembers the count (`GameObject.squads`). The tokens copy the copiable values of the
+ * permanent (CR 707.2), from its last-known information when it has left (CR 608.2h), and enter together (CR 111.2); they were not cast, so they pay no squad cost. The cost half is
+ * asked as the spell is cast, with Replicate's count (`rules/cast.ts`).
+ */
+export const SQUAD_ABILITY: Ability = {
+  kind: 'triggered',
+  trigger: { kind: 'entersBattlefield', what: { kind: 'this' } },
+  interveningIf: { kind: 'squadPaid' },
+  effect: {
+    kind: 'createToken',
+    token: { kind: 'copyOf', object: { kind: 'this' } },
+    count: { kind: 'timesSquadPaid' },
+  },
+};
+
 /** CR 702.92a: the token of Living weapon, "a 0/0 black Phyrexian Germ creature token". */
 const GERM_TOKEN: TokenDefinition = {
   name: 'Phyrexian Germ',
@@ -1197,6 +1214,8 @@ export function expansionOf(ability: Ability): Ability[] {
       return [giftAbility(ability.keyword.gift)];
     case 'offspring':
       return [OFFSPRING_ABILITY];
+    case 'squad':
+      return [SQUAD_ABILITY];
     case 'livingWeapon':
       return [LIVING_WEAPON_ABILITY];
     case 'jobSelect':

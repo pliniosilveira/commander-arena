@@ -179,3 +179,44 @@ describe('World at War: "After the second main phase this turn, there\'s an addi
     ]);
   });
 });
+
+describe('Imperial Hullbreachers: "Squad {2}" (CR 702.157a)', () => {
+  const SHIP = parsed('SYNTHETIC Squad Ship', 'Creature — Spacecraft', 'Squad {2}', {
+    manaCost: '{1}{R}',
+    power: '2',
+    toughness: '2',
+    colors: ['R'],
+  });
+  const build = () =>
+    scenario()
+      .define(SHIP)
+      .seat(0)
+      .battlefield('Mountain', 'Mountain', 'Mountain', 'Mountain', 'Mountain', 'Mountain')
+      .hand(SHIP.name)
+      .library(...FILLER)
+      .seat(1)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+  const ships = (g: ReturnType<typeof build>) =>
+    Object.values(g.state.objects).filter(
+      (o) => o.zone === 'battlefield' && o.token !== null && o.token !== undefined,
+    ).length;
+
+  test('paying the squad cost twice makes two token copies when it enters', () => {
+    const g = build();
+    g.act(0).cast(SHIP.name, { replicas: 2, pay: true });
+    g.passAll();
+    g.passAll();
+    expect(ships(g)).toBe(2);
+    g.expect.invariants();
+  });
+
+  test('paying it no times makes no copies', () => {
+    const g = build();
+    g.act(0).cast(SHIP.name, { replicas: 0, pay: true });
+    g.passAll();
+    g.passAll();
+    expect(ships(g)).toBe(0);
+  });
+});

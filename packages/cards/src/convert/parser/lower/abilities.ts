@@ -86,6 +86,7 @@ const KEYWORD_RULE = {
   escalate: 'keyword.escalate',
   buyback: 'keyword.buyback',
   offspring: 'keyword.offspring',
+  squad: 'keyword.squad',
   plot: 'keyword.plot',
   ninjutsu: 'keyword.ninjutsu',
   transmute: 'keyword.transmute',
@@ -110,6 +111,7 @@ type CostedKeyword =
   | 'escalate'
   | 'buyback'
   | 'offspring'
+  | 'squad'
   | 'plot'
   | 'ninjutsu'
   | 'transmute';
@@ -326,6 +328,7 @@ function lowerCostedKeyword(
     name === 'cumulativeUpkeep' ||
     name === 'buyback' ||
     name === 'offspring' ||
+    name === 'squad' ||
     name === 'plot' ||
     name === 'ninjutsu' ||
     name === 'transmute'
@@ -792,6 +795,7 @@ export function lowerKeyword(
     ability.name === 'escalate' ||
     ability.name === 'buyback' ||
     ability.name === 'offspring' ||
+    ability.name === 'squad' ||
     ability.name === 'plot' ||
     ability.name === 'ninjutsu' ||
     ability.name === 'transmute' ||
@@ -1965,6 +1969,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:replicate',
   'keyword:buyback',
   'keyword:offspring',
+  'keyword:squad',
   'keyword:plot',
   'keyword:ninjutsu',
   'keyword:transmute',

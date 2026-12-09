@@ -1223,6 +1223,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'buyback',
     // CR 702.175a: Offspring.
     'offspring',
+    // CR 702.157a: Squad.
+    'squad',
     'gravestorm',
     // CR 702.88a: Rebound.
     'rebound',
@@ -2042,6 +2044,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'giftPromised',
     // CR 702.175a: "if its offspring cost was paid".
     'offspringPaid',
+    // CR 702.157a: "if its squad cost was paid".
+    'squadPaid',
     'opponentControlsAtLeast',
     // CR 109.4 (Hagra Mauling): "if an opponent controls no basic lands".
     'opponentControlsNone',
@@ -2406,6 +2410,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'poisonShortfall',
     'countOf',
     'timesKicked',
+    // CR 702.157a: "for each time its squad cost was paid".
+    'timesSquadPaid',
     // D-183: "the amount of mana spent to cast it".
     'manaSpent',
     'times',
@@ -3726,6 +3732,8 @@ export const CONDITION_KINDS = [
   'giftPromised',
   /** "If its offspring cost was paid" (CR 702.175a): the engine's `offspringPaid`. */
   'offspringPaid',
+  /** "If its squad cost was paid" (CR 702.157a): the engine's `squadPaid`. */
+  'squadPaid',
   /** "If an opponent controls four or more nonbasic lands" (D-135): the engine's `opponentControlsAtLeast`. */
   'opponentControlsAtLeast',
   /** "If an opponent controls no basic lands" (CR 109.4): the engine's `opponentControlsNone`. */
@@ -4165,6 +4173,8 @@ export const AMOUNT_KINDS = [
   'countOf',
   /** "For each time it was kicked" (CR 702.33c): the engine's `timesKicked`. */
   'timesKicked',
+  /** "For each time its squad cost was paid" (CR 702.157a): the engine's `timesSquadPaid`. */
+  'timesSquadPaid',
   /** "The amount of mana spent to cast it", "for each mana from an artifact source spent to cast it" (CR 601.2h, D-183): the engine's `manaSpent`. */
   'manaSpent',
   /** "The total life lost this way" (CR 702.101a, D-120): the engine's `lifeLostThisWay`. */
@@ -5011,6 +5021,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   kicker: true,
   buyback: true,
   offspring: true,
+  squad: true,
   flashback: true,
   prowess: true,
   ward: true,

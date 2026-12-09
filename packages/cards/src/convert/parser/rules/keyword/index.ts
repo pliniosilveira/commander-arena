@@ -30,6 +30,7 @@ import { PLOT_KEYWORD_RULES } from './plot';
 import { protectionKeyword } from './protection';
 import { simpleKeyword } from './simple';
 import { SPEED_KEYWORD_RULES } from './speed';
+import { SQUAD_KEYWORD_RULES } from './squad';
 import { STATION_KEYWORD_RULES } from './station';
 import { TRANSMUTE_KEYWORD_RULES } from './transmute';
 import { TYPECYCLING_RULES } from './typecycling';
@@ -498,6 +499,7 @@ export const KEYWORD_RULES = [
   ...GALADRIEL_G3_KEYWORD_RULES,
   // Animated Army deck (issue 110): "Offspring {1}".
   ...OFFSPRING_KEYWORD_RULES,
+  ...SQUAD_KEYWORD_RULES,
   // Mind Flayarrrs deck, group 8: "Replicate—Tap an untapped Horror you control."
   ...MIND_FLAYARRRS_G8_KEYWORD_RULES,
   // CR 702.170a (Plot): "Plot {3}{U}".
