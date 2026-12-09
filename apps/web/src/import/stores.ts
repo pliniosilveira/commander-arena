@@ -150,6 +150,19 @@ export class KvDeckStore implements DeckStoreApi {
     await this.kv.delete(overrideKey(preconId));
   }
 
+  /** Every record, saved decks and edited precons: what the account sync compares (`src/account/`). */
+  async all(): Promise<readonly SavedDeck[]> {
+    return this.records();
+  }
+
+  /**
+   * Writes a record as another device saved it (`src/account/`), id and time included. Its picture links are kept for the printings
+   * its text still names.
+   */
+  async putSynced(record: SavedDeck): Promise<void> {
+    await this.kv.put(record.id, withArt(record, (await this.kv.get(record.id))?.printingArt));
+  }
+
   private async records(): Promise<SavedDeck[]> {
     const decks = await this.kv.values();
     return decks.sort((a, b) => compareText(b.savedAt, a.savedAt) || compareText(a.id, b.id));

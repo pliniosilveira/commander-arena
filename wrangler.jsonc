@@ -5,7 +5,22 @@
   // Preview command: npx wrangler versions upload
   "name": "commander-arena",
   "compatibility_date": "2026-10-01",
-  // The one server route: Archidekt deck import (issue 308, apps/web/worker). Files of the build are served before it runs.
+  // The server routes: Archidekt deck import (issue 308) and the optional accounts (SPEC 4.4), in apps/web/worker. Files of the
+  // build are served before it runs.
   "main": "./apps/web/worker/index.ts",
-  "assets": { "directory": "./apps/web/dist", "binding": "ASSETS" }
+  "assets": { "directory": "./apps/web/dist", "binding": "ASSETS" },
+  // Sign-in works only on this origin: the providers accept only the redirect addresses registered with them, so preview
+  // versions, on hosts of their own, show no sign-in. For `wrangler dev`, set AUTH_ORIGIN=http://localhost:8787 in `.dev.vars`.
+  // The client ids and secrets are not here: `npx wrangler secret put GOOGLE_CLIENT_ID` (and GOOGLE_CLIENT_SECRET,
+  // DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET).
+  "vars": { "AUTH_ORIGIN": "https://commander-arena.plinio89s.workers.dev" },
+  // The accounts' database. `database_id` is printed by `npx wrangler d1 create commander-arena`.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "commander-arena",
+      "database_id": "REPLACE-WITH-THE-ID-FROM-wrangler-d1-create",
+      "migrations_dir": "apps/web/worker/migrations"
+    }
+  ]
 }
