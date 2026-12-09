@@ -1,7 +1,16 @@
 /**
  * Effect rules of the Vraska deck (stage P50, D-207): "remove all counters from it" (CR 122.1, 122.2).
  */
-import { fail, literal, map, optional, type Parser, pattern, sequence } from '../../combinators';
+import {
+  choice,
+  fail,
+  literal,
+  map,
+  optional,
+  type Parser,
+  pattern,
+  sequence,
+} from '../../combinators';
 import type {
   IrAmount,
   IrClause,
@@ -391,13 +400,18 @@ export const EFFECT_COUNTERS_IF_IT_IS = defineRule<Clauses>({
 export const EFFECT_CONNIVE = defineRule<Clauses>({
   id: 'effect.connive',
   family: 'effect',
-  leading: ['up', 'target', '~', 'it', 'that'],
+  leading: ['up', 'target', '~', 'it', 'that', 'he', 'she', 'have'],
   cites: ['CR 701.50a (Connive)', 'CR 701.50f (Connive)', 'CR 121.1 (Drawing a Card)'],
   examples: [
     'up to one target creature you control connives',
     'target creature you control connives',
     '~ connives',
     'it connives',
+    'he connives',
+    'she connives',
+    'have it connive',
+    'have ~ connive',
+    'have target creature you control connive',
   ],
   rejects: [
     'connives',
@@ -407,14 +421,31 @@ export const EFFECT_CONNIVE = defineRule<Clauses>({
     'target player connives',
     'target creature you control connives and draws a card',
     'you connive',
+    'have it connives',
+    'have each creature you control connive',
+    'have it connive 2',
   ],
   parse: single(
     'effect.connive',
-    sequence(
-      operands(['noun.self', 'noun.it', 'noun.target-permanent'], 'effect.connive'),
-      pattern(/ connives(?![\p{L}\p{N}])/iu),
+    choice(
+      map(
+        sequence(
+          operands(['noun.self', 'noun.it', 'noun.he', 'noun.target-permanent'], 'effect.connive'),
+          pattern(/ connives(?![\p{L}\p{N}])/iu),
+        ),
+        ([objects]) => objects,
+      ),
+      // Baron Strucker (CR 701.50a): "you may have it connive" names the permanent the same way.
+      map(
+        sequence(
+          literal('have '),
+          operands(['noun.self', 'noun.it', 'noun.he', 'noun.target-permanent'], 'effect.connive'),
+          pattern(/ connive(?![\p{L}\p{N}])(?! \d)/iu),
+        ),
+        ([, objects]) => objects,
+      ),
     ),
-    ([objects]) => ({ verb: 'connive', args: { objects } }),
+    (objects) => ({ verb: 'connive', args: { objects } }),
   ),
 });
 

@@ -4,9 +4,10 @@
  * exception is part of the copiable values of the copy; CR 205.4a: legendary is a supertype; CR 707.9a: the abilities it has besides the copied ones). The engine's `createToken` of a
  * `copyOf` with `notLegendary`, `addSubtypes`, `addTypes` and `abilities`. Read apart from `token.copy-not-legendary` (a loyalty) and `token.copy-except-additive` (a power and toughness).
  */
-import { literal, map, pattern, satisfy, sequence } from '../../combinators';
+import { choice, literal, map, optional, pattern, satisfy, sequence } from '../../combinators';
 import type { IrAmount, IrNoun, IrToken } from '../../ir/types';
 import { KEYWORD_WORDS } from '../keyword/list';
+import { CREATURE_TYPES } from '../noun/creature-types';
 import { defineRule, family, node, spanned } from '../registry';
 
 type Bare = Omit<IrToken, 'span' | 'rule'>;
@@ -76,4 +77,77 @@ export const TOKEN_COPY_NOT_LEGENDARY_ADDS_TYPES = defineRule<IrToken>({
   ),
 });
 
-export const SEEK_OUT_TOKEN_RULES = [TOKEN_COPY_NOT_LEGENDARY_ADDS_TYPES];
+/**
+ * `token.copy-not-legendary-adds-subtype`: "a tapped and attacking token that's a copy of another target Villain you control, except it isn't legendary and it's an Illusion in addition to
+ * its other types" (Loki, the Deceiver; CR 707.9b: an exception is part of the copiable values of the copy; CR 205.4a: legendary is a supertype; CR 205.3m: the creature types the copy has
+ * besides the ones it copies; CR 508.4, 110.5b: tapped and attacking). The engine's `createToken` of a `copyOf` with `notLegendary` and `addSubtypes`. Not read: another exception, a word
+ * that is not a creature type, no "in addition to its other types", several tokens.
+ */
+export const TOKEN_COPY_NOT_LEGENDARY_ADDS_SUBTYPE = defineRule<IrToken>({
+  id: 'token.copy-not-legendary-adds-subtype',
+  family: 'token',
+  leading: [],
+  cites: [
+    'CR 707.9b (Copying Objects)',
+    'CR 707.2 (Copying Objects)',
+    'CR 205.4a (Supertypes)',
+    'CR 111.4 (Tokens)',
+    'CR 508.4 (Declare Attackers Step)',
+  ],
+  examples: [
+    'a tapped and attacking token that’s a copy of another target Villain you control, except it isn’t legendary and it’s an Illusion in addition to its other types',
+    "a token that's a copy of target creature you control, except it isn't legendary and it's a Spirit in addition to its other types",
+    'a tapped token that’s a copy of ~, except it isn’t legendary and it’s an Elf Warrior in addition to its other types',
+  ],
+  rejects: [
+    'a tapped and attacking token that’s a copy of another target Villain you control, except it isn’t legendary',
+    'a tapped and attacking token that’s a copy of another target Villain you control, except it isn’t legendary and it’s an Illusion',
+    'a tapped and attacking token that’s a copy of another target Villain you control, except it’s legendary and it’s an Illusion in addition to its other types',
+    'a tapped and attacking token that’s a copy of another target Villain you control, except it isn’t legendary and it’s an illusion in addition to its other types',
+    'a tapped and attacking token that’s a copy of another target Villain you control, except it isn’t legendary and it’s an artifact in addition to its other types',
+    'a tapped and attacking token that’s a copy of another target Villain you control, except it isn’t legendary and it’s an Illusion in addition to its other types and has haste',
+    'two tapped and attacking tokens that are copies of another target Villain you control, except they aren’t legendary and they’re Illusions in addition to their other types',
+    'a tapped and attacking token that’s a copy of those creatures, except it isn’t legendary and it’s an Illusion in addition to its other types',
+  ],
+  parse: node<Bare, IrToken>(
+    'token.copy-not-legendary-adds-subtype',
+    map(
+      sequence(
+        map(
+          spanned(pattern(/an? /i)),
+          ({ span }): IrAmount => ({ kind: 'number', value: 1, span }),
+        ),
+        optional(choice(literal('tapped and attacking '), literal('tapped ')), null),
+        pattern(/token that['’]s a copy of /i),
+        COPY_SOURCE,
+        satisfy(
+          map(
+            pattern(
+              /, except it isn['’]t legendary and it['’]s an? ([A-Z][a-z]+(?: [A-Z][a-z]+)*) in addition to its other types(?![\p{L}\p{N}])(?!\s+and(?![\p{L}\p{N}]))/u,
+            ),
+            (m) => (m[1] ?? '').split(' '),
+          ),
+          (types) => types.every((t) => CREATURE_TYPES.has(t)),
+        ),
+      ),
+      ([count, tapped, , copyOf, subtypes]): Bare => ({
+        kind: 'token',
+        copyOf,
+        count,
+        ...(tapped === null
+          ? {}
+          : tapped === 'tapped and attacking '
+            ? { tappedAndAttacking: true as const }
+            : { tapped: true as const }),
+        copyNotLegendary: true,
+        copyAddsSubtypes: subtypes,
+      }),
+    ),
+    (b) => b,
+  ),
+});
+
+export const SEEK_OUT_TOKEN_RULES = [
+  TOKEN_COPY_NOT_LEGENDARY_ADDS_TYPES,
+  TOKEN_COPY_NOT_LEGENDARY_ADDS_SUBTYPE,
+];

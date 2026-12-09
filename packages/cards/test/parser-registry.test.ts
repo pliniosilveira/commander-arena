@@ -235,6 +235,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.impending': asIs,
   'keyword.blitz': asIs,
   'keyword.blitz-discard': asIs,
+  'keyword.mayhem': asIs,
   'static.eminence-cost-reduction': asIs,
   'static.each-spell-cost-reduction': asIs,
   // Stage P25: Echo and Cumulative upkeep are lines of their own.
@@ -673,6 +674,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'amount.for-each-experience-counter': spell((e) => `Draw a card ${e}.`),
   'amount.for-each-card-drawn': spell((e) => `Draw a card ${e}.`),
+  'amount.for-each-card-discarded': spell((e) => `Draw a card ${e}.`),
   'amount.for-each-spell-cast': spell((e) => `Draw a card ${e}.`),
   'amount.for-each-opponent-dealt-damage': permanent(
     (e) =>
@@ -893,6 +895,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'cost.return-to-hand': permanent((e) => `{U}, ${e}: Draw a card.`),
   'cost.exile-face-down-permanent': permanent((e) => `{U}, ${e}: Draw a card.`),
   'trigger.combat-damage-batch': whenever,
+  'trigger.combat-damage-batch-goaded': whenever,
   'trigger.damage-batch': whenever,
   'trigger.tapped-for-mana': whenever,
   'trigger.taps-for-mana': whenever,
@@ -1140,6 +1143,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Issue 103 (Deceptive Frostkite).
   'replacement.enters-as-copy-except': asIs,
   'replacement.enters-as-copy-extra-counters': asIs,
+  'replacement.enters-as-copy-keep-name': asIs,
   'replacement.enters-as-copy-except-quoted': asIs,
   // Dungeons of Death deck (issue 184, Phantasmal Image).
   'replacement.enters-as-copy-except-type-quoted': asIs,
@@ -1322,6 +1326,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Whenever ~ deals combat damage to a creature, if ${e}, you get {E}.`,
   ),
   // Blaster Hulk (issue 114): the targets of a divided damage, none to that many of any kind.
+  // Batroc the Leaper (issue 83): the recipients of damage "to each of up to X targets", X being the number of times it was kicked.
+  'noun.each-of-up-to-x-targets': permanent(
+    (e) =>
+      `When ~ enters, it deals damage equal to its power to ${e}, where X is the number of times it was kicked.`,
+  ),
   'noun.up-to-n-targets-bare': spell((e) => `~ deals 8 damage divided as you choose among ${e}.`),
   'condition.that-spells-stat': permanent(
     (e) => `Whenever you cast a creature spell, if ${e}, you gain 1 life.`,
@@ -1335,6 +1344,15 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'modal.choose-random': permanent(
     (e) => `At the beginning of your end step, ${e}\n• Draw a card.\n• You gain 1 life.`,
+  ),
+  // Doom Prevails deck, group misc2 (Typhoid Mary, Fractured; Archnemesis; Stilt-Man, Towering Terror).
+  'modal.choose-random-unless-discarded': permanent(
+    (e) => `At the beginning of your end step, ${e}\n• Draw a card.\n• You gain 1 life.`,
+  ),
+  'trigger.you-attack-enchanted-player': whenever,
+  'effect.gains-cant-be-sacrificed': permanent(
+    (e) =>
+      `Whenever one or more Villains you control deal combat damage to a player, gain control of target noncreature, nonland permanent that player controls until the end of your next turn. ${cap(e)}.`,
   ),
   // Scriv, the Obligator (CR 303.4f): an Aura token created attached to a target, and the "it's attacking one of your opponents" condition.
   'token.aura': permanent(
@@ -1492,6 +1510,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.final-chapter-resolves': whenever,
   'trigger.explores': whenever,
   'trigger.fights': whenever,
+  'trigger.connives': whenever,
   'amount.cards-in-hand-of-that-player': permanent(
     (e) => `At the beginning of each end step, ~ deals damage to each opponent ${e}.`,
   ),
@@ -1570,6 +1589,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.transmute': asIs,
   'token.copy-not-legendary': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary-adds-types': permanent((e) => `When ~ enters, create ${e}.`),
+  'token.copy-not-legendary-adds-subtype': permanent((e) => `When ~ enters, create ${e}.`),
   'noun.target-activated-or-triggered-ability': spell((e) => `Counter ${e}.`),
   'noun.target-ability-from-source': spell((e) => `Counter ${e}.`),
   'noun.all-abilities': spell((e) => `Counter ${e}.`),
@@ -1603,6 +1623,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.graveyard-cards-have-flashback': asIs,
   'static.cards-have-keyword-from-mana-cost': asIs,
   'static.graveyard-cards-have-encore-mana-cost': asIs,
+  'static.nonland-cards-in-hand-have-miracle-cost': asIs,
   'static.subtype-cards-have-retrace': asIs,
   'static.subtype-cards-have-madness': asIs,
   'condition.resolved-times': permanent(
@@ -2672,6 +2693,14 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Avengers Assemble deck (mana costs): the cost conditions of Avenge and Heroic Return, and the counters of the Hero a spell returns.
   'condition.player-attacked-you-last-turn': permanent((e) => `~ costs {2} less to cast if ${e}.`),
   'condition.creature-attacking-you': permanent((e) => `~ costs {2} less to cast if ${e}.`),
+  // Doom Prevails deck, group exileplay (Helmut Zemo, Superior Foes of Spider-Man).
+  'condition.if-you-cast-this-way': permanent(
+    (e) =>
+      `Whenever ~ attacks, you may cast target instant or sorcery card from your graveyard. If ${e}, put a +1/+1 counter on ~.`,
+  ),
+  'effect.may-exile-top-play-until-another': permanent(
+    (e) => `Whenever you cast a spell with mana value 4 or greater, ${e}.`,
+  ),
   'effect.if-type-enters-with-additional-counters': spell(
     (e) => `Return target creature card from your graveyard to the battlefield. ${cap(e)}.`,
   ),

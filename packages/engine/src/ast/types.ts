@@ -611,6 +611,13 @@ export type Amount =
    */
   | { readonly kind: 'cardsDrawnThisTurn' }
   /**
+   * "For each card you've discarded this turn" (Living Laser; CR 701.9a, 608.2h): the number of cards the controller of the spell or ability has discarded this turn
+   * (`TurnLog.discards`: every discard counts, a card exiled by madness, CR 702.35a, included; a card put into a graveyard any other way does not), counted as the instruction
+   * runs, so a card discarded by an earlier instruction of the same resolution counts. Not valid in a static ability, a trigger's subject or a characteristic-defining ability:
+   * nothing refreshes a layer effect when a card is discarded.
+   */
+  | { readonly kind: 'cardsDiscardedThisTurn' }
+  /**
    * "For each creature that attacked this turn" (Rowdy Research; CR 508.1, 601.2f): the number of different creatures that were declared as attackers this turn by any player, in any combat
    * phase (a creature that attacked twice counts once; one put onto the battlefield attacking was never declared, CR 508.4; one that has since left the battlefield still counts), read from
    * `TurnLog.attackedWith`. Read as the amount is evaluated (a cost reduction reads it as the cost is determined). Not for a static ability's power or toughness.
@@ -4904,6 +4911,11 @@ export type Effect =
        * other than the one the filter matched go to the bottom of that player's library in an order the seeded generator makes, and only the matching cards are what `moved` names afterwards.
        */
       readonly restToBottom?: true;
+      /**
+       * "Exile cards from the top of your library until you exile a nonland card. Put two time counters on that card." (Kang Prime, CR 701.13, 608.2c): the cards that were not the one the filter
+       * matched stay in exile, and only the matching card is what `moved` names afterwards ("that card"). Not with `outcome` or `restToBottom`.
+       */
+      readonly onlyFound?: true;
     }
   /**
    * "Target opponent chooses X cards from their hand. Look at those cards." and "Look at that player's hand." (Extract Brain, Silent-Blade Oni; CR 608.2d, 402.3): `player` names one
@@ -6234,8 +6246,10 @@ export type Effect =
        * `untilYourNextTurn` (issue 145, Song of Freyalise, CR 611.2a, 500.1): "Until your next turn, creatures you control gain \"{T}: Add one mana of any color.\"": the permanents
        * `objects` names as the effect resolves (CR 611.2c) have the abilities until the next turn of the controller of the effect begins (the turn it resolves in not counted).
        * Only an activated, triggered or mana ability, as for `untilEndOfTurn`.
+       * `untilEndOfYourNextTurn` (Stilt-Man, Towering Terror, CR 611.2a, 500.1, 514.2): "It gains \"This permanent can't be sacrificed\" until the end of your next turn": the static ability
+       * `cantBeSacrificed` only, which lasts through the end of the next turn of the controller of the effect that comes after this moment (as `gainControl`'s duration of that name).
        */
-      readonly duration: 'untilEndOfTurn' | 'untilYourNextTurn' | 'permanent';
+      readonly duration: 'untilEndOfTurn' | 'untilYourNextTurn' | 'untilEndOfYourNextTurn' | 'permanent';
     }
   /**
    * "Target creature gains flying until end of turn": layer 6 (CR 613.1f), a keyword without parameters. D-451 (CR 702.16): or a protection, from named colors
@@ -7716,6 +7730,17 @@ export type Effect =
       readonly other?: true;
     }
   /**
+   * "Whenever a player attacks you, you may attach this Aura to that player" (Archnemesis, CR 303.4m, 701.3, 303.4c, 702.16c): `object`, an Aura that enchants a player, becomes attached to the
+   * first player `player` names as the effect runs, when it could enchant that player (its enchant restriction, protection and hexproof-like rules for the controller of the effect); one it
+   * cannot enchant, a player already enchanted, a player who has left the game or an object that is not an Aura on the battlefield does nothing. Only for an Aura that enchants a player
+   * (`validateCard`). It was done (for "if you do") when the Aura moved.
+   */
+  | {
+      readonly kind: 'attachToPlayer';
+      readonly object: ObjectRef;
+      readonly player: PlayerSelector;
+    }
+  /**
    * An instruction that depends on the game as it is when the instruction runs (CR 608.2c: "If
    * [condition], [effect]. Otherwise, [else]"): `condition` is checked at that moment, not when the
    * spell or ability was put on the stack, and `effect` runs if it holds, else `else` (when there is
@@ -8574,6 +8599,12 @@ export type Trigger =
       readonly what: TriggerSubject;
       readonly revealed?: 'land' | 'nonland';
     }
+  /**
+   * "Whenever a creature you control connives" (CR 701.50f, 701.50e, 603.2): a permanent connived (the event `connived`), once for each time, after the process of CR 701.50a is complete
+   * (the draw, the discard and the counter), even if some or all of its actions were impossible. It triggers also when the permanent has left the battlefield before the effect told it
+   * to connive (CR 701.50b: it is read as it was). `triggerSubject` is the conniving permanent.
+   */
+  | { readonly kind: 'connives'; readonly what: TriggerSubject }
   /**
    * "Whenever a permanent you control is turned face up", "When this creature is turned face up", "Whenever you turn a permanent face up" (CR 701.40b, 708.8, 603.2, 116.2b): a face-down
    * permanent that is turned face up (the special action, the event `turnedFaceUp`). It is the same object afterwards (CR 708.8), so `what` is read as the permanent is now, face up, with
@@ -10728,6 +10759,12 @@ export type Condition =
    */
   | { readonly kind: 'thisAttackedThisTurn' }
   /**
+   * "As long as you discarded this card this turn" (Mayhem, CR 702.187b): the card the condition belongs to, as the object it is now, was discarded this turn by the player the condition
+   * is read for (`TurnLog.discards`). A card that left its zone since is a new object and was not discarded (CR 400.7). Reads the turn log only. Only on a card's own ability that
+   * works in a graveyard (`castFromGraveyard`).
+   */
+  | { readonly kind: 'thisDiscardedThisTurn' }
+  /**
    * "If ~ and at least two other creatures attacked this combat" (Kytheon, Hero of Akros; CR 508.1, 506.1, 603.4; rule numbers unchecked): the permanent the condition belongs to is
    * among the creatures declared as attackers in the combat that is happening (`CombatState.attackers`), and so are at least `others` more. A creature removed from combat since is
    * no longer counted (`docs/ROADMAP.md`). False outside a combat. Read where the condition is read, so as an `interveningIf` as the event happens and again as the ability resolves.
@@ -11721,7 +11758,8 @@ export type StaticEffect =
       readonly kind: 'grantKeywordFromManaCost';
       readonly what: ObjectFilter;
       readonly grant:
-        | { readonly kind: 'miracle'; readonly reduce: number }
+        // `cost` ("Nonland cards in your hand have miracle {0}.", Molecule Man): a miracle cost of its own, mana symbols paid rather than the mana cost (no {X}); `reduce` is then 0.
+        | { readonly kind: 'miracle'; readonly reduce: number; readonly cost?: readonly string[] }
         | { readonly kind: 'escape'; readonly exile: number }
         // "Merfolk and Druid cards in your graveyard have retrace." (CR 702.81a): the cards of the graveyard `what` names have retrace; the cost is the card's own mana cost plus discarding a land card.
         | { readonly kind: 'retrace' }
@@ -13498,6 +13536,12 @@ export interface ModeChoice {
    * triggered ability that chooses exactly one mode (`min` 1, `max` 1), without `repeatable`, `maxIf`, `allOrNone` or `differentTargets`.
    */
   readonly random?: true;
+  /**
+   * "Choose one at random. If you discarded a card this turn, you choose one instead." (Typhoid Mary, Fractured; CR 700.2, 701.9): with `random`, the controller chooses the mode
+   * as for any "choose one" when they have discarded a card this turn as the triggered ability goes on the stack (`TurnLog.discards`, by seat); otherwise the engine draws it. Only
+   * with `random`.
+   */
+  readonly randomUnlessDiscarded?: true;
   /**
    * "Each mode must target a different player." (CR 700.2d): no target is chosen for two of the chosen modes (the targets of one mode may still be several). A set of modes
    * for which each target slot cannot get a target of its own is not offered. Not with `repeatable`.

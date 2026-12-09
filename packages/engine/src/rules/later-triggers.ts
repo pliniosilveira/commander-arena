@@ -21,7 +21,8 @@
  * Their controller is the owner of the card (a card in exile or in a hand has no controller, CR 108.4).
  */
 import type { GameEvent } from '../state/events';
-import type { GameState, PendingTrigger, TriggeredAbility } from '../state/types';
+import type { GameObject, GameState, PendingTrigger, TriggeredAbility } from '../state/types';
+import { derive } from './derive';
 import { faceOf } from './legality';
 import { suspendOf } from './special-legality';
 import { TIME_COUNTER } from './time-counter';
@@ -67,6 +68,17 @@ function trigger(
   return { source, controller, abilityIndex: -1, ability, subject: null };
 }
 
+/**
+ * CR 702.62a, 702.62b, 613.1f: whether the card in exile has suspend, printed or given to it (Kang Prime: "it gains suspend", a layer 6 effect `derive` applies). The printed face is read
+ * first, so only a card with a time counter and no printed suspend is derived.
+ */
+function hasSuspend(state: GameState, card: GameObject): boolean {
+  return (
+    suspendOf(faceOf(state, card)) !== null ||
+    derive(state, card).abilities.some((a) => a.kind === 'keyword' && a.keyword.kind === 'suspend')
+  );
+}
+
 /** The triggers of Suspend and Madness the events cause (see the file comment), in event order. */
 export function findLaterTriggers(
   state: GameState,
@@ -89,8 +101,7 @@ export function findLaterTriggers(
       for (const id of state.exile) {
         const card = state.objects[id];
         if (card === undefined || card.owner !== event.seat) continue;
-        if ((card.counters[TIME_COUNTER] ?? 0) < 1 || suspendOf(faceOf(state, card)) === null)
-          continue;
+        if ((card.counters[TIME_COUNTER] ?? 0) < 1 || !hasSuspend(state, card)) continue;
         found.push(trigger(id, card.owner, SUSPEND_TICK_ABILITY));
       }
     } else if (event.kind === 'counterRemoved') {
@@ -111,7 +122,7 @@ export function findLaterTriggers(
       }
       // CR 702.62a: the last time counter came off a suspended card.
       if (event.counter !== TIME_COUNTER || (card.counters[TIME_COUNTER] ?? 0) > 0) continue;
-      if (suspendOf(faceOf(state, card)) === null) continue;
+      if (!hasSuspend(state, card)) continue;
       found.push(trigger(card.id, card.owner, SUSPEND_CAST_ABILITY));
     } else if (event.kind === 'madnessExiled') {
       const card = state.objects[event.object];

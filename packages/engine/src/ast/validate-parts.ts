@@ -3657,6 +3657,9 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
     case 'energyCounters':
       // CR 107.14, 122.1 (Razorfield Ripper): the controller's own energy counters now, as `experienceCounters` is.
       break;
+    case 'cardsDiscardedThisTurn':
+      // CR 701.9a (Living Laser): the controller's own count this turn; valid wherever an amount of an effect is (statics refuse it in `checkStateAmount`).
+      break;
     case 'cardsDrawnThisTurn':
       // D-450 (CR 121.1): the controller's own count this turn; valid wherever an amount of an effect is (statics refuse it in `checkStateAmount`).
       break;
@@ -5892,6 +5895,9 @@ export function checkCondition(
     case 'thisAttackedThisTurn':
       // CR 702.142a (Boast): no parameters; the permanent the ability belongs to.
       break;
+    case 'thisDiscardedThisTurn':
+      // CR 702.187b (Mayhem): no parameters; the card the ability belongs to.
+      break;
     case 'thisInYourGraveyard':
       // D-271, CR 113.6b: no parameters; where it may stand is checked with the trigger (validate.ts).
       break;
@@ -7485,6 +7491,8 @@ export const MAY_EFFECT_KINDS = [
   'transform',
   // Workshop Elders (CR 608.2c, 613.1d): "you may have target noncreature artifact you control become a 0/0 artifact creature. If you do, put four +1/+1 counters on it.": a permanent that became it is something done.
   'setTypes',
+  // Superior Foes of Spider-Man (CR 701.13, 608.2c): "you may exile the top card of your library. If you do, you may play that card until ...": a card really exiled is something done (`performed`).
+  'exileTop',
   // Multiple Choice (CR 608.2d, 102.1): "you may choose a player. They return a creature they control ...": the player is what "they" reads; no "if you do" is read after it (it counts nothing done).
   'choosePlayer',
 ];
@@ -9540,6 +9548,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      // Kang Prime (CR 701.13, 608.2c): only the card found is "that card"; the others stay exiled, so it cannot also send them to the library.
+      if (
+        e.onlyFound !== undefined &&
+        (e.onlyFound !== true || e.outcome !== undefined || e.restToBottom !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.onlyFound`,
+          'onlyFound is true and does not go with outcome or restToBottom',
+        );
+      }
       break;
     case 'opponentChoosesCard':
       // D-660 (CR 608.2d): an opponent chooses among the cards an earlier effect moved, which a filter describes (cards in exile: no zone, controller or owner).
@@ -10330,8 +10349,15 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           issue(out, `${path}.objects`, "'triggerCard' needs a trigger about a permanent");
         }
       } else if (kindOf(e.objects) === 'triggerSubject') {
-        // D-206 (CR 701.9a): "Whenever you discard a card, you may exile that card from your graveyard": the card the trigger is about.
-        checkSubjectRef(e.objects as ObjectRef, 'permanent', `${path}.objects`, scope, out);
+        // D-206 (CR 701.9a): "Whenever you discard a card, you may exile that card from your graveyard": the card the trigger is about. Lady Loki (CR 601.2i, 406.1): "whenever you cast
+        // your first instant, sorcery, or Villain spell each turn, exile it": the spell the trigger is about, which is on the stack.
+        checkSubjectRef(
+          e.objects as ObjectRef,
+          scope.triggerSubject === 'stack' ? 'stack' : 'permanent',
+          `${path}.objects`,
+          scope,
+          out,
+        );
       } else {
         checkObjectSelector(e.objects, `${path}.objects`, scope, out);
       }
@@ -10503,7 +10529,6 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         checkObjectSelector(e.objects, `${path}.objects`, scope, out);
       }
       break;
-    case 'connive':
     case 'turnFaceDown':
     case 'reselectAttack':
     case 'transform':
@@ -12822,6 +12847,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.other !== undefined && e.other !== true)
         issue(out, `${path}.other`, 'other is true when present');
       break;
+    case 'attachToPlayer':
+      // CR 701.3, 303.4m (Archnemesis): the Aura is named by reference ("this"), the player by a selector ("that player").
+      checkRef(e.object, 'object', `${path}.object`, scope, out);
+      checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      break;
     case 'unattach':
       // CR 701.3d: the permanent to unattach is named by reference ("this").
       checkRef(e.object, 'object', `${path}.object`, scope, out);
@@ -13606,6 +13636,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'explore':
       // CR 701.44a (issue 81): the permanents named explore; they are a selector of permanents, or the permanent a trigger is about ("it explores").
+      checkAffectedObjects(e.objects, `${path}.objects`, scope, out);
+      break;
+    case 'connive':
+      // CR 701.50a: the permanents named connive; they are a selector of permanents, or the permanent a trigger is about ("it connives", Baron Strucker).
       checkAffectedObjects(e.objects, `${path}.objects`, scope, out);
       break;
     case 'scry':

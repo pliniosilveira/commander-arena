@@ -169,6 +169,7 @@ import { EXILE_UNTIL_PUT_REST_BOTTOM_EFFECT_RULES } from './exile-until-put-rest
 import { EXILE_UNTIL_TARGET_RULES } from './exile-until-target';
 import { EXILECAST1_EFFECT_RULES } from './exilecast1';
 import { EXILED_WITH_EFFECT_RULES } from './exiled-with';
+import { EXILEPLAY_EFFECT_RULES } from './exileplay';
 import { EXPAND_SPHERE_EFFECT_RULES } from './expand-sphere';
 import { EXTRA_TURN_EFFECT_RULES } from './extra-turns';
 import { F144_EFFECT_RULES, F144_FIRST_EFFECT_RULES } from './f144';
@@ -279,6 +280,7 @@ import { MAY_PLAY_ANY_TYPE_EFFECT_RULES } from './may-play-any-type';
 import { MAY_PLAY_THIS_WAY_FREE_EFFECT_RULES } from './may-play-this-way-free';
 import { MELD_EFFECT_RULES } from './meld';
 import { MEREN_2_EFFECT_RULES } from './meren-2';
+import { MISC1_EFFECT_RULES } from './misc1';
 import { MISHRA_E2_EFFECT_RULES } from './mishra-e2';
 import { MNEMONIC_DELUGE_EFFECT_RULES } from './mnemonic-deluge';
 import { MOVE_COUNTERS_EFFECT_RULES } from './move-counters';
@@ -400,6 +402,7 @@ import { SPEND_QUALITIES_EFFECT_RULES } from './spend-qualities';
 import { SQUIRRELED_G4_EFFECT_RULES } from './squirreled-g4';
 import { STACK_SPELLS_D_EFFECT_RULES } from './stack-spells-d';
 import { SUSPECT_EFFECT_RULES } from './suspect';
+import { SUSPEND_GRANT_EFFECT_RULES } from './suspend-grant';
 import { TAP_FOR_EACH_OPPONENT_EFFECT_RULES } from './tap-for-each-opponent';
 import { THAT_MUCH_MANA_EFFECT_RULES } from './that-much-mana';
 import { THAT_SPELL_EFFECT_RULES } from './that-spell';
@@ -673,7 +676,7 @@ export const EFFECT_DAMAGE_IT = defineRule<Clauses>({
 export const EFFECT_DAMAGE_BY_IT = defineRule<Clauses>({
   id: 'effect.damage-by-it',
   family: 'effect',
-  leading: ['it', 'that', 'this'],
+  leading: ['it', 'he', 'she', 'that', 'this'],
   cites: ['CR 120.2 (Damage)', 'CR 113.7a (Abilities)', 'CR 115.4 (Targets)'],
   examples: [
     'it deals 1 damage to you',
@@ -682,6 +685,8 @@ export const EFFECT_DAMAGE_BY_IT = defineRule<Clauses>({
     'it deals 3 damage to each opponent',
     'it deals 2 damage to target creature or planeswalker',
     'it deals damage equal to its power to any target',
+    // Batroc the Leaper (CR 109.1): a creature the text names by a person's pronoun deals the damage.
+    'he deals damage equal to his power to any target',
     'it deals X damage to any target',
     'it deals damage equal to the number of Dragons you control to any target',
     // Grave Danger (issue 159, Lotleth Giant): the count after "for each" multiplies the quantity (CR 608.2c).
@@ -710,7 +715,9 @@ export const EFFECT_DAMAGE_BY_IT = defineRule<Clauses>({
     'effect.damage-by-it',
     satisfy(
       sequence(
-        family<IrNoun>('noun', { only: ['noun.it', 'noun.that-object', 'noun.this-card'] }),
+        family<IrNoun>('noun', {
+          only: ['noun.it', 'noun.he', 'noun.that-object', 'noun.this-card'],
+        }),
         literal(' deals '),
         DAMAGE_AMOUNT,
         literal(' to '),
@@ -2007,6 +2014,8 @@ export const EFFECT_RULES = [
   ...LOREHOLD_G1_EFFECT_RULES,
   // Mari, the Killing Quill: "exile it with a hit counter on it" and "remove a hit counter from a card that player owns in exile" start like a plain exile and a plain removal, and are tried first.
   ...EXILE_COUNTERS_EFFECT_RULES,
+  // Doom Prevails deck (Kang Prime, Doom's Time Platform): "exile ... with two time counters on it. If it doesn't have suspend, it gains suspend." start like a plain exile, and are tried first.
+  ...SUSPEND_GRANT_EFFECT_RULES,
   // Issue 279 (Rakdos Charm): "each creature deals 1 damage to its controller" starts like the plain "each" rules, and is tried first.
   ...CONTROLLER_DAMAGE_EFFECT_RULES,
   // Issue 279 (Etali, Primal Storm): "exile the top card of each player's library" starts like the plain exile, and is tried first.
@@ -2093,6 +2102,8 @@ export const EFFECT_RULES = [
   ...CAST_MILLED_EFFECT_RULES,
   ...DACK_EFFECT_RULES,
   ...EXILE_TOP_UNTIL_ANOTHER_EFFECT_RULES,
+  ...EXILEPLAY_EFFECT_RULES,
+  ...MISC1_EFFECT_RULES,
   ...CHOOSE_PER_OPPONENT_EFFECT_RULES,
   ...CONTROLLERS_MAY_EXILE_EFFECT_RULES,
   // Shellshock: "For each opponent, choose up to one target creature that player controls. ~ deals X damage to each of those creatures."

@@ -113,7 +113,41 @@ export const EFFECT_ATTACH_RANDOM_OTHER_OPPONENT = defineRule<Clauses>({
   ),
 });
 
+const ATTACH_THAT_PLAYER_ID = 'effect.attach-to-that-player';
+
+/**
+ * Archnemesis (CR 303.4m, 701.3): "attach ~ to that player": the Aura with the ability moves to the player of the trigger ("that player", bound by the lowering), when it could enchant them.
+ * The engine's `attachToPlayer`. Not read: another object, another player ("target player", "an opponent"), "each", more words.
+ */
+export const EFFECT_ATTACH_TO_THAT_PLAYER = defineRule<Clauses>({
+  id: ATTACH_THAT_PLAYER_ID,
+  family: 'effect',
+  leading: ['attach'],
+  cites: ['CR 303.4m (Enchantments)', 'CR 701.3 (Attach)'],
+  examples: ['attach ~ to that player'],
+  rejects: [
+    'attach ~ to that creature',
+    'attach ~ to target player',
+    'attach ~ to that players',
+    'attach ~ to each player',
+    'attach it to that player',
+    'attach ~ to that player and draw a card',
+    'attach ~ to that player.',
+  ],
+  parse: single(
+    ATTACH_THAT_PLAYER_ID,
+    sequence(
+      literal('attach '),
+      family<IrNoun>('noun', { only: ['noun.self'] }),
+      literal(' to '),
+      family<IrNoun>('noun', { only: ['noun.that-player'] }),
+    ),
+    ([, object, , player]) => ({ verb: 'attachToThatPlayer', args: { object, player } }),
+  ),
+});
+
 export const ENCHANTED_PLAYER_EFFECT_RULES = [
+  EFFECT_ATTACH_TO_THAT_PLAYER,
   EFFECT_OPPONENT_ATTACKING_UNTAPS,
   EFFECT_DAMAGE_THAT_PLAYER_RESULT,
   EFFECT_ATTACH_RANDOM_OTHER_OPPONENT,

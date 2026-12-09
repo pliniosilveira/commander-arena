@@ -676,6 +676,7 @@ export const EFFECT_ADD_COUNTERS_OTHER_AND_SELF = defineRule<Clauses>({
     // Captain America, Team Leader (CR 608.2c): the creature the trigger is about, then the permanent itself.
     'put a +1/+1 counter on that Hero and a +1/+1 counter on ~',
     'put a +1/+1 counter on that creature and a +1/+1 counter on ~',
+    'put a +1/+1 counter on that creature and a plan counter on ~',
   ],
   rejects: [
     'put a +1/+1 counter on target creature you control and a plan counter on',

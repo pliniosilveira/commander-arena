@@ -680,6 +680,9 @@ function occurrences(
       return event.kind === 'explored'
         ? [{ subject: event.object, seat: null, revealed: event.revealed }]
         : [];
+    case 'connives':
+      // CR 701.50f (Connive): the permanent that connived, as it is or as it was when it had left the battlefield (CR 701.50b); the seat is the player who controlled it.
+      return event.kind === 'connived' ? [{ subject: event.object, seat: event.seat }] : [];
     case 'turnedFaceUp':
       // CR 701.40b, 708.8: the permanent that was turned face up (the same object, now face up), by the player who took the special action.
       return event.kind === 'turnedFaceUp' ? [{ subject: event.object, seat: event.seat }] : [];
@@ -1403,6 +1406,7 @@ function matches(
     case 'transforms':
     case 'mutates':
     case 'finalChapterResolves':
+    case 'connives': // CR 701.50f
     case 'blocks':
     case 'becomesBlocked':
     case 'becomesUnblocked':
@@ -1718,6 +1722,10 @@ function matches(
           ...(trigger.filter.types ?? []),
           ...(trigger.filter.anyOf ?? []).flatMap((m) => m.types ?? []),
         ];
+        // CR 205.3, 601.2i (Lady Loki): "your first instant, sorcery, or Villain spell each turn": a member of the filter that names a subtype also makes a spell of that kind.
+        const wantedSubtypes = (trigger.filter.anyOf ?? []).flatMap((m) =>
+          m.types === undefined ? (m.subtypes ?? []) : [],
+        );
         // Issue 81 (Plan for All Outcomes): "your first noncreature spell each turn": the card types the spell must not have (`notTypes`), with no type to name.
         const unwanted = trigger.filter.notTypes ?? [];
         // CR 700.12 (Discreet Retreat): "your first outlaw spell each turn": the spells that were outlaws as they were cast.
@@ -1726,7 +1734,9 @@ function matches(
           (s) =>
             s.seat === occ.seat &&
             (!outlawOnly || s.outlaw === true) &&
-            (wanted.length === 0 || s.types.some((t) => wanted.includes(t))) &&
+            (wanted.length + wantedSubtypes.length === 0 ||
+              s.types.some((t) => wanted.includes(t)) ||
+              (s.subtypes ?? []).some((t) => wantedSubtypes.includes(t))) &&
             !s.types.some((t) => unwanted.includes(t)),
         );
         if (same.length !== 1) return false;
@@ -1920,6 +1930,7 @@ function isRelevant(event: GameEvent): boolean {
     case 'becameMonstrous': // CR 701.37: "When this creature becomes monstrous"
     case 'explored': // CR 701.44a
     case 'fought': // CR 701.14a (Foe-Razer Regent): "whenever a creature you control fights"
+    case 'connived': // CR 701.50f
     case 'tappedForMana':
     case 'becameTarget':
     case 'playerBecameTarget':
@@ -2373,7 +2384,15 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
             ...(occ.blocker === undefined ? {} : { cards: [occ.blocker] }),
             ...(occ.blocked === undefined ? {} : { cards: [occ.blocked] }),
             ...(occ.chapter === undefined ? {} : { chapter: occ.chapter }),
-            ...(occ.attacked === undefined ? {} : { attacked: occ.attacked }),
+            // CR 303.4m, 508.1b, 508.6 (Archnemesis): "Whenever you attack enchanted player, that player loses 2 life": the one player the Aura enchants, which is what "that player" names, even
+            // when the declaration attacked other players too (and whatever the Aura enchants by the time the ability resolves).
+            ...(ability.trigger.kind === 'attackBatch' &&
+            ability.trigger.attackedEnchantedPlayer === true &&
+            candidate.attachedToPlayer !== undefined
+              ? { attacked: [candidate.attachedToPlayer] }
+              : occ.attacked === undefined
+                ? {}
+                : { attacked: occ.attacked }),
             // CR 603.2c: "those creatures" of a batch that counts only the creatures attacking an opponent are those, not every creature declared.
             ...(occ.attackers === undefined || ability.trigger.kind !== 'attackBatch'
               ? {}

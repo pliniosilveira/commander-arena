@@ -44,3 +44,46 @@ export const CONDITION_IF_YOU_DO = defineRule<IrCondition>({
     };
   },
 });
+
+/**
+ * `condition.if-you-cast-this-way`: "you cast a spell this way", after the "if" the sentence parser reads (Helmut Zemo, Mastermind; CR 608.2c, 608.2g): what the sentence says happens only when the
+ * player cast the spell the sentence before it offered ("you may cast target instant or sorcery card from your graveyard"). It means something only after such an offer, which the lowering
+ * checks; read only in the body of a triggered ability, where the offer can be made.
+ */
+export const CONDITION_IF_YOU_CAST_THIS_WAY = defineRule<IrCondition>({
+  id: 'condition.if-you-cast-this-way',
+  family: 'condition',
+  leading: ['you'],
+  cites: [
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 608.2g (Resolving Spells and Abilities)',
+  ],
+  examples: ['you cast a spell this way', 'You cast a spell this way'],
+  rejects: [
+    'you do',
+    'you cast a spell',
+    'you cast a creature spell this way',
+    'you cast spells this way',
+    'you don’t cast a spell this way',
+    'they cast a spell this way',
+    'you cast a spell this way twice',
+    // The riders of a cast ("If you cast a spell this way, mana of any type can be spent to cast it.") are effect rules of their own.
+    'you cast a spell this way, mana of any type can be spent to cast it',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /you cast a spell this way(?![\p{L}\p{N}])(?!, (?:mana of any|you may spend mana|pay life))/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'castThisWay' },
+        span: { start: pos, end: r.pos },
+        rule: 'condition.if-you-cast-this-way',
+      },
+      pos: r.pos,
+    };
+  },
+});

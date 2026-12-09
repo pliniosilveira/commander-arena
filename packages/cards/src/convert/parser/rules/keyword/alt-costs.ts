@@ -618,6 +618,31 @@ export const KEYWORD_EVOKE_EXILE = defineRule<readonly IrKeyword[]>({
   },
 });
 
+/**
+ * `keyword.mayhem`: "Mayhem {4}{R}" (CR 702.187b: "As long as you discarded this card this turn, you may cast it from your graveyard by paying [cost] rather than paying its mana cost").
+ * The keyword is a static ability of the card that works in its owner's graveyard: lowered to `castFromGraveyard` with the cost and the condition `thisDiscardedThisTurn`, so timing
+ * rules still apply (CR 702.187b follows 601.2b and 601.2f-h). Only a plain mana cost: the form without a cost (CR 702.187c, which also plays lands) is not read.
+ */
+export const KEYWORD_MAYHEM = defineRule<readonly IrKeyword[]>({
+  id: 'keyword.mayhem',
+  family: 'keyword',
+  leading: ['mayhem'],
+  cites: ['CR 702.187b (Mayhem)', 'CR 118.9 (Alternative Costs)', 'CR 601.2b (Casting Spells)'],
+  examples: ['Mayhem {4}{R}', 'Mayhem {2}{U}', 'Mayhem {3}{U}{R}', 'mayhem {B}'],
+  rejects: [
+    'Mayhem',
+    'Mayhem {X}{R}',
+    'Mayhem {R/G}',
+    'Mayhem {4}{R}.',
+    'Mayhem—Pay 2 life.',
+    'Mayhem {4}{R}, mayhem {3}',
+    'Mayhem {4}{R}, haste',
+    'Mayhems {4}{R}',
+    'Blitz {4}{R}',
+  ],
+  parse: altCostKeyword('keyword.mayhem', 'mayhem'),
+});
+
 export const ALT_COST_KEYWORD_RULES = [
   KEYWORD_OVERLOAD,
   KEYWORD_EVOKE,
@@ -635,4 +660,5 @@ export const ALT_COST_KEYWORD_RULES = [
   KEYWORD_IMPENDING,
   KEYWORD_BLITZ,
   KEYWORD_BLITZ_DISCARD,
+  KEYWORD_MAYHEM,
 ];

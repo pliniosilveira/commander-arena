@@ -792,6 +792,8 @@ export const EFFECT_FOR_EACH_CREATE = defineRule<Clauses>({
     'for each land you control, create a 0/1 green Plant creature token',
     'for each creature your opponents control, create two 1/1 white Soldier creature tokens',
     'for each creature card put into a graveyard this way, you create a tapped 2/2 black Zombie creature token',
+    // Living Laser (CR 508.4): the copies enter tapped and attacking.
+    "for each card you've discarded this turn, create a token that's a copy of ~, except the token isn't legendary. The tokens enter tapped and attacking",
   ],
   rejects: [
     'for each creature your opponents control, you destroy it',
@@ -802,6 +804,8 @@ export const EFFECT_FOR_EACH_CREATE = defineRule<Clauses>({
     'for each creature your opponents control, create X Treasure tokens',
     'for each creature your opponents control, create a 4/4 green Phyrexian Beast creature token for each land you control',
     'for each creature your opponents control',
+    "for each card you've discarded this turn, create a token that's a copy of ~, except the token isn't legendary. The tokens enter tapped and attacking that player",
+    'for each land you control, create a Treasure token. The tokens enter tapped and attacking',
   ],
   parse: (ctx, pos) => {
     const r = sequence(
@@ -810,12 +814,27 @@ export const EFFECT_FOR_EACH_CREATE = defineRule<Clauses>({
       // "..., you create ..." (Dread Summons) says the same with the subject spelled out.
       choice(literal(', create '), literal(', you create ')),
       tokenWithEach(),
+      // Living Laser (CR 508.4, 110.5b): "for each card you've discarded this turn, create a token that's a copy of ~, except the token isn't legendary. The tokens enter tapped and
+      // attacking.": the second sentence says how the copies just made enter, as the words of a custom token do ("that's tapped and attacking"); read only about copies.
+      optional(
+        pattern(
+          /\. the tokens enter tapped and attacking(?![\p{L}\p{N}'’])(?!\s+(?:that|a|or|and)(?![\p{L}\p{N}]))/iu,
+        ),
+        null,
+      ),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [each, , token] = r.value;
+    const [each, , token, enters] = r.value;
     const count = scaled(token.count, each);
     if (count === null) return fail(ctx, pos);
-    const merged: IrToken = { ...token, count };
+    if (enters !== null && (token.copyOf === undefined || token.tapped === true)) {
+      return fail(ctx, pos);
+    }
+    const merged: IrToken = {
+      ...token,
+      count,
+      ...(enters === null ? {} : { tappedAndAttacking: true as const }),
+    };
     const clause = makeClause(
       'effect.for-each-create',
       'createToken',

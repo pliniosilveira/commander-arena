@@ -61,6 +61,7 @@ type StateAmount = Extract<
       | 'movedCount'
       | 'cardsStillExiled'
       | 'cardsDrawnThisTurn'
+      | 'cardsDiscardedThisTurn'
       | 'creaturesAttackedThisTurn'
       | 'opponentsAttackedThisTurn'
       | 'energyPaidOrLostThisTurn'
@@ -134,6 +135,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'movedCount' ||
     amount.kind === 'cardsStillExiled' ||
     amount.kind === 'cardsDrawnThisTurn' ||
+    amount.kind === 'cardsDiscardedThisTurn' ||
     amount.kind === 'creaturesAttackedThisTurn' ||
     amount.kind === 'opponentsAttackedThisTurn' ||
     amount.kind === 'energyPaidOrLostThisTurn' ||
@@ -820,6 +822,9 @@ export function stateAmountOf(
     case 'cardsDrawnThisTurn':
       // CR 121.1 (D-450): "for each card you've drawn this turn": the cards the controller of the effect has drawn so far this turn (`SeatState.cardsDrawnThisTurn`).
       return getSeat(state, ctx.controller).cardsDrawnThisTurn;
+    case 'cardsDiscardedThisTurn':
+      // CR 701.9a (Living Laser): "for each card you've discarded this turn": the cards the controller of the effect has discarded so far this turn (`TurnLog.discardedBy`).
+      return (state.turnLog.discards ?? []).filter((d) => d.seat === ctx.controller).length;
     case 'creaturesAttackedThisTurn':
       // CR 508.1 (Rowdy Research): the different creatures any player declared as attackers this turn; the turn log keeps the ones that have since left the battlefield.
       return new Set(state.turnLog.attackedWith.map((a) => a.object)).size;

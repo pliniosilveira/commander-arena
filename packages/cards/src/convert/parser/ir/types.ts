@@ -761,6 +761,8 @@ export type IrAmount =
     }
   // "for each card you've drawn this turn" (Feather deck group 1, D-450, CR 121.1): the cards the controller has drawn so far this turn
   | { readonly kind: 'cardsDrawnThisTurn'; readonly span: Span }
+  // "for each card you've discarded this turn" (Living Laser, CR 701.9a): the cards the controller has discarded so far this turn
+  | { readonly kind: 'cardsDiscardedThisTurn'; readonly span: Span }
   // "for each creature that attacked this turn" (Rowdy Research, CR 508.1): the different creatures declared as attackers this turn
   | { readonly kind: 'creaturesAttackedThisTurn'; readonly span: Span }
   // "the number of opponents you attacked this turn" (Korok, Liberated Rage, CR 508.1b, 508.6): the different opponents attacked as players this turn
@@ -1063,6 +1065,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'control'; readonly noun: IrNoun; readonly atLeast?: IrAmount }
     // if you do
     | { readonly kind: 'didPrevious' }
+    // "If you cast a spell this way," (Helmut Zemo, Mastermind, CR 608.2c, 608.2g): the cast the sentence before it offered was made
+    | { readonly kind: 'castThisWay' }
     // "If the player doesn't" (stage P52, D-210): the player an earlier "may have you" sentence asked said no
     | { readonly kind: 'declined' }
     // "If you don't put it onto the battlefield, ..." (Danitha deck group 1b, D-403, CR 608.2c): the card the sentence before it offered to put onto the battlefield did not enter it
@@ -2126,7 +2130,7 @@ export interface IrSentence extends IrNode {
      * card": a delayed ability for each creature the target slot before it chose, until the next turn of the controller. `those` is `several` for "either of those creatures" and `one` for
      * "that creature": the lowering finds the target slot it names, of up to that many creatures.
      */
-    readonly those?: 'one' | 'several';
+    readonly those?: 'one' | 'several' | 'perOpponent';
     /**
      * `combatDamageThatCreatureTurn` (Hunter's Insight; CR 603.7, 603.7c, 514.2): "Choose target creature you control. Whenever that creature deals combat damage to a player or planeswalker this
      * turn, draw that many cards.": a delayed ability for the turn about the creature the one target slot before it chose.
@@ -2202,6 +2206,16 @@ export interface IrSentence extends IrNode {
    * `to` (a single number has both the same). The sentences after it, up to the next sentence with a `dieRow`, belong to the row. Read only in the text of a spell.
    */
   readonly dieRow?: { readonly from: number; readonly to: number; readonly open?: true };
+  /**
+   * "That player faces a villainous choice — They sacrifice a nontoken creature of their choice, or they lose 2 life and you draw two cards." (Damocles Base, CR 701.55a): the player
+   * of the trigger ("that player") chooses between the two `options`, each a sentence read on its own, and all actions of the chosen one are performed. The sentence has no clauses.
+   * Lowered to the engine's `chooseOne` with that player as the chooser.
+   */
+  readonly villainous?: {
+    readonly options: readonly [IrSentence, IrSentence];
+    /** The words of each option as the card prints them, for the choice the player is shown. */
+    readonly labels: readonly [string, string];
+  };
 }
 export interface IrBody extends IrNode {
   readonly kind: 'body';
@@ -2900,6 +2914,8 @@ export type IrStaticEffect =
       readonly keyword: 'miracle' | 'escape' | 'retrace' | 'madness';
       readonly reduce: number;
       readonly exile: number;
+      /** "Nonland cards in your hand have miracle {0}." (Molecule Man, CR 702.94a): a miracle cost of its own, as mana symbols; `reduce` is then 0. */
+      readonly cost?: readonly string[];
     }
   /** "You may pay eight {E} rather than pay the mana cost for permanent spells you cast." (issue 105, CR 118.9, 107.14): the permanent spells of the controller may be cast for `count` energy counters. The subject is `you`. */
   | {
@@ -3321,6 +3337,8 @@ export interface IrModeChoice {
   readonly differentTargets?: true;
   /** "Choose one at random —" (CR 700.2): the engine's `ModeChoice.random`, the mode is drawn from the seeded generator as the triggered ability goes on the stack. */
   readonly random?: true;
+  /** "If you discarded a card this turn, you choose one instead." (Typhoid Mary, Fractured): the engine's `ModeChoice.randomUnlessDiscarded`, only with `random`. */
+  readonly randomUnlessDiscarded?: true;
 }
 
 /** The header line of a modal spell or ability ("Choose one —"), read by the `modal` rules. */
@@ -3415,6 +3433,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'enteredThisTurn',
   'diedThisTurn',
   'cardsDrawnThisTurn',
+  'cardsDiscardedThisTurn',
   'creaturesAttackedThisTurn',
   'opponentsAttackedThisTurn',
   'energyPaidOrLostThisTurn',

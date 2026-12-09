@@ -404,9 +404,9 @@ describe('"Whenever an opponent casts ..." (CR 601.2i; D-111: by an opponent)', 
 
   test.each([
     [
-      // Mind's Dilation reads "their first spell each turn"; a kind of spell in it is another trigger.
-      'Whenever an opponent casts their first creature spell each turn, you gain 1 life.',
-      'their first creature spell each turn, you gain 1 life.',
+      // "their first spell each turn" and, since The Frightful Four, "their first creature spell each turn" are read; the second one is another trigger.
+      'Whenever an opponent casts their second creature spell each turn, you gain 1 life.',
+      'their second creature spell each turn, you gain 1 life.',
     ],
     [
       'Whenever an opponent cast a spell, you gain 1 life.',
@@ -770,8 +770,8 @@ describe('"unless that player pays {1}" (CR 118.12a)', () => {
       'condition.unless-pays',
     ],
     [
-      "Whenever an opponent casts their first noncreature spell each turn, draw a card unless that player pays {X}, where X is ~'s power.",
-      "their first noncreature spell each turn, draw a card unless that player pays {X}, where X is ~'s power.",
+      "Whenever an opponent casts their second noncreature spell each turn, draw a card unless that player pays {X}, where X is ~'s power.",
+      "their second noncreature spell each turn, draw a card unless that player pays {X}, where X is ~'s power.",
       'trigger.cast',
     ],
   ])('%s stops at "%s"', (text, stoppedAt, closestRule) => {

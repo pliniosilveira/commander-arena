@@ -152,7 +152,7 @@ export const AMOUNT_THAT_MANY = defineRule<IrAmount>({
 });
 
 const POWER_OF =
-  /equal to (its|that (?:creature|permanent|card)['’]s|~['’]s) power(?![\p{L}\p{N}])/iu;
+  /equal to (its|his|her|that (?:creature|permanent|card)['’]s|~['’]s) power(?![\p{L}\p{N}])/iu;
 const TARGET_CREATURE_POWER =
   /equal to the power of (target creature you control)(?![\p{L}\p{N}])/iu;
 
@@ -175,6 +175,9 @@ export const AMOUNT_POWER_OF = defineRule<IrAmount>({
     "equal to ~'s power",
     // Mirkwood Elk (CR 208.1): the card an earlier instruction of the ability returned.
     "equal to that card's power",
+    // Batroc the Leaper (CR 109.1): a creature the text names by a person's pronoun.
+    'equal to his power',
+    'equal to her power',
   ],
   rejects: [
     'equal to its toughness',
@@ -221,7 +224,18 @@ export const AMOUNT_POWER_OF = defineRule<IrAmount>({
             span: { start, end: start + 1 },
             rule: 'amount.power-of',
           }
-        : possessedNoun('amount.power-of', head, start);
+        : head.toLowerCase() === 'his' || head.toLowerCase() === 'her'
+          ? {
+              kind: 'noun',
+              det: 'anaphor',
+              filter: { raw: head.toLowerCase() === 'his' ? 'he' : 'she' },
+              upTo: false,
+              plural: false,
+              other: false,
+              span: { start, end: start + head.length },
+              rule: 'amount.power-of',
+            }
+          : possessedNoun('amount.power-of', head, start);
     return {
       ok: true,
       value: { kind: 'powerOf', of, span: { start: pos, end: m.pos } },

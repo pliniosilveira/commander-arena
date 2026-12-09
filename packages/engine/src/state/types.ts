@@ -372,7 +372,7 @@ export interface GameObject {
    * its miracle cost is reduced by, noted as the card is revealed because the linked triggered ability exists independently of what gave it (CR 113.7a) and names that cost. Read only
    * as that ability resolves. It is the hand object's own: a new object after any zone change (CR 400.7) has none. Absent otherwise, and for a card that prints miracle.
    */
-  readonly miracleGrant?: { readonly reduce: number };
+  readonly miracleGrant?: { readonly reduce: number; readonly cost?: readonly string[] };
   /**
    * Present on a card in exile that its owner plotted (CR 702.170a-d): the number of the turn in which it became plotted. Its owner may cast it from exile without paying its mana cost
    * during their main phase while the stack is empty, in any turn after that one. The card is face up. It is the exile object's own: a new object after any zone change (CR 400.7)
@@ -658,7 +658,7 @@ export interface StackData {
    * The miracle cost a card was cast for when a permanent gave it miracle (`grantKeywordFromManaCost`, CR 702.94a): the generic mana its mana cost is reduced by, kept on the spell
    * because the card is a new object on the stack (CR 400.7). Absent for a card with a printed miracle cost and for every other spell.
    */
-  readonly miracleGrant?: { readonly reduce: number };
+  readonly miracleGrant?: { readonly reduce: number; readonly cost?: readonly string[] };
   /**
    * Present on a spell cast for its madness cost when a permanent gave the card madness (`grantKeywordFromManaCost`, CR 702.35a): the cost is the card's mana cost, which the card lists no
    * madness cost for. Absent for a card with a printed madness cost and for every other spell.
@@ -3953,6 +3953,13 @@ export interface TurnLog {
    */
   readonly discardedOrFromLibrary?: readonly ObjectId[];
   /**
+   * Each card discarded this turn (CR 701.9), in order, by the player who discarded it and the id it has now (`object`: in the graveyard, or in exile when madness replaced the move;
+   * null when it went nowhere, such as to the command zone). A card put into a graveyard from a library is not among them. Read by "you discarded this card this turn" (Mayhem, CR 702.187b:
+   * `thisDiscardedThisTurn`) and by "if you discarded a card this turn" (`seat` alone). A card that left the graveyard is a new object (CR 400.7) and no longer matches. Absent until a
+   * discard was recorded, so the state of a game where none was is as it was.
+   */
+  readonly discards?: readonly { readonly seat: SeatId; readonly object: ObjectId | null }[];
+  /**
    * Each card put into a graveyard this turn from a library (milled, CR 701.17; or any other move from a library), by the id it has in the graveyard, a discard not among them
    * (Captain N'ghathrod, `putFromLibraryThisTurn`). A token is not a card. Absent until one was recorded, so the state of a game where none was is as it was.
    */
@@ -4036,6 +4043,8 @@ export interface TurnLog {
     readonly fromExile?: true;
     /** The spell was an outlaw as it was cast (CR 700.12): "your first outlaw spell each turn" tells it from the others. */
     readonly outlaw?: true;
+    /** The subtypes the spell had as it was cast (CR 205.3, 601.2i): "your first instant, sorcery, or Villain spell each turn" tells it from the others. Absent for a spell with none. */
+    readonly subtypes?: readonly string[];
     /** The subtypes of the sources that made the mana spent on the spell (Rain of Riches, CR 601.2h: "the first spell you cast each turn that mana from a Treasure was spent to cast"). */
     readonly manaSubtypes?: readonly string[];
   }[];

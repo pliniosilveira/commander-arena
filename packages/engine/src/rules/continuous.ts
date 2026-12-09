@@ -165,6 +165,10 @@ function withSpellCaster(state: GameState, ability: Ability, ctx: SelectContext)
 
 /** A permanent `grantAbility` of triggered abilities that all work from exile (`functionsIn: 'exile'`): the only grant that reaches a card in exile. */
 function givesExileOnlyAbilities(node: ContinuousNode): boolean {
+  // CR 702.62a, 400.7 (Kang Prime): "it gains suspend", whose two abilities work only in exile, given for good to the card now in exile.
+  if (node.kind === 'grantKeyword') {
+    return node.duration === 'permanent' && node.keyword.kind === 'suspend';
+  }
   return (
     node.kind === 'grantAbility' &&
     node.duration === 'permanent' &&
@@ -208,14 +212,17 @@ export function runContinuous(
           ? ('nextUntapStep' as const)
           : node.duration === 'thisCombat'
             ? ('endOfCombat' as const)
-            : node.duration === 'untilYourNextTurn'
-              ? // CR 500.1, 611.2a: it ends as the next turn of the controller begins, the turn it resolves in not counted (as `requireAttack` does).
-                ({
-                  kind: 'turnStart',
-                  seat: ctx.controller,
-                  turnsTaken: (state.seats[ctx.controller]?.turnsTaken ?? 0) + 1,
-                } as const)
-              : ('permanent' as const);
+            : node.duration === 'untilEndOfYourNextTurn'
+              ? // CR 500.1, 611.2a: through the end of the next turn of the controller that comes after this moment.
+                endOf(state, 'untilEndOfYourNextTurn', ctx)
+              : node.duration === 'untilYourNextTurn'
+                ? // CR 500.1, 611.2a: it ends as the next turn of the controller begins, the turn it resolves in not counted (as `requireAttack` does).
+                  ({
+                    kind: 'turnStart',
+                    seat: ctx.controller,
+                    turnsTaken: (state.seats[ctx.controller]?.turnsTaken ?? 0) + 1,
+                  } as const)
+                : ('permanent' as const);
   if (until === null) return done(state);
   // CR 613.1f, 702.165a (D-230): Backup's grant: one effect for each ability, in the order they are written (one timestamp each).
   if (node.kind === 'grantAbility') {
