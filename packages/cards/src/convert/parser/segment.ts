@@ -16,6 +16,10 @@
 import type { Span } from './ir/types';
 import { CHAPTER_PREFIX } from './roman';
 import { ASSIMILATE_TRIPLE_JOINS } from './segment-assimilate';
+import {
+  CHOOSE_TARGET_REDIRECT_DIES_SPELL,
+  CHOOSE_TARGET_REDIRECT_DIES_TRIPLE_JOINS,
+} from './segment-avengers-statics';
 import { COUNTER_BLITZ_C_JOINS } from './segment-counter-blitz-c';
 import { COUNTER_BLITZ_E_SEARCH_JOIN } from './segment-counter-blitz-e';
 import { CHOOSE_TARGET_CREATURE, WHEN_THAT_CREATURE_DIES_RETURN } from './segment-counter-group-a';
@@ -658,7 +662,8 @@ const MAY_HAVE_THAT_PLAYER_SHUFFLE = /^you may have that player shuffle\.$/i;
  * "Add {R} for each card in target opponent's hand. Until end of turn, you don't lose this mana as steps and phases end." (Prismari deck group 2, D-650, CR 500.5): the second sentence
  * says what happens to the mana the first adds, so the two are read as one instruction (`effect.add-mana-stays`).
  */
-const ADD_MANA_SENTENCE = /^add [^.]*\.$/i;
+// Photon, Mighty Marvel: the first sentence may follow the comma of a trigger ("Whenever ~ deals combat damage to a player, add that much mana of any one color.").
+const ADD_MANA_SENTENCE = /^(?:(?:when|whenever|at) [^,.]*, )?add [^.]*\.$/i;
 /** Neheb, Dreadhorde Champion: "If you do, draw that many cards and add that much {R}.", whose mana the next sentence keeps (`effect.add-that-much-mana`). */
 const ADD_THAT_MUCH_SENTENCE = /^[^.]*\badd that much \{[WUBRGC]\}\.$/i;
 /**
@@ -1884,6 +1889,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       [
         ...PEACE_OFFERING_TRIPLE_JOINS,
         ...PREVENT_REFLECT_TRIPLE_JOINS,
+        ...CHOOSE_TARGET_REDIRECT_DIES_TRIPLE_JOINS,
         ...ASSIMILATE_TRIPLE_JOINS,
         ...REVEAL_UNTIL_TRIPLE_JOINS,
       ].some(([first, second, third]) => said(a, first) && said(b, second) && said(c, third))
@@ -2946,7 +2952,10 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
 
   // Gideon's Sacrifice (CR 614.9): "... is dealt to the chosen permanent instead" belongs to the redirection effect the spell makes, not to a replacement effect of a permanent: the text is a spell of
   // two sentences (`effect.choose-redirect-damage`).
-  if (CHOOSE_REDIRECT_DAMAGE_SPELL.test(text) && costColon(text) <= 0) {
+  if (
+    (CHOOSE_REDIRECT_DAMAGE_SPELL.test(text) || CHOOSE_TARGET_REDIRECT_DIES_SPELL.test(text)) &&
+    costColon(text) <= 0
+  ) {
     return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
   }
 

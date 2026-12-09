@@ -248,6 +248,7 @@ export function lowerCondition(
             atLeast: test.atLeast,
             ...(test.ofTypes === undefined ? {} : { ofTypes: test.ofTypes as CardType[] }),
             ...(test.notOfTypes === undefined ? {} : { notOfTypes: test.notOfTypes as CardType[] }),
+            ...(test.opponent === true ? { opponent: true as const } : {}),
           });
     }
     case 'spellsCastLastTurn': {
@@ -452,7 +453,10 @@ export function lowerCondition(
     }
     case 'thatPlayersTurn': {
       // CR 603.4, 500.1 (Tataru Taru): "it isn't that player's turn", the player the trigger is about; read as the intervening "if" of a trigger about a player.
-      if (ctx?.thatPlayer?.selector.kind !== 'triggerPlayer' || ctx.interveningCondition !== true) {
+      // Vision (CR 601.2i): the player of "whenever a player casts a spell" is the spell's controller, which the engine also gives as the trigger player of a cast event.
+      const aboutTriggerPlayer =
+        ctx?.thatPlayer?.selector.kind === 'triggerPlayer' || ctx?.castTrigger === true;
+      if (!aboutTriggerPlayer || ctx?.interveningCondition !== true) {
         return failure(c, []);
       }
       const blocked = missingFeatures(['condition:triggerPlayerTurn', 'condition:not']);
@@ -1053,6 +1057,11 @@ export function lowerCondition(
       if (!filter.ok) return filter;
       return ok({ kind: 'opponentControlsNone', filter: filter.value });
     }
+    case 'playerAttackedYouLastTurn': {
+      // CR 508.6 (Avenge): the attacks each other player declared in the last turn they took.
+      const blocked = missingFeatures(['condition:playerAttackedYouLastTurn']);
+      return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'playerAttackedYouLastTurn' });
+    }
     case 'controlsGreatest': {
       // Stage P31 (D-140): among all the permanents of the kind, whoever controls them; the filter names no controller.
       const blocked = missingFeatures(['condition:controlsGreatest']);
@@ -1348,6 +1357,8 @@ export function lowerCondition(
     case 'sacrificedToActivate':
     case 'lifePaidToActivate':
     case 'notDeclaredAttacker':
+    case 'firstTimeBecameTapped':
+    case 'sourceDealtDamageToIt':
     case 'youAreDefendingPlayer':
     case 'damageDealtByType':
     case 'enteredFromGraveyard':
@@ -1543,6 +1554,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:wasCast',
   'condition:opponentControlsAtLeast',
   'condition:opponentControlsNone',
+  'condition:playerAttackedYouLastTurn',
   'condition:controlsGreatest',
   'condition:attackersAttackedYou',
   'condition:attackersAtYouAtLeast',

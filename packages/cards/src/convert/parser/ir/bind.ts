@@ -22,6 +22,7 @@
  *    a target of another mode), but its targets are numbered on, so the ids are unique across the modes
  *    (CR 601.2c: the targets of every chosen mode are announced together).
  */
+import { CREATURE_TYPES } from '../rules/noun/creature-types';
 import { foldTokenAbilities } from './fold-token';
 import {
   type IrAbility,
@@ -227,11 +228,22 @@ const NON_CREATURE_PERMANENT_TYPES: ReadonlySet<string> = new Set([
   'land',
 ]);
 
+/** The creature types of CR 205.3m in the lower case `classify` reads them in ("that Hero" is the type "hero"). */
+const CREATURE_TYPE_WORDS: ReadonlySet<string> = new Set(
+  [...CREATURE_TYPES].map((t) => t.toLowerCase()),
+);
+
 /** Whether an antecedent's filter allows a noun of `type` ("that creature" needs a creature). */
 function compatible(filter: IrFilter, type: string | null): boolean {
   // "that spell" is a spell on the stack whatever its card types are (stage P27: "a creature spell ... copy that spell"); "any target" is never one (CR 115.4, Mana Cannons).
   if (type === 'spell') return filter.stackKind === 'spell';
   if (type === null || filter.anyTarget === true) return true;
+  // "that Hero" (CR 205.3m): a creature type names a creature, whatever the antecedent says of its types ("a Hero you control" is a creature with the subtype).
+  if (CREATURE_TYPE_WORDS.has(type)) {
+    return (
+      filter.types === undefined || filter.types.length === 0 || filter.types.includes('creature')
+    );
+  }
   // "target nonland permanent card": "that land" cannot mean it (stage P33).
   if (filter.notTypes?.includes(type)) return false;
   // "target artifact or enchantment": "that creature" cannot mean it (D-063 anyOf).
@@ -615,6 +627,11 @@ class Binder {
     condition: IrCondition | undefined,
   ): IrCondition | undefined {
     const test = condition?.test;
+    // "..., if it's not a Kree, ..." (Captain Marvel, Apex Avenger): the denial of the same test, whose "it" is bound the same way.
+    if (condition !== undefined && test?.kind === 'not') {
+      const term = this.interveningObject(trigger, test.term);
+      return term === undefined ? condition : { ...condition, test: { ...test, term } };
+    }
     if (condition === undefined || test?.kind !== 'objectMatches') return condition;
     // "When ~ dies, if it was a creature, ..." (Enduring Tenacity): "it" is the card itself, which the lowering reads as `thisMatches`, not a permanent the event is about.
     if (trigger.subject?.det === 'self') return condition;
@@ -1342,7 +1359,10 @@ export const ATTACKERS_REF = 'trigAttackers';
 
 /** Seeds a trigger's subject, actor and recipient as the first antecedents of whatever follows. */
 function seedTrigger(binder: Binder, source: IrTrigger): IrTrigger {
-  if (source.event === 'attackBatch' && source.attackingYourOpponents === true) {
+  if (
+    source.event === 'attackBatch' &&
+    (source.attackingYourOpponents === true || source.exactly === true)
+  ) {
     binder.seedAttackers(source);
   }
   // CR 508.6 (Firkraag): "that player" of "attack an opponent" is the opponent attacked.

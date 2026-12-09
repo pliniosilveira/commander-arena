@@ -1144,6 +1144,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.redirect-damage': asIs,
   'replacement.damage-bonus': asIs,
   'replacement.damage-bonus-noncombat': asIs,
+  'replacement.damage-bonus-another': asIs,
   'replacement.damage-double': asIs,
   'replacement.damage-double-any': asIs,
   'replacement.damage-double-opponents': asIs,
@@ -1646,6 +1647,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Issue 25 (the Niv-Mizzet deck): the condition leads the "instead" sentence of a trigger about a spell that was cast.
   'condition.spells-cast-this-turn': permanent((e) => `{T}: Add {G}. Activate only if ${e}.`),
+  'condition.opponent-cast-spell-this-turn': permanent(
+    (e) => `{T}: Add {G}. Activate only if ${e}.`,
+  ),
   'condition.spells-cast-last-turn': permanent(
     (e) => `At the beginning of each upkeep, if ${e}, you gain 1 life.`,
   ),
@@ -2614,8 +2618,36 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.target-graveyard-card-shared-zone': spell(
     (e) => `Return ${e} and target land card from your graveyard to the battlefield.`,
   ),
+  // Avengers Assemble deck, group "counters" (She-Hulk, Captain America, Hercules): the object a trigger is about, said by "he", and the blockers of the attacker it is about.
+  'noun.he': spell(
+    (e) =>
+      `Target creature gets +1/+1 until end of turn. ${cap(e)} gains trample until end of turn.`,
+  ),
+  'amount.for-each-creature-blocking-it': permanent(
+    (e) => `Whenever a creature you control becomes blocked, put a +1/+1 counter on it ${e}.`,
+  ),
   // New Blood (issue 135): "that creature" is the target of the line before it.
   'effect.change-text-creature-type': spell((e) => `Gain control of target creature. ${cap(e)}.`),
+  // Avengers Assemble deck, group "triggers" (issue 82): attack, tap and combat triggers.
+  'trigger.becomes-tapped-during-your-turn': whenever,
+  'trigger.attack-with-your-commander': whenever,
+  'trigger.attack-with-exactly': whenever,
+  'condition.first-time-became-tapped': permanent(
+    (e) => `Whenever a creature you control becomes tapped, if ${e}, untap it.`,
+  ),
+  'condition.self-dealt-damage-to-it': permanent(
+    (e) => `Whenever a creature an opponent controls dies, if ${e}, draw a card.`,
+  ),
+  'effect.return-it-self-attacking': permanent(
+    (e) =>
+      `Whenever you attack with your commander, if this card is in your graveyard, you may ${e}.`,
+  ),
+  // Avengers Assemble deck (mana costs): the cost conditions of Avenge and Heroic Return, and the counters of the Hero a spell returns.
+  'condition.player-attacked-you-last-turn': permanent((e) => `~ costs {2} less to cast if ${e}.`),
+  'condition.creature-attacking-you': permanent((e) => `~ costs {2} less to cast if ${e}.`),
+  'effect.if-type-enters-with-additional-counters': spell(
+    (e) => `Return target creature card from your graveyard to the battlefield. ${cap(e)}.`,
+  ),
 };
 
 function embedding(rule: PhraseRule<unknown>): Embed {

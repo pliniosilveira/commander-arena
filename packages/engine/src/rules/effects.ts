@@ -2837,6 +2837,7 @@ function runEffect(
               ability: {
                 kind: 'triggered' as const,
                 trigger: { kind: 'dies' as const, what: {} },
+                ...(effect.targets === undefined ? {} : { targets: effect.targets }),
                 effect: effect.effect,
               },
             })),

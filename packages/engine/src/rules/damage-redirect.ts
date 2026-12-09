@@ -121,7 +121,7 @@ export function redirectsFor(
   // CR 614.9 (Gideon's Sacrifice): the redirection effects of resolved spells and abilities, each for the controller of the effect and the other permanents they control.
   for (const e of state.continuousEffects) {
     if (e.change.kind !== 'redirectDamage') continue;
-    const { controller, target } = e.change;
+    const { controller, target, permanents } = e.change;
     const redirect = { object: target, index: -1, effect: e.id };
     if (used.includes(redirectKey(redirect))) continue;
     if (to.kind === 'object' && to.id === target) continue;
@@ -130,10 +130,19 @@ export function redirectsFor(
     if (chosen === undefined || chosen.zone !== 'battlefield' || !canBeDealtDamage(state, chosen)) {
       continue;
     }
+    // Heroic Sacrifice (CR 614.9): "you and creatures you control" covers only the permanents the filter describes (read for the controller of the effect).
     const covered =
       to.kind === 'player'
         ? to.seat === controller
-        : recipient !== undefined && controllerOf(state, recipient) === controller;
+        : recipient !== undefined &&
+          controllerOf(state, recipient) === controller &&
+          (permanents === undefined ||
+            matchesFilter(
+              state,
+              recipient,
+              { ...permanents, zone: 'battlefield' },
+              { controller, source: null },
+            ));
     if (covered) found.push({ redirect, timestamp: e.timestamp });
   }
   // CR 613.7: oldest first; the same creature's abilities in the order it has them.

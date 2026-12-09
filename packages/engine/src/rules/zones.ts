@@ -67,6 +67,7 @@ import { entersTransformed } from './day-night';
 import { derive, oracleTextOf } from './derive';
 import { permanentAlternative } from './derive-alt';
 import { characteristicPtOf } from './derive-count';
+import { typeViewOf } from './derive-view';
 import { dieReplacementFor } from './die-replacement';
 import { createEmblem } from './emblem';
 import {
@@ -1075,6 +1076,13 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
         ? request.withCounters
         : [request.withCounters as EntryCounter]) {
         if (entry.ifType !== undefined && !arrived.has(entry.ifType)) continue;
+        // Heroic Return (CR 205.3m, 614.1c): "If a Hero enters this way": the creature types the card has as it enters, a changeling's included.
+        if (
+          entry.ifSubtype !== undefined &&
+          !typeViewOf(state, old).subtypes.includes(entry.ifSubtype)
+        ) {
+          continue;
+        }
         // Gilraen (CR 122.6): `also` are more kinds of counter it enters with.
         for (const each of [
           { counter: entry.counter, count: entry.count },

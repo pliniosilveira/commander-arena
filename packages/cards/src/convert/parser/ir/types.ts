@@ -997,6 +997,8 @@ export type IrAmount =
   | { readonly kind: 'triggerTargetCount'; readonly span: Span }
   // Issue 81 (The Ur-Sphinx): "that many" in a "whenever one or more Sphinxes attack" trigger: the creatures of the declaration the trigger counted
   | { readonly kind: 'triggerAttackerCount'; readonly span: Span }
+  // She-Hulk, Wallbreaker (CR 509.1h): "for each creature blocking it": the creatures blocking the attacker a `becomesBlocked` trigger is about
+  | { readonly kind: 'blockersOfTriggerSubject'; readonly span: Span }
   // Ahoy Mateys deck, Malcolm: "for each opponent dealt damage": the opponents the group of sources of a damage batch trigger damaged
   | { readonly kind: 'triggerDamagedPlayerCount'; readonly span: Span }
   // Death Toll deck, Polluted Cistern (CR 205.2a, 603.2c): "for each card type among those cards", the card types of the cards a batch trigger saw, each once
@@ -1131,6 +1133,10 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'ringBearerChosen' }
     // "it isn't being declared as an attacker" (Hylda deck group 1, D-510, CR 508.1f): part of the event of "becomes tapped", read by the trigger's lowering
     | { readonly kind: 'notDeclaredAttacker' }
+    // "it's the first time that creature has become tapped this turn" (Captain America, Living Legend, CR 701.26a, 603.4): part of the event of "becomes tapped", read by the trigger's lowering
+    | { readonly kind: 'firstTimeBecameTapped' }
+    // "~ dealt damage to it this turn" (Hawkeye, Avenging Archer, CR 120.3, 603.4): part of the subject of a "dies" trigger, read by the trigger's lowering
+    | { readonly kind: 'sourceDealtDamageToIt' }
     /** "you activated a loyalty ability of a planeswalker this turn" (The Chain Veil; CR 606.3): "you didn't" is `not` of this. */
     | { readonly kind: 'loyaltyActivatedThisTurn' }
     // "if any of that damage was dealt by a Warrior" (issue 101, Mindblade Render, CR 510.2, 603.4): a part of the filter of the sources of a combat damage batch trigger
@@ -1178,6 +1184,8 @@ export interface IrCondition extends IrNode {
         readonly ofTypes?: readonly string[];
         // Lyse Hext: "two or more noncreature spells": only the spells with none of these card types count
         readonly notOfTypes?: readonly string[];
+        // Captain Mar-Vell (CR 102.2): "an opponent has cast a spell this turn": one opponent of the controller, not the controller
+        readonly opponent?: true;
       }
     // Issue 345 (CR 601.2i): "no spells were cast last turn" (`none`), "a player cast two or more spells last turn" (`aPlayerAtLeast`)
     | {
@@ -1315,6 +1323,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'opponentControls'; readonly noun: IrNoun; readonly atLeast: IrAmount }
     // "an opponent controls no basic lands" (Hagra Mauling, CR 109.4): some one opponent controls none that match
     | { readonly kind: 'opponentControlsNone'; readonly noun: IrNoun }
+    // "a player attacked you during their last turn" (Avenge, CR 508.6): some other player attacked the controller as a player in the last turn they took
+    | { readonly kind: 'playerAttackedYouLastTurn' }
     // "it escaped" (CR 702.138b), stage P23: the permanent was cast with its escape cost; the rule that reads
     // it is the "unless" of a sacrifice (`condition.unless-escaped`), which wraps it in `not`
     | { readonly kind: 'escaped' }
@@ -1641,6 +1651,8 @@ export interface IrManaSpec extends IrNode {
     | { readonly kind: 'thatColor' }
     // "X mana of any one color, where X is ~'s power" (CR 106.1b, 107.3c): `count` mana of one color chosen as the ability resolves, X what the sentence defines
     | { readonly kind: 'anyOneColorX' }
+    // "that much mana of any one color" (Photon, Mighty Marvel, CR 106.1b, 120.3): as many mana as the damage of the event that caused the trigger, all of the one color the player chooses
+    | { readonly kind: 'anyOneColorThatMuch'; readonly amount: IrAmount }
     // "X mana in any combination of colors, where X is the greatest power among creatures you control" (Selvala, CR 106.1b, 107.3c): `count` mana, each of a color chosen on its own, X what the sentence defines
     | { readonly kind: 'anyCombinationX' }
     // "X mana in any combination of {B} and/or {R}" (Molten Slagheap, CR 106.1b, 107.3, 605.3b): each mana one of the `colors` (two to four different ones), X the counters the cost "Remove X ... counters from ~" of the same ability removes
@@ -2101,7 +2113,8 @@ export interface IrSentence extends IrNode {
       | 'permanentEnters'
       | 'creatureBlocks'
       | 'combatDamageUntilNextTurn'
-      | 'combatDamageThatCreatureTurn';
+      | 'combatDamageThatCreatureTurn'
+      | 'combatDamageThoseAttackers';
     /**
      * `combatDamageUntilNextTurn` (Tamiyo, Field Researcher; CR 603.7, 603.7c, 510.2, 500.1): "Until your next turn, whenever either of those creatures deals combat damage, you draw a
      * card": a delayed ability for each creature the target slot before it chose, until the next turn of the controller. `those` is `several` for "either of those creatures" and `one` for
@@ -2297,6 +2310,8 @@ export interface IrTrigger extends IrNode {
    * types the card played has ("a card with two or more card types").
    */
   readonly atLeast?: number;
+  /** 'attackBatch' "Whenever you attack with exactly two creatures" (Love on the Battlefield, CR 508.1, 603.2c): the creatures declared that match are exactly `atLeast`, no more and no fewer. */
+  readonly exactly?: true;
   /** 'enters' (Faldorn, CR 603.6a): "enters from exile", the permanent came from exile. 'playsCard' (Urianger Augurelt, CR 305.1, 601.2a): "you play a land from exile or cast a spell from exile", only a card played or cast from exile. */
   readonly fromExile?: true;
   /** 'playsCard' (Shanid, Sleepers' Scourge, CR 205.4a): "you play a legendary land or cast a legendary spell", only a card that is legendary as it is played or cast. */
@@ -2332,7 +2347,8 @@ export interface IrTrigger extends IrNode {
   readonly attackingYourOpponents?: true;
   /**
    * 'lifeGained' and 'lifeLost': "for the first time each turn" (stage P33, D-150, CR 119.9): only the first gain of the player in the turn. Stage P34 (D-152,
-   * CR 508.1, 500.8): 'attacks' "for the first time each turn", only the first time the creature was declared as an attacker this turn.
+   * CR 508.1, 500.8): 'attacks' "for the first time each turn", only the first time the creature was declared as an attacker this turn. 'dealtDamage' "is dealt damage for the first time
+   * each turn" (Hercules, Olympian Hero; CR 120.3, 603.2): only the first damage the permanent is dealt in the turn.
    */
   readonly firstEachTurn?: true;
   /** 'lifeLost' "for the first time during each of their turns" (Valgavoth; CR 119.3, 603.2): only a loss in a turn of the player who lost the life; with `firstEachTurn`. */
@@ -3436,6 +3452,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'countersRemovedAsCost',
   'triggerTargetCount',
   'triggerAttackerCount',
+  'blockersOfTriggerSubject',
   'triggerDamagedPlayerCount',
   'cardTypesAmongThoseCards',
   'shortfall',

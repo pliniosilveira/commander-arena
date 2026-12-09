@@ -566,6 +566,8 @@ describe('supported feature gate', () => {
       'tappedBy',
       'notAsAttacker',
       'tapBatch',
+      'becomesTappedDuringYourTurn',
+      'becomesTappedFirstTime',
       'entersFromGraveyard',
       // Unbound Flourishing: "activate an ability, if that ability's activation cost contains {X}".
       'activatesAbilityX',
@@ -587,8 +589,10 @@ describe('supported feature gate', () => {
       'castEnchantedPlayer',
       'attackBatchEnchantedPlayer',
       'attackBatchTotalPower',
+      'attackBatchExactly',
       'dealtDamageNoncombat',
       'dealtDamageExcess',
+      'dealtDamageFirstTime',
     ]);
     expect(SUPPORTED_FEATURES.manaAbilityCostKinds).toEqual([
       'tap',

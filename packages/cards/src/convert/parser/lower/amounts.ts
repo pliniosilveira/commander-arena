@@ -356,6 +356,12 @@ export function lowerAmount(
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'triggerAttackerCount' }, rule };
     }
+    case 'blockersOfTriggerSubject': {
+      // CR 509.1h (She-Hulk, Wallbreaker): "for each creature blocking it"; `validateCard` refuses it where the trigger is not about a creature becoming blocked.
+      const blocked = needs('blockersOfTriggerSubject');
+      if (blocked !== null) return blocked;
+      return { ok: true, value: { kind: 'blockersOfTriggerSubject' }, rule };
+    }
     case 'cardTypesAmongThoseCards': {
       // CR 205.2a, 603.2c: "for each card type among those cards": the cards of a batch trigger; `validateCard` refuses it where the trigger has no cards.
       const blocked = needs('cardTypesAmongTriggerCards');
@@ -1688,6 +1694,7 @@ export const AMOUNT_NEEDS = [
   'amount:triggerDamage',
   'amount:triggerTargetCount',
   'amount:triggerAttackerCount',
+  'amount:blockersOfTriggerSubject',
   'amount:triggerDamagedPlayerCount',
   'amount:cardTypesAmongTriggerCards',
   'amount:triggerSpellX',

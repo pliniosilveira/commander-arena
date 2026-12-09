@@ -188,6 +188,8 @@ describe('the dimensions', () => {
       'offspringPaid',
       'opponentControlsAtLeast',
       'opponentControlsNone',
+      // CR 508.6 (Avenge): "if a player attacked you during their last turn".
+      'playerAttackedYouLastTurn',
       // D-139: "if you control the artifact with the greatest mana value or tied".
       'controlsGreatest',
       'duringStep',

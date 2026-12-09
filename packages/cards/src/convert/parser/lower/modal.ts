@@ -136,6 +136,7 @@ export function lowerModes(
     mode.enchantedPlayerTrigger = ctx.enchantedPlayerTrigger;
     mode.attachedTrigger = ctx.attachedTrigger;
     mode.entersTrigger = ctx.entersTrigger;
+    mode.tapsTrigger = ctx.tapsTrigger;
     const lowered = lowerSentences(body.sentences, mode);
     if (!lowered.ok) return lowered;
     const [only] = lowered.value;

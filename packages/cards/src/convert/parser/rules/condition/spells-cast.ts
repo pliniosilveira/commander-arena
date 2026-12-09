@@ -284,6 +284,62 @@ export const CONDITION_ATTACKED_WITH_CREATURES = defineRule<IrCondition>({
 });
 
 /**
+ * `condition.opponent-cast-spell-this-turn`: "an opponent has cast a spell this turn", "an opponent has cast two or more spells this turn" (Captain Mar-Vell; CR 601.2i,
+ * 102.2, 707.10: one opponent of the controller, at any number of seats, has cast at least that many spells this turn, a copy never counted). The engine's `spellsCastThisTurn`
+ * with `opponent`, read from the turn log, so a static ability may have it as an "as long as". Not read: "an opponent cast", "you've cast" (`condition.spells-cast-this-turn`), a
+ * kind of spell ("an opponent has cast an instant"), "or fewer", zero, a variable count, "this game", "each opponent", a trailing word.
+ */
+export const CONDITION_OPPONENT_CAST_SPELL_THIS_TURN = defineRule<IrCondition>({
+  id: 'condition.opponent-cast-spell-this-turn',
+  family: 'condition',
+  leading: ['an'],
+  cites: ['CR 601.2i (Casting Spells)', 'CR 102.2 (Players)', 'CR 707.10 (Copying Objects)'],
+  examples: [
+    'an opponent has cast a spell this turn',
+    'an opponent has cast two or more spells this turn',
+    'an opponent has cast 3 or more spells this turn',
+  ],
+  rejects: [
+    'an opponent has cast a spell',
+    'an opponent has cast a spell this turn.',
+    'an opponent cast a spell this turn',
+    'an opponent has cast a spell this game',
+    'an opponent has cast an instant spell this turn',
+    'an opponent has cast three or fewer spells this turn',
+    'an opponent has cast 0 or more spells this turn',
+    'an opponent has cast X or more spells this turn',
+    'an opponent has cast two spells this turn',
+    'an opponent has cast a spell this turn and',
+    'each opponent has cast a spell this turn',
+    "you've cast a spell this turn",
+  ],
+  parse: (ctx, pos) => {
+    const head = literal('an opponent has cast ')(ctx, pos);
+    if (!head.ok) return head;
+    const one = pattern(new RegExp(`a spell this turn${BOUNDARY}`, 'iu'))(ctx, head.pos);
+    const many = one.ok
+      ? null
+      : sequence(
+          spanned(satisfy(quantity, (n) => n >= 1)),
+          pattern(new RegExp(` or more spells this turn${BOUNDARY}`, 'iu')),
+        )(ctx, head.pos);
+    if (many !== null && !many.ok) return many;
+    const end = one.ok ? one.pos : many?.ok ? many.pos : head.pos;
+    const atLeast = many?.ok ? many.value[0].value : 1;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'spellsCastThisTurn', atLeast, opponent: true },
+        span: { start: pos, end },
+        rule: 'condition.opponent-cast-spell-this-turn',
+      },
+      pos: end,
+    };
+  },
+});
+
+/**
  * `condition.no-spell-cast-this-turn`: "you haven't cast a spell this turn" (Conduit of Worlds; CR 601.2i: a spell is cast once it is on the stack with its costs paid;
  * CR 707.10: a copy is not cast). The engine's `spellsCastThisTurn` of one or more, negated: the controller has cast no spell this turn, from any zone, as the effect
  * resolves. Not read: "you have not cast", a kind of spell ("an instant"), a number, "an opponent hasn't cast", "this game", "since", a trailing word.
@@ -435,6 +491,7 @@ export const CONDITION_CAST_ANOTHER_SAME_NAME = defineRule<IrCondition>({
 export const SPELLS_CAST_CONDITION_RULES = [
   CONDITION_SPELLS_CAST_THIS_TURN,
   CONDITION_SPELLS_CAST_LAST_TURN,
+  CONDITION_OPPONENT_CAST_SPELL_THIS_TURN,
   CONDITION_NO_SPELL_CAST_THIS_TURN,
   CONDITION_ATTACKED_WITH_CREATURES,
   CONDITION_CAST_A_SPELL_THIS_TURN,

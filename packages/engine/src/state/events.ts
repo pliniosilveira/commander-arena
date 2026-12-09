@@ -443,6 +443,11 @@ export type GameEvent =
        * Present only when it is more than 0, so an event of damage that was not excess is the shape it always had.
        */
       readonly excess?: number;
+      /**
+       * True when `to` is a permanent that had not been dealt damage this turn before this damage (CR 120.3, `TurnLog.damagedObjects`): "dealt damage for the first time each turn".
+       * Present only then, so an event of any other damage is the shape it always had.
+       */
+      readonly first?: true;
     }
   /**
    * Damage that would have been dealt was prevented by a shield (CR 615.1, 615.6): `amount` is the

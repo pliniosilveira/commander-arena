@@ -3655,6 +3655,8 @@ export type ContinuousChange =
       readonly kind: 'redirectDamage';
       readonly controller: SeatId;
       readonly target: ObjectId;
+      /** Heroic Sacrifice ("you and creatures you control"): only the permanents this filter matches, for `controller`, besides the player; absent, every permanent `controller` controls. */
+      readonly permanents?: ObjectFilter;
     };
 
 /**
@@ -3805,6 +3807,11 @@ export interface TurnLog {
    * kind of counter. Unlike `countersPut` it also has the counters no player put. Absent until one was put, so the state of a game where none was is as it was.
    */
   readonly countersPutOn?: readonly { readonly object: ObjectId; readonly counter: string }[];
+  /**
+   * Each permanent that became tapped this turn (CR 701.26a, Captain America, Living Legend: "if it's the first time that creature has become tapped this turn"), each once, by the id it had
+   * as it became tapped (CR 400.7). Recorded after the triggers of the event are found. Absent until a permanent was tapped, so the state of a game where none was is as it was.
+   */
+  readonly tapped?: readonly ObjectId[];
   /**
    * Each time a player activated an ability of an artifact this turn, a mana ability included, in order (issue 128, Tezzeret, Betrayer of Flesh: "the first activated ability of an artifact you
    * activate each turn"). Kept only while a permanent has an ability that reads it (`abilityCostReduction` with `firstOfArtifactEachTurn`), so the log of every other game is as it was.

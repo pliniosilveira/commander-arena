@@ -1,0 +1,54 @@
+/**
+ * Lowerings of the "triggers" group of the Avengers Assemble deck (Scarlet Witch, Chaotic Avenger): cards exiled face down with a permanent, and cast from among them.
+ */
+import type { Effect } from '@commander-arena/engine';
+import type { IrClause } from '../ir/types';
+import { arg, type Effects, failure } from './clauses';
+import type { Lowering } from './types';
+
+/**
+ * "Look at the top two cards of your library, then exile them face down." (CR 701.20, 406.3, 607.2a): the engine's `exileTop` of two cards face down, remembered by the permanent
+ * (`linked`), which the controller may go on looking at (`lookAt`). Only in an ability of a permanent, which the engine's validation asks for.
+ */
+const LOOK_TOP_EXILE_FACE_DOWN_LINKED: Lowering<IrClause, Effects> = {
+  head: 'lookTopExileFaceDownLinked',
+  id: 'lower.look-top-exile-face-down-linked',
+  needs: ['effect:exileTop'],
+  lower(clause) {
+    const effect: Effect = {
+      kind: 'exileTop',
+      count: 2,
+      faceDown: true,
+      linked: true,
+      lookAt: true,
+    };
+    return { ok: true, value: [effect], rule: clause.rule };
+  },
+};
+
+/**
+ * "You may cast a Hero or noncreature spell from among cards exiled with ~ without paying its mana cost." (CR 608.2g, 118.9, 607.2a): the engine's `castFree` of the `linkedExile` cards
+ * of the permanent, of which only a card with the subtype Hero or one that is not a creature is offered. The controller may decline.
+ */
+const CAST_LINKED_HERO_OR_NONCREATURE: Lowering<IrClause, Effects> = {
+  head: 'castLinkedHeroOrNoncreature',
+  id: 'lower.cast-linked-hero-or-noncreature',
+  needs: ['effect:castFree'],
+  acceptsOptional: true,
+  lower(clause) {
+    // The engine asks the controller whether to cast, which is a "may": a cast with no "you may" is a duty, and is not lowered.
+    const may = arg(clause, 'may');
+    if (may?.kind !== 'flag' || (!may.value && !clause.optional)) return failure(clause);
+    const effect: Effect = {
+      kind: 'castFree',
+      objects: { kind: 'linkedExile' },
+      filter: { anyOf: [{ subtypes: ['Hero'] }, { notTypes: ['creature'] }] },
+    };
+    return { ok: true, value: [effect], rule: clause.rule };
+  },
+};
+
+export const AVENGERS_TRIGGERS_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  LOOK_TOP_EXILE_FACE_DOWN_LINKED,
+  CAST_LINKED_HERO_OR_NONCREATURE,
+];

@@ -55,7 +55,7 @@ describe('"Activate only if you\'ve cast three or more spells this turn" (Stella
   test.each([
     "{T}: You gain 1 life. Activate only if you've cast three or more spells.",
     "{T}: You gain 1 life. Activate only if you've cast three or fewer spells this turn.",
-    '{T}: You gain 1 life. Activate only if an opponent has cast three or more spells this turn.',
+    '{T}: You gain 1 life. Activate only if each opponent has cast three or more spells this turn.',
     "{T}: You gain 1 life. Activate only if you've cast three or more instant or sorcery spells this turn.",
     "{T}: You gain 1 life. Activate only if you've cast a spell with mana value 3 or greater this turn.",
   ])('another wording is dropped, never half read (SYNTHETIC): %s', (text) => {

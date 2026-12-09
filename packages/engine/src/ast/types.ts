@@ -499,6 +499,12 @@ export type Amount =
    */
   | { readonly kind: 'triggerAttackerCount' }
   /**
+   * "Whenever a Hero you control becomes blocked, put a +1/+1 counter on that Hero for each creature blocking it" (She-Hulk, Wallbreaker, CR 509.1h, 509.3c, 608.2c): the number of
+   * creatures that block the creature the trigger is about (`triggerSubject`, the attacker), counted as the instruction runs: a blocker that has left the battlefield since is no longer
+   * blocking (CR 506.4). 0 once the attacker is no longer in combat. Valid only in the effect of a `becomesBlocked` or `becomesBlockedBy` trigger.
+   */
+  | { readonly kind: 'blockersOfTriggerSubject' }
+  /**
    * "You create a Treasure token for each opponent dealt damage" (Malcolm, CR 603.2c, 120.2): the number of different opponents of the controller that the sources of a `damageBatch`
    * trigger with `to: 'opponents'` dealt damage to in the event. Valid only in the effect of such a trigger.
    */
@@ -3403,6 +3409,11 @@ export interface SearchDestination {
  */
 export interface EntryCounter extends EnteringCounters {
   readonly ifType?: 'creature' | 'planeswalker';
+  /**
+   * "If a Hero enters this way, it enters with two additional +1/+1 counters on it" (Heroic Return, Winter Soldier; CR 614.1c, 122.6, 205.3m): the counters are put on only when the
+   * permanent has this creature type as it enters (its card's subtypes, and every creature type a characteristic-defining ability such as changeling gives it). Not with `ifType`.
+   */
+  readonly ifSubtype?: string;
 }
 
 /** Which damage a prevention effect covers (CR 615.1): all of it, or only combat or noncombat damage (CR 120.2). */
@@ -3620,12 +3631,16 @@ export type Effect =
    * "Choose target creature with a counter on it. When that creature dies this turn, return that card to its owner's hand." (CR 603.7, 603.7c, 603.7d, 603.10a, 700.4, 514.2, Together
    * Forever): for each permanent `objects` names as the effect resolves, a delayed triggered ability of the controller of the spell or ability, created as it resolves, that triggers when
    * that permanent dies (is put into a graveyard from the battlefield) before the end of the turn, once, and ends with the turn if it has not (CR 514.2). It is about that object only
-   * (CR 603.7c): the permanent need not have any of the qualities it was chosen for as it dies. `effect` runs when it triggers, with the controller as "you": only `moveToZone` of
-   * `triggerCard` to the owner's hand (the card the permanent became, if it is still in the graveyard; a token that died has ceased to exist, CR 111.8).
+   * (CR 603.7c): the permanent need not have any of the qualities it was chosen for as it dies. `effect` runs when it triggers, with the controller as "you": `moveToZone` of
+   * `triggerCard` to the owner's hand (the card the permanent became, if it is still in the graveyard; a token that died has ceased to exist, CR 111.8), or, with `targets`
+   * (Heroic Sacrifice: "When that creature dies this turn, put its counters on up to one target creature you control and draw a card.", CR 603.7, 603.3d, 603.10a, 122.1), any effect of
+   * the delayed ability: it has targets of its own, chosen as it goes on the stack, and reads the permanent that died as `triggerSubject`, as it last existed (a `putCountersOf` of its
+   * counters).
    */
   | {
       readonly kind: 'delayedDies';
       readonly objects: ObjectSelector;
+      readonly targets?: readonly TargetSpec[];
       readonly effect: Effect;
     }
   /**
@@ -3707,11 +3722,16 @@ export type Effect =
    * CR 614.9, 614.5, 616.1, 120.3): a redirection effect, a continuous effect until end of turn. The damage that would be dealt to the controller of the effect and to the other
    * permanents they control is dealt by the same source to `to`, a permanent an earlier `chooseObjects` of the resolution chose, as long as it is on the battlefield and a creature,
    * planeswalker or battle when the damage would be redirected (CR 614.9); it does not apply to damage dealt to `to` itself. With nothing chosen, nothing happens. It gets one
-   * opportunity for each damage event (CR 614.5) and is one of the effects the affected player orders (CR 616.1, `rules/damage-order.ts`). `to` is a `chosen` reference.
+   * opportunity for each damage event (CR 614.5) and is one of the effects the affected player orders (CR 616.1, `rules/damage-order.ts`). `to` is a `chosen` reference, or a `target`
+   * of the spell ("Choose target creature you control. Until end of turn, all damage that would be dealt to you and creatures you control is dealt to the chosen creature instead.",
+   * Heroic Sacrifice).
+   * `permanents` (Heroic Sacrifice, CR 614.9, 120.1): the permanents, besides the controller, whose damage is redirected: only those the filter describes, read for the controller of the
+   * effect (`controller: 'you'` required); left out, every permanent the controller controls ("you and permanents you control").
    */
   | {
       readonly kind: 'redirectDamageTo';
       readonly to: ObjectRef;
+      readonly permanents?: ObjectFilter;
       readonly duration: 'untilEndOfTurn';
     }
   /**
@@ -8337,6 +8357,12 @@ export type Trigger =
       readonly combat?: true;
       readonly noncombat?: true;
       readonly excess?: true;
+      /**
+       * "Whenever this creature is dealt damage for the first time each turn" (Hercules, Olympian Hero; CR 120.3, 603.2): only the damage that makes the permanent a permanent that
+       * has been dealt damage this turn, the first source's damage to it in the turn (`damageDealt.first`); damage dealt to it later in the turn, even at the same time by another
+       * source, triggers nothing. Damage that is entirely prevented was never dealt, so it is not "the first time" either.
+       */
+      readonly firstTimeEachTurn?: true;
     }
   /**
    * "Whenever [this | a permanent] leaves the battlefield" (CR 603.6c, 603.10a, D-111): looks back in time,
@@ -8381,6 +8407,17 @@ export type Trigger =
       readonly by?: 'you' | 'opponent';
       readonly notAsAttacker?: true;
       readonly batch?: true;
+      /**
+       * "Whenever a creature you control becomes tapped during your turn" (Captain America, Living Legend; CR 603.2, 500.1): only while the active player is the controller of this ability,
+       * read as the permanent becomes tapped.
+       */
+      readonly duringTurn?: 'you';
+      /**
+       * "..., if it's the first time that creature has become tapped this turn" (Captain America, Living Legend; CR 603.2, 603.4, 701.26a): only the first time this turn that this permanent
+       * (the same object, CR 400.7) changes from untapped to tapped, read as it happens from the turn log (`TurnLog.tapped`), so a permanent that was untapped and tapped again does not trigger
+       * it again. Not with `batch`.
+       */
+      readonly firstTimeEachTurn?: true;
     }
   /**
    * "Whenever an Aura you control becomes attached to a creature you control" (Siona, Captain of the Pyleas; CR 701.3, 303.4f, 603.2, 603.10: no leaves-the-battlefield look back): once
@@ -8913,6 +8950,11 @@ export type Trigger =
        * much power together as they are declared (a whole number of 1 or more); once for the declaration.
        */
       readonly totalPowerAtLeast?: number;
+      /**
+       * "Whenever you attack with exactly two creatures" (Love on the Battlefield, CR 508.1, 603.2c): the creatures counted (`what`, as `atLeast` counts them) are exactly `atLeast`, no more
+       * and no fewer, as they are declared; once for the declaration. Not with `totalPowerAtLeast`.
+       */
+      readonly exactly?: true;
     }
   /**
    * "Whenever one or more creatures an opponent controls attack you and aren't blocked" (CR 509.1h, 603.2, 508.1b): once for each player `who` names (relative to the controller
@@ -10374,6 +10416,12 @@ export type Condition =
    */
   | { readonly kind: 'opponentControlsNone'; readonly filter: ObjectFilter }
   /**
+   * "If a player attacked you during their last turn" (Avenge, CR 508.6, 506.3): some other player declared a creature as attacking the controller as a player (not a planeswalker or a
+   * battle the controller has: a player has "attacked [a player]" only for a creature declared attacking that player, CR 508.6) during the last turn that player took, which has ended
+   * (`GameState.attackedLastTurn`). A player who has taken no turn yet attacked nobody.
+   */
+  | { readonly kind: 'playerAttackedYouLastTurn' }
+  /**
    * "If you control the artifact with the greatest mana value or tied for the greatest mana value", "if you control the creature with
    * the greatest power" (D-139): among all the battlefield permanents the filter matches, whoever controls them, the one or ones with
    * the largest `stat` (as `derive` gives it now; a permanent with no such stat, a noncreature's power, is left out); true when the
@@ -10606,6 +10654,11 @@ export type Condition =
        * count (`TurnLog.castSpells`). Not with `ofTypes`. Being a read of the turn log, it is a condition a static ability may have (no layer changes what was cast, CR 613.8).
        */
       readonly notOfTypes?: readonly CardType[];
+      /**
+       * "As long as an opponent has cast a spell this turn" (Captain Mar-Vell, CR 601.2i, 102.2): some opponent of the controller who is still in the game has cast at least `atLeast`
+       * spells this turn (each opponent counted on its own, at any number of seats), not the controller. Read from the turn log, so a static ability may have it as an "as long as".
+       */
+      readonly opponent?: true;
     }
   /**
    * "If no spells were cast last turn", "if a player cast two or more spells last turn" (issue 345, CR 601.2i, 603.4): read from `GameState.lastTurnSpellsCast`, the spells each player cast in
@@ -13243,6 +13296,11 @@ export interface ManaAbility {
      * another spell (a colorless one included, the card's ruling) and never for an ability. Alone: no other `spendOnly` field.
      */
     readonly devoid?: true;
+    /**
+     * "Spend this mana only to cast a legendary spell." (Plaza of Heroes; CR 106.6, 205.4a): the mana can pay for a spell that is legendary as it is cast, whatever its card types, never for
+     * another spell and never for an ability. Alone: no other `spendOnly` field.
+     */
+    readonly legendary?: true;
     /**
      * "Spend this mana only to turn permanents face up." (Overgrown Zealot; CR 106.6, 116.2b, 701.40b): the mana can pay only the cost of the special action of turning a face-down
      * permanent face up (a morph cost, the mana cost of a manifested creature card), never a spell and never an ability. Alone: no other `spendOnly` field.
