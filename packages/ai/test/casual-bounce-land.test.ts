@@ -35,7 +35,7 @@ const land = (id: string, text: string, controller = 0): ObjectView =>
     targets: [],
   }) as ObjectView;
 
-const viewWith = (battlefield: ObjectView[]): GameView => ({ viewer: 0, battlefield }) as GameView;
+const viewWith = (battlefield: ObjectView[]): GameView => ({ viewer: 0, battlefield }) as unknown as GameView;
 
 describe('bounce land', () => {
   test('is not played onto an empty battlefield', () => {
