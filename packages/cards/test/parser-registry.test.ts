@@ -665,6 +665,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'amount.for-each-experience-counter': spell((e) => `Draw a card ${e}.`),
   'amount.for-each-card-drawn': spell((e) => `Draw a card ${e}.`),
+  'amount.for-each-card-discarded': spell((e) => `Draw a card ${e}.`),
   'amount.for-each-spell-cast': spell((e) => `Draw a card ${e}.`),
   'amount.for-each-opponent-dealt-damage': permanent(
     (e) =>
@@ -882,6 +883,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'cost.return-to-hand': permanent((e) => `{U}, ${e}: Draw a card.`),
   'cost.exile-face-down-permanent': permanent((e) => `{U}, ${e}: Draw a card.`),
   'trigger.combat-damage-batch': whenever,
+  'trigger.combat-damage-batch-goaded': whenever,
   'trigger.damage-batch': whenever,
   'trigger.tapped-for-mana': whenever,
   'trigger.taps-for-mana': whenever,
@@ -1550,6 +1552,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.transmute': asIs,
   'token.copy-not-legendary': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary-adds-types': permanent((e) => `When ~ enters, create ${e}.`),
+  'token.copy-not-legendary-adds-subtype': permanent((e) => `When ~ enters, create ${e}.`),
   'noun.target-activated-or-triggered-ability': spell((e) => `Counter ${e}.`),
   'noun.target-ability-from-source': spell((e) => `Counter ${e}.`),
   'noun.all-abilities': spell((e) => `Counter ${e}.`),

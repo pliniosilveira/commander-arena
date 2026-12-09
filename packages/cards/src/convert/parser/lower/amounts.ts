@@ -508,6 +508,12 @@ export function lowerAmount(
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'cardsDrawnThisTurn' }, rule };
     }
+    case 'cardsDiscardedThisTurn': {
+      // CR 701.9a (Living Laser): the cards the controller has discarded so far this turn, counted as the instruction runs; `validateCard` refuses it in a static ability.
+      const blocked = needs('cardsDiscardedThisTurn');
+      if (blocked !== null) return blocked;
+      return { ok: true, value: { kind: 'cardsDiscardedThisTurn' }, rule };
+    }
     case 'creaturesAttackedThisTurn': {
       // CR 508.1 (Rowdy Research): the different creatures declared as attackers this turn, read as the cost is determined; `validateCard` refuses it in a static ability's power.
       const blocked = needs('creaturesAttackedThisTurn');
@@ -1641,6 +1647,7 @@ export const AMOUNT_NEEDS = [
   'amount:enteredThisTurn',
   'amount:diedThisTurn',
   'amount:cardsDrawnThisTurn',
+  'amount:cardsDiscardedThisTurn',
   'amount:creaturesAttackedThisTurn',
   'amount:opponentsAttackedThisTurn',
   'amount:energyPaidOrLostThisTurn',

@@ -64,19 +64,27 @@ export function discardOne(
   // CR 701.9 (Ghost of Ramirez DePietro): a card discarded into the graveyard is "discarded this turn" there; one exiled by madness, or sent to the command zone, is not in it.
   const inGraveyard =
     moved.newObject !== null && moved.state.objects[moved.newObject]?.zone === 'graveyard';
+  const recorded = {
+    ...moved.state,
+    turnLog: {
+      ...moved.state.turnLog,
+      // CR 701.9a (Living Laser): every card discarded this turn is counted for the player who discarded it, wherever it went.
+      discardedBy: [...(moved.state.turnLog.discardedBy ?? []), seat],
+    },
+  };
   const kept =
     inGraveyard && moved.newObject !== null
       ? {
-          ...moved.state,
+          ...recorded,
           turnLog: {
-            ...moved.state.turnLog,
+            ...recorded.turnLog,
             discardedOrFromLibrary: [
-              ...(moved.state.turnLog.discardedOrFromLibrary ?? []),
+              ...(recorded.turnLog.discardedOrFromLibrary ?? []),
               moved.newObject,
             ],
           },
         }
-      : moved.state;
+      : recorded;
   const events: GameEvent[] = [
     ...moved.events,
     { kind: 'discarded', seat, object: id, to: moved.newObject },

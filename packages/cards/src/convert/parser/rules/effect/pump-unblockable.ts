@@ -2,8 +2,9 @@
  * Effect rule of the Scions & Spellcraft deck (Hraesvelgr of the First Brood): "target creature gets +1/+0 until end of turn and can't be blocked this turn." One target creature
  * getting a change of power and toughness and an evasion restriction for the turn, in one sentence.
  */
-import { choice, fail, literal, pattern, refuseAt, sequence } from '../../combinators';
+import { choice, fail, literal, optional, pattern, refuseAt, sequence } from '../../combinators';
 import type { IrArg, IrDuration, IrNoun } from '../../ir/types';
+import { FOR_EACH_TAIL } from '../amount/scaled';
 import { defineRule, family, quietly, spanned } from '../registry';
 import { type Clauses, makeClause } from './operands';
 import { ptChange } from './pump';
@@ -30,6 +31,8 @@ export const EFFECT_PUMP_CANT_BE_BLOCKED = defineRule<Clauses>({
     'target creature gets +2/+2 until end of turn and can’t be blocked this turn',
     "target creature you control gets +1/+0 until end of turn and can't be blocked this turn",
     "~ gets +1/+0 until end of turn and can't be blocked this turn",
+    // Kang Dynasty (CR 611.2c): the change counted once, as the effect resolves.
+    "target creature you control gets +1/+1 until end of turn for each card in your hand and can't be blocked this turn",
   ],
   rejects: [
     "target creature gets +1/+0 and can't be blocked this turn",
@@ -40,6 +43,8 @@ export const EFFECT_PUMP_CANT_BE_BLOCKED = defineRule<Clauses>({
     "target creatures get +1/+0 until end of turn and can't be blocked this turn",
     "~ gets +1/+0 and can't be blocked this turn",
     "target creature gets +1/+0 until end of turn and can't be blocked this turn and draw a card",
+    "target creature gets +1/+1 until end of turn for each card in your hand and can't be blocked",
+    "target creature gets +X/+X until end of turn for each card in your hand and can't be blocked this turn",
   ],
   parse: (ctx, pos) => {
     const target = refuseAt(
@@ -61,10 +66,12 @@ export const EFFECT_PUMP_CANT_BE_BLOCKED = defineRule<Clauses>({
       ptChange(RULE),
       literal(' '),
       family<IrDuration>('duration', { only: ['duration.until-end-of-turn'] }),
+      // Kang Dynasty (CR 611.2c): "... until end of turn for each card in your hand and can't be blocked this turn": the change is multiplied by the count, read as the effect resolves.
+      optional(FOR_EACH_TAIL, null),
       spanned(pattern(/ and can['’]t be blocked this turn(?![\p{L}\p{N}])/iu)),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [objects, , pt, , duration, blocked] = r.value;
+    const [objects, , pt, , duration, count, blocked] = r.value;
     if (typeof pt.power !== 'number' || typeof pt.toughness !== 'number') return fail(ctx, pos);
     const restriction: IrArg = {
       kind: 'restrictionKind',
@@ -78,7 +85,12 @@ export const EFFECT_PUMP_CANT_BE_BLOCKED = defineRule<Clauses>({
       span: blocked.span,
       rule: RULE,
     };
-    const pump = makeClause(RULE, 'modifyPt', { objects, pt }, pt.span);
+    const pump = makeClause(
+      RULE,
+      'modifyPt',
+      count === null ? { objects, pt } : { objects, pt, count },
+      pt.span,
+    );
     const restrict = makeClause(RULE, 'restrict', { objects, restriction }, blocked.span);
     return {
       ok: true,

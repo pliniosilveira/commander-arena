@@ -3915,6 +3915,11 @@ export interface TurnLog {
    */
   readonly discardedOrFromLibrary?: readonly ObjectId[];
   /**
+   * One entry for each card discarded this turn (CR 701.9a), the seat that discarded it, wherever it went (a card with madness is exiled, CR 702.35a, and was still discarded): the count
+   * "for each card you've discarded this turn" reads (`cardsDiscardedThisTurn`). Absent until one was recorded, so the state of a game where none was is as it was.
+   */
+  readonly discardedBy?: readonly SeatId[];
+  /**
    * Each card put into a graveyard this turn from a library (milled, CR 701.17; or any other move from a library), by the id it has in the graveyard, a discard not among them
    * (Captain N'ghathrod, `putFromLibraryThisTurn`). A token is not a card. Absent until one was recorded, so the state of a game where none was is as it was.
    */

@@ -135,12 +135,14 @@ export const EFFECT_END_STEP_MADE_TOKENS = defineRule<Clauses>({
     // Prismari deck, group 2 (Manaform Hellkite): the one token the instruction before made.
     'exile that token at the beginning of the next end step',
     'Exile that token at the beginning of the next end step',
+    // Loki, the Deceiver: the one token the instruction before made.
+    'sacrifice that token at the beginning of the next end step',
   ],
   rejects: [
     'exile it at the beginning of the next end step',
     'exile that tokens at the beginning of the next end step',
     'exile that creature at the beginning of the next end step',
-    'sacrifice that token at the beginning of the next end step',
+    'sacrifice that tokens at the beginning of the next end step',
     'sacrifice it at the beginning of your next end step',
     'sacrifice it at the beginning of the next end',
     'sacrifice them at the beginning of the next end step and draw a card',
@@ -158,7 +160,7 @@ export const EFFECT_END_STEP_MADE_TOKENS = defineRule<Clauses>({
     const r = spanned(
       pattern(
         new RegExp(
-          `(sacrifice (?:it|them|those tokens)|exile (?:them|those tokens|the tokens|that token)) at the beginning of the next end step${BOUNDARY}`,
+          `(sacrifice (?:it|them|those tokens|that token)|exile (?:them|those tokens|the tokens|that token)) at the beginning of the next end step${BOUNDARY}`,
           'iu',
         ),
       ),

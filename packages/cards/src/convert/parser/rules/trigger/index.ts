@@ -70,6 +70,7 @@ import { GALADRIEL_G1_TRIGGER_RULES } from './galadriel-g1';
 import { GALADRIEL_G3_TRIGGER_RULES } from './galadriel-g3';
 import { GIFT_TRIGGER_RULES } from './gift';
 import { GISA_G2_TRIGGER_RULES } from './gisa-g2';
+import { GOADED_BATCH_TRIGGER_RULES } from './goaded-batch';
 import { GRAVEYARD_EVENTS_TRIGGER_RULES } from './graveyard-events';
 import { HASHATON_G1_TRIGGER_RULES } from './hashaton';
 import { HASHATON_G9_TRIGGER_RULES } from './hashaton-g9';
@@ -2063,6 +2064,7 @@ export const TRIGGER_RULES = [
   // Stage P31 (D-140): a group dealing combat damage, tapping for mana, a state, and "enters during the declare attackers step", which
   // `trigger.enters` would stop at.
   ...ARTIFACT_TRIGGER_RULES,
+  ...GOADED_BATCH_TRIGGER_RULES,
   TRIGGER_ENTERS,
   TRIGGER_PERMANENT_PUT_INTO_GRAVEYARD,
   TRIGGER_DIES,
