@@ -46,8 +46,12 @@ describe('Battle Screech: "Flashback—Tap three untapped white creatures you co
     g.act(0).cast(SCREECH, { alternative: 'flashback', pay: true });
     g.passAll();
     expect(g.find({ name: 'Bird', zone: 'battlefield', seat: 0 })).toHaveLength(2);
-    expect(g.find({ name: ANGEL, zone: 'battlefield', seat: 0 }).filter((o) => o.tapped === true)).toHaveLength(3);
-    expect(g.find({ name: BEARS, zone: 'battlefield', seat: 0 }).filter((o) => o.tapped === true)).toHaveLength(0);
+    expect(
+      g.find({ name: ANGEL, zone: 'battlefield', seat: 0 }).filter((o) => o.tapped === true),
+    ).toHaveLength(3);
+    expect(
+      g.find({ name: BEARS, zone: 'battlefield', seat: 0 }).filter((o) => o.tapped === true),
+    ).toHaveLength(0);
     expect(g.find({ name: SCREECH, zone: 'exile', seat: 0 })).toHaveLength(1);
     expect(g.find({ name: SCREECH, zone: 'graveyard', seat: 0 })).toHaveLength(0);
     g.expect.invariants();
@@ -62,8 +66,12 @@ describe('Battle Screech: "Flashback—Tap three untapped white creatures you co
       { name: ANGEL, nth: 3 },
     );
     g.passAll();
-    expect(g.find({ name: ANGEL, zone: 'battlefield', seat: 0 }).filter((o) => o.tapped === true)).toHaveLength(3);
-    expect(g.find({ name: ANGEL, zone: 'battlefield', seat: 0 }).filter((o) => o.tapped === false)).toHaveLength(1);
+    expect(
+      g.find({ name: ANGEL, zone: 'battlefield', seat: 0 }).filter((o) => o.tapped === true),
+    ).toHaveLength(3);
+    expect(
+      g.find({ name: ANGEL, zone: 'battlefield', seat: 0 }).filter((o) => o.tapped === false),
+    ).toHaveLength(1);
   });
 
   test('two white creatures and a green one is not enough: not offered and cannot be cast', () => {

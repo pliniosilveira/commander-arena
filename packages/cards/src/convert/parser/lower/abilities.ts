@@ -167,7 +167,11 @@ function lowerFlashbackSacrifice(
   if (
     kinds.some(
       (k) =>
-        k !== 'mana' && k !== 'payLife' && k !== 'sacrifice' && k !== 'exile' && k !== 'tapPermanents',
+        k !== 'mana' &&
+        k !== 'payLife' &&
+        k !== 'sacrifice' &&
+        k !== 'exile' &&
+        k !== 'tapPermanents',
     ) ||
     new Set(kinds).size !== kinds.length
   ) {

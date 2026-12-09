@@ -744,11 +744,11 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
         : flashbackTapCost?.kind === 'tapPermanents'
           ? { filter: flashbackTapCost.filter, count: flashbackTapCost.count }
           : escalateTap?.kind === 'tapPermanents' && escalatedModes > 0
-          ? { filter: escalateTap.filter, count: escalateTap.count * escalatedModes }
-          : replicaTap?.kind === 'tapPermanents'
-            ? { filter: replicaTap.filter, count: replicaTap.count * (request.replicas ?? 0) }
-            : // CR 601.2h, 118.8 (Tegwyll's Scouring): the permanents the spell's own flash permission has the caster tap, recorded on the spell as it was cast.
-              (spell.stack?.instantSpeedTap ?? null);
+            ? { filter: escalateTap.filter, count: escalateTap.count * escalatedModes }
+            : replicaTap?.kind === 'tapPermanents'
+              ? { filter: replicaTap.filter, count: replicaTap.count * (request.replicas ?? 0) }
+              : // CR 601.2h, 118.8 (Tegwyll's Scouring): the permanents the spell's own flash permission has the caster tap, recorded on the spell as it was cast.
+                (spell.stack?.instantSpeedTap ?? null);
   // Issue 159: a `sacrificeFromGraveyard` alternative cost also sacrifices that many permanents the caster controls (chosen like an additional cost's sacrifice).
   const sacAlt =
     alternative === 'sacrificeFromGraveyard'

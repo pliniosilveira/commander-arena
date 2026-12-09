@@ -169,7 +169,13 @@ type Pronoun =
 
 function classify(raw: string): Pronoun | null {
   const word = raw.trim().toLowerCase();
-  if (word === 'that player' || word === 'that opponent' || word === 'they') {
+  if (
+    word === 'that player' ||
+    word === 'that opponent' ||
+    word === 'they' ||
+    // Call the Coppercoats (CR 608.2c): the opponents an earlier "any number of target opponents" chose.
+    word === 'those opponents'
+  ) {
     return { kind: 'player' };
   }
   // D-392 (Hashaton, group 9): "that source's controller", the player a trigger about a source names.

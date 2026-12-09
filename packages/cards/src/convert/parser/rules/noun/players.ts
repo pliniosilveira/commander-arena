@@ -245,6 +245,22 @@ export const NOUN_THEY = defineRule<IrNoun>({
 });
 
 /**
+ * `noun.those-opponents`: "those opponents" (Call the Coppercoats, CR 102.2, 115.1, 608.2c): the players the "any number of target opponents" an earlier sentence chose, which the binding pass
+ * finds. Read where a count names whose permanents it counts ("the number of creatures those opponents control").
+ */
+export const NOUN_THOSE_OPPONENTS = defineRule<IrNoun>({
+  id: 'noun.those-opponents',
+  family: 'noun',
+  leading: ['those'],
+  cites: ['CR 102.2 (Players)', 'CR 115.1 (Targets)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  examples: ['those opponents', 'Those opponents'],
+  rejects: ['those opponent', 'those players', 'those', 'the opponents', 'them'],
+  parse: phrase('noun.those-opponents', new RegExp(`those opponents${END}(?!['’])`, 'iu'), (raw) =>
+    bare('anaphor', raw),
+  ),
+});
+
+/**
  * `noun.that-attacking-player`: "that attacking player" (CR 508.1, 603.2c, D-648): the player who declared the attackers of a trigger about a player attacking one of your opponents. It names
  * the player the event is about, as "that player" does, so it is bound to the player of the trigger and lowered to it; a text with no such trigger has no player to point at.
  */
@@ -365,4 +381,5 @@ export const PLAYER_NOUN_RULES = [
   NOUN_THAT_PLAYER,
   NOUN_THAT_ATTACKING_PLAYER,
   NOUN_THEY,
+  NOUN_THOSE_OPPONENTS,
 ];
