@@ -102,10 +102,11 @@ export function checkDragonsEffect(
       if (e.lookAt !== undefined) {
         if (e.lookAt !== true) issue(out, `${path}.lookAt`, 'lookAt must be true when present');
         // Ugin, the Ineffable (CR 406.3): "exile the top card of your library face down and look at it": face down, from the controller's own library, with no link.
+        // Extract Power (CR 101.4, 406.3): "look at the top card of each player's library, then exile those cards face down": every library, no link (a spell remembers nothing).
         const ownLooked =
           e.linked === undefined &&
           e.faceDown === true &&
-          e.from === undefined &&
+          (e.from === undefined || kindOf(e.from) === 'eachPlayer') &&
           e.randomOpponent === undefined;
         if (!ownLooked && (e.linked !== true || e.faceDown !== true)) {
           issue(

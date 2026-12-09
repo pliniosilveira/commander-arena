@@ -168,6 +168,7 @@ import { EXILE_UNTIL_PUT_REST_BOTTOM_EFFECT_RULES } from './exile-until-put-rest
 import { EXILE_UNTIL_TARGET_RULES } from './exile-until-target';
 import { EXILECAST1_EFFECT_RULES } from './exilecast1';
 import { EXILED_WITH_EFFECT_RULES } from './exiled-with';
+import { EXILEPLAY_EFFECT_RULES } from './exileplay';
 import { EXPAND_SPHERE_EFFECT_RULES } from './expand-sphere';
 import { EXTRA_TURN_EFFECT_RULES } from './extra-turns';
 import { F144_EFFECT_RULES, F144_FIRST_EFFECT_RULES } from './f144';
@@ -2066,6 +2067,7 @@ export const EFFECT_RULES = [
   ...CAST_MILLED_EFFECT_RULES,
   ...DACK_EFFECT_RULES,
   ...EXILE_TOP_UNTIL_ANOTHER_EFFECT_RULES,
+  ...EXILEPLAY_EFFECT_RULES,
   ...CHOOSE_PER_OPPONENT_EFFECT_RULES,
   ...CONTROLLERS_MAY_EXILE_EFFECT_RULES,
   ...COUNTER_BLITZ_C_EFFECT_RULES,

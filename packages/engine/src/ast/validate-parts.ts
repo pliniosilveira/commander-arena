@@ -7473,6 +7473,8 @@ export const MAY_EFFECT_KINDS = [
   'transform',
   // Workshop Elders (CR 608.2c, 613.1d): "you may have target noncreature artifact you control become a 0/0 artifact creature. If you do, put four +1/+1 counters on it.": a permanent that became it is something done.
   'setTypes',
+  // Superior Foes of Spider-Man (CR 701.13, 608.2c): "you may exile the top card of your library. If you do, you may play that card until ...": a card really exiled is something done (`performed`).
+  'exileTop',
   // Multiple Choice (CR 608.2d, 102.1): "you may choose a player. They return a creature they control ...": the player is what "they" reads; no "if you do" is read after it (it counts nothing done).
   'choosePlayer',
 ];

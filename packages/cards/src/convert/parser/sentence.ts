@@ -349,6 +349,8 @@ function leadCondition(ifYouDo: boolean): Parser<IrCondition> {
             ? [
                 'condition.kicked',
                 'condition.if-you-do',
+                // Helmut Zemo, Mastermind (CR 608.2g): "If you cast a spell this way, ..." after "you may cast target ... card from your graveyard."
+                'condition.if-you-cast-this-way',
                 // Stage P52 (D-210): "If the player doesn't," after "target opponent may have you ...".
                 'condition.player-declines',
                 'condition.each-opponent-declines',

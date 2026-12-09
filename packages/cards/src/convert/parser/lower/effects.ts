@@ -142,6 +142,7 @@ import { EXILE_UNTIL_CAST_LOWERINGS } from './exile-until-cast';
 import { EXILE_UNTIL_PUT_REST_BOTTOM_LOWERINGS } from './exile-until-put-rest-bottom';
 import { EXILECAST1_LOWERINGS } from './exilecast1';
 import { EXILED_WITH_LOWERINGS } from './exiled-with';
+import { EXILEPLAY_LOWERINGS } from './exileplay';
 import { EXPAND_SPHERE_LOWERINGS } from './expand-sphere';
 import { F144_LOWERINGS } from './f144';
 import { FAMILY_MATTERS_C_LOWERINGS } from './family-matters-c';
@@ -4119,6 +4120,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...PLAYERS_PUT_FROM_HAND_LOWERINGS,
   ...PARTY_TIME_LIBRARY_LOWERINGS,
   ...IMPULSE_EXILE_LOWERINGS,
+  ...EXILEPLAY_LOWERINGS,
   ...VALKI_LOWERINGS,
   ...LIBRARY_LOOK_LOWERINGS,
   ...GRAND_LARCENY_B_LOWERINGS,
@@ -4450,7 +4452,8 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
         kind === 'differentManaValuesExiledWithSelf' ||
         kind === 'loyaltyActivatedThisTurn' ||
         kind === 'coinFlipLost' ||
-        kind === 'selfOnBattlefield'
+        kind === 'selfOnBattlefield' ||
+        kind === 'castThisWay'
         ? []
         : missingFeatures([`condition:${kind}`]),
     );

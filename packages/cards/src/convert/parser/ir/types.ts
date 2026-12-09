@@ -1062,6 +1062,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'control'; readonly noun: IrNoun; readonly atLeast?: IrAmount }
     // if you do
     | { readonly kind: 'didPrevious' }
+    // "If you cast a spell this way," (Helmut Zemo, Mastermind, CR 608.2c, 608.2g): the cast the sentence before it offered was made
+    | { readonly kind: 'castThisWay' }
     // "If the player doesn't" (stage P52, D-210): the player an earlier "may have you" sentence asked said no
     | { readonly kind: 'declined' }
     // "If you don't put it onto the battlefield, ..." (Danitha deck group 1b, D-403, CR 608.2c): the card the sentence before it offered to put onto the battlefield did not enter it

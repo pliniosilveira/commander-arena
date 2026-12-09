@@ -1404,6 +1404,9 @@ export function lowerCondition(
     case 'hadCounters':
       // Only the intervening "if" of a trigger about a permanent that left, which the trigger's lowering folds into its filter.
       return failure(c, []);
+    case 'castThisWay':
+      // Only lowered by `lowerIfCastThisWay` (sentences.ts), which wraps the sentence itself.
+      return failure(c, []);
     case 'didPrevious':
     case 'unlessPays':
       return failure(c, missingFeatures([`condition:${test.kind}`]));

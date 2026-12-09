@@ -2646,6 +2646,14 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Avengers Assemble deck (mana costs): the cost conditions of Avenge and Heroic Return, and the counters of the Hero a spell returns.
   'condition.player-attacked-you-last-turn': permanent((e) => `~ costs {2} less to cast if ${e}.`),
   'condition.creature-attacking-you': permanent((e) => `~ costs {2} less to cast if ${e}.`),
+  // Doom Prevails deck, group exileplay (Helmut Zemo, Superior Foes of Spider-Man).
+  'condition.if-you-cast-this-way': permanent(
+    (e) =>
+      `Whenever ~ attacks, you may cast target instant or sorcery card from your graveyard. If ${e}, put a +1/+1 counter on ~.`,
+  ),
+  'effect.may-exile-top-play-until-another': permanent(
+    (e) => `Whenever you cast a spell with mana value 4 or greater, ${e}.`,
+  ),
   'effect.if-type-enters-with-additional-counters': spell(
     (e) => `Return target creature card from your graveyard to the battlefield. ${cap(e)}.`,
   ),
