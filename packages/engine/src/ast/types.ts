@@ -11858,6 +11858,16 @@ export type StaticEffect =
       readonly amount: Amount;
     }
   /**
+   * "Boast abilities you activate cost {1} less to activate for each Dragon you control." (Dragonkin Berserker, CR 702.142a, 601.2f, 602.2b, 118.7): a static ability of a permanent on
+   * the battlefield that takes `amount` generic mana off the generic part of the first mana cost of every Boast ability (`boast: true`) its controller activates, whatever permanent it is
+   * on. Worked out as the ability is activated, with the other reductions (the amount is read then); never below zero, only the generic part, and the reductions of several permanents add up.
+   */
+  | {
+      readonly kind: 'abilityCostReduction';
+      readonly abilities: 'boast';
+      readonly amount: Amount;
+    }
+  /**
    * "Plotting cards from your hand costs {2} less." (Doc Aurlock, Grizzled Genius, CR 702.170a, 118.7): a static ability of a permanent on the battlefield that takes
    * `amount` generic mana off the generic part of the plot cost of each card its controller plots from their hand. Plotting is a special action, not a spell or an ability, so
    * this is no `costReduction`; it never takes the cost below zero and changes no colored mana, and every instance applies.
@@ -12799,6 +12809,11 @@ export type Ability =
        * a card never does (`validateCard` refuses it).
        */
       readonly equip?: true;
+      /**
+       * The ability is a Boast ability (CR 702.142a: "Boast — [Cost]: [Effect]"): what `abilityCostReduction` of `boast` names. The parser writes it with the restriction and the
+       * once-a-turn limit the keyword adds; it changes nothing else about the ability.
+       */
+      readonly boast?: true;
     }
   /** A mana ability (CR 605.1a): no target, produces mana, not a loyalty ability. */
   | ManaAbility;

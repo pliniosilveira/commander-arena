@@ -1018,6 +1018,8 @@ interface Restrictions {
   readonly costReducedBy?: { readonly amount: Amount };
   /** "Activate only once each turn." (stage P31, D-140, CR 602.5b). */
   readonly oncePerTurn?: true;
+  /** "Boast — [Cost]: [Effect]" (CR 702.142a): the ability is a Boast ability, which "Boast abilities you activate cost {1} less" names. */
+  readonly boast?: true;
   /** "Activate no more than twice each turn." (CR 602.5b): at most this many activations a turn, 2 or more. */
   readonly timesPerTurn?: number;
   /** "Activate only once." (Stalking Leonin): once in the life of the object, the engine's `exhaust` count. */
@@ -1190,6 +1192,7 @@ function restrictionsOf(
     ...(costReducedBy === undefined ? {} : { costReducedBy }),
     ...(costReducedIfTargets === undefined ? {} : { costReducedIfTargets }),
     ...(oncePerTurn ? { oncePerTurn: true as const } : {}),
+    ...(ability.boast === true ? { boast: true as const } : {}),
     ...(timesPerTurn === undefined ? {} : { timesPerTurn }),
     ...(once ? { once: true as const } : {}),
     ...(activator === undefined ? {} : { activator }),
@@ -1347,6 +1350,7 @@ function restrictionFields(restrictions: Restrictions) {
       ? {}
       : { costReducedIfTargets: restrictions.costReducedIfTargets }),
     ...(restrictions.oncePerTurn === true ? { oncePerTurn: true as const } : {}),
+    ...(restrictions.boast === true ? { boast: true as const } : {}),
     ...(restrictions.timesPerTurn === undefined ? {} : { timesPerTurn: restrictions.timesPerTurn }),
     ...(restrictions.once === true ? { exhaust: true as const } : {}),
     ...(restrictions.activator === undefined ? {} : { activator: restrictions.activator }),
