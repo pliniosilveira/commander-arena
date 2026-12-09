@@ -9,6 +9,7 @@
  */
 
 import type { Amount, Condition, Cost, Effect, PlayerSelector } from '@commander-arena/engine';
+import { ATTACKERS_REF } from '../ir/bind';
 import {
   type IrAmount,
   type IrArg,
@@ -3828,6 +3829,46 @@ function lowerCombatDamageUntilNextTurn(
   return { last: i };
 }
 
+/**
+ * "Whenever you attack with exactly two creatures, those creatures gain first strike until end of turn, then draw a card. Whenever either of those creatures deals combat damage to a
+ * player this combat, put a +1/+1 counter on it." (Love on the Battlefield; CR 603.7, 603.7c, 510.2): the sentence is what a delayed triggered ability does, one for each creature the
+ * attack batch trigger named ("those creatures", the engine's `triggerAttackers`), until the end of the combat, which the engine's `delayedCombatDamage` creates; the creature that dealt
+ * the damage is `triggerSubject` of what it does. Only in an attack batch trigger whose creatures are named; the sentence names no target of its own, and a test, a "you may" or a
+ * "where X" in it is not read inside it.
+ */
+function lowerCombatDamageThoseAttackers(
+  sentence: IrSentence,
+  i: number,
+  steps: Step[],
+  ctx: LowerContext,
+): StepResult {
+  const stop = (failed: LowerFailure): StepResult => ({ stopped: failed });
+  const blocked = missingFeatures(['effect:delayedCombatDamage', 'selector:triggerAttackers']);
+  if (blocked.length > 0) return stop({ ...refuse(sentence), needs: blocked });
+  if (
+    !ctx.eachMentions.has(ATTACKERS_REF) ||
+    sentence.condition !== undefined ||
+    sentence.where !== undefined ||
+    sentence.reflexive === true ||
+    sentence.instead === true ||
+    sentence.clauses.some((c) => c.optional || c.condition !== undefined)
+  ) {
+    return stop(refuse(sentence));
+  }
+  const before = ctx.targets.length;
+  const inner = lowerClauses(sentence.clauses, ctx);
+  if (!inner.ok) return stop(inner);
+  // What the ability does reads nothing the spell chose (CR 603.7c): no target of its own.
+  if (ctx.targets.length !== before) return stop(refuse(sentence));
+  const effect: Effect = {
+    kind: 'delayedCombatDamage',
+    objects: { kind: 'triggerAttackers' },
+    effect: oneEffect(inner.value),
+  };
+  steps.push({ effects: [effect], replaceable: false });
+  return { last: i };
+}
+
 /** What "Whenever one or more creatures you control deal combat damage to one or more players this turn, ..." needs of the engine (Forth Eorlingas!). */
 export const COMBAT_DAMAGE_BATCH_NEEDS: readonly FeatureRef[] = [
   'effect:delayedCombatDamageBatchTurn',
@@ -4161,6 +4202,9 @@ function lowerStep(
     if (step === 'combatDamageBatch') return lowerCombatDamageBatch(sentence, i, steps, ctx);
     if (step === 'creatureDies') return lowerCreatureDies(sentence, i, steps, ctx);
     if (step === 'permanentEnters') return lowerPermanentEnters(sentence, i, steps, ctx);
+    if (step === 'combatDamageThoseAttackers') {
+      return lowerCombatDamageThoseAttackers(sentence, i, steps, ctx);
+    }
     if (step === 'combatDamageUntilNextTurn') {
       return lowerCombatDamageUntilNextTurn(
         sentence,

@@ -9581,7 +9581,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'delayedCombatDamage':
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);
-      checkEffect(e.effect, `${path}.effect`, { ...scope, targets: new Map() }, out);
+      // The delayed ability triggers when the permanent deals combat damage: its `triggerSubject` is that permanent (the one the effect says "it" of).
+      checkEffect(
+        e.effect,
+        `${path}.effect`,
+        { ...scope, targets: new Map(), triggerSubject: 'permanent' },
+        out,
+      );
       break;
     case 'delayedCast':
       checkDelayedCast(e, path, scope, out);
@@ -10250,7 +10256,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (kindOf(e.objects) === 'choose') {
         checkChooseUntap(e.objects as ChooseSelector, `${path}.objects`, scope, out);
       } else {
-        checkObjectSelector(e.objects as ObjectSelector, `${path}.objects`, scope, out);
+        // CR 701.26a (Captain America, Living Legend: "untap it"): the permanent a trigger is about, besides a selector.
+        checkAffectedObjects(e.objects as ObjectSelector, `${path}.objects`, scope, out);
       }
       break;
     case 'removeAllPlayerCounters':

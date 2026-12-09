@@ -36,6 +36,7 @@ import { ASSIMILATE_LOWERINGS } from './assimilate';
 import { AURA_GRAVEYARD_LOWERINGS } from './aura-graveyard';
 import { lowerAuraToken } from './aura-token';
 import { AVENGERS_STATICS_LOWERINGS } from './avengers-statics';
+import { AVENGERS_TRIGGERS_LOWERINGS } from './avengers-triggers';
 import { BECOME_COPY_EXCEPT_TYPES_LOWERINGS } from './become-copy-except-types';
 import { BECOME_COPY_GRAVEYARD_LOWERINGS } from './become-copy-graveyard';
 import { BECOMES_PERMANENTLY_LOWERINGS } from './becomes-permanently';
@@ -614,7 +615,8 @@ function simple(
             ? // Charismatic Conqueror: "... enters, they may tap that permanent": the permanent whose entering caused the trigger.
               { moved: true, triggerSubject: true }
             : verb === 'untap'
-              ? { moved: true }
+              ? // Captain America, Living Legend (CR 701.26a): "untap it" names the permanent whose becoming tapped caused the trigger.
+                { moved: true, triggerSubject: true }
               : verb === 'destroy'
                 ? // Teysa, Envoy of Ghosts (CR 603.7c, 608.2c): "destroy that creature" names the creature whose combat damage caused the trigger.
                   { triggerSubject: true }
@@ -4143,6 +4145,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   // Lorehold Spirit deck, group 2 (issue 86): "Choose target card exiled with ~. You may cast that card this turn without paying its mana cost. ..."
   ...LOREHOLD_G2_LOWERINGS,
   ...FOOD_D_LOWERINGS,
+  ...AVENGERS_TRIGGERS_LOWERINGS,
   // Urianger Augurelt: "Look at the top card of your library. You may exile it face down." and "... you may play cards exiled with ~. Spells you cast this way cost {2} less to cast."
   ...ARCANUM_LOWERINGS,
   ...NIV_GROUP_3_C_LOWERINGS,
@@ -4289,6 +4292,8 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
         kind === 'youDont' ||
         kind === 'youCant' ||
         kind === 'notDeclaredAttacker' ||
+        kind === 'firstTimeBecameTapped' ||
+        kind === 'sourceDealtDamageToIt' ||
         kind === 'youAreDefendingPlayer' ||
         kind === 'damageDealtByType' ||
         kind === 'enteredFromGraveyard' ||

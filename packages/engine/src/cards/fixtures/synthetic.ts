@@ -23,6 +23,7 @@ import { SYNTHETIC_ATTACHMENT_LIST } from './synthetic-attachments';
 import { SYNTHETIC_ATTACK_BATCH_LIST } from './synthetic-attack-batch';
 import { SYNTHETIC_ATTACK_LIMIT_LIST } from './synthetic-attack-limits';
 import { SYNTHETIC_ATTACK_MAGNET_LIST } from './synthetic-attack-magnet';
+import { SYNTHETIC_AVENGERS_TRIGGERS_LIST } from './synthetic-avengers-triggers';
 import { SYNTHETIC_BATCH_LIST } from './synthetic-batch';
 import { SYNTHETIC_BIG_DISCOUNT_LIST } from './synthetic-big-discount';
 import { SYNTHETIC_BITE_EXCESS_LIST } from './synthetic-bite-excess';
@@ -586,6 +587,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_HASHATON_G10_LIST,
   ...SYNTHETIC_HASHATON_G9_LIST,
   ...SYNTHETIC_HYLDA_G1_LIST,
+  ...SYNTHETIC_AVENGERS_TRIGGERS_LIST,
   ...SYNTHETIC_GALADRIEL_G1_LIST,
   ...SYNTHETIC_DANITHA_G1A_LIST,
   ...SYNTHETIC_DANITHA_G1B_LIST,

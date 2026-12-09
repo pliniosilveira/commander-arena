@@ -1332,6 +1332,8 @@ export function lowerCondition(
     case 'costContainsX':
     case 'sacrificedToActivate':
     case 'notDeclaredAttacker':
+    case 'firstTimeBecameTapped':
+    case 'sourceDealtDamageToIt':
     case 'youAreDefendingPlayer':
     case 'damageDealtByType':
     case 'enteredFromGraveyard':

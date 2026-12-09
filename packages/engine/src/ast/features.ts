@@ -1045,6 +1045,9 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'tappedBy',
     'notAsAttacker',
     'tapBatch',
+    // Captain America, Living Legend: "Whenever a creature you control becomes tapped during your turn, if it's the first time that creature has become tapped this turn" (`becomesTapped` with `duringTurn`, `firstTimeEachTurn`).
+    'becomesTappedDuringYourTurn',
+    'becomesTappedFirstTime',
     // Twilight Diviner: "one or more other creatures you control enter, if they entered or were cast from a graveyard" (`entersBatch` with `fromGraveyard`).
     'entersFromGraveyard',
     // Unbound Flourishing: "activate an ability, if that ability's activation cost contains {X}" (`activatesAbility` with `xCost`, `anySource`).
@@ -1074,6 +1077,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attackBatchEnchantedPlayer',
     // Ugin's Mastery: "Whenever you attack with creatures with total power 6 or greater" (`attackBatch` with `totalPowerAtLeast`).
     'attackBatchTotalPower',
+    // Love on the Battlefield: "Whenever you attack with exactly two creatures" (`attackBatch` with `exactly`).
+    'attackBatchExactly',
     // "Whenever a creature is dealt noncombat damage" (`dealtDamage` with `noncombat`).
     'dealtDamageNoncombat',
     // Fall of Cair Andros: "Whenever a creature an opponent controls is dealt excess noncombat damage" (`dealtDamage` with `excess`).
@@ -3125,6 +3130,10 @@ export const TRIGGER_FEATURES = [
   'notAsAttacker',
   /** "Whenever you tap one or more untapped creatures" (CR 603.2c, D-510): the engine's `becomesTapped` with `batch`. */
   'tapBatch',
+  /** "Whenever a creature you control becomes tapped during your turn" (CR 603.2, 500.1): the engine's `becomesTapped` with `duringTurn`. */
+  'becomesTappedDuringYourTurn',
+  /** "..., if it's the first time that creature has become tapped this turn" (CR 603.2, 701.26a): the engine's `becomesTapped` with `firstTimeEachTurn`. */
+  'becomesTappedFirstTime',
   /** "Whenever one or more creatures enter, if they entered or were cast from a graveyard" (CR 603.4, 603.6a, 601.2a): the engine's `entersBatch` with `fromGraveyard`. */
   'entersFromGraveyard',
   /** "Whenever you activate an ability, if its activation cost contains {X}" (CR 602.2b, 603.4): the engine's `activatesAbility` with `xCost` or `anySource`. */
@@ -3153,6 +3162,8 @@ export const TRIGGER_FEATURES = [
   'attackBatchEnchantedPlayer',
   /** "Whenever you attack with creatures with total power 6 or greater" (CR 508.1, 208.1, 603.2c): the engine's `attackBatch` with `totalPowerAtLeast`. */
   'attackBatchTotalPower',
+  /** "Whenever you attack with exactly two creatures" (CR 508.1, 603.2c): the engine's `attackBatch` with `exactly`. */
+  'attackBatchExactly',
   /** "Whenever a creature is dealt noncombat damage" (CR 120.2b, 603.2): the engine's `dealtDamage` with `noncombat`. */
   'dealtDamageNoncombat',
   /** "Whenever a creature is dealt excess damage" (CR 120.10, 603.2): the engine's `dealtDamage` with `excess`; `triggerDamage` is then the excess. */
@@ -4972,6 +4983,8 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   entersBattlefieldFromExile: true,
   tappedBy: true,
   notAsAttacker: true,
+  becomesTappedDuringYourTurn: true,
+  becomesTappedFirstTime: true,
   tapBatch: true,
   entersFromGraveyard: true,
   activatesAbilityX: true,
@@ -4988,6 +5001,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   castEnchantedPlayer: true,
   attackBatchEnchantedPlayer: true,
   attackBatchTotalPower: true,
+  attackBatchExactly: true,
   dealtDamageNoncombat: true,
   dealtDamageExcess: true,
   dealtDamageFirstTime: true,

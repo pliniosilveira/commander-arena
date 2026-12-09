@@ -1348,7 +1348,10 @@ export const ATTACKERS_REF = 'trigAttackers';
 
 /** Seeds a trigger's subject, actor and recipient as the first antecedents of whatever follows. */
 function seedTrigger(binder: Binder, source: IrTrigger): IrTrigger {
-  if (source.event === 'attackBatch' && source.attackingYourOpponents === true) {
+  if (
+    source.event === 'attackBatch' &&
+    (source.attackingYourOpponents === true || source.exactly === true)
+  ) {
     binder.seedAttackers(source);
   }
   // CR 508.6 (Firkraag): "that player" of "attack an opponent" is the opponent attacked.

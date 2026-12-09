@@ -2466,9 +2466,15 @@ function checkBecomesTapped(
   if (t.by !== undefined && !isOneOf(t.by, ['you', 'opponent'])) {
     issue(out, `${path}.by`, `unknown player ${String(t.by)}: you or opponent`);
   }
-  for (const key of ['notAsAttacker', 'batch'] as const) {
+  for (const key of ['notAsAttacker', 'batch', 'firstTimeEachTurn'] as const) {
     if (t[key] !== undefined && t[key] !== true)
       issue(out, `${path}.${key}`, `${key} must be true when present`);
+  }
+  if (t.duringTurn !== undefined && t.duringTurn !== 'you') {
+    issue(out, `${path}.duringTurn`, `unknown turn ${String(t.duringTurn)}: you`);
+  }
+  if (t.firstTimeEachTurn === true && t.batch === true) {
+    issue(out, `${path}.firstTimeEachTurn`, 'firstTimeEachTurn does not go with batch');
   }
   if (t.batch === true && 'kind' in (t.what ?? {})) {
     issue(

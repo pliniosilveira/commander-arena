@@ -133,6 +133,12 @@ export function checkAngelsTrigger(t: Trigger, path: string, out: AstIssue[]): b
       ) {
         issue(out, `${path}.totalPowerAtLeast`, 'totalPowerAtLeast is a whole number of 1 or more');
       }
+      if (t.exactly !== undefined && t.exactly !== true) {
+        issue(out, `${path}.exactly`, 'exactly must be true when present');
+      }
+      if (t.exactly === true && t.totalPowerAtLeast !== undefined) {
+        issue(out, `${path}.exactly`, 'exactly does not go with totalPowerAtLeast');
+      }
       if (t.attackedEnchantedPlayer !== undefined && t.attackedEnchantedPlayer !== true) {
         issue(
           out,

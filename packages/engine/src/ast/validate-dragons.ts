@@ -129,11 +129,12 @@ export function checkDragonsEffect(
             'a linked exile of the top cards is face up and from the controller’s own library, or face down and looked at (lookAt)',
           );
         }
-        if (faceDownLooked && kindOf(e.from) !== 'eachOpponent') {
+        // Scarlet Witch, Chaotic Avenger (CR 607.2a, 406.3): "look at the top two cards of your library, then exile them face down": the controller's own library, with `from` left out.
+        if (faceDownLooked && e.from !== undefined && kindOf(e.from) !== 'eachOpponent') {
           issue(
             out,
             `${path}.from`,
-            'the cards looked at and exiled face down are each opponent’s',
+            'the cards looked at and exiled face down are each opponent’s or the controller’s own',
           );
         }
         if (scope.owner === 'spell') {
