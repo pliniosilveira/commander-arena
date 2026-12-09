@@ -731,12 +731,19 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   // CR 702.56a (Psionic Ritual, "Replicate—Tap an untapped Horror you control"): a replicate cost that taps permanents is paid once for each time the caster chose, so that many are tapped;
   // `validateCard` refuses a face that also has a `tapPermanents` alternative cost.
   const replicaTap = replicate?.find((c) => c.kind === 'tapPermanents');
+  // CR 702.34a, 118.9, 118.3 (Battle Screech, "Flashback—Tap three untapped white creatures you control."): the permanents a flashback cost taps, chosen once the mana is paid.
+  const flashbackTapCost =
+    alternative === 'flashback'
+      ? (flashbackCostOf(face)?.find((c) => c.kind === 'tapPermanents') ?? null)
+      : null;
   const tap =
     tapAlt !== null
       ? { filter: tapAlt.filter, count: tapAlt.count }
       : additionalTap !== null
         ? additionalTap
-        : escalateTap?.kind === 'tapPermanents' && escalatedModes > 0
+        : flashbackTapCost?.kind === 'tapPermanents'
+          ? { filter: flashbackTapCost.filter, count: flashbackTapCost.count }
+          : escalateTap?.kind === 'tapPermanents' && escalatedModes > 0
           ? { filter: escalateTap.filter, count: escalateTap.count * escalatedModes }
           : replicaTap?.kind === 'tapPermanents'
             ? { filter: replicaTap.filter, count: replicaTap.count * (request.replicas ?? 0) }

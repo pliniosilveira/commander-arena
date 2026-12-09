@@ -158,14 +158,17 @@ function lowerEquipCosts(
   };
 }
 
-/** The flashback cost that sacrifices permanents or exiles X cards of the graveyard: each of mana, life, one sacrifice and one exile at most once, as the engine's `checkFlashbackCost` takes them. */
+/** The flashback cost that sacrifices permanents or exiles X cards of the graveyard: each of mana, life, one sacrifice, one tap and one exile at most once, as the engine's `checkFlashbackCost` takes them. */
 function lowerFlashbackSacrifice(
   ability: IrKeyword,
   written: readonly IrCost[],
 ): LowerResult<readonly Ability[]> {
   const kinds = written.map((c) => c.kind);
   if (
-    kinds.some((k) => k !== 'mana' && k !== 'payLife' && k !== 'sacrifice' && k !== 'exile') ||
+    kinds.some(
+      (k) =>
+        k !== 'mana' && k !== 'payLife' && k !== 'sacrifice' && k !== 'exile' && k !== 'tapPermanents',
+    ) ||
     new Set(kinds).size !== kinds.length
   ) {
     return failure(ability);
@@ -294,9 +297,12 @@ function lowerCostedKeyword(
     return lowerEquipCosts(ability, [only, ...more], 'ward');
   }
   // "Flashback—Sacrifice three creatures." (Dread Return, CR 702.34a, 118.9, 701.21a): one sacrifice of the caster's permanents, alone or with a mana cost or a payment of life.
+  // "Flashback—Tap three untapped white creatures you control." (Battle Screech, CR 118.3): one tap of the caster's permanents, the same way.
   if (
     name === 'flashback' &&
-    (ability.cost ?? []).some((c) => c.kind === 'sacrifice' || c.kind === 'exile') &&
+    (ability.cost ?? []).some(
+      (c) => c.kind === 'sacrifice' || c.kind === 'exile' || c.kind === 'tapPermanents',
+    ) &&
     ability.params.length === 0
   ) {
     return lowerFlashbackSacrifice(ability, ability.cost ?? []);

@@ -182,6 +182,7 @@ export const KEYWORD_FLASHBACK = defineRule<readonly IrKeyword[]>({
     'Flashback—Pay 3 life',
     'Flashback—{1}{U}, Pay 3 life.',
     'Flashback—Sacrifice three creatures.',
+    'Flashback—Tap three untapped white creatures you control.',
     'flashback {3}',
   ],
   rejects: [
