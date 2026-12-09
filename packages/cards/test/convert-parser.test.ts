@@ -1613,6 +1613,7 @@ describe('unmatched abilities', () => {
       'effect.reveal-top-may-put',
       'effect.defending-player-exiles-permanents',
       'effect.lead-base-pt-gains',
+      'effect.lead-base-pt',
       'effect.gains-triggered-ability-permanently',
       'effect.return-exiled-card-tapped',
       'effect.return-self-with-x-counters',
