@@ -4555,6 +4555,18 @@ export type Effect =
       readonly thatPlayerOrTheirPlaneswalkers?: true;
     }
   /**
+   * "Create a 1/1 white Cat Soldier creature token with vigilance that's blocking that creature" (CR 506.3, 509.1g, Brimaz, King of Oreskos): the second half, after an effect of the
+   * same sequence that put the creature onto the battlefield (a `createToken`): each creature `objects` names ('moved') that is on the battlefield, is controlled by a player who is
+   * defending, and is not blocking now starts blocking each attacking creature `blocking` names (`triggerSources`) that is still attacking that player or a permanent they control. It
+   * was never declared as a blocker, so no "whenever this blocks" trigger sees it (CR 509.3a, 509.3b). Nothing happens outside the combat phase or when nothing is left to block. Only in
+   * a triggered ability of `blocks` with `blocksCreature`.
+   */
+  | {
+      readonly kind: 'enterBlocking';
+      readonly objects: Extract<ObjectRef, { readonly kind: 'moved' }>;
+      readonly blocking: Extract<ObjectRef, { readonly kind: 'triggerSources' }>;
+    }
+  /**
    * "You may play that card this turn", "Until the end of your next turn, you may play those cards", "You may play those cards until your next end step"
    * (CR 601.2, 305.1, 611.2a, D-151): until the moment `until` names, the controller of this effect may cast each card `objects` names that is
    * in exile (and play it, when it is a land) as though it were in their hand: at the timing of its type, paying its ordinary cost
@@ -7894,7 +7906,15 @@ export type Trigger =
    * in the declare blockers step, the blocker being the subject. A creature that blocks two attackers
    * (it cannot, without a special effect) would trigger once for the declaration.
    */
-  | { readonly kind: 'blocks'; readonly what: TriggerSubject }
+  | {
+      readonly kind: 'blocks';
+      readonly what: TriggerSubject;
+      /**
+       * "Whenever [a creature] blocks a creature" (CR 509.3b, Brimaz, King of Oreskos): once for each attacking creature the blocker blocks (two for a creature that blocks two), and the
+       * attacker it blocks is what `triggerSources` names in the effect ("that creature"), as long as it is still on the battlefield.
+       */
+      readonly blocksCreature?: true;
+    }
   /**
    * "Whenever [a creature] becomes blocked" (CR 509.1h, 702.45a, D-120): once for each attacking creature
    * that has one or more creatures declared as blockers for it, however many there are; the attacker is the
@@ -8809,6 +8829,8 @@ export type Trigger =
  *   one creature"; with menace nothing can block it, CR 702.111b);
  * - `attacksEachCombat`: it attacks each combat if able (CR 508.1d, a requirement);
  * - `mustBeBlocked`: it must be blocked if able (CR 509.1c, a requirement on the defending player, D-206);
+ * - `mustBeBlockedByExactlyOne`: it must be blocked by exactly one creature if able (CR 509.1c, Nacatl War-Pride: a requirement on the defending player, obeyed when exactly one creature
+ *   blocks it; when no declaration can give it exactly one blocker, any number of blockers, or none, is legal);
  * - `mustBlock`: it must block this turn if able (CR 509.1b, a requirement on its controller);
  * - `doesntUntap`: it doesn't untap during its controller's untap step (CR 502.3);
  * - `cantBeCountered`: a spell that can't be countered (CR 101.2, 701.6, 113.6g);
@@ -8831,6 +8853,7 @@ export type Restriction =
   | 'mayAssignDamageAsUnblocked'
   | 'cantBeBlockedByMoreThanOne'
   | 'mustBeBlocked'
+  | 'mustBeBlockedByExactlyOne'
   | 'mustBlock'
   | 'attacksEachCombat'
   | 'doesntUntap'

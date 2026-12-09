@@ -646,6 +646,50 @@ export const TRIGGER_BLOCKS = singleEvent('trigger.blocks', 'blocks', {
 });
 
 /**
+ * `trigger.blocks-a-creature`: "~ blocks a creature", "equipped creature blocks a creature" (CR 509.3b: it triggers once for each attacking creature the creature blocks, and "that
+ * creature" of the effect is the one blocked; Brimaz, King of Oreskos; the engine's `blocks` with `blocksCreature`). Not read: "blocks a creature with flying" and the like, a plural
+ * subject, "blocks target creature", "blocks or attacks".
+ */
+export const TRIGGER_BLOCKS_A_CREATURE = defineRule<IrTrigger>({
+  id: 'trigger.blocks-a-creature',
+  family: 'trigger',
+  leading: ATTACHABLE_LEADING,
+  cites: ['CR 509.3b (Declare Blockers Step)', 'CR 509.1g (Declare Blockers Step)'],
+  examples: [
+    '~ blocks a creature',
+    'another creature you control blocks a creature',
+    'equipped creature blocks a creature',
+  ],
+  rejects: [
+    '~ blocks',
+    '~ blocks a creature with flying',
+    '~ blocks target creature',
+    '~ blocks a creature or attacks',
+    '~ block a creature',
+    '~ blocked a creature',
+    '~ blocks a creature and',
+    'you block a creature',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      permanentOrAttachedSubject('trigger.blocks-a-creature'),
+      pattern(/ blocks a creature(?![\p{L}\p{N}])(?! (?:with|or|and))/iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        ...trigger('trigger.blocks-a-creature', { start: pos, end: r.pos }, 'blocks', {
+          subject: r.value[0],
+        }),
+        blocksCreature: true,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `trigger.becomes-blocked`: "~ becomes blocked", "a creature you control becomes blocked" (CR 509.3c: it
  * triggers once for each attacking creature that has at least one creature declared as a blocker, however
  * many there are; stage P21, the engine's `becomesBlocked`, D-120). "Becomes blocked by a creature" is CR
@@ -2025,6 +2069,7 @@ export const TRIGGER_RULES = [
   TRIGGER_BECOMES_UNTAPPED,
   TRIGGER_BECOMES_MONSTROUS,
   TRIGGER_TURNED_FACE_UP,
+  TRIGGER_BLOCKS_A_CREATURE,
   TRIGGER_BLOCKS,
   TRIGGER_BECOMES_BLOCKED,
   TRIGGER_SACRIFICE,

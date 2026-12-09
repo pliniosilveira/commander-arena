@@ -544,6 +544,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P21: blocks and becomes blocked.
   'trigger.attacks-alone': whenever,
   'trigger.blocks': whenever,
+  'trigger.blocks-a-creature': whenever,
   'trigger.becomes-blocked': whenever,
   'trigger.attacks-unblocked': whenever,
   'trigger.or': whenever,

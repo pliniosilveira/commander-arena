@@ -3333,6 +3333,45 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
       rule: clause.rule,
     };
   }
+  // Brimaz (CR 508.4): "create a 1/1 white Cat Soldier creature token with vigilance that's attacking": the token enters untapped, then `enterAttacking` puts it in the combat against
+  // whom the source attacks, never declared as an attacker. Only where the source is the attacker, as the tapped form is.
+  if (token.attackingPlain === true && ctx.selfAttackTrigger) {
+    const blockedAttack = missingFeatures(['effect:enterAttacking']);
+    if (blockedAttack.length > 0) {
+      return { ok: false, needs: blockedAttack, at: token.span, rule: token.rule };
+    }
+    const { attackingPlain: _flag, ...plain } = token;
+    const inner = lowerCreateToken({ ...clause, args: { ...clause.args, token: plain } }, ctx);
+    if (!inner.ok) return inner;
+    return {
+      ok: true,
+      value: [...inner.value, { kind: 'enterAttacking', objects: { kind: 'moved' } }],
+      rule: clause.rule,
+    };
+  }
+  // Brimaz (CR 506.3e, 509.1g): "... token with vigilance that's blocking that creature": the token enters, then `enterBlocking` puts it in the combat blocking the creature the trigger's
+  // creature blocked (`triggerSources`), never declared as a blocker. Only in the effect of "whenever ~ blocks a creature".
+  if (token.blockingThatCreature === true && ctx.blocksCreatureTrigger) {
+    const blockedBlock = missingFeatures(['effect:enterBlocking', 'selector:triggerSources']);
+    if (blockedBlock.length > 0) {
+      return { ok: false, needs: blockedBlock, at: token.span, rule: token.rule };
+    }
+    const { blockingThatCreature: _flag, ...plain } = token;
+    const inner = lowerCreateToken({ ...clause, args: { ...clause.args, token: plain } }, ctx);
+    if (!inner.ok) return inner;
+    return {
+      ok: true,
+      value: [
+        ...inner.value,
+        { kind: 'enterBlocking', objects: { kind: 'moved' }, blocking: { kind: 'triggerSources' } },
+      ],
+      rule: clause.rule,
+    };
+  }
+  // The words say where the token joins the combat, which only the two triggers above know: anywhere else the effect is not read (never made without them).
+  if (token.attackingPlain === true || token.blockingThatCreature === true) {
+    return failure(clause);
+  }
   // Issue 144 (CR 508.4, 110.5b): "create a 1/1 red Goblin creature token that's tapped and attacking": the token enters tapped, then the engine's `enterAttacking` puts it in the combat
   // against whom the source attacks, never declared as an attacker. Only where the source is the attacker ("Whenever this creature attacks"): anywhere else the controller chooses whom
   // it attacks (CR 508.4), which the engine does not ask.

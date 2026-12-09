@@ -852,6 +852,23 @@ export function checkDragonsEffect(
         issue(out, path, 'a creature enters attacking in a triggered ability of an attack');
       }
       return true;
+    case 'enterBlocking':
+      // CR 506.3, 509.1g: the creatures an earlier effect of the sequence put onto the battlefield, blocking the creature that was blocked.
+      if (kindOf(e.objects) !== 'moved') {
+        issue(out, `${path}.objects`, "the creatures that enter blocking are what moved: 'moved'");
+      } else {
+        checkRef(e.objects, 'object', `${path}.objects`, scope, out);
+      }
+      if (kindOf(e.blocking) !== 'triggerSources') {
+        issue(
+          out,
+          `${path}.blocking`,
+          "what is blocked is the attacker of the trigger: 'triggerSources'",
+        );
+      } else {
+        checkRef(e.blocking, 'object', `${path}.blocking`, scope, out);
+      }
+      return true;
     default:
       return false;
   }
