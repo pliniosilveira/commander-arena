@@ -1857,6 +1857,14 @@
     0 0 14px 2px color-mix(in srgb, var(--selected) 70%, transparent);
 }
 
+/* The attacker whose target the next click on a player or a planeswalker sets: a second ring in the colour of the attack arrows. */
+.board-tile.is-aiming .board-tile-inner {
+  box-shadow:
+    0 0 0 3px var(--selected),
+    0 0 0 7px color-mix(in srgb, var(--bad) 85%, transparent),
+    0 0 18px 6px color-mix(in srgb, var(--bad) 55%, transparent);
+}
+
 .board-tile.is-dimmed .board-tile-inner,
 .board-hand-card.is-dimmed .board-card,
 .board-life.is-dimmed {

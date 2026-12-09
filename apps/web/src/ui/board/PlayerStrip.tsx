@@ -389,8 +389,8 @@ export function PlayerStrip({
         }${view.initiative === seat.id ? ', has the initiative' : ''}${seat.dungeon === undefined ? '' : `, in ${seat.dungeon.name}, ${seat.dungeon.roomName}`}${seat.citysBlessing === true ? ', has the city’s blessing' : ''}${seat.speed === undefined ? '' : `, speed ${seat.speed} of 4`}${seat.ringTempted === undefined ? '' : `, the Ring has tempted ${seat.ringTempted === 1 ? 'once' : `${seat.ringTempted} times`}`}${clickable ? ', can be chosen' : ''}`}
         aria-pressed={selected}
         tabIndex={clickable ? 0 : -1}
-        onClick={() => {
-          if (clickable) ix.onSeat(seat.id);
+        onClick={(e) => {
+          if (clickable) ix.onSeat(seat.id, e.shiftKey);
         }}
       >
         <span

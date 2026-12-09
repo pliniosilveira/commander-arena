@@ -132,6 +132,14 @@
 .attack-arrow.is-blocked {
   opacity: 0.3;
 }
+/* A blocked attacker with trample still deals damage to what it attacks (CR 702.19b): its arrow is dashed, like an attack not declared yet. */
+.attack-arrow.is-blocked.is-trample {
+  opacity: 0.55;
+}
+.attack-arrow.is-blocked.is-trample .pnl-arrow-shaft {
+  stroke-width: 2.5;
+  stroke-dasharray: 8 6;
+}
 /* An attack picked and not declared yet: thin, dashed and faint. */
 .attack-arrow.is-pending {
   opacity: 0.55;
@@ -139,6 +147,13 @@
 .attack-arrow.is-pending .pnl-arrow-shaft {
   stroke-width: 2.5;
   stroke-dasharray: 8 6;
+}
+/* The pick that the next click on a player or a planeswalker aims: bolder and brighter than the others. */
+.attack-arrow.is-pending.is-aiming {
+  opacity: 1;
+}
+.attack-arrow.is-pending.is-aiming .pnl-arrow-shaft {
+  stroke-width: 4;
 }
 :root .u-mat.is-attacked {
   --mat-ring: 0 0 0 3px var(--bad);

@@ -27,6 +27,14 @@ const COMBAT_FIELDS: readonly (readonly string[])[] = [
   ['Island'],
 ];
 
+/** The questions of the declare attackers and declare blockers steps, still unanswered. */
+const ATTACK_FIELDS: readonly (readonly string[])[] = [
+  ['Grizzly Bears', 'Serra Angel', 'Giant Spider'],
+  ['SYNTHETIC Vanilla Planeswalker', 'Grizzly Bears'],
+  ['Forest'],
+  ['Island'],
+];
+
 /** Big boards: lands of every name (each name is a tile of its own), many creatures, full piles. */
 const BIG_LANDS = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest', 'Command Tower'];
 const BIG_CREATURES = [
@@ -45,21 +53,26 @@ const BIG_CREATURES = [
  * `combat`: seat 1 attacks with Grizzly Bears (at you) and Serra Angel (at seat 2), and you block the
  * Bears with Giant Spider, so the view is of a declared four-player combat. `'stack'`: you have
  * cast Lightning Bolt at seat 2 and it waits on the stack. `'big'`: every seat has a big board (`BIG_LANDS`,
- * tapped and untapped, `BIG_CREATURES`, Sol Ring) and a graveyard and an exile.
+ * tapped and untapped, `BIG_CREATURES`, Sol Ring) and a graveyard and an exile. `'attack'`: it is your turn and the declare
+ * attackers question waits, seat 1 has a planeswalker. `'block'`: seat 1 has attacked you with two creatures and the declare
+ * blockers question waits for you.
  */
 export function mount(
   opponents: number,
   lost: readonly number[] = [],
-  mode: boolean | 'stack' | 'big' = false,
+  mode: boolean | 'stack' | 'big' | 'attack' | 'block' = false,
 ): void {
-  const combat = mode === true;
+  const combat = mode === true || mode === 'block';
+  const attacking = mode === 'attack';
   const b = scenario({ seats: opponents + 1 });
   for (let seat = 0; seat <= opponents; seat++) {
     b.seat(seat)
       .life(lost.includes(seat) ? 0 : 40)
       .library(...FILLER)
       .commander(COMMANDERS[seat] ?? 'Grizzly Bears', seat === 0 ? { casts: 2 } : {})
-      .battlefield(...((combat ? COMBAT_FIELDS[seat] : FIELDS[seat]) ?? []));
+      .battlefield(
+        ...((attacking ? ATTACK_FIELDS[seat] : combat ? COMBAT_FIELDS[seat] : FIELDS[seat]) ?? []),
+      );
     if (seat === 0 && mode === 'stack') b.battlefield('Mountain');
     if (mode === 'big') {
       for (const land of BIG_LANDS) b.battlefield(land).battlefield(land, { tapped: true });
@@ -70,6 +83,7 @@ export function mount(
     if (seat === 0) b.hand('Lightning Bolt', 'Grizzly Bears', 'Island', 'Sol Ring');
   }
   const g = b.at('precombatMain', { active: combat ? 1 : 0 }).build();
+  if (attacking) g.advanceTo('declareAttackers');
   if (combat) {
     g.advanceTo('declareAttackers');
     g.act(1).declareAttackers([
@@ -77,7 +91,9 @@ export function mount(
       { attacker: 'Serra Angel', target: { player: 2 } },
     ]);
     g.advanceTo('declareBlockers', { block: false });
-    g.act(0).declareBlockers([{ blocker: 'Giant Spider', attacker: 'Grizzly Bears' }]);
+    if (mode === true) {
+      g.act(0).declareBlockers([{ blocker: 'Giant Spider', attacker: 'Grizzly Bears' }]);
+    }
   }
   if (mode === 'stack') g.act(0).cast('Lightning Bolt', { targets: [{ player: 2 }], pay: true });
   if (lost.length > 0) {

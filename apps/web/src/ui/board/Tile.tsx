@@ -145,6 +145,7 @@ export function Tile({ object: o, w, h, role, count = 1, onActivate }: TileProps
     o.tapped ? 'is-tapped' : '',
     clickable ? 'is-clickable' : '',
     selected ? 'is-selected' : '',
+    ix.aiming === o.id ? 'is-aiming' : '',
     dimmed ? 'is-dimmed' : '',
     role?.kind === 'attacker' ? 'is-attacking' : '',
     role?.kind === 'blocker' ? 'is-blocking' : '',
@@ -193,9 +194,9 @@ export function Tile({ object: o, w, h, role, count = 1, onActivate }: TileProps
       onDragStart={drag.onDragStart}
       onDragEnd={drag.onDragEnd}
       {...zone.props}
-      onClick={() => {
+      onClick={(e) => {
         if (onActivate !== undefined) onActivate();
-        else if (clickable) ix.onObject(o.id);
+        else if (clickable) ix.onObject(o.id, e.shiftKey);
       }}
       {...hover}
       onMouseEnter={(e) => {

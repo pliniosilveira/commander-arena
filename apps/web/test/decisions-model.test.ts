@@ -244,6 +244,49 @@ describe('model: declareAttackers', () => {
       { attacker: o(2), targets: [{ kind: 'player', seat: 1 }] },
     ],
   };
+  test('a click on a player or a planeswalker aims the creature picked last, and only it', () => {
+    const h = harness(d);
+    h.model().interaction.onObject(o(1));
+    h.model().interaction.onObject(o(2));
+    // Both may attack the player; only the first may attack the planeswalker, which is clickable now.
+    expect(h.model().interaction.clickable).toEqual(new Set([o(1), o(2), o(10)]));
+    expect(h.model().interaction.aiming).toBe(o(2));
+    // The creature aimed (o2) cannot attack the planeswalker: the click is refused, o1 is not touched.
+    h.model().interaction.onObject(o(10));
+    expect(h.ui().attacks.map((p) => p.target)).toEqual([
+      { kind: 'player', seat: 1 },
+      { kind: 'player', seat: 1 },
+    ]);
+    // A click on the creature that may attack it aims that one; the next click sets its target only.
+    h.model().interaction.onObject(o(1));
+    expect(h.model().interaction.aiming).toBe(o(1));
+    h.model().interaction.onObject(o(10));
+    expect(h.ui().attacks.map((p) => [p.attacker, p.target.kind])).toEqual([
+      [o(1), 'permanent'],
+      [o(2), 'player'],
+    ]);
+    // Back to the player: the aimed creature again, no other.
+    h.model().interaction.onSeat(1);
+    expect(h.ui().attacks.map((p) => p.target.kind)).toEqual(['player', 'player']);
+  });
+
+  test('Shift on a player or a planeswalker sends every attacker that can there; the button clears', () => {
+    const h = harness(d);
+    h.model().bar.buttons[0]?.run();
+    expect(h.model().bar.buttons[0]?.label).toBe('Clear attackers');
+    h.model().interaction.onObject(o(10), true);
+    // Only o1 may attack the planeswalker: o2 keeps its target.
+    expect(h.ui().attacks.map((p) => [p.attacker, p.target.kind])).toEqual([
+      [o(1), 'permanent'],
+      [o(2), 'player'],
+    ]);
+    h.model().interaction.onSeat(1, true);
+    expect(h.ui().attacks.map((p) => p.target.kind)).toEqual(['player', 'player']);
+    h.model().bar.buttons[0]?.run();
+    expect(h.ui().attacks).toEqual([]);
+    expect(h.model().bar.buttons[0]?.label).toBe('Attack with all');
+  });
+
   test('toggle, badge, label, all out and the sent attack set', () => {
     const h = harness(d);
     expect(h.model().bar.buttons[1]?.label).toBe('No Attack');
@@ -267,8 +310,13 @@ describe('model: declareAttackers', () => {
         { attacker: o(2), target: { kind: 'player', seat: 1 } },
       ],
     });
-    m.interaction.onObject(o(1));
-    m.interaction.onObject(o(2));
+    // Attack with all left the creature picked first aimed: a click on it takes it out of the attack. A click on another
+    // attacker aims it, and a second click takes it out.
+    h.model().interaction.onObject(o(1));
+    expect(h.ui().attacks.map((p) => p.attacker)).toEqual([o(2)]);
+    h.model().interaction.onObject(o(2));
+    expect(h.model().interaction.aiming).toBe(o(2));
+    h.model().interaction.onObject(o(2));
     expect(h.model().bar.buttons[1]?.label).toBe('No Attack');
   });
   test('a creature with no candidates says so', () => {
