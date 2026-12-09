@@ -2894,6 +2894,8 @@ export type IrStaticEffect =
       readonly keyword: 'miracle' | 'escape' | 'retrace' | 'madness';
       readonly reduce: number;
       readonly exile: number;
+      /** "Nonland cards in your hand have miracle {0}." (Molecule Man, CR 702.94a): a miracle cost of its own, as mana symbols; `reduce` is then 0. */
+      readonly cost?: readonly string[];
     }
   /** "You may pay eight {E} rather than pay the mana cost for permanent spells you cast." (issue 105, CR 118.9, 107.14): the permanent spells of the controller may be cast for `count` energy counters. The subject is `you`. */
   | {

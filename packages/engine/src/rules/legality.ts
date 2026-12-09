@@ -1159,7 +1159,9 @@ export function canCastDuringResolution(
       alternative === 'miracle' &&
       obj.miracleGrant !== undefined &&
       obj.card !== null &&
-      (definitionOf(state, obj.card).faces[face]?.manaCost?.length ?? 0) > 0
+      // A cost of its own ("miracle {0}") needs no mana cost to be based on.
+      (obj.miracleGrant.cost !== undefined ||
+        (definitionOf(state, obj.card).faces[face]?.manaCost?.length ?? 0) > 0)
     )
   ) {
     return false;

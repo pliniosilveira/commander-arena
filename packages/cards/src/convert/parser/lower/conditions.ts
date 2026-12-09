@@ -1586,6 +1586,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:yourMainPhase',
   'condition:yourCombatPhase',
   'condition:thisAttackedThisTurn',
+  'condition:thisDiscardedThisTurn',
   'condition:yourTurn',
   'condition:yourUpkeep',
   'condition:endOfCombatStep',

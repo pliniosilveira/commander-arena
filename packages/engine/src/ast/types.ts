@@ -10669,6 +10669,12 @@ export type Condition =
    */
   | { readonly kind: 'thisAttackedThisTurn' }
   /**
+   * "As long as you discarded this card this turn" (Mayhem, CR 702.187b): the card the condition belongs to, as the object it is now, was discarded this turn by the player the condition
+   * is read for (`TurnLog.discards`). A card that left its zone since is a new object and was not discarded (CR 400.7). Reads the turn log only. Only on a card's own ability that
+   * works in a graveyard (`castFromGraveyard`).
+   */
+  | { readonly kind: 'thisDiscardedThisTurn' }
+  /**
    * "If ~ and at least two other creatures attacked this combat" (Kytheon, Hero of Akros; CR 508.1, 506.1, 603.4; rule numbers unchecked): the permanent the condition belongs to is
    * among the creatures declared as attackers in the combat that is happening (`CombatState.attackers`), and so are at least `others` more. A creature removed from combat since is
    * no longer counted (`docs/ROADMAP.md`). False outside a combat. Read where the condition is read, so as an `interveningIf` as the event happens and again as the ability resolves.
@@ -11660,7 +11666,8 @@ export type StaticEffect =
       readonly kind: 'grantKeywordFromManaCost';
       readonly what: ObjectFilter;
       readonly grant:
-        | { readonly kind: 'miracle'; readonly reduce: number }
+        // `cost` ("Nonland cards in your hand have miracle {0}.", Molecule Man): a miracle cost of its own, mana symbols paid rather than the mana cost (no {X}); `reduce` is then 0.
+        | { readonly kind: 'miracle'; readonly reduce: number; readonly cost?: readonly string[] }
         | { readonly kind: 'escape'; readonly exile: number }
         // "Merfolk and Druid cards in your graveyard have retrace." (CR 702.81a): the cards of the graveyard `what` names have retrace; the cost is the card's own mana cost plus discarding a land card.
         | { readonly kind: 'retrace' }

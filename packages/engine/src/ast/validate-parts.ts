@@ -5878,6 +5878,9 @@ export function checkCondition(
     case 'thisAttackedThisTurn':
       // CR 702.142a (Boast): no parameters; the permanent the ability belongs to.
       break;
+    case 'thisDiscardedThisTurn':
+      // CR 702.187b (Mayhem): no parameters; the card the ability belongs to.
+      break;
     case 'thisInYourGraveyard':
       // D-271, CR 113.6b: no parameters; where it may stand is checked with the trigger (validate.ts).
       break;
