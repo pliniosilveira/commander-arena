@@ -26,6 +26,7 @@ import {
   type FilterParts,
   MODIFIER,
   NO_PARTS,
+  PERMANENT_CARD_TYPES,
   permanentPhrase,
   toFilter,
   typeWords,
@@ -84,12 +85,24 @@ export const WHAT_IT_IS: Parser<IrFilter> = (ctx, pos) => {
     ),
     ([modifiers]) => ({ modifiers, subtypes: [] as string[], types: [] as string[] }),
   );
-  const r = choice(named, typed, modifiedCard)(ctx, pos);
+  // Lion Sash (CR 110.1, 108.1): "a permanent card" is a card of any permanent type (an artifact, creature, enchantment, land, planeswalker or battle card).
+  const permanentCard = map(pattern(new RegExp(`permanent card${BOUNDARY}`, 'iu')), () => ({
+    modifiers: [] as ((p: FilterParts) => FilterParts)[],
+    subtypes: [] as string[],
+    types: [] as string[],
+    anyOf: true,
+  }));
+  const r = choice(permanentCard, named, typed, modifiedCard)(ctx, pos);
   if (!r.ok) return r;
   const { modifiers, subtypes, types } = r.value;
+  const raw = ctx.text.slice(pos, r.pos);
+  const filter = whatItIs(modifiers, subtypes, types, raw);
   return {
     ok: true,
-    value: whatItIs(modifiers, subtypes, types, ctx.text.slice(pos, r.pos)),
+    value:
+      'anyOf' in r.value
+        ? { ...filter, anyOf: PERMANENT_CARD_TYPES.map((t): IrFilter => ({ types: [t], raw: t })) }
+        : filter,
     pos: r.pos,
   };
 };
@@ -156,6 +169,9 @@ export const CONDITION_IT_MATCHES = defineRule<IrCondition>({
     "it's an Elf Warrior",
     // Stage P32 (D-147): the same test said in the past, of a card an earlier instruction exiled.
     'it was a creature card',
+    // Lion Sash (CR 110.1): a card of any permanent type.
+    'it was a permanent card',
+    "it's a permanent card",
     // Princess Yue: the pronoun of a named card, in the past (a creature that died).
     'she was a nonland creature',
     'he was a legendary creature',
@@ -180,6 +196,8 @@ export const CONDITION_IT_MATCHES = defineRule<IrCondition>({
     'it is a Zombie card',
     'it was Zombie',
     'it was not a creature card',
+    'it was a nonland permanent card',
+    'it was a permanent',
     'she is a nonland creature',
     'she was nonland creature',
     "that's a Zombie card",

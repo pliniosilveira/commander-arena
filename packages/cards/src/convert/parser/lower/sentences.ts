@@ -1265,6 +1265,8 @@ const MAY_KINDS: ReadonlySet<string> = new Set([
   'untap',
   // Skyfisher Spider (CR 608.2c, 119.3): "you may gain 1 life for each creature card in your graveyard. If you do, ...": done when some life was gained.
   'gainLife',
+  // Kitt Kanto, Mayhem Diva (CR 701.26a, 608.2c, 603.12): "you may tap two untapped creatures you control. When you do, ...": done when the permanents were tapped.
+  'tap',
   // Workshop Elders (CR 608.2c, 613.1d): "you may have target noncreature artifact you control become a 0/0 artifact creature. If you do, ...": a permanent made to be such a creature is something done.
   'setTypes',
 ]);
@@ -1850,8 +1852,9 @@ function lowerMay(
   if (reflexive && next.clauses.some((c) => c.verb === 'putFromZone' && c.optional)) {
     return refuse(next);
   }
-  // A reflexive ability is the last effect of its sequence (`validateCard`).
-  if (reflexive && i + 2 < sentences.length) return refuse(next);
+  // A reflexive ability is the last effect of its sequence (`validateCard`): the sentences after the one of "When you do" are part of it (Kitt Kanto, Mayhem Diva: "... gains trample
+  // until end of turn. Goad that creature."), as they are for `lowerMayPay`.
+  const reflexiveRest = reflexive ? sentences.slice(i + 2) : [];
   const offered = lowerClauses(
     // Lorehold group 1: "you may exile one of them from your graveyard" keeps its "you may": the engine's choice of none or one card is that offer.
     sentence.clauses.map((c) => ({
@@ -1981,7 +1984,11 @@ function lowerMay(
         };
   const outerX = ctx.xIs;
   if (defined !== null) ctx.xIs = defined;
-  const effect = lowerReflexive(next, ctx);
+  if (defined !== null && reflexiveRest.length > 0) return refuse(next);
+  const effect =
+    reflexiveRest.length === 0
+      ? lowerReflexive(next, ctx)
+      : lowerReflexiveBody(next, reflexiveRest, ctx);
   ctx.xIs = outerX;
   if (!effect.ok) return effect;
   if (defined !== null) {
@@ -1992,6 +1999,7 @@ function lowerMay(
     ok: true,
     value: [may, effect.value],
     rule: sentence.clauses[0]?.rule ?? sentence.rule,
+    ...(reflexiveRest.length > 0 ? { last: sentences.length - 1 } : {}),
   };
 }
 
@@ -3942,8 +3950,11 @@ export function lowerDelayedCast(
   // An X in what the spell does is the X of the spell cast (CR 107.3), only when the spell is one with an {X} in its mana cost.
   const before = ctx.castTriggerX;
   ctx.castTriggerX = filter.value.xInManaCost === true;
+  const targetsBefore = ctx.targets.length;
   const inner = lowerClauses(sentence.clauses, ctx);
   ctx.castTriggerX = before;
+  // CR 603.3d (Showdown of the Skalds): the targets of what the delayed ability does are its own, not the spell's that made it.
+  const own = ctx.targets.splice(targetsBefore);
   if (!inner.ok) return inner;
   const effect = oneEffect(inner.value);
   const onlyCopy =
@@ -3961,13 +3972,22 @@ export function lowerDelayedCast(
     copy.token.object.kind === 'chosen' &&
     copy.token.object.id === choice.id &&
     rest.length === 0;
-  if (!(onlyCopy || onlyOwn || copiesChosen)) return refuse(sentence);
+  // CR 122.1, 603.3d: counters on the one object a target of the ability names.
+  const countersOnTarget =
+    inner.value.length === 1 &&
+    effect.kind === 'addCounters' &&
+    effect.objects.kind === 'target' &&
+    own.length === 1 &&
+    own[0]?.id === effect.objects.id;
+  if (own.length > 0 && !countersOnTarget) return refuse(sentence);
+  if (!(onlyCopy || onlyOwn || copiesChosen || countersOnTarget)) return refuse(sentence);
   return {
     ok: true,
     value: {
       kind: 'delayedCast',
       filter: filter.value,
       effect,
+      ...(own.length > 0 ? { targets: own } : {}),
       ...(sentence.delayed?.repeat === true ? { repeat: true as const } : {}),
     },
     rule: sentence.rule,

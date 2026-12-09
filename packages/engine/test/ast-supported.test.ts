@@ -525,6 +525,7 @@ describe('supported feature gate', () => {
     expect(SUPPORTED_FEATURES.triggerFeatures).toEqual([
       'interveningIf',
       'alone',
+      'blocksCreature',
       'attacksAt',
       // D-135: "enters untapped" and "dies or is put into exile".
       'entersUntapped',

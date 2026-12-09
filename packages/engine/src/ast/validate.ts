@@ -1640,6 +1640,9 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
           );
         }
       }
+      if (t.kind === 'blocks' && t.blocksCreature !== undefined && t.blocksCreature !== true) {
+        issue(out, `${path}.blocksCreature`, 'blocksCreature is true or left out');
+      }
       if (t.kind === 'becomesTapped') checkBecomesTapped(t, path, out);
       // D-135: "enters untapped" / "enters tapped" belongs to the enters trigger.
       if (
@@ -3090,7 +3093,9 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           ? { triggerCards: true }
           : {}),
         // CR 509.3d (Flanking): "the blocking creature" is the creature that blocked, `triggerSources`.
-        ...(a.trigger.kind === 'combatDamageBatch' || a.trigger.kind === 'becomesBlockedBy'
+        ...(a.trigger.kind === 'combatDamageBatch' ||
+        a.trigger.kind === 'becomesBlockedBy' ||
+        (a.trigger.kind === 'blocks' && a.trigger.blocksCreature === true)
           ? { triggerSources: true }
           : {}),
         ...(a.trigger.kind === 'cycled' ? { triggerCycleX: true } : {}),

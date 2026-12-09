@@ -1880,6 +1880,8 @@ export type Instruction =
        * are then the opponents still to choose for, and the question is asked of the controller.
        */
       readonly perOpponent?: true;
+      /** `chooseOnePerOpponentDestroy` with `greatest`: the choice for each opponent is limited to their permanents with the greatest value of this stat among the candidates. */
+      readonly greatest?: 'power' | 'toughness' | 'manaValue';
       /**
        * `controllersMayExile` (Disorienting Choice, CR 608.2d): the permanents chosen, in `filter`'s place: each seat of `seats` is asked which of the ones it controls it exiles (any number, none included),
        * and every permanent picked is exiled together at the end instead of destroyed.
@@ -2270,7 +2272,22 @@ export type Instruction =
       readonly withCounters?: EntryCounter | readonly EntryCounter[];
       /** Retether: "Only creatures can be enchanted this way": the host must also have one of these types. */
       readonly hostTypes?: readonly CardType[];
+      /** Warp World (CR 303.4f): the Aura enters at the same time as the other cards of its stage, so it can enchant only a permanent that was already on the battlefield: these. */
+      readonly hostsAmong?: readonly ObjectId[];
       readonly chosen: readonly ObjectId[] | null;
+    }
+  /**
+   * `shuffleOwnedRevealPut` (Warp World; CR 701.24, 701.20a, 401.4): after every permanent the players owned went into their libraries, `reveal` shuffles each library of `counts` and reveals
+   * the top `count` cards of it; `put` (stage `index` of `stages`) puts the cards revealed that are still in a library and that stage's filter matches onto the battlefield together, and once
+   * every stage is done (`index` is `stages.length`) the cards revealed that are still in a library go on the bottom of their owners' libraries, each owner choosing the order. See rules/shuffle-owned.ts.
+   */
+  | {
+      readonly kind: 'warpReveal';
+      readonly stage: 'reveal' | 'put';
+      readonly counts: readonly { readonly seat: SeatId; readonly count: number }[];
+      readonly stages: readonly ObjectFilter[];
+      readonly revealed: readonly ObjectId[];
+      readonly index: number;
     }
   /**
    * "Proliferate" (`proliferate`, D-149, CR 701.34a): the controller chooses among the permanents that have a counter and the players with
@@ -3364,6 +3381,8 @@ export type ContinuousChange =
   | { readonly kind: 'playerProtectionEverything' }
   /** Protection from a player given to the players of the effect until end of turn (CR 702.16k, `grantPlayerProtectionFromChosenPlayer`): from each object `from` controls, and each they own that nobody else controls. */
   | { readonly kind: 'playerProtectionFromPlayer'; readonly from: SeatId }
+  /** Protection from a color given to the players of the effect until end of turn (CR 702.16, `grantPlayerProtectionFromChosenColor`): from each source that has the color. */
+  | { readonly kind: 'playerProtectionFromColor'; readonly color: Color }
   /** Prevents all increases and decreases to the player's life total (D-607). */
   | { readonly kind: 'playerCantChangeLifeTotal' }
   /** The players of the effect can't cast spells until the effect ends (`playerCantCastSpells`, CR 101.2): read wherever the engine decides whether a spell can be cast (`rules/cast-restrictions.ts`). */

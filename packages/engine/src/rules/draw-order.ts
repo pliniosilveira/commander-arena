@@ -14,14 +14,15 @@ import type { ObjectId, SeatId } from '../ids';
 import type { DrawReplacementChoice, NewDecision } from '../state/decisions';
 import { getSeat } from '../state/ops';
 import type { GameState } from '../state/types';
-import { drawRedirectsOf, drawReplacementOf } from './draw-replace';
+import { controllerOf } from './control';
+import { drawRedirectsOf, drawReplacementOf, drawSplitsOf } from './draw-replace';
 import { optionalDrawQuestion, optionalDrawReplacements } from './draw-reveal';
 import { drawSkippedBy } from './draw-skip';
 import { sourceInfo } from './source-info';
 
 /** One replacement of a draw, and what the draw becomes if it is applied. */
 export interface DrawRow {
-  /** `dredge:<id>`, `drawReveal:<id>`, `drawSkip:<id>`, `drawRedirect:<id>` or `drawInstead:<id>` (the first permanent of the group). */
+  /** `dredge:<id>`, `drawReveal:<id>`, `drawSkip:<id>`, `drawRedirect:<id>`, `drawSplit:<id>` or `drawInstead:<id>` (the first permanent of the group). */
   readonly key: string;
   readonly kind: DrawReplacementChoice['kind'];
   readonly optional: boolean;
@@ -31,9 +32,16 @@ export interface DrawRow {
   readonly by: SeatId;
   readonly draws: number;
   readonly ends: boolean;
+  /** For `drawSplit`: the controller of the permanent, who draws a card as well (two controllers are two different results). */
+  readonly also?: SeatId;
   /** For `drawInstead`: the draws made in place of the draw (`draws` unless a `skipDraw` skips each of them). For `dredge`: the cards milled. */
   readonly count?: number;
 }
+
+const controllerOfSource = (state: GameState, id: ObjectId): SeatId | undefined => {
+  const obj = state.objects[id];
+  return obj === undefined ? undefined : controllerOf(state, obj);
+};
 
 /** The plan of an answer: the keys of the rows applied, in order. */
 const PLAN = 'plan:';
@@ -47,7 +55,8 @@ function worth(row: DrawRow, seat: SeatId, library: number): number {
 /**
  * The rows of the draw `seat` is about to make, in the default order: the optional ones the engine lists (dredge cards, then permanents that reveal), then the others, the one
  * that leaves the player the most cards first and none that loses the game before one that does (the order the agents choose). `used` are the permanents whose redirection already
- * replaced the draw this one stands for; `insteadDone` is set for the draws a "draw N instead" made; `after` skips the optional ones up to that card (declined already).
+ * replaced the draw this one stands for; `insteadDone` is set for the draws a "draw N instead" made; `after` skips the optional ones up to that card (declined already); `multi` is set
+ * when the draw is the first of an instruction that draws two or more cards (the event the `drawSplit` of Alms Collector replaces).
  */
 export function drawRows(
   state: GameState,
@@ -55,6 +64,7 @@ export function drawRows(
   used: readonly ObjectId[],
   insteadDone: boolean,
   after?: ObjectId,
+  multi = false,
 ): DrawRow[] {
   const library = getSeat(state, seat).library.length;
   const optional: DrawRow[] = [];
@@ -97,6 +107,23 @@ export function drawRows(
       ends: true,
     });
   }
+  // CR 614.1a, 121.2 (Alms Collector): the opponent's draw of two or more cards becomes one card for its controller and one for the player: that player is left with one card.
+  if (multi && !insteadDone) {
+    for (const source of drawSplitsOf(state, seat)) {
+      mandatory.push({
+        key: `drawSplit:${source}`,
+        kind: 'drawSplit',
+        optional: false,
+        sources: [source],
+        by: seat,
+        draws: 1,
+        ends: true,
+        ...(controllerOfSource(state, source) === undefined
+          ? {}
+          : { also: controllerOfSource(state, source) as SeatId }),
+      });
+    }
+  }
   const replaced = insteadDone ? null : drawReplacementOf(state, seat);
   const first = replaced?.sources[0];
   if (replaced !== null && first !== undefined && replaced.count !== 1) {
@@ -115,7 +142,7 @@ export function drawRows(
   // Two rows that lead to the same draw are one choice: the first is kept (nothing drawn is the same result whoever would have drawn it).
   const seen = new Set<string>();
   const distinct = mandatory.filter((r) => {
-    const outcome = r.draws === 0 ? 'none' : `${r.by}:${r.draws}:${r.ends}`;
+    const outcome = r.draws === 0 ? 'none' : `${r.by}:${r.draws}:${r.ends}:${r.also ?? ''}`;
     if (seen.has(outcome)) return false;
     seen.add(outcome);
     return true;
@@ -163,6 +190,8 @@ function textOf(row: DrawRow): string {
       return 'Skip that draw';
     case 'drawRedirect':
       return 'Skip that draw; its controller draws a card instead';
+    case 'drawSplit':
+      return 'Instead, its controller and you each draw a card';
     default:
       return row.draws === 0
         ? 'Draw more cards instead'
