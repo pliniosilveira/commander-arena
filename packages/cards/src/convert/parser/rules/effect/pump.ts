@@ -70,6 +70,8 @@ export const GAIN_SUBJECTS: readonly string[] = [
   'noun.that-object',
   // Stage P49 (D-206): "That token gains haste until end of turn".
   'noun.that-token',
+  // Hercules (CR 109.1): "He gains indestructible until end of turn" after an instruction that named the creature.
+  'noun.he',
 ];
 
 /**

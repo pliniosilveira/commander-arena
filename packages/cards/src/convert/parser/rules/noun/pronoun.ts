@@ -36,6 +36,31 @@ export const NOUN_IT = defineRule<IrNoun>({
 });
 
 /**
+ * `noun.he`: "he" and "she" (CR 109.1) as the subject of a sentence that says what a permanent the text named gains ("Whenever ~ attacks, put a +1/+1 counter on him. He gains indestructible
+ * until end of turn", Hercules): the same object "it" and "him" say, bound by the same pass. Only a gain reads it (`GAIN_SUBJECTS`). Not read: "her", "him" (`noun.it`), "they", "hers", "heal".
+ */
+export const NOUN_HE = defineRule<IrNoun>({
+  id: 'noun.he',
+  family: 'noun',
+  leading: ['he', 'she'],
+  cites: ['CR 109.1 (Objects)'],
+  examples: ['he', 'He', 'she', 'She'],
+  rejects: ['her', 'him', 'they', 'hers', 'heal', 'hello', 'she’s', 'he’s'],
+  parse: node<RegExpExecArray, IrNoun>(
+    'noun.he',
+    pattern(new RegExp(`(?:he|she)${BOUNDARY}(?!['’])`, 'iu')),
+    (m) => ({
+      kind: 'noun',
+      det: 'anaphor',
+      filter: { raw: m[0] },
+      upTo: false,
+      plural: false,
+      other: false,
+    }),
+  ),
+});
+
+/**
  * `noun.that-token`: "that token" (stage P49, D-206, CR 111.2, 400.7j): the one token the instruction before made ("Create a 3/3 token. Then if ...,
  * put two +1/+1 counters on that token", "That token gains haste until end of turn"). The binding pass makes it the token of the sentence before and
  * nothing else (`Antecedent.token`); with no such token it is an unbound reference. "That tokens" and "that token's controller" are not read.

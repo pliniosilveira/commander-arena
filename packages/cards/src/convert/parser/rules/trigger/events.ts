@@ -6,7 +6,16 @@
  * opponent's" now). Each rule says what the text says; what the engine can run is the lowering's
  * business (`lower/triggers.ts`).
  */
-import { choice, literal, map, optional, type Parser, pattern, sequence } from '../../combinators';
+import {
+  choice,
+  fail,
+  literal,
+  map,
+  optional,
+  type Parser,
+  pattern,
+  sequence,
+} from '../../combinators';
 import type { IrNoun, IrTrigger, Span } from '../../ir/types';
 import { defineRule, spanned } from '../registry';
 import { makeNoun, permanentOrAttachedSubject, stepOwner, youNoun } from './subjects';
@@ -320,7 +329,7 @@ type Damaged = { readonly damaged: IrTrigger['damaged']; readonly span: Span };
 /** " deals combat damage to a player" and the like: what the damage went to, and the words read. */
 function damagedWords(damaged: IrTrigger['damaged'], to: string): Parser<Damaged> {
   return map(
-    spanned(pattern(new RegExp(` deals combat damage${to}${NOT_IN_WORD}`, 'iu'))),
+    spanned(pattern(new RegExp(` deals? combat damage${to}${NOT_IN_WORD}`, 'iu'))),
     ({ span }) => ({ damaged, span }),
   );
 }
@@ -344,6 +353,8 @@ export const TRIGGER_COMBAT_DAMAGE = defineRule<IrTrigger>({
   ],
   examples: [
     '~ deals combat damage to a player',
+    // Falcon and Redwing: the name is two names joined by "and", so its own text says "deal".
+    '~ deal combat damage to a player',
     'a creature you control that was turned face up this turn deals combat damage to a player',
     '~ deals combat damage to an opponent',
     '~ deals combat damage to you',
@@ -374,7 +385,7 @@ export const TRIGGER_COMBAT_DAMAGE = defineRule<IrTrigger>({
     '~ deals combat damage to you and',
     '~ deals combat damage to your',
     '~ deals combat damage to a planeswalker',
-    '~ deal combat damage to a player',
+    'a creature you control deal combat damage to a player',
     'one or more creatures you control deal combat damage to a player',
     '~ deals combat damage to a player and',
     '~ deals combat damage to a player who controls more lands',
@@ -415,6 +426,10 @@ export const TRIGGER_COMBAT_DAMAGE = defineRule<IrTrigger>({
     )(ctx, pos);
     if (!dealt.ok) return dealt;
     const [what, { damaged, span: words }] = dealt.value;
+    // A card whose name is two names joined by "and" is plural in its own text ("Falcon and Redwing deal combat damage"): only `~` takes "deal".
+    if (what.det !== 'self' && /^ deal /iu.test(ctx.text.slice(words.start, words.start + 6))) {
+      return fail(ctx, pos);
+    }
     // CR 603.2: "to a player who controls more lands than you" qualifies the player damaged; the lowering reads it as a condition of the event itself.
     const who =
       damaged === 'player' || damaged === 'opponent'
@@ -531,7 +546,8 @@ export const TRIGGER_LEAVES = defineRule<IrTrigger>({
  * (stage P29, D-133, CR 120.3, 603.2, 603.2g: it triggers once for each source that damages the permanent, in the moment
  * the damage is dealt, so it triggers for the damage that kills it, and not for damage that is entirely prevented).
  * "Is dealt noncombat damage" (CR 120.2b) and "is dealt excess damage" (CR 120.10: damage dealt that was more than lethal damage; the amount of the event is the excess, Fall of
- * Cair Andros) are read as well, with or without the other ("excess noncombat damage"). "Is dealt damage by a creature" says more, and is not read.
+ * Cair Andros) are read as well, with or without the other ("excess noncombat damage"). "For the first time each turn" (Hercules, Olympian Hero; CR 120.3) limits it to the first damage the
+ * permanent is dealt in the turn. "Is dealt damage by a creature" says more, and is not read.
  */
 export const TRIGGER_DEALT_DAMAGE = defineRule<IrTrigger>({
   id: 'trigger.dealt-damage',
@@ -553,8 +569,16 @@ export const TRIGGER_DEALT_DAMAGE = defineRule<IrTrigger>({
     'a creature is dealt excess damage',
     'a creature an opponent controls is dealt excess noncombat damage',
     'a creature you control is dealt excess combat damage',
+    // Hercules, Olympian Hero (CR 120.3): only the first damage of the turn.
+    '~ is dealt damage for the first time each turn',
+    '~ is dealt combat damage for the first time each turn',
+    'a creature you control is dealt damage for the first time each turn',
   ],
   rejects: [
+    '~ is dealt damage for the first time',
+    '~ is dealt damage for the second time each turn',
+    '~ is dealt damage for the first time this turn',
+    '~ is dealt damage each turn',
     '~ is dealt damage by a creature',
     '~ is dealt excess noncombat damage by a creature',
     '~ is dealt noncombat excess damage',
@@ -572,8 +596,13 @@ export const TRIGGER_DEALT_DAMAGE = defineRule<IrTrigger>({
     const r = sequence(
       permanentOrAttachedSubject('trigger.dealt-damage'),
       pattern(/ is dealt (excess )?(combat |noncombat )?damage(?![\p{L}\p{N}]| by )/iu),
+      optional(
+        map(pattern(/ for the first time each turn(?![\p{L}\p{N}])/iu), () => true),
+        false,
+      ),
     )(ctx, pos);
     if (!r.ok) return r;
+    const first = r.value[2];
     const excess = r.value[1][1] !== undefined;
     const kind = (r.value[1][2] ?? '').trim().toLowerCase();
     const combat = kind === 'combat';
@@ -587,6 +616,7 @@ export const TRIGGER_DEALT_DAMAGE = defineRule<IrTrigger>({
         ...(combat ? { combat: true as const } : {}),
         ...(noncombat ? { noncombat: true as const } : {}),
         ...(excess ? { excess: true as const } : {}),
+        ...(first ? { firstEachTurn: true as const } : {}),
         args: {},
         span: { start: pos, end: r.pos },
         rule: 'trigger.dealt-damage',

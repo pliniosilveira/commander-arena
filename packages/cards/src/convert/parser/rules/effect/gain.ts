@@ -238,7 +238,7 @@ export function gainParser(
 export const EFFECT_GAIN_KEYWORD = defineRule<Clauses>({
   id: 'effect.gain-keyword',
   family: 'effect',
-  leading: ['~', 'target', 'another', 'it', 'enchanted', 'equipped', 'that'],
+  leading: ['~', 'target', 'another', 'it', 'he', 'she', 'enchanted', 'equipped', 'that'],
   cites: [
     'CR 611.2a (Continuous Effects)',
     'CR 613.1f (Interaction of Continuous Effects)',
@@ -250,6 +250,8 @@ export const EFFECT_GAIN_KEYWORD = defineRule<Clauses>({
     'another target creature gets +2/+0 and gains trample until end of turn',
     '~ gains first strike until end of turn',
     'it gains hexproof until end of turn',
+    // Hercules: the pronoun of a card the text names by a person's pronoun.
+    'he gains indestructible until end of turn',
     'target creature you control gains lifelink until end of turn',
     'target creature gains flying and first strike until end of turn',
     'target creature gains flying, first strike, and vigilance until end of turn',

@@ -302,10 +302,20 @@ export function dealDamageAsking(
     recipient === undefined
       ? 0
       : excessDamageTo(made.state, recipient, amount, info?.deathtouch === true);
+  // CR 120.3 (Hercules): a permanent not yet dealt damage this turn is dealt damage "for the first time each turn" by this damage.
+  const first = to.kind === 'object' && !(made.state.turnLog.damagedObjects ?? []).includes(to.id);
   const events: GameEvent[] = [
     ...shielded.events,
     ...made.events,
-    { kind: 'damageDealt', source, to, amount, combat, ...(excess > 0 ? { excess } : {}) },
+    {
+      kind: 'damageDealt',
+      source,
+      to,
+      amount,
+      combat,
+      ...(excess > 0 ? { excess } : {}),
+      ...(first ? { first: true as const } : {}),
+    },
   ];
 
   // CR 120.3, 608.2c (Chandra, Fire of Kaladesh): "if ~ has dealt 3 or more damage this turn": the total this source has dealt this turn, after prevention.

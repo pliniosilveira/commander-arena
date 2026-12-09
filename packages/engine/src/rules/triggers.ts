@@ -28,7 +28,7 @@
  * (CR 603.3d, trigger-stack.ts).
  */
 import { LOOK_BACK_TRIGGER_KINDS } from '../ast/features';
-import type { Ability, Trigger, TriggerStep, TriggerSubject, Zone } from '../ast/types';
+import type { Ability, Effect, Trigger, TriggerStep, TriggerSubject, Zone } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import type { AttackTarget, DamageRecipient } from '../state/combat-types';
 import type { VoteCast } from '../state/decisions';
@@ -223,12 +223,18 @@ function withTriggerAmount(
   };
 }
 
-/** CR 122.6 (Bold Plagiarist): the `addCounters` of the ability that takes "the same kind of counters" gets the kind the event put on. */
+/**
+ * CR 122.6 (Bold Plagiarist, Captain Marvel, Apex Avenger): the `addCounters` of the ability that takes "the same kind of counters" gets the kind the event put on, also when "you may" asks
+ * for it (`may`) or it is one instruction of several (`sequence`).
+ */
 function withCounterKind(ability: TriggeredAbility, counter: string): TriggeredAbility {
-  const e = ability.effect;
-  return e.kind === 'addCounters' && e.counterOfTrigger === true
-    ? { ...ability, effect: { ...e, counter } }
-    : ability;
+  const fix = (e: Effect): Effect => {
+    if (e.kind === 'addCounters' && e.counterOfTrigger === true) return { ...e, counter };
+    if (e.kind === 'may') return { ...e, effect: fix(e.effect) };
+    if (e.kind === 'sequence') return { ...e, effects: e.effects.map(fix) };
+    return e;
+  };
+  return { ...ability, effect: fix(ability.effect) };
 }
 
 /**
@@ -537,7 +543,8 @@ function occurrences(
         event.to.kind === 'object' &&
         (trigger.combat !== true || event.combat) &&
         (trigger.noncombat !== true || !event.combat) &&
-        (trigger.excess !== true || (event.excess ?? 0) > 0)
+        (trigger.excess !== true || (event.excess ?? 0) > 0) &&
+        (trigger.firstTimeEachTurn !== true || event.first === true)
         ? [
             {
               subject: event.to.id,

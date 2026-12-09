@@ -196,6 +196,8 @@ export interface Scope {
   readonly triggerCycleX?: boolean;
   /** True in the effect of an `attackBatch` trigger: `triggerAttackerCount` reads the creatures of the declaration that matched (issue 81, The Ur-Sphinx). */
   readonly triggerAttackerCount?: boolean;
+  /** True in the effect of a `becomesBlocked` or `becomesBlockedBy` trigger: `blockersOfTriggerSubject` counts the creatures blocking the attacker (CR 509.1h, She-Hulk, Wallbreaker). */
+  readonly blockedTriggerSubject?: boolean;
   /** True in the effect of a `damageBatch` trigger to opponents: `triggerDamagedPlayerCount` reads the opponents dealt damage (CR 603.2c). */
   readonly triggerDamagedPlayerCount?: boolean;
   /** True in the effect of a `damageBatch` trigger to opponents: `triggerDamagedPlayers` names the opponents dealt damage (CR 603.2c). */
@@ -1334,6 +1336,7 @@ const READS_NO_OBJECT: ReadonlySet<string> = new Set([
   'triggerSpellX',
   'triggerCycleX',
   'triggerAttackerCount',
+  'blockersOfTriggerSubject',
   'triggerDamagedPlayerCount',
   'cardTypesAmongTriggerCards',
   'dieResult',
@@ -3915,6 +3918,16 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
           out,
           path,
           "'triggerAttackerCount' needs a triggered ability whose trigger is a batch of attackers",
+        );
+      }
+      break;
+    case 'blockersOfTriggerSubject':
+      // CR 509.1h (She-Hulk, Wallbreaker): the creatures blocking the attacker the trigger is about.
+      if (scope.blockedTriggerSubject !== true) {
+        issue(
+          out,
+          path,
+          "'blockersOfTriggerSubject' needs a triggered ability whose trigger is an attacking creature becoming blocked",
         );
       }
       break;

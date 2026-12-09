@@ -99,6 +99,8 @@ export const FOR_EACH_AMOUNTS = [
   'amount.for-each-spell-color',
   // Ahoy Mateys deck, group 1 (Malcolm): the opponents a group of sources dealt damage to in one event.
   'amount.for-each-opponent-dealt-damage',
+  // She-Hulk, Wallbreaker (CR 509.1h): the creatures blocking the attacker the trigger is about.
+  'amount.for-each-creature-blocking-it',
   // Scions & Spellcraft deck, group A: the players who lost life, or were dealt combat damage by a source, this turn.
   'amount.for-each-player-who',
   // Arterial Alchemy (CR 102.2): "for each opponent you have", the opponents still in the game.
