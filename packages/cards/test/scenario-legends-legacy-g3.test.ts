@@ -1,5 +1,5 @@
 // Legends' Legacy deck (issue 165), group G3: the real cards of the golden corpus read through the grammar with no override and played with the scenario DSL.
-// Kothophed, Soul Hoarder (CR 700.4, 603.10a, 108.3, 121.1, 119.3), Neheb, Dreadhorde Champion, Ashling the Pilgrim and Odric, Lunarch Marshal are added below, one describe each.
+// Kothophed, Soul Hoarder (CR 700.4, 603.10a, 108.3, 121.1, 119.3); the other cards of the group have a file each (neheb, ashling, odric, wrath).
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, test } from 'vitest';
 import { real } from './agatha-helpers';
@@ -12,12 +12,10 @@ const body = (name: string, power: string, toughness: string, text = '') =>
 describe('Kothophed, Soul Hoarder', () => {
   const KOTHOPHED = real('Kothophed, Soul Hoarder');
   const BEAR = body('SYNTHETIC Koth Bear', '2', '2');
-  const SWEEP = parsed(
-    'SYNTHETIC Koth Sweep',
-    'Sorcery',
-    'Destroy all creatures.',
-    { manaCost: '{2}{B}', colors: ['B'] },
-  );
+  const SWEEP = parsed('SYNTHETIC Koth Sweep', 'Sorcery', 'Destroy all creatures.', {
+    manaCost: '{2}{B}',
+    colors: ['B'],
+  });
   const KILL = parsed('SYNTHETIC Koth Kill', 'Instant', 'Destroy target creature.', {
     manaCost: '{1}{B}',
     colors: ['B'],
@@ -33,8 +31,13 @@ describe('Kothophed, Soul Hoarder', () => {
       .library(...FILLER)
       .hand(SWEEP.name, KILL.name)
       .battlefield(KOTHOPHED.name, BEAR.name, 'Swamp', 'Swamp', 'Swamp');
-    b.seat(1).library(...FILLER).battlefield(BEAR.name, BEAR.name);
-    if (seats === 3) b.seat(2).library(...FILLER).battlefield(BEAR.name);
+    b.seat(1)
+      .library(...FILLER)
+      .battlefield(BEAR.name, BEAR.name);
+    if (seats === 3)
+      b.seat(2)
+        .library(...FILLER)
+        .battlefield(BEAR.name);
     return b.at('precombatMain', { active: 0, turn: 3 }).build();
   };
 

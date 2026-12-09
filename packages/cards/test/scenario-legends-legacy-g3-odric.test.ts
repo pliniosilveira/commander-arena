@@ -26,8 +26,13 @@ describe('Odric, Lunarch Marshal', () => {
       .seat(0)
       .library(...FILLER)
       .battlefield(ODRIC.name, FLIER.name, BITER.name, BEAR.name);
-    b.seat(1).library(...FILLER).battlefield(FOE.name);
-    if (seats === 3) b.seat(2).library(...FILLER).battlefield(BEAR.name);
+    b.seat(1)
+      .library(...FILLER)
+      .battlefield(FOE.name);
+    if (seats === 3)
+      b.seat(2)
+        .library(...FILLER)
+        .battlefield(BEAR.name);
     return b.at('precombatMain', { active, turn: 3 }).build();
   };
 

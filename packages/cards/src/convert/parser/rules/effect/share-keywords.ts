@@ -41,10 +41,7 @@ export const EFFECT_SHARE_KEYWORDS = defineRule<Clauses>({
     const id = 'effect.share-keywords';
     const head = spanned(
       pattern(
-        new RegExp(
-          `creatures you control gain ([a-z ]+?) until end of turn if a creature you control has ([a-z ]+?)\\. the same is true for `,
-          'iu',
-        ),
+        /creatures you control gain ([a-z ]+?) until end of turn if a creature you control has ([a-z ]+?)\. the same is true for /iu,
       ),
     )(ctx, pos);
     if (!head.ok) return fail(ctx, pos);
@@ -55,7 +52,7 @@ export const EFFECT_SHARE_KEYWORDS = defineRule<Clauses>({
     if (rest.value.value.includes(first)) return fail(ctx, head.pos);
     const span = { start: pos, end: rest.pos };
     const names = [first, ...rest.value.value];
-    const keywords: IrKeywordList = { kind: 'keywordList', names, span };
+    const keywords: IrKeywordList = { kind: 'keywordList', names, span, rule: id };
     const clause: IrClause = makeClause(id, 'shareKeywords', { keywords }, span);
     return { ok: true, value: [clause], pos: rest.pos };
   },

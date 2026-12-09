@@ -61,18 +61,23 @@ export const EFFECT_ADD_THAT_MUCH_MANA = defineRule<Clauses>({
     const end = stays.ok ? stays.pos : head.pos;
     const span = { start: pos, end };
     const what: IrManaSpec['what'] = { kind: 'symbols', symbols: [symbol] };
-    const clause: IrClause = makeClause(id, 'addMana', {
-      mana: { kind: 'manaSpec', what, span: head.value.span, rule: id },
-      // "That much" counts what the instruction before it did, as "that many" does.
-      times: {
-        kind: 'thisWay',
-        what: 'sacrificed',
-        words: [],
-        thatMany: true,
-        span: head.value.span,
+    const clause: IrClause = makeClause(
+      id,
+      'addMana',
+      {
+        mana: { kind: 'manaSpec', what, span: head.value.span, rule: id },
+        // "That much" counts what the instruction before it did, as "that many" does.
+        times: {
+          kind: 'thisWay',
+          what: 'sacrificed',
+          words: [],
+          thatMany: true,
+          span: head.value.span,
+        },
+        ...(stays.ok ? { stays: flag(id, true, stays.value.span) } : {}),
       },
-      ...(stays.ok ? { stays: flag(id, true, stays.value.span) } : {}),
-    }, span);
+      span,
+    );
     return { ok: true, value: [clause], pos: end };
   },
 });

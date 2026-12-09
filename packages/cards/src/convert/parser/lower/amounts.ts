@@ -322,6 +322,19 @@ export function lowerAmount(
         if (sacrificed !== null) return sacrificed;
         return { ok: true, value: { kind: 'thisWay', what: 'sacrificed' }, rule };
       }
+      // CR 608.2c, 122.1 (Ashling the Pilgrim): "remove all +1/+1 counters from ~, and it deals that much damage ...": right after an instruction that removed all the counters of a kind,
+      // "that much" is how many it removed (the engine's `thisWay`), not the amount of an event.
+      if (
+        amount.thatMany !== true &&
+        amount.life !== true &&
+        amount.scry !== true &&
+        amount.excess !== true &&
+        ctx.lastEffectKind === 'removeAllCounters'
+      ) {
+        const removed = needs('thisWay');
+        if (removed !== null) return removed;
+        return { ok: true, value: { kind: 'thisWay', what: 'countersRemoved' }, rule };
+      }
       // "You gain that much life" (stage P29, D-133): the damage of the event that caused the trigger; `validateCard`
       // checks the trigger is one that has it.
       const blocked = needs('triggerDamage');
