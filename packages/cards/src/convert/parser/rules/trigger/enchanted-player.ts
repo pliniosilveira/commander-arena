@@ -113,7 +113,59 @@ export const TRIGGER_ENCHANTED_OPPONENT_ATTACKS = defineRule<IrTrigger>({
   },
 });
 
+const YOU_ATTACK_ID = 'trigger.you-attack-enchanted-player';
+
+/**
+ * Archnemesis: "you attack enchanted player" (CR 303.4m, 508.1b, 603.2c): once for the declaration of attackers by the controller of the Aura in which at least one creature was declared
+ * as attacking the player the Aura enchants, as a player (an attack on their planeswalker or battle is not one on them), however many creatures attack. The engine's `attackBatch` of
+ * `you` with `attackedEnchantedPlayer`; "that player" in the body is the enchanted player. Not read: "enchanted opponent" (another wording, with its planeswalkers: Tenuous Truce), a
+ * planeswalker, more words.
+ */
+export const TRIGGER_YOU_ATTACK_ENCHANTED_PLAYER = defineRule<IrTrigger>({
+  id: YOU_ATTACK_ID,
+  family: 'trigger',
+  leading: ['you'],
+  cites: [
+    'CR 303.4m (Enchantments)',
+    'CR 508.1b (Declare Attackers Step)',
+    'CR 603.2c (Handling Triggered Abilities)',
+  ],
+  examples: ['you attack enchanted player'],
+  rejects: [
+    'you attack enchanted opponent',
+    'you attack enchanted player or a planeswalker they control',
+    'you attack enchanted players',
+    'you attack enchanted player with two or more creatures',
+    'you attack enchanted player.',
+    'you attack',
+    'an opponent attacks enchanted player',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/you attack enchanted player(?![\p{L}\p{N}'’.])(?! (?:or|and|with)\b)/iu)(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: {
+        kind: 'trigger',
+        event: 'attackBatch',
+        actor: makeNoun(YOU_ATTACK_ID, span, 'you', { raw: 'you' }),
+        atLeast: 1,
+        attackedEnchantedPlayer: true,
+        args: {},
+        span,
+        rule: YOU_ATTACK_ID,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const ENCHANTED_PLAYER_TRIGGER_RULES = [
   TRIGGER_ENCHANTED_PLAYER_ATTACKED,
+  TRIGGER_YOU_ATTACK_ENCHANTED_PLAYER,
   TRIGGER_ENCHANTED_OPPONENT_ATTACKS,
 ].map(quietly);

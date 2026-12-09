@@ -89,12 +89,11 @@ export function setAttackTarget(
 }
 
 /** Points every chosen attacker that may attack this player at that player. */
-export function retargetToSeat(
+export function retargetAll(
   picks: readonly AttackPick[],
   candidates: Candidates,
-  seat: SeatId,
+  target: AttackTarget,
 ): readonly AttackPick[] {
-  const target: AttackTarget = { kind: 'player', seat };
   return picks.map((p) => {
     const ok = candidateOf(candidates, p.attacker)?.targets.some((t) =>
       sameAttackTarget(t, target),
@@ -119,6 +118,60 @@ export function attackableSeats(candidates: Candidates): ReadonlySet<SeatId> {
   const seats = new Set<SeatId>();
   for (const c of candidates) for (const t of c.targets) if (t.kind === 'player') seats.add(t.seat);
   return seats;
+}
+
+/** Permanents (planeswalkers, battles) any candidate may attack: what a click on a tile can aim an attacker at. */
+export function attackablePermanents(candidates: Candidates): ReadonlySet<ObjectId> {
+  const objects = new Set<ObjectId>();
+  for (const c of candidates) {
+    for (const t of c.targets) if (t.kind === 'permanent') objects.add(t.object);
+  }
+  return objects;
+}
+
+/** The attack being built and the creature whose target the next click on a player or a permanent sets. */
+export interface AttackAim {
+  readonly attacks: readonly AttackPick[];
+  /** The chosen attacker that is being aimed: the one picked last, or the one clicked since. Null when none is. */
+  readonly aiming: ObjectId | null;
+}
+
+/**
+ * Click on a candidate creature. One that is not attacking joins the attack and is the one aimed next. One that is attacking
+ * is aimed by the click, and taken out of the attack by a second click while it is aimed (a creature in `required` stays).
+ */
+export function clickAttackCandidate(
+  aim: AttackAim,
+  candidates: Candidates,
+  id: ObjectId,
+  preferred: AttackTarget | null,
+  required: readonly ObjectId[] = [],
+): AttackAim {
+  const attacking = aim.attacks.some((p) => p.attacker === id);
+  if (attacking && aim.aiming !== id) return { attacks: aim.attacks, aiming: id };
+  const attacks = toggleAttacker(aim.attacks, candidates, id, preferred, required);
+  return { attacks, aiming: attacks.some((p) => p.attacker === id) ? id : null };
+}
+
+/**
+ * Click on a player or on a planeswalker or battle: it becomes what the aimed creature attacks, and what the next creature
+ * chosen attacks. `refused` is true when a creature is aimed and may not attack it (the engine did not offer the target).
+ */
+export function aimAt(
+  aim: AttackAim,
+  candidates: Candidates,
+  target: AttackTarget,
+): { readonly attacks: readonly AttackPick[]; readonly refused: boolean } {
+  const aimed = aim.aiming === null ? undefined : candidateOf(candidates, aim.aiming);
+  if (
+    aim.aiming === null ||
+    aimed === undefined ||
+    !aim.attacks.some((p) => p.attacker === aim.aiming)
+  ) {
+    return { attacks: aim.attacks, refused: false };
+  }
+  const attacks = setAttackTarget(aim.attacks, candidates, aim.aiming, target);
+  return { attacks, refused: attacks === aim.attacks };
 }
 
 export function attackedSeats(picks: readonly AttackPick[]): ReadonlySet<SeatId> {

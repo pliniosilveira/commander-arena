@@ -43,7 +43,9 @@ export type GameEvent =
       /**
        * D-277 (CR 712.21, 701.42a): the second card of a melded permanent. A melded permanent is one object represented by two cards, so one permanent
        * enters (or leaves) the battlefield and two cards move: the first card's event is the permanent's and this one is only the other card's own move
-       * (a trigger about permanents entering or leaving does not count it again; a trigger about cards does). Only on a move to or from the battlefield.
+       * (a trigger about permanents entering or leaving does not count it again; a trigger about cards does). Only on a move to or from the battlefield. CR 730.2b, 730.3: the same
+       * for each component of a merged permanent that is not the permanent itself: the card that merged with a permanent (`toZone` battlefield, `to` the permanent, no enters event), and
+       * the cards a merged permanent became when it left.
        */
       readonly component?: true;
     }
@@ -56,6 +58,17 @@ export type GameEvent =
       readonly permanent: ObjectId;
       readonly cards: readonly [CardId, CardId];
       readonly from: readonly [ObjectId, ObjectId];
+    }
+  /**
+   * CR 702.140c, 702.140d, 730.2 (Mutate): the spell `spell` (the object it was on the stack, `card` its card or null for a copy) merged with the permanent `object` as it resolved,
+   * on top of it (`over`) or under it. `object` is the same permanent as before (CR 730.2b: it did not enter the battlefield); abilities that trigger "whenever a creature mutates" read this.
+   */
+  | {
+      readonly kind: 'mutated';
+      readonly object: ObjectId;
+      readonly spell: ObjectId;
+      readonly card: CardId | null;
+      readonly over: boolean;
     }
   /**
    * D-277 (CR 701.42c): an effect told a player to meld objects that can't be melded (a token, a card that is not part of a meld pair, a card that is
@@ -146,6 +159,10 @@ export type GameEvent =
       readonly sources: readonly ObjectId[];
       readonly count: number;
     }
+  /**
+   * A draw of two or more cards of `seat` was replaced by one card for the controller of `source` and one for `seat` (Alms Collector, CR 614.1a, 121.2): the draws follow in the events.
+   */
+  | { readonly kind: 'drawSplit'; readonly seat: SeatId; readonly source: ObjectId }
   | { readonly kind: 'libraryShuffled'; readonly seat: SeatId }
   /**
    * CR 706.1, 706.2 (D-271): `seat` rolled a die of `sides` sides; `result` is the natural result, drawn from the seeded generator of the game, and `modifier` (Danse Macabre) the
@@ -426,6 +443,11 @@ export type GameEvent =
        * Present only when it is more than 0, so an event of damage that was not excess is the shape it always had.
        */
       readonly excess?: number;
+      /**
+       * True when `to` is a permanent that had not been dealt damage this turn before this damage (CR 120.3, `TurnLog.damagedObjects`): "dealt damage for the first time each turn".
+       * Present only then, so an event of any other damage is the shape it always had.
+       */
+      readonly first?: true;
     }
   /**
    * Damage that would have been dealt was prevented by a shield (CR 615.1, 615.6): `amount` is the
@@ -536,6 +558,11 @@ export type GameEvent =
       readonly object: ObjectId;
       readonly revealed: 'land' | 'nonland';
     }
+  /**
+   * CR 701.50f (Connive): the permanent `object` connived, controlled by `seat` (CR 701.50b: its last known controller when it had left the battlefield), after the draw, the discard
+   * and the counter of CR 701.50a were done, even if some or all of them were impossible.
+   */
+  | { readonly kind: 'connived'; readonly seat: SeatId; readonly object: ObjectId }
   /** CR 701.60a: the creature became suspected (the designation was set; a creature that was suspected already does not become suspected again, CR 701.60d). */
   | { readonly kind: 'becameSuspected'; readonly object: ObjectId }
   /** CR 719.3a, 719.3b: a Case became solved (the designation was set). */

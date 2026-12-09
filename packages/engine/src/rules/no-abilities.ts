@@ -3,17 +3,19 @@
  * the list `derive` gives (printed and given, after "loses all abilities"), but a creature card can also carry text that works only in another zone (cycling, flashback, madness, a
  * cost to cast it), which is no entry of that list and still counts as an ability of the card. A permanent that lost its abilities (CR 613.1f) lost that text too.
  */
+
 import type { Ability } from '../ast/types';
 import { definitionOf } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { isFaceDown } from './face-down';
+import { printedFaceOf } from './layouts';
 import { hasLostAbilities } from './lost-abilities';
 
 /** Whether the card behind `obj` prints text that works in a zone other than the battlefield: an alternative or additional cost, or the text of a spell. */
 function printsOtherZoneText(state: GameState, obj: GameObject): boolean {
   if (obj.card === null) return false;
-  const face = definitionOf(state, obj.card).faces[obj.face];
-  if (face === undefined) return false;
+  const face = printedFaceOf(definitionOf(state, obj.card), obj);
+  if (face === null) return false;
   return (
     (face.alternativeCosts?.length ?? 0) > 0 ||
     (face.additionalCosts?.length ?? 0) > 0 ||

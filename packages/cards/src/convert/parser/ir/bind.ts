@@ -22,6 +22,7 @@
  *    a target of another mode), but its targets are numbered on, so the ids are unique across the modes
  *    (CR 601.2c: the targets of every chosen mode are announced together).
  */
+import { CREATURE_TYPES } from '../rules/noun/creature-types';
 import { foldTokenAbilities } from './fold-token';
 import {
   type IrAbility,
@@ -113,6 +114,13 @@ interface Antecedent {
   readonly thatCardOnly?: true;
   /** A target of an `exile` instruction (Ruinous Intrusion, CR 608.2c): only "the permanent exiled this way" may mean it. */
   readonly exiled?: true;
+  /**
+   * The object "~ becomes a copy of up to one other target creature you control, except her name is ~ ..." copies (Irma, Part-Time Mutant): "her" or "him" of the sentence after it ("Then put
+   * a +1/+1 counter on her") is the permanent that became the copy, never the creature copied. "It" keeps meaning the nearest object.
+   */
+  readonly copySource?: true;
+  /** The recipient of a bite ("Target creature you control deals damage equal to its power to any other target"): "it" of the sentence after it is the creature that dealt the damage, never this. */
+  readonly biteRecipient?: true;
 }
 
 const key = (span: Span) => `${span.start}:${span.end}`;
@@ -141,6 +149,7 @@ const PLAYER_DETS: ReadonlySet<IrNoun['det']> = new Set([
   // "each opponent who lost life this turn", "each opponent who was dealt combat damage by ~ this turn": several players, as above.
   'lostLifeThisTurn',
   'playersWithTurnCount',
+  'playersWithPoison',
   'lifeBelowHalfStarting',
   'combatDamagedThisTurn',
   // "each player who controls a creature with power 4 or greater": several players, as above.
@@ -169,7 +178,13 @@ type Pronoun =
 
 function classify(raw: string): Pronoun | null {
   const word = raw.trim().toLowerCase();
-  if (word === 'that player' || word === 'that opponent' || word === 'they') {
+  if (
+    word === 'that player' ||
+    word === 'that opponent' ||
+    word === 'they' ||
+    // Call the Coppercoats (CR 608.2c): the opponents an earlier "any number of target opponents" chose.
+    word === 'those opponents'
+  ) {
     return { kind: 'player' };
   }
   // D-392 (Hashaton, group 9): "that source's controller", the player a trigger about a source names.
@@ -220,11 +235,22 @@ const NON_CREATURE_PERMANENT_TYPES: ReadonlySet<string> = new Set([
   'land',
 ]);
 
+/** The creature types of CR 205.3m in the lower case `classify` reads them in ("that Hero" is the type "hero"). */
+const CREATURE_TYPE_WORDS: ReadonlySet<string> = new Set(
+  [...CREATURE_TYPES].map((t) => t.toLowerCase()),
+);
+
 /** Whether an antecedent's filter allows a noun of `type` ("that creature" needs a creature). */
 function compatible(filter: IrFilter, type: string | null): boolean {
-  if (type === null || filter.anyTarget === true) return true;
-  // "that spell" is a spell on the stack whatever its card types are (stage P27: "a creature spell ... copy that spell").
+  // "that spell" is a spell on the stack whatever its card types are (stage P27: "a creature spell ... copy that spell"); "any target" is never one (CR 115.4, Mana Cannons).
   if (type === 'spell') return filter.stackKind === 'spell';
+  if (type === null || filter.anyTarget === true) return true;
+  // "that Hero" (CR 205.3m): a creature type names a creature, whatever the antecedent says of its types ("a Hero you control" is a creature with the subtype).
+  if (CREATURE_TYPE_WORDS.has(type)) {
+    return (
+      filter.types === undefined || filter.types.length === 0 || filter.types.includes('creature')
+    );
+  }
   // "target nonland permanent card": "that land" cannot mean it (stage P33).
   if (filter.notTypes?.includes(type)) return false;
   // "target artifact or enchantment": "that creature" cannot mean it (D-063 anyOf).
@@ -456,6 +482,9 @@ class Binder {
             (a.groupLine !== true || /^those /iu.test(noun.filter.raw.trim())) &&
             (a.tokens !== true || pronoun.each === true) &&
             (a.noun.plural ||
+              // Kang Dynasty (CR 115.1, 608.2c): "For each opponent, tap up to one target creature that player controls. Goad those creatures": the one slot takes a target for each opponent,
+              // and "those creatures" are the ones it chose.
+              (a.noun.perOpponent === true && /^those /iu.test(noun.filter.raw.trim())) ||
               (a.noun.det === 'each' && /^(?:each of )?those /iu.test(noun.filter.raw.trim()))),
         );
         break;
@@ -480,6 +509,8 @@ class Binder {
                     this.clauseVerb === 'grantAbilityPermanently') &&
                   /^it$/iu.test(noun.filter.raw.trim()))) &&
             (a.selfIt !== true || /^its?$/iu.test(noun.filter.raw.trim())) &&
+            (a.biteRecipient !== true || !/^it$/iu.test(noun.filter.raw.trim())) &&
+            (a.copySource !== true || /^it$/iu.test(noun.filter.raw.trim())) &&
             (a.thatCardOnly !== true ||
               /^that card$/iu.test(noun.filter.raw.trim()) ||
               // Revenant Recon deck (Twilight Prophet): "Reveal the top card of your library and put it into your hand": "it" is the card revealed, the engine's `moved`.
@@ -608,6 +639,11 @@ class Binder {
     condition: IrCondition | undefined,
   ): IrCondition | undefined {
     const test = condition?.test;
+    // "..., if it's not a Kree, ..." (Captain Marvel, Apex Avenger): the denial of the same test, whose "it" is bound the same way.
+    if (condition !== undefined && test?.kind === 'not') {
+      const term = this.interveningObject(trigger, test.term);
+      return term === undefined ? condition : { ...condition, test: { ...test, term } };
+    }
     if (condition === undefined || test?.kind !== 'objectMatches') return condition;
     // "When ~ dies, if it was a creature, ..." (Enduring Tenacity): "it" is the card itself, which the lowering reads as `thisMatches`, not a permanent the event is about.
     if (trigger.subject?.det === 'self') return condition;
@@ -704,6 +740,9 @@ class Binder {
           noun: out,
           kind: isPlayerNoun(out) ? 'player' : 'object',
           ...(this.clauseVerb === 'exile' ? { exiled: true as const } : {}),
+          ...(this.clauseVerb === 'becomeCopyItKeepingAbility'
+            ? { copySource: true as const }
+            : {}),
         });
       }
     } else if (noun.det === 'self') {
@@ -993,6 +1032,21 @@ class Binder {
         this.antecedents.length = seen;
       }
     }
+    // Special Move (CR 608.2c): "Target creature you control deals damage equal to its power to any other target. Then sacrifice it.": "it" is the creature that dealt the damage, the subject
+    // of the sentence, and not the recipient said after it ("that creature" still means the recipient).
+    const biteSource = args.source;
+    const biteRecipient = args.to;
+    if (
+      clause.verb === 'dealDamage' &&
+      biteSource?.kind === 'noun' &&
+      biteSource.det === 'target' &&
+      biteRecipient?.kind === 'noun' &&
+      biteRecipient.det === 'target'
+    ) {
+      const at = this.antecedents.findIndex((a) => a.noun.ref === biteRecipient.ref);
+      const found = this.antecedents[at];
+      if (found !== undefined) this.antecedents[at] = { ...found, biteRecipient: true };
+    }
     // "unless that player pays {1}" (stage P18): the player who pays follows the clause's own nouns.
     const test = clause.condition?.test;
     const condition =
@@ -1167,6 +1221,25 @@ class Binder {
     const bound = {
       ...body,
       sentences: body.sentences.map((s) => {
+        // Damocles Base (CR 701.55a): "that player faces a villainous choice — A, or B": each option is bound on its own, with the antecedents the sentence started with ("they" is the player of the
+        // trigger in both), and what one option names is not an antecedent of the other.
+        if (s.villainous !== undefined) {
+          const mark = this.antecedents.length;
+          const options = s.villainous.options.map((option) => {
+            const [bound] = this.body({
+              kind: 'body',
+              sentences: [option],
+              span: option.span,
+              rule: 'body',
+            }).sentences;
+            this.antecedents.length = mark;
+            return bound ?? option;
+          });
+          const [a, b] = options;
+          return a === undefined || b === undefined
+            ? s
+            : { ...s, villainous: { ...s.villainous, options: [a, b] as const } };
+        }
         // "If it's a Zombie card, ...": the pronoun of the condition (stage P30) comes before the clauses of its sentence.
         const test = s.condition?.test;
         // Bruse Tarl (CR 608.2c): "Exile the top card of your library. If it's a land card, ...": "it" of the test is the one card the exile took, the engine's `moved`.
@@ -1278,8 +1351,14 @@ const SELF_EVENTS: ReadonlySet<string> = new Set([
   'becomesMonstrous',
   // CR 701.27e: the permanent has just transformed and is on the battlefield with its other face up.
   'transforms',
+  // CR 702.140d: the creature has just merged with another as a mutating creature spell resolved, and is on the battlefield.
+  'mutates',
   // CR 701.44a: the permanent has just explored and is still the object "it" names (it may have left; the engine reads it as it was).
   'explores',
+  // CR 701.14a: the creature has just fought and is still the object "it" names (it may have left; the engine reads it as it was).
+  'fights',
+  // CR 701.50f: the permanent has just connived and is still the object "it" names (it may have left; the engine reads it as it was).
+  'connives',
   // CR 701.40b, 708.8: the permanent has just been turned face up, and is on the battlefield.
   'turnedFaceUp',
   'finalChapterResolves',
@@ -1331,7 +1410,10 @@ export const ATTACKERS_REF = 'trigAttackers';
 
 /** Seeds a trigger's subject, actor and recipient as the first antecedents of whatever follows. */
 function seedTrigger(binder: Binder, source: IrTrigger): IrTrigger {
-  if (source.event === 'attackBatch' && source.attackingYourOpponents === true) {
+  if (
+    source.event === 'attackBatch' &&
+    (source.attackingYourOpponents === true || source.exactly === true)
+  ) {
     binder.seedAttackers(source);
   }
   // CR 508.6 (Firkraag): "that player" of "attack an opponent" is the opponent attacked.
@@ -1376,6 +1458,15 @@ function seedTrigger(binder: Binder, source: IrTrigger): IrTrigger {
   // CR 508.6 (Calculating Lich): "Whenever a creature attacks one of your opponents, that player loses 1 life": "that player" is the opponent attacked (the lowering reads it
   // as the engine's `triggerAttackedPlayer`).
   if (source.event === 'attacks' && source.at === 'opponent' && subject !== undefined) {
+    binder.seedControllerOfSubject(subject);
+  }
+  // Norn's Decree (CR 603.2c): "Whenever one or more creatures an opponent controls deal combat damage to you, that opponent gets a poison counter": "that opponent" is the controller of
+  // those creatures (the lowering reads it as the engine's `triggerSourceControllers`).
+  if (
+    source.event === 'combatDamageBatch' &&
+    source.damaged === 'you' &&
+    subject?.filter.controller === 'opponent'
+  ) {
     binder.seedControllerOfSubject(subject);
   }
   // Nihiloor (CR 108.3): "Whenever you attack with a creature an opponent owns, ... that player loses 2 life": the opponent who owns it (the lowering reads it as its owner).
@@ -1441,8 +1532,12 @@ export function bind(ability: IrAbility, options: BindOptions = {}): BindResult 
       // means in the body. A sacrificed or exiled `~` is gone, and costs of {T} or mana name no
       // object, so neither gives "it" a meaning.
       // "{1}{W}, Discard this card: It deals 4 damage ..." (stage P68, D-229): the card discarded is what "it" means; it is the source of the ability, read from last-known information.
+      // "{8}, {T}, Sacrifice ~: It deals 20 damage to target creature." (Exploding Barrel, CR 602.2c, 113.7a): the sacrificed `~` is what "it" means, the source of the ability read from last-known information.
       const costs = ability.costs.find(
-        (c) => c.kind === 'removeCounters' || c.kind === 'discardThis',
+        (c) =>
+          c.kind === 'removeCounters' ||
+          c.kind === 'discardThis' ||
+          (c.kind === 'sacrifice' && c.what.det === 'self' && c.also === undefined),
       );
       if (costs !== undefined) binder.seed(selfNoun(costs), 'triggerSubject', true);
       if (ability.modal !== undefined) {

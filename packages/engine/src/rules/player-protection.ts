@@ -16,7 +16,7 @@ import type { GameState } from '../state/types';
 import { controllerOf } from './control';
 import { derive } from './derive';
 import { mayHaveStatic } from './printed-statics';
-import { sourceBelongsTo, sourceTypes } from './protection';
+import { sourceBelongsTo, sourceColors, sourceTypes } from './protection';
 
 /** Whether the player has a permanent on the battlefield with a static ability of the kind. */
 function hasStaticOf(state: GameState, seat: SeatId, kind: StaticEffect['kind']): boolean {
@@ -79,6 +79,13 @@ export function playerHasProtectionFrom(
   ) {
     return true;
   }
+  // CR 702.16a (Seht's Tiger): protection from a color stops a source that has it.
+  const colors = state.continuousEffects.flatMap((effect) =>
+    effect.change.kind === 'playerProtectionFromColor' && (effect.players ?? []).includes(seat)
+      ? [effect.change.color]
+      : [],
+  );
+  if (colors.length > 0 && sourceColors(state, source).some((c) => colors.includes(c))) return true;
   const mine = playerProtectedTypes(state, seat);
   if (mine.length === 0) return false;
   return sourceTypes(state, source).some((t) => mine.includes(t));

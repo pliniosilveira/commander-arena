@@ -8,7 +8,13 @@ import type { Effect } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { getSeat } from '../state/ops';
-import type { ChosenTarget, GameState, Instruction, ResolutionContext } from '../state/types';
+import type {
+  ChosenTarget,
+  GameObject,
+  GameState,
+  Instruction,
+  ResolutionContext,
+} from '../state/types';
 import { derive } from './derive';
 import { moveInstructions } from './effect-support';
 import { matchesFilter, resolvePlayers, type SelectContext } from './select';
@@ -27,6 +33,8 @@ export function runRevealTopBranches(
   const instructions: Instruction[] = [];
   let revealed: readonly ObjectId[] = [];
   const seats: SeatId[] = resolvePlayers(state, effect.player, ctx, targets);
+  // Every card is revealed first; the branches are then done for each player in turn (`seat` order), or, with `byBranch`, each branch for every player before the next branch.
+  const shown: { seat: SeatId; top: ObjectId; card: GameObject }[] = [];
   for (const seat of seats) {
     const top = getSeat(state, seat).library[0];
     const card = top === undefined ? undefined : state.objects[top];
@@ -39,7 +47,14 @@ export function runRevealTopBranches(
       from: 'library',
     });
     revealed = [top];
-    for (const branch of effect.branches) {
+    shown.push({ seat, top, card });
+  }
+  const turns =
+    effect.byBranch === true
+      ? effect.branches.flatMap((branch) => shown.map((s) => ({ ...s, only: branch })))
+      : shown.map((s) => ({ ...s, only: undefined }));
+  for (const { seat, top, card, only } of turns) {
+    for (const branch of only === undefined ? effect.branches : [only]) {
       // CR 608.2c: the card is read as it was revealed; a branch that moved it does not change what the later ones saw.
       const matches = matchesFilter(
         state,

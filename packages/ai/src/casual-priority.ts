@@ -201,6 +201,8 @@ export interface Play {
    * mana is spent), and used only for a card with no ordinary cast, while the life left stays above `PAY_LIFE_ABOVE`.
    */
   readonly lifeForMana?: true;
+  /** CR 702.102a (Fuse): the play that casts both halves of a split card as one spell (the engine's option has `fused` and no face). */
+  readonly fused?: true;
   /** The named alternative cost the play pays (Overload, Evoke, Dash, Spectacle: `casual-alt-costs.ts`, D-121, D-124). */
   readonly alt?: NamedAlternativeKind;
   /** The permanent type of a card cast from the graveyard by `playFromGraveyardEachType` that has more than one: the engine lists one option for each, the first one is played. */
@@ -212,13 +214,28 @@ export interface Play {
 
 export const withFace = (face: number | undefined) => (face === undefined ? {} : { face });
 
-/** The permanent type the engine's option of a graveyard cast carries, to be given back with the action. */
-export const withType = (p: Pick<Play, 'permanentType'>) =>
-  p.permanentType === undefined ? {} : { permanentType: p.permanentType };
+/** The permanent type the engine's option of a graveyard cast carries, and whether it casts both halves (Fuse), to be given back with the action. */
+export const withType = (p: Pick<Play, 'permanentType' | 'fused'>) => ({
+  ...(p.permanentType === undefined ? {} : { permanentType: p.permanentType }),
+  ...(p.fused === true ? { fused: true as const } : {}),
+});
 
 /** Whether a land option is the back-face land of a modal double-faced card that is also a spell. */
 const isSpellLand = (p: Play): boolean =>
   p.obj.layout === 'modal_dfc' && p.obj.faces?.some((f) => !f.types.includes('land')) === true;
+
+const RETURNS_A_LAND = /return a land you control to its owner's hand/i;
+
+/**
+ * Whether playing this land only bounces it again: a bounce land ("When this enters, return a land
+ * you control to its owner's hand", Rakdos Carnarium) with no other land on the battlefield must
+ * return itself, so the land drop is spent for nothing (the trigger is mandatory and the land is
+ * the only legal choice).
+ */
+export function bouncesItself(view: GameView, o: ObjectView): boolean {
+  if (!RETURNS_A_LAND.test(o.oracleText)) return false;
+  return !view.battlefield.some((p) => p.controller === view.viewer && isLand(p));
+}
 
 /** Land to play: one that enters untapped if possible (a tapped land wastes this turn's mana). */
 export function chooseLand(lands: readonly Play[], draw: (n: number) => number): Play | undefined {
@@ -245,10 +262,11 @@ export function landPlays(view: GameView, d: PriorityDecision): Play[] {
           },
         ];
   });
-  const plain = plays.filter((p) => !isSpellLand(p));
+  const useful = plays.filter((p) => !bouncesItself(view, p.obj));
+  const plain = useful.filter((p) => !isSpellLand(p));
   if (plain.length > 0) return plain;
   const lands = view.battlefield.filter((o) => o.controller === view.viewer && isLand(o)).length;
-  return lands < 4 ? plays : [];
+  return lands < 4 ? useful : [];
 }
 
 /** CR 715.3: the text of an Adventure names a target (the spell needs one to be worth casting). */
@@ -263,6 +281,9 @@ const namesTarget = (o: ObjectView): boolean => /\btarget\b/i.test(o.oracleText)
 function pickFace(faces: readonly Play[]): Play | undefined {
   const [first] = faces;
   if (first === undefined || faces.length === 1) return first;
+  // CR 702.102a: both halves of a split card with Fuse, when that is worth casting and can be paid, is the better cast.
+  const both = faces.find((p) => p.fused === true);
+  if (both !== undefined) return both;
   if (first.obj.layout === 'adventure') {
     const adventure = faces.find((p) => p.face === 1);
     if (adventure !== undefined && namesTarget(adventure.obj)) return adventure;
@@ -318,6 +339,7 @@ export function spellPlays(
       ...(life ? { lifeForMana: true as const } : {}),
       ...(alt === undefined ? {} : { alt }),
       ...(o.permanentType === undefined ? {} : { permanentType: o.permanentType }),
+      ...(o.fused === true ? { fused: true as const } : {}),
     };
     if (!allowed(view, play.obj, activations)) continue;
     // CR 118.9: paying life rather than mana is a last resort of the agent: never when it would leave it in danger (as for a shock land), and no spell with an {X} (it asks the

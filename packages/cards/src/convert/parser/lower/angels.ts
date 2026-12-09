@@ -65,6 +65,7 @@ export type AngelStaticEffect = Extract<
       | 'cantLoseGame'
       | 'opponentsCantWin'
       | 'opponentsSkipExtraTurns'
+      | 'playersSkipExtraTurns'
       | 'cantGainLife'
       | 'damageCantBePrevented'
       | 'damageAsThoughWither'
@@ -87,6 +88,7 @@ export function isAngelStatic(effect: IrStaticEffect): effect is AngelStaticEffe
     effect.kind === 'cantLoseGame' ||
     effect.kind === 'opponentsCantWin' ||
     effect.kind === 'opponentsSkipExtraTurns' ||
+    effect.kind === 'playersSkipExtraTurns' ||
     effect.kind === 'cantGainLife' ||
     effect.kind === 'damageCantBePrevented' ||
     effect.kind === 'damageAsThoughWither' ||
@@ -282,6 +284,7 @@ export function lowerAngelStatic(
       case 'playerHexproof':
       case 'cantLoseGame':
       case 'opponentsSkipExtraTurns':
+      case 'playersSkipExtraTurns':
       case 'opponentsCantWin': {
         // The controller of the permanent is the player: "You" is the subject, and "your opponents" are said of them.
         if (subject.det !== 'you') return failure(ability);
@@ -403,6 +406,9 @@ export function lowerAngelStatic(
             ...(recipients === undefined ? {} : { recipients }),
             ...(effect.keep === undefined ? {} : { keep: effect.keep }),
             ...(effect.half === true ? { half: true as const } : {}),
+            ...(effect.countersPrevented === undefined
+              ? {}
+              : { countersPrevented: effect.countersPrevented }),
           },
         });
         break;
@@ -495,6 +501,7 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'static:cantLoseGame',
   'static:opponentsCantWin',
   'static:opponentsSkipExtraTurns',
+  'static:playersSkipExtraTurns',
   'static:cantGainLife',
   'static:damageCantBePrevented',
   'static:damageAsThoughWither',

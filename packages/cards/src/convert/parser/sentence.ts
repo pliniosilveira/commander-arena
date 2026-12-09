@@ -362,6 +362,8 @@ function leadCondition(ifYouDo: boolean): Parser<IrCondition> {
             ? [
                 'condition.kicked',
                 'condition.if-you-do',
+                // Helmut Zemo, Mastermind (CR 608.2g): "If you cast a spell this way, ..." after "you may cast target ... card from your graveyard."
+                'condition.if-you-cast-this-way',
                 // Stage P52 (D-210): "If the player doesn't," after "target opponent may have you ...".
                 'condition.player-declines',
                 'condition.each-opponent-declines',
@@ -640,6 +642,20 @@ const ENTERS_THIS_TURN_LEAD: Parser<NonNullable<IrSentence['delayed']>> = map(
   }),
 );
 
+/** "Whenever a creature blocks this turn, " (Noxious Assault, CR 603.7, 509.1g): the creature that blocks is the subject (`triggerSubject`) of what the sentence does. */
+const BLOCKS_THIS_TURN_LEAD: Parser<NonNullable<IrSentence['delayed']>> = map(
+  sequence(
+    literal('whenever '),
+    triggerSubject('sentence.delayed-blocks'),
+    literal(' blocks this turn, '),
+  ),
+  ([, subject]) => ({
+    step: 'creatureBlocks' as const,
+    whose: 'you' as const,
+    spell: subject,
+  }),
+);
+
 /** "Until end of turn, whenever a nontoken creature you control dies, " (Infested Thrinax): the permanent that dies is the subject (`triggerSubject`) of what the sentence does. */
 const DIES_UNTIL_END_OF_TURN_LEAD: Parser<NonNullable<IrSentence['delayed']>> = map(
   sequence(
@@ -704,6 +720,47 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
         those: (m[1]?.toLowerCase() === 'that creature' ? 'one' : 'several') as 'one' | 'several',
       }),
     ),
+    // Kang Dynasty (CR 603.7, 603.7c, 510.2, 500.1, 115.1): "Until your next turn, whenever any of those creatures deals combat damage to a player, ": a delayed ability for each creature the
+    // slot before it chose with one target for each opponent, until the next turn of the controller.
+    map(
+      literal(
+        'until your next turn, whenever any of those creatures deals combat damage to a player, ',
+      ),
+      () => ({
+        step: 'combatDamageUntilNextTurn' as const,
+        whose: 'you' as const,
+        those: 'perOpponent' as const,
+      }),
+    ),
+    // Love on the Battlefield (CR 603.7, 603.7c, 510.2): "Whenever either of those creatures deals combat damage to a player this combat, ": the creatures an attack batch trigger
+    // named, for the combat; the creature that dealt the damage is the subject (`triggerSubject`) of what the sentence does.
+    map(
+      spanned(
+        literal('whenever either of those creatures deals combat damage to a player this combat, '),
+      ),
+      ({ span }) => ({
+        step: 'combatDamageThoseAttackers' as const,
+        whose: 'you' as const,
+        spell: {
+          kind: 'noun' as const,
+          det: 'triggerSubject' as const,
+          filter: { raw: 'either of those creatures', types: ['creature' as const] },
+          upTo: false,
+          plural: false,
+          other: false,
+          span,
+          rule: 'sentence.delayed-those-attackers',
+        },
+      }),
+    ),
+    // Hunter's Insight (CR 603.7, 603.7c, 514.2): the creature a target before it named, each time it deals combat damage to a player or planeswalker, this turn.
+    map(
+      literal('whenever that creature deals combat damage to a player or planeswalker this turn, '),
+      () => ({
+        step: 'combatDamageThatCreatureTurn' as const,
+        whose: 'you' as const,
+      }),
+    ),
     // Massacre Girl (CR 603.7, 603.10a, 700.4): the creatures that die, any player's, for the rest of the turn.
     map(literal('whenever a creature dies this turn, '), () => ({
       step: 'creatureDies' as const,
@@ -715,6 +772,8 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
     // Theoretical Duplication (CR 603.7, 603.6a): "Whenever a nontoken creature an opponent controls enters this turn, ": the permanents that enter, for the rest of the turn; the permanent
     // that entered is the subject of what the sentence does.
     ENTERS_THIS_TURN_LEAD,
+    // Noxious Assault (CR 603.7, 509.1g): "Whenever a creature blocks this turn, ": the creatures declared as blockers, for the rest of the turn; the blocker is the subject of what the sentence does.
+    BLOCKS_THIS_TURN_LEAD,
     // D-336 (CR 603.7, 603.7a): "When you next cast an instant or sorcery spell this turn, ": the next spell of that kind its controller casts.
     NEXT_CAST_LEAD,
     EACH_CAST_LEAD,
@@ -993,7 +1052,8 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
                       options.may === 'afterTest'
                         ? pattern(
                             condition === undefined
-                              ? /(?=you may (?:search |return that card to the battlefield ))/iu
+                              ? // Temur Sabertooth (CR 608.2d): "You may return another creature you control to its owner's hand. If you do, ...".
+                                /(?=you may (?:search |return that card to the battlefield |return (?:an?|another) [^.]*? you control to its owner['’]s hand\.))/iu
                               : /(?=you may (?:add|search ))/iu,
                           )(c, p)
                         : undefined;

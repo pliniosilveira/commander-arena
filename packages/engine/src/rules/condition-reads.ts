@@ -49,6 +49,19 @@ export function spellsCastThisTurnHolds(
   seat: SeatId,
   condition: Extract<Condition, { kind: 'spellsCastThisTurn' }>,
 ): boolean {
+  // CR 102.2, 800.4a (Captain Mar-Vell): "an opponent has cast a spell" is one opponent still in the game, each counted on its own.
+  if (condition.opponent === true) {
+    return opponentsOf(state, seat).some((other) => spellsCastBy(state, other, condition));
+  }
+  return spellsCastBy(state, seat, condition);
+}
+
+/** The spells `seat` has cast this turn number at least `atLeast`, of the types the condition names (`spellsCastThisTurnHolds`). */
+function spellsCastBy(
+  state: GameState,
+  seat: SeatId,
+  condition: Extract<Condition, { kind: 'spellsCastThisTurn' }>,
+): boolean {
   const { ofTypes, notOfTypes } = condition;
   if (ofTypes === undefined && notOfTypes === undefined) {
     return getSeat(state, seat).spellsCastThisTurn >= condition.atLeast;
@@ -119,8 +132,9 @@ export function lifeTotalHolds(state: GameState, seat: SeatId, condition: LifeCo
  * CR 119.1, 103.4, 903.7: whether `seat`'s life total is less than half the life total the players started the game with (CR 107.1c: half of an odd number is a fraction, so it is
  * twice the life total that is compared).
  */
-export function lifeBelowHalfStarting(state: GameState, seat: SeatId): boolean {
-  return getSeat(state, seat).life * 2 < state.settings.startingLife;
+export function lifeBelowHalfStarting(state: GameState, seat: SeatId, orEqual = false): boolean {
+  const doubled = getSeat(state, seat).life * 2;
+  return orEqual ? doubled <= state.settings.startingLife : doubled < state.settings.startingLife;
 }
 
 /** CR 119.1, 800.4a: some opponent of `seat` (`player: opponent`), or `seat` itself, is below half the starting life total; a player who has left the game is not an opponent any more. */
@@ -129,9 +143,14 @@ export function lifeBelowHalfStartingHolds(
   seat: SeatId,
   condition: Extract<Condition, { kind: 'lifeBelowHalfStarting' }>,
 ): boolean {
+  const orEqual = condition.orEqual === true;
+  if (condition.player === 'any') {
+    // Game Over (CR 119.1, 800.4a): some player still in the game, whoever they are; "their starting life total" is the same for each.
+    return state.seats.some((s) => !s.hasLost && lifeBelowHalfStarting(state, s.id, orEqual));
+  }
   return condition.player === 'opponent'
-    ? opponentsOf(state, seat).some((other) => lifeBelowHalfStarting(state, other))
-    : lifeBelowHalfStarting(state, seat);
+    ? opponentsOf(state, seat).some((other) => lifeBelowHalfStarting(state, other, orEqual))
+    : lifeBelowHalfStarting(state, seat, orEqual);
 }
 
 /**

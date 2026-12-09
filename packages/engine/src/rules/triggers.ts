@@ -28,7 +28,7 @@
  * (CR 603.3d, trigger-stack.ts).
  */
 import { LOOK_BACK_TRIGGER_KINDS } from '../ast/features';
-import type { Ability, Trigger, TriggerStep, TriggerSubject, Zone } from '../ast/types';
+import type { Ability, Effect, Trigger, TriggerStep, TriggerSubject, Zone } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import type { AttackTarget, DamageRecipient } from '../state/combat-types';
 import type { VoteCast } from '../state/decisions';
@@ -142,6 +142,8 @@ interface Occurrence {
   readonly countersPut?: number;
   /** For `becomesAttached` (CR 701.3): the permanent the attachment became attached to. */
   readonly host?: ObjectId;
+  /** For `becomesUnattached` (CR 701.3d): the Aura or Equipment that became unattached, while `subject` is the permanent it was attached to. */
+  readonly attachment?: ObjectId;
   /** For `becomesTapped`: the permanent was tapped as it was declared as an attacker (CR 508.1f, D-510). */
   readonly attacker?: true;
   /** For `doorUnlocked`: which half of the Room was unlocked, 0 the left half and 1 the right half (CR 709.5h). */
@@ -151,6 +153,8 @@ interface Occurrence {
   readonly attacked?: readonly SeatId[];
   /** For `becomesBlockedBy` (CR 509.3d, 702.25a): the creature that was declared as a blocker of the subject, the one `triggerSources` names in the effect. */
   readonly blocker?: ObjectId;
+  /** For `blocks` with `blocksCreature` (CR 509.3b): the attacking creature the subject blocks, the one `triggerSources` names in the effect. */
+  readonly blocked?: ObjectId;
   /** For `attackBatch` (D-643): for each creature declared, the player it attacked or the controller of the planeswalker it attacked. */
   readonly attackedAt?: readonly SeatId[];
   /** For `votingFinished` (CR 701.38a): who voted for what in the vote that finished. */
@@ -223,12 +227,18 @@ function withTriggerAmount(
   };
 }
 
-/** CR 122.6 (Bold Plagiarist): the `addCounters` of the ability that takes "the same kind of counters" gets the kind the event put on. */
+/**
+ * CR 122.6 (Bold Plagiarist, Captain Marvel, Apex Avenger): the `addCounters` of the ability that takes "the same kind of counters" gets the kind the event put on, also when "you may" asks
+ * for it (`may`) or it is one instruction of several (`sequence`).
+ */
 function withCounterKind(ability: TriggeredAbility, counter: string): TriggeredAbility {
-  const e = ability.effect;
-  return e.kind === 'addCounters' && e.counterOfTrigger === true
-    ? { ...ability, effect: { ...e, counter } }
-    : ability;
+  const fix = (e: Effect): Effect => {
+    if (e.kind === 'addCounters' && e.counterOfTrigger === true) return { ...e, counter };
+    if (e.kind === 'may') return { ...e, effect: fix(e.effect) };
+    if (e.kind === 'sequence') return { ...e, effects: e.effects.map(fix) };
+    return e;
+  };
+  return { ...ability, effect: fix(ability.effect) };
 }
 
 /**
@@ -407,9 +417,11 @@ function occurrences(
         : [];
     case 'blocks':
       // CR 509.1g, 702.45a: one occurrence for each creature declared as a blocker.
-      return event.kind === 'blockersDeclared'
-        ? event.blocks.map((b) => ({ subject: b.blocker, seat: event.seat }))
-        : [];
+      // CR 509.3b (Brimaz): "blocks a creature" is one occurrence for each attacker a blocker blocks, which `triggerSources` names.
+      if (event.kind !== 'blockersDeclared') return [];
+      return trigger.blocksCreature === true
+        ? event.blocks.map((b) => ({ subject: b.blocker, seat: event.seat, blocked: b.attacker }))
+        : event.blocks.map((b) => ({ subject: b.blocker, seat: event.seat }));
     case 'becomesBlocked':
       // CR 509.1h: an attacking creature becomes blocked once, however many creatures block it.
       return event.kind === 'blockersDeclared'
@@ -537,7 +549,8 @@ function occurrences(
         event.to.kind === 'object' &&
         (trigger.combat !== true || event.combat) &&
         (trigger.noncombat !== true || !event.combat) &&
-        (trigger.excess !== true || (event.excess ?? 0) > 0)
+        (trigger.excess !== true || (event.excess ?? 0) > 0) &&
+        (trigger.firstTimeEachTurn !== true || event.first === true)
         ? [
             {
               subject: event.to.id,
@@ -573,6 +586,11 @@ function occurrences(
       // CR 701.3, 303.4f (Siona): the Aura or Equipment that became attached, and the permanent it became attached to.
       return event.kind === 'attached'
         ? [{ subject: event.object, seat: null, host: event.to }]
+        : [];
+    case 'becomesUnattached':
+      // CR 701.3d (Grafted Exoskeleton): the permanent it stopped being attached to is the subject; the Equipment is the one with the ability.
+      return event.kind === 'unattached'
+        ? [{ subject: event.from, seat: null, attachment: event.object }]
         : [];
     case 'becomesTapped':
       // CR 701.26a, 508.1f (D-510): the permanent that went from untapped to tapped, the player who tapped it (none when no player did) and whether it was declared as an attacker.
@@ -646,14 +664,25 @@ function occurrences(
     case 'transforms':
       // CR 701.27e: the permanent that transformed (the same object, other face up).
       return event.kind === 'transformed' ? [{ subject: event.object, seat: null }] : [];
+    case 'mutates':
+      // CR 702.140d: the merged permanent a mutating creature spell merged with (the same object as before, CR 730.2b).
+      return event.kind === 'mutated' ? [{ subject: event.object, seat: null }] : [];
     case 'becomesMonstrous':
       // CR 701.37a, 701.37b: the permanent that became monstrous.
       return event.kind === 'becameMonstrous' ? [{ subject: event.object, seat: null }] : [];
+    case 'fights':
+      // CR 701.14a (Fight): each of the two creatures that fought is an occurrence, so "a creature you control fights" triggers once for each of mine.
+      return event.kind === 'fought'
+        ? event.objects.map((subject) => ({ subject, seat: null }))
+        : [];
     case 'explores':
       // CR 701.44a (Explore): the permanent that explored, with the card it revealed as `revealed`.
       return event.kind === 'explored'
         ? [{ subject: event.object, seat: null, revealed: event.revealed }]
         : [];
+    case 'connives':
+      // CR 701.50f (Connive): the permanent that connived, as it is or as it was when it had left the battlefield (CR 701.50b); the seat is the player who controlled it.
+      return event.kind === 'connived' ? [{ subject: event.object, seat: event.seat }] : [];
     case 'turnedFaceUp':
       // CR 701.40b, 708.8: the permanent that was turned face up (the same object, now face up), by the player who took the special action.
       return event.kind === 'turnedFaceUp' ? [{ subject: event.object, seat: event.seat }] : [];
@@ -755,7 +784,17 @@ function occurrences(
       return event.kind === 'abilityActivated' &&
         (event.fromBattlefield === true || trigger.anySource === true) &&
         event.stackObject !== null
-        ? [{ subject: event.stackObject, seat: event.seat, player: event.seat }]
+        ? [
+            {
+              subject: event.stackObject,
+              seat: event.seat,
+              player: event.seat,
+              // CR 119.4, 602.2b (Verrak): the life the cost paid, which "that much" reads as `triggerDamage`.
+              ...(trigger.lifePaidAsCost === true
+                ? { damage: state.objects[event.stackObject]?.stack?.lifePaidAsCost ?? 0 }
+                : {}),
+            },
+          ]
         : [];
     case 'playsCard':
       // CR 305.1, 601.2: a land played (the land is the subject, as it is on the battlefield) or a spell cast (as it is on the stack), by the player the event names.
@@ -1185,7 +1224,7 @@ function matchesWhat(
  */
 function attacksAt(
   state: GameState,
-  at: 'you' | 'youOrPlaneswalkers' | 'defendingYou' | 'opponent' | undefined,
+  at: 'you' | 'youOrPlaneswalkers' | 'defendingYou' | 'opponent' | 'player' | undefined,
   target: AttackTarget | undefined,
   you: SeatId,
 ): boolean {
@@ -1193,6 +1232,8 @@ function attacksAt(
   if (target === undefined) return false;
   // CR 508.1b, 508.6: "attacks one of your opponents": a player other than the controller, as a player.
   if (at === 'opponent') return target.kind === 'player' && target.seat !== you;
+  // CR 508.1b (Shredder, Shadow Master): "attacks a player": declared as attacking a player, not a planeswalker or a battle.
+  if (at === 'player') return target.kind === 'player';
   if (target.kind === 'player') return target.seat === you;
   if (at === 'you') return false;
   // CR 508.5: the defending player of a creature attacking a planeswalker or a battle is the controller or the protector.
@@ -1307,7 +1348,22 @@ function matches(
         matchesFilter(state, host, { ...trigger.to, zone: 'battlefield' }, ctx)
       );
     }
+    case 'becomesUnattached':
+      // CR 701.3d: only the attachment that came loose has this ability to trigger.
+      return occ.attachment === candidate.id;
     case 'becomesTapped':
+      // CR 603.2, 500.1 (Captain America, Living Legend): "during your turn": the active player is the controller of this ability.
+      if (trigger.duringTurn === 'you' && state.turn.activeSeat !== candidate.controller) {
+        return false;
+      }
+      // CR 603.2, 701.26a (Captain America): "the first time that creature has become tapped this turn": the turn log (recorded after the triggers of an event are found) has no earlier
+      // tap of this same object.
+      if (
+        trigger.firstTimeEachTurn === true &&
+        (occ.subject === null || (state.turnLog.tapped ?? []).includes(occ.subject))
+      ) {
+        return false;
+      }
       // CR 701.26a, 508.1f (D-510): who tapped it, relative to the controller of this ability, and "if it isn't being declared as an attacker".
       if (trigger.by === 'you' && occ.seat !== candidate.controller) return false;
       if (trigger.by === 'opponent' && (occ.seat === null || occ.seat === candidate.controller)) {
@@ -1351,10 +1407,13 @@ function matches(
     case 'becomesUntapped':
     case 'becomesMonstrous':
     case 'transforms':
+    case 'mutates':
     case 'finalChapterResolves':
+    case 'connives': // CR 701.50f
     case 'blocks':
     case 'becomesBlocked':
     case 'becomesUnblocked':
+    case 'fights':
       return matchesWhat(state, trigger.what, subject, candidate);
     case 'explores':
       // CR 701.44a: "explores a land card" / "explores a nonland card": the card revealed as the permanent explored.
@@ -1408,6 +1467,14 @@ function matches(
         trigger.kind === 'activatesAbility' &&
         trigger.sacrificedAsCost === true &&
         (subject?.stack?.sacrificedAsCost?.length ?? 0) === 0
+      ) {
+        return false;
+      }
+      // CR 602.2b, 118.3, 119.4, 603.4 (Verrak, Warped Sengir): "if life was paid to activate it": a payment of life that is a cost of the ability itself.
+      if (
+        trigger.kind === 'activatesAbility' &&
+        trigger.lifePaidAsCost === true &&
+        (subject?.stack?.lifePaidAsCost ?? 0) <= 0
       ) {
         return false;
       }
@@ -1572,7 +1639,14 @@ function matches(
         candidate.id,
         ctx,
       );
-      if (members.length < trigger.atLeast) return false;
+      // CR 508.1, 603.2c (Love on the Battlefield): "attack with exactly two creatures": no more than the number, as they are declared.
+      if (
+        trigger.exactly === true
+          ? members.length !== trigger.atLeast
+          : members.length < trigger.atLeast
+      ) {
+        return false;
+      }
       // CR 508.1, 208.1 (Ugin's Mastery): "creatures with total power 6 or greater": the power of the creatures declared, each as it is as they are declared (CR 107.1b: not below 0).
       return (
         trigger.totalPowerAtLeast === undefined ||
@@ -1623,6 +1697,8 @@ function matches(
         (trigger.fromLinkedExile !== true || occ.viaLinkedExile === candidate.id) &&
         // Urianger Augurelt (CR 305.1, 601.2a): "a land from exile or a spell from exile".
         (trigger.fromExile !== true || occ.fromZone === 'exile') &&
+        // Shanid, Sleepers' Scourge (CR 205.4a): a legendary land or a legendary spell.
+        (trigger.legendary !== true || derive(state, subject).supertypes.includes('legendary')) &&
         derive(state, subject).types.length >= (trigger.minCardTypes ?? 1)
       );
     case 'castSpell':
@@ -1649,6 +1725,10 @@ function matches(
           ...(trigger.filter.types ?? []),
           ...(trigger.filter.anyOf ?? []).flatMap((m) => m.types ?? []),
         ];
+        // CR 205.3, 601.2i (Lady Loki): "your first instant, sorcery, or Villain spell each turn": a member of the filter that names a subtype also makes a spell of that kind.
+        const wantedSubtypes = (trigger.filter.anyOf ?? []).flatMap((m) =>
+          m.types === undefined ? (m.subtypes ?? []) : [],
+        );
         // Issue 81 (Plan for All Outcomes): "your first noncreature spell each turn": the card types the spell must not have (`notTypes`), with no type to name.
         const unwanted = trigger.filter.notTypes ?? [];
         // CR 700.12 (Discreet Retreat): "your first outlaw spell each turn": the spells that were outlaws as they were cast.
@@ -1657,7 +1737,9 @@ function matches(
           (s) =>
             s.seat === occ.seat &&
             (!outlawOnly || s.outlaw === true) &&
-            (wanted.length === 0 || s.types.some((t) => wanted.includes(t))) &&
+            (wanted.length + wantedSubtypes.length === 0 ||
+              s.types.some((t) => wanted.includes(t)) ||
+              (s.subtypes ?? []).some((t) => wantedSubtypes.includes(t))) &&
             !s.types.some((t) => unwanted.includes(t)),
         );
         if (same.length !== 1) return false;
@@ -1844,10 +1926,14 @@ function isRelevant(event: GameEvent): boolean {
     case 'tapped':
     case 'untapped':
     case 'chapterAbilityResolved': // CR 714.2d: "Whenever the final chapter ability of a Saga you control resolves"
+    case 'unattached': // CR 701.3d (Grafted Exoskeleton): "whenever this Equipment becomes unattached from a permanent"
     case 'attached': // CR 701.3 (Siona): "whenever an Aura you control becomes attached to ..."
     case 'transformed': // CR 701.27e
+    case 'mutated': // CR 702.140d: "Whenever this creature mutates"
     case 'becameMonstrous': // CR 701.37: "When this creature becomes monstrous"
     case 'explored': // CR 701.44a
+    case 'fought': // CR 701.14a (Foe-Razer Regent): "whenever a creature you control fights"
+    case 'connived': // CR 701.50f
     case 'tappedForMana':
     case 'becameTarget':
     case 'playerBecameTarget':
@@ -1886,7 +1972,7 @@ function isRelevant(event: GameEvent): boolean {
 /**
  * CR 603.2c: the creatures of a declaration an `attackBatch` trigger counts (all of them when it names no filter). CR 508.1b, 506.3 (Frontier Warmonger): with
  * `attackingYourOpponents`, only those declared as attacking an opponent of `controller` as a player or a planeswalker an opponent controls. CR 508.1 (Frontline Medic): with
- * `includesSource`, none unless the permanent with the ability (`source`) is among them, as it counts too.
+ * `includesSource`, none unless the permanent with the ability (`source`) is among them, as it counts too; with `includesEquipped`, none unless the creature it is attached to is.
  */
 function attackBatchMembers(
   state: GameState,
@@ -1915,7 +2001,13 @@ function attackBatchMembers(
     const creature = objectOrLki(state, id);
     return creature !== null && matchesFilter(state, creature, trigger.what, ctx);
   });
-  return trigger.includesSource === true && !members.includes(source) ? [] : members;
+  if (trigger.includesSource === true && !members.includes(source)) return [];
+  // CR 508.1, 301.5a (Glimmer Lens): "equipped creature and at least one other creature attack": the creature the permanent is attached to is one of those counted.
+  if (trigger.includesEquipped === true) {
+    const host = objectOrLki(state, source)?.attachedTo ?? null;
+    if (host === null || !members.includes(host)) return [];
+  }
+  return members;
 }
 
 /** The battlefield as it was before the events happened, by undoing their zone changes. */
@@ -1924,7 +2016,10 @@ function battlefieldBefore(state: GameState, events: readonly GameEvent[]): Obje
   for (let i = events.length - 1; i >= 0; i -= 1) {
     const e = events[i];
     if (e?.kind === 'zoneChanged') {
-      if (e.toZone === 'battlefield') members = members.filter((m) => m !== e.to);
+      // CR 730.2b: a spell that merged with a permanent did not put anything onto the battlefield (its event is a component's).
+      if (e.toZone === 'battlefield' && e.component !== true) {
+        members = members.filter((m) => m !== e.to);
+      }
       // D-277 (CR 712.21): a melded permanent that left is one permanent, though two events say where its cards went.
       if (e.fromZone === 'battlefield' && e.component !== true) members.push(e.from);
     } else if (e?.kind === 'tokenCreated') {
@@ -2290,8 +2385,17 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
             ...(occ.targetCount === undefined ? {} : { targetCount: occ.targetCount }),
             // CR 702.25a: "the blocking creature" is the creature this occurrence is about.
             ...(occ.blocker === undefined ? {} : { cards: [occ.blocker] }),
+            ...(occ.blocked === undefined ? {} : { cards: [occ.blocked] }),
             ...(occ.chapter === undefined ? {} : { chapter: occ.chapter }),
-            ...(occ.attacked === undefined ? {} : { attacked: occ.attacked }),
+            // CR 303.4m, 508.1b, 508.6 (Archnemesis): "Whenever you attack enchanted player, that player loses 2 life": the one player the Aura enchants, which is what "that player" names, even
+            // when the declaration attacked other players too (and whatever the Aura enchants by the time the ability resolves).
+            ...(ability.trigger.kind === 'attackBatch' &&
+            ability.trigger.attackedEnchantedPlayer === true &&
+            candidate.attachedToPlayer !== undefined
+              ? { attacked: [candidate.attachedToPlayer] }
+              : occ.attacked === undefined
+                ? {}
+                : { attacked: occ.attacked }),
             // CR 603.2c: "those creatures" of a batch that counts only the creatures attacking an opponent are those, not every creature declared.
             ...(occ.attackers === undefined || ability.trigger.kind !== 'attackBatch'
               ? {}
@@ -2363,7 +2467,7 @@ function batchTriggers(
         continue;
       }
       if (trigger.kind !== 'combatDamageBatch' || damage.length === 0) continue;
-      if (trigger.to === 'opponents') {
+      if (trigger.to === 'opponents' || trigger.to === 'players') {
         found.push(
           ...opponentsCombatBatchTriggers(
             state,
@@ -2463,7 +2567,10 @@ function opponentsCombatBatchTriggers(
     const monarchThen = moved?.kind === 'monarchChanged' ? moved.from : state.monarch;
     if (monarchThen !== candidate.controller) return [];
   }
-  const toOpponents = damage.filter((d) => d.seat !== candidate.controller);
+  // `players` (Contaminant Grafter, CR 603.2c): the same once-per-event trigger, the controller's own damage included.
+  const toOpponents = damage.filter(
+    (d) => trigger.to === 'players' || d.seat !== candidate.controller,
+  );
   const sources = [...new Set(toOpponents.map((d) => d.source))].filter((source) => {
     const obj = objectOrLki(state, source);
     return (
@@ -2724,12 +2831,33 @@ function recordCountersPut(state: GameState, events: readonly GameEvent[]): Game
   };
 }
 
+/**
+ * CR 701.26a (Captain America, Living Legend: "if it's the first time that creature has become tapped this turn"): records, in the turn log, every permanent that became tapped in these
+ * events, each once, by the id it has (CR 400.7). Called after the triggers of the events are found, so a trigger that reads the log sees only the taps before them. Absent until one was
+ * tapped, so the state of a game where none was is as it was.
+ */
+function recordTapped(state: GameState, events: readonly GameEvent[]): GameState {
+  const seen = state.turnLog.tapped ?? [];
+  const added = events.flatMap((e) =>
+    e.kind === 'tapped' && !seen.includes(e.object) ? [e.object] : [],
+  );
+  if (added.length === 0) return state;
+  return {
+    ...state,
+    // In the order of the ids, not of the taps: the same permanents tapped in another order (paying for a spell by hand or automatically) is the same state.
+    turnLog: {
+      ...state.turnLog,
+      tapped: [...seen, ...new Set(added)].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1))),
+    },
+  };
+}
+
 /** Adds the triggers the events cause to the pending list (CR 603.2, 603.3). */
 export function collectTriggers(recorded: GameState, events: readonly GameEvent[]): GameState {
   const input = recordCountersPut(recorded, events);
   const limited = limitOncePerTurn(input, findTriggers(input, events));
   // CR 702.179d: the inherent speed ability, which belongs to no object; its once-each-turn count is in the turn log.
-  const speeding = findSpeedTriggers(limited.state, events);
+  const speeding = findSpeedTriggers(recordTapped(limited.state, events), events);
   const state = speeding.state;
   const speed = speeding.found;
   // D-220 (CR 603.2d): "If a triggered ability of ... triggers, that ability triggers an additional time."

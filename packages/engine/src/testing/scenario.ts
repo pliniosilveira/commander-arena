@@ -37,6 +37,8 @@ export interface ScenarioBuilder {
   poison(counters: number): ScenarioBuilder;
   /** Energy counters the seat starts with (CR 107.14, 122.1). */
   energy(counters: number): ScenarioBuilder;
+  /** Experience counters the seat starts with (CR 122.1). */
+  experience(counters: number): ScenarioBuilder;
   /** Mana already in the seat's pool. */
   pool(mana: ManaSpec): ScenarioBuilder;
   mulligans(count: number): ScenarioBuilder;
@@ -157,6 +159,10 @@ export function scenario(options: ScenarioOptions = {}): ScenarioBuilder {
     },
     energy(counters) {
       seatSpec('energy').energy = counters;
+      return builder;
+    },
+    experience(counters) {
+      seatSpec('experience').experience = counters;
       return builder;
     },
     poison(counters) {

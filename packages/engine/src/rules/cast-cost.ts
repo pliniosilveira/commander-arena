@@ -50,6 +50,7 @@ import {
   namedAlternativeCostOf,
   offspringCostOf,
   replicateCostOf,
+  squadCostOf,
 } from './alt-costs';
 import { beholdCandidates } from './behold';
 import { colorReductionFor, reduceColored } from './color-reduction';
@@ -66,7 +67,7 @@ import { escapeOf, grantedEscapeOf } from './escape-grant';
 import { faceDownByAlternative, faceDownSpellFields, isFaceDown } from './face-down';
 import { graveyardPlayPermission } from './graveyard-play';
 import { harmonizeReduction } from './harmonize';
-import { asFace } from './layouts';
+import { asFace, printedFaceOf } from './layouts';
 import { libraryCastSacrificeOf } from './library-cast-cost';
 import { grantedMiracleCost } from './mana-cost-keyword-grant';
 import { applyPaymentPlan, planFor } from './mana-engine';
@@ -161,6 +162,7 @@ export function isNamedAlternative(
     alternative === 'evoke' ||
     alternative === 'dash' ||
     alternative === 'bestow' ||
+    alternative === 'mutate' ||
     alternative === 'spectacle' ||
     alternative === 'freerunning' ||
     alternative === 'escape' ||
@@ -198,7 +200,7 @@ export function alternativeOfStack(
 function faceOfSpell(state: GameState, spell: GameObject): CardFace | null {
   const card = printedCard(spell);
   if (card === null) return null;
-  return definitionOf(state, card).faces[spell.face] ?? null;
+  return printedFaceOf(definitionOf(state, card), spell);
 }
 
 /**
@@ -210,8 +212,10 @@ export function castAs(
   seat: SeatId,
   face: number,
   alternative?: CastAlternative,
+  /** CR 702.102a: cast fused, both halves of a split card. */
+  fused = false,
 ): GameObject {
-  const spell = { ...asFace(obj, face), controller: seat };
+  const spell = { ...asFace(obj, face, fused), controller: seat };
   // CR 702.37c, 708.4: a card cast with its morph ability is turned face down before it is cast: every effect and cost that reads the spell sees a 2/2 face-down creature.
   const downBy = faceDownByAlternative(alternative);
   return downBy !== null ? { ...spell, ...faceDownSpellFields(downBy, 1) } : spell;
@@ -305,6 +309,8 @@ export interface CostRequest {
   readonly kickers?: readonly number[];
   /** How many times the replicate cost is paid (CR 702.56a, D-129): 0 when it is not, or the spell has none. */
   readonly replicas?: number;
+  /** How many times the squad cost is paid (CR 702.157a): left out, what the spell on the stack says (`StackData.squads`); 0 for a card that is not on the stack yet. */
+  readonly squads?: number;
   /** Whether the buyback cost is paid (CR 702.27a): left out, what the spell on the stack says (`StackData.boughtBack`); false for a card that is not on the stack yet. */
   readonly bought?: boolean;
   /** Whether the offspring cost is paid (CR 702.175a): left out, what the spell on the stack says (`StackData.offspringPaid`); false for a card that is not on the stack yet. */
@@ -458,7 +464,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
       ? (escapeCost?.cost ?? null)
       : miracleGrant !== null
         ? // The mana cost as printed: its {X} is announced before the generic mana is reduced (below).
-          grantedMiracleCost(face, 0, reduceGeneric)
+          grantedMiracleCost(face, 0, reduceGeneric, undefined, miracleGrant.cost)
         : isNamedAlternative(alternative)
           ? ((alternative === 'madness'
               ? madnessCostOfFace(face)
@@ -475,6 +481,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     (request.kicks ?? (request.kicked ? 1 : 0)) > 0,
     // A printed escape cost has no X to announce; one something gave the card may be the mana cost.
     alternativeOf(face, 'escape') === null ? (escapeCost?.cost ?? null) : null,
+    miracleGrant?.cost !== undefined,
   );
   const x = hasX(perX) ? (request.x ?? 0) : 0;
   // CR 118.9 (D-656): "You may cast this card from your graveyard by paying {2}{W} rather than paying its mana cost": the alternative cost of the card's own ability.
@@ -500,7 +507,10 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
             ? // D-274: the X of a miracle cost is the announced one (every other named alternative has none).
               // CR 118.7a, 107.3a: a miracle cost "equal to its mana cost reduced by {4}" takes the generic mana off the cost with its X announced.
               miracleGrant !== null
-              ? reduceGeneric(withX(manaSymbolsOf(named), x), miracleGrant.reduce)
+              ? miracleGrant.cost !== undefined
+                ? // CR 118.9, 202.1: a miracle cost of its own is paid as it is; {0} is nothing to pay (as a free cast's), not a symbol to spend mana on.
+                  manaSymbolsOf(named).filter((s) => s !== '0')
+                : reduceGeneric(withX(manaSymbolsOf(named), x), miracleGrant.reduce)
               : withX(manaSymbolsOf(named), x)
             : fromGraveyard !== null
               ? manaSymbolsOf(fromGraveyard)
@@ -535,6 +545,12 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   const replicate = (request.replicas ?? 0) > 0 ? replicateCostFor(state, spell, face) : null;
   if (replicate !== null) {
     for (let i = 0; i < (request.replicas ?? 0); i += 1) symbols.push(...manaSymbolsOf(replicate));
+  }
+  // CR 702.157a: a squad cost is an additional cost, paid once for each time the caster chose (mana only).
+  const squad = squadCostOf(face);
+  const squads = request.squads ?? spell.stack?.squads ?? 0;
+  if (squad !== null) {
+    for (let i = 0; i < squads; i += 1) symbols.push(...manaSymbolsOf(squad));
   }
   // CR 702.27a: the buyback cost is an additional cost, paid once when the caster chose to (mana only).
   const buyback = (request.bought ?? spell.stack?.boughtBack === true) ? buybackCostOf(face) : null;
@@ -731,17 +747,24 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   // CR 702.56a (Psionic Ritual, "Replicate—Tap an untapped Horror you control"): a replicate cost that taps permanents is paid once for each time the caster chose, so that many are tapped;
   // `validateCard` refuses a face that also has a `tapPermanents` alternative cost.
   const replicaTap = replicate?.find((c) => c.kind === 'tapPermanents');
+  // CR 702.34a, 118.9, 118.3 (Battle Screech, "Flashback—Tap three untapped white creatures you control."): the permanents a flashback cost taps, chosen once the mana is paid.
+  const flashbackTapCost =
+    alternative === 'flashback'
+      ? (flashbackCostOf(face)?.find((c) => c.kind === 'tapPermanents') ?? null)
+      : null;
   const tap =
     tapAlt !== null
       ? { filter: tapAlt.filter, count: tapAlt.count }
       : additionalTap !== null
         ? additionalTap
-        : escalateTap?.kind === 'tapPermanents' && escalatedModes > 0
-          ? { filter: escalateTap.filter, count: escalateTap.count * escalatedModes }
-          : replicaTap?.kind === 'tapPermanents'
-            ? { filter: replicaTap.filter, count: replicaTap.count * (request.replicas ?? 0) }
-            : // CR 601.2h, 118.8 (Tegwyll's Scouring): the permanents the spell's own flash permission has the caster tap, recorded on the spell as it was cast.
-              (spell.stack?.instantSpeedTap ?? null);
+        : flashbackTapCost?.kind === 'tapPermanents'
+          ? { filter: flashbackTapCost.filter, count: flashbackTapCost.count }
+          : escalateTap?.kind === 'tapPermanents' && escalatedModes > 0
+            ? { filter: escalateTap.filter, count: escalateTap.count * escalatedModes }
+            : replicaTap?.kind === 'tapPermanents'
+              ? { filter: replicaTap.filter, count: replicaTap.count * (request.replicas ?? 0) }
+              : // CR 601.2h, 118.8 (Tegwyll's Scouring): the permanents the spell's own flash permission has the caster tap, recorded on the spell as it was cast.
+                (spell.stack?.instantSpeedTap ?? null);
   // Issue 159: a `sacrificeFromGraveyard` alternative cost also sacrifices that many permanents the caster controls (chosen like an additional cost's sacrifice).
   const sacAlt =
     alternative === 'sacrificeFromGraveyard'
@@ -845,6 +868,10 @@ export function spellXCostOf(
     alternative === 'escape' && alternativeOf(face, 'escape') === null
       ? (escapeOf(state, spell, face)?.cost ?? null)
       : null,
+    // CR 702.94a: a miracle cost of its own a permanent gave the card ("miracle {0}") has no {X}.
+    alternative === 'miracle' &&
+      namedAlternativeCostOf(face, 'miracle') === null &&
+      (spell.stack?.miracleGrant ?? spell.miracleGrant)?.cost !== undefined,
   );
 }
 

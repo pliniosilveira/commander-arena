@@ -26,6 +26,8 @@ import {
   othersEnterWithCountersWording,
 } from './angels-text';
 import {
+  FOR_MIRRODIN_REMINDER,
+  hasForMirrodin,
   hasJobSelect,
   hasLivingWeapon,
   JOB_SELECT_REMINDER,
@@ -44,6 +46,7 @@ import {
   drawInsteadWording,
   drawRedirectWording,
   drawRevealWording,
+  drawSplitWording,
   skipDrawWording,
 } from './draw-skip-text';
 import { pluralSubtype, thingsPhrase } from './filter-text';
@@ -98,6 +101,10 @@ const RESTRICTION_WORDS: Readonly<Record<Restriction, { one: string; many: strin
   },
   attacksEachCombat: { one: 'attacks each combat if able', many: 'attack each combat if able' },
   mustBeBlocked: { one: 'must be blocked if able', many: 'must be blocked if able' },
+  mustBeBlockedByExactlyOne: {
+    one: 'must be blocked by exactly one creature if able',
+    many: 'must be blocked by exactly one creature if able',
+  },
   mustBlock: { one: 'must block this turn if able', many: 'must block this turn if able' },
   doesntUntap: {
     one: "doesn't untap during its controller's untap step",
@@ -298,6 +305,9 @@ export function lordWording(effect: StaticEffect, ctx: StaticContext): string | 
     case 'cantBeSacrificed':
       // CR 701.21a (Hithlain Rope): "This artifact can't be sacrificed".
       return `This ${ctx.noun} can't be sacrificed`;
+    case 'allColors':
+      // CR 105.1, 604.3 (Transguild Courier): "This creature is all colors".
+      return `This ${ctx.noun} is all colors`;
     case 'roomAbilitiesTriggerAgain':
       // CR 603.2d (Hama Pashar, Ruin Seeker).
       return 'Room abilities of dungeons you own trigger an additional time';
@@ -351,7 +361,10 @@ export function lordWording(effect: StaticEffect, ctx: StaticContext): string | 
     case 'opponentsCantCastSpells': {
       // D-282 (CR 101.2, 601.2): "Your opponents can't cast spells with mana value 3 or less".
       const spells = spellsPhrase(effect.spells);
-      return spells === null ? null : `Your opponents can't cast ${spells}`;
+      // Marisi, Breaker of the Coil (CR 500.1): "Your opponents can't cast spells during combat".
+      return spells === null
+        ? null
+        : `Your opponents can't cast ${spells}${effect.during === 'combat' ? ' during combat' : ''}`;
     }
     case 'castAsThoughFlash': {
       // D-408 (CR 601.3b, 113.6d): the spell's own permission, "You may cast this spell as though it had flash" (its condition is worded by `conditionalWording`).
@@ -493,6 +506,10 @@ export function graveyardStaticWording(
 export function replacementWording(replacement: Replacement, noun = 'permanent'): string | null {
   // D-151 (CR 614.12): a permanent that enters as a copy, or with a choice among names the card gives.
   if (replacement.kind === 'entersAsCopy') return entersAsCopyText(replacement, noun);
+  // Primeval Spawn (CR 614.1a, 601.2h): the permanent that would enter without mana spent on it.
+  if (replacement.kind === 'exileUnlessCastWithMana') {
+    return `If this ${noun} would enter and it wasn't cast or no mana was spent to cast it, exile it instead`;
+  }
   if (replacement.kind === 'asEntersChoose') {
     // CR 119.4, 614.12: "As this artifact enters, pay any amount of life".
     if (replacement.what === 'lifePaid') return `As this ${noun} enters, pay any amount of life`;
@@ -534,6 +551,7 @@ export function replacementWording(replacement: Replacement, noun = 'permanent')
   // D-379 (CR 614.11, 504.1): "If you would draw a card except the first one you draw in each of your draw steps, draw two cards instead".
   if (replacement.kind === 'drawInstead') return drawInsteadWording(replacement);
   if (replacement.kind === 'drawRedirect') return drawRedirectWording();
+  if (replacement.kind === 'drawSplit') return drawSplitWording();
   // CR 614.1a, 616.1 (Abundance): "If you would draw a card, you may instead choose land or nonland and reveal cards ...".
   if (replacement.kind === 'drawRevealUntil') return drawRevealWording();
   // D-378 (CR 614.1a, 614.5): "If one or more tokens would be created under your control, twice that many of those tokens are created instead".
@@ -545,6 +563,13 @@ export function replacementWording(replacement: Replacement, noun = 'permanent')
     const [last, ...rest] = [...replacement.tokens].reverse();
     const names = [...rest.reverse(), `or ${last}`].join(', ');
     return `If you would create a ${names} token, instead create one of each`;
+  }
+  // Jinnie Fay (CR 614.1a): "If you would create one or more tokens, you may instead create that many X tokens or that many Y tokens".
+  if (replacement.kind === 'tokensInstead' && replacement.mode === 'either') {
+    const made = replacement.tokens.map(
+      (t) => `that many ${tokenWords(t, false, () => 'it').many}`,
+    );
+    return `If you would create one or more tokens, you may instead create ${made.join(' or ')}`;
   }
   // D-417 (CR 702.89a): Umbra armor.
   if (replacement.kind === 'umbraArmor') return umbraArmorWording();
@@ -650,6 +675,7 @@ export function lordWordings(abilities: readonly Ability[], ctx: StaticContext):
   const living = [
     ...(hasLivingWeapon(abilities) ? [LIVING_WEAPON_REMINDER] : []),
     ...(hasJobSelect(abilities) ? [JOB_SELECT_REMINDER] : []),
+    ...(hasForMirrodin(abilities) ? [FOR_MIRRODIN_REMINDER] : []),
   ];
   const hostType = hostTypeOf(abilities);
   const here: StaticContext = hostType === undefined ? ctx : { ...ctx, hostType };
@@ -674,7 +700,10 @@ export function lordWordings(abilities: readonly Ability[], ctx: StaticContext):
         a.kind === 'static'
           ? (cantCastWording(a) ?? conditionalWording(a, here))
           : a.kind === 'replacement'
-            ? replacementWording(a.replacement, here.noun)
+            ? // Archelos, Lagoon Mystic: a replacement with an "as long as" has no words here, so a condition is never dropped from what the player reads.
+              a.condition === undefined
+              ? replacementWording(a.replacement, here.noun)
+              : null
             : null;
       return text === null ? [] : [`${text}.`];
     }),

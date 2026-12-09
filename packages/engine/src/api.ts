@@ -45,6 +45,7 @@ import {
   answerPayment,
   answerPayOptions,
   answerReplicas,
+  answerSquads,
   answerTargets,
   answerX,
   beginCast,
@@ -141,6 +142,7 @@ import {
   answerResolutionEntersChosen,
   answerResolutionEntersCopy,
   answerResolutionEntersPaid,
+  answerResolutionMutate,
   answerResolutionOptional,
   answerResolutionParty,
   answerResolutionPayAmount,
@@ -239,6 +241,7 @@ function isOffered(options: readonly PriorityOption[], action: Action): boolean 
         o.object === action.object &&
         o.alternative === action.alternative &&
         (o.face ?? 0) === (action.face ?? 0) &&
+        (o.fused === true) === (action.fused === true) &&
         sameType(o.permanentType, action.permanentType)
       );
     }
@@ -581,8 +584,9 @@ function answerConfirm(
  * effect putting one onto the battlefield, a token being created), or for a land being played.
  */
 /**
- * The answer to the order of the two cards of a melded permanent that left the battlefield (CR 712.21a, 712.21b, D-279): the player asked (`d.seat`) chooses which of the two goes
- * on top of the graveyard or library, or, in exile, which has the later timestamp; the other goes below it. State-based actions are checked again after.
+ * The answer to the order of the cards of a melded or merged permanent that left the battlefield (CR 712.21a, 712.21b, 730.3a, 730.3b, D-279): the player asked (`d.seat`) chooses which of
+ * the objects still undecided goes next, from the top of the graveyard or library (or, in exile, the latest timestamp) down; the question is asked again until one is left, which goes last.
+ * State-based actions are checked again after.
  */
 function answerMeldOrder(
   state: GameState,
@@ -591,12 +595,27 @@ function answerMeldOrder(
 ): Result {
   const index = d.options.indexOf(option);
   const order = d.meldOrder;
-  if (index < 0 || order === undefined) return fail('That is not one of the options');
-  const top = index === 0 ? order.first : order.second;
-  const other = index === 0 ? order.second : order.first;
+  const picked = order?.objects[index];
+  if (index < 0 || order === undefined || picked === undefined) {
+    return fail('That is not one of the options');
+  }
+  const entries = state.meldOrders ?? [];
+  const entry = entries.find((e) => e.zone === order.zone && e.objects.includes(picked));
   let next: GameState = { ...state, pending: null };
-  next = { ...next, meldOrders: (next.meldOrders ?? []).filter((e) => e.first !== order.first) };
-  next = arrangeMeldedCards(next, order.zone, top, other);
+  if (entry === undefined) return resumeAfterSbaDecision(next);
+  const remaining = order.objects.filter((id) => id !== picked);
+  const chosen = [...(entry.chosen ?? []), picked];
+  if (remaining.length <= 1) {
+    next = { ...next, meldOrders: entries.filter((e) => e !== entry) };
+    next = arrangeMeldedCards(next, order.zone, [...chosen, ...remaining]);
+  } else {
+    // The objects of the entry that are gone stay out of it; the rest wait for the next answer.
+    const left = entry.objects.filter((id) => id !== picked && remaining.includes(id));
+    next = {
+      ...next,
+      meldOrders: entries.map((e) => (e === entry ? { ...entry, objects: left, chosen } : e)),
+    };
+  }
   return resumeAfterSbaDecision(next);
 }
 
@@ -617,6 +636,10 @@ function answerChooseOption(
     return ok(granted.state, [...added.events, ...granted.events]);
   }
   if (d.purpose === 'meldOrder') return answerMeldOrder(state, d, option);
+  // CR 702.140c: over or under the creature a mutating creature spell merges with.
+  if (d.purpose === 'mutatePosition') {
+    return finishResolutionAnswer(answerResolutionMutate(state, option));
+  }
   if (d.purpose === 'attackTarget') {
     // CR 508.7 (D-139): the attack target a creature is reselected to.
     if (!d.options.includes(option)) return fail('That is not one of the options');
@@ -1094,6 +1117,7 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
             false,
             {},
             action.permanentType,
+            action.fused === true,
           );
         case 'suspend':
         case 'foretell':
@@ -1477,6 +1501,8 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
       if (d.purpose === 'multikicker') return answerKicks(state, action.value);
       // CR 702.56a (D-129): the count of Replicate is asked the same way.
       if (d.purpose === 'replicate') return answerReplicas(state, action.value);
+      // CR 702.157a: the count of Squad is asked the same way.
+      if (d.purpose === 'squad') return answerSquads(state, action.value);
       return answerX(state, action.value);
     }
     case 'chooseModes': {

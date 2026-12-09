@@ -85,8 +85,8 @@ const UNREAD: readonly Line[] = [
   },
   {
     kind: 'creature',
-    text: 'Squad {2}',
-    expect: no('Squad {2}', NONE),
+    text: 'Warp {2}',
+    expect: no('Warp {2}', NONE),
     note: 'SYNTHETIC; a keyword of a mechanic the engine does not have is not read',
   },
   {

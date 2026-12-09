@@ -212,6 +212,12 @@ export function stripReminderText(text: string): string {
 const SHORT_NAME_THE =
   /^((?:[\p{L}'’-]+ )*?(?<!\b(?:of|to|in|on|at|for|from|and|with|by|into) )[\p{Lu}][\p{L}'’-]*) the \p{Lu}/u;
 
+/**
+ * "<Name> and the <Title>": a legendary name with no comma, shortened to the part before " and the " ("Shang-Chi and the Ten Rings" is "Shang-Chi", Avengers Assemble deck). The part
+ * is capitalized words only, so a name with a lower-case word before "and" has no such short form.
+ */
+const SHORT_NAME_AND_THE = /^(\p{Lu}[\p{L}'’-]*(?: \p{Lu}[\p{L}'’-]*)*) and the \p{Lu}/u;
+
 /** The names a card uses for itself, longest first. */
 export function selfNames(options: NormalizeOptions): string[] {
   const names = [options.name];
@@ -233,7 +239,7 @@ export function selfNames(options: NormalizeOptions): string[] {
         names.push(`${first} ${last}`);
       }
     } else {
-      const short = SHORT_NAME_THE.exec(options.name);
+      const short = SHORT_NAME_THE.exec(options.name) ?? SHORT_NAME_AND_THE.exec(options.name);
       if (short?.[1] !== undefined) names.push(short[1]);
       else {
         // "<Given name> <Family name> of <Title>": a legendary creature may also be called by the two words before "of" ("Rosie Cotton of South Lane" is "Rosie Cotton").

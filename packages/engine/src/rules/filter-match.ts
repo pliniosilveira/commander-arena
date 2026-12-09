@@ -195,6 +195,8 @@ export interface FilterContext {
   }[];
   /** The cards put into a graveyard from the battlefield this turn (`putFromBattlefieldThisTurn`, D-179): the turn log, read by the caller; absent fails the flag closed. */
   readonly graveyarded?: readonly ObjectId[];
+  /** The cards put into a graveyard this turn from any zone (`putIntoGraveyardThisTurn`): the turn log, read by the caller; absent fails the flag closed. */
+  readonly graveyardedAnywhere?: readonly ObjectId[];
   /** The cards put into a graveyard this turn by being discarded or from a library (`discardedOrFromLibraryThisTurn`): the turn log, read by the caller; absent fails the flag closed. */
   readonly discardedOrFromLibrary?: readonly ObjectId[];
   /** The cards put into a graveyard this turn from a library (`putFromLibraryThisTurn`): the turn log, read by the caller; absent fails the flag closed. */
@@ -587,6 +589,13 @@ export function matchesFilterWith(
   }
   // CR 700.4 (D-179): "that was put there from the battlefield this turn".
   if (filter.putFromBattlefieldThisTurn === true && !(ctx.graveyarded ?? []).includes(obj.id)) {
+    return false;
+  }
+  // CR 404.1, 400.7 (Garna, the Bloodflame): "that were put there from anywhere this turn".
+  if (
+    filter.putIntoGraveyardThisTurn === true &&
+    !(ctx.graveyardedAnywhere ?? []).includes(obj.id)
+  ) {
     return false;
   }
   // "That was discarded or put there from a library this turn" (Ghost of Ramirez DePietro).

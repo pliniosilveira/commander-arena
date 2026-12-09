@@ -11,10 +11,13 @@ import type {
 import { defaultDivision } from '@commander-arena/engine';
 import { describe, expect, test } from 'vitest';
 import {
+  aimAt,
   allOut,
+  attackablePermanents,
   attackableSeats,
   attackButtonLabel,
-  retargetToSeat,
+  clickAttackCandidate,
+  retargetAll,
   setAttackTarget,
   toggleAttacker,
 } from '../src/ui/decisions/attack';
@@ -95,9 +98,55 @@ describe('attackers', () => {
     expect(picks.map((p) => p.attacker)).toEqual([o(1), o(2)]);
     expect(picks[0]?.target).toEqual({ kind: 'permanent', object: o(9) });
     expect(picks[1]?.target).toEqual({ kind: 'player', seat: 1 });
-    const back = retargetToSeat(picks, candidates, 1);
+    const back = retargetAll(picks, candidates, { kind: 'player', seat: 1 });
     expect(back.every((p) => p.target.kind === 'player')).toBe(true);
     expect(attackableSeats(candidates)).toEqual(new Set([1]));
+  });
+
+  test('a click aims one attacker: the first click picks and aims, a click on a picked one aims it, a second takes it out', () => {
+    let aim = clickAttackCandidate({ attacks: [], aiming: null }, candidates, o(1), null);
+    expect(aim.aiming).toBe(o(1));
+    aim = clickAttackCandidate(aim, candidates, o(2), null);
+    expect(aim.attacks.map((p) => p.attacker)).toEqual([o(1), o(2)]);
+    expect(aim.aiming).toBe(o(2));
+    // A click on a creature that already attacks aims it and keeps it in the attack.
+    aim = clickAttackCandidate(aim, candidates, o(1), null);
+    expect(aim.attacks.map((p) => p.attacker)).toEqual([o(1), o(2)]);
+    expect(aim.aiming).toBe(o(1));
+    // A second click, while it is aimed, takes it out; nothing is aimed then.
+    aim = clickAttackCandidate(aim, candidates, o(1), null);
+    expect(aim.attacks.map((p) => p.attacker)).toEqual([o(2)]);
+    expect(aim.aiming).toBeNull();
+    // A creature that must attack stays in the attack.
+    const must = clickAttackCandidate(
+      { attacks: aim.attacks, aiming: o(2) },
+      candidates,
+      o(2),
+      null,
+      [o(2)],
+    );
+    expect(must.attacks.map((p) => p.attacker)).toEqual([o(2)]);
+  });
+
+  test('a click on a player or a planeswalker sets the target of the aimed attacker only', () => {
+    const pw = { kind: 'permanent', object: o(9) } as const;
+    const both = allOut(candidates, null);
+    const aimed = aimAt({ attacks: both, aiming: o(1) }, candidates, pw);
+    expect(aimed.refused).toBe(false);
+    expect(aimed.attacks.find((p) => p.attacker === o(1))?.target).toEqual(pw);
+    expect(aimed.attacks.find((p) => p.attacker === o(2))?.target).toEqual({
+      kind: 'player',
+      seat: 1,
+    });
+    // The aimed creature may not attack what was clicked: nothing changes and the click is refused.
+    const refused = aimAt({ attacks: both, aiming: o(2) }, candidates, pw);
+    expect(refused).toEqual({ attacks: both, refused: true });
+    // With nothing aimed a click changes no attack.
+    expect(aimAt({ attacks: both, aiming: null }, candidates, pw)).toEqual({
+      attacks: both,
+      refused: false,
+    });
+    expect(attackablePermanents(candidates)).toEqual(new Set([o(9)]));
   });
 
   test('button label', () => {

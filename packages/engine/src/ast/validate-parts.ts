@@ -196,6 +196,8 @@ export interface Scope {
   readonly triggerCycleX?: boolean;
   /** True in the effect of an `attackBatch` trigger: `triggerAttackerCount` reads the creatures of the declaration that matched (issue 81, The Ur-Sphinx). */
   readonly triggerAttackerCount?: boolean;
+  /** True in the effect of a `becomesBlocked` or `becomesBlockedBy` trigger: `blockersOfTriggerSubject` counts the creatures blocking the attacker (CR 509.1h, She-Hulk, Wallbreaker). */
+  readonly blockedTriggerSubject?: boolean;
   /** True in the effect of a `damageBatch` trigger to opponents: `triggerDamagedPlayerCount` reads the opponents dealt damage (CR 603.2c). */
   readonly triggerDamagedPlayerCount?: boolean;
   /** True in the effect of a `damageBatch` trigger to opponents: `triggerDamagedPlayers` names the opponents dealt damage (CR 603.2c). */
@@ -545,6 +547,7 @@ export function checkFilter(
     'powerGreaterThanSource',
     'powerAboveBase',
     'putFromBattlefieldThisTurn',
+    'putIntoGraveyardThisTurn',
     'discardedOrFromLibraryThisTurn',
     'putFromLibraryThisTurn',
     'notCastFromHand',
@@ -578,12 +581,12 @@ export function checkFilter(
     if (f[key] !== undefined && f[key] !== true)
       issue(out, `${path}.${key}`, `${key} must be true`);
   }
-  // CR 601.2i: "the second spell you cast each turn" is the 2nd or a later one: a whole number of 2 or more.
+  // CR 601.2i: "the first spell you cast each turn" (Maelstrom Nexus) is the 1st, "the second spell" the 2nd or a later one: a whole number of 1 or more.
   if (
     f.nthSpellThisTurn !== undefined &&
-    (!Number.isInteger(f.nthSpellThisTurn) || f.nthSpellThisTurn < 2)
+    (!Number.isInteger(f.nthSpellThisTurn) || f.nthSpellThisTurn < 1)
   ) {
-    issue(out, `${path}.nthSpellThisTurn`, 'nthSpellThisTurn must be a whole number of 2 or more');
+    issue(out, `${path}.nthSpellThisTurn`, 'nthSpellThisTurn must be a whole number of 1 or more');
   }
   // CR 601.2h (Rain of Riches): "a spell that mana from a Treasure was spent to cast" names a subtype; "the first such spell each turn" needs it.
   if (
@@ -751,6 +754,12 @@ export function checkFilter(
       (a?.kind === 'countersOn' && a.of?.kind === 'triggerSubject') ||
       // CR 122.1, 113.7a (Blast Zone): "with mana value equal to the number of charge counters on ~", the permanent with the ability as it is or as it last was.
       (a?.kind === 'countersOn' && a.of?.kind === 'this') ||
+      // CR 122.1, 202.3 (Dimension X Pizzasaur): "with mana value less than or equal to the number of counters among permanents you control": the total of the counters of every kind on the
+      // permanents a filter names, which names no target.
+      (a?.kind === 'aggregate' &&
+        a.stat === 'counters' &&
+        (a as { how?: string }).how === 'total' &&
+        (a as { chosen?: string }).chosen === undefined) ||
       // Arcane Endeavor (CR 706.3): "less than or equal to the other result", a result of the dice rolled earlier in the resolution (the castFree check reads the roll before it).
       (limitKey === 'manaValueAtMost' &&
         (a?.kind === 'dieResult' || a?.kind === 'otherDieResult')) ||
@@ -759,7 +768,7 @@ export function checkFilter(
       issue(
         out,
         `${path}.${limitKey}`,
-        'the limit is a number, the power of this or of the permanent that triggered the ability, the damage that triggered it, the X of this spell, the mana value of the spell that triggered it, the counters on the permanent that triggered it, the counters on this permanent or a result of a die',
+        'the limit is a number, the power of this or of the permanent that triggered the ability, the damage that triggered it, the X of this spell, the mana value of the spell that triggered it, the counters on the permanent that triggered it, the counters on this permanent, the counters among a group of permanents or a result of a die',
       );
     }
     // CR 107.3a: "each nonland permanent with mana value X or less" reads the X announced for the spell or ability that has the selector.
@@ -829,6 +838,13 @@ export function checkFilter(
     issue(
       out,
       `${path}.putFromBattlefieldThisTurn`,
+      "only a card in a graveyard was put there: the filter's zone is 'graveyard'",
+    );
+  }
+  if (f.putIntoGraveyardThisTurn === true && f.zone !== 'graveyard') {
+    issue(
+      out,
+      `${path}.putIntoGraveyardThisTurn`,
       "only a card in a graveyard was put there: the filter's zone is 'graveyard'",
     );
   }
@@ -988,6 +1004,9 @@ export function checkFilter(
         `${path}.abilitySource`,
         'the source of an ability is a permanent on the battlefield: no zone or stackKind',
       );
+    }
+    if (f.abilitySource.anyZone === true && f.abilitySource.zone !== undefined) {
+      issue(out, `${path}.abilitySource`, 'anyZone names no zone: the source is read where it is');
     }
     checkFilter(f.abilitySource, `${path}.abilitySource`, out);
   }
@@ -1288,6 +1307,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.controllerDealtDamageBySource !== undefined ||
   f.controllerDealtCombatDamageByAtLeast !== undefined ||
   f.putFromBattlefieldThisTurn !== undefined ||
+  f.putIntoGraveyardThisTurn !== undefined ||
   f.discardedOrFromLibraryThisTurn !== undefined ||
   f.putFromLibraryThisTurn !== undefined ||
   f.enteredThisTurn !== undefined ||
@@ -1343,6 +1363,7 @@ const READS_NO_OBJECT: ReadonlySet<string> = new Set([
   'triggerSpellX',
   'triggerCycleX',
   'triggerAttackerCount',
+  'blockersOfTriggerSubject',
   'triggerDamagedPlayerCount',
   'cardTypesAmongTriggerCards',
   'dieResult',
@@ -1825,6 +1846,22 @@ export function declareTargets(
         issue(out, `${p}.min`, '"up to one for each opponent" has no minimum');
       }
     }
+    if (spec.opponentsWithPoisonAtLeast !== undefined) {
+      // CR 122.1 (Geth's Summons): only the opponents with at least this many poison counters as the targets are chosen.
+      if (spec.onePerOpponent !== true) {
+        issue(out, `${p}.opponentsWithPoisonAtLeast`, 'it goes with onePerOpponent');
+      }
+      if (
+        !Number.isInteger(spec.opponentsWithPoisonAtLeast) ||
+        spec.opponentsWithPoisonAtLeast < 1
+      ) {
+        issue(
+          out,
+          `${p}.opponentsWithPoisonAtLeast`,
+          'opponentsWithPoisonAtLeast is a whole number of 1 or more',
+        );
+      }
+    }
     if (spec.totalPowerAtMost !== undefined) {
       // Reunion of the House (CR 115.1, 208.1): "any number of target creature cards with total power 10 or less".
       if (!Number.isInteger(spec.totalPowerAtMost) || spec.totalPowerAtMost < 0) {
@@ -2131,7 +2168,7 @@ export function checkRef(
         issue(
           out,
           path,
-          "'triggerSources' needs a triggered ability of a combatDamageBatch or becomesBlockedBy trigger",
+          "'triggerSources' needs a triggered ability of a combatDamageBatch, becomesBlockedBy or blocks (blocksCreature) trigger",
         );
       }
       break;
@@ -2342,6 +2379,7 @@ export function selectsSeveralPlayers(sel: PlayerSelector | undefined): boolean 
     case 'combatDamagedByNamed':
     case 'lostLifeThisTurn':
     case 'playersWithTurnCount':
+    case 'playersWithPoison':
     case 'lifeBelowHalfStarting':
     case 'combatDamagedThisTurn':
     case 'discardedThisWay':
@@ -2511,6 +2549,19 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
       }
       if (sel.what !== 'cardsDrawn' && sel.what !== 'landsEntered') {
         issue(out, `${path}.what`, "'playersWithTurnCount' counts 'cardsDrawn' or 'landsEntered'");
+      }
+      if (!Number.isInteger(sel.atLeast) || sel.atLeast < 1) {
+        issue(out, `${path}.atLeast`, 'atLeast is a whole number of 1 or more');
+      }
+      break;
+    case 'playersWithPoison':
+      // CR 122.1: the players of a group (every player or every opponent) with at least a whole number of poison counters.
+      if (kindOf(sel.of) !== 'eachPlayer' && kindOf(sel.of) !== 'eachOpponent') {
+        issue(
+          out,
+          `${path}.of`,
+          "'playersWithPoison' reads the group 'eachPlayer' or 'eachOpponent'",
+        );
       }
       if (!Number.isInteger(sel.atLeast) || sel.atLeast < 1) {
         issue(out, `${path}.atLeast`, 'atLeast is a whole number of 1 or more');
@@ -2739,6 +2790,7 @@ export const PLAYER_ONLY = [
   'combatDamagedByNamed',
   'lostLifeThisTurn',
   'playersWithTurnCount',
+  'playersWithPoison',
   'lifeBelowHalfStarting',
   'combatDamagedThisTurn',
   'discardedThisWay',
@@ -2803,6 +2855,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   sacrificedOwn: 'a sacrifice effect',
   destroyed: 'a destroy effect',
   destroyedOwnNontoken: 'a destroy effect',
+  destroyedOwnCreatures: 'a destroy effect',
   destroyedNontokenCreatures: 'a destroy effect',
   destroyedNonartifactCreatures: 'a destroy effect',
   destroyedValue: 'a destroy effect',
@@ -2827,6 +2880,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   discardedMost: 'a discard effect',
   discardedGreatest: 'a discard effect',
   damageDealt: 'a dealDamage effect',
+  objectsDamaged: 'a dealDamage effect',
   excessDamageDealt: 'a dealDamage effect',
   countersRemoved: 'a removeAllCounters, removeChosenCounters or removeCounters effect',
   searched: 'a search effect',
@@ -2853,6 +2907,7 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
     return [
       'destroyed',
       'destroyedOwnNontoken',
+      'destroyedOwnCreatures',
       'destroyedNontokenCreatures',
       'destroyedNonartifactCreatures',
       'destroyedValue',
@@ -2886,7 +2941,7 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
       'landCardsToGraveyard',
     ];
   if (e?.kind === 'mill') return ['milledValue', 'milledCreature', 'milledLand'];
-  if (e?.kind === 'dealDamage') return ['damageDealt', 'excessDamageDealt'];
+  if (e?.kind === 'dealDamage') return ['damageDealt', 'excessDamageDealt', 'objectsDamaged'];
   // Federation Fleet group D (CR 122.6, 608.2c): "If you put two or more +1/+1 counters on creatures this way".
   if (e?.kind === 'addCounters') return ['countersPut'];
   // "You may reveal the top card of your library. Draw a card if it's an artifact card": what the effect done for a card of the kind produced.
@@ -3009,6 +3064,7 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'commanderManaValue':
     case 'commanderCasts':
     case 'partySize':
+    case 'opponentsPoisonCounters':
     case 'cardTypesAmong':
     case 'differentManaValuesAmong':
     case 'differentNamesAmong':
@@ -3030,6 +3086,7 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'lifeGainedOrLostThisTurn':
     case 'enteredThisTurn':
     case 'diedThisTurn':
+    case 'timesSquadPaid':
       checkAmount(a, path, NO_SCOPE, out);
       break;
     case 'countersOn':
@@ -3612,6 +3669,9 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
     case 'energyCounters':
       // CR 107.14, 122.1 (Razorfield Ripper): the controller's own energy counters now, as `experienceCounters` is.
       break;
+    case 'cardsDiscardedThisTurn':
+      // CR 701.9a (Living Laser): the controller's own count this turn; valid wherever an amount of an effect is (statics refuse it in `checkStateAmount`).
+      break;
     case 'cardsDrawnThisTurn':
       // D-450 (CR 121.1): the controller's own count this turn; valid wherever an amount of an effect is (statics refuse it in `checkStateAmount`).
       break;
@@ -3769,6 +3829,7 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       }
       break;
     case 'opponentCount':
+    case 'opponentsPoisonCounters':
     case 'opponentsAttackedThisCombat':
     case 'creaturesAttackedThisTurn':
     case 'opponentsAttackedThisTurn':
@@ -3786,6 +3847,9 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       break;
     case 'timesKicked':
       // D-110: the card must have a kicker or multikicker (`checkCastFace`).
+      break;
+    case 'timesSquadPaid':
+      // CR 702.157a: the count of the squad cost of the source, 0 when it has none.
       break;
     case 'manaSpent':
       // D-183: the spell that is the source of "When you cast this spell" paid for itself; nothing else has mana spent to cast it to read.
@@ -3927,6 +3991,16 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
           out,
           path,
           "'triggerAttackerCount' needs a triggered ability whose trigger is a batch of attackers",
+        );
+      }
+      break;
+    case 'blockersOfTriggerSubject':
+      // CR 509.1h (She-Hulk, Wallbreaker): the creatures blocking the attacker the trigger is about.
+      if (scope.blockedTriggerSubject !== true) {
+        issue(
+          out,
+          path,
+          "'blockersOfTriggerSubject' needs a triggered ability whose trigger is an attacking creature becoming blocked",
         );
       }
       break;
@@ -4104,6 +4178,20 @@ export function checkPtAmount(
     }
     if (!isOneOf(a.stat, ['power', 'toughness'])) {
       issue(out, `${path}.stat`, `unknown stat ${JSON.stringify(a.stat)}`);
+    }
+    return;
+  }
+  // CR 122.1 (Phyresis Outbreak): the poison of the controller of what the effect affects: only a `modifyPt` effect reads it, as `affected`.
+  if (a?.kind === 'affectedControllerPoison') {
+    if (!allowAffected) {
+      issue(
+        out,
+        path,
+        `${label} cannot read the poison counters of the controller of what it affects: only a modifyPt effect can`,
+      );
+    }
+    if (a.factor !== undefined && (!Number.isSafeInteger(a.factor) || a.factor === 0)) {
+      issue(out, `${path}.factor`, 'factor is a whole number other than 0');
     }
     return;
   }
@@ -4286,6 +4374,17 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
     }
     return;
   }
+  // CR 122.1, 102.2 (Mycosynth Fiend): "for each poison counter your opponents have": plain (+N/+N) only.
+  if (amount?.kind === 'opponentsPoisonCounters') {
+    if (!plain) {
+      issue(out, path, 'a characteristic-defining ability counts objects, not poison counters');
+    }
+    const factor = (a as { factor?: unknown }).factor;
+    if (factor !== undefined && (!Number.isSafeInteger(factor) || factor === 0)) {
+      issue(out, `${path}.factor`, 'factor is a whole number other than 0');
+    }
+    return;
+  }
   // CR 104.3, 800.4a (Rampant Frogantua): "for each player who has lost the game": plain (+N/+N) only.
   if (amount?.kind === 'playersLost') {
     if (!plain) {
@@ -4342,6 +4441,17 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
     }
     return;
   }
+  // CR 105.2 (Knight of New Alara): "for each of its colors": plain (+N/+N) only, read for the creature each effect affects.
+  if (amount?.kind === 'colorsOfAffected') {
+    if (!plain) {
+      issue(
+        out,
+        path,
+        'a characteristic-defining ability counts objects, not colors of the object',
+      );
+    }
+    return;
+  }
   // D-179: "for each color among permanents you control": plain (+N/+N) only, as it is not a count of objects a characteristic-defining ability sets.
   if (amount?.kind === 'colorsAmong') {
     if (!plain) {
@@ -4389,6 +4499,17 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
         out,
         path,
         'a party size is the amount of a characteristic-defining ability, not a plain static power/toughness modifier',
+      );
+    }
+    return;
+  }
+  // CR 604.3 (Bell Borca, Spectral Sergeant): "equal to the greatest number noted for it this turn": a characteristic-defining ability only.
+  if (amount?.kind === 'greatestNoted') {
+    if (plain) {
+      issue(
+        out,
+        path,
+        'a noted number is the amount of a characteristic-defining ability, not a plain static power/toughness modifier',
       );
     }
     return;
@@ -5233,6 +5354,7 @@ export function checkCondition(
         issue(out, `${path}.level`, 'a class level is a whole number from 1');
       }
       break;
+    case 'playerAttackedYouLastTurn':
     case 'cardLeftYourGraveyard':
     case 'descendedThisTurn':
     case 'playedLandThisTurn':
@@ -5261,6 +5383,8 @@ export function checkCondition(
       // Issue 144: no parameters but `first` (Tifa, Martial Artist).
       if (c.first !== undefined && c.first !== true)
         issue(out, `${path}.first`, 'first is true or absent');
+      if (c.anyTurn !== undefined && c.anyTurn !== true)
+        issue(out, `${path}.anyTurn`, 'anyTurn is true or absent');
       break;
     case 'controlsGreatest':
       // D-139: the permanent with the greatest stat among those the filter matches; whose they are is the condition's business.
@@ -5297,6 +5421,7 @@ export function checkCondition(
         );
       }
       break;
+    case 'attackedPlayerPoisoned':
     case 'attackedHasMoreLifeThanOtherOpponent':
       // D-648: no parameters; where it may stand (the intervening "if" of a playerAttacksOpponent trigger) is checked with the trigger (validate.ts).
       break;
@@ -5548,6 +5673,7 @@ export function checkCondition(
       }
       break;
     case 'triggerPlayerTurn':
+    case 'triggerPlayerAttackedYouLastTurn':
       // Where it may stand (an intervening "if" of a trigger whose event is about a player) is checked with the trigger (validate.ts).
       break;
     case 'triggerPlayerStat':
@@ -5670,8 +5796,11 @@ export function checkCondition(
       break;
     case 'lifeBelowHalfStarting':
       // CR 119.1, 903.7: "an opponent's life total is less than half their starting life total".
-      if (c.player !== undefined && c.player !== 'opponent') {
-        issue(out, `${path}.player`, 'player must be opponent when present');
+      if (c.player !== undefined && c.player !== 'opponent' && c.player !== 'any') {
+        issue(out, `${path}.player`, 'player must be opponent or any when present');
+      }
+      if (c.orEqual !== undefined && c.orEqual !== true) {
+        issue(out, `${path}.orEqual`, 'orEqual, when given, must be true');
       }
       break;
     case 'lifeGainedAndLostThisTurn':
@@ -5712,6 +5841,10 @@ export function checkCondition(
         if (c.ofTypes !== undefined) {
           issue(out, `${path}.notOfTypes`, 'ofTypes and notOfTypes are not read together');
         }
+      }
+      // CR 102.2 (Captain Mar-Vell): "an opponent has cast a spell this turn".
+      if (c.opponent !== undefined && c.opponent !== true) {
+        issue(out, `${path}.opponent`, 'opponent must be true when present');
       }
       break;
     case 'loyaltyAbilityActivatedThisTurn':
@@ -5773,6 +5906,9 @@ export function checkCondition(
       break;
     case 'thisAttackedThisTurn':
       // CR 702.142a (Boast): no parameters; the permanent the ability belongs to.
+      break;
+    case 'thisDiscardedThisTurn':
+      // CR 702.187b (Mayhem): no parameters; the card the ability belongs to.
       break;
     case 'thisInYourGraveyard':
       // D-271, CR 113.6b: no parameters; where it may stand is checked with the trigger (validate.ts).
@@ -6026,6 +6162,7 @@ const TOKEN_PRESET_NAMES: readonly TokenPreset[] = [
   'Royal Role',
   'Sorcerer Role',
   'Junk',
+  'Mutagen',
   'Blood',
   'Powerstone',
 ];
@@ -7366,6 +7503,8 @@ export const MAY_EFFECT_KINDS = [
   'transform',
   // Workshop Elders (CR 608.2c, 613.1d): "you may have target noncreature artifact you control become a 0/0 artifact creature. If you do, put four +1/+1 counters on it.": a permanent that became it is something done.
   'setTypes',
+  // Superior Foes of Spider-Man (CR 701.13, 608.2c): "you may exile the top card of your library. If you do, you may play that card until ...": a card really exiled is something done (`performed`).
+  'exileTop',
   // Multiple Choice (CR 608.2d, 102.1): "you may choose a player. They return a creature they control ...": the player is what "they" reads; no "if you do" is read after it (it counts nothing done).
   'choosePlayer',
 ];
@@ -7743,8 +7882,10 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
  * What a delayed cast trigger may do (CR 603.7c: nothing of the spell or ability that created it is left to name, so it does something to the spell that was cast, or something
  * only the controller does): copy the spell that was cast (D-336), or draw cards and gain life, alone or in a sequence (Quandrix Unlimited group E, Brass Infiniscope).
  */
-function isDelayedCastBody(e: Effect | undefined): boolean {
+function isDelayedCastBody(e: Effect | undefined, targeted = false): boolean {
   if (e === undefined || e === null) return false;
+  // CR 603.3d, 122.1 (Showdown of the Skalds): counters on the object a target of the delayed ability itself names.
+  if (e.kind === 'addCounters') return targeted && kindOf(e.objects) === 'target';
   if (e.kind === 'copySpell') return kindOf(e.spell) === 'triggerSubject';
   // CR 614.1c, 122.6 (Yuna, Grand Summoner): the spell that was cast enters with counters.
   if (e.kind === 'spellEntersWithCounters') return true;
@@ -7758,7 +7899,11 @@ function isDelayedCastBody(e: Effect | undefined): boolean {
     return e.token?.kind === 'copyOf' && kindOf(e.token.object) === 'chosen';
   }
   if (e.kind === 'sequence') {
-    return Array.isArray(e.effects) && e.effects.length > 0 && e.effects.every(isDelayedCastBody);
+    return (
+      Array.isArray(e.effects) &&
+      e.effects.length > 0 &&
+      e.effects.every((x) => isDelayedCastBody(x, targeted))
+    );
   }
   return false;
 }
@@ -7784,11 +7929,12 @@ export function checkDelayedCast(
   if (e.repeat !== undefined && e.repeat !== true) {
     issue(out, `${path}.repeat`, 'repeat must be true when present');
   }
-  if (!isDelayedCastBody(e.effect)) {
+  const own = (e.targets ?? []).length > 0;
+  if (!isDelayedCastBody(e.effect, own)) {
     issue(
       out,
       `${path}.effect`,
-      'a delayed cast trigger copies the spell that was cast or gives it sunburst, copies a permanent it chooses, or its controller draws cards and gains life',
+      'a delayed cast trigger copies the spell that was cast or gives it sunburst, copies a permanent it chooses, puts counters on a target of its own, or its controller draws cards and gains life',
     );
     return;
   }
@@ -7797,7 +7943,8 @@ export function checkDelayedCast(
     `${path}.effect`,
     {
       owner: 'ability',
-      targets: new Map(),
+      // CR 603.3d (Showdown of the Skalds): the targets of the delayed ability itself, chosen as it goes on the stack.
+      targets: declareTargets(e.targets, `${path}.targets`, out),
       xAllowed: false,
       triggerSubject: 'stack',
       triggerPlayer: true,
@@ -8501,7 +8648,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (
         kindOf(e.objects) !== 'each' &&
         kindOf(e.objects) !== 'target' &&
-        kindOf(e.objects) !== 'chosen'
+        kindOf(e.objects) !== 'chosen' &&
+        !(e.attackingOtherOpponents === true && kindOf(e.objects) === 'this')
       ) {
         issue(
           out,
@@ -8513,6 +8661,25 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       if (e.tapped !== undefined && e.tapped !== true) {
         issue(out, `${path}.tapped`, 'tapped must be true when present');
+      }
+      if (
+        e.removeSupertypes !== undefined &&
+        (!Array.isArray(e.removeSupertypes) || e.removeSupertypes.length === 0)
+      ) {
+        issue(out, `${path}.removeSupertypes`, 'removeSupertypes must be a non-empty list');
+      }
+      if (e.attackingOtherOpponents !== undefined) {
+        if (
+          e.attackingOtherOpponents !== true ||
+          e.tapped !== true ||
+          kindOf(e.objects) !== 'this'
+        ) {
+          issue(
+            out,
+            `${path}.attackingOtherOpponents`,
+            'attackingOtherOpponents is true, with tapped, and copies this permanent',
+          );
+        }
       }
       if (e.abilities !== undefined) {
         if (!Array.isArray(e.abilities))
@@ -8913,6 +9080,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     }
     case 'grantPlayerProtectionFromChosenPlayer':
+    case 'grantPlayerProtectionFromChosenColor':
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
       if (e.duration !== 'untilEndOfTurn') {
         issue(out, `${path}.duration`, 'this player protection lasts until end of turn');
@@ -9360,6 +9528,16 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         scope.thisWay?.includes('exiledCreatures') === true,
         scope.graveyardCardTrigger === true,
       );
+      // Foe-Razer Regent (CR 603.7c): the permanent the trigger is about exists only in an ability with such a subject.
+      if (e.effect?.kind === 'addCounters' && kindOf(e.effect.objects) === 'triggerSubject') {
+        checkSubjectRef(
+          e.effect.objects as ObjectRef,
+          'permanent',
+          `${path}.effect.objects`,
+          scope,
+          out,
+        );
+      }
       // Depthshaker Titan (CR 603.7c): the delayed sacrifice of the targets of the ability names a target slot the ability declares.
       if (
         (e.effect?.kind === 'sacrifice' || e.effect?.kind === 'phaseOut') &&
@@ -9399,11 +9577,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       checkLibraryFilter(e.filter, `${path}.filter`, out, scope);
       // Venture Forth (CR 701.13, 401.4): the card found goes onto the battlefield, the rest to the bottom of the library; the library is the controller's own.
       if (e.outcome !== undefined) {
-        if (e.outcome.found !== 'battlefield' || e.outcome.rest !== 'bottomRandom') {
+        const battlefield = e.outcome.found === 'battlefield' && e.outcome.rest === 'bottomRandom';
+        // Illuna, Apex of Wishes: the card found goes onto the battlefield or into the hand of the controller's choice, the rest stays exiled.
+        const either = e.outcome.found === 'battlefieldOrHand' && e.outcome.rest === 'exile';
+        if (!battlefield && !either) {
           issue(
             out,
             `${path}.outcome`,
-            'then puts the card found onto the battlefield and the rest on the bottom in a random order',
+            'then puts the card found onto the battlefield and the rest on the bottom in a random order, or the card found onto the battlefield or into the hand and the rest stays exiled',
           );
         }
         if (kindOf(e.players) !== 'you') {
@@ -9413,6 +9594,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             'outcome is for the controller of the effect: players is you',
           );
         }
+      }
+      // Kang Prime (CR 701.13, 608.2c): only the card found is "that card"; the others stay exiled, so it cannot also send them to the library.
+      if (
+        e.onlyFound !== undefined &&
+        (e.onlyFound !== true || e.outcome !== undefined || e.restToBottom !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.onlyFound`,
+          'onlyFound is true and does not go with outcome or restToBottom',
+        );
       }
       break;
     case 'opponentChoosesCard':
@@ -9542,6 +9734,25 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       );
       break;
     }
+    case 'delayedBlocksTurn': {
+      // CR 603.7c, 509.1g (Noxious Assault): the blockers are named by a filter of the battlefield, relative to the controller; what the ability does may name the creature that
+      // blocked (`triggerSubject`) and no target.
+      checkFilter(e.filter, `${path}.filter`, out);
+      if (e.filter?.zone !== undefined) {
+        issue(
+          out,
+          `${path}.filter`,
+          'the creatures that block are read as they are on the battlefield: no zone',
+        );
+      }
+      checkEffect(
+        e.effect,
+        `${path}.effect`,
+        { ...scope, targets: new Map(), triggerSubject: 'permanent' },
+        out,
+      );
+      break;
+    }
     case 'delayedEntersTurn': {
       // CR 603.7c, 603.6a (Theoretical Duplication): the permanents that enter are named by a filter of the battlefield, relative to the controller; what the ability does may
       // name the permanent that entered (`triggerSubject`) and no target.
@@ -9580,7 +9791,24 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'delayedDies':
       // CR 603.7, 603.10a (Together Forever): the permanents are named as the effect resolves; what the delayed ability does reads the card each one became.
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);
-      if (
+      if (e.targets !== undefined) {
+        // Heroic Sacrifice (CR 603.7, 603.3d): a delayed ability with targets of its own, chosen as it goes on the stack, whose effect reads the permanent that died as `triggerSubject`.
+        const own = declareTargets(e.targets, `${path}.targets`, out);
+        checkEffect(
+          e.effect,
+          `${path}.effect`,
+          {
+            owner: 'ability',
+            targets: own,
+            xAllowed: false,
+            triggerSubject: 'permanent',
+            checkAbility: scope.checkAbility,
+            checkContinuous: scope.checkContinuous,
+            checkEffectExt: scope.checkEffectExt,
+          },
+          out,
+        );
+      } else if (
         e.effect?.kind !== 'moveToZone' ||
         e.effect.to !== 'hand' ||
         kindOf(e.effect.objects) !== 'triggerCard'
@@ -9588,13 +9816,25 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(
           out,
           `${path}.effect`,
-          "a delayedDies returns the card the permanent became to its owner's hand: a moveToZone of 'triggerCard' to 'hand'",
+          "a delayedDies without targets returns the card the permanent became to its owner's hand: a moveToZone of 'triggerCard' to 'hand'",
         );
       }
       break;
     case 'delayedCombatDamage':
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);
-      checkEffect(e.effect, `${path}.effect`, { ...scope, targets: new Map() }, out);
+      // The delayed ability triggers when the permanent deals combat damage: its `triggerSubject` is that permanent (the one the effect says "it" of).
+      // CR 510.2 (Hunter's Insight): with `to` `playerOrPlaneswalker` the ability reads the combat damage it triggered for ("draw that many cards", `triggerDamage`).
+      checkEffect(
+        e.effect,
+        `${path}.effect`,
+        {
+          ...scope,
+          targets: new Map(),
+          triggerSubject: 'permanent',
+          ...(e.to === 'playerOrPlaneswalker' ? { triggerDamage: true } : {}),
+        },
+        out,
+      );
       break;
     case 'delayedCast':
       checkDelayedCast(e, path, scope, out);
@@ -10156,10 +10396,20 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           issue(out, `${path}.objects`, "'triggerCard' needs a trigger about a permanent");
         }
       } else if (kindOf(e.objects) === 'triggerSubject') {
-        // D-206 (CR 701.9a): "Whenever you discard a card, you may exile that card from your graveyard": the card the trigger is about.
-        checkSubjectRef(e.objects as ObjectRef, 'permanent', `${path}.objects`, scope, out);
+        // D-206 (CR 701.9a): "Whenever you discard a card, you may exile that card from your graveyard": the card the trigger is about. Lady Loki (CR 601.2i, 406.1): "whenever you cast
+        // your first instant, sorcery, or Villain spell each turn, exile it": the spell the trigger is about, which is on the stack.
+        checkSubjectRef(
+          e.objects as ObjectRef,
+          scope.triggerSubject === 'stack' ? 'stack' : 'permanent',
+          `${path}.objects`,
+          scope,
+          out,
+        );
       } else {
         checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      }
+      if (e.alsoMoved !== undefined && e.alsoMoved !== true) {
+        issue(out, `${path}.alsoMoved`, 'alsoMoved must be true when present');
       }
       // D-139, CR 607.2a: "exiled with this creature": only an ability of a permanent remembers what it exiles.
       if (e.linked !== undefined) {
@@ -10263,7 +10513,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (kindOf(e.objects) === 'choose') {
         checkChooseUntap(e.objects as ChooseSelector, `${path}.objects`, scope, out);
       } else {
-        checkObjectSelector(e.objects as ObjectSelector, `${path}.objects`, scope, out);
+        // CR 701.26a (Captain America, Living Legend: "untap it") and Tiller Engine (CR 603.2): the permanent a trigger is about, besides a selector.
+        checkAffectedObjects(e.objects as ObjectSelector, `${path}.objects`, scope, out);
       }
       break;
     case 'removeAllPlayerCounters':
@@ -10328,7 +10579,6 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         checkObjectSelector(e.objects, `${path}.objects`, scope, out);
       }
       break;
-    case 'connive':
     case 'turnFaceDown':
     case 'reselectAttack':
     case 'transform':
@@ -10583,6 +10833,15 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           }
           if (w?.ifType !== undefined && !isOneOf(w.ifType, ['creature', 'planeswalker'])) {
             issue(out, `${at}.ifType`, 'ifType is creature or planeswalker');
+          }
+          // Heroic Return (CR 205.3m): "If a Hero enters this way": a creature type, in place of a card type.
+          if (w?.ifSubtype !== undefined) {
+            if (typeof w.ifSubtype !== 'string' || w.ifSubtype === '') {
+              issue(out, `${at}.ifSubtype`, 'ifSubtype is a creature type');
+            }
+            if (w.ifType !== undefined) {
+              issue(out, `${at}.ifSubtype`, 'ifSubtype does not go with ifType');
+            }
           }
           // Gilraen (CR 122.6): more kinds of counter it enters with, each named once and not the first kind.
           const names = [w?.counter, ...(w?.also ?? []).map((a) => a?.counter)];
@@ -11190,7 +11449,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         e.take?.any !== undefined &&
         (e.take.any !== true ||
           e.revealAll !== true ||
-          e.take.to !== 'battlefield' ||
+          (e.take.to !== 'battlefield' && e.take.to !== 'hand') ||
           e.take.max !== 1 ||
           e.take.all !== undefined ||
           e.take.min !== undefined ||
@@ -11201,8 +11460,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(
           out,
           `${path}.take.any`,
-          'any is true, and only for a reveal of the top (revealAll) whose cards go onto the battlefield, with max 1 and no all, min, totalManaValue, hidden or elseAnyToHand',
+          'any is true, and only for a reveal of the top (revealAll) whose cards go onto the battlefield or into the hand, with max 1 and no all, min, totalManaValue, hidden or elseAnyToHand',
         );
+      }
+      // Dihada (CR 608.2c): `moved` names the cards put into the graveyard, so there is a rest and it goes there.
+      if (e.movedIsRest !== undefined && (e.movedIsRest !== true || e.rest !== 'graveyard')) {
+        issue(out, `${path}.movedIsRest`, 'movedIsRest is true, and only with rest graveyard');
       }
       // Bounty of Skemfar (CR 701.20, 608.2d): "up to one land card ... onto the battlefield tapped and up to one Elf card ... into your hand": a second take of the revealed cards.
       if (e.take?.alsoHand !== undefined) {
@@ -11274,6 +11537,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.times !== undefined && !(Number.isSafeInteger(e.times) && e.times >= 2)) {
         issue(out, `${path}.times`, 'times is a whole number of 2 or more when present');
       }
+      if (e.mandatory !== undefined && e.mandatory !== true) {
+        issue(out, `${path}.mandatory`, 'mandatory is true when present');
+      }
       // Blue Mage's Cane (CR 118.9, 601.2f): "by paying {3} rather than paying its mana cost": mana only, at least one symbol.
       if (e.cost !== undefined) {
         const costs = e.cost as readonly { kind?: unknown; symbols?: unknown }[];
@@ -11314,11 +11580,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       // Rod of Absorption (CR 608.2g, 202.3): "with total mana value X or less": any number of the cards exiled with this permanent.
       if (e.totalManaValueAtMost !== undefined) {
-        if (e.max !== 'any' || kindOf(e.objects) !== 'linkedExile') {
+        if (
+          e.max !== 'any' ||
+          (kindOf(e.objects) !== 'linkedExile' && kindOf(e.objects) !== 'moved')
+        ) {
           issue(
             out,
             `${path}.totalManaValueAtMost`,
-            "a total mana value limits any number of spells cast from the cards exiled with this permanent ('linkedExile', max 'any')",
+            "a total mana value limits any number of spells cast from the cards exiled with this permanent ('linkedExile') or the cards an effect before moved ('moved'), max 'any'",
           );
         }
         checkAmount(e.totalManaValueAtMost, `${path}.totalManaValueAtMost`, scope, out);
@@ -12377,14 +12646,44 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.duration !== 'untilEndOfTurn') {
         issue(out, `${path}.duration`, "a redirection effect lasts 'untilEndOfTurn' (CR 514.2)");
       }
-      if (kindOf(e.to) !== 'chosen') {
+      if (kindOf(e.to) !== 'chosen' && kindOf(e.to) !== 'target') {
         issue(
           out,
           `${path}.to`,
-          "the permanent the damage is redirected to is a 'chosen' reference",
+          "the permanent the damage is redirected to is a 'chosen' or a 'target' reference",
         );
       } else {
         checkRef(e.to, 'object', `${path}.to`, scope, out);
+      }
+      // Heroic Sacrifice (CR 614.9): "you and creatures you control": the permanents covered besides the player, the controller's own, read as the damage would be dealt.
+      if (e.permanents !== undefined) {
+        checkFilter(e.permanents, `${path}.permanents`, out);
+        if (e.permanents.controller !== 'you') {
+          issue(
+            out,
+            `${path}.permanents.controller`,
+            'the permanents a redirection covers are the controller\'s own: controller must be "you"',
+          );
+        }
+        if (
+          filterSome(
+            e.permanents,
+            (f) =>
+              f.zone !== undefined ||
+              f.owner !== undefined ||
+              f.stackKind !== undefined ||
+              f.manaValueX !== undefined ||
+              f.powerX !== undefined ||
+              f.enteredThisTurn !== undefined ||
+              f.dealtDamageThisTurn !== undefined,
+          )
+        ) {
+          issue(
+            out,
+            `${path}.permanents`,
+            'the recipients are permanents on the battlefield: no zone, owner, stackKind, X or "this turn" reading',
+          );
+        }
       }
       break;
     case 'doubleTokens':
@@ -12600,6 +12899,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       checkRef(e.object, 'object', `${path}.object`, scope, out);
       if (e.other !== undefined && e.other !== true)
         issue(out, `${path}.other`, 'other is true when present');
+      break;
+    case 'attachToPlayer':
+      // CR 701.3, 303.4m (Archnemesis): the Aura is named by reference ("this"), the player by a selector ("that player").
+      checkRef(e.object, 'object', `${path}.object`, scope, out);
+      checkPlayerSelector(e.player, `${path}.player`, scope, out);
       break;
     case 'unattach':
       // CR 701.3d: the permanent to unattach is named by reference ("this").
@@ -12837,7 +13141,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         false,
         false,
         false,
-        false,
+        // CR 107.3c, 603.3d, 603.12 (Glissa's Retriever): "up to X target cards ..., where X is the number of opponents who have three or more poison counters": read as the reflexive ability is created.
+        true,
         false,
         false,
         false,
@@ -13277,9 +13582,41 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.filter.zone`, 'the permanents are on the battlefield');
       }
       break;
+    case 'shuffleOwnedRevealPut':
+      // CR 701.24, 701.20a, 110.2a (Warp World): the players, and for each stage a filter of the cards revealed from a library.
+      checkPlayerSelector(e.players, `${path}.players`, scope, out);
+      if (!Array.isArray(e.stages) || e.stages.length === 0) {
+        issue(out, `${path}.stages`, 'a shuffleOwnedRevealPut has at least one stage');
+        break;
+      }
+      for (const [i, stage] of e.stages.entries()) {
+        checkFilter(stage, `${path}.stages[${i}]`, out);
+        if (
+          filterSome(
+            stage,
+            (f) =>
+              f.zone !== undefined ||
+              f.controller !== undefined ||
+              f.owner !== undefined ||
+              f.stackKind !== undefined ||
+              f.other !== undefined ||
+              readsCombatOrSource(f),
+          )
+        ) {
+          issue(
+            out,
+            `${path}.stages[${i}]`,
+            'the cards are in a library: no zone, controller, owner, stackKind, other, or anything read from the game',
+          );
+        }
+      }
+      break;
     case 'chooseOnePerOpponentDestroy':
       // CR 608.2d (Ultimate Magic: Meteor): the permanents are a filter of the battlefield with no controller (each opponent's own permanents are the candidates for that opponent).
       checkFilter(e.filter, `${path}.filter`, out);
+      if (e.greatest !== undefined && !isOneOf(e.greatest, ['power', 'toughness', 'manaValue'])) {
+        issue(out, `${path}.greatest`, 'greatest is power, toughness or manaValue');
+      }
       if (e.filter?.zone !== undefined && e.filter.zone !== 'battlefield') {
         issue(out, `${path}.filter.zone`, 'the permanents are on the battlefield');
       }
@@ -13352,6 +13689,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'explore':
       // CR 701.44a (issue 81): the permanents named explore; they are a selector of permanents, or the permanent a trigger is about ("it explores").
+      checkAffectedObjects(e.objects, `${path}.objects`, scope, out);
+      break;
+    case 'connive':
+      // CR 701.50a: the permanents named connive; they are a selector of permanents, or the permanent a trigger is about ("it connives", Baron Strucker).
       checkAffectedObjects(e.objects, `${path}.objects`, scope, out);
       break;
     case 'scry':

@@ -52,6 +52,8 @@ export type PriorityOption =
       readonly object: ObjectId;
       readonly alternative?: CastAlternativeKind;
       readonly face?: number;
+      /** CR 702.102a (Fuse): the option that casts both halves of a split card with Fuse from the hand as one spell; it has no `face`. */
+      readonly fused?: true;
       /**
        * A card cast from the graveyard by `playFromGraveyardEachType` that has more than one permanent type still free (an artifact creature) has one option for each: the type the
        * spell is cast as, whose slot it uses. Absent for every other cast. An action that leaves it out lets the engine choose.
@@ -442,6 +444,11 @@ export interface DeclareBlockersDecision extends DecisionBase {
     readonly maxBlockers?: number;
     /** "Must be blocked if able" (D-206, CR 509.1c): a declaration that could block it and does not is refused. */
     readonly mustBeBlocked?: true;
+    /**
+     * "Must be blocked by exactly one creature if able" (CR 509.1c, Nacatl War-Pride): set with `mustBeBlocked` and `maxBlockers` 1 when one creature may block it (no menace), so a
+     * declaration obeys it with a single blocker. When a creature must be blocked by exactly one creature but cannot be (menace), none of the three is set.
+     */
+    readonly mustBeBlockedByExactlyOne?: true;
   }[];
   /** "No more than one creature can block each combat" (CR 509.1b, Silent Arbiter): the most creatures this declaration may block with (the limit less those already declared). Absent with no limit. */
   readonly maxBlockers?: number;
@@ -1030,6 +1037,9 @@ export interface ChooseOptionDecision extends DecisionBase {
     | 'replacement'
     | 'vote'
     | 'meldOrder'
+    // CR 702.140c (Mutate): the controller of a resolving mutating creature spell whose target is legal chooses whether it goes on top of the creature or under it: the options are
+    // `over` and `under`; `source` is the spell. The answer cannot be taken back.
+    | 'mutatePosition'
     | 'pile'
     | 'protectionColor'
     // CR 105.1, 608.2d (Oona, Queen of the Fae): "Choose a color" as an effect resolves: the options are `W`, `U`, `B`, `R`, `G`; the answer is kept for the rest of the resolution.
@@ -1125,14 +1135,14 @@ export interface ChooseOptionDecision extends DecisionBase {
   readonly assignFor?: ObjectId;
   readonly attackTargets?: readonly AttackTarget[];
   /**
-   * For purpose `'meldOrder'` (D-279, CR 712.21a, 712.21b): a melded permanent left the battlefield for a graveyard, a library or exile, and `seat`
-   * arranges its two cards: their owner for a graveyard or a library (CR 712.21a), the player who exiled the permanent for exile (CR 712.21b). `options` are the names of the two cards (the cards of `first` and `second`, in that order, which are
-   * the two new objects in `zone`) and the answer is a `chooseOption` of the one that goes on top of the graveyard or library, or, in exile, the one
-   * that is exiled last (the later timestamp). Asked as state-based actions are next checked; the order is not revealed (CR 712.21a). `source` is `first`.
+   * For purpose `'meldOrder'` (D-279, CR 712.21a, 712.21b, 730.3a, 730.3b): a melded or merged permanent left the battlefield for a graveyard, a library or exile, and `seat`
+   * arranges its cards: their owner for a graveyard or a library (CR 712.21a, 730.3a), the player who exiled the permanent for exile (CR 712.21b, 730.3b). `options` are the names of the
+   * cards of `objects` (the new objects in `zone` that are still to be placed, in that order) and the answer is a `chooseOption` of the one that goes next from the top of the graveyard or
+   * library, or, in exile, the one that is exiled last (the latest timestamp); with more than two cards it is asked again for the rest. Asked as state-based actions are next checked; the order
+   * is not revealed (CR 712.21a). `source` is the first of `objects`.
    */
   readonly meldOrder?: {
-    readonly first: ObjectId;
-    readonly second: ObjectId;
+    readonly objects: readonly ObjectId[];
     readonly zone: 'graveyard' | 'library' | 'exile';
   };
   /**
@@ -1374,7 +1384,13 @@ export interface EnergyReplacementQuestion {
  * instead", one row because their order among themselves changes nothing).
  */
 export interface DrawReplacementChoice {
-  readonly kind: 'dredge' | 'drawReveal' | 'drawSkip' | 'drawRedirect' | 'drawInstead';
+  readonly kind:
+    | 'dredge'
+    | 'drawReveal'
+    | 'drawSkip'
+    | 'drawRedirect'
+    | 'drawSplit'
+    | 'drawInstead';
   /** The key of the row: what the answer's plan names. */
   readonly option: string;
   readonly text: string;
@@ -1448,6 +1464,8 @@ export interface ChooseXDecision extends DecisionBase {
     | 'ability'
     | 'multikicker'
     | 'replicate'
+    // CR 702.157a: the number of times the squad cost is paid, asked after the replicate question.
+    | 'squad'
     | 'payAnyAmount'
     | 'drawUpTo'
     // "Choose a number between 0 and 10" (CR 608.2d): asked while a spell or ability resolves, from `min` to `max`, with no way back.
@@ -1472,7 +1490,7 @@ export interface ChooseXDecision extends DecisionBase {
     /** Counters removed for each point of X ("Remove X counters from an artifact or creature you control"); absent for none. */
     readonly removeCounters?: number;
   };
-  /** For `multikicker` and `replicate`: the cost paid each time. Absent for X. */
+  /** For `multikicker`, `replicate` and `squad`: the cost paid each time. Absent for X. */
   readonly cost?: readonly Cost[];
 }
 

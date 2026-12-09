@@ -51,6 +51,7 @@ import {
   TOKEN_COPY_EXCEPT_SET_TYPES,
 } from './copy-except-types';
 import { TOKEN_COPY_EXILED_CARD } from './copy-exiled-card';
+import { COPY_IT_NOT_LEGENDARY_TOKEN_RULES } from './copy-it-not-legendary';
 import { FAMILY_MATTERS_C_TOKEN_RULES } from './family-matters-c';
 import { GALADRIEL_G3_TOKEN_RULES } from './galadriel-g3';
 import { TOKEN_COPIES_X } from './prismari-g1';
@@ -112,6 +113,7 @@ const PREDEFINED = [
   'Royal Role',
   'Sorcerer Role',
   'Junk',
+  'Mutagen',
   'Blood',
   'Powerstone',
 ] as const;
@@ -186,6 +188,8 @@ export const TOKEN_PREDEFINED = defineRule<IrToken>({
     'a Sorcerer Role token',
     // CR 111.10t (Break Down).
     'a Junk token',
+    // Teenage Mutant Ninja Turtles (Raphael, the Muscle; Splinter, the Mentor): a Mutagen token.
+    'a Mutagen token',
     // CR 111.10 (Moonstone Eulogist): a Blood token.
     'a Blood token',
     // Wreck Hunter (CR 111.10): a Powerstone token, created tapped.
@@ -429,6 +433,29 @@ export function customToken(count: Parser<IrAmount>, pluralOnly = false): Parser
           ),
           null,
         ),
+        // CR 508.4 (Brimaz): "that's attacking", untapped (not "attacking that opponent"/"that player", which name whom). CR 506.3e, 509.1g (Brimaz): "that's blocking that creature".
+        optional(
+          quiet(
+            map(
+              choice(
+                map(
+                  pattern(
+                    /\s+that['’]s attacking(?![\p{L}\p{N}'’])(?! that (?:opponent|player)(?![\p{L}\p{N}]))(?!\s+(?:a|and|or)(?![\p{L}\p{N}]))/iu,
+                  ),
+                  () => 'attacking' as const,
+                ),
+                map(
+                  pattern(
+                    /\s+that['’]s blocking that creature(?![\p{L}\p{N}'’])(?!\s+(?:a|and|or)(?![\p{L}\p{N}]))/iu,
+                  ),
+                  () => 'blocking' as const,
+                ),
+              ),
+              (kind) => kind,
+            ),
+          ),
+          null,
+        ),
         // CR 111.4 (Murmuration): the name after the keywords, "a 1/2 blue Bird creature token with flying named Storm Crow"; read only after keywords and with no name before them.
         optional(
           quiet(
@@ -440,7 +467,7 @@ export function customToken(count: Parser<IrAmount>, pluralOnly = false): Parser
           null,
         ),
       ),
-      ([amount, , , pt, , , , , plural, named, withs, , , namedAfter]) =>
+      ([amount, , , pt, , , , , plural, named, withs, , , , namedAfter]) =>
         ((amount.kind !== 'x' && amount.kind !== 'half' && !pluralOnly) || plural) &&
         ((pt[1] === 'X' && pt[2] === 'X') || (pt[1] !== 'X' && pt[2] !== 'X')) &&
         (namedAfter === null ||
@@ -460,9 +487,12 @@ export function customToken(count: Parser<IrAmount>, pluralOnly = false): Parser
       { keywords, abilities },
       attackingThatOpponent,
       tappedAndAttacking,
+      untappedJoins,
       namedAfter,
     ]): Bare => ({
       kind: 'token',
+      ...(untappedJoins === 'attacking' ? { attackingPlain: true as const } : {}),
+      ...(untappedJoins === 'blocking' ? { blockingThatCreature: true as const } : {}),
       ...(attackingThatOpponent === null ? {} : { attackingThatOpponent }),
       ...(tappedAndAttacking === null ? {} : { tappedAndAttacking }),
       ...(tapped === null ? {} : { tapped: true as const }),
@@ -553,6 +583,10 @@ export const TOKEN_CUSTOM = defineRule<IrToken>({
     'a 1/1 red Goblin creature token with "Creatures you control attack each combat if able."',
     'a 1/1 red Pirate creature token with "~ can\'t block" and "Creatures you control attack each combat if able."',
     // CR 508.4, 110.5b: a token that enters tapped and attacking (after an attack batch trigger the lowering names the player).
+    // Brimaz (CR 508.4, 506.3e, 509.1g): untapped and attacking, and blocking the creature the trigger is about.
+    "a 1/1 red Goblin creature token that's attacking",
+    "a 1/1 white Cat Soldier creature token with vigilance that's attacking",
+    "a 1/1 white Cat Soldier creature token with vigilance that's blocking that creature",
     "a 1/1 red Goblin creature token that's tapped and attacking",
     'a 1/1 red Goblin creature token that’s tapped and attacking',
     "a 1/1 white Soldier creature token with flying that's tapped and attacking",
@@ -564,7 +598,13 @@ export const TOKEN_CUSTOM = defineRule<IrToken>({
     'a 2/2 black Horror artifact enchantment creature token',
     "a 1/1 red Goblin creature token that's tapped and attacking and",
     "a 1/1 red Goblin creature token that's tapped",
-    "a 1/1 red Goblin creature token that's attacking",
+    "a 1/1 red Goblin creature token that's attacking a player",
+    "a 1/1 red Goblin creature token that's attacking that player",
+    "a 1/1 red Goblin creature token that's attacking and blocking",
+    "a 1/1 red Goblin creature token that's blocking",
+    "a 1/1 red Goblin creature token that's blocking that creature and",
+    "a 1/1 red Goblin creature token that's blocking that creature and that's attacking",
+    "a 1/1 red Goblin creature token that's blocking it",
     "a 1/1 red Goblin creature token that's untapped and attacking",
     "a 1/1 red Goblin creature token that's tapped and attacking a player",
     "a tapped 1/1 red Goblin creature token that's tapped and attacking that opponent",
@@ -613,6 +653,78 @@ export const TOKEN_CUSTOM = defineRule<IrToken>({
     'a 1/2 blue Bird creature token with "{T}: You gain 1 life." named Storm Crow',
   ],
   parse: node<Bare, IrToken>('token.custom', customToken(COUNT), (b) => b),
+});
+
+/**
+ * `token.custom-all-colors`: "a 3/3 Kavu creature token with trample that's all colors" (Jared Carthalion; CR 111.3, 111.4, 105.1): a token whose colors are all five, said after its
+ * keywords instead of before its creature types. The engine's `createToken` with the five colors. Power and toughness are numbers, the creature types are written out, the keywords
+ * and quoted abilities are those `token.custom` reads. Not read: "colorless" or a color word as well, a count with the wrong number ("a ... tokens"), another ending ("that's all colors
+ * and attacking"), no "that's".
+ */
+export const TOKEN_CUSTOM_ALL_COLORS = defineRule<IrToken>({
+  id: 'token.custom-all-colors',
+  family: 'token',
+  leading: [],
+  cites: ['CR 111.3 (Tokens)', 'CR 111.4 (Tokens)', 'CR 105.1 (Colors)'],
+  examples: [
+    "a 3/3 Kavu creature token with trample that's all colors",
+    'a 3/3 Kavu creature token that’s all colors',
+    "a 2/2 Elemental creature token with flying and vigilance that's all colors",
+    'two 1/1 Elemental creature tokens that are all colors',
+    "a 1/1 Elemental artifact creature token that's all colors",
+  ],
+  rejects: [
+    "a 3/3 Kavu creature token with trample that's all color",
+    "a 3/3 red Kavu creature token with trample that's all colors",
+    "a 3/3 colorless Kavu creature token that's all colors",
+    "a 3/3 Kavu creature token with trample that's all colors and attacking",
+    'a 3/3 Kavu creature token with trample that is all colors',
+    'a 3/3 Kavu creature token with trample',
+    "two 1/1 Elemental creature tokens that's all colors",
+    'a 1/1 Elemental creature token that are all colors',
+    "a 3/3 Kavu creature that's all colors",
+    "a 3/3 kavu creature token that's all colors",
+    "an X/X Kavu creature token that's all colors",
+  ],
+  parse: node<Bare, IrToken>(
+    'token.custom-all-colors',
+    map(
+      satisfy(
+        sequence(
+          COUNT,
+          literal(' '),
+          pattern(/(\d+)\/(\d+) /),
+          SUBTYPES,
+          choice(
+            map(literal(' artifact creature'), () => ['artifact', 'creature']),
+            map(literal(' creature'), () => ['creature']),
+          ),
+          TOKEN_WORD,
+          optional(quiet(map(sequence(literal(' with '), TOKEN_WITH), ([, what]) => what)), {
+            keywords: [] as string[],
+            abilities: [] as IrQuotedAbility[],
+          }),
+          map(pattern(/ that(?:['’]s| are) all colors(?![\p{L}\p{N}])/iu), (m) =>
+            /are/iu.test(m[0]),
+          ),
+        ),
+        ([amount, , , , , plural, , pluralClause]) =>
+          amount.kind !== 'x' && amount.kind !== 'half' && plural === pluralClause,
+      ),
+      ([amount, , pt, subtypes, types, , { keywords, abilities }]): Bare => ({
+        kind: 'token',
+        power: Number(pt[1]),
+        toughness: Number(pt[2]),
+        colors: ['white', 'blue', 'black', 'red', 'green'],
+        types,
+        subtypes,
+        count: amount,
+        ...(keywords.length > 0 ? { keywords } : {}),
+        ...(abilities.length > 0 ? { abilities } : {}),
+      }),
+    ),
+    (b) => b,
+  ),
 });
 
 /**
@@ -1105,6 +1217,7 @@ export const TOKEN_COPY_THAT_CREATURE = defineRule<IrToken>({
 export const TOKEN_RULES = [
   TOKEN_PREDEFINED,
   TOKEN_CUSTOM,
+  TOKEN_CUSTOM_ALL_COLORS,
   TOKEN_NAMED_LEGENDARY,
   // Death Toll deck, group C: a token with no numbers whose own characteristic-defining ability defines them.
   TOKEN_DEFINED_PT,
@@ -1136,6 +1249,8 @@ export const TOKEN_RULES = [
   ...GALADRIEL_G3_TOKEN_RULES,
   // Family Matters deck, group C: "..., except the token isn't legendary" and "..., except it's 1/1", before the plain copies.
   ...FAMILY_MATTERS_C_TOKEN_RULES,
+  // Tempestra, Dame of Games: "..., except it isn't legendary" of a token copy.
+  ...COPY_IT_NOT_LEGENDARY_TOKEN_RULES,
   // Federation Fleet deck, group A (Reg Barclay): "..., except it isn't legendary, it's an Illusion artifact in addition to its other types, and it has haste".
   ...SEEK_OUT_TOKEN_RULES,
   ...AURA_TOKEN_RULES,

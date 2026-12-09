@@ -536,6 +536,11 @@ export function evaluateCondition(
         );
       });
     }
+    case 'playerAttackedYouLastTurn':
+      // CR 508.6 (Avenge): the players each other player attacked in the last turn they took (`rolledAttackedLastTurn`, kept as that turn ends).
+      return Object.entries(state.attackedLastTurn ?? {}).some(
+        ([seat, attacked]) => Number(seat) !== ctx.controller && attacked.includes(ctx.controller),
+      );
     case 'controlsGreatest': {
       // D-139: among the permanents that match, the largest value of the stat; the condition's controller controls one that
       // has it (a tie counts for each tied permanent). A permanent with no such stat is left out.
@@ -664,6 +669,9 @@ export function evaluateCondition(
         (ctx.triggerAttackedAt ?? []).filter((seat) => seat === ctx.controller).length >=
         condition.count
       );
+    case 'attackedPlayerPoisoned':
+      // CR 508.1b, 603.4 (Norn's Decree): a player poisoned has one or more poison counters; read from the declaration of the attack event this trigger came from.
+      return (ctx.triggerAttacked ?? []).some((seat) => getSeat(state, seat).poison > 0);
     case 'attackersAttackedYou':
       // CR 508.1b (D-149): read from the declaration of the attack event this trigger came from.
       return (ctx.triggerAttacked ?? []).includes(ctx.controller);
@@ -783,9 +791,9 @@ export function evaluateCondition(
       );
     case 'yourCombatPhase':
       // CR 506.1 (issue 144): the combat phase, of a turn of the controller (the beginning of combat, declare attackers, ... end of combat steps are all part of it).
-      // `first` (CR 500.8): the first combat phase to begin this turn, so an additional combat phase is the second.
+      // `first` (CR 500.8): the first combat phase to begin this turn, so an additional combat phase is the second. `anyTurn`: "of the turn" (Hexplate Wallbreaker), whoever's turn it is.
       return (
-        state.turn.activeSeat === ctx.controller &&
+        (condition.anyTurn === true || state.turn.activeSeat === ctx.controller) &&
         state.turn.phase === 'combat' &&
         (condition.first !== true || (state.turnLog.combatPhases ?? 0) === 1)
       );
@@ -874,6 +882,14 @@ export function evaluateCondition(
     case 'thisAttackedThisTurn':
       // CR 702.142a (Boast): the source itself was declared as an attacker this turn (any combat phase).
       return ctx.source !== null && state.turnLog.attacked.includes(ctx.source);
+    case 'thisDiscardedThisTurn':
+      // CR 702.187b (Mayhem), 400.7: the card as it is now (a card that left its zone is a new object) was discarded this turn by the player the condition is read for.
+      return (
+        ctx.source !== null &&
+        (state.turnLog.discards ?? []).some(
+          (d) => d.object === ctx.source && d.seat === ctx.controller,
+        )
+      );
     case 'castFromGraveyardThisTurn':
       // Issue 159 (CR 601.2a, 602.2): a spell the controller cast from a graveyard this turn, or an ability of a card in a graveyard they activated this turn.
       return (
@@ -1107,6 +1123,12 @@ export function evaluateCondition(
     case 'triggerPlayerTurn':
       // CR 603.4, 500.1: "that player", the player the event is about, is the active player.
       return ctx.triggerPlayer !== undefined && state.turn.activeSeat === ctx.triggerPlayer;
+    case 'triggerPlayerAttackedYouLastTurn':
+      // CR 508.6, 603.4 (O-Kagachi): "that player", the player the event is about, declared attackers at the controller of the ability in the last turn that player took.
+      return (
+        ctx.triggerPlayer !== undefined &&
+        (state.attackedLastTurn?.[ctx.triggerPlayer] ?? []).includes(ctx.controller)
+      );
     case 'triggerPlayerIsOpponent':
       // CR 603.2b, 102.2: "that player", the player the event is about, is an opponent of the controller of the ability.
       return (

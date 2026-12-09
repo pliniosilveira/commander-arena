@@ -205,7 +205,7 @@ const EQUIP_GRANT: Parser<Effects> = (ctx, pos) => {
 };
 
 /** What a subject has: keywords it can be granted, one ability in quotes, a protection (stage P70) or (stage P31) a base power and toughness. */
-const HAS_WHAT: Parser<Effects> = choice(
+export const HAS_WHAT: Parser<Effects> = choice(
   QUOTED_MANA,
   QUOTED_ABILITY,
   QUOTED_COST_INCREASE,
@@ -600,6 +600,17 @@ export const STATIC_ATTACHED = defineRule<IrStatic>({
  * for every permanent of a kind whoever controls it (stage P15), `noun.all-permanents`: "All creatures
  * have haste.", "All Slivers have flying.".
  */
+/**
+ * Elminster deck (issue 870, Tomik, Orzhov Lawmage): `Planeswalkers you control have "No more than one creature can attack ~ each combat."` is read by `static.combat-creature-limit-planeswalkers`;
+ * this rule would take it as a grant of quoted text it cannot run, so it leaves that wording alone.
+ */
+function refusingQuotedLimit(inner: Parser<IrStatic>): Parser<IrStatic> {
+  return (ctx, pos) =>
+    /^planeswalkers you control have ["“]no more than/iu.test(ctx.text.slice(pos))
+      ? fail(ctx, pos)
+      : inner(ctx, pos);
+}
+
 export const STATIC_PERMANENTS = defineRule<IrStatic>({
   id: 'static.permanents',
   family: 'static',
@@ -722,42 +733,44 @@ export const STATIC_PERMANENTS = defineRule<IrStatic>({
     'Creatures you control with no ability get +1/+1.',
     'Creatures you control with no abilities and no counters get +1/+1.',
   ],
-  parse: statement(
-    'static.permanents',
-    [
-      // Blame Game deck (Rite of the Raging Storm): before `noun.plain-permanents`, which would stop after "creatures".
-      'noun.creatures-named',
-      // Desert Bloom deck, group G5 (Dune Chanter): before `noun.plain-permanents`, which would stop after "lands you control".
-      'noun.permanents-and-cards-off-battlefield',
-      // Mishra's Burnished Banner deck, group D (Blast-Furnace Hellkite): before `noun.plain-permanents`, which would stop after "creatures".
-      'noun.attacking-opponent-players',
-      // Miracle Worker deck (Secret Arcade): before `noun.plain-permanents`, which would stop after "nonland permanents you control".
-      'noun.nonland-permanents-and-permanent-spells',
-      'noun.plain-permanents',
-      // Issue 345 (Tavern Brawler): "Commander creatures you own have ...".
-      'noun.commander-creatures-you-own',
-      'noun.other-permanents',
-      'noun.other-subtype-permanents',
-      'noun.subtype-union',
-      // Issue 345 (Hound Tamer // Untamed Pup): "Other Wolves and Werewolves you control have trample."
-      'noun.other-subtype-pair',
-      // D-468 (Gisa deck, group 2): "Skeletons and Zombies you control get +1/+1 and have menace."
-      'noun.subtype-pair',
-      // Issue 104 (Eternal Might deck): "Creatures you control that are Zombies and/or tokens get +1/+1 and have flying."
-      'noun.creatures-subtype-and-or-tokens',
-      'noun.all-permanents',
-      // Quandrix Unlimited deck, group G: "Commanders you control have hexproof."
-      'noun.commanders-you-control',
-      // Stage P64 (D-217): "Creature tokens you control have haste."
-      'noun.token-permanents',
-      // D-369: "Zombie tokens you control have hexproof and menace."
-      'noun.subtype-token-permanents',
-      // Dancer's Chakrams (CR 903.3): "Other commanders you control get +2/+2 and have lifelink." (the ability that card gives, read as its own).
-      'noun.other-commanders-you-control',
-      // Laughing Jasper Flint (issue 685): "Creatures you control but don't own are Mercenaries in addition to their other types."
-      'noun.creatures-you-control-but-dont-own',
-    ],
-    'plural',
+  parse: refusingQuotedLimit(
+    statement(
+      'static.permanents',
+      [
+        // Blame Game deck (Rite of the Raging Storm): before `noun.plain-permanents`, which would stop after "creatures".
+        'noun.creatures-named',
+        // Desert Bloom deck, group G5 (Dune Chanter): before `noun.plain-permanents`, which would stop after "lands you control".
+        'noun.permanents-and-cards-off-battlefield',
+        // Mishra's Burnished Banner deck, group D (Blast-Furnace Hellkite): before `noun.plain-permanents`, which would stop after "creatures".
+        'noun.attacking-opponent-players',
+        // Miracle Worker deck (Secret Arcade): before `noun.plain-permanents`, which would stop after "nonland permanents you control".
+        'noun.nonland-permanents-and-permanent-spells',
+        'noun.plain-permanents',
+        // Issue 345 (Tavern Brawler): "Commander creatures you own have ...".
+        'noun.commander-creatures-you-own',
+        'noun.other-permanents',
+        'noun.other-subtype-permanents',
+        'noun.subtype-union',
+        // Issue 345 (Hound Tamer // Untamed Pup): "Other Wolves and Werewolves you control have trample."
+        'noun.other-subtype-pair',
+        // D-468 (Gisa deck, group 2): "Skeletons and Zombies you control get +1/+1 and have menace."
+        'noun.subtype-pair',
+        // Issue 104 (Eternal Might deck): "Creatures you control that are Zombies and/or tokens get +1/+1 and have flying."
+        'noun.creatures-subtype-and-or-tokens',
+        'noun.all-permanents',
+        // Quandrix Unlimited deck, group G: "Commanders you control have hexproof."
+        'noun.commanders-you-control',
+        // Stage P64 (D-217): "Creature tokens you control have haste."
+        'noun.token-permanents',
+        // D-369: "Zombie tokens you control have hexproof and menace."
+        'noun.subtype-token-permanents',
+        // Dancer's Chakrams (CR 903.3): "Other commanders you control get +2/+2 and have lifelink." (the ability that card gives, read as its own).
+        'noun.other-commanders-you-control',
+        // Laughing Jasper Flint (issue 685): "Creatures you control but don't own are Mercenaries in addition to their other types."
+        'noun.creatures-you-control-but-dont-own',
+      ],
+      'plural',
+    ),
   ),
 });
 

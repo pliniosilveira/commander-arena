@@ -35,6 +35,7 @@ import {
 import {
   attackCandidates,
   blockCandidates,
+  exactlyOneBlocker,
   minBlockersOf,
   requiredAttackers,
   validateAttacks,
@@ -251,13 +252,16 @@ function blockDecision(
       target: a.target,
       minBlockers: minBlockersOf(state, getObject(state, a.object)),
       // CR 509.1b (D-133): "can't be blocked by more than one creature".
-      ...(hasRestriction(state, getObject(state, a.object), 'cantBeBlockedByMoreThanOne')
+      ...(hasRestriction(state, getObject(state, a.object), 'cantBeBlockedByMoreThanOne') ||
+      exactlyOneBlocker(state, a.object)
         ? { maxBlockers: 1 }
         : {}),
       // CR 509.1c (D-206): "must be blocked if able".
-      ...(hasRestriction(state, getObject(state, a.object), 'mustBeBlocked')
+      ...(hasRestriction(state, getObject(state, a.object), 'mustBeBlocked') ||
+      exactlyOneBlocker(state, a.object)
         ? { mustBeBlocked: true as const }
         : {}),
+      ...(exactlyOneBlocker(state, a.object) ? { mustBeBlockedByExactlyOne: true as const } : {}),
     }));
   // D-149, CR 509.1d: what blocking costs, when something taxes it.
   const tax = blockTax(state);

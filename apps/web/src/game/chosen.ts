@@ -113,6 +113,7 @@ export function purposeNoun(
     | 'replacement'
     | 'vote'
     | 'meldOrder'
+    | 'mutatePosition'
     | 'protectionColor'
     | 'resolvingColor'
     | 'manaColor'
@@ -123,7 +124,8 @@ export function purposeNoun(
 ): string {
   if (purpose === 'drawRevealKind') return 'land or nonland';
   if (purpose === 'counterPick') return 'counter';
-  if (purpose === 'meldOrder') return 'order of the two cards';
+  if (purpose === 'meldOrder') return 'order of the cards';
+  if (purpose === 'mutatePosition') return 'position';
   if (purpose === 'protectionColor' || purpose === 'resolvingColor' || purpose === 'manaColor')
     return 'color';
   if (purpose === 'protectionCardType') return 'card type';

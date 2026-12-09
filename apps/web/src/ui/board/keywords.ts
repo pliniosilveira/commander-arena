@@ -3,7 +3,11 @@
  * the full name rides in the tooltip.
  */
 import type { ObjectView, Restriction } from '@commander-arena/engine';
-import { JOB_SELECT_REMINDER, LIVING_WEAPON_REMINDER } from '../../game/artifacts-text';
+import {
+  FOR_MIRRODIN_REMINDER,
+  JOB_SELECT_REMINDER,
+  LIVING_WEAPON_REMINDER,
+} from '../../game/artifacts-text';
 import { ESCALATE_REMINDER, hideawayReminder } from '../../game/dinosaurs-text';
 import { DETHRONE_REMINDER, MYRIAD_REMINDER, READ_AHEAD_REMINDER } from '../../game/dragons-text';
 import { EMBALM_REMINDER } from '../../game/embalm-text';
@@ -97,6 +101,8 @@ const LABELS: Readonly<Record<string, readonly [short: string, full: string]>> =
   retrace: ['Rtr', 'Retrace'],
   jumpStart: ['JmS', 'Jump-start'],
   aftermath: ['Aft', 'Aftermath'],
+  // CR 702.102a: Fuse, both halves of a split card cast from the hand.
+  fuse: ['Fus', 'Fuse'],
   // Ascend on a permanent (D-264, CR 702.131b).
   ascend: ['Asc', 'Ascend'],
   soulbond: ['Sbd', 'Soulbond'],
@@ -120,6 +126,8 @@ const LABELS: Readonly<Record<string, readonly [short: string, full: string]>> =
   buyback: ['Bb', 'Buyback'],
   // Offspring (CR 702.175a): the cost rides in the chip (`PARAMETERIZED`).
   offspring: ['Off', 'Offspring'],
+  // Squad (CR 702.157a): the cost rides in the chip (`PARAMETERIZED`).
+  squad: ['Sqd', 'Squad'],
   // Level up (CR 702.87a): the cost rides in the chip (`PARAMETERIZED`).
   levelUp: ['Lvl', 'Level up'],
   // Gift (D-135, CR 702.174): what is given rides in the tooltip (`PARAMETERIZED`).
@@ -128,6 +136,8 @@ const LABELS: Readonly<Record<string, readonly [short: string, full: string]>> =
   livingWeapon: ['LW', LIVING_WEAPON_REMINDER],
   // Job select (D-206).
   jobSelect: ['JS', JOB_SELECT_REMINDER],
+  // For Mirrodin! (CR 702.163).
+  forMirrodin: ['FM', FOR_MIRRODIN_REMINDER],
   // The Dinosaurs slice (D-145): the cost or number rides in the chip (`PARAMETERIZED`), the reminder in the tooltip.
   escalate: ['Esc', 'Escalate'],
   hideaway: ['Hid', 'Hideaway'],
@@ -223,6 +233,11 @@ const PARAMETERIZED: Readonly<
   offspring: (text) =>
     [...text.matchAll(/offspring\s*((?:\{[^}]+\})+)/gi)].map(
       (m) => ['Off', withCost('Offspring', m[1] ?? '')] as const,
+    ),
+  // "Squad {1}{W}": one chip per instance (CR 702.157a).
+  squad: (text) =>
+    [...text.matchAll(/squad\s*((?:\{[^}]+\})+)/gi)].map(
+      (m) => ['Sqd', withCost('Squad', m[1] ?? '')] as const,
     ),
   // "Level up {1}{G}": one chip per instance (CR 702.87a).
   levelUp: (text) =>
@@ -320,6 +335,7 @@ const RESTRICTIONS: Readonly<Record<Restriction, readonly [short: string, full: 
   cantBeBlockedByMoreThanOne: ['Blk≤1', "Can't be blocked by more than one creature"],
   attacksEachCombat: ['Atk!', 'Attacks each combat'],
   mustBeBlocked: ['Blk!', 'Must be blocked if able'],
+  mustBeBlockedByExactlyOne: ['Blk=1', 'Must be blocked by exactly one creature if able'],
   mustBlock: ['Blk!', 'Must block this turn if able'],
   doesntUntap: ['NoUnt', "Doesn't untap"],
   cantBeCountered: ['NoCtr', "Can't be countered"],

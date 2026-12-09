@@ -112,7 +112,7 @@ function reduction(): Parser<IrAmount> {
           'amount.for-each-opponents-life-lost',
           // Rowdy Research (issue 111): "costs {1} less to cast for each creature that attacked this turn".
           'amount.for-each-creature-attacked',
-          // Own the Day (issue 77): "costs {1} less to cast for each opponent you attacked this turn".
+          // Fast Forward (CR 508.1b, 508.6): "costs {1} less to cast for each opponent you attacked this turn".
           'amount.for-each-opponent-attacked',
           // Blaster Hulk (issue 114, CR 107.14): "costs {1} less to cast for each {E} you've paid or lost this turn".
           'amount.for-each-energy-paid-or-lost',
@@ -209,6 +209,11 @@ const REDUCTION_CONDITIONS = [
   'condition.opponent-cards-in-graveyard',
   // Hagra Mauling: "~ costs {1} less to cast if an opponent controls no basic lands".
   'condition.opponent-controls-none',
+  // Game Over: "~ costs {2} less to cast if a player's life total is less than or equal to half their starting life total".
+  'condition.life-at-most-half-starting',
+  // Avenge: "~ costs {2} less to cast if a player attacked you during their last turn". Heroic Return: "... if a creature is attacking you".
+  'condition.player-attacked-you-last-turn',
+  'condition.creature-attacking-you',
 ] as const;
 
 const REDUCTION_IF: Parser<IrCondition> = map(
@@ -270,10 +275,17 @@ export const STATIC_SELF_COST_REDUCTION = defineRule<IrStatic>({
     '~ costs {3} less to cast if an opponent has seven or more cards in their graveyard.',
     // Hagra Mauling: a condition on the basic lands of an opponent.
     '~ costs {1} less to cast if an opponent controls no basic lands.',
+    // Game Over: a condition on any player's life total.
+    "~ costs {2} less to cast if a player's life total is less than or equal to half their starting life total.",
+    // Avenge, Heroic Return (CR 508.6, 506.4): a condition on the attacks against the controller.
+    '~ costs {2} less to cast if a player attacked you during their last turn.',
+    '~ costs {2} less to cast if a creature is attacking you.',
     // Valiant Changeling (CR 205.3m, 118.7a): a count of creature types, capped.
     "~ costs {1} less to cast for each creature type among creatures you control. This effect can't reduce the amount of mana this spell costs by more than {5}.",
     "~ costs {1} less to cast for each creature type among creatures you control. This effect can't reduce the amount of mana ~ costs by more than {5}.",
     '~ costs {1} less to cast for each creature type among creatures you control.',
+    // Fast Forward (CR 508.1b, 508.6): a count of the opponents attacked this turn.
+    '~ costs {1} less to cast for each opponent you attacked this turn.',
   ],
   rejects: [
     "~ costs {1} less to cast for each creature type among creatures you control. This effect can't reduce the amount of mana this spell costs by more than {W}.",
@@ -289,6 +301,8 @@ export const STATIC_SELF_COST_REDUCTION = defineRule<IrStatic>({
     '~ costs {2} less to cast for each creature on the battlefield.',
     '~ costs {3} less to cast if an opponent controls a creature with power 4 or greater.',
     '~ costs {3} less to cast if you control a creature with power 4 or greater',
+    '~ costs {2} less to cast if a player attacked you during their last turn',
+    '~ costs {2} less to cast if an opponent attacked you during their last turn.',
     '~ costs {3} less to cast if.',
     '~ costs {3} less to cast if you control a creature with power 4 or greater if you control a Dragon.',
     '~ costs {1} more to cast.',
@@ -387,7 +401,7 @@ const SPELLS = pattern(new RegExp(`spells${BOUNDARY}`, 'iu'));
 export const SPELL = pattern(new RegExp(`spell${BOUNDARY}`, 'iu'));
 
 /** Modifiers a reduction's subject may carry: colors and "non<type>" words (no tapped, no supertype). */
-const subjectModifiers = (supertypes: boolean) =>
+const subjectModifiers = (supertypes: boolean, colorCount = false) =>
   satisfy(
     map(many(MODIFIER), (modifiers) => modifiers.reduce<FilterParts>((acc, m) => m(acc), NO_PARTS)),
     // The filter below keeps only the colors and the "non<type>" words (and the supertypes, where the rule reads them): any other modifier is refused, never dropped (D-230: "historic" would read as every spell).
@@ -404,10 +418,12 @@ const subjectModifiers = (supertypes: boolean) =>
       !parts.blocking &&
       !parts.historic &&
       parts.outlaw === undefined &&
-      parts.colorCount === undefined,
+      // CR 105.2b (Fallaji Wayfarer: "Multicolored spells you cast have convoke."): the number of colors, only where a rule reads it (a cost reduction does not).
+      (colorCount || parts.colorCount === undefined),
   );
 const SUBJECT_MODIFIERS = subjectModifiers(false);
 const SUBJECT_MODIFIERS_WITH_SUPERTYPES = subjectModifiers(true);
+const SUBJECT_MODIFIERS_WITH_COLOR_COUNT = subjectModifiers(true, true);
 
 /**
  * The subtypes a spell can be named by: the creature types and the three non-creature ones the
@@ -426,10 +442,14 @@ const isSpellSubtype = (word: string): boolean =>
  */
 export function spellSubject(
   word: Parser<unknown> = SPELLS,
-  options: { readonly supertypes?: boolean } = {},
+  options: { readonly supertypes?: boolean; readonly colorCount?: boolean } = {},
 ): Parser<IrFilter> {
   const modifiers =
-    options.supertypes === true ? SUBJECT_MODIFIERS_WITH_SUPERTYPES : SUBJECT_MODIFIERS;
+    options.colorCount === true
+      ? SUBJECT_MODIFIERS_WITH_COLOR_COUNT
+      : options.supertypes === true
+        ? SUBJECT_MODIFIERS_WITH_SUPERTYPES
+        : SUBJECT_MODIFIERS;
   const typeList: Parser<IrFilter> = (ctx, pos) => {
     const r = sequence(typeChoice(CARD_TYPES, false, 'and'), literal(' '), word)(ctx, pos);
     if (!r.ok) return r;
@@ -470,6 +490,7 @@ export function spellSubject(
       ...(parts.colors.length > 0 ? { colors: parts.colors } : {}),
       ...(parts.colorless ? { colorless: true as const } : {}),
       ...(parts.supertypes.length > 0 ? { supertypes: parts.supertypes } : {}),
+      ...(parts.colorCount === undefined ? {} : { colorCount: parts.colorCount }),
       raw: ctx.text.slice(pos, r.pos),
     };
     return { ok: true, value: filter, pos: r.pos };

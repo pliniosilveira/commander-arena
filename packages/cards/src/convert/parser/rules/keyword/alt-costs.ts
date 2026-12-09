@@ -23,6 +23,9 @@ import { defineRule, family, node, spanned } from '../registry';
 
 const MANA_COST = family<IrCost>('cost', { only: ['cost.mana'] });
 
+/** A mana cost that may have hybrid symbols (Mutate, CR 702.140a: "Mutate {3}{R/G}{U}{U}"), without {X}. */
+const MANA_COST_HYBRID = family<IrCost>('cost', { only: ['cost.mana', 'cost.mana-hybrid'] });
+
 /** A plain mana cost, or one with an {X} (`cost.mana-x`): Miracle's cost may have one (CR 107.3a), no other named alternative cost does. */
 const MANA_COST_WITH_X = satisfy(
   family<IrCost>('cost', { only: ['cost.mana', 'cost.mana-x'] }),
@@ -34,12 +37,12 @@ const MANA_COST_WITH_X = satisfy(
 );
 
 /** "<word> {M}": the keyword node with its one mana cost (with an {X} when `x` is set, D-274). */
-export function altCostKeyword(id: string, word: string, x = false) {
+export function altCostKeyword(id: string, word: string, x = false, hybrid = false) {
   return map(
     node<readonly IrCost[], IrKeyword>(
       id,
       map(
-        sequence(literal(`${word} `), x ? MANA_COST_WITH_X : MANA_COST),
+        sequence(literal(`${word} `), hybrid ? MANA_COST_HYBRID : x ? MANA_COST_WITH_X : MANA_COST),
         ([, cost]): readonly IrCost[] => [cost],
       ),
       (cost) => ({ kind: 'keyword', name: word, params: [], cost }),
@@ -150,6 +153,30 @@ export const KEYWORD_BESTOW = defineRule<readonly IrKeyword[]>({
     'Dash {2}{W}',
   ],
   parse: altCostKeyword('keyword.bestow', 'bestow'),
+});
+
+/**
+ * `keyword.mutate`: "Mutate {3}{R/G}{U}{U}" (CR 702.140a: "You may cast this spell for its mutate cost. If you do, it becomes a mutating creature spell and
+ * targets a non-Human creature with the same owner"). The engine owns the target, the merge, over or under, and the trigger (`rules/mutate.ts`). The cost is
+ * mana, hybrid symbols allowed, on a creature card (`validateCard`).
+ */
+export const KEYWORD_MUTATE = defineRule<readonly IrKeyword[]>({
+  id: 'keyword.mutate',
+  family: 'keyword',
+  leading: ['mutate'],
+  cites: ['CR 702.140a (Mutate)', 'CR 118.9 (Alternative Costs)', 'CR 601.2b (Casting Spells)'],
+  examples: ['Mutate {3}{R/G}{U}{U}', 'Mutate {2}{G}', 'Mutate {4}{G/W}{B}{B}', 'mutate {1}{U}'],
+  rejects: [
+    'Mutate',
+    'Mutate {X}{G}',
+    'Mutate {2}{G}.',
+    'Mutate—Pay 3 life.',
+    'Mutate {2}{G}, mutate {3}',
+    'Mutate {2}{G}, flying',
+    'Mutated {2}{G}',
+    'Bestow {2}{G}',
+  ],
+  parse: altCostKeyword('keyword.mutate', 'mutate', false, true),
 });
 
 /**
@@ -591,12 +618,38 @@ export const KEYWORD_EVOKE_EXILE = defineRule<readonly IrKeyword[]>({
   },
 });
 
+/**
+ * `keyword.mayhem`: "Mayhem {4}{R}" (CR 702.187b: "As long as you discarded this card this turn, you may cast it from your graveyard by paying [cost] rather than paying its mana cost").
+ * The keyword is a static ability of the card that works in its owner's graveyard: lowered to `castFromGraveyard` with the cost and the condition `thisDiscardedThisTurn`, so timing
+ * rules still apply (CR 702.187b follows 601.2b and 601.2f-h). Only a plain mana cost: the form without a cost (CR 702.187c, which also plays lands) is not read.
+ */
+export const KEYWORD_MAYHEM = defineRule<readonly IrKeyword[]>({
+  id: 'keyword.mayhem',
+  family: 'keyword',
+  leading: ['mayhem'],
+  cites: ['CR 702.187b (Mayhem)', 'CR 118.9 (Alternative Costs)', 'CR 601.2b (Casting Spells)'],
+  examples: ['Mayhem {4}{R}', 'Mayhem {2}{U}', 'Mayhem {3}{U}{R}', 'mayhem {B}'],
+  rejects: [
+    'Mayhem',
+    'Mayhem {X}{R}',
+    'Mayhem {R/G}',
+    'Mayhem {4}{R}.',
+    'Mayhem—Pay 2 life.',
+    'Mayhem {4}{R}, mayhem {3}',
+    'Mayhem {4}{R}, haste',
+    'Mayhems {4}{R}',
+    'Blitz {4}{R}',
+  ],
+  parse: altCostKeyword('keyword.mayhem', 'mayhem'),
+});
+
 export const ALT_COST_KEYWORD_RULES = [
   KEYWORD_OVERLOAD,
   KEYWORD_EVOKE,
   KEYWORD_EVOKE_EXILE,
   KEYWORD_DASH,
   KEYWORD_BESTOW,
+  KEYWORD_MUTATE,
   KEYWORD_SPECTACLE,
   KEYWORD_FREERUNNING,
   KEYWORD_UNEARTH,
@@ -607,4 +660,5 @@ export const ALT_COST_KEYWORD_RULES = [
   KEYWORD_IMPENDING,
   KEYWORD_BLITZ,
   KEYWORD_BLITZ_DISCARD,
+  KEYWORD_MAYHEM,
 ];

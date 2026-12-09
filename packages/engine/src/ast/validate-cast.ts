@@ -101,11 +101,20 @@ export function checkFlashbackCost(cost: readonly Cost[], path: string, out: Ast
       ) {
         issue(out, `${path}[${i}]`, 'a flashback exile of graveyard cards is X cards of any kind');
       }
+    } else if (c?.kind === 'tapPermanents') {
+      // CR 118.3, 118.9, 601.2h (Battle Screech): "Flashback—Tap three untapped white creatures you control": one such cost, a filter of the caster's permanents and how many.
+      if (
+        !Number.isSafeInteger(c.count) ||
+        c.count < 1 ||
+        cost.filter((o) => o?.kind === 'tapPermanents').length > 1
+      ) {
+        issue(out, `${path}[${i}]`, 'a flashback tap is one cost of a count of permanents');
+      }
     } else if (c?.kind !== 'mana') {
       issue(
         out,
         `${path}[${i}]`,
-        'a flashback cost may be mana, life, a sacrifice or an exile of X graveyard cards only',
+        'a flashback cost may be mana, life, a sacrifice, a tap or an exile of X graveyard cards only',
       );
     } else if (c.symbols?.includes('X')) {
       issue(out, `${path}[${i}]`, 'X in a flashback cost is not supported');
@@ -270,6 +279,10 @@ export function checkCastFace(
   // CR 702.103a: bestow is on a creature card (the spell is an Aura spell with "enchant creature" when cast for it).
   if (alternatives.some((a) => a?.kind === 'bestow') && !face.types.includes('creature')) {
     issue(out, `${path}.alternativeCosts`, 'bestow is on a creature card (CR 702.103a)');
+  }
+  // CR 702.140a: mutate is on a creature card (a mutating creature spell merges with a non-Human creature).
+  if (alternatives.some((a) => a?.kind === 'mutate') && !face.types.includes('creature')) {
+    issue(out, `${path}.alternativeCosts`, 'mutate is on a creature card (CR 702.140a)');
   }
   // CR 702.137a: spectacle is a way to cast a spell, so it is on a card that is not a land.
   if (alternatives.some((a) => a?.kind === 'spectacle') && face.types.includes('land')) {

@@ -36,6 +36,32 @@ export const UNTAP_ATTACKING_OPPONENTS: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "You may attach ~ to that player" (Archnemesis, CR 303.4m, 701.3): the Aura of the ability itself, which is on the battlefield when the ability resolves (an ability of the permanent
+ * that has left, or a spell, is not lowered), moved to the player of the trigger. The engine's `attachToPlayer`; "you may" is the optional triggered ability (CR 603.5), which is
+ * the lowering of the whole ability's. `validateCard` wants an Aura that enchants a player.
+ */
+export const ATTACH_THAT_PLAYER: Lowering<IrClause, Effects> = {
+  head: 'attachToThatPlayer',
+  id: 'lower.attach-that-player',
+  needs: ['effect:attachToPlayer'],
+  lower(clause, ctx) {
+    const object = arg(clause, 'object');
+    if (object?.kind !== 'noun' || ctx.selfGone || ctx.owner === 'spell') return failure(clause);
+    const what = objectRefOf(object, ctx, {});
+    if (!what.ok) return what;
+    if (what.value.kind !== 'this' || ctx.thatPlayer === null) return failure(clause);
+    const missing = missingFeatures(['effect:attachToPlayer', ...ctx.thatPlayer.needs]);
+    if (missing.length > 0)
+      return { ok: false, needs: missing, at: clause.span, rule: clause.rule };
+    return {
+      ok: true,
+      value: [{ kind: 'attachToPlayer', object: what.value, player: ctx.thatPlayer.selector }],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "Attach ~ to another one of your opponents chosen at random" (Maddening Hex, CR 303.4m, 701.3, 101.4): the Aura of the ability itself, which is on the battlefield when the
  * ability resolves (an ability of the permanent that has left, or a spell, is not lowered). The engine's `attachToRandomOpponent` with `other`; `validateCard` wants an Aura
  * that enchants a player.
@@ -64,4 +90,5 @@ export const ATTACH_RANDOM_OPPONENT: Lowering<IrClause, Effects> = {
 export const ENCHANTED_PLAYER_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   UNTAP_ATTACKING_OPPONENTS,
   ATTACH_RANDOM_OPPONENT,
+  ATTACH_THAT_PLAYER,
 ];

@@ -56,10 +56,12 @@ type StateAmount = Extract<
       | 'chosenValue'
       | 'statGapToMost'
       | 'opponentCount'
+      | 'opponentsPoisonCounters'
       | 'opponentsAttackedThisCombat'
       | 'movedCount'
       | 'cardsStillExiled'
       | 'cardsDrawnThisTurn'
+      | 'cardsDiscardedThisTurn'
       | 'creaturesAttackedThisTurn'
       | 'opponentsAttackedThisTurn'
       | 'energyPaidOrLostThisTurn'
@@ -128,10 +130,12 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'chosenValue' ||
     amount.kind === 'statGapToMost' ||
     amount.kind === 'opponentCount' ||
+    amount.kind === 'opponentsPoisonCounters' ||
     amount.kind === 'opponentsAttackedThisCombat' ||
     amount.kind === 'movedCount' ||
     amount.kind === 'cardsStillExiled' ||
     amount.kind === 'cardsDrawnThisTurn' ||
+    amount.kind === 'cardsDiscardedThisTurn' ||
     amount.kind === 'creaturesAttackedThisTurn' ||
     amount.kind === 'opponentsAttackedThisTurn' ||
     amount.kind === 'energyPaidOrLostThisTurn' ||
@@ -547,6 +551,14 @@ export function amountOf(
   if (amount.kind === 'triggerCycleX') return ctx.triggerDamage ?? 0;
   // CR 508.1 (issue 81, The Ur-Sphinx): the creatures of the declaration that matched the batch trigger, carried as the number of its event.
   if (amount.kind === 'triggerAttackerCount') return ctx.triggerDamage ?? 0;
+  // CR 509.1h, 506.4 (She-Hulk, Wallbreaker): the creatures blocking the attacker the trigger is about, those still on the battlefield, as the instruction runs.
+  if (amount.kind === 'blockersOfTriggerSubject') {
+    const attacker = ctx.triggerSubject;
+    if (attacker === undefined) return 0;
+    return (state.combat?.blocks ?? []).filter(
+      (b) => b.attacker === attacker && state.objects[b.blocker]?.zone === 'battlefield',
+    ).length;
+  }
   // CR 603.2c (Malcolm): the opponents the batch's sources dealt damage to, carried as the number of its event.
   if (amount.kind === 'triggerDamagedPlayerCount') return ctx.triggerDamage ?? 0;
   // CR 205.2a, 603.2c: "for each card type among those cards": the types of the cards of the batch that caused the trigger, each once, as they are or as they last were.
@@ -567,6 +579,11 @@ export function amountOf(
   // D-110: "for each time it was kicked": the source's own count, or what its last-known information says.
   if (amount.kind === 'timesKicked') {
     return ctx.source === null ? 0 : timesKickedOf(objectOrLki(state, ctx.source));
+  }
+  // CR 702.157a: "for each time its squad cost was paid": the source's own count, or what its last-known information says.
+  if (amount.kind === 'timesSquadPaid') {
+    const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
+    return source === null ? 0 : (source.stack?.squads ?? source.squads ?? 0);
   }
   // D-183: "the amount of mana spent to cast it": the spell that is the source (a `castSpell` trigger with `self`), as it is or as it last was.
   if (amount.kind === 'manaSpent') {
@@ -776,6 +793,12 @@ export function stateAmountOf(
     case 'opponentCount':
       // CR 102.2, 102.3: the opponents of the controller still in the game.
       return opponentsOf(state, ctx.controller).length;
+    case 'opponentsPoisonCounters':
+      // CR 122.1, 102.2: the poison counters the opponents of the controller still in the game have between them, now.
+      return opponentsOf(state, ctx.controller).reduce(
+        (sum, seat) => sum + getSeat(state, seat).poison,
+        0,
+      );
     case 'opponentsAttackedThisCombat': {
       // CR 702.121a (Melee), 508.6: the opponents of the controller that creatures of the controller were declared attacking, in the combat phase in progress, each once.
       const record = state.combatAttacks;
@@ -799,6 +822,9 @@ export function stateAmountOf(
     case 'cardsDrawnThisTurn':
       // CR 121.1 (D-450): "for each card you've drawn this turn": the cards the controller of the effect has drawn so far this turn (`SeatState.cardsDrawnThisTurn`).
       return getSeat(state, ctx.controller).cardsDrawnThisTurn;
+    case 'cardsDiscardedThisTurn':
+      // CR 701.9a (Living Laser): "for each card you've discarded this turn": the cards the controller of the effect has discarded so far this turn (`TurnLog.discardedBy`).
+      return (state.turnLog.discards ?? []).filter((d) => d.seat === ctx.controller).length;
     case 'creaturesAttackedThisTurn':
       // CR 508.1 (Rowdy Research): the different creatures any player declared as attackers this turn; the turn log keeps the ones that have since left the battlefield.
       return new Set(state.turnLog.attackedWith.map((a) => a.object)).size;

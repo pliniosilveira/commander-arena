@@ -11,6 +11,7 @@ import { choice, fail, literal, type Parser, pattern, sequence } from '../../com
 import type { IrCondition, IrNoun, IrStatic, IrStaticPart } from '../../ir/types';
 import { spellPhrase } from '../noun/phrases';
 import { defineRule, family } from '../registry';
+import { OTHER_PERMANENTS_ENTER_UNIT } from './archelos';
 import { SELF_BECOMES_UNIT } from './dragons';
 import { endsInQuote, predicate, type StaticUnit, unit } from './grants';
 import { SELF_ISNT_CREATURE_UNIT } from './hofri';
@@ -60,6 +61,8 @@ const STATIC_CONDITIONS = [
   'condition.this-entered-this-turn',
   // Lyse Hext (CR 601.2i, 611.3a): "you've cast two or more noncreature spells this turn", a read of the turn log.
   'condition.spells-cast-this-turn',
+  // Captain Mar-Vell (CR 601.2i, 102.2): "an opponent has cast a spell this turn", a read of the turn log.
+  'condition.opponent-cast-spell-this-turn',
   // Fortune Teller's Talent (CR 601.2i): "you've cast a spell this turn".
   'condition.cast-a-spell-this-turn',
   // Arixmethes, Slumbering Isle: "~ has a slumber counter on it", a plain test of the layer 4 effect that makes it a land.
@@ -216,6 +219,8 @@ const ANY_UNIT: Parser<StaticUnit> = choice(
   PLAY_FROM_TOP_UNIT,
   CAST_TYPE_FROM_TOP_UNIT,
   CAST_AS_THOUGH_FLASH_UNIT,
+  // Archelos, Lagoon Mystic (CR 614.12): "other permanents enter tapped".
+  OTHER_PERMANENTS_ENTER_UNIT,
 );
 
 /**
@@ -431,6 +436,9 @@ export const STATIC_CONDITIONAL_PREFIX = defineRule<IrStatic>({
     'As long as an opponent controls more lands than you, you may play lands from the top of your library.',
     // Fortune Teller's Talent (CR 305.1, 601.3, 601.2i): "play cards" is both permissions, while a spell was cast this turn.
     "As long as you've cast a spell this turn, you may play cards from the top of your library.",
+    // Archelos, Lagoon Mystic (CR 614.12): a replacement effect of the permanent while it is tapped or untapped.
+    'As long as ~ is tapped, other permanents enter tapped.',
+    'As long as ~ is untapped, other permanents enter untapped.',
   ],
   rejects: [
     'As long as this card is in your graveyard and you control a Mountain, ~ gets +2/+2',

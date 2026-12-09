@@ -26,6 +26,7 @@ import { AHOY_G7_NOUN_RULES } from './ahoy-g7';
 import { AHOY_G10_NOUN_RULES } from './ahoy-g10';
 import { AJANI_NOUN_RULES } from './ajani';
 import { ANGEL_NOUN_RULES } from './angels';
+import { ANY_OTHER_TARGET_NOUN_RULES } from './any-other-target';
 import { NOUN_ATTACKED_BY_IT } from './attacked';
 import { ATTACKING_YOU_NOUN_RULES } from './attacking-you';
 import { AURA_GRAVEYARD_NOUN_RULES } from './aura-graveyard';
@@ -92,15 +93,17 @@ import {
   PLURAL_TYPE_UNION,
   permanentPhrase,
   spellPhrase,
+  withAllColorsClause,
   withColorList,
 } from './phrases';
 import { PLANESWALKER_PARTY_NOUN_RULES } from './planeswalker-party';
 import { PLAYER_NOUN_RULES } from './players';
 import { PLAYERS_WHO_NOUN_RULES } from './players-who';
 import { PLAYERS_WHO_CONTROL_NOUN_RULES } from './players-who-control';
+import { PLAYERS_WITH_POISON_NOUN_RULES } from './players-with-poison';
 import { POWER_ABOVE_TARGET_NOUN_RULES } from './power-above-target';
 import { PRISMARI_G2_NOUN_RULES } from './prismari-g2';
-import { NOUN_EACH_OF_THEM, NOUN_IT, NOUN_THAT_TOKEN, NOUN_THE_TOKEN } from './pronoun';
+import { NOUN_EACH_OF_THEM, NOUN_HE, NOUN_IT, NOUN_THAT_TOKEN, NOUN_THE_TOKEN } from './pronoun';
 import { QUANDRIX_NOUN_RULES } from './quandrix';
 import { QUANDRIX_D1_NOUN_RULES } from './quandrix-d1';
 import { QUANDRIX_G_NOUN_RULES, QUANDRIX_G_TARGET_NOUN_RULES } from './quandrix-g';
@@ -523,7 +526,8 @@ const graveyardLimit: Parser<IrAmount> = choice(
   NUMBER_OF_ANY_COUNTERS(ID.targetGraveyard),
   // Carmen, Cruel Skymarcher (CR 202.3, 208.1): "with mana value less than or equal to ~'s power", the power of the permanent with the ability.
   (ctx, pos) => {
-    const r = pattern(/~['’]s power(?![\p{L}\p{N}'’])/iu)(ctx, pos);
+    // Helmut Zemo, Mastermind: a named character's own pronoun says the same ("with mana value less than or equal to his power").
+    const r = pattern(/(?:~['’]s|his|her) power(?![\p{L}\p{N}'’])/iu)(ctx, pos);
     if (!r.ok) return r;
     const span = { start: pos, end: r.pos };
     const of: IrNoun = {
@@ -596,11 +600,14 @@ export const NOUN_TARGET_GRAVEYARD_CARD = defineRule<IrNoun>({
     // Carmen, Cruel Skymarcher (CR 202.3, 208.1): a limit of the power of the permanent with the ability.
     "target permanent card with mana value less than or equal to ~'s power from your graveyard",
     "up to one target permanent card with mana value less than or equal to ~'s power from your graveyard",
+    // Helmut Zemo, Mastermind (CR 202.3, 208.1): the same limit, said with the pronoun of a named character.
+    'target instant or sorcery card with mana value less than or equal to his power from your graveyard',
   ],
   rejects: [
     "target creature card with power less than ~'s",
     "target creature card with power less than ~'s power from your graveyard",
     "target permanent card with mana value less than or equal to ~'s power",
+    'target permanent card with mana value less than or equal to its power from your graveyard',
     "target permanent card with mana value less than or equal to ~'s toughness from your graveyard",
     "target permanent card with mana value less than or equal to ~'s from your graveyard",
     "target creature card with mana value equal to that card's mana value from your graveyard",
@@ -1213,9 +1220,14 @@ export const NOUN_ALL_PERMANENTS = defineRule<IrNoun>({
     'all artifacts and enchantments',
     'all creatures and planeswalkers you control',
     'all creatures other than ~',
+    'all other permanents except for lands and tokens',
+    'all permanents except for lands and tokens',
   ],
   rejects: [
     'all other creatures other than ~',
+    'all creatures except for lands and tokens',
+    'all nonland permanents except for lands and tokens',
+    'all other permanents except for lands',
     'all creatures other than',
     'all artifacts, creatures and enchantments',
     'all artifacts and artifacts',
@@ -1244,10 +1256,26 @@ export const NOUN_ALL_PERMANENTS = defineRule<IrNoun>({
             map(literal(' other than ~'), () => true),
             false,
           ),
+          // Elspeth Tirel (CR 110.1, 111.1): "all other permanents except for lands and tokens", the nonland nontoken permanents; said of bare permanents only.
+          optional(
+            map(literal(' except for lands and tokens'), () => true),
+            false,
+          ),
         ),
-        ([, other, , otherThanSelf]) => !(other && otherThanSelf),
+        ([, other, filter, otherThanSelf, except]) =>
+          !(other && otherThanSelf) &&
+          !(
+            except &&
+            (otherThanSelf ||
+              (filter.types?.length ?? 0) > 0 ||
+              filter.notTypes !== undefined ||
+              filter.token !== undefined)
+          ),
       ),
-      ([, other, filter, otherThanSelf]) => ({ filter, other: other || otherThanSelf }),
+      ([, other, filter, otherThanSelf, except]) => ({
+        filter: except ? { ...filter, notTypes: ['land'], token: false } : filter,
+        other: other || otherThanSelf,
+      }),
     ),
     ({ filter, other }) => bare('each', filter, { plural: true, other }),
   ),
@@ -1274,6 +1302,9 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
     // Swarmyard Massacre (CR 205.3d): the creatures with none of the creature types named.
     "each creature that isn't an Insect, Rat, Spider, or Squirrel",
     "each creature that isn't a Rat",
+    // Iridian Maelstrom (CR 105.1): the creatures that have all five colors, or not.
+    "each creature that isn't all colors",
+    "each creature you control that's all colors",
     // Massacre Girl (CR 109.1): every one but the source of the ability, said after the phrase.
     'each creature other than ~',
     'each creature you control other than ~',
@@ -1291,6 +1322,9 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
     "each creature that isn't an Insect, Rat, Spider, or Rat",
     "each creature that's a Rat or Squirrel",
     "each creature that isn't an Insects",
+    "each creature that isn't all color",
+    "each creature that isn't all colors or blue",
+    "each blue creature that isn't all colors",
     'each creatures',
     'all creatures',
     'each opponent',
@@ -1313,7 +1347,7 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
             map(literal('other '), () => true),
             false,
           ),
-          withSubtypeClause(permanentPhrase(false, 'all'), 'hasNot'),
+          withAllColorsClause(withSubtypeClause(permanentPhrase(false, 'all'), 'hasNot')),
           // "that entered this turn" (CR 400.7): the permanents that entered the battlefield during this turn.
           optional(
             choice(
@@ -1444,6 +1478,7 @@ export const NOUN_RULES = [
   ...PLAYERS_WHO_CONTROL_NOUN_RULES,
   // "each opponent who lost life this turn", "each opponent who was dealt combat damage by ~ this turn": first words of `noun.player` ("each opponent").
   ...PLAYERS_WHO_NOUN_RULES,
+  ...PLAYERS_WITH_POISON_NOUN_RULES,
   // D-286: "each of those creatures", whose first words are those of `noun.each-permanent`.
   ...PAIR_NOUN_RULES,
   // Issue 110: "each Fungus and Saproling you control", "each non-Equipment artifact and non-Aura enchantment you control": before `noun.each-permanent`, which would stop at "and".
@@ -1475,6 +1510,8 @@ export const NOUN_RULES = [
   ...CREATURES_NAMED_NOUN_RULES,
   // Stage P34 (D-152): "each other opponent" and "each of up to two other targets".
   ...DRAGON_NOUN_RULES,
+  // Special Move: "any other target", the second target of a bite.
+  ...ANY_OTHER_TARGET_NOUN_RULES,
   // D-295: "each of one or two targets".
   ...ONE_OR_TWO_NOUN_RULES,
   // Quandrix deck: "all creature tokens", before `noun.all-permanents`, whose phrase would stop at "creature".
@@ -1585,6 +1622,7 @@ export const NOUN_RULES = [
   ...ETERNAL_MIGHT_NOUN_RULES,
   NOUN_PLAIN_PERMANENTS,
   NOUN_IT,
+  NOUN_HE,
   NOUN_EACH_OF_THEM,
   NOUN_THAT_TOKEN,
   NOUN_THE_TOKEN,

@@ -2,9 +2,10 @@
  * Noun rules of stage P35 (D-176): "that creature", the object an earlier sentence (or, in a spell, an earlier line) named. Stage P37 (D-180):
  * "target player or planeswalker" and "each creature that player controls".
  */
-import { literal, pattern, sequence } from '../../combinators';
+import { choice, literal, pattern, satisfy, sequence } from '../../combinators';
 import type { IrNoun } from '../../ir/types';
 import { defineRule, node, spanned } from '../registry';
+import { CREATURE_TYPES } from './creature-types';
 import { BOUNDARY, permanentPhrase } from './phrases';
 
 type Bare = Omit<IrNoun, 'span' | 'rule'>;
@@ -27,9 +28,15 @@ export const NOUN_THAT_OBJECT = defineRule<IrNoun>({
     'that land',
     'that artifact',
     'that planeswalker',
+    // Captain America, Team Leader (CR 205.3m): the creature the trigger is about, said by its creature type.
+    'that Hero',
+    'that Elf',
   ],
   rejects: [
     'that',
+    'that Heroes',
+    'that Banana',
+    'that hero',
     'that creatures',
     'that card',
     'that creature card',
@@ -44,10 +51,16 @@ export const NOUN_THAT_OBJECT = defineRule<IrNoun>({
   ],
   parse: node<RegExpExecArray, IrNoun>(
     'noun.that-object',
-    pattern(
-      new RegExp(
-        `that (?:creature|permanent|land|artifact|enchantment|planeswalker)${BOUNDARY}(?!['’])`,
-        'iu',
+    choice(
+      pattern(
+        new RegExp(
+          `that (?:creature|permanent|land|artifact|enchantment|planeswalker)${BOUNDARY}(?!['’])`,
+          'iu',
+        ),
+      ),
+      // A creature type of CR 205.3m written with its capital: "that Hero".
+      satisfy(pattern(new RegExp(`[Tt]hat ([\\p{Lu}][\\p{L}'’-]*)${BOUNDARY}(?!['’])`, 'u')), (m) =>
+        CREATURE_TYPES.has(m[1] ?? ''),
       ),
     ),
     (m): Bare => ({

@@ -206,6 +206,32 @@ export const EFFECT_UNTAP_THOSE = defineRule<Clauses>({
 });
 
 /**
+ * `effect.tap-those`: "tap those creatures" (Thundermaw Hellkite, CR 701.26a, 608.2c): the creatures the instruction before it dealt damage to ("~ deals 1 damage to each creature with flying
+ * your opponents control. Tap those creatures."). The group is the one that instruction named as it resolved; the lowering reads it from that instruction and refuses the sentence after any
+ * other. Not read: "tap those", another noun, a rider ("and put a stun counter on each of them" is `effect.tap-and-stun-those-creatures`).
+ */
+export const EFFECT_TAP_THOSE = defineRule<Clauses>({
+  id: 'effect.tap-those',
+  family: 'effect',
+  leading: ['tap'],
+  cites: ['CR 701.26a (Tap and Untap)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  examples: ['tap those creatures'],
+  rejects: [
+    'tap those',
+    'tap those lands',
+    'tap those creature',
+    'tap those creatures and put a stun counter on each of them',
+    'tap those creatures you control',
+    'tap them',
+  ],
+  parse: single(
+    'effect.tap-those',
+    pattern(/tap those creatures(?!\s+and\b)(?![\p{L}\p{N}])/iu),
+    () => ({ verb: 'tapThose', args: {} }),
+  ),
+});
+
+/**
  * `effect.deals-damage-and`: "deals X damage to the player or planeswalker it's attacking" with no subject of its own, as the second
  * instruction of "~ gets +X/+0 until end of turn and deals X damage to ..." (stage P31, D-140, CR 120.3): the subject of the instruction
  * before it deals the damage. The lowering reads it only after an instruction about `~` in the same sentence.
@@ -278,6 +304,7 @@ export const ARTIFACT_EFFECT_RULES = [
   EFFECT_TAP_CHOSEN,
   EFFECT_UNTAP_CHOSEN,
   EFFECT_UNTAP_THOSE,
+  EFFECT_TAP_THOSE,
   EFFECT_DEALS_DAMAGE_AND,
   EFFECT_RESELECT_ATTACK,
 ];

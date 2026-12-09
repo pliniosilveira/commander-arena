@@ -96,8 +96,15 @@ export function lowerModes(
   // CR 700.2 "choose one at random": the engine draws the mode as a triggered ability goes on the stack, so only a triggered ability may say it.
   if (choose.random === true) {
     if (!triggered || choose.min !== 1 || max !== 1 || repeatable) return refuse(modal);
-    const unrunnable = missingFeatures(['ability:modeRandom']);
+    const unrunnable = missingFeatures([
+      'ability:modeRandom',
+      ...(choose.randomUnlessDiscarded === true
+        ? (['ability:modeRandomUnlessDiscarded'] as const)
+        : []),
+    ]);
     if (unrunnable.length > 0) return refuse(modal, unrunnable);
+  } else if (choose.randomUnlessDiscarded === true) {
+    return refuse(modal);
   }
   // "You may choose two instead" (D-297): the widened maximum is more than the usual one and no more than the number of modes.
   const widened = choose.widenTo ?? count;
@@ -135,6 +142,8 @@ export function lowerModes(
     mode.thatPlayer = ctx.thatPlayer;
     mode.enchantedPlayerTrigger = ctx.enchantedPlayerTrigger;
     mode.attachedTrigger = ctx.attachedTrigger;
+    mode.entersTrigger = ctx.entersTrigger;
+    mode.tapsTrigger = ctx.tapsTrigger;
     const lowered = lowerSentences(body.sentences, mode);
     if (!lowered.ok) return lowered;
     const [only] = lowered.value;
@@ -161,6 +170,7 @@ export function lowerModes(
     ...(repeatable ? { repeatable: true as const } : {}),
     ...(choose.allOrNone === true ? { allOrNone: true as const } : {}),
     ...(choose.random === true ? { random: true as const } : {}),
+    ...(choose.randomUnlessDiscarded === true ? { randomUnlessDiscarded: true as const } : {}),
     ...(choose.differentTargets === true ? { differentTargets: true as const } : {}),
   };
   return { ok: true, value: { modes, chooseModes, usesX }, rule: modal.rule };

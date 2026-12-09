@@ -21,7 +21,7 @@
  */
 import type { Ability, EntryCounter, Zone } from '../ast/types';
 import { TOKEN_PRESETS } from '../cards/tokens';
-import type { ObjectId, SeatId } from '../ids';
+import type { CardId, ObjectId, SeatId } from '../ids';
 import type {
   ChooseCardsDecision,
   ChooseOptionDecision,
@@ -51,6 +51,7 @@ import type {
   GameObject,
   GameState,
   LastKnownInfo,
+  TokenData,
 } from '../state/types';
 import { amountOf, historyCount } from './amounts';
 import { attachEntered, auraTargetSpec } from './attach';
@@ -66,6 +67,7 @@ import { entersTransformed } from './day-night';
 import { derive, oracleTextOf } from './derive';
 import { permanentAlternative } from './derive-alt';
 import { characteristicPtOf } from './derive-count';
+import { typeViewOf } from './derive-view';
 import { dieReplacementFor } from './die-replacement';
 import { createEmblem } from './emblem';
 import {
@@ -114,9 +116,11 @@ import {
 } from './enters-remove-counters';
 import { canReveal, revealChoices, revealEvents, revealQuestion } from './enters-reveal';
 import { withoutRun } from './enters-run';
+import { noteExiledCard } from './exile-notes';
 import { faceDownEntry } from './face-down';
 import { applyGraveyardRider } from './graveyard-play';
 import {
+  exilesItselfInsteadOfEntering,
   exilesItselfInsteadOfGraveyard,
   opponentGraveyardReplacement,
 } from './graveyard-replacement';
@@ -204,6 +208,8 @@ export interface MoveRequest {
    * on the stack (CR 712.13) and an object going anywhere else has face 0 (CR 712.8a, 715.4).
    */
   readonly face?: number;
+  /** The card is cast fused (CR 702.102a): the spell on the stack has the combined characteristics of both halves. Only for a move to the stack; any later move drops it. */
+  readonly fused?: true;
   /** The card is exiled as a resolved Adventure (CR 715.3d): its owner may cast it from exile. */
   readonly onAdventure?: true;
   /**
@@ -256,10 +262,10 @@ export type MoveResult =
       /** The new object, or null if the object ceased to exist (an ability leaving the stack). */
       readonly newObject: ObjectId | null;
       /**
-       * D-277 (CR 712.21, 712.21c): a melded permanent that left the battlefield became two objects; `newObject` is the first card's and this the second's.
-       * An effect that follows "the new object" does the same to both cards. Absent for everything else.
+       * D-277, CR 712.21, 712.21c, 730.3c: a melded or merged permanent that left the battlefield became more than one object; `newObject` is the first card's (the commander's, when it
+       * went to the command zone) and these are the others, in order. An effect that follows "the new object" does the same to each. Absent for everything else.
        */
-      readonly alsoNewObject?: ObjectId;
+      readonly alsoNewObjects?: readonly ObjectId[];
     }
   | {
       readonly kind: 'needsDecision';
@@ -574,6 +580,14 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     derive(state, old).types.includes('creature');
   const dieInstead = dying ? dieReplacementFor(state, old, request.replacers) : null;
   if (dieInstead !== null) {
+    to = 'exile';
+    toSeat = null;
+  }
+  // CR 614.1a, 614.12, 601.2h (Primeval Spawn): "If ~ would enter and it wasn't cast or no mana was spent to cast it, exile it instead."
+  if (
+    to === 'battlefield' &&
+    exilesItselfInsteadOfEntering(state, old, faceAfter(state, old, request))
+  ) {
     to = 'exile';
     toSeat = null;
   }
@@ -1062,6 +1076,13 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
         ? request.withCounters
         : [request.withCounters as EntryCounter]) {
         if (entry.ifType !== undefined && !arrived.has(entry.ifType)) continue;
+        // Heroic Return (CR 205.3m, 614.1c): "If a Hero enters this way": the creature types the card has as it enters, a changeling's included.
+        if (
+          entry.ifSubtype !== undefined &&
+          !typeViewOf(state, old).subtypes.includes(entry.ifSubtype)
+        ) {
+          continue;
+        }
         // Gilraen (CR 122.6): `also` are more kinds of counter it enters with.
         for (const each of [
           { counter: entry.counter, count: entry.count },
@@ -1189,9 +1210,21 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     isRoomDefinition(definitionOf(state, old.card))
       ? faceIndex
       : null;
+  // CR 903.9c, 730.3: a merged permanent that leaves is one permanent and each component becomes an object. The first is the top component's, except that when the owner of a commander
+  // that is a component chooses the command zone, the commander card is the one that goes there and the others (the top one too) go where the permanent would have.
+  const leaving = old.merged;
+  const commanderGoesAlone = leaving !== undefined && to === 'command' && old.zone !== 'command';
+  const mainIndex = commanderGoesAlone
+    ? Math.max(
+        0,
+        leaving.findIndex((part) => isCommanderCardId(state, part.card)),
+      )
+    : 0;
+  const mainPart = leaving === undefined ? undefined : leaving[mainIndex];
+  const movedCard = mainPart === undefined ? old.card : mainPart.card;
   const created: GameObject = {
     id: newId,
-    card: becomesToken ? null : old.card,
+    card: becomesToken ? null : movedCard,
     ...(castPrepareCopy ? { copyOf: old.copyOf } : {}),
     zone: to,
     zoneOwner: toSeat,
@@ -1199,6 +1232,8 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     controller,
     // Only a spell on the stack and a permanent have a face other than the front one.
     face: !becomesToken && (to === 'stack' || to === 'battlefield') ? faceIndex : 0,
+    // CR 702.102a: a fused split spell exists only on the stack.
+    ...(to === 'stack' && request.fused === true ? { fused: true as const } : {}),
     // CR 701.42a, 712.4a (D-277): the second card of the melded permanent.
     ...(partner?.card != null ? { meldedWith: partner.card } : {}),
     tapped,
@@ -1207,7 +1242,11 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     damagedByDeathtouch: false,
     timestamp,
     // CR 707.10f: the token has the copiable values of the spell it was a copy of; it is no longer a copy of a spell.
-    token: becomesToken ? { ...valuesToCopy(state, old), copy: true as const } : old.token,
+    token: becomesToken
+      ? { ...valuesToCopy(state, old), copy: true as const }
+      : mainPart === undefined
+        ? old.token
+        : mainPart.token,
     attachedTo: null,
     protector:
       to === 'battlefield' && !entersDown
@@ -1230,6 +1269,10 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     // CR 601.2a, 603.4: "if you cast it": a permanent remembers that it was cast, and from where.
     ...(to === 'battlefield' && old.stack?.kind === 'spell' && old.stack.castFrom !== undefined
       ? { castFrom: old.stack.castFrom }
+      : {}),
+    // CR 702.157a: a permanent that came from a spell whose squad cost was paid remembers how many times ("for each time its squad cost was paid").
+    ...(to === 'battlefield' && (old.stack?.squads ?? 0) > 0
+      ? { squads: old.stack?.squads ?? 0 }
       : {}),
     // CR 702.175a: a permanent that came from a spell whose offspring cost was paid remembers it ("if its offspring cost was paid").
     ...(to === 'battlefield' && old.stack?.offspringPaid === true
@@ -1292,36 +1335,45 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   };
   next = setObject(next, created);
   next = addToZone(next, to, toSeat, newId, position ?? 'top');
-  // CR 712.21 (D-277): a melded permanent that leaves the battlefield is one permanent that leaves and two cards that are put into the zone: the second
-  // card becomes an object of its own, with its own new id and timestamp, in the zone its owner's card goes to (the command zone is the first card's alone,
-  // CR 903.9c). The first card's object is made above, so what is shared (the replacement effects, the moment) is decided once for both (CR 712.21d).
-  let also: GameObject | null = null;
-  if (companion !== undefined && to !== 'battlefield' && to !== 'stack') {
-    const [alsoId, s3] = allocateObjectId(next);
-    const [alsoStamp, s4] = allocateTimestamp(s3);
-    next = s4;
+  // CR 712.21, 730.3 (D-277): a melded permanent that leaves the battlefield is one permanent that leaves and two cards that are put into the zone, a merged permanent one permanent
+  // and one object for each of its components: the others become objects of their own, with their own new ids and timestamps, in the zone their owner's card goes to (the command
+  // zone is the commander card's alone, CR 903.9c). The first object is made above, so what is shared (the replacement effects, the moment) is decided once for all (CR 712.21d, 730.3d).
+  const also: GameObject[] = [];
+  const others: readonly { readonly card: CardId | null; readonly token: TokenData | null }[] =
+    leaving !== undefined
+      ? leaving.filter((_, index) => index !== mainIndex)
+      : companion !== undefined
+        ? [{ card: companion, token: null }]
+        : [];
+  if (others.length > 0 && to !== 'battlefield' && to !== 'stack') {
     const goesOn = to === 'command' && old.zone !== 'command' ? companionTo : to;
     const goesOnSeat = to === 'command' && old.zone !== 'command' ? companionToSeat : toSeat;
-    also = {
-      id: alsoId,
-      card: companion,
-      zone: goesOn,
-      zoneOwner: goesOnSeat,
-      owner: old.owner,
-      controller: old.owner,
-      face: 0,
-      tapped: false,
-      counters: {},
-      damage: 0,
-      damagedByDeathtouch: false,
-      timestamp: alsoStamp,
-      token: null,
-      attachedTo: null,
-      protector: null,
-      stack: null,
-    };
-    next = setObject(next, also);
-    next = addToZone(next, goesOn, goesOnSeat, alsoId, request.position ?? 'top');
+    for (const other of others) {
+      const [alsoId, s3] = allocateObjectId(next);
+      const [alsoStamp, s4] = allocateTimestamp(s3);
+      next = s4;
+      const part: GameObject = {
+        id: alsoId,
+        card: other.card,
+        zone: goesOn,
+        zoneOwner: goesOnSeat,
+        owner: old.owner,
+        controller: old.owner,
+        face: 0,
+        tapped: false,
+        counters: {},
+        damage: 0,
+        damagedByDeathtouch: false,
+        timestamp: alsoStamp,
+        token: other.token,
+        attachedTo: null,
+        protector: null,
+        stack: null,
+      };
+      also.push(part);
+      next = setObject(next, part);
+      next = addToZone(next, goesOn, goesOnSeat, alsoId, request.position ?? 'top');
+    }
   }
   const copyEvents: GameEvent[] = [];
   // CR 722.3a, 722.3c (D-214): "This creature enters prepared."
@@ -1574,17 +1626,25 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
       turnLog: { ...next.turnLog, graveyarded: [...next.turnLog.graveyarded, newId] },
     };
   }
-  // CR 712.21 (D-277): the second card of a melded permanent is a card put into a graveyard from the battlefield too.
-  if (old.zone === 'battlefield' && also?.zone === 'graveyard') {
+  // CR 712.21, 730.3 (D-277): the other cards of a melded or merged permanent are cards put into a graveyard from the battlefield too.
+  const alsoGraveyarded = also.filter((part) => part.zone === 'graveyard' && part.card !== null);
+  if (old.zone === 'battlefield' && alsoGraveyarded.length > 0) {
     next = {
       ...next,
-      turnLog: { ...next.turnLog, graveyarded: [...next.turnLog.graveyarded, also.id] },
+      turnLog: {
+        ...next.turnLog,
+        graveyarded: [...next.turnLog.graveyarded, ...alsoGraveyarded.map((part) => part.id)],
+      },
     };
   }
   // The card exiled instead has the counter (CR 122.1).
   if (voidCounter !== null && to === 'exile' && next.objects[newId] !== undefined) {
     const exiled = getObject(next, newId);
     next = patchObject(next, newId, { counters: { ...exiled.counters, [voidCounter]: 1 } });
+  }
+  // CR 202.3, 400.7 (Bell Borca, Spectral Sergeant): "Note the mana value of each card as it's put into exile."
+  if (to === 'exile' && created.card !== null && next.objects[newId] !== undefined) {
+    next = noteExiledCard(next, newId);
   }
   // CR 603.2, 404.1: a card put into a graveyard from anywhere ("whenever a land card is put into your graveyard ... for the first time each turn").
   if (to === 'graveyard' && created.card !== null) {
@@ -1641,8 +1701,12 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
         [old.id]: {
           ...left,
           successor: newId,
-          // CR 712.21c (D-277): an effect that finds the new object of a melded permanent finds both cards.
-          ...(also === null ? {} : { companionSuccessor: also.id }),
+          // CR 712.21c, 730.3c (D-277): an effect that finds the new object of a melded or merged permanent finds all its cards.
+          ...(also.length === 0
+            ? {}
+            : leaving === undefined
+              ? { companionSuccessor: also[0]?.id as ObjectId }
+              : { componentSuccessors: also.map((part) => part.id) }),
         },
       },
     };
@@ -1654,7 +1718,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   events.push({
     kind: 'zoneChanged',
     // CR 708.9 (D-312): the card of a permanent that enters face down is hidden information, so the event does not name it.
-    card: entersDown ? null : old.card,
+    card: entersDown ? null : movedCard,
     from: old.id,
     to: newId,
     fromZone: old.zone,
@@ -1678,14 +1742,14 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
       from: [old.id, partner.id],
     });
   }
-  if (also !== null && companion !== undefined) {
+  for (const part of also) {
     events.push({
       kind: 'zoneChanged',
-      card: companion,
+      card: part.card,
       from: old.id,
-      to: also.id,
+      to: part.id,
       fromZone: old.zone,
-      toZone: also.zone,
+      toZone: part.zone,
       component: true,
     });
   }
@@ -1771,15 +1835,18 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
       next = patchObject(next, owner.id, { linkedExile: [...(owner.linkedExile ?? []), newId] });
     }
   }
-  if ((to === 'graveyard' || to === 'exile') && isCommanderCardId(state, old.card)) {
+  if ((to === 'graveyard' || to === 'exile') && isCommanderCardId(state, movedCard)) {
     // CR 903.9a: the owner may move it to the command zone the next time state-based actions run.
     next = { ...next, commanderWatch: [...next.commanderWatch, newId] };
   }
-  // CR 712.21a, 712.21b (D-279): the owner arranges the two cards of a melded permanent that went to a graveyard or a library, and the player who exiled it chooses which was exiled last; asked
-  // as state-based actions are next checked, which is when the two objects are in their zone.
+  // CR 712.21a, 712.21b, 730.3a, 730.3b (D-279): the owner arranges the cards of a melded or merged permanent that went to a graveyard or a library, and the player who exiled it
+  // chooses which was exiled last; asked as state-based actions are next checked, which is when the objects are in their zone.
+  const together = [newId, ...also.map((part) => part.id)].filter(
+    (id) => id === newId || getObject(next, id).zone === to,
+  );
   if (
-    also !== null &&
-    also.zone === to &&
+    also.length > 0 &&
+    together.length > 1 &&
     (to === 'graveyard' || to === 'library' || to === 'exile')
   ) {
     next = {
@@ -1789,30 +1856,30 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
         {
           // CR 712.21a: the owner arranges a graveyard or a library; CR 712.21b: the player who exiles the permanent orders the cards in exile.
           seat: to === 'exile' ? (request.by ?? controllerOf(state, old)) : old.owner,
-          first: newId,
-          second: also.id,
+          objects: together,
           zone: to,
         },
       ],
     };
   }
-  // CR 903.9a, 712.21 (D-277): the second card of a melded permanent is a commander object of its own in a graveyard or exile, if it is a commander card.
-  if (
-    also !== null &&
-    (also.zone === 'graveyard' || also.zone === 'exile') &&
-    isCommanderCardId(state, also.card)
-  ) {
-    next = { ...next, commanderWatch: [...next.commanderWatch, also.id] };
+  // CR 903.9a, 712.21, 730.3 (D-277): the other cards of a melded or merged permanent are commander objects of their own in a graveyard or exile, if they are commander cards.
+  for (const part of also) {
+    if (
+      (part.zone === 'graveyard' || part.zone === 'exile') &&
+      isCommanderCardId(state, part.card)
+    ) {
+      next = { ...next, commanderWatch: [...next.commanderWatch, part.id] };
+    }
   }
   if (to === 'command' && old.zone !== 'command') {
-    if (old.card !== null)
-      events.push({ kind: 'commanderMovedToCommandZone', card: old.card, from: old.zone });
+    if (movedCard !== null)
+      events.push({ kind: 'commanderMovedToCommandZone', card: movedCard, from: old.zone });
   }
   return {
     kind: 'done',
     state: next,
     events,
     newObject: newId,
-    ...(also === null ? {} : { alsoNewObject: also.id }),
+    ...(also.length === 0 ? {} : { alsoNewObjects: also.map((part) => part.id) }),
   };
 }

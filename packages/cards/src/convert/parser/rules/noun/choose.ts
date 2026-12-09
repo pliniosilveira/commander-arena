@@ -24,6 +24,7 @@ import {
   PLURAL_TYPE_UNION,
   permanentPhrase,
   SUBTYPE_WORD,
+  withColorPrefix,
   withoutZone,
 } from './phrases';
 
@@ -69,7 +70,7 @@ export const NOUN_GRANTER = defineRule<IrNoun>({
 /** A permanent phrase without a zone, and not "an opponent controls": you only have your own. */
 function chosenPhrase(plural: boolean): Parser<IrFilter> {
   return satisfy(
-    map(permanentPhrase(plural, 'all'), withoutZone),
+    map(withColorPrefix(permanentPhrase(plural, 'all')), withoutZone),
     (filter) => filter.controller !== 'opponent',
   );
 }
@@ -92,6 +93,9 @@ export const NOUN_A_PERMANENT = defineRule<IrNoun>({
     'a nontoken creature',
     'an artifact',
     'a nonland permanent',
+    // Fleetfoot Panther (CR 105.1): colors joined with "or" mean at least one of them.
+    'a green or white creature',
+    'two green or white creatures',
     'two lands',
     'a Treasure',
     'a Dragon',
@@ -112,6 +116,9 @@ export const NOUN_A_PERMANENT = defineRule<IrNoun>({
     'two others',
     'two other creatures an opponent controls',
     'two other target creatures',
+    'a green or green creature',
+    'a green or white or blue creature',
+    'a green or white',
   ],
   parse: node<Bare, IrNoun>(
     'noun.a-permanent',

@@ -9,6 +9,7 @@
  */
 import type { CardDefinition, CardFace } from '../cards/definition';
 import { CARD_TYPES, COLORS, isPermanentType, SUPERTYPES } from '../characteristics';
+import { fusedFace, hasFuse } from '../rules/layouts';
 import { RESTRICTIONS } from './features';
 import { unsupportedFeatureIssues } from './supported';
 import type {
@@ -101,7 +102,11 @@ import {
   checkRedirectStatic,
   redirectFaceIssues,
 } from './validate-redirect';
-import { checkAttachedIf, checkStaticCondition } from './validate-static-condition';
+import {
+  checkAttachedIf,
+  checkReplacementCondition as checkEnteringCondition,
+  checkStaticCondition,
+} from './validate-static-condition';
 import { checkUmbraReplacement, umbraFaceIssues } from './validate-umbra';
 
 export type { AstIssue } from './validate-parts';
@@ -604,6 +609,7 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
       }
       break;
     case 'exileInsteadOfGraveyard':
+    case 'exileUnlessCastWithMana':
       // Issue 839 (Luminous Phantom): nothing to check, the object it replaces is the one with the ability.
       break;
     case 'exileInsteadOfOpponentGraveyard':
@@ -821,6 +827,23 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       if (s.grant.kind === 'miracle') {
         if (!Number.isSafeInteger(s.grant.reduce) || s.grant.reduce < 0) {
           issue(out, `${path}.grant.reduce`, 'the reduction is a whole number of generic mana');
+        }
+        // CR 702.94a (Molecule Man): "miracle {0}": a cost of its own, plain mana symbols, so nothing is reduced.
+        if (s.grant.cost !== undefined) {
+          if (
+            !Array.isArray(s.grant.cost) ||
+            s.grant.cost.length === 0 ||
+            s.grant.cost.some((x) => typeof x !== 'string' || !/^(?:\d+|[WUBRGC])$/u.test(x))
+          ) {
+            issue(
+              out,
+              `${path}.grant.cost`,
+              'a miracle cost a permanent gives is generic and coloured mana symbols',
+            );
+          }
+          if (s.grant.reduce !== 0) {
+            issue(out, `${path}.grant.reduce`, 'a miracle cost of its own reduces nothing');
+          }
         }
       } else if (s.grant.kind === 'retrace' || s.grant.kind === 'madness') {
         // CR 702.81a, 702.35a: retrace and madness have no number to check (the cards are those of the graveyard, or of the hand and exile).
@@ -1088,6 +1111,9 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       if (s.kind === 'grantUnearthToGraveyardCards') {
         checkKeyword({ kind: 'unearth', cost: s.cost }, `${path}.cost`, out);
       }
+      break;
+    case 'allColors':
+      // CR 604.3: a characteristic-defining ability of the card itself; it has no parameter.
       break;
     case 'creatureOffBattlefield':
       // CR 604.3: a characteristic-defining ability of the card itself: a power and toughness (whole numbers, not negative) and at least one creature type.
@@ -1593,7 +1619,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
   if (at !== undefined) {
     if (t?.kind !== 'attacks') {
       issue(out, `${path}.at`, 'at (whom it attacks) belongs to an attacks trigger');
-    } else if (!isOneOf(at, ['you', 'youOrPlaneswalkers', 'defendingYou', 'opponent'])) {
+    } else if (!isOneOf(at, ['you', 'youOrPlaneswalkers', 'defendingYou', 'opponent', 'player'])) {
       issue(out, `${path}.at`, `unknown attack target ${JSON.stringify(at)}`);
     }
   }
@@ -1612,8 +1638,11 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
     case 'becomesUntapped':
     case 'becomesMonstrous':
     case 'transforms':
+    case 'mutates':
     case 'finalChapterResolves':
     case 'explores':
+    case 'fights':
+    case 'connives':
     case 'turnedFaceUp':
     case 'blocks':
     case 'becomesBlocked':
@@ -1639,6 +1668,9 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
             'the creature that blocks is on the battlefield: no zone, owner, stackKind or combat',
           );
         }
+      }
+      if (t.kind === 'blocks' && t.blocksCreature !== undefined && t.blocksCreature !== true) {
+        issue(out, `${path}.blocksCreature`, 'blocksCreature is true or left out');
       }
       if (t.kind === 'becomesTapped') checkBecomesTapped(t, path, out);
       // D-135: "enters untapped" / "enters tapped" belongs to the enters trigger.
@@ -1697,6 +1729,9 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       if (t.excess !== undefined && t.excess !== true) {
         issue(out, `${path}.excess`, 'excess must be true when present');
       }
+      if (t.firstTimeEachTurn !== undefined && t.firstTimeEachTurn !== true) {
+        issue(out, `${path}.firstTimeEachTurn`, 'firstTimeEachTurn must be true when present');
+      }
       break;
     case 'castSpell':
       checkFilter(t.filter, `${path}.filter`, out);
@@ -1725,7 +1760,8 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
           (t.filter?.types?.length ?? 0) > 0 ||
           (t.filter?.notTypes?.length ?? 0) > 0 ||
           t.filter?.outlaw === true ||
-          (t.filter?.anyOf?.some((m) => (m.types?.length ?? 0) > 0) ?? false);
+          (t.filter?.anyOf?.some((m) => (m.types?.length ?? 0) > 0) ?? false) ||
+          (t.filter?.anyOf?.some((m) => (m.subtypes?.length ?? 0) > 0) ?? false);
         if (t.firstOfKind !== true) issue(out, `${path}.firstOfKind`, 'firstOfKind must be true');
         if (t.self !== undefined || t.nth !== undefined) {
           issue(out, `${path}.firstOfKind`, 'firstOfKind is not for a self trigger or with nth');
@@ -1757,6 +1793,9 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       }
       if (t.fromExile !== undefined && t.fromExile !== true) {
         issue(out, `${path}.fromExile`, 'fromExile must be true when present');
+      }
+      if (t.legendary !== undefined && t.legendary !== true) {
+        issue(out, `${path}.legendary`, 'legendary must be true when present');
       }
       // Share the Spoils (CR 603.2, 607.2a): the player who plays the card, and a card played with the permission of this permanent's linked exile.
       if (t.who !== undefined && !isOneOf(t.who, ['you', 'opponent', 'any'])) {
@@ -1931,7 +1970,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
           'the source of the damage is on the battlefield: no zone, owner or stackKind',
         );
       }
-      if (!isOneOf(t.to, ['player', 'opponent', 'opponents', 'you'])) {
+      if (!isOneOf(t.to, ['player', 'opponent', 'opponents', 'you', 'players'])) {
         issue(out, `${path}.to`, `unknown recipient ${String(t.to)}`);
       }
       if (t.whileMonarch !== undefined && t.whileMonarch !== true) {
@@ -2219,6 +2258,9 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
         issue(out, `${path}.duringTurn`, 'duringTurn is you');
       }
       break;
+    case 'becomesUnattached':
+      // CR 701.3d (Grafted Exoskeleton): no parameters.
+      break;
     case 'becomesAttached':
       // CR 701.3 (Siona): the attachment and the permanent it became attached to are both permanents on the battlefield, read as they are now.
       for (const key of ['what', 'to'] as const) {
@@ -2436,6 +2478,8 @@ function hasDamage(t: Trigger): boolean {
     // Issue 103: all the combat damage the sources dealt to the player, "that damage".
     t?.kind === 'combatDamageBatch' ||
     t?.kind === 'lifeGained' ||
+    // CR 602.2b, 119.4 (Verrak): "pay that much life again": the life the ability's cost paid.
+    (t?.kind === 'activatesAbility' && t.lifePaidAsCost === true) ||
     // CR 119.3: "Whenever an opponent loses life, ... that many": the life that event lost. A batch spans several events, so it has no one amount.
     (t?.kind === 'lifeLost' && t.batch !== true) ||
     // CR 122.6: "Whenever you put one or more +1/+1 counters on a creature, you gain that much life": the counters this instance of putting put on.
@@ -2463,9 +2507,15 @@ function checkBecomesTapped(
   if (t.by !== undefined && !isOneOf(t.by, ['you', 'opponent'])) {
     issue(out, `${path}.by`, `unknown player ${String(t.by)}: you or opponent`);
   }
-  for (const key of ['notAsAttacker', 'batch'] as const) {
+  for (const key of ['notAsAttacker', 'batch', 'firstTimeEachTurn'] as const) {
     if (t[key] !== undefined && t[key] !== true)
       issue(out, `${path}.${key}`, `${key} must be true when present`);
+  }
+  if (t.duringTurn !== undefined && t.duringTurn !== 'you') {
+    issue(out, `${path}.duringTurn`, `unknown turn ${String(t.duringTurn)}: you`);
+  }
+  if (t.firstTimeEachTurn === true && t.batch === true) {
+    issue(out, `${path}.firstTimeEachTurn`, 'firstTimeEachTurn does not go with batch');
   }
   if (t.batch === true && 'kind' in (t.what ?? {})) {
     issue(
@@ -2495,8 +2545,11 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
     case 'becomesUntapped':
     case 'becomesMonstrous':
     case 'transforms':
+    case 'mutates':
     case 'finalChapterResolves':
     case 'explores':
+    case 'fights':
+    case 'connives':
     case 'turnedFaceUp':
     case 'blocks':
     case 'becomesBlocked':
@@ -2507,6 +2560,7 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
     case 'leavesBatch':
     case 'entersBatch':
     case 'becomesAttached':
+    case 'becomesUnattached':
     case 'discarded':
     case 'permanentSacrificed':
     case 'dealsCombatDamage':
@@ -2867,6 +2921,28 @@ function checkPairedPlacement(a: Ability, path: string, out: AstIssue[]): void {
   }
 }
 
+/** Archelos, Lagoon Mystic (CR 611.3a, 614.12): only a group that enters tapped or untapped takes an "as long as", read as a static ability's is. */
+function checkReplacementCondition(
+  a: Extract<Ability, { kind: 'replacement' }>,
+  path: string,
+  out: AstIssue[],
+): void {
+  if (a.condition === undefined) return;
+  const kind = a.replacement?.kind;
+  if (kind !== 'groupEntersTapped' && kind !== 'groupEntersUntapped') {
+    issue(
+      out,
+      `${path}.condition`,
+      'only a groupEntersTapped or groupEntersUntapped replacement takes a condition',
+    );
+    return;
+  }
+  if (a.functionsIn !== undefined) {
+    issue(out, `${path}.condition`, 'a replacement with a condition works on the battlefield');
+  }
+  checkEnteringCondition(a.condition, path, out);
+}
+
 function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
   checkPairedPlacement(a, path, out);
   switch (a?.kind) {
@@ -2876,6 +2952,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
     case 'replacement':
       checkReplacement(a.replacement, `${path}.replacement`, out);
       checkGraveyardAbility(a, path, out);
+      checkReplacementCondition(a, path, out);
       break;
     case 'level':
       // CR 716.2a (D-235): the abilities a class level bar adds from level `level` on: two or more of them is not a thing, a nested bar is not either.
@@ -3085,13 +3162,19 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           ? { triggerCards: true }
           : {}),
         // CR 509.3d (Flanking): "the blocking creature" is the creature that blocked, `triggerSources`.
-        ...(a.trigger.kind === 'combatDamageBatch' || a.trigger.kind === 'becomesBlockedBy'
+        ...(a.trigger.kind === 'combatDamageBatch' ||
+        a.trigger.kind === 'becomesBlockedBy' ||
+        (a.trigger.kind === 'blocks' && a.trigger.blocksCreature === true)
           ? { triggerSources: true }
           : {}),
         ...(a.trigger.kind === 'cycled' ? { triggerCycleX: true } : {}),
         // CR 701.38a (Erestor of the Council): the ability reads who voted for what in the vote that finished.
         ...(a.trigger.kind === 'votingFinished' ? { voteTrigger: true } : {}),
         ...(a.trigger.kind === 'attackBatch' ? { triggerAttackerCount: true } : {}),
+        // CR 509.1h (She-Hulk, Wallbreaker): "each creature blocking it" counts the blockers of the attacker the trigger is about.
+        ...(a.trigger.kind === 'becomesBlocked' || a.trigger.kind === 'becomesBlockedBy'
+          ? { blockedTriggerSubject: true }
+          : {}),
         ...(a.trigger.kind === 'damageBatch' && a.trigger.to === 'opponents'
           ? { triggerDamagedPlayerCount: true, triggerDamagedPlayers: true }
           : {}),
@@ -3107,7 +3190,10 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         ...(a.trigger?.kind === 'playerAttacksOpponent' ||
         (a.trigger?.kind === 'attacks' && a.trigger.at === 'opponent') ||
         (a.trigger?.kind === 'attackBatch' &&
-          (a.trigger.eachAttackedPlayer === true || a.trigger.eachAttackedOpponent === true))
+          (a.trigger.eachAttackedPlayer === true ||
+            a.trigger.eachAttackedOpponent === true ||
+            // Archnemesis (CR 303.4m): the one player the Aura enchants, which the occurrence names as attacked.
+            (a.trigger.attackedEnchantedPlayer === true && a.trigger.who === 'you')))
           ? { triggerAttackedSingle: true }
           : {}),
         triggeredAbility: true,
@@ -3318,6 +3404,17 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
             'attackersAtYouAtLeast reads the creatures of an attackBatch trigger: it is only valid in the intervening "if" of one',
           );
         }
+        // CR 508.1b, 603.4 (Norn's Decree): the declaration is what `attackedPlayerPoisoned` reads.
+        if (
+          conditionHas(a.interveningIf, 'attackedPlayerPoisoned') &&
+          a.trigger?.kind !== 'attackBatch'
+        ) {
+          issue(
+            out,
+            `${path}.interveningIf`,
+            'attackedPlayerPoisoned reads the players an attackBatch trigger attacked: it is only valid in the intervening "if" of one',
+          );
+        }
         // CR 603.4, 508.1b (Mirkwood Trapper): the declaration is what `attackersAttackedYou` reads.
         if (
           conditionHas(a.interveningIf, 'attackersAttackedYou') &&
@@ -3341,6 +3438,16 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
             out,
             `${path}.interveningIf`,
             'triggerPlayerTurn reads the player the event is about: it needs a trigger whose event is about a player',
+          );
+        }
+        if (
+          conditionHas(a.interveningIf, 'triggerPlayerAttackedYouLastTurn') &&
+          !triggerHasPlayer(a.trigger)
+        ) {
+          issue(
+            out,
+            `${path}.interveningIf`,
+            'triggerPlayerAttackedYouLastTurn reads the player the event is about: it needs a trigger whose event is about a player',
           );
         }
         if (
@@ -3557,6 +3664,10 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           `${path}.equip`,
           'equip is written by the engine for the Equip keyword: a card writes the keyword',
         );
+      }
+      // CR 702.142a: the Boast marker, which a card data may write.
+      if (a.boast !== undefined && a.boast !== true) {
+        issue(out, `${path}.boast`, 'boast must be true when present');
       }
       if (a.activateOnlyIf !== undefined) {
         checkCondition(a.activateOnlyIf, `${path}.activateOnlyIf`, out);
@@ -4471,6 +4582,8 @@ export function validateCardStructure(def: CardDefinition): AstIssue[] {
     }
   });
   out.push(...layoutStructureIssues(def));
+  // CR 702.102b: a split card with Fuse is also checked as the one spell it is cast as.
+  if (hasFuse(def)) checkFace(fusedFace(def), 'fused', def.support === 'supported', out);
   return out;
 }
 

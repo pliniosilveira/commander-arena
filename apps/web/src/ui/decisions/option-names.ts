@@ -138,6 +138,9 @@ export function namedOptionPrompt(
   > &
     Partial<Pick<ChooseOptionDecision, 'vote' | 'seat' | 'meldOrder' | 'forCost'>>,
 ): string {
+  // CR 702.140c: the controller of a mutating creature spell chooses over or under.
+  if (d.purpose === 'mutatePosition')
+    return `Put ${d.sourceName} over or under the creature it merges with?`;
   if (isMeldOrderChoice(d)) return meldOrderPrompt(d.sourceName, d.meldOrder?.zone);
   if (isVoteChoice(d)) return votePrompt(d.options, d.vote, d.seat);
   if (isRiotChoice(d)) return riotPrompt(d.sourceName, d.riotSoFar ?? []);

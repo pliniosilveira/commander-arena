@@ -157,7 +157,6 @@ describe('Cosmic Rebirth: "If it has mana value 3 or less, you may put it onto t
     // the test: a word, a quality or a comparison the grammar does not read
     `${CHOOSE} If it has mana value three or less, you may put it onto the battlefield. ${ELSE}`,
     `${CHOOSE} If it has mana value 3 or more, you may put it onto the battlefield. ${ELSE}`,
-    `${CHOOSE} If it has power 3 or less, you may put it onto the battlefield. ${ELSE}`,
     `${CHOOSE} If it has mana value 3 or less and is a creature, you may put it onto the battlefield. ${ELSE}`,
     // the sentence that depends on what was done, with nothing before it to depend on
     ELSE,

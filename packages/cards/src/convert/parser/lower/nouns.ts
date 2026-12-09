@@ -79,6 +79,8 @@ export const SELECTOR_NEEDS: Readonly<Partial<Record<IrNoun['det'], FeatureRef>>
   lostLifeThisTurn: 'selector:lostLifeThisTurn',
   // CR 121.1: "each opponent who drew two or more cards this turn".
   playersWithTurnCount: 'selector:playersWithTurnCount',
+  // CR 122.1: "each opponent who has three or more poison counters" (corrupted).
+  playersWithPoison: 'selector:playersWithPoison',
   // CR 119.1: "each opponent whose life total is less than half their starting life total".
   lifeBelowHalfStarting: 'selector:lifeBelowHalfStarting',
   combatDamagedThisTurn: 'selector:combatDamagedThisTurn',
@@ -149,6 +151,8 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:upToTriggerAmount',
   // CR 107.3c, 603.3d: "return up to X target Zombie cards from your graveyard to the battlefield, where X is the number of opponents you have" (`TargetSpec.upToAmount`).
   'selector:upToAmount',
+  // Geth's Summons: "for each opponent who has three or more poison counters as you cast ~, put up to one target creature card from that player's graveyard ..." (`TargetSpec.opponentsWithPoisonAtLeast`).
+  'selector:opponentsWithPoison',
   // D-386: "X target creature cards from your graveyard" (`TargetSpec.countX`).
   'selector:countX',
   'selector:greatest',
@@ -397,6 +401,10 @@ function lowerFilterAt(
   if (filter.putFromBattlefieldThisTurn === true) {
     if (inner) return bad([]);
     parts.push('selector:putFromBattlefieldThisTurn');
+  }
+  if (filter.putIntoGraveyardThisTurn === true) {
+    if (inner) return bad([]);
+    parts.push('selector:putIntoGraveyardThisTurn');
   }
   if (filter.discardedOrFromLibraryThisTurn === true) {
     if (inner) return bad([]);
@@ -846,6 +854,7 @@ function lowerFilterAt(
         }),
     ...(filter.commander === undefined ? {} : { commander: filter.commander }),
     ...(filter.notCommander === true ? { notCommander: true as const } : {}),
+    ...(filter.anyZone === true && inner ? { anyZone: true as const } : {}),
     ...(filter.isSelf === true ? { isSource: true as const } : {}),
     ...(filter.manaValueX === true ? { manaValueX: true as const } : {}),
     ...(filter.manaValueTriggerAmount === true ? { manaValueTriggerAmount: true as const } : {}),
@@ -854,6 +863,9 @@ function lowerFilterAt(
       : {}),
     ...(filter.putFromBattlefieldThisTurn === true
       ? { putFromBattlefieldThisTurn: true as const }
+      : {}),
+    ...(filter.putIntoGraveyardThisTurn === true
+      ? { putIntoGraveyardThisTurn: true as const }
       : {}),
     ...(filter.discardedOrFromLibraryThisTurn === true
       ? { discardedOrFromLibraryThisTurn: true as const }
@@ -1074,7 +1086,9 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
     noun.upTo === true &&
     // Midnight Arsonist (CR 107.3c, 603.3d): "destroy up to X target artifacts without mana abilities, where X is the number of Vampires you control", targets on the battlefield too.
     (noun.rule === 'noun.up-to-x-target-graveyard-cards' ||
-      noun.rule === 'noun.target-permanent') &&
+      noun.rule === 'noun.target-permanent' ||
+      // Batroc the Leaper (CR 107.3c, 603.3d): "each of up to X targets, where X is the number of times he was kicked", any target.
+      noun.rule === 'noun.each-of-up-to-x-targets') &&
     ctx.xIs !== null &&
     ctx.owner === 'ability' &&
     ctx.triggeredBody;
@@ -1140,7 +1154,7 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
   if (upToDefinedX || upToEnteredX || upToCycleX || upToMonstrousX) {
     if (
       noun.filter.player !== undefined ||
-      noun.filter.anyTarget === true ||
+      (noun.filter.anyTarget === true && noun.rule !== 'noun.each-of-up-to-x-targets') ||
       noun.orCard !== undefined ||
       noun.minTargets !== undefined ||
       anyNumberTarget ||
@@ -1164,6 +1178,17 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         differentFrom = ctx.targets[ctx.targets.length - 1]?.id;
         if (differentFrom === undefined) return failure(noun, []);
       }
+      // Batroc the Leaper (CR 107.3c, 603.3d): "each of up to X targets, where X is the number of times he was kicked": as many targets as that amount is as the ability goes on the stack.
+      let anyUpToAmount: Amount | undefined;
+      if (upToDefinedX) {
+        const blocked = missingFeatures(['selector:upToAmount']);
+        if (blocked.length > 0) return failure(noun, blocked);
+        const defined = ctx.xIs;
+        const lowered = defined?.lower === undefined ? failure(noun, []) : defined.lower();
+        if (!lowered.ok) return lowered;
+        if (defined !== null) defined.used = true;
+        anyUpToAmount = lowered.value;
+      }
       spec = {
         id,
         what: {
@@ -1173,7 +1198,7 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
             ? {}
             : { excluding: { subtypes: noun.filter.notSubtypes } }),
         },
-        ...boundsOf(noun),
+        ...(anyUpToAmount === undefined ? boundsOf(noun) : { upToAmount: anyUpToAmount }),
         ...(differentFrom === undefined ? {} : { differentFrom }),
         ...(noun.chosenByOpponent === true ? { chosenBy: 'opponent' as const } : {}),
       };
@@ -1330,6 +1355,26 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
             kind: 'countersOn',
             of: limit.value,
             ...(dynamic.counter === undefined ? {} : { counter: dynamic.counter }),
+          };
+        } else if (dynamic.kind === 'aggregate' && dynamic.stat === 'counters') {
+          // "with mana value less than or equal to the number of counters among permanents you control" (Dimension X Pizzasaur, CR 122.1, 202.3): the total of the counters of every kind
+          // on the permanents the group names, read as the targets are chosen and again as the ability resolves (the engine's `aggregate`). The group names no target.
+          const blockedAmong = missingFeatures(['amount:aggregate']);
+          if (blockedAmong.length > 0) return failure(noun, blockedAmong);
+          if (
+            dynamic.how !== 'total' ||
+            dynamic.asCast === true ||
+            typeof dynamic.of.filter.controller === 'object'
+          ) {
+            return failure(noun, []);
+          }
+          const group = lowerFilter(dynamic.of);
+          if (!group.ok) return group;
+          atMost = {
+            kind: 'aggregate',
+            how: dynamic.how,
+            stat: 'counters',
+            filter: group.value,
           };
         } else {
           if (dynamic.kind !== 'countOf' || typeof dynamic.of.filter.controller !== 'object') {
@@ -1508,6 +1553,11 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
           return failure(noun, []);
         }
       }
+      if (noun.perOpponentPoisonAtLeast !== undefined) {
+        const blocked = missingFeatures(['selector:opponentsWithPoison']);
+        if (blocked.length > 0) return failure(noun, blocked);
+        if (noun.perOpponent !== true) return failure(noun, []);
+      }
       if (noun.everyController === true) {
         const blocked = missingFeatures(['selector:everyController']);
         if (blocked.length > 0) return failure(noun, blocked);
@@ -1558,7 +1608,14 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
               ...(noun.everyController === true ? { everyController: true as const } : {}),
             }
           : noun.perOpponent === true
-            ? { id, what: { kind: 'object', filter: filter.value }, onePerOpponent: true }
+            ? {
+                id,
+                what: { kind: 'object', filter: filter.value },
+                onePerOpponent: true,
+                ...(noun.perOpponentPoisonAtLeast === undefined
+                  ? {}
+                  : { opponentsWithPoisonAtLeast: noun.perOpponentPoisonAtLeast }),
+              }
             : upToAmount !== undefined
               ? { id, what: { kind: 'object', filter: filter.value }, upToAmount }
               : noun.upToTriggerAmount === true || upToCycleX
@@ -2098,6 +2155,18 @@ function selectorOf(
       }
     );
   }
+  // CR 603.2c, 510.2 (Heroes in a Half Shell): "those creatures" of "Whenever one or more Mutants you control deal combat damage to a player" are the creatures that dealt the damage,
+  // the engine's `triggerSources`; the `triggerSubject` of such a trigger names no one object.
+  if (ctx.damageBatchTrigger && noun.det === 'triggerSubject' && noun.plural) {
+    if (options.triggerSubject !== true) return failure(noun, []);
+    return (
+      gate(noun, ['selector:triggerSources']) ?? {
+        ok: true,
+        value: { kind: 'triggerSources' },
+        rule: noun.rule,
+      }
+    );
+  }
   return objectRefOf(noun, ctx, options);
 }
 
@@ -2290,6 +2359,15 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
         })
       );
     }
+    case 'playersWithPoison': {
+      // CR 122.1, 102.2: the players of the group (every player or every opponent) with at least a number of poison counters.
+      if (noun.whoGroup === undefined || noun.poisonAtLeast === undefined) return failure(noun, []);
+      const blocked = gate(noun, need === undefined ? [] : [need]);
+      return (
+        blocked ??
+        ok({ kind: 'playersWithPoison', of: { kind: noun.whoGroup }, atLeast: noun.poisonAtLeast })
+      );
+    }
     case 'combatDamagedThisTurn': {
       // CR 120.2a, 510.2: the players of the group dealt combat damage this turn by the permanent of the ability (an ability of a permanent: a spell is no source of combat damage it
       // could name) or by a source of a kind, which the turn log keeps as card types, subtypes and controller.
@@ -2389,6 +2467,13 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
       // D-648: "that opponent" of a trigger about a player attacking one of your opponents is the player attacked (any other trigger: the player the trigger names, below).
       if (/^that opponent$/iu.test(noun.filter.raw.trim()) && ctx.attackedPlayer !== null) {
         return gate(noun, ctx.attackedPlayer.needs) ?? ok(ctx.attackedPlayer.selector);
+      }
+      // Norn's Decree (CR 603.2c): "that opponent" of a trigger about the combat damage creatures an opponent controls dealt to you is the controller of those creatures.
+      if (/^that opponent$/iu.test(noun.filter.raw.trim()) && ctx.opponentCreaturesDamagedYou) {
+        return (
+          gate(noun, ['selector:triggerSourceControllers']) ??
+          ok({ kind: 'triggerSourceControllers' })
+        );
       }
       // "That player" in a trigger about a player's action (stage P18): the player the trigger names.
       if (noun.det === 'triggerActor' || noun.ref === 'trigActor') {

@@ -29,7 +29,9 @@ import { ARDEN_CONDITION_RULES } from './arden';
 import { ARTIFACT_CONDITION_RULES } from './artifacts';
 import { ARVINOX_CONDITION_RULES } from './arvinox';
 import { ATTACKED_THIS_COMBAT_CONDITION_RULES } from './attacked-this-combat';
+import { ATTACKED_YOU_CONDITION_RULES } from './attacked-you';
 import { ATTACKING_OPPONENTS_CONDITION_RULES } from './attacking-opponents';
+import { AVENGERS_TRIGGERS_CONDITION_RULES } from './avengers-triggers';
 import { BRUNA_CONDITION_RULES } from './bruna';
 import { CONDITION_CAST_IN_OWN_MAIN_PHASE } from './cast-phase';
 import { CHOICE_RESULT_CONDITION_RULES } from './choice-results';
@@ -73,7 +75,7 @@ import { HOFRI_CONDITION_RULES } from './hofri';
 import { HYLDA_G1_CONDITION_RULES } from './hylda-g1';
 import { HYLDA_G2_CONDITION_RULES } from './hylda-g2';
 import { IF_YOU_CANT_CONDITION_RULES } from './if-you-cant';
-import { CONDITION_IF_YOU_DO } from './if-you-do';
+import { CONDITION_IF_YOU_CAST_THIS_WAY, CONDITION_IF_YOU_DO } from './if-you-do';
 import { IT_ON_BATTLEFIELD_CONDITION_RULES } from './it-on-battlefield';
 import { JESKAI_CASTFREE_CONDITION_RULES } from './jeskai-castfree';
 import { JUMP_SCARE_C_CONDITION_RULES } from './jump-scare-c';
@@ -120,6 +122,7 @@ import { THAT_WAS_EITHER_CONDITION_RULES } from './that-was-either';
 import { THE_PLAYER_CONDITION_RULES } from './the-player';
 import { THEY_ARENT_ATTACKING_YOU_CONDITION_RULES } from './they-arent-attacking-you';
 import { THEY_ATTACKED_YOU_CONDITION_RULES } from './they-attacked-you';
+import { THAT_PLAYER_ATTACKED_YOU_LAST_TURN_CONDITION_RULES } from './they-attacked-you-last-turn';
 import { UNBOUND_B_CONDITION_RULES } from './unbound-b';
 import { UNBOUND_I_CONDITION_RULES } from './unbound-i';
 import { CONDITION_UNLESS_PAYS, CONDITION_UNLESS_PAYS_REPEAT } from './unless';
@@ -761,6 +764,7 @@ export const CONDITION_RULES = [
   // Stage P68 (D-229): "there are fewer than eight cards in your graveyard".
   ...HOFRI_CONDITION_RULES,
   ...THAT_PLAYERS_TURN_CONDITION_RULES,
+  ...THAT_PLAYER_ATTACKED_YOU_LAST_TURN_CONDITION_RULES,
   // Issue 26 (the Danitha deck, D-403): "you don't put it onto the battlefield".
   ...DANITHA_G1B_CONDITION_RULES,
   // Issue 26 (the Danitha deck, D-411): "you don't", after "you don't put it onto the battlefield", whose phrase it is a prefix of.
@@ -773,6 +777,8 @@ export const CONDITION_RULES = [
   ...VIRTUE_AURA_CONDITION_RULES,
   // Issue 89: "it's attacking one of your opponents".
   ...ATTACKING_OPPONENTS_CONDITION_RULES,
+  // Avengers Assemble deck (Avenge, Heroic Return): "a player attacked you during their last turn", "a creature is attacking you".
+  ...ATTACKED_YOU_CONDITION_RULES,
   // Lorwyn Eclipsed (Blight Curse deck): "you control that creature", "its toughness was less than 1", "you put a counter on a creature this turn".
   ...COUNTER_TRIGGER_CONDITION_RULES,
   ...SUBJECT_GREATER_CONDITION_RULES,
@@ -791,6 +797,7 @@ export const CONDITION_RULES = [
   ...GISA_G1_CONDITION_RULES,
   // Issue 42 (the Hylda deck, D-510): "it isn't being declared as an attacker".
   ...HYLDA_G1_CONDITION_RULES,
+  ...AVENGERS_TRIGGERS_CONDITION_RULES,
   ...MARDU_SURGE_CONDITION_RULES,
   // Twilight Diviner (Meren deck): "they entered or were cast from a graveyard".
   ...ENTERED_FROM_GRAVEYARD_CONDITION_RULES,
@@ -839,4 +846,5 @@ export const CONDITION_RULES = [
   CONDITION_UNLESS_PAYS,
   CONDITION_UNLESS_ESCAPED,
   CONDITION_IF_YOU_DO,
+  CONDITION_IF_YOU_CAST_THIS_WAY,
 ];

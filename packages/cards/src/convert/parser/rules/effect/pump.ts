@@ -70,6 +70,10 @@ export const GAIN_SUBJECTS: readonly string[] = [
   'noun.that-object',
   // Stage P49 (D-206): "That token gains haste until end of turn".
   'noun.that-token',
+  // Hercules (CR 109.1): "He gains indestructible until end of turn" after an instruction that named the creature.
+  'noun.he',
+  // Kitt Kanto, Mayhem Diva (issue 147): "target creature that player controls gets +2/+2 and gains trample until end of turn", the player the trigger is about.
+  'noun.target-permanent-of-that-player',
 ];
 
 /**
@@ -119,7 +123,7 @@ export function pumpArgs(
 export const EFFECT_PUMP = defineRule<Clauses>({
   id: 'effect.pump',
   family: 'effect',
-  leading: ['~', 'target', 'another', 'it', 'enchanted', 'equipped', 'that', 'up'],
+  leading: ['~', 'target', 'another', 'it', 'he', 'she', 'enchanted', 'equipped', 'that', 'up'],
   cites: [
     'CR 611.2a (Continuous Effects)',
     'CR 613.4c (Interaction of Continuous Effects)',
@@ -140,6 +144,8 @@ export const EFFECT_PUMP = defineRule<Clauses>({
     // Skemfar Elderhall (CR 115.1, 601.2c): none or one target, the change applied to it as the effect resolves.
     "up to one target creature you don't control gets -2/-2 until end of turn",
     'it gets +1/+0 until end of turn',
+    // Killmonger (CR 109.1): a creature the text names by a person's pronoun.
+    'he gets +1/+0 until end of turn for each creature you control',
     'enchanted creature gets +2/+2 until end of turn',
     '~ gets +1/+1 until end of turn for each creature you control',
     'target creature gets -2/-2 until end of turn for each Swamp you control',

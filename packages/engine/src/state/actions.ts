@@ -32,6 +32,8 @@ export type Action =
       readonly object: ObjectId;
       readonly alternative?: CastAlternativeKind;
       readonly face?: number;
+      /** CR 702.102a (Fuse): cast both halves of a split card with Fuse from the hand as one spell; without `face`. */
+      readonly fused?: true;
       /** The permanent type a card cast from the graveyard is counted as by `playFromGraveyardEachType`, when it has more than one free; left out, the engine chooses. */
       readonly permanentType?: CardType;
     }

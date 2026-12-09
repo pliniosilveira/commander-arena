@@ -43,9 +43,9 @@ export const AMOUNT_FOR_EACH_CREATURE_ATTACKED = defineRule<IrAmount>({
 });
 
 /**
- * `amount.for-each-opponent-attacked`: "for each opponent you attacked this turn" (Own the Day; CR 508.1b, 508.6, 601.2f: each opponent a creature of the controller was declared attacking as a
- * player counts once, counted as the cost is determined). The engine's `opponentsAttackedThisTurn`. Not read: "opponents" (plural), "this combat", another span, an opponent "who", another
- * player ("each player you attacked").
+ * `amount.for-each-opponent-attacked` (Fast Forward): "for each opponent you attacked this turn" (CR 508.1b, 508.6, 601.2f: counted as the cost is determined, once for each opponent
+ * attacked as a player, however many creatures attacked them). The engine's `opponentsAttackedThisTurn`. Not read: "that attacked you", "each player", another span, a plural
+ * "opponents", "creature you attacked with", an attack on a planeswalker named by another phrase.
  */
 export const AMOUNT_FOR_EACH_OPPONENT_ATTACKED = defineRule<IrAmount>({
   id: 'amount.for-each-opponent-attacked',
@@ -64,11 +64,12 @@ export const AMOUNT_FOR_EACH_OPPONENT_ATTACKED = defineRule<IrAmount>({
     'for each opponent you attacked',
     'for each opponent you attacked this combat',
     'for each opponent you attacked last turn',
+    'for each opponent you attacked this turn.',
     'for each opponents you attacked this turn',
+    'for each opponent that attacked you this turn',
     'for each player you attacked this turn',
-    'for each opponent that attacked this turn',
     'for each opponent',
-    'for each creature you attacked this turn',
+    'for each creature you attacked with this turn',
   ],
   parse: (ctx, pos) => {
     const r = pattern(/for each opponent you attacked this turn(?![\p{L}\p{N}])/iu)(ctx, pos);

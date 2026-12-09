@@ -25,11 +25,13 @@ import { NINJUTSU_KEYWORD_RULES } from './ninjutsu';
 import { numberedKeyword } from './numbered';
 import { OFFERING_RULES } from './offering';
 import { OFFSPRING_KEYWORD_RULES } from './offspring';
+import { PARTNER_CHARACTER_SELECT_KEYWORD_RULES } from './partner-character-select';
 import { PARTNER_WITH_KEYWORD_RULES } from './partner-with';
 import { PLOT_KEYWORD_RULES } from './plot';
 import { protectionKeyword } from './protection';
 import { simpleKeyword } from './simple';
 import { SPEED_KEYWORD_RULES } from './speed';
+import { SQUAD_KEYWORD_RULES } from './squad';
 import { STATION_KEYWORD_RULES } from './station';
 import { TRANSMUTE_KEYWORD_RULES } from './transmute';
 import { TYPECYCLING_RULES } from './typecycling';
@@ -89,6 +91,7 @@ export const KEYWORD_LINE = defineRule<readonly IrKeyword[]>({
     'CR 702.164a (Toxic)',
     'CR 702.61a (Split Second)',
     'CR 702.127a (Aftermath)',
+    'CR 702.102a (Fuse)',
     'CR 702.118a (Skulk)',
     'CR 702.91a (Battle Cry)',
     'CR 702.134a (Mentor)',
@@ -177,6 +180,8 @@ export const KEYWORD_LINE = defineRule<readonly IrKeyword[]>({
     // CR 702.127a: Aftermath on the second half of a split card (the reminder text is stripped before the line is read).
     'Aftermath',
     'aftermath',
+    // CR 702.102a: Fuse on a split card (the reminder text is stripped before the line is read).
+    'Fuse',
     'Bushido 1',
     'Bushido 2',
     // Stage P40 (D-186, CR 702.82a, 702.136a): Devour N and Riot.
@@ -288,7 +293,6 @@ export const KEYWORD_LINE = defineRule<readonly IrKeyword[]>({
     'Flying, ward {2}.',
     'Partner with a friend',
     'Partner—Friends forever',
-    'Partner—Character select',
     'Friends forever',
     'Doctor’s companion',
     'Toxic',
@@ -465,6 +469,7 @@ export const KEYWORD_RULES = [
   // D-490 (Gisa deck, group 3): "Partner with Regna, the Redeemer" starts like the plain keyword Partner, which `keyword.line` reads a prefix of: tried first.
   ...PARTNER_WITH_KEYWORD_RULES,
   ...DECK_LIMIT_KEYWORD_RULES,
+  ...PARTNER_CHARACTER_SELECT_KEYWORD_RULES,
   ...COMPANION_KEYWORD_RULES,
   KEYWORD_LINE,
   KEYWORD_CYCLING,
@@ -498,6 +503,8 @@ export const KEYWORD_RULES = [
   ...GALADRIEL_G3_KEYWORD_RULES,
   // Animated Army deck (issue 110): "Offspring {1}".
   ...OFFSPRING_KEYWORD_RULES,
+  // CR 702.157a (Squad): "Squad {1}{W}".
+  ...SQUAD_KEYWORD_RULES,
   // Mind Flayarrrs deck, group 8: "Replicate—Tap an untapped Horror you control."
   ...MIND_FLAYARRRS_G8_KEYWORD_RULES,
   // CR 702.170a (Plot): "Plot {3}{U}".

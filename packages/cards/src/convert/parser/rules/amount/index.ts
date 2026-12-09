@@ -7,8 +7,10 @@ import { CARD_TYPES_AMOUNT_RULES } from './card-types';
 import { CARDS_REVEALED_AMOUNT_RULES } from './cards-revealed';
 import { CHOSEN_PLAYER_LEAD_AMOUNT_RULES } from './chosen-player-lead';
 import { COUNT_AMOUNT_RULES } from './count';
+import { COUNTERS_AMONG_AMOUNT_RULES } from './counters-among';
 import { CREATURE_CARDS_AMONG_AMOUNT_RULES } from './creature-cards-among';
 import { DAMAGED_PLAYERS_AMOUNT_RULES } from './damaged-players';
+import { DEALT_DAMAGE_AMOUNT_RULES } from './dealt-damage-this-way';
 import { DISCARDED_TYPES_AMOUNT_RULES } from './discarded-types';
 import { AMOUNT_FOR_EACH_AURA_ATTACHED, AMOUNT_FOR_EACH_STILL_EXILED } from './dragons';
 import { ENERGY_PAID_AMOUNT_RULES } from './energy-paid';
@@ -18,6 +20,7 @@ import { FAE_DOMINION_AMOUNT_RULES } from './fae-dominion';
 import { FEATHER_G1_AMOUNT_RULES } from './feather-g1';
 import { FLINT_AMOUNT_RULES } from './flint';
 import { GALADRIEL_G2_AMOUNT_RULES } from './galadriel-g2';
+import { GREATEST_NOTED_AMOUNT_RULES } from './greatest-noted';
 import { HALF_X_AMOUNT_RULES } from './half-x';
 import { HAND_OF_THAT_PLAYER_AMOUNT_RULES } from './hand-of-that-player';
 import { HASHATON_G2_AMOUNT_RULES } from './hashaton-group-2';
@@ -35,10 +38,12 @@ import { AMOUNT_FOR_EACH_COLOR_SPENT, AMOUNT_FOR_EACH_MANA_SPENT } from './mana-
 import { NUMBER_LEADING, NUMBER_WORDS } from './number-words';
 import { OPPONENTS_BELOW_HALF_LIFE_AMOUNT_RULES } from './opponents-below-half-life';
 import { OPPONENTS_WHO_CONTROL_AMOUNT_RULES } from './opponents-who-control';
+import { OPPONENTS_WITH_POISON_AMOUNT_RULES } from './opponents-with-poison';
 import { PARTY_AMOUNT_RULES } from './party';
 import { PLAYERS_LOST_AMOUNT_RULES } from './players-lost';
 import { PLAYERS_WHO_AMOUNT_RULES } from './players-who';
 import { PLAYERS_WITH_COUNT_AMOUNT_RULES } from './players-with-count';
+import { POISON_COUNTERS_AMOUNT_RULES } from './poison-counters';
 import { QUANDRIX_G_AMOUNT_RULES } from './quandrix-g';
 import { SPELLS_CAST_EACH_AMOUNT_RULES } from './spells-cast-each';
 import { THAT_NUMBER_AMOUNT_RULES } from './that-number';
@@ -147,7 +152,7 @@ export const AMOUNT_THAT_MANY = defineRule<IrAmount>({
 });
 
 const POWER_OF =
-  /equal to (its|that (?:creature|permanent|card)['’]s|~['’]s) power(?![\p{L}\p{N}])/iu;
+  /equal to (its|his|her|that (?:creature|permanent|card)['’]s|~['’]s) power(?![\p{L}\p{N}])/iu;
 const TARGET_CREATURE_POWER =
   /equal to the power of (target creature you control)(?![\p{L}\p{N}])/iu;
 
@@ -170,6 +175,9 @@ export const AMOUNT_POWER_OF = defineRule<IrAmount>({
     "equal to ~'s power",
     // Mirkwood Elk (CR 208.1): the card an earlier instruction of the ability returned.
     "equal to that card's power",
+    // Batroc the Leaper (CR 109.1): a creature the text names by a person's pronoun.
+    'equal to his power',
+    'equal to her power',
   ],
   rejects: [
     'equal to its toughness',
@@ -216,7 +224,18 @@ export const AMOUNT_POWER_OF = defineRule<IrAmount>({
             span: { start, end: start + 1 },
             rule: 'amount.power-of',
           }
-        : possessedNoun('amount.power-of', head, start);
+        : head.toLowerCase() === 'his' || head.toLowerCase() === 'her'
+          ? {
+              kind: 'noun',
+              det: 'anaphor',
+              filter: { raw: head.toLowerCase() === 'his' ? 'he' : 'she' },
+              upTo: false,
+              plural: false,
+              other: false,
+              span: { start, end: start + head.length },
+              rule: 'amount.power-of',
+            }
+          : possessedNoun('amount.power-of', head, start);
     return {
       ok: true,
       value: { kind: 'powerOf', of, span: { start: pos, end: m.pos } },
@@ -510,10 +529,13 @@ export const AMOUNT_RULES = [
   ...CARD_TYPES_AMOUNT_RULES,
   // Stage P68 (D-229): "for each time you've cast your commander from the command zone this game".
   ...HOFRI_AMOUNT_RULES,
+  ...DEALT_DAMAGE_AMOUNT_RULES,
   // Issue 144 (Glimpse the Impossible): "for each card put into your graveyard this way".
   ...F144_AMOUNT_RULES,
   ...DISCARDED_TYPES_AMOUNT_RULES,
   ...CREATURE_CARDS_AMONG_AMOUNT_RULES,
+  // Dimension X Pizzasaur: "the number of counters among permanents you control", bare.
+  ...COUNTERS_AMONG_AMOUNT_RULES,
   // Aetherdrift energy deck (issue 105): "where X is the amount of {E} paid this way".
   ...ENERGY_PAID_AMOUNT_RULES,
   // Quandrix Unlimited deck, group G: "equal to the damage dealt" of a combat damage batch trigger.
@@ -535,7 +557,11 @@ export const AMOUNT_RULES = [
   ...PLAYERS_WITH_COUNT_AMOUNT_RULES,
   ...OPPONENTS_BELOW_HALF_LIFE_AMOUNT_RULES,
   ...PLAYERS_LOST_AMOUNT_RULES,
+  // Corrupting Influence deck, group 1: "for each poison counter your opponents have", "... its controller has".
+  ...POISON_COUNTERS_AMOUNT_RULES,
   ...OPPONENTS_WHO_CONTROL_AMOUNT_RULES,
+  // Corrupted (Wurmquake, Glissa's Retriever): "for each opponent with three or more poison counters".
+  ...OPPONENTS_WITH_POISON_AMOUNT_RULES,
   ...CHOSEN_PLAYER_LEAD_AMOUNT_RULES,
   // Lock and Load (issue 121): "for each other instant and sorcery spell you've cast this turn".
   AMOUNT_FOR_EACH_OTHER_SPELL_CAST,
@@ -543,6 +569,8 @@ export const AMOUNT_RULES = [
   ...EXPERIENCE_AMOUNT_RULES,
   // Party (CR 700.8): "for each creature in your party".
   ...PARTY_AMOUNT_RULES,
+  // Bell Borca, Spectral Sergeant: "equal to the greatest number noted for it this turn".
+  ...GREATEST_NOTED_AMOUNT_RULES,
   AMOUNT_NUMBER,
   AMOUNT_X,
   AMOUNT_ARTICLE,

@@ -11,7 +11,8 @@ const EXHAUSTIVE_GAMES = 200;
 const MAX_ACTIONS = 30_000;
 const t = process.env.TEST_TIER === 'pr' ? test.skip : test;
 const pr = process.env.TEST_TIER === 'pr' ? test : test.skip;
-vi.setConfig({ testTimeout: 300_000 });
+// 200 games took 292 s of this limit on a CI runner (nightly of 2026-12-07) and then 359 s: the limit is double that.
+vi.setConfig({ testTimeout: 720_000 });
 
 describe('random combat games', () => {
   t(`${EXHAUSTIVE_GAMES} games finish with consistent combat states`, () => {

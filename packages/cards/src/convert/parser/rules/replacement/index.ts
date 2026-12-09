@@ -8,6 +8,7 @@ import type { IrAbility, IrChoiceArg, IrClause } from '../../ir/types';
 import { defineRule } from '../registry';
 import { ADAMANTOISE_REPLACEMENT_RULES } from './adamantoise';
 import { ANGEL_REPLACEMENT_RULES } from './angels';
+import { CATS_DOGS_G3_REPLACEMENT_RULES } from './cats-dogs-g3';
 import { COPY_EXCEPT_REPLACEMENT_RULES } from './copy-except';
 import { COPY_EXCEPT_QUOTED_REPLACEMENT_RULES } from './copy-except-quoted';
 import { COPY_EXCEPT_TYPES_MANA_REPLACEMENT_RULES } from './copy-except-types-mana';
@@ -16,6 +17,7 @@ import { COUNTER_BLITZ_G_REPLACEMENT_RULES } from './counter-blitz-g';
 import { COUNTER_INTELLIGENCE_G2_REPLACEMENT_RULES } from './counter-intelligence-g2';
 import { COUNTERS_PLUS_REPLACEMENT_RULES } from './counters-plus';
 import { DAMAGE_BONUS_REPLACEMENT_RULES } from './damage-bonus';
+import { DAMAGE_DOUBLE_COUNTERS_REPLACEMENT_RULES } from './damage-double-counters';
 import { DANITHA_G4_REPLACEMENT_RULES } from './danitha-g4';
 import { DIE_REPLACEMENT_RULES } from './die';
 import { DRAGON_REPLACEMENT_RULES } from './dragons';
@@ -28,6 +30,7 @@ import { ENTERS_AS_COPY_COUNTERS_RULES } from './enters-as-copy-counters';
 import { ENTERS_AS_COPY_CREATURE_BONUS_RULES } from './enters-as-copy-creature-bonus';
 import { ENTERS_EMBLEM_REPLACEMENT_RULES } from './enters-emblem';
 import { EXILE_PAIR_COPY_REPLACEMENT_RULES } from './exile-pair-copy';
+import { EXILE_UNCAST_REPLACEMENT_RULES } from './exile-uncast';
 import { EXPLORE_AGAIN_REPLACEMENT_RULES } from './explore-again';
 import { GISA_G5_REPLACEMENT_RULES } from './gisa-g5';
 import { HASHATON_G3_REPLACEMENT_RULES } from './hashaton-group-3';
@@ -42,6 +45,7 @@ import { SKIP_DRAW_REPLACEMENT_RULES } from './skip-draw';
 import { SQUIRREL_G1_REPLACEMENT_RULES } from './squirrel-g1';
 import { TOKEN_COPY_CHOSEN_REPLACEMENT_RULES } from './token-copy-chosen';
 import { TOKEN_EACH_OF_REPLACEMENT_RULES } from './token-each-of';
+import { TOKEN_PLUS_PREDEFINED_REPLACEMENT_RULES } from './token-plus-predefined';
 import { TOKEN_SWAP_REPLACEMENT_RULES } from './token-swap';
 import { TRANSFORM_COPY_REPLACEMENT_RULES } from './transform-copy';
 import { UNLESS_RULES } from './unless';
@@ -488,6 +492,8 @@ export const REPLACEMENT_RULES = [
   ...TRANSFORM_COPY_REPLACEMENT_RULES,
   ...KICKED_REPLACEMENT_RULES,
   ...DIE_REPLACEMENT_RULES,
+  // Primeval Spawn: "If ~ would enter and it wasn't cast or no mana was spent to cast it, exile it instead."
+  ...EXILE_UNCAST_REPLACEMENT_RULES,
   // Stage P33 (D-150): "If you would gain life, you gain that much life plus 1 instead."
   ...ANGEL_REPLACEMENT_RULES,
   ...ENERGY_GAIN_REPLACEMENT_RULES,
@@ -520,6 +526,8 @@ export const REPLACEMENT_RULES = [
   ...ADAMANTOISE_REPLACEMENT_RULES,
   // Tannuk deck (issue 347): "If a red source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus 2 instead."
   ...DAMAGE_BONUS_REPLACEMENT_RULES,
+  // Teenage Mutant Ninja Turtles Commander deck (Raphael, the Muscle): "Double all damage that creatures you control with counters on them would deal."
+  ...DAMAGE_DOUBLE_COUNTERS_REPLACEMENT_RULES,
   // Stage P66 (D-219): "If one or more artifact tokens would be created under your control, ... are created instead."
   ...EDHREC_REPLACEMENT_RULES,
   // Issue 25 (D-332): "If you would draw a card while your library has no cards in it, skip that draw instead."
@@ -528,12 +536,16 @@ export const REPLACEMENT_RULES = [
   ...HASHATON_G3_REPLACEMENT_RULES,
   // Squirreled Away deck, group 1: "..., those tokens plus that many ... are created instead" and "..., instead create one of each".
   ...SQUIRREL_G1_REPLACEMENT_RULES,
+  // Donatello, the Brains: "..., those tokens plus a Mutagen token are created instead."
+  ...TOKEN_PLUS_PREDEFINED_REPLACEMENT_RULES,
   // Most Wanted deck, group 2: "If you would create a Clue, Food, or Treasure token, instead create one of each."
   ...TOKEN_EACH_OF_REPLACEMENT_RULES,
   ...TOKEN_COPY_CHOSEN_REPLACEMENT_RULES,
   // Peace Offering deck, group F (Fisher's Talent): "If you would create a Fish token, create a 3/3 blue Shark creature token instead."
   ...TOKEN_SWAP_REPLACEMENT_RULES,
   ...DRAW_REDIRECT_REPLACEMENT_RULES,
+  // Raining Cats and Dogs deck, group 3 (issue 147): Alms Collector and Jinnie Fay.
+  ...CATS_DOGS_G3_REPLACEMENT_RULES,
   // Enduring Enchantments deck (Abundance): "If you would draw a card, you may instead choose land or nonland and reveal cards ..."
   ...DRAW_REVEAL_REPLACEMENT_RULES,
   // Danitha deck, group 4 (D-417): "Umbra armor".

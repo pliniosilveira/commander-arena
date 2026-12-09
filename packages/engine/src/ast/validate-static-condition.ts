@@ -69,6 +69,13 @@ const PLAIN_CONDITIONS: readonly Condition['kind'][] = [
 /** The conditions a permission to cast (`castAsThoughFlash`, `castFromTopOfLibrary`) reads as the spell is cast, with the power of permanents among them (CR 208.1). */
 const PERMISSION_CONDITIONS: readonly Condition['kind'][] = ['thisPowerParity'];
 
+/** The conditions a permanent's permission to cast as though it had flash reads as the spell is cast (CR 601.3b): those above, the state of the permanent itself and the spells cast this turn. */
+const FLASH_CONDITIONS: readonly Condition['kind'][] = [
+  ...PERMISSION_CONDITIONS,
+  'thisMatches',
+  'spellsCastThisTurn',
+];
+
 /** Whether a filter on the permanent itself tests a counter and nothing else (`hasCounter`, with the `raw` words the grammar keeps). */
 function onlyCounterTest(f: ObjectFilter | undefined): boolean {
   if (f === undefined || f.hasCounter === undefined) return false;
@@ -374,6 +381,16 @@ export function checkAttachedIf(c: Condition, path: string, out: AstIssue[]): vo
 }
 
 /** The condition of the static ability `s`, if it has one. */
+/** Archelos, Lagoon Mystic (CR 611.3a): the "as long as" of a replacement of a group that enters: the same terms as a static ability's, read as a permanent enters. */
+export function checkReplacementCondition(
+  condition: Condition,
+  path: string,
+  out: AstIssue[],
+): void {
+  checkStaticTerm(condition, `${path}.condition`, out);
+  walk(condition, `${path}.condition`, out);
+}
+
 export function checkStaticCondition(
   s: StaticEffect,
   condition: Condition | undefined,
@@ -395,6 +412,12 @@ export function checkStaticCondition(
     checkCondition(condition, `${path}.condition`, out);
     return;
   }
+  // CR 702.187b (Mayhem): "As long as you discarded this card this turn, you may cast it from your graveyard": the card's own permission, read as the spell is cast (`rules/legality.ts`,
+  // with `evaluateCondition`) from the turn log, which no layer changes.
+  if (s?.kind === 'castFromGraveyard' && condition?.kind === 'thisDiscardedThisTurn') {
+    checkCondition(condition, `${path}.condition`, out);
+    return;
+  }
   // D-408, CR 601.3b, 601.3d: "You may cast this spell as though it had flash if it targets a commander": the spell's own permission, read as the spell is cast
   // (`rules/flash-targets.ts`), not by `derive`. A permanent's own `castAsThoughFlash` takes no condition.
   if (s?.kind === 'castAsThoughFlash') {
@@ -403,11 +426,13 @@ export function checkStaticCondition(
     if (kindOf(s.spells) !== 'this') {
       // CR 513.1, 601.3b: "During each opponent's end step, you may cast spells as though they had flash": read where the permission is used.
       if (kindOf(condition) === 'opponentsEndStep') return;
-      if (!PERMISSION_CONDITIONS.includes(condition?.kind)) {
+      // Quicksilver, Speedster ("As long as ~ is tapped"; `thisMatches`) and Captain Mar-Vell ("As long as an opponent has cast a spell this turn"; `spellsCastThisTurn`): read as
+      // the spell is cast, with `evaluateCondition` (`rules/own-flash.ts`), so the state of the permanent and the turn log may be read.
+      if (!FLASH_CONDITIONS.includes(condition?.kind)) {
         issue(
           out,
           `${path}.condition`,
-          `a permanent's permission to cast as though it had flash takes only a condition on the power of the permanent or on the permanents its controller controls, or the condition opponentsEndStep, not ${kindOf(condition)}`,
+          `a permanent's permission to cast as though it had flash takes only a condition on the power of the permanent, on whether it is tapped, on the permanents its controller controls or on the spells cast this turn, or the condition opponentsEndStep, not ${kindOf(condition)}`,
         );
         return;
       }

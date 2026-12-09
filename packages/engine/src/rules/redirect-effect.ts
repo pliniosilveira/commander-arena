@@ -30,7 +30,12 @@ export function runRedirectDamageTo(
         timestamp,
         objects: [],
         until: 'endOfTurn',
-        change: { kind: 'redirectDamage', controller: ctx.controller, target },
+        change: {
+          kind: 'redirectDamage',
+          controller: ctx.controller,
+          target,
+          ...(node.permanents === undefined ? {} : { permanents: node.permanents }),
+        },
       },
     ],
   });

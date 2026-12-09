@@ -15,7 +15,7 @@ import type {
   StackAbility,
   TriggeredAbility,
 } from '../state/types';
-import { thisWayCount } from './amounts';
+import { amountOf, thisWayCount } from './amounts';
 import { evaluateCondition } from './conditions';
 import { runContinuous } from './continuous';
 import { derive } from './derive';
@@ -73,7 +73,30 @@ export function runReflexive(
   if (effect.targets?.some((spec) => spec.upToThatMany !== undefined && thatMany(spec) === 0)) {
     return done(state);
   }
+  // CR 107.3c, 603.3d, 603.12 (Glissa's Retriever): "When you do, return up to X target cards ..., where X is the number of opponents who have three or more poison counters": the number is what
+  // the amount is as the reflexive ability is created, written as the bounds the slot has this time; with 0 the ability has no target and nothing else to do, so it is not created.
+  const upToAmounts = new Map<TargetSpec, number>(
+    (effect.targets ?? [])
+      .filter((spec) => spec.upToAmount !== undefined)
+      .map((spec) => [
+        spec,
+        spec.upToAmount === undefined
+          ? 0
+          : amountOf(
+              state,
+              spec.upToAmount,
+              { controller: res.controller, source: res.source },
+              [],
+            ),
+      ]),
+  );
+  if ([...upToAmounts.values()].some((n) => n <= 0)) return done(state);
   const targets = effect.targets?.map((spec) => {
+    const amount = upToAmounts.get(spec);
+    if (amount !== undefined) {
+      const { upToAmount: _amount, ...rest } = spec;
+      return { ...rest, min: 0, max: amount };
+    }
     if (spec.upToThatMany === undefined) return spec;
     const { upToThatMany: _fixed, ...rest } = spec;
     return { ...rest, min: 0, max: thatMany(spec) };
@@ -96,6 +119,8 @@ export function runReflexive(
     abilityIndex: -1,
     ability,
     subject: null,
+    // CR 603.12, 608.2h (Kitt Kanto, Mayhem Diva): "that player" of the ability that creates it is the player of its event, which the reflexive ability reads as well.
+    ...(res.triggerPlayer === undefined ? {} : { player: res.triggerPlayer }),
     // D-231: "put that many +1/+1 counters": what this resolution counted, fixed as the ability is created.
     ...(effect.ifThisWay === undefined || res.thisWay === undefined
       ? {}

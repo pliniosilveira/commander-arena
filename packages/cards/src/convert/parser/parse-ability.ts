@@ -201,6 +201,56 @@ function splitOffer(sentence: IrSentence): IrSentence[] {
   ];
 }
 
+/** "That player faces a villainous choice — A, or B." (CR 701.55a): group 1 is option A, group 2 is option B (the text between the dash and the last ", or "). */
+const VILLAINOUS_CHOICE = /^that player faces a villainous choice — (.+?), or ([^,]+?\.)$/isu;
+
+/**
+ * "That player faces a villainous choice — A, or B." (Damocles Base, CR 701.55a): the two options are read as sentences of their own (the first from after the dash up to ", or ",
+ * the second after it) and make one sentence with `villainous`. Null when the span is not that sentence.
+ */
+const upper = (words: string): string => words.slice(0, 1).toUpperCase() + words.slice(1);
+
+function readVillainous(
+  text: string,
+  span: Span,
+  rules: RuleLookup,
+  sentence: Parser<IrSentence>,
+  seen: string[],
+): Read<IrSentence> | null {
+  const said = text.slice(span.start, span.end);
+  const found = VILLAINOUS_CHOICE.exec(said);
+  if (found === null) return null;
+  const first = found[1] ?? '';
+  const second = found[2] ?? '';
+  const aStart = span.start + said.indexOf(first, said.indexOf('—'));
+  const aEnd = aStart + first.length;
+  const bStart = aEnd + ', or '.length;
+  const bEnd = bStart + second.length;
+  // Each option is a sentence and ends with a period: the comma that ends the first one is read as its period (the text keeps its length, so every span stays where it was).
+  const firstText = `${text.slice(0, aEnd)}.${text.slice(aEnd + 1)}`;
+  const runs = [
+    runDetailed(sentence, firstText, aStart, aEnd + 1, rules),
+    runDetailed(sentence, text, bStart, bEnd, rules),
+  ] as const;
+  const [a, b] = runs;
+  if (!a.ok) return { ok: false, failure: failureOf(a, 0, 'effect', 'effect.villainous', seen) };
+  if (!b.ok) return { ok: false, failure: failureOf(b, 0, 'effect', 'effect.villainous', seen) };
+  return {
+    ok: true,
+    value: {
+      kind: 'sentence',
+      clauses: [],
+      villainous: {
+        options: [a.value, b.value],
+        labels: [upper(first), upper(second.replace(/\.$/u, ''))],
+      },
+      span,
+      rule: 'effect.villainous',
+    },
+    recognised: unique([...a.recognised, ...b.recognised]),
+  };
+}
+
 function readSentences(
   text: string,
   spans: readonly Span[],
@@ -212,6 +262,13 @@ function readSentences(
   const sentences: IrSentence[] = [];
   const seen = [...before];
   for (const span of spans) {
+    const villainous = readVillainous(text, span, rules, sentence, seen);
+    if (villainous !== null) {
+      if (!villainous.ok) return villainous;
+      sentences.push(villainous.value);
+      seen.push(...villainous.recognised);
+      continue;
+    }
     const run = runDetailed(sentence, text, span.start, span.end, rules);
     if (!run.ok) {
       // CR 608.2d, 101.4 (Tataru Taru): "You draw a card and target opponent may draw a card." is two instructions in order, the second asking a player; read as two sentences.
@@ -268,7 +325,7 @@ const MODE_COST_LEAD = /^\p{Lu}[\p{L}'’ -]* — ((?:\{[^{}]+\})+) — (?=\S)/u
  * taken off only when the bullet did not read as written, as the flavor word of a line is (D-204), so a bullet that reads today never changes and a wrong strip can only
  * turn an unread mode into a read one.
  */
-const MODE_NAME_LEAD = /^\p{Lu}[\p{L}'’ !?-]* — (?=\S)/u;
+const MODE_NAME_LEAD = /^(?:\p{Lu}[\p{L}'’ !?-]*|~) — (?=\S)/u;
 
 /** Spree (CR 702.172a): "{2}{R} — ", the cost of a mode with no name before it; group 1 is the cost, in braces. */
 const SPREE_COST_LEAD = /^((?:\{[^{}]+\})+) — (?=\S)/u;

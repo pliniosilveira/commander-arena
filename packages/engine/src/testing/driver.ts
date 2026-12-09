@@ -222,6 +222,14 @@ export function createDriver(initial: GameState, options: DriverOptions = {}): S
         apply(seat, { kind: 'chooseX', value: count });
         return handle();
       },
+      squads(count) {
+        const d = pendingOf('chooseX');
+        if (d.kind !== 'chooseX' || d.purpose !== 'squad') {
+          throw new ScenarioError('The engine is not asking how many times to pay the squad cost');
+        }
+        apply(seat, { kind: 'chooseX', value: count });
+        return handle();
+      },
       x(value) {
         pendingOf('chooseX');
         apply(seat, { kind: 'chooseX', value });
@@ -287,7 +295,8 @@ export function createDriver(initial: GameState, options: DriverOptions = {}): S
     };
     const tries: TryVerbs = {
       playLand: (card, o) => tryApply(seat, playLandAction(ctx, seat, card, o?.face)),
-      cast: (card, o) => tryApply(seat, castAction(ctx, seat, card, o?.alternative, o?.face)),
+      cast: (card, o) =>
+        tryApply(seat, castAction(ctx, seat, card, o?.alternative, o?.face, undefined, o?.fused)),
       tapForMana: (card, o) => tryApply(seat, tapAction(ctx, seat, card, o)),
       activate: (card, o) => tryApply(seat, activateAction(ctx, seat, card, o?.ability)),
       suspend: (card) => tryApply(seat, specialAction(ctx, seat, 'suspend', card)),
@@ -306,7 +315,7 @@ export function createDriver(initial: GameState, options: DriverOptions = {}): S
       seat,
       playLand: (card, o) => run(playLandAction(ctx, seat, card, o?.face)),
       cast(card, o: CastOptions = {}) {
-        apply(seat, castAction(ctx, seat, card, o.alternative, o.face, o.permanentType));
+        apply(seat, castAction(ctx, seat, card, o.alternative, o.face, o.permanentType, o.fused));
         const h = handle();
         if (o.modes !== undefined && state.casting?.stage === 'modes') h.modes(...o.modes);
         if (o.kicked !== undefined && state.casting?.stage === 'kicker') h.kicker(o.kicked);
@@ -315,6 +324,7 @@ export function createDriver(initial: GameState, options: DriverOptions = {}): S
           if (state.pending.purpose === 'gift') h.gift(o.gift);
         }
         if (o.replicas !== undefined && state.casting?.stage === 'kicker') h.replicas(o.replicas);
+        if (o.squads !== undefined && state.casting?.stage === 'kicker') h.squads(o.squads);
         if (o.bought !== undefined && state.pending?.kind === 'confirmOptional') {
           if (state.pending.purpose === 'buyback') h.buyback(o.bought);
         }

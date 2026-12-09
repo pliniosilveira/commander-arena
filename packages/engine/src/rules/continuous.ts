@@ -17,7 +17,7 @@ import type { Ability, Effect, PtAmount } from '../ast/types';
 import { CREATURE_TYPES } from '../data/creature-types';
 import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
-import { allocateTimestamp } from '../state/ops';
+import { allocateTimestamp, getSeat } from '../state/ops';
 import type {
   ChosenTarget,
   ContinuousChange,
@@ -72,7 +72,14 @@ function changeOf(
     case 'setPt': {
       // CR 611.2c, 608.2h: what the amounts come to is fixed as the effect resolves; X is the X of the
       // spell or ability that resolves (D-115).
-      const now = own === undefined ? undefined : derive(state, own);
+      const now =
+        own === undefined
+          ? undefined
+          : {
+              ...derive(state, own),
+              // CR 122.1 (Phyresis Outbreak): the poison counters of the controller of the creature, as the effect resolves.
+              controllerPoison: getSeat(state, controllerOf(state, own)).poison,
+            };
       return {
         kind: node.kind,
         power: ptAmountOf(state, node.power, ctx, targets, now),
@@ -158,6 +165,10 @@ function withSpellCaster(state: GameState, ability: Ability, ctx: SelectContext)
 
 /** A permanent `grantAbility` of triggered abilities that all work from exile (`functionsIn: 'exile'`): the only grant that reaches a card in exile. */
 function givesExileOnlyAbilities(node: ContinuousNode): boolean {
+  // CR 702.62a, 400.7 (Kang Prime): "it gains suspend", whose two abilities work only in exile, given for good to the card now in exile.
+  if (node.kind === 'grantKeyword') {
+    return node.duration === 'permanent' && node.keyword.kind === 'suspend';
+  }
   return (
     node.kind === 'grantAbility' &&
     node.duration === 'permanent' &&
@@ -201,14 +212,17 @@ export function runContinuous(
           ? ('nextUntapStep' as const)
           : node.duration === 'thisCombat'
             ? ('endOfCombat' as const)
-            : node.duration === 'untilYourNextTurn'
-              ? // CR 500.1, 611.2a: it ends as the next turn of the controller begins, the turn it resolves in not counted (as `requireAttack` does).
-                ({
-                  kind: 'turnStart',
-                  seat: ctx.controller,
-                  turnsTaken: (state.seats[ctx.controller]?.turnsTaken ?? 0) + 1,
-                } as const)
-              : ('permanent' as const);
+            : node.duration === 'untilEndOfYourNextTurn'
+              ? // CR 500.1, 611.2a: through the end of the next turn of the controller that comes after this moment.
+                endOf(state, 'untilEndOfYourNextTurn', ctx)
+              : node.duration === 'untilYourNextTurn'
+                ? // CR 500.1, 611.2a: it ends as the next turn of the controller begins, the turn it resolves in not counted (as `requireAttack` does).
+                  ({
+                    kind: 'turnStart',
+                    seat: ctx.controller,
+                    turnsTaken: (state.seats[ctx.controller]?.turnsTaken ?? 0) + 1,
+                  } as const)
+                : ('permanent' as const);
   if (until === null) return done(state);
   // CR 613.1f, 702.165a (D-230): Backup's grant: one effect for each ability, in the order they are written (one timestamp each).
   if (node.kind === 'grantAbility') {
@@ -301,7 +315,8 @@ export function runContinuous(
   };
 }
 
-const readsAffected = (a: PtAmount): boolean => typeof a !== 'number' && a.kind === 'affected';
+const readsAffected = (a: PtAmount): boolean =>
+  typeof a !== 'number' && (a.kind === 'affected' || a.kind === 'affectedControllerPoison');
 
 /**
  * "Target creature becomes a copy of target creature" (CR 707.2, 613.2a): a layer 1 `copy` effect

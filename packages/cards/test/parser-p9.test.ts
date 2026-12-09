@@ -243,9 +243,9 @@ describe('trigger.cast: "Whenever you cast ... spell" (CR 601.2i)', () => {
 
   test.each([
     [
-      // Mind's Dilation reads "their first spell each turn"; a kind of spell in it is another trigger.
-      'Whenever an opponent casts their first creature spell each turn, you gain 1 life.',
-      'their first creature spell each turn, you gain 1 life.',
+      // "their first spell each turn" and "their first creature spell each turn" are read; the second one is another trigger.
+      'Whenever an opponent casts their second creature spell each turn, you gain 1 life.',
+      'their second creature spell each turn, you gain 1 life.',
     ],
     [
       'Whenever you cast a creature spell of the chosen player, you gain 1 life.',
@@ -454,8 +454,23 @@ describe('"it deals N damage to ..." (CR 120.2, 113.7a): "it" must be ~ itself',
     ]);
   });
 
-  test('after "Sacrifice ~:" "it" has nothing to mean: refused, not guessed', () => {
-    expect(dropped('Sacrifice ~: It deals 1 damage to any target.', 'creature')).toMatchObject({
+  // CR 113.7a, 608.2h: after "Sacrifice ~:" the permanent has left the battlefield, and "it" is the
+  // permanent as it last existed (Exploding Barrel): the damage is dealt from it.
+  test('after "Sacrifice ~:" "it" is the sacrificed permanent as it last existed', () => {
+    const [ability] = readAll(
+      'Sacrifice ~: It deals 1 damage to any target.',
+      'creature',
+    ).abilities;
+    expect(ability).toMatchObject({
+      kind: 'activated',
+      cost: [{ kind: 'sacrifice' }],
+      effect: { kind: 'dealDamage' },
+    });
+  });
+
+  // Another cost leaves "it" without a meaning: refused, not guessed.
+  test('after a cost that names no permanent "it" has nothing to mean: refused, not guessed', () => {
+    expect(dropped('Discard a card: It deals 1 damage to any target.', 'creature')).toMatchObject({
       reason: 'unboundReference',
     });
   });

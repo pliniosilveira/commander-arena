@@ -197,6 +197,8 @@ export interface StaticPrevention {
   readonly keep?: number;
   /** The counter this prevention removes from the permanent for each damage event it prevents (issue 159). */
   readonly removeCounter?: string;
+  /** "Put a +1/+1 counter on that creature for each 1 damage prevented this way" (Vigor, CR 615.5): the counter put on the recipient, and who puts it (the controller of the permanent with the ability). */
+  readonly countersPrevented?: { readonly counter: string; readonly controller: SeatId };
 }
 
 /**
@@ -320,6 +322,9 @@ function aroundPreventions(
           ...(a.static.recipients === undefined ? {} : { recipients: a.static.recipients }),
           ...(a.static.keep === undefined ? {} : { keep: a.static.keep }),
           ...(a.static.half === true ? { half: true as const } : {}),
+          ...(a.static.countersPrevented === undefined
+            ? {}
+            : { countersPrevented: { counter: a.static.countersPrevented, controller } }),
         });
       }
     });
@@ -331,18 +336,20 @@ function aroundPreventions(
  * Whether the source of a damage event matches `filter` (a shield's `sourceFilter`, the `sources` of a `damageBonus`). CR 609.7a (D-145): the source as it is,
  * or as it last was when it has left (CR 113.7a). CR 609.7, 109.1 (Hylda group 3): a source is any object, a spell on the stack as well as a permanent
  * ("black and/or red sources"), so a filter that names no zone is read in the zone the source is in; the types the filter names still keep a spell that is not
- * of them out. `controller` is the player "you" stands for in the filter.
+ * of them out. `controller` is the player "you" stands for in the filter; `self` the permanent with the ability, for a filter that says `other` ("another source").
  */
 export function damageSourceMatches(
   state: GameState,
   source: ObjectId,
   filter: ObjectFilter,
   controller: SeatId,
+  self: ObjectId | null = null,
 ): boolean {
   const obj = objectOrLki(state, source);
   if (obj === null) return false;
   const read = filter.zone !== undefined ? filter : { ...filter, zone: obj.zone };
-  return matchesFilter(state, obj, read, { controller, source: null });
+  // `self` is the permanent whose ability the filter belongs to, which "another source" (`other`) leaves out (Thor, Asgard's Avenger).
+  return matchesFilter(state, obj, read, { controller, source: self });
 }
 
 /** Whether the shield applies to this damage event (scope, source and recipient). */

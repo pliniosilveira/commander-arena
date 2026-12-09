@@ -25,6 +25,8 @@ export const EFFECT_GOAD = defineRule<Clauses>({
     'Goad target creature',
     'goad each creature target player controls',
     'goad each creature target opponent controls',
+    // Marisi, Breaker of the Coil (issue 147): the creatures of the player the trigger is about.
+    'goad each creature that player controls',
     // Issue 144 (Grenzo, Havoc Raiser): the creature of the player the trigger is about.
     'goad target creature that player controls',
     // Riders of Rohan deck, group B (Taunt from the Rampart, CR 701.15a): a group of the creatures a player or the players name control.
@@ -34,8 +36,12 @@ export const EFFECT_GOAD = defineRule<Clauses>({
     // Blame Game deck (Nelly Borca, CR 701.60a): every suspected creature, whoever controls it.
     'goad all suspected creatures',
     'goad each suspected creature',
+    // Kang Dynasty: the creatures an earlier sentence tapped.
+    'goad those creatures',
   ],
   rejects: [
+    'goad those permanents',
+    'goad those lands',
     'goad each creature',
     'goad all creatures',
     'goad all artifacts your opponents control',
@@ -63,9 +69,13 @@ export const EFFECT_GOAD = defineRule<Clauses>({
           'noun.that-object',
           'noun.each-permanent-of-target-player',
           'noun.all-permanents-of-target-player',
+          // Marisi, Komainu Battle Armor: "goad each creature that player controls", the player the trigger is about.
+          'noun.each-permanent-of-player',
           // Riders of Rohan deck, group B (Taunt from the Rampart): "goad all creatures your opponents control".
           'noun.all-permanents',
           'noun.each-permanent',
+          // Kang Dynasty (CR 701.15a, 608.2c): "goad those creatures", the creatures an earlier instruction of the text tapped or chose.
+          'noun.those-creatures',
         ],
         'effect.goad',
         {
@@ -73,11 +83,13 @@ export const EFFECT_GOAD = defineRule<Clauses>({
           accept: (n) =>
             n.rule === 'noun.that-object'
               ? /^that creature$/iu.test(n.filter.raw)
-              : n.rule !== 'noun.all-permanents' && n.rule !== 'noun.each-permanent'
-                ? true
-                : (n.filter.controller !== undefined || n.filter.suspected === true) &&
-                  n.filter.types?.length === 1 &&
-                  n.filter.types[0] === 'creature',
+              : n.rule === 'noun.those-creatures'
+                ? /^those creatures$/iu.test(n.filter.raw)
+                : n.rule !== 'noun.all-permanents' && n.rule !== 'noun.each-permanent'
+                  ? true
+                  : (n.filter.controller !== undefined || n.filter.suspected === true) &&
+                    n.filter.types?.length === 1 &&
+                    n.filter.types[0] === 'creature',
           locate: (n) => n.span.start,
         },
       ),

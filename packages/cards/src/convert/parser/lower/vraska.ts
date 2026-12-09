@@ -102,7 +102,10 @@ const CONNIVE: Lowering<IrClause, Effects> = {
   id: 'lower.connive',
   needs: ['effect:connive'],
   lower: (clause, ctx) =>
-    eachObject(clause, ctx, (objects) => ({ kind: 'connive', objects }), 'objects'),
+    // "Whenever another Villain you control enters, it connives" (CR 701.50a, 603.2): "it" may be the permanent whose event caused the trigger.
+    eachObject(clause, ctx, (objects) => ({ kind: 'connive', objects }), 'objects', {
+      triggerSubject: true,
+    }),
 };
 
 /**

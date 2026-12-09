@@ -166,7 +166,7 @@ function nodesOfKind(
 /**
  * CR 601.2d (D-145): a slot with `divide` and the `dealDividedDamage` that deals its damage go together, in the same spell or ability: the
  * damage divided as the spell is cast or the ability is put on the stack (CR 602.2b, 603.3d), to the targets of that slot. A reflexive ability
- * (CR 603.12, Blaster Hulk) is put on the stack as a triggered ability is, so it divides among its own targets, checked on its own. A mode and a
+ * (CR 603.12, Blaster Hulk) is put on the stack as a triggered ability is, so it divides among its own targets, checked on its own. A mode of an ability and a
  * static ability have no division.
  */
 const DIVIDING = ['dealDividedDamage', 'distributeCounters'] as const;
@@ -235,6 +235,10 @@ function checkDividedDamage(face: CardFace, path: string, out: AstIssue[]): void
     }
   };
   checkOne(spell?.targets, spell?.effect ?? null, `${path}.spell`);
+  // CR 601.2d (Abzan Charm): a mode of a spell divides among its own targets, announced as the spell is cast.
+  (spell?.modes ?? []).forEach((m, i) => {
+    checkOne(m?.targets, m?.effect ?? null, `${path}.spell.modes[${i}]`);
+  });
   face.abilities.forEach((a, i) => {
     if (a?.kind === 'triggered' || a?.kind === 'activated') {
       checkOne(a.targets, a.effect ?? null, `${path}.abilities[${i}]`);
@@ -246,20 +250,18 @@ function checkDividedDamage(face: CardFace, path: string, out: AstIssue[]): void
       );
     }
   });
-  const inModes =
-    dividing(spell?.modes ?? null).length +
-    face.abilities.reduce(
-      (n, a) =>
-        a?.kind === 'triggered' || a?.kind === 'activated'
-          ? n + dividing((a as { modes?: unknown }).modes ?? null).length
-          : n,
-      0,
-    );
+  const inModes = face.abilities.reduce(
+    (n, a) =>
+      a?.kind === 'triggered' || a?.kind === 'activated'
+        ? n + dividing((a as { modes?: unknown }).modes ?? null).length
+        : n,
+    0,
+  );
   if (inModes > 0) {
     issue(
       out,
       path,
-      'dealDividedDamage does not belong to a mode: the division is announced with the targets',
+      'dealDividedDamage does not belong to the mode of an ability: the division is announced with the targets',
     );
   }
 }

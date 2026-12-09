@@ -260,6 +260,10 @@ export const MAY_PLAY: Lowering<IrClause, Effects> = {
           ...(arg(clause, 'duringCommanderAttackTurns')?.kind === 'flag'
             ? { duringTurnsAttackedWithCommander: true as const }
             : {}),
+          // Neyali, Suns' Vanguard: "during any turn you attacked with a token, you may play that card".
+          ...(arg(clause, 'duringTokenAttackTurns')?.kind === 'flag'
+            ? { duringTurnsAttackedWithToken: true as const }
+            : {}),
         },
       ],
       rule: clause.rule,

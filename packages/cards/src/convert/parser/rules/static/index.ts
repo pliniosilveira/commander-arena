@@ -11,8 +11,9 @@ import type { IrStatic } from '../../ir/types';
 import { defineRule } from '../registry';
 import { ABZAN_ARMOR_STATIC_RULES } from './abzan-armor';
 import { ADAMANTOISE_STATIC_RULES } from './adamantoise';
+import { ALL_COLORS_STATIC_RULES } from './all-colors';
 import { ALSO_TYPES_STATIC_RULES } from './also-types';
-import { ANGEL_PROTECTION_RULES } from './angels';
+import { ANGEL_PLANESWALKER_GRANT_RULES, ANGEL_PROTECTION_RULES } from './angels';
 import { ANGEL_PLAY_RULES } from './angels-play';
 import { ANIMATE_STATIC_RULES } from './animate';
 import { ARCANE_ADAPTATION_STATIC_RULES } from './arcane-adaptation';
@@ -23,6 +24,7 @@ import { STATIC_ATTACHED_BECOMES_WITH_ABILITY } from './attached-becomes-ability
 import { ATTACHED_CONDITION_STATIC_RULES } from './attached-conditions';
 import { BESTOW_PT_STATIC_RULES } from './bestow-pt';
 import { BLOCK_POWER_STATIC_RULES } from './block-power';
+import { BOAST_COST_REDUCTION_STATIC_RULES } from './boast-cost-reduction';
 import { CANT_BE_SACRIFICED_STATIC_RULES } from './cant-be-sacrificed';
 import { STATIC_CAST_FROM_HAND_FREE, STATIC_CAST_ONCE_EACH_TURN } from './cast-once';
 import { CAST_ONLY_DURING_STATIC_RULES } from './cast-only-during';
@@ -62,17 +64,20 @@ import { HOFRI_STATIC_RULES } from './hofri';
 import { JESKAI_FLASHBACK_STATIC_RULES } from './jeskai-flashback';
 import { KOPALA_STATIC_RULES } from './kopala';
 import { KORVOLD_STATIC_RULES } from './korvold';
+import { LEGENDS_LEGACY_STATIC_RULES } from './legends-legacy';
 import { LIMIT_BREAK_G4_STATIC_RULES } from './limit-break-g4';
 import { LINKED_EXILE_PLAY_STATIC_RULES } from './linked-exile-play';
 import { MANA_COST_KEYWORD_GRANT_STATIC_RULES } from './mana-cost-keyword-grant';
 import { MELD_STATIC_RULES } from './meld';
 import { MONARCH_CONTROL_STATIC_RULES } from './monarch-control';
+import { NOTES_EXILE_STATIC_RULES } from './notes-exile';
 import { OMNATH_STATIC_RULES } from './omnath';
 import { STATIC_BEGIN_GAME_ON_BATTLEFIELD } from './opening-hand';
 import { OPPONENTS_END_STEP_STATIC_RULES } from './opponents-end-step';
 import { PERMANENT_ABILITY_COST_STATIC_RULES } from './permanent-ability-cost';
 import { PLAY_RULE_STATIC_RULES } from './play-rules';
 import { POWER_LESS_GOADED_STATIC_RULES } from './power-less-goaded';
+import { PREVENT_COUNTERS_STATIC_RULES } from './prevent-counters';
 import { PRISMARI_G1_STATIC_RULES } from './prismari-g1';
 import { PT_COUNT_STATIC_RULES } from './pt-count';
 import { PT_COUNTERS_ON_SOURCE_STATIC_RULES } from './pt-counters-on-source';
@@ -159,6 +164,9 @@ export const STATIC_RULES = [
   ...MANA_COST_KEYWORD_GRANT_STATIC_RULES,
   // Blood Rites deck (issue 135, Radiant Destiny): "Creatures you control of the chosen type get +1/+1. As long as you have the city's blessing, they also have vigilance.", before `static.permanents`, which reads its first sentence.
   ...GROUP_CONDITIONAL_ALSO_STATIC_RULES,
+  // Legends' Legacy deck (issue 165, Tenza, Godo's Maul): "Equipped creature gets +1/+1. As long as it's legendary, it gets an additional +2/+2. ...", before `static.attached`, which reads its first sentence.
+  ...LEGENDS_LEGACY_STATIC_RULES,
+  ...ANGEL_PLANESWALKER_GRANT_RULES,
   ...GRANT_STATIC_RULES,
   // Multiclass Baldric: "Equipped creature has lifelink if you control a Cleric, deathtouch if ...", "As long as you have a full party, prevent all damage that would be dealt to equipped creature."
   ...ATTACHED_CONDITION_STATIC_RULES,
@@ -240,6 +248,10 @@ export const STATIC_RULES = [
   // Hashaton deck, group 3 (D-380): "Creatures you control can't have -1/-1 counters put on them."
   ...HASHATON_G3_STATIC_RULES,
   ...CANT_BE_SACRIFICED_STATIC_RULES,
+  // Painbow deck, group 1 (Transguild Courier): "~ is all colors."
+  ...ALL_COLORS_STATIC_RULES,
+  // Bell Borca, Spectral Sergeant: "Note the mana value of each card as it's put into exile."
+  ...NOTES_EXILE_STATIC_RULES,
   // Quantum Quandrix deck (Ruxa, Patient Professor): "For each creature you control with no abilities, you may have that creature assign its combat damage as though it weren't blocked."
   ...FOR_EACH_UNBLOCKED_STATIC_RULES,
   // Issue 139 (Indomitable Might): "Enchanted creature's controller may have it assign its combat damage as though it weren't blocked."
@@ -252,6 +264,8 @@ export const STATIC_RULES = [
   ...POWER_LESS_GOADED_STATIC_RULES,
   // Issue 26 (the Danitha deck, D-428): "Equip abilities you activate that target enchanted creature cost {3} less to activate."
   ...DANITHA_G3_STATIC_RULES,
+  // Draconic Destruction deck, group 4 (Dragonkin Berserker): "Boast abilities you activate cost {1} less to activate for each Dragon you control."
+  ...BOAST_COST_REDUCTION_STATIC_RULES,
   // Limit Break deck, group 4 (Professor Hojo): "The first activated ability you activate during your turn that targets a creature you control costs {2} less to activate."
   ...LIMIT_BREAK_G4_STATIC_RULES,
   ...GRAND_LARCENY_C_STATIC_RULES,
@@ -259,6 +273,8 @@ export const STATIC_RULES = [
   ...GISA_G4_STATIC_RULES,
   // Veloci-Ramp-Tor deck, group B (issue 137): "If a source would deal damage to another Dinosaur you control, prevent all but 1 of that damage."
   ...VELOCI_B_STATIC_RULES,
+  // Teenage Mutant Ninja Turtles Commander deck (Vigor): "If damage would be dealt to another creature you control, prevent that damage. Put a +1/+1 counter on that creature for each 1 damage prevented this way."
+  ...PREVENT_COUNTERS_STATIC_RULES,
   // Food and Fellowship deck, group B (Sam): "Activated abilities of Foods you control cost {1} less to activate."
   ...PERMANENT_ABILITY_COST_STATIC_RULES,
   // Prismari deck, group 1 (D-641): "~ costs {2}{R} more to cast for each target beyond the first.".

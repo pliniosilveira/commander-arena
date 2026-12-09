@@ -85,6 +85,9 @@ export function readsTriggerPlayer(ability: Ability): boolean {
       JSON.stringify(ability.targets ?? []).includes('"otherThanTriggerPlayer"') ||
       JSON.stringify(ability.interveningIf ?? null).includes('"triggerPlayerHasMore"') ||
       JSON.stringify(ability.interveningIf ?? null).includes('"triggerPlayerTurn"') ||
+      JSON.stringify(ability.interveningIf ?? null).includes(
+        '"triggerPlayerAttackedYouLastTurn"',
+      ) ||
       // CR 603.4 (Ghirapur Orrery): "if that player has no cards in hand" is read again as the ability resolves.
       JSON.stringify(ability.interveningIf ?? null).includes('"triggerPlayerStat"'))
   );
@@ -159,6 +162,8 @@ export function readsTriggerAttacked(ability: Ability): boolean {
       // D-648: the intervening "if" reads the player attacked, as the ability triggers and again as it resolves.
       JSON.stringify(ability.interveningIf ?? null).includes(
         '"attackedHasMoreLifeThanOtherOpponent"',
-      ))
+      ) ||
+      // CR 508.1b (Norn's Decree): the intervening "if" reads the players the declaration attacked.
+      JSON.stringify(ability.interveningIf ?? null).includes('"attackedPlayerPoisoned"'))
   );
 }

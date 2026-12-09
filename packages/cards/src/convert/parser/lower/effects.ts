@@ -36,6 +36,8 @@ import { ARDEN_LOWERINGS } from './arden';
 import { ASSIMILATE_LOWERINGS } from './assimilate';
 import { AURA_GRAVEYARD_LOWERINGS } from './aura-graveyard';
 import { lowerAuraToken } from './aura-token';
+import { AVENGERS_STATICS_LOWERINGS } from './avengers-statics';
+import { AVENGERS_TRIGGERS_LOWERINGS } from './avengers-triggers';
 import { BECOME_COPY_EXCEPT_TYPES_LOWERINGS } from './become-copy-except-types';
 import { BECOME_COPY_GRAVEYARD_LOWERINGS } from './become-copy-graveyard';
 import { BECOMES_PERMANENTLY_LOWERINGS } from './becomes-permanently';
@@ -44,6 +46,7 @@ import { BLIGHT_LOWERINGS } from './blight';
 import { BOLSTER_LOWERINGS } from './bolster';
 import { BOTTOM_GRAVEYARD_LOWERINGS } from './bottom-graveyard';
 import { CASE_LOWERINGS } from './case-solved';
+import { CATS_DOGS_G5_LOWERINGS } from './cats-dogs-g5';
 import { CHANGE_TARGET } from './change-target';
 import { CHOOSE_A_PLAYER_LOWERINGS } from './choose-a-player';
 import { CHOOSE_COPY_PAY_LOWERINGS } from './choose-copy-pay';
@@ -57,6 +60,7 @@ import { CLASH_DEFENDING_LOWERINGS } from './clash-defending';
 import { amountArg, arg, type Effects, eachObject, failure, operand } from './clauses';
 import { CLOAK_LOWERINGS } from './cloak';
 import { COIN_COUNT_LOWERINGS } from './coin-counts';
+import { COLOR_COUNTERS_LOWERINGS } from './color-counters';
 import { lowerCondition } from './conditions';
 import {
   BECOMES,
@@ -103,6 +107,7 @@ import { COUNTER_EXILE_CAST_WHILE_EXILED_LOWERINGS } from './counter-exile-cast-
 import { COUNTER_GROUP_A_LOWERINGS } from './counter-group-a';
 import { COUNTER_INTELLIGENCE_G2_LOWERINGS } from './counter-intelligence-g2';
 import { COUNTER_INTELLIGENCE_G3_LOWERINGS } from './counter-intelligence-g3';
+import { CREATURES_SHARE_KEYWORDS } from './creatures-share-keywords';
 import { DACK_LOWERINGS } from './dack';
 import { DAMAGE_BATCH_LOWERINGS } from './damage-batch';
 import { DAMAGE_UNPREVENTABLE_LOWERINGS } from './damage-unpreventable';
@@ -139,6 +144,8 @@ import { EXILE_UNTIL_CAST_LOWERINGS } from './exile-until-cast';
 import { EXILE_UNTIL_PUT_REST_BOTTOM_LOWERINGS } from './exile-until-put-rest-bottom';
 import { EXILECAST1_LOWERINGS } from './exilecast1';
 import { EXILED_WITH_LOWERINGS } from './exiled-with';
+import { EXILEPLAY_LOWERINGS } from './exileplay';
+import { EXPAND_SPHERE_LOWERINGS } from './expand-sphere';
 import { F144_LOWERINGS } from './f144';
 import { FAMILY_MATTERS_C_LOWERINGS } from './family-matters-c';
 import { FEATHER_G2_LOWERINGS } from './feather-g2';
@@ -161,6 +168,7 @@ import {
   GAIN_ACTIVATED_ABILITIES,
   GRANT_ABILITY,
   GRANT_ABILITY_PERMANENTLY,
+  GRANT_CANT_BE_SACRIFICED,
   GRANT_MANA_ABILITY,
 } from './granted-ability';
 import {
@@ -195,6 +203,7 @@ import { KEFKA_LOWERINGS } from './kefka';
 import { KENRITH_LOWERINGS } from './kenrith';
 import { KIMAHRI_LOWERINGS } from './kimahri';
 import { KORVOLD_LOWERINGS } from './korvold';
+import { LEGENDS_LEGACY_LOWERINGS } from './legends-legacy';
 import { LIBRARY_LOOK_LOWERINGS } from './library-look';
 import { LIBRARY_TOP_LOWERINGS } from './library-top';
 import { LIMIT_BREAK_G1_LOWERINGS } from './limit-break-g1';
@@ -207,6 +216,7 @@ import { MANIFEST_DREAD_LOWERINGS } from './manifest-dread';
 import { MARDU_SURGE_LOWERINGS } from './mardu-surge';
 import { MAY_PLAY_THIS_WAY_FREE_LOWERINGS } from './may-play-this-way-free';
 import { MELD_LOWERINGS } from './meld';
+import { MISC1_LOWERINGS } from './misc1';
 import { MISHRA_E2_LOWERINGS } from './mishra-e2';
 import { MONARCH_LOWERINGS } from './monarch';
 import { MOVE_COUNTERS_LOWERINGS } from './move-counters';
@@ -225,7 +235,11 @@ import {
   recipientOf,
 } from './nouns';
 import { OPPONENT_REVEALS_PUT_LOWERINGS } from './opponent-reveals-put';
-import { EACH_PLAYER_REVEALS_INVESTIGATES_DRAWS, EACH_PLAYER_REVEALS_THEN_DRAWS } from './parley';
+import {
+  EACH_PLAYER_REVEALS_INVESTIGATES_DRAWS,
+  EACH_PLAYER_REVEALS_THEN_DRAWS,
+  revealLandTokenNonlandPumpLowering,
+} from './parley';
 import { PARTY_LOWERINGS } from './party';
 import { PARTY_TIME_LIBRARY_LOWERINGS } from './party-time-library';
 import { peaceOfferingLowerings } from './peace-offering';
@@ -235,6 +249,7 @@ import { PLANESWALKER_LOWERINGS } from './planeswalker';
 import { PLAYER_CHOICES_LOWERINGS } from './player-choices';
 import { PLAYER_CHOOSES_ATTACKER_LOWERINGS } from './player-chooses-attacker';
 import { PLAYER_MANA_ABILITY_LOWERINGS } from './player-mana-ability';
+import { PLAYER_PROTECTION_COLOR_LOWERINGS } from './player-protection-color';
 import { PLAYERS_PUT_FROM_HAND_LOWERINGS } from './players-put-from-hand';
 import { POPULATE_LOWERINGS } from './populate';
 import { PREPARE_LOWERINGS } from './prepare';
@@ -269,14 +284,16 @@ import { SEARCH_PAIR_LOWERINGS } from './search-pair';
 import { SECRET_CHOICES_LOWERINGS } from './secret-choices';
 import { SECRET_PLAYER_LOWERINGS } from './secret-player';
 import { SECRET_VOTES_LOWERINGS } from './secret-votes';
-import { CREATURES_SHARE_KEYWORDS } from './share-keywords';
+import { SHARE_KEYWORDS_LOWERINGS } from './share-keywords';
 import { SHELL_GAME_LOWERINGS } from './shell-game';
+import { SHREDDER_LOWERINGS } from './shredder';
 import { SLIVER_D_LOWERINGS } from './sliver-d';
 import { SPELL_GAINS_KEYWORD } from './spell-keyword-grant';
 import { SPELLS_CANT_BE_COUNTERED_THIS_TURN_LOWERINGS } from './spells-cant-be-countered-this-turn';
 import { SQUIRRELED_G4_LOWERINGS } from './squirreled-g4';
 import { STACK_SPELLS_D_LOWERINGS } from './stack-spells-d';
 import { SUSPECT_LOWERINGS } from './suspect';
+import { SUSPEND_GRANT_LOWERINGS } from './suspend-grant';
 import { TAP_FOR_EACH_OPPONENT } from './tap-for-each-opponent';
 import { THE_TOKEN_LOWERINGS } from './the-token';
 import { THEN_MAY_RETURN_LOWERINGS } from './then-may-return';
@@ -325,6 +342,14 @@ function goneRefusal(clause: IrClause, ctx: LowerContext, verb: string): LowerFa
   if (verb !== 'tap' && verb !== 'untap' && verb !== 'exile') return null;
   const objects = operand(clause, 'objects');
   if (objects === undefined) return null;
+  // "When ~ dies, untap it" (CR 400.7, 701.26a): the permanent the trigger is about has become a card in a graveyard, which has no tapped state.
+  if (
+    verb !== 'exile' &&
+    ctx.diesTrigger &&
+    itemsOf(objects).some((item) => item.det === 'triggerSubject')
+  ) {
+    return failure(clause);
+  }
   // CR 400.7: the target an earlier instruction put onto the battlefield is "it" as the new object (`moved`), which "exile it" can name (Puppeteer Clique).
   return itemsOf(objects).some(
     (item) =>
@@ -586,6 +611,13 @@ function simple(
     // so a sentence after others (its own condition beside it) is asked on its own, not for the ability as a whole.
     ...(verb === 'transform' ? { acceptsOptional: true as const } : {}),
     lower: (clause, ctx) =>
+      // Tiller Engine: "that land" of an untap names the permanent whose entering caused the trigger; after a death it would be a card in a graveyard.
+      (verb === 'untap' &&
+      (operand(clause, 'objects') as IrNoun | undefined)?.det === 'triggerSubject' &&
+      !ctx.entersTrigger &&
+      !ctx.tapsTrigger
+        ? failure(clause)
+        : null) ??
       // CR 701.27a: only the permanent with the ability is transformed; "it" counts only where the binding pass resolved it to `~` (Elbrus: "unattach ~, then transform it").
       (verb === 'transform' && !transformsSelf(clause) ? failure(clause) : null) ??
       selfRefusal(clause, ctx) ??
@@ -628,7 +660,8 @@ function simple(
             ? // Charismatic Conqueror: "... enters, they may tap that permanent": the permanent whose entering caused the trigger.
               { moved: true, triggerSubject: true }
             : verb === 'untap'
-              ? { moved: true }
+              ? // Captain America, Living Legend (CR 701.26a) and Tiller Engine (CR 603.6a, 608.2c): "untap it" / "untap that land" names the permanent whose becoming tapped or entering caused the trigger.
+                { moved: true, triggerSubject: true }
               : verb === 'destroy'
                 ? // Teysa, Envoy of Ghosts (CR 603.7c, 608.2c): "destroy that creature" names the creature whose combat damage caused the trigger.
                   { triggerSubject: true }
@@ -638,6 +671,23 @@ function simple(
                   : {},
       ),
   };
+  if (verb === 'exile') {
+    return {
+      ...lowering,
+      lower(clause, ctx) {
+        const result = lowering.lower(clause, ctx);
+        // Spelltwine: "Exile target card from your graveyard and target card from an opponent's graveyard. Copy those cards.": the exiles after the first keep what `moved` names.
+        if (!result.ok || clause.args.keepMoved === undefined) return result;
+        return {
+          ...result,
+          value: result.value.map(
+            (effect, i): Effect =>
+              i > 0 && effect.kind === 'exile' ? { ...effect, alsoMoved: true } : effect,
+          ),
+        };
+      },
+    };
+  }
   if (verb !== 'transform') return lowering;
   return {
     ...lowering,
@@ -1098,10 +1148,47 @@ const RETURN: Lowering<IrClause, Effects> = {
     if (to === undefined || (to.zone !== 'hand' && to.zone !== 'battlefield')) {
       return failure(clause);
     }
+    // Alesha, Who Smiles at Death (CR 508.4): "... to the battlefield tapped and attacking" of a card a target names; read for no other return, so a flag is never dropped.
+    const aimed = operand(clause, 'objects');
+    if (to.attacking === true && aimed?.kind === 'noun' && aimed.det === 'target') {
+      if (
+        to.zone !== 'battlefield' ||
+        to.faceDown === true ||
+        to.transformed === true ||
+        to.from !== undefined ||
+        to.countersAmount !== undefined ||
+        operand(clause, 'attachTo') !== undefined
+      ) {
+        return failure(clause);
+      }
+      const blockedAttack = missingFeatures(['effect:enterAttacking', 'selector:moved']);
+      if (blockedAttack.length > 0) return failure(clause, blockedAttack);
+      const moved = eachObject(
+        clause,
+        ctx,
+        (objects) => ({
+          kind: 'moveToZone',
+          objects,
+          to: 'battlefield',
+          controller: to.whose ?? 'you',
+          tapped: true,
+          ...(to.counters === undefined ? {} : { withCounters: { ...to.counters } }),
+        }),
+        'objects',
+      );
+      return moved.ok
+        ? {
+            ...moved,
+            value: [...moved.value, { kind: 'enterAttacking', objects: { kind: 'moved' } }],
+          }
+        : moved;
+    }
     // "Return ~ to the battlefield with X +1/+1 counters on it" (Cosima, CR 122.6, 614.1c, 400.7): the card of an ability that works from exile, coming back with as many counters as the amount
     // the sentence defines, read before the card moves (the card that returns is a new object). Read nowhere else: the amount of a return is never dropped from another one.
     if (to.countersAmount !== undefined) return lowerReturnSelfWithCounters(clause, to, ctx);
     if (to.from === 'graveyard') return lowerReturnSelf(clause, to, ctx);
+    // "... tapped and attacking" is read only of a target card (above) and of the card of the source (`lowerReturnSelf`): any other return would drop the words.
+    if (to.attacking === true) return failure(clause);
     const zone = to.zone;
     const refused = selfRefusal(clause, ctx);
     if (refused !== null) return refused;
@@ -1135,6 +1222,22 @@ const RETURN: Lowering<IrClause, Effects> = {
         ],
         rule: clause.rule,
       };
+    }
+    // "Choose up to four target creature cards in your graveyard. Return them to the battlefield." (Continue?, CR 608.2c, 601.2c, 400.7): "them" are the target cards an earlier instruction
+    // chose from a graveyard, still there (one an earlier instruction moved is a new object, so is never read).
+    if (
+      chosen?.kind === 'noun' &&
+      chosen.det !== 'target' &&
+      /^them$/iu.test(chosen.filter.raw.trim())
+    ) {
+      const spec = ctx.targets.find((t) => t.id === chosen.ref);
+      if (
+        spec?.what.kind !== 'object' ||
+        spec.what.filter.zone !== 'graveyard' ||
+        ctx.removed.has(spec.id)
+      ) {
+        return failure(clause);
+      }
     }
     // "Return it to the battlefield" of a dies or leaves trigger (D-568): `it` is the card the
     // permanent became. The same words in a spell or an unrelated trigger do not establish a card to return.
@@ -1819,6 +1922,7 @@ export function lowerMana(spec: IrManaSpec): ManaProduction | null {
     case 'colorsAmongCards':
     // Lowered by `lowerManaAbility`, which reads the filter of the cards; an instruction of a spell has no color choice.
     case 'thatColor':
+    case 'anyOneColorThatMuch':
     case 'anyOneColorX':
     case 'anyCombinationX':
     case 'anyCombinationRemoved':
@@ -1978,11 +2082,38 @@ const ADD_MANA: Lowering<IrClause, Effects> = {
       // and "in any combination of colors". "Different colors" is not said by `chooseOne` (below).
       const choice =
         spec.what.kind === 'anyColor' ||
+        spec.what.kind === 'anyOneColorThatMuch' ||
         spec.what.kind === 'oneOf' ||
         (spec.what.kind === 'anyCombination' && spec.what.distinct !== true);
       if (spec.what.kind !== 'symbols' && !choice) return failure(clause);
     }
     const keeps = stays ? { staysUntilEndOfTurn: true as const } : {};
+    // "Add that much mana of any one color." (Photon, Mighty Marvel, CR 106.1b, 120.3, 603.2): the color is chosen as the effect resolves, and as many mana of it as the damage of the event
+    // that caused the trigger (the engine's `triggerDamage`, which `validateCard` allows only in a trigger that has damage): the engine's `chooseOne` of the five colors, each option
+    // adding that many mana of its color.
+    if (spec.what.kind === 'anyOneColorThatMuch') {
+      if (arg(clause, 'times') !== undefined) return failure(clause);
+      const blocked = missingFeatures(['effect:chooseOne']);
+      if (blocked.length > 0) return failure(clause, blocked);
+      const amount = lowerAmount(spec.what.amount, ctx, clause.rule);
+      if (!amount.ok) return amount;
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'chooseOne',
+            options: (['W', 'U', 'B', 'R', 'G'] as const).map((color) => ({
+              label: `{${color}}`,
+              effect: {
+                kind: 'addMana',
+                mana: { kind: 'fixed', mana: [color], times: amount.value, ...keeps },
+              },
+            })),
+          },
+        ],
+        rule: clause.rule,
+      };
+    }
     // "Add {R} for each tapped land your opponents control." (stage P34, D-152, CR 106.1): the fixed mana once for each of an amount read
     // as the effect runs; a spell or a triggered ability only (a mana ability fixes its production before it resolves, CR 605.1a).
     if (arg(clause, 'times') !== undefined) {
@@ -2829,6 +2960,23 @@ const SACRIFICE: Lowering<IrClause, Effects> = {
         rule: clause.rule,
       };
     }
+    // "Target creature you control deals damage equal to its power to any other target. Then sacrifice it." (Special Move, CR 701.21a, 608.2c): "it" is a target of the spell, which the
+    // controller of the spell sacrifices; the engine sacrifices only a permanent the controller of the effect controls (CR 701.21a), so one that changed hands is left alone.
+    if (
+      what.det === 'anaphor' &&
+      /^t\d+$/u.test(what.ref ?? '') &&
+      arg(clause, 'player') === undefined &&
+      ctx.owner === 'spell' &&
+      // Only a target the spell's controller controls as it is chosen ("target creature you control"): "Destroy target creature. Sacrifice it." names a permanent the controller
+      // may not control, which stays unread.
+      ctx.targets.some(
+        (t) => t.id === what.ref && t.what.kind === 'object' && t.what.filter.controller === 'you',
+      )
+    ) {
+      const ref = objectRefOf(what, ctx);
+      if (!ref.ok) return ref;
+      return { ok: true, value: [{ kind: 'sacrifice', objects: ref.value }], rule: clause.rule };
+    }
     // "Whenever a Goblin or Orc you control deals combat damage to a player, you may sacrifice it." (Gorbag of Minas Morgul, CR 701.21a, 603.2c): "it" is the permanent the trigger is
     // about, which its controller (the controller of the ability) sacrifices; the engine's `sacrifice` of the `triggerSubject`.
     if (what.det === 'triggerSubject' && arg(clause, 'player') === undefined) {
@@ -2837,6 +2985,21 @@ const SACRIFICE: Lowering<IrClause, Effects> = {
       const ref = objectRefOf(what, ctx, { triggerSubject: true });
       if (!ref.ok) return ref;
       return { ok: true, value: [{ kind: 'sacrifice', objects: ref.value }], rule: clause.rule };
+    }
+    // Foot Chopper (CR 701.21a, 603.2, 113.7a): "Whenever equipped creature deals combat damage to a player, you may sacrifice it.": "it" is the creature whose event it was, which the engine
+    // names `triggerSubject` (the host is read from the attachment, which is gone once the creature is), sacrificed by the controller of the ability.
+    if (
+      (what.det === 'equipped' || what.det === 'enchanted') &&
+      ctx.attachedTrigger &&
+      arg(clause, 'player') === undefined
+    ) {
+      const blocked = missingFeatures(['selector:triggerSubject']);
+      if (blocked.length > 0) return failure(clause, blocked);
+      return {
+        ok: true,
+        value: [{ kind: 'sacrifice', objects: { kind: 'triggerSubject' } }],
+        rule: clause.rule,
+      };
     }
     if (what.det !== 'a') return failure(clause);
     // "Any number of other permanents" and "a creature with the greatest power among creatures they control" (stage P30, D-135).
@@ -3346,6 +3509,45 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
       value: [{ ...made, forEachOpponent: { attacking: true } }],
       rule: clause.rule,
     };
+  }
+  // Brimaz (CR 508.4): "create a 1/1 white Cat Soldier creature token with vigilance that's attacking": the token enters untapped, then `enterAttacking` puts it in the combat against
+  // whom the source attacks, never declared as an attacker. Only where the source is the attacker, as the tapped form is.
+  if (token.attackingPlain === true && ctx.selfAttackTrigger) {
+    const blockedAttack = missingFeatures(['effect:enterAttacking']);
+    if (blockedAttack.length > 0) {
+      return { ok: false, needs: blockedAttack, at: token.span, rule: token.rule };
+    }
+    const { attackingPlain: _flag, ...plain } = token;
+    const inner = lowerCreateToken({ ...clause, args: { ...clause.args, token: plain } }, ctx);
+    if (!inner.ok) return inner;
+    return {
+      ok: true,
+      value: [...inner.value, { kind: 'enterAttacking', objects: { kind: 'moved' } }],
+      rule: clause.rule,
+    };
+  }
+  // Brimaz (CR 506.3e, 509.1g): "... token with vigilance that's blocking that creature": the token enters, then `enterBlocking` puts it in the combat blocking the creature the trigger's
+  // creature blocked (`triggerSources`), never declared as a blocker. Only in the effect of "whenever ~ blocks a creature".
+  if (token.blockingThatCreature === true && ctx.blocksCreatureTrigger) {
+    const blockedBlock = missingFeatures(['effect:enterBlocking', 'selector:triggerSources']);
+    if (blockedBlock.length > 0) {
+      return { ok: false, needs: blockedBlock, at: token.span, rule: token.rule };
+    }
+    const { blockingThatCreature: _flag, ...plain } = token;
+    const inner = lowerCreateToken({ ...clause, args: { ...clause.args, token: plain } }, ctx);
+    if (!inner.ok) return inner;
+    return {
+      ok: true,
+      value: [
+        ...inner.value,
+        { kind: 'enterBlocking', objects: { kind: 'moved' }, blocking: { kind: 'triggerSources' } },
+      ],
+      rule: clause.rule,
+    };
+  }
+  // The words say where the token joins the combat, which only the two triggers above know: anywhere else the effect is not read (never made without them).
+  if (token.attackingPlain === true || token.blockingThatCreature === true) {
+    return failure(clause);
   }
   // Issue 144 (CR 508.4, 110.5b): "create a 1/1 red Goblin creature token that's tapped and attacking": the token enters tapped, then the engine's `enterAttacking` puts it in the combat
   // against whom the source attacks, never declared as an attacker. Only where the source is the attacker ("Whenever this creature attacks"): anywhere else the controller chooses whom
@@ -3925,6 +4127,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   GRANT_ABILITY,
   GRANT_MANA_ABILITY,
   GRANT_ABILITY_PERMANENTLY,
+  GRANT_CANT_BE_SACRIFICED,
   GAIN_ACTIVATED_ABILITIES,
   RESTRICT,
   CHOOSE_PLAYER,
@@ -3980,6 +4183,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...BECOME_COPY_GRAVEYARD_LOWERINGS,
   ...HASHATON_G5_LOWERINGS,
   ...HOFRI_LOWERINGS,
+  ...EXPAND_SPHERE_LOWERINGS,
   ...CASE_LOWERINGS,
   ...ENDURING_LOWERINGS,
   ...CHOOSE_COPY_PAY_LOWERINGS,
@@ -4003,6 +4207,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...PLAYERS_PUT_FROM_HAND_LOWERINGS,
   ...PARTY_TIME_LIBRARY_LOWERINGS,
   ...IMPULSE_EXILE_LOWERINGS,
+  ...EXILEPLAY_LOWERINGS,
   ...VALKI_LOWERINGS,
   ...LIBRARY_LOOK_LOWERINGS,
   ...GRAND_LARCENY_B_LOWERINGS,
@@ -4030,7 +4235,10 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...AHOY_G7_LOWERINGS,
   // Ahoy Mateys deck, group 10: "Each creature that convoked this spell connives.", "Each player reveals the top card of their library. For each nonland card revealed this way, you create a Map token."
   ...AHOY_G10_LOWERINGS,
+  ...CATS_DOGS_G5_LOWERINGS,
   revealEachTokenLowering(lowerCreateToken),
+  // Raining Cats and Dogs deck, group 5 (Phabine): the parley with a Citizen for each land and a pump for each nonland.
+  revealLandTokenNonlandPumpLowering(lowerCreateToken),
   ...peaceOfferingLowerings(lowerCreateToken),
   // Peace Offering deck, group F (Fisher's Talent): "Look at the top card of your library. You may reveal it if it's a land card. Create ... if you revealed it this way."
   lookTopMayRevealCreateLowering(lowerCreateToken),
@@ -4041,10 +4249,13 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...HATE_MIRAGE_LOWERINGS,
   ...WILD_RICOCHET_LOWERINGS,
   ...KIMAHRI_LOWERINGS,
+  ...SHREDDER_LOWERINGS,
   ...RIDERS_B_LOWERINGS,
   ...COPY_CHOSEN_TOKEN_LOWERINGS,
   ...ENDURING_SAGAS_LOWERINGS,
   ...COPY_EACH_CHOSEN_LOWERINGS,
+  // Painbow deck, group 1 (Jared Carthalion): "For each of them, put a number of +1/+1 counters on it equal to the number of colors it is."
+  ...COLOR_COUNTERS_LOWERINGS,
   ...FLEET_E_LOWERINGS,
   ...FAMILY_MATTERS_C_LOWERINGS,
   // Federation Fleet deck, group F: creatures can't attack you until your next turn, a commander into the hand, Tuvok's reselection, Troi's free cast.
@@ -4099,6 +4310,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...LIMIT_BREAK_G1_LOWERINGS,
   ...COUNTER_BLITZ_G_LOWERINGS,
   ...COUNTER_GROUP_A_LOWERINGS,
+  ...AVENGERS_STATICS_LOWERINGS,
   ...COUNTER_INTELLIGENCE_G2_LOWERINGS,
   ...COUNTER_INTELLIGENCE_G3_LOWERINGS,
   ...BERSERKER_LOWERINGS,
@@ -4108,6 +4320,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   // Quandrix Unlimited deck, group D2: reveal X cards or until X cards of a kind, the cards of the kind onto the battlefield tapped.
   ...QUANDRIX_D2_LOWERINGS,
   ...EXILE_UNTIL_CAST_LOWERINGS,
+  ...MISC1_LOWERINGS,
   ...DAMAGE_BATCH_LOWERINGS,
   ...SUSPECT_LOWERINGS,
   ...MONARCH_LOWERINGS,
@@ -4135,14 +4348,17 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...REVEAL_CHOSEN_TYPE_LOWERINGS,
   ...RETURNED_LAND_LOWERINGS,
   ...DEATH_TOLL_C_LOWERINGS,
+  ...LEGENDS_LEGACY_LOWERINGS,
   // Hylda deck, group 3 (issue 42): "shuffle ~ and target creature ... into their owners' libraries".
   ...HYLDA_G3_LOWERINGS,
+  ...PLAYER_PROTECTION_COLOR_LOWERINGS,
   ...FLASH_PERMISSION_LOWERINGS,
   ...PLAYER_MANA_ABILITY_LOWERINGS,
   // Lorehold Spirit deck, group 1 (issue 86): "exile one of them from your graveyard", "shuffle any number of target cards from your graveyard into your library" and "each creature deals damage to itself".
   ...JESKAI_FLASHBACK_LOWERINGS,
   ...LOREHOLD_G1_LOWERINGS,
   ...EXILE_COUNTERS_LOWERINGS,
+  ...SUSPEND_GRANT_LOWERINGS,
   // Issue 279 (Rakdos Charm): "each creature deals 1 damage to its controller".
   ...CONTROLLER_DAMAGE_LOWERINGS,
   ...RANDOM_OPPONENT_LOWERINGS,
@@ -4158,6 +4374,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   // Lorehold Spirit deck, group 2 (issue 86): "Choose target card exiled with ~. You may cast that card this turn without paying its mana cost. ..."
   ...LOREHOLD_G2_LOWERINGS,
   ...FOOD_D_LOWERINGS,
+  ...AVENGERS_TRIGGERS_LOWERINGS,
   // Urianger Augurelt: "Look at the top card of your library. You may exile it face down." and "... you may play cards exiled with ~. Spells you cast this way cost {2} less to cast."
   ...ARCANUM_LOWERINGS,
   ...NIV_GROUP_3_C_LOWERINGS,
@@ -4168,6 +4385,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...HASHATON_G7_LOWERINGS,
   ...HASHATON_GROUP_4_LOWERINGS,
   ...BOLSTER_LOWERINGS,
+  ...SHARE_KEYWORDS_LOWERINGS,
   ...ASSIMILATE_LOWERINGS,
   ...SAME_COUNTERS_LOWERINGS,
   ...TROYAN_G4_LOWERINGS,
@@ -4292,9 +4510,11 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
                                     ? 'subjectControlledByYou'
                                     : test === 'thatPlayersTurn'
                                       ? 'triggerPlayerTurn'
-                                      : test === 'altCostPaid' || test === 'madnessCostPaid'
-                                        ? 'castForAlternative'
-                                        : test;
+                                      : test === 'thatPlayerAttackedYouLastTurn'
+                                        ? 'triggerPlayerAttackedYouLastTurn'
+                                        : test === 'altCostPaid' || test === 'madnessCostPaid'
+                                          ? 'castForAlternative'
+                                          : test;
     return failure(
       clause,
       kind === 'raw' ||
@@ -4304,6 +4524,8 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
         kind === 'youDont' ||
         kind === 'youCant' ||
         kind === 'notDeclaredAttacker' ||
+        kind === 'firstTimeBecameTapped' ||
+        kind === 'sourceDealtDamageToIt' ||
         kind === 'youAreDefendingPlayer' ||
         kind === 'damageDealtByType' ||
         kind === 'enteredFromGraveyard' ||
@@ -4312,6 +4534,7 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
         kind === 'discardedCardHasKeyword' ||
         kind === 'costContainsX' ||
         kind === 'sacrificedToActivate' ||
+        kind === 'lifePaidToActivate' ||
         kind === 'unlessReturn' ||
         kind === 'diesThisWay' ||
         kind === 'thePlayerIs' ||
@@ -4319,7 +4542,8 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
         kind === 'differentManaValuesExiledWithSelf' ||
         kind === 'loyaltyActivatedThisTurn' ||
         kind === 'coinFlipLost' ||
-        kind === 'selfOnBattlefield'
+        kind === 'selfOnBattlefield' ||
+        kind === 'castThisWay'
         ? []
         : missingFeatures([`condition:${kind}`]),
     );

@@ -89,23 +89,32 @@ function manaCostOf(face: CardFace | null): readonly string[] | null {
  * The miracle a permanent gives `card`, a card in its owner's hand (CR 702.94a): the generic mana its miracle cost is reduced by (the largest, when several permanents give one: each
  * is a miracle ability of the card and its owner reveals it for the one they choose), or null. The card has the ability whether or not the cost can be paid.
  */
-export function grantedMiracleOf(state: GameState, card: GameObject): { reduce: number } | null {
+export function grantedMiracleOf(
+  state: GameState,
+  card: GameObject,
+): { reduce: number; cost?: readonly string[] } | null {
   const grants = grantsFor(state, card.owner, card, 'miracle', 'hand');
   if (grants.length === 0) return null;
+  // A miracle cost of its own ("miracle {0}", Molecule Man): the owner reveals for the cheapest of the abilities, and a cost of its own is the one the grants give that is paid with nothing
+  // reduced; the first of them in battlefield order.
+  const own = grants.find((g) => g.cost !== undefined);
+  if (own?.cost !== undefined) return { reduce: 0, cost: own.cost };
   return { reduce: Math.max(...grants.map((g) => g.reduce)) };
 }
 
 /**
  * The miracle cost a permanent gave, as mana symbols (CR 702.94a, 118.7a): the mana cost of `face` with the generic mana reduced by `reduce`. `symbols` is that mana cost as it is
  * read (with its {X} as announced, CR 107.3a, when the cost is paid; as printed when it is only shown: the reduction then takes from the generic mana that is not {X}, and from the X
- * announced once it is). Null for a face with no mana cost (CR 118.6).
+ * announced once it is). Null for a face with no mana cost (CR 118.6), unless the permanent gave a cost of its own (`fixed`: "miracle {0}", CR 702.94a), which any face has.
  */
 export function grantedMiracleCost(
   face: CardFace | null,
   reduce: number,
   reduceGeneric: (symbols: readonly string[], by: number) => string[],
   read: (symbols: readonly string[]) => readonly string[] = (symbols) => symbols,
+  fixed?: readonly string[],
 ): readonly Cost[] | null {
+  if (fixed !== undefined) return [{ kind: 'mana', symbols: [...fixed] }];
   const symbols = manaCostOf(face);
   return symbols === null
     ? null

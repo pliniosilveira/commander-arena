@@ -455,18 +455,60 @@ export function layoutStructureIssues(def: CardDefinition): AstIssue[] {
   return out;
 }
 
+/** Whether the face carries the fuse keyword (CR 702.102a). */
+function hasFuseKeyword(face: CardFace): boolean {
+  return face.abilities.some((a) => a.kind === 'keyword' && a.keyword.kind === 'fuse');
+}
+
+/**
+ * CR 702.102a (Fuse): a split card with Fuse is cast as both halves at once, which the engine runs for halves that are instants or sorceries with plain spell text: no modes, X, additional or
+ * alternative costs, and no keyword but fuse (the combined spell would have to join those, `fusedFace` in `rules/layouts.ts`). A Fuse line that is not the keyword is text the engine
+ * did not read.
+ */
+function fuseSupportIssues(def: CardDefinition, out: AstIssue[]): void {
+  def.faces.forEach((face, i) => {
+    if (hasKeywordLine(face, 'Fuse') && !hasFuseKeyword(face)) {
+      out.push({
+        path: `faces[${i}].abilities`,
+        message: 'layout split with a Fuse line that is not the keyword (CR 702.102)',
+      });
+    }
+  });
+  if (!def.faces.some(hasFuseKeyword)) return;
+  def.faces.forEach((face, i) => {
+    const path = `faces[${i}]`;
+    const spell = face.spell;
+    if (!isSpellFace(face)) {
+      out.push({
+        path: `${path}.types`,
+        message: 'Fuse (CR 702.102) is run for halves that are instants or sorceries only',
+      });
+    }
+    if (
+      spell?.modes !== undefined ||
+      spell?.chooseModes !== undefined ||
+      spell?.x === true ||
+      spell?.xAtMost !== undefined ||
+      (face.additionalCosts?.length ?? 0) > 0 ||
+      (face.additionalCostChoice?.length ?? 0) > 0 ||
+      (face.alternativeCosts?.length ?? 0) > 0 ||
+      face.abilities.some((a) => !(a.kind === 'keyword' && a.keyword.kind === 'fuse'))
+    ) {
+      out.push({
+        path,
+        message:
+          'a half cast fused with modes, X, an additional or alternative cost or an ability besides Fuse is not implemented by the engine yet (CR 702.102)',
+      });
+    }
+  });
+}
+
 /** What the engine does not run of the layouts it supports. */
 export function layoutSupportIssues(def: CardDefinition): AstIssue[] {
   const out: AstIssue[] = [];
   sagaSupportIssues(def, out);
   if (def.layout === 'split') {
-    // CR 702.102 (Fuse) casts both halves at once: not run.
-    if (def.faces.some((face) => hasKeywordLine(face, 'Fuse'))) {
-      out.push({
-        path: 'layout',
-        message: 'layout split with Fuse (CR 702.102) is not implemented by the engine yet',
-      });
-    }
+    fuseSupportIssues(def, out);
     // CR 702.127a (Aftermath) is run when its keyword is on the half; a line of that name that the
     // card does not carry as the keyword is text the engine did not read.
     def.faces.forEach((face, i) => {
@@ -521,6 +563,13 @@ export function layoutSupportIssues(def: CardDefinition): AstIssue[] {
       out.push({
         path: `faces[${i}].abilities`,
         message: `flashback on this face of layout ${def.layout} is not implemented by the engine yet`,
+      });
+    }
+    // CR 702.102a: fuse is printed on a split card.
+    if (hasFuseKeyword(face) && def.layout !== 'split') {
+      out.push({
+        path: `faces[${i}].abilities`,
+        message: `fuse on layout ${def.layout} (it is on a split card, CR 702.102a)`,
       });
     }
     // CR 702.127a: aftermath is a half of a split card.

@@ -268,6 +268,63 @@ export function assemble(
     if (at >= 0) battlefield.splice(at, 1);
   }
 
+  // Merged permanents (CR 730.2, 702.140c): the placements `merged` names are the lower components of the same object, not objects of their own.
+  for (const e of expanded) {
+    const refs = e.options.merged;
+    if (refs === undefined) continue;
+    const mine = objects[objectId(e.index)];
+    const onField = expanded.filter((x) => x.zone === 'battlefield' && x.index !== e.index);
+    const lower = refs.map((ref) => {
+      const byLabel = onField.filter((x) => x.options.label === ref);
+      const found = byLabel.length > 0 ? byLabel : onField.filter((x) => x.def.name === ref);
+      const [other] = found;
+      if (
+        found.length !== 1 ||
+        other === undefined ||
+        objects[objectId(other.index)] === undefined
+      ) {
+        throw new ScenarioError(
+          `${e.def.name} is merged with "${ref}", which matches ${found.length} other permanents on the battlefield (use a label)`,
+        );
+      }
+      if (
+        other.seat !== e.seat ||
+        other.options.merged !== undefined ||
+        other.options.meldedWith !== undefined ||
+        !other.def.faces[other.options.face ?? 0]?.types.includes('creature')
+      ) {
+        throw new ScenarioError(
+          `${other.def.name} can not be merged into ${e.def.name}: a creature of the same seat, not merged or melded itself`,
+        );
+      }
+      return other;
+    });
+    if (mine === undefined || mine.card === null) continue;
+    // Top to bottom: this placement, then the ones named; the last is the permanent as it was before any merge (no merge timestamp).
+    const stack = [e, ...lower];
+    const stamps = stack
+      .slice(0, -1)
+      .map((x) => stamp.get(x.index) ?? 0)
+      .sort((a, b) => a - b);
+    const merged = stack.map((x, i) => {
+      const object = objects[objectId(x.index)];
+      const part = {
+        card: object?.card ?? null,
+        token: null,
+        face: x.options.face ?? 0,
+      };
+      return i === stack.length - 1
+        ? part
+        : { ...part, over: true as const, mergedAt: stamps[stack.length - 2 - i] ?? 0 };
+    });
+    objects[objectId(e.index)] = { ...mine, merged };
+    for (const other of lower) {
+      delete objects[objectId(other.index)];
+      const at = battlefield.indexOf(objectId(other.index));
+      if (at >= 0) battlefield.splice(at, 1);
+    }
+  }
+
   // Pairs (CR 702.95b, D-285): `pairedWith` names the other creature by label or card name; the link is written on both objects, formed by the player who
   // controls them. A melded permanent is one object, the first card's: a placement that names the second card of one must name the first instead.
   for (const e of expanded) {
@@ -335,6 +392,7 @@ export function assemble(
       life: s.life ?? settings.startingLife,
       poison: s.poison,
       ...(s.energy > 0 ? { energy: s.energy } : {}),
+      ...(s.experience > 0 ? { experience: s.experience } : {}),
       library: zones.library[id] ?? [],
       hand: zones.hand[id] ?? [],
       graveyard: zones.graveyard[id] ?? [],

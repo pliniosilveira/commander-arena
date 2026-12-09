@@ -38,6 +38,7 @@ import type {
   SeatId,
 } from '@commander-arena/engine';
 import type { Agent, DecideContext, FallbackRecord } from './agent';
+import { bouncesItself } from './casual-priority';
 import { payHolding } from './heuristic-protect';
 import {
   defenseTier,
@@ -1038,6 +1039,10 @@ export class PlannedAgent implements Agent {
     }
     const action = stepAction(d, step);
     if (action === null) return null;
+    if (step.action === 'playLand') {
+      const land = view.seats.flatMap((s) => s.hand ?? []).find((o) => o.id === step.object);
+      if (land !== undefined && bouncesItself(view, land)) return null;
+    }
     this.next += 1;
     this.failuresInARow = 0;
     if ((step.action === 'cast' || step.action === 'playLand') && step.object !== null) {

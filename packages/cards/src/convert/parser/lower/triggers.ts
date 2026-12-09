@@ -79,6 +79,7 @@ const TRIGGER_KIND = {
   becomesUntapped: 'becomesUntapped',
   becomesMonstrous: 'becomesMonstrous',
   transforms: 'transforms',
+  mutates: 'mutates',
   turnedFaceUp: 'turnedFaceUp',
   blocks: 'blocks',
   becomesBlocked: 'becomesBlocked',
@@ -263,6 +264,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const blocked = missingFeatures([
         ...(t.noncombat === true ? (['trigger:dealtDamageNoncombat'] as const) : []),
         ...(t.excess === true ? (['trigger:dealtDamageExcess'] as const) : []),
+        ...(t.firstEachTurn === true ? (['trigger:dealtDamageFirstTime'] as const) : []),
       ]);
       if (blocked.length > 0) return failure(t, blocked);
       return ok({
@@ -271,15 +273,22 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         ...(t.combat === true ? { combat: true } : {}),
         ...(t.noncombat === true ? { noncombat: true } : {}),
         ...(t.excess === true ? { excess: true } : {}),
+        ...(t.firstEachTurn === true ? { firstTimeEachTurn: true as const } : {}),
       });
     }
     case 'becomesTapped': {
       const what = whatOf(t, ctx);
       if (!what.ok) return what;
+      // "Whenever a creature you control becomes tapped during your turn" (Captain America, Living Legend, CR 603.2, 500.1): only the controller's own turn is read.
+      if (t.duringTurn === 'opponent') return failure(t);
+      const duringBlocked =
+        t.duringTurn === 'you' ? missingFeatures(['trigger:becomesTappedDuringYourTurn']) : [];
+      if (duringBlocked.length > 0) return failure(t, duringBlocked);
+      const during = t.duringTurn === 'you' ? { duringTurn: 'you' as const } : {};
       // "Whenever you tap an untapped creature an opponent controls" (Hylda deck, D-510, CR 701.26a): the player who taps it, and "one or more" of them as one event.
       // The player is read only for a trigger about a filter (a trigger on `this` has one permanent and nothing a player taps to name).
       if (t.actor === undefined && t.batch !== true) {
-        return ok({ kind: 'becomesTapped', what: what.value });
+        return ok({ kind: 'becomesTapped', what: what.value, ...during });
       }
       const by = whoOf(t.actor);
       if (by === null || by === 'any' || 'kind' in what.value) return failure(t);
@@ -294,6 +303,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         by,
         ...(t.batch === true ? { batch: true as const } : {}),
         ...(t.duringTheirTurn === true ? { duringTheirTurn: true as const } : {}),
+        ...during,
       });
     }
     case 'scries': {
@@ -408,6 +418,14 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       if (!what.ok) return what;
       return ok({ kind: 'finalChapterResolves', what: what.value });
     }
+    case 'fights': {
+      // CR 701.14a: "a creature you control fights": the creature that fought is what "it" of the effect names.
+      const blocked = missingFeatures(['trigger:fights']);
+      if (blocked.length > 0) return failure(t, blocked);
+      const what = whatOf(t, ctx);
+      if (!what.ok) return what;
+      return ok({ kind: 'fights', what: what.value });
+    }
     case 'explores': {
       // CR 701.44a: "~ explores", "a creature you control explores a land card" (`revealed`: the card revealed).
       const blocked = missingFeatures(['trigger:explores']);
@@ -419,6 +437,14 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         what: what.value,
         ...(t.revealed === undefined ? {} : { revealed: t.revealed }),
       });
+    }
+    case 'connives': {
+      // CR 701.50f: "~ connives", "a creature you control connives".
+      const blocked = missingFeatures(['trigger:connives']);
+      if (blocked.length > 0) return failure(t, blocked);
+      const what = whatOf(t, ctx);
+      if (!what.ok) return what;
+      return ok({ kind: 'connives', what: what.value });
     }
     case 'turnedFaceUp': {
       // CR 701.40b, 708.8: "~ is turned face up", "a permanent you control is turned face up", "you turn a permanent face up" (`by`: the player who turned it).
@@ -441,13 +467,23 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       if (by === null || !by.ok) return by ?? failure(t);
       return ok({ kind: 'becomesBlockedBy', what: { kind: 'this' }, by: by.value });
     }
+    case 'blocks': {
+      const what = whatOf(t, ctx);
+      if (!what.ok) return what;
+      // CR 509.3b (Brimaz): "blocks a creature" is a feature of the engine's `blocks` trigger: once for each attacker blocked, which "that creature" names.
+      if (t.blocksCreature !== true) return ok({ kind: 'blocks', what: what.value });
+      const blocked = missingFeatures(['trigger:blocksCreature']);
+      return blocked.length > 0
+        ? failure(t, blocked)
+        : ok({ kind: 'blocks', what: what.value, blocksCreature: true });
+    }
     case 'dies':
-    case 'blocks':
     case 'becomesBlocked':
     case 'becomesUnblocked':
     case 'becomesUntapped':
     case 'becomesMonstrous':
-    case 'transforms': {
+    case 'transforms':
+    case 'mutates': {
       const what = whatOf(t, ctx);
       if (!what.ok) return what;
       return ok({
@@ -468,7 +504,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     case 'dealsCombatDamage': {
       const what = whatOf(t, ctx);
       // `opponents` is a recipient of the batch trigger only (`combatDamageBatch`); `you` is read here too (Teysa, Envoy of Ghosts: "deals combat damage to you").
-      if (t.damaged === 'opponents' || t.damaged === 'spellCaster') {
+      if (t.damaged === 'opponents' || t.damaged === 'players' || t.damaged === 'spellCaster') {
         return failure(t);
       }
       return what.ok
@@ -539,6 +575,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         (t.damaged !== 'player' &&
           t.damaged !== 'opponent' &&
           t.damaged !== 'opponents' &&
+          t.damaged !== 'players' &&
           t.damaged !== 'you')
       ) {
         return failure(t);
@@ -619,7 +656,10 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     case 'playsCard': {
       // "Whenever you play a card with two or more card types" (Death Toll deck, group D, CR 305.1, 601.2, 205.2a): the player is the controller of the ability.
       // Urianger Augurelt: "you play a land from exile or cast a spell from exile" names no number of card types, only the zone.
-      if (t.actor?.det !== 'you' || (t.atLeast === undefined && t.fromExile !== true)) {
+      if (
+        t.actor?.det !== 'you' ||
+        (t.atLeast === undefined && t.fromExile !== true && t.legendary !== true)
+      ) {
         return failure(t);
       }
       const blocked = missingFeatures(['trigger:playsCard']);
@@ -629,6 +669,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
             kind: 'playsCard',
             ...(t.atLeast === undefined ? {} : { minCardTypes: t.atLeast }),
             ...(t.fromExile === true ? { fromExile: true as const } : {}),
+            ...(t.legendary === true ? { legendary: true as const } : {}),
           });
     }
     case 'exploits': {
@@ -838,6 +879,12 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       if (missing.length > 0) return failure(t, missing);
       return ok({ kind: 'becomesAttached', what: what.value, to: to.value });
     }
+    case 'becomesUnattached': {
+      // "Whenever ~ becomes unattached from a permanent" (Grafted Exoskeleton, CR 701.3d): the Aura or Equipment with the ability; the permanent it came loose from is the trigger's subject.
+      const missing = missingFeatures(['trigger:becomesUnattached']);
+      if (missing.length > 0) return failure(t, missing);
+      return ok({ kind: 'becomesUnattached' });
+    }
     case 'diesBatch': {
       // "Whenever one or more other creatures and/or artifacts you control die" (stage P49, D-206, CR 603.10a, 603.2c).
       if (t.subject === undefined) return failure(t);
@@ -987,10 +1034,15 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         const blocked = missingFeatures(['trigger:attackBatchTotalPower']);
         if (blocked.length > 0) return failure(t, blocked);
       }
+      if (t.exactly === true) {
+        const blocked = missingFeatures(['trigger:attackBatchExactly']);
+        if (blocked.length > 0) return failure(t, blocked);
+      }
       return ok({
         kind: 'attackBatch',
         who,
         atLeast: t.atLeast,
+        ...(t.exactly === true ? { exactly: true as const } : {}),
         ...(t.totalPowerAtLeast === undefined ? {} : { totalPowerAtLeast: t.totalPowerAtLeast }),
         ...(what === undefined ? {} : { what }),
         ...(t.attackedEnchantedPlayer === true ? { attackedEnchantedPlayer: true as const } : {}),
@@ -1008,6 +1060,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         ...(t.eachAttackedPlayer === true ? { eachAttackedPlayer: true as const } : {}),
         ...(t.eachAttackedOpponent === true ? { eachAttackedOpponent: true as const } : {}),
         ...(t.includesSource === true ? { includesSource: true as const } : {}),
+        ...(t.includesEquipped === true ? { includesEquipped: true as const } : {}),
         ...(t.attackingYourOpponents === true ? { attackingYourOpponents: true as const } : {}),
       });
     }
@@ -1214,7 +1267,16 @@ function hasAttachedSubject(t: Trigger): boolean {
  */
 function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] {
   const [only, ...more] = events;
-  if (only === undefined || more.length > 0) return null;
+  if (only === undefined) return null;
+  // Komainu Battle Armor (CR 603.2c): "~ or equipped creature deals combat damage to a player" is one ability for either source, each an engine ability of its own with the same
+  // player damaged.
+  if (
+    more.length > 0 &&
+    events.every((e) => e.event === 'dealsCombatDamage' && e.recipient !== undefined)
+  ) {
+    return { selector: { kind: 'triggerPlayer' }, needs: ['selector:triggerPlayer'] };
+  }
+  if (more.length > 0) return null;
   if (only.event === 'cast' || only.event === 'castOrCopy') {
     return {
       selector: { kind: 'controllerOf', of: { kind: 'triggerSubject' } },
@@ -1254,6 +1316,17 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
   }
   // CR 508.6, 603.2c (Soaring Lightbringer): "that player" of "whenever you attack a player" is the player this occurrence of the trigger attacked, not the attacking player.
   if (only.event === 'attackBatch' && only.eachAttackedPlayer === true) {
+    return {
+      selector: { kind: 'triggerAttackedPlayer' },
+      needs: ['selector:triggerAttackedPlayer'],
+    };
+  }
+  // CR 303.4m, 508.6 (Archnemesis): "that player" of "whenever you attack enchanted player" is the player the Aura enchants, the one player the occurrence names as attacked.
+  if (
+    only.event === 'attackBatch' &&
+    only.attackedEnchantedPlayer === true &&
+    only.actor?.det === 'you'
+  ) {
     return {
       selector: { kind: 'triggerAttackedPlayer' },
       needs: ['selector:triggerAttackedPlayer'],
@@ -1965,7 +2038,9 @@ function lowerTriggeredAbility(
   // that attacked them, the engine's `triggerAttackers`.
   if (
     triggers.length > 0 &&
-    triggers.every((t) => t.kind === 'attackBatch' && t.attackingYourOpponents === true)
+    triggers.every(
+      (t) => t.kind === 'attackBatch' && (t.attackingYourOpponents === true || t.exactly === true),
+    )
   ) {
     const blocked = missingFeatures(['selector:triggerAttackers']);
     if (blocked.length === 0) ctx.eachMentions.set(ATTACKERS_REF, { kind: 'triggerAttackers' });
@@ -2009,7 +2084,11 @@ function lowerTriggeredAbility(
     triggers.every(
       (t) =>
         // Fiendlash (CR 120.3, 603.2): "Whenever equipped creature is dealt damage, it deals damage equal to its power": "it" is the creature that was damaged, the trigger's subject.
-        (t.kind === 'attacks' || t.kind === 'dies' || t.kind === 'dealtDamage') &&
+        // Foot Chopper (CR 510.2, 603.2): "Whenever equipped creature deals combat damage to a player, you may sacrifice it. If you do, draw cards equal to its power."
+        (t.kind === 'attacks' ||
+          t.kind === 'dies' ||
+          t.kind === 'dealtDamage' ||
+          t.kind === 'dealsCombatDamage') &&
         'kind' in t.what &&
         t.what.kind === 'attached',
     );
@@ -2120,6 +2199,17 @@ function lowerTriggeredAbility(
     const blocked = missingFeatures(['trigger:activatesAbilitySacrificed']);
     if (blocked.length > 0) return failure(ifWritten, blocked);
     triggers[0] = { ...only, sacrificedAsCost: true };
+  } else if (ifWritten?.test.kind === 'lifePaidToActivate') {
+    // "Whenever you activate an ability that isn't a mana ability, if life was paid to activate it, ..." (Verrak, Warped Sengir, CR 602.2b, 118.3, 119.4, 603.4): about the ability of the event
+    // itself, so a part of the one `activatesAbility` event, read as it happens (the engine's `lifePaidAsCost`); the life paid is the event's amount, which "that much" of the body reads.
+    const [only] = triggers;
+    if (events.length !== 1 || only?.kind !== 'activatesAbility') {
+      return failure(ifWritten, []);
+    }
+    const blocked = missingFeatures(['trigger:activatesAbilityLifePaid']);
+    if (blocked.length > 0) return failure(ifWritten, blocked);
+    triggers[0] = { ...only, lifePaidAsCost: true };
+    ctx.lifePaidTrigger = true;
   } else if (ifWritten?.test.kind === 'youAreDefendingPlayer') {
     // "Whenever a creature an opponent controls attacks, if you're the defending player, ..." (Kazuul, CR 508.5, 603.4): whom the creature was declared as attacking is a part of the
     // event of the one `attacks` trigger, read as the attack is declared (the engine's `at: 'defendingYou'`), not an intervening "if" of its own.
@@ -2169,6 +2259,27 @@ function lowerTriggeredAbility(
     const blocked = missingFeatures(['trigger:notAsAttacker']);
     if (blocked.length > 0) return failure(ifWritten, blocked);
     triggers[0] = { ...only, notAsAttacker: true };
+  } else if (ifWritten?.test.kind === 'firstTimeBecameTapped') {
+    // "Whenever a creature you control becomes tapped during your turn, if it's the first time that creature has become tapped this turn, ..." (Captain America, Living Legend, CR 701.26a,
+    // 603.4): the permanent's earlier taps are a part of the event of the one `becomesTapped` trigger, read as it happens from the turn log (the engine's `firstTimeEachTurn`).
+    const [only] = triggers;
+    if (events.length !== 1 || only?.kind !== 'becomesTapped' || only.batch === true) {
+      return failure(ifWritten, []);
+    }
+    const blocked = missingFeatures(['trigger:becomesTappedFirstTime']);
+    if (blocked.length > 0) return failure(ifWritten, blocked);
+    triggers[0] = { ...only, firstTimeEachTurn: true };
+  } else if (ifWritten?.test.kind === 'sourceDealtDamageToIt') {
+    // "Whenever a creature an opponent controls dies, if ~ dealt damage to it this turn, ..." (Hawkeye, Avenging Archer, CR 120.3, 603.10a, 400.7): the creature that died is one the source
+    // dealt damage to this turn, which is the engine's `dealtDamageBySourceThisTurn` of the subject of the one `dies` trigger (as Vampiric Dragon's), read from the turn log through the id
+    // the creature had on the battlefield. It is a part of the event, not an intervening "if" of its own.
+    const [only] = triggers;
+    if (events.length !== 1 || only?.kind !== 'dies' || 'kind' in only.what) {
+      return failure(ifWritten, []);
+    }
+    const blocked = missingFeatures(['selector:dealtDamageBySourceThisTurn']);
+    if (blocked.length > 0) return failure(ifWritten, blocked);
+    triggers[0] = { ...only, what: { ...only.what, dealtDamageBySourceThisTurn: true } };
   } else if (ifWritten !== undefined) {
     // D-271: "if ~ is in your graveyard" is read only here, as the intervening "if" (CR 603.4), and only for an ability that works from the graveyard (below).
     ctx.interveningCondition = true;
@@ -2295,9 +2406,20 @@ function lowerTriggeredAbility(
     (t) => t.kind === 'dies' && 'kind' in t.what && t.what.kind === 'this',
   );
   ctx.diesTrigger = triggers.every((t) => t.kind === 'dies');
+  ctx.entersTrigger = triggers.length > 0 && triggers.every((t) => t.kind === 'entersBattlefield');
+  ctx.tapsTrigger = triggers.length > 0 && triggers.every((t) => t.kind === 'becomesTapped');
   // Athreos (CR 400.7, 603.10a): "dies or is put into exile ... return that card": the card is looked for in each zone the events name.
   ctx.triggerCardZones = triggerCardZonesOf(triggers);
   ctx.damageBatchTrigger = triggers.every((t) => t.kind === 'combatDamageBatch');
+  ctx.opponentCreaturesDamagedYou =
+    triggers.length > 0 &&
+    triggers.every(
+      (t) =>
+        t.kind === 'combatDamageBatch' &&
+        t.to === 'you' &&
+        'controller' in t.what &&
+        t.what.controller === 'opponent',
+    );
   ctx.blockerTrigger =
     events.length === 1 &&
     events[0]?.event === 'blockedBy' &&
@@ -2319,6 +2441,15 @@ function lowerTriggeredAbility(
   ctx.selfAttackTrigger =
     triggers.length > 0 &&
     triggers.every((t) => t.kind === 'attacks' && 'kind' in t.what && t.what.kind === 'this');
+  ctx.blocksCreatureTrigger =
+    triggers.length > 0 &&
+    triggers.every(
+      (t) =>
+        t.kind === 'blocks' &&
+        t.blocksCreature === true &&
+        'kind' in t.what &&
+        t.what.kind === 'this',
+    );
   // Haunted One (CR 603.2e): a creature that "becomes tapped" is an ability about the creature itself as well; "it" is the creature that has the ability.
   ctx.selfEntersOrAttacksTrigger =
     triggers.length > 0 &&
@@ -2408,7 +2539,7 @@ function lowerTriggeredAbility(
   // "You may pay {4}. If you do, untap ~." (stage P21): the offer and what it buys are the engine's
   // `mayPay`, which asks its own question, so neither sentence is the ability's "you may".
   const offerSentence = (s: Sentence) =>
-    s.clauses.some((c) => c.verb === 'pay' || c.verb === 'payXAtMost');
+    s.clauses.some((c) => c.verb === 'pay' || c.verb === 'payXAtMost' || c.verb === 'payXPlus');
   // Death Toll deck, group D: "you may destroy another target creature. If a creature is destroyed this way, ..." is the same offer, and its sentence reads what the destroy did.
   const boughtSentence = (s: Sentence) =>
     s.condition?.test.kind === 'didPrevious' ||
@@ -2447,11 +2578,15 @@ function lowerTriggeredAbility(
     ((repeats && c.verb === 'search') ||
       // Lorehold group 1: "you may exile one of them from your graveyard": the engine's choice of none or one card is the question.
       c.verb === 'exileOneOfThem' ||
+      // Superior Foes of Spider-Man: "you may exile the top card of your library. If you do, you may play that card until ...": the engine's `may` of the exile asks the question, and the play reads what it did.
+      c.verb === 'mayExileTopPlayUntilAnother' ||
       c.verb === 'castCard' ||
       c.verb === 'castThisFromGraveyard' ||
       c.verb === 'castMovedFree' ||
       // Prismari group 3 (D-660): "you may cast up to two spells from among ...": the engine's `castFree` asks which spells, and may stop.
       c.verb === 'castFromAmong' ||
+      // Scarlet Witch, Chaotic Avenger: "you may cast a Hero or noncreature spell from among cards exiled with ~ ...": the engine's `castFree` asks, and may be declined.
+      c.verb === 'castLinkedHeroOrNoncreature' ||
       // Issue 100 (Baral and Kari Zev): "you may cast a spell ... from your hand without paying its mana cost. If you don't, ...": the engine's `castFree` asks (and may be declined).
       c.verb === 'castFree' ||
       // Yusri, Fortune's Flame (CR 118.9): "you may cast spells from your hand this turn without paying their mana costs" is a permission, no question of the ability's.
@@ -2469,6 +2604,8 @@ function lowerTriggeredAbility(
       c.verb === 'putFromAmong' ||
       // Journey to the Lost City: "you may put a land card from among those cards onto the battlefield": the engine's choice of none or one exiled card is the offer.
       c.verb === 'putFromAmongExiled' ||
+      // Mole Module (CR 608.2d): "mill four cards. You may put a permanent card from among them onto the battlefield": the engine's choice of none or one milled card is the offer.
+      (c.verb === 'putPermanentFromAmongExiled' && sentences.length > 1) ||
       // Zimone, Mystery Unraveler: "Otherwise, you may turn a permanent you control face up": the engine's choice of none or one face-down permanent is the offer.
       c.verb === 'turnFaceUpChosen' ||
       // Kimahri, Valiant Guardian (CR 707.9b): "Then you may have ~ become a copy of that creature, except ...": the lowering wraps the copy in the engine's `may`.
@@ -2718,6 +2855,13 @@ function lowerTriggeredAbility(
   ) {
     return failure(ability);
   }
+  // Norn's Decree (CR 508.1b, 603.4): "if one or more players being attacked are poisoned" is about the players the declaration of an `attackBatch` trigger attacked.
+  if (
+    JSON.stringify(interveningIf ?? null).includes('"attackedPlayerPoisoned"') &&
+    !triggers.every((t) => t.kind === 'attackBatch')
+  ) {
+    return failure(ability);
+  }
   // Exterminator Magmarch (CR 603.4, 707.10e): "another opponent" is another than the one who controls what the spell targets, so the spell is one the controller cast that targets only a
   // permanent an opponent controls.
   if (
@@ -2910,17 +3054,22 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:dies',
   'trigger:attacks',
   'trigger:alone',
+  'trigger:blocksCreature',
   'trigger:attacksAt',
   'trigger:dealtDamage',
   'trigger:dealtDamageNoncombat',
   'trigger:dealtDamageExcess',
+  'trigger:dealtDamageFirstTime',
   'trigger:becomesTapped',
   'trigger:becomesUntapped',
   'trigger:becomesMonstrous',
   'trigger:transforms',
+  'trigger:mutates',
   'trigger:turnedFaceUp',
+  'trigger:fights',
   'trigger:finalChapterResolves',
   'trigger:explores',
+  'trigger:connives',
   'trigger:blocks',
   'trigger:becomesBlocked',
   'trigger:becomesUnblocked',
@@ -2945,6 +3094,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:diesBatch',
   'trigger:leavesBatch',
   'trigger:becomesAttached',
+  'trigger:becomesUnattached',
   'trigger:discarded',
   'trigger:exerted',
   'trigger:playsCard',

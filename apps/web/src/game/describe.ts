@@ -102,10 +102,14 @@ function nameOfFace(def: CardDefinition, obj: GameObject): string {
 
 /** The name of face `face` of the card behind `id`, or null when it is not a multi-face card. */
 function faceNameIn(state: GameState, id: ObjectId, face: number): string | null {
-  const card = state.objects[id]?.card;
+  const obj = state.objects[id];
+  const card = obj?.card;
   const at = card === null || card === undefined ? undefined : state.cards[card]?.definition;
   const def = at === undefined ? undefined : state.definitions[at];
-  return def !== undefined && (def.faces?.length ?? 0) > 1 ? (def.faces[face]?.name ?? null) : null;
+  if (def === undefined || (def.faces?.length ?? 0) <= 1) return null;
+  // CR 702.102b: a fused split spell is named by both halves.
+  if (obj?.fused === true) return def.faces.map((f) => f.name).join(' // ');
+  return def.faces[face]?.name ?? null;
 }
 
 function nameIn(state: GameState, id: ObjectId): string | null {
@@ -428,6 +432,15 @@ export function describeEvent(
         [event.source],
         'CR 614.11',
       );
+    case 'drawSplit':
+      // CR 614.1a, 121.2 (Alms Collector): the draw of two or more cards is replaced by one card for each of the two players.
+      return line(
+        'major',
+        `${name(event.source)} replaces ${possessive(event.seat, viewer, seatCount).toLowerCase()} draw: its controller and ${who(event.seat)} each draw a card instead.`,
+        event.seat,
+        [event.source],
+        'CR 614.1a',
+      );
     case 'drawReplaced': {
       // D-379 (CR 614.1a, 614.11): replacement effects made the draw several; the cards drawn follow in the log.
       const sources = event.sources.map(name);
@@ -741,6 +754,15 @@ export function describeEvent(
         [event.object],
         'CR 701.27',
       );
+    case 'mutated':
+      // CR 702.140c-d: the mutating creature spell merged with the creature, over or under it.
+      return line(
+        'major',
+        `A mutating creature spell merged ${event.over ? 'over' : 'under'} ${label(event.object)}.`,
+        null,
+        [event.object],
+        'CR 702.140',
+      );
     case 'becameMonstrous':
       // CR 701.37a, 701.37b (D-445): the monstrosity action finished; the permanent is monstrous until it leaves the battlefield.
       return line(
@@ -749,6 +771,15 @@ export function describeEvent(
         null,
         [event.object],
         'CR 701.37',
+      );
+    case 'connived':
+      // CR 701.50f: the draw, the discard and the counter have their own lines; this one says which permanent connived.
+      return line(
+        'detail',
+        `${label(event.object)} connived.`,
+        event.seat,
+        [event.object],
+        'CR 701.50f',
       );
     case 'explored':
       // CR 701.44a: the reveal has its own line; this one says which permanent explored and what it found.

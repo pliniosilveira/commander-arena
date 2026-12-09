@@ -198,9 +198,59 @@ export const NOUN_UP_TO_N_TARGETS_BARE = defineRule<IrNoun>({
   },
 });
 
+/**
+ * `noun.each-of-up-to-x-targets`: "each of up to X targets", the recipients of "he deals damage equal to his power to each of up to X targets, where X is the number of times he was kicked" (Batroc
+ * the Leaper, CR 115.1, 115.4, 107.3c, 601.2c, 603.3d): one slot of any target (a creature, player, planeswalker or battle) with none to X targets, X being what the sentence defines as the ability
+ * goes on the stack. The lowering reads it only in a triggered ability whose sentence says what X is. Not read: a number instead of X, "other", a kind, a controller, "target" in the singular.
+ */
+export const NOUN_EACH_OF_UP_TO_X_TARGETS = defineRule<IrNoun>({
+  id: 'noun.each-of-up-to-x-targets',
+  family: 'noun',
+  leading: ['each'],
+  cites: [
+    'CR 115.1 (Targets)',
+    'CR 115.4 (Targets)',
+    'CR 107.3c (Variables)',
+    'CR 601.2c (Casting Spells)',
+    'CR 603.3d (Handling Triggered Abilities)',
+  ],
+  examples: ['each of up to X targets', 'Each of up to X targets'],
+  rejects: [
+    'each of up to two targets',
+    'each of up to X other targets',
+    'each of up to X target',
+    'each of up to X creatures',
+    'each of up to X targets you control',
+    'up to X targets',
+    'each of X targets',
+    'each of up to x targets',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(pattern(new RegExp(`[Ee]ach of up to X targets${END}`, 'u')))(ctx, pos);
+    if (!r.ok) return r;
+    const xAt = pos + 'each of up to '.length;
+    return {
+      ok: true,
+      value: {
+        kind: 'noun',
+        det: 'target',
+        filter: { anyTarget: true, raw: 'any target' },
+        count: { kind: 'x', span: { start: xAt, end: xAt + 1 } },
+        upTo: true,
+        plural: true,
+        other: false,
+        span: r.value.span,
+        rule: 'noun.each-of-up-to-x-targets',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const ONE_OR_TWO_NOUN_RULES = [
   NOUN_ONE_OR_TWO_TARGETS,
   NOUN_ONE_OR_TWO_TARGETS_BARE,
   NOUN_ONE_TWO_OR_THREE_TARGETS_BARE,
   NOUN_UP_TO_N_TARGETS_BARE,
+  NOUN_EACH_OF_UP_TO_X_TARGETS,
 ].map(quietly);

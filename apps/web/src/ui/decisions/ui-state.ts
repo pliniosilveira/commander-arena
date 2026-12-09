@@ -26,8 +26,10 @@ import { initialX } from './x-picker';
 export interface UiState {
   readonly decisionId: DecisionId | null;
   readonly attacks: readonly AttackPick[];
-  /** Where new attackers go: set by clicking a player strip. */
+  /** Where new attackers go: the last player or permanent clicked to aim an attacker at. */
   readonly preferredTarget: AttackTarget | null;
+  /** The attacker whose target the next click on a player or a planeswalker sets (`attack.ts`, `aimAt`). */
+  readonly aiming: ObjectId | null;
   readonly block: BlockState;
   readonly targets: readonly ChosenTarget[];
   readonly taps: readonly Tap[];
@@ -81,6 +83,7 @@ export function initialUi(pending: PendingDecision | null): UiState {
     decisionId: pending?.id ?? null,
     attacks: pending?.kind === 'declareAttackers' ? requiredAttacks(pending, null) : [],
     preferredTarget: null,
+    aiming: null,
     block: NO_BLOCKS,
     // A copy of a spell starts with the targets it has: keeping them is an answer (CR 707.10c, D-129).
     targets: pending?.kind === 'targets' && pending.forCopy === true ? (pending.current ?? []) : [],

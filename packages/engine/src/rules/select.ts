@@ -44,6 +44,7 @@ import { abilitiesHaveKeyword } from './keywords';
 import { manaValueOfCost } from './mana-value';
 import { commanderCardOf, successorsOf } from './melded';
 import { isModified } from './modified';
+import { MUTATE_TARGET_ID } from './mutate-target';
 import { hasNoAbilities, hasNoManaAbilities } from './no-abilities';
 import { playerCanBeTargetedBy } from './player-protection';
 import { playerStatOf } from './player-stat';
@@ -284,7 +285,12 @@ export function matchesFilter(
     const from = source === null ? null : objectOrLki(state, source);
     return (
       from !== null &&
-      matchesFilter(state, from, abilitySource, ctx) &&
+      matchesFilter(
+        state,
+        from,
+        abilitySource.anyZone === true ? { ...abilitySource, zone: from.zone } : abilitySource,
+        ctx,
+      ) &&
       matchesFilter(state, obj, rest, ctx)
     );
   }
@@ -432,6 +438,14 @@ export function matchesFilter(
     ...(filter.putFromBattlefieldThisTurn === true
       ? { graveyarded: state.turnLog.graveyarded }
       : {}),
+    ...(filter.putIntoGraveyardThisTurn === true
+      ? {
+          graveyardedAnywhere: [
+            ...state.turnLog.graveyarded,
+            ...(state.turnLog.graveyardedElsewhere ?? []),
+          ],
+        }
+      : {}),
     ...(filter.discardedOrFromLibraryThisTurn === true
       ? { discardedOrFromLibrary: state.turnLog.discardedOrFromLibrary ?? [] }
       : {}),
@@ -529,6 +543,7 @@ function readsGame(f: ObjectFilter): boolean {
     f.controllerDealtDamageBySource === true ||
     f.controllerDealtCombatDamageByAtLeast !== undefined ||
     f.putFromBattlefieldThisTurn === true ||
+    f.putIntoGraveyardThisTurn === true ||
     f.discardedOrFromLibraryThisTurn === true ||
     f.putFromLibraryThisTurn === true ||
     f.enteredThisTurn === true ||
@@ -710,6 +725,18 @@ export function manaValueLimitOf(
         ? ctx
         : { ...ctx, owners: resolvePlayers(state, owner, ctx, ctx.targets ?? []) };
     return countMatching(state, amount.filter, countedContext);
+  }
+  // CR 122.1, 202.3 (Dimension X Pizzasaur): "with mana value less than or equal to the number of counters among permanents you control": the counters of every kind on the permanents the
+  // filter names, added together, read as the targets are chosen and again as the ability resolves.
+  if (amount.kind === 'aggregate') {
+    const zone = amount.filter.zone ?? 'battlefield';
+    let total = 0;
+    for (const id of objectsInZone(state, zone)) {
+      const obj = getObject(state, id);
+      if (!matchesFilter(state, obj, amount.filter, ctx)) continue;
+      total += Object.values(obj.counters).reduce((n, c) => n + c, 0);
+    }
+    return total;
   }
   // CR 122.1, 603.10a: "with mana value less than or equal to the number of counters on that creature": the counters the permanent the trigger is about had, as it last was.
   if (amount.kind === 'countersOn' && amount.of.kind === 'triggerSubject') {
@@ -1010,15 +1037,20 @@ function legalTargetsOf(state: GameState, spec: TargetSpec, ctx: SelectContext):
   }
   const filter = spec.what.filter;
   const zone = filter.zone ?? (filter.stackKind ? 'stack' : 'battlefield');
+  // CR 702.140a (Mutate): a slot the engine makes itself may name the owner of its objects ("a non-Human creature with the same owner as this spell"); card text never does (`validateCard`).
+  const ownedCtx =
+    filter.owner === undefined || specId !== MUTATE_TARGET_ID
+      ? ctx
+      : { ...ctx, owners: resolvePlayers(state, filter.owner, ctx, ctx.targets ?? []) };
   for (const id of objectsInZone(state, zone)) {
     const obj = getObject(state, id);
     // A spell or ability on the stack never targets itself while it is being put there.
     if (obj.zone === 'stack' && (id === ctx.source || id === ctx.stackObject)) continue;
     const matchingContext =
       filter.manaValueAtMost === undefined && filter.manaValueBelow === undefined
-        ? ctx
+        ? ownedCtx
         : {
-            ...ctx,
+            ...ownedCtx,
             targets: [...(ctx.targets ?? []), { kind: 'object' as const, id, specId }],
           };
     if (
@@ -1698,6 +1730,15 @@ export function resolvePlayers(
                 ).length) >= selector.atLeast,
         ),
       );
+    case 'playersWithPoison':
+      // CR 122.1, 101.4: the players of the group with at least the number of poison counters, still in the game, in the order of CR 101.4.
+      return apnapOrder(
+        state,
+        resolvePlayers(state, selector.of, ctx, targets).filter(
+          (seat) =>
+            !getSeat(state, seat).hasLost && getSeat(state, seat).poison >= selector.atLeast,
+        ),
+      );
     case 'combatDamagedThisTurn': {
       // CR 120.2a, 510.2: the players of the group dealt combat damage this turn by the permanent of the ability or by a source of the kind, as it was when it dealt it.
       const by = selector.by;
@@ -1773,6 +1814,7 @@ export function isPlayerSelector(sel: ObjectSelector | PlayerSelector): sel is P
     sel.kind === 'combatDamagedByNamed' ||
     sel.kind === 'lostLifeThisTurn' ||
     sel.kind === 'playersWithTurnCount' ||
+    sel.kind === 'playersWithPoison' ||
     sel.kind === 'lifeBelowHalfStarting' ||
     sel.kind === 'combatDamagedThisTurn' ||
     sel.kind === 'giftRecipient' ||

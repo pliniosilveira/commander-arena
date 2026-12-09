@@ -17,8 +17,14 @@ export interface Interaction {
   readonly selectedSeats: ReadonlySet<SeatId>;
   /** True while a decision wants a choice: everything not clickable is dimmed. */
   readonly dimOthers: boolean;
-  onObject(id: ObjectId): void;
-  onSeat(seat: SeatId): void;
+  /** `everyone`: the click had Shift held (in the declare attackers question: send every attacker that can here). */
+  onObject(id: ObjectId, everyone?: boolean): void;
+  onSeat(seat: SeatId, everyone?: boolean): void;
+  /**
+   * The attacker whose target the next click on a player or a planeswalker sets, in the declare attackers question: it is drawn
+   * apart from the other attackers, and its arrow too. Absent otherwise.
+   */
+  readonly aiming?: ObjectId;
   /** A short label drawn on a tile, such as "Attacking", "Blocks Serra Angel" or "Target". */
   badge(id: ObjectId): string | null;
   /**

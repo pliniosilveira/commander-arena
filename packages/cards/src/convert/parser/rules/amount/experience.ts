@@ -46,4 +46,36 @@ export const AMOUNT_EXPERIENCE_COUNTERS = defineRule<IrAmount>({
   parse: EXPERIENCE_YOU_HAVE,
 });
 
-export const EXPERIENCE_AMOUNT_RULES = [AMOUNT_EXPERIENCE_COUNTERS];
+/**
+ * `amount.for-each-experience-counter`: "for each experience counter you have" (Otharri, Suns' Glory; CR 122.1, 608.2c: counted as the instruction runs, so the counter
+ * the same ability just gave counts). The engine's `experienceCounters`. Not read: another player's counters, another kind of counter, the plural, "on", a missing "you have".
+ */
+export const AMOUNT_FOR_EACH_EXPERIENCE_COUNTER = defineRule<IrAmount>({
+  id: 'amount.for-each-experience-counter',
+  family: 'amount',
+  leading: ['for'],
+  cites: ['CR 122.1 (Counters)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  examples: ['for each experience counter you have', 'For each experience counter you have'],
+  rejects: [
+    'for each experience counter an opponent has',
+    'for each experience counters you have',
+    'for each poison counter you have',
+    'for each experience counter',
+    'for each experience counter on it',
+    'each experience counter you have',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/for each experience counter you have(?![\p{L}\p{N}'’])/iu)(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: { kind: 'experienceCounters', span: { start: pos, end: r.pos } },
+      pos: r.pos,
+    };
+  },
+});
+
+export const EXPERIENCE_AMOUNT_RULES = [
+  AMOUNT_EXPERIENCE_COUNTERS,
+  AMOUNT_FOR_EACH_EXPERIENCE_COUNTER,
+];

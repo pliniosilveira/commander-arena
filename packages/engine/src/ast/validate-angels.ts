@@ -32,6 +32,7 @@ const EACH_OF_TOKENS: readonly string[] = [
   'Incubator',
   'Lander',
   'Junk',
+  'Mutagen',
 ];
 
 /** The trigger kinds D-149 adds. True when `t` is one of them (it was checked here). */
@@ -132,6 +133,12 @@ export function checkAngelsTrigger(t: Trigger, path: string, out: AstIssue[]): b
         (!isCount(t.totalPowerAtLeast) || t.totalPowerAtLeast < 1)
       ) {
         issue(out, `${path}.totalPowerAtLeast`, 'totalPowerAtLeast is a whole number of 1 or more');
+      }
+      if (t.exactly !== undefined && t.exactly !== true) {
+        issue(out, `${path}.exactly`, 'exactly must be true when present');
+      }
+      if (t.exactly === true && t.totalPowerAtLeast !== undefined) {
+        issue(out, `${path}.exactly`, 'exactly does not go with totalPowerAtLeast');
       }
       if (t.attackedEnchantedPlayer !== undefined && t.attackedEnchantedPlayer !== true) {
         issue(
@@ -278,6 +285,16 @@ export function checkAngelsTrigger(t: Trigger, path: string, out: AstIssue[]): b
       if (t.includesSource === true && t.who !== 'you') {
         issue(out, `${path}.includesSource`, "includesSource is about the creatures of 'you'");
       }
+      if (t.includesEquipped !== undefined && t.includesEquipped !== true) {
+        issue(out, `${path}.includesEquipped`, 'includesEquipped is true when present');
+      }
+      if (t.includesEquipped === true && (t.who !== 'any' || t.includesSource === true)) {
+        issue(
+          out,
+          `${path}.includesEquipped`,
+          "includesEquipped is about the creatures of 'any' and does not go with includesSource",
+        );
+      }
       if (t.attackingYourOpponents !== undefined && t.attackingYourOpponents !== true) {
         issue(out, `${path}.attackingYourOpponents`, 'attackingYourOpponents is true when present');
       }
@@ -386,11 +403,13 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
         !isOneOf(r.mode, [
           'thatMany',
           'plus',
+          'plusOne',
           'plusThatMany',
           'swap',
           'double',
           'eachOf',
           'copyChosen',
+          'either',
         ])
       ) {
         issue(out, `${path}.mode`, `unknown way ${JSON.stringify(r.mode)}`);
@@ -412,6 +431,19 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
         }
         if ((r as { token?: unknown }).token !== undefined) {
           issue(out, `${path}.token`, 'a replacement of one of each makes no token of its own');
+        }
+      } else if (r.mode === 'either') {
+        // CR 614.1a (Jinnie Fay): "you may instead create that many X tokens or that many Y tokens": at least two tokens the text describes.
+        const tokens: unknown = (r as { tokens?: unknown }).tokens;
+        if (!Array.isArray(tokens) || tokens.length < 2) {
+          issue(out, `${path}.tokens`, 'a choice of tokens names at least two tokens');
+        } else {
+          for (const [i, token] of tokens.entries()) {
+            checkReplacementToken(token, `${path}.tokens[${i}]`, out);
+          }
+        }
+        if ((r as { token?: unknown }).token !== undefined) {
+          issue(out, `${path}.token`, 'a choice of tokens lists them in `tokens`');
         }
       } else if (r.mode === 'copyChosen') {
         // CR 614.1a (Esix): the copies of the chosen creature replace all the tokens; no token of its own, and the tokens it applies to are any.
@@ -530,6 +562,9 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
         );
       }
       return true;
+    case 'drawSplit':
+      // CR 614.1a, 614.11 (Alms Collector): no parameters.
+      return true;
     case 'drawRevealUntil':
       // CR 614.1a (Abundance): no parameters; the controller's choices are made as it is used.
       return true;
@@ -647,6 +682,22 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
       if (s.half !== undefined && (s.half !== true || s.keep !== undefined)) {
         issue(out, `${path}.half`, 'half is true, and not together with keep');
       }
+      if (s.countersPrevented !== undefined) {
+        if (!isOneOf(s.countersPrevented, ['+1/+1', '-1/-1'])) {
+          issue(
+            out,
+            `${path}.countersPrevented`,
+            'countersPrevented is a +1/+1 or a -1/-1 counter',
+          );
+        }
+        if (s.events !== 'dealtToYourOther' && s.events !== 'dealtToYour') {
+          issue(
+            out,
+            `${path}.countersPrevented`,
+            'countersPrevented goes only with dealtToYourOther and dealtToYour (the recipient is a permanent)',
+          );
+        }
+      }
       return true;
     case 'blockTax':
       checkBlockTax(s, path, out);
@@ -655,6 +706,7 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
     case 'cantLoseGame':
     case 'opponentsCantWin':
     case 'opponentsSkipExtraTurns': // CR 614.10: no field
+    case 'playersSkipExtraTurns': // CR 614.10: no field
       return true;
     case 'playerProtection':
       // CR 702.16 (D-376): the chosen card type (the card must ask the question, `validate-chosen.ts`) or card types it names.
@@ -674,7 +726,10 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
       if (!isCount(s.max) || s.max < 1) {
         issue(out, `${path}.max`, 'the most creatures is a whole number of at least 1');
       }
-      if (s.against !== undefined && (s.against !== 'this' || s.what !== 'attack')) {
+      if (
+        s.against !== undefined &&
+        ((s.against !== 'this' && s.against !== 'yourPlaneswalkers') || s.what !== 'attack')
+      ) {
         issue(
           out,
           `${path}.against`,
@@ -718,6 +773,9 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
         );
       }
       return true;
+    case 'notesExiledManaValue':
+      // CR 202.3: said of the permanent itself, with nothing to check.
+      return true;
     case 'cantBeSacrificed':
       // CR 701.21a: said of the permanent itself, with nothing to check.
       return true;
@@ -752,6 +810,7 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
           kindOf(s.cause) === 'creatureAttacks' ||
           kindOf(s.cause) === 'creatureDealsCombatDamageToPlayer' ||
           kindOf(s.cause) === 'permanentTurnedFaceUp' ||
+          kindOf(s.cause) === 'cardDrawn' ||
           kindOf(s.cause) === 'creatureDealtDamage' ||
           kindOf(s.cause) === 'permanentEnters'
         ) {
@@ -774,7 +833,7 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
           issue(
             out,
             `${path}.cause`,
-            'the cause of an additional trigger is castOrCopySpell, creatureAttacks, creatureDealsCombatDamageToPlayer, creatureDealtDamage, permanentTurnedFaceUp or permanentEnters',
+            'the cause of an additional trigger is castOrCopySpell, creatureAttacks, creatureDealsCombatDamageToPlayer, creatureDealtDamage, permanentTurnedFaceUp, cardDrawn or permanentEnters',
           );
         } else {
           const spell = (s.cause as Extract<typeof s.cause, { kind: 'castOrCopySpell' }>).spell;

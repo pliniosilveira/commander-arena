@@ -75,6 +75,7 @@ describe('amounts that read an object', () => {
       'poisonShortfall',
       'countOf',
       'timesKicked',
+      'timesSquadPaid',
       // D-183: "the amount of mana spent to cast it".
       'manaSpent',
       'times',
@@ -127,6 +128,8 @@ describe('amounts that read an object', () => {
       'timesAttacked',
       // CR 205.3m (Coat of Arms): "for each other creature that shares a creature type with it".
       'sharedCreatureTypes',
+      // CR 105.2 (Knight of New Alara): "for each of its colors".
+      'colorsOfAffected',
       // Issue 81 (Omnath): "for each unspent mana you have".
       'unspentMana',
       // Call for Unity: "for each unity counter on ~".
@@ -134,7 +137,11 @@ describe('amounts that read an object', () => {
       // CR 119.1 (Anya): +3/+3 for each opponent whose life total is less than half their starting life total.
       'opponentsBelowHalfStartingLife',
       'playersLost',
+      // CR 122.1: the poison counters of the opponents (Corrupting Influence deck).
+      'opponentsPoisonCounters',
       'affected',
+      // CR 122.1: each creature by its own controller's poison counters (Phyresis Outbreak).
+      'affectedControllerPoison',
       'half',
       'multiple',
       'minus',
@@ -165,6 +172,7 @@ describe('amounts that read an object', () => {
       // Issue 81 (Shark Typhoon): the X of the cycling cost, in "when you cycle this card".
       'triggerCycleX',
       'triggerAttackerCount',
+      'blockersOfTriggerSubject',
       'triggerDamagedPlayerCount',
       // CR 205.2a, 603.2c: "for each card type among those cards" of a batch trigger.
       'cardTypesAmongTriggerCards',
@@ -174,6 +182,7 @@ describe('amounts that read an object', () => {
       'votesForObject',
       // D-450: "for each card you've drawn this turn" (CR 121.1).
       'cardsDrawnThisTurn',
+      'cardsDiscardedThisTurn',
       'creaturesAttackedThisTurn',
       'opponentsAttackedThisTurn',
       // CR 107.14 (Blaster Hulk): the energy paid or lost this turn.
@@ -183,6 +192,8 @@ describe('amounts that read an object', () => {
       'energyCounters',
       'damagedExcessThisTurn',
       'partySize',
+      // CR 604.3 (Bell Borca): "the greatest number noted for it this turn".
+      'greatestNoted',
       // D-638 (CR 601.2i): the instants and sorceries cast this turn.
       'spellsCastThisTurn',
       // D-646 (CR 202.3, 601.2i): the greatest mana value among the spells cast this turn.

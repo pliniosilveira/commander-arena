@@ -140,6 +140,7 @@ describe('the dimensions', () => {
       'putCountersThisTurn',
       'triggerPlayerHasMore',
       'triggerPlayerTurn',
+      'triggerPlayerAttackedYouLastTurn',
       'triggerPlayerIsOpponent',
       'triggerPlayerStat',
       'triggerPlayerControlsCommander',
@@ -187,6 +188,8 @@ describe('the dimensions', () => {
       'offspringPaid',
       'opponentControlsAtLeast',
       'opponentControlsNone',
+      // CR 508.6 (Avenge): "if a player attacked you during their last turn".
+      'playerAttackedYouLastTurn',
       // D-139: "if you control the artifact with the greatest mana value or tied".
       'controlsGreatest',
       'duringStep',
@@ -220,6 +223,8 @@ describe('the dimensions', () => {
       'attackersAtYouAtLeast',
       // D-648: "if that opponent has more life than another of your opponents".
       'attackedHasMoreLifeThanOtherOpponent',
+      // CR 508.1b (Norn's Decree): "if one or more players being attacked are poisoned".
+      'attackedPlayerPoisoned',
       // Galadriel group 1: "if this is the second time this ability has resolved this turn", "if you chose a creature other than ~ as your Ring-bearer".
       'abilityResolvedTimes',
       'ringBearerChosen',
@@ -247,6 +252,7 @@ describe('the dimensions', () => {
       'attackedWithCreaturesThisTurn',
       'loyaltyAbilityActivatedThisTurn',
       'thisAttackedThisTurn',
+      'thisDiscardedThisTurn',
       'thisDealtDamageThisTurn',
       'thisAndOthersAttackedThisCombat',
       'dieResult',
@@ -350,6 +356,8 @@ describe('the dimensions', () => {
       'beginGameOnBattlefield',
       // Death Toll deck, group C: "As long as ~ isn't on the battlefield, it's a 1/1 Insect creature in addition to its other types."
       'creatureOffBattlefield',
+      // Painbow deck, group 1: "~ is all colors."
+      'allColors',
       // D-145: "can't attack or block unless ...", "loses all abilities", "is a green ..." (colors).
       'restrictionUnless',
       'loseAllAbilities',
@@ -367,6 +375,8 @@ describe('the dimensions', () => {
       'cantActivateLoyaltyAbilities',
       // CR 614.10: "If an opponent would begin an extra turn, that player skips that turn instead."
       'opponentsSkipExtraTurns',
+      // CR 614.10 (Gerrard's Hourglass Pendant): "If a player would begin an extra turn, that player skips that turn instead."
+      'playersSkipExtraTurns',
       'drawLimit',
       'combatCreatureLimit',
       'damageCantBePrevented',
@@ -375,6 +385,7 @@ describe('the dimensions', () => {
       'playerProtection',
       'cantHaveCounters',
       'cantBeSacrificed',
+      'notesExiledManaValue',
       'roomAbilitiesTriggerAgain',
       'doubleTriggers',
       'cantCastThis',

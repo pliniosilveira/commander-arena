@@ -290,7 +290,7 @@ export const MODAL_CHOOSE_KICKED = defineRule<IrModeHeader>({
 });
 
 /**
- * `modal.choose-not-repeated`: "Choose one that hasn't been chosen this turn —" (CR 700.2, 603.3c: the modes of a triggered ability are chosen as it
+ * `modal.choose-not-repeated`: "Choose one that hasn't been chosen this turn —", or ending in a period when it follows the trigger of a triggered ability ("..., choose one that hasn't been chosen this turn.", Lita) (CR 700.2, 603.3c: the modes of a triggered ability are chosen as it
  * goes on the stack; a mode that the same permanent chose earlier this turn may not be chosen again, and the ability is removed from the stack when
  * none is left). One mode.
  */
@@ -302,6 +302,8 @@ export const MODAL_CHOOSE_NOT_REPEATED = defineRule<IrModeHeader>({
   examples: [
     "Choose one that hasn't been chosen this turn —",
     'choose one that hasn’t been chosen this turn —',
+    // Lita, Little Orphan Amphibian: the lead of a triggered ability ends in a period, not a dash.
+    "Choose one that hasn't been chosen this turn.",
   ],
   rejects: [
     "Choose one that hasn't been chosen this turn",
@@ -309,11 +311,12 @@ export const MODAL_CHOOSE_NOT_REPEATED = defineRule<IrModeHeader>({
     "Choose one that hasn't been chosen —",
     "Choose one that hasn't been chosen this game —",
     "Choose one that hasn't been chosen this turn -",
+    "Choose one that hasn't been chosen this turn..",
     'Choose one —',
     "Choose one or both that haven't been chosen this turn —",
   ],
   parse: (ctx, pos) => {
-    const r = pattern(/choose one that hasn['’]t been chosen this turn —$/i)(ctx, pos);
+    const r = pattern(/choose one that hasn['’]t been chosen this turn(?: —|\.)$/i)(ctx, pos);
     if (!r.ok) return r;
     const header: IrModeHeader = {
       kind: 'modeHeader',
@@ -568,6 +571,42 @@ export const MODAL_CHOOSE_RANDOM = defineRule<IrModeHeader>({
   },
 });
 
+/**
+ * `modal.choose-random-unless-discarded`: "Choose one at random. If you discarded a card this turn, you choose one instead." (Typhoid Mary, Fractured; CR 700.2, 701.9: the mode of
+ * a triggered ability is chosen as it goes on the stack, by the seeded generator unless the controller discarded a card this turn). The engine's `ModeChoice.random` with
+ * `randomUnlessDiscarded`. The bullets follow the header line, as with "Choose one —".
+ */
+export const MODAL_CHOOSE_RANDOM_UNLESS_DISCARDED = defineRule<IrModeHeader>({
+  id: 'modal.choose-random-unless-discarded',
+  family: 'modal',
+  leading: ['choose'],
+  cites: ['CR 700.2 (General)', 'CR 701.9 (Discard)', 'CR 603.3c (Handling Triggered Abilities)'],
+  examples: [
+    'Choose one at random. If you discarded a card this turn, you choose one instead.',
+    'choose one at random. If you discarded a card this turn, you choose one instead.',
+  ],
+  rejects: [
+    'Choose one at random.',
+    'Choose one at random. If you discarded a card this turn, you choose one instead',
+    'Choose one at random. If you discarded a card this turn, you choose two instead.',
+    'Choose one at random. If an opponent discarded a card this turn, you choose one instead.',
+    'Choose one at random —',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /choose one at random\. if you discarded a card this turn, you choose one instead\.$/i,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const header: IrModeHeader = {
+      kind: 'modeHeader',
+      choose: { min: 1, max: 1, random: true, randomUnlessDiscarded: true },
+      span: { start: pos, end: r.pos },
+      rule: 'modal.choose-random-unless-discarded',
+    };
+    return { ok: true, value: header, pos: r.pos };
+  },
+});
+
 export const MODAL_RULES = [
   MODAL_CHOOSE,
   MODAL_CHOOSE_BARE,
@@ -578,6 +617,7 @@ export const MODAL_RULES = [
   MODAL_CHOOSE_NOT_REPEATED,
   MODAL_CHOOSE_NOT_REPEATED_SOURCE,
   MODAL_CHOOSE_RANDOM,
+  MODAL_CHOOSE_RANDOM_UNLESS_DISCARDED,
   MODAL_CHOOSE_REPEATABLE,
   MODAL_TIERED,
   MODAL_SPREE,

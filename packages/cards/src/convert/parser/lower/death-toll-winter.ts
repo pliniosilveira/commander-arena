@@ -44,15 +44,41 @@ const PUT_PERMANENT_FROM_AMONG_EXILED: Lowering<IrClause, Effects> = {
   head: 'putPermanentFromAmongExiled',
   id: 'lower.put-permanent-from-among-exiled',
   needs: ['effect:moveToZone', 'selector:choose', 'ability:chooseAmongMoved'],
+  acceptsOptional: true,
   lower(clause, ctx) {
     const objects = arg(clause, 'objects');
     const to = arg(clause, 'to');
     // "Them" is the cards of the exile right before: after any other instruction it names something this lowering does not know (CR 608.2c).
-    if (objects?.kind !== 'noun' || to?.kind !== 'zoneSpec' || !ctx.exiledAnyCardTypes) {
-      return failure(clause);
-    }
+    const may = arg(clause, 'may');
+    const offered = clause.optional || (may?.kind === 'flag' && may.value);
+    const afterMill = ctx.lastEffectKind === 'mill';
+    if (objects?.kind !== 'noun' || to?.kind !== 'zoneSpec') return failure(clause);
+    if (!ctx.exiledAnyCardTypes && !afterMill) return failure(clause);
+    // The exile route has no offer of its own: an offered put there would lose its choice, so it is not read.
+    if (offered && !afterMill) return failure(clause);
     const filter = lowerFilter(objects);
     if (!filter.ok) return filter;
+    // After a mill, "them" are the milled cards, now in the graveyard (CR 608.2c); the offer is the sentence's "you may" (CR 608.2d).
+    if (afterMill && !ctx.exiledAnyCardTypes) {
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'moveToZone',
+            objects: {
+              kind: 'choose',
+              filter: { ...filter.value, zone: 'graveyard', controller: 'you' },
+              ...(offered ? { optional: true } : {}),
+              fromMoved: true,
+            },
+            to: 'battlefield',
+            controller: 'you',
+            ...(to.counters === undefined ? {} : { withCounters: { ...to.counters } }),
+          },
+        ],
+        rule: clause.rule,
+      };
+    }
     return {
       ok: true,
       value: [

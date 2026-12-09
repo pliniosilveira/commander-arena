@@ -8,16 +8,22 @@ import { defineRule, node } from '../registry';
 import { NO_PARTS, toFilter } from './phrases';
 
 /**
- * `noun.token-permanents`: "creature tokens you control", "tokens you control": a plural group of the controller's tokens, with or without the card type
- * "creature" (CR 111.1: a token is a permanent that is not represented by a card). The group is whatever matches at any moment, as for `noun.plain-permanents`.
- * Not read: "nontoken", another type word ("artifact tokens"), "other", the singular, "target tokens", a controller other than "you".
+ * `noun.token-permanents`: "creature tokens you control", "tokens you control", "attacking tokens you control" (Neyali, Suns' Vanguard; CR 506.4: attacking is a state of the
+ * creature in combat): a plural group of the controller's tokens, with or without the card type "creature" (CR 111.1: a token is a permanent that is not represented by a card).
+ * The group is whatever matches at any moment, as for `noun.plain-permanents`. Not read: "nontoken", another type word ("artifact tokens"), "other", the singular, "target
+ * tokens", a controller other than "you".
  */
 export const NOUN_TOKEN_PERMANENTS = defineRule<IrNoun>({
   id: 'noun.token-permanents',
   family: 'noun',
-  leading: ['creature', 'tokens'],
+  leading: ['creature', 'tokens', 'attacking'],
   cites: ['CR 111.1 (Tokens)', 'CR 110.1 (Permanents)', 'CR 611.2c (Continuous Effects)'],
-  examples: ['creature tokens you control', 'tokens you control'],
+  examples: [
+    'creature tokens you control',
+    'tokens you control',
+    'attacking tokens you control',
+    'attacking creature tokens you control',
+  ],
   rejects: [
     'creature token you control',
     'artifact tokens you control',
@@ -26,13 +32,20 @@ export const NOUN_TOKEN_PERMANENTS = defineRule<IrNoun>({
     'creature tokens',
     'target creature tokens',
     'nontoken creatures you control',
+    'attacking tokens',
+    'attacking artifact tokens you control',
+    'other attacking tokens you control',
+    'attacking token you control',
   ],
   parse: node<IrFilter, IrNoun>(
     'noun.token-permanents',
     (ctx, pos) => {
-      const r = sequence(pattern(/(creature )?tokens you control(?![\p{L}\p{N}'’])/iu))(ctx, pos);
+      const r = sequence(
+        pattern(/(attacking )?(creature )?tokens you control(?![\p{L}\p{N}'’])/iu),
+      )(ctx, pos);
       if (!r.ok) return r;
-      const creature = /^creature/iu.test(r.value[0][0]);
+      const attacking = /^attacking/iu.test(r.value[0][0]);
+      const creature = /^(?:attacking )?creature/iu.test(r.value[0][0]);
       return {
         ok: true,
         value: toFilter(
@@ -41,6 +54,7 @@ export const NOUN_TOKEN_PERMANENTS = defineRule<IrNoun>({
             ...NO_PARTS,
             token: true,
             controller: 'you',
+            ...(attacking ? { attacking: true } : {}),
             types: creature ? ['creature'] : [],
           },
           r.value[0][0],

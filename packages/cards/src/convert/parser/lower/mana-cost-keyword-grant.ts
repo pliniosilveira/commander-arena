@@ -62,7 +62,11 @@ export function lowerManaCostKeywordGrantStatic(ability: Static): LowerResult<re
           what: what.value,
           grant:
             effect.keyword === 'miracle'
-              ? { kind: 'miracle', reduce: effect.reduce }
+              ? {
+                  kind: 'miracle',
+                  reduce: effect.reduce,
+                  ...(effect.cost === undefined ? {} : { cost: effect.cost }),
+                }
               : effect.keyword === 'retrace'
                 ? { kind: 'retrace' }
                 : effect.keyword === 'madness'

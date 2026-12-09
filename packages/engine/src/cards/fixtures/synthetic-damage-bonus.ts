@@ -73,6 +73,29 @@ export const SYNTHETIC_DAMAGE_BONUS_LIST: readonly CardDefinition[] = [
       },
     ],
   }),
+  // "If another source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus 1 instead." (`damageBonus` with `other`)
+  singleFace({
+    name: 'SYNTHETIC Asgard Lord',
+    manaCost: ['2', 'R', 'R'],
+    types: ['creature'],
+    subtypes: ['God'],
+    colors: ['R'],
+    colorIdentity: ['R'],
+    power: 4,
+    toughness: 4,
+    oracleText:
+      'If another source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus 1 instead.',
+    abilities: [
+      {
+        kind: 'replacement',
+        replacement: {
+          kind: 'damageBonus',
+          sources: { other: true, controller: 'you' },
+          amount: 1,
+        },
+      },
+    ],
+  }),
   singleFace({
     name: 'SYNTHETIC Forge Banner',
     manaCost: ['1', 'R', 'R'],

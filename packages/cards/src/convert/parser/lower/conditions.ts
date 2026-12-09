@@ -209,6 +209,7 @@ export function lowerCondition(
         : ok({
             kind: 'lifeBelowHalfStarting',
             ...(test.player === undefined ? {} : { player: test.player }),
+            ...(test.orEqual === true ? { orEqual: true as const } : {}),
           });
     }
     case 'lifeGainedThisTurn': {
@@ -248,6 +249,7 @@ export function lowerCondition(
             atLeast: test.atLeast,
             ...(test.ofTypes === undefined ? {} : { ofTypes: test.ofTypes as CardType[] }),
             ...(test.notOfTypes === undefined ? {} : { notOfTypes: test.notOfTypes as CardType[] }),
+            ...(test.opponent === true ? { opponent: true as const } : {}),
           });
     }
     case 'spellsCastLastTurn': {
@@ -452,13 +454,26 @@ export function lowerCondition(
     }
     case 'thatPlayersTurn': {
       // CR 603.4, 500.1 (Tataru Taru): "it isn't that player's turn", the player the trigger is about; read as the intervening "if" of a trigger about a player.
-      if (ctx?.thatPlayer?.selector.kind !== 'triggerPlayer' || ctx.interveningCondition !== true) {
+      // Vision (CR 601.2i): the player of "whenever a player casts a spell" is the spell's controller, which the engine also gives as the trigger player of a cast event.
+      const aboutTriggerPlayer =
+        ctx?.thatPlayer?.selector.kind === 'triggerPlayer' || ctx?.castTrigger === true;
+      if (!aboutTriggerPlayer || ctx?.interveningCondition !== true) {
         return failure(c, []);
       }
       const blocked = missingFeatures(['condition:triggerPlayerTurn', 'condition:not']);
       if (blocked.length > 0) return failure(c, blocked);
       const turn: Condition = { kind: 'triggerPlayerTurn' };
       return ok(test.negated ? { kind: 'not', term: turn } : turn);
+    }
+    case 'thatPlayerAttackedYouLastTurn': {
+      // CR 508.6, 603.4 (O-Kagachi): "that player attacked you during their last turn", the player the trigger is about; read as the intervening "if" of a trigger about a player.
+      if (ctx?.thatPlayer?.selector.kind !== 'triggerPlayer' || ctx.interveningCondition !== true) {
+        return failure(c, []);
+      }
+      const blocked = missingFeatures(['condition:triggerPlayerAttackedYouLastTurn']);
+      if (blocked.length > 0) return failure(c, blocked);
+      const attacked: Condition = { kind: 'triggerPlayerAttackedYouLastTurn' };
+      return ok(test.negated ? { kind: 'not', term: attacked } : attacked);
     }
     case 'controlsThat': {
       // CR 603.10a, 608.2h (Auntie Ool, Cursewretch): "draw a card if you control that creature": the permanent the trigger is about, under the control it has or had as it left. "It" of
@@ -859,6 +874,22 @@ export function lowerCondition(
         const matched = lowerFilter({ ...test.who, filter: test.filter });
         return matched.ok ? ok({ kind: 'thisMatches', filter: matched.value }) : matched;
       }
+      // "Whenever ~ attacks, double the number of +1/+1 counters on it. Then if it has power 10 or greater, ..." (Level Up, CR 208.1, 608.2c): "it" is the permanent with the ability
+      // (the binding pass made it the antecedent of the sentence before), as it is when the instruction is worked out: the engine's `thisMatches`.
+      if (
+        test.who.det === 'anaphor' &&
+        test.who.ref === 'self' &&
+        /^it$/iu.test(test.who.filter.raw) &&
+        // Only the power test of `condition.that-object-power`: any other "it" test ("if it's a land card") may mean a card an instruction before moved, so it is not guessed.
+        test.filter.power !== undefined &&
+        ctx?.owner === 'ability' &&
+        !ctx.selfGone
+      ) {
+        const thisBlocked = missingFeatures(['condition:thisMatches']);
+        if (thisBlocked.length > 0) return failure(c, thisBlocked);
+        const matched = lowerFilter({ ...test.who, det: 'self', filter: test.filter });
+        return matched.ok ? ok({ kind: 'thisMatches', filter: matched.value }) : matched;
+      }
       const id = test.who.ref ?? '';
       // "Put a card exiled with ~ into its owner's graveyard. If it's a land card" (stage P50, D-207): the card the instruction before moved.
       if (id === 'moved') {
@@ -1043,6 +1074,11 @@ export function lowerCondition(
       if (!filter.ok) return filter;
       return ok({ kind: 'opponentControlsNone', filter: filter.value });
     }
+    case 'playerAttackedYouLastTurn': {
+      // CR 508.6 (Avenge): the attacks each other player declared in the last turn they took.
+      const blocked = missingFeatures(['condition:playerAttackedYouLastTurn']);
+      return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'playerAttackedYouLastTurn' });
+    }
     case 'controlsGreatest': {
       // Stage P31 (D-140): among all the permanents of the kind, whoever controls them; the filter names no controller.
       const blocked = missingFeatures(['condition:controlsGreatest']);
@@ -1064,6 +1100,11 @@ export function lowerCondition(
       return blocked.length > 0
         ? failure(c, blocked)
         : ok({ kind: 'attackedHasMoreLifeThanOtherOpponent' });
+    }
+    case 'attackedPlayerPoisoned': {
+      // CR 508.1b, 603.4 (Norn's Decree): read from the declaration of the `attackBatch` trigger the ability belongs to, as its intervening "if"; `validateCard` refuses it anywhere else.
+      const blocked = missingFeatures(['condition:attackedPlayerPoisoned']);
+      return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'attackedPlayerPoisoned' });
     }
     case 'spellCouldTargetOtherOpponent': {
       // CR 603.4, 707.10e (Exterminator Magmarch): the permanents of an opponent other than the one who controls what the spell targets that the spell could target; the ability must be a
@@ -1283,7 +1324,11 @@ export function lowerCondition(
       const blocked = missingFeatures(['condition:yourCombatPhase']);
       return blocked.length > 0
         ? failure(c, blocked)
-        : ok({ kind: 'yourCombatPhase', ...(test.first === true ? { first: true as const } : {}) });
+        : ok({
+            kind: 'yourCombatPhase',
+            ...(test.first === true ? { first: true as const } : {}),
+            ...(test.anyTurn === true ? { anyTurn: true as const } : {}),
+          });
     }
     case 'playerDealtDamage': {
       // CR 120.3 (stage P34, D-152): the damage the player was dealt by any source this turn.
@@ -1327,7 +1372,10 @@ export function lowerCondition(
     }
     case 'costContainsX':
     case 'sacrificedToActivate':
+    case 'lifePaidToActivate':
     case 'notDeclaredAttacker':
+    case 'firstTimeBecameTapped':
+    case 'sourceDealtDamageToIt':
     case 'youAreDefendingPlayer':
     case 'damageDealtByType':
     case 'enteredFromGraveyard':
@@ -1372,6 +1420,9 @@ export function lowerCondition(
     }
     case 'hadCounters':
       // Only the intervening "if" of a trigger about a permanent that left, which the trigger's lowering folds into its filter.
+      return failure(c, []);
+    case 'castThisWay':
+      // Only lowered by `lowerIfCastThisWay` (sentences.ts), which wraps the sentence itself.
       return failure(c, []);
     case 'didPrevious':
     case 'unlessPays':
@@ -1500,6 +1551,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:subjectSharesNameWith',
   'condition:triggerPlayerHasMore',
   'condition:triggerPlayerTurn',
+  'condition:triggerPlayerAttackedYouLastTurn',
   'condition:damagedDealtExcessThisTurn',
   'condition:triggerPlayerIsOpponent',
   'condition:triggerPlayerStat',
@@ -1522,10 +1574,12 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:wasCast',
   'condition:opponentControlsAtLeast',
   'condition:opponentControlsNone',
+  'condition:playerAttackedYouLastTurn',
   'condition:controlsGreatest',
   'condition:attackersAttackedYou',
   'condition:attackersAtYouAtLeast',
   'condition:attackedHasMoreLifeThanOtherOpponent',
+  'condition:attackedPlayerPoisoned',
   'condition:spellCouldTarget',
   'condition:sameNameAtLeast',
   'condition:attackingMostLife',
@@ -1552,6 +1606,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:yourMainPhase',
   'condition:yourCombatPhase',
   'condition:thisAttackedThisTurn',
+  'condition:thisDiscardedThisTurn',
   'condition:yourTurn',
   'condition:yourUpkeep',
   'condition:endOfCombatStep',

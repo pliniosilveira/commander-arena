@@ -245,6 +245,22 @@ export const NOUN_THEY = defineRule<IrNoun>({
 });
 
 /**
+ * `noun.those-opponents`: "those opponents" (Call the Coppercoats, CR 102.2, 115.1, 608.2c): the players the "any number of target opponents" an earlier sentence chose, which the binding pass
+ * finds. Read where a count names whose permanents it counts ("the number of creatures those opponents control").
+ */
+export const NOUN_THOSE_OPPONENTS = defineRule<IrNoun>({
+  id: 'noun.those-opponents',
+  family: 'noun',
+  leading: ['those'],
+  cites: ['CR 102.2 (Players)', 'CR 115.1 (Targets)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  examples: ['those opponents', 'Those opponents'],
+  rejects: ['those opponent', 'those players', 'those', 'the opponents', 'them'],
+  parse: phrase('noun.those-opponents', new RegExp(`those opponents${END}(?!['’])`, 'iu'), (raw) =>
+    bare('anaphor', raw),
+  ),
+});
+
+/**
  * `noun.that-attacking-player`: "that attacking player" (CR 508.1, 603.2c, D-648): the player who declared the attackers of a trigger about a player attacking one of your opponents. It names
  * the player the event is about, as "that player" does, so it is bound to the player of the trigger and lowered to it; a text with no such trigger has no player to point at.
  */
@@ -258,6 +274,31 @@ export const NOUN_THAT_ATTACKING_PLAYER = defineRule<IrNoun>({
   parse: phrase(
     'noun.that-attacking-player',
     new RegExp(`that attacking player${END}(?!['’])`, 'iu'),
+    (raw) => bare('triggerActor', raw.toLowerCase(), { ref: 'trigActor' }),
+  ),
+});
+
+/**
+ * `noun.the-attacking-player`: "the attacking player" (Norn's Decree: "Whenever a player attacks, ..., the attacking player draws a card."; CR 508.1, 603.2c): the player who declared the
+ * attackers of the trigger, as "that attacking player" is, bound to the player of the trigger and lowered to it; a text with no such trigger has no player to point at. Not read: the plural,
+ * "that attacking player" (its own rule), "the attacking player each" (the two-player noun of `noun.players-you-and`).
+ */
+export const NOUN_THE_ATTACKING_PLAYER = defineRule<IrNoun>({
+  id: 'noun.the-attacking-player',
+  family: 'noun',
+  leading: ['the'],
+  cites: ['CR 508.1 (Declare Attackers Step)', 'CR 603.2c (Handling Triggered Abilities)'],
+  examples: ['the attacking player', 'The attacking player'],
+  rejects: [
+    'the attacking players',
+    'the attacking',
+    'that attacking player',
+    'the attacking player each',
+    'the defending player',
+  ],
+  parse: phrase(
+    'noun.the-attacking-player',
+    new RegExp(`the attacking player${END}(?!['’])(?! each${END})`, 'iu'),
     (raw) => bare('triggerActor', raw.toLowerCase(), { ref: 'trigActor' }),
   ),
 });
@@ -354,9 +395,39 @@ export const NOUN_EACH_OF_ITS_CONTROLLERS_OPPONENTS = defineRule<IrNoun>({
   },
 });
 
+/**
+ * `noun.each-of-your-opponents`: "each of your opponents" (Everything Pizza: "Each of your opponents discards a card."; CR 102.2, 101.4): the same players "each opponent" names, the
+ * engine's `eachOpponent`, which every effect that names players reads. Not read: "each of its controller's opponents" (`noun.each-of-its-controllers-opponents`), "each of your
+ * opponent", "each of you", "each of target opponents", "each of those opponents", "each of two opponents".
+ */
+export const NOUN_EACH_OF_YOUR_OPPONENTS = defineRule<IrNoun>({
+  id: 'noun.each-of-your-opponents',
+  family: 'noun',
+  leading: ['each'],
+  cites: ['CR 102.2 (Players)', 'CR 101.4 (Handling Simultaneous Decisions)'],
+  examples: ['each of your opponents', 'Each of your opponents'],
+  rejects: [
+    'each of your opponent',
+    'each of you',
+    'each of your opponents’',
+    'each of its controller’s opponents',
+    'each of those opponents',
+    'each of target opponents',
+    'each of two opponents',
+    'each opponent',
+    'each of your',
+  ],
+  parse: phrase(
+    'noun.each-of-your-opponents',
+    new RegExp(`each of your opponents${END}(?!['’])`, 'iu'),
+    (raw) => bare('eachOpponent', raw),
+  ),
+});
+
 export const PLAYER_NOUN_RULES = [
   NOUN_YOU_AND_PLAYER,
   NOUN_EACH_OTHER_PLAYER,
+  NOUN_EACH_OF_YOUR_OPPONENTS,
   NOUN_EACH_PLAYER_OTHER_THAN_ITS_CONTROLLER,
   NOUN_EACH_OF_ITS_CONTROLLERS_OPPONENTS,
   NOUN_DEFENDING_PLAYER,
@@ -364,5 +435,7 @@ export const PLAYER_NOUN_RULES = [
   NOUN_ENTERED_CHOSEN_PLAYER,
   NOUN_THAT_PLAYER,
   NOUN_THAT_ATTACKING_PLAYER,
+  NOUN_THE_ATTACKING_PLAYER,
   NOUN_THEY,
+  NOUN_THOSE_OPPONENTS,
 ];
