@@ -874,6 +874,14 @@ export function evaluateCondition(
     case 'thisAttackedThisTurn':
       // CR 702.142a (Boast): the source itself was declared as an attacker this turn (any combat phase).
       return ctx.source !== null && state.turnLog.attacked.includes(ctx.source);
+    case 'thisDiscardedThisTurn':
+      // CR 702.187b (Mayhem), 400.7: the card as it is now (a card that left its zone is a new object) was discarded this turn by the player the condition is read for.
+      return (
+        ctx.source !== null &&
+        (state.turnLog.discards ?? []).some(
+          (d) => d.object === ctx.source && d.seat === ctx.controller,
+        )
+      );
     case 'castFromGraveyardThisTurn':
       // Issue 159 (CR 601.2a, 602.2): a spell the controller cast from a graveyard this turn, or an ability of a card in a graveyard they activated this turn.
       return (

@@ -822,6 +822,23 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         if (!Number.isSafeInteger(s.grant.reduce) || s.grant.reduce < 0) {
           issue(out, `${path}.grant.reduce`, 'the reduction is a whole number of generic mana');
         }
+        // CR 702.94a (Molecule Man): "miracle {0}": a cost of its own, plain mana symbols, so nothing is reduced.
+        if (s.grant.cost !== undefined) {
+          if (
+            !Array.isArray(s.grant.cost) ||
+            s.grant.cost.length === 0 ||
+            s.grant.cost.some((x) => typeof x !== 'string' || !/^(?:\d+|[WUBRGC])$/u.test(x))
+          ) {
+            issue(
+              out,
+              `${path}.grant.cost`,
+              'a miracle cost a permanent gives is generic and coloured mana symbols',
+            );
+          }
+          if (s.grant.reduce !== 0) {
+            issue(out, `${path}.grant.reduce`, 'a miracle cost of its own reduces nothing');
+          }
+        }
       } else if (s.grant.kind === 'retrace' || s.grant.kind === 'madness') {
         // CR 702.81a, 702.35a: retrace and madness have no number to check (the cards are those of the graveyard, or of the hand and exile).
       } else if (!Number.isSafeInteger(s.grant.exile) || s.grant.exile < 0) {

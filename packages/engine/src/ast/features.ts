@@ -2110,6 +2110,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'loyaltyAbilityActivatedThisTurn',
     // CR 702.142a: "Boast" ("Activate only if this creature attacked this turn").
     'thisAttackedThisTurn',
+    // CR 702.187b: "Mayhem" ("As long as you discarded this card this turn").
+    'thisDiscardedThisTurn',
     // Chandra, Fire of Kaladesh: "If ~ has dealt 3 or more damage this turn".
     'thisDealtDamageThisTurn',
     // Kytheon: "if ~ and at least two other creatures attacked this combat".
@@ -3820,6 +3822,8 @@ export const CONDITION_KINDS = [
   'loyaltyAbilityActivatedThisTurn',
   /** "Boast —" (CR 702.142a): "Activate only if this creature attacked this turn", the engine's `thisAttackedThisTurn`. */
   'thisAttackedThisTurn',
+  /** "Mayhem {cost}" (CR 702.187b): "As long as you discarded this card this turn", the engine's `thisDiscardedThisTurn`. */
+  'thisDiscardedThisTurn',
   /** "If ~ has dealt 3 or more damage this turn" (Chandra, Fire of Kaladesh, CR 120.3): the engine's `thisDealtDamageThisTurn`. */
   'thisDealtDamageThisTurn',
   /** "If ~ and at least two other creatures attacked this combat" (Kytheon, CR 508.1, 603.4): the engine's `thisAndOthersAttackedThisCombat`. */

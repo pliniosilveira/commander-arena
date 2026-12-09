@@ -350,9 +350,78 @@ export const REPLACEMENT_ENTERS_AS_COPY_EXCEPT_TYPES = defineRule<IrAbility>({
   },
 });
 
+/**
+ * `replacement.enters-as-copy-keep-name`: "You may have ~ enter as a copy of a creature you control, except his name is ~." (Chameleon, Master of Disguise; CR 614.12, 707.2, 707.9a: the
+ * permanent enters as a copy of a permanent of the kind the controller controls, and the name it keeps is its own: "his name is ~" names the card itself, so the only exception is the
+ * name, which is a copiable value the copy does not take from the original.) The copy lasts for good (no duration is said). The engine's `entersAsCopy` with `keepName`. Not read: a name
+ * that is not the card's own, a pronoun that is not the one of a possessive ("her", "his", "its", "their"), another exception, a missing end, permanents of no stated controller.
+ */
+export const REPLACEMENT_ENTERS_AS_COPY_KEEP_NAME = defineRule<IrAbility>({
+  id: 'replacement.enters-as-copy-keep-name',
+  family: 'replacement',
+  leading: ['you'],
+  cites: [
+    'CR 614.12 (Replacement Effects)',
+    'CR 707.2 (Copying Objects)',
+    'CR 707.9a (Copying Objects)',
+  ],
+  examples: [
+    'You may have ~ enter as a copy of a creature you control, except his name is ~.',
+    'You may have ~ enter as a copy of a creature you control, except her name is ~.',
+    'You may have ~ enter as a copy of a creature you control, except its name is ~.',
+    'You may have ~ enter as a copy of an artifact you control, except its name is ~.',
+  ],
+  rejects: [
+    'You may have ~ enter as a copy of a creature you control, except his name is ~',
+    'You may have ~ enter as a copy of a creature you control, except his name is Bob.',
+    'You may have ~ enter as a copy of a creature you control, except the name is ~.',
+    'You may have ~ enter as a copy of a creature, except his name is ~.',
+    'You may have ~ enter as a copy of any creature you control, except his name is ~.',
+    'You may have ~ enter as a copy of a creature you control with power 4 or greater until end of turn, except his name is ~.',
+    "You may have ~ enter as a copy of a creature you control, except his name is ~ and he's a Dragon in addition to his other types.",
+    'You may have ~ enter as a copy of a creature you control, except his name is ~. Draw a card.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'replacement.enters-as-copy-keep-name';
+    const head = pattern(/you may have ~ enter as a copy of an? /iu)(ctx, pos);
+    if (!head.ok) return head;
+    const kind = spanned(map(permanentPhrase(false, false), withoutZone))(ctx, head.pos);
+    if (!kind.ok) return kind;
+    // "of a creature" with no owner named is any creature on the battlefield: another statement.
+    if (kind.value.value.controller === undefined) return fail(ctx, pos);
+    const name = pattern(/, except (?:his|her|its|their) name is ~\./iu)(ctx, kind.pos);
+    if (!name.ok) return name;
+    const span = { start: pos, end: name.pos };
+    const what: IrNoun = {
+      kind: 'noun',
+      det: 'a',
+      filter: kind.value.value,
+      upTo: false,
+      plural: false,
+      other: false,
+      span: kind.value.span,
+      rule: id,
+    };
+    const event: IrClause = {
+      kind: 'clause',
+      verb: 'entersAsCopy',
+      args: {
+        what,
+        duration: { kind: 'flag', value: false, span, rule: id },
+        keepName: { kind: 'flag', value: true, span, rule: id },
+      },
+      optional: true,
+      span,
+      rule: id,
+    };
+    return { ok: true, value: replacement(id, span, event), pos: name.pos };
+  },
+});
+
 export const COPY_EXCEPT_REPLACEMENT_RULES = [
   REPLACEMENT_ENTERS_AS_COPY_EXCEPT,
   REPLACEMENT_ENTERS_AS_COPY_EXTRA_COUNTERS,
   REPLACEMENT_ENTERS_AS_COPY_GRAVEYARD,
   REPLACEMENT_ENTERS_AS_COPY_EXCEPT_TYPES,
+  REPLACEMENT_ENTERS_AS_COPY_KEEP_NAME,
 ].map(quietly);

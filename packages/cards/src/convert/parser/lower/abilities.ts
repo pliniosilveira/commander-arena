@@ -769,6 +769,37 @@ function lowerProtection(ability: IrKeyword): LowerResult<readonly Ability[]> {
   };
 }
 
+/**
+ * "Mayhem {4}{R}" (CR 702.187b, 118.9, 601.2b): "As long as you discarded this card this turn, you may cast it from your graveyard by paying [cost] rather than paying its mana cost."
+ * A static ability of the card itself, the engine's `castFromGraveyard` with the cost, read while the card is in a graveyard and only while `thisDiscardedThisTurn` holds. The cast
+ * is an ordinary cast (timing rules still apply, additional costs are paid), so a creature card is cast at sorcery speed.
+ */
+function lowerMayhem(ability: IrKeyword): LowerResult<readonly Ability[]> {
+  const [only, ...more] = ability.cost ?? [];
+  if (only?.kind !== 'mana' || more.length > 0 || ability.params.length > 0) {
+    return failure(ability);
+  }
+  const mana = lowerCost(only);
+  if (!mana.ok) return mana;
+  const blocked = gate(ability, [
+    'ability:static',
+    'static:castFromGraveyard',
+    'condition:thisDiscardedThisTurn',
+  ]);
+  if (blocked !== null) return blocked;
+  return {
+    ok: true,
+    value: [
+      {
+        kind: 'static',
+        static: { kind: 'castFromGraveyard', cost: [mana.value] },
+        condition: { kind: 'thisDiscardedThisTurn' },
+      },
+    ],
+    rule: 'keyword.mayhem',
+  };
+}
+
 /** `keyword.line`: one keyword ability per keyword (CR 702); `keyword.cycling` has its own. */
 export function lowerKeyword(
   ability: IrKeyword,
@@ -807,6 +838,7 @@ export function lowerKeyword(
   if (ability.name === 'livingWeapon' || ability.name === 'jobSelect') {
     return lowerLivingWeapon(ability, ctx);
   }
+  if (ability.name === 'mayhem') return lowerMayhem(ability);
   if (ability.name === 'canBeCommander') return lowerCanBeCommander(ability);
   if (ability.name === 'startYourEngines') return lowerStartYourEngines(ability);
   if (ability.name === 'crew') return lowerCrew(ability, ctx);

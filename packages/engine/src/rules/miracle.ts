@@ -55,7 +55,13 @@ export function miracleCostOf(
   if (printed !== null) return faceIndex === 0 ? printed : null;
   const granted = obj.miracleGrant ?? grantedMiracleOf(state, obj);
   if (granted === null) return null;
-  return grantedMiracleCost(def.faces[faceIndex] ?? null, granted.reduce, reduceGeneric);
+  return grantedMiracleCost(
+    def.faces[faceIndex] ?? null,
+    granted.reduce,
+    reduceGeneric,
+    undefined,
+    granted.cost,
+  );
 }
 
 /**

@@ -125,8 +125,10 @@ export function spellXCost(
    * announced (CR 107.3a).
    */
   grantedEscape: readonly Cost[] | null = null,
+  /** A miracle cost of its own that a permanent gave the card ("miracle {0}", CR 702.94a): paid rather than the mana cost, with no {X}. */
+  fixedMiracle = false,
 ): XCost {
-  const base = spellXCostOfMana(face, alternative, grantedEscape);
+  const base = spellXCostOfMana(face, alternative, grantedEscape, fixedMiracle);
   const kickerX = kicked ? xSymbolCount(manaSymbolsOf(kickerCostOf(face) ?? [])) : 0;
   return kickerX === 0 ? base : { ...base, mana: base.mana + kickerX };
 }
@@ -135,6 +137,7 @@ function spellXCostOfMana(
   face: CardFace | null,
   alternative: CastAlternativeKind | undefined,
   grantedEscape: readonly Cost[] | null,
+  fixedMiracle: boolean,
 ): XCost {
   if (face === null) return NO_X;
   const life = (face.additionalCosts ?? []).filter((c) => c.kind === 'payXLife').length;
@@ -148,8 +151,9 @@ function spellXCostOfMana(
     const printedMiracle = namedAlternativeCostOf(face, 'miracle');
     return {
       // A miracle a permanent gave the card (`grantKeywordFromManaCost`) costs the mana cost reduced: the {X} of the mana cost is the one announced.
-      mana:
-        printedMiracle === null
+      mana: fixedMiracle
+        ? 0
+        : printedMiracle === null
           ? xSymbolCount(face.manaCost ?? [])
           : xSymbolCount(manaSymbolsOf(printedMiracle)),
       life,

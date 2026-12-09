@@ -395,6 +395,12 @@ export function checkStaticCondition(
     checkCondition(condition, `${path}.condition`, out);
     return;
   }
+  // CR 702.187b (Mayhem): "As long as you discarded this card this turn, you may cast it from your graveyard": the card's own permission, read as the spell is cast (`rules/legality.ts`,
+  // with `evaluateCondition`) from the turn log, which no layer changes.
+  if (s?.kind === 'castFromGraveyard' && condition?.kind === 'thisDiscardedThisTurn') {
+    checkCondition(condition, `${path}.condition`, out);
+    return;
+  }
   // D-408, CR 601.3b, 601.3d: "You may cast this spell as though it had flash if it targets a commander": the spell's own permission, read as the spell is cast
   // (`rules/flash-targets.ts`), not by `derive`. A permanent's own `castAsThoughFlash` takes no condition.
   if (s?.kind === 'castAsThoughFlash') {
