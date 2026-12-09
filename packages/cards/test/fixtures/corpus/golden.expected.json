@@ -1,5 +1,5 @@
 {
-  "parserVersion": 267,
+  "parserVersion": 268,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -1367,6 +1367,14 @@
       "reasons": [],
       "ast": "99fbee83"
     },
+    "0eeb9a62-1b36-42f5-8820-3331fa5ca3a6": {
+      "name": "Wurmquake",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "3c0d2bde"
+    },
     "0efb0d7e-dea0-4817-a243-15066e9ef333": {
       "name": "Grist, the Hunger Tide",
       "group": "acceptance",
@@ -1438,6 +1446,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "880f778a"
+    },
+    "0fac3187-9b86-4854-854b-a4c203526a64": {
+      "name": "Expand the Sphere",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "36e2f6f1"
     },
     "0fd114c4-092b-4e28-b0dc-ef529f3bc73e": {
       "name": "Jeska's Will",
@@ -1855,6 +1871,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "94cffd91"
+    },
+    "15679808-baba-4a11-b111-f313ce24197f": {
+      "name": "Glistening Sphere",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "fd8487cd"
     },
     "1582e16d-4825-4cc5-b12c-449c45e4e449": {
       "name": "Humble Defector",
@@ -4499,6 +4523,14 @@
       "reasons": [],
       "ast": "0b087e75"
     },
+    "33fd9192-3e9b-4d3a-92aa-06de29d449df": {
+      "name": "Vraska's Fall",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "5a3717e6"
+    },
     "3405c8a9-a8d6-4b45-9b64-94141076603b": {
       "name": "Wavebreak Hippocamp",
       "group": "acceptance",
@@ -5669,6 +5701,14 @@
       "reasons": [],
       "ast": "21ffc325"
     },
+    "405a2cf9-62a0-460c-bf2a-ce4c351b61ce": {
+      "name": "Feed the Infection",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "5abcccf7"
+    },
     "406247ee-2b86-4068-b5fa-65cdc83a82f4": {
       "name": "Shardmage's Rescue",
       "group": "acceptance",
@@ -6220,6 +6260,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "9b637ee6"
+    },
+    "47148b5d-3850-4614-822e-6ef2755996f8": {
+      "name": "Phyresis Outbreak",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "0dcc9e04"
     },
     "4716ab91-30e6-4c63-8389-a9db8f9414d8": {
       "name": "Tekuthal, Inquiry Dominus",
@@ -7053,6 +7101,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "f32e05c4"
+    },
+    "4fc2755c-ae7b-4147-a573-b33679a461e8": {
+      "name": "Phyrexian Swarmlord",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "2495a14e"
     },
     "4fc5f871-a809-4a4a-adfb-eb4cd52837c8": {
       "name": "Fallen Shinobi",
@@ -9066,6 +9122,14 @@
       "reasons": [],
       "ast": "9316f863"
     },
+    "66051196-53ea-4461-b241-205df9395b3b": {
+      "name": "Infectious Inquiry",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "74ac49df"
+    },
     "66093486-c9c3-42c5-97d1-ec0fe54f65b0": {
       "name": "Twinblade Assassins",
       "group": "acceptance",
@@ -10995,6 +11059,14 @@
       "reasons": [],
       "ast": "4868aea9"
     },
+    "7b1599c0-bb4f-48f8-a358-dc60166b13e7": {
+      "name": "Vishgraz, the Doomhive",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "fa5e97d1"
+    },
     "7b1a59db-0ffc-490b-a881-c8192f3747db": {
       "name": "Gift of the Viper",
       "group": "acceptance",
@@ -11611,6 +11683,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "0e1d8632"
+    },
+    "8253fcac-0c07-41e8-afa4-34021f9ef6f4": {
+      "name": "Caress of Phyrexia",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "771fe367"
     },
     "8294539d-7982-4ec9-8392-99eed78542f5": {
       "name": "Battle for Bretagard",
@@ -13086,6 +13166,14 @@
       "reasons": [],
       "ast": "9fce38ce"
     },
+    "92c43ee1-0f7d-4993-8d3a-689cc87d7480": {
+      "name": "Norn's Decree",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "51c2d5fa"
+    },
     "92d95e12-fa51-4360-88e4-9078ccc5d8d3": {
       "name": "Cindervines",
       "group": "acceptance",
@@ -13309,6 +13397,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "5e18fbc6"
+    },
+    "95c0611a-b6f1-4cb8-8b47-73aa9c2a7d2c": {
+      "name": "Noxious Assault",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "f13e17d1"
     },
     "95c44f28-f7fa-4785-83b9-0d81be0db0c8": {
       "name": "Volatile Fault",
@@ -14397,6 +14493,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "289e3796"
+    },
+    "9fb7982f-fe35-4dea-a515-a0039ddbbaec": {
+      "name": "Ixhel, Scion of Atraxa",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "b4e18347"
     },
     "9fb7e7ca-ad2f-4677-859c-7a9adf8fb5fd": {
       "name": "Transforming Flourish",
@@ -16523,6 +16627,14 @@
       "reasons": [],
       "ast": "e7141a02"
     },
+    "b85d54e9-4f21-4440-9fd4-7b73b560c99d": {
+      "name": "Phyrexian Atlas",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "adafb471"
+    },
     "b8602f19-6fc2-43c4-b0c4-2cd11d5dbda2": {
       "name": "Keen Duelist",
       "group": "acceptance",
@@ -16770,6 +16882,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "3a6b5151"
+    },
+    "ba922414-878f-4261-9bce-500c5c9e9506": {
+      "name": "Contaminant Grafter",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "760e6fcf"
     },
     "ba9f3c5d-556f-48d1-8d87-723f7893cfcd": {
       "name": "Flayer of the Hatebound",
@@ -17434,6 +17554,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "a0fa0366"
+    },
+    "c345be5e-243d-44c8-a7c7-280bdb235223": {
+      "name": "Geth's Summons",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "d7de68c4"
     },
     "c3974ec7-7af0-4b65-baf6-4c1c4fe8a5c4": {
       "name": "Ajani, Strength of the Pride",
@@ -18690,6 +18818,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "b173cd8a"
+    },
+    "d099be2e-1879-4bb0-a27d-a386308387c0": {
+      "name": "Glissa's Retriever",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ca482c65"
     },
     "d0dd425b-fdba-41b4-b9e6-f5161610bd7e": {
       "name": "Ezuri's Predation",
@@ -20619,6 +20755,14 @@
       "reasons": [],
       "ast": "85c3cdaf"
     },
+    "e7c4bc25-806c-4a75-85bf-a0e66308d5d8": {
+      "name": "Mycosynth Fiend",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "33c58d3f"
+    },
     "e7dfe47f-41fc-4071-9ad3-96cd8d9be52e": {
       "name": "Gylwain, Casting Director",
       "group": "acceptance",
@@ -21815,6 +21959,14 @@
       "reasons": [],
       "ast": "a5fb3f07"
     },
+    "f4350c4e-7e53-4401-b889-14bed27bee9c": {
+      "name": "Grafted Exoskeleton",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "56982942"
+    },
     "f43f5855-f297-4433-984b-18263b734cfc": {
       "name": "Eriette of the Charmed Apple",
       "group": "acceptance",
@@ -22174,6 +22326,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "afd5c3f8"
+    },
+    "f8148664-49c0-421f-93a5-cd59e4e9ea36": {
+      "name": "Ichor Rats",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "670742d2"
     },
     "f825c98f-a327-440b-8c0d-ebe02e23bfb7": {
       "name": "Field of Ruin",
@@ -22859,8 +23019,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2577,
-      "total": 2590
+      "supported": 2597,
+      "total": 2610
     }
   }
 }
