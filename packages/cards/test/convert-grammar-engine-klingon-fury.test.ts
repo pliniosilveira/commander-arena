@@ -367,3 +367,37 @@ describe('The Beacon of Kahless: "Choose a color. Add an amount of mana of that 
     );
   });
 });
+
+describe('Rite of Ascension (shape): "Whenever you attack, for each opponent you attacked this turn, create a tapped and attacking 2/1 token." (CR 508.1b, 508.4, 111.4)', () => {
+  // SYNTHETIC: Goblin Warrior stands in for Klingon Warrior, a creature type the Comprehensive Rules the project follows do not list yet.
+  const RITE = parsed(
+    'SYNTHETIC Rite',
+    'Enchantment',
+    'Whenever you attack, for each opponent you attacked this turn, create a tapped and attacking 2/1 red Goblin Warrior creature token with haste.',
+    { manaCost: '{2}{R}{W}' },
+  );
+  const build = () =>
+    scenario()
+      .define(RITE)
+      .seat(0)
+      .battlefield(RITE.name, 'Grizzly Bears')
+      .library(...FILLER)
+      .seat(1)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('one opponent attacked makes one token that is tapped and attacking', () => {
+    const g = build();
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).attack('Grizzly Bears');
+    g.passAll();
+    const tokens = Object.values(g.state.objects).filter(
+      (o) => o.zone === 'battlefield' && o.token !== null && o.token !== undefined,
+    );
+    expect(tokens.length).toBe(1);
+    expect(tokens[0]?.tapped).toBe(true);
+    expect(g.state.combat?.attackers.length).toBe(2);
+    g.expect.invariants();
+  });
+});
