@@ -49,6 +49,7 @@ export type { ControlEnd } from './rules/control';
 export { DUNGEONS, roomData } from './rules/dungeon-data';
 export { faceDownLabel } from './rules/face-down';
 export { KEYWORD_COUNTERS } from './rules/keyword-counters';
+export { printedFaceOf } from './rules/layouts';
 export { baseSpecId } from './rules/modes';
 export type { PartyMember, PartySlot } from './rules/party';
 export {

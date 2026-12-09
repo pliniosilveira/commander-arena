@@ -74,7 +74,9 @@ function ownCards(view: GameView): readonly ObjectView[] {
  * only the half the option names matters. A flash keyword is read from the card's keywords for the
  * face that is up (face 0 in a hand) and from the face's own rules text for another face.
  */
-function isInstantSpeed(card: ObjectView, face: number | undefined): boolean {
+function isInstantSpeed(card: ObjectView, face: number | undefined, fused = false): boolean {
+  // CR 702.102b: a fused split spell has the types of both halves, so it is an instant only when both halves are.
+  if (fused) return card.faces?.every((f) => f.types.includes('instant')) === true;
   const printed = face === undefined ? undefined : card.faces?.[face];
   if (printed === undefined)
     return card.types.includes('instant') || card.keywords.includes('flash');
@@ -104,7 +106,7 @@ export function hasRelevantAction(view: GameView, decision: PriorityDecision): b
     if (card === undefined) return false;
     // A card with flash is castable whenever an instant is (CR 702.8a Flash), so holding one is
     // a reason to stop for the same reasons an instant is.
-    return isInstantSpeed(card, option.face);
+    return isInstantSpeed(card, option.face, option.fused === true);
   });
 }
 

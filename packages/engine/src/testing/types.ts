@@ -330,7 +330,7 @@ export interface TryVerbs {
   /** Unlock the half `door` (0 the left half, 1 the right half) of a Room (CR 709.5e). */
   unlock(card: CardRef, door: number): TryResult;
   playLand(card: CardRef, options?: PlayLandOptions): TryResult;
-  cast(card: CardRef, options?: Pick<CastOptions, 'alternative' | 'face'>): TryResult;
+  cast(card: CardRef, options?: Pick<CastOptions, 'alternative' | 'face' | 'fused'>): TryResult;
   tapForMana(card: CardRef, options?: TapOptions): TryResult;
   /** Activate an ability of a card on the battlefield or in hand (CR 602.2); no further steps. */
   activate(card: CardRef, options?: Pick<ActivateOptions, 'ability'>): TryResult;
@@ -401,6 +401,8 @@ export interface CastOptions {
    * Default 0. A card in exile on an Adventure is cast as face 0 (CR 715.3d).
    */
   readonly face?: number;
+  /** Cast both halves of a split card with Fuse from the hand as one spell (CR 702.102a); without `face`. */
+  readonly fused?: true;
   /**
    * Cast with an alternative cost (CR 118.9): `'flashback'` casts the card from the graveyard
    * (CR 702.34a), looked up in the graveyard, not the hand; `'retrace'` (D-667, CR 702.81a) casts it from the graveyard too; `'free'` casts it without paying its mana
@@ -572,6 +574,7 @@ export type ActionSpec =
       readonly cast: CardRef;
       readonly alternative?: CastAlternativeKind;
       readonly face?: number;
+      readonly fused?: true;
       readonly permanentType?: CardType;
     }
   | { readonly activate: CardRef; readonly ability?: number }

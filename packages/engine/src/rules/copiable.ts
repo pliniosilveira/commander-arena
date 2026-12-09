@@ -111,7 +111,7 @@ function printedValues(state: GameState, obj: GameObject): CopiableValues {
   if (card === null) return NOTHING;
   const def = definitionOf(state, card);
   if (hasCombinedFaces(def, obj)) return combinedOf(def);
-  const face = def.faces[obj.face];
+  const face = def.faces[obj.face]; // not fused: hasCombinedFaces has answered for a fused spell above
   if (!face) throw new Error(`Object ${obj.id} has no face ${obj.face}`);
   return valuesOfFace(def, face);
 }

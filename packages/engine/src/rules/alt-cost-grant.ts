@@ -4,6 +4,7 @@
  * kept on the spell (`StackData.evokeGrant`), so that the permanent it becomes still has the evoke sacrifice trigger after the permanent that gave the cost has left the battlefield
  * (`rules/derive-alt.ts`). A spell cast for it is cast as one with a printed evoke cost is (`CastAlternative` `evoke`).
  */
+
 import type { Cost } from '../ast/types';
 import { isPermanentType } from '../characteristics';
 import type { ObjectId, SeatId } from '../ids';
@@ -13,6 +14,7 @@ import { alternativeOf } from './alt-costs';
 import { controllerOf } from './control';
 import { derive } from './derive';
 import { altCostGrantSources } from './derive-statics';
+import { printedFaceOf } from './layouts';
 import { matchesFilter } from './select';
 import { staticConditionHolds } from './static-conditions';
 
@@ -153,7 +155,7 @@ export function evokeGrantData(
   zone: GameObject['zone'] | undefined,
 ): { readonly evokeGrant: { readonly cost: readonly Cost[] } } | Record<never, never> {
   if (spell.card === null) return {};
-  const face = definitionOf(state, spell.card).faces[spell.face] ?? null;
+  const face = printedFaceOf(definitionOf(state, spell.card), spell);
   if (alternativeOf(face, 'evoke') !== null) return {};
   const granted = grantedEvokeOf(state, seat, spell, zone);
   return granted === null ? {} : { evokeGrant: { cost: granted.cost } };
