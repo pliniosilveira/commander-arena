@@ -12,18 +12,31 @@ import { BOUNDARY } from './phrases';
 
 /**
  * `noun.it`: "it" (never "its" or "item"), and, since stage P30, "her" and "him" for a card the text names by a person's
- * pronoun ("you may put her into her owner's library", CR 109.1: the words refer to the same object whatever the pronoun).
+ * pronoun ("you may put her into her owner's library", CR 109.1: the words refer to the same object whatever the pronoun), and "he" and "she" for a creature
+ * the text names so ("Whenever ~ attacks, he connives", Ultron; CR 109.1).
  */
 export const NOUN_IT = defineRule<IrNoun>({
   id: 'noun.it',
   family: 'noun',
-  leading: ['it', 'her', 'him'],
+  leading: ['it', 'her', 'him', 'he', 'she'],
   cites: ['CR 109.1 (Objects)'],
-  examples: ['it', 'It', 'her', 'him'],
-  rejects: ['its', 'item', 'that creature', 'them', 'itself', 'hers', 'himself', 'herd'],
+  examples: ['it', 'It', 'her', 'him', 'he', 'she'],
+  rejects: [
+    'its',
+    'item',
+    'that creature',
+    'them',
+    'itself',
+    'hers',
+    'himself',
+    'herd',
+    "her's",
+    'heal',
+    'shell',
+  ],
   parse: node<RegExpExecArray, IrNoun>(
     'noun.it',
-    pattern(new RegExp(`(?:it|her|him)${BOUNDARY}`, 'iu')),
+    pattern(new RegExp(`(?:it|her|him|he|she)${BOUNDARY}`, 'iu')),
     (m) => ({
       kind: 'noun',
       det: 'anaphor',

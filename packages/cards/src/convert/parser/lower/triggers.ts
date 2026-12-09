@@ -420,6 +420,14 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         ...(t.revealed === undefined ? {} : { revealed: t.revealed }),
       });
     }
+    case 'connives': {
+      // CR 701.50f: "~ connives", "a creature you control connives".
+      const blocked = missingFeatures(['trigger:connives']);
+      if (blocked.length > 0) return failure(t, blocked);
+      const what = whatOf(t, ctx);
+      if (!what.ok) return what;
+      return ok({ kind: 'connives', what: what.value });
+    }
     case 'turnedFaceUp': {
       // CR 701.40b, 708.8: "~ is turned face up", "a permanent you control is turned face up", "you turn a permanent face up" (`by`: the player who turned it).
       const blocked = missingFeatures(['trigger:turnedFaceUp']);
@@ -2909,6 +2917,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:turnedFaceUp',
   'trigger:finalChapterResolves',
   'trigger:explores',
+  'trigger:connives',
   'trigger:blocks',
   'trigger:becomesBlocked',
   'trigger:becomesUnblocked',

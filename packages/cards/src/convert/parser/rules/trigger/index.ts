@@ -41,6 +41,7 @@ import { CAST_WHILE_TRIGGER_RULES } from './cast-while';
 import { CLASH_TRIGGER_RULES } from './clash';
 import { CLASS_TRIGGER_RULES } from './class';
 import { COIN_FLIP_TRIGGER_RULES } from './coin-flip';
+import { CONNIVES_TRIGGER_RULES } from './connives';
 import { CONTROL_TRIGGER_RULES } from './control';
 import { CONTROL_GAIN_TRIGGER_RULES } from './control-gain';
 import { COUNTERS_REMOVED_TRIGGER_RULES } from './counters-removed';
@@ -1941,6 +1942,7 @@ export const TRIGGER_RULES = [
   ...FINAL_CHAPTER_TRIGGER_RULES,
   // CR 701.44a: "a creature you control explores", with the card revealed.
   ...EXPLORES_TRIGGER_RULES,
+  ...CONNIVES_TRIGGER_RULES,
   ...ENCHANTED_MANA_TRIGGER_RULES,
   // Ever-Watching Threshold: "an opponent attacks" with no creatures named.
   ...OPPONENT_ATTACKS_TRIGGER_RULES,

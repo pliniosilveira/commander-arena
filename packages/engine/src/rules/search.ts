@@ -582,6 +582,10 @@ export function runDiscard(
       });
     }
   }
+  // CR 701.50f (Connive): the permanent connives once the draw, the discard and the counter are done, even if some or all of them were impossible; its trigger comes after them.
+  if (instruction.conniver !== undefined) {
+    events.push({ kind: 'connived', seat, object: instruction.conniver });
+  }
   // CR 701.9, 608.2c (Eumidian Wastewaker): "for each land card put into a graveyard this way", read in the graveyard.
   const landsToGraveyard = landCardsToGraveyard(next, events);
   // D-135: "if you do" counts the cards actually discarded (an empty hand discards nothing).

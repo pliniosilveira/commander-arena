@@ -673,6 +673,7 @@ export const EFFECT_ADD_COUNTERS_OTHER_AND_SELF = defineRule<Clauses>({
   examples: [
     'put a +1/+1 counter on target creature you control and a plan counter on ~',
     'put a +1/+1 counter on up to one target creature and a charge counter on ~',
+    'put a +1/+1 counter on that creature and a plan counter on ~',
   ],
   rejects: [
     'put a +1/+1 counter on target creature you control and a plan counter on',
@@ -698,7 +699,11 @@ export const EFFECT_ADD_COUNTERS_OTHER_AND_SELF = defineRule<Clauses>({
       literal('put a '),
       item,
       literal(' counter on '),
-      family<IrNoun>('noun', { only: ['noun.target-permanent', 'noun.up-to-one-permanent'] }),
+      choice(
+        family<IrNoun>('noun', { only: ['noun.target-permanent', 'noun.up-to-one-permanent'] }),
+        // Glorious Purpose (CR 701.50f, 608.2c): "that creature", the permanent the trigger is about, bound like "it".
+        THAT_CREATURE,
+      ),
       literal(' and a '),
       item,
       literal(' counter on '),
