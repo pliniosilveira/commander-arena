@@ -686,6 +686,19 @@ export function checkDragonsEffect(
           `a symbol of mana paid any number of times, not ${JSON.stringify(e.symbol)}`,
         );
       }
+      if (
+        e.plus !== undefined &&
+        (!Array.isArray(e.plus) ||
+          e.plus.length === 0 ||
+          e.symbol !== '1' ||
+          !e.plus.every((s) => typeof s === 'string' && /^(?:\d+|[WUBRGC])$/.test(s)))
+      ) {
+        issue(
+          out,
+          `${path}.plus`,
+          'the mana paid once besides X is numbers and colors, and goes with a generic {1} symbol',
+        );
+      }
       if (e.paid !== undefined) {
         issue(out, `${path}.paid`, "paid is the engine's own and is never written in a card");
       }

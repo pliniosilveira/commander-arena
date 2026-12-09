@@ -571,6 +571,11 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       if (what === null) return null;
       return `Whenever the final chapter ability of ${what} resolves`;
     }
+    case 'fights': {
+      // CR 701.14: "Whenever a creature you control fights".
+      const what = subjectPhrase(trigger.what, ctx);
+      return what === null ? null : `Whenever ${what} fights`;
+    }
     case 'explores': {
       // CR 701.44a: "Whenever a creature you control explores a land card".
       const what = subjectPhrase(trigger.what, ctx);

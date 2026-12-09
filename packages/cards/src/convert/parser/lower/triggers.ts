@@ -408,6 +408,14 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       if (!what.ok) return what;
       return ok({ kind: 'finalChapterResolves', what: what.value });
     }
+    case 'fights': {
+      // CR 701.14a: "a creature you control fights": the creature that fought is what "it" of the effect names.
+      const blocked = missingFeatures(['trigger:fights']);
+      if (blocked.length > 0) return failure(t, blocked);
+      const what = whatOf(t, ctx);
+      if (!what.ok) return what;
+      return ok({ kind: 'fights', what: what.value });
+    }
     case 'explores': {
       // CR 701.44a: "~ explores", "a creature you control explores a land card" (`revealed`: the card revealed).
       const blocked = missingFeatures(['trigger:explores']);
@@ -2408,7 +2416,7 @@ function lowerTriggeredAbility(
   // "You may pay {4}. If you do, untap ~." (stage P21): the offer and what it buys are the engine's
   // `mayPay`, which asks its own question, so neither sentence is the ability's "you may".
   const offerSentence = (s: Sentence) =>
-    s.clauses.some((c) => c.verb === 'pay' || c.verb === 'payXAtMost');
+    s.clauses.some((c) => c.verb === 'pay' || c.verb === 'payXAtMost' || c.verb === 'payXPlus');
   // Death Toll deck, group D: "you may destroy another target creature. If a creature is destroyed this way, ..." is the same offer, and its sentence reads what the destroy did.
   const boughtSentence = (s: Sentence) =>
     s.condition?.test.kind === 'didPrevious' ||
@@ -2907,6 +2915,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:becomesMonstrous',
   'trigger:transforms',
   'trigger:turnedFaceUp',
+  'trigger:fights',
   'trigger:finalChapterResolves',
   'trigger:explores',
   'trigger:blocks',

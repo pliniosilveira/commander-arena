@@ -1445,6 +1445,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Narci, Fable Singer (issue 131).
   'trigger.final-chapter-resolves': whenever,
   'trigger.explores': whenever,
+  'trigger.fights': whenever,
   'amount.cards-in-hand-of-that-player': permanent(
     (e) => `At the beginning of each end step, ~ deals damage to each opponent ${e}.`,
   ),

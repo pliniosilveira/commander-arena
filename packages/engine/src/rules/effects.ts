@@ -3054,6 +3054,26 @@ function runEffect(
           ],
         });
       }
+      // CR 603.7c, 122.6 (Foe-Razer Regent): "put two +1/+1 counters on it at the beginning of the next end step", about the permanent the trigger is about, bound as it is now
+      // (once it has left the battlefield it is a new object and nothing happens, CR 400.7).
+      if (effect.effect.kind === 'addCounters' && effect.effect.objects.kind === 'triggerSubject') {
+        const ids = resolveObjects(state, effect.effect.objects, ctx, targets).filter(
+          (id) => state.objects[id]?.zone === 'battlefield',
+        );
+        if (ids.length === 0) return done(state);
+        const ability: TriggeredAbility = {
+          kind: 'triggered',
+          trigger,
+          effect: { ...effect.effect, objects: { kind: 'boundObjects', ids } },
+        };
+        return done({
+          ...state,
+          delayedTriggers: [
+            ...state.delayedTriggers,
+            { source: res.source, controller: res.controller, ability },
+          ],
+        });
+      }
       // CR 603.7, 603.7c, 701.27a, 701.27f (Archangel Avacyn): "transform ~ at the beginning of the next upkeep": a delayed ability of the controller about the permanent with the ability, bound
       // as it is now (once it has left the battlefield it is a new object and nothing happens, CR 400.7). Each such ability transforms it only if it has not transformed since the ability was
       // put on the stack (`runTransform`, CR 701.27f), so several of them in one upkeep turn it over once.

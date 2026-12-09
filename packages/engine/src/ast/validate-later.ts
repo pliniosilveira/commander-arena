@@ -152,6 +152,27 @@ export function checkDelayedTrigger(
     }
     return;
   }
+  // Foe-Razer Regent (CR 603.7c, 122.6): "Whenever a creature you control fights, put two +1/+1 counters on it at the beginning of the next end step": counters of a fixed number on the
+  // permanent the trigger is about (`triggerSubject`), bound as the ability is created (the trigger's own scope checks that the subject exists).
+  if (kind === 'addCounters') {
+    const add = inner as Extract<Effect, { kind: 'addCounters' }>;
+    if (
+      kindOf(add.objects) !== 'triggerSubject' ||
+      typeof add.counter !== 'string' ||
+      add.counter === '' ||
+      !isCount(add.count) ||
+      add.counterOfTrigger !== undefined ||
+      add.perController !== undefined ||
+      add.perObject !== undefined
+    ) {
+      issue(
+        out,
+        `${path}.effect`,
+        'a delayed counter effect puts a fixed number of counters on the permanent the trigger is about (triggerSubject)',
+      );
+    }
+    return;
+  }
   // Archangel Avacyn (CR 603.7c, 701.27a): "transform ~ at the beginning of the next upkeep", about the permanent that has the ability.
   if (kind === 'transform') {
     if (kindOf((inner as Extract<Effect, { kind: 'transform' }>).objects) !== 'this') {

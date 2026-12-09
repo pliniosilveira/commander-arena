@@ -1116,6 +1116,60 @@ function lowerPayXAtMost(
 }
 
 /**
+ * "You may pay {X}{R}. If you do, it deals X damage to any target." (Flameblast Dragon, CR 107.3f, 118.1, 608.2c): the offer and the sentence after it are one engine `payAnyAmount` of a
+ * generic {1} paid X times with the fixed mana of the cost (`plus`) paid once, and an "If you do" (`ifPaid`): the controller chooses X as the ability resolves, pays it, and when they paid
+ * at least one the instruction after runs at once with X the number paid. The targets of that instruction are the ability's own, chosen when it went on the stack. The offer is one clause
+ * that "you may" made optional; the sentence after it is "If you do," and the last of the body. Null when the sentence is not such an offer; one that does not fit is refused.
+ */
+function lowerPayXPlus(
+  sentence: IrSentence,
+  sentences: readonly IrSentence[],
+  i: number,
+  ctx: LowerContext,
+): LowerResult<Effects> | null {
+  const [clause, ...more] = sentence.clauses;
+  if (clause?.verb !== 'payXPlus') return null;
+  const next = sentences[i + 1];
+  const mana = clause.args.mana;
+  if (
+    more.length > 0 ||
+    !clause.optional ||
+    clause.condition !== undefined ||
+    clause.duration !== undefined ||
+    sentence.condition !== undefined ||
+    sentence.where !== undefined ||
+    sentence.reflexive === true ||
+    mana?.kind !== 'manaSpec' ||
+    mana.what.kind !== 'symbols' ||
+    next?.condition?.test.kind !== 'didPrevious' ||
+    next.instead === true ||
+    next.where !== undefined ||
+    next.reflexive === true ||
+    next.clauses.some((c) => c.optional) ||
+    i + 2 < sentences.length
+  ) {
+    return refuse(sentence);
+  }
+  const blocked = missingFeatures(['effect:payAnyAmount', 'amount:x']);
+  if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+  // The X of the follow-up is the number paid, which this effect defines: the text of the ability has no X of its own to announce (CR 107.3f).
+  const usedX = ctx.usesX;
+  ctx.usesX = false;
+  const after = lowerClauses(next.clauses, ctx);
+  const readX = ctx.usesX;
+  ctx.usesX = usedX;
+  if (!after.ok) return after;
+  if (!readX) return refuse(next);
+  const effect: Effect = {
+    kind: 'payAnyAmount',
+    symbol: '1',
+    plus: [...mana.what.symbols],
+    ifPaid: oneEffect(after.value),
+  };
+  return { ok: true, value: [effect], rule: clause.rule };
+}
+
+/**
  * "You may pay one or more {E}. If you do, create an X/X ... where X is the amount of {E} paid this way." and "... When you do, ~ deals that much damage to each other creature."
  * (issue 105, CR 107.14, 118.3, 603.12, 608.2c): the offer and the sentence after it are one engine `payAnyAmount` of the energy symbol. The player chooses how many counters to pay,
  * from none to as many as they have, and when they paid at least one the next sentence runs at once with X (and "that many") the number paid ("If you do"), or goes on the stack
@@ -1351,7 +1405,8 @@ function lowerThoseGroup(
     sentence.clauses.length === 0 ||
     sentence.clauses.length > 2 ||
     sentence.clauses.some(
-      (c) => c.optional || (c.verb !== 'untapThose' && c.verb !== 'pumpThose'),
+      (c) =>
+        c.optional || (c.verb !== 'untapThose' && c.verb !== 'pumpThose' && c.verb !== 'tapThose'),
     ) ||
     sentence.where !== undefined ||
     sentence.instead === true ||
@@ -1365,13 +1420,16 @@ function lowerThoseGroup(
     (e.kind === 'modifyPt' || e.kind === 'grantKeyword' || e.kind === 'untap') &&
     e.objects.kind === 'each'
       ? e.objects
-      : e.kind === 'gainControl' && e.objects.kind === 'target'
-        ? e.objects
-        : // Call for Aid (CR 611.2c, 400.7j): the permanents a group `gainControl` took are "those creatures": the engine's `moved`, as the filter of the group (the creatures the other player
-          // controls) no longer names them once they are controlled by you.
-          e.kind === 'gainControl' && e.objects.kind === 'each'
-          ? ({ kind: 'moved' } as const)
-          : null,
+      : // Thundermaw Hellkite (CR 608.2c): "deals 1 damage to each creature with flying your opponents control. Tap those creatures.": the group the damage named.
+        e.kind === 'dealDamage' && e.to.kind === 'each'
+        ? e.to
+        : e.kind === 'gainControl' && e.objects.kind === 'target'
+          ? e.objects
+          : // Call for Aid (CR 611.2c, 400.7j): the permanents a group `gainControl` took are "those creatures": the engine's `moved`, as the filter of the group (the creatures the other player
+            // controls) no longer names them once they are controlled by you.
+            e.kind === 'gainControl' && e.objects.kind === 'each'
+            ? ({ kind: 'moved' } as const)
+            : null,
   );
   // Champions from Beyond (CR 508.1): with no instruction before it, "those creatures" of an attack batch trigger are the creatures the attack declared.
   if (before === undefined && ctx.attackBatchThose) {
@@ -1388,6 +1446,12 @@ function lowerThoseGroup(
   }
   const effects: Effect[] = [];
   for (const clause of sentence.clauses) {
+    if (clause.verb === 'tapThose') {
+      const blocked = missingFeatures(['effect:tap']);
+      if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+      effects.push({ kind: 'tap', objects: first });
+      continue;
+    }
     if (clause.verb === 'untapThose') {
       const blocked = missingFeatures(['effect:untap']);
       if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
@@ -1424,6 +1488,39 @@ function lowerThoseGroup(
     ok: true,
     value: [{ kind: 'conditional', condition: condition.value, effect: oneEffect(effects) }],
     rule,
+  };
+}
+
+/**
+ * "Put two +1/+1 counters on it at the beginning of the next end step." (Foe-Razer Regent, CR 603.7, 603.7c, 122.6): the counters instruction the clause reads, as the engine's
+ * `delayedTrigger` at the end step. Only counters on the permanent the trigger is about ("it", `triggerSubject`), which the engine binds as the ability is created; any other object is
+ * refused, never guessed.
+ */
+function lowerCountersAtEndStep(sentence: IrSentence, ctx: LowerContext): LowerResult<Effects> {
+  const [clause, ...more] = sentence.clauses;
+  if (
+    clause === undefined ||
+    more.length > 0 ||
+    clause.optional ||
+    sentence.condition !== undefined ||
+    sentence.where !== undefined ||
+    sentence.reflexive === true ||
+    sentence.delayed !== undefined
+  ) {
+    return refuse(sentence);
+  }
+  const blocked = missingFeatures(['effect:delayedTrigger', 'effect:addCounters']);
+  if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+  const lowered = lowerClauses([{ ...clause, verb: 'addCounters' }], ctx);
+  if (!lowered.ok) return lowered;
+  const [only, ...rest] = lowered.value;
+  if (only?.kind !== 'addCounters' || rest.length > 0 || only.objects.kind !== 'triggerSubject') {
+    return refuse(sentence);
+  }
+  return {
+    ok: true,
+    value: [{ kind: 'delayedTrigger', at: { step: 'endStep', whose: 'each' }, effect: only }],
+    rule: clause.rule,
   };
 }
 
@@ -4326,6 +4423,12 @@ function lowerStep(
     steps.push({ effects: payX.value, replaceable: false });
     return { last: i + 1 };
   }
+  const payPlus = lowerPayXPlus(sentence, sentences, i, ctx);
+  if (payPlus !== null) {
+    if (!payPlus.ok) return stop(payPlus);
+    steps.push({ effects: payPlus.value, replaceable: false });
+    return { last: i + 1 };
+  }
   const payAny = lowerPayAnyAmount(sentence, sentences, i, ctx);
   if (payAny !== null) {
     if (!payAny.ok) return stop(payAny);
@@ -4507,10 +4610,17 @@ function lowerStep(
     return { last: conditionalExile.last ?? i + 1 };
   }
   // "creatures you control get +1/+1 until end of turn. Untap those creatures." (stage P64, D-217, CR 611.2c): the group the instruction before it named.
-  if (first.verb === 'untapThose' || first.verb === 'pumpThose') {
+  if (first.verb === 'untapThose' || first.verb === 'pumpThose' || first.verb === 'tapThose') {
     const untapped = lowerThoseGroup(sentence, steps[steps.length - 1], ctx);
     if (!untapped.ok) return stop(untapped);
     steps.push({ effects: untapped.value, replaceable: false });
+    return { last: i };
+  }
+  // "Whenever a creature you control fights, put two +1/+1 counters on it at the beginning of the next end step." (Foe-Razer Regent, CR 603.7, 603.7c, 122.6).
+  if (first.verb === 'addCountersAtEndStep') {
+    const delayed = lowerCountersAtEndStep(sentence, ctx);
+    if (!delayed.ok) return stop(delayed);
+    steps.push({ effects: delayed.value, replaceable: false });
     return { last: i };
   }
   // "Goad all creatures your opponents control. Until your next turn, those creatures can't block." (Riders of Rohan deck, group B, CR 611.2c): the group the goad before it named.

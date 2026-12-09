@@ -4428,6 +4428,11 @@ export type Effect =
        * the cost (numbers and colors, no X or hybrid), paid as many times as the controller chooses, from none to as many times as they could pay now.
        */
       readonly cost?: readonly string[];
+      /**
+       * "You may pay {X}{R}. If you do, ..." (Flameblast Dragon, CR 107.3f, 118.1): mana paid once, on top of the X generic mana (the number of times `symbol` is paid). Numbers and colors, no X.
+       * The most X is what the controller could pay after it.
+       */
+      readonly plus?: readonly string[];
       readonly atMost?: Amount;
       readonly reflexive?: {
         readonly targets?: readonly TargetSpec[];
@@ -8318,6 +8323,12 @@ export type Trigger =
    * the Saga, read as it is on the battlefield then, and is what `triggerSubject` names ("that Saga's mana value"); a Saga that has left the battlefield triggers nothing.
    */
   | { readonly kind: 'finalChapterResolves'; readonly what: TriggerSubject }
+  /**
+   * "Whenever a creature you control fights" (CR 701.14, 603.2; Foe-Razer Regent): a creature fought (the event `fought`), once for each creature of the two that matches `what`, so two
+   * creatures you control that fight each other trigger it twice. It triggers also when a fighter has left the battlefield by the time the trigger is checked (it is read as it was).
+   * `triggerSubject` is the creature that fought; "it" in the effect names it.
+   */
+  | { readonly kind: 'fights'; readonly what: TriggerSubject }
   /**
    * "Whenever a creature you control explores", "... explores a land card", "... explores a nonland card" (CR 701.44a, 603.2): a permanent explored (the event `explored`), once for
    * each time it explores. It triggers also when the permanent has left the battlefield before the effect told it to explore (it is read as it was). `revealed`: only when the card
