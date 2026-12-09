@@ -561,6 +561,8 @@ describe('supported feature gate', () => {
       // Avalanche of Sector 7: "an opponent activates an ability of an artifact they control".
       'activatesAbilityOfSource',
       'activatesAbilitySacrificed',
+      // Verrak, Warped Sengir: "if life was paid to activate it" (CR 602.2).
+      'activatesAbilityLifePaid',
       // Flourishing Defenses: "Whenever a -1/-1 counter is put on a creature".
       'countersAddedEach',
       'countersAddedByOpponent',
