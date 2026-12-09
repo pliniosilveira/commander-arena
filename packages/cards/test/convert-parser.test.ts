@@ -1638,6 +1638,7 @@ describe('unmatched abilities', () => {
       'effect.return-destroyed-card',
       'effect.return-destroyed-cards-up-to',
       'effect.return-each-destroyed-card',
+      'effect.look-put-lands-proliferate',
       'effect.become-solved',
       'effect.it-is-an-enchantment',
       'effect.it-is-creature-types',
