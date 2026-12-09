@@ -1,0 +1,3379 @@
+{
+  "id": "avengers-assemble-marvel-super-heroes",
+  "name": "Avengers Assemble",
+  "blurb": "A Commander precon led by Captain America, Team Leader.",
+  "source": "oracle_cards-2026-11-24T22-02-02-009-00-00.jsonl.gz",
+  "decklist": "Commander\n1x Captain America, Team Leader\n\nMainboard\n1x Ant-Man, Elusive Avenger\n1x Arcane Denial\n1x Arcane Signet\n1x Austere Command\n1x Avenge\n1x Avengers Quinjet\n1x Avengers Tower\n1x Bastion Protector\n1x Black Widow, Agile Avenger\n1x Captain America, Living Legend\n1x Captain Mar-Vell, Space-Born\n1x Captain Marvel, Apex Avenger\n1x Clifftop Retreat\n1x Coastal Peak\n1x Command Tower\n1x Destroy Evil\n1x Director Nick Fury\n1x Dismantling Wave\n1x Door of Destinies\n1x Exotic Orchard\n1x Falcon and Redwing\n1x Fellwar Stone\n1x Firebird, Blazing Ranger\n1x Folk Hero\n1x Frostboil Snarl\n1x Furycalm Snarl\n1x Gift of Immortality\n1x Glacial Fortress\n1x Glittering Massif\n1x Hawkeye, Avenging Archer\n1x Herald's Horn\n1x Hercules, Olympian Hero\n1x Hero's Blade\n1x Heroic Return\n1x Heroic Sacrifice\n1x Hulkbuster Armor\n1x Iron Man, Armored Avenger\n1x Irrigated Farmland\n1x Jarvis, Earth's Mightiest Butler\n1x Jocasta, Automaton Avenger\n1x Kindred Discovery\n1x Love on the Battlefield\n1x Make Your Move\n1x Metallic Mimic\n1x Methods of the Mighty\n1x Mystic Monastery\n1x Path of Ancestry\n1x Patriot, Shield Wielder\n1x Photon, Mighty Marvel\n1x Plaza of Heroes\n1x Port Town\n1x Prairie Stream\n1x Professor Hulk\n1x Quicksilver, Speedster\n1x Radiant Summit\n1x Raise the Palisade\n1x Reconnaissance Mission\n1x Relic of Legends\n1x Rescue, Pepper Potts\n1x Rip Apart\n1x Scarlet Witch, Chaotic Avenger\n1x Scavenger Grounds\n1x Scorched Geyser\n1x Secluded Courtyard\n1x Shang-Chi and the Ten Rings\n1x She-Hulk, Wallbreaker\n1x Sol Ring\n1x Spectator Seating\n1x Speed, Young Avenger\n1x Sulfur Falls\n1x Swords to Plowshares\n1x Talisman of Conviction\n1x Talisman of Creativity\n1x Talisman of Progress\n1x The Wasp, Winsome Avenger\n1x Thor, Asgard's Avenger\n1x Thought Vessel\n1x Tome of Legends\n1x Unclaimed Territory\n1x Vision, Synthezoid Avenger\n1x War Machine, Avenging Arsenal\n1x West Coast Expansion\n1x Winter Soldier, Reborn Avenger\n5x Island\n5x Mountain\n6x Plains\n",
+  "set": "Marvel Super Heroes Commander",
+  "year": 2026,
+  "cards": [
+    {
+      "oracleId": "f334087a-deda-4e9e-ab58-68f7e226d7ce",
+      "scryfallId": "18e2b0a4-0ed3-48e6-8334-198a19e54bff",
+      "name": "Ant-Man, Elusive Avenger",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Ant-Man, Elusive Avenger",
+          "manaCost": "{1}{U}{R}",
+          "typeLine": "Legendary Creature — Human Rogue Hero",
+          "oracleText": "Ant-Man can't be blocked by creatures with greater power.\nWhenever Ant-Man deals combat damage to a player, create that many Treasure tokens.",
+          "power": "1",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "R",
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/8/18e2b0a4-0ed3-48e6-8334-198a19e54bff.jpg?1783903274",
+            "large": "https://cards.scryfall.io/large/front/1/8/18e2b0a4-0ed3-48e6-8334-198a19e54bff.jpg?1783903274",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/8/18e2b0a4-0ed3-48e6-8334-198a19e54bff.jpg?1783903274"
+          },
+          "artist": "Steve Morris"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "R",
+        "U"
+      ],
+      "keywords": [
+        "Treasure"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 11854,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Treasure",
+          "component": "token"
+        },
+        {
+          "name": "Ant-Man, Elusive Avenger",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "ab1cc360-b9de-48d9-9983-4dfe4a7d2a37",
+      "scryfallId": "5eb843ef-b223-40d0-a461-54b16d188d0e",
+      "name": "Arcane Denial",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Arcane Denial",
+          "manaCost": "{1}{U}",
+          "typeLine": "Instant",
+          "oracleText": "Counter target spell. Its controller may draw up to two cards at the beginning of the next turn's upkeep.\nYou draw a card at the beginning of the next turn's upkeep.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/5/e/5eb843ef-b223-40d0-a461-54b16d188d0e.jpg?1783903242",
+            "large": "https://cards.scryfall.io/large/front/5/e/5eb843ef-b223-40d0-a461-54b16d188d0e.jpg?1783903242",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/5/e/5eb843ef-b223-40d0-a461-54b16d188d0e.jpg?1783903242"
+          },
+          "artist": "Bastien L. Deharme"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 52,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "0bc7f093-bef0-4f1a-852c-4b75ebf54838",
+      "scryfallId": "795df2ee-fbfc-4961-852c-e3ec50cc52da",
+      "name": "Arcane Signet",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Arcane Signet",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "oracleText": "{T}: Add one mana of any color in your commander's color identity.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/7/9/795df2ee-fbfc-4961-852c-e3ec50cc52da.jpg?1793021117",
+            "large": "https://cards.scryfall.io/large/front/7/9/795df2ee-fbfc-4961-852c-e3ec50cc52da.jpg?1793021117",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/7/9/795df2ee-fbfc-4961-852c-e3ec50cc52da.jpg?1793021117"
+          },
+          "artist": "Tomáš Honz"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 3,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "09cc8709-fe10-472a-b05c-e89f3523018d",
+      "scryfallId": "2b0b3a09-6964-4615-bfc5-4835d07cf6f8",
+      "name": "Austere Command",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Austere Command",
+          "manaCost": "{4}{W}{W}",
+          "typeLine": "Sorcery",
+          "oracleText": "Choose two —\n• Destroy all artifacts.\n• Destroy all enchantments.\n• Destroy all creatures with mana value 3 or less.\n• Destroy all creatures with mana value 4 or greater.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/2/b/2b0b3a09-6964-4615-bfc5-4835d07cf6f8.jpg?1793281318",
+            "large": "https://cards.scryfall.io/large/front/2/b/2b0b3a09-6964-4615-bfc5-4835d07cf6f8.jpg?1793281318",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/2/b/2b0b3a09-6964-4615-bfc5-4835d07cf6f8.jpg?1793281318"
+          },
+          "artist": "Cliff Nielsen"
+        }
+      ],
+      "cmc": 6,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 171,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "65a64759-3a93-4542-84fc-3af5ccb741f4",
+      "scryfallId": "8b385779-bc6b-4f67-8724-d8ae136d1436",
+      "name": "Avenge",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Avenge",
+          "manaCost": "{4}{W}{W}",
+          "typeLine": "Sorcery",
+          "oracleText": "This spell costs {2} less to cast if a player attacked you during their last turn.\nDestroy all creatures. You gain 1 life for each creature destroyed this way.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/b/8b385779-bc6b-4f67-8724-d8ae136d1436.jpg?1783903299",
+            "large": "https://cards.scryfall.io/large/front/8/b/8b385779-bc6b-4f67-8724-d8ae136d1436.jpg?1783903299",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/b/8b385779-bc6b-4f67-8724-d8ae136d1436.jpg?1783903299"
+          },
+          "artist": "Alex Horley-Orlandelli"
+        }
+      ],
+      "cmc": 6,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 14492,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "905e4bd1-f5f2-4691-b13f-ce2628d26a38",
+      "scryfallId": "c090d4b3-b108-4596-9d6d-738eb5e2249c",
+      "name": "Avengers Quinjet",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Avengers Quinjet",
+          "manaCost": "{5}",
+          "typeLine": "Artifact — Vehicle",
+          "oracleText": "Flying\nWhenever this Vehicle enters or attacks, choose one —\n• You may put a Hero creature card from your hand onto the battlefield.\n• Return target Hero creature card from your graveyard to your hand.\nCrew 3",
+          "power": "4",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/c/0/c090d4b3-b108-4596-9d6d-738eb5e2249c.jpg?1783903263",
+            "large": "https://cards.scryfall.io/large/front/c/0/c090d4b3-b108-4596-9d6d-738eb5e2249c.jpg?1783903263",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/c/0/c090d4b3-b108-4596-9d6d-738eb5e2249c.jpg?1783903263"
+          },
+          "artist": "Maxim Ruabtsev"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [],
+      "keywords": [
+        "Flying",
+        "Crew"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 13452,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "c5fc8e7c-a87e-4586-a13c-d30e0a3aafbf",
+      "scryfallId": "88f0d9c9-8a1f-4b5a-b6f9-821ddd658d27",
+      "name": "Avengers Tower",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Avengers Tower",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast a Hero spell or to activate an ability of a Hero source.\n{4}, {T}: Look at the top three cards of your library. You may reveal a Hero card from among them and put it into your hand. Put the rest on the bottom of your library in any order.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/8/88f0d9c9-8a1f-4b5a-b6f9-821ddd658d27.jpg?1783902887",
+            "large": "https://cards.scryfall.io/large/front/8/8/88f0d9c9-8a1f-4b5a-b6f9-821ddd658d27.jpg?1783902887",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/8/88f0d9c9-8a1f-4b5a-b6f9-821ddd658d27.jpg?1783902887"
+          },
+          "artist": "Arthur Yuan"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "C",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 6548,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "858f53ef-3fec-4aa0-867d-b7f040614b3c",
+      "scryfallId": "1582488a-ad15-487e-9271-6d9330b46fb4",
+      "name": "Bastion Protector",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Bastion Protector",
+          "manaCost": "{2}{W}",
+          "typeLine": "Creature — Human Soldier",
+          "oracleText": "Commander creatures you control get +2/+2 and have indestructible.",
+          "power": "3",
+          "toughness": "3",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/5/1582488a-ad15-487e-9271-6d9330b46fb4.jpg?1783903254",
+            "large": "https://cards.scryfall.io/large/front/1/5/1582488a-ad15-487e-9271-6d9330b46fb4.jpg?1783903254",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/5/1582488a-ad15-487e-9271-6d9330b46fb4.jpg?1783903254"
+          },
+          "artist": "Uzuri"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 934,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "df7abfb0-21df-4359-be81-0f3c09e1425e",
+      "scryfallId": "8c2bf77c-9acf-4e2c-9cad-e74546f26070",
+      "name": "Black Widow, Agile Avenger",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Black Widow, Agile Avenger",
+          "manaCost": "{1}{R}{W}",
+          "typeLine": "Legendary Creature — Human Spy Hero",
+          "oracleText": "Menace\nWhenever an opponent draws their second card each turn, put a +1/+1 counter on Black Widow and you draw a card.",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "R",
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/c/8c2bf77c-9acf-4e2c-9cad-e74546f26070.jpg?1783903270",
+            "large": "https://cards.scryfall.io/large/front/8/c/8c2bf77c-9acf-4e2c-9cad-e74546f26070.jpg?1783903270",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/c/8c2bf77c-9acf-4e2c-9cad-e74546f26070.jpg?1783903270"
+          },
+          "artist": "Junggeun Yoon"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "R",
+        "W"
+      ],
+      "keywords": [
+        "Menace"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 7221,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "67aa946d-e694-494e-ba0c-44880d5bc03e",
+      "scryfallId": "6516f292-469d-4092-b099-97c698f373cd",
+      "name": "Captain America, Living Legend",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Captain America, Living Legend",
+          "manaCost": "{1}{W}{U}",
+          "typeLine": "Legendary Creature — Human Soldier Hero",
+          "oracleText": "Vigilance\nWhenever a creature you control becomes tapped during your turn, if it's the first time that creature has become tapped this turn, untap it.",
+          "power": "3",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U",
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/6/5/6516f292-469d-4092-b099-97c698f373cd.jpg?1783902903",
+            "large": "https://cards.scryfall.io/large/front/6/5/6516f292-469d-4092-b099-97c698f373cd.jpg?1783902903",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/6/5/6516f292-469d-4092-b099-97c698f373cd.jpg?1783902903"
+          },
+          "artist": "Smirtouille"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "U",
+        "W"
+      ],
+      "keywords": [
+        "Vigilance"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 6201,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "916cf34a-fd2c-47fe-bebb-f7b52b3dabed",
+      "scryfallId": "ff25a4f5-c1de-464b-8153-7678bca847a8",
+      "name": "Captain America, Team Leader",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Captain America, Team Leader",
+          "manaCost": "{R}{W}{U}",
+          "typeLine": "Legendary Creature — Human Soldier Hero",
+          "oracleText": "Whenever another Hero you control enters, it gains vigilance and haste until end of turn. Put a +1/+1 counter on that Hero and a +1/+1 counter on Captain America.",
+          "power": "3",
+          "toughness": "3",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "R",
+            "U",
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/f/ff25a4f5-c1de-464b-8153-7678bca847a8.jpg?1791202003",
+            "large": "https://cards.scryfall.io/large/front/f/f/ff25a4f5-c1de-464b-8153-7678bca847a8.jpg?1791202003",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/f/ff25a4f5-c1de-464b-8153-7678bca847a8.jpg?1791202003"
+          },
+          "artist": "Gal Or"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "R",
+        "U",
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 10990,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "b74c072d-77ac-460d-9d9c-75b25874f58b",
+      "scryfallId": "27924c2f-756c-42af-9830-18a5a2735137",
+      "name": "Captain Mar-Vell, Space-Born",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Captain Mar-Vell, Space-Born",
+          "manaCost": "{4}{W}",
+          "typeLine": "Legendary Creature — Kree Soldier Hero",
+          "oracleText": "Flying, vigilance\nCosmic Awareness — As long as an opponent has cast a spell this turn, you may cast spells as though they had flash.",
+          "power": "4",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/2/7/27924c2f-756c-42af-9830-18a5a2735137.jpg?1783902977",
+            "large": "https://cards.scryfall.io/large/front/2/7/27924c2f-756c-42af-9830-18a5a2735137.jpg?1783902977",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/2/7/27924c2f-756c-42af-9830-18a5a2735137.jpg?1783902977"
+          },
+          "artist": "Gintas Galvanauskas"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [
+        "Flying",
+        "Vigilance",
+        "Cosmic Awareness"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 15279,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "6d86d783-7116-4426-8c0f-718c2d904887",
+      "scryfallId": "516e14ce-9cc8-4be3-aacb-ba801f26a6bc",
+      "name": "Captain Marvel, Apex Avenger",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Captain Marvel, Apex Avenger",
+          "manaCost": "{5}{R}{W}",
+          "typeLine": "Legendary Creature — Human Kree Hero",
+          "oracleText": "Flying, double strike, indestructible\nWhenever you put one or more counters on another creature, if it's not a Kree, you may put the same number and kind of counters on Captain Marvel.",
+          "power": "4",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "R",
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/5/1/516e14ce-9cc8-4be3-aacb-ba801f26a6bc.jpg?1783903271",
+            "large": "https://cards.scryfall.io/large/front/5/1/516e14ce-9cc8-4be3-aacb-ba801f26a6bc.jpg?1783903271",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/5/1/516e14ce-9cc8-4be3-aacb-ba801f26a6bc.jpg?1783903271"
+          },
+          "artist": "Julie Bell"
+        }
+      ],
+      "cmc": 7,
+      "colorIdentity": [
+        "R",
+        "W"
+      ],
+      "keywords": [
+        "Flying",
+        "Indestructible",
+        "Double strike"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 12569,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "d7faa3c8-46cf-46b2-bfa4-89000307cf18",
+      "scryfallId": "f70e40ea-2cec-4896-bc22-3281aadcffe3",
+      "name": "Clifftop Retreat",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Clifftop Retreat",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped unless you control a Mountain or a Plains.\n{T}: Add {R} or {W}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/7/f70e40ea-2cec-4896-bc22-3281aadcffe3.jpg?1793111978",
+            "large": "https://cards.scryfall.io/large/front/f/7/f70e40ea-2cec-4896-bc22-3281aadcffe3.jpg?1793111978",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/7/f70e40ea-2cec-4896-bc22-3281aadcffe3.jpg?1793111978"
+          },
+          "artist": "David Frasheski"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "R",
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "R",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 77,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "0e25faa2-efb0-4ca5-b280-18c38faa860c",
+      "scryfallId": "e8ef0a11-baa9-4e3b-bdc2-8aff249828cd",
+      "name": "Coastal Peak",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Coastal Peak",
+          "manaCost": "",
+          "typeLine": "Land — Island Mountain",
+          "oracleText": "({T}: Add {U} or {R}.)\nThis land enters tapped.\nCycling {2} ({2}, Discard this card: Draw a card.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/e/8/e8ef0a11-baa9-4e3b-bdc2-8aff249828cd.jpg?1793111984",
+            "large": "https://cards.scryfall.io/large/front/e/8/e8ef0a11-baa9-4e3b-bdc2-8aff249828cd.jpg?1793111984",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/e/8/e8ef0a11-baa9-4e3b-bdc2-8aff249828cd.jpg?1793111984"
+          },
+          "artist": "Randy Gallegos"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "R",
+        "U"
+      ],
+      "keywords": [
+        "Cycling"
+      ],
+      "producedMana": [
+        "R",
+        "U"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 4412,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "0895c9b7-ae7d-4bb3-af17-3b75deb50a25",
+      "scryfallId": "a73297d2-580c-4174-a427-265f6916d09f",
+      "name": "Command Tower",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Command Tower",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "{T}: Add one mana of any color in your commander's color identity.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/7/a73297d2-580c-4174-a427-265f6916d09f.jpg?1793021256",
+            "large": "https://cards.scryfall.io/large/front/a/7/a73297d2-580c-4174-a427-265f6916d09f.jpg?1793021256",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/7/a73297d2-580c-4174-a427-265f6916d09f.jpg?1793021256"
+          },
+          "artist": "Arthur Yuan"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 2,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Command Tower",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Tower Winder",
+          "component": "combo_piece"
+        }
+      ]
+    },
+    {
+      "oracleId": "b75e667a-1ceb-445a-acf4-ae1fd2dae9e7",
+      "scryfallId": "af2498a2-3763-408a-9bd2-279034869285",
+      "name": "Destroy Evil",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Destroy Evil",
+          "manaCost": "{1}{W}",
+          "typeLine": "Instant",
+          "oracleText": "Choose one —\n• Destroy target creature with toughness 4 or greater.\n• Destroy target enchantment.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/f/af2498a2-3763-408a-9bd2-279034869285.jpg?1783903257",
+            "large": "https://cards.scryfall.io/large/front/a/f/af2498a2-3763-408a-9bd2-279034869285.jpg?1783903257",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/f/af2498a2-3763-408a-9bd2-279034869285.jpg?1783903257"
+          },
+          "artist": "David Palumbo"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 4628,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "04b907bf-c80c-4e92-9fea-26dc3d1aaf2a",
+      "scryfallId": "9a19d4ec-399a-4371-acc3-0956dd4dcb84",
+      "name": "Director Nick Fury",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Director Nick Fury",
+          "manaCost": "{U}{R}{W}",
+          "typeLine": "Legendary Creature — Human Spy Hero",
+          "oracleText": "Hero spells you cast cost {1} less to cast.\nWhenever you attack, look at the top four cards of your library. You may reveal a Hero card from among them and put that card into your hand. Put the rest on the bottom of your library in a random order.",
+          "power": "2",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "R",
+            "U",
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/9/a/9a19d4ec-399a-4371-acc3-0956dd4dcb84.jpg?1783903269",
+            "large": "https://cards.scryfall.io/large/front/9/a/9a19d4ec-399a-4371-acc3-0956dd4dcb84.jpg?1783903269",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/9/a/9a19d4ec-399a-4371-acc3-0956dd4dcb84.jpg?1783903269"
+          },
+          "artist": "Javier Charro"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "R",
+        "U",
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 11387,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "25012c1f-c069-43d7-b930-a3a5a7eb1389",
+      "scryfallId": "39e7bb05-96df-4e76-90a6-3f3625b7965a",
+      "name": "Dismantling Wave",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Dismantling Wave",
+          "manaCost": "{2}{W}",
+          "typeLine": "Sorcery",
+          "oracleText": "For each opponent, destroy up to one target artifact or enchantment that player controls.\nCycling {6}{W}{W} ({6}{W}{W}, Discard this card: Draw a card.)\nWhen you cycle this card, destroy all artifacts and enchantments.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/3/9/39e7bb05-96df-4e76-90a6-3f3625b7965a.jpg?1783903248",
+            "large": "https://cards.scryfall.io/large/front/3/9/39e7bb05-96df-4e76-90a6-3f3625b7965a.jpg?1783903248",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/3/9/39e7bb05-96df-4e76-90a6-3f3625b7965a.jpg?1783903248"
+          },
+          "artist": "Uzuri"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [
+        "Cycling"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 4149,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "9b6d3dcf-aa5a-4516-bd48-a0723e86bfd1",
+      "scryfallId": "e571a82f-812d-4eaf-bf87-9179018d0faf",
+      "name": "Door of Destinies",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Door of Destinies",
+          "manaCost": "{4}",
+          "typeLine": "Artifact",
+          "oracleText": "As this artifact enters, choose a creature type.\nWhenever you cast a spell of the chosen type, put a charge counter on this artifact.\nCreatures you control of the chosen type get +1/+1 for each charge counter on this artifact.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/e/5/e571a82f-812d-4eaf-bf87-9179018d0faf.jpg?1793021145",
+            "large": "https://cards.scryfall.io/large/front/e/5/e571a82f-812d-4eaf-bf87-9179018d0faf.jpg?1793021145",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/e/5/e571a82f-812d-4eaf-bf87-9179018d0faf.jpg?1793021145"
+          },
+          "artist": "Nadia Hurianova"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 1083,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "27b047e3-0d41-45e2-98e9-9391d7923a1e",
+      "scryfallId": "0a4a51a3-fb8b-4611-8f94-fbcab547423c",
+      "name": "Exotic Orchard",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Exotic Orchard",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "{T}: Add one mana of any color that a land an opponent controls could produce.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/0/a/0a4a51a3-fb8b-4611-8f94-fbcab547423c.jpg?1793021293",
+            "large": "https://cards.scryfall.io/large/front/0/a/0a4a51a3-fb8b-4611-8f94-fbcab547423c.jpg?1793021293",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/0/a/0a4a51a3-fb8b-4611-8f94-fbcab547423c.jpg?1793021293"
+          },
+          "artist": "Leon Tukker"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 9,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "0f7c7035-e395-4da5-8536-9f192d03e3ba",
+      "scryfallId": "e565fb47-acca-4348-87bb-afdadbf55e8a",
+      "name": "Falcon and Redwing",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Falcon and Redwing",
+          "manaCost": "{2}{W}",
+          "typeLine": "Legendary Creature — Human Bird Hero",
+          "oracleText": "Flying\nWhenever Falcon and Redwing deal combat damage to a player, create that many 1/1 white Bird creature tokens with flying, then put a +1/+1 counter on Falcon and Redwing.",
+          "power": "1",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/e/5/e565fb47-acca-4348-87bb-afdadbf55e8a.jpg?1783903300",
+            "large": "https://cards.scryfall.io/large/front/e/5/e565fb47-acca-4348-87bb-afdadbf55e8a.jpg?1783903300",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/e/5/e565fb47-acca-4348-87bb-afdadbf55e8a.jpg?1783903300"
+          },
+          "artist": "Allen Douglas"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 9521,
+      "gameChanger": false,
+      "relatedParts": [
+        {
+          "name": "Falcon and Redwing",
+          "component": "combo_piece"
+        },
+        {
+          "name": "Bird",
+          "component": "token"
+        }
+      ]
+    },
+    {
+      "oracleId": "95560508-7ac9-4be9-8a3f-3c7d5b52807b",
+      "scryfallId": "3ef87948-0ad9-4757-a692-2262c8e24367",
+      "name": "Fellwar Stone",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Fellwar Stone",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "oracleText": "{T}: Add one mana of any color that a land an opponent controls could produce.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/3/e/3ef87948-0ad9-4757-a692-2262c8e24367.jpg?1785759354",
+            "large": "https://cards.scryfall.io/large/front/3/e/3ef87948-0ad9-4757-a692-2262c8e24367.jpg?1785759354",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/3/e/3ef87948-0ad9-4757-a692-2262c8e24367.jpg?1785759354"
+          },
+          "artist": "John Avon"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 17,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "3d917331-9f49-4d0c-bb2d-4853e3ff6ca1",
+      "scryfallId": "11dc3b30-b130-4558-ab37-9c32792641ea",
+      "name": "Firebird, Blazing Ranger",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Firebird, Blazing Ranger",
+          "manaCost": "{2}{R}",
+          "typeLine": "Legendary Creature — Human Ranger Hero",
+          "oracleText": "Flying\nWhenever Firebird attacks, other attacking creatures get +X/+0 until end of turn, where X is Firebird's power.",
+          "power": "1",
+          "toughness": "3",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "R"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/1/11dc3b30-b130-4558-ab37-9c32792641ea.jpg?1783903285",
+            "large": "https://cards.scryfall.io/large/front/1/1/11dc3b30-b130-4558-ab37-9c32792641ea.jpg?1783903285",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/1/11dc3b30-b130-4558-ab37-9c32792641ea.jpg?1783903285"
+          },
+          "artist": "Alessandra Pisano"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "R"
+      ],
+      "keywords": [
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 14804,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "c5126d6e-969c-4034-98e3-f8653163346f",
+      "scryfallId": "85bf7c95-4534-435b-bb25-f39340ecf9be",
+      "name": "Folk Hero",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Folk Hero",
+          "manaCost": "{1}{W}",
+          "typeLine": "Legendary Enchantment — Background",
+          "oracleText": "Commander creatures you own have \"Whenever you cast a spell that shares a creature type with this creature, draw a card. This ability triggers only once each turn.\"",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/5/85bf7c95-4534-435b-bb25-f39340ecf9be.jpg?1783903247",
+            "large": "https://cards.scryfall.io/large/front/8/5/85bf7c95-4534-435b-bb25-f39340ecf9be.jpg?1783903247",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/5/85bf7c95-4534-435b-bb25-f39340ecf9be.jpg?1783903247"
+          },
+          "artist": "John Tyler Christopher"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 3637,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "7137aae6-260d-41de-8b4e-42a8cf752697",
+      "scryfallId": "a8293bc2-4858-43bc-bb6d-f6bec8304341",
+      "name": "Frostboil Snarl",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Frostboil Snarl",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "As this land enters, you may reveal an Island or Mountain card from your hand. If you don't, this land enters tapped.\n{T}: Add {U} or {R}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/a/8/a8293bc2-4858-43bc-bb6d-f6bec8304341.jpg?1793112011",
+            "large": "https://cards.scryfall.io/large/front/a/8/a8293bc2-4858-43bc-bb6d-f6bec8304341.jpg?1793112011",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/a/8/a8293bc2-4858-43bc-bb6d-f6bec8304341.jpg?1793112011"
+          },
+          "artist": "Shahab Alizadeh"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "R",
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "R",
+        "U"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 331,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "651dea9c-2375-4e44-8e65-ba8e40f0c0ef",
+      "scryfallId": "be47f44a-ff02-40a3-afe4-b57071eb75d6",
+      "name": "Furycalm Snarl",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Furycalm Snarl",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "As this land enters, you may reveal a Mountain or Plains card from your hand. If you don't, this land enters tapped.\n{T}: Add {R} or {W}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/b/e/be47f44a-ff02-40a3-afe4-b57071eb75d6.jpg?1793112013",
+            "large": "https://cards.scryfall.io/large/front/b/e/be47f44a-ff02-40a3-afe4-b57071eb75d6.jpg?1793112013",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/b/e/be47f44a-ff02-40a3-afe4-b57071eb75d6.jpg?1793112013"
+          },
+          "artist": "Bastien Grivet"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "R",
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "R",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 343,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "2c11c72f-5b04-47d8-bdf8-8d9d197ebc1b",
+      "scryfallId": "4ae22015-073a-4666-9e3b-15dcf61f50ce",
+      "name": "Gift of Immortality",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Gift of Immortality",
+          "manaCost": "{2}{W}",
+          "typeLine": "Enchantment — Aura",
+          "oracleText": "Enchant creature\nWhen enchanted creature dies, return that card to the battlefield under its owner's control. Return this card to the battlefield attached to that creature at the beginning of the next end step.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/4/a/4ae22015-073a-4666-9e3b-15dcf61f50ce.jpg?1783903247",
+            "large": "https://cards.scryfall.io/large/front/4/a/4ae22015-073a-4666-9e3b-15dcf61f50ce.jpg?1783903247",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/4/a/4ae22015-073a-4666-9e3b-15dcf61f50ce.jpg?1783903247"
+          },
+          "artist": "Marco Turini"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [
+        "Enchant"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 1872,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "027dd013-baa7-4111-b3c9-f4d1414e9c45",
+      "scryfallId": "d306154a-7adb-4b35-b0cf-9c8d2fc1f72f",
+      "name": "Glacial Fortress",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Glacial Fortress",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped unless you control a Plains or an Island.\n{T}: Add {W} or {U}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/d/3/d306154a-7adb-4b35-b0cf-9c8d2fc1f72f.jpg?1793021313",
+            "large": "https://cards.scryfall.io/large/front/d/3/d306154a-7adb-4b35-b0cf-9c8d2fc1f72f.jpg?1793021313",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/d/3/d306154a-7adb-4b35-b0cf-9c8d2fc1f72f.jpg?1793021313"
+          },
+          "artist": "Nadia Hurianova"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "U",
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 84,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "23732d20-aba6-46cc-89d0-0542629bc6b5",
+      "scryfallId": "937f5a2b-2516-47a8-9cdb-4d115f46bc3e",
+      "name": "Glittering Massif",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Glittering Massif",
+          "manaCost": "",
+          "typeLine": "Land — Mountain Plains",
+          "oracleText": "({T}: Add {R} or {W}.)\nThis land enters tapped.\nCycling {2} ({2}, Discard this card: Draw a card.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/9/3/937f5a2b-2516-47a8-9cdb-4d115f46bc3e.jpg?1793156035",
+            "large": "https://cards.scryfall.io/large/front/9/3/937f5a2b-2516-47a8-9cdb-4d115f46bc3e.jpg?1793156035",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/9/3/937f5a2b-2516-47a8-9cdb-4d115f46bc3e.jpg?1793156035"
+          },
+          "artist": "Rutger van de Steeg"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "R",
+        "W"
+      ],
+      "keywords": [
+        "Cycling"
+      ],
+      "producedMana": [
+        "R",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 2770,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "e90d6903-5415-4ddf-88c0-15ddd8614bde",
+      "scryfallId": "1f394a6f-3649-4464-939b-c183b2b01768",
+      "name": "Hawkeye, Avenging Archer",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Hawkeye, Avenging Archer",
+          "manaCost": "{2}{U}{R}",
+          "typeLine": "Legendary Creature — Human Archer Hero",
+          "oracleText": "Reach\nWhenever a creature an opponent controls dies, if Hawkeye dealt damage to it this turn, draw a card.\n{T}: Hawkeye deals 1 damage to any target.",
+          "power": "3",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "R",
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/f/1f394a6f-3649-4464-939b-c183b2b01768.jpg?1783903269",
+            "large": "https://cards.scryfall.io/large/front/1/f/1f394a6f-3649-4464-939b-c183b2b01768.jpg?1783903269",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/f/1f394a6f-3649-4464-939b-c183b2b01768.jpg?1783903269"
+          },
+          "artist": "Darius Zablockis"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "R",
+        "U"
+      ],
+      "keywords": [
+        "Reach"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 17963,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "c02c5547-b9c9-4b2d-9d12-e87bfba8f2d2",
+      "scryfallId": "e8fcf84c-0c2e-42c4-b860-622227e3cde3",
+      "name": "Herald's Horn",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Herald's Horn",
+          "manaCost": "{3}",
+          "typeLine": "Artifact",
+          "oracleText": "As this artifact enters, choose a creature type.\nCreature spells you cast of the chosen type cost {1} less to cast.\nAt the beginning of your upkeep, look at the top card of your library. If it's a creature card of the chosen type, you may reveal it and put it into your hand.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/e/8/e8fcf84c-0c2e-42c4-b860-622227e3cde3.jpg?1793197563",
+            "large": "https://cards.scryfall.io/large/front/e/8/e8fcf84c-0c2e-42c4-b860-622227e3cde3.jpg?1793197563",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/e/8/e8fcf84c-0c2e-42c4-b860-622227e3cde3.jpg?1793197563"
+          },
+          "artist": "Sam Kennedy"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 154,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "ee3dfdb2-07ef-4ce2-9806-0a5b7f19aa67",
+      "scryfallId": "77be0e26-90db-41a5-97c2-43cf6ef87ab0",
+      "name": "Hercules, Olympian Hero",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Hercules, Olympian Hero",
+          "manaCost": "{3}{W}{W}",
+          "typeLine": "Legendary Creature — Demigod Warrior Hero",
+          "oracleText": "Whenever Hercules attacks, put a +1/+1 counter on him. He gains indestructible until end of turn.\nWhenever Hercules is dealt damage for the first time each turn, put that many +1/+1 counters on him. (He must survive the damage to get the counters.)",
+          "power": "3",
+          "toughness": "3",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/7/7/77be0e26-90db-41a5-97c2-43cf6ef87ab0.jpg?1783903299",
+            "large": "https://cards.scryfall.io/large/front/7/7/77be0e26-90db-41a5-97c2-43cf6ef87ab0.jpg?1783903299",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/7/7/77be0e26-90db-41a5-97c2-43cf6ef87ab0.jpg?1783903299"
+          },
+          "artist": "Alex Horley-Orlandelli"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 14554,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "e6bcd25d-39b6-4619-8a27-9f3d87f4a17b",
+      "scryfallId": "6f2fa911-5735-4ee2-828f-59dea6927b20",
+      "name": "Hero's Blade",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Hero's Blade",
+          "manaCost": "{2}",
+          "typeLine": "Artifact — Equipment",
+          "oracleText": "Equipped creature gets +3/+2.\nWhenever a legendary creature you control enters, you may attach this Equipment to it.\nEquip {4} ({4}: Attach to target creature you control. Equip only as a sorcery.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/6/f/6f2fa911-5735-4ee2-828f-59dea6927b20.jpg?1783903219",
+            "large": "https://cards.scryfall.io/large/front/6/f/6f2fa911-5735-4ee2-828f-59dea6927b20.jpg?1783903219",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/6/f/6f2fa911-5735-4ee2-828f-59dea6927b20.jpg?1783903219"
+          },
+          "artist": "Jason Smith"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [],
+      "keywords": [
+        "Equip"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 1865,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "4b7a8c05-15cd-452e-b9fc-83800e81793d",
+      "scryfallId": "707e0b51-701b-4eb6-b721-19c21a3c4d90",
+      "name": "Heroic Return",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Heroic Return",
+          "manaCost": "{5}{W}",
+          "typeLine": "Instant",
+          "oracleText": "This spell costs {2} less to cast if a creature is attacking you.\nReturn target creature card from your graveyard to the battlefield. If a Hero enters this way, it enters with two additional +1/+1 counters on it.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/7/0/707e0b51-701b-4eb6-b721-19c21a3c4d90.jpg?1783903298",
+            "large": "https://cards.scryfall.io/large/front/7/0/707e0b51-701b-4eb6-b721-19c21a3c4d90.jpg?1783903298",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/7/0/707e0b51-701b-4eb6-b721-19c21a3c4d90.jpg?1783903298"
+          },
+          "artist": "David Seeley"
+        }
+      ],
+      "cmc": 6,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 16055,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "03c47f1c-02a7-428c-a126-9e85325ebc71",
+      "scryfallId": "ec7bd155-1dd6-4fc3-870f-e0905f8c6d42",
+      "name": "Heroic Sacrifice",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Heroic Sacrifice",
+          "manaCost": "{1}{W}",
+          "typeLine": "Instant",
+          "oracleText": "Choose target creature you control. Until end of turn, all damage that would be dealt to you and creatures you control is dealt to the chosen creature instead (if it's still on the battlefield). When that creature dies this turn, put its counters on up to one target creature you control and draw a card.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/e/c/ec7bd155-1dd6-4fc3-870f-e0905f8c6d42.jpg?1783903298",
+            "large": "https://cards.scryfall.io/large/front/e/c/ec7bd155-1dd6-4fc3-870f-e0905f8c6d42.jpg?1783903298",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/e/c/ec7bd155-1dd6-4fc3-870f-e0905f8c6d42.jpg?1783903298"
+          },
+          "artist": "Lie Setiawan"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 12461,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "abc3f55e-5fc6-44b3-a2f5-b8f49d93249f",
+      "scryfallId": "0cd857a3-ad93-4d74-80e0-c99d0a04a60a",
+      "name": "Hulkbuster Armor",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Hulkbuster Armor",
+          "manaCost": "{4}",
+          "typeLine": "Legendary Artifact — Equipment",
+          "oracleText": "Equipped creature has base power and toughness 9/9 and has flying.\nEquip Hero {3}\nEquip {6}",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/0/c/0cd857a3-ad93-4d74-80e0-c99d0a04a60a.jpg?1783903258",
+            "large": "https://cards.scryfall.io/large/front/0/c/0cd857a3-ad93-4d74-80e0-c99d0a04a60a.jpg?1783903258",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/0/c/0cd857a3-ad93-4d74-80e0-c99d0a04a60a.jpg?1783903258"
+          },
+          "artist": "Maxim Ruabtsev"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [],
+      "keywords": [
+        "Equip"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 8034,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "c81195d4-19c6-4cac-b312-7f5c33dff962",
+      "scryfallId": "94af0633-59c6-4893-ab44-232d37573dde",
+      "name": "Iron Man, Armored Avenger",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Iron Man, Armored Avenger",
+          "manaCost": "{3}{U}",
+          "typeLine": "Legendary Artifact Creature — Human Hero",
+          "oracleText": "Flying\nWhenever you draw a card, put a +1/+1 counter on target creature.\nWhenever Iron Man attacks, other attacking modified creatures gain flying until end of turn. (Equipment, Auras you control, and counters are modifications.)",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/9/4/94af0633-59c6-4893-ab44-232d37573dde.jpg?1783903295",
+            "large": "https://cards.scryfall.io/large/front/9/4/94af0633-59c6-4893-ab44-232d37573dde.jpg?1783903295",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/9/4/94af0633-59c6-4893-ab44-232d37573dde.jpg?1783903295"
+          },
+          "artist": "Carlos Dattoli"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 6825,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "406eabe2-df62-49e2-bb39-c0227509d875",
+      "scryfallId": "f94855f6-9aa8-4635-a1c1-8713f9d7aa13",
+      "name": "Irrigated Farmland",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Irrigated Farmland",
+          "manaCost": "",
+          "typeLine": "Land — Plains Island",
+          "oracleText": "({T}: Add {W} or {U}.)\nThis land enters tapped.\nCycling {2} ({2}, Discard this card: Draw a card.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/9/f94855f6-9aa8-4635-a1c1-8713f9d7aa13.jpg?1793021319",
+            "large": "https://cards.scryfall.io/large/front/f/9/f94855f6-9aa8-4635-a1c1-8713f9d7aa13.jpg?1793021319",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/9/f94855f6-9aa8-4635-a1c1-8713f9d7aa13.jpg?1793021319"
+          },
+          "artist": "Jonas De Ro"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "U",
+        "W"
+      ],
+      "keywords": [
+        "Cycling"
+      ],
+      "producedMana": [
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 797,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "b2c6aa39-2d2a-459c-a555-fb48ba993373",
+      "scryfallId": "1335d293-3dd2-4f13-bd2c-22181f4528ee",
+      "name": "Island",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Island",
+          "manaCost": "",
+          "typeLine": "Basic Land — Island",
+          "oracleText": "({T}: Add {U}.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/3/1335d293-3dd2-4f13-bd2c-22181f4528ee.jpg?1791578424",
+            "large": "https://cards.scryfall.io/large/front/1/3/1335d293-3dd2-4f13-bd2c-22181f4528ee.jpg?1791578424",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/3/1335d293-3dd2-4f13-bd2c-22181f4528ee.jpg?1791578424"
+          },
+          "artist": "Eren Arik"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "U"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": null,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "63e17cbd-6dae-42d2-a074-7924db1477bf",
+      "scryfallId": "62c31cd8-0c30-4cfb-89d6-2e4dac19f6ea",
+      "name": "Jarvis, Earth's Mightiest Butler",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Jarvis, Earth's Mightiest Butler",
+          "manaCost": "{2}{U}",
+          "typeLine": "Legendary Creature — Human Advisor",
+          "oracleText": "Whenever you cast a Hero spell, draw a card.",
+          "power": "1",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/6/2/62c31cd8-0c30-4cfb-89d6-2e4dac19f6ea.jpg?1783903292",
+            "large": "https://cards.scryfall.io/large/front/6/2/62c31cd8-0c30-4cfb-89d6-2e4dac19f6ea.jpg?1783903292",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/6/2/62c31cd8-0c30-4cfb-89d6-2e4dac19f6ea.jpg?1783903292"
+          },
+          "artist": "Gintas Galvanauskas"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 12358,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "787e6a7b-64f9-48ba-bccd-68dda3489b0f",
+      "scryfallId": "f666e211-0d80-4f01-b206-dac19bcbcfa7",
+      "name": "Jocasta, Automaton Avenger",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Jocasta, Automaton Avenger",
+          "manaCost": "{3}",
+          "typeLine": "Legendary Artifact Creature — Robot Hero",
+          "oracleText": "Flying\nWhenever your commander deals combat damage to a player, put a +1/+1 counter on Jocasta.\nWhenever you attack with your commander, if this card is in your graveyard, you may return it to the battlefield tapped and attacking.",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/6/f666e211-0d80-4f01-b206-dac19bcbcfa7.jpg?1783903267",
+            "large": "https://cards.scryfall.io/large/front/f/6/f666e211-0d80-4f01-b206-dac19bcbcfa7.jpg?1783903267",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/6/f666e211-0d80-4f01-b206-dac19bcbcfa7.jpg?1783903267"
+          },
+          "artist": "Myles Wohl"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [],
+      "keywords": [
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 12695,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "005ee549-1bf5-478f-bc3f-3e791bd7eecf",
+      "scryfallId": "19bdedb2-768b-4adf-8193-917a10c8f729",
+      "name": "Kindred Discovery",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Kindred Discovery",
+          "manaCost": "{3}{U}{U}",
+          "typeLine": "Enchantment",
+          "oracleText": "As this enchantment enters, choose a creature type.\nWhenever a creature you control of the chosen type enters or attacks, draw a card.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/9/19bdedb2-768b-4adf-8193-917a10c8f729.jpg?1783903239",
+            "large": "https://cards.scryfall.io/large/front/1/9/19bdedb2-768b-4adf-8193-917a10c8f729.jpg?1783903239",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/9/19bdedb2-768b-4adf-8193-917a10c8f729.jpg?1783903239"
+          },
+          "artist": "Stephanie Hans"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 339,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "645dbd86-fe30-4897-a3ca-633f07ec5b54",
+      "scryfallId": "3f2e65ff-27ae-4dfc-bf17-66f0c4949699",
+      "name": "Love on the Battlefield",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Love on the Battlefield",
+          "manaCost": "{1}{U}{R}",
+          "typeLine": "Enchantment",
+          "oracleText": "Whenever you attack with exactly two creatures, those creatures gain first strike until end of turn, then draw a card. Whenever either of those creatures deals combat damage to a player this combat, put a +1/+1 counter on it.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "R",
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/3/f/3f2e65ff-27ae-4dfc-bf17-66f0c4949699.jpg?1783903268",
+            "large": "https://cards.scryfall.io/large/front/3/f/3f2e65ff-27ae-4dfc-bf17-66f0c4949699.jpg?1783903268",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/3/f/3f2e65ff-27ae-4dfc-bf17-66f0c4949699.jpg?1783903268"
+          },
+          "artist": "Stephanie Hans"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "R",
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 19723,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "8226f31d-6f51-49c3-87f7-0c68f7f4f9ce",
+      "scryfallId": "05fa34df-99b0-4121-b2f1-d41afe97b200",
+      "name": "Make Your Move",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Make Your Move",
+          "manaCost": "{2}{W}",
+          "typeLine": "Instant",
+          "oracleText": "Destroy target artifact, enchantment, or creature with power 4 or greater.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/0/5/05fa34df-99b0-4121-b2f1-d41afe97b200.jpg?1783903245",
+            "large": "https://cards.scryfall.io/large/front/0/5/05fa34df-99b0-4121-b2f1-d41afe97b200.jpg?1783903245",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/0/5/05fa34df-99b0-4121-b2f1-d41afe97b200.jpg?1783903245"
+          },
+          "artist": "Uzuri"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 5943,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "1f91297a-ec2b-4ea8-9198-aa1daac20ff8",
+      "scryfallId": "2623640e-51bb-4aba-a31f-1b6d170f58f6",
+      "name": "Metallic Mimic",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Metallic Mimic",
+          "manaCost": "{2}",
+          "typeLine": "Artifact Creature — Shapeshifter",
+          "oracleText": "As this creature enters, choose a creature type.\nThis creature is the chosen type in addition to its other types.\nEach other creature you control of the chosen type enters with an additional +1/+1 counter on it.",
+          "power": "2",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/2/6/2623640e-51bb-4aba-a31f-1b6d170f58f6.jpg?1783903217",
+            "large": "https://cards.scryfall.io/large/front/2/6/2623640e-51bb-4aba-a31f-1b6d170f58f6.jpg?1783903217",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/2/6/2623640e-51bb-4aba-a31f-1b6d170f58f6.jpg?1783903217"
+          },
+          "artist": "Greg Smallwood"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 933,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "45f91d6a-eaab-4179-ac1f-5dc9e647a3da",
+      "scryfallId": "f3699f46-6173-47e1-97b2-a7632224fb6c",
+      "name": "Methods of the Mighty",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Methods of the Mighty",
+          "manaCost": "{3}{W}",
+          "typeLine": "Instant",
+          "oracleText": "Choose one or more —\n• Destroy target artifact.\n• Destroy target tapped creature.\n• Put a +1/+1 counter on each creature you control.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/3/f3699f46-6173-47e1-97b2-a7632224fb6c.jpg?1783903298",
+            "large": "https://cards.scryfall.io/large/front/f/3/f3699f46-6173-47e1-97b2-a7632224fb6c.jpg?1783903298",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/3/f3699f46-6173-47e1-97b2-a7632224fb6c.jpg?1783903298"
+          },
+          "artist": "David Seeley"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 14555,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "a3fb7228-e76b-4e96-a40e-20b5fed75685",
+      "scryfallId": "85177bd7-6c50-48da-b692-ae5fe7bd357c",
+      "name": "Mountain",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Mountain",
+          "manaCost": "",
+          "typeLine": "Basic Land — Mountain",
+          "oracleText": "({T}: Add {R}.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/5/85177bd7-6c50-48da-b692-ae5fe7bd357c.jpg?1791578439",
+            "large": "https://cards.scryfall.io/large/front/8/5/85177bd7-6c50-48da-b692-ae5fe7bd357c.jpg?1791578439",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/5/85177bd7-6c50-48da-b692-ae5fe7bd357c.jpg?1791578439"
+          },
+          "artist": "VEN"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "R"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "R"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": null,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "834b8f71-9a45-42ae-9e99-e749fa6fb45e",
+      "scryfallId": "df73f8dd-5b01-4602-83f2-d336f75871d4",
+      "name": "Mystic Monastery",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Mystic Monastery",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped.\n{T}: Add {U}, {R}, or {W}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/d/f/df73f8dd-5b01-4602-83f2-d336f75871d4.jpg?1793112026",
+            "large": "https://cards.scryfall.io/large/front/d/f/df73f8dd-5b01-4602-83f2-d336f75871d4.jpg?1793112026",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/d/f/df73f8dd-5b01-4602-83f2-d336f75871d4.jpg?1793112026"
+          },
+          "artist": "Enora Mercier"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "R",
+        "U",
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 371,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "b473e293-59e3-4e04-acf2-622604aeb25f",
+      "scryfallId": "4ac05a29-0722-4d8b-80e9-a46c38491c14",
+      "name": "Path of Ancestry",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Path of Ancestry",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped.\n{T}: Add one mana of any color in your commander's color identity. When that mana is spent to cast a creature spell that shares a creature type with your commander, scry 1. (Look at the top card of your library. You may put that card on the bottom.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/4/a/4ac05a29-0722-4d8b-80e9-a46c38491c14.jpg?1793021342",
+            "large": "https://cards.scryfall.io/large/front/4/a/4ac05a29-0722-4d8b-80e9-a46c38491c14.jpg?1793021342",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/4/a/4ac05a29-0722-4d8b-80e9-a46c38491c14.jpg?1793021342"
+          },
+          "artist": "Arthur Yuan"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [
+        "Scry"
+      ],
+      "producedMana": [
+        "B",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 15,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "1df7a09f-fbc8-4c2a-a903-bab9e680eda7",
+      "scryfallId": "1467d7c9-00d8-43f1-b4e7-a279d2b10503",
+      "name": "Patriot, Shield Wielder",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Patriot, Shield Wielder",
+          "manaCost": "{1}{W}",
+          "typeLine": "Legendary Creature — Human Hero",
+          "oracleText": "{2}, {T}: Another target creature you control gets +2/+0 and gains hexproof until end of turn. (It can't be the target of spells or abilities your opponents control.)",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/4/1467d7c9-00d8-43f1-b4e7-a279d2b10503.jpg?1783902968",
+            "large": "https://cards.scryfall.io/large/front/1/4/1467d7c9-00d8-43f1-b4e7-a279d2b10503.jpg?1783902968",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/4/1467d7c9-00d8-43f1-b4e7-a279d2b10503.jpg?1783902968"
+          },
+          "artist": "Vlad Petruchik"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 17243,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "c46d6f42-5e50-4c0d-8908-360337285f83",
+      "scryfallId": "2b164aca-2bda-49a6-81ce-16ef4721ec63",
+      "name": "Photon, Mighty Marvel",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Photon, Mighty Marvel",
+          "manaCost": "{3}{R}",
+          "typeLine": "Legendary Creature — Human Hero",
+          "oracleText": "Flying\nWhenever Photon deals combat damage to a player, add that much mana of any one color. Until end of turn, you don't lose this mana as steps and phases end.",
+          "power": "2",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "R"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/2/b/2b164aca-2bda-49a6-81ce-16ef4721ec63.jpg?1783903281",
+            "large": "https://cards.scryfall.io/large/front/2/b/2b164aca-2bda-49a6-81ce-16ef4721ec63.jpg?1783903281",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/2/b/2b164aca-2bda-49a6-81ce-16ef4721ec63.jpg?1783903281"
+          },
+          "artist": "Tran Nguyen"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "R"
+      ],
+      "keywords": [
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 13315,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "bc71ebf6-2056-41f7-be35-b2e5c34afa99",
+      "scryfallId": "09ac862f-0a51-44dd-b86f-9412b8218b13",
+      "name": "Plains",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Plains",
+          "manaCost": "",
+          "typeLine": "Basic Land — Plains",
+          "oracleText": "({T}: Add {W}.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/0/9/09ac862f-0a51-44dd-b86f-9412b8218b13.jpg?1791578423",
+            "large": "https://cards.scryfall.io/large/front/0/9/09ac862f-0a51-44dd-b86f-9412b8218b13.jpg?1791578423",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/0/9/09ac862f-0a51-44dd-b86f-9412b8218b13.jpg?1791578423"
+          },
+          "artist": "Shahab Alizadeh"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": null,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "9c58d241-4d9f-4b46-b8ee-f4587f9acfd6",
+      "scryfallId": "96fe4b9b-d766-463b-a6df-345ebebfc17c",
+      "name": "Plaza of Heroes",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Plaza of Heroes",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast a legendary spell.\n{T}: Add one mana of any color among legendary permanents you control.\n{3}, {T}, Exile this land: Target legendary creature gains hexproof and indestructible until end of turn.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/9/6/96fe4b9b-d766-463b-a6df-345ebebfc17c.jpg?1783903197",
+            "large": "https://cards.scryfall.io/large/front/9/6/96fe4b9b-d766-463b-a6df-345ebebfc17c.jpg?1783903197",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/9/6/96fe4b9b-d766-463b-a6df-345ebebfc17c.jpg?1783903197"
+          },
+          "artist": "Taurin Clarke"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "C",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 460,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "458d2b12-f578-4392-98d3-c3bc83f316c4",
+      "scryfallId": "33cdd576-d115-48c0-a903-dcd0ed8ee5ab",
+      "name": "Port Town",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Port Town",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "As this land enters, you may reveal a Plains or Island card from your hand. If you don't, this land enters tapped.\n{T}: Add {W} or {U}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/3/3/33cdd576-d115-48c0-a903-dcd0ed8ee5ab.jpg?1793021344",
+            "large": "https://cards.scryfall.io/large/front/3/3/33cdd576-d115-48c0-a903-dcd0ed8ee5ab.jpg?1793021344",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/3/3/33cdd576-d115-48c0-a903-dcd0ed8ee5ab.jpg?1793021344"
+          },
+          "artist": "Edouard"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "U",
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 333,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "5330e24a-8568-446e-840a-594cd08bd1bc",
+      "scryfallId": "dd3d841f-9bac-4b4d-bf21-2dfadd1397fc",
+      "name": "Prairie Stream",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Prairie Stream",
+          "manaCost": "",
+          "typeLine": "Land — Plains Island",
+          "oracleText": "({T}: Add {W} or {U}.)\nThis land enters tapped unless you control two or more basic lands.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/d/d/dd3d841f-9bac-4b4d-bf21-2dfadd1397fc.jpg?1793021358",
+            "large": "https://cards.scryfall.io/large/front/d/d/dd3d841f-9bac-4b4d-bf21-2dfadd1397fc.jpg?1793021358",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/d/d/dd3d841f-9bac-4b4d-bf21-2dfadd1397fc.jpg?1793021358"
+          },
+          "artist": "Carlos Dattoli"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "U",
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 101,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "b8a627a1-d6d7-45d1-aeea-ff7b834cbb29",
+      "scryfallId": "1b03fa4e-b3a1-4c23-8341-e9ce89aa872f",
+      "name": "Professor Hulk",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Professor Hulk",
+          "manaCost": "{4}{U}{U}",
+          "typeLine": "Legendary Creature — Gamma Scientist Hero",
+          "oracleText": "Trample\nWhenever Professor Hulk deals combat damage to a player, draw that many cards.",
+          "power": "6",
+          "toughness": "6",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/1/b/1b03fa4e-b3a1-4c23-8341-e9ce89aa872f.jpg?1783903291",
+            "large": "https://cards.scryfall.io/large/front/1/b/1b03fa4e-b3a1-4c23-8341-e9ce89aa872f.jpg?1783903291",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/1/b/1b03fa4e-b3a1-4c23-8341-e9ce89aa872f.jpg?1783903291"
+          },
+          "artist": "Leroy Steinmann"
+        }
+      ],
+      "cmc": 6,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Trample"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 9410,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "cc20f910-03e9-4019-a62a-2e713ddb3c06",
+      "scryfallId": "5a454bad-c137-4d7c-9fcc-928c0c1798f4",
+      "name": "Quicksilver, Speedster",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Quicksilver, Speedster",
+          "manaCost": "{3}{U}{R}",
+          "typeLine": "Legendary Creature — Mutant Hero",
+          "oracleText": "Flash\nDouble strike, haste\nAs long as Quicksilver is tapped, you may cast spells as though they had flash.",
+          "power": "3",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "R",
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/5/a/5a454bad-c137-4d7c-9fcc-928c0c1798f4.jpg?1783903265",
+            "large": "https://cards.scryfall.io/large/front/5/a/5a454bad-c137-4d7c-9fcc-928c0c1798f4.jpg?1783903265",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/5/a/5a454bad-c137-4d7c-9fcc-928c0c1798f4.jpg?1783903265"
+          },
+          "artist": "Leroy Steinmann"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "R",
+        "U"
+      ],
+      "keywords": [
+        "Haste",
+        "Double strike",
+        "Flash"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 15630,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "5dd0cc44-4647-4857-ad3b-22494099d08a",
+      "scryfallId": "25df36fa-faf2-462f-ac65-1d597ae0d124",
+      "name": "Radiant Summit",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Radiant Summit",
+          "manaCost": "",
+          "typeLine": "Land — Mountain Plains",
+          "oracleText": "({T}: Add {R} or {W}.)\nThis land enters tapped unless you control two or more basic lands.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/2/5/25df36fa-faf2-462f-ac65-1d597ae0d124.jpg?1793112039",
+            "large": "https://cards.scryfall.io/large/front/2/5/25df36fa-faf2-462f-ac65-1d597ae0d124.jpg?1793112039",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/2/5/25df36fa-faf2-462f-ac65-1d597ae0d124.jpg?1793112039"
+          },
+          "artist": "Pablo Mendoza"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "R",
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "R",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 855,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "f55a3781-fe33-4301-9bb5-6a54b9c13c4f",
+      "scryfallId": "7966eb7a-0ef7-470f-9769-0d5f45f0395b",
+      "name": "Raise the Palisade",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Raise the Palisade",
+          "manaCost": "{4}{U}",
+          "typeLine": "Sorcery",
+          "oracleText": "Choose a creature type. Return all creatures that aren't of the chosen type to their owners' hands.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/7/9/7966eb7a-0ef7-470f-9769-0d5f45f0395b.jpg?1783916033",
+            "large": "https://cards.scryfall.io/large/front/7/9/7966eb7a-0ef7-470f-9769-0d5f45f0395b.jpg?1783916033",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/7/9/7966eb7a-0ef7-470f-9769-0d5f45f0395b.jpg?1783916033"
+          },
+          "artist": "Jason Kang"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 853,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "11bf211c-95a3-4e7f-bd08-13f979d54e73",
+      "scryfallId": "9fdd83d4-b473-498f-b45e-174f025e1259",
+      "name": "Reconnaissance Mission",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Reconnaissance Mission",
+          "manaCost": "{2}{U}{U}",
+          "typeLine": "Enchantment",
+          "oracleText": "Whenever a creature you control deals combat damage to a player, you may draw a card.\nCycling {2} ({2}, Discard this card: Draw a card.)",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/9/f/9fdd83d4-b473-498f-b45e-174f025e1259.jpg?1783903238",
+            "large": "https://cards.scryfall.io/large/front/9/f/9fdd83d4-b473-498f-b45e-174f025e1259.jpg?1783903238",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/9/f/9fdd83d4-b473-498f-b45e-174f025e1259.jpg?1783903238"
+          },
+          "artist": "Berto Martinez"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Cycling"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 914,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "4d9554de-c005-41ab-a941-39328ebff9de",
+      "scryfallId": "89691cda-e38b-4f53-bee6-4c234186e6ad",
+      "name": "Relic of Legends",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Relic of Legends",
+          "manaCost": "{3}",
+          "typeLine": "Artifact",
+          "oracleText": "{T}: Add one mana of any color.\nTap an untapped legendary creature you control: Add one mana of any color.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/9/89691cda-e38b-4f53-bee6-4c234186e6ad.jpg?1783903214",
+            "large": "https://cards.scryfall.io/large/front/8/9/89691cda-e38b-4f53-bee6-4c234186e6ad.jpg?1783903214",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/9/89691cda-e38b-4f53-bee6-4c234186e6ad.jpg?1783903214"
+          },
+          "artist": "Milivoj Ćeran"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 524,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "54917578-9493-499e-b200-51d5cf7978ff",
+      "scryfallId": "476f75a4-a4e0-4d09-9756-f1001ebabc84",
+      "name": "Rescue, Pepper Potts",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Rescue, Pepper Potts",
+          "manaCost": "{1}{U}",
+          "typeLine": "Legendary Artifact Creature — Human Hero",
+          "oracleText": "Flash\nFlying\nWhen Rescue enters, return up to one other target artifact or creature you control to its owner's hand. If it was an artifact, put a +1/+1 counter on Rescue.",
+          "power": "2",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/4/7/476f75a4-a4e0-4d09-9756-f1001ebabc84.jpg?1783903026",
+            "large": "https://cards.scryfall.io/large/front/4/7/476f75a4-a4e0-4d09-9756-f1001ebabc84.jpg?1783903026",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/4/7/476f75a4-a4e0-4d09-9756-f1001ebabc84.jpg?1783903026"
+          },
+          "artist": "Julia Vasilyeva"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Flying",
+        "Flash"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 14148,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "cbdbf18f-0180-4ade-a79e-1e644dd42d6f",
+      "scryfallId": "b4964c78-b9ca-43c2-bcaa-bf75d92b9065",
+      "name": "Rip Apart",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Rip Apart",
+          "manaCost": "{R}{W}",
+          "typeLine": "Sorcery",
+          "oracleText": "Choose one —\n• Rip Apart deals 3 damage to target creature or planeswalker.\n• Destroy target artifact or enchantment.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "R",
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/b/4/b4964c78-b9ca-43c2-bcaa-bf75d92b9065.jpg?1783903231",
+            "large": "https://cards.scryfall.io/large/front/b/4/b4964c78-b9ca-43c2-bcaa-bf75d92b9065.jpg?1783903231",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/b/4/b4964c78-b9ca-43c2-bcaa-bf75d92b9065.jpg?1783903231"
+          },
+          "artist": "Marco Turini"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "R",
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 2578,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "8c72d54e-97a6-408e-ae77-18d3c96b3bd8",
+      "scryfallId": "2308c274-40d8-490f-955e-67a57b89525a",
+      "name": "Scarlet Witch, Chaotic Avenger",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Scarlet Witch, Chaotic Avenger",
+          "manaCost": "{2}{U}{R}",
+          "typeLine": "Legendary Creature — Mutant Warlock Hero",
+          "oracleText": "Flying\nWhenever Scarlet Witch deals combat damage to a player, look at the top two cards of your library, then exile them face down. Then you may cast a Hero or noncreature spell from among cards exiled with Scarlet Witch without paying its mana cost.",
+          "power": "3",
+          "toughness": "3",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "R",
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/2/3/2308c274-40d8-490f-955e-67a57b89525a.jpg?1783903265",
+            "large": "https://cards.scryfall.io/large/front/2/3/2308c274-40d8-490f-955e-67a57b89525a.jpg?1783903265",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/2/3/2308c274-40d8-490f-955e-67a57b89525a.jpg?1783903265"
+          },
+          "artist": "Solan"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "R",
+        "U"
+      ],
+      "keywords": [
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 10899,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "5ece7d03-9ee7-4953-a06e-9d8e41874903",
+      "scryfallId": "9fbe68ba-ffe5-4fe0-ac0a-0b3221e4f395",
+      "name": "Scavenger Grounds",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Scavenger Grounds",
+          "manaCost": "",
+          "typeLine": "Land — Desert",
+          "oracleText": "{T}: Add {C}.\n{2}, {T}, Sacrifice a Desert: Exile all graveyards.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/9/f/9fbe68ba-ffe5-4fe0-ac0a-0b3221e4f395.jpg?1783903197",
+            "large": "https://cards.scryfall.io/large/front/9/f/9fbe68ba-ffe5-4fe0-ac0a-0b3221e4f395.jpg?1783903197",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/9/f/9fbe68ba-ffe5-4fe0-ac0a-0b3221e4f395.jpg?1783903197"
+          },
+          "artist": "Bastien Grivet"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "C"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 292,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "f808b510-907a-4c3c-aea1-efb825c8e13e",
+      "scryfallId": "89427d42-2288-4c27-a995-6ca333e2030c",
+      "name": "Scorched Geyser",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Scorched Geyser",
+          "manaCost": "",
+          "typeLine": "Land — Island Mountain",
+          "oracleText": "({T}: Add {U} or {R}.)\nThis land enters tapped unless you control two or more basic lands.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/9/89427d42-2288-4c27-a995-6ca333e2030c.jpg?1793112056",
+            "large": "https://cards.scryfall.io/large/front/8/9/89427d42-2288-4c27-a995-6ca333e2030c.jpg?1793112056",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/9/89427d42-2288-4c27-a995-6ca333e2030c.jpg?1793112056"
+          },
+          "artist": "David Frasheski"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "R",
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "R",
+        "U"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 1957,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "79ba18fd-f184-43c1-86df-56ee18ce806c",
+      "scryfallId": "c0d17d04-cf0b-4918-bfec-b34b0d98a602",
+      "name": "Secluded Courtyard",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Secluded Courtyard",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "As this land enters, choose a creature type.\n{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast a creature spell of the chosen type or activate an ability of a creature source of the chosen type.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/c/0/c0d17d04-cf0b-4918-bfec-b34b0d98a602.jpg?1783903197",
+            "large": "https://cards.scryfall.io/large/front/c/0/c0d17d04-cf0b-4918-bfec-b34b0d98a602.jpg?1783903197",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/c/0/c0d17d04-cf0b-4918-bfec-b34b0d98a602.jpg?1783903197"
+          },
+          "artist": "Jonas De Ro"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "C",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 223,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "5063703b-ddb3-4680-8b16-4cd342dc7d0c",
+      "scryfallId": "8d6288b7-c959-437b-9a3f-eb85c306c9f2",
+      "name": "Shang-Chi and the Ten Rings",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Shang-Chi and the Ten Rings",
+          "manaCost": "{1}{W}{U}",
+          "typeLine": "Legendary Creature — Human Warrior Hero",
+          "oracleText": "First strike\nWhenever you draw a card, put a +1/+1 counter on Shang-Chi.\nWhen the tenth +1/+1 counter is put on Shang-Chi, you draw five cards and gain 5 life.",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U",
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/d/8d6288b7-c959-437b-9a3f-eb85c306c9f2.jpg?1783903264",
+            "large": "https://cards.scryfall.io/large/front/8/d/8d6288b7-c959-437b-9a3f-eb85c306c9f2.jpg?1783903264",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/d/8d6288b7-c959-437b-9a3f-eb85c306c9f2.jpg?1783903264"
+          },
+          "artist": "Carissa Susilo"
+        }
+      ],
+      "cmc": 3,
+      "colorIdentity": [
+        "U",
+        "W"
+      ],
+      "keywords": [
+        "First strike"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 11008,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "c8d74a25-78a9-46ad-ab24-97f6221fd8dd",
+      "scryfallId": "8c57fb16-f4a3-437c-be27-d1c00a2be01e",
+      "name": "She-Hulk, Wallbreaker",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "She-Hulk, Wallbreaker",
+          "manaCost": "{5}{R}",
+          "typeLine": "Legendary Creature — Gamma Hero",
+          "oracleText": "Trample\nOther Heroes you control have trample.\nWhenever a Hero you control becomes blocked, put a +1/+1 counter on that Hero for each creature blocking it.",
+          "power": "5",
+          "toughness": "5",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "R"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/c/8c57fb16-f4a3-437c-be27-d1c00a2be01e.jpg?1783903280",
+            "large": "https://cards.scryfall.io/large/front/8/c/8c57fb16-f4a3-437c-be27-d1c00a2be01e.jpg?1783903280",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/c/8c57fb16-f4a3-437c-be27-d1c00a2be01e.jpg?1783903280"
+          },
+          "artist": "Julia Vasilyeva"
+        }
+      ],
+      "cmc": 6,
+      "colorIdentity": [
+        "R"
+      ],
+      "keywords": [
+        "Trample"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 10820,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "6ad8011d-3471-4369-9d68-b264cc027487",
+      "scryfallId": "fc817e07-c1f3-469f-9cf7-0945dea7400f",
+      "name": "Sol Ring",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Sol Ring",
+          "manaCost": "{1}",
+          "typeLine": "Artifact",
+          "oracleText": "{T}: Add {C}{C}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/c/fc817e07-c1f3-469f-9cf7-0945dea7400f.jpg?1793021181",
+            "large": "https://cards.scryfall.io/large/front/f/c/fc817e07-c1f3-469f-9cf7-0945dea7400f.jpg?1793021181",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/c/fc817e07-c1f3-469f-9cf7-0945dea7400f.jpg?1793021181"
+          },
+          "artist": "Hector Ortiz"
+        }
+      ],
+      "cmc": 1,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "C"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 1,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "cf6d10ed-85c3-48f2-8ba0-2960e03b408b",
+      "scryfallId": "4c62dcfc-4bc8-4551-b3c7-9eec26be3362",
+      "name": "Spectator Seating",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Spectator Seating",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped unless you have two or more opponents.\n{T}: Add {R} or {W}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/4/c/4c62dcfc-4bc8-4551-b3c7-9eec26be3362.jpg?1783903192",
+            "large": "https://cards.scryfall.io/large/front/4/c/4c62dcfc-4bc8-4551-b3c7-9eec26be3362.jpg?1783903192",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/4/c/4c62dcfc-4bc8-4551-b3c7-9eec26be3362.jpg?1783903192"
+          },
+          "artist": "Pablo Mendoza"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "R",
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "R",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 168,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "2fb0f2d2-ed1f-4181-91f2-684a71c34998",
+      "scryfallId": "d15d187b-dc5d-482d-a79a-b9b98193ad7a",
+      "name": "Speed, Young Avenger",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Speed, Young Avenger",
+          "manaCost": "{1}{R}",
+          "typeLine": "Legendary Creature — Mutant Hero",
+          "oracleText": "Haste\nWhenever you cast a noncreature spell, you may pay {1}. When you do, target creature with haste can't be blocked this turn except by creatures with haste.",
+          "power": "2",
+          "toughness": "2",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "R"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/d/1/d15d187b-dc5d-482d-a79a-b9b98193ad7a.jpg?1783902923",
+            "large": "https://cards.scryfall.io/large/front/d/1/d15d187b-dc5d-482d-a79a-b9b98193ad7a.jpg?1783902923",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/d/1/d15d187b-dc5d-482d-a79a-b9b98193ad7a.jpg?1783902923"
+          },
+          "artist": "Tyler Walpole"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "R"
+      ],
+      "keywords": [
+        "Haste"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 17953,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "6a6c5e17-6465-4a1f-9d63-8a3ce2edc522",
+      "scryfallId": "9ea843a3-3bed-4d34-ab23-967d8ff5b584",
+      "name": "Sulfur Falls",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Sulfur Falls",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "This land enters tapped unless you control an Island or a Mountain.\n{T}: Add {U} or {R}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/9/e/9ea843a3-3bed-4d34-ab23-967d8ff5b584.jpg?1793112070",
+            "large": "https://cards.scryfall.io/large/front/9/e/9ea843a3-3bed-4d34-ab23-967d8ff5b584.jpg?1793112070",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/9/e/9ea843a3-3bed-4d34-ab23-967d8ff5b584.jpg?1793112070"
+          },
+          "artist": "Henry Wong"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [
+        "R",
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "R",
+        "U"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 75,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "b1544f21-7e98-461b-aed5-e748b0168c52",
+      "scryfallId": "4645eebf-c9fc-4ee7-b646-61dc1205b4b0",
+      "name": "Swords to Plowshares",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Swords to Plowshares",
+          "manaCost": "{W}",
+          "typeLine": "Instant",
+          "oracleText": "Exile target creature. Its controller gains life equal to its power.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/4/6/4645eebf-c9fc-4ee7-b646-61dc1205b4b0.jpg?1793111861",
+            "large": "https://cards.scryfall.io/large/front/4/6/4645eebf-c9fc-4ee7-b646-61dc1205b4b0.jpg?1793111861",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/4/6/4645eebf-c9fc-4ee7-b646-61dc1205b4b0.jpg?1793111861"
+          },
+          "artist": "Pablo Mendoza"
+        }
+      ],
+      "cmc": 1,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 11,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "6c326439-5620-4ec6-a56a-fe9c3d5d2a46",
+      "scryfallId": "cf6b1079-0e1e-4060-89d0-b089dc315791",
+      "name": "Talisman of Conviction",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Talisman of Conviction",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "oracleText": "{T}: Add {C}.\n{T}: Add {R} or {W}. This artifact deals 1 damage to you.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/c/f/cf6b1079-0e1e-4060-89d0-b089dc315791.jpg?1793111956",
+            "large": "https://cards.scryfall.io/large/front/c/f/cf6b1079-0e1e-4060-89d0-b089dc315791.jpg?1793111956",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/c/f/cf6b1079-0e1e-4060-89d0-b089dc315791.jpg?1793111956"
+          },
+          "artist": "Pauline Voss"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "R",
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "C",
+        "R",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 151,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "14d2979d-5728-42d7-a027-0eb1f754655d",
+      "scryfallId": "201a1c88-4faa-4fb2-86e8-706c2745b942",
+      "name": "Talisman of Creativity",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Talisman of Creativity",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "oracleText": "{T}: Add {C}.\n{T}: Add {U} or {R}. This artifact deals 1 damage to you.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/2/0/201a1c88-4faa-4fb2-86e8-706c2745b942.jpg?1793111961",
+            "large": "https://cards.scryfall.io/large/front/2/0/201a1c88-4faa-4fb2-86e8-706c2745b942.jpg?1793111961",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/2/0/201a1c88-4faa-4fb2-86e8-706c2745b942.jpg?1793111961"
+          },
+          "artist": "Elizabeth Peiró"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "R",
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "C",
+        "R",
+        "U"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 124,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "00e35322-1a9a-41e3-9ce1-359c8eaa3bc7",
+      "scryfallId": "5fd601c4-44a9-45d0-a2a4-03a2eca700c7",
+      "name": "Talisman of Progress",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Talisman of Progress",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "oracleText": "{T}: Add {C}.\n{T}: Add {W} or {U}. This artifact deals 1 damage to you.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/5/f/5fd601c4-44a9-45d0-a2a4-03a2eca700c7.jpg?1793021219",
+            "large": "https://cards.scryfall.io/large/front/5/f/5fd601c4-44a9-45d0-a2a4-03a2eca700c7.jpg?1793021219",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/5/f/5fd601c4-44a9-45d0-a2a4-03a2eca700c7.jpg?1793021219"
+          },
+          "artist": "Racrufi"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "U",
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [
+        "C",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 135,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "4b706959-ea38-4808-870a-7c35d83f7ab2",
+      "scryfallId": "ce5fb436-fcc6-426f-a33b-a8ba904df0ff",
+      "name": "The Wasp, Winsome Avenger",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "The Wasp, Winsome Avenger",
+          "manaCost": "{1}{U}",
+          "typeLine": "Legendary Creature — Human Hero",
+          "oracleText": "Flash\nFlying\nWhen The Wasp enters, target Hero gains hexproof until end of turn.\nWhenever The Wasp attacks, tap target creature defending player controls.",
+          "power": "2",
+          "toughness": "1",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/c/e/ce5fb436-fcc6-426f-a33b-a8ba904df0ff.jpg?1783903288",
+            "large": "https://cards.scryfall.io/large/front/c/e/ce5fb436-fcc6-426f-a33b-a8ba904df0ff.jpg?1783903288",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/c/e/ce5fb436-fcc6-426f-a33b-a8ba904df0ff.jpg?1783903288"
+          },
+          "artist": "Raoul Vitale"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [
+        "Flying",
+        "Flash"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 13747,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "44c2fefb-5de3-4406-955a-3fabc46357d0",
+      "scryfallId": "3513c041-7147-467d-845d-3d1c83fb3328",
+      "name": "Thor, Asgard's Avenger",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Thor, Asgard's Avenger",
+          "manaCost": "{2}{R}{R}",
+          "typeLine": "Legendary Creature — God Warrior Hero",
+          "oracleText": "Flying\nIf another source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus 1 instead.",
+          "power": "4",
+          "toughness": "4",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "R"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/3/5/3513c041-7147-467d-845d-3d1c83fb3328.jpg?1783903026",
+            "large": "https://cards.scryfall.io/large/front/3/5/3513c041-7147-467d-845d-3d1c83fb3328.jpg?1783903026",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/3/5/3513c041-7147-467d-845d-3d1c83fb3328.jpg?1783903026"
+          },
+          "artist": "Wayne Reynolds"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [
+        "R"
+      ],
+      "keywords": [
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 12464,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "9965d9c5-2ebf-4a6c-930e-55c5890979be",
+      "scryfallId": "df44b703-e025-480d-9c7b-55873407bdf4",
+      "name": "Thought Vessel",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Thought Vessel",
+          "manaCost": "{2}",
+          "typeLine": "Artifact",
+          "oracleText": "You have no maximum hand size.\n{T}: Add {C}.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/d/f/df44b703-e025-480d-9c7b-55873407bdf4.jpg?1793111967",
+            "large": "https://cards.scryfall.io/large/front/d/f/df44b703-e025-480d-9c7b-55873407bdf4.jpg?1793111967",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/d/f/df44b703-e025-480d-9c7b-55873407bdf4.jpg?1793111967"
+          },
+          "artist": "Leesha Hannigan"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "C"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 21,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "cada2a1c-5db2-4702-9a57-cbe7da1bf208",
+      "scryfallId": "84546bb2-6c82-4e3e-8f64-cb7aa865ee60",
+      "name": "Tome of Legends",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Tome of Legends",
+          "manaCost": "{2}",
+          "typeLine": "Artifact — Book",
+          "oracleText": "This artifact enters with a page counter on it.\nWhenever your commander enters or attacks, put a page counter on this artifact.\n{1}, {T}, Remove a page counter from this artifact: Draw a card.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/4/84546bb2-6c82-4e3e-8f64-cb7aa865ee60.jpg?1783903209",
+            "large": "https://cards.scryfall.io/large/front/8/4/84546bb2-6c82-4e3e-8f64-cb7aa865ee60.jpg?1783903209",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/4/84546bb2-6c82-4e3e-8f64-cb7aa865ee60.jpg?1783903209"
+          },
+          "artist": "Monztre"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 2161,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "584b15f2-6ae9-413a-8b8d-9244dbea4878",
+      "scryfallId": "d3782952-3839-4a94-95bc-716611d3ece6",
+      "name": "Unclaimed Territory",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Unclaimed Territory",
+          "manaCost": "",
+          "typeLine": "Land",
+          "oracleText": "As this land enters, choose a creature type.\n{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast a creature spell of the chosen type.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/d/3/d3782952-3839-4a94-95bc-716611d3ece6.jpg?1783903190",
+            "large": "https://cards.scryfall.io/large/front/d/3/d3782952-3839-4a94-95bc-716611d3ece6.jpg?1783903190",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/d/3/d3782952-3839-4a94-95bc-716611d3ece6.jpg?1783903190"
+          },
+          "artist": "Pavel Kolomeyets"
+        }
+      ],
+      "cmc": 0,
+      "colorIdentity": [],
+      "keywords": [],
+      "producedMana": [
+        "B",
+        "C",
+        "G",
+        "R",
+        "U",
+        "W"
+      ],
+      "commanderLegality": "legal",
+      "edhrecRank": 251,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "2f4360f6-9ac7-499f-b0a5-769550ea15ba",
+      "scryfallId": "f7007b77-84ec-4391-b279-8c188dd569d0",
+      "name": "Vision, Synthezoid Avenger",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Vision, Synthezoid Avenger",
+          "manaCost": "{4}",
+          "typeLine": "Legendary Artifact Creature — Robot Hero",
+          "oracleText": "Flying\nWhenever a player casts a spell, if it isn't that player's turn, choose one —\n• Put a +1/+1 counter on Vision.\n• Vision phases out. (Treat him and anything attached to him as though they don't exist until your next turn.)",
+          "power": "3",
+          "toughness": "3",
+          "loyalty": null,
+          "defense": null,
+          "colors": [],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/f/7/f7007b77-84ec-4391-b279-8c188dd569d0.jpg?1783903252",
+            "large": "https://cards.scryfall.io/large/front/f/7/f7007b77-84ec-4391-b279-8c188dd569d0.jpg?1783903252",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/f/7/f7007b77-84ec-4391-b279-8c188dd569d0.jpg?1783903252"
+          },
+          "artist": "Mark Spears"
+        }
+      ],
+      "cmc": 4,
+      "colorIdentity": [],
+      "keywords": [
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 14692,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "b4f35cdd-3857-4a7d-8ef6-df5424dd40e7",
+      "scryfallId": "8c62621f-20b2-4950-a74a-7c2e4fc02e54",
+      "name": "War Machine, Avenging Arsenal",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "War Machine, Avenging Arsenal",
+          "manaCost": "{4}{R}",
+          "typeLine": "Legendary Artifact Creature — Human Hero",
+          "oracleText": "Flying\nWhenever War Machine attacks, attacking modified creatures you control gain double strike until end of turn. (Equipment, Auras you control, and counters are modifications.)",
+          "power": "3",
+          "toughness": "5",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "R"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/8/c/8c62621f-20b2-4950-a74a-7c2e4fc02e54.jpg?1783903278",
+            "large": "https://cards.scryfall.io/large/front/8/c/8c62621f-20b2-4950-a74a-7c2e4fc02e54.jpg?1783903278",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/8/c/8c62621f-20b2-4950-a74a-7c2e4fc02e54.jpg?1783903278"
+          },
+          "artist": "David Seeley"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "R"
+      ],
+      "keywords": [
+        "Flying"
+      ],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 10500,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "2e1bf860-22b6-4d08-9b9f-88038cd1dd3f",
+      "scryfallId": "41533f78-4a4e-424a-9612-a8bdb2a14b4b",
+      "name": "West Coast Expansion",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "West Coast Expansion",
+          "manaCost": "{X}{U}{U}",
+          "typeLine": "Sorcery",
+          "oracleText": "Draw X cards. If X is 5 or more, you may cast a Hero spell from your hand without paying its mana cost.",
+          "power": null,
+          "toughness": null,
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "U"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/4/1/41533f78-4a4e-424a-9612-a8bdb2a14b4b.jpg?1783903287",
+            "large": "https://cards.scryfall.io/large/front/4/1/41533f78-4a4e-424a-9612-a8bdb2a14b4b.jpg?1783903287",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/4/1/41533f78-4a4e-424a-9612-a8bdb2a14b4b.jpg?1783903287"
+          },
+          "artist": "E. M. Gist"
+        }
+      ],
+      "cmc": 2,
+      "colorIdentity": [
+        "U"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 14179,
+      "gameChanger": false,
+      "relatedParts": []
+    },
+    {
+      "oracleId": "df81ecf2-b49e-4be2-8757-ee2050784c9e",
+      "scryfallId": "de13b219-a99c-47ef-8b68-d57463cf5de8",
+      "name": "Winter Soldier, Reborn Avenger",
+      "layout": "normal",
+      "faces": [
+        {
+          "name": "Winter Soldier, Reborn Avenger",
+          "manaCost": "{4}{W}",
+          "typeLine": "Legendary Creature — Human Soldier Hero",
+          "oracleText": "Whenever Winter Soldier attacks, return target creature card with mana value less than or equal to Winter Soldier's power from your graveyard to the battlefield. If a Hero enters this way, it enters with an additional +1/+1 counter on it.",
+          "power": "3",
+          "toughness": "5",
+          "loyalty": null,
+          "defense": null,
+          "colors": [
+            "W"
+          ],
+          "imageUris": {
+            "normal": "https://cards.scryfall.io/normal/front/d/e/de13b219-a99c-47ef-8b68-d57463cf5de8.jpg?1783903293",
+            "large": "https://cards.scryfall.io/large/front/d/e/de13b219-a99c-47ef-8b68-d57463cf5de8.jpg?1783903293",
+            "artCrop": "https://cards.scryfall.io/art_crop/front/d/e/de13b219-a99c-47ef-8b68-d57463cf5de8.jpg?1783903293"
+          },
+          "artist": "Lucio Parrillo"
+        }
+      ],
+      "cmc": 5,
+      "colorIdentity": [
+        "W"
+      ],
+      "keywords": [],
+      "producedMana": [],
+      "commanderLegality": "legal",
+      "edhrecRank": 11801,
+      "gameChanger": false,
+      "relatedParts": []
+    }
+  ]
+}
