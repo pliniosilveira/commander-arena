@@ -453,8 +453,13 @@ export const TRIGGER_ATTACKS_YOU = defineRule<IrTrigger>({
     'a creature with flying attacks you or a planeswalker you control',
     'a nontoken creature attacks you',
     'a creature attacks one of your opponents',
+    '~ attacks a player',
+    'a creature you control attacks a player',
   ],
   rejects: [
+    '~ attacks a player and',
+    '~ attacks a players',
+    '~ attacks a player or',
     'a creature attacks one of your opponent',
     'a creature attacks one of your opponents and',
     'a creature attacks',
@@ -476,6 +481,11 @@ export const TRIGGER_ATTACKS_YOU = defineRule<IrTrigger>({
           () => 'youOrPlaneswalkers' as const,
         ),
         map(pattern(/ attacks you(?![\p{L}\p{N}]| or )/iu), () => 'you' as const),
+        // CR 508.1b, 508.6, 603.2 (Shredder, Shadow Master): a creature declared as attacking a player, not a planeswalker or a battle.
+        map(
+          pattern(/ attacks a player(?![\p{L}\p{N}'’]| (?:and|or)(?![\p{L}\p{N}]))/iu),
+          () => 'player' as const,
+        ),
         // CR 508.1b, 508.6, 603.2 (Calculating Lich): a creature declared as attacking one of the controller's opponents as a player.
         map(
           pattern(/ attacks one of your opponents(?![\p{L}\p{N}'’]| (?:and|or)(?![\p{L}\p{N}]))/iu),

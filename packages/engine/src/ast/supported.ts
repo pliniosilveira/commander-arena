@@ -431,6 +431,8 @@ function walkEffect(
       moved.chosen = new Map([...(moved.chosen ?? []), [effect.id, effect.filter]]);
       return;
     case 'createCopies':
+      // Shredder, Shadow Master: the copies of the attacking creature itself, which is a creature (never an Aura or a land).
+      if (effect.objects.kind === 'this') return;
       // D-213: the copies of a group; a source that could be an Aura asks a question the token has no step for (CR 303.4f).
       copySourceIssues(
         effect.objects.kind === 'chosen'

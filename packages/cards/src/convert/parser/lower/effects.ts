@@ -269,6 +269,7 @@ import { SECRET_CHOICES_LOWERINGS } from './secret-choices';
 import { SECRET_PLAYER_LOWERINGS } from './secret-player';
 import { SECRET_VOTES_LOWERINGS } from './secret-votes';
 import { SHELL_GAME_LOWERINGS } from './shell-game';
+import { SHREDDER_LOWERINGS } from './shredder';
 import { SLIVER_D_LOWERINGS } from './sliver-d';
 import { SPELL_GAINS_KEYWORD } from './spell-keyword-grant';
 import { SPELLS_CANT_BE_COUNTERED_THIS_TURN_LOWERINGS } from './spells-cant-be-countered-this-turn';
@@ -1120,6 +1121,22 @@ const RETURN: Lowering<IrClause, Effects> = {
         ],
         rule: clause.rule,
       };
+    }
+    // "Choose up to four target creature cards in your graveyard. Return them to the battlefield." (Continue?, CR 608.2c, 601.2c, 400.7): "them" are the target cards an earlier instruction
+    // chose from a graveyard, still there (one an earlier instruction moved is a new object, so is never read).
+    if (
+      chosen?.kind === 'noun' &&
+      chosen.det !== 'target' &&
+      /^them$/iu.test(chosen.filter.raw.trim())
+    ) {
+      const spec = ctx.targets.find((t) => t.id === chosen.ref);
+      if (
+        spec?.what.kind !== 'object' ||
+        spec.what.filter.zone !== 'graveyard' ||
+        ctx.removed.has(spec.id)
+      ) {
+        return failure(clause);
+      }
     }
     // "Return it to the battlefield" of a dies or leaves trigger (D-568): `it` is the card the
     // permanent became. The same words in a spell or an unrelated trigger do not establish a card to return.
@@ -4024,6 +4041,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...HATE_MIRAGE_LOWERINGS,
   ...WILD_RICOCHET_LOWERINGS,
   ...KIMAHRI_LOWERINGS,
+  ...SHREDDER_LOWERINGS,
   ...RIDERS_B_LOWERINGS,
   ...COPY_CHOSEN_TOKEN_LOWERINGS,
   ...ENDURING_SAGAS_LOWERINGS,

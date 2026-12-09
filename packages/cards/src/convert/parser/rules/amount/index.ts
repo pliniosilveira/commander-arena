@@ -7,6 +7,7 @@ import { CARD_TYPES_AMOUNT_RULES } from './card-types';
 import { CARDS_REVEALED_AMOUNT_RULES } from './cards-revealed';
 import { CHOSEN_PLAYER_LEAD_AMOUNT_RULES } from './chosen-player-lead';
 import { COUNT_AMOUNT_RULES } from './count';
+import { COUNTERS_AMONG_AMOUNT_RULES } from './counters-among';
 import { CREATURE_CARDS_AMONG_AMOUNT_RULES } from './creature-cards-among';
 import { DAMAGED_PLAYERS_AMOUNT_RULES } from './damaged-players';
 import { DEALT_DAMAGE_AMOUNT_RULES } from './dealt-damage-this-way';
@@ -516,6 +517,8 @@ export const AMOUNT_RULES = [
   ...F144_AMOUNT_RULES,
   ...DISCARDED_TYPES_AMOUNT_RULES,
   ...CREATURE_CARDS_AMONG_AMOUNT_RULES,
+  // Dimension X Pizzasaur: "the number of counters among permanents you control", bare.
+  ...COUNTERS_AMONG_AMOUNT_RULES,
   // Aetherdrift energy deck (issue 105): "where X is the amount of {E} paid this way".
   ...ENERGY_PAID_AMOUNT_RULES,
   // Quandrix Unlimited deck, group G: "equal to the damage dealt" of a combat damage batch trigger.

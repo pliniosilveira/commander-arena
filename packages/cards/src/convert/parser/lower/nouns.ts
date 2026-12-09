@@ -1324,6 +1324,26 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
             of: limit.value,
             ...(dynamic.counter === undefined ? {} : { counter: dynamic.counter }),
           };
+        } else if (dynamic.kind === 'aggregate' && dynamic.stat === 'counters') {
+          // "with mana value less than or equal to the number of counters among permanents you control" (Dimension X Pizzasaur, CR 122.1, 202.3): the total of the counters of every kind
+          // on the permanents the group names, read as the targets are chosen and again as the ability resolves (the engine's `aggregate`). The group names no target.
+          const blockedAmong = missingFeatures(['amount:aggregate']);
+          if (blockedAmong.length > 0) return failure(noun, blockedAmong);
+          if (
+            dynamic.how !== 'total' ||
+            dynamic.asCast === true ||
+            typeof dynamic.of.filter.controller === 'object'
+          ) {
+            return failure(noun, []);
+          }
+          const group = lowerFilter(dynamic.of);
+          if (!group.ok) return group;
+          atMost = {
+            kind: 'aggregate',
+            how: dynamic.how,
+            stat: 'counters',
+            filter: group.value,
+          };
         } else {
           if (dynamic.kind !== 'countOf' || typeof dynamic.of.filter.controller !== 'object') {
             return failure(noun, []);

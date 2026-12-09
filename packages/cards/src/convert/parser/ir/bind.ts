@@ -113,6 +113,11 @@ interface Antecedent {
   readonly thatCardOnly?: true;
   /** A target of an `exile` instruction (Ruinous Intrusion, CR 608.2c): only "the permanent exiled this way" may mean it. */
   readonly exiled?: true;
+  /**
+   * The object "~ becomes a copy of up to one other target creature you control, except her name is ~ ..." copies (Irma, Part-Time Mutant): "her" or "him" of the sentence after it ("Then put
+   * a +1/+1 counter on her") is the permanent that became the copy, never the creature copied. "It" keeps meaning the nearest object.
+   */
+  readonly copySource?: true;
 }
 
 const key = (span: Span) => `${span.start}:${span.end}`;
@@ -480,6 +485,7 @@ class Binder {
                     this.clauseVerb === 'grantAbilityPermanently') &&
                   /^it$/iu.test(noun.filter.raw.trim()))) &&
             (a.selfIt !== true || /^its?$/iu.test(noun.filter.raw.trim())) &&
+            (a.copySource !== true || /^it$/iu.test(noun.filter.raw.trim())) &&
             (a.thatCardOnly !== true ||
               /^that card$/iu.test(noun.filter.raw.trim()) ||
               // Revenant Recon deck (Twilight Prophet): "Reveal the top card of your library and put it into your hand": "it" is the card revealed, the engine's `moved`.
@@ -704,6 +710,9 @@ class Binder {
           noun: out,
           kind: isPlayerNoun(out) ? 'player' : 'object',
           ...(this.clauseVerb === 'exile' ? { exiled: true as const } : {}),
+          ...(this.clauseVerb === 'becomeCopyItKeepingAbility'
+            ? { copySource: true as const }
+            : {}),
         });
       }
     } else if (noun.det === 'self') {

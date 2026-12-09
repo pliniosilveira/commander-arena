@@ -5723,6 +5723,17 @@ export type Effect =
        * `createToken`'s `tapped` does. The attacking half is the `enterAttacking` effect after this one, which names the tokens made (`moved`).
        */
       readonly tapped?: true;
+      /**
+       * "..., except it isn't legendary" (Shredder, Shadow Master; Tempestra, Dame of Games; CR 707.9b, 205.4a): the copiable values of each token lack these supertypes. Never empty.
+       */
+      readonly removeSupertypes?: readonly Supertype[];
+      /**
+       * "Whenever ~ attacks a player, for each other opponent, create a token that's a copy of ~ tapped and attacking that player" (Shredder, Shadow Master; CR 508.4, 506.3, 111.2): the
+       * tokens are made once for each opponent of the controller still in the game other than the player the source attacks (in turn order), enter tapped and attacking that opponent
+       * (never declared as an attacker, so nothing that triggers on an attack sees them, CR 508.4), and `moved` names all of them afterwards. Nothing happens outside a combat or when the
+       * source is not attacking. Only with `tapped` and with `objects` the source itself (`validateCard`).
+       */
+      readonly attackingOtherOpponents?: true;
     }
   /**
    * "Remove all counters from it" (CR 122.1, 122.2, D-207): every counter of every kind on each permanent the selector names (a lore or a stun counter too),
@@ -7819,8 +7830,9 @@ export type Trigger =
        * `defendingYou` ("..., if you're the defending player", CR 508.5): the controller of this ability is the defending player of the creature as it was declared:
        * the player it attacks, the controller of the planeswalker or the protector of the battle it attacks.
        * `yourOpponents` ("attacks one of your opponents", CR 508.5): the defending player of the creature as it was declared (read as for `defendingYou`) is an opponent of the controller of this ability.
+       * `player` ("attacks a player", Shredder, Shadow Master; CR 508.1b): declared as attacking a player, whoever, and not a planeswalker or a battle.
        */
-      readonly at?: 'you' | 'youOrPlaneswalkers' | 'defendingYou' | 'opponent';
+      readonly at?: 'you' | 'youOrPlaneswalkers' | 'defendingYou' | 'opponent' | 'player';
     }
   /**
    * "Whenever you cast a spell", "whenever an opponent casts a spell" (CR 601.2i, 603.2): `by` is the

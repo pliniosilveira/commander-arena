@@ -750,6 +750,12 @@ export function checkFilter(
       (a?.kind === 'countersOn' && a.of?.kind === 'triggerSubject') ||
       // CR 122.1, 113.7a (Blast Zone): "with mana value equal to the number of charge counters on ~", the permanent with the ability as it is or as it last was.
       (a?.kind === 'countersOn' && a.of?.kind === 'this') ||
+      // CR 122.1, 202.3 (Dimension X Pizzasaur): "with mana value less than or equal to the number of counters among permanents you control": the total of the counters of every kind on the
+      // permanents a filter names, which names no target.
+      (a?.kind === 'aggregate' &&
+        a.stat === 'counters' &&
+        (a as { how?: string }).how === 'total' &&
+        (a as { chosen?: string }).chosen === undefined) ||
       // Arcane Endeavor (CR 706.3): "less than or equal to the other result", a result of the dice rolled earlier in the resolution (the castFree check reads the roll before it).
       (limitKey === 'manaValueAtMost' &&
         (a?.kind === 'dieResult' || a?.kind === 'otherDieResult')) ||
@@ -758,7 +764,7 @@ export function checkFilter(
       issue(
         out,
         `${path}.${limitKey}`,
-        'the limit is a number, the power of this or of the permanent that triggered the ability, the damage that triggered it, the X of this spell, the mana value of the spell that triggered it, the counters on the permanent that triggered it, the counters on this permanent or a result of a die',
+        'the limit is a number, the power of this or of the permanent that triggered the ability, the damage that triggered it, the X of this spell, the mana value of the spell that triggered it, the counters on the permanent that triggered it, the counters on this permanent, the counters among a group of permanents or a result of a die',
       );
     }
     // CR 107.3a: "each nonland permanent with mana value X or less" reads the X announced for the spell or ability that has the selector.
@@ -8476,7 +8482,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (
         kindOf(e.objects) !== 'each' &&
         kindOf(e.objects) !== 'target' &&
-        kindOf(e.objects) !== 'chosen'
+        kindOf(e.objects) !== 'chosen' &&
+        !(e.attackingOtherOpponents === true && kindOf(e.objects) === 'this')
       ) {
         issue(
           out,
@@ -8488,6 +8495,25 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       if (e.tapped !== undefined && e.tapped !== true) {
         issue(out, `${path}.tapped`, 'tapped must be true when present');
+      }
+      if (
+        e.removeSupertypes !== undefined &&
+        (!Array.isArray(e.removeSupertypes) || e.removeSupertypes.length === 0)
+      ) {
+        issue(out, `${path}.removeSupertypes`, 'removeSupertypes must be a non-empty list');
+      }
+      if (e.attackingOtherOpponents !== undefined) {
+        if (
+          e.attackingOtherOpponents !== true ||
+          e.tapped !== true ||
+          kindOf(e.objects) !== 'this'
+        ) {
+          issue(
+            out,
+            `${path}.attackingOtherOpponents`,
+            'attackingOtherOpponents is true, with tapped, and copies this permanent',
+          );
+        }
       }
       if (e.abilities !== undefined) {
         if (!Array.isArray(e.abilities))
