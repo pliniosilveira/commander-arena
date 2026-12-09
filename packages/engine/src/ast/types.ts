@@ -4862,7 +4862,14 @@ export type Effect =
        * CR 701.13, 401.4, 110.2a): what is done with the cards as the effect ends. The card found, if any, goes onto the battlefield under the control of the player; the other cards go on the
        * bottom of that player's library in a random order from the seeded generator. Only for `players` `you`.
        */
-      readonly outcome?: { readonly found: 'battlefield'; readonly rest: 'bottomRandom' };
+      readonly outcome?:
+        | { readonly found: 'battlefield'; readonly rest: 'bottomRandom' }
+        /**
+         * "Exile cards from the top of your library until you exile a nonland permanent card. Put that card onto the battlefield or into your hand." (Illuna, Apex of Wishes, CR 701.13, 608.2d,
+         * 110.2a): the card found is the one `moved` names afterwards, and the controller chooses (a `chooseOption` decision of purpose 'effect') whether it goes onto the battlefield, under
+         * their control, or into their hand; the other cards stay exiled. Only for `players` `you`.
+         */
+        | { readonly found: 'battlefieldOrHand'; readonly rest: 'exile' };
       /**
        * "... until they exile a nonland card, then puts the rest on the bottom of their library in a random order" (CR 701.13, 401.4, Guff Rewrites History): the cards each player exiled
        * other than the one the filter matched go to the bottom of that player's library in an order the seeded generator makes, and only the matching cards are what `moved` names afterwards.

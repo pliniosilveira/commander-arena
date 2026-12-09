@@ -79,6 +79,7 @@ const TRIGGER_KIND = {
   becomesUntapped: 'becomesUntapped',
   becomesMonstrous: 'becomesMonstrous',
   transforms: 'transforms',
+  mutates: 'mutates',
   turnedFaceUp: 'turnedFaceUp',
   blocks: 'blocks',
   becomesBlocked: 'becomesBlocked',
@@ -464,7 +465,8 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     case 'becomesUnblocked':
     case 'becomesUntapped':
     case 'becomesMonstrous':
-    case 'transforms': {
+    case 'transforms':
+    case 'mutates': {
       const what = whatOf(t, ctx);
       if (!what.ok) return what;
       return ok({
@@ -2982,6 +2984,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:becomesUntapped',
   'trigger:becomesMonstrous',
   'trigger:transforms',
+  'trigger:mutates',
   'trigger:turnedFaceUp',
   'trigger:fights',
   'trigger:finalChapterResolves',
