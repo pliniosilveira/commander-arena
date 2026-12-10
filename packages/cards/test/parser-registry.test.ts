@@ -409,6 +409,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Flint deck (issue 685): the count of the spell's own cost reduction.
   'amount.for-each-opponents-life-lost': spell((e) => `~ costs {1} less to cast ${e}.`),
   'amount.for-each-creature-attacked': spell((e) => `~ costs {1} less to cast ${e}.`),
+  'amount.for-each-opponent-you-attacked': spell((e) => `Create a Junk token ${e}.`),
   'amount.for-each-opponent-attacked': spell((e) => `~ costs {1} less to cast ${e}.`),
   // Issue 114 (Blaster Hulk, CR 107.14).
   'amount.for-each-energy-paid-or-lost': spell((e) => `~ costs {1} less to cast ${e}.`),
@@ -885,6 +886,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.leaves-to': whenever,
   'noun.any-number-permanents': spell((e) => `Sacrifice ${e}.`),
   'noun.a-greatest-permanent': spell((e) => `Target opponent sacrifices ${e}.`),
+  'noun.a-fraction-of-permanents-they-control': spell((e) => `Each opponent sacrifices ${e}.`),
   'amount.that-many': spell(
     (e) => `Sacrifice any number of other permanents, then draw ${e} cards.`,
   ),
@@ -997,6 +999,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.opponents-cant-gain-life': asIs,
   'static.opponents-skip-extra-turns': asIs,
   'static.players-skip-extra-turns': asIs,
+  'static.skip-your-draw-step': asIs,
   // Everlasting Torment: each line stands alone.
   'static.players-cant-gain-life': asIs,
   'static.damage-cant-be-prevented': asIs,
@@ -2377,6 +2380,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'condition.no-creature-died-this-turn': permanent(
     (e) => `At the beginning of each player's end step, if ${e}, ~ deals 4 damage to that player.`,
+  ),
+  'condition.another-subtype-died': permanent(
+    (e) => `At the beginning of your end step, if ${e}, create a Food token.`,
   ),
   'condition.modified-creature-died': permanent(
     (e) =>

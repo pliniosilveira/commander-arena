@@ -113,6 +113,7 @@ import { SELF_STATE_CONDITION_RULES } from './self-state';
 import { SPELLS_CAST_CONDITION_RULES } from './spells-cast';
 import { SUBJECT_GREATER_CONDITION_RULES } from './subject-greater';
 import { SUBJECT_NAME_CONDITION_RULES } from './subject-name';
+import { SUBTYPE_DIED_CONDITION_RULES } from './subtype-died';
 import { SUSPECT_CONDITION_RULES } from './suspect';
 import {
   CONDITION_THAT_OBJECT_GREATER_POWER_THAN_SELF,
@@ -809,6 +810,8 @@ export const CONDITION_RULES = [
   ...PUT_WITH_THIS_ABILITY_CONDITION_RULES,
   // Rapid Augmenter: "it wasn't cast".
   ...NOT_CAST_CONDITION_RULES,
+  // White Glove Gourmand: "another Human died under your control this turn".
+  ...SUBTYPE_DIED_CONDITION_RULES,
   // Quandrix Unlimited deck, group I: "if that spell's mana cost or that ability's activation cost contains {X}".
   ...UNBOUND_I_CONDITION_RULES,
   // Ashnod the Uncaring: "if one or more permanents were sacrificed to activate it".

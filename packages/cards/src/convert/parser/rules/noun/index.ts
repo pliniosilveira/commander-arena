@@ -58,6 +58,7 @@ import { ESPERS_NOUN_RULES } from './espers';
 import { ETERNAL_MIGHT_NOUN_RULES } from './eternal-might';
 import { FAE_DOMINION_NOUN_RULES } from './fae-dominion';
 import { FEDERATION_F_NOUN_RULES } from './federation-f';
+import { FRACTION_OF_OWN_NOUN_RULES } from './fraction-of-own';
 import { GALADRIEL_G3_NOUN_RULES } from './galadriel-g3';
 import { GISA_G2_NOUN_RULES } from './gisa-g2';
 import { GISA_G3_NOUN_RULES } from './gisa-g3';
@@ -1505,6 +1506,8 @@ export const NOUN_RULES = [
   ...PRISMARI_G2_NOUN_RULES,
   // Blame Game deck (Rite of the Raging Storm): "creatures named Lightning Rager", before `noun.plain-permanents`.
   ...CREATURES_NAMED_NOUN_RULES,
+  // Legate Lanius: "a tenth of the creatures they control of their choice, rounded up".
+  ...FRACTION_OF_OWN_NOUN_RULES,
   // Stage P34 (D-152): "each other opponent" and "each of up to two other targets".
   ...DRAGON_NOUN_RULES,
   // Special Move: "any other target", the second target of a bite.

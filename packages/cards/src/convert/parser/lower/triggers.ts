@@ -1533,7 +1533,14 @@ function lowerSacrificeModalTriggered(
   if (blocked.length > 0) return failure(ability, blocked);
   const offer = lowerOfferSentence(sentence, ctx);
   if (!offer.ok) return offer;
+  // CR 603.12, 508.4 (Caesar, Legion's Emperor): the modes of the reflexive ability resolve on their own, after the attack declaration's trigger is gone, so they have no "player the declaration
+  // attacked": a token "tapped and attacking" there enters attacking the first opponent and its controller chooses what it attacks (`controllerChooses`), among every player, planeswalker or battle
+  // it could attack.
+  const outerBatch = ctx.attackBatchPlayer;
+  if (outerBatch !== null)
+    ctx.attackBatchPlayer = { selector: { kind: 'eachOpponent' }, needs: [] };
   const lowered = lowerModes(modal, ctx);
+  ctx.attackBatchPlayer = outerBatch;
   if (!lowered.ok) return lowered;
   if (lowered.value.usesX) return failure(ability);
   const { modes, chooseModes } = lowered.value;

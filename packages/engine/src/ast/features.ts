@@ -764,6 +764,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'gainJumpStart',
     // Ahoy Mateys deck: "until end of turn, each creature card in your graveyard gains escape" (CR 702.138a).
     'gainEscape',
+    // Desdemona, Freedom's Edge: "target creature card in your graveyard gains escape until end of turn. The escape cost is equal to its mana cost plus exile two other cards" (CR 702.138a).
+    'gainEscapeFromManaCost',
     // D-139: "look at the top six cards of your library. You may reveal an artifact card from among them and put it into your hand".
     'lookAtTop',
     // D-139: "you may reselect which player or permanent target attacking creature is attacking" (CR 508.7).
@@ -1717,6 +1719,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chooseFromTriggerSources',
     // CR 510.2 (Witch-king of Angmar): `ChooseSelector.dealtCombatDamageToYou`.
     'chooseDealtCombatDamageToYou',
+    // CR 107.1a (Legate Lanius): `ChooseSelector.fractionOfOwn`, "a tenth of the creatures they control, rounded up".
+    'chooseFractionOfOwn',
     // D-262: "up to two basic land cards that share a land type" (`search.sharedLandType`).
     'sharedLandType',
     // "Search your graveyard, hand, and/or library for a card named X" (CR 701.23a, 701.23b; `search.zones`).
@@ -2374,6 +2378,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'opponentsSkipExtraTurns',
     // CR 614.10, 500.7 (Gerrard's Hourglass Pendant): "If a player would begin an extra turn, that player skips that turn instead."
     'playersSkipExtraTurns',
+    // CR 614.10, 504.1 (Wild Wasteland): "Skip your draw step."
+    'skipsDrawStep',
     // Planeswalker Party deck (CR 121.2b): "Each opponent can't draw more than one card each turn."
     'drawLimit',
     // Silent Arbiter (CR 508.1c, 509.1b): "No more than one creature can attack each combat."
@@ -3435,6 +3441,8 @@ export const SELECTOR_KINDS = [
   'chooseFromTriggerSources',
   /** "A creature that dealt combat damage to you this turn" (CR 510.2, 701.21a, Witch-king of Angmar): the engine's `ChooseSelector.dealtCombatDamageToYou`. */
   'chooseDealtCombatDamageToYou',
+  /** "A tenth of the creatures they control, rounded up" (CR 107.1a, 701.21a, Legate Lanius): the engine's `ChooseSelector.fractionOfOwn`. */
+  'chooseFractionOfOwn',
   /** "Up to two basic land cards that share a land type" (CR 205.3i, 701.23, D-262): the engine's `search.sharedLandType`. */
   'sharedLandType',
   /** "Search your graveyard, hand, and/or library for a card named X" (CR 701.23a, 701.23b): the engine's `search.zones`. */
@@ -4184,6 +4192,8 @@ export const STATIC_KINDS = [
   'opponentsSkipExtraTurns',
   /** "If a player would begin an extra turn, that player skips that turn instead" (CR 614.10, 500.7): the engine's `playersSkipExtraTurns`. */
   'playersSkipExtraTurns',
+  /** "Skip your draw step" (CR 614.10, 504.1): the engine's `skipsDrawStep`. */
+  'skipsDrawStep',
   /** "Each opponent can't draw more than one card each turn" (CR 121.2b): the engine's `drawLimit`. */
   'drawLimit',
   /** "No more than one creature can attack (or block) each combat" (CR 508.1c, 509.1b): the engine's `combatCreatureLimit`. */
@@ -4984,6 +4994,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   gainFlashbackFromManaCost: true,
   gainJumpStart: true,
   gainEscape: true,
+  gainEscapeFromManaCost: true,
   lookAtTop: true,
   revealUntil: true,
   dealDividedDamage: true,

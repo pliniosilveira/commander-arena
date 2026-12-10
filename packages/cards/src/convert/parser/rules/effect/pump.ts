@@ -347,8 +347,11 @@ export const EFFECT_PUMP_EACH = defineRule<Clauses>({
     "each other creature that's attacking one of your opponents gets +1/+1 until end of turn",
     'All creatures get -1/-1 until end of turn for each Swamp you control',
     'Each creature gets +1/+1 until end of turn for each artifact you control',
+    'each creature you control named ~ gets +1/+0 until end of turn',
   ],
   rejects: [
+    'each creature you control named ~ gets +1/+0',
+    'each creature you control named Bob gets +1/+0 until end of turn',
     'All creatures get -X/-X',
     'All creatures gets -X/-X until end of turn',
     'Each creature get -X/-X until end of turn',
@@ -368,7 +371,12 @@ export const EFFECT_PUMP_EACH = defineRule<Clauses>({
           sequence(
             // D-650: "each other creature that's attacking one of your opponents gets +1/+1" (Martial Impetus).
             family<IrNoun>('noun', {
-              only: ['noun.each-permanent', 'noun.each-other-attacking-opponent'],
+              only: [
+                'noun.each-permanent',
+                'noun.each-other-attacking-opponent',
+                // Gary Clone (CR 201.2): "each creature you control named ~ gets +1/+0 until end of turn".
+                'noun.each-creature-you-control-named-self',
+              ],
             }),
             literal(' gets '),
           ),

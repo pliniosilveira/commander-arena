@@ -3005,6 +3005,7 @@ const SACRIFICE: Lowering<IrClause, Effects> = {
       ...(what.dealtCombatDamageToYou === true
         ? (['selector:chooseDealtCombatDamageToYou'] as const)
         : []),
+      ...(what.fractionOfOwn !== undefined ? (['selector:chooseFractionOfOwn'] as const) : []),
     ]);
     if (blocked.length > 0) return failure(clause, blocked);
     const filter = lowerFilter(what);
@@ -3032,6 +3033,7 @@ const SACRIFICE: Lowering<IrClause, Effects> = {
       ...(what.greatest === undefined ? {} : { greatest: what.greatest }),
       ...(what.least === undefined ? {} : { least: what.least }),
       ...(what.dealtCombatDamageToYou === true ? { dealtCombatDamageToYou: true as const } : {}),
+      ...(what.fractionOfOwn === undefined ? {} : { fractionOfOwn: what.fractionOfOwn }),
       ...(xCount !== undefined ? { count: xCount } : {}),
       ...(count > 1 && what.anyNumber !== true ? { count } : {}),
     };

@@ -239,6 +239,12 @@ export type Amount =
        */
       readonly modified?: true;
       /**
+       * "Another Human died under your control this turn" (CR 700.4, 205.3, 603.4): only the permanents that had this subtype as they left the battlefield. Not with `leftBattlefield`
+       * (that count reads `TurnLog.left`, which records no subtypes). The permanent the ability belongs to is never counted when it is still there to ask (CR 400.7: a permanent that
+       * died is a new object if it returns), which is what "another" says.
+       */
+      readonly subtype?: string;
+      /**
        * "A permanent left the battlefield under your control this turn" (Revolt, an ability word: CR 207.2c; CR 400.7): counts the permanents that left the battlefield for any
        * zone, a token included (the Revolt rulings), read from `TurnLog.left`, not only those put into a graveyard. Not with `modified`.
        */
@@ -3413,6 +3419,12 @@ export interface ChooseSelector {
    * permanent on the battlefield. Only for `sacrifice`.
    */
   readonly dealtCombatDamageToYou?: true;
+  /**
+   * "Each opponent sacrifices a tenth of the creatures they control of their choice, rounded up." (Legate Lanius, CR 107.1a, 701.21a, 608.2d): the number each player sacrifices is the
+   * number of permanents the filter matches that THEY control, divided by `divisor` and rounded as `round` says, worked out for each player as their choice is made (the players differ).
+   * A player who controls none sacrifices nothing. Only for `sacrifice`, in place of `count` (never with it, nor with `anyNumber`, `greatest` or `least`); `divisor` is a whole number of 2 or more.
+   */
+  readonly fractionOfOwn?: { readonly divisor: number; readonly round: 'up' | 'down' };
 }
 
 /**
@@ -4251,6 +4263,19 @@ export type Effect =
       readonly kind: 'gainEscape';
       readonly what: ObjectFilter;
       readonly cost: readonly Cost[];
+      /** How many OTHER cards of the graveyard are exiled as part of the cost: at least 1. */
+      readonly exile: number;
+      readonly duration: 'untilEndOfTurn';
+    }
+  /**
+   * "Target creature card in your graveyard that's an artifact or that has mana value 3 or less gains escape until end of turn. The escape cost is equal to its mana cost plus exile two other
+   * cards from your graveyard." (Desdemona, Freedom's Edge; CR 702.138a, 611.2a, 611.2c, 118.9): the card the target names, if it is in the graveyard of the controller as the effect resolves,
+   * has escape until the end of the turn, with the mana cost of the card as the cost and `exile` other cards of the graveyard exiled besides. A card with no mana cost gets nothing (CR 118.6).
+   * A card cast that way is cast as one with a printed escape is (`CastAlternative` `escape`). `objects` is a target. `duration` is `untilEndOfTurn`.
+   */
+  | {
+      readonly kind: 'gainEscapeFromManaCost';
+      readonly objects: ObjectSelector;
       /** How many OTHER cards of the graveyard are exiled as part of the cost: at least 1. */
       readonly exile: number;
       readonly duration: 'untilEndOfTurn';
@@ -12680,6 +12705,12 @@ export type StaticEffect =
    * any player, the controller of the permanent included. Read from the abilities of the permanents on the battlefield after the layers (`rules/skip-turns.ts`).
    */
   | { readonly kind: 'playersSkipExtraTurns' }
+  /**
+   * "Skip your draw step." (CR 614.10, 504.1; Wild Wasteland): while the permanent has the ability, its controller skips the draw step of their turns: the step does not begin (no
+   * `stepBegan` event, nothing triggers at its beginning, no one gets priority, no card is drawn), and the turn goes on with the step after it (CR 614.10a). A step that has begun can no
+   * longer be skipped (CR 614.10). Read from the abilities of the permanents on the battlefield after the layers (`rules/skip-turns.ts`); a permanent that lost its abilities skips nothing.
+   */
+  | { readonly kind: 'skipsDrawStep' }
   /**
    * "Each opponent can't draw more than one card each turn." (CR 121.2b, 604.1; Narset, Parter of Veils): while the permanent has the ability, no player `who` names (the opponents of its
    * controller, or every player) draws more than `max` cards in a turn. It applies to individual card draws, so an instruction to draw several cards draws up to the limit and the

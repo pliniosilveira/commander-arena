@@ -158,6 +158,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:greatest',
   'selector:least',
   'selector:chooseDealtCombatDamageToYou',
+  'selector:chooseFractionOfOwn',
   'selector:giftRecipient',
   'selector:attacking',
   'selector:colorCount',

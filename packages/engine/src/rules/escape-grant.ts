@@ -6,10 +6,16 @@
 import type { AlternativeCost, Cost, Effect } from '../ast/types';
 import type { CardFace } from '../cards/definition';
 import { allocateTimestamp, definitionOf, getSeat } from '../state/ops';
-import type { ContinuousEffect, GameObject, GameState, ResolutionContext } from '../state/types';
+import type {
+  ChosenTarget,
+  ContinuousEffect,
+  GameObject,
+  GameState,
+  ResolutionContext,
+} from '../state/types';
 import { alternativeOf } from './alt-costs';
 import { staticEscapeOf } from './mana-cost-keyword-grant';
-import { matchesFilter } from './select';
+import { matchesFilter, resolveObjects, type SelectContext } from './select';
 import { done, type StepOutcome } from './step-outcome';
 
 type Escape = Extract<AlternativeCost, { kind: 'escape' }>;
@@ -46,6 +52,39 @@ export function runGainEscape(
     change: { kind: 'escapeGrant', cost: effect.cost, exile: effect.exile },
   };
   return done({ ...stamped, continuousEffects: [...stamped.continuousEffects, created] });
+}
+
+/**
+ * "Target creature card in your graveyard gains escape until end of turn. The escape cost is equal to its mana cost plus exile two other cards from your graveyard." (CR 702.138a, 611.2a,
+ * 611.2c): one continuous effect on each card the selector names that is in the controller's graveyard as the effect resolves, with that card's mana cost as the cost. A card that left the
+ * graveyard is a new object and gets nothing (CR 400.7, 608.2b); a card with no mana cost has a cost that cannot be paid (CR 118.6), so it gets nothing.
+ */
+export function runGainEscapeFromManaCost(
+  state: GameState,
+  res: ResolutionContext,
+  effect: Extract<Effect, { kind: 'gainEscapeFromManaCost' }>,
+  ctx: SelectContext,
+  targets: readonly ChosenTarget[],
+): StepOutcome {
+  let next = state;
+  const created: ContinuousEffect[] = [];
+  for (const id of resolveObjects(state, effect.objects, ctx, targets)) {
+    const card = state.objects[id];
+    if (card?.zone !== 'graveyard' || card.owner !== res.controller || card.card === null) continue;
+    const symbols = definitionOf(state, card.card).faces[0]?.manaCost;
+    if (symbols === undefined || symbols === null || symbols.length === 0) continue;
+    const [timestamp, stamped] = allocateTimestamp(next);
+    next = stamped;
+    created.push({
+      id: `ce${timestamp}`,
+      timestamp,
+      objects: [id],
+      until: 'endOfTurn',
+      change: { kind: 'escapeGrant', cost: [{ kind: 'mana', symbols }], exile: effect.exile },
+    });
+  }
+  if (created.length === 0) return done(state);
+  return done({ ...next, continuousEffects: [...next.continuousEffects, ...created] });
 }
 
 /**

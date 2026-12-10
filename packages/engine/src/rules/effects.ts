@@ -134,7 +134,7 @@ import { runEnterAttacking } from './enter-attacking';
 import { runEnterBlocking } from './enter-blocking';
 import { auraTokenCanEnterAttached, runEnterToken } from './enter-token';
 import { runGrantEntersWithCounters } from './enters-group';
-import { runGainEscape } from './escape-grant';
+import { runGainEscape, runGainEscapeFromManaCost } from './escape-grant';
 import { runExchangeLifeWithPt } from './exchange-life';
 import { runExileAnyNumber } from './exile-any-number';
 import { markExileOnResolve } from './exile-on-resolve';
@@ -1719,8 +1719,12 @@ function runEffect(
         if (effect.player !== undefined && sacrificers.length === 0) return done(state);
         // D-131: the number may be an amount ("each player sacrifices X creatures"), read as the effect runs.
         // D-135: "any number" is no number at all: the player chooses none to all of the candidates.
-        const count = what.anyNumber === true ? 0 : amountOf(state, what.count ?? 1, ctx, targets);
-        if (count <= 0 && what.anyNumber !== true) return done(state);
+        const fraction = what.fractionOfOwn;
+        const count =
+          what.anyNumber === true || fraction !== undefined
+            ? 0
+            : amountOf(state, what.count ?? 1, ctx, targets);
+        if (count <= 0 && what.anyNumber !== true && fraction === undefined) return done(state);
         const first = sacrificers[0];
         const later = sacrificers.flatMap((seat) => (seat === undefined ? [] : [seat])).slice(1);
         return done(
@@ -1742,6 +1746,7 @@ function runEffect(
               ...(what.dealtCombatDamageToYou === true
                 ? { dealtCombatDamageToYou: true as const }
                 : {}),
+              ...(fraction === undefined ? {} : { fractionOfOwn: fraction }),
               ...(first === undefined ? {} : { seat: first }),
               // CR 101.4: with several players, they all choose (active player first) before any sacrifice happens.
               ...(later.length === 0 ? {} : { together: { later, held: [] } }),
@@ -4017,6 +4022,9 @@ function runEffect(
     case 'gainEscape':
       // CR 702.138a, 611.2c: "Until end of turn, each creature card in your graveyard gains escape" (rules/escape-grant.ts).
       return runGainEscape(state, res, effect);
+    case 'gainEscapeFromManaCost':
+      // CR 702.138a, 611.2c (Desdemona, Freedom's Edge): "target creature card in your graveyard gains escape until end of turn. The escape cost is equal to its mana cost plus exile two other cards" (rules/escape-grant.ts).
+      return runGainEscapeFromManaCost(state, res, effect, ctx, targets);
     case 'mayCastOneMilled':
       // CR 601.2, 611.2a (Locke, Treasure Hunter): "you may cast a spell from among those cards" (rules/may-effects.ts).
       return runMayCastOneMilled(state, res);

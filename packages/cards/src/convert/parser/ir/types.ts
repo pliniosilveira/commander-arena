@@ -256,6 +256,11 @@ export interface IrNoun extends IrNode {
    * to the controller of the ability (the engine's `ChooseSelector.dealtCombatDamageToYou`).
    */
   readonly dealtCombatDamageToYou?: true;
+  /**
+   * "a tenth of the creatures they control of their choice, rounded up" (Legate Lanius, CR 107.1a, 701.21a): the number of permanents the player chooses is this fraction of the
+   * permanents of the filter they control (the engine's `ChooseSelector.fractionOfOwn`).
+   */
+  readonly fractionOfOwn?: { readonly divisor: number; readonly round: 'up' | 'down' };
   /** "target player's graveyard" has `of` = target player. */
   readonly of?: IrNoun;
   /** `det` `playersWithTurnCount`: what is counted this turn, cards drawn or lands that entered under the player's control, and the least number that counts (CR 121.1, 400.7). */
@@ -757,6 +762,8 @@ export type IrAmount =
       readonly controller: 'you' | 'any';
       /** "A modified creature died under your control this turn" (CR 700.9): only the permanents that were modified as they died. */
       readonly modified?: true;
+      /** "Another Human died under your control this turn" (CR 700.4, 205.3): only the permanents that had this subtype as they died. */
+      readonly subtype?: string;
       /** "A permanent left the battlefield under your control this turn" (Revolt, CR 207.2c): every permanent that left it, for any zone. */
       readonly leftBattlefield?: true;
       readonly span: Span;
@@ -2991,6 +2998,8 @@ export type IrStaticEffect =
   | { readonly kind: 'opponentsSkipExtraTurns' }
   /** "If a player would begin an extra turn, that player skips that turn instead." (Gerrard's Hourglass Pendant, CR 614.10, 500.7). The subject is `you`, the controller of the permanent. */
   | { readonly kind: 'playersSkipExtraTurns' }
+  /** "Skip your draw step." (Wild Wasteland, CR 614.10, 504.1). The subject is `you`, the controller of the permanent. */
+  | { readonly kind: 'skipsDrawStep' }
   /**
    * "You have protection from the chosen card type." (Hashaton deck group 6, D-377, CR 702.16a, 702.16b, 702.16e): the controller of the permanent has
    * protection from the card type it chose as it entered. The subject is `you`; the statement's `also` gives the same to "creatures you control".

@@ -571,6 +571,8 @@ const sacrificeAction: Action = (subject, you, rule) =>
               family<IrNoun>('noun', {
                 only: [
                   'noun.a-greatest-permanent',
+                  // Legate Lanius (CR 107.1a): "a tenth of the creatures they control of their choice, rounded up".
+                  'noun.a-fraction-of-permanents-they-control',
                   // Witch-king of Angmar (CR 510.2): "a creature of their choice that dealt combat damage to you this turn", before the plain noun, of which it is a longer reading.
                   'noun.a-creature-that-dealt-damage-to-you',
                   'noun.a-permanent',
