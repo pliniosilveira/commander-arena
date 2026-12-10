@@ -147,7 +147,9 @@ async function table() {
   const pair = linkPair();
   host.attach('peer-ana-0000000001', pair.host);
   client.attach(pair.guest);
-  await until(() => host.ready().length === 1, 'the deck');
+  await until(() => host.guests()[0]?.deck === 'Swamp Forest', 'the deck');
+  client.setReady(true);
+  await until(() => host.ready().length === 1, 'the ready');
   const started = await game.newGame(OPTIONS);
   hostView = started.snapshot;
   await host.seatGuests(game, new Map([['peer-ana-0000000001', 1]]), [
@@ -247,9 +249,58 @@ describe('joining', () => {
     const again = linkPair();
     host.attach('peer-bad-00000000001', again.host);
     good.client.attach(again.guest);
-    await until(() => host.ready().length === 1, 'the deck');
-    expect(good.statuses.at(-1)).toEqual({ kind: 'lobby', hostName: 'Bea', deck: 'ok' });
-    expect(host.guests()[0]).toMatchObject({ name: 'Ana', deck: 'Swamp Forest', connected: true });
+    await until(() => {
+      const last = good.statuses.at(-1);
+      return last?.kind === 'lobby' && last.deck === 'ok';
+    }, 'the deck');
+    expect(good.statuses.at(-1)).toEqual({
+      kind: 'lobby',
+      hostName: 'Bea',
+      deck: 'ok',
+      ready: false,
+    });
+    expect(host.guests()[0]).toMatchObject({
+      name: 'Ana',
+      deck: 'Swamp Forest',
+      connected: true,
+      ready: false,
+    });
+  });
+
+  test('ready: only with an accepted deck, the host is the truth, and a change or a drop clears it', async () => {
+    const host = session();
+    const { client, statuses } = guestClient();
+    const pair = linkPair();
+    host.attach('peer-ana-0000000001', pair.host);
+    client.attach(pair.guest);
+    // Before the deck is accepted a Ready is not counted.
+    client.setReady(true);
+    await until(() => host.guests()[0]?.deck === 'Swamp Forest', 'the deck');
+    expect(host.guests()[0]?.ready).toBe(false);
+    expect(host.ready()).toEqual([]);
+
+    client.setReady(true);
+    await until(() => host.ready().length === 1, 'the ready');
+    expect(host.guests()[0]?.ready).toBe(true);
+    await until(() => (statuses.at(-1) as { ready?: boolean }).ready === true, 'the answer');
+
+    client.setReady(false);
+    await until(() => host.ready().length === 0, 'not ready');
+    expect(host.guests()[0]?.ready).toBe(false);
+
+    // A new connection of the same guest starts not ready, and so does a guest who sends another deck.
+    client.setReady(true);
+    await until(() => host.ready().length === 1, 'the ready again');
+    const changed = linkPair();
+    host.attach('peer-ana-0000000001', changed.host);
+    expect(host.guests()[0]?.ready).toBe(false);
+    expect(host.ready()).toEqual([]);
+    client.attach(changed.guest);
+    await until(() => {
+      const last = statuses.at(-1);
+      return last?.kind === 'lobby' && last.deck === 'ok' && !last.ready;
+    }, 'the lobby again, not ready');
+    expect(host.ready()).toEqual([]);
   });
 
   test('a second guest at a table of one guest seat is refused: the table is full', async () => {

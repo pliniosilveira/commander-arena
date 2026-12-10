@@ -7,3 +7,8 @@ packages:
 onlyBuiltDependencies:
   - esbuild
   - "@biomejs/biome"
+
+# pnpm 12 reads this map: the install scripts of wrangler's runtime (workerd) and its bundler (esbuild) fetch and check their binaries.
+allowBuilds:
+  esbuild: true
+  workerd: true

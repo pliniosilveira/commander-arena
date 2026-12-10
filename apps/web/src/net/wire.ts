@@ -34,6 +34,8 @@ export function seatLabelOf(seat: TableSeat): string {
 export type GuestMessage =
   | { readonly type: 'hello'; readonly versions: Versions; readonly name: string }
   | { readonly type: 'deck'; readonly deck: ReplayDeck }
+  /** "I am ready to start" (or no longer). The host answers with its own `ready`, which is the truth. */
+  | { readonly type: 'ready'; readonly ready: boolean }
   | { readonly type: 'act'; readonly seat: SeatId; readonly seq: number; readonly action: Action }
   | { readonly type: 'ping'; readonly at: number };
 
@@ -42,6 +44,8 @@ export type HostMessage =
   | { readonly type: 'refused'; readonly reason: string }
   | { readonly type: 'deck-ok' }
   | { readonly type: 'deck-refused'; readonly reason: string }
+  /** Whether the host counts this guest as ready: the answer to the guest's `ready`; also sent when a changed deck clears it. */
+  | { readonly type: 'ready'; readonly ready: boolean }
   | {
       readonly type: 'started';
       readonly seat: SeatId;
@@ -101,6 +105,8 @@ export function parseGuestMessage(value: unknown): GuestMessage | null {
         ? { type: 'deck', deck: deck.data as ReplayDeck }
         : null;
     }
+    case 'ready':
+      return typeof value.ready === 'boolean' ? { type: 'ready', ready: value.ready } : null;
     case 'act':
       return typeof value.seat === 'number' &&
         isSeq(value.seq) &&
@@ -131,6 +137,8 @@ export function parseHostMessage(value: unknown): HostMessage | null {
       return typeof value.reason === 'string' ? (value as unknown as HostMessage) : null;
     case 'deck-ok':
       return { type: 'deck-ok' };
+    case 'ready':
+      return typeof value.ready === 'boolean' ? { type: 'ready', ready: value.ready } : null;
     case 'started':
       return typeof value.seat === 'number' && Array.isArray(value.seats) && isRecord(value.started)
         ? (value as unknown as HostMessage)

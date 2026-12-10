@@ -256,6 +256,11 @@ export class GuestMultiplayer {
     });
   }
 
+  /** The player is ready to start (or no longer); the host's answer shows in the status. */
+  ready(on: boolean): void {
+    this.client.setReady(on);
+  }
+
   leave(): void {
     this.table?.close();
     this.table = null;

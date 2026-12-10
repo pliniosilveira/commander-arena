@@ -31,6 +31,8 @@ export interface GuestInfo {
   readonly deck: string | null;
   /** Why the guest's deck was refused, if it was. */
   readonly deckProblem: string | null;
+  /** The guest pressed Ready (with an accepted deck, on this connection). The game starts only when every connected guest is. */
+  readonly ready: boolean;
   readonly connected: boolean;
   readonly seat: SeatId | null;
 }
@@ -63,6 +65,7 @@ interface Guest {
   replay: ReplayDeck | null;
   deck: DeckConfig | null;
   deckProblem: string | null;
+  ready: boolean;
   seat: SeatId | null;
   seatLink: SeatLink | null;
 }
@@ -105,6 +108,7 @@ export class HostSession {
         replay: null,
         deck: null,
         deckProblem: null,
+        ready: false,
         seat: null,
         seatLink: null,
       };
@@ -113,6 +117,8 @@ export class HostSession {
     const old = guest.link;
     guest.generation += 1;
     guest.greeted = false;
+    // A new connection starts not ready: the player presses Ready again.
+    guest.ready = false;
     guest.link = link;
     old?.close();
     const box = guest;
@@ -131,15 +137,17 @@ export class HostSession {
       name: g.name,
       deck: g.replay?.name ?? null,
       deckProblem: g.deckProblem,
+      ready: g.ready,
       connected: g.link !== null,
       seat: g.seat,
     }));
   }
 
+  /** The guests who pressed Ready: connected, greeted, with an accepted deck. */
   ready(): ReadyGuest[] {
     const out: ReadyGuest[] = [];
     for (const g of this.guestsByPeer.values()) {
-      if (g.link !== null && g.greeted && g.replay !== null && g.deck !== null) {
+      if (g.link !== null && g.greeted && g.ready && g.replay !== null && g.deck !== null) {
         out.push({ peer: g.peer, name: g.name, replay: g.replay, deck: g.deck });
       }
     }
@@ -208,10 +216,21 @@ export class HostSession {
       return;
     }
     if (!guest.greeted) return;
+    if (message.type === 'ready') {
+      if (this.game !== null) return;
+      // Only a guest with an accepted deck can be ready.
+      guest.ready = message.ready && guest.deck !== null;
+      link.send({ type: 'ready', ready: guest.ready });
+      this.changed();
+      return;
+    }
     if (message.type === 'deck') {
       if (this.game !== null) return;
+      // A new deck is a new thing to check: the player says Ready again.
+      guest.ready = false;
       const prepared = await this.options.prepareDeck(message.deck);
       if (generation !== guest.generation || this.game !== null) return;
+      guest.ready = false;
       if (prepared.ok) {
         guest.replay = message.deck;
         guest.deck = prepared.deck;

@@ -12,7 +12,9 @@ import { useMultiplayer } from '../multiplayer-context';
 import { usePrecons } from '../precons-context';
 import { useActions } from '../store-context';
 import { useDeckChoices } from '../use-deck-choices';
+import { OpponentChoice, useClaudeChoice } from './ClaudeEntry';
 import { DeckDialog } from './DeckDialog';
+import { MAX_SEATS, seatCount } from './lobby-model';
 import { randomSeed } from './menu-model';
 
 export function LobbyScreen() {
@@ -35,9 +37,10 @@ function guestLine(g: {
   connected: boolean;
   deck: string | null;
   deckProblem: string | null;
+  ready: boolean;
 }): string {
   if (!g.connected) return 'connecting…';
-  if (g.deck !== null) return `ready with ${g.deck}`;
+  if (g.deck !== null) return g.ready ? `ready with ${g.deck}` : `${g.deck}, not ready yet`;
   if (g.deckProblem !== null) return `deck refused (${g.deckProblem})`;
   return 'choosing a deck…';
 }
@@ -49,8 +52,13 @@ function Lobby({ host }: { host: HostMultiplayer }) {
   const name = useAccountName() ?? 'Host';
   const view = useSyncExternalStore(host.subscribe, host.snapshot, host.snapshot);
   const [myDeck, setMyDeck] = useState<string | null>(null);
-  const [aiDeck, setAiDeck] = useState<string | null>(null);
-  const [picking, setPicking] = useState<'me' | 'ai' | null>(null);
+  // The Claude opponent (issue 624), when the host has a key: it plays every AI seat, through the host's own key.
+  const claude = useClaudeChoice();
+  const [aiDecks, setAiDecks] = useState<readonly string[]>([]);
+  /** What the deck dialog is for: the host's deck, a new AI (`index` null) or the AI at `index`. */
+  const [picking, setPicking] = useState<
+    { readonly who: 'me' } | { readonly who: 'ai'; readonly index: number | null } | null
+  >(null);
   const [copied, setCopied] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
@@ -60,7 +68,12 @@ function Lobby({ host }: { host: HostMultiplayer }) {
   }, [host, name]);
 
   const deckName = (id: string | null) => choices.find((c) => c.id === id)?.name ?? null;
-  const ready = view.guests.filter((g) => g.connected && g.deck !== null);
+  // The game starts when every connected friend pressed Ready (a friend whose page dropped does not hold it up).
+  const connected = view.guests.filter((g) => g.connected);
+  const waiting = connected.filter((g) => !g.ready);
+  // Seats: the host, each friend whose page is connected (even while choosing a deck), and each AI.
+  const seats = seatCount(view.guests.filter((g) => g.connected).length, aiDecks.length);
+  const over = seats.over;
 
   async function start() {
     if (myDeck === null) return;
@@ -69,21 +82,33 @@ function Lobby({ host }: { host: HostMultiplayer }) {
     try {
       const hostDeck = await precons.prepare(myDeck);
       if (!hostDeck.ok) throw new Error(hostDeck.reason);
-      const ai = aiDeck === null ? null : await precons.prepare(aiDeck);
-      if (ai !== null && !ai.ok) throw new Error(ai.reason);
+      const ais = [];
+      for (const id of aiDecks) {
+        const ai = await precons.prepare(id);
+        if (!ai.ok) throw new Error(ai.reason);
+        ais.push(ai);
+      }
+      const notReady = host.snapshot().guests.filter((g) => g.connected && !g.ready);
+      if (notReady.length > 0) {
+        throw new Error(`Waiting for ${notReady.map((g) => g.name).join(', ')} to be ready.`);
+      }
       const guests = host.ready();
-      if (guests.length === 0) throw new Error('Nobody has joined with a deck yet.');
+      if (guests.length === 0) throw new Error('Nobody has joined and pressed Ready yet.');
+      if (seatCount(guests.length, ais.length).over) {
+        throw new Error(`A game has at most ${MAX_SEATS} players: remove an AI player.`);
+      }
       const seats: TableSeat[] = [
         { name, deck: hostDeck.info.name, human: true },
         ...guests.map((g) => ({ name: g.name, deck: g.replay.name, human: true })),
-        ...(ai === null ? [] : [{ name: 'AI', deck: ai.info.name, human: false }]),
+        ...ais.map((ai) => ({ name: 'AI', deck: ai.info.name, human: false })),
       ];
       const options = multiplayerOptions({
         seed: randomSeed(),
         hostName: name,
         host: hostDeck,
         guests,
-        ai,
+        ais,
+        kind: claude.on ? 'claude' : 'normal',
         seatLabels: seats.map(seatLabelOf),
       });
       await host.start(guests, seats, () => actions.startGame(options));
@@ -147,7 +172,7 @@ function Lobby({ host }: { host: HostMultiplayer }) {
         <ul className="lobby-players" data-testid="lobby-players">
           <li>
             {name} (you): {deckName(myDeck) ?? 'no deck yet'}{' '}
-            <button type="button" className="scr-link" onClick={() => setPicking('me')}>
+            <button type="button" className="scr-link" onClick={() => setPicking({ who: 'me' })}>
               {myDeck === null ? 'Choose your deck' : 'Change'}
             </button>
           </li>
@@ -157,34 +182,68 @@ function Lobby({ host }: { host: HostMultiplayer }) {
               {g.name}: {guestLine(g)}
             </li>
           ))}
-          <li>
-            {aiDeck === null ? (
-              <button type="button" className="scr-link" onClick={() => setPicking('ai')}>
-                Add an AI player
+          {aiDecks.map((id, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: two AIs may play the same deck, so the seat is the key
+            <li key={index} data-testid="lobby-ai">
+              {deckName(id)} (AI){' '}
+              <button
+                type="button"
+                className="scr-link"
+                onClick={() => setPicking({ who: 'ai', index })}
+              >
+                Change
+              </button>{' '}
+              <button
+                type="button"
+                className="scr-link"
+                onClick={() => setAiDecks(aiDecks.filter((_, i) => i !== index))}
+              >
+                Remove
               </button>
-            ) : (
-              <>
-                {deckName(aiDeck)} (AI){' '}
-                <button type="button" className="scr-link" onClick={() => setPicking('ai')}>
-                  Change
-                </button>{' '}
-                <button type="button" className="scr-link" onClick={() => setAiDeck(null)}>
-                  Remove
-                </button>
-              </>
-            )}
-          </li>
+            </li>
+          ))}
+          {seats.empty > 0 && (
+            <li>
+              <button
+                type="button"
+                className="scr-link"
+                onClick={() => setPicking({ who: 'ai', index: null })}
+              >
+                Add an AI player
+              </button>{' '}
+              <span className="scr-help">
+                ({seats.empty} empty {seats.empty === 1 ? 'seat' : 'seats'})
+              </span>
+            </li>
+          )}
         </ul>
+        {over && (
+          <p className="scr-note" role="alert">
+            A game has at most {MAX_SEATS} players: remove an AI player to make room.
+          </p>
+        )}
+        {aiDecks.length > 0 && (
+          <div className="scr-card-row">
+            <OpponentChoice choice={claude} />
+          </div>
+        )}
         {problem !== null && (
           <p className="scr-note" role="alert">
             {problem}
+          </p>
+        )}
+        {waiting.length > 0 && (
+          <p className="scr-help" role="status" data-testid="lobby-waiting">
+            Waiting for {waiting.map((g) => g.name).join(', ')} to be ready…
           </p>
         )}
         <div className="scr-card-row">
           <button
             type="button"
             className="scr-btn scr-btn-primary"
-            disabled={starting || ready.length === 0 || myDeck === null}
+            disabled={
+              starting || over || connected.length === 0 || waiting.length > 0 || myDeck === null
+            }
             onClick={() => void start()}
           >
             Start game
@@ -203,21 +262,25 @@ function Lobby({ host }: { host: HostMultiplayer }) {
       </section>
       {picking !== null && (
         <DeckDialog
-          key={picking}
-          title={picking === 'me' ? 'Choose your deck' : 'Choose the AI player’s deck'}
+          key={picking.who === 'me' ? 'me' : `ai-${picking.index}`}
+          title={picking.who === 'me' ? 'Choose your deck' : 'Choose the AI player’s deck'}
           prompt={
-            picking === 'me'
+            picking.who === 'me'
               ? "Select the deck you'll play in this game."
-              : 'Select the deck the AI player will play.'
+              : 'Select the deck this AI player will play.'
           }
           decks={choices}
           error={null}
           busy={false}
-          {...(picking === 'ai' ? { initialTab: 'precon' as const } : {})}
-          excludeIds={[myDeck, aiDeck].filter((id): id is string => id !== null)}
+          {...(picking.who === 'ai' ? { initialTab: 'precon' as const } : {})}
+          excludeIds={[myDeck, ...aiDecks].filter((id): id is string => id !== null)}
           onChoose={(id) => {
-            if (picking === 'me') setMyDeck(id);
-            else setAiDeck(id);
+            if (picking.who === 'me') setMyDeck(id);
+            else if (picking.index === null) setAiDecks([...aiDecks, id]);
+            else {
+              const at = picking.index;
+              setAiDecks(aiDecks.map((old, i) => (i === at ? id : old)));
+            }
             setPicking(null);
           }}
           onCancel={() => setPicking(null)}

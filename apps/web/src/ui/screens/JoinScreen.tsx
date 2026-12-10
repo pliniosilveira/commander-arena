@@ -23,9 +23,11 @@ function statusText(view: GuestView): string {
     case 'connecting':
       return view.hostOnline ? 'Connecting to the host…' : 'Waiting for the host to be online…';
     case 'lobby':
-      return status.deck === 'ok'
-        ? `Joined ${status.hostName}'s table. Waiting for the host to start the game…`
-        : `Joined ${status.hostName}'s table. The host is checking your deck…`;
+      if (status.deck !== 'ok')
+        return `Joined ${status.hostName}'s table. The host is checking your deck…`;
+      return status.ready
+        ? `You are ready. Waiting for ${status.hostName} to start the game…`
+        : `Joined ${status.hostName}'s table. Press Ready when you are set.`;
     case 'deck-refused':
       return `The host cannot use this deck: ${status.reason}`;
     case 'playing':
@@ -103,6 +105,17 @@ function Join({ guest }: { guest: GuestMultiplayer }) {
           >
             Join
           </button>
+          {view.status.kind === 'lobby' && view.status.deck === 'ok' && (
+            <button
+              type="button"
+              className={view.status.ready ? 'scr-btn' : 'scr-btn scr-btn-primary'}
+              aria-pressed={view.status.ready}
+              data-testid="ready-button"
+              onClick={() => guest.ready(!(view.status.kind === 'lobby' && view.status.ready))}
+            >
+              {view.status.ready ? 'Not ready' : 'Ready'}
+            </button>
+          )}
         </div>
         {problem !== null && (
           <p className="scr-note" role="alert">

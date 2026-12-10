@@ -16,7 +16,13 @@ import { parseHostMessage, type TableSeat, type Versions } from './wire';
 export type GuestStatus =
   | { readonly kind: 'connecting' }
   /** Greeted by the host; `deck` is whether the host accepted the deck. */
-  | { readonly kind: 'lobby'; readonly hostName: string; readonly deck: 'checking' | 'ok' }
+  | {
+      readonly kind: 'lobby';
+      readonly hostName: string;
+      readonly deck: 'checking' | 'ok';
+      /** The host counts this page as ready to start. */
+      readonly ready: boolean;
+    }
   | { readonly kind: 'deck-refused'; readonly reason: string }
   | { readonly kind: 'playing' }
   | { readonly kind: 'reconnecting' }
@@ -131,7 +137,12 @@ export class GuestGameClient implements GameClient {
     switch (message.type) {
       case 'welcome':
         if (this.game === null) {
-          this.setStatus({ kind: 'lobby', hostName: message.hostName, deck: 'checking' });
+          this.setStatus({
+            kind: 'lobby',
+            hostName: message.hostName,
+            deck: 'checking',
+            ready: false,
+          });
           if (this.player !== null) link.send({ type: 'deck', deck: this.player.deck });
         }
         return;
@@ -141,7 +152,12 @@ export class GuestGameClient implements GameClient {
         link.close();
         return;
       case 'deck-ok':
-        if (this.status.kind === 'lobby') this.setStatus({ ...this.status, deck: 'ok' });
+        if (this.status.kind === 'lobby') {
+          this.setStatus({ ...this.status, deck: 'ok', ready: false });
+        }
+        return;
+      case 'ready':
+        if (this.status.kind === 'lobby') this.setStatus({ ...this.status, ready: message.ready });
         return;
       case 'deck-refused':
         this.setStatus({ kind: 'deck-refused', reason: message.reason });
@@ -192,6 +208,11 @@ export class GuestGameClient implements GameClient {
     this.status = status;
     this.options.onStatus?.(status);
     for (const listener of this.statusListeners) listener(status);
+  }
+
+  /** Tells the host whether this player is ready to start; the host's answer sets the status. */
+  setReady(ready: boolean): void {
+    this.link?.send({ type: 'ready', ready });
   }
 
   /** The game the host started: waits for it. The options are the host's to choose, so they are not used. */
