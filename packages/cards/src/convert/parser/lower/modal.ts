@@ -144,6 +144,8 @@ export function lowerModes(
     mode.attachedTrigger = ctx.attachedTrigger;
     mode.entersTrigger = ctx.entersTrigger;
     mode.tapsTrigger = ctx.tapsTrigger;
+    // CR 508.4: a mode of a trigger about the creatures you attack with may create a token "tapped and attacking".
+    mode.attackBatchPlayer = ctx.attackBatchPlayer;
     const lowered = lowerSentences(body.sentences, mode);
     if (!lowered.ok) return lowered;
     const [only] = lowered.value;

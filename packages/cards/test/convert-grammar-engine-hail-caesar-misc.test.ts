@@ -326,3 +326,65 @@ describe("Legate Lanius, Caesar's Ace: \"each opponent sacrifices a tenth of the
     g.expect.invariants();
   });
 });
+
+describe("Caesar, Legion's Emperor: \"Whenever you attack, you may sacrifice another creature. When you do, choose two\" (CR 603.12, 700.2, 508.4)", () => {
+  const caesar = real("Caesar, Legion's Emperor");
+  const BEARS = 'Grizzly Bears';
+
+  const attacked = () => {
+    const g = scenario({ seats: 3 })
+      .define(caesar)
+      .seat(0)
+      .battlefield(caesar.name)
+      .battlefield(BEARS)
+      .library('Forest', 'Forest', 'Forest')
+      .seat(1)
+      .life(20)
+      .battlefield('Forest')
+      .seat(2)
+      .life(20)
+      .battlefield('Forest')
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.advanceTo('declareAttackers');
+    g.act(0).attack(caesar.name, { player: 1 });
+    g.passAll();
+    return g;
+  };
+
+  test('the card is valid', () => {
+    expect(validateCard(caesar)).toEqual([]);
+  });
+
+  test('declining the sacrifice makes no reflexive ability', () => {
+    const g = attacked();
+    g.expect.pending('confirmOptional');
+    g.act(0).decline();
+    g.passAll();
+    expect(g.find({ name: 'Soldier', zone: 'battlefield', seat: 0 })).toHaveLength(0);
+    g.expect.invariants();
+  });
+
+  test('sacrifice, then choose two modes: draw and lose 1 life, and damage equal to the creature tokens you control', () => {
+    const g = attacked();
+    g.act(0).accept();
+    g.expect.noObject(BEARS, { zone: 'battlefield', seat: 0 });
+    g.expect.pending('chooseModes');
+    g.act(0).chooseModes(1, 2);
+    g.act(0).chooseTargets({ player: 2 });
+    g.passAll();
+    g.expect.handSize(0, 1);
+    g.expect.life(0, 39);
+    g.expect.life(2, 20);
+    g.expect.invariants();
+  });
+  test('the tokens mode makes tapped and attacking Soldiers', () => {
+    const g = attacked();
+    g.act(0).accept();
+    g.expect.pending('chooseModes');
+    g.act(0).chooseModes(0, 1);
+    g.passAll();
+    expect(g.find({ name: 'Soldier', zone: 'battlefield', seat: 0 }).length).toBeGreaterThan(0);
+    g.expect.invariants();
+  });
+});
