@@ -1,7 +1,7 @@
 {
   // Cloudflare static-asset deploy (D-049). The Cloudflare project must be named "commander-arena".
   // Build command:   pnpm install --frozen-lockfile && pnpm --filter @commander-arena/web build
-  // Deploy command:  npx wrangler deploy
+  // Deploy command:  npx wrangler deploy -c wrangler.tables.jsonc && npx wrangler deploy
   // Preview command: npx wrangler versions upload
   "name": "commander-arena",
   "compatibility_date": "2026-10-01",
@@ -16,10 +16,19 @@
   "vars": { "AUTH_ORIGIN": "https://commander-arena.plinio89s.workers.dev" },
   // The accounts' database (`npx wrangler d1 create commander-arena`). The id names it; access needs the Cloudflare account.
   // Multiplayer tables (SPEC 4.5): one Durable Object per table passes the WebRTC connection setup between the host and its guests
-  // (apps/web/worker/tables). SQLite-backed, the only kind the Workers Free plan offers. The migration runs on the next deploy.
+  // (apps/web/worker/tables). The class lives in the Worker `commander-arena-tables` (`wrangler.tables.jsonc`), deployed first:
+  // Cloudflare makes no preview URL for a Worker that implements a Durable Object, and this one only binds to it. Migration v1 made
+  // the class here; v2 removes it from this Worker (its tables last hours, so none is carried over).
   // The TURN relay's key is not here: `npx wrangler secret put TURN_KEY_ID` and `TURN_KEY_API_TOKEN`. Without them there is no relay.
-  "durable_objects": { "bindings": [{ "name": "TABLES", "class_name": "TableObject" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["TableObject"] }],
+  "durable_objects": {
+    "bindings": [
+      { "name": "TABLES", "class_name": "TableObject", "script_name": "commander-arena-tables" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["TableObject"] },
+    { "tag": "v2", "deleted_classes": ["TableObject"] }
+  ],
   "d1_databases": [
     {
       "binding": "DB",
