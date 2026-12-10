@@ -86,6 +86,46 @@ export const EFFECT_PROLIFERATE_TIMES = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.proliferate-then-again`: "proliferate, then proliferate again" (CR 701.34a: the action is done twice in a row, each with its own choice), the same as "proliferate two
+ * times".
+ */
+export const EFFECT_PROLIFERATE_THEN_AGAIN = defineRule<Clauses>({
+  id: 'effect.proliferate-then-again',
+  family: 'effect',
+  leading: ['proliferate'],
+  cites: ['CR 701.34 (Proliferate)', 'CR 701.34a (Proliferate)'],
+  examples: ['proliferate, then proliferate again', 'Proliferate, then proliferate again'],
+  rejects: [
+    'proliferate, then proliferate',
+    'proliferate then proliferate again',
+    'proliferate, then proliferate again and draw a card',
+    'proliferate, then proliferate twice',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(pattern(new RegExp(`proliferate, then proliferate again${BOUNDARY}`, 'iu')))(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    const span = r.value.span;
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.proliferate-then-again',
+          'proliferate',
+          {
+            times: { kind: 'number', value: 2, span },
+          },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 function flag(rule: string, span: Span): IrFlag {
   return { kind: 'flag', value: true, span, rule };
 }
@@ -619,6 +659,7 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
 });
 
 export const ANGEL_EFFECT_RULES = [
+  EFFECT_PROLIFERATE_THEN_AGAIN,
   EFFECT_PROLIFERATE,
   EFFECT_PROLIFERATE_TIMES,
   EFFECT_EXILE_PER_OPPONENT,

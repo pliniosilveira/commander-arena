@@ -1,0 +1,81 @@
+/**
+ * Lowerings of "that creature has base power and toughness 3/1 and has flying for as long as it has a feather counter on it" (issue 171, Aven Mimeomancer; CR 611.2b, 122.1, 613.4b,
+ * 613.1f): the engine's `setPt` and `grantKeyword` of the creature an earlier instruction named (a target), each with `whileHasCounter`.
+ */
+import type { IrClause } from '../ir/types';
+import { grantedKeyword } from '../rules/keyword/vocabulary';
+import { arg, type Effects, failure, operand } from './clauses';
+import { objectSelectorOf } from './nouns';
+import type { Lowering } from './types';
+
+const NEEDS = ['duration:whileHasCounter'] as const;
+
+export const SET_PT_WHILE_COUNTER: Lowering<IrClause, Effects> = {
+  head: 'setPtWhileCounter',
+  id: 'lower.set-pt-while-counter',
+  needs: ['effect:setPt', ...NEEDS],
+  lower(clause, ctx) {
+    const subject = operand(clause, 'objects');
+    const base = arg(clause, 'basePt');
+    const counter = arg(clause, 'counter');
+    if (subject?.kind !== 'noun' || base?.kind !== 'basePt' || counter?.kind !== 'name') {
+      return failure(clause);
+    }
+    const objects = objectSelectorOf(subject, ctx);
+    if (!objects.ok) return objects;
+    if (objects.value.kind !== 'target') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'setPt',
+          objects: objects.value,
+          power: base.power,
+          toughness: base.toughness,
+          whileHasCounter: counter.name,
+          duration: 'permanent',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+export const GRANT_KEYWORD_WHILE_COUNTER: Lowering<IrClause, Effects> = {
+  head: 'grantKeywordWhileCounter',
+  id: 'lower.grant-keyword-while-counter',
+  needs: ['effect:grantKeyword', ...NEEDS],
+  lower(clause, ctx) {
+    const subject = operand(clause, 'objects');
+    const word = arg(clause, 'keyword');
+    const counter = arg(clause, 'counter');
+    if (subject?.kind !== 'noun' || word?.kind !== 'keywordName' || counter?.kind !== 'name') {
+      return failure(clause);
+    }
+    // A keyword without parameters; a protection or a keyword with a number is not given this way.
+    if (word.protection !== undefined) return failure(clause);
+    const keyword = grantedKeyword(word.name);
+    if (keyword === undefined || Object.keys(keyword).length !== 1) return failure(clause);
+    const objects = objectSelectorOf(subject, ctx);
+    if (!objects.ok) return objects;
+    if (objects.value.kind !== 'target') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'grantKeyword',
+          objects: objects.value,
+          keyword,
+          whileHasCounter: counter.name,
+          duration: 'permanent',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+export const WHILE_COUNTER_PT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  SET_PT_WHILE_COUNTER,
+  GRANT_KEYWORD_WHILE_COUNTER,
+];

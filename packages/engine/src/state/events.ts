@@ -842,6 +842,7 @@ export type GameEvent =
         | 'protectionColor'
         | 'protectionCardType'
         | 'resolvingColor'
+        | 'resolvingCounterKind'
         | 'clashOpponent'
         | 'playerChoice'
         | 'chooseOpponent'

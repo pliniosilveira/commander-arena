@@ -445,6 +445,7 @@ const NAMED_ALTERNATIVES = [
   'morph',
   'disguise',
   'impending',
+  'awaken',
   'blitz',
 ] as const;
 type NamedAlternative = (typeof NAMED_ALTERNATIVES)[number];
@@ -492,8 +493,8 @@ export function lowerAlternativeKeyword(ability: IrKeyword): SpellCostLowering |
       return failure(ability);
     }
     exile = count.value;
-  } else if (kind === 'impending') {
-    // CR 702.176a: the number of time counters is the one parameter.
+  } else if (kind === 'impending' || kind === 'awaken') {
+    // CR 702.176a, 702.113a: the number of time counters (impending) or +1/+1 counters (awaken) is the one parameter.
     if (count?.kind !== 'number' || rest.length > 0) return failure(ability);
     if (!Number.isSafeInteger(count.value) || count.value < 1 || count.value > 9) {
       return failure(ability);
@@ -527,7 +528,7 @@ export function lowerAlternativeKeyword(ability: IrKeyword): SpellCostLowering |
   const entry: AlternativeCost =
     kind === 'escape'
       ? { kind, cost: [cost.value], exile }
-      : kind === 'impending'
+      : kind === 'impending' || kind === 'awaken'
         ? { kind, cost: [cost.value], counters: exile }
         : kind === 'blitz'
           ? { kind, cost: [cost.value], ...(exile > 0 ? { discard: exile } : {}) }
@@ -564,6 +565,7 @@ export const ALTERNATIVE_COST_NEEDS: readonly FeatureRef[] = [
   'ability:megamorph',
   'castAlternative:disguise',
   'castAlternative:impending',
+  'castAlternative:awaken',
   'castAlternative:blitz',
   // Snuff Out: "you may pay 4 life rather than pay ~'s mana cost".
   'castAlternative:payLife',

@@ -63,6 +63,8 @@ const ALTERNATIVES = [
   'payLife',
   'payMana',
   'impending',
+  // CR 702.113a: Awaken.
+  'awaken',
   // CR 702.152a: Blitz, from the hand (and from the graveyard, below).
   'blitz',
   // `nextSpellPayLife`: not listed on a face, but granted by an effect (the list of cards is the one of the ordinary cast).

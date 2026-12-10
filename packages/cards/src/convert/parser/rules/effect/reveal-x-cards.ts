@@ -3,7 +3,7 @@
  * the bottom of the library in a random order (CR 701.20 Reveal, 401.4, 107.3a, 110.2a).
  */
 import { literal, map, pattern, sequence } from '../../combinators';
-import type { IrAmount, IrClause, IrNoun } from '../../ir/types';
+import type { IrAmount, IrClause, IrFilter, IrNoun } from '../../ir/types';
 import { NO_PARTS, toFilter } from '../noun/phrases';
 import { defineRule, spanned } from '../registry';
 import { type Clauses, single } from './operands';
@@ -20,6 +20,30 @@ export function kindOfCards(
     kind: 'noun',
     det: 'a',
     filter: { ...toFilter('library', { ...NO_PARTS, types: [type] }, `${type} cards`), card: true },
+    upTo: false,
+    plural: true,
+    other: false,
+    span,
+    rule,
+  };
+}
+
+/**
+ * "Nonland permanent cards" (Ajani Unyielding, CR 110.1, 205.2a): the cards of a library that are of a permanent type and are no land (an artifact land is a land card too, so `notTypes`
+ * leaves it out): a plural noun, no article.
+ */
+export function nonlandPermanentCards(rule: string, span: { start: number; end: number }): IrNoun {
+  return {
+    kind: 'noun',
+    det: 'a',
+    filter: {
+      ...toFilter('library', { ...NO_PARTS, notTypes: ['land'] }, 'nonland permanent cards'),
+      // A choice of the permanent types: `types` of one filter is every one of them (CR 205.2a: an artifact creature has both).
+      anyOf: ['artifact', 'battle', 'creature', 'enchantment', 'planeswalker'].map(
+        (type): IrFilter => ({ types: [type], raw: type }),
+      ),
+      card: true,
+    },
     upTo: false,
     plural: true,
     other: false,
