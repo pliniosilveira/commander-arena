@@ -7302,9 +7302,10 @@ export type Effect =
        * What happens to the cards looked at and not taken: the bottom of the library in a random order, the graveyard, or (D-151, "look at the top card of
        * your library. If it's a creature card of the chosen type, you may reveal it and put it into your hand") `top`: they stay where they are. `bottomChosen`
        * (D-324, "the rest on the bottom of your library in any order", CR 401.4): the bottom of the library in the order the controller (who owns the cards
-       * looked at) chooses, an `arrangeCards` decision of purpose `bottom`; the order stays hidden.
+       * looked at) chooses, an `arrangeCards` decision of purpose `bottom`; the order stays hidden. `hand` (Genesis Ultimatum, "Put any number of permanent cards from among them onto the
+       * battlefield and the rest into your hand", CR 401.2, 701.20): the cards not taken go into the hand of the controller, unrevealed; with `take.any` it need not be a reveal.
        */
-      readonly rest: 'bottomRandom' | 'graveyard' | 'top' | 'bottomChosen' | 'topChosen';
+      readonly rest: 'bottomRandom' | 'graveyard' | 'top' | 'bottomChosen' | 'topChosen' | 'hand';
       /**
        * "Create a Treasure token for each card put into your graveyard this way" (Dihada, CR 608.2c): the effects after it read `moved` and `movedCount` as the cards the rest
        * put into the graveyard only, not the cards taken. Only with `rest` `graveyard`.

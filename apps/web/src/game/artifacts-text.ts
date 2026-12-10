@@ -115,7 +115,7 @@ export function cardNoun(filter: ObjectFilter, many = false): string | null {
 
 /** "Put the rest on the bottom of your library in a random order" / "Put the rest into your graveyard". */
 const REST_WORDS: Readonly<
-  Record<'bottomRandom' | 'graveyard' | 'top' | 'bottomChosen' | 'topChosen', string>
+  Record<'bottomRandom' | 'graveyard' | 'top' | 'bottomChosen' | 'topChosen' | 'hand', string>
 > = {
   bottomRandom: 'Put the rest on the bottom of your library in a random order',
   // D-324 (CR 401.4): the owner of the cards chooses the order.
@@ -123,6 +123,7 @@ const REST_WORDS: Readonly<
   graveyard: 'Put the rest into your graveyard',
   top: 'Leave the rest on top of your library',
   topChosen: 'Put the rest on top of your library in any order',
+  hand: 'Put the rest into your hand',
 };
 
 /**

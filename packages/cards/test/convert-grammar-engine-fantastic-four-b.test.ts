@@ -603,3 +603,57 @@ describe('Mister Fantastic: copy a triggered ability you control twice, with new
     g.expect.invariants();
   });
 });
+
+describe('Genesis Ultimatum: look at the top five, any number of permanents onto the battlefield, the rest into the hand, then exile it (3 seats)', () => {
+  const ultimatum = real('Genesis Ultimatum');
+  const board = () =>
+    scenario({ seats: 3 })
+      .seed(5)
+      .define(ultimatum)
+      .seat(0)
+      .library('Grizzly Bears', 'Sol Ring', 'Lightning Bolt', 'Island', 'Divination', 'Island')
+      .hand(ultimatum.name)
+      .battlefield('Forest', { count: 2 })
+      .battlefield('Island', { count: 3 })
+      .battlefield('Mountain', { count: 2 })
+      .seat(1)
+      .library(...LIBRARY)
+      .seat(2)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('the card is valid', () => {
+    expect(validateCard(ultimatum)).toEqual([]);
+  });
+
+  test('the chosen permanents enter, the rest go to the hand, and the spell is exiled', () => {
+    const g = board();
+    g.act(0).cast(ultimatum.name, { pay: true });
+    g.passAll();
+    expect(g.state.pending).toMatchObject({ kind: 'chooseCards' });
+    g.act(0).chooseCards(
+      { name: 'Grizzly Bears', zone: 'library', seat: 0 },
+      { name: 'Sol Ring', zone: 'library', seat: 0 },
+    );
+    g.expect.zone('Grizzly Bears', 'battlefield', { seat: 0 });
+    g.expect.zone('Sol Ring', 'battlefield', { seat: 0 });
+    g.expect.zone('Lightning Bolt', 'hand', { seat: 0 });
+    g.expect.zone('Divination', 'hand', { seat: 0 });
+    g.expect.zone(ultimatum.name, 'exile', { seat: 0 });
+    // The sixth card was not looked at.
+    expect(g.find({ name: 'Island', zone: 'library' })).toBeDefined();
+    g.expect.invariants();
+  });
+
+  test('choosing none puts all five cards into the hand', () => {
+    const g = board();
+    g.act(0).cast(ultimatum.name, { pay: true });
+    g.passAll();
+    g.act(0).chooseCards();
+    g.expect.zone('Grizzly Bears', 'hand', { seat: 0 });
+    g.expect.zone('Sol Ring', 'hand', { seat: 0 });
+    g.expect.zone(ultimatum.name, 'exile', { seat: 0 });
+    g.expect.invariants();
+  });
+});

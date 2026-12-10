@@ -737,6 +737,63 @@ export const EFFECT_LOOK_PUT_UP_TO = defineRule<Clauses>({
 });
 
 /**
+ * `effect.look-put-any-rest-hand`: "look at the top five cards of your library. put any number of permanent cards from among them onto the battlefield and the rest into your
+ * hand" (Genesis Ultimatum; CR 401.2, 701.20: the controller looks, puts any number of the cards of the kind onto the battlefield under their control, and the rest go to their
+ * hand). Two sentences that `splitSentences` keeps together. The engine's `lookAtTop` with `rest: hand`. Not read: another kind of card, "up to", the bottom or graveyard for the
+ * rest, another player's library.
+ */
+export const EFFECT_LOOK_PUT_ANY_REST_HAND = defineRule<Clauses>({
+  id: 'effect.look-put-any-rest-hand',
+  family: 'effect',
+  leading: ['look'],
+  cites: ['CR 401.2 (Library)', 'CR 701.20 (Reveal)', 'CR 400.3 (Zones)'],
+  examples: [
+    'look at the top five cards of your library. Put any number of permanent cards from among them onto the battlefield and the rest into your hand',
+    'look at the top four cards of your library. Put any number of creature cards from among them onto the battlefield and the rest into your hand',
+  ],
+  rejects: [
+    'look at the top five cards of your library. Put any number of permanent cards from among them onto the battlefield',
+    'look at the top five cards of your library. Put any number of permanent cards from among them onto the battlefield and the rest into your graveyard',
+    'look at the top five cards of your library. Put up to two permanent cards from among them onto the battlefield and the rest into your hand',
+    'look at the top five cards of your library. Put any number of permanent cards from among them into your hand and the rest into your hand',
+    'look at the top card of your library. Put any number of permanent cards from among them onto the battlefield and the rest into your hand',
+    'look at the top five cards of target player’s library. Put any number of permanent cards from among them onto the battlefield and the rest into your hand',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.look-put-any-rest-hand';
+    const r = pattern(
+      /look at the top (\w+|\d+) cards of your library\. put any number of (permanent|artifact|creature|enchantment|land|planeswalker|battle) cards from among them onto the battlefield and the rest into your hand(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const words = ['two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+    const head = (r.value[1] ?? '').toLowerCase();
+    const count = /^\d+$/.test(head) ? Number(head) : words.indexOf(head) + 2;
+    if (!Number.isSafeInteger(count) || count < 2) return fail(ctx, pos);
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          id,
+          'lookPutAnyRestHand',
+          {
+            count: { kind: 'number', value: count, span },
+            cardType: {
+              kind: 'keywordName',
+              name: (r.value[2] ?? '').toLowerCase(),
+              span,
+              rule: id,
+            },
+          },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `effect.exiled-owner-creates-token`: "the exiled card's owner creates an X/X blue Illusion creature token, where X is the mana value of the exiled card" (Skyclave
  * Apparition; CR 607.2a, 111.2, 111.4, 202.3: the player who owns the card the permanent exiled with its linked ability creates the token and controls it; its power and
  * toughness are the mana value of that card, read as the token is created). The engine's `createToken` of the owner of `linkedExile`, a custom token with `ptAmount`. Not read:
@@ -1173,6 +1230,7 @@ export const HOFRI_EFFECT_RULES = [
   EFFECT_EXILED_OWNER_CREATES_TOKEN,
   EFFECT_LOOK_PUT_TOTAL,
   EFFECT_LOOK_PUT_UP_TO,
+  EFFECT_LOOK_PUT_ANY_REST_HAND,
   EFFECT_CREATE_COPY_SPIRIT,
   EFFECT_RETURN_EXILED_CARD,
   EFFECT_PLAYER_ADDS_MANA,

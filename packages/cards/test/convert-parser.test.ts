@@ -1723,6 +1723,7 @@ describe('unmatched abilities', () => {
       'effect.exiled-owner-creates-token',
       'effect.look-put-total',
       'effect.look-put-up-to',
+      'effect.look-put-any-rest-hand',
       'effect.create-copy-spirit',
       'effect.return-exiled-card',
       'effect.player-adds-mana',

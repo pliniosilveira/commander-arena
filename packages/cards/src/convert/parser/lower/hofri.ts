@@ -354,6 +354,57 @@ const LOOK_PUT_UP_TO: Lowering<IrClause, Effects> = {
   },
 };
 
+type LookTake = Extract<Effect, { kind: 'lookAtTop' }>['take'] & object;
+
+/**
+ * "Look at the top five cards of your library. Put any number of permanent cards from among them onto the battlefield and the rest into your hand." (Genesis Ultimatum; CR 401.2,
+ * 701.20): the engine's `lookAtTop` taking any number of the cards of the kind onto the battlefield, the rest into the hand.
+ */
+const LOOK_PUT_ANY_REST_HAND: Lowering<IrClause, Effects> = {
+  head: 'lookPutAnyRestHand',
+  id: 'lower.look-put-any-rest-hand',
+  needs: ['effect:lookAtTop'],
+  lower: (clause) => {
+    const count = arg(clause, 'count');
+    const cardType = arg(clause, 'cardType');
+    if (count?.kind !== 'number' || cardType?.kind !== 'keywordName') return failure(clause);
+    const type = cardType.name;
+    const filter: LookTake['filter'] | undefined =
+      type === 'permanent'
+        ? {
+            anyOf: [
+              { types: ['artifact' as const] },
+              { types: ['creature' as const] },
+              { types: ['enchantment' as const] },
+              { types: ['land' as const] },
+              { types: ['planeswalker' as const] },
+              { types: ['battle' as const] },
+            ],
+          }
+        : type === 'artifact' ||
+            type === 'creature' ||
+            type === 'enchantment' ||
+            type === 'land' ||
+            type === 'planeswalker' ||
+            type === 'battle'
+          ? { types: [type] }
+          : undefined;
+    if (filter === undefined) return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'lookAtTop',
+          count: count.value,
+          take: { filter, max: 1, any: true, to: 'battlefield' },
+          rest: 'hand',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 /**
  * "The exiled card's owner creates an X/X blue Illusion creature token, where X is the mana value of the exiled card" (CR 607.2a, 111.2, 202.3): the owner of the card the
  * permanent exiled with its linked ability creates the token; its power and toughness are that card's mana value as the token is created.
@@ -701,6 +752,7 @@ export const HOFRI_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   CREATE_LINKED_EXILE_TOKEN,
   LOOK_PUT_TOTAL,
   LOOK_PUT_UP_TO,
+  LOOK_PUT_ANY_REST_HAND,
   CREATE_COPY_TOKEN,
   PLAYER_ADDS_MANA,
   COPY_THIS_SPELL,

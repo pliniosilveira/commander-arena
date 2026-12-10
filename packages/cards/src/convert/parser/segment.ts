@@ -567,6 +567,9 @@ const PUT_REST_OF_THOSE = /^put the rest of those cards [^.]*\.$/i;
 /** "Put up to two planeswalker cards from among them onto the battlefield." (Deploy the Gatewatch): the middle sentence of a look at the top cards, for `effect.look-put-up-to`. */
 const PUT_UP_TO_FROM_AMONG =
   /^put up to (?:two|three|four|\d+) [^.]* cards from among them onto the battlefield\.$/i;
+/** "Put any number of permanent cards from among them onto the battlefield and the rest into your hand." (Genesis Ultimatum): the second sentence of its look at the top cards, for `effect.look-put-any-rest-hand`. */
+const PUT_ANY_REST_HAND =
+  /^put any number of [^.]* cards from among them onto the battlefield and the rest into your hand\.$/i;
 /** Expand the Sphere: the second and third sentences of its look at the top cards, for `effect.look-put-lands-proliferate`. */
 const PUT_UP_TO_LANDS_TAPPED_REST =
   /^put up to \w+ land cards from among them onto the battlefield tapped and the rest on the bottom of your library in a random order\.$/i;
@@ -2358,6 +2361,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, MAY_CAST_IN_A_GRAVEYARD) && said(b, WHEN_CAST_IT_GAINS_ABILITIES)) ||
         (said(a, EACH_PLAYER_CHOOSES_CREATURES) && said(b, EXILE_THEM_UNTIL_LEAVES)) ||
         (said(a, GAINS_ABILITIES_OF_TARGET) && said(b, SPEND_BLUE_AS_ANY_COLOR)) ||
+        (said(a, LOOK_AT_TOP) && said(b, PUT_ANY_REST_HAND)) ||
         (said(a, GAINS_FLASHBACK) && said(b, FLASHBACK_COST_IS_MANA_COST)))
     ) {
       out.push({ start: a.start, end: b.end });
