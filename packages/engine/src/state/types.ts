@@ -3027,6 +3027,8 @@ export interface ResolutionContext {
   readonly dieResult?: number;
   /** The result of the two dice of the latest `rollDie` of two dice that the controller did not choose (CR 706.3, Reckless Endeavor), which the amount `otherDieResult` reads. */
   readonly otherDieResult?: number;
+  /** The results of the dice of the latest `rollDie` with `dice` of this resolution (CR 706.1), which the amount and the condition `diceResultCount` count. Absent until such a roll. */
+  readonly diceResults?: readonly number[];
   /** Whether the controller won the latest `clash` of this resolution (CR 701.30d), which the condition `clashWon` reads. Absent until a clash happens. */
   readonly clashWon?: boolean;
   /** Whether the controller won the latest `coinFlip` of this resolution (CR 705.2), which the condition `coinFlipWon` reads. Absent until a coin is flipped. */

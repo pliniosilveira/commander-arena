@@ -69,6 +69,14 @@ export type Amount =
    */
   | { readonly kind: 'dieResult' }
   /**
+   * "Create a tapped Treasure token for each even result" (Luck Bobblehead, CR 706.1, 706.2): how many of the dice of the latest `rollDie` with `dice` of this resolution show a result that
+   * is `even`, or exactly `equals`. Valid only after such a roll in the same sequence (`validateCard` checks it).
+   */
+  | {
+      readonly kind: 'diceResultCount';
+      readonly match: { readonly even: true } | { readonly equals: number };
+    }
+  /**
    * "The number of coins flipped this way", "the flips you won", "each coin that comes up heads" (Yusri, Squee's Revenge, Ral Zarek; CR 705.2, 608.2c): the tally of the coin flips of this
    * resolution, read as the amount is. `coinFlipsMade` counts every flip, `coinFlipsWon` the flips the controller won (a flip with no call is neither won nor lost), `coinFlipsHeads` the
    * flips that came up heads. 0 where none was flipped.
@@ -7084,6 +7092,11 @@ export type Effect =
        * have happened (no event, nothing triggers); `dieResult` is the one roll that is kept (alike dice that tie keep one result either way). Not with `plus` or `count`.
        */
       readonly ignoreLowest?: true;
+      /**
+       * "Roll X six-sided dice" (Luck Bobblehead, CR 706.1, 706.2): the controller rolls as many dice of `sides` sides as the amount says (read as the roll starts) as one roll; each shows
+       * a result (`dieRolled`), and the condition and the amount `diceResultCount` of later instructions count the results. `dieResult` is not set. Not with `plus`, `count` or `ignoreLowest`.
+       */
+      readonly dice?: Amount;
     }
   /**
    * What the engine itself puts in the choice of one of two dice (`rollDie` with `count` 2): the result chosen is the higher or the lower of `results`, the other one is the other result.
@@ -10911,6 +10924,15 @@ export type Condition =
    * Only in a `conditional` after a `rollDie` of the same sequence (`validateCard` checks it); false if no die was rolled.
    */
   | { readonly kind: 'dieResult'; readonly compare: NumberComparison }
+  /**
+   * "If you rolled 6 exactly seven times" (Luck Bobblehead, CR 706.2): the number of dice of the latest `rollDie` with `dice` of this resolution whose result is `match` (even, or exactly a
+   * number) against a whole number. Only in a `conditional` after such a roll of the same sequence (`validateCard` checks it); false if no dice were rolled.
+   */
+  | {
+      readonly kind: 'diceResultCount';
+      readonly match: { readonly even: true } | { readonly equals: number };
+      readonly compare: NumberComparison;
+    }
   /**
    * "If the result is greater than the damage dealt" (Sword of Hours, CR 706.2, 706.3b): the result of the latest `rollDie` of this resolution is strictly more than the amount `than`
    * (an amount read as the condition is: `triggerDamage` in a trigger about damage dealt, or a number). Only in a `conditional` after a `rollDie` of the same sequence (`validateCard`

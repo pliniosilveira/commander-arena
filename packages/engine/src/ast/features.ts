@@ -2204,6 +2204,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'dieResult',
     // Sword of Hours (CR 706.2): "if the result is greater than the damage dealt".
     'dieResultAbove',
+    // Luck Bobblehead (CR 706.2): "If you rolled 6 exactly seven times".
+    'diceResultCount',
     // CR 701.30d: "If you win" after a clash.
     'clashWon',
     // CR 705.2: "If you win the flip" after "flip a coin".
@@ -2672,6 +2674,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'dieResult',
     // Reckless Endeavor (CR 706.3): "the other result" of two dice rolled, one result chosen.
     'otherDieResult',
+    // Luck Bobblehead (CR 706.2): "for each even result" of the dice rolled together.
+    'diceResultCount',
     // "Flip that many coins. For each flip you win, draw a card" (Yusri, CR 705.2, 608.2d): the coins flipped and won, the heads, the number chosen.
     'coinFlipsMade',
     'coinFlipsWon',
@@ -3990,6 +3994,8 @@ export const CONDITION_KINDS = [
   'dieResult',
   /** "If the result is greater than the damage dealt" (Sword of Hours, CR 706.2): the engine's `dieResultAbove`. */
   'dieResultAbove',
+  /** "If you rolled 6 exactly seven times" (Luck Bobblehead, CR 706.2): the engine's `diceResultCount` condition. */
+  'diceResultCount',
   /** "If you win" after a clash (CR 701.30d): the engine's `clashWon`. */
   'clashWon',
   /** "If you win the flip" after "flip a coin" (CR 705.2): the engine's `coinFlipWon`. */
@@ -4530,6 +4536,8 @@ export const AMOUNT_KINDS = [
   'dieResult',
   /** "The other result" of two dice rolled and one result chosen (Reckless Endeavor, CR 706.3): the engine's `otherDieResult` amount. */
   'otherDieResult',
+  /** "For each even result" of dice rolled together (Luck Bobblehead, CR 706.2): the engine's `diceResultCount` amount. */
+  'diceResultCount',
   'coinFlipsMade',
   'coinFlipsWon',
   'coinFlipsHeads',

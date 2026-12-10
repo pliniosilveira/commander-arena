@@ -102,6 +102,8 @@ export interface ConditionContext {
   readonly performed?: number;
   /** The result of the latest die the resolution rolled, for `dieResult` (D-271). Absent where none was rolled, which fails that condition closed. */
   readonly dieResult?: number;
+  /** The results of the dice the resolution rolled together, for `diceResultCount` (CR 706.1). Absent where none were rolled: the condition fails closed. */
+  readonly diceResults?: readonly number[];
   /** The damage that caused the trigger of this resolution, for `dieResultAbove` ("the damage dealt", D-133). */
   readonly triggerDamage?: number;
   /** Whether the controller won the latest clash of the resolution, for `clashWon` (CR 701.30d). Absent where none happened, which fails that condition closed. */
@@ -942,6 +944,16 @@ export function evaluateCondition(
       if (cmp === 'atLeast') return ctx.dieResult >= value;
       if (cmp === 'atMost') return ctx.dieResult <= value;
       return ctx.dieResult === value;
+    }
+    case 'diceResultCount': {
+      // CR 706.2 (Luck Bobblehead): "If you rolled 6 exactly seven times": how many of the dice rolled together show the result, against the number.
+      if (ctx.diceResults === undefined) return false;
+      const m = condition.match;
+      const n = ctx.diceResults.filter((r) => ('even' in m ? r % 2 === 0 : r === m.equals)).length;
+      const { cmp, value } = condition.compare;
+      if (cmp === 'atLeast') return n >= value;
+      if (cmp === 'atMost') return n <= value;
+      return n === value;
     }
     case 'dieResultAbove': {
       // CR 706.2, 706.3b (Sword of Hours): "the result is greater than the damage dealt": the result of the die rolled earlier in this resolution against an amount, strictly.

@@ -592,6 +592,7 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
             }),
         // D-271: the die the instruction rolled, which "if the result is 1" of a later instruction reads (a later roll replaces it).
         ...(out.dieResult === undefined ? {} : { dieResult: out.dieResult }),
+        ...(out.diceResults === undefined ? {} : { diceResults: out.diceResults }),
         ...(out.otherDieResult === undefined ? {} : { otherDieResult: out.otherDieResult }),
         ...(out.clashWon === undefined ? {} : { clashWon: out.clashWon }),
         ...(out.coinFlipWon === undefined ? {} : { coinFlipWon: out.coinFlipWon }),

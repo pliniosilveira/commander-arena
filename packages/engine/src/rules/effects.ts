@@ -1254,6 +1254,7 @@ function contextOf(state: GameState, res: ResolutionContext): SelectContext {
     ...(res.votes === undefined ? {} : { votes: res.votes }),
     ...(res.voteCast === undefined ? {} : { voteCast: res.voteCast }),
     ...(res.dieResult === undefined ? {} : { dieResult: res.dieResult }),
+    ...(res.diceResults === undefined ? {} : { diceResults: res.diceResults }),
     ...(res.coinTally === undefined ? {} : { coinTally: res.coinTally }),
     ...(res.otherDieResult === undefined ? {} : { otherDieResult: res.otherDieResult }),
   };
@@ -4891,6 +4892,12 @@ function runEffect(
         const rolled = rollDice(next, res.controller, effect.sides, 2, 0, 1);
         return { ...done(rolled.state, rolled.events), dieResult: rolled.results[0] ?? 0 };
       }
+      // CR 706.1, 706.2 (Luck Bobblehead): "Roll X six-sided dice": the amount is read as the roll starts; each die shows a result, kept for the counts that follow.
+      if (effect.dice !== undefined) {
+        const n = Math.max(0, amountOf(next, effect.dice, ctx, targets));
+        const rolled = rollDice(next, res.controller, effect.sides, n);
+        return { ...done(rolled.state, rolled.events), diceResults: rolled.results };
+      }
       // CR 706.2 (Danse Macabre): the modifier is read as the die is rolled; the result is the natural one plus it.
       const modifier = effect.plus === undefined ? 0 : amountOf(next, effect.plus, ctx, targets);
       const rolled = rollDie(next, res.controller, effect.sides, modifier);
@@ -6178,6 +6185,7 @@ function runEffect(
         ...(res.performed === undefined ? {} : { performed: res.performed }),
         // D-271: "If the result is 1": the die the earlier instruction rolled.
         ...(res.dieResult === undefined ? {} : { dieResult: res.dieResult }),
+        ...(res.diceResults === undefined ? {} : { diceResults: res.diceResults }),
         ...(res.clashWon === undefined ? {} : { clashWon: res.clashWon }),
         ...(res.coinFlipWon === undefined ? {} : { coinFlipWon: res.coinFlipWon }),
         ...(res.coinTally === undefined ? {} : { coinTally: res.coinTally }),

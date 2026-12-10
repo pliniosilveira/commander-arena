@@ -761,6 +761,13 @@ const IF_NO_CREATURE_GOT_VOTES_EACH_PLAYER_DRAWS =
   /^if no creature got votes, each player draws a card\.$/i;
 const OTHERWISE_DESTROY_MOST_VOTED =
   /^otherwise, destroy each creature with the most votes or tied for most votes\.$/i;
+/**
+ * "Roll X six-sided dice, where X is the number of Bobbleheads you control. Create a tapped Treasure token for each even result. If you rolled 6 exactly seven times, you win the game."
+ * (Luck Bobblehead, CR 706.1, 706.2): three sentences, one instruction (`effect.roll-dice-treasure-per-even-win`).
+ */
+const ROLL_X_DICE_WHERE_X = /^roll x [a-z]+-sided dice, where x is .+\.$/i;
+const TAPPED_TREASURE_PER_EVEN_RESULT = /^create a tapped treasure token for each even result\.$/i;
+const IF_ROLLED_EXACTLY_TIMES_WIN = /^if you rolled \d+ exactly [a-z]+ times, you win the game\.$/i;
 const COPY_THOSE_CARDS = /^copy those cards\.$/i;
 const CAST_THE_COPIES_IF_ABLE = /^cast the copies if able without paying their mana costs\.$/i;
 /**
@@ -1697,6 +1704,18 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(a, SECRET_VOTE_UP_TO_ONE_CREATURE) &&
       said(b, IF_NO_CREATURE_GOT_VOTES_EACH_PLAYER_DRAWS) &&
       said(c, OTHERWISE_DESTROY_MOST_VOTED)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+      continue;
+    }
+    // Luck Bobblehead: the roll of X dice, a tapped Treasure for each even result and the win for a count of one result.
+    if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, ROLL_X_DICE_WHERE_X) &&
+      said(b, TAPPED_TREASURE_PER_EVEN_RESULT) &&
+      said(c, IF_ROLLED_EXACTLY_TIMES_WIN)
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;

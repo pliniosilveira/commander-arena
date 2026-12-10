@@ -386,6 +386,7 @@ import { REVEAL_X_CARDS_EFFECT_RULES } from './reveal-x-cards';
 import { REVIVAL_TRANCE_EFFECT_RULES } from './revival-trance';
 import { RIDERS_B_EFFECT_RULES } from './riders-b';
 import { RING_EFFECT_RULES } from './ring';
+import { ROLL_DICE_COUNT_EFFECT_RULES } from './roll-dice-count';
 import { SACRIFICE_RULES } from './sacrifice';
 import { SAME_COUNTERS_EFFECT_RULES } from './same-counters';
 import { SCYTHE_SPECTER_EFFECT_RULES } from './scythe-specter';
@@ -1987,6 +1988,7 @@ export const EFFECT_RULES = [
   ...RANDOM_TAKEOVER_EFFECT_RULES,
   // Vault 11: "Each player secretly votes for up to one creature, ..." starts like `effect.secret-vote`, and is tried first.
   ...VOTE_CREATURE_OR_DRAW_EFFECT_RULES,
+  ...ROLL_DICE_COUNT_EFFECT_RULES,
   // V.A.T.S.: "Choose any number of target creatures with equal toughness. Destroy the chosen creatures." starts like `effect.choose-any-number-target`, and is tried first.
   ...VATS_EFFECT_RULES,
   ...PRISMARI_G1_EFFECT_RULES,

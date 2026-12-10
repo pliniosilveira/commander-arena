@@ -248,6 +248,8 @@ export interface Scope {
   readonly dieSides?: number;
   /** True after a `rollDie` of two dice earlier in the same sequence: the amount `otherDieResult` reads the result not chosen (CR 706.3, Reckless Endeavor). */
   readonly otherDie?: boolean;
+  /** True after a `rollDie` of several dice (`dice`) earlier in the same sequence: `diceResultCount` counts their results (CR 706.1, Luck Bobblehead). */
+  readonly diceRolled?: boolean;
   /** True after a `clash` earlier in the same sequence: the condition `clashWon` reads who won it (CR 701.30d). */
   readonly clashed?: boolean;
   /** True after a coin flip earlier in the same sequence: the condition `coinFlipWon` reads whether the call won (CR 705.2). */
@@ -1335,6 +1337,13 @@ export const readsKeywords = (f: ObjectFilter): boolean =>
   f.notKeywords !== undefined ||
   f.noAbilities !== undefined ||
   f.noManaAbilities !== undefined;
+
+/** `diceResultCount` counts the dice whose result is even, or exactly a die result from 1. */
+function diceMatchOk(m: unknown): boolean {
+  if (typeof m !== 'object' || m === null) return false;
+  const r = m as { even?: unknown; equals?: unknown };
+  return r.even === true ? r.equals === undefined : isCount(r.equals) && r.equals >= 1;
+}
 
 export function filterSome(f: ObjectFilter, test: (f: ObjectFilter) => boolean): boolean {
   return test(f) || (Array.isArray(f.anyOf) && f.anyOf.some((m) => filterSome(m, test)));
@@ -3211,6 +3220,19 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
           path,
           'dieResult needs a rollDie before it in the same sequence (the result of the roll is what it reads)',
         );
+      }
+      break;
+    case 'diceResultCount':
+      // CR 706.1 (Luck Bobblehead): the dice rolled together earlier in the same sequence.
+      if (scope.diceRolled !== true) {
+        issue(
+          out,
+          path,
+          'diceResultCount needs a rollDie with dice before it in the same sequence',
+        );
+      }
+      if (!diceMatchOk(a.match)) {
+        issue(out, `${path}.match`, 'match is even: true, or equals a die result from 1');
       }
       break;
     case 'otherDieResult':
@@ -5937,6 +5959,7 @@ export function checkCondition(
         `${c.kind} reads the vote earlier in the same resolution: it is only valid in a conditional effect after a vote of the same sequence`,
       );
       break;
+    case 'diceResultCount':
     case 'dieResultAbove':
     case 'dieResult':
       // D-271, CR 706.2: the result of a die is read in the `conditional` effect after the roll (`checkEffectCondition`), nowhere else.
@@ -7858,6 +7881,26 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
         issue(out, path, 'voteTied needs a vote effect before it in the same sequence');
       }
       break;
+    case 'diceResultCount': {
+      // CR 706.2 (Luck Bobblehead): "If you rolled 6 exactly seven times": the dice rolled together earlier in the same sequence.
+      if (scope.diceRolled !== true) {
+        issue(
+          out,
+          path,
+          'diceResultCount needs a rollDie with dice before it in the same sequence',
+        );
+      }
+      if (!diceMatchOk(c.match)) {
+        issue(out, `${path}.match`, 'match is even: true, or equals a die result from 1');
+      }
+      if (!isOneOf(c.compare?.cmp, ['atLeast', 'atMost', 'equal'])) {
+        issue(out, `${path}.compare.cmp`, `unknown comparison ${JSON.stringify(c.compare?.cmp)}`);
+      }
+      if (!isCount(c.compare?.value)) {
+        issue(out, `${path}.compare.value`, 'a number of dice is a whole number');
+      }
+      break;
+    }
     case 'dieResult': {
       // D-271, CR 706.2, 706.3a: "If the result is 1", "if the result is 4 or more": a number a die of the roll can show.
       const sides = scope.dieSides;
@@ -8445,6 +8488,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
               dieSides: child.plus === undefined ? child.sides : Number.POSITIVE_INFINITY,
               ...(child.count === 2 ? { otherDie: true } : {}),
             };
+          }
+          // CR 706.1 (Luck Bobblehead): after "roll X dice", the amount and the condition `diceResultCount` count the results.
+          if (child?.kind === 'rollDie' && child.dice !== undefined) {
+            after = { ...after, diceRolled: true };
           }
           // CR 701.20a: after a reveal until, `bottomRevealed` has revealed cards to move.
           if (child?.kind === 'revealUntil' && after.revealedEarlier !== true) {
@@ -13699,6 +13746,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // CR 706.1, 706.3 (Reckless Endeavor): "roll two d12 and choose one result".
       if (e.count !== undefined && e.count !== 2) {
         issue(out, `${path}.count`, 'count is 2 (two dice, one result chosen) when present');
+      }
+      // CR 706.1 (Luck Bobblehead): "Roll X six-sided dice": the number is an amount read as the roll starts, and the roll has no modifier, no choice and no ignored die.
+      if (e.dice !== undefined) {
+        if (e.plus !== undefined || e.count !== undefined || e.ignoreLowest !== undefined) {
+          issue(out, `${path}.dice`, 'dice goes with none of plus, count and ignoreLowest');
+        }
+        checkAmount(e.dice, `${path}.dice`, scope, out);
       }
       // CR 706.1, 706.6 (Berserker's Frenzy): "roll two d20 and ignore the lower roll": the instruction itself fixes the two dice, so it has neither a modifier nor a choice.
       if (

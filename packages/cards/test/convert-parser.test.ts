@@ -1028,6 +1028,7 @@ describe('unmatched abilities', () => {
       'effect.sacrifice-those-tokens-at-end-of-combat',
       'effect.random-creature-takeover',
       'effect.vote-creature-or-draw',
+      'effect.roll-dice-treasure-per-even-win',
       'effect.choose-equal-toughness-destroy',
       'effect.made-tokens-gain-keywords',
       'effect.end-step-made-tokens',
