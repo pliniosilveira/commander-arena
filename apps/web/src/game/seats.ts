@@ -7,17 +7,27 @@ import type { GameEvent, SeatId } from '@commander-arena/engine';
 import type { AppliedStep, LogEntry, Snapshot } from './protocol';
 
 /**
- * One human seat's outbox: the steps and the log lines written in its own words since its last snapshot, the whole
- * log (for an undo), how many snapshots it was sent, and where the snapshots nobody asked for go.
+ * One human seat: its outbox (the steps and the log lines written in its own words since its last snapshot), its whole
+ * log (for an undo or a page that comes back), where the snapshots nobody asked for go, and for a guest's seat its
+ * connection.
  */
-export class SeatOutbox {
+export class HumanSeat {
   steps: AppliedStep[] = [];
   log: LogEntry[] = [];
   readonly logAll: LogEntry[] = [];
-  revision = 0;
   push: ((snapshot: Snapshot) => void) | null = null;
   /** Counts the links made for this seat, so a replaced link cannot act or be pushed to. */
   generation = 0;
+  /** A guest's page holds a live link. The host's seat is always connected; a guest's is not until its first link. */
+  connected: boolean;
+  /** The highest `seq` of the guest's requests handled: a request at or below it is a repeat and is not applied again. */
+  lastSeq = 0;
+  /** Since when (the host's clock) the game has waited on this seat while it was away; null when it does not. */
+  waitSince: number | null = null;
+
+  constructor(connected: boolean) {
+    this.connected = connected;
+  }
 
   add(entries: readonly LogEntry[]): void {
     this.log.push(...entries);

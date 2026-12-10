@@ -53,11 +53,26 @@ export interface OpponentOptions {
   readonly human?: { readonly name?: string };
 }
 
-/** A human seat of the table and the name its player goes by, when they gave one (issue 753). */
+/**
+ * A human seat of the table and the name its player goes by, when they gave one (issue 753). `away`: a guest whose
+ * page has no link to the host right now (it dropped, or has not joined yet). `graceOver`: the game has waited on that
+ * guest for `RECONNECT_GRACE_MS`, and the host may settle the seat (`GameClient.resolveAbsent`).
+ */
 export interface PlayerSeat {
   readonly seat: SeatId;
   readonly name?: string;
+  readonly away?: true;
+  readonly graceOver?: true;
 }
+
+/**
+ * How long the game waits on a guest who dropped, counted from the moment it needs their decision, before the host may
+ * settle the seat (issue 753). Until the host does, the game keeps waiting: a guest may come back at any time.
+ */
+export const RECONNECT_GRACE_MS = 120_000;
+
+/** What the host may do with an absent guest's seat once the grace period is over: concede for them, or let the AI play it. */
+export type AbsentOutcome = 'concede' | 'ai';
 
 export interface NewGameOptions {
   readonly seed: number;
@@ -238,20 +253,34 @@ export function humanSeatsOf(snapshot: Pick<Snapshot, 'players'> | null): Readon
 }
 
 /**
- * One human seat's line to the host (issue 753), for a player on another page. The host makes one per guest seat
- * (`GameHost.connect`); the transport of step 2 holds it at the host's end of the data channel, hands it each `act`
- * message and sends back what it answers, and sends the guest every snapshot the host pushes.
+ * A guest's action as it crosses the connection. `seq` counts the guest's requests from 1 up, across reconnects: a page
+ * that lost the answer sends the same request again, and the host, which has seen that `seq`, does not apply it twice.
+ */
+export interface SeatRequest {
+  readonly seat: SeatId;
+  readonly seq: number;
+  readonly action: Action;
+}
+
+/**
+ * One human seat's line to the host (issue 753), for a player on another page. The host makes one per connection of a
+ * guest seat (`GameHost.connect`); the transport of step 2 holds it at the host's end of the connection, hands it each
+ * `act` message and sends back what it answers, sends the guest every snapshot the host pushes, and closes it when the
+ * connection is lost. A guest that comes back gets a new link, and `start` again.
  */
 export interface SeatLink {
   readonly seat: SeatId;
-  /** The game so far as this seat sees it, and the honesty summary: the guest's first message. */
+  /**
+   * The game as this seat sees it now, and the honesty summary: the guest's first message, and the first again after a
+   * reconnect. `logReset` is the seat's whole log, which replaces what the page holds.
+   */
   start(): Promise<GameStarted>;
   /**
-   * Applies `action` for `seat` after every action queued before it, from any seat, then lets the AIs answer. The
-   * answer is this seat's snapshot; an action for any seat but the link's own is refused.
+   * Applies the action after every action queued before it, from any seat, then lets the AIs answer. The answer is this
+   * seat's snapshot. An action for any seat but the link's own is refused; a repeated `seq` is answered and not applied.
    */
-  act(seat: SeatId, action: Action): Promise<Snapshot>;
-  /** Stops the pushes; a later `act` is refused. */
+  act(request: SeatRequest): Promise<Snapshot>;
+  /** The connection is gone: the pushes stop, a later `act` is refused, and the seat is away until a new link. */
   close(): void;
 }
 
@@ -284,4 +313,9 @@ export interface GameClient {
    * on. Only at a table of several humans; null removes the listener. Until one is set they wait for the next answer.
    */
   setSnapshotListener?(listener: ((snapshot: Snapshot) => void) | null): Promise<void>;
+  /**
+   * Settles the seat of a guest who is away once the game has waited on them for `RECONNECT_GRACE_MS` (issue 753):
+   * concede for them, or let the AI play the seat from now on. Refused before that; the default is to keep waiting.
+   */
+  resolveAbsent?(seat: SeatId, outcome: AbsentOutcome): Promise<Snapshot>;
 }

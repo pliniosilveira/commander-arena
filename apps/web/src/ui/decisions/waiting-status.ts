@@ -38,7 +38,9 @@ function waitingHuman(input: WaitingInput): string | null {
   }
   const player = players.find((p) => p.seat === seat);
   if (player === undefined) return null;
-  return player.name ?? midNameOf(seat, view.viewer, view.seats.length);
+  const name = player.name ?? midNameOf(seat, view.viewer, view.seats.length);
+  // A guest whose connection dropped (the bar adds the dots).
+  return player.away === true ? `${name} (reconnecting)` : name;
 }
 
 /** The AI seat to name: the one the host reported, else the one the view says decides, else none. */

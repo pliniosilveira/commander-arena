@@ -8,6 +8,11 @@
  * (`SerialQueue`), each seat may act only for itself, and each gets its own view and its own log, in which "you" is
  * that seat. A seat's snapshot holds what happened since its last one; the seats that did not ask are sent theirs
  * (`push`). Undo is off at such a table: another player has already seen the action.
+ *
+ * Short drops: a guest whose link closes is away. The game goes on until it needs their decision, then waits; after
+ * `RECONNECT_GRACE_MS` of waiting the host may concede for them or hand the seat to the AI (`resolveAbsent`), and until
+ * it does the game keeps waiting. A guest that comes back gets a new link and its whole snapshot again (`start`), and
+ * a request it sends twice (the same `seq`) is applied once.
  */
 import {
   type AdvisorStatus,
@@ -51,6 +56,7 @@ import { isUnlessPurpose } from './describe-ward';
 import { gameRecordOf } from './game-record';
 import { lookedCards } from './looked-cards';
 import {
+  type AbsentOutcome,
   type AiKind,
   type AppliedStep,
   type GameClient,
@@ -61,12 +67,14 @@ import {
   type NewGameOptions,
   type OpponentOptions,
   type PlayerSeat,
+  RECONNECT_GRACE_MS,
   type SeatLink,
+  type SeatRequest,
   type Snapshot,
   type UnsupportedCard,
 } from './protocol';
 import { revealedCards } from './revealed-cards';
-import { SeatOutbox, SerialQueue, stepsForSeat } from './seats';
+import { HumanSeat, SerialQueue, stepsForSeat } from './seats';
 import { staticNotes } from './static-notes';
 import { roundOf } from './turn-label';
 import { typeChangeNotes } from './type-changes';
@@ -299,10 +307,13 @@ export class GameHost implements GameClient {
   private state: GameState | null = null;
   private agents = new Map<number, Agent>();
   /** One outbox per human seat, the host's first; a seat with none is an AI's. */
-  private outboxes = new Map<SeatId, SeatOutbox>([[HOST_SEAT, new SeatOutbox()]]);
+  private outboxes = new Map<SeatId, HumanSeat>([[HOST_SEAT, new HumanSeat(true)]]);
   /** The human seats and their names; empty at a table of one human. */
   private players: readonly PlayerSeat[] = [];
   private summary: HonestySummary = { unsupported: [] };
+  /** How this game's agents are made, for a seat the AI takes over (`resolveAbsent`). */
+  private agentKind: AiKind = 'casual';
+  private agentExtras: AgentExtras = {};
   private actions: { seat: number; action: Action }[] = [];
   private revision = 0;
   private logId = 0;
@@ -345,7 +356,10 @@ export class GameHost implements GameClient {
     this.undoStack = [];
     // The host's seat, then each seat a human plays from another page. A link of the previous game is closed by this.
     const guests = opponents.flatMap((o, i) => (o.human === undefined ? [] : [i + 1]));
-    this.outboxes = new Map([HOST_SEAT, ...guests].map((seat) => [seat, new SeatOutbox()]));
+    this.outboxes = new Map([
+      [HOST_SEAT, new HumanSeat(true)],
+      ...guests.map((seat): [SeatId, HumanSeat] => [seat, new HumanSeat(false)]),
+    ]);
     this.players =
       guests.length === 0
         ? []
@@ -376,6 +390,8 @@ export class GameHost implements GameClient {
             mulliganRules: { freeFirst: firstMulliganFree(created.state) },
           }
         : {};
+    this.agentKind = kind;
+    this.agentExtras = extras;
     for (let seat = 1; seat <= opponents.length; seat++) {
       if (this.outboxes.has(seat)) continue;
       this.agents.set(seat, this.makeAgent(agentSeed(options.seed, seat), kind, extras));
@@ -396,6 +412,7 @@ export class GameHost implements GameClient {
     this.summary = honestySummary(config);
     // The opening decision may belong to the AI; settle it before the first snapshot.
     await this.runAi();
+    this.noteWaits();
     return { snapshot: this.snapshot(HOST_SEAT, null), summary: this.summary };
   }
 
@@ -418,26 +435,105 @@ export class GameHost implements GameClient {
     const generation = box.generation;
     const live = () => this.outboxes.get(seat) === box && box.generation === generation;
     const closed = () => new Error('This link to the game is closed.');
+    // Back (or here for the first time): the others' pages stop saying "reconnecting".
+    void this.queue.run(async () => {
+      if (!live() || box.connected) return;
+      box.connected = true;
+      this.noteWaits();
+      this.pushOthers(seat, true);
+    });
     return {
       seat,
       start: () =>
         this.queue.run(async () => {
           if (!live()) throw closed();
-          return { snapshot: this.snapshot(seat, null), summary: this.summary };
+          box.connected = true;
+          this.noteWaits();
+          // The whole log, so a page that comes back replaces what it held.
+          const snapshot = this.snapshot(seat, null, [...box.logAll]);
+          return { snapshot, summary: this.summary };
         }),
-      act: (actor, action) =>
+      act: (request: SeatRequest) =>
         this.queue.run(async () => {
           if (!live()) throw closed();
           // The transport cannot be trusted to say whose action it is: a page acts only for its own seat.
-          if (actor !== seat) return this.snapshot(seat, 'You can act only for your own seat.');
-          return this.submit(seat, action);
+          if (request.seat !== seat)
+            return this.snapshot(seat, 'You can act only for your own seat.');
+          // A request seen before (its answer was lost with the connection) is answered, never applied again.
+          if (!Number.isSafeInteger(request.seq) || request.seq <= box.lastSeq) {
+            return this.snapshot(seat, null);
+          }
+          box.lastSeq = request.seq;
+          return this.submit(seat, request.action);
         }),
       close: () => {
         if (!live()) return;
         box.generation += 1;
         box.push = null;
+        void this.queue.run(async () => {
+          // A newer link may have come in meanwhile: then the seat is not away.
+          if (box.push !== null || this.outboxes.get(seat) !== box) return;
+          box.connected = false;
+          this.noteWaits();
+          this.pushOthers(seat, true);
+        });
       },
     };
+  }
+
+  async resolveAbsent(seat: SeatId, outcome: AbsentOutcome): Promise<Snapshot> {
+    return this.queue.run(async () => {
+      const state = this.requireState();
+      const box = this.outboxes.get(seat);
+      if (box === undefined || seat === HOST_SEAT) {
+        return this.snapshot(HOST_SEAT, `Seat ${seat} is not a guest's seat.`);
+      }
+      if (box.connected) return this.snapshot(HOST_SEAT, 'That player is connected.');
+      if (box.waitSince === null || state.pending?.seat !== seat) {
+        return this.snapshot(HOST_SEAT, 'The game is not waiting for that player.');
+      }
+      if (this.clock() - box.waitSince < RECONNECT_GRACE_MS) {
+        return this.snapshot(HOST_SEAT, 'That player may still come back: the wait is not over.');
+      }
+      if (outcome === 'concede') {
+        // CR 104.3a: a player may concede at any time; the host does it for the absent one, as an ordinary action.
+        const action: Action = { kind: 'concede' };
+        const applied = applyAction(state, seat, action);
+        if (!applied.ok) return this.snapshot(HOST_SEAT, applied.error);
+        this.state = applied.state;
+        this.actions.push({ seat, action });
+        const at = { index: this.actions.length - 1, seat };
+        this.logFor(state, applied.state, applied.events, action, at);
+        this.addStep({ seat, action, events: applied.events });
+      } else {
+        // The seat is an AI's from now on: no outbox, no name among the players, a link of it is dead.
+        box.generation += 1;
+        box.push = null;
+        this.outboxes.delete(seat);
+        this.players = this.players.filter((p) => p.seat !== seat);
+        const agent = this.makeAgent(
+          agentSeed(this.started?.options.seed ?? 0, seat),
+          this.agentKind,
+          this.agentExtras,
+        );
+        this.agents.set(seat, agent);
+        this.gameLine(state, seat, 'The built-in AI plays this seat from now on.', 'major');
+      }
+      await this.runAi();
+      this.noteWaits();
+      const answer = this.snapshot(HOST_SEAT, null);
+      this.pushOthers(HOST_SEAT);
+      return answer;
+    });
+  }
+
+  /** Starts or stops the grace clock of each guest: it runs while the game waits on a guest who is away. */
+  private noteWaits(): void {
+    const deciding = this.state?.pending?.seat;
+    for (const [seat, box] of this.outboxes) {
+      if (seat === HOST_SEAT) continue;
+      box.waitSince = !box.connected && seat === deciding ? (box.waitSince ?? this.clock()) : null;
+    }
   }
 
   /** Applies `seat`'s action, lets the AIs answer, answers `seat` and sends the other human seats theirs. */
@@ -464,15 +560,19 @@ export class GameHost implements GameClient {
     this.addStep({ seat, action, events: applied.events });
     const aiSteps = await this.runAi();
     this.recordUndo(action, applied.events, aiSteps, point, state.pending);
+    this.noteWaits();
     const answer = this.snapshot(seat, null);
     this.pushOthers(seat);
     return answer;
   }
 
-  /** Sends each other human seat with something new its snapshot, if its page listens (else it waits in the outbox). */
-  private pushOthers(from: SeatId): void {
+  /**
+   * Sends each other human seat with something new its snapshot, if its page listens (else it waits in the outbox).
+   * `always`: also when nothing happened, because who is away changed.
+   */
+  private pushOthers(from: SeatId, always = false): void {
     for (const [seat, box] of this.outboxes) {
-      if (seat === from || !box.waiting) continue;
+      if (seat === from || !(always || box.waiting)) continue;
       const push = seat === HOST_SEAT ? this.hostListener : box.push;
       if (push === null) continue;
       const snapshot = this.snapshot(seat, null);
@@ -483,6 +583,16 @@ export class GameHost implements GameClient {
         // A listener that throws loses only its own snapshot.
       }
     }
+  }
+
+  /** The human seats with who is away and whose grace period is over, as of now. */
+  private playersNow(): PlayerSeat[] {
+    return this.players.map((player) => {
+      const box = this.outboxes.get(player.seat);
+      if (box === undefined || box.connected) return player;
+      const over = box.waitSince !== null && this.clock() - box.waitSince >= RECONNECT_GRACE_MS;
+      return { ...player, away: true, ...(over ? { graceOver: true } : {}) };
+    });
   }
 
   /** Every human seat is told of a step: each gets it in its outbox. */
@@ -496,7 +606,7 @@ export class GameHost implements GameClient {
     return true;
   }
 
-  private hostOutbox(): SeatOutbox {
+  private hostOutbox(): HumanSeat {
     const box = this.outboxes.get(HOST_SEAT);
     if (box === undefined) throw new Error('The host seat has no outbox');
     return box;
@@ -804,7 +914,7 @@ export class GameHost implements GameClient {
       error,
       ...(claude === null ? {} : { claudeStatus: claude }),
       undoDepth: this.undoStack.length,
-      ...(shared ? { players: this.players } : {}),
+      ...(shared ? { players: this.playersNow() } : {}),
       logReset,
     };
   }

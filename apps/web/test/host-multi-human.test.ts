@@ -7,13 +7,15 @@ import type { Action, GameView, PendingDecision, SeatId } from '@commander-arena
 import { afterEach, describe, expect, test } from 'vitest';
 import { fakeAdvisor } from '../src/game/claude/session';
 import { GameHost } from '../src/game/host';
-import type {
-  AiKind,
-  GameStarted,
-  LogEntry,
-  NewGameOptions,
-  SeatLink,
-  Snapshot,
+import {
+  type AiKind,
+  type GameStarted,
+  type LogEntry,
+  type NewGameOptions,
+  RECONNECT_GRACE_MS,
+  type SeatLink,
+  type SeatRequest,
+  type Snapshot,
 } from '../src/game/protocol';
 import { waitingStatus } from '../src/ui/decisions/waiting-status';
 
@@ -58,7 +60,7 @@ function answer(d: PendingDecision | null): Action {
 // The in-memory transport: what the guest sends, what the host's end sends back.
 type ToHost =
   | { readonly kind: 'start' }
-  | { readonly kind: 'act'; readonly id: number; readonly seat: SeatId; readonly action: Action }
+  | { readonly kind: 'act'; readonly id: number; readonly request: SeatRequest }
   | { readonly kind: 'ping'; readonly id: number };
 type ToGuest =
   | { readonly kind: 'started'; readonly started: GameStarted }
@@ -79,7 +81,8 @@ class Page {
 
   take(snapshot: Snapshot): Snapshot {
     this.snapshots.push(snapshot);
-    this.log.push(...snapshot.log);
+    if (snapshot.logReset !== null) this.log.splice(0, this.log.length, ...snapshot.logReset);
+    else this.log.push(...snapshot.log);
     if (this.latest === null || snapshot.revision > this.latest.revision) this.latest = snapshot;
     return snapshot;
   }
@@ -90,17 +93,25 @@ class Page {
   }
 }
 
-/** The guest's end: a page on "another device" that speaks to the host only through messages. */
+/**
+ * The guest's end: a page on "another device" that speaks to the host only through messages. It outlives a connection:
+ * `attach` gives it a new one after a drop, and its request numbers go on counting.
+ */
 class Guest extends Page {
   private next = 0;
+  private seq = 0;
+  private port: MessagePort | null = null;
   private readonly waiting = new Map<number, (message: ToGuest) => void>();
   private started: ((started: GameStarted) => void) | null = null;
+  /** The last request sent, to send again after a reconnect. */
+  last: SeatRequest | null = null;
 
-  constructor(
-    readonly seat: SeatId,
-    private readonly port: MessagePort,
-  ) {
+  constructor(readonly seat: SeatId) {
     super();
+  }
+
+  attach(port: MessagePort): void {
+    this.port = port;
     port.onmessage = (event: MessageEvent<ToGuest>) => {
       const message = event.data;
       if (message.kind === 'push') this.take(message.snapshot);
@@ -119,14 +130,21 @@ class Guest extends Page {
     });
   }
 
-  /** Sends an action; `seat` is what the message claims, the guest's own seat unless a test forges it. */
-  act(action: Action, seat: SeatId = this.seat): Promise<Snapshot> {
+  /** Sends an action as the next request; a test may forge the seat it claims. */
+  act(action: Action, forged: { readonly seat?: SeatId } = {}): Promise<Snapshot> {
+    this.seq += 1;
+    return this.request({ seat: forged.seat ?? this.seat, seq: this.seq, action });
+  }
+
+  /** Sends a request as it is: the same `seq` again when it is the last one. */
+  request(request: SeatRequest): Promise<Snapshot> {
+    this.last = request;
     const id = this.next++;
     return new Promise((resolve) => {
       this.waiting.set(id, (message) => {
         if (message.kind === 'reply') resolve(this.take(message.snapshot));
       });
-      this.send({ kind: 'act', id, seat, action });
+      this.send({ kind: 'act', id, request });
     });
   }
 
@@ -140,24 +158,60 @@ class Guest extends Page {
   }
 
   private send(message: ToHost): void {
-    this.port.postMessage(message);
+    this.port?.postMessage(message);
   }
 }
 
-/** The host's end of a guest's channel: the `SeatLink` and nothing else. */
-function serve(link: SeatLink, port: MessagePort): void {
-  port.onmessage = async (event: MessageEvent<ToHost>) => {
-    const message = event.data;
-    const send = (out: ToGuest) => port.postMessage(out);
-    if (message.kind === 'start') send({ kind: 'started', started: await link.start() });
-    else if (message.kind === 'act') {
-      send({
-        kind: 'reply',
-        id: message.id,
-        snapshot: await link.act(message.seat, message.action),
-      });
-    } else send({ kind: 'pong', id: message.id });
-  };
+/**
+ * The host's end of one connection of a guest: the `SeatLink` and nothing else. `cut` loses the connection as a network
+ * would: nothing more crosses it either way, and the link is closed. `loseNextReply` cuts it after the next action was
+ * applied but before its answer leaves.
+ */
+class HostEnd {
+  private cutOff = false;
+  loseNextReply = false;
+  private onCut: () => void = () => undefined;
+  readonly whenCut = new Promise<void>((resolve) => {
+    this.onCut = resolve;
+  });
+  readonly link: SeatLink;
+
+  constructor(host: GameHost, seat: SeatId, port: MessagePort) {
+    this.link = host.connect(seat, (snapshot) => this.send({ kind: 'push', snapshot }));
+    const link = this.link;
+    port.onmessage = async (event: MessageEvent<ToHost>) => {
+      if (this.cutOff) return;
+      const message = event.data;
+      if (message.kind === 'start') this.send({ kind: 'started', started: await link.start() });
+      else if (message.kind === 'act') {
+        const snapshot = await link.act(message.request);
+        if (this.loseNextReply) this.cut();
+        else this.send({ kind: 'reply', id: message.id, snapshot });
+      } else this.send({ kind: 'pong', id: message.id });
+    };
+    this.port = port;
+  }
+
+  private readonly port: MessagePort;
+
+  private send(message: ToGuest): void {
+    if (!this.cutOff) this.port.postMessage(message);
+  }
+
+  cut(): void {
+    this.cutOff = true;
+    this.link.close();
+    this.onCut();
+  }
+}
+
+/** Connects (or reconnects) a guest's page to the host through a new channel. */
+function connectGuest(host: GameHost, guest: Guest): HostEnd {
+  const channel = new MessageChannel();
+  ports.push(channel.port1, channel.port2);
+  const end = new HostEnd(host, guest.seat, channel.port1);
+  guest.attach(channel.port2);
+  return end;
 }
 
 /** A table of two humans and one AI: the host's page, and a guest connected through a channel. */
@@ -166,13 +220,10 @@ async function sitDown(host: GameHost, options: NewGameOptions = table()) {
   await host.setSnapshotListener((snapshot) => page.take(snapshot));
   const started = await host.newGame(options);
   page.take(started.snapshot);
-  const channel = new MessageChannel();
-  ports.push(channel.port1, channel.port2);
-  const link = host.connect(1, (snapshot) => channel.port1.postMessage({ kind: 'push', snapshot }));
-  serve(link, channel.port1);
-  const guest = new Guest(1, channel.port2);
+  const guest = new Guest(1);
+  const end = connectGuest(host, guest);
   await guest.start();
-  return { page, guest, link };
+  return { page, guest, end };
 }
 
 /** Whoever is asked answers, `count` times or until the game ends. */
@@ -230,9 +281,9 @@ describe('a table of two humans and one AI', () => {
           if (step.seat !== seat) expect(step.action).toBeNull();
         }
         for (const snap of snaps) {
-          expect(snap.players).toEqual([
-            { seat: 0, name: 'Bea' },
-            { seat: 1, name: 'Ana' },
+          expect(snap.players?.map((p) => [p.seat, p.name])).toEqual([
+            [0, 'Bea'],
+            [1, 'Ana'],
           ]);
         }
       }
@@ -320,7 +371,7 @@ describe('who may act', () => {
       // The opening mulligan is the host's question: a guest claiming seat 0 may not answer it.
       expect(page.view.pending?.kind).toBe('mulligan');
       const before = page.view;
-      const forged = await guest.act({ kind: 'keepHand' }, 0);
+      const forged = await guest.act({ kind: 'keepHand' }, { seat: 0 });
       expect(forged.error).toBe('You can act only for your own seat.');
       expect(forged.view.viewer).toBe(1);
       const count = forged.actionCount;
@@ -342,13 +393,17 @@ describe('who may act', () => {
     expect(() => host.connect(2, push)).toThrow(/not a seat a guest plays/);
     const first = host.connect(1, push);
     const second = host.connect(1, push);
-    await expect(first.act(1, { kind: 'keepHand' })).rejects.toThrow(/closed/);
+    await expect(first.act({ seat: 1, seq: 1, action: { kind: 'keepHand' } })).rejects.toThrow(
+      /closed/,
+    );
     second.close();
     await expect(second.start()).rejects.toThrow(/closed/);
     // A new game closes the links of the last one.
     const third = host.connect(1, push);
     await host.newGame(table());
-    await expect(third.act(1, { kind: 'keepHand' })).rejects.toThrow(/closed/);
+    await expect(third.act({ seat: 1, seq: 1, action: { kind: 'keepHand' } })).rejects.toThrow(
+      /closed/,
+    );
   });
 
   test('actions sent at the same moment are applied one after the other', async () => {
@@ -430,4 +485,148 @@ describe('undo and the waiting line', () => {
       }),
     ).toBe('Waiting for Bea');
   });
+});
+
+/** The host's page answers while it is asked, at most `count` times; the guest is away. */
+async function hostPlays(host: GameHost, page: Page, count: number): Promise<void> {
+  for (let i = 0; i < count && page.view.pending !== null && page.view.result === null; i++) {
+    page.take(await host.act(answer(page.view.pending)));
+  }
+}
+
+/** How many actions of `seat` the game applied, from the game's own record. */
+async function actionsOf(host: GameHost, seat: SeatId): Promise<number> {
+  return (await host.gameRecord())?.actions.filter((a) => a.seat === seat).length ?? -1;
+}
+
+describe('a guest who drops for a while', () => {
+  test(
+    'the game goes on to their decision, waits, and they come back to the whole game',
+    async () => {
+      const host = new GameHost({ clock });
+      const { page, guest, end } = await sitDown(host);
+      end.cut();
+      // The host's page hears of it and keeps playing until the game needs the guest.
+      await hostPlays(host, page, 10);
+      expect(page.view.decidingSeat).toBe(1);
+      expect(page.latest?.players?.find((p) => p.seat === 1)?.away).toBe(true);
+      expect(
+        waitingStatus({
+          view: page.view,
+          thinking: false,
+          planning: false,
+          deciding: null,
+          ...(page.latest?.players === undefined ? {} : { players: page.latest.players }),
+        }),
+      ).toBe('Waiting for Ana (reconnecting)');
+      // Nothing moves while the guest is away.
+      const stuck = await host.act({ kind: 'keepHand' });
+      expect(stuck.error).toBe('It is not your decision.');
+      // Back, with a new connection: the whole log and the question waiting for them.
+      connectGuest(host, guest);
+      const back = await guest.start();
+      expect(back.snapshot.logReset).not.toBeNull();
+      expect(guest.view.pending?.kind).toBe('mulligan');
+      expect(guest.log.map((e) => e.action?.index)).toEqual(page.log.map((e) => e.action?.index));
+      await guest.sync();
+      expect(page.latest?.players?.find((p) => p.seat === 1)?.away).toBeUndefined();
+      // And play goes on.
+      await playOn(host, page, guest, 30);
+      expect([...page.snapshots, ...guest.snapshots].filter((s) => s.error !== null)).toHaveLength(
+        0,
+      );
+    },
+    GAME_TIMEOUT_MS,
+  );
+
+  test(
+    'an action whose answer was lost is applied once, however often it is sent again',
+    async () => {
+      const host = new GameHost({ clock });
+      const { page, guest, end } = await sitDown(host);
+      page.take(await host.act({ kind: 'keepHand' }));
+      await guest.sync();
+      expect(guest.view.pending?.kind).toBe('mulligan');
+      // The guest keeps; the host applies it, and the connection drops before the answer leaves.
+      end.loseNextReply = true;
+      void guest.act({ kind: 'keepHand' });
+      await end.whenCut;
+      const applied = await actionsOf(host, 1);
+      expect(applied).toBe(1);
+      const count = page.view.decidingSeat;
+      // Back: the page does not know whether its keep counted, so it sends the same request again, twice.
+      connectGuest(host, guest);
+      await guest.start();
+      const request = guest.last;
+      if (request === null) throw new Error('no request was sent');
+      const again = await guest.request(request);
+      const twice = await guest.request(request);
+      expect(again.error).toBeNull();
+      expect(twice.error).toBeNull();
+      expect(await actionsOf(host, 1)).toBe(applied);
+      expect(page.view.decidingSeat).toBe(count);
+      // A new request is applied as usual.
+      await playOn(host, page, guest, 20);
+      expect(await actionsOf(host, 1)).toBeGreaterThan(applied);
+    },
+    GAME_TIMEOUT_MS,
+  );
+
+  test('an action that never reached the host is applied when it is sent again', async () => {
+    const host = new GameHost({ clock });
+    const { page, guest, end } = await sitDown(host);
+    page.take(await host.act({ kind: 'keepHand' }));
+    await guest.sync();
+    end.cut();
+    // Sent into the dead connection: it never arrives, and its answer never comes.
+    void guest.act({ kind: 'keepHand' });
+    expect(await actionsOf(host, 1)).toBe(0);
+    connectGuest(host, guest);
+    await guest.start();
+    const request = guest.last;
+    if (request === null) throw new Error('no request was sent');
+    const sent = await guest.request(request);
+    expect(sent.error).toBeNull();
+    expect(await actionsOf(host, 1)).toBe(1);
+  });
+
+  test('after the grace period the host may concede for the absent player, not before', async () => {
+    let t = 0;
+    const host = new GameHost({ clock: () => t });
+    const { page, end } = await sitDown(host);
+    expect((await host.resolveAbsent(1, 'concede')).error).toBe('That player is connected.');
+    end.cut();
+    await hostPlays(host, page, 10);
+    expect(page.view.decidingSeat).toBe(1);
+    t += RECONNECT_GRACE_MS - 1;
+    const early = await host.resolveAbsent(1, 'concede');
+    expect(early.error).toBe('That player may still come back: the wait is not over.');
+    expect(early.players?.find((p) => p.seat === 1)?.graceOver).toBeUndefined();
+    t += 1;
+    const conceded = page.take(await host.resolveAbsent(1, 'concede'));
+    expect(conceded.error).toBeNull();
+    expect(conceded.view.seats[1]?.hasLost).toBe(true);
+    // The host and the AI play on.
+    await hostPlays(host, page, 40);
+    expect(page.snapshots.flatMap((s) => s.steps).some((s) => s.seat === 2)).toBe(true);
+  });
+
+  test(
+    'or let the built-in AI play the seat from then on',
+    async () => {
+      let t = 0;
+      const host = new GameHost({ clock: () => t });
+      const { page, end } = await sitDown(host);
+      end.cut();
+      await hostPlays(host, page, 10);
+      t += RECONNECT_GRACE_MS;
+      expect(page.take(await host.resolveAbsent(1, 'ai')).error).toBeNull();
+      expect(page.latest?.players?.map((p) => p.seat)).toEqual([0]);
+      expect(page.log.some((e) => e.seat === 1 && /built-in AI/.test(e.text))).toBe(true);
+      await hostPlays(host, page, 40);
+      expect(await actionsOf(host, 1)).toBeGreaterThan(0);
+      expect(() => host.connect(1, () => undefined)).toThrow(/not a seat a guest plays/);
+    },
+    GAME_TIMEOUT_MS,
+  );
 });
