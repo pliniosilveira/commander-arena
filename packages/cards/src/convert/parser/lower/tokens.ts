@@ -99,6 +99,8 @@ export function lowerTokenAbility(
       (only.static.kind === 'modifyPt' && only.static.subject.kind === 'this') ||
       (only.static.kind === 'restriction' &&
         (only.static.restriction === 'cantBlock' ||
+          // CR 509.1b (Exotic Pets): the token's "~ can't be blocked."
+          only.static.restriction === 'cantBeBlocked' ||
           // CR 508.1d (Goblin Spymaster, Pursued Whale): the token's "Creatures you control attack each combat if able."
           only.static.restriction === 'attacksEachCombat'))
       ? { ok: true, value: only, rule: quoted.rule }

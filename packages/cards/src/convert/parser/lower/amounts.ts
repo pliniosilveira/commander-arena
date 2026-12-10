@@ -520,6 +520,12 @@ export function lowerAmount(
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'creaturesAttackedThisTurn' }, rule };
     }
+    case 'creaturesDealtCombatDamageThisTurn': {
+      // CR 510.2, 113.7a (Excess): the different creatures the controller controlled as they dealt combat damage to a player this turn, read from the turn log.
+      const blocked = needs('creaturesDealtCombatDamageThisTurn');
+      if (blocked !== null) return blocked;
+      return { ok: true, value: { kind: 'creaturesDealtCombatDamageThisTurn' }, rule };
+    }
     case 'opponentsAttackedThisTurn': {
       // CR 508.1b, 508.6 (Korok, Liberated Rage): the different opponents attacked as players this turn, counted as the ability resolves.
       const blocked = needs('opponentsAttackedThisTurn');
@@ -717,6 +723,17 @@ export function lowerAmount(
       const filter = countFilter(amount.of);
       if (!filter.ok) return filter;
       return { ok: true, value: { kind: 'cardTypesAmong', filter: filter.value }, rule };
+    }
+    case 'counterKindsAmong': {
+      // "The number of different kinds of counters among permanents you control" (Perrie, the Pulverizer, CR 122.1): the engine's `counterKindsAmong`, of permanents on the battlefield.
+      const blocked = needs('counterKindsAmong');
+      if (blocked !== null) return blocked;
+      if (amount.of.filter.zone !== undefined && amount.of.filter.zone !== 'battlefield') {
+        return { ok: false, needs: [], at: amount.span, rule };
+      }
+      const filter = countFilter(amount.of);
+      if (!filter.ok) return filter;
+      return { ok: true, value: { kind: 'counterKindsAmong', filter: filter.value }, rule };
     }
     case 'creatureTypesAmong': {
       // "For each creature type among creatures you control" (Valiant Changeling, CR 205.3m): the engine's `creatureTypesAmong`, of permanents on the battlefield.
@@ -1649,6 +1666,7 @@ export const AMOUNT_NEEDS = [
   'amount:cardsDrawnThisTurn',
   'amount:cardsDiscardedThisTurn',
   'amount:creaturesAttackedThisTurn',
+  'amount:creaturesDealtCombatDamageThisTurn',
   'amount:opponentsAttackedThisTurn',
   'amount:energyPaidOrLostThisTurn',
   'amount:experienceCounters',
@@ -1679,6 +1697,8 @@ export const AMOUNT_NEEDS = [
   'amount:greatestManaValueAmong',
   'amount:cardTypesAmong',
   'amount:creatureTypesAmong',
+  'amount:counterKindsAmong',
+  'amount:eachKindCount',
   'amount:greatestSharedCreatureType',
   'amount:differentManaValuesAmong',
   'amount:differentNamesAmong',

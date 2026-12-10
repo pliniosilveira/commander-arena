@@ -161,6 +161,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.line': asIs,
   'replacement.enters-tapped': asIs,
   'replacement.enters-with-counters': asIs,
+  'replacement.enters-with-counter-choice': asIs,
+  'replacement.enters-with-counter-list': asIs,
   // Issue 245 (Vivid Grove).
   'replacement.enters-tapped-with-counters': asIs,
   'replacement.enters-tapped-unless': asIs,
@@ -234,6 +236,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.reconfigure': asIs,
   'keyword.escape': asIs,
   'keyword.impending': asIs,
+  // Awaken (CR 702.113a): the keyword line stands alone.
+  'keyword.awaken': asIs,
   'keyword.blitz': asIs,
   'keyword.blitz-discard': asIs,
   'keyword.mayhem': asIs,
@@ -276,6 +280,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'token.copy': spell((e) => `Create ${e}.`),
   // Tempestra (CR 707.9b): a token copy of a creature, except it isn't legendary.
   'token.copy-it-not-legendary': spell((e) => `Create ${e}.`),
+  // Littjara Mirrorlake (CR 707.9b, 614.1c): a token copy that enters with an additional +1/+1 counter.
+  'token.copy-enters-counter': spell((e) => `Create ${e}.`),
   'token.copy-that-creature': permanent((e) => `Whenever another creature enters, create ${e}.`),
   // Mishra deck, group C (Mirrorworks, Mishra, Eminent One).
   'token.copy-that-artifact': permanent((e) => `Whenever another artifact enters, create ${e}.`),
@@ -404,6 +410,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Flint deck (issue 685): the count of the spell's own cost reduction.
   'amount.for-each-opponents-life-lost': spell((e) => `~ costs {1} less to cast ${e}.`),
   'amount.for-each-creature-attacked': spell((e) => `~ costs {1} less to cast ${e}.`),
+  'amount.for-each-creature-dealt-combat-damage': spell((e) => `Draw a card ${e}.`),
   'amount.for-each-opponent-attacked': spell((e) => `~ costs {1} less to cast ${e}.`),
   // Issue 114 (Blaster Hulk, CR 107.14).
   'amount.for-each-energy-paid-or-lost': spell((e) => `~ costs {1} less to cast ${e}.`),
@@ -765,6 +772,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
       `When ~ enters, choose an opponent. If that player has more cards in hand than you, draw cards ${e}.`,
   ),
   'noun.you-and-player': spell((e) => `${cap(e)} draw a card.`),
+  // Zurzoth, Chaos Rider: the players of an "attack one or more players" trigger.
+  'noun.you-and-those-players': permanent(
+    (e) => `Whenever one or more Devils you control attack one or more players, ${e} draw a card.`,
+  ),
   'noun.each-other-player': spell((e) => `${cap(e)} draws a card.`),
   'noun.each-of-your-opponents': spell((e) => `${cap(e)} draws a card.`),
   'noun.defending-player': spell((e) => `${cap(e)} draws a card.`),
@@ -1442,6 +1453,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Target creature gets +1/+1 until end of turn ${e}.`,
   ),
   // Valiant Changeling (CR 205.3m): the distinct creature types among the permanents of a group.
+  // Storm of Forms (issue 171, CR 122.1): the count of the kinds of counter among permanents.
+  'amount.for-each-counter-kind-among': spell(
+    (e) =>
+      `When you cast this spell, copy it ${e}. You may choose new targets for the copies.\nReturn target nonland permanent to its owner's hand.`,
+  ),
   'amount.for-each-creature-type': spell(
     (e) => `Target creature gets +1/+1 until end of turn ${e}.`,
   ),
@@ -1586,6 +1602,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.controller-chooses-for-each-player': spell((e) => `${cap(e)}.`),
   'effect.each-chooser-copies-own-creature': spell((e) => `${cap(e)}.`),
   'effect.each-chooser-returns-own-creature': spell((e) => `${cap(e)}.`),
+  'effect.per-chooser-you-and-that-player-each': spell((e) => `${cap(e)}.`),
   // Issue 115 (Benthic Anomaly): two sentences read as one instruction.
   'effect.choose-per-opponent-copy-total': permanent((e) => `When ~ enters, ${e}.`),
   'effect.voter-chooses-per-vote': spell((e) => `${cap(e)}.`),
@@ -2083,6 +2100,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.target-permanent-and-same-name-tokens': spell((e) => `Exile ${e}.`),
   'noun.target-permanent-and-same-name-permanents': spell((e) => `Destroy ${e}.`),
   'noun.target-permanent-and-same-name-others': spell((e) => `Exile ${e}.`),
+  'noun.target-permanent-and-same-name-others-of-controller': spell((e) => `Exile ${e}.`),
   // Breaking of the Fellowship: a second target of the controller of the first.
   'noun.another-target-of-same-controller': spell(
     (e) => `Target creature an opponent controls deals damage equal to its power to ${e}.`,
@@ -2721,6 +2739,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'effect.may-exile-top-play-until-another': permanent(
     (e) => `Whenever you cast a spell with mana value 4 or greater, ${e}.`,
+  ),
+  // Sizzling Soloist (CR 508.1d): "that creature" is the target of the instruction before it.
+  'effect.restrict-next-combat': spell(
+    (e) => `Target creature an opponent controls can't block this turn. ${cap(e)}.`,
   ),
   'effect.if-type-enters-with-additional-counters': spell(
     (e) => `Return target creature card from your graveyard to the battlefield. ${cap(e)}.`,

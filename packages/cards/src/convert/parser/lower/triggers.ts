@@ -1038,6 +1038,10 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         const blocked = missingFeatures(['trigger:attackBatchExactly']);
         if (blocked.length > 0) return failure(t, blocked);
       }
+      if (t.attackedPlayers === true) {
+        const blocked = missingFeatures(['trigger:attackBatchAttackedPlayers']);
+        if (blocked.length > 0) return failure(t, blocked);
+      }
       return ok({
         kind: 'attackBatch',
         who,
@@ -1059,6 +1063,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         ...(t.attackedOtherOpponent === true ? { attackedOtherOpponent: true as const } : {}),
         ...(t.eachAttackedPlayer === true ? { eachAttackedPlayer: true as const } : {}),
         ...(t.eachAttackedOpponent === true ? { eachAttackedOpponent: true as const } : {}),
+        ...(t.attackedPlayers === true ? { attackedPlayers: true as const } : {}),
         ...(t.includesSource === true ? { includesSource: true as const } : {}),
         ...(t.includesEquipped === true ? { includesEquipped: true as const } : {}),
         ...(t.attackingYourOpponents === true ? { attackingYourOpponents: true as const } : {}),
@@ -2429,6 +2434,11 @@ function lowerTriggeredAbility(
     events.length === 1 &&
     events[0]?.event === 'blockedBy' &&
     triggers[0]?.kind === 'becomesBlockedBy';
+  ctx.attackedPlayersTrigger =
+    triggers.length === 1 &&
+    triggers[0]?.kind === 'attackBatch' &&
+    triggers[0].who === 'you' &&
+    triggers[0].attackedPlayers === true;
   ctx.attackBatchThose =
     triggers.length > 0 &&
     triggers.every(
@@ -2438,6 +2448,7 @@ function lowerTriggeredAbility(
         t.attackedEnchantedPlayer !== true &&
         t.eachAttackedPlayer !== true &&
         t.eachAttackedOpponent !== true &&
+        t.attackedPlayers !== true &&
         (t.what === undefined ||
           JSON.stringify(t.what) === JSON.stringify({ types: ['creature'] })),
     );

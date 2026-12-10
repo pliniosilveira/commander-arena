@@ -123,6 +123,9 @@ describe('amounts that read an object', () => {
       'differentNamesAmong',
       'differentPowersAmong',
       'creatureTypesAmong',
+      // Issue 171 (Storm of Forms): "for each kind of counter among permanents you control".
+      'counterKindsAmong',
+      'eachKindCount',
       // CR 205.3m (Skemfar Shadowsage): the greatest number of creatures you control that share a creature type.
       'greatestSharedCreatureType',
       'timesAttacked',
@@ -184,6 +187,7 @@ describe('amounts that read an object', () => {
       'cardsDrawnThisTurn',
       'cardsDiscardedThisTurn',
       'creaturesAttackedThisTurn',
+      'creaturesDealtCombatDamageThisTurn',
       'opponentsAttackedThisTurn',
       // CR 107.14 (Blaster Hulk): the energy paid or lost this turn.
       'energyPaidOrLostThisTurn',

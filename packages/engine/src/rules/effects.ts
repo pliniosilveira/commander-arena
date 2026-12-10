@@ -56,6 +56,7 @@ import { runBottomRevealed } from './bottom-revealed';
 import { copyCardsAndCast } from './card-copy';
 import { changeTargetInstructions } from './change-source';
 import { runOpponentChoosesCard, startOpponentChoosesCard } from './choose-aside';
+import { bakeChosenKind, runChooseCounterKind } from './choose-counter-kind';
 import { runChooseEach } from './choose-each';
 import { runChooseNumber } from './choose-number';
 import { runChooseOne } from './choose-one';
@@ -91,6 +92,7 @@ import { valuesToCopy } from './copiable';
 import { runCopyFromCards, startCopyFromCards } from './copy-card';
 import { copiedSpell, copyInstructions } from './copy-source';
 import { counterBonuses, counterCountOn } from './counter-bonus';
+import { bakeCounterKind, counterKindScope } from './counter-kinds';
 import { counterRemovalLocked } from './counter-lock';
 import { runCounterPick } from './counter-pick';
 import { blocks, counterBlocked, counterBlockers } from './counter-prevention';
@@ -182,7 +184,7 @@ import { becomeMonarch } from './monarch';
 import { cardCandidates, fixedLimit, isCardZoneChoice, runChooseMove } from './move-choice';
 import { runMoveCounters } from './move-counters';
 import { runMyriad } from './myriad';
-import { nextMainStep } from './next-main';
+import { nextMainStep, nextMainStepThisTurn } from './next-main';
 import { runNextSpellModifier } from './next-spell';
 import { runNextSpellPayLife } from './next-spell-life';
 import { runOwnerLibraryChoice } from './owner-library-choice';
@@ -395,6 +397,10 @@ export function runInstruction(
         sourceOracleText: info?.oracleText ?? '',
       },
     };
+  }
+  if (instruction.kind === 'chooseCounterKind') {
+    // CR 122.1, 608.2d (Aven Courier, Contractual Safeguard, Crystalline Giant): the kind of counter is chosen as the effect resolves (rules/choose-counter-kind.ts).
+    return runChooseCounterKind(state, res, instruction, contextOf(state, res), targets);
   }
   if (instruction.kind === 'chooseCreatureType') {
     if (instruction.chosen !== null) return done(state);
@@ -1298,6 +1304,12 @@ function runEffect(
   const events: GameEvent[] = [];
   let next = state;
 
+  // CR 122.1, 608.2c (Aven Courier, Contractual Safeguard, Crystalline Giant): "put a counter of that kind" puts the kind a `chooseCounterKind` chose earlier in this resolution.
+  if (effect.kind === 'addCounters' && effect.counterKind?.kind === 'chosen') {
+    const baked = bakeChosenKind(state, res, effect, ctx, targets);
+    return baked === null ? done(state) : runEffect(state, res, baked, targets, flow);
+  }
+
   switch (effect.kind) {
     case 'chooseObjects': {
       // CR 701.38a, 608.2d (Elrond of the White Council): "for each fellowship vote, the voter chooses a creature they control": one choice for each vote for the option, by the player who cast it,
@@ -1412,6 +1424,19 @@ function runEffect(
     }
     case 'chooseColor':
       return done(state, [], [{ kind: 'chooseColor', chosen: null }]);
+    case 'chooseCounterKind':
+      return done(
+        state,
+        [],
+        [
+          {
+            kind: 'chooseCounterKind',
+            from: effect.from,
+            random: effect.random === true,
+            chosen: null,
+          },
+        ],
+      );
     case 'chooseCommanderValue':
       return done(state, [], [{ kind: 'chooseCommanderValue', zones: effect.zones, chosen: null }]);
     case 'chooseCreatureType':
@@ -2675,6 +2700,19 @@ function runEffect(
           ),
       );
     }
+    case 'forEachCounterKind': {
+      // CR 122.1, 608.2c (Skyship Plunderer, Bribe Taker, Exotic Pets, Denry Klin): the kinds of counter are read as this instruction comes up, then the effect is done once for each kind,
+      // alphabetically, one after the other, with the kind written into a copy of it (`bakeCounterKind`).
+      const scope = counterKindScope(state, effect.from, ctx, targets);
+      return done(
+        state,
+        [],
+        scope.kinds.map((kind) => ({
+          kind: 'effect' as const,
+          effect: bakeCounterKind(state, effect.effect, scope, kind),
+        })),
+      );
+    }
     case 'repeat': {
       // CR 608.2c, 701.38b ("For each Redhorn Pass vote, search ..."): the number is read as this instruction comes up, then the effect is done that many times, one after the other.
       const times = amountOf(state, effect.times, ctx, targets);
@@ -2909,9 +2947,10 @@ function runEffect(
           },
         ],
       });
+    case 'delayedAttacksTurn':
     case 'delayedBlocksTurn':
-      // CR 603.7, 603.7c, 509.1g, 514.2 (Noxious Assault): "Whenever a creature blocks this turn, ...": a delayed ability of the controller, made as the effect resolves, that triggers
-      // each time a creature the filter names is declared as a blocker until the end of the turn, once for each one; the blocker is its `triggerSubject`.
+      // CR 603.7, 603.7c, 509.1g, 508.1, 514.2 (Noxious Assault, Indulge): "Whenever a creature blocks (attacks) this turn, ...": a delayed ability of the controller, made as the effect
+      // resolves, that triggers each time a creature the filter names is declared as a blocker (attacker) until the end of the turn, once for each one; it is its `triggerSubject`.
       return done({
         ...state,
         delayedTriggers: [
@@ -2923,7 +2962,10 @@ function runEffect(
             untilEndOfTurn: true as const,
             ability: {
               kind: 'triggered' as const,
-              trigger: { kind: 'blocks' as const, what: effect.filter },
+              trigger:
+                effect.kind === 'delayedAttacksTurn'
+                  ? { kind: 'attacks' as const, what: effect.filter }
+                  : { kind: 'blocks' as const, what: effect.filter },
               effect: effect.effect,
             },
           },
@@ -3008,7 +3050,11 @@ function runEffect(
       // like any triggered ability (rules/triggers.ts, `findDelayedTriggers`).
       // D-217 (CR 603.7a, 500.1): "at the beginning of your next main phase" is the first main phase of the controller's that begins after this.
       const step =
-        effect.at.step === 'nextMain' ? nextMainStep(state, res.controller) : effect.at.step;
+        effect.at.step === 'nextMain'
+          ? nextMainStep(state, res.controller)
+          : effect.at.step === 'nextMainThisTurn'
+            ? nextMainStepThisTurn(state)
+            : effect.at.step;
       const trigger = {
         kind: 'step',
         step,
@@ -3378,6 +3424,8 @@ function runEffect(
             controller: res.controller,
             ability,
             ...(player === undefined ? {} : { player }),
+            // CR 514.2: "the next main phase this turn" ends with the turn if no main phase of it is left.
+            ...(effect.at.step === 'nextMainThisTurn' ? { untilEndOfTurn: true as const } : {}),
           },
         ],
       });

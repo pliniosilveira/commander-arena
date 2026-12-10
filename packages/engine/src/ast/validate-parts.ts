@@ -161,6 +161,10 @@ export interface Scope {
   readonly sacrificedCost?: boolean;
   /** True in the count of an `addCounters` with `perObject`: `eachObject` names the object the counters go on (Canopy Gargantuan). */
   readonly eachObject?: boolean;
+  /** True in the body of a `forEachCounterKind`: `counterKind` of an `addCounters` and the amount `eachKindCount` name the kind the body is done for. */
+  readonly eachKind?: boolean;
+  /** True after a `chooseCounterKind` in the same sequence: `counterKind` `chosen` of an `addCounters` names the kind it chose. */
+  readonly chosenKind?: boolean;
   /** True in the effect of an activated ability whose cost taps permanents (`tappedAsCostPower`, CR 702.184a). */
   readonly tappedCost?: boolean;
   /** True in the effect of an activated ability whose cost removes all the counters of a kind from its source (`countersRemovedAsCost`, CR 602.2b). */
@@ -202,6 +206,8 @@ export interface Scope {
   readonly triggerDamagedPlayerCount?: boolean;
   /** True in the effect of a `damageBatch` trigger to opponents: `triggerDamagedPlayers` names the opponents dealt damage (CR 603.2c). */
   readonly triggerDamagedPlayers?: boolean;
+  /** True in the effect of an `attackBatch` trigger with `attackedPlayers`: `triggerAttackedPlayers` names the players the counted creatures attack (CR 508.6, Zurzoth). */
+  readonly triggerAttackedPlayers?: boolean;
   /** True in the effect of a `dealsCombatDamage` trigger to a creature: `damagedExcessThisTurn` reads the creature damaged (CR 120.10). */
   readonly triggerDamagedObject?: boolean;
   /** True in the effect of a cast trigger that requires targets (`triggerTargetCount`, D-574). */
@@ -1276,6 +1282,12 @@ export const readsCombatOrSource = (f: ObjectFilter): boolean =>
  */
 export const readsCombatOrSourceBesidesBasePt = (f: ObjectFilter): boolean => {
   const { basePowerOrToughnessIs: _base, basePowerIs: _basePower, ...rest } = f;
+  return readsCombatOrSource(rest);
+};
+
+/** `readsCombatOrSource` without the base power and toughness tests (`basePowerIs`, `baseToughnessIs`, `basePowerOrToughnessIs`), which `derive` reads for a permanent that entered (Bess, Soul Nourisher). */
+export const readsCombatOrSourceBesidesBaseValues = (f: ObjectFilter): boolean => {
+  const { basePowerIs: _p, baseToughnessIs: _t, basePowerOrToughnessIs: _o, ...rest } = f;
   return readsCombatOrSource(rest);
 };
 
@@ -2393,6 +2405,7 @@ export function selectsSeveralPlayers(sel: PlayerSelector | undefined): boolean 
     case 'eachPlayerWithFewerThanMost':
     case 'attackedPlayers':
     case 'triggerDamagedPlayers':
+    case 'triggerAttackedPlayers':
     case 'triggerSourceControllers':
     case 'combatDamagedByNamed':
     case 'lostLifeThisTurn':
@@ -2501,6 +2514,16 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
           out,
           path,
           "'opponentsAttackingTriggerPlayer' needs the effect of a trigger about an attacked player (attackBatch)",
+        );
+      }
+      break;
+    case 'triggerAttackedPlayers':
+      // CR 508.6, 603.2c (Zurzoth): "those players": the players the creatures an attack batch trigger counted attack.
+      if (scope.triggerAttackedPlayers !== true) {
+        issue(
+          out,
+          path,
+          "'triggerAttackedPlayers' needs the effect of an attackBatch trigger with attackedPlayers ('attack one or more players')",
         );
       }
       break;
@@ -2803,6 +2826,7 @@ export const PLAYER_ONLY = [
   'triggerPlayer',
   'declinedPlayer',
   'triggerDamagedPlayers',
+  'triggerAttackedPlayers',
   'triggerSourceControllers',
   'attackedPlayers',
   'combatDamagedByNamed',
@@ -3099,6 +3123,7 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'opponentCount':
     case 'opponentsAttackedThisCombat':
     case 'creaturesAttackedThisTurn':
+    case 'creaturesDealtCombatDamageThisTurn':
     case 'opponentsAttackedThisTurn':
     case 'energyPaidOrLostThisTurn':
     case 'lifeGainedThisTurn':
@@ -3444,6 +3469,39 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
             'creatureTypesAmong cannot read the combat, the source power, power or toughness',
           );
         }
+      }
+      break;
+    case 'counterKindsAmong':
+      // CR 122.1 (Perrie, the Pulverizer): the distinct kinds of counter among the battlefield permanents a filter matches; no combat, source power, power or toughness is read.
+      if (a.filter === undefined || a.filter === null) {
+        issue(out, `${path}.filter`, 'counterKindsAmong needs a filter');
+      } else {
+        checkFilter(a.filter, `${path}.filter`, out);
+        if (filterSome(a.filter, (f) => f.zone !== undefined && f.zone !== 'battlefield')) {
+          issue(
+            out,
+            `${path}.filter.zone`,
+            'counterKindsAmong counts the kinds of counter of permanents on the battlefield',
+          );
+        }
+        if (
+          filterSome(
+            a.filter,
+            (f) => readsCombatOrSource(f) || f.power !== undefined || f.toughness !== undefined,
+          )
+        ) {
+          issue(
+            out,
+            `${path}.filter`,
+            'counterKindsAmong cannot read the combat, the source power, power or toughness',
+          );
+        }
+      }
+      break;
+    case 'eachKindCount':
+      // CR 122.1 (Denry Klin): the number of counters of the kind a `forEachCounterKind` is going through, read only in its body.
+      if (scope.eachKind !== true) {
+        issue(out, path, "'eachKindCount' is only read in the body of a forEachCounterKind");
       }
       break;
     case 'greatestSharedCreatureType':
@@ -3856,6 +3914,7 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
     case 'opponentsPoisonCounters':
     case 'opponentsAttackedThisCombat':
     case 'creaturesAttackedThisTurn':
+    case 'creaturesDealtCombatDamageThisTurn':
     case 'opponentsAttackedThisTurn':
     case 'energyPaidOrLostThisTurn':
       break;
@@ -5245,6 +5304,7 @@ function namesSeveralPlayers(player: PlayerSelector | undefined): boolean {
     player?.kind === 'eachPlayerExcept' ||
     player?.kind === 'attackedPlayers' ||
     player?.kind === 'triggerDamagedPlayers' ||
+    player?.kind === 'triggerAttackedPlayers' ||
     player?.kind === 'triggerSourceControllers' ||
     player?.kind === 'combatDamagedByNamed' ||
     player?.kind === 'all'
@@ -7032,6 +7092,17 @@ function checkCopyExceptions(
   if (spec.startingLoyalty !== undefined && !isCount(spec.startingLoyalty)) {
     issue(out, `${path}.startingLoyalty`, 'startingLoyalty is a whole number from 0');
   }
+  // CR 614.1c, 122.6 (Littjara Mirrorlake): "except it enters with an additional +1/+1 counter on it".
+  if (spec.entersWithCounters !== undefined) {
+    const { counter, count } = spec.entersWithCounters;
+    if (typeof counter !== 'string' || counter === '' || !isCount(count) || count < 1) {
+      issue(
+        out,
+        `${path}.entersWithCounters`,
+        'entersWithCounters is a counter kind and a count of at least 1',
+      );
+    }
+  }
   // CR 707.9a, 707.9b (Mishra, Eminent One): "except its name is ...".
   if (spec.setName !== undefined && (typeof spec.setName !== 'string' || spec.setName === '')) {
     issue(out, `${path}.setName`, 'setName is a non-empty name');
@@ -8319,6 +8390,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
               chosenObjects: new Set([...(after.chosenObjects ?? []), child.id]),
             };
           }
+          if (child?.kind === 'chooseCounterKind' && after.chosenKind !== true) {
+            after = { ...after, chosenKind: true };
+          }
           if (child?.kind === 'chooseCommanderValue' && after.chosenValue !== true) {
             after = { ...after, chosenValue: true };
           }
@@ -9383,8 +9457,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     case 'goad':
-      // D-639 (CR 701.15a): each creature the selector names is goaded by the controller of the effect.
-      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      // D-639 (CR 701.15a): each creature the selector names is goaded by the controller of the effect; "goad that creature" may be the creature the trigger is about (Kros, Defense Contractor).
+      checkAffectedObjects(e.objects, `${path}.objects`, scope, out);
       if (e.forever !== undefined && e.forever !== true) {
         issue(out, `${path}.forever`, 'forever must be true when present');
       }
@@ -9573,6 +9647,76 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       checkEffect(e.effect, `${path}.effect`, scope, out);
       break;
+    case 'forEachCounterKind': {
+      // CR 122.1, 608.2c: the kinds of counter of the source, one at a time; the body names the kind with `counterKind` `iterated` and `eachKindCount`.
+      const from = e.from as
+        | { kind?: string; filter?: ObjectFilter; objects?: ObjectSelector; id?: string }
+        | undefined;
+      if (from?.kind === 'among') {
+        if (from.filter === undefined || from.filter === null) {
+          issue(out, `${path}.from.filter`, 'among needs a filter');
+        } else {
+          checkFilter(from.filter, `${path}.from.filter`, out);
+          if (filterSome(from.filter, (f) => f.zone !== undefined && f.zone !== 'battlefield')) {
+            issue(out, `${path}.from.filter.zone`, 'among reads the permanents on the battlefield');
+          }
+        }
+      } else if (from?.kind === 'on') {
+        checkObjectSelector(from.objects as ObjectSelector, `${path}.from.objects`, scope, out);
+      } else if (from?.kind === 'onTarget') {
+        const slot = scope.targets.get(String(from.id));
+        if (slot !== 'playerOrObject' && slot !== 'object' && slot !== 'anyTarget') {
+          issue(
+            out,
+            `${path}.from.id`,
+            'onTarget names a target slot of a permanent, or of a permanent or a player',
+          );
+        }
+      } else {
+        issue(out, `${path}.from`, "from is 'among', 'on' or 'onTarget'");
+      }
+      checkEffect(e.effect, `${path}.effect`, { ...scope, eachKind: true }, out);
+      break;
+    }
+    case 'chooseCounterKind': {
+      // CR 122.1, 608.2d: the kind of counter chosen from those `from` names; `random` is the seeded generator's pick.
+      const from = e.from as
+        | {
+            kind?: string;
+            filter?: ObjectFilter;
+            objects?: ObjectSelector;
+            missingOn?: ObjectSelector;
+            kinds?: unknown;
+          }
+        | undefined;
+      if (from?.kind === 'among') {
+        if (from.filter === undefined || from.filter === null) {
+          issue(out, `${path}.from.filter`, 'among needs a filter');
+        } else {
+          checkFilter(from.filter, `${path}.from.filter`, out);
+          if (filterSome(from.filter, (f) => f.zone !== undefined && f.zone !== 'battlefield')) {
+            issue(out, `${path}.from.filter.zone`, 'among reads the permanents on the battlefield');
+          }
+        }
+      } else if (from?.kind === 'on') {
+        checkObjectSelector(from.objects as ObjectSelector, `${path}.from.objects`, scope, out);
+      } else if (from?.kind === 'listed') {
+        if (
+          !Array.isArray(from.kinds) ||
+          from.kinds.length === 0 ||
+          from.kinds.some((k) => typeof k !== 'string' || k === '')
+        ) {
+          issue(out, `${path}.from.kinds`, 'listed names kinds of counter');
+        }
+        checkObjectSelector(from.missingOn as ObjectSelector, `${path}.from.missingOn`, scope, out);
+      } else {
+        issue(out, `${path}.from`, "from is 'among', 'on' or 'listed'");
+      }
+      if (e.random !== undefined && e.random !== true) {
+        issue(out, `${path}.random`, 'random is true when present');
+      }
+      break;
+    }
     case 'forEachCreatedToken':
       // CR 608.2c, 400.7j: the objects an effect before it made or moved, one at a time; `moved` inside names that one.
       checkRef({ kind: 'moved' }, 'object', `${path}`, scope, out);
@@ -9749,21 +9893,28 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       );
       break;
     }
+    case 'delayedAttacksTurn':
     case 'delayedBlocksTurn': {
-      // CR 603.7c, 509.1g (Noxious Assault): the blockers are named by a filter of the battlefield, relative to the controller; what the ability does may name the creature that
+      // CR 603.7c, 509.1g, 508.1 (Noxious Assault, Indulge): the blockers or attackers are named by a filter of the battlefield, relative to the controller; what the ability does may name the creature that
       // blocked (`triggerSubject`) and no target.
       checkFilter(e.filter, `${path}.filter`, out);
       if (e.filter?.zone !== undefined) {
         issue(
           out,
           `${path}.filter`,
-          'the creatures that block are read as they are on the battlefield: no zone',
+          'the creatures that block or attack are read as they are on the battlefield: no zone',
         );
       }
       checkEffect(
         e.effect,
         `${path}.effect`,
-        { ...scope, targets: new Map(), triggerSubject: 'permanent' },
+        {
+          ...scope,
+          targets: new Map(),
+          triggerSubject: 'permanent',
+          // Indulge: a token created tapped and attacking enters the combat the attacker is in (CR 508.4).
+          ...(e.kind === 'delayedAttacksTurn' ? { attackTrigger: true } : {}),
+        },
         out,
       );
       break;
@@ -10538,7 +10689,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'moveCounter':
       // CR 122.5: both permanents are targets of the ability (or the permanent with it), as for `moveAllCounters`; the first may be several (`each`).
       checkObjectSelector(e.from, `${path}.from`, scope, out);
-      checkRef(e.to, 'object', `${path}.to`, scope, out);
+      // CR 122.5, 603.2 (Agent's Toolkit): "onto that creature" of "whenever a creature you control enters" is the permanent the trigger is about.
+      if (kindOf(e.to) === 'triggerSubject')
+        checkSubjectRef(e.to, 'permanent', `${path}.to`, scope, out);
+      else checkRef(e.to, 'object', `${path}.to`, scope, out);
       if (e.anyNumber !== undefined && e.anyNumber !== true) {
         issue(out, `${path}.anyNumber`, 'anyNumber must be true');
       }
@@ -12614,8 +12768,35 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         }
       } else if (e.counterOfTrigger !== undefined) {
         issue(out, `${path}.counterOfTrigger`, 'counterOfTrigger is true when present');
+      } else if (e.counterKind !== undefined) {
+        // CR 122.1 (Exotic Pets): the kind is the one a `forEachCounterKind` around the effect is going through; the card leaves `counter` empty.
+        const refKind = kindOf(e.counterKind);
+        if (refKind !== 'iterated' && refKind !== 'chosen') {
+          issue(out, `${path}.counterKind`, "counterKind is { kind: 'iterated' } or 'chosen'");
+        }
+        if (refKind === 'iterated' && scope.eachKind !== true) {
+          issue(
+            out,
+            `${path}.counterKind`,
+            'counterKind iterated is read only in the body of a forEachCounterKind',
+          );
+        }
+        if (refKind === 'chosen' && scope.chosenKind !== true) {
+          issue(
+            out,
+            `${path}.counterKind`,
+            'counterKind chosen is read only after a chooseCounterKind in the same sequence',
+          );
+        }
+        if (e.ifLacking !== undefined && (e.ifLacking !== true || refKind !== 'chosen')) {
+          issue(out, `${path}.ifLacking`, 'ifLacking is true, with a counterKind chosen');
+        }
+        if (e.counter !== '') issue(out, `${path}.counter`, 'counterKind leaves counter empty');
       } else if (typeof e.counter !== 'string' || e.counter === '') {
         issue(out, `${path}.counter`, 'counter name must be non-empty');
+      }
+      if (e.ifLacking !== undefined && e.counterKind === undefined) {
+        issue(out, `${path}.ifLacking`, 'ifLacking goes with a counterKind chosen');
       }
       if (e.perObject !== undefined && e.perObject !== true) {
         issue(out, `${path}.perObject`, 'perObject is true when present');

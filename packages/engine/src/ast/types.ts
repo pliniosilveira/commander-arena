@@ -345,6 +345,17 @@ export type Amount =
    */
   | { readonly kind: 'creatureTypesAmong'; readonly filter: ObjectFilter }
   /**
+   * "Target creature gets +X/+X, where X is the number of different kinds of counters among permanents you control" (Perrie, the Pulverizer), "copy it for each kind of counter among
+   * permanents you control" (Storm of Forms; CR 122.1, 608.2c): how many distinct kinds of counter the battlefield permanents `filter` matches have between them, each counted once however
+   * many permanents or counters have it, read as the effect resolves. The filter names the battlefield (or leaves it out) and reads no power, toughness, combat or source power.
+   */
+  | { readonly kind: 'counterKindsAmong'; readonly filter: ObjectFilter }
+  /**
+   * "Put the same number of each kind of counter on that creature" (Denry Klin; CR 122.1, 608.2c): in the body of a `forEachCounterKind` only, the number of counters of the kind the
+   * body is run for that the objects the source of the loop names have (added together). It is worked out as the loop starts each pass, so the body reads a plain number.
+   */
+  | { readonly kind: 'eachKindCount' }
+  /**
    * "where X is the greatest number of creatures you control that have a creature type in common" (Skemfar Shadowsage, CR 205.3m, 608.2c): over the battlefield permanents `filter`
    * matches, the most of them that share one creature type, as they have them now (layers 1 and 4: a creature with every creature type, CR 702.73a, shares each). A group of
    * creatures with a creature type in common is the creatures with that type, so this is the largest such group; no creature with a creature type is 0. The filter names the
@@ -623,6 +634,13 @@ export type Amount =
    * `TurnLog.attackedWith`. Read as the amount is evaluated (a cost reduction reads it as the cost is determined). Not for a static ability's power or toughness.
    */
   | { readonly kind: 'creaturesAttackedThisTurn' }
+  /**
+   * "For each creature you controlled that dealt combat damage to a player this turn" (Excess; CR 510.2, 120.2a, 113.7a): the number of different creatures the controller of the ability
+   * controlled as they dealt combat damage to a player this turn, in any combat damage step, from `TurnLog.combatDamaged` (a creature that dealt damage to several players, or in several
+   * steps, counts once; one that has since left the battlefield or changed controller still counts as it was; damage that was entirely prevented is not there). Read as the amount is
+   * evaluated. Not for a static ability's power or toughness.
+   */
+  | { readonly kind: 'creaturesDealtCombatDamageThisTurn' }
   /**
    * "The number of opponents you attacked this turn" (Korok, Liberated Rage's battlefront; CR 508.1b, 508.6, 506.2): the different opponents of the controller that creatures the controller
    * declared as attackers this turn attacked as players, in any combat phase, each once however many creatures attacked them. An attack on a planeswalker or a battle an opponent controls or
@@ -2111,6 +2129,11 @@ export type PlayerSelector =
    */
   | { readonly kind: 'triggerDamagedPlayers' }
   /**
+   * "Those players" in an `attackBatch` trigger with `attackedPlayers` (Zurzoth, Chaos Rider; CR 508.6, 603.2c): the players the creatures the trigger counted were declared as attacking
+   * (as players), each once, in the order of CR 101.4, those still in the game. Valid only in the effect of such a trigger.
+   */
+  | { readonly kind: 'triggerAttackedPlayers' }
+  /**
    * "The controller of those creatures" in a `combatDamageBatch` trigger (Nelly Borca, Impulsive Accuser; CR 603.2c, 510.2, 608.2h): the controller of each permanent that dealt the combat
    * damage that triggered the ability (`triggerSources`), each player once, in the order of CR 101.4, those still in the game. A source that has left the battlefield by now is read as
    * it last was (its controller as it dealt the damage), so a creature that died in the same damage step still counts. Valid only in the effect of such a trigger.
@@ -2878,6 +2901,8 @@ export type NamedAlternativeKind =
   | 'payMana'
   | 'impending'
   | 'blitz'
+  // CR 702.113a (Awaken): the `cost` (mana only, no X) is paid instead of the mana cost of an instant or a sorcery, which then also has a target of its own: a land its caster controls.
+  | 'awaken'
   // CR 702.140a (Mutate): the `cost` (mana, hybrid symbols allowed) is paid instead of the mana cost of a creature spell, which then targets a non-Human creature with the same owner.
   | 'mutate';
 
@@ -2979,6 +3004,9 @@ export type PermanentAlternativeKind =
  *   was paid, and a delayed triggered ability created as the spell resolves sacrifices it at the beginning of the next end step (the engine adds all three: `GameObject.alt`,
  *   `GameState.delayedTriggers`, `rules/derive-alt.ts`). A copy of the permanent (not of the spell) has none of it. It is cast from the hand, and from the graveyard when the card
  *   has the `castFromGraveyard` static ability with `using: 'blitz'`.
+ * - `awaken` (CR 702.113a, 702.113b, Planar Outburst): the `cost` (mana only, no X) is paid instead of the mana cost of an instant or a sorcery, which then has one more target slot, first: a land
+ *   its caster controls (chosen only because the awaken cost was paid), and as the rest of its text has been done it puts `counters` +1/+1 counters on that land and the land becomes a 0/0
+ *   Elemental creature with haste for good, still a land. The engine adds the slot and the effect (`rules/awaken.ts`), so the card lists the cost and the number.
  * The `castSpell` action chooses one with `alternative`; the card is cast from the zones it could be
  * cast from anyway. Additional costs, commander tax and cost reductions still apply to it (CR
  * 118.9d, 601.2f, 903.8). `condition` is read for the player casting, with the card as the source;
@@ -2998,6 +3026,7 @@ export type AlternativeCost =
         | 'sacrificePermanents'
         | 'payLife'
         | 'impending'
+        | 'awaken'
         | 'blitz'
       >;
       /**
@@ -3026,9 +3055,9 @@ export type AlternativeCost =
       readonly condition?: Condition;
     }
   | {
-      readonly kind: 'impending';
+      readonly kind: 'impending' | 'awaken';
       readonly cost: readonly Cost[];
-      /** The time counters the permanent enters with: at least 1. */
+      /** `impending`: the time counters the permanent enters with. `awaken`: the +1/+1 counters put on the land. At least 1. */
       readonly counters: number;
       readonly condition?: Condition;
     }
@@ -3104,6 +3133,8 @@ export interface TokenDefinition extends Characteristics {
   readonly prepareOf?: CardId;
   /** Set by the engine on a token that is a copy (CR 707.2): the view marks the permanent as a copy. */
   readonly copy?: true;
+  /** The counters the token enters with besides its own abilities' (`copyOf.entersWithCounters`, CR 614.1c): read as it is made, never stored on the token. */
+  readonly entryCounters?: Readonly<Record<string, number>>;
 }
 
 /** Predefined tokens (CR 111.10) the engine knows by name. See `cards/tokens.ts`. */
@@ -3199,6 +3230,11 @@ export type TokenSpec =
        * does nothing to it.
        */
       readonly startingLoyalty?: number;
+      /**
+       * "..., except it enters with an additional +1/+1 counter on it" (Littjara Mirrorlake, CR 707.9b, 614.1c, 122.6): the token enters with `count` counters of the kind `counter` besides
+       * the counters its own abilities give it. A replacement effect of its entry, so no copy of the token has it (it is not a copiable value). `count` is at least 1.
+       */
+      readonly entersWithCounters?: { readonly counter: string; readonly count: number };
       /** "... and it has \"When this token leaves the battlefield, return the exiled card to its owner's graveyard\"" (D-230, CR 707.9b): the abilities the token has besides the ones it copies. */
       readonly abilities?: readonly Ability[];
       /**
@@ -3453,6 +3489,33 @@ export type PreventScope = 'all' | 'combat' | 'noncombat';
  * player or a permanent (an "any target" slot), like the `to` of `dealDamage`.
  */
 export type PreventRecipient = { readonly kind: 'any' } | PlayerSelector | ObjectSelector;
+
+/**
+ * A kind of counter that is not written in the card but found as the effect resolves (CR 122.1: a counter's kind is its name). `iterated`: the kind a `forEachCounterKind` is doing its effect for.
+ * The one place the engine reads a kind of counter as a value, so that a later effect that chooses a kind can add its own member here.
+ */
+export type CounterKindRef =
+  | { readonly kind: 'iterated' }
+  /** The kind a `chooseCounterKind` earlier in the same resolution chose, by the controller's answer or at random (Aven Courier, Contractual Safeguard, Crystalline Giant). */
+  | { readonly kind: 'chosen' };
+
+/** Whose counters a `forEachCounterKind` goes through the kinds of (CR 122.1). */
+export type CounterKindSource =
+  /** The battlefield permanents `filter` matches ("among permanents you control"): every kind any of them has. */
+  | { readonly kind: 'among'; readonly filter: ObjectFilter }
+  /** The objects the selector names ("on this creature", "on that creature"): every kind any of them has. */
+  | { readonly kind: 'on'; readonly objects: ObjectSelector }
+  /** The permanent or the player a target slot of a `playerOrObject` target names ("on target permanent or player"). */
+  | { readonly kind: 'onTarget'; readonly id: string }
+  /**
+   * The kinds `kinds` lists, in that order, that no object `missingOn` names has a counter of ("a kind of counter that this creature doesn't have on it from among flying, first
+   * strike, ..." Crystalline Giant). Only for a `chooseCounterKind`.
+   */
+  | {
+      readonly kind: 'listed';
+      readonly kinds: readonly string[];
+      readonly missingOn: ObjectSelector;
+    };
 
 /** One of the instructions a `chooseOne` offers: the words shown to the player and what it does (D-175). */
 export interface InlineChoice {
@@ -5072,6 +5135,18 @@ export type Effect =
       readonly effect: Effect;
     }
   /**
+   * "Whenever a creature you control attacks this turn, create a 1/1 ... token that's tapped and attacking." (CR 603.7, 603.7c, 508.1, 514.2, Indulge): a delayed triggered ability of the
+   * controller of the spell or ability, created as it resolves (a creature that attacks before, while the spell is still on the stack, does not trigger it), that triggers as the `attacks`
+   * trigger does, once for each creature a filter names (read as it is on the battlefield, relative to the controller of the ability) that is declared as an attacker until the end of the
+   * turn, and ends with the turn (CR 514.2). Its source is the source of the spell that made it, which may be gone. `effect` runs each time, with the controller of the spell as "you"; the
+   * creature that attacked is its `triggerSubject` and it names no target.
+   */
+  | {
+      readonly kind: 'delayedAttacksTurn';
+      readonly filter: ObjectFilter;
+      readonly effect: Effect;
+    }
+  /**
    * "Choose target opponent. Whenever a creature you control deals combat damage to that player this turn, create a tapped Treasure token." (CR 603.7, 603.7c, 510.3a, 514.2, issue 144,
    * Great Train Heist): a delayed triggered ability of the controller of the spell or ability, created as it resolves, that triggers each time a source `filter` names (a creature the
    * controller controls, as it is when the damage is dealt) deals combat damage to the one player `player` names, until the end of the turn (CR 514.2), once for each such creature
@@ -5302,9 +5377,12 @@ export type Effect =
        * `step` `nextMain` (D-217, CR 603.7a, 500.1): "at the beginning of your next main phase": the first main phase of the controller's turns that begins
        * after the ability is created, found as it is created (this turn's postcombat main phase when it is created before it, otherwise the precombat main phase of
        * the controller's next turn); `whose` is then `you`.
+       * `step` `nextMainThisTurn` (Vivien's Stampede, CR 603.7a, 500.1): "at the beginning of the next main phase this turn", of whichever player's turn it is: the first main phase of this
+       * turn that has not begun when the ability is created (the precombat one before it, the postcombat one after it); `whose` is then `each`. If both main phases have begun it never
+       * triggers: it ends, unused, in the cleanup step of this turn (CR 514.2, `DelayedTrigger.untilEndOfTurn`).
        */
       readonly at: {
-        readonly step: TriggerStep | 'nextMain';
+        readonly step: TriggerStep | 'nextMain' | 'nextMainThisTurn';
         /**
          * `owner` (CR 603.7, 603.7c, The Eternal Wanderer: "Return that card to the battlefield under its owner's control at the beginning of that player's next end step"): only with a
          * `moveToZone` of `moved` onto the battlefield at the `endStep`; one delayed ability for each card the exile before it moved, waiting for the end step of that card's owner
@@ -6110,6 +6188,16 @@ export type Effect =
        */
       readonly counterOfTrigger?: true;
       /**
+       * "Put a counter of that kind on ..." (Exotic Pets, Bribe Taker, Skyship Plunderer; CR 122.1, 608.2c): the kind is the one the `forEachCounterKind` around this effect is going through
+       * (`iterated`), written into the effect each time the loop runs it. `counter` is then the empty string. Only in the body of a `forEachCounterKind`.
+       */
+      readonly counterKind?: CounterKindRef;
+      /**
+       * "Put a counter of that kind on target permanent you control if it doesn't have a counter of that kind on it" (Aven Courier; CR 122.1): an object that already has a counter of
+       * the kind gets none. Only with `counterKind` `chosen`.
+       */
+      readonly ifLacking?: true;
+      /**
        * "Each player creates a 0/0 ... token and puts a number of +1/+1 counters on it equal to the total power of creatures they controlled that were exiled this way" (Oversimplify,
        * CR 122.6, 608.2c, 608.2h): `count` is read once for each object, for the player who controls that object, so the `thisWay` count `exiledPowerOwn` is that player's own total.
        * The only amount that reads the player this way is `exiledPowerOwn` (`validateCard` refuses it elsewhere).
@@ -6120,6 +6208,28 @@ export type Effect =
        * each object `objects` names, with the object `eachObject` reading that very object. A creature that gets no counters (an amount of 0) is skipped. Not with `perController`.
        */
       readonly perObject?: true;
+    }
+  /**
+   * "For each kind of counter on target permanent or player, give that permanent or player another counter of that kind", "for each kind of counter among creatures you control, put a counter of that
+   * kind on ..." (Skyship Plunderer, Exotic Pets, Bribe Taker, Denry Klin; CR 122.1, 608.2c): the kinds of counter `from` names as the effect resolves, each once, in the alphabetical order of
+   * their names (a player's kinds are poison, energy and experience), and `effect` is done once for each, one after the other, with the kind written into it (`addCounters` with `counterKind`
+   * `iterated`; the amount `eachKindCount`). With `from` a player, the `addCounters` of the body gives that player a counter of that kind. No kind, nothing happens.
+   */
+  | {
+      readonly kind: 'forEachCounterKind';
+      readonly from: CounterKindSource;
+      readonly effect: Effect;
+    }
+  /**
+   * "Choose a counter on a permanent you control", "choose a kind of counter on that creature", "choose a kind of counter at random that this creature doesn't have on it from among ..."
+   * (Aven Courier, Contractual Safeguard, Crystalline Giant; CR 122.1, 608.2d): the controller chooses one of the kinds of counter `from` names as the effect resolves (a `chooseOption`
+   * decision of purpose `resolvingCounterKind`, not asked when only one kind is there), or with `random` the game's seeded generator picks one. The kind is what an `addCounters` with
+   * `counterKind` `chosen` puts after it in the same resolution. With no kind to choose, nothing is chosen and that effect puts nothing.
+   */
+  | {
+      readonly kind: 'chooseCounterKind';
+      readonly from: CounterKindSource;
+      readonly random?: true;
     }
   /**
    * "Double the number of +1/+1 counters on target creature you control" (CR 701.10 Double, CR 122.6): each object `objects` names that has
@@ -6149,6 +6259,12 @@ export type Effect =
       readonly objects: ObjectSelector;
       readonly power: PtAmount;
       readonly toughness: PtAmount;
+      /**
+       * "That creature has base power and toughness 3/1 for as long as it has a feather counter on it" (Aven Mimeomancer, CR 611.2b, 122.1, 613.4b): as for `setTypes.whileHasCounter`, each
+       * object the selector names as the effect begins has it only while it is on the battlefield with a counter of this kind, and for good no longer once it stops. With `duration`
+       * `permanent`.
+       */
+      readonly whileHasCounter?: string;
       /** `untilYourNextTurn` (CR 611.2a, 500.1; Will Kenrith): the objects named as the effect resolves (CR 611.2c) have it until the next turn of the controller begins, the turn it resolves in not counted. */
       readonly duration: Duration | 'untilYourNextTurn';
     }
@@ -6315,6 +6431,12 @@ export type Effect =
        */
       readonly duringYourTurn?: true;
       /**
+       * "That creature has flying for as long as it has a feather counter on it" (Aven Mimeomancer, CR 611.2b, 122.1): as for `setTypes.whileHasCounter`, the keyword is given to each object
+       * the selector names as the effect begins only while it is on the battlefield with a counter of this kind, and for good no longer once it stops. With `duration` `permanent`, and a
+       * keyword without parameters.
+       */
+      readonly whileHasCounter?: string;
+      /**
        * `forAsLongAsThisRemains` (D-207, CR 611.2b): "gains hexproof for as long as this Saga remains on the battlefield": ends, for good, when the
        * permanent with the ability leaves the battlefield; does nothing when it is not there as the effect would begin. Only in an ability of a permanent.
        * `forAsLongAsYouControlThis` (D-229, CR 611.2b): "gains indestructible for as long as you control this creature": ends, for good, when the
@@ -6361,6 +6483,12 @@ export type Effect =
         | 'forAsLongAsThisRemainsTapped'
         | 'untilNextUntapStep'
         | 'thisCombat'
+        /**
+         * "That creature attacks during its controller's next combat phase if able" (Sizzling Soloist; CR 508.1d, 506.1, 611.2a, 500.1): only with `attacksEachCombat`. Each object the effect
+         * names (CR 611.2c) is required for the next combat phase of its own controller as it is now (`controllerOf`): this turn's combat when that player's turn has not reached
+         * the declare attackers step, otherwise the combat of that player's next turn. It ends as the end of combat step of that combat ends (`expireEndOfCombatEffects`), or with that turn.
+         */
+        | 'untilItsControllersNextCombat'
         /**
          * "Until your next turn, those creatures can't block" (CR 611.2a, 500.1; Taunt from the Rampart) and "Until your next turn, target creature can't be blocked" (Sly Instigator): only with `cantBlock` or `cantBeBlocked`; the objects named as the effect resolves (CR 611.2c) can't block until the next turn
          * of the controller of the effect begins, the turn it resolves in not counted (as `grantKeyword` does).
@@ -8085,9 +8213,16 @@ export type Trigger =
        * `defendingYou` ("..., if you're the defending player", CR 508.5): the controller of this ability is the defending player of the creature as it was declared:
        * the player it attacks, the controller of the planeswalker or the protector of the battle it attacks.
        * `yourOpponents` ("attacks one of your opponents", CR 508.5): the defending player of the creature as it was declared (read as for `defendingYou`) is an opponent of the controller of this ability.
+       * `opponentOrPlaneswalkers` ("attacks one of your opponents or a planeswalker an opponent controls", Gahiji, CR 508.1b, 508.6): an opponent of the controller of this ability as a player, or a planeswalker an opponent controls.
        * `player` ("attacks a player", Shredder, Shadow Master; CR 508.1b): declared as attacking a player, whoever, and not a planeswalker or a battle.
        */
-      readonly at?: 'you' | 'youOrPlaneswalkers' | 'defendingYou' | 'opponent' | 'player';
+      readonly at?:
+        | 'you'
+        | 'youOrPlaneswalkers'
+        | 'defendingYou'
+        | 'opponent'
+        | 'opponentOrPlaneswalkers'
+        | 'player';
     }
   /**
    * "Whenever you cast a spell", "whenever an opponent casts a spell" (CR 601.2i, 603.2): `by` is the
@@ -9028,6 +9163,13 @@ export type Trigger =
        * each player attacked with `atLeast` or more creatures `what` names, whoever declares them. `triggerAttacked` is that player alone. Not with `attackedEnchantedPlayer`.
        */
       readonly eachAttackedPlayer?: true;
+      /**
+       * "Whenever one or more Devils you control attack one or more players" (Zurzoth, Chaos Rider, CR 508.1b, 508.6, 603.2c): once for the whole declaration, counting only the
+       * creatures `what` names that were declared as attacking a player (an attack on a planeswalker or a battle is not an attack on a player). `triggerAttackedPlayers` ("those
+       * players") is the players those creatures attack, each once. Only with `who` `you`; not with `eachAttackedPlayer`, `eachAttackedOpponent`, `attackedEnchantedPlayer`,
+       * `attackingYourOpponents`, `attackedYou`, `attackedOtherOpponent`, `attackedPlaneswalkers`, `attackedYouOrPlaneswalkers` or `attackedInitiativeHolder`.
+       */
+      readonly attackedPlayers?: true;
       /**
        * "Whenever one or more Dragons you control attack an opponent" (Firkraag, CR 508.1b, 508.6, 603.2c): as `eachAttackedPlayer`, but only for the players who are opponents of the
        * controller of this ability, and `triggerPlayer` ("that player") is the opponent attacked, not the attacking player (`triggerAttackedPlayer` is the same player). Only with `who` `you`;
@@ -11059,7 +11201,15 @@ export type Replacement =
    */
   | {
       readonly kind: 'entersWithCounters';
+      /**
+       * `counter` is empty with `ofChosenOption`.
+       */
       readonly counter: string;
+      /**
+       * "This creature enters with your choice of a +1/+1, first strike, or vigilance counter on it." (Denry Klin, CR 614.1c, 614.12a, 122.6): the kind of counter is the name the controller chose
+       * in the `asEntersChoose` of `what` `option` on the same face, which lists the kinds (`options`). `counter` is then the empty string and `count` a whole number of 1 or more.
+       */
+      readonly ofChosenOption?: true;
       /**
        * `timesKicked` (D-254, CR 702.33c, 614.1c): "enters with a charge counter on it for each time it was kicked", the kicks of the spell the permanent came from.
        * `x` with `times` (an integer of 2 or more): "enters with twice X +1/+1 counters on it" (CR 107.3m, 122.6), X multiplied by `times`.

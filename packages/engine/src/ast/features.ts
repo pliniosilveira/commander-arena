@@ -724,6 +724,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'delayedEntersTurn',
     // Noxious Assault: "whenever a creature blocks this turn, ..." (CR 603.7, 509.1g).
     'delayedBlocksTurn',
+    // Indulge: "whenever a creature you control attacks this turn, ..." (CR 603.7, 508.1).
+    'delayedAttacksTurn',
     'delayedCombatDamage',
     // Together Forever (CR 603.7, 603.7c): "When that creature dies this turn, return that card to its owner's hand."
     'delayedDies',
@@ -732,6 +734,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'repeat',
     // CR 608.2c, 400.7j: "For each of those tokens, ..." (the effect done for each token the effects before it made).
     'forEachCreatedToken',
+    // CR 122.1, 608.2c: "for each kind of counter on ..." (`forEachCounterKind`).
+    'forEachCounterKind',
+    // CR 122.1, 608.2d (Aven Courier, Contractual Safeguard, Crystalline Giant): "choose a kind of counter ..." (`chooseCounterKind`).
+    'chooseCounterKind',
     // D-336: "when you next cast an instant or sorcery spell this turn, copy that spell" (CR 603.7).
     'delayedCast',
     // Jaya's Phoenix, Leori, Repeated Reverberation: "copy the next loyalty ability you activate this turn" (`delayedCopy`, CR 603.7, 707.10).
@@ -1116,6 +1122,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attackBatchTotalPower',
     // Love on the Battlefield: "Whenever you attack with exactly two creatures" (`attackBatch` with `exactly`).
     'attackBatchExactly',
+    // Zurzoth, Chaos Rider: "Whenever one or more Devils you control attack one or more players" (`attackBatch` with `attackedPlayers`).
+    'attackBatchAttackedPlayers',
     // "Whenever a creature is dealt noncombat damage" (`dealtDamage` with `noncombat`).
     'dealtDamageNoncombat',
     // Fall of Cair Andros: "Whenever a creature an opponent controls is dealt excess noncombat damage" (`dealtDamage` with `excess`).
@@ -1617,6 +1625,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'combatDamagedThisTurn',
     // D-648: "that opponent" of a `playerAttacksOpponent` trigger.
     'triggerAttackedPlayer',
+    'triggerAttackedPlayers',
     'triggerDamagedPlayers',
     // CR 603.2c (Nelly Borca): "the controller of those creatures" of a `combatDamageBatch` trigger (`PlayerSelector` `triggerSourceControllers`).
     'triggerSourceControllers',
@@ -2263,6 +2272,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'forAsLongAsThisRemainsTapped',
     'untilNextUntapStep',
     'thisCombat',
+    // CR 508.1d, 611.2a (Sizzling Soloist): "attacks during its controller's next combat phase if able".
+    'untilItsControllersNextCombat',
   ],
   // CR 611.3, 613.1f, 613.4c: "+N/+N" in layer 7c and keyword grants in layer 6, from `derive`.
   // D-094: `restriction` ("can't block", "can't be blocked", "attacks each combat if able",
@@ -2558,6 +2569,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'differentPowersAmong',
     // CR 205.3m: "for each creature type among creatures you control" (Valiant Changeling).
     'creatureTypesAmong',
+    // CR 122.1: "the number of different kinds of counters among permanents you control" (Perrie, the Pulverizer; `counterKindsAmong`).
+    'counterKindsAmong',
+    // CR 122.1: "the same number of each kind of counter" in the body of a `forEachCounterKind` (Denry Klin).
+    'eachKindCount',
     // CR 205.3m (Skemfar Shadowsage): "the greatest number of creatures you control that have a creature type in common".
     'greatestSharedCreatureType',
     // D-187: "for each time it has attacked this turn" (a static ability's +N/+N).
@@ -2626,6 +2641,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 701.9a (Living Laser): "for each card you've discarded this turn".
     'cardsDiscardedThisTurn',
     'creaturesAttackedThisTurn',
+    'creaturesDealtCombatDamageThisTurn',
     'opponentsAttackedThisTurn',
     // CR 107.14: "for each {E} you've paid or lost this turn" (Blaster Hulk).
     'energyPaidOrLostThisTurn',
@@ -2701,6 +2717,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'impending',
     // CR 702.152: Blitz.
     'blitz',
+    // CR 702.113: Awaken.
+    'awaken',
     // D-128: Madness (CR 702.35) and Foretell (CR 702.143).
     'madness',
     // D-274: Miracle (CR 702.94).
@@ -3286,6 +3304,8 @@ export const TRIGGER_FEATURES = [
   'attackBatchTotalPower',
   /** "Whenever you attack with exactly two creatures" (CR 508.1, 603.2c): the engine's `attackBatch` with `exactly`. */
   'attackBatchExactly',
+  /** "Whenever one or more Devils you control attack one or more players" (CR 508.1b, 508.6, 603.2c): the engine's `attackBatch` with `attackedPlayers`. */
+  'attackBatchAttackedPlayers',
   /** "Whenever a creature is dealt noncombat damage" (CR 120.2b, 603.2): the engine's `dealtDamage` with `noncombat`. */
   'dealtDamageNoncombat',
   /** "Whenever a creature is dealt excess damage" (CR 120.10, 603.2): the engine's `dealtDamage` with `excess`; `triggerDamage` is then the excess. */
@@ -3341,6 +3361,8 @@ export const SELECTOR_KINDS = [
   'combatDamagedThisTurn',
   /** "That opponent" of a `playerAttacksOpponent` trigger (CR 508.6, D-648): the engine's `triggerAttackedPlayer`. */
   'triggerAttackedPlayer',
+  /** "Those players" of an `attackBatch` trigger with `attackedPlayers` (Zurzoth, CR 508.6, 603.2c): the engine's `triggerAttackedPlayers`. */
+  'triggerAttackedPlayers',
   /** "Each of those opponents" of a `damageBatch` trigger to your opponents (CR 603.2c): the engine's `triggerDamagedPlayers`. */
   'triggerDamagedPlayers',
   /** "The controller of those creatures" of a `combatDamageBatch` trigger (CR 603.2c): the engine's `triggerSourceControllers`. */
@@ -4062,6 +4084,8 @@ export const DURATION_KINDS = [
   'untilNextUntapStep',
   /** "Attacks this combat if able" (CR 506.1, 508.1d, 611.2a): the duration of a `restrict` of `attacksEachCombat` that ends with the combat. */
   'thisCombat',
+  /** "Attacks during its controller's next combat phase if able" (CR 508.1d, 611.2a, Sizzling Soloist): the duration of a `restrict` of `attacksEachCombat`. */
+  'untilItsControllersNextCombat',
 ] as const;
 export type DurationKind = (typeof DURATION_KINDS)[number];
 
@@ -4395,6 +4419,10 @@ export const AMOUNT_KINDS = [
   'differentPowersAmong',
   /** "For each creature type among creatures you control" (CR 205.3m): the engine's `creatureTypesAmong`. */
   'creatureTypesAmong',
+  /** "The number of different kinds of counters among permanents you control" (CR 122.1, Perrie, the Pulverizer): the engine's `counterKindsAmong`. */
+  'counterKindsAmong',
+  /** "The same number of each kind of counter" (CR 122.1, Denry Klin): the engine's `eachKindCount`, in the body of a `forEachCounterKind`. */
+  'eachKindCount',
   /** "The greatest number of creatures you control that have a creature type in common" (CR 205.3m, Skemfar Shadowsage): the engine's `greatestSharedCreatureType`. */
   'greatestSharedCreatureType',
   /** "For each time it has attacked this turn" (CR 508.1, D-187): the engine's `timesAttacked`, a static ability's +N/+N. */
@@ -4477,6 +4505,8 @@ export const AMOUNT_KINDS = [
   'cardsDiscardedThisTurn',
   /** "For each creature that attacked this turn" (CR 508.1, Rowdy Research): the engine's `creaturesAttackedThisTurn`. */
   'creaturesAttackedThisTurn',
+  /** "For each creature you controlled that dealt combat damage to a player this turn" (CR 510.2, Excess): the engine's `creaturesDealtCombatDamageThisTurn`. */
+  'creaturesDealtCombatDamageThisTurn',
   /** "The number of opponents you attacked this turn" (CR 508.1b, 508.6, Korok, Liberated Rage): the engine's `opponentsAttackedThisTurn`. */
   'opponentsAttackedThisTurn',
   /** "For each {E} you've paid or lost this turn" (CR 107.14, Blaster Hulk): the engine's `energyPaidOrLostThisTurn`. */
@@ -4570,6 +4600,7 @@ export const CAST_ALTERNATIVE_KINDS = [
   'payMana',
   'impending',
   'blitz',
+  'awaken',
   // "Rather than pay the mana cost of the next spell you cast this turn, you may pay life equal to that spell's mana value": granted by an effect, not listed on a face.
   'lifeForMana',
   // Issue 105 (Nissa, Worldsoul Speaker): energy rather than the mana cost, granted by a static ability of a permanent.
@@ -4964,11 +4995,14 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   delayedDiesTurn: true,
   delayedEntersTurn: true,
   delayedBlocksTurn: true,
+  delayedAttacksTurn: true,
   delayedCombatDamage: true,
   delayedDies: true,
   forEachPlayer: true,
   repeat: true,
   forEachCreatedToken: true,
+  forEachCounterKind: true,
+  chooseCounterKind: true,
   delayedCast: true,
   delayedCopy: true,
   delayedAttackerPump: true,
@@ -5183,6 +5217,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   attackBatchEnchantedPlayer: true,
   attackBatchTotalPower: true,
   attackBatchExactly: true,
+  attackBatchAttackedPlayers: true,
   dealtDamageNoncombat: true,
   dealtDamageExcess: true,
   dealtDamageFirstTime: true,

@@ -53,6 +53,8 @@ export const ALTERNATIVE_NAMES: Readonly<Record<NamedAlternative, string>> = {
   payMana: 'Pay alternative cost',
   // Issue 81 (CR 702.176a): enters with time counters and is not a creature until the last is removed.
   impending: 'Impending',
+  // CR 702.113a: also puts counters on a land you control and turns it into a 0/0 Elemental creature with haste.
+  awaken: 'Awaken',
   // CR 702.152a: haste, "When this creature dies, draw a card", sacrificed at the beginning of the next end step.
   blitz: 'Blitz',
   // CR 118.9: "Rather than pay the mana cost of the next spell you cast this turn, you may pay life equal to that spell's mana value" (Marshland Bloodcaster).
@@ -116,6 +118,12 @@ const STACK_BADGES: Readonly<Partial<Record<MarkedAlternative, AlternativeBadge>
     title:
       'Cast for its bestow cost: an Aura spell with enchant creature. If its target is illegal as it resolves, it resolves as a creature.',
     fact: 'Cast for its bestow cost: an Aura spell that targets a creature',
+  },
+  awaken: {
+    text: 'awakened',
+    title:
+      'Cast for its awaken cost: it also puts +1/+1 counters on a land its controller controls, which becomes a 0/0 Elemental creature with haste.',
+    fact: 'Cast for its awaken cost: also awakens a land',
   },
   spectacle: {
     text: 'spectacle',

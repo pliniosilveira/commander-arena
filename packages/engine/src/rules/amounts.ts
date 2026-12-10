@@ -15,6 +15,7 @@ import { getSeat, objectsInZone, opponentsOf, seatsInOrder } from '../state/ops'
 import type { ChosenTarget, GameState, ThisWayCounts } from '../state/types';
 import { commanderIdentity } from './commander-identity';
 import { controllerOf } from './control';
+import { counterKindsAmongOf } from './counter-kinds';
 import { countersOfKind } from './counters-of-kind';
 import { derive } from './derive';
 import { commandersCastCount, commandersManaValue } from './derive-count';
@@ -63,6 +64,7 @@ type StateAmount = Extract<
       | 'cardsDrawnThisTurn'
       | 'cardsDiscardedThisTurn'
       | 'creaturesAttackedThisTurn'
+      | 'creaturesDealtCombatDamageThisTurn'
       | 'opponentsAttackedThisTurn'
       | 'energyPaidOrLostThisTurn'
       | 'experienceCounters'
@@ -83,6 +85,7 @@ type StateAmount = Extract<
       | 'differentNamesAmong'
       | 'differentPowersAmong'
       | 'creatureTypesAmong'
+      | 'counterKindsAmong'
       | 'greatestSharedCreatureType'
       | 'colorsAmong';
   }
@@ -138,6 +141,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'cardsDrawnThisTurn' ||
     amount.kind === 'cardsDiscardedThisTurn' ||
     amount.kind === 'creaturesAttackedThisTurn' ||
+    amount.kind === 'creaturesDealtCombatDamageThisTurn' ||
     amount.kind === 'opponentsAttackedThisTurn' ||
     amount.kind === 'energyPaidOrLostThisTurn' ||
     amount.kind === 'experienceCounters' ||
@@ -158,6 +162,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'differentNamesAmong' ||
     amount.kind === 'differentPowersAmong' ||
     amount.kind === 'creatureTypesAmong' ||
+    amount.kind === 'counterKindsAmong' ||
     amount.kind === 'greatestSharedCreatureType' ||
     amount.kind === 'colorsAmong'
   );
@@ -645,6 +650,8 @@ export function amountOf(
   }
   // D-151: written into a delayed trigger as it is created; a card that still has it is read as nothing.
   if (amount.kind === 'exiledStillThere') return 0;
+  // `eachKindCount` is written into the body of a `forEachCounterKind` as it runs (rules/counter-kinds.ts); one left is nothing.
+  if (amount.kind === 'eachKindCount') return 0;
   // D-131: what the game says now (toughness, counters, greatest or total of a stat, devotion, ...).
   if (isStateAmount(amount)) return stateAmountOf(state, amount, ctx, targets);
   // D-151: "the difference": the limit less the mana value of the card, nothing when there is no card.
@@ -743,6 +750,8 @@ export function stateAmountOf(
       return differentPowersAmongOf(state, amount.filter, ctx);
     case 'creatureTypesAmong':
       return creatureTypesAmongOf(state, amount.filter, ctx);
+    case 'counterKindsAmong':
+      return counterKindsAmongOf(state, amount.filter, ctx);
     case 'greatestSharedCreatureType':
       return greatestSharedCreatureTypeOf(state, amount.filter, ctx);
     case 'colorsAmong':
@@ -830,6 +839,13 @@ export function stateAmountOf(
     case 'creaturesAttackedThisTurn':
       // CR 508.1 (Rowdy Research): the different creatures any player declared as attackers this turn; the turn log keeps the ones that have since left the battlefield.
       return new Set(state.turnLog.attackedWith.map((a) => a.object)).size;
+    case 'creaturesDealtCombatDamageThisTurn':
+      // CR 510.2, 113.7a (Excess): the different creatures the controller controlled as they dealt combat damage to a player this turn, read from the turn log as they were.
+      return new Set(
+        state.turnLog.combatDamaged
+          .filter((d) => d.controller === ctx.controller && d.types.includes('creature'))
+          .map((d) => d.source),
+      ).size;
     case 'opponentsAttackedThisTurn': {
       // CR 508.1b, 508.6 (Korok, Liberated Rage): the different players other than the controller that creatures the controller declared as attackers attacked as players this turn.
       // An attack on a planeswalker or a battle never enters `attackedPlayers`; a player that left the game stays counted (Scryfall ruling of 2026-10-07).

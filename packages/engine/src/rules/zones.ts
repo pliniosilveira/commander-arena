@@ -1056,6 +1056,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
       kicks,
       request.countersRemoved ?? 0,
       diceTotal,
+      request.entersChosen?.option ?? null,
     );
     // CR 614.1c, 122.6 (Yuna, Grand Summoner): "that creature enters with two additional +1/+1 counters on it", from the effect the spell used up as it was cast.
     if (old.zone === 'stack' && old.stack?.entersWithCounters !== undefined) {

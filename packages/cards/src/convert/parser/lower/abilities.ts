@@ -1317,6 +1317,52 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       ...(orIf === undefined ? {} : { orIf }),
     });
   }
+  // Issue 171 (Denry Klin, CR 614.12a, 122.6): "~ enters with your choice of a +1/+1, first strike, or vigilance counter on it.": the question of the kinds, and the counter of the kind chosen.
+  if (event.verb === 'entersWithCounterChoice') {
+    const what = event.args.what;
+    if (what?.kind !== 'choiceKind' || what.what !== 'option' || what.options === undefined) {
+      return failure(ability);
+    }
+    if (what.options.length < 2 || event.condition !== undefined) return failure(ability);
+    const blocked = gate(ability, [
+      'ability:replacement',
+      'replacement:asEntersChoose',
+      'replacement:entersWithCounters',
+    ]);
+    if (blocked !== null) return blocked;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'replacement',
+          replacement: { kind: 'asEntersChoose', what: 'option', options: [...what.options] },
+        },
+        {
+          kind: 'replacement',
+          replacement: { kind: 'entersWithCounters', counter: '', count: 1, ofChosenOption: true },
+        },
+      ],
+      rule: ability.rule,
+    };
+  }
+  // Issue 171 (Agent's Toolkit, CR 614.1c, 122.6): "~ enters with a +1/+1 counter, a flying counter, ... on it.": one counter of each kind listed.
+  if (event.verb === 'entersWithCounterList') {
+    const what = event.args.what;
+    if (what?.kind !== 'choiceKind' || what.what !== 'option' || what.options === undefined) {
+      return failure(ability);
+    }
+    if (what.options.length < 3 || event.condition !== undefined) return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:entersWithCounters']);
+    if (blocked !== null) return blocked;
+    return {
+      ok: true,
+      value: what.options.map((counter) => ({
+        kind: 'replacement' as const,
+        replacement: { kind: 'entersWithCounters' as const, counter, count: 1 },
+      })),
+      rule: ability.rule,
+    };
+  }
   if (event.verb === 'entersChoose') {
     // D-100: "As ~ enters, choose a creature type / a color". On a permanent face only; the engine
     // refuses a second question on the same face (`validateCard`).

@@ -200,7 +200,7 @@ const EVENT_WORDS: Readonly<Record<EventName, Parser<EventName>>> = {
   ),
   // CR 120.2a, 510.2: "deals combat damage to a player" (the engine's `dealsCombatDamage` to a player), one event of an "or" list.
   dealsCombatDamageToPlayer: map(
-    pattern(/ deals combat damage to a player(?![\p{L}\p{N}])(?! or)/iu),
+    pattern(/ deals combat damage to a player(?![\p{L}\p{N}])(?! or(?! dies(?![\p{L}\p{N}])))/iu),
     (): EventName => 'dealsCombatDamageToPlayer',
   ),
   // CR 603.2, 601.2c: "becomes the target of a spell" (a spell, not an ability: the engine's `becomesTarget` with `spellOnly`).
@@ -466,6 +466,7 @@ export const TRIGGER_ATTACKS_YOU = defineRule<IrTrigger>({
     'a creature with flying attacks you or a planeswalker you control',
     'a nontoken creature attacks you',
     'a creature attacks one of your opponents',
+    'a creature attacks one of your opponents or a planeswalker an opponent controls',
     '~ attacks a player',
     'a creature you control attacks a player',
   ],
@@ -474,6 +475,8 @@ export const TRIGGER_ATTACKS_YOU = defineRule<IrTrigger>({
     '~ attacks a players',
     '~ attacks a player or',
     'a creature attacks one of your opponent',
+    'a creature attacks one of your opponents or a planeswalker an opponent controls and',
+    'a creature attacks one of your opponents or a planeswalker an opponent control',
     'a creature attacks one of your opponents and',
     'a creature attacks',
     'a creature attacks you or',
@@ -498,6 +501,13 @@ export const TRIGGER_ATTACKS_YOU = defineRule<IrTrigger>({
         map(
           pattern(/ attacks a player(?![\p{L}\p{N}'’]| (?:and|or)(?![\p{L}\p{N}]))/iu),
           () => 'player' as const,
+        ),
+        // CR 508.1b, 508.6, 603.2 (Gahiji, Honored One): an opponent as a player, or a planeswalker an opponent controls.
+        map(
+          pattern(
+            / attacks one of your opponents or a planeswalker an opponent controls(?![\p{L}\p{N}'’]| (?:and|or)(?![\p{L}\p{N}]))/iu,
+          ),
+          () => 'opponentOrPlaneswalkers' as const,
         ),
         // CR 508.1b, 508.6, 603.2 (Calculating Lich): a creature declared as attacking one of the controller's opponents as a player.
         map(
@@ -794,6 +804,8 @@ export const TRIGGER_OR = defineRule<IrTrigger>({
     // CR 510.2, 603.2c: Misfortune Teller.
     '~ enters or deals combat damage to a player',
     '~ attacks or deals combat damage to a player',
+    // Park Heights Maverick: the damage event first, "dies" after it.
+    '~ deals combat damage to a player or dies',
     // Wand of Orcus (CR 301.5a, 508.1, 509.1, 603.2c): the creature an Equipment is attached to, as in a trigger of one event.
     'equipped creature attacks or blocks',
     'enchanted creature attacks or blocks',
@@ -803,6 +815,7 @@ export const TRIGGER_OR = defineRule<IrTrigger>({
     'equipped creature enters or attacks',
     'equipped creatures attacks or blocks',
     '~ deals combat damage to a player or enters',
+    '~ deals combat damage to a player or planeswalker or dies',
     '~ enters or deals combat damage to a player or planeswalker',
     '~ enters or deals combat damage to a creature',
     '~ becomes monstrous or becomes monstrous',

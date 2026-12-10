@@ -57,17 +57,14 @@ export const EFFECT_LOOK_TAKE_X = defineRule<Clauses>({
 });
 
 const GAIN_ID = 'effect.gain-keyword-up-to-one';
+const IT_GAIN_ID = 'effect.gain-keyword-it-until-next-turn';
 
 /** "until your next turn" (CR 500.1, 611.2a): the duration family reads only "until end of turn". */
-const UNTIL_YOUR_NEXT_TURN: Parser<IrDuration> = map(
-  spanned(pattern(/until your next turn(?![\p{L}\p{N}])/iu)),
-  ({ span }): IrDuration => ({
-    kind: 'duration',
-    scope: 'untilYourNextTurn',
-    span,
-    rule: GAIN_ID,
-  }),
-);
+const untilYourNextTurn = (rule: string): Parser<IrDuration> =>
+  map(
+    spanned(pattern(/until your next turn(?![\p{L}\p{N}])/iu)),
+    ({ span }): IrDuration => ({ kind: 'duration', scope: 'untilYourNextTurn', span, rule }),
+  );
 
 /**
  * `effect.gain-keyword-up-to-one`: "up to one target legendary creature gains vigilance, lifelink, and indestructible until your next turn" (Dihada, Binder of Wills; CR 611.2a, 613.1f,
@@ -107,7 +104,43 @@ export const EFFECT_GAIN_KEYWORD_UP_TO_ONE = defineRule<Clauses>({
     ['noun.up-to-one-permanent', 'noun.target-permanent'],
     false,
     undefined,
-    UNTIL_YOUR_NEXT_TURN,
+    untilYourNextTurn(GAIN_ID),
+  ),
+});
+
+/**
+ * `effect.gain-keyword-it-until-next-turn`: "it gains trample until your next turn", "that creature gains trample until your next turn" (Kros, Defense Contractor; CR 611.2a, 613.1f,
+ * 500.1): the creature an earlier instruction or the trigger named gains keywords until the controller's next turn. Not read: a target (`effect.gain-keyword-up-to-one`), another
+ * duration, no duration, a plural verb, a keyword with a parameter.
+ */
+export const EFFECT_GAIN_KEYWORD_IT_UNTIL_NEXT_TURN = defineRule<Clauses>({
+  id: 'effect.gain-keyword-it-until-next-turn',
+  family: 'effect',
+  leading: ['it', 'that'],
+  cites: [
+    'CR 611.2a (Continuous Effects)',
+    'CR 613.1f (Interaction of Continuous Effects)',
+    'CR 500.1 (Beginning of Turn)',
+  ],
+  examples: [
+    'it gains trample until your next turn',
+    'that creature gains reach and vigilance until your next turn',
+  ],
+  rejects: [
+    'it gains trample',
+    'it gains trample until end of turn',
+    'it gain trample until your next turn',
+    'it gains flash until your next turn',
+    'it gains trample until the end of your next turn',
+    'target creature gains trample until your next turn',
+    'it gains trample until your next turn and draw a card',
+  ],
+  parse: gainParser(
+    'effect.gain-keyword-it-until-next-turn',
+    ['noun.that-object', 'noun.it'],
+    false,
+    undefined,
+    untilYourNextTurn(IT_GAIN_ID),
   ),
 });
 
@@ -179,5 +212,6 @@ export const EFFECT_REVEAL_PUT_ANY_HAND_REST_GRAVEYARD = defineRule<Clauses>({
 export const LEGENDS_LEGACY_EFFECT_RULES = [
   EFFECT_LOOK_TAKE_X,
   EFFECT_GAIN_KEYWORD_UP_TO_ONE,
+  EFFECT_GAIN_KEYWORD_IT_UNTIL_NEXT_TURN,
   EFFECT_REVEAL_PUT_ANY_HAND_REST_GRAVEYARD,
 ];

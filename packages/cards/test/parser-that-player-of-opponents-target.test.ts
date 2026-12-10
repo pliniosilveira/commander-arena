@@ -20,9 +20,11 @@ describe('"that player" after a target an opponent controls', () => {
     });
   });
 
-  test('with no opponent in the target, "that player" is still unbound (it names no one)', () => {
-    expect(dropped('Destroy target creature. That player loses 3 life.', 'instant')).toMatchObject({
-      reason: 'unboundReference',
-    });
+  test('with no opponent and no creature alone in the target, "that player" is still unbound (it names no one)', () => {
+    expect(dropped('Destroy target permanent. That player loses 3 life.', 'instant')).toMatchObject(
+      {
+        reason: 'unboundReference',
+      },
+    );
   });
 });

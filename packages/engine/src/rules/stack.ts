@@ -17,6 +17,7 @@ import { getObject, getSeat, patchObject } from '../state/ops';
 import type { ChosenValues, GameState, Instruction, ResolutionContext } from '../state/types';
 import { recordActionTaken, recordResolution } from './action-taken';
 import { attachEntered, attachEnteredToPlayer, auraTargetSpec, ENCHANT_TARGET_ID } from './attach';
+import { awakenCountersOf, awakenEffect } from './awaken';
 import { runCascade } from './cascade';
 import { runCastCard } from './cast-card';
 import { runCastExiled } from './cast-exiled';
@@ -181,12 +182,25 @@ export function resolveTop(input: GameState): ResolveOutcome {
   const spellText =
     obj.stack?.alt === 'overload' && ability === null ? overloadedText(printedText) : printedText;
   const modal = modalOfObject(obj, spellText);
-  const effect =
+  const printedEffect =
     modal !== null
       ? chosenEffect(modal, obj.stack?.chosenModes ?? [])
       : ability
         ? ability.effect
         : spellText?.effect;
+  // CR 702.113a (Awaken): a spell cast for its awaken cost also puts the counters on the land and animates it, after the rest of its text.
+  const awakenCounters =
+    obj.stack?.alt === 'awaken' && ability === null ? awakenCountersOf(faceOf(input, obj)) : null;
+  const effect: typeof printedEffect =
+    awakenCounters === null
+      ? printedEffect
+      : {
+          kind: 'sequence',
+          effects: [
+            ...(printedEffect === undefined ? [] : [printedEffect]),
+            awakenEffect(awakenCounters),
+          ],
+        };
   // CR 702.174b, 702.174j (D-135): "If this spell's gift cost was paid, the chosen player draws a card", before every other
   // effect of an instant or sorcery. A permanent has the same effect as an enters trigger instead (`derive-keywords.ts`).
   const giftFirst = ability === null ? giftEffectOf(input, obj) : null;
@@ -617,6 +631,10 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
         // CR 608.2d (Stinging Study): the commander mana value the controller chose is what the amount `chosenValue` reads from here on.
         ...(head.kind === 'chooseCommanderValue' && head.chosen !== null
           ? { chosenValue: head.chosen }
+          : {}),
+        // CR 122.1, 608.2d: the kind of counter chosen (or picked at random) is what `addCounters` with `counterKind` `chosen` puts, for the rest of the resolution.
+        ...(head.kind === 'chooseCounterKind' && head.chosen !== null
+          ? { chosenCounterKind: head.chosen }
           : {}),
         // CR 608.2d, 801.5b: the opponent the controller chose is what the effect queued right after reads as it starts.
         ...(head.kind === 'chooseOpponent' && head.chosen !== null
@@ -1963,6 +1981,37 @@ export function answerResolutionColor(state: GameState, option: string): Resolve
       pending: null,
       resolution: { ...res, chosenColor: option, queue: [updated, ...res.queue.slice(1)] },
     },
+    [event],
+  );
+}
+
+/** Records the kind of counter chosen by a resolving `chooseCounterKind` (CR 122.1, 608.2d) and continues the resolution; null when no such question is waiting. */
+export function answerResolutionCounterKind(
+  state: GameState,
+  option: string,
+): ResolveOutcome | null {
+  const res = state.resolution;
+  const head = res?.queue[0];
+  const d = state.pending;
+  if (
+    !res ||
+    head?.kind !== 'chooseCounterKind' ||
+    head.chosen !== null ||
+    d?.kind !== 'chooseOption' ||
+    d.purpose !== 'resolvingCounterKind' ||
+    !d.options.includes(option)
+  )
+    return null;
+  const updated: Instruction = { ...head, chosen: option };
+  const event: GameEvent = {
+    kind: 'optionChosen',
+    seat: d.seat,
+    source: d.source,
+    purpose: d.purpose,
+    option,
+  };
+  return continueResolution(
+    { ...state, pending: null, resolution: { ...res, queue: [updated, ...res.queue.slice(1)] } },
     [event],
   );
 }

@@ -93,6 +93,7 @@ import {
   issue,
   loyaltyOffPlaneswalkerIssues,
   readsCombatOrSource,
+  readsCombatOrSourceBesidesBaseValues,
   readsCombatOrSourceBesidesCommander,
   readsKeywords,
   type Scope,
@@ -462,7 +463,15 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
       }
       break;
     case 'entersWithCounters':
-      if (typeof r.counter !== 'string' || r.counter === '') {
+      if (r.ofChosenOption === true) {
+        // CR 614.12a (Denry Klin): the kind is the option the controller chose as it entered (an `asEntersChoose` of `what` `option` on the face).
+        if (r.counter !== '') issue(out, `${path}.counter`, 'ofChosenOption leaves counter empty');
+        if (!isCount(r.count) || r.count < 1) {
+          issue(out, `${path}.count`, 'ofChosenOption counts a whole number of 1 or more');
+        }
+      } else if (r.ofChosenOption !== undefined) {
+        issue(out, `${path}.ofChosenOption`, 'ofChosenOption is true when present');
+      } else if (typeof r.counter !== 'string' || r.counter === '') {
         issue(out, `${path}.counter`, 'counter name must be non-empty');
       }
       // D-103: "enters with X +1/+1 counters" reads the X of the spell it entered from (CR 107.3m).
@@ -1630,7 +1639,16 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
   if (at !== undefined) {
     if (t?.kind !== 'attacks') {
       issue(out, `${path}.at`, 'at (whom it attacks) belongs to an attacks trigger');
-    } else if (!isOneOf(at, ['you', 'youOrPlaneswalkers', 'defendingYou', 'opponent', 'player'])) {
+    } else if (
+      !isOneOf(at, [
+        'you',
+        'youOrPlaneswalkers',
+        'defendingYou',
+        'opponent',
+        'opponentOrPlaneswalkers',
+        'player',
+      ])
+    ) {
       issue(out, `${path}.at`, `unknown attack target ${JSON.stringify(at)}`);
     }
   }
@@ -2087,7 +2105,8 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
             f.zone !== undefined ||
             f.owner !== undefined ||
             f.stackKind !== undefined ||
-            readsCombatOrSource(f),
+            // CR 208.4b (Bess, Soul Nourisher): the base power and toughness of a permanent that entered are derived as it enters, so they may be read.
+            readsCombatOrSourceBesidesBaseValues(f),
         )
       ) {
         issue(
@@ -3193,6 +3212,9 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         // CR 701.38a (Erestor of the Council): the ability reads who voted for what in the vote that finished.
         ...(a.trigger.kind === 'votingFinished' ? { voteTrigger: true } : {}),
         ...(a.trigger.kind === 'attackBatch' ? { triggerAttackerCount: true } : {}),
+        ...(a.trigger.kind === 'attackBatch' && a.trigger.attackedPlayers === true
+          ? { triggerAttackedPlayers: true }
+          : {}),
         // CR 509.1h (She-Hulk, Wallbreaker): "each creature blocking it" counts the blockers of the attacker the trigger is about.
         ...(a.trigger.kind === 'becomesBlocked' || a.trigger.kind === 'becomesBlockedBy'
           ? { blockedTriggerSubject: true }

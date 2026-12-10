@@ -671,6 +671,7 @@ function toKicker(state: GameState, events: GameEvent[]): Result {
         only,
         alternative === 'bestow',
         alternative === 'mutate',
+        alternative === 'awaken',
       );
     const unkickedOk =
       targetsPossible(
@@ -682,6 +683,7 @@ function toKicker(state: GameState, events: GameEvent[]): Result {
         only,
         alternative === 'bestow',
         alternative === 'mutate',
+        alternative === 'awaken',
       ) && canPayRequest(before, seat, spell, { ...request, kicked: false });
     if (kickedOk && !unkickedOk) {
       return afterKicker(

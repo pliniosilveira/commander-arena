@@ -147,7 +147,8 @@ describe('triggerSubject', () => {
   });
 
   test('the reference is refused anywhere else', () => {
-    const goad: Effect = { kind: 'goad', objects: SUBJECT as never };
+    // Goad may read it (Kros, Defense Contractor); an effect such as suspect may not.
+    const goad: Effect = { kind: 'suspect', objects: SUBJECT as never };
     expect(structural(trig(ATTACKS({ types: ['creature'] }), goad))).toEqual([
       expect.stringContaining('only valid as the object of counterUnlessPays'),
     ]);

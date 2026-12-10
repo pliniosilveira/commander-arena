@@ -34,6 +34,7 @@ export const TRIGGER_ATTACK_ONE_OR_MORE = defineRule<IrTrigger>({
     'one or more Dragons you control attack an opponent',
     'one or more tokens you control attack a player',
     'one or more creature tokens you control attack',
+    'one or more Devils you control attack one or more players',
   ],
   rejects: [
     'one or more creatures attack you',
@@ -57,6 +58,11 @@ export const TRIGGER_ATTACK_ONE_OR_MORE = defineRule<IrTrigger>({
     'one or more creatures attack an opponent',
     'one or more tokens attack',
     'one or more tokens you control attack a player and',
+    'one or more Devils attack one or more players',
+    'one or more Devils you control attack one or more players and',
+    'one or more Devils you control attack one or more players or',
+    'one or more Devils you control attack one or more player',
+    'one or more Devils you control attack two or more players',
   ],
   parse: (ctx, pos) => {
     const id = 'trigger.attack-one-or-more';
@@ -77,6 +83,10 @@ export const TRIGGER_ATTACK_ONE_OR_MORE = defineRule<IrTrigger>({
       ctx,
       verb.pos,
     );
+    // Zurzoth, Chaos Rider (CR 508.1b, 508.6, 603.2c): "attack one or more players": one occurrence for the declaration, said only of the creatures of "you control".
+    const players = pattern(
+      / one or more players(?![\p{L}\p{N}'’])(?!\s+(?:and|or)(?![\p{L}\p{N}]))/iu,
+    )(ctx, verb.pos);
     // Firkraag (CR 508.1b, 508.6): "attack an opponent": once for each opponent attacked, said only of the creatures of "you control".
     const opponent = pattern(/ an opponent(?![\p{L}\p{N}])(?!\s+(?:and|or)(?![\p{L}\p{N}]))/iu)(
       ctx,
@@ -97,11 +107,20 @@ export const TRIGGER_ATTACK_ONE_OR_MORE = defineRule<IrTrigger>({
     // "One or more artifact creatures attack" with nobody named would be any player's: the engine's batch is the attackers of one player at a time, so only
     // "creatures" alone is said of every player; a kind of creature is said of "you control".
     if (!yours && !bare) return fail(ctx, pos);
-    if ((player.ok || opponent.ok) && !yours) return fail(ctx, pos);
+    if ((player.ok || opponent.ok || players.ok) && !yours) return fail(ctx, pos);
     // " a player" followed by more words (" a players") is not read.
     if (!player.ok && /^ a player/iu.test(ctx.text.slice(verb.pos))) return fail(ctx, pos);
     if (!opponent.ok && /^ an opponent/iu.test(ctx.text.slice(verb.pos))) return fail(ctx, pos);
-    const end = player.ok ? player.pos : opponent.ok ? opponent.pos : verb.pos;
+    if (!players.ok && /^ one or more players/iu.test(ctx.text.slice(verb.pos))) {
+      return fail(ctx, pos);
+    }
+    const end = player.ok
+      ? player.pos
+      : opponent.ok
+        ? opponent.pos
+        : players.ok
+          ? players.pos
+          : verb.pos;
     const actor: IrNoun = yours
       ? makeNoun(id, { start: pos, end: pos }, 'you', { raw: '' })
       : makeNoun(id, { start: pos, end: pos }, 'eachPlayer', { raw: '' });
@@ -116,6 +135,7 @@ export const TRIGGER_ATTACK_ONE_OR_MORE = defineRule<IrTrigger>({
         ...(bare ? {} : { subject }),
         ...(player.ok ? { eachAttackedPlayer: true as const } : {}),
         ...(opponent.ok ? { eachAttackedOpponent: true as const } : {}),
+        ...(players.ok ? { attackedPlayers: true as const } : {}),
         args: {},
         span: { start: pos, end: end },
         rule: id,

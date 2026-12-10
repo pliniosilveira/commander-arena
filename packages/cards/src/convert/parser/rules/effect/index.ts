@@ -110,6 +110,8 @@ import { COUNTER_EXILE_CAST_WHILE_EXILED_EFFECT_RULES } from './counter-exile-ca
 import { COUNTER_GROUP_A_EFFECT_RULES } from './counter-group-a';
 import { COUNTER_INTELLIGENCE_G2_EFFECT_RULES } from './counter-intelligence-g2';
 import { COUNTER_INTELLIGENCE_G3_EFFECT_RULES } from './counter-intelligence-g3';
+import { COUNTER_KIND_CHOICE_EFFECT_RULES } from './counter-kind-choice';
+import { COUNTER_KINDS_EFFECT_RULES } from './counter-kinds';
 import { COUNTER_TRIGGER_EFFECT_RULES } from './counter-trigger';
 import { COUNTER_RULES } from './counters';
 import { COUNTERS_END_STEP_EFFECT_RULES } from './counters-end-step';
@@ -286,6 +288,7 @@ import { MISC1_EFFECT_RULES } from './misc1';
 import { MISHRA_E2_EFFECT_RULES } from './mishra-e2';
 import { MNEMONIC_DELUGE_EFFECT_RULES } from './mnemonic-deluge';
 import { MOVE_COUNTERS_EFFECT_RULES } from './move-counters';
+import { MOVE_COUNTERS_ONTO_THAT_EFFECT_RULES } from './move-counters-onto-that';
 import { NEXT_COMBAT_DAMAGE_EFFECT_RULES } from './next-combat-damage';
 import { NEXT_SPELL_EFFECT_RULES } from './next-spell';
 import { NILS_EFFECT_RULES } from './nils';
@@ -431,6 +434,7 @@ import { EFFECT_VENTURE } from './venture';
 import { VOTE_EFFECT_RULES } from './vote';
 import { VOTE_PERMANENTS_EFFECT_RULES } from './vote-permanents';
 import { VRASKA_EFFECT_RULES } from './vraska';
+import { WHILE_COUNTER_PT_RULES } from './while-counter-pt';
 import { WILD_RICOCHET_EFFECT_RULES } from './wild-ricochet';
 import { WILDFIRE_DEVILS_EFFECT_RULES } from './wildfire-devils';
 import { WIN_GAME_EFFECT_RULES } from './win-game';
@@ -906,6 +910,8 @@ export const EFFECT_EXILE = defineRule<Clauses>({
             'noun.target-permanent-and-same-name-tokens',
             // Sever the Bloodline (CR 201.2, 608.2c): "exile target creature and all other creatures with the same name as that creature".
             'noun.target-permanent-and-same-name-others',
+            // Declaration in Stone (CR 201.2, 608.2c): "exile target creature and all other creatures its controller controls with the same name as that creature".
+            'noun.target-permanent-and-same-name-others-of-controller',
             ...SELF_OR_PERMANENT_OPERANDS,
             // O-Kagachi (CR 115.1, 109.4): "exile target nonland permanent that player controls", the permanents of the player of the trigger.
             'noun.target-permanent-of-that-player',
@@ -2268,6 +2274,11 @@ export const EFFECT_RULES = [
   ...HASHATON_GROUP_4_EFFECT_RULES,
   ...BOLSTER_EFFECT_RULES,
   ...ASSIMILATE_EFFECT_RULES,
+  // Issue 171 (Bedecked Brokers, group 1): "for each kind of counter ...".
+  ...COUNTER_KINDS_EFFECT_RULES,
+  // Issue 171 (Bedecked Brokers, group 2): "choose a kind of counter ...", "put a counter of that kind on ...".
+  ...COUNTER_KIND_CHOICE_EFFECT_RULES,
+  ...MOVE_COUNTERS_ONTO_THAT_EFFECT_RULES,
   ...SAME_COUNTERS_EFFECT_RULES,
   // Issue 160 (D-627): "Populate".
   ...POPULATE_EFFECT_RULES,
@@ -2526,6 +2537,7 @@ export const EFFECT_RULES = [
   ...ALL_CREATURE_TYPES_RULES,
   ...RESTRICT_RULES,
   ...BECOMES_RULES,
+  ...WHILE_COUNTER_PT_RULES,
   // Most Wanted deck, group 2 (Vihaan, Goldwaker): "have Treasures you control become 3/3 Construct Assassin artifact creatures in addition to their other types until end of turn".
   ...HAVE_GROUP_BECOMES_RULES,
   ...GROUP_BASE_PT_RULES,

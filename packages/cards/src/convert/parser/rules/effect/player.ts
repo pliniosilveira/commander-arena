@@ -595,13 +595,19 @@ const sacrificeAction: Action = (subject, you, rule) =>
  */
 const investigateAction: Action = (subject, you, rule) =>
   map(
-    spanned(pattern(new RegExp(`investigate${you ? '' : 's'}(?![\\p{L}\\p{N}])`, 'iu'))),
-    ({ span }) => {
+    spanned(
+      sequence(
+        pattern(new RegExp(`investigate${you ? '' : 's'}(?![\\p{L}\\p{N}])`, 'iu')),
+        // CR 608.2c (Declaration in Stone): "that player investigates for each nontoken creature exiled this way": the number of Clues is the count of the "for each".
+        optional(FOR_EACH, null),
+      ),
+    ),
+    ({ value, span }) => {
       const token: IrToken = {
         kind: 'token',
         predefined: 'Clue',
         investigate: true,
-        count: { kind: 'number', value: 1, span },
+        count: value[1] ?? { kind: 'number', value: 1, span },
         span,
         rule,
       };
@@ -732,6 +738,8 @@ export const PLAYER_SUBJECTS = [
   // Feed the Infection (corrupted): "each opponent who has three or more poison counters loses 3 life".
   'noun.each-player-with-poison',
   'noun.you-and-player',
+  // Zurzoth, Chaos Rider: "you and those players each draw a card, then discard a card at random".
+  'noun.you-and-those-players',
   // D-486: "any number of target players each lose 2 life and sacrifice a creature of their choice".
   'noun.any-number-target-players',
   // Will of the Abzan: "any number of target opponents each sacrifice a creature with the greatest power among creatures that player controls and lose 3 life".
@@ -914,6 +922,7 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'its controller creates a number of Treasure tokens equal to twice the number of profit votes',
     'target player creates a Treasure token',
     'its controller investigates',
+    'its controller investigates for each nontoken creature exiled this way',
     'you investigate',
     'target opponent loses life equal to your devotion to black',
     'you draw cards equal to the greatest power among creatures you control',
