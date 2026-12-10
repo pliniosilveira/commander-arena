@@ -624,6 +624,13 @@ export type Amount =
    */
   | { readonly kind: 'creaturesAttackedThisTurn' }
   /**
+   * "For each creature you controlled that dealt combat damage to a player this turn" (Excess; CR 510.2, 120.2a, 113.7a): the number of different creatures the controller of the ability
+   * controlled as they dealt combat damage to a player this turn, in any combat damage step, from `TurnLog.combatDamaged` (a creature that dealt damage to several players, or in several
+   * steps, counts once; one that has since left the battlefield or changed controller still counts as it was; damage that was entirely prevented is not there). Read as the amount is
+   * evaluated. Not for a static ability's power or toughness.
+   */
+  | { readonly kind: 'creaturesDealtCombatDamageThisTurn' }
+  /**
    * "The number of opponents you attacked this turn" (Korok, Liberated Rage's battlefront; CR 508.1b, 508.6, 506.2): the different opponents of the controller that creatures the controller
    * declared as attackers this turn attacked as players, in any combat phase, each once however many creatures attacked them. An attack on a planeswalker or a battle an opponent controls or
    * protects does not count the opponent (only an attack on the player does); an opponent that has since left the game still counts. Read from `TurnLog.attackedPlayers`. Not for a static
@@ -5034,6 +5041,18 @@ export type Effect =
    */
   | {
       readonly kind: 'delayedBlocksTurn';
+      readonly filter: ObjectFilter;
+      readonly effect: Effect;
+    }
+  /**
+   * "Whenever a creature you control attacks this turn, create a 1/1 ... token that's tapped and attacking." (CR 603.7, 603.7c, 508.1, 514.2, Indulge): a delayed triggered ability of the
+   * controller of the spell or ability, created as it resolves (a creature that attacks before, while the spell is still on the stack, does not trigger it), that triggers as the `attacks`
+   * trigger does, once for each creature a filter names (read as it is on the battlefield, relative to the controller of the ability) that is declared as an attacker until the end of the
+   * turn, and ends with the turn (CR 514.2). Its source is the source of the spell that made it, which may be gone. `effect` runs each time, with the controller of the spell as "you"; the
+   * creature that attacked is its `triggerSubject` and it names no target.
+   */
+  | {
+      readonly kind: 'delayedAttacksTurn';
       readonly filter: ObjectFilter;
       readonly effect: Effect;
     }

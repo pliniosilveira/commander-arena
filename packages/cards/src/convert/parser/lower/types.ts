@@ -338,6 +338,8 @@ export interface LowerContext {
   attackBatchThose: boolean;
   /** True in the body of "Whenever this creature attacks" (issue 144, CR 508.4): the source is the attacker, so a token "tapped and attacking" attacks whom it attacks (`enterAttacking`). */
   selfAttackTrigger: boolean;
+  /** True while lowering "Whenever a creature attacks this turn, ..." of a spell (Indulge, CR 603.7, 508.4): a token "tapped and attacking" enters attacking as the attacker does (`enterAttacking`). */
+  delayedAttackTrigger: boolean;
   /** True in the body of "Whenever ~ blocks a creature" (Brimaz, CR 509.3b): a token "that's blocking that creature" blocks the creature blocked (`enterBlocking`, `triggerSources`). */
   blocksCreatureTrigger: boolean;
   /** True in the body of "Whenever you attack ..." (every event is an attack batch of the controller's creatures; CR 508.1, 508.4): a permanent may enter "tapped and attacking" (`enterAttacking`). */
@@ -771,6 +773,7 @@ export function newContext(
     tapsTrigger: false,
     attackBatchThose: false,
     selfAttackTrigger: false,
+    delayedAttackTrigger: false,
     blocksCreatureTrigger: false,
     youAttackBatchTrigger: false,
     selfEntersOrAttacksTrigger: false,

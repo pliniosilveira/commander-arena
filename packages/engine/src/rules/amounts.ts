@@ -63,6 +63,7 @@ type StateAmount = Extract<
       | 'cardsDrawnThisTurn'
       | 'cardsDiscardedThisTurn'
       | 'creaturesAttackedThisTurn'
+      | 'creaturesDealtCombatDamageThisTurn'
       | 'opponentsAttackedThisTurn'
       | 'energyPaidOrLostThisTurn'
       | 'experienceCounters'
@@ -137,6 +138,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'cardsDrawnThisTurn' ||
     amount.kind === 'cardsDiscardedThisTurn' ||
     amount.kind === 'creaturesAttackedThisTurn' ||
+    amount.kind === 'creaturesDealtCombatDamageThisTurn' ||
     amount.kind === 'opponentsAttackedThisTurn' ||
     amount.kind === 'energyPaidOrLostThisTurn' ||
     amount.kind === 'experienceCounters' ||
@@ -828,6 +830,13 @@ export function stateAmountOf(
     case 'creaturesAttackedThisTurn':
       // CR 508.1 (Rowdy Research): the different creatures any player declared as attackers this turn; the turn log keeps the ones that have since left the battlefield.
       return new Set(state.turnLog.attackedWith.map((a) => a.object)).size;
+    case 'creaturesDealtCombatDamageThisTurn':
+      // CR 510.2, 113.7a (Excess): the different creatures the controller controlled as they dealt combat damage to a player this turn, read from the turn log as they were.
+      return new Set(
+        state.turnLog.combatDamaged
+          .filter((d) => d.controller === ctx.controller && d.types.includes('creature'))
+          .map((d) => d.source),
+      ).size;
     case 'opponentsAttackedThisTurn': {
       // CR 508.1b, 508.6 (Korok, Liberated Rage): the different players other than the controller that creatures the controller declared as attackers attacked as players this turn.
       // An attack on a planeswalker or a battle never enters `attackedPlayers`; a player that left the game stays counted (Scryfall ruling of 2026-10-07).

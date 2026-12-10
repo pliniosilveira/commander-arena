@@ -721,6 +721,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'delayedEntersTurn',
     // Noxious Assault: "whenever a creature blocks this turn, ..." (CR 603.7, 509.1g).
     'delayedBlocksTurn',
+    // Indulge: "whenever a creature you control attacks this turn, ..." (CR 603.7, 508.1).
+    'delayedAttacksTurn',
     'delayedCombatDamage',
     // Together Forever (CR 603.7, 603.7c): "When that creature dies this turn, return that card to its owner's hand."
     'delayedDies',
@@ -2615,6 +2617,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 701.9a (Living Laser): "for each card you've discarded this turn".
     'cardsDiscardedThisTurn',
     'creaturesAttackedThisTurn',
+    'creaturesDealtCombatDamageThisTurn',
     'opponentsAttackedThisTurn',
     // CR 107.14: "for each {E} you've paid or lost this turn" (Blaster Hulk).
     'energyPaidOrLostThisTurn',
@@ -4458,6 +4461,8 @@ export const AMOUNT_KINDS = [
   'cardsDiscardedThisTurn',
   /** "For each creature that attacked this turn" (CR 508.1, Rowdy Research): the engine's `creaturesAttackedThisTurn`. */
   'creaturesAttackedThisTurn',
+  /** "For each creature you controlled that dealt combat damage to a player this turn" (CR 510.2, Excess): the engine's `creaturesDealtCombatDamageThisTurn`. */
+  'creaturesDealtCombatDamageThisTurn',
   /** "The number of opponents you attacked this turn" (CR 508.1b, 508.6, Korok, Liberated Rage): the engine's `opponentsAttackedThisTurn`. */
   'opponentsAttackedThisTurn',
   /** "For each {E} you've paid or lost this turn" (CR 107.14, Blaster Hulk): the engine's `energyPaidOrLostThisTurn`. */
@@ -4941,6 +4946,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   delayedDiesTurn: true,
   delayedEntersTurn: true,
   delayedBlocksTurn: true,
+  delayedAttacksTurn: true,
   delayedCombatDamage: true,
   delayedDies: true,
   forEachPlayer: true,

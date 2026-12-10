@@ -2207,6 +2207,7 @@ describe('unmatched abilities', () => {
       'amount.for-each-card-drawn',
       'amount.for-each-card-discarded',
       'amount.for-each-creature-attacked',
+      'amount.for-each-creature-dealt-combat-damage',
       'amount.for-each-opponent-attacked',
       'amount.for-each-spell-cast',
       'amount.for-each-spell-color',
