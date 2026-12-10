@@ -6,6 +6,7 @@
  * 2. Each clashing player reveals the top card of their library at the same time (CR 701.30c, a `cardsRevealed` event for each; a player with an empty library reveals none).
  * 3. Then the players decide in turn order (APNAP, CR 101.4, 701.30c) whether to put the card they revealed on the bottom of their library (a `confirmOptional` decision of purpose
  *    `clash` for each player who revealed a card, `subject` the card, which is public), and when the last has decided the cards move at the same time (a `cardsBottomed` event).
+ *    A player who has left the game is not asked (rules/stand-in.ts).
  * 4. The controller wins if the card they revealed has a higher mana value than all other cards revealed (CR 701.30d, 202.3): the outcome `clashWon` the condition of that name reads.
  */
 import type { ObjectId, SeatId } from '../ids';
@@ -97,10 +98,11 @@ export function runClash(
     revealed = shown;
   }
 
-  // Stage 3: each player who revealed a card decides, in turn order, whether it goes on the bottom.
+  // Stage 3: each player who revealed a card decides, in turn order, whether it goes on the bottom. A player who has left the game took their card with them (CR 800.4a):
+  // there is nothing left to decide about, so they are passed over (and nobody decides for them, CR 800.4g); the card still counts as revealed for who wins (CR 800.4i).
   const order = apnapOrder(
     state,
-    revealed.map((r) => r.seat),
+    revealed.map((r) => r.seat).filter((seat) => !getSeat(state, seat).hasLost),
   );
   const decisions = ins.decisions;
   const next = order.find((seat) => !decisions.some((d) => d.seat === seat));
