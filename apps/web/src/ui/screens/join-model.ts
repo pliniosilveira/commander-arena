@@ -71,6 +71,12 @@ export function problemText(problem: GuestProblem): ProblemText {
             body: 'The host started before you were ready. Ask them to go back to the lobby after this game, then reload this page.',
             action: 'reload',
           };
+        case 'replaced':
+          return {
+            title: 'The AI plays your seat now',
+            body: 'You were away for a while, and the host handed your seat to the AI so the game could go on. You can play the next game when the host goes back to the lobby.',
+            action: 'home',
+          };
         case 'removed':
           return {
             title: 'You were removed from the table',
@@ -81,6 +87,13 @@ export function problemText(problem: GuestProblem): ProblemText {
           return { title: 'The host turned you away', body: problem.reason, action: 'home' };
       }
     case 'failed':
+      if (problem.inGame === true) {
+        return {
+          title: 'Could not reconnect to the host',
+          body: 'Your page has had no connection to the host for more than 10 minutes. Check your network (Wi-Fi, a VPN), then press Try again: the game is still on if the host is.',
+          action: 'retry',
+        };
+      }
       return {
         title: 'Could not connect to the host',
         body: problem.relay
@@ -148,4 +161,23 @@ export function seatStateText(seat: LobbySeat): string {
 /** What a seat is called in the lobby: a player by name, an AI by its deck. */
 export function seatName(seat: LobbySeat): string {
   return seat.kind === 'ai' ? `${seat.deck ?? 'AI'} (AI)` : seat.name;
+}
+
+/**
+ * What a guest's game screen says about its connection (issue 753 step 4): a line while it is down and coming back (the host's page
+ * is away, or this page's own connection dropped), or the end, when the connection is gone for good. Null when all is well.
+ */
+export type ConnectionNotice =
+  | { readonly kind: 'notice'; readonly text: string }
+  | { readonly kind: 'ended'; readonly problem: ProblemText };
+
+export function connectionNotice(view: GuestView): ConnectionNotice | null {
+  if (view.problem !== null && view.problem.kind !== 'full') {
+    return { kind: 'ended', problem: problemText(view.problem) };
+  }
+  const status = view.status.kind;
+  if (status !== 'playing' && status !== 'reconnecting') return null;
+  if (!view.hostOnline) return { kind: 'notice', text: 'The host is reconnecting…' };
+  if (status === 'reconnecting') return { kind: 'notice', text: 'Reconnecting…' };
+  return null;
 }

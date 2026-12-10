@@ -12,6 +12,7 @@ import { ReportDock } from '../panels/ReportDock';
 import { SettingsDock } from '../panels/SettingsDock';
 import { StackPanel } from '../panels/StackPanel';
 import { TurnTracker } from '../panels/TurnTracker';
+import { ConnectionBanner } from '../screens/ConnectionBanner';
 import { GameOver } from '../screens/GameOver';
 import { HonestyBanner } from '../screens/HonestyBanner';
 import { CombatEffects } from './CombatEffects';
@@ -43,6 +44,7 @@ export function TableGame() {
       <ReportDock />
       <HonestyBanner />
       <GameOver />
+      <ConnectionBanner />
       <CombatEffects />
     </div>
   );
