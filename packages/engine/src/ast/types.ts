@@ -4069,6 +4069,12 @@ export type Effect =
       readonly secret?: true;
       /** "Each player votes for another player" (CR 701.38b, Mob Verdict): a voter may not vote for themselves (`players` only); a voter with nobody to vote for does not vote. */
       readonly other?: true;
+      /**
+       * "Each player secretly votes for up to one creature" (Vault 11: Voter's Dilemma, CR 701.38a, 701.38b): a voter may also vote for none of the choices. Their abstention is a vote
+       * cast for no permanent: it is revealed with the others, gives no votes to anything and counts for nothing. Only for permanents (`objects`); a voter with no permanent to
+       * choose among is not asked, as ever.
+       */
+      readonly upToOne?: true;
     }
   /**
    * A reflexive triggered ability (CR 603.12, D-135): "When you do, [effect]" after a `may` effect of the same
@@ -10936,6 +10942,11 @@ export type Condition =
    * `ResolutionContext.votes`). Only in a `conditional` after a `vote` of the same sequence that offers `option` (`validateCard` checks it); false if nobody voted for it.
    */
   | { readonly kind: 'voteMost'; readonly option: string }
+  /**
+   * "If no creature got votes" (CR 701.38a, 701.38b, Vault 11: Voter's Dilemma): no permanent got a vote in the latest `voteFor` of permanents of this resolution (every voter abstained, or
+   * none had a permanent to vote for). Only in a `conditional` after a `voteFor` of permanents of the same sequence (`validateCard` checks it).
+   */
+  | { readonly kind: 'noObjectVotes' }
   /**
    * "If the vote is tied" (CR 701.38a, Plea for Power): more than one option got the most votes of the latest `vote` of this resolution, so with several options two others
    * may trail behind (a tie is only between the options that lead). Only in a `conditional` after a `vote` of the same sequence (`validateCard` checks it).

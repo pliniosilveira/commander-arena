@@ -308,6 +308,7 @@ import { UNBOUND_I_LOWERINGS } from './unbound-i';
 import { VALKI_LOWERINGS } from './valki';
 import { VAMPIRIC_BLOODLINE_F_LOWERINGS } from './vampiric-bloodline-f';
 import { VELOCI_B_LOWERINGS } from './veloci-b';
+import { VOTE_CREATURE_OR_DRAW_LOWERINGS } from './vote-creature-or-draw';
 import { VOTE_PERMANENTS_LOWERINGS } from './vote-permanents';
 import { VRASKA_LOWERINGS } from './vraska';
 import { VRONOS_LOWERINGS } from './vronos';
@@ -4189,6 +4190,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...DANITHA_G1B_LOWERINGS,
   ...DEATH_TOLL_B_LOWERINGS,
   ...RANDOM_TAKEOVER_LOWERINGS,
+  ...VOTE_CREATURE_OR_DRAW_LOWERINGS,
   ...VAMPIRIC_BLOODLINE_F_LOWERINGS,
   // D-411: "you may put a land card from among them into your hand" after a mill.
   ...DANITHA_G2_LOWERINGS,

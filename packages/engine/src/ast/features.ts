@@ -1794,6 +1794,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chooseObjectsDifferentNames',
     // CR 701.13, 608.2d (The Nipton Lottery): `chooseObjects.atRandom`, "choose a creature at random".
     'chooseObjectsAtRandom',
+    // CR 701.38a, 701.38b (Vault 11: Voter's Dilemma): `voteFor.upToOne`, "each player secretly votes for up to one creature".
+    'voteUpToOne',
     // D-110: "defending player" (CR 508.5) and "it" for the card the source became (CR 400.7, Persist).
     'defendingPlayer',
     // "The player to your right" (Hithlain Rope): `PlayerSelector` `playerToYourRight`.
@@ -2213,6 +2215,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 701.38a: "If time gets more votes", "if the vote is tied" after a vote.
     'voteMost',
     'voteTied',
+    // CR 701.38a, 701.38b: "If no creature got votes" after a vote for permanents (Vault 11: Voter's Dilemma).
+    'noObjectVotes',
     // CR 101.4: "If each opponent chose silence" after an `eachPlayerChooses`.
     'allChose',
     // "If X is 10 or more" (CR 107.3, 608.2c).
@@ -3541,6 +3545,8 @@ export const SELECTOR_KINDS = [
   'chooseObjectsDifferentNames',
   /** "Choose a creature at random" (CR 701.13, 608.2d, The Nipton Lottery): the engine's `chooseObjects.atRandom`. */
   'chooseObjectsAtRandom',
+  /** "Each player secretly votes for up to one creature" (CR 701.38a, Vault 11: Voter's Dilemma): the engine's `voteFor.upToOne`, a voter may vote for none. */
+  'voteUpToOne',
   /** "Defending player" (CR 508.5, Annihilator): the engine's `PlayerSelector` `defendingPlayer`. */
   'defendingPlayer',
   /** "The player to your right" (Hithlain Rope): the engine's `PlayerSelector` `playerToYourRight`. */
@@ -3996,6 +4002,8 @@ export const CONDITION_KINDS = [
   'voteMost',
   /** "If the vote is tied" after a vote (CR 701.38a): the engine's `voteTied`. */
   'voteTied',
+  /** "If no creature got votes" after a vote for permanents (CR 701.38a, Vault 11: Voter's Dilemma): the engine's `noObjectVotes`. */
+  'noObjectVotes',
   /** "If each opponent chose silence" after a choice (CR 101.4, Prisoner's Dilemma): the engine's `allChose`. */
   'allChose',
   /** "If this card is in your graveyard" (CR 113.6b, D-271): the engine's `thisInYourGraveyard`. */

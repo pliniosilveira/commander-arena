@@ -751,6 +751,16 @@ const GAIN_CONTROL_OF_THAT_CREATURE_UNTIL_EOT =
 const UNTAP_IT = /^untap it\.$/i;
 const IT_GAINS_HASTE_UNTIL_EOT = /^it gains haste until end of turn\.$/i;
 const THEN_DESTROY_ALL_OTHER_CREATURES = /^then destroy all other creatures\.$/i;
+/**
+ * "Each player secretly votes for up to one creature, then those votes are revealed. If no creature got votes, each player draws a card. Otherwise, destroy each creature with the most votes
+ * or tied for most votes." (Vault 11: Voter's Dilemma, CR 701.38a): three sentences, one instruction (`effect.vote-creature-or-draw`).
+ */
+const SECRET_VOTE_UP_TO_ONE_CREATURE =
+  /^each player secretly votes for up to one creature, then those votes are revealed\.$/i;
+const IF_NO_CREATURE_GOT_VOTES_EACH_PLAYER_DRAWS =
+  /^if no creature got votes, each player draws a card\.$/i;
+const OTHERWISE_DESTROY_MOST_VOTED =
+  /^otherwise, destroy each creature with the most votes or tied for most votes\.$/i;
 const COPY_THOSE_CARDS = /^copy those cards\.$/i;
 const CAST_THE_COPIES_IF_ABLE = /^cast the copies if able without paying their mana costs\.$/i;
 /**
@@ -1680,6 +1690,18 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     const said = (span: Span | undefined, re: RegExp) =>
       span !== undefined && re.test(text.slice(span.start, span.end));
     const e = spans[i + 4];
+    // Vault 11: Voter's Dilemma: the vote for up to one creature, the draw if nobody was voted for and the destruction otherwise.
+    if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, SECRET_VOTE_UP_TO_ONE_CREATURE) &&
+      said(b, IF_NO_CREATURE_GOT_VOTES_EACH_PLAYER_DRAWS) &&
+      said(c, OTHERWISE_DESTROY_MOST_VOTED)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+      continue;
+    }
     // The Nipton Lottery: the random choice, the control, the untap, the haste and the destruction of the others.
     if (
       a !== undefined &&

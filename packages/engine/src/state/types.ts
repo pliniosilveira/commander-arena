@@ -2704,6 +2704,8 @@ export type Instruction =
       readonly secret?: true;
       /** `voteFor.other`: a voter's own seat is not among their choices. */
       readonly other?: true;
+      /** `voteFor.upToOne`: a voter may vote for none of the permanents (`NO_VOTE_OPTION`). */
+      readonly upToOne?: true;
       /** `eachPlayerChooses` (CR 101.4): not a vote (CR 701.38c), asked of exactly these players, in this order (the active player first), and nothing is revealed at the end. */
       readonly voters?: readonly SeatId[];
     }

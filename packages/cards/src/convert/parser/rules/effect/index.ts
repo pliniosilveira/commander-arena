@@ -431,6 +431,7 @@ import { VATS_EFFECT_RULES } from './vats';
 import { VELOCI_B_EFFECT_RULES } from './veloci-b';
 import { EFFECT_VENTURE } from './venture';
 import { VOTE_EFFECT_RULES } from './vote';
+import { VOTE_CREATURE_OR_DRAW_EFFECT_RULES } from './vote-creature-or-draw';
 import { VOTE_PERMANENTS_EFFECT_RULES } from './vote-permanents';
 import { VRASKA_EFFECT_RULES } from './vraska';
 import { WHILE_COUNTER_PT_RULES } from './while-counter-pt';
@@ -1984,6 +1985,8 @@ export const EFFECT_RULES = [
   ...SHREDDER_EFFECT_RULES,
   // The Nipton Lottery: "Choose a creature at random. You gain control of that creature ..." starts like the plain choose rules, and is tried first.
   ...RANDOM_TAKEOVER_EFFECT_RULES,
+  // Vault 11: "Each player secretly votes for up to one creature, ..." starts like `effect.secret-vote`, and is tried first.
+  ...VOTE_CREATURE_OR_DRAW_EFFECT_RULES,
   // V.A.T.S.: "Choose any number of target creatures with equal toughness. Destroy the chosen creatures." starts like `effect.choose-any-number-target`, and is tried first.
   ...VATS_EFFECT_RULES,
   ...PRISMARI_G1_EFFECT_RULES,

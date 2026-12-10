@@ -3915,6 +3915,7 @@ function runEffect(
             choices: effect.choices,
             ...(effect.secret === true ? { secret: true as const } : {}),
             ...(effect.other === true ? { other: true as const } : {}),
+            ...(effect.upToOne === true ? { upToOne: true as const } : {}),
           },
         ],
       );

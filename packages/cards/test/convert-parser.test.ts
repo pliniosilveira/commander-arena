@@ -1027,6 +1027,7 @@ describe('unmatched abilities', () => {
       'effect.copies-of-self-attacking-each-other-opponent',
       'effect.sacrifice-those-tokens-at-end-of-combat',
       'effect.random-creature-takeover',
+      'effect.vote-creature-or-draw',
       'effect.choose-equal-toughness-destroy',
       'effect.made-tokens-gain-keywords',
       'effect.end-step-made-tokens',

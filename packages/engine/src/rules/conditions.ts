@@ -905,6 +905,9 @@ export function evaluateCondition(
         ([option, n]) => option === condition.option || mine > n,
       );
     }
+    case 'noObjectVotes':
+      // CR 701.38a (Vault 11: Voter's Dilemma): "if no creature got votes": the vote finished and its tally has no permanent in it (abstentions are in no tally).
+      return ctx.votes !== undefined && Object.keys(ctx.votes).length === 0;
     case 'voteTied': {
       // CR 701.38a: "if the vote is tied": more than one option has the most votes (the options that got fewer are not part of a tie).
       if (ctx.votes === undefined) return false;

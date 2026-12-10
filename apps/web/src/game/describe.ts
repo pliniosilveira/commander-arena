@@ -236,6 +236,8 @@ export function describeEvent(
   const who = (seat: SeatId) => seatName(seat, viewer, seatCount);
   /** What a vote was for (CR 701.38b): the word of the card, a player ("seat:1": "you", "Opponent") or a permanent ("object:o5": its name). */
   const voteChoiceText = (option: string): string => {
+    // `voteFor.upToOne` (Vault 11: Voter's Dilemma): a vote for no creature.
+    if (option === 'noVote') return 'no creature';
     const seatMatch = /^seat:(\d+)$/u.exec(option);
     if (seatMatch !== null) return who(Number(seatMatch[1]));
     const objectMatch = /^object:(o\d+)$/u.exec(option);

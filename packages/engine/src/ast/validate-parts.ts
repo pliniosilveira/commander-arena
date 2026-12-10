@@ -5928,6 +5928,7 @@ export function checkCondition(
       break;
     case 'allChose':
     case 'voteMost':
+    case 'noObjectVotes':
     case 'voteTied':
       // CR 701.38a: the tally of a vote is read in the `conditional` effect after the vote (`checkEffectCondition`), nowhere else.
       issue(
@@ -7838,6 +7839,16 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
           out,
           `${path}.option`,
           `"${c.option}" is not an option of the choice (${scope.choiceOptions.join(', ')})`,
+        );
+      }
+      break;
+    case 'noObjectVotes':
+      // CR 701.38a (Vault 11: Voter's Dilemma): "If no creature got votes": the vote for permanents earlier in the same sequence.
+      if (scope.voteChoices !== 'objects') {
+        issue(
+          out,
+          path,
+          'noObjectVotes needs a vote for permanents before it in the same sequence',
         );
       }
       break;
@@ -13195,6 +13206,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       if (e.secret !== undefined && e.secret !== true) {
         issue(out, `${path}.secret`, 'secret must be true when present');
+      }
+      if (e.upToOne !== undefined && (e.upToOne !== true || choices?.kind !== 'objects')) {
+        issue(out, `${path}.upToOne`, 'upToOne is true, and only for a vote for permanents');
       }
       break;
     }
