@@ -46,7 +46,7 @@ import {
 } from './draw-reveal';
 import { performDredge } from './dredge';
 import { drawCard } from './effect-support';
-import { performStateBasedActionsOnly } from './end-combat-phase';
+import { performStateBasedActionsOnly } from './end-combat-sba';
 import { discardOne } from './madness';
 import { emptyManaPools } from './mana-engine';
 import { miracleOffer, miracleQuestion, noteMiracleReveal, revealMiracleEvents } from './miracle';
