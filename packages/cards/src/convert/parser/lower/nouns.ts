@@ -73,6 +73,8 @@ export const SELECTOR_NEEDS: Readonly<Partial<Record<IrNoun['det'], FeatureRef>>
   attackedPlayers: 'selector:attackedPlayers',
   // CR 603.2c: "each of those opponents" of a damage batch trigger to your opponents (Breeches).
   triggerDamagedPlayers: 'selector:triggerDamagedPlayers',
+  // CR 508.6, 603.2c: "those players" of an attack batch trigger with "one or more players" (Zurzoth).
+  triggerAttackedPlayers: 'selector:triggerAttackedPlayers',
   // CR 120.2a: "each opponent dealt combat damage this game by a creature named ~".
   combatDamagedByNamed: 'selector:combatDamagedByNamed',
   // CR 119.3: "each opponent who lost life this turn"; CR 120.2a: "each opponent who was dealt combat damage by ~ this turn".
@@ -2268,6 +2270,12 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
       if (ctx.owner !== 'ability') return failure(noun, []);
       const blocked = gate(noun, need === undefined ? [] : [need]);
       return blocked ?? ok({ kind: 'attackedPlayers', of: { kind: 'this' } });
+    }
+    case 'triggerAttackedPlayers': {
+      // CR 508.6, 603.2c (Zurzoth): "those players", the players an "attack one or more players" trigger counted; only in the body of such a trigger.
+      if (!ctx.attackedPlayersTrigger) return failure(noun, []);
+      const blocked = gate(noun, need === undefined ? [] : [need]);
+      return blocked ?? ok({ kind: 'triggerAttackedPlayers' });
     }
     case 'triggerDamagedPlayers': {
       // CR 603.2c: the opponents a batch trigger damaged; `validateCard` refuses it in any other ability.

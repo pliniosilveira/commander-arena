@@ -73,6 +73,9 @@ export function playerSubject(
     case 'opponentsAttackingTriggerPlayer':
       // Issue 159 (CR 508.6): "each opponent attacking that player".
       return { text: 'each opponent attacking that player', base: false };
+    case 'triggerAttackedPlayers':
+      // CR 508.6, 603.2c (Zurzoth): the players the creatures of an attack batch trigger attack.
+      return { text: 'those players', base: false };
     case 'triggerDamagedPlayers':
       // CR 603.2c: the opponents a batch of sources damaged.
       return { text: 'each of those opponents', base: false };

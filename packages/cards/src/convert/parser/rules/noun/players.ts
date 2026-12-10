@@ -109,6 +109,56 @@ export const NOUN_YOU_AND_PLAYER = defineRule<IrNoun>({
   },
 });
 
+/**
+ * `noun.you-and-those-players`: "you and those players each" (Zurzoth, Chaos Rider; CR 508.6, 603.2c, 101.4): you and the players the creatures of an "attack one or more players"
+ * trigger attack, each doing what the verb says in the order of CR 101.4. The engine's `triggerAttackedPlayers`, which the lowering reads only in the body of such a trigger. Not read:
+ * a single player ("that player"), another group of players, a missing "each".
+ */
+export const NOUN_YOU_AND_THOSE_PLAYERS = defineRule<IrNoun>({
+  id: 'noun.you-and-those-players',
+  family: 'noun',
+  leading: ['you'],
+  cites: [
+    'CR 508.6 (Declare Attackers Step)',
+    'CR 603.2c (Handling Triggered Abilities)',
+    'CR 101.4 (Handling Simultaneous Decisions)',
+  ],
+  examples: ['you and those players each'],
+  rejects: [
+    'you and those players',
+    'you and those opponents each',
+    'you and that player each',
+    'you and those player each',
+    'those players and you each',
+    'you and those players each other',
+    'you and these players each',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(pattern(new RegExp(`you and those players each${END}`, 'iu')))(ctx, pos);
+    if (!r.ok) return r;
+    const those = { start: pos + 8, end: pos + 19 };
+    const noun: IrNoun = {
+      ...bare('players', r.value.value[0] ?? '', {
+        members: [
+          {
+            ...bare('you', 'you'),
+            span: { start: pos, end: pos + 3 },
+            rule: 'noun.you-and-those-players',
+          },
+          {
+            ...bare('triggerAttackedPlayers', 'those players'),
+            span: those,
+            rule: 'noun.you-and-those-players',
+          },
+        ],
+      }),
+      span: r.value.span,
+      rule: 'noun.you-and-those-players',
+    };
+    return { ok: true, value: noun, pos: r.pos };
+  },
+});
+
 function phrase(id: string, re: RegExp, make: (raw: string) => Bare): Parser<IrNoun> {
   return node<string, IrNoun>(
     id,
@@ -426,6 +476,7 @@ export const NOUN_EACH_OF_YOUR_OPPONENTS = defineRule<IrNoun>({
 
 export const PLAYER_NOUN_RULES = [
   NOUN_YOU_AND_PLAYER,
+  NOUN_YOU_AND_THOSE_PLAYERS,
   NOUN_EACH_OTHER_PLAYER,
   NOUN_EACH_OF_YOUR_OPPONENTS,
   NOUN_EACH_PLAYER_OTHER_THAN_ITS_CONTROLLER,

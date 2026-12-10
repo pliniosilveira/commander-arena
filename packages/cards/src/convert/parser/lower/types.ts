@@ -336,6 +336,8 @@ export interface LowerContext {
    * "those creatures" are every creature of the declaration (the engine's `triggerAttackers`).
    */
   attackBatchThose: boolean;
+  /** True in the body of "Whenever one or more Devils you control attack one or more players" (Zurzoth, CR 508.6, 603.2c): "those players" are the players the counted creatures attack. */
+  attackedPlayersTrigger: boolean;
   /** True in the body of "Whenever this creature attacks" (issue 144, CR 508.4): the source is the attacker, so a token "tapped and attacking" attacks whom it attacks (`enterAttacking`). */
   selfAttackTrigger: boolean;
   /** True in the body of "Whenever ~ blocks a creature" (Brimaz, CR 509.3b): a token "that's blocking that creature" blocks the creature blocked (`enterBlocking`, `triggerSources`). */
@@ -770,6 +772,7 @@ export function newContext(
     entersTrigger: false,
     tapsTrigger: false,
     attackBatchThose: false,
+    attackedPlayersTrigger: false,
     selfAttackTrigger: false,
     blocksCreatureTrigger: false,
     youAttackBatchTrigger: false,

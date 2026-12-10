@@ -1985,6 +1985,7 @@ describe('unmatched abilities', () => {
       'noun.permanent-or-opponent',
       'noun.each-permanent-of-player',
       'noun.you-and-player',
+      'noun.you-and-those-players',
       'noun.each-other-player',
       'noun.each-of-your-opponents',
       'noun.each-player-other-than-its-controller',

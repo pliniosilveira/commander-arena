@@ -144,6 +144,8 @@ const PLAYER_DETS: ReadonlySet<IrNoun['det']> = new Set([
   'attackedPlayers',
   // "each of those opponents" of a damage batch trigger: several players, as above.
   'triggerDamagedPlayers',
+  // "those players" of an attack batch trigger (Zurzoth): several players, as above.
+  'triggerAttackedPlayers',
   // "each opponent dealt combat damage this game by a creature named ~": several players, as above.
   'combatDamagedByNamed',
   // "each opponent who lost life this turn", "each opponent who was dealt combat damage by ~ this turn": several players, as above.

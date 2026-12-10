@@ -93,6 +93,7 @@ import {
   issue,
   loyaltyOffPlaneswalkerIssues,
   readsCombatOrSource,
+  readsCombatOrSourceBesidesBaseValues,
   readsCombatOrSourceBesidesCommander,
   readsKeywords,
   type Scope,
@@ -1619,7 +1620,16 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
   if (at !== undefined) {
     if (t?.kind !== 'attacks') {
       issue(out, `${path}.at`, 'at (whom it attacks) belongs to an attacks trigger');
-    } else if (!isOneOf(at, ['you', 'youOrPlaneswalkers', 'defendingYou', 'opponent', 'player'])) {
+    } else if (
+      !isOneOf(at, [
+        'you',
+        'youOrPlaneswalkers',
+        'defendingYou',
+        'opponent',
+        'opponentOrPlaneswalkers',
+        'player',
+      ])
+    ) {
       issue(out, `${path}.at`, `unknown attack target ${JSON.stringify(at)}`);
     }
   }
@@ -2076,7 +2086,8 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
             f.zone !== undefined ||
             f.owner !== undefined ||
             f.stackKind !== undefined ||
-            readsCombatOrSource(f),
+            // CR 208.4b (Bess, Soul Nourisher): the base power and toughness of a permanent that entered are derived as it enters, so they may be read.
+            readsCombatOrSourceBesidesBaseValues(f),
         )
       ) {
         issue(
@@ -3171,6 +3182,9 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         // CR 701.38a (Erestor of the Council): the ability reads who voted for what in the vote that finished.
         ...(a.trigger.kind === 'votingFinished' ? { voteTrigger: true } : {}),
         ...(a.trigger.kind === 'attackBatch' ? { triggerAttackerCount: true } : {}),
+        ...(a.trigger.kind === 'attackBatch' && a.trigger.attackedPlayers === true
+          ? { triggerAttackedPlayers: true }
+          : {}),
         // CR 509.1h (She-Hulk, Wallbreaker): "each creature blocking it" counts the blockers of the attacker the trigger is about.
         ...(a.trigger.kind === 'becomesBlocked' || a.trigger.kind === 'becomesBlockedBy'
           ? { blockedTriggerSubject: true }

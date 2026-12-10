@@ -151,6 +151,8 @@ export function readsTriggerAttacked(ability: Ability): boolean {
       JSON.stringify([ability.effect, ability.modes ?? [], ability.interveningIf ?? null]).includes(
         '"triggerAttackedPlayer"',
       ) ||
+      // CR 508.6, 603.2c (Zurzoth): "those players", the players the counted creatures attack.
+      JSON.stringify([ability.effect, ability.modes ?? []]).includes('"triggerAttackedPlayers"') ||
       // CR 508.6 (Echoing Assault): a target filter "attacking that player" reads the player the declaration attacked, as the targets are chosen and again as the ability resolves.
       JSON.stringify([ability.effect, ability.modes ?? [], ability.targets ?? []]).includes(
         '"triggerAttacked"',

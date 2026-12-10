@@ -749,6 +749,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
       `When ~ enters, choose an opponent. If that player has more cards in hand than you, draw cards ${e}.`,
   ),
   'noun.you-and-player': spell((e) => `${cap(e)} draw a card.`),
+  // Zurzoth, Chaos Rider: the players of an "attack one or more players" trigger.
+  'noun.you-and-those-players': permanent(
+    (e) => `Whenever one or more Devils you control attack one or more players, ${e} draw a card.`,
+  ),
   'noun.each-other-player': spell((e) => `${cap(e)} draws a card.`),
   'noun.each-of-your-opponents': spell((e) => `${cap(e)} draws a card.`),
   'noun.defending-player': spell((e) => `${cap(e)} draws a card.`),
