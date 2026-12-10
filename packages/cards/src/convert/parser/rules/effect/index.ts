@@ -110,6 +110,7 @@ import { COUNTER_EXILE_CAST_WHILE_EXILED_EFFECT_RULES } from './counter-exile-ca
 import { COUNTER_GROUP_A_EFFECT_RULES } from './counter-group-a';
 import { COUNTER_INTELLIGENCE_G2_EFFECT_RULES } from './counter-intelligence-g2';
 import { COUNTER_INTELLIGENCE_G3_EFFECT_RULES } from './counter-intelligence-g3';
+import { COUNTER_KINDS_EFFECT_RULES } from './counter-kinds';
 import { COUNTER_TRIGGER_EFFECT_RULES } from './counter-trigger';
 import { COUNTER_RULES } from './counters';
 import { COUNTERS_END_STEP_EFFECT_RULES } from './counters-end-step';
@@ -2262,6 +2263,8 @@ export const EFFECT_RULES = [
   ...HASHATON_GROUP_4_EFFECT_RULES,
   ...BOLSTER_EFFECT_RULES,
   ...ASSIMILATE_EFFECT_RULES,
+  // Issue 171 (Bedecked Brokers, group 1): "for each kind of counter ...".
+  ...COUNTER_KINDS_EFFECT_RULES,
   ...SAME_COUNTERS_EFFECT_RULES,
   // Issue 160 (D-627): "Populate".
   ...POPULATE_EFFECT_RULES,

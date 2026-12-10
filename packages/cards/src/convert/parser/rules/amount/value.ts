@@ -37,7 +37,11 @@ import { possessedNoun } from '../noun/controller';
 import { BOUNDARY, permanentPhrase } from '../noun/phrases';
 import { defineRule, spanned } from '../registry';
 import { AMASSED_ARMY_POWER, EXCESS_DAMAGE_OF_TRIGGER } from './amassed';
-import { CARD_TYPES_AMONG_THOSE_VALUE, CARD_TYPES_AMONG_VALUE } from './card-types';
+import {
+  CARD_TYPES_AMONG_THOSE_VALUE,
+  CARD_TYPES_AMONG_VALUE,
+  COUNTER_KINDS_AMONG_VALUE,
+} from './card-types';
 import { countAmount, counted } from './count';
 import { DESTROYED_VALUE_AMOUNT } from './death-toll-d';
 import { ENERGY_YOU_HAVE } from './energy-paid';
@@ -771,6 +775,8 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     // CR 205.2a: "the number of card types among cards in your graveyard" (before the count of objects, which reads no "card types").
     CARD_TYPES_AMONG_VALUE,
     CARD_TYPES_AMONG_THOSE_VALUE,
+    // CR 122.1: "the number of different kinds of counters among permanents you control", before the count of objects.
+    COUNTER_KINDS_AMONG_VALUE,
     // CR 700.8: "the number of creatures in your party", before the count of objects, which reads no "in your party".
     PARTY_SIZE_VALUE,
     // CR 702.33c (Marshal's Anthem): "the number of times ~ was kicked".

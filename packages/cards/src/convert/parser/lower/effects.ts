@@ -106,6 +106,7 @@ import { COUNTER_EXILE_CAST_WHILE_EXILED_LOWERINGS } from './counter-exile-cast-
 import { COUNTER_GROUP_A_LOWERINGS } from './counter-group-a';
 import { COUNTER_INTELLIGENCE_G2_LOWERINGS } from './counter-intelligence-g2';
 import { COUNTER_INTELLIGENCE_G3_LOWERINGS } from './counter-intelligence-g3';
+import { COUNTER_KINDS_LOWERINGS } from './counter-kinds';
 import { DACK_LOWERINGS } from './dack';
 import { DAMAGE_BATCH_LOWERINGS } from './damage-batch';
 import { DAMAGE_UNPREVENTABLE_LOWERINGS } from './damage-unpreventable';
@@ -4375,6 +4376,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...BOLSTER_LOWERINGS,
   ...SHARE_KEYWORDS_LOWERINGS,
   ...ASSIMILATE_LOWERINGS,
+  ...COUNTER_KINDS_LOWERINGS,
   ...SAME_COUNTERS_LOWERINGS,
   ...TROYAN_G4_LOWERINGS,
   ...TRICKY_TERRAIN_MISC_LOWERINGS,

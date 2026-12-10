@@ -161,6 +161,8 @@ export interface Scope {
   readonly sacrificedCost?: boolean;
   /** True in the count of an `addCounters` with `perObject`: `eachObject` names the object the counters go on (Canopy Gargantuan). */
   readonly eachObject?: boolean;
+  /** True in the body of a `forEachCounterKind`: `counterKind` of an `addCounters` and the amount `eachKindCount` name the kind the body is done for. */
+  readonly eachKind?: boolean;
   /** True in the effect of an activated ability whose cost taps permanents (`tappedAsCostPower`, CR 702.184a). */
   readonly tappedCost?: boolean;
   /** True in the effect of an activated ability whose cost removes all the counters of a kind from its source (`countersRemovedAsCost`, CR 602.2b). */
@@ -3411,6 +3413,39 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
             'creatureTypesAmong cannot read the combat, the source power, power or toughness',
           );
         }
+      }
+      break;
+    case 'counterKindsAmong':
+      // CR 122.1 (Perrie, the Pulverizer): the distinct kinds of counter among the battlefield permanents a filter matches; no combat, source power, power or toughness is read.
+      if (a.filter === undefined || a.filter === null) {
+        issue(out, `${path}.filter`, 'counterKindsAmong needs a filter');
+      } else {
+        checkFilter(a.filter, `${path}.filter`, out);
+        if (filterSome(a.filter, (f) => f.zone !== undefined && f.zone !== 'battlefield')) {
+          issue(
+            out,
+            `${path}.filter.zone`,
+            'counterKindsAmong counts the kinds of counter of permanents on the battlefield',
+          );
+        }
+        if (
+          filterSome(
+            a.filter,
+            (f) => readsCombatOrSource(f) || f.power !== undefined || f.toughness !== undefined,
+          )
+        ) {
+          issue(
+            out,
+            `${path}.filter`,
+            'counterKindsAmong cannot read the combat, the source power, power or toughness',
+          );
+        }
+      }
+      break;
+    case 'eachKindCount':
+      // CR 122.1 (Denry Klin): the number of counters of the kind a `forEachCounterKind` is going through, read only in its body.
+      if (scope.eachKind !== true) {
+        issue(out, path, "'eachKindCount' is only read in the body of a forEachCounterKind");
       }
       break;
     case 'greatestSharedCreatureType':
@@ -9525,6 +9560,37 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       checkEffect(e.effect, `${path}.effect`, scope, out);
       break;
+    case 'forEachCounterKind': {
+      // CR 122.1, 608.2c: the kinds of counter of the source, one at a time; the body names the kind with `counterKind` `iterated` and `eachKindCount`.
+      const from = e.from as
+        | { kind?: string; filter?: ObjectFilter; objects?: ObjectSelector; id?: string }
+        | undefined;
+      if (from?.kind === 'among') {
+        if (from.filter === undefined || from.filter === null) {
+          issue(out, `${path}.from.filter`, 'among needs a filter');
+        } else {
+          checkFilter(from.filter, `${path}.from.filter`, out);
+          if (filterSome(from.filter, (f) => f.zone !== undefined && f.zone !== 'battlefield')) {
+            issue(out, `${path}.from.filter.zone`, 'among reads the permanents on the battlefield');
+          }
+        }
+      } else if (from?.kind === 'on') {
+        checkObjectSelector(from.objects as ObjectSelector, `${path}.from.objects`, scope, out);
+      } else if (from?.kind === 'onTarget') {
+        const slot = scope.targets.get(String(from.id));
+        if (slot !== 'playerOrObject' && slot !== 'object' && slot !== 'anyTarget') {
+          issue(
+            out,
+            `${path}.from.id`,
+            'onTarget names a target slot of a permanent, or of a permanent or a player',
+          );
+        }
+      } else {
+        issue(out, `${path}.from`, "from is 'among', 'on' or 'onTarget'");
+      }
+      checkEffect(e.effect, `${path}.effect`, { ...scope, eachKind: true }, out);
+      break;
+    }
     case 'forEachCreatedToken':
       // CR 608.2c, 400.7j: the objects an effect before it made or moved, one at a time; `moved` inside names that one.
       checkRef({ kind: 'moved' }, 'object', `${path}`, scope, out);
@@ -12563,6 +12629,19 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         }
       } else if (e.counterOfTrigger !== undefined) {
         issue(out, `${path}.counterOfTrigger`, 'counterOfTrigger is true when present');
+      } else if (e.counterKind !== undefined) {
+        // CR 122.1 (Exotic Pets): the kind is the one a `forEachCounterKind` around the effect is going through; the card leaves `counter` empty.
+        if (kindOf(e.counterKind) !== 'iterated') {
+          issue(out, `${path}.counterKind`, "counterKind is { kind: 'iterated' }");
+        }
+        if (scope.eachKind !== true) {
+          issue(
+            out,
+            `${path}.counterKind`,
+            'counterKind is read only in the body of a forEachCounterKind',
+          );
+        }
+        if (e.counter !== '') issue(out, `${path}.counter`, 'counterKind leaves counter empty');
       } else if (typeof e.counter !== 'string' || e.counter === '') {
         issue(out, `${path}.counter`, 'counter name must be non-empty');
       }

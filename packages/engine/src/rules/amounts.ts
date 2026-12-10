@@ -15,6 +15,7 @@ import { getSeat, objectsInZone, opponentsOf, seatsInOrder } from '../state/ops'
 import type { ChosenTarget, GameState, ThisWayCounts } from '../state/types';
 import { commanderIdentity } from './commander-identity';
 import { controllerOf } from './control';
+import { counterKindsAmongOf } from './counter-kinds';
 import { countersOfKind } from './counters-of-kind';
 import { derive } from './derive';
 import { commandersCastCount, commandersManaValue } from './derive-count';
@@ -82,6 +83,7 @@ type StateAmount = Extract<
       | 'differentNamesAmong'
       | 'differentPowersAmong'
       | 'creatureTypesAmong'
+      | 'counterKindsAmong'
       | 'greatestSharedCreatureType'
       | 'colorsAmong';
   }
@@ -156,6 +158,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'differentNamesAmong' ||
     amount.kind === 'differentPowersAmong' ||
     amount.kind === 'creatureTypesAmong' ||
+    amount.kind === 'counterKindsAmong' ||
     amount.kind === 'greatestSharedCreatureType' ||
     amount.kind === 'colorsAmong'
   );
@@ -643,6 +646,8 @@ export function amountOf(
   }
   // D-151: written into a delayed trigger as it is created; a card that still has it is read as nothing.
   if (amount.kind === 'exiledStillThere') return 0;
+  // `eachKindCount` is written into the body of a `forEachCounterKind` as it runs (rules/counter-kinds.ts); one left is nothing.
+  if (amount.kind === 'eachKindCount') return 0;
   // D-131: what the game says now (toughness, counters, greatest or total of a stat, devotion, ...).
   if (isStateAmount(amount)) return stateAmountOf(state, amount, ctx, targets);
   // D-151: "the difference": the limit less the mana value of the card, nothing when there is no card.
@@ -741,6 +746,8 @@ export function stateAmountOf(
       return differentPowersAmongOf(state, amount.filter, ctx);
     case 'creatureTypesAmong':
       return creatureTypesAmongOf(state, amount.filter, ctx);
+    case 'counterKindsAmong':
+      return counterKindsAmongOf(state, amount.filter, ctx);
     case 'greatestSharedCreatureType':
       return greatestSharedCreatureTypeOf(state, amount.filter, ctx);
     case 'colorsAmong':
