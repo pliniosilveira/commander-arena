@@ -377,6 +377,7 @@ describe('the dimensions', () => {
       'opponentsSkipExtraTurns',
       // CR 614.10 (Gerrard's Hourglass Pendant): "If a player would begin an extra turn, that player skips that turn instead."
       'playersSkipExtraTurns',
+      'skipsDrawStep',
       'drawLimit',
       'combatCreatureLimit',
       'damageCantBePrevented',

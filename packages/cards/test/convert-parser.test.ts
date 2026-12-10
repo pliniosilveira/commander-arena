@@ -2422,6 +2422,7 @@ describe('unmatched abilities', () => {
       'static.opponents-cant-gain-life',
       'static.opponents-skip-extra-turns',
       'static.players-skip-extra-turns',
+      'static.skip-your-draw-step',
       'static.opponent-search-top-only',
       'static.players-cant-gain-life',
       'static.damage-cant-be-prevented',

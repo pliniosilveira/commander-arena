@@ -2982,6 +2982,8 @@ export type IrStaticEffect =
   | { readonly kind: 'opponentsSkipExtraTurns' }
   /** "If a player would begin an extra turn, that player skips that turn instead." (Gerrard's Hourglass Pendant, CR 614.10, 500.7). The subject is `you`, the controller of the permanent. */
   | { readonly kind: 'playersSkipExtraTurns' }
+  /** "Skip your draw step." (Wild Wasteland, CR 614.10, 504.1). The subject is `you`, the controller of the permanent. */
+  | { readonly kind: 'skipsDrawStep' }
   /**
    * "You have protection from the chosen card type." (Hashaton deck group 6, D-377, CR 702.16a, 702.16b, 702.16e): the controller of the permanent has
    * protection from the card type it chose as it entered. The subject is `you`; the statement's `also` gives the same to "creatures you control".

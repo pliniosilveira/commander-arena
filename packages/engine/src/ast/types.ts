@@ -12670,6 +12670,12 @@ export type StaticEffect =
    */
   | { readonly kind: 'playersSkipExtraTurns' }
   /**
+   * "Skip your draw step." (CR 614.10, 504.1; Wild Wasteland): while the permanent has the ability, its controller skips the draw step of their turns: the step does not begin (no
+   * `stepBegan` event, nothing triggers at its beginning, no one gets priority, no card is drawn), and the turn goes on with the step after it (CR 614.10a). A step that has begun can no
+   * longer be skipped (CR 614.10). Read from the abilities of the permanents on the battlefield after the layers (`rules/skip-turns.ts`); a permanent that lost its abilities skips nothing.
+   */
+  | { readonly kind: 'skipsDrawStep' }
+  /**
    * "Each opponent can't draw more than one card each turn." (CR 121.2b, 604.1; Narset, Parter of Veils): while the permanent has the ability, no player `who` names (the opponents of its
    * controller, or every player) draws more than `max` cards in a turn. It applies to individual card draws, so an instruction to draw several cards draws up to the limit and the
    * draws past it do not happen (no card moves, no `cardDrawn` event, no loss for an empty library). The draws counted are those the player made this turn, including the ones made before the

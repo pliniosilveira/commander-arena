@@ -2372,6 +2372,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'opponentsSkipExtraTurns',
     // CR 614.10, 500.7 (Gerrard's Hourglass Pendant): "If a player would begin an extra turn, that player skips that turn instead."
     'playersSkipExtraTurns',
+    // CR 614.10, 504.1 (Wild Wasteland): "Skip your draw step."
+    'skipsDrawStep',
     // Planeswalker Party deck (CR 121.2b): "Each opponent can't draw more than one card each turn."
     'drawLimit',
     // Silent Arbiter (CR 508.1c, 509.1b): "No more than one creature can attack each combat."
@@ -4180,6 +4182,8 @@ export const STATIC_KINDS = [
   'opponentsSkipExtraTurns',
   /** "If a player would begin an extra turn, that player skips that turn instead" (CR 614.10, 500.7): the engine's `playersSkipExtraTurns`. */
   'playersSkipExtraTurns',
+  /** "Skip your draw step" (CR 614.10, 504.1): the engine's `skipsDrawStep`. */
+  'skipsDrawStep',
   /** "Each opponent can't draw more than one card each turn" (CR 121.2b): the engine's `drawLimit`. */
   'drawLimit',
   /** "No more than one creature can attack (or block) each combat" (CR 508.1c, 509.1b): the engine's `combatCreatureLimit`. */

@@ -34,3 +34,16 @@ export function extraTurnIsSkipped(state: GameState, seat: SeatId): boolean {
   }
   return false;
 }
+
+/**
+ * CR 614.10, 504.1 (Wild Wasteland): whether the draw step of `seat`, the active player, is skipped, because a permanent they control has `skipsDrawStep`. Asked as the step is about to
+ * begin (a step that has begun can no longer be skipped). Read from the abilities the permanents have after the layers.
+ */
+export function drawStepIsSkipped(state: GameState, seat: SeatId): boolean {
+  for (const id of state.battlefield) {
+    const obj = state.objects[id];
+    if (obj === undefined || controllerOf(state, obj) !== seat) continue;
+    if (hasStatic(state, obj, 'skipsDrawStep')) return true;
+  }
+  return false;
+}

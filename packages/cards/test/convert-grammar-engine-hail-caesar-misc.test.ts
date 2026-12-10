@@ -82,3 +82,38 @@ describe('Charisma Bobblehead: "Create X 1/1 white Soldier creature tokens, wher
     expect(() => g.act(0).activate(`${bobble.name}[0]`, { ability: 1, pay: true })).toThrow();
   });
 });
+
+describe('Wild Wasteland: "Skip your draw step." (CR 614.10, 504.1)', () => {
+  const wasteland = real('Wild Wasteland');
+
+  const board = (active: 0 | 1) =>
+    scenario()
+      .define(wasteland)
+      .seat(0)
+      .battlefield(wasteland.name)
+      .library('Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest')
+      .seat(1)
+      .library('Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains')
+      .at('upkeep', { active, turn: 3 })
+      .build();
+
+  test('the card is valid', () => {
+    expect(validateCard(wasteland)).toEqual([]);
+  });
+
+  test('its controller draws no card in their turn, and the turn goes on to the main phase', () => {
+    const g = board(0);
+    g.advanceTo('precombatMain');
+    g.expect.step('precombatMain', { active: 0 });
+    g.expect.handSize(0, 0);
+    g.expect.noEvent({ kind: 'stepBegan', step: 'draw' });
+    g.expect.invariants();
+  });
+
+  test('an opponent still draws in their own draw step (the skip is of the controller only)', () => {
+    const g = board(1);
+    g.advanceTo('precombatMain');
+    g.expect.handSize(1, 1);
+    g.expect.invariants();
+  });
+});
