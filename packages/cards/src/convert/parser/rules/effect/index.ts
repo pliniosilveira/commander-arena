@@ -37,6 +37,7 @@ import { AHOY_G8_EFFECT_RULES } from './ahoy-g8';
 import { AHOY_G10_EFFECT_RULES } from './ahoy-g10';
 import { ALL_CREATURE_TYPES_RULES } from './all-creature-types';
 import { ANGEL_EFFECT_RULES, UNTIL_SOURCE_LEAVES } from './angels';
+import { ANIMATE_FOR_GOOD_EFFECT_RULES } from './animate-for-good';
 import { ANIMATE_LAND_EFFECT_RULES } from './animate-land';
 import { ANIMATE_LANDS_EFFECT_RULES } from './animate-lands';
 import { ANOTHER_TOKEN_PER_PLAYER_EFFECT_RULES } from './another-token-per-player';
@@ -2261,6 +2262,7 @@ export const EFFECT_RULES = [
   ...GRAVECAST_EFFECT_RULES,
   ...GRAVEYARD_CAST_EFFECT_RULES,
   ...CANT_GAIN_LIFE_EFFECT_RULES,
+  ...ANIMATE_FOR_GOOD_EFFECT_RULES,
   ...SEARCH_INSTEAD_EFFECT_RULES,
   // First Flight deck: "for each opponent, you may cast up to one target instant or sorcery card from that player's graveyard without paying its mana cost".
   ...PRIMORDIAL_EFFECT_RULES,

@@ -18,12 +18,15 @@ const real = (name: string) => {
 const LIB = Array.from({ length: 14 }, () => 'Forest');
 
 describe('the real cards, whole', () => {
-  test.each(["Atarka's Command", "Nissa's Pilgrimage"])('%s is supported', (name) => {
-    const imported = real(name);
-    expect(imported.support.unparsed).toEqual([]);
-    expect(imported.support.reasons).toEqual([]);
-    expect(imported.support.status).toBe('supported');
-  });
+  test.each(["Atarka's Command", "Nissa's Pilgrimage", 'Druid Class'])(
+    '%s is supported',
+    (name) => {
+      const imported = real(name);
+      expect(imported.support.unparsed).toEqual([]);
+      expect(imported.support.reasons).toEqual([]);
+      expect(imported.support.status).toBe('supported');
+    },
+  );
 });
 
 describe("Atarka's Command: opponents can't gain life this turn, 3 damage to each opponent", () => {
@@ -116,5 +119,52 @@ describe("Nissa's Pilgrimage: two basic Forests, three with spell mastery", () =
     g.act(0).chooseCards('Forest[1]', 'Forest[2]', 'Forest[3]');
     expect(forestsIn(g, 'hand')).toBe(2);
     expect(forestsIn(g, 'battlefield')).toBe(4);
+  });
+});
+
+describe('Druid Class: level 3 makes a land a creature with haste whose size follows the number of lands', () => {
+  const DRUID = real('Druid Class').definition;
+
+  const build = () =>
+    scenario()
+      .seat(0)
+      .library(...LIB)
+      .define(DRUID)
+      .battlefield(
+        DRUID.name,
+        'Forest',
+        'Forest',
+        'Forest',
+        'Forest',
+        'Forest',
+        'Forest',
+        'Forest',
+        'Forest',
+      )
+      .seat(1)
+      .library(...LIB)
+      .at('precombatMain')
+      .build();
+
+  const level = (g: ReturnType<typeof build>, ability: number) => {
+    g.act(0).activate(DRUID.name, { ability, pay: true });
+    g.passAll();
+  };
+
+  test('the land is a creature land with haste and as large as the lands you control, and stays so', () => {
+    const g = build();
+    level(g, 1);
+    level(g, 3);
+    g.act(0).chooseTargets({ name: 'Forest', zone: 'battlefield', nth: 1 });
+    g.passAll();
+    const lands = g.view(0).battlefield.filter((o) => o.types.includes('land'));
+    const animated = lands.find((o) => o.types.includes('creature'));
+    expect(animated).toBeDefined();
+    expect(animated?.types).toContain('land');
+    expect(animated?.keywords).toContain('haste');
+    expect(animated?.power).toBe(8);
+    expect(animated?.toughness).toBe(8);
+    // Only that land: the others are plain lands.
+    expect(lands.filter((o) => o.types.includes('creature'))).toHaveLength(1);
   });
 });
