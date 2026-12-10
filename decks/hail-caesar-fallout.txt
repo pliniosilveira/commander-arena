@@ -89,3 +89,4 @@ Mainboard
 1x Yes Man, Personal Securitron
 4x Swamp
 5x Mountain
+5x Plains
