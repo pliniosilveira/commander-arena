@@ -161,7 +161,10 @@ export function lowerKorvoldStatic(
   if (statement.condition !== undefined) {
     condition = lowerCondition(statement.condition, true, ctx);
     if (!condition.ok) return condition;
-  } else if (entersTapped && (what.value.controller !== 'opponent' || subject.other)) {
+  } else if (
+    entersTapped &&
+    ((what.value.controller !== 'opponent' && what.value.controller !== undefined) || subject.other)
+  ) {
     return staticFailure(ability);
   }
   const conditional = condition?.ok === true ? { condition: condition.value } : {};

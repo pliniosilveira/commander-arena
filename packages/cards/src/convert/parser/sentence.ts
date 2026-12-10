@@ -643,6 +643,20 @@ const BLOCKS_THIS_TURN_LEAD: Parser<NonNullable<IrSentence['delayed']>> = map(
   }),
 );
 
+/** "Whenever a creature you control attacks this turn, " (Indulge, CR 603.7, 508.1): the creature that attacks is the subject (`triggerSubject`) of what the sentence does. */
+const ATTACKS_THIS_TURN_LEAD: Parser<NonNullable<IrSentence['delayed']>> = map(
+  sequence(
+    literal('whenever '),
+    triggerSubject('sentence.delayed-attacks'),
+    literal(' attacks this turn, '),
+  ),
+  ([, subject]) => ({
+    step: 'creatureAttacks' as const,
+    whose: 'you' as const,
+    spell: subject,
+  }),
+);
+
 /** "Until end of turn, whenever a nontoken creature you control dies, " (Infested Thrinax): the permanent that dies is the subject (`triggerSubject`) of what the sentence does. */
 const DIES_UNTIL_END_OF_TURN_LEAD: Parser<NonNullable<IrSentence['delayed']>> = map(
   sequence(
@@ -761,6 +775,8 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
     ENTERS_THIS_TURN_LEAD,
     // Noxious Assault (CR 603.7, 509.1g): "Whenever a creature blocks this turn, ": the creatures declared as blockers, for the rest of the turn; the blocker is the subject of what the sentence does.
     BLOCKS_THIS_TURN_LEAD,
+    // Indulge (CR 603.7, 508.1): "Whenever a creature you control attacks this turn, ": the creatures declared as attackers, for the rest of the turn.
+    ATTACKS_THIS_TURN_LEAD,
     // D-336 (CR 603.7, 603.7a): "When you next cast an instant or sorcery spell this turn, ": the next spell of that kind its controller casts.
     NEXT_CAST_LEAD,
     EACH_CAST_LEAD,

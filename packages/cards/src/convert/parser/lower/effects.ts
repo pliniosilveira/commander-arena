@@ -3537,7 +3537,7 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
   // Issue 144 (CR 508.4, 110.5b): "create a 1/1 red Goblin creature token that's tapped and attacking": the token enters tapped, then the engine's `enterAttacking` puts it in the combat
   // against whom the source attacks, never declared as an attacker. Only where the source is the attacker ("Whenever this creature attacks"): anywhere else the controller chooses whom
   // it attacks (CR 508.4), which the engine does not ask.
-  if (token.tappedAndAttacking === true && ctx.selfAttackTrigger) {
+  if (token.tappedAndAttacking === true && (ctx.selfAttackTrigger || ctx.delayedAttackTrigger)) {
     const blockedAttack = missingFeatures(['effect:enterAttacking', 'token:tapped']);
     if (blockedAttack.length > 0) {
       return { ok: false, needs: blockedAttack, at: token.span, rule: token.rule };

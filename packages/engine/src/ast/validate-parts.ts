@@ -3086,6 +3086,7 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'opponentCount':
     case 'opponentsAttackedThisCombat':
     case 'creaturesAttackedThisTurn':
+    case 'creaturesDealtCombatDamageThisTurn':
     case 'opponentsAttackedThisTurn':
     case 'energyPaidOrLostThisTurn':
     case 'lifeGainedThisTurn':
@@ -3840,6 +3841,7 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
     case 'opponentsPoisonCounters':
     case 'opponentsAttackedThisCombat':
     case 'creaturesAttackedThisTurn':
+    case 'creaturesDealtCombatDamageThisTurn':
     case 'opponentsAttackedThisTurn':
     case 'energyPaidOrLostThisTurn':
       break;
@@ -9708,21 +9710,28 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       );
       break;
     }
+    case 'delayedAttacksTurn':
     case 'delayedBlocksTurn': {
-      // CR 603.7c, 509.1g (Noxious Assault): the blockers are named by a filter of the battlefield, relative to the controller; what the ability does may name the creature that
+      // CR 603.7c, 509.1g, 508.1 (Noxious Assault, Indulge): the blockers or attackers are named by a filter of the battlefield, relative to the controller; what the ability does may name the creature that
       // blocked (`triggerSubject`) and no target.
       checkFilter(e.filter, `${path}.filter`, out);
       if (e.filter?.zone !== undefined) {
         issue(
           out,
           `${path}.filter`,
-          'the creatures that block are read as they are on the battlefield: no zone',
+          'the creatures that block or attack are read as they are on the battlefield: no zone',
         );
       }
       checkEffect(
         e.effect,
         `${path}.effect`,
-        { ...scope, targets: new Map(), triggerSubject: 'permanent' },
+        {
+          ...scope,
+          targets: new Map(),
+          triggerSubject: 'permanent',
+          // Indulge: a token created tapped and attacking enters the combat the attacker is in (CR 508.4).
+          ...(e.kind === 'delayedAttacksTurn' ? { attackTrigger: true } : {}),
+        },
         out,
       );
       break;
