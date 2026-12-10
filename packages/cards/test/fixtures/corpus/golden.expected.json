@@ -1,5 +1,5 @@
 {
-  "parserVersion": 282,
+  "parserVersion": 283,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -245,7 +245,7 @@
           "text": "−7: Create ~'s Notebook, a legendary colorless Book artifact token with \"Spells you cast cost {2} less to cast\" and \"{T}: Draw a card.\"",
           "reason": "unrecognised",
           "slot": "token",
-          "closestRule": "effect.create-three-tokens"
+          "closestRule": "effect.create-token"
         }
       ],
       "reasons": [
@@ -2096,6 +2096,14 @@
       "reasons": [],
       "ast": "f95ba1bf"
     },
+    "16b8eab0-ccbd-4dbf-9998-82a4d85d0f77": {
+      "name": "Yes Man, Personal Securitron",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "54f2c4a3"
+    },
     "16c39265-72d9-4c86-a961-8dd38ff9adcd": {
       "name": "Consign to Memory",
       "group": "acceptance",
@@ -2471,6 +2479,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "bc460d79"
+    },
+    "1b1bbad2-13b3-4716-85ef-3956268e23ad": {
+      "name": "ED-E, Lonesome Eyebot",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "dc0d5637"
     },
     "1b26a54f-6c27-4940-b77e-2a66175c5eff": {
       "name": "Grasp of Fate",
@@ -3063,6 +3079,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "bec7dff8"
+    },
+    "20f92504-d03c-437e-9814-b25ee384b3ba": {
+      "name": "Butch DeLoria, Tunnel Snake",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "271fa706"
     },
     "210940f1-3c11-4877-bbfc-2429c03f98ee": {
       "name": "Masked Vandal",
@@ -3767,6 +3791,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "d056a61b"
+    },
+    "29439669-c9be-46f3-a62f-16de51fefe88": {
+      "name": "Wasteland Raider",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "a8ba60df"
     },
     "295cd8e1-0830-46c1-9957-556afd4bcee6": {
       "name": "Aetheric Amplifier",
@@ -4683,6 +4715,14 @@
       "reasons": [],
       "ast": "5ecccdb8"
     },
+    "32620b26-10b9-47a7-bfa7-ca590ab5fa50": {
+      "name": "Aradesh, the Founder",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "157f2aa8"
+    },
     "3268251a-8292-44f9-9267-c961b182f739": {
       "name": "Y'shtola, Night's Blessed",
       "group": "acceptance",
@@ -4690,6 +4730,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "1a79b011"
+    },
+    "3292d795-4fdc-4e42-959a-dd5e8591c5cc": {
+      "name": "Boomer Scrapper",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "c9c54e55"
     },
     "32972d7a-c7c6-437c-8e7c-6c7d56b130e4": {
       "name": "Scourge of Nel Toth",
@@ -4890,6 +4938,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "c5bb3894"
+    },
+    "344671d1-8abf-4be1-93c9-ef917e88e6c9": {
+      "name": "Ruthless Radrat",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "aa129480"
     },
     "3469463e-ed4d-44bb-81f3-42bbe09d34ad": {
       "name": "Hunted Horror",
@@ -5258,6 +5314,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "1f4fd33e"
+    },
+    "3771c0d7-cea3-4c03-933d-f236f32ef2db": {
+      "name": "White Glove Gourmand",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "fbad335c"
     },
     "37783ce6-af58-4ef6-8ab4-587079970307": {
       "name": "Hagra Mauling // Hagra Broodpit",
@@ -5845,6 +5909,14 @@
       "reasons": [],
       "ast": "1d978945"
     },
+    "3cfea32e-6b52-441b-90aa-d8a137997297": {
+      "name": "Paladin Elizabeth Taggerdy",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ffdc534c"
+    },
     "3d1b09a3-f151-4218-974b-02bb6159247a": {
       "name": "Seize the Spotlight",
       "group": "acceptance",
@@ -6236,6 +6308,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "c4f68918"
+    },
+    "4297ab35-9f16-4d9e-af77-010469ec4f59": {
+      "name": "Wild Wasteland",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "fb8731b3"
     },
     "429eff2b-635b-43f6-b20f-82e25992c0b9": {
       "name": "Sandwurm Convergence",
@@ -7269,6 +7349,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "8cdc5d9b"
+    },
+    "4cd2e1c2-5f14-4ac9-9c88-899af6ad9f80": {
+      "name": "Mysterious Stranger",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "44451d09"
     },
     "4ce156f8-6b0b-41ce-9e8f-b2735c757406": {
       "name": "Flare of Malice",
@@ -8575,6 +8663,14 @@
       "reasons": [],
       "ast": "e419492b"
     },
+    "5a721c27-3e02-4f60-995e-b29d678d93b3": {
+      "name": "Rose, Cutthroat Raider",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ac599f7f"
+    },
     "5aa3abf1-d56b-4f42-8c84-7e5a2c15ee0f": {
       "name": "Nissa, Who Shakes the World",
       "group": "acceptance",
@@ -8743,6 +8839,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "39bd92c6"
+    },
+    "5c6ce876-781b-437d-b20e-db0b6e2769f4": {
+      "name": "Colonel Autumn",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "b4023f92"
     },
     "5c780dda-ee76-482a-a610-53c321c4fdec": {
       "name": "Sorin, Lord of Innistrad",
@@ -11066,6 +11170,14 @@
       "reasons": [],
       "ast": "6457331e"
     },
+    "7273118b-08af-41cd-a316-6bf61dc45b6c": {
+      "name": "Thrill-Kill Disciple",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "b3a2b031"
+    },
     "72a570a2-0a22-4680-ac88-a1724faf17de": {
       "name": "Eumidian Wastewaker",
       "group": "acceptance",
@@ -11274,6 +11386,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "c64c72bc"
+    },
+    "74f4743b-06a9-48e3-9fdf-27a56660ac8e": {
+      "name": "Craig Boone, Novac Guard",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "a56fb290"
     },
     "751f22bc-bcea-4213-a37b-b5f72448a4c4": {
       "name": "The Reality Chip",
@@ -11522,6 +11642,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "11c50930"
+    },
+    "77897962-7d67-4fa8-858f-2f35a322d7c6": {
+      "name": "Charisma Bobblehead",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "3286de38"
     },
     "77a9e7cf-76e9-4323-8504-a5b831de00be": {
       "name": "Ashling, the Limitless",
@@ -12812,6 +12940,14 @@
       "reasons": [],
       "ast": "2522c329"
     },
+    "84f32a1d-3861-418e-a3c2-7e731a2cd55c": {
+      "name": "Overseer of Vault 76",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "c76f252d"
+    },
     "850e2dbd-b904-41b9-8ffe-0aa562837bde": {
       "name": "Sandstone Oracle",
       "group": "acceptance",
@@ -13180,6 +13316,14 @@
       "reasons": [],
       "ast": "cde6715d"
     },
+    "88e29d50-1680-495d-be84-b92b4c9e636f": {
+      "name": "Diamond City",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "6df1d401"
+    },
     "8951d797-6356-4f27-a6de-e013216274d6": {
       "name": "Tajic, Blade of the Legion",
       "group": "acceptance",
@@ -13317,6 +13461,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "c21fd23c"
+    },
+    "8af798a9-2198-4f39-aa6d-5420a0f1203c": {
+      "name": "The Nipton Lottery",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "120c79ad"
     },
     "8b1aa532-4f19-407e-83a5-13b3160ad8c2": {
       "name": "Chittering Witch",
@@ -13733,6 +13885,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "f7b5da7a"
+    },
+    "8e62d05a-6efd-4764-bca8-97895e0cb613": {
+      "name": "Caesar, Legion's Emperor",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "401e8b44"
     },
     "8e7641e1-e814-4d5a-9cb3-71ad2f4ceee8": {
       "name": "Rugged Prairie",
@@ -14485,6 +14645,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "1b84d472"
+    },
+    "96312b75-3110-4506-9f95-0c6c17d9da11": {
+      "name": "Securitron Squadron",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "18ebc9a1"
     },
     "96381388-1e82-411c-8290-1f3e909d3b5f": {
       "name": "Reins of Power",
@@ -17483,6 +17651,14 @@
       "reasons": [],
       "ast": "fb6b5a3e"
     },
+    "b34507d3-55ba-4629-9581-7983d0025e89": {
+      "name": "Powder Ganger",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "849ba2d9"
+    },
     "b349f018-c20b-48b0-9e65-d5fd56b24b88": {
       "name": "Entreat the Angels",
       "group": "acceptance",
@@ -19227,6 +19403,14 @@
       "reasons": [],
       "ast": "a71f16c3"
     },
+    "c6b5ca62-e5ee-4636-b12e-7c1d455e8384": {
+      "name": "Legate Lanius, Caesar's Ace",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "a62b3249"
+    },
     "c6bb3a58-131a-4d7b-8c07-173a7de23b06": {
       "name": "Ghirapur Orrery",
       "group": "acceptance",
@@ -20323,6 +20507,14 @@
       "reasons": [],
       "ast": "2e07a051"
     },
+    "d077d54c-6f1b-4795-a241-6073b0dc1dc8": {
+      "name": "V.A.T.S.",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "8721705d"
+    },
     "d080cb03-b3e5-42e8-b289-2ce2151b4cb8": {
       "name": "Liberated Livestock",
       "group": "acceptance",
@@ -20771,6 +20963,14 @@
       "reasons": [],
       "ast": "83aaf1e4"
     },
+    "d4e54b48-956f-4467-8485-a5fdb44779fd": {
+      "name": "Mr. House, President and CEO",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "b952e07a"
+    },
     "d4e875d9-2245-470d-aa2f-1dfe66ce2d15": {
       "name": "Karoo",
       "group": "acceptance",
@@ -21083,6 +21283,14 @@
       "reasons": [],
       "ast": "eff7245f"
     },
+    "d870a93a-8399-4004-9b45-2b49b001f165": {
+      "name": "Luck Bobblehead",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ef767685"
+    },
     "d895863e-a3c5-4e1f-bd28-e47a8717bbd0": {
       "name": "Scavenged Brawler",
       "group": "acceptance",
@@ -21187,6 +21395,14 @@
       "reasons": [],
       "ast": "6b753fdc"
     },
+    "d95cd013-6f32-4a8b-9c46-a28695eea4f1": {
+      "name": "Elder Arthur Maxson",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "a9862da9"
+    },
     "d96763a0-6a6e-4520-899a-468b4bb307c8": {
       "name": "Mass Mutiny",
       "group": "acceptance",
@@ -21242,6 +21458,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "5454867a"
+    },
+    "d9af0da0-5e10-40c5-afb2-3f44c016b927": {
+      "name": "Gary Clone",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "03972da5"
     },
     "d9b066ff-9519-415c-ae17-bfea703c9889": {
       "name": "Hellkite Tyrant",
@@ -22114,6 +22338,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "65970ffc"
+    },
+    "e2c00aff-696c-4b20-acd4-95b71b5f8b10": {
+      "name": "Vault 11: Voter's Dilemma",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "45607a4e"
     },
     "e2c141af-925e-42bd-8d83-e1a71f4c9794": {
       "name": "Rakdos, the Muscle",
@@ -24351,6 +24583,23 @@
       "reasons": [],
       "ast": "392ac6b9"
     },
+    "fa08400f-b7ca-4c5c-b7ca-a6583b783878": {
+      "name": "Survivor's Med Kit",
+      "group": "acceptance",
+      "status": "unsupported",
+      "unparsed": [
+        {
+          "face": 0,
+          "ability": 0,
+          "text": "{1}, {T}: Choose one that hasn't been chosen —\n• Stimpak — Draw a card.\n• Fancy Lads Snack Cakes — Create a Food token.\n• RadAway — Target player loses all rad counters. Sacrifice ~.",
+          "reason": "unrecognised",
+          "slot": "effect",
+          "closestRule": "modal.choose"
+        }
+      ],
+      "reasons": [],
+      "ast": "4359f55f"
+    },
     "fa3335be-80b1-49d7-9809-5bef13be79f4": {
       "name": "Armory Automaton",
       "group": "acceptance",
@@ -24638,6 +24887,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "50ff0433"
+    },
+    "fd06d110-417c-42f5-a7b2-fd032f631dd2": {
+      "name": "Desdemona, Freedom's Edge",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "8a674aa3"
     },
     "fd0a27a9-7d7e-4a16-9dd0-0715e6c97b36": {
       "name": "Restoration Seminar",
@@ -24939,8 +25196,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2837,
-      "total": 2850
+      "supported": 2867,
+      "total": 2881
     }
   }
 }
