@@ -310,3 +310,59 @@ describe('Namor: other attackers of a player with more life than you get +2/+0 (
     g.expect.pt('withNamor', 2, 2);
   });
 });
+
+describe('Ultimate Nullification: exile all creatures and graveyards, then it goes to the bottom of its owner library', () => {
+  const nullify = real('Ultimate Nullification');
+  const namor = real('Namor, Atlantean King');
+
+  const board = () =>
+    scenario({ seats: 3 })
+      .define(nullify)
+      .define(namor)
+      .seat(0)
+      .library('Island', 'Island', 'Forest')
+      .hand(nullify.name)
+      .battlefield(namor.name, { label: 'legend' })
+      .battlefield(BEARS, { label: 'mine' })
+      .battlefield('Plains', { count: 5 })
+      .graveyard(BOLT)
+      .seat(1)
+      .library(...LIBRARY)
+      .battlefield(BEARS, { label: 'theirs' })
+      .graveyard(BOLT)
+      .seat(2)
+      .library(...LIBRARY)
+      .battlefield(BEARS, { label: 'third' })
+      .graveyard(BEARS)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('the card is valid', () => {
+    expect(validateCard(nullify)).toEqual([]);
+  });
+
+  test('every creature of every player and every graveyard is exiled (CR 701.13, 404.1)', () => {
+    const g = board();
+    g.act(0).cast(nullify.name, { pay: true });
+    g.passAll();
+    g.expect.zone(BEARS, 'battlefield', { count: 0 });
+    g.expect.zone(namor.name, 'battlefield', { count: 0 });
+    g.expect.zone(BEARS, 'exile', { count: 4 });
+    g.expect.zone(BOLT, 'graveyard', { count: 0 });
+    // The sacrificed legendary creature went to the graveyard as a cost and was exiled with the graveyards.
+    g.expect.zone(namor.name, 'exile', { count: 1 });
+    g.expect.invariants();
+  });
+
+  test('the spell is put on the bottom of its owner library, not into the graveyard (CR 608.2n, 401.7)', () => {
+    const g = board();
+    g.act(0).cast(nullify.name, { pay: true });
+    g.passAll();
+    g.expect.zone(nullify.name, 'library', { seat: 0, count: 1 });
+    g.expect.zone(nullify.name, 'graveyard', { count: 0 });
+    g.expect.librarySize(0, 4);
+    // The last card of the library is the bottom (CR 401.4): the spell, below the three cards that were there.
+    const library = g.state.seats[0]?.library ?? [];
+    expect(library.at(-1)).toBe(g.id(nullify.name));
+  });
+});

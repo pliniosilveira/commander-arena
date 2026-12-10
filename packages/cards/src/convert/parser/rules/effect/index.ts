@@ -368,6 +368,7 @@ import { RAMP_LANDS_EFFECT_RULES } from './ramp-lands';
 import { RANDOM_OPPONENT_DAMAGE_RULE, RANDOM_OPPONENT_EFFECT_RULES } from './random-opponent';
 import { RECURSION_EFFECT_RULES } from './recursion';
 import { REGENERATE_RULES } from './regenerate';
+import { EFFECT_EXILE_ALL_AND_GRAVEYARDS } from './exile-all-graveyards';
 import { RESTRICT_RULES } from './restrict';
 import { RETURN_CONTROL_EFFECT_RULES } from './return-control';
 import { RETURN_IT_SELF_ATTACKING_EFFECT_RULES } from './return-it-self-attacking';
@@ -2351,6 +2352,8 @@ export const EFFECT_RULES = [
   ...EXILE_UNTIL_TARGET_RULES,
   // Aerial Extortionist (issue 128): before `effect.exile`, which would read only its first sentence.
   ...EXILE_OWNER_CAST_EFFECT_RULES,
+  // Before `effect.exile`, which would read "exile all creatures" and leave " and graveyards".
+  EFFECT_EXILE_ALL_AND_GRAVEYARDS,
   EFFECT_EXILE,
   // Witherbloom Witchcraft, group C (issue 190): "return it to the battlefield face down under its owner's control. It's a Forest land".
   ...WITHERBLOOM_C_EARLY_EFFECT_RULES,
