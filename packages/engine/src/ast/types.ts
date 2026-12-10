@@ -10390,6 +10390,11 @@ export type Condition =
    */
   | { readonly kind: 'amountIsPrime'; readonly amount: Amount }
   /**
+   * "If the number of attacking creatures is greater than the number of quest counters on this creature" (ED-E, Lonesome Eyebot; CR 603.4, 608.2c): one state-reading amount (as for `amountIs`)
+   * is strictly greater than another, both as they are when the condition is read (as the ability triggers and again as it resolves, for an intervening "if").
+   */
+  | { readonly kind: 'amountGreaterThan'; readonly amount: Amount; readonly than: Amount }
+  /**
    * "If you're the monarch", "if an opponent is the monarch" (CR 725, D-131): the holder of the designation is one of
    * the players `player` names (relative to the controller of the thing that asks: `you`, `eachOpponent`, ...). A
    * designation is something a player has, not a permanent or an emblem (CR 725.1: "the monarch is a designation");

@@ -1351,6 +1351,8 @@ export interface IrCondition extends IrNode {
       }
     /** "you control a prime number of lands" (Zimone, All-Questioning): the engine's `amountIsPrime`. */
     | { readonly kind: 'amountIsPrime'; readonly amount: IrAmount }
+    /** "the number of attacking creatures is greater than the number of quest counters on ~" (ED-E, Lonesome Eyebot): the engine's `amountGreaterThan`. */
+    | { readonly kind: 'amountGreaterThan'; readonly amount: IrAmount; readonly than: IrAmount }
     // "if you're the monarch", "if an opponent is the monarch" (CR 725.1: a designation); `not` for the negative
     | {
         readonly kind: 'designation';

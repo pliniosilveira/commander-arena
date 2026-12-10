@@ -24,6 +24,7 @@ import { defineRule, spanned } from '../registry';
 import { CONDITION_ADDITIONAL_COST_PAID } from './additional-cost-paid';
 import { AHOY_G8_CONDITION_RULES } from './ahoy-g8';
 import { AHOY_G10_CONDITION_RULES } from './ahoy-g10';
+import { AMOUNT_GREATER_CONDITION_RULES } from './amount-greater';
 import { ANGEL_CONDITION_RULES } from './angels';
 import { ARDEN_CONDITION_RULES } from './arden';
 import { ARTIFACT_CONDITION_RULES } from './artifacts';
@@ -651,6 +652,7 @@ export const CONDITION_RULES = [
   ...HAND_SIZE_CONDITION_RULES,
   // Quandrix Unlimited deck, group G: two conditions joined by "and", and "you control a prime number of lands", before the single conditions they start with.
   ...QUANDRIX_G_CONDITION_RULES,
+  ...AMOUNT_GREATER_CONDITION_RULES,
   // Happily Ever After: three conditions in a list, the colors among permanents, a life total against the starting one.
   ...HAPPILY_EVER_AFTER_CONDITION_RULES,
   // The Urza's lands: "you control an Urza's Power-Plant and an Urza's Tower", before the single conditions it starts with.

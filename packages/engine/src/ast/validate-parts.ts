@@ -6040,6 +6040,11 @@ export function checkCondition(
       // Zimone, All-Questioning: an amount that reads the game now, which is or is not a prime number.
       checkStateAmount(c.amount, `${path}.amount`, out, 'a condition');
       break;
+    case 'amountGreaterThan':
+      // CR 603.4, 608.2c: two amounts that read the game now, the first strictly greater than the second.
+      checkStateAmount(c.amount, `${path}.amount`, out, 'a condition');
+      checkStateAmount(c.than, `${path}.than`, out, 'a condition');
+      break;
     case 'completedDungeon':
       // CR 309.7: whether one of the players the selector names has completed a dungeon.
       checkConditionPlayers(c.player, `${path}.player`, out);

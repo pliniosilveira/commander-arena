@@ -803,6 +803,17 @@ export function lowerCondition(
       if (!amount.ok) return amount;
       return ok({ kind: 'amountIsPrime', amount: amount.value });
     }
+    case 'amountGreaterThan': {
+      // "The number of attacking creatures is greater than the number of quest counters on ~" (ED-E): two counts of the game, read as the ability triggers and as it resolves (CR 603.4).
+      const blocked = missingFeatures(['condition:amountGreaterThan']);
+      if (blocked.length > 0) return failure(c, blocked);
+      const lctx = ctx ?? newContext('ability', []);
+      const amount = lowerAmount(test.amount, lctx, c.rule);
+      if (!amount.ok) return amount;
+      const than = lowerAmount(test.than, lctx, c.rule);
+      if (!than.ok) return than;
+      return ok({ kind: 'amountGreaterThan', amount: amount.value, than: than.value });
+    }
     case 'designation': {
       // CR 725.1: the monarch is a designation a player has; the selector names the players that count.
       const blocked = missingFeatures(['condition:playerHasDesignation']);
@@ -1566,6 +1577,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:unlessPays',
   'condition:amountIs',
   'condition:amountIsPrime',
+  'condition:amountGreaterThan',
   'condition:playerHasDesignation',
   'condition:objectMatches',
   'condition:manaValueAtMostAmount',

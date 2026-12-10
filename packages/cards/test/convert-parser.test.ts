@@ -678,6 +678,7 @@ describe('unmatched abilities', () => {
       'condition.there-are-counters-on-it',
       'condition.and',
       'condition.prime-number-of',
+      'condition.number-greater-than-number',
       'condition.and-list',
       'condition.colors-among',
       'condition.life-total-starting',

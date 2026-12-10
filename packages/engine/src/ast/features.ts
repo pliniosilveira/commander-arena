@@ -2074,6 +2074,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'amountIs',
     // Quandrix Unlimited deck, group G: "you control a prime number of lands".
     'amountIsPrime',
+    // CR 603.4: "if the number of attacking creatures is greater than the number of quest counters on ~".
+    'amountGreaterThan',
     // D-131: "if you're the monarch" (CR 725): a player has a designation.
     'playerHasDesignation',
     // CR 702.179e, 702.178a: "Max speed -- [ability]", "if you have max speed".
@@ -3838,6 +3840,8 @@ export const CONDITION_KINDS = [
   'amountIs',
   /** "If you control a prime number of lands" (Zimone, All-Questioning): the engine's `amountIsPrime`. */
   'amountIsPrime',
+  /** "If the number of attacking creatures is greater than the number of quest counters on ~" (ED-E, CR 603.4): the engine's `amountGreaterThan`. */
+  'amountGreaterThan',
   /** "If you're the monarch", "if an opponent is the monarch" (CR 725, D-131): the engine's `playerHasDesignation`. */
   'playerHasDesignation',
   /** "Max speed -- [ability]" (CR 702.178a, 702.179e): the engine's `maxSpeed`. */
