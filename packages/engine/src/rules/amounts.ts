@@ -76,6 +76,7 @@ type StateAmount = Extract<
       | 'greatestManaValueCast'
       | 'cardsToGraveyardThisTurn'
       | 'sacrificedAsCost'
+      | 'casualtyPaid'
       | 'tappedAsCostPower'
       | 'countersRemovedAsCost'
       | 'exiledAsCost'
@@ -161,6 +162,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'greatestManaValueCast' ||
     amount.kind === 'cardsToGraveyardThisTurn' ||
     amount.kind === 'sacrificedAsCost' ||
+    amount.kind === 'casualtyPaid' ||
     amount.kind === 'tappedAsCostPower' ||
     amount.kind === 'countersRemovedAsCost' ||
     amount.kind === 'exiledAsCost' ||
@@ -359,13 +361,25 @@ function greatestSharedCreatureTypeOf(
  * CR 105.2, 105.2c (Vivid): "the number of colors among permanents you control": the colors of the battlefield permanents the filter matches, each once, as the permanents
  * have them now (layers 1, 4 and 5, through `derive`); colorless is no color.
  */
-function colorsAmongOf(state: GameState, filter: ObjectFilter, ctx: SelectContext): number {
+function colorsAmongOf(
+  state: GameState,
+  filter: ObjectFilter,
+  ctx: SelectContext,
+  andSpellsCast = false,
+): number {
   const seen = new Set<string>();
   for (const id of objectsInZone(state, 'battlefield')) {
     if (id === ctx.excluded) continue;
     const obj = state.objects[id];
     if (obj === undefined || !matchesFilter(state, obj, filter, ctx)) continue;
     for (const color of derive(state, obj).colors) seen.add(color);
+  }
+  // CR 601.2i (First Family): the colors the controller's spells had as they were cast this turn (a copy is not cast, CR 707.10).
+  if (andSpellsCast) {
+    for (const s of state.turnLog.castSpells) {
+      if (s.seat !== ctx.controller) continue;
+      for (const color of s.colors ?? []) seen.add(color);
+    }
   }
   return seen.size;
 }
@@ -776,7 +790,7 @@ export function stateAmountOf(
     case 'greatestSharedCreatureType':
       return greatestSharedCreatureTypeOf(state, amount.filter, ctx);
     case 'colorsAmong':
-      return colorsAmongOf(state, amount.filter, ctx);
+      return colorsAmongOf(state, amount.filter, ctx, amount.andSpellsCast === true);
     case 'devotion':
       return devotionOf(state, ctx.controller, amount.colors);
     case 'commanderColors':
@@ -955,6 +969,11 @@ export function stateAmountOf(
       // or, once it has left the stack, from its last-known information (CR 113.7a).
       const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
       return source?.stack?.sacrificedAsCost?.length ?? 0;
+    }
+    case 'casualtyPaid': {
+      // CR 702.153a, 702.153b (Casualty): the creatures sacrificed for the casualty of the spell that is the source, read from the spell or, once it has left the stack, from its last-known information (CR 113.7a).
+      const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
+      return source?.stack?.casualty ?? 0;
     }
     case 'exiledAsCost': {
       const source = ctx.source === null ? null : objectOrLki(state, ctx.source);

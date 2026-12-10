@@ -81,4 +81,45 @@ export const EFFECT_REVEAL_SEPARATE_PILES = defineRule<Clauses>({
   ),
 });
 
-export const PILES_EFFECT_RULES = [EFFECT_REVEAL_SEPARATE_PILES];
+/**
+ * `effect.opponents-separate-creatures-sacrifice`: "each opponent separates the creatures they control into two piles. for each opponent, you choose one of their piles. each opponent
+ * sacrifices the creatures in their chosen pile" (Make an Example; CR 700.3, 701.21, 101.4). The engine's `opponentsSacrificePile`. The three sentences are one instruction, kept
+ * together by `segment.ts`. Not read: one sentence or two of the three, "target opponent", "each player", another permanent type, "you choose" replaced by an opponent's choice, a pile
+ * put anywhere but sacrificed.
+ */
+export const EFFECT_OPPONENTS_SEPARATE_CREATURES_SACRIFICE = defineRule<Clauses>({
+  id: 'effect.opponents-separate-creatures-sacrifice',
+  family: 'effect',
+  leading: ['each'],
+  cites: [
+    'CR 700.3 (General)',
+    'CR 701.21 (Sacrifice)',
+    'CR 101.4 (The Magic Golden Rules)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+  ],
+  examples: [
+    'Each opponent separates the creatures they control into two piles. For each opponent, you choose one of their piles. Each opponent sacrifices the creatures in their chosen pile',
+  ],
+  rejects: [
+    'each opponent separates the creatures they control into two piles',
+    'each opponent separates the creatures they control into two piles. for each opponent, you choose one of their piles',
+    'each opponent separates the creatures they control into two piles. for each opponent, you choose one of their piles. each opponent sacrifices the creatures in their chosen pile and',
+    'target opponent separates the creatures they control into two piles. for each opponent, you choose one of their piles. each opponent sacrifices the creatures in their chosen pile',
+    'each player separates the creatures they control into two piles. for each opponent, you choose one of their piles. each opponent sacrifices the creatures in their chosen pile',
+    'each opponent separates the artifacts they control into two piles. for each opponent, you choose one of their piles. each opponent sacrifices the artifacts in their chosen pile',
+    'each opponent separates the creatures they control into two piles. for each opponent, you choose one of their piles. each opponent exiles the creatures in their chosen pile',
+    'each opponent separates the creatures they control into two piles. for each opponent, each opponent chooses one of their piles. each opponent sacrifices the creatures in their chosen pile',
+  ],
+  parse: single(
+    'effect.opponents-separate-creatures-sacrifice',
+    literal(
+      'each opponent separates the creatures they control into two piles. for each opponent, you choose one of their piles. each opponent sacrifices the creatures in their chosen pile',
+    ),
+    () => ({ verb: 'opponentsSacrificePile', args: {} }),
+  ),
+});
+
+export const PILES_EFFECT_RULES = [
+  EFFECT_REVEAL_SEPARATE_PILES,
+  EFFECT_OPPONENTS_SEPARATE_CREATURES_SACRIFICE,
+];

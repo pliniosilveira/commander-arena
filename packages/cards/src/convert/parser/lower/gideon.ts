@@ -61,13 +61,40 @@ export const REQUIRE_OBJECTS_ATTACK_SOURCE: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Until the end of your next turn, target creature attacks that player each combat if able." (Silver Surfer, Galactus's Herald; CR 508.1d, 611.2a): the engine's
+ * `requireObjectsAttackPlayer` on the target the noun names; "that player" is the player the trigger is about, so only a triggered ability has one.
+ */
+export const REQUIRE_OBJECTS_ATTACK_PLAYER: Lowering<IrClause, Effects> = {
+  head: 'requireObjectsAttackPlayer',
+  id: 'lower.require-objects-attack-player',
+  needs: ['effect:requireObjectsAttackPlayer'],
+  lower(clause, ctx) {
+    const named = arg(clause, 'objects');
+    if (named?.kind !== 'noun' || named.det !== 'target' || ctx.owner !== 'ability') {
+      return failure(clause);
+    }
+    const objects = objectSelectorOf(named, ctx);
+    if (!objects.ok) return objects;
+    const effect: Effect = {
+      kind: 'requireObjectsAttackPlayer',
+      objects: objects.value,
+      player: { kind: 'triggerPlayer' },
+      duration: 'untilEndOfYourNextTurn',
+    };
+    return { ok: true, value: [effect], rule: clause.rule };
+  },
+};
+
 export const GIDEON_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  REQUIRE_OBJECTS_ATTACK_PLAYER,
   REQUIRE_ATTACK_SOURCE,
   REQUIRE_OBJECTS_ATTACK_SOURCE,
 ];
 
 /** Features the lowerings of this file can name, for the dimension test. */
 export const GIDEON_NEEDS: readonly FeatureRef[] = [
+  'effect:requireObjectsAttackPlayer',
   'effect:requireAttackSource',
   'effect:requireObjectsAttackSource',
 ];

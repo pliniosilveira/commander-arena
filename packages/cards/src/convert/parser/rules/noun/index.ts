@@ -83,6 +83,7 @@ import { NOUN_LIBRARY_CARD_MANA_VALUE_X } from './library-mv-x';
 import { LIMIT_BREAK_G4_EARLY_NOUN_RULES } from './limit-break-g4';
 import { LOREHOLD_G1_NOUN_RULES } from './lorehold-g1';
 import { LOREHOLD_G2_NOUN_RULES } from './lorehold-g2';
+import { MAESTROS_G3_NOUN_RULES } from './maestros-g3';
 import { ONE_OR_TWO_NOUN_RULES } from './one-or-two';
 import { NOUN_OTHER_SUBTYPE_PAIR } from './other-subtype-pair';
 import { PAIR_NOUN_RULES } from './pair';
@@ -653,6 +654,78 @@ export const NOUN_TARGET_GRAVEYARD_CARD = defineRule<IrNoun>({
   parse: targetOf(ID.targetGraveyard, (plural) =>
     // Puca's Covenant: "with mana value less than or equal to the number of counters on that creature" (CR 202.3, 122.1).
     graveyardPhrase(plural, 'from', graveyardLimit, false, false, false, true),
+  ),
+});
+
+/**
+ * `noun.target-graveyard-card-at-random` (Power Pack, CR 115.1, 603.3d, 404.1): one `noun.target-graveyard-card` of your own graveyard that nobody chooses: "target instant or sorcery card
+ * from your graveyard chosen at random". The engine draws it from the seeded generator as the ability goes on the stack (`TargetSpec.random`). Registered before the plain rule, whose
+ * phrase would stop before "chosen". Not read: a plural, "up to", another player's graveyard, "at random" without "chosen".
+ */
+export const NOUN_TARGET_GRAVEYARD_CARD_AT_RANDOM = defineRule<IrNoun>({
+  id: 'noun.target-graveyard-card-at-random',
+  family: 'noun',
+  leading: ['target'],
+  cites: ['CR 115.1 (Targets)', 'CR 603.3d (Triggered Abilities)', 'CR 404.1 (Graveyard)'],
+  examples: [
+    'target instant or sorcery card from your graveyard chosen at random',
+    'target creature card from your graveyard chosen at random',
+  ],
+  rejects: [
+    'target instant or sorcery card from your graveyard',
+    'target instant or sorcery card from your graveyard at random',
+    'two target creature cards from your graveyard chosen at random',
+    'up to one target creature card from your graveyard chosen at random',
+    "target creature card from an opponent's graveyard chosen at random",
+    'target creature card from a graveyard chosen at random',
+  ],
+  parse: (ctx, pos) => {
+    const base = NOUN_TARGET_GRAVEYARD_CARD.parse(ctx, pos);
+    if (!base.ok) return base;
+    const noun = base.value;
+    if (
+      noun.plural ||
+      noun.upTo ||
+      noun.count !== undefined ||
+      noun.filter.zone !== 'graveyard' ||
+      noun.filter.controller !== 'you'
+    ) {
+      return fail(ctx, pos);
+    }
+    const tail = literal(' chosen at random')(ctx, base.pos);
+    if (!tail.ok) return fail(ctx, pos);
+    return {
+      ok: true,
+      value: { ...noun, randomTarget: true, rule: 'noun.target-graveyard-card-at-random' },
+      pos: tail.pos,
+    };
+  },
+});
+
+/**
+ * `noun.target-cards-single-graveyard`: "up to two target cards from a single graveyard" (Waste Management, CR 115.1, 601.2c, 404.1): at least two cards are named, all of them in the
+ * graveyard of one player (the engine's `TargetSpec.singleGraveyard`). Not read: "your", "a", "an opponent's" or "all" graveyards, "single" without "from a".
+ */
+export const NOUN_TARGET_CARDS_SINGLE_GRAVEYARD = defineRule<IrNoun>({
+  id: 'noun.target-cards-single-graveyard',
+  family: 'noun',
+  leading: [],
+  cites: ['CR 404.1 (Graveyard)', 'CR 115.1 (Targets)', 'CR 601.2c (Casting Spells)'],
+  examples: [
+    'up to two target cards from a single graveyard',
+    'two target creature cards from a single graveyard',
+  ],
+  rejects: [
+    'up to two target cards from a graveyard',
+    'up to two target cards from your graveyard',
+    'up to two target cards from a single',
+    'up to two target cards from single graveyard',
+    'up to two target cards from a single graveyards',
+    'up to two cards from a single graveyard',
+  ],
+  parse: map(
+    targetOf('noun.target-cards-single-graveyard', (plural) => graveyardPhrase(plural, 'single')),
+    (noun): IrNoun => ({ ...noun, singleGraveyard: true }),
   ),
 });
 
@@ -1529,9 +1602,13 @@ export const NOUN_RULES = [
   ...KORVOLD_NOUN_RULES,
   // D-270: "up to three other target creatures from the battlefield and/or creature cards from graveyards".
   ...CROSS_ZONE_NOUN_RULES,
+  NOUN_TARGET_GRAVEYARD_CARD_AT_RANDOM,
+  // Maestros Massacre deck, group 3 (issue 173): "target card named ~ from your graveyard".
+  ...MAESTROS_G3_NOUN_RULES,
   NOUN_TARGET_GRAVEYARD_CARD,
   NOUN_UP_TO_GRAVEYARD_CARDS,
   NOUN_UP_TO_ONE_PERMANENT,
+  NOUN_TARGET_CARDS_SINGLE_GRAVEYARD,
   NOUN_TARGET_GRAVEYARD_CARD_SHARED_ZONE,
   NOUN_TARGET_CARDS_IN_YOUR_GRAVEYARD,
   NOUN_TARGET_CARD_IN_A_GRAVEYARD,

@@ -574,7 +574,10 @@ export function runCreaturesCantAttackYou(
       until:
         node.duration === 'thisCombat'
           ? 'endOfCombat'
-          : { kind: 'turnStart', seat: ctx.controller, turnsTaken: taken + 1 },
+          : node.duration === 'duringTheirNextTurn' && only !== undefined
+            ? // CR 611.2a, 500.1 (Willie Lumpkin): "during their next turn" ends as the next turn of that player ends (the turn after this moment).
+              { kind: 'turnEnd', seat: only, turnsTaken: (next.seats[only]?.turnsTaken ?? 0) + 1 }
+            : { kind: 'turnStart', seat: ctx.controller, turnsTaken: taken + 1 },
       change:
         node.tax === undefined
           ? {
@@ -583,6 +586,7 @@ export function runCreaturesCantAttackYou(
               controller: ctx.controller,
               ...(only === undefined ? {} : { of: only }),
               ...(node.planeswalkers === true ? { planeswalkers: true as const } : {}),
+              ...(node.permanents === true ? { permanents: true as const } : {}),
             }
           : {
               // CR 508.1d, 508.1h (Summon: Yojimbo): a tax on attacking, not a ban.
@@ -777,6 +781,44 @@ export function runRequireObjectsAttackSource(
       objects: [id],
       until: { kind: 'turnEnd', seat, turnsTaken: (next.seats[seat]?.turnsTaken ?? 0) + 1 },
       change: { kind: 'mustAttackObjectPermanent', permanent: source },
+    });
+  }
+  if (made.length === 0) return done(state);
+  return done({ ...next, continuousEffects: [...next.continuousEffects, ...made] });
+}
+
+/**
+ * "Until the end of your next turn, target creature attacks that player each combat if able" (Silver Surfer, CR 508.1d, 611.2a, 611.2c): for each creature the effect names, one
+ * continuous effect `mustAttackPlayer` that ends with the cleanup step of the controller's next turn (`turnEnd`, the one after this moment, so a turn that has begun is not counted).
+ * Nothing happens when the effect names no player (the damaged player has left the game).
+ */
+export function runRequireObjectsAttackPlayer(
+  state: GameState,
+  node: Extract<Effect, { kind: 'requireObjectsAttackPlayer' }>,
+  ctx: SelectContext,
+  targets: readonly ChosenTarget[],
+): StepOutcome {
+  const [player] = resolvePlayers(state, node.player, ctx, targets);
+  if (player === undefined || state.seats[player]?.hasLost === true) return done(state);
+  let next = state;
+  const made: ContinuousEffect[] = [];
+  for (const id of resolveObjects(state, node.objects, ctx, targets)) {
+    const creature = state.objects[id];
+    if (creature?.zone !== 'battlefield' || !derive(state, creature).types.includes('creature')) {
+      continue;
+    }
+    const [timestamp, stamped] = allocateTimestamp(next);
+    next = stamped;
+    made.push({
+      id: `ce${timestamp}`,
+      timestamp,
+      objects: [id],
+      until: {
+        kind: 'turnEnd',
+        seat: ctx.controller,
+        turnsTaken: (next.seats[ctx.controller]?.turnsTaken ?? 0) + 1,
+      },
+      change: { kind: 'mustAttackPlayer', seat: player },
     });
   }
   if (made.length === 0) return done(state);

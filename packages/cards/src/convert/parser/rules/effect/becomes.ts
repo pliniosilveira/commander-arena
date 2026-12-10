@@ -1014,6 +1014,59 @@ export const EFFECT_GROUP_BECOME_CREATURES = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.have-becomes`: "have ~ become an artifact creature until end of turn" (The Fantasticar; CR 613.1d, 205.1a, 611.2a, 603.5), the words after "you may" of "you may have ~ become an
+ * artifact creature until end of turn": the causative of `effect.becomes`, the controller choosing whether it happens (the sentence reads the "you may"). The same things it can become and
+ * the same duration, for `~` or one target. Not read: "becomes" after "have", a missing duration, "it" or a group as the subject, a copy.
+ */
+export const EFFECT_HAVE_BECOMES = defineRule<Clauses>({
+  id: 'effect.have-becomes',
+  family: 'effect',
+  leading: ['have'],
+  cites: [
+    'CR 613.1d (Interaction of Continuous Effects)',
+    'CR 205.1a (Type Line)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 603.5 (Handling Triggered Abilities)',
+  ],
+  examples: [
+    'have ~ become an artifact creature until end of turn',
+    'have ~ become a blue Frog until end of turn',
+    'have target creature become red until end of turn',
+    'have ~ become an artifact creature with base power and toughness 4/4 until end of turn',
+  ],
+  rejects: [
+    'have ~ becomes an artifact creature until end of turn',
+    'have ~ become an artifact creature',
+    'have ~ become an artifact creature until your next turn',
+    'have it become an artifact creature until end of turn',
+    'have each creature become an artifact creature until end of turn',
+    'have ~ become a copy of target creature until end of turn',
+    '~ become an artifact creature until end of turn',
+    'have ~ become red and gains haste until end of turn',
+  ],
+  parse: (ctx, pos) => {
+    const rule = 'effect.have-becomes';
+    const r = sequence(
+      literal('have '),
+      family<IrNoun>('noun', { only: ['noun.self', 'noun.target-permanent'] }),
+      literal(' become '),
+      becoming(rule, true),
+      literal(' '),
+      family<IrDuration>('duration'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, subject, , what, , duration] = r.value;
+    // A color alone, a type or a base power and toughness, as `effect.becomes` reads them; a basic land type is its own rule.
+    if (setsBasicLandType(what)) return fail(ctx, pos);
+    return {
+      ok: true,
+      value: [{ ...becomesClause(rule, subject, what), duration }],
+      pos: r.pos,
+    };
+  },
+});
+
 export const BECOMES_RULES = [
   EFFECT_LOSES_ABILITIES,
   EFFECT_BECOMES,
@@ -1023,6 +1076,7 @@ export const BECOMES_RULES = [
   EFFECT_LEAD_BECOMES,
   EFFECT_LEAD_BECOMES_TARGET,
   EFFECT_HAVE_BASE_PT,
+  EFFECT_HAVE_BECOMES,
   EFFECT_BECOMES_WHILE_COUNTER,
   EFFECT_BECOMES_LAND_TYPE_WHILE_COUNTER,
 ];

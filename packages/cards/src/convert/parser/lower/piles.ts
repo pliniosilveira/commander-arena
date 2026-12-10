@@ -30,4 +30,17 @@ const REVEAL_AND_SEPARATE: Lowering<IrClause, Effects> = {
   },
 };
 
-export const PILES_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [REVEAL_AND_SEPARATE];
+/** "Each opponent separates the creatures they control into two piles. ..." (Make an Example, CR 700.3, 701.21). */
+const OPPONENTS_SACRIFICE_PILE: Lowering<IrClause, Effects> = {
+  head: 'opponentsSacrificePile',
+  id: 'lower.opponents-sacrifice-pile',
+  needs: ['effect:opponentsSacrificePile'],
+  lower(clause) {
+    return { ok: true, value: [{ kind: 'opponentsSacrificePile' }], rule: clause.rule };
+  },
+};
+
+export const PILES_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  REVEAL_AND_SEPARATE,
+  OPPONENTS_SACRIFICE_PILE,
+];

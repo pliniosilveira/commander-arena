@@ -213,7 +213,26 @@ const EXILE_THEM_AGAIN: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Return a card exiled with ~ at random to its owner's hand" (Negative Zone Portal, CR 607.2a, 701.13): the engine's `moveToZone` with `atRandom` of the `linkedExile` cards. Only in an
+ * ability of a permanent: a spell exiles nothing it can remember.
+ */
+const RETURN_EXILED_WITH_AT_RANDOM: Lowering<IrClause, Effects> = {
+  head: 'returnExiledWithAtRandom',
+  id: 'lower.return-exiled-with-at-random',
+  needs: ['effect:moveToZone'],
+  lower(clause, ctx) {
+    if (ctx.owner !== 'ability') return failure(clause);
+    return {
+      ok: true,
+      value: [{ kind: 'moveToZone', objects: { kind: 'linkedExile' }, to: 'hand', atRandom: true }],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const EXILED_WITH_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  RETURN_EXILED_WITH_AT_RANDOM,
   PUT_EXILED_WITH_GRAVEYARD,
   RETURN_EXILED_WITH_BATTLEFIELD,
   EXILE_FROM_EACH_GRAVEYARD,

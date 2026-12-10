@@ -17,6 +17,8 @@
  * A counter, a chosen type and "for each opponent" are not objects of that kind and are not read. "With flying" and
  * "nontoken" are parts of the engine's filter since D-133 (stage P29); a static ability refuses them in a count.
  */
+
+import type { CardType } from '@commander-arena/engine';
 import {
   choice,
   fail,
@@ -447,7 +449,9 @@ function cards(plural: boolean, are = false): Parser<IrFilter> {
     return { ok: true, value: { zone, controller: { noun } }, pos: r.pos };
   };
   const where = choice<{
-    zone: 'hand' | 'graveyard' | 'library';
+    zone: 'hand' | 'graveyard' | 'library' | 'exile';
+    /** "exiled with ~" (Negative Zone Portal, CR 607.2a): the cards the permanent exiled with its linked ability. */
+    exiledWithSelf?: true;
     controller?:
       | 'you'
       | 'opponent'
@@ -455,6 +459,11 @@ function cards(plural: boolean, are = false): Parser<IrFilter> {
       | { readonly noun: IrNoun; readonly orPlaneswalkerController?: true };
   }>(
     map(literal(' in your hand'), () => ({ zone: 'hand' as const, controller: 'you' as const })),
+    // Negative Zone Portal (CR 607.2a): "four or more creature cards exiled with ~", the cards in exile the source's linked ability exiled.
+    map(pattern(new RegExp(` exiled with ~${BOUNDARY}`, 'iu')), () => ({
+      zone: 'exile' as const,
+      exiledWithSelf: true as const,
+    })),
     map(literal(' in your graveyard'), () => ({
       zone: 'graveyard' as const,
       controller: 'you' as const,
@@ -525,6 +534,8 @@ function cards(plural: boolean, are = false): Parser<IrFilter> {
     )(ctx, pos);
     if (!r.ok) return r;
     const [kinds, , , place] = r.value;
+    // "exiled with ~" is read for one card noun only (`single`): a union of types would drop the link to the source.
+    if (place.exiledWithSelf === true) return fail(ctx, pos);
     const raw = ctx.text.slice(pos, r.pos);
     const simpleController =
       typeof place.controller === 'object' || place.controller === 'chosenPlayer'
@@ -559,9 +570,14 @@ function cards(plural: boolean, are = false): Parser<IrFilter> {
       colors,
       supertypes,
       // Wreck Hunter (CR 205.2a): "for each nonland card in that player's graveyard": a card that is not a land card.
-      optional(
-        map(literal('nonland '), () => true as const),
-        false as const,
+      // Flame On! (CR 205.2a): "noncreature, nonland cards in your graveyard": cards that are none of the card types named, in a list of "non" words.
+      many(
+        map(
+          pattern(
+            /non(artifact|creature|enchantment|instant|land|planeswalker|sorcery|battle)(?:, | )/iu,
+          ),
+          (m) => (m[1] ?? '').toLowerCase() as CardType,
+        ),
       ),
       words,
       pattern(new RegExp(`card${plural ? 's' : ''}${BOUNDARY}`, 'iu')),
@@ -584,8 +600,9 @@ function cards(plural: boolean, are = false): Parser<IrFilter> {
       ),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [colorWords, supertypeWords, nonland, { subtypes, types }, , place, , putThere] = r.value;
-    if (nonland && types.length > 0) return fail(ctx, pos);
+    const [colorWords, supertypeWords, nonTypes, { subtypes, types }, , place, , putThere] =
+      r.value;
+    if (nonTypes.length > 0 && types.length > 0) return fail(ctx, pos);
     if (putThere && place.zone !== 'graveyard') return fail(ctx, pos);
     const raw = ctx.text.slice(pos, r.pos);
     const simpleController =
@@ -597,7 +614,7 @@ function cards(plural: boolean, are = false): Parser<IrFilter> {
       {
         ...NO_PARTS,
         types,
-        notTypes: nonland ? ['land'] : [],
+        notTypes: nonTypes,
         colors: colorWords,
         supertypes: supertypeWords,
         controller: simpleController,
@@ -613,6 +630,7 @@ function cards(plural: boolean, are = false): Parser<IrFilter> {
           ? {}
           : { controller: place.controller }),
         ...(subtypes.length > 0 ? { subtypes } : {}),
+        ...(place.exiledWithSelf === true ? { exiledWithSelf: true as const } : {}),
         ...(putThere ? { putFromBattlefieldThisTurn: true as const } : {}),
         card: true,
       },

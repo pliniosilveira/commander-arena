@@ -40,6 +40,7 @@ import {
   evokeExileOf,
   flashbackCostOf,
   graveyardCostOf,
+  graveyardDiscardOf,
   kickerAndOrCostsOf,
   kickerLikeCostOf,
   madnessCostOfFace,
@@ -113,6 +114,8 @@ export interface SpellCost {
   readonly sacrificeCount?: number;
   /** "You may sacrifice one or more creatures" (D-491): the permanents the caster may sacrifice, any number, or null; asked once the mana is paid, the spell is castable with none. */
   readonly sacrificeAny?: ObjectFilter | null;
+  /** CR 702.153a (Casualty): the power each instance of casualty asks for, in the order they are asked; none when the spell has no casualty. Optional, asked once the mana is paid. */
+  readonly casualty?: readonly number[];
   /** How many cards to discard. */
   readonly discard: number;
   /** D-667 (CR 702.81a): the cards that may be discarded are those this filter matches ("a land card"); absent when any card may be. */
@@ -400,6 +403,19 @@ export function offspringCostFor(
   return null;
 }
 
+/**
+ * The casualty instances of `spell` (CR 702.153a, 702.153b): the power each asks for, one number for each, printed or given to it as it is cast (`grantKeywordToSpells`, CR 613.1f),
+ * read from what `derive` gives the spell. Empty for a spell with no casualty. Only a spell that is cast is asked: a copy of it is not cast (CR 707.10).
+ */
+export function casualtyPowersOf(state: GameState, spell: GameObject): readonly number[] {
+  if (spell.copyOf !== undefined) return [];
+  const powers: number[] = [];
+  for (const a of derive(state, spell).abilities) {
+    if (a.kind === 'keyword' && a.keyword.kind === 'casualty') powers.push(a.keyword.count);
+  }
+  return powers;
+}
+
 /** The ways the caster could pay the additional cost choice of the face: all of them, or `undefined` once for a face with no choice (D-181). */
 function costOptionsOf(face: CardFace | null): readonly (number | undefined)[] {
   return face?.additionalCostChoice === undefined
@@ -618,6 +634,8 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   symbols.push(...manaSymbolsOf(additional));
   let sacrifice: ObjectFilter | null = null;
   let sacrificeAny: ObjectFilter | null = null;
+  // CR 702.153a (Casualty): optional, so it is no requirement for casting the spell; asked as the cost is paid.
+  const casualty = casualtyPowersOf(state, spell);
   let sacrificeCount = 1;
   let discard = 0;
   // CR 118.8, 701.9: "discard a land card" as an additional cost: the cards that may be discarded are those the filter matches.
@@ -681,6 +699,8 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   for (const c of payInstead ?? []) if (c.kind === 'discard') discard += c.count;
   // CR 702.81a, 601.2b, 601.2f-h (D-666): "You may cast this card from your graveyard by discarding a land card as an additional cost to cast it": one land card of the hand.
   if (alternative === 'retrace' || alternative === 'jumpStart') discard += 1;
+  // CR 601.2b, 118.8 (Dragon Man): "You may cast this card from your graveyard by discarding a card in addition to paying its other costs": the discard of the card's own ability.
+  if (zone === 'graveyard' && alternative === undefined) discard += graveyardDiscardOf(face);
   // CR 702.152a, 118.9 ("Blitz—{2}{R}{R}, Discard a card."): the cards of the hand a blitz cost discards are part of the alternative cost.
   if (alternative === 'blitz') discard += alternativeOf(face, 'blitz')?.discard ?? 0;
   // Issue 115 (Morophon, the Boundless; CR 601.2f, 118.7e, 118.7f): the reductions of colored mana only, applied with the generic ones (the order does not matter: they touch different symbols).
@@ -830,6 +850,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     sacrifice,
     ...(sacrificeCount === 1 ? {} : { sacrificeCount }),
     ...(sacrificeAny === null ? {} : { sacrificeAny }),
+    ...(casualty.length === 0 ? {} : { casualty }),
     discard,
     ...(alternative === 'retrace'
       ? { discardFilter: RETRACE_DISCARD }

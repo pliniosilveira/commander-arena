@@ -214,3 +214,19 @@ describe('the log', () => {
     );
   });
 });
+
+test('piles of creatures (Make an Example, CR 700.3, 701.21): the title and the prompt say the pile chosen is sacrificed', () => {
+  const piles = {
+    first: ['o1'] as const,
+    second: ['o2'] as const,
+    chosenTo: 'graveyard' as const,
+    otherTo: 'graveyard' as const,
+    separator: 1,
+    receiver: 1,
+    zone: 'battlefield' as const,
+  };
+  expect(pileTitle({ seat: 0, piles })).toBe('Pick a pile of their creatures to be sacrificed');
+  expect(pilePrompt({ seat: 0, piles })).toContain(
+    'sacrifices the creatures of the pile you choose',
+  );
+});

@@ -213,6 +213,8 @@ function typeViewFresh(state: GameState, obj: GameObject): FilterSubject {
     effectsOn(state, obj.id),
   );
   return {
+    // CR 201.2 (Galactus): "a creature named X" in a count or a static condition; a name is changed by a copy effect only (layer 1), which `textValuesOf` has applied.
+    name: c.name,
     types: layers.types,
     supertypes: applySupertypes(c.supertypes, effectsOn(state, obj.id)),
     subtypes: layers.subtypes,

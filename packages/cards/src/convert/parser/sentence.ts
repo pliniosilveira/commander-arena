@@ -415,6 +415,8 @@ const TRAILING_CONDITIONS = [
   'condition.it-was-attacking',
   // Deathbringer Liege: "you may destroy target creature if it's tapped" (CR 608.2c); `trailingTapped` below turns it into a test of the object "it" names.
   'condition.this-tapped',
+  // Cryptic Pursuit: "exile it if it's an instant or sorcery card" (CR 608.2c): the test of the object "it" names, as `trailingTapped` makes the tapped test.
+  'condition.it-matches',
   // Selvala, Heart of the Wilds: "its controller may draw a card if its power is greater than each other creature's power" (CR 608.2c).
   'condition.its-stat-greater-than-each-other',
   // Shelinda, Yevon Acolyte: "put a +1/+1 counter on that creature if its power is less than ~'s power" (CR 608.2c).
@@ -767,6 +769,14 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
         whose: 'you' as const,
       }),
     ),
+    // Human Torch (CR 603.7, 603.7c, 510.2, 514.2): the creature with the ability (`~`, or "he"/"she" of it), each time it deals combat damage to an opponent, this turn.
+    map(
+      pattern(/until end of turn, whenever (?:~|he|she) deals combat damage to an opponent, /iu),
+      () => ({
+        step: 'combatDamageSelfOpponentTurn' as const,
+        whose: 'you' as const,
+      }),
+    ),
     // Massacre Girl (CR 603.7, 603.10a, 700.4): the creatures that die, any player's, for the rest of the turn.
     map(literal('whenever a creature dies this turn, '), () => ({
       step: 'creatureDies' as const,
@@ -798,7 +808,7 @@ const PLAYER_MAY: Parser<NonNullable<IrSentence['mayBy']>> = quiet((ctx, pos) =>
   // Yawgmoth Praetor, `effect.its-controller-may-pay-draw`). "Each opponent may create a Treasure token. For each opponent who does, you create a Treasure token." (Tempting Contract) is one
   // instruction of its own too (`effect.opponents-may-create-tokens`). "Each player may put a land card from their hand onto the battlefield, then each opponent who didn't draws a card." (Kynaios and Tiro of Meletis) is one too (`effect.each-player-may-put-from-hand-then-didnt-draw`).
   const ahead = pattern(
-    /(?=(?:each (?:other )?(?:player|opponent)|target (?:player|opponent)) may (?!create [^.]*\. for each opponent who does, |put an? [^.,]* card from their hand onto the battlefield, then each opponent who didn['’]t draws a card)|(?:its|that (?:creature|permanent|land|artifact|enchantment|planeswalker)['’]s) controller may (?!search |pay [^.]*\. if they do, they draw )|(?:they|that player) may tap )/iu,
+    /(?=(?:each (?:other )?(?:player|opponent)|target (?:player|opponent)) may (?!create [^.]*\. for each opponent who does, |put an? [^.,]* card from their hand onto the battlefield, then each opponent who didn['’]t draws a card)|(?:its|that (?:creature|permanent|land|artifact|enchantment|planeswalker)['’]s) controller may (?!search |pay [^.]*\. if they do, they draw )|(?:they|that player) may (?:tap|draw ))/iu,
   )(ctx, pos);
   if (!ahead.ok) return ahead;
   return map(

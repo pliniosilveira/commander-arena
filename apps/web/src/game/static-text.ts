@@ -100,6 +100,10 @@ const RESTRICTION_WORDS: Readonly<Record<Restriction, { one: string; many: strin
     many: "can't be blocked by more than one creature",
   },
   attacksEachCombat: { one: 'attacks each combat if able', many: 'attack each combat if able' },
+  attacksOpponentWithMostLife: {
+    one: 'attacks an opponent with the most life each combat if able',
+    many: 'attack an opponent with the most life each combat if able',
+  },
   mustBeBlocked: { one: 'must be blocked if able', many: 'must be blocked if able' },
   mustBeBlockedByExactlyOne: {
     one: 'must be blocked by exactly one creature if able',
@@ -530,6 +534,10 @@ export function replacementWording(replacement: Replacement, noun = 'permanent')
   // CR 614.1a, 706.6 (Barbarian Class): every roll of dice of its controller.
   if (replacement.kind === 'rollDiceExtraIgnoreLowest') {
     return 'If you would roll one or more dice, instead roll that many dice plus one and ignore the lowest roll';
+  }
+  // CR 614.1a, 707.10 (Twinning Staff): every copying of a spell by its controller.
+  if (replacement.kind === 'copySpellExtra') {
+    return 'If you would copy a spell one or more times, instead copy it that many times plus an additional time. You may choose new targets for the additional copy';
   }
   // CR 106.12, 614.1a (Mana Reflection): the mana its controller's permanents make when tapped for mana.
   if (replacement.kind === 'manaDouble') {

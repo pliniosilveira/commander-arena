@@ -48,4 +48,47 @@ export const EFFECT_PLAYERS_WHO_DID_CANT_ATTACK_YOU = defineRule<Clauses>({
   ),
 });
 
-export const ADVOKIST_EFFECT_RULES = [EFFECT_PLAYERS_WHO_DID_CANT_ATTACK_YOU];
+const THEY_DID_ID = 'effect.they-did-cant-attack-you-or-permanents';
+
+/**
+ * `effect.they-did-cant-attack-you-or-permanents`: "If they do, that player can't attack you or permanents you control during their next turn." (Willie Lumpkin; CR 508.1a, 506.3,
+ * 611.2a, 608.2c): after an offer to a player to draw, the player who drew can't attack the controller or any permanent they control until the end of their next turn. The engine's
+ * `creaturesCantAttackYou` with `players` of `actedThisWay` `drew`, `permanents` and `duringTheirNextTurn`. Only right after such an offer: the lowering refuses it after anything
+ * else. Not read: "you" only, another duration, "this turn", a group other than that player, "if they don't".
+ */
+export const EFFECT_THEY_DID_CANT_ATTACK_YOU_OR_PERMANENTS = defineRule<Clauses>({
+  id: THEY_DID_ID,
+  family: 'effect',
+  leading: ['if'],
+  cites: [
+    'CR 508.1a (Declare Attackers Step)',
+    'CR 506.3 (Combat)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+  ],
+  examples: [
+    "If they do, that player can't attack you or permanents you control during their next turn",
+    'if they do, that player can’t attack you or permanents you control during their next turn',
+  ],
+  rejects: [
+    "if they do, that player can't attack you or permanents you control",
+    "if they do, that player can't attack you during their next turn",
+    "if they do, that player can't attack you or permanents you control this turn",
+    "if they do, creatures that player controls can't attack you or permanents you control during their next turn",
+    "if they don't, that player can't attack you or permanents you control during their next turn",
+    "if a player does, that player can't attack you or permanents you control during their next turn",
+    "if they do, that player can't attack you or permanents you control during their next turn and draw a card",
+  ],
+  parse: single(
+    THEY_DID_ID,
+    pattern(
+      /if they do, that player can['’]t attack you or permanents you control during their next turn(?![\p{L}\p{N}])/iu,
+    ),
+    () => ({ verb: 'theyDidCantAttackYouOrPermanents', args: {} }),
+  ),
+});
+
+export const ADVOKIST_EFFECT_RULES = [
+  EFFECT_PLAYERS_WHO_DID_CANT_ATTACK_YOU,
+  EFFECT_THEY_DID_CANT_ATTACK_YOU_OR_PERMANENTS,
+];

@@ -8,6 +8,8 @@
  *    creature a quarter of its power plus toughness more.
  *  - Choosing: the pile that is worth more goes where the agent wants the better cards (its own hand), the other where the text puts it; when the chooser is not the player who
  *    receives the piles (the controller separated) the agent gives them the pile that is worth less. A tie takes pile 1.
+ *  - Creature piles (`opponentsSacrificePile`, `piles.zone` 'battlefield'): the creatures are on the battlefield and the pile chosen is sacrificed by the player who made the piles, so the agent
+ *    that separates deals them out as above (the even split costs it the least) and the agent that chooses takes the pile worth more.
  */
 import type {
   Action,
@@ -83,6 +85,10 @@ export function choosePile(view: GameView, d: ChooseOptionDecision): Action {
       return sum + (o === undefined ? 0 : pileCardWorth(o));
     }, 0);
   const better = worth(d.piles.second) > worth(d.piles.first) ? 2 : 1;
+  // CR 700.3, 701.21 (Make an Example): the pile chosen is sacrificed by the player who made the piles, so the agent that chooses picks the pile worth more.
+  if (d.piles.zone === 'battlefield') {
+    return { kind: 'chooseOption', option: better === 1 ? pile1 : pile2 };
+  }
   // The player the cards go to gets the better pile in the hand; when that is somebody else, they get the worse one.
   const handGetsBetter = d.piles.receiver === d.seat;
   const handPile = handGetsBetter ? better : better === 1 ? 2 : 1;

@@ -1246,7 +1246,15 @@ export function lowerAmount(
       }
       const filter = countFilter(amount.of);
       if (!filter.ok) return filter;
-      return { ok: true, value: { kind: 'colorsAmong', filter: filter.value }, rule };
+      return {
+        ok: true,
+        value: {
+          kind: 'colorsAmong',
+          filter: filter.value,
+          ...(amount.andSpellsCast === true ? { andSpellsCast: true as const } : {}),
+        },
+        rule,
+      };
     }
   }
 }
@@ -1399,7 +1407,7 @@ export function lowerStaticPtStep(
   if (count.kind === 'colorsAmong') {
     const missing = missingFeatures(['amount:colorsAmong']);
     if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
-    if (step !== 1 || staticCannotRead(count.of.filter)) {
+    if (step !== 1 || count.andSpellsCast === true || staticCannotRead(count.of.filter)) {
       return { ok: false, needs: [], at: count.span, rule };
     }
     const { zone, ...rest } = count.of.filter;
@@ -1567,6 +1575,44 @@ export function lowerDefinedPt(
     const missing = missingFeatures(['amount:greatestNoted']);
     if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
     return { ok: true, value: { kind: 'greatestNoted' }, rule };
+  }
+  // CR 202.3, 604.3 (Dragon Man): "equal to the greatest mana value among noncreature permanents you control and noncreature cards in your graveyard", the engine's
+  // `greatestManaValueAmong` of the battlefield permanents, with `also` the cards of the other zone. Read through layers 1, 4 and 5 as a count is.
+  if (count.kind === 'aggregate' && count.how === 'greatest' && count.stat === 'manaValue') {
+    const missing = missingFeatures(['amount:greatestManaValueAmong']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
+    const zone = count.of.filter.zone;
+    if (
+      (zone !== undefined && zone !== 'battlefield') ||
+      count.asCast === true ||
+      typeof count.of.filter.controller === 'object' ||
+      staticCannotRead(count.of.filter)
+    ) {
+      return { ok: false, needs: [], at: count.span, rule };
+    }
+    const filter = countFilter(count.of);
+    if (!filter.ok) return filter;
+    if (count.also === undefined) {
+      return { ok: true, value: { kind: 'greatestManaValueAmong', filter: filter.value }, rule };
+    }
+    // The second group is of cards in a zone besides the battlefield and the stack (never read as "you cast").
+    const alsoZone = count.also.filter.zone;
+    if (
+      alsoZone === undefined ||
+      alsoZone === 'battlefield' ||
+      alsoZone === 'stack' ||
+      typeof count.also.filter.controller === 'object' ||
+      staticCannotRead(count.also.filter)
+    ) {
+      return { ok: false, needs: [], at: count.span, rule };
+    }
+    const also = countFilter(count.also);
+    if (!also.ok) return also;
+    return {
+      ok: true,
+      value: { kind: 'greatestManaValueAmong', filter: filter.value, also: also.value },
+      rule,
+    };
   }
   // CR 700.8, 604.3 (Archpriest of Iona): "equal to the number of creatures in your party", the engine's `partySize`.
   if (count.kind === 'partySize') {

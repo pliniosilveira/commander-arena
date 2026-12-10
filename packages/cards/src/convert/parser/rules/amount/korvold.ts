@@ -41,7 +41,7 @@ export const AMOUNT_FOR_EACH_COLOR = defineRule<IrAmount>({
  * `<head>colors among permanents you control`: the colors the permanents have between them, each once (CR 105.2). The permanents are the controller's own ("you control" is part
  * of the phrase), "other" ones leaving out the source (CR 109.1); the engine's `colorsAmong`.
  */
-function colorsAmong(head: string): Parser<IrAmount> {
+function colorsAmong(head: string, withSpells = false): Parser<IrAmount> {
   return (ctx, pos) => {
     // "other legendary permanents you control" (Sisay, Weatherlight Captain, CR 109.1): the plural noun has no "other" of its own, so it is read here and leaves the source out.
     const r = spanned(
@@ -52,16 +52,23 @@ function colorsAmong(head: string): Parser<IrAmount> {
           false as boolean,
         ),
         family<IrNoun>('noun', { only: ['noun.plain-permanents'] }),
+        optional(
+          map(literal(" and spells you've cast this turn"), () => true as const),
+          false as boolean,
+        ),
       ),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [, other, noun] = r.value.value;
+    const [, other, noun, spells] = r.value.value;
     if (noun.filter.controller !== 'you' || noun.other) return fail(ctx, pos);
+    // CR 601.2i (First Family): "and spells you've cast this turn" is read only after "the number of colors among".
+    if (spells && !withSpells) return fail(ctx, pos);
     return {
       ok: true,
       value: {
         kind: 'colorsAmong',
         of: other ? { ...noun, other: true } : noun,
+        ...(spells ? { andSpellsCast: true as const } : {}),
         span: { start: pos, end: r.pos },
       },
       pos: r.pos,
@@ -73,6 +80,9 @@ function colorsAmong(head: string): Parser<IrAmount> {
  * "the number of colors among permanents you control" (Vivid, CR 105.2: how many of the five colors the permanents have between them, colorless being no color): the amount of an
  * instruction, read after "equal to" and "where X is" (`amount/value.ts`). Not read: another controller, a plural "colours", "the number of colors" with no permanents.
  */
-export const COLORS_AMONG_VALUE: Parser<IrAmount> = colorsAmong('the number of colors among ');
+export const COLORS_AMONG_VALUE: Parser<IrAmount> = colorsAmong(
+  'the number of colors among ',
+  true,
+);
 
 export const KORVOLD_AMOUNT_RULES = [AMOUNT_FOR_EACH_COLOR];

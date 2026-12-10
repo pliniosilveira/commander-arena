@@ -93,6 +93,7 @@ const EXECUTABLE_KEYWORDS = [
   'improvise', // scenario-xx-pay-options
   'delve', // scenario-xx-pay-options
   'cascade', // scenario-xx-cascade
+  'casualty', // convert-grammar-engine-maestros-g1
   'demonstrate', // scenario-xx-prismari-g3-demonstrate (D-665)
   'retrace', // scenario-xx-prismari-g3-retrace (D-667)
   'jumpStart', // scenario-xx-jump-start
@@ -253,6 +254,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   improvise: { kind: 'improvise' },
   delve: { kind: 'delve' },
   cascade: { kind: 'cascade' },
+  casualty: { kind: 'casualty', count: 2 },
   demonstrate: { kind: 'demonstrate' },
   retrace: { kind: 'retrace' },
   jumpStart: { kind: 'jumpStart' },
@@ -565,6 +567,7 @@ describe('supported feature gate', () => {
       'castNth',
       // Issue 100: "whenever you cast your first instant or sorcery spell each turn".
       'castFirstOfKind',
+      'castNthOfKind',
       'castDuringOpponentTurn',
       'castDuringYourTurn',
       // Issue 102: "enters from a graveyard" and "leaves your graveyard during your turn".

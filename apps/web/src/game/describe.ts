@@ -1289,6 +1289,17 @@ export function describeEvent(
           'CR 701.49a',
         );
       }
+      // CR 101.4 (Zndrsplt's Judgment): "You choose foe for Opponent (Zndrsplt's Judgment)."
+      if (event.forSeat !== undefined) {
+        const subject = event.forSeat === viewer ? 'yourself' : who(event.forSeat);
+        return line(
+          'major',
+          `${who(event.seat)} ${verb(event.seat, 'choose', 'chooses')} ${event.option} for ${subject} (${label(event.source)}).`,
+          event.seat,
+          [],
+          'CR 101.4',
+        );
+      }
       // CR 701.38a (D-194): "You vote for profit (Emissary Green)."/ "Opponent votes for security (Emissary Green)." A vote is public.
       if (event.purpose === 'vote') {
         return line(
@@ -1590,7 +1601,7 @@ export function describeEvent(
       // CR 700.3 (D-303): the piles are public (the cards were revealed and are still in the library).
       return line(
         'major',
-        `${who(event.seat)} ${verb(event.seat, 'separate', 'separates')} the revealed cards into two piles: ${pileText(event.first)} and ${pileText(event.second)}.`,
+        `${who(event.seat)} ${verb(event.seat, 'separate', 'separates')} ${event.creatures === true ? 'the creatures they control' : 'the revealed cards'} into two piles: ${pileText(event.first)} and ${pileText(event.second)}.`,
         event.seat,
         [],
         'CR 700.3',

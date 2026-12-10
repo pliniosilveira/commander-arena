@@ -412,6 +412,8 @@ export function beginCast(
       // D-359: "You may cast target instant or sorcery card from your graveyard this turn. If that spell would be put into your graveyard, exile it instead."
       ...(riders.exileInstead === true ||
       (zone === 'graveyard' && !resolving && castPermissionExiles(state, seat, obj)) ||
+      // Kess, Dissident Mage (CR 614.1a): "If a spell cast this way would be put into your graveyard, exile it instead", of the permission of a permanent the card is cast with.
+      graveyardUse?.exileInstead === true ||
       // Dire Fleet Daredevil (CR 614.1a): "If that spell would be put into a graveyard, exile it instead" of the permission the card is cast with from exile.
       (zone === 'exile' && !resolving && playPermissionExiles(state, seat, obj.id))
         ? { exileInstead: true as const }
@@ -1375,6 +1377,7 @@ function toPayment(state: GameState, events: GameEvent[]): Result {
         sacrifice: cost.sacrifice,
         ...(cost.sacrificeCount === undefined ? {} : { sacrificeCount: cost.sacrificeCount }),
         ...(cost.sacrificeAny === undefined ? {} : { sacrificeAny: cost.sacrificeAny }),
+        ...(cost.casualty === undefined ? {} : { casualty: cost.casualty }),
         discard: cost.discard,
         ...(cost.discardFilter === undefined ? {} : { discardFilter: cost.discardFilter }),
         behold: cost.behold,
@@ -2468,6 +2471,10 @@ function finishCast(state: GameState, events: GameEvent[]): Result {
             ...(obj.stack.castFrom === 'graveyard' ? { fromGraveyard: true as const } : {}),
             // Wild-Magic Sorcerer: "the first spell you cast from exile each turn".
             ...(obj.stack.castFrom === 'exile' ? { fromExile: true as const } : {}),
+            // CR 105.2, 601.2i (First Family): the colors the spell has as it is cast.
+            ...(derive(next, getObject(next, casting.object)).colors.length > 0
+              ? { colors: [...derive(next, getObject(next, casting.object)).colors] }
+              : {}),
             // Rain of Riches (CR 601.2h): the subtypes of the sources whose mana paid for the spell.
             ...(obj.stack.manaSpent?.fromSubtypes === undefined
               ? {}

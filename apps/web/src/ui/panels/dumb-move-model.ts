@@ -1,6 +1,6 @@
 /** Pure helpers of the "That was a dumb move" report (issue 627): which AI moves the player can report, and how each reads. */
 import type { SeatId } from '@commander-arena/engine';
-import { HUMAN, type LogEntry } from '../../game/protocol';
+import { HOST_SEAT, type LogEntry } from '../../game/protocol';
 import { groupHeading } from './log-model';
 
 /** One action of an AI seat that wrote at least one line in the game log. */
@@ -14,11 +14,19 @@ export interface AiMove {
   readonly turn: string;
 }
 
-/** The AI moves of the log, the latest first: each action once, worded by its lines. */
-export function aiMoves(log: readonly LogEntry[], viewer: SeatId, seatCount = 2): AiMove[] {
+/** The host's seat alone: the human seats of a table of one human. */
+const ONLY_HOST: ReadonlySet<SeatId> = new Set([HOST_SEAT]);
+
+/** The AI moves of the log, the latest first: each action once, worded by its lines. `humans`: the seats that are not AIs. */
+export function aiMoves(
+  log: readonly LogEntry[],
+  viewer: SeatId,
+  seatCount = 2,
+  humans: ReadonlySet<SeatId> = ONLY_HOST,
+): AiMove[] {
   const byAction = new Map<number, LogEntry[]>();
   for (const entry of log) {
-    if (entry.action === undefined || entry.action.seat === HUMAN) continue;
+    if (entry.action === undefined || humans.has(entry.action.seat)) continue;
     const lines = byAction.get(entry.action.index);
     if (lines === undefined) byAction.set(entry.action.index, [entry]);
     else lines.push(entry);
@@ -45,11 +53,14 @@ export function aiMoves(log: readonly LogEntry[], viewer: SeatId, seatCount = 2)
 }
 
 /** The ids of the lines that carry the "Dumb?" mark: the first shown line of each AI move. */
-export function firstLinesOfAiMoves(shown: readonly LogEntry[]): ReadonlySet<number> {
+export function firstLinesOfAiMoves(
+  shown: readonly LogEntry[],
+  humans: ReadonlySet<SeatId> = ONLY_HOST,
+): ReadonlySet<number> {
   const seen = new Set<number>();
   const ids = new Set<number>();
   for (const entry of shown) {
-    if (entry.action === undefined || entry.action.seat === HUMAN) continue;
+    if (entry.action === undefined || humans.has(entry.action.seat)) continue;
     if (seen.has(entry.action.index)) continue;
     seen.add(entry.action.index);
     ids.add(entry.id);

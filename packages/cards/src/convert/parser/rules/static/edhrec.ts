@@ -34,10 +34,15 @@ export const STATIC_TRIGGERS_ADDITIONAL_TIME = defineRule<IrStatic>({
     'If a triggered ability of a Shaman or another Wizard you control triggers, that ability triggers an additional time.',
     'If a triggered ability of equipped creature triggers, that ability triggers an additional time.',
     'If a triggered ability of a Wizard you control triggers, that ability triggers an additional time.',
+    // Annie Joins Up (CR 205.4, 603.2d): the legendary creatures of the controller.
+    'If a triggered ability of a legendary creature you control triggers, that ability triggers an additional time.',
   ],
   rejects: [
     'If a triggered ability of a Shaman or another Wizard you control triggers, that ability triggers an additional time',
     'If a triggered ability of a creature you control triggers, that ability triggers an additional time.',
+    'If a triggered ability of a legendary creature triggers, that ability triggers an additional time.',
+    'If a triggered ability of a legendary permanent you control triggers, that ability triggers an additional time.',
+    'If a triggered ability of a nonlegendary creature you control triggers, that ability triggers an additional time.',
     'If a triggered ability of another Shaman or a Wizard you control triggers, that ability triggers an additional time.',
     'If a triggered ability of a Shaman or another Wizard you control triggers, that ability triggers two additional times.',
     'If a triggered ability of a Shaman or another Wizard triggers, that ability triggers an additional time.',
@@ -59,6 +64,32 @@ export const STATIC_TRIGGERS_ADDITIONAL_TIME = defineRule<IrStatic>({
         ok: true,
         value: staticOf(id, attached.value, [{ kind: 'doubleTriggers' }], pos, tail.pos),
         pos: tail.pos,
+      };
+    }
+    // "a legendary creature you control" (Annie Joins Up, CR 205.4, 603.2d): the permanents are the legendary creatures of the controller.
+    const legendary = literal('a legendary creature you control')(ctx, lead.pos);
+    if (legendary.ok) {
+      const end = sequence(literal(' triggers'), literal(TAIL))(ctx, legendary.pos);
+      if (!end.ok) return end;
+      const subject: IrNoun = {
+        kind: 'noun',
+        det: 'each',
+        filter: {
+          controller: 'you',
+          supertypes: ['legendary'],
+          types: ['creature'],
+          raw: 'legendary creature',
+        },
+        upTo: false,
+        plural: false,
+        other: false,
+        span: { start: lead.pos, end: legendary.pos },
+        rule: id,
+      };
+      return {
+        ok: true,
+        value: staticOf(id, subject, [{ kind: 'doubleTriggers' }], pos, end.pos),
+        pos: end.pos,
       };
     }
     // "a Shaman or another Wizard you control" / "a Wizard you control": creature types of the controller.

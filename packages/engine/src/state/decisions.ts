@@ -225,6 +225,8 @@ export interface TargetChoiceSpec {
    * of the targets, any player's, the controller of the spell included, so the slot is not "for each opponent". Absent otherwise.
    */
   readonly eachController?: true;
+  /** "Up to two target cards from a single graveyard" (`TargetSpec.singleGraveyard`, CR 115.1, 404.1): every target of this slot has the same `group` (the owner of the graveyard). */
+  readonly sameGroup?: true;
   /** "Any number of target creature cards with total power 10 or less" (`TargetSpec.totalPowerAtMost`, CR 208.1): the targets of this slot have total power of at most this; each `legal` target says its `power`. */
   readonly totalPowerAtMost?: number;
   /** "Any number of target creatures with equal toughness" (`TargetSpec.equalToughness`, V.A.T.S.): the targets of this slot all have the same toughness; each `legal` target says its `toughness`. */
@@ -730,7 +732,7 @@ export interface ChooseCardsDecision extends DecisionBase {
     | 'separate'
     | 'opponentChoice'
     | 'handChoice';
-  readonly zone: 'library' | 'hand' | 'graveyard' | 'exile' | 'command';
+  readonly zone: 'library' | 'hand' | 'graveyard' | 'exile' | 'command' | 'battlefield';
   /** "From your hand or graveyard" (D-544): with `zone` `hand`, the cards of `legal` may also be in the graveyard of `seat`. Absent for every other question. */
   readonly alsoGraveyard?: true;
   readonly legal: readonly ObjectId[];
@@ -790,6 +792,7 @@ export interface ChooseCardsDecision extends DecisionBase {
    *
    * For `'separate'` (D-303, CR 700.3, "An opponent separates those cards into two piles"): `seat` is the player who separates, `legal` the revealed cards, still in a library
    * (`zone`), and the cards chosen (`min` 0, `max` all of them) are pile 1; the cards not chosen are pile 2 (CR 700.3a, 700.3d: either may be empty). All are public (`reveal`).
+   * `zone` 'battlefield' (`opponentsSacrificePile`, Make an Example): `legal` are the creatures `seat` controls, still on the battlefield.
    */
   readonly to?: 'hand' | 'bottom' | 'top';
   /**
@@ -1182,7 +1185,7 @@ export interface ChooseOptionDecision extends DecisionBase {
     readonly faceDownPile?: 1 | 2;
     readonly faceDownCount?: number;
     /** D-663 (CR 700.3c): the zone the piles are in while they are chosen between; absent for the library. The words of the question say it. */
-    readonly zone?: 'exile';
+    readonly zone?: 'exile' | 'battlefield';
   };
   readonly source: ObjectId;
   readonly sourceName: string;
@@ -1287,6 +1290,8 @@ export interface VoteQuestion {
   readonly secret?: true;
   /** Not a vote but a choice every player named makes in turn (`eachPlayerChooses`, CR 101.4, 701.38c): `cast` holds the choices already made, which later players see. */
   readonly choice?: true;
+  /** "For each player, choose friend or foe" (`eachPlayerChooses.controllerChooses`, CR 101.4): the player the choice of `seat` is for; the answer is recorded as theirs. Absent when each player chooses for themselves. */
+  readonly forSeat?: SeatId;
   /**
    * For a vote for players or permanents (`voteFor`, CR 701.38b): what each of `options` (`seat:<n>`, `object:<id>`) stands for, in the same order, so a player can be shown who or
    * what it is. Absent for a vote with words.

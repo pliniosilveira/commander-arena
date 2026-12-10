@@ -6,7 +6,7 @@
  * by accident; the value is capped so a typo cannot freeze a game.
  */
 import type { Action } from '@commander-arena/engine';
-import { type GameClient, HUMAN, type Snapshot } from './protocol';
+import { type GameClient, humanSeatsOf, type Snapshot } from './protocol';
 
 /** The longest delay the URL may ask for. */
 export const MAX_AI_DELAY_MS = 10_000;
@@ -44,7 +44,8 @@ export function withSlowOpponent(
     setAdvisor: (advisor) => client.setAdvisor?.(advisor) ?? Promise.resolve(),
     async act(action: Action): Promise<Snapshot> {
       const reply = await client.act(action);
-      if (reply.steps.some((step) => step.seat !== HUMAN)) await sleep(delayMs);
+      const humans = humanSeatsOf(reply);
+      if (reply.steps.some((step) => !humans.has(step.seat))) await sleep(delayMs);
       return reply;
     },
   };

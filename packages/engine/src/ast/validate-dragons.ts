@@ -407,8 +407,12 @@ export function checkDragonsEffect(
       if (!Number.isInteger(e.amount) || e.amount < 1) {
         issue(out, `${path}.amount`, 'a whole number of generic mana, at least 1');
       }
-      if (e.duration !== 'untilYourNextTurn') {
-        issue(out, `${path}.duration`, 'this lasts until the next turn of the controller');
+      if (e.duration !== 'untilYourNextTurn' && e.duration !== 'endOfTurn') {
+        issue(
+          out,
+          `${path}.duration`,
+          'this lasts until the next turn of the controller, or until end of turn',
+        );
       }
       return true;
     }
@@ -1559,7 +1563,8 @@ export function checkDragonsFace(face: CardFace, path: string, out: AstIssue[]):
   const aboutOneAttacked = (a: Ability | undefined): boolean =>
     a?.kind === 'triggered' &&
     (a.trigger?.kind === 'playerAttacksOpponent' ||
-      (a.trigger?.kind === 'attacks' && a.trigger.at === 'opponent') ||
+      (a.trigger?.kind === 'attacks' &&
+        (a.trigger.at === 'opponent' || a.trigger.at === 'player')) ||
       (a.trigger?.kind === 'attackBatch' &&
         (a.trigger.eachAttackedPlayer === true || a.trigger.eachAttackedOpponent === true)));
   const attackedPlayerAt = (a: Ability | undefined, at: string): void => {

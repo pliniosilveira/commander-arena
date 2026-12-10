@@ -161,6 +161,7 @@ import { ENDURING_EFFECT_RULES } from './enduring';
 import { ENDURING_SAGAS_EFFECT_RULES } from './enduring-sagas';
 import { ENTERS_WITH_ADDITIONAL_EFFECT_RULES } from './enters-with-additional';
 import { ESPERS_EFFECT_RULES } from './espers';
+import { EFFECT_EXILE_ALL_AND_GRAVEYARDS } from './exile-all-graveyards';
 import { EXILE_COUNTERS_EFFECT_RULES } from './exile-counters';
 import { EXILE_OWNER_CAST_EFFECT_RULES } from './exile-owner-cast';
 import { EXILE_SPELL_RULES } from './exile-spell';
@@ -189,6 +190,7 @@ import { FLICKER_RULES } from './flicker';
 import { FLINT_RIDER_EFFECT_RULES } from './flint-riders';
 import { FLORIAN_EFFECT_RULES } from './florian';
 import { FOOD_D_EFFECT_RULES } from './food-d';
+import { FRIEND_OR_FOE_EFFECT_RULES } from './friend-or-foe';
 import { GAIN_RULES } from './gain';
 import { GAIN_KEYWORD_ABILITY_EFFECT_RULES } from './gain-keyword-ability';
 import { GAIN_KEYWORD_CHOICE_EFFECT_RULES } from './gain-keyword-choice';
@@ -266,6 +268,7 @@ import { LOOK_ELSE_EFFECT_RULES } from './look-else';
 import { LOREHOLD_G1_EFFECT_RULES } from './lorehold-g1';
 import { LOREHOLD_G2_EFFECT_RULES } from './lorehold-g2';
 import { LOSE_KEYWORDS_EFFECT_RULES } from './lose-keywords';
+import { MAESTROS_G3_EFFECT_RULES } from './maestros-g3';
 import {
   EFFECT_ADD_ADDITIONAL_MANA,
   EFFECT_ADD_MANA,
@@ -311,6 +314,7 @@ import { OPPONENT_REVEALS_PUT_EFFECT_RULES } from './opponent-reveals-put';
 import { OPPONENTS_MAY_DRAW_EFFECT_RULES } from './opponents-may-draw';
 import { OWN_GRAVEYARD_CAST_EFFECT_RULES } from './own-graveyard-cast';
 import { OWNER_LIBRARY_EFFECT_RULES } from './owner-library';
+import { OWNER_SHUFFLE_EXILE_EFFECT_RULES } from './owner-shuffle-exile';
 import { PARLEY_EFFECT_RULES } from './parley';
 import { PARTY_EFFECT_RULES } from './party';
 import { PARTY_TIME_LIBRARY_EFFECT_RULES } from './party-time-library';
@@ -444,6 +448,7 @@ import { WILDFIRE_DEVILS_EFFECT_RULES } from './wildfire-devils';
 import { WIN_GAME_EFFECT_RULES } from './win-game';
 import { WITHERBLOOM_A_EFFECT_RULES } from './witherbloom-a';
 import { WITHERBLOOM_C_EARLY_EFFECT_RULES, WITHERBLOOM_C_EFFECT_RULES } from './witherbloom-c';
+import { XANDERS_PACT_EFFECT_RULES } from './xanders-pact';
 import { YOU_MAY_HAVE_EFFECT_RULES } from './you-may-have';
 
 /** What "tap" and "untap" act on: a permanent, `~`, or "it" (stage P15). */
@@ -1087,6 +1092,8 @@ const RETURN_TO_HAND = map(
         'noun.target-permanent-of-that-player',
         // Run Away Together (issue 138): "choose two target creatures ... return those creatures to their owners' hands".
         'noun.those-creatures',
+        // River's Rebuke (CR 608.2c): "return all nonland permanents target player controls to their owner's hand".
+        'noun.all-permanents-of-target-player',
         // "return target spell you don't control to its owner's hand" (Hullbreaker Horror, CR 405.1, 108.3): a spell on the stack goes to its owner's hand.
         'noun.target-spell',
       ],
@@ -1577,6 +1584,7 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     "return ~ to its owner's hand",
     "return target creature that player controls to its owner's hand",
     "return those creatures to their owners' hands",
+    "return all nonland permanents target player controls to their owner's hand",
     "return target spell you don't control to its owner's hand",
     // Stage P35 (D-176): "it", the card a permanent became when it went to its owner's graveyard.
     "return it to its owner's hand",
@@ -2191,6 +2199,8 @@ export const EFFECT_RULES = [
   ...BITE_RULES,
   // Stage P32 (D-147): fights, doubling, the excess damage of trample, revealing until, casting for free, a token for each, divided damage.
   ...COUNCIL_EFFECT_RULES,
+  // Maestros Massacre deck, group 3 (issue 173): copies, piles, friend or foe; before `effect.for-each-create`, whose token phrase would stop at "that creature".
+  ...MAESTROS_G3_EFFECT_RULES,
   ...DINOSAUR_EFFECT_RULES,
   // Troyan deck, group 4 (issue 337): "Exile the top eight cards of your library. You may put a land card ..." starts like the plain exile of the top cards, and is tried first.
   ...TROYAN_G4_EFFECT_RULES,
@@ -2343,6 +2353,8 @@ export const EFFECT_RULES = [
   ...VOTE_PERMANENTS_EFFECT_RULES,
   // Seize the Spotlight: each opponent chooses a word, then a reward for each player who chose it.
   ...PLAYER_CHOICES_EFFECT_RULES,
+  // Zndrsplt's Judgment: you choose friend or foe for each player; friends copy a creature, foes return one.
+  ...FRIEND_OR_FOE_EFFECT_RULES,
   // Issue 115 (Benthic Anomaly): "for each opponent, choose a creature that player controls. Create a token that's a copy of one of those creatures, except ...".
   ...CHOOSE_PER_OPPONENT_COPY_EFFECT_RULES,
   // Stage P45 (D-197): "The Ring tempts you."
@@ -2370,6 +2382,8 @@ export const EFFECT_RULES = [
   ...EXILE_UNTIL_TARGET_RULES,
   // Aerial Extortionist (issue 128): before `effect.exile`, which would read only its first sentence.
   ...EXILE_OWNER_CAST_EFFECT_RULES,
+  // Before `effect.exile`, which would read "exile all creatures" and leave " and graveyards".
+  EFFECT_EXILE_ALL_AND_GRAVEYARDS,
   EFFECT_EXILE,
   // Witherbloom Witchcraft, group C (issue 190): "return it to the battlefield face down under its owner's control. It's a Forest land".
   ...WITHERBLOOM_C_EARLY_EFFECT_RULES,
@@ -2569,6 +2583,8 @@ export const EFFECT_RULES = [
   ...RANDOM_OPPONENT_EFFECT_RULES,
   // Wildfire Devils: a player chosen at random exiles an instant or sorcery card from their graveyard; a copy of it may be cast.
   ...WILDFIRE_DEVILS_EFFECT_RULES,
+  ...OWNER_SHUFFLE_EXILE_EFFECT_RULES,
+  ...XANDERS_PACT_EFFECT_RULES,
   // Florian, Voldaren Scion: the look at the top cards by the life the opponents lost, one exiled and played this turn.
   ...FLORIAN_EFFECT_RULES,
   // Sadistic Shell Game: each player chooses a creature the controller doesn't control, then those creatures are destroyed.

@@ -399,7 +399,73 @@ export const EFFECT_CHOOSE_ONE_COPY_SPELL_TARGETS_CHOSEN = defineRule<Clauses>({
   },
 });
 
+const OPPONENT_COPY_ID = 'effect.target-opponent-may-also-copy-that-spell';
+
+/** "up to one target opponent": one opponent at most, a target of the ability (CR 115.1). */
+const OPPONENT_COPY_PLAYER = node<string, IrNoun>(
+  OPPONENT_COPY_ID,
+  map(pattern(/up to one target opponent/iu), (m) => m[0]),
+  (raw) => ({
+    kind: 'noun',
+    det: 'target',
+    filter: { player: 'opponent', raw },
+    upTo: true,
+    plural: false,
+    other: false,
+  }),
+);
+
+/**
+ * `effect.target-opponent-may-also-copy-that-spell`: "up to one target opponent may also copy that spell. They may choose new targets for that copy" (Parnesse, the Subtle Brush; CR 707.10,
+ * 707.10c, 115.1): the opponent chosen as the ability went on the stack is asked whether to copy the spell of the cast trigger; the copy is theirs and they choose its new targets. The engine's
+ * `playersMay` of that target run as the player asked, whose effect is a `copySpell` with `copier` `chooser`. The two sentences are kept together by the segmenter. Not read: "each opponent",
+ * "any number", another number of opponents, a copy that is not "that spell", more after the second sentence.
+ */
+export const EFFECT_TARGET_OPPONENT_MAY_ALSO_COPY_THAT_SPELL = defineRule<Clauses>({
+  id: OPPONENT_COPY_ID,
+  family: 'effect',
+  leading: ['up'],
+  cites: [
+    'CR 707.10 (Copying Objects)',
+    'CR 707.10c (Copying Objects)',
+    'CR 115.1 (Targets)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+  ],
+  examples: [
+    'up to one target opponent may also copy that spell. They may choose new targets for that copy',
+  ],
+  rejects: [
+    'up to one target opponent may also copy that spell',
+    'up to two target opponents may also copy that spell. They may choose new targets for that copy',
+    'each opponent may also copy that spell. They may choose new targets for that copy',
+    'up to one target opponent may also copy that creature. They may choose new targets for that copy',
+    'up to one target opponent may also copy that spell. They may choose new targets for that copy, then draw a card',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      OPPONENT_COPY_PLAYER,
+      pattern(
+        new RegExp(
+          ` may also copy that spell\\. they may choose new targets for that copy${BOUNDARY}`,
+          'iu',
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    if (MORE_AFTER.test(ctx.text.slice(r.pos))) return fail(ctx, pos);
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: [
+        makeClause(OPPONENT_COPY_ID, 'opponentMayCopyThatSpell', { player: r.value[0] }, span),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const PEACE_OFFERING_EFFECT_RULES = [
+  EFFECT_TARGET_OPPONENT_MAY_ALSO_COPY_THAT_SPELL,
   EFFECT_CHOOSE_ONE_COPY_SPELL_TARGETS_CHOSEN,
   EFFECT_TEMPTING_OFFER_COPY_SPELL,
   EFFECT_EACH_PLAYER_MAY_DRAW_THEN_DREW_GAIN,

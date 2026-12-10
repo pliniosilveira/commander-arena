@@ -243,9 +243,9 @@ describe('trigger.cast: "Whenever you cast ... spell" (CR 601.2i)', () => {
 
   test.each([
     [
-      // "their first spell each turn" and "their first creature spell each turn" are read; the second one is another trigger.
-      'Whenever an opponent casts their second creature spell each turn, you gain 1 life.',
-      'their second creature spell each turn, you gain 1 life.',
+      // "their first spell each turn" and "their second creature spell each turn" are read (the nth spell of a kind, up to the fourth); a fifth one is not.
+      'Whenever an opponent casts their fifth creature spell each turn, you gain 1 life.',
+      'their fifth creature spell each turn, you gain 1 life.',
     ],
     [
       'Whenever you cast a creature spell of the chosen player, you gain 1 life.',

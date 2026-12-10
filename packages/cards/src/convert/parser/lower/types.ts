@@ -187,6 +187,11 @@ export interface LowerContext {
    */
   exileSource: boolean;
   /**
+   * Whether "it" of the body of the triggered ability being lowered is the card itself in its owner's graveyard, which its intervening "if this card is in your graveyard" says (Skyclave Shade):
+   * "you may cast it from your graveyard this turn" is then the engine's `mayCast` of that card.
+   */
+  graveyardIt: boolean;
+  /**
    * True while the body of an ordinary activated ability is lowered (Demolition Field, CR 608.2d): an activated ability has no "you may" of its own, so a lone optional
    * search is the engine's `search` with `optional`, asked where it comes up.
    */
@@ -529,6 +534,8 @@ export interface LowerContext {
    * and "those cards" only after an instruction that exiled cards, and "the rest" only after the spells were cast from among them. Null before the first.
    */
   lastEffectKind: string | null;
+  /** The last instruction lowered was an offer to a player to draw cards (`playersMay` of a `draw`, Willie Lumpkin): "If they do" then names the players who drew (`actedThisWay`). */
+  lastWasDrawOffer: boolean;
   /** The last instruction lowered was a `lookAtTop` whose `moved` names only the cards its rest put into the graveyard (`movedIsRest`, Dihada). */
   lastLookRestMoved: boolean;
   /**
@@ -710,6 +717,7 @@ export function newContext(
     exiledAll: false,
     damagedRef: null,
     lastEffectKind: null,
+    lastWasDrawOffer: false,
     lastLookRestMoved: false,
     lastCastRemembered: false,
     lastCounteredGroup: null,
@@ -732,6 +740,7 @@ export function newContext(
     selfMoved: false,
     graveyardSource: false,
     exileSource: false,
+    graveyardIt: false,
     activatedBody: false,
     usedGraveyardSource: false,
     usedHandSource: false,

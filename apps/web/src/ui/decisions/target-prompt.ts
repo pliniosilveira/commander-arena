@@ -49,6 +49,11 @@ export function targetsWord(spec: TargetChoiceSpec): string {
   if (spec.onePerGroup === true) {
     return `${spec.min === 0 ? 'up to one target' : 'one target'} for each opponent`;
   }
+  // Waste Management (CR 115.1, 404.1): "up to two target cards from a single graveyard".
+  if (spec.sameGroup === true) {
+    const most = WORDS[spec.max] ?? String(spec.max);
+    return `${spec.min === 0 ? 'up to ' : ''}${most} cards from a single graveyard`;
+  }
   // Reunion of the House (CR 208.1): "any number of target creature cards with total power 10 or less".
   if (spec.totalPowerAtMost !== undefined) {
     return `any number of targets with total power ${spec.totalPowerAtMost} or less`;

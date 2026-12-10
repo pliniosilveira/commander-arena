@@ -1111,6 +1111,11 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       if (!filter.ok) return filter;
       return ok({ kind: 'castSpell', filter: filter.value, by: 'you', orCopy: true });
     }
+    case 'copy': {
+      // "Whenever you copy a spell" (Parnesse, CR 707.10): the controller's copy of a spell, the cast trigger of the copy only, about the spell that was copied.
+      if (t.actor?.det !== 'you') return failure(t);
+      return ok({ kind: 'castSpell', filter: { stackKind: 'spell' }, by: 'you', copiedOnly: true });
+    }
     case 'cast': {
       // CR 601.2i: "you cast" is the controller of this ability, "an opponent casts" a player it does not
       // control (D-111), "a player casts" any player.
@@ -1122,7 +1127,12 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       if (!filter.ok) return filter;
       // CR 603.2, 607.2d (Sewer Nemesis): "the chosen player casts a spell" is the plain cast trigger of the player the permanent chose as it entered.
       if (by === 'chosenPlayer') {
-        if (t.nth !== undefined || t.firstOfKind === true || t.duringTurn !== undefined) {
+        if (
+          t.nth !== undefined ||
+          t.nthOfKind !== undefined ||
+          t.firstOfKind === true ||
+          t.duringTurn !== undefined
+        ) {
           return failure(t);
         }
         const missing = missingFeatures(['selector:castByChosenPlayer']);
@@ -1131,7 +1141,12 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       }
       // CR 303.4m, 603.2 (Maddening Hex): "enchanted player casts a noncreature spell" is the plain cast trigger of the player the Aura is attached to.
       if (by === 'enchantedPlayer') {
-        if (t.nth !== undefined || t.firstOfKind === true || t.duringTurn !== undefined) {
+        if (
+          t.nth !== undefined ||
+          t.nthOfKind !== undefined ||
+          t.firstOfKind === true ||
+          t.duringTurn !== undefined
+        ) {
           return failure(t);
         }
         const missing = missingFeatures(['trigger:castEnchantedPlayer']);
@@ -1159,6 +1174,12 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         const missing = missingFeatures(['trigger:castFirstOfKind']);
         if (missing.length > 0) return failure(t, missing);
         return ok({ kind: 'castSpell', filter: filter.value, by, firstOfKind: true });
+      }
+      // "Whenever you cast your fourth noncreature spell each turn" (CR 601.2i): the caster's nth spell of the kind.
+      if (t.nthOfKind !== undefined) {
+        const missing = missingFeatures(['trigger:castNthOfKind']);
+        if (missing.length > 0) return failure(t, missing);
+        return ok({ kind: 'castSpell', filter: filter.value, by, nthOfKind: t.nthOfKind });
       }
       // "Whenever an opponent casts a spell during your turn" (CR 603.2): the active player is the controller of this ability.
       if (t.duringTurn === 'you') {
@@ -1299,7 +1320,7 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
     return { selector: { kind: 'triggerPlayer' }, needs: ['selector:triggerPlayer'] };
   }
   if (more.length > 0) return null;
-  if (only.event === 'cast' || only.event === 'castOrCopy') {
+  if (only.event === 'cast' || only.event === 'castOrCopy' || only.event === 'copy') {
     return {
       selector: { kind: 'controllerOf', of: { kind: 'triggerSubject' } },
       needs: ['selector:controllerOf', 'selector:triggerSubject'],
@@ -2514,7 +2535,10 @@ function lowerTriggeredAbility(
     clauses.some((c) =>
       nounsOfClause(c).some(
         // Issue 133: "that spell or ability" of `effect.counter-that-unless` is the spell or ability itself, which the lowering of that clause reads as `triggerSubject`.
-        (n) => n.det === 'triggerSubject' && n.rule !== 'effect.counter-that-unless',
+        (n) =>
+          n.det === 'triggerSubject' &&
+          n.rule !== 'effect.counter-that-unless' &&
+          n.rule !== 'effect.counter-that-unless-life',
       ),
     )
   ) {
@@ -2779,6 +2803,7 @@ function lowerTriggeredAbility(
   // "return this card from your graveyard to your hand" (stage P34, D-152, CR 113.6b): the ability works while its card is in the graveyard.
   ctx.graveyardSource = true;
   ctx.exileSource = JSON.stringify(interveningIf ?? null).includes('"thisExiled"');
+  ctx.graveyardIt = JSON.stringify(interveningIf ?? null).includes('"thisInYourGraveyard"');
   const lowered = lowerSentences(
     sentences.map((s, i) => ({
       ...s,
@@ -2797,6 +2822,7 @@ function lowerTriggeredAbility(
   );
   ctx.graveyardSource = false;
   ctx.exileSource = false;
+  ctx.graveyardIt = false;
   if (!lowered.ok) return lowered;
   let effects: readonly Effect[] = lowered.value;
   if (mayFirst) {

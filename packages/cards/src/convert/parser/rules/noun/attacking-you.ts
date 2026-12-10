@@ -152,8 +152,63 @@ export const NOUN_TARGET_CREATURE_ATTACKING_THAT_PLAYER = defineRule<IrNoun>({
   },
 });
 
+/**
+ * `noun.other-creatures-you-control-attacking-that-player`: "other creatures you control attacking that player" (Namor, Atlantean King, CR 508.1b, 508.6, 611.2c): the creatures of the
+ * controller, the permanent with the ability left out, declared as attackers whose attack target is the player the trigger is about, as a player. A group fixed as the effect resolves. The
+ * engine's `ObjectFilter.attackingOpponents: 'triggerAttacked'`. Not read: "that opponent", "or a planeswalker", the singular, another kind of permanent, a controller other than you.
+ */
+export const NOUN_OTHER_CREATURES_ATTACKING_THAT_PLAYER = defineRule<IrNoun>({
+  id: 'noun.other-creatures-you-control-attacking-that-player',
+  family: 'noun',
+  leading: ['other'],
+  cites: [
+    'CR 508.1b (Declare Attackers Step)',
+    'CR 508.6 (Declare Attackers Step)',
+    'CR 611.2c (Continuous Effects)',
+  ],
+  examples: ['other creatures you control attacking that player'],
+  rejects: [
+    'other creatures you control attacking that opponent',
+    'other creature you control attacking that player',
+    'other creatures attacking that player',
+    'other creatures you control attacking that player or a planeswalker they control',
+    'other creatures you control attacking that players',
+    'other permanents you control attacking that player',
+    'creatures you control attacking that player',
+    'other creatures your opponents control attacking that player',
+    'other creatures you control that are attacking that player',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      new RegExp(
+        `other creatures you control attacking that player(?! (?:or|and)\\b)${BOUNDARY}(?!['’])`,
+        'iu',
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const noun: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter: {
+        zone: 'battlefield',
+        types: ['creature'],
+        controller: 'you',
+        attackingOpponents: 'triggerAttacked',
+        raw: r.value[0],
+      },
+      upTo: false,
+      plural: true,
+      other: true,
+      span: { start: pos, end: r.pos },
+      rule: 'noun.other-creatures-you-control-attacking-that-player',
+    };
+    return { ok: true, value: noun, pos: r.pos };
+  },
+});
+
 export const ATTACKING_YOU_NOUN_RULES = [
   NOUN_TARGET_CREATURE_ATTACKING_YOU,
   NOUN_TARGET_CREATURE_ATTACKING_YOU_PLAIN,
   NOUN_TARGET_CREATURE_ATTACKING_THAT_PLAYER,
+  NOUN_OTHER_CREATURES_ATTACKING_THAT_PLAYER,
 ];

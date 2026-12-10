@@ -57,8 +57,8 @@ describe('a different wording is not read (a card is supported or unsupported, n
 
   test.each([
     [
-      'the order is random (another rule, which reveals nothing it does not say)',
-      'Look at the top five cards of your library. Put two of them into your hand and the rest on the bottom of your library in a random order.',
+      "the order is the player's (a card that says it in another way is not read)",
+      'Look at the top five cards of your library. Put two of them into your hand and the rest on the bottom of your library in the order you choose.',
     ],
     [
       'no order is said',

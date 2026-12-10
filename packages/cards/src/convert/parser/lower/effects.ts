@@ -157,6 +157,7 @@ import { FLASH_PERMISSION_LOWERINGS } from './flash-permission';
 import { FLEET_E_LOWERINGS } from './fleet-e';
 import { FLORIAN_LOWERINGS } from './florian';
 import { FOOD_D_LOWERINGS } from './food-d';
+import { FRIEND_OR_FOE_LOWERINGS } from './friend-or-foe';
 import { GAIN_KEYWORD_CHOICE_LOWERINGS } from './gain-keyword-choice';
 import { GALADRIEL_G1_LOWERINGS } from './galadriel-g1';
 import { GALADRIEL_G3_LOWERINGS } from './galadriel-g3';
@@ -211,6 +212,7 @@ import { LOCKE_LOWERINGS } from './locke';
 import { LOOK_ELSE_LOWERINGS } from './look-else';
 import { LOREHOLD_G1_LOWERINGS } from './lorehold-g1';
 import { LOREHOLD_G2_LOWERINGS } from './lorehold-g2';
+import { MAESTROS_G3_LOWERINGS } from './maestros-g3';
 import { MANIFEST_COUNTERS_LOWERINGS } from './manifest-counters';
 import { MANIFEST_DREAD_LOWERINGS } from './manifest-dread';
 import { MARDU_SURGE_LOWERINGS } from './mardu-surge';
@@ -236,6 +238,7 @@ import {
   recipientOf,
 } from './nouns';
 import { OPPONENT_REVEALS_PUT_LOWERINGS } from './opponent-reveals-put';
+import { OWNER_SHUFFLE_EXILE_LOWERINGS } from './owner-shuffle-exile';
 import {
   EACH_PLAYER_REVEALS_INVESTIGATES_DRAWS,
   EACH_PLAYER_REVEALS_THEN_DRAWS,
@@ -498,6 +501,33 @@ const PLAYERS_WHO_DID_CANT_ATTACK_YOU: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "If they do, that player can't attack you or permanents you control during their next turn." (Willie Lumpkin, CR 508.1a, 506.3, 608.2c): the engine's `creaturesCantAttackYou` of the
+ * creatures of each opponent who drew a card to the offer before it (`actedThisWay` `drew` of `eachOpponent`: the controller is no opponent, and no other opponent drew in this
+ * resolution), barring them from the controller and every permanent they control until the end of that opponent's next turn. Only right after an offer to draw.
+ */
+const THEY_DID_CANT_ATTACK_YOU_OR_PERMANENTS: Lowering<IrClause, Effects> = {
+  head: 'theyDidCantAttackYouOrPermanents',
+  id: 'lower.they-did-cant-attack-you-or-permanents',
+  needs: ['effect:creaturesCantAttackYou', 'selector:actedThisWay'],
+  lower(clause, ctx) {
+    if (!ctx.lastWasDrawOffer) return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'creaturesCantAttackYou',
+          creatures: { types: ['creature'] },
+          duration: 'duringTheirNextTurn',
+          players: { kind: 'actedThisWay', act: 'drew', of: { kind: 'eachOpponent' } },
+          permanents: true,
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "For as long as that creature has a duty counter on it, it is goaded, can't attack you or a permanent you control, and can't block creatures you control." (Immortal Obligation, CR
  * 611.2b, 701.15a, 508.1a, 509.1a): the engine's `heldByCounter` of the creature the instruction before it put onto the battlefield (the engine's `moved`). Only right after a
  * `moveToZone` to the battlefield that puts a counter of that kind on it: "that creature" names nothing else the engine tracks.
@@ -738,7 +768,8 @@ const COUNTER_UNLESS: Lowering<IrClause, Effects> = {
     if (objects.det === 'triggerSubject') {
       const wanted = /^that spell or ability$/iu.test(objects.filter.raw.trim()) ? 'both' : 'spell';
       if (
-        objects.rule !== 'effect.counter-that-unless' ||
+        (objects.rule !== 'effect.counter-that-unless' &&
+          objects.rule !== 'effect.counter-that-unless-life') ||
         ctx.becomesTargetOf === null ||
         (wanted === 'spell' && ctx.becomesTargetOf !== 'spell')
       ) {
@@ -1446,8 +1477,9 @@ const PUT_LIBRARY: Lowering<IrClause, Effects> = {
       };
     }
     // CR 401.7, 608.2n (Approach of the Second Sun): "put ~ into its owner's library seventh from the top" in the text of an instant or sorcery: the spell moves itself from the stack as it resolves
-    // (it is no longer on the stack to go to the graveyard at the end), a number from the top only.
-    const spellPutsItself = ctx.owner === 'spell' && typeof position === 'number';
+    // (it is no longer on the stack to go to the graveyard at the end), a number from the top or the bottom (Ultimate Nullification: "Put ~ on the bottom of its owner's library").
+    const spellPutsItself =
+      ctx.owner === 'spell' && (typeof position === 'number' || position === 'bottom');
     const refused = spellPutsItself ? null : selfRefusal(clause, ctx);
     if (refused !== null) return refused;
     // "Put all creatures on the bottom of their owners' libraries" (CR 401.4, 108.3): the engine's `moveToZone` with `ownersArrange`: each owner orders the cards that reach
@@ -2870,6 +2902,31 @@ const LOOK_TAKE_BOTTOM: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "Look at the top seven cards. Put two of them into your hand and the rest on the bottom of your library in a random order." (Drawn from Dreams, CR 401.2, 401.4, 701.24): `lookAtTop`, `taken` cards into the hand unrevealed, the rest to the bottom in a random order. */
+const LOOK_TAKE_BOTTOM_RANDOM: Lowering<IrClause, Effects> = {
+  head: 'lookTakeBottomRandom',
+  id: 'lower.look-take-bottom-random',
+  needs: ['effect:lookAtTop'],
+  lower(clause, ctx) {
+    const count = amountArg(clause, 'count', ctx);
+    const taken = arg(clause, 'taken');
+    if (!count.ok) return count;
+    if (taken?.kind !== 'number') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'lookAtTop',
+          count: count.value,
+          take: { filter: {}, max: taken.value, min: taken.value, hidden: true },
+          rest: 'bottomRandom',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 /** One chosen card goes to the hand without reveal; the remaining cards are ordered on top (CR 401.4). */
 const LOOK_TAKE_ONE_TOP: Lowering<IrClause, Effects> = {
   head: 'lookTakeOneTop',
@@ -4128,6 +4185,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   END_GOAD,
   GOAD_COUNTERED,
   PLAYERS_WHO_DID_CANT_ATTACK_YOU,
+  THEY_DID_CANT_ATTACK_YOU_OR_PERMANENTS,
   HELD_BY_COUNTER,
   REMOVE_FROM_COMBAT,
   ATTACK_RANDOM_OPPONENT,
@@ -4182,6 +4240,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   },
   LOOK_TAKE,
   LOOK_TAKE_BOTTOM,
+  LOOK_TAKE_BOTTOM_RANDOM,
   LOOK_TAKE_ONE_TOP,
   LOOK_TAKE_ONE_BOTTOM,
   PUMP,
@@ -4319,6 +4378,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...COPY_CHOSEN_TOKEN_LOWERINGS,
   ...ENDURING_SAGAS_LOWERINGS,
   ...COPY_EACH_CHOSEN_LOWERINGS,
+  ...MAESTROS_G3_LOWERINGS,
   // Painbow deck, group 1 (Jared Carthalion): "For each of them, put a number of +1/+1 counters on it equal to the number of colors it is."
   ...COLOR_COUNTERS_LOWERINGS,
   ...FLEET_E_LOWERINGS,
@@ -4363,6 +4423,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...SECRET_PLAYER_LOWERINGS,
   ...VOTE_PERMANENTS_LOWERINGS,
   ...PLAYER_CHOICES_LOWERINGS,
+  ...FRIEND_OR_FOE_LOWERINGS,
   ...CHOOSE_PER_OPPONENT_COPY_LOWERINGS,
   // Valakut Exploration: "put them into their owner's graveyard, then ~ deals that much damage to each opponent" after "if there are cards exiled with ~".
   ...EXILED_WITH_LOWERINGS,
@@ -4428,6 +4489,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...CONTROLLER_DAMAGE_LOWERINGS,
   ...RANDOM_OPPONENT_LOWERINGS,
   ...WILDFIRE_DEVILS_LOWERINGS,
+  ...OWNER_SHUFFLE_EXILE_LOWERINGS,
   ...FLORIAN_LOWERINGS,
   ...BECOMES_PERMANENTLY_LOWERINGS,
   ...REVEAL_TOP_MAY_PUT_LOWERINGS,
@@ -4613,6 +4675,7 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
         kind === 'loyaltyActivatedThisTurn' ||
         kind === 'coinFlipLost' ||
         kind === 'selfOnBattlefield' ||
+        kind === 'controlsNamed' ||
         kind === 'castThisWay'
         ? []
         : missingFeatures([`condition:${kind}`]),

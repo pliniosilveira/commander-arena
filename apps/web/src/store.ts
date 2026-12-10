@@ -13,13 +13,14 @@ import type {
   StepId,
 } from '@commander-arena/engine';
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import type {
-  GameClient,
-  GameStarted,
-  HonestySummary,
-  LogEntry,
-  NewGameOptions,
-  Snapshot,
+import {
+  type GameClient,
+  type GameStarted,
+  HOST_SEAT,
+  type HonestySummary,
+  type LogEntry,
+  type NewGameOptions,
+  type Snapshot,
 } from './game/protocol';
 import type { RevealedCard } from './game/revealed-cards';
 import { setDeckSeatNames } from './game/seat-name';
@@ -476,7 +477,7 @@ export function createAppStore(options: StoreOptions): AppStore {
           return replay === undefined || replay.hidden !== undefined ? fallback : replay.name;
         };
         setDeckSeatNames([
-          deckNameOf(0, opts.humanPreconName),
+          deckNameOf(HOST_SEAT, opts.humanPreconName),
           ...(opponents.length > 0
             ? opponents.map((o, i) => deckNameOf(i + 1, o.preconName))
             : [deckNameOf(1, opts.aiPreconName)]),

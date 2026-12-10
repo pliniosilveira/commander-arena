@@ -61,6 +61,34 @@ export const CAST_THIS_FROM_GRAVEYARD: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "You may cast it from your graveyard this turn" (Skyclave Shade; CR 113.6b, 601.2, 611.2a): the engine's `mayCast` of the card with the triggered ability, in the graveyard it works from,
+ * until end of turn. The permission is the offer, so no `may` of its own (`acceptsOptional`). "It" is read only where the ability's intervening "if this card is in your graveyard" says it
+ * is the card itself (`ctx.graveyardIt`), and the ability then works from the graveyard.
+ */
+export const MAY_CAST_IT_THIS_TURN: Lowering<IrClause, Effects> = {
+  head: 'mayCastItThisTurn',
+  id: 'lower.may-cast-it-this-turn',
+  needs: ['effect:mayCast', 'selector:this', 'ability:functionsInGraveyard'],
+  acceptsOptional: true,
+  lower(clause, ctx) {
+    if (!ctx.graveyardSource || !ctx.graveyardIt) return failure(clause);
+    const blocked = missingFeatures([
+      'effect:mayCast',
+      'selector:this',
+      'ability:functionsInGraveyard',
+    ]);
+    if (blocked.length > 0)
+      return { ok: false, needs: blocked, at: clause.span, rule: clause.rule };
+    ctx.usedGraveyardSource = true;
+    return {
+      ok: true,
+      value: [{ kind: 'mayCast', objects: { kind: 'this' }, duration: 'untilEndOfTurn' }],
+      rule: clause.rule,
+    };
+  },
+};
+
 /** "You can't cast additional spells this turn" (CR 101.2, 611.2a): the engine's `playerCantCastSpells` for the controller until end of turn. */
 export const CANT_CAST_ADDITIONAL_SPELLS: Lowering<IrClause, Effects> = {
   head: 'cantCastAdditionalSpells',
@@ -144,6 +172,7 @@ export const MAY_CAST_ADVENTURE: Lowering<IrClause, Effects> = {
 export const GRAVEYARD_CAST_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   CAST_THAT_CARD,
   CAST_THIS_FROM_GRAVEYARD,
+  MAY_CAST_IT_THIS_TURN,
   MAY_CAST_ADVENTURE,
   CANT_CAST_ADDITIONAL_SPELLS,
   CANT_CAST_UNTIL_YOUR_NEXT_TURN,

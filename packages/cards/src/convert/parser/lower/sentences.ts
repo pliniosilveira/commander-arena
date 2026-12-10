@@ -30,6 +30,7 @@ import { lowerEnchantOnlyRider } from './enchant-only-rider';
 import { noteExiledOwnGraveyards } from './exile-own-graveyards';
 import { type FeatureRef, missingFeatures } from './features';
 import { lowerMayPlayRider } from './flint-riders';
+import { linkImprintExiles } from './maestros-g3';
 import { lowerFilter, playerSelectorOf } from './nouns';
 import { lowerThoseRestriction } from './riders-b';
 import type { LowerContext, LowerFailure, LowerResult } from './types';
@@ -265,6 +266,12 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
         ? damaged.to
         : null;
     ctx.lastEffectKind = lowered.value[lowered.value.length - 1]?.kind ?? ctx.lastEffectKind;
+    {
+      const last = lowered.value[lowered.value.length - 1];
+      if (last !== undefined) {
+        ctx.lastWasDrawOffer = last.kind === 'playersMay' && last.effect.kind === 'draw';
+      }
+    }
     // CR 701.21a, 608.2c (Danse Macabre): "the creature you sacrificed this way" names what the last clause that sacrificed sacrificed, until another clause destroys, exiles or moves something.
     if (lowered.value.some((e) => e.kind === 'sacrifice')) ctx.sacrificedEarlier = true;
     else if (
@@ -820,6 +827,62 @@ function lowerChooseTokenPair(
 }
 
 /**
+ * "Until end of turn, whenever he deals combat damage to an opponent, he deals that much damage to each other opponent." (Human Torch; CR 603.7, 603.7c, 510.2, 514.2): what a delayed
+ * triggered ability does, for the creature with the ability (the engine's `delayedCombatDamage` of `this`, `to` `opponent`, until the end of the turn). "That much" is the combat damage the
+ * creature dealt (`triggerDamage`) and "each other opponent" the opponents but the one it damaged. A triggered ability only (the creature is the one whose ability it is); the sentence names no
+ * target of its own, and a "you may" or a "where X" in it is not read inside it.
+ */
+function lowerCombatDamageSelfOpponentTurn(
+  next: IrSentence,
+  ctx: LowerContext,
+): LowerResult<Effects> {
+  const blocked = missingFeatures(['effect:delayedCombatDamage', 'selector:eachOtherOpponent']);
+  if (blocked.length > 0) return { ...refuse(next), needs: blocked };
+  if (
+    !ctx.triggeredBody ||
+    next.where !== undefined ||
+    next.reflexive === true ||
+    next.instead === true ||
+    next.clauses.some((c) => c.optional || c.condition !== undefined)
+  ) {
+    return refuse(next);
+  }
+  const damage = (amount: IrAmount): IrAmount =>
+    amount.kind === 'thisWay' && amount.thatMany === true
+      ? { kind: 'triggerDamage', span: amount.span }
+      : amount;
+  const clauses = next.clauses.map((clause, n) =>
+    n > 0
+      ? clause
+      : {
+          ...clause,
+          args: Object.fromEntries(
+            Object.entries(clause.args).map(([key, a]) => [key, isIrAmount(a) ? damage(a) : a]),
+          ),
+        },
+  );
+  if (clauses.some((c) => thisWaysOf(c).length > 0)) return refuse(next);
+  const before = ctx.targets.length;
+  const inner = lowerClauses(clauses, ctx);
+  if (!inner.ok) return inner;
+  // What the ability does reads nothing the ability chose (CR 603.7c): no target of its own.
+  if (ctx.targets.length !== before) return refuse(next);
+  return {
+    ok: true,
+    value: [
+      {
+        kind: 'delayedCombatDamage',
+        objects: { kind: 'this' },
+        to: 'opponent',
+        until: 'endOfTurn',
+        effect: oneEffect(inner.value),
+      },
+    ],
+    rule: next.clauses[0]?.rule ?? 'sentence.delayed',
+  };
+}
+
+/**
  * "You may pay {4}. If you do, untap ~." (CR 118.3, 608.2c, stage P21): the offer and the sentence after it
  * are one engine `mayPay`, the question asked as the ability resolves and the effect run only when the cost was
  * paid. The offer is one `pay` clause that "you may" made optional, followed by a sentence whose condition is
@@ -927,7 +990,16 @@ function lowerMayPay(
       rule: clause.rule,
     };
   }
-  const inner = lowerClauses([...next.clauses, ...tail.flatMap((t) => t.clauses)], ctx);
+  // Human Torch (CR 603.7, 510.2, 514.2): "If you do, until end of turn, whenever he deals combat damage to an opponent, he deals that much damage to each other opponent.": what the
+  // payment buys is a delayed ability of the creature with the ability, for the rest of the turn.
+  const delayedBody =
+    next.delayed?.step === 'combatDamageSelfOpponentTurn' && tail.length === 0
+      ? lowerCombatDamageSelfOpponentTurn(next, ctx)
+      : null;
+  if (delayedBody !== null && !delayedBody.ok) return delayedBody;
+  if (next.delayed !== undefined && delayedBody === null) return refuse(next);
+  const inner =
+    delayedBody ?? lowerClauses([...next.clauses, ...tail.flatMap((t) => t.clauses)], ctx);
   if (!inner.ok) return inner;
   if (!lossReadsAreOrdered(inner.value)) return refuse(next);
   return {
@@ -2308,6 +2380,59 @@ function lowerDelayedIfYouDo(
 }
 
 /**
+ * "At the beginning of your next upkeep, you may cast that card without paying its mana cost." (Power Pack, CR 603.7, 603.7c, 608.2g): a delayed ability at the controller's upkeep whose
+ * effect is the free cast of the card the instruction before it exiled (`moved`, bound as the ability is made), with the rider "If that spell would be put into your graveyard, exile it
+ * instead." of the sentence after it as `exileInstead`. Null when the sentence is not such an offer; one of another shape is refused, never guessed.
+ */
+function lowerDelayedCastFree(
+  sentence: IrSentence,
+  next: IrSentence | undefined,
+  step: string,
+  whose: string,
+): (LowerResult<Effects> & { rider?: boolean }) | null {
+  const [clause, ...more] = sentence.clauses;
+  if (clause?.verb !== 'castMovedFree' || !clause.optional) return null;
+  const rider = next?.clauses.length === 1 && next.clauses[0]?.verb === 'castExileInstead';
+  if (
+    more.length > 0 ||
+    step !== 'upkeep' ||
+    whose !== 'you' ||
+    sentence.condition !== undefined ||
+    sentence.where !== undefined ||
+    sentence.reflexive === true ||
+    sentence.instead === true ||
+    sentence.mayBy !== undefined ||
+    (rider &&
+      (next.condition !== undefined ||
+        next.delayed !== undefined ||
+        next.where !== undefined ||
+        next.reflexive === true ||
+        next.instead === true ||
+        next.mayBy !== undefined))
+  ) {
+    return refuse(sentence);
+  }
+  const blocked = missingFeatures(['effect:delayedTrigger', 'effect:castFree', 'selector:moved']);
+  if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+  return {
+    ok: true,
+    rider,
+    value: [
+      {
+        kind: 'delayedTrigger',
+        at: { step: 'upkeep', whose: 'you' },
+        effect: {
+          kind: 'castFree',
+          objects: { kind: 'moved' },
+          ...(rider ? { exileInstead: true as const } : {}),
+        },
+      },
+    ],
+    rule: clause.rule,
+  };
+}
+
+/**
  * "Exile another target creature you control. You may return that card to the battlefield under its owner's control. If you don't, at the beginning of the next end step, return that card
  * to the battlefield under its owner's control with a vigilance counter and a lifelink counter on it." (Gilraen, Dúnedain Protector; CR 608.2c, 608.2d, 603.7c, 400.7, 122.6): the offer
  * is the engine's `may` of the return of the card the exile before it moved; the sentence after it, for the player who did not (declined, or the card could not come back), is a
@@ -3248,6 +3373,77 @@ function lowerAmassReflexive(
     ok: true,
     value: [only, { ...effect.value, carriesMoved: true, ifMoved: true }],
     rule: sentence.clauses[0]?.rule ?? sentence.rule,
+  };
+}
+
+/**
+ * "You may cast the exiled card without paying its mana cost. If you do, return ~ to its owner's hand." (Smuggler's Buggy, CR 608.2c, 608.2g, 118.9): the engine's `castFree` of the card a
+ * linked ability exiled (which asks the question itself and counts the spell cast as done, `performed`), then a `conditional` on `didPrevious` of the instructions of the sentence after it. Null
+ * when the sentence is not one offered free cast followed by "If you do"; any other shape of either sentence is refused, never guessed.
+ */
+function lowerCastFreeThenIfDo(
+  sentence: IrSentence,
+  sentences: readonly IrSentence[],
+  i: number,
+  ctx: LowerContext,
+): LowerResult<Effects> | null {
+  const [cast, ...more] = sentence.clauses;
+  const next = sentences[i + 1];
+  if (cast?.verb !== 'castFree' || !cast.optional || next?.condition?.test.kind !== 'didPrevious') {
+    return null;
+  }
+  if (next.reflexive === true) return null;
+  if (
+    more.length > 0 ||
+    sentence.condition !== undefined ||
+    sentence.instead === true ||
+    sentence.where !== undefined ||
+    sentence.delayed !== undefined ||
+    sentence.reflexive === true ||
+    sentence.otherwise === true ||
+    cast.condition !== undefined ||
+    next.instead === true ||
+    next.where !== undefined ||
+    next.delayed !== undefined ||
+    next.otherwise === true ||
+    next.clauses.some((c) => c.optional || c.condition !== undefined)
+  ) {
+    return refuse(sentence);
+  }
+  const blocked = missingFeatures([
+    'effect:castFree',
+    'condition:didPrevious',
+    'effect:conditional',
+  ]);
+  if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+  // The trigger's "you may" is the offer the engine's `castFree` asks itself, as `lowerLoneMay` reads it.
+  const offered = lowerClauses(
+    [
+      {
+        ...cast,
+        optional: false,
+        args: {
+          ...cast.args,
+          mayWritten: { kind: 'flag', value: true, span: cast.span, rule: cast.rule },
+        },
+      },
+    ],
+    ctx,
+  );
+  if (!offered.ok) return offered;
+  const [only, ...extra] = offered.value;
+  if (only?.kind !== 'castFree' || only.objects.kind !== 'linkedExile' || extra.length > 0) {
+    return refuse(sentence);
+  }
+  const after = lowerClauses(next.clauses, ctx);
+  if (!after.ok) return after;
+  return {
+    ok: true,
+    value: [
+      only,
+      { kind: 'conditional', condition: { kind: 'didPrevious' }, effect: oneEffect(after.value) },
+    ],
+    rule: cast.rule,
   };
 }
 
@@ -4664,8 +4860,18 @@ function lowerStep(
         ctx,
       );
     }
+    // Human Torch: only what a payment bought (`lowerMayPay`) is read; on its own the sentence is not.
+    if (step === 'combatDamageSelfOpponentTurn') return stop(refuse(sentence));
     const blocked = missingFeatures(['effect:delayedTrigger']);
     if (blocked.length > 0) return stop({ ...refuse(sentence), needs: blocked });
+    // Power Pack (CR 603.7c, 608.2g, 614.1a): "At the beginning of your next upkeep, you may cast that card without paying its mana cost. If that spell would be put into your graveyard,
+    // exile it instead.": the offer is the engine's `castFree` of the card the instruction before it exiled, made as a delayed ability; the rider after it is its `exileInstead`.
+    const castOffer = lowerDelayedCastFree(sentence, sentences[i + 1], step, whose);
+    if (castOffer !== null) {
+      if (!castOffer.ok) return stop(castOffer);
+      steps.push({ effects: castOffer.value, replaceable: false });
+      return { last: castOffer.rider ? i + 1 : i };
+    }
     // A test or a "you may" of the sentence is not read inside what a delayed ability does.
     if (
       sentence.condition !== undefined ||
@@ -4810,6 +5016,9 @@ function lowerStep(
   if (asking !== null) {
     if (!asking.result.ok) return stop(asking.result);
     steps.push({ effects: asking.result.value, replaceable: false });
+    // Willie Lumpkin: the offer to draw that "If they do" asks about.
+    const offered = asking.result.value[asking.result.value.length - 1];
+    ctx.lastWasDrawOffer = offered?.kind === 'playersMay' && offered.effect.kind === 'draw';
     return { last: asking.last };
   }
   if (sentence.condition?.test.kind === 'declined') return stop(refuse(sentence));
@@ -4828,6 +5037,13 @@ function lowerStep(
     return { last: i + 1 };
   }
   // "If you haven't cast a spell this turn, you may cast that card. If you do, you can't cast additional spells this turn." (Conduit of Worlds, CR 608.2c, 608.2g).
+  // "You may cast the exiled card without paying its mana cost. If you do, return ~ to its owner's hand." (Smuggler's Buggy, CR 608.2c).
+  const castFreeThen = lowerCastFreeThenIfDo(sentence, sentences, i, ctx);
+  if (castFreeThen !== null) {
+    if (!castFreeThen.ok) return stop(castFreeThen);
+    steps.push({ effects: castFreeThen.value, replaceable: false });
+    return { last: i + 1 };
+  }
   const castThen = lowerCastThenIfDo(sentence, sentences, i, ctx);
   if (castThen !== null) {
     if (!castThen.ok) return stop(castThen);
@@ -5654,7 +5870,7 @@ export function lowerSentences(
   const flat = steps.flatMap((s) => s.effects);
   const last = sentences[sentences.length - 1];
   // Issue 233 (Martial Coup): "destroy all other creatures" in a spell leaves out the tokens an instruction before it created, not the spell.
-  const effects = ctx.owner === 'spell' ? otherThanCreated(flat) : flat;
+  const effects = ctx.owner === 'spell' ? otherThanCreated(flat) : linkImprintExiles(flat);
   if (last !== undefined && (effects === null || !lossReadsAreOrdered(effects))) {
     return refuse(last);
   }

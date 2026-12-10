@@ -58,17 +58,24 @@ describe('the greatest mana value among permanents, in a static ability', () => 
     ).toMatch(/cannot compare power or toughness/);
   });
 
-  test('a characteristic-defining ability may not use it (the type refuses it, so does the validator)', () => {
-    const card = creature([
-      {
-        kind: 'static',
-        static: {
-          kind: 'characteristicPt',
-          power: { kind: 'greatestManaValueAmong', filter: { types: ['artifact'] } } as never,
-          toughness: 1 as never,
+  test('a characteristic-defining ability may use it, on a card that prints * (CR 604.3, 208.2a; Dragon Man)', () => {
+    const greatest = { kind: 'greatestManaValueAmong', filter: { types: ['artifact'] } } as never;
+    const star = singleFaceCard({
+      name: 'SYNTHETIC Star Creature',
+      manaCost: ['1'],
+      types: ['creature'],
+      colors: [],
+      colorIdentity: [],
+      power: '*',
+      toughness: '*',
+      oracleText: '',
+      abilities: [
+        {
+          kind: 'static',
+          static: { kind: 'characteristicPt', power: greatest, toughness: greatest },
         },
-      },
-    ]);
-    expect(messages(card).join()).toMatch(/not a greatest mana value/);
+      ],
+    });
+    expect(messages(star)).toEqual([]);
   });
 });

@@ -173,6 +173,13 @@ const SPELL_LEAVE_EXILE_RIDER =
 const CHOSEN_CAST_RIDER =
   /(?:^|, then )choose an? [^.:]+ card in your graveyard\. you may cast it this turn\. if that spell would be put into your graveyard, exile it instead\./i;
 
+/**
+ * "Once during each of your turns, you may cast an instant or sorcery spell from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead." (Kess,
+ * Dissident Mage, CR 601.2a, 614.1a): the rider belongs to the permission the first sentence gives (`static.graveyard-play-once-each-turn`), not to a replacement effect of the permanent.
+ */
+const GRAVEYARD_PLAY_RIDER =
+  /^once during each of your turns, you may cast [^.,:]+ spell from your graveyard\. if a spell cast this way would be put into your graveyard, exile it instead\.$/i;
+
 function isOpenQuote(c: string): boolean {
   return c === '"' || c === '“';
 }
@@ -354,7 +361,8 @@ const NEW_TARGETS_COPIES_SENTENCE = /^you may choose new targets for the copies\
 const COPY_FOR_EACH =
   /(?:^|, )copy (?:it|that spell) for each (?:time|kind of counter among) [^.]*\.$/i;
 /** "Copy target instant or sorcery spell an opponent controls twice." (issue 81, Venser, Fervent Forger): its permission to choose new targets for the copies is the next sentence. */
-const COPY_TWICE = /(?:^|, )(?:copy target [^.]* an opponent controls|copy ~) twice\.$/i;
+const COPY_TWICE =
+  /(?:^|, )(?:copy target [^.]* an opponent controls|copy target (?:activated or )?triggered ability you control|copy ~) twice\.$/i;
 /** Jaya's Phoenix's sibling cards (issue 132): "... copy that ability." and "... copy that spell or ability twice." take the sentence about the new targets of the copies. */
 const COPY_ABILITY_COPIES =
   /(?:^|, )(?:until end of turn, whenever you activate an ability of a planeswalker of that type, copy that ability|when you next cast an instant spell, cast a sorcery spell, or activate a loyalty ability this turn, copy that spell or ability twice)\.$/i;
@@ -570,6 +578,9 @@ const PUT_REST_OF_THOSE = /^put the rest of those cards [^.]*\.$/i;
 /** "Put up to two planeswalker cards from among them onto the battlefield." (Deploy the Gatewatch): the middle sentence of a look at the top cards, for `effect.look-put-up-to`. */
 const PUT_UP_TO_FROM_AMONG =
   /^put up to (?:two|three|four|\d+) [^.]* cards from among them onto the battlefield\.$/i;
+/** "Put any number of permanent cards from among them onto the battlefield and the rest into your hand." (Genesis Ultimatum): the second sentence of its look at the top cards, for `effect.look-put-any-rest-hand`. */
+const PUT_ANY_REST_HAND =
+  /^put any number of [^.]* cards from among them onto the battlefield and the rest into your hand\.$/i;
 /** Expand the Sphere: the second and third sentences of its look at the top cards, for `effect.look-put-lands-proliferate`. */
 const PUT_UP_TO_LANDS_TAPPED_REST =
   /^put up to \w+ land cards from among them onto the battlefield tapped and the rest on the bottom of your library in a random order\.$/i;
@@ -650,7 +661,7 @@ const SPLIT_THE_TOP =
  * sentence says what is done with the cards the first one looks at, so the two are read as one instruction (`effect.look-take-bottom`).
  */
 const PUT_HAND_REST_BOTTOM =
-  /^put \w+ of them into your hand and the rest on the bottom of your library in any order\.$/i;
+  /^put \w+ of them into your hand and the rest on the bottom of your library in (?:any|a random) order\.$/i;
 const PUT_HAND_REST_TOP =
   /^put one of them into your hand and the rest on top of your library in any order\.$/i;
 const PUT_HAND_OTHER_BOTTOM =
@@ -1243,6 +1254,15 @@ const ESCAPE_COST_IS_MANA_COST_PLUS =
 const REVEAL_THE_TOP = /^reveal the top [^.]* cards of your library\.$/i;
 const SEPARATES_INTO_PILES = /^an opponent separates those cards into two piles\.$/i;
 /**
+ * "Each opponent separates the creatures they control into two piles. For each opponent, you choose one of their piles. Each opponent sacrifices the creatures in their chosen pile."
+ * (Make an Example, CR 700.3, 701.21): three sentences that are one instruction (who separates what, who chooses and what happens to the pile chosen), kept together so
+ * `effect.opponents-separate-creatures-sacrifice` reads them as one. Only all three in a row.
+ */
+const OPPONENTS_SEPARATE_CREATURES =
+  /^each opponent separates the creatures they control into two piles\.$/i;
+const YOU_CHOOSE_ONE_OF_THEIR_PILES = /^for each opponent, you choose one of their piles\.$/i;
+const SACRIFICE_CHOSEN_PILE = /^each opponent sacrifices the creatures in their chosen pile\.$/i;
+/**
  * "Reveal the top X cards of your library. Put all land cards from among them onto the battlefield tapped and the rest on the bottom of your library in a random order." (Quandrix
  * Unlimited deck, group D2, Animist's Awakening, CR 701.20): the second sentence says what is done with the cards the first one reveals, so the two are one instruction
  * (`effect.reveal-put-all`).
@@ -1267,7 +1287,7 @@ const PUT_ALL_REVEALED_HAND =
  * (`effect.look-take-one-graveyard`).
  */
 const PUT_HAND_REST_GRAVEYARD =
-  /^put one of (?:them into your hand and the rest|those cards into your hand and the other) into your graveyard\.$/i;
+  /^put one of (?:(?:them|those cards) into your hand and the rest|those cards into your hand and the other) into your graveyard\.$/i;
 /**
  * "When this creature enters, reveal the top two cards of your library. Put one of them into your hand and the other into your graveyard." (Chrome Courier, CR 701.20a, 608.2c): the
  * second sentence says what is done with the two cards the first one reveals, so the two are one instruction (`effect.reveal-take-one-graveyard`).
@@ -2195,6 +2215,15 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     } else if (
       a !== undefined &&
       c !== undefined &&
+      said(a, OPPONENTS_SEPARATE_CREATURES) &&
+      said(b, YOU_CHOOSE_ONE_OF_THEIR_PILES) &&
+      said(c, SACRIFICE_CHOSEN_PILE)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      a !== undefined &&
+      c !== undefined &&
       said(a, THAT_PLAYER_EXILES_UNTIL) &&
       said(b, MAY_CAST_THAT_CARD_FREE) &&
       said(c, THEN_THAT_PLAYER_BOTTOM_RANDOM)
@@ -2489,6 +2518,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, MAY_CAST_IN_A_GRAVEYARD) && said(b, WHEN_CAST_IT_GAINS_ABILITIES)) ||
         (said(a, EACH_PLAYER_CHOOSES_CREATURES) && said(b, EXILE_THEM_UNTIL_LEAVES)) ||
         (said(a, GAINS_ABILITIES_OF_TARGET) && said(b, SPEND_BLUE_AS_ANY_COLOR)) ||
+        (said(a, LOOK_AT_TOP) && said(b, PUT_ANY_REST_HAND)) ||
         (said(a, GAINS_FLASHBACK) && said(b, FLASHBACK_COST_IS_MANA_COST)) ||
         (said(a, GAINS_ESCAPE_TARGET) && said(b, ESCAPE_COST_IS_MANA_COST_PLUS)))
     ) {
@@ -3143,6 +3173,10 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
   // Mission Briefing (CR 608.2d, 614.1a): "..., then choose an instant or sorcery card in your graveyard. You may cast it this turn. If that spell would be put into your graveyard, exile it
   // instead.": the rider belongs to the permission the sentence before it gives, so the text is a spell and not a replacement effect of a permanent.
   if (CHOSEN_CAST_RIDER.test(text) && costColon(text) <= 0) {
+    return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
+  }
+
+  if (GRAVEYARD_PLAY_RIDER.test(text)) {
     return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
   }
 

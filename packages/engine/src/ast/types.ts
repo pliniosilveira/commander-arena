@@ -388,7 +388,12 @@ export type Amount =
    * however many have it, colorless being no color (CR 105.2c). Read as the instruction runs, through the layers like a count. The filter names the battlefield (or leaves it out) and
    * reads no combat, source power, power or toughness. The same node, read as the board changes, is a static ability's "+1/+1 for each color among ..." (`StaticPtAmount`).
    */
-  | { readonly kind: 'colorsAmong'; readonly filter: ObjectFilter }
+  | {
+      readonly kind: 'colorsAmong';
+      readonly filter: ObjectFilter;
+      /** "... and spells you've cast this turn" (CR 601.2i, First Family): the colors of the spells the controller cast this turn, as cast, count too. Only as an effect's amount. */
+      readonly andSpellsCast?: true;
+    }
   /**
    * "Your devotion to black", "your devotion to white and blue" (CR 700.5, D-131): the number of mana symbols that
    * are one of the `colors` (a hybrid symbol counts for each of its colors, once; a symbol that is generic or
@@ -747,6 +752,11 @@ export type Amount =
    * of permanents (`Cost` `sacrifice` with `anyNumber` and `atLeastOne`).
    */
   | { readonly kind: 'sacrificedAsCost' }
+  /**
+   * CR 702.153a (Casualty): the number of creatures sacrificed for the casualty cost of the spell the effect belongs to (one for each instance that was paid), read from the spell on the
+   * stack or from its last-known information once it has left (CR 113.7a). 0 when none was. Only in the abilities of a spell that name `castSpell` with `self`.
+   */
+  | { readonly kind: 'casualtyPaid' }
   /** "For each card exiled this way" as an additional spell cost: the chosen cards for the cast, read at CR 601.2f. */
   | { readonly kind: 'exiledAsCost' }
   /**
@@ -997,7 +1007,15 @@ export type StaticPtAmount =
    * copy has no mana cost, so 0, CR 202.1b), so it follows the board and reads nothing of layer 7 (a mana value is no layer 7 characteristic, CR 613.8). No object matched is 0. `filter`
    * names no zone but the battlefield, and reads no power, toughness, keyword, combat or source power (as a `countOf` here). Plain (+X/+X) only.
    */
-  | { readonly kind: 'greatestManaValueAmong'; readonly filter: ObjectFilter }
+  | {
+      readonly kind: 'greatestManaValueAmong';
+      readonly filter: ObjectFilter;
+      /**
+       * "... and noncreature cards in your graveyard" (Dragon Man; CR 202.3, 604.3): the cards `also` matches in the zone it names (a zone other than the battlefield and the stack) count
+       * as well, "you" being the controller of the source (the owner outside the battlefield), and their mana value is the printed one of the card.
+       */
+      readonly also?: ObjectFilter
+    }
   /**
    * "Each creature you control gets +1/+0 for each time it has attacked this turn" (D-187, CR 508.1): how many times the creature this static ability
    * affects was declared as an attacker this turn (a creature that attacks in two combat phases counts twice), read from the turn log (`TurnLog.attacked`).
@@ -1065,6 +1083,8 @@ export type DefinedPtAmount =
   | Extract<Amount, { readonly kind: 'devotion' }>
   /** "~'s power is equal to the number of creatures in your party" (CR 700.8, 604.3): the party size of the controller of the object, read through layers 1 and 4. */
   | { readonly kind: 'partySize' }
+  /** "~'s power is equal to the greatest mana value among noncreature permanents you control and noncreature cards in your graveyard" (Dragon Man, CR 202.3, 604.3): see `StaticPtAmount`. */
+  | Extract<StaticPtAmount, { readonly kind: 'greatestManaValueAmong' }>
   /**
    * "~'s power and toughness are each equal to your life total" (issue 145, CR 604.3, 119.1): the life total of the controller of the object (its owner outside the battlefield
    * and the stack), read each time the characteristics are worked out. Only `you`; a life total below 0 is 0 (CR 208.1: a negative power or toughness is 0 for state-based
@@ -1270,7 +1290,7 @@ export interface ObjectFilter {
   /**
    * "The first artifact spell you cast each turn" (Artifact Class, CR 601.2f, 601.2i, 604.2): the spell is the first spell of a type in `types` its caster casts this turn, that is, none
    * of the other spells that caster cast before it (`TurnLog.castSpells`, with the card types each had as it was cast; a copy is not cast, CR 707.10, and the spell itself is left out
-   * of the count whether or not it is logged yet) has one of those types. Needs `types`. Read from the turn log, so it is read as the cost is determined (a cost reduction, where the
+   * of the count whether or not it is logged yet) has one of those types (the `types` of the members of `anyOf` too: "the first instant or sorcery spell you cast each turn", Anhelo, the Painter). Needs `types` or members of `anyOf` that have them. Read from the turn log, so it is read as the cost is determined (a cost reduction, where the
    * spell is not yet logged); refused in a static ability that nothing refreshes (a layer effect).
    */
   readonly firstOfTypeThisTurn?: true;
@@ -2405,6 +2425,12 @@ export interface TargetSpec {
    * or `upToThatMany` it is refused. The controllers are read as the targets are chosen; a later change of control does not make a target illegal (CR 608.2b reads only the filter).
    */
   readonly differentControllers?: true;
+  /**
+   * "Exile up to two target cards from a single graveyard" (CR 115.1, 601.2c, 404.1, Waste Management): every target of this slot is a card in the graveyard of one player, the same one
+   * for all of them (the opposite of `differentControllers`). `what` is an `object` filter on graveyard cards; with `onePerOpponent`, `differentControllers`, `ownedByTarget`, `divide`,
+   * `countX` or `totalPowerAtMost` it is refused. A card of a graveyard is its owner's (CR 404.1, 108.3).
+   */
+  readonly singleGraveyard?: true;
   /**
    * "For each player, choose target nonenchantment, nonland permanent that player controls" (CR 115.1, 601.2c, 603.3d, Guff Rewrites History): with `differentControllers`, the slot must take
    * a target for each player who controls a legal one, not just any number of them (so exactly one for every player who has a choice, and none for a player who has none). The spell or
@@ -3578,6 +3604,12 @@ export type Effect =
        */
       readonly perChoice?: string;
       /**
+       * "Each friend creates a token that's a copy of a creature they control" (Zndrsplt's Judgment; CR 101.4, 608.2d): with `perChoice`, each player who chose the option makes their own choice
+       * (a `choosePermanent` decision of theirs) among the permanents the filter matches that they control, in the order of the choices, each seeing the choices before; the controller of the
+       * ability chooses nothing. Only with `perChoice`.
+       */
+      readonly byChoosingPlayer?: true;
+      /**
        * "Starting with the next opponent in turn order, each player chooses a creature you don't control" (Sadistic Shell Game; CR 101.4, 608.2d): each player still in the game chooses `count`
        * permanents the filter matches, one player after the other, in turn order starting with the next opponent of the controller and ending with the controller, each seeing the choices before
        * theirs. The filter is read for the controller of the ability ("you don't control"), whoever chooses; all the choices are remembered under `id` (a permanent chosen by several players
@@ -3790,7 +3822,11 @@ export type Effect =
       readonly kind: 'delayedCombatDamage';
       readonly objects: ObjectSelector;
       readonly effect: Effect;
-      readonly to?: 'any' | 'playerOrPlaneswalker';
+      /**
+       * `opponent` (Human Torch, CR 510.2, 603.7c, 514.2: "Until end of turn, whenever he deals combat damage to an opponent, he deals that much damage to each other opponent"): triggers
+       * only for damage to a player the controller of the ability does not control; `triggerPlayer` is that player and `triggerDamage` the damage.
+       */
+      readonly to?: 'any' | 'playerOrPlaneswalker' | 'opponent';
       readonly until?: 'yourNextTurn' | 'endOfTurn';
     }
   | { readonly kind: 'sequence'; readonly effects: readonly Effect[] }
@@ -4096,6 +4132,12 @@ export type Effect =
       readonly players: PlayerSelector;
       readonly options: readonly string[];
       /**
+       * "For each player, choose friend or foe" (Zndrsplt's Judgment; CR 101.4, 608.2d): the controller of the effect makes every choice, one for each player `players` names, in the order of
+       * CR 101.4 (the active player first); what a player "chose" is what the controller chose for them, which `eachPlayerWhoChose` and `chooseObjects.perChoice` read. Each question is a
+       * `chooseOption` decision (`purpose` 'vote', the question marked `choice` and naming the player it is for, `VoteQuestion.forSeat`) of the controller. Not with `secret`.
+       */
+      readonly controllerChooses?: true;
+      /**
        * "Each opponent secretly chooses silence or snitch, then the choices are revealed" (CR 701.38a read for a choice, Prisoner's Dilemma): no player sees the choices of the players before
        * them, nothing is logged until every player has chosen, then one `votesRevealed` event (marked `choice`: not a vote, CR 701.38c, so no "players finish voting" trigger) shows them all.
        */
@@ -4203,7 +4245,9 @@ export type Effect =
       readonly kind: 'mayCast';
       /**
        * A target card of a graveyard; or (Hildibrand Manderville, issue 98) the card the permanent with the ability became in its owner's graveyard: `thisCard` in an ability of
-       * a permanent that dies, `triggerCard` in a trigger about a permanent that died. Only with `adventure`.
+       * a permanent that dies, `triggerCard` in a trigger about a permanent that died. Only with `adventure`. Or (Skyclave Shade, "if this card is in your graveyard ... you may cast it from
+       * your graveyard this turn", CR 113.6b, 601.2, 611.2a) `this`: the card with a triggered ability that works from its graveyard (`functionsIn: 'graveyard'`), which may be cast from
+       * there until end of turn at the timing of its type, paying its ordinary cost (not with `adventure`, `from`, `anyGraveyard` or `whenCast`).
        */
       readonly objects: ObjectSelector | ChooseSelector;
       /**
@@ -4982,14 +5026,15 @@ export type Effect =
   /**
    * "Until your next turn, instant, sorcery, and planeswalker spells that player casts cost {2} less to cast." (CR 601.2f, 118.7a, 611.2a, 500.1; Will Kenrith): each player `player` names
    * (fixed as the effect resolves, CR 611.2c) casts the spells `spells` describes (a spell being cast, as `costReduction`'s filter does: no zone) for `amount` generic mana less, never below
-   * zero, until the next turn of the controller of the effect begins (the turn it resolves in not counted). It applies to every spell that matches, not once. `duration` is `untilYourNextTurn`.
+   * zero, until the next turn of the controller of the effect begins (the turn it resolves in not counted). It applies to every spell that matches, not once. `duration` is `untilYourNextTurn`,
+   * or `endOfTurn` for "Instant and sorcery spells you cast this turn cost {1} less to cast" (Spellbinding Soprano, CR 601.2f, 611.2a, 514.2): the rest of this turn.
    */
   | {
       readonly kind: 'playerSpellsCostLess';
       readonly player: PlayerSelector;
       readonly spells: ObjectFilter;
       readonly amount: number;
-      readonly duration: 'untilYourNextTurn';
+      readonly duration: 'untilYourNextTurn' | 'endOfTurn';
     }
   /**
    * "Rather than pay the mana cost of the next spell you cast this turn, you may pay life equal to that spell's mana value" (`nextSpellPayLife`, Marshland Bloodcaster, CR 118.9, 601.2b,
@@ -5103,6 +5148,14 @@ export type Effect =
       readonly count: Amount;
       readonly chosenTo: 'graveyard';
     }
+  /**
+   * "Each opponent separates the creatures they control into two piles. For each opponent, you choose one of their piles. Each opponent sacrifices the creatures in their chosen pile."
+   * (CR 700.3, 701.21, 101.4, Make an Example): each opponent still in the game, in turn order, makes pile 1 of the creatures they control (a `chooseCards` decision of purpose `separate`
+   * with `zone` 'battlefield'; the creatures not chosen are pile 2, either pile may be empty, CR 700.3a, 700.3d); then, for each opponent in the same order, the controller chooses a
+   * pile (a `chooseOption` decision of purpose `pile`, `piles.zone` 'battlefield', asked even when a pile is empty, since which pile is sacrificed is a real choice); then each
+   * opponent sacrifices the creatures of the chosen pile that are still theirs. The creatures stay on the battlefield while they are grouped (CR 700.3c). Only this whole instruction.
+   */
+  | { readonly kind: 'opponentsSacrificePile' }
   /**
    * "As many times as you choose, you may exile the top card of your library." (CR 701.13, 608.2d, D-661, Dance with Calamity): the controller is asked whether to exile the
    * top card of their library, and again after each card, until they decline or their library is empty (nothing is asked of an empty library). The cards are exiled face up, one
@@ -5686,6 +5739,11 @@ export type Effect =
   | {
       readonly kind: 'moveToZone';
       /**
+       * "Return a card exiled with ~ at random to its owner's hand" (Negative Zone Portal; CR 701.13, 400.3, 607.2a): of the objects `objects` names, one is moved, picked by the game's seeded
+       * generator (nobody chooses); with one or none there is nothing to pick. Not with a `choose` selector, `random` or `player`.
+       */
+      readonly atRandom?: true;
+      /**
        * What moves: references and `each` as for any effect, or `choose` ("return a land you control
        * to its owner's hand"): the controller picks among the permanents they control that match,
        * with a `choosePermanent` decision (purpose `effect`) unless no more qualify than are needed
@@ -6029,6 +6087,11 @@ export type Effect =
   | {
       readonly kind: 'createCopies';
       readonly objects: ObjectSelector;
+      /**
+       * "Each friend creates a token that's a copy of a creature they control" (Zndrsplt's Judgment; CR 111.2, 707.2): each token is created under the control of the controller of the permanent
+       * it copies, as the effect begins (last-known information for one that left), not under the control of the controller of the effect. The players create their tokens in the order of CR 101.4.
+       */
+      readonly eachUnderOriginalController?: true;
       readonly abilities?: readonly Ability[];
       /**
        * "..., create a tapped and attacking token that's a copy of that token" (Prismari deck, group 1, D-639, CR 110.5b, 508.4): the tokens enter the battlefield tapped, as
@@ -6807,7 +6870,7 @@ export type Effect =
       /**
        * `thisCombat` (Champions of Minas Tirith: "they can't attack you this combat", CR 508.1a, 511.3): it ends as the end of combat step ends (`expireEndOfCombatEffects`), not at the end of the turn.
        */
-      readonly duration: 'untilYourNextTurn' | 'thisCombat';
+      readonly duration: 'untilYourNextTurn' | 'thisCombat' | 'duringTheirNextTurn';
       /**
        * "That opponent can't attack you this combat" (CR 508.1a, 603.7c): only the creatures this one player controls are barred (the first player the selector names as the effect runs, fixed
        * then; `creatures` still narrows them, as it does without this). Nobody is named once that player has left the game: nothing is barred.
@@ -6824,6 +6887,12 @@ export type Effect =
        * Not with `tax`.
        */
       readonly planeswalkers?: true;
+      /**
+       * "... can't attack you or permanents you control during their next turn" (Willie Lumpkin; CR 508.1a, 506.3, 611.2a): every permanent the controller controls that can be attacked (a
+       * planeswalker or a battle) is barred too. `duringTheirNextTurn` (only with `players`): the restriction of each player named lasts until the end of that player's next turn, the turn that
+       * comes after this moment. Not with `tax`.
+       */
+      readonly permanents?: true;
       /**
        * "Until your next turn, creatures can't attack you unless their controller pays {2} for each of those creatures." (CR 508.1d, 508.1h, 611.2c; Summon: Yojimbo): the creatures are not barred
        * but taxed: each creature `creatures` matches that is declared attacking the controller of the effect as a player costs `tax` (mana only, no {X}) to its own controller, as an `attackTax`
@@ -6895,6 +6964,17 @@ export type Effect =
       readonly kind: 'requireObjectsAttackSource';
       readonly objects: ObjectSelector;
       readonly duration: 'untilEndOfTheirNextTurn';
+    }
+  /**
+   * "Until the end of your next turn, target creature attacks that player each combat if able." (Silver Surfer, Galactus's Herald; CR 508.1d, 611.2a, 611.2c): a requirement on each
+   * creature `objects` names (fixed as the effect resolves), not on the other creatures of its controller: in every combat through the end of the next turn of the controller of the
+   * effect (the turn it resolves in not counted) it attacks the first player `player` names, if able (the engine's `mustAttackPlayer`).
+   */
+  | {
+      readonly kind: 'requireObjectsAttackPlayer';
+      readonly objects: ObjectSelector;
+      readonly player: PlayerSelector;
+      readonly duration: 'untilEndOfYourNextTurn';
     }
   /**
    * "Goad target creature" (D-639, CR 701.15a-d): each creature `objects` names is goaded by the controller of the effect until their next turn begins (CR 500.1, the
@@ -7373,9 +7453,10 @@ export type Effect =
        * What happens to the cards looked at and not taken: the bottom of the library in a random order, the graveyard, or (D-151, "look at the top card of
        * your library. If it's a creature card of the chosen type, you may reveal it and put it into your hand") `top`: they stay where they are. `bottomChosen`
        * (D-324, "the rest on the bottom of your library in any order", CR 401.4): the bottom of the library in the order the controller (who owns the cards
-       * looked at) chooses, an `arrangeCards` decision of purpose `bottom`; the order stays hidden.
+       * looked at) chooses, an `arrangeCards` decision of purpose `bottom`; the order stays hidden. `hand` (Genesis Ultimatum, "Put any number of permanent cards from among them onto the
+       * battlefield and the rest into your hand", CR 401.2, 701.20): the cards not taken go into the hand of the controller, unrevealed; with `take.any` it need not be a reveal.
        */
-      readonly rest: 'bottomRandom' | 'graveyard' | 'top' | 'bottomChosen' | 'topChosen';
+      readonly rest: 'bottomRandom' | 'graveyard' | 'top' | 'bottomChosen' | 'topChosen' | 'hand';
       /**
        * "Create a Treasure token for each card put into your graveyard this way" (Dihada, CR 608.2c): the effects after it read `moved` and `movedCount` as the cards the rest
        * put into the graveyard only, not the cards taken. Only with `rest` `graveyard`.
@@ -7459,7 +7540,7 @@ export type Effect =
       readonly objects:
         | Extract<
             ObjectRef,
-            { readonly kind: 'moved' | 'linkedExile' | 'target' | 'triggerSubject' }
+            { readonly kind: 'moved' | 'linkedExile' | 'target' | 'triggerSubject' | 'boundObjects' }
           >
         | ChooseSelector;
       readonly play?: true;
@@ -8289,6 +8370,11 @@ export type Trigger =
        */
       readonly firstOfKind?: true;
       /**
+       * "Whenever you cast your fourth noncreature spell each turn" (CR 601.2i, 603.2; The Fantasticar): only the `nthOfKind`th spell (2 or more) of the card types `filter` names (or must not have,
+       * `notTypes`) that the caster casts this turn: exactly `nthOfKind` spells of that kind, this one included, are in the turn's log. Not with `nth`, `firstOfKind` or `self`.
+       */
+      readonly nthOfKind?: number;
+      /**
        * Whose turn the spell is cast in, relative to the controller of this ability (CR 603.2: the ability triggers only for an event that fits its words): `opponent` for "during
        * each opponent's turn", only while the active player is an opponent; `you` for "an opponent casts a spell during your turn", only while the active player is the controller.
        */
@@ -8305,6 +8391,12 @@ export type Trigger =
        * control of the player `by` names, which is not cast. The copy is the subject (`triggerSubject`). Not with `self`.
        */
       readonly orCopy?: true;
+      /**
+       * "Whenever you copy a spell" (Parnesse, the Subtle Brush, CR 707.10, 603.2): only a copy of a spell put onto the stack under the control of the player `by` names triggers it; a
+       * spell that is cast does not. The spell the copy is of is the subject (`triggerSubject`, from last-known information once it has left the stack, CR 113.7a). Not with `self`,
+       * `orCopy`, `nth` or `firstOfKind`; a copy of an ability on the stack is no copy of a spell.
+       */
+      readonly copiedOnly?: true;
     }
   /**
    * "Whenever one or more [tokens you control] enter" (D-218, CR 603.2c, 603.6a): a batch trigger. Every permanent `what` names that enters in one batch of
@@ -9340,6 +9432,8 @@ export type Trigger =
  * - `mustBeBlockedByExactlyOne`: it must be blocked by exactly one creature if able (CR 509.1c, Nacatl War-Pride: a requirement on the defending player, obeyed when exactly one creature
  *   blocks it; when no declaration can give it exactly one blocker, any number of blockers, or none, is legal);
  * - `mustBlock`: it must block this turn if able (CR 509.1b, a requirement on its controller);
+ * - `attacksOpponentWithMostLife`: it attacks each combat if able, and the player it attacks is an opponent of its controller with the most life among their opponents (CR 508.1d, 119.1;
+ *   Galactus, Devourer of Worlds), as the attack is declared; only a static ability gives it;
  * - `doesntUntap`: it doesn't untap during its controller's untap step (CR 502.3);
  * - `cantBeCountered`: a spell that can't be countered (CR 101.2, 701.6, 113.6g);
  * - `cantActivateAbilities`: its activated abilities, mana abilities and loyalty abilities included, can't be activated (CR 602.5, 605.1a; Galadriel group 3:
@@ -9364,6 +9458,7 @@ export type Restriction =
   | 'mustBeBlockedByExactlyOne'
   | 'mustBlock'
   | 'attacksEachCombat'
+  | 'attacksOpponentWithMostLife'
   | 'doesntUntap'
   | 'cantBeCountered'
   | 'cantActivateAbilities';
@@ -9731,6 +9826,13 @@ export type Keyword =
    * (CR 702.86b).
    */
   | { readonly kind: 'annihilator'; readonly count: number }
+  /**
+   * CR 702.153a (Casualty): "Casualty N" means "As you cast this spell, you may sacrifice a creature with power N or greater. When you do, copy this spell and you may choose new
+   * targets for the copy." The sacrifice is an optional additional cost, asked once the mana is paid (`rules/cast-additional.ts`), one question for each instance (CR 702.153b: each
+   * instance is paid separately); `count` is N, a positive integer. The spell remembers how many were paid (`StackData.casualty`) and the engine expands the keyword
+   * (`rules/derive-keywords.ts`) into the one "When you cast this spell" trigger that copies it once for each. Of a spell: printed, or given to it as it is cast (`grantKeywordToSpells`).
+   */
+  | { readonly kind: 'casualty'; readonly count: number }
   /**
    * CR 702.189a (Firebending): "Firebending N" means "Whenever this creature attacks, add N {R}. Until end of combat, you don't lose this mana as steps and phases end." A triggered
    * ability the engine writes when it derives the object's abilities (`rules/derive-keywords.ts`); each instance triggers separately. `count` is N, a positive integer. Grantable:
@@ -10278,6 +10380,11 @@ export type Condition =
    */
   | { readonly kind: 'replicated' }
   /**
+   * CR 702.153a (Casualty): "if a casualty cost was paid for it": a creature was sacrificed for the casualty of the spell as it was cast (`StackData.casualty` is at least 1). Read from
+   * the spell, or from its last-known information once it has left (CR 113.7a). Needs a casualty ability on the card.
+   */
+  | { readonly kind: 'casualtyPaid' }
+  /**
    * "If the {1}{B} cost was paid" (Baleful Mastery, CR 118.9, 601.2b, 608.2c): the spell that is resolving was cast for the alternative cost `alternative` names (`payMana`: the face's
    * "You may pay {1}{B} rather than pay this spell's mana cost"). Read from the spell, or from its last-known information once it has left (CR 113.7a); a copy of the spell was cast the
    * same way (CR 707.10c). Only on a face that lists that alternative cost.
@@ -10670,6 +10777,12 @@ export type Condition =
    */
   | { readonly kind: 'attackedPlayerPoisoned' }
   /**
+   * "Whenever ~ attacks a player who has more life than you" (Namor, Atlantean King; CR 603.2, 508.1b, 119.1): the player the attack was declared at has a greater life total than the
+   * controller of this ability, read once as the attack is declared (a condition of the event, not an intervening "if"). Only the `triggerCondition` of an `attacks` trigger with `at: 'opponent'` or `'player'`
+   * (`validateCard`).
+   */
+  | { readonly kind: 'attackedHasMoreLifeThanYou' }
+  /**
    * "If this is the second time this ability has resolved this turn" (Galadriel group 1, Elrond, Lord of Rivendell; CR 608.2c, 603.4): the triggered ability this
    * effect belongs to, counted with every other time it has begun to resolve this turn for the same permanent (a resolution is counted as it begins, so this one is
    * included: the second resolution reads 2; a countered ability never resolves and is not counted), has resolved exactly `times` times. Two abilities of one
@@ -10842,7 +10955,14 @@ export type Condition =
    * the turn began (a card cast from it, exiled, returned, shuffled in; a card that moved on from there is a new object and counts once, as it left).
    * Read from the turn log, so it is read as the event happens and again as the ability resolves.
    */
-  | { readonly kind: 'cardLeftYourGraveyard' }
+  | {
+      readonly kind: 'cardLeftYourGraveyard';
+      /**
+       * "If a creature card left your graveyard this turn" (Syrix, Carrier of the Flame; CR 603.4, 400.7): only a card with one of these card types, as it was in the graveyard it left
+       * (`TurnLog.leftGraveyardCards`), counts. Left out, a card of any kind.
+       */
+      readonly types?: readonly CardType[];
+    }
   /**
    * "If you descended this turn" (Enterprising Scallywag; the Descend rule is not verified against the CR text here, CR 603.4, 404.1, 400.7): a permanent card owned by the controller
    * was put into their graveyard from anywhere since the turn began (a token is not a card). Read from the turn log, as the event happens and again as the ability resolves.
@@ -11709,6 +11829,14 @@ export type Replacement =
    */
   | { readonly kind: 'rollDiceExtraIgnoreLowest' }
   /**
+   * "If you would copy a spell one or more times, instead copy it that many times plus an additional time. You may choose new targets for the additional copy." (Twinning Staff; CR 707.10,
+   * 614.1a, 614.5, 616.1): a replacement effect of a permanent on the battlefield for every copying of a spell by its controller (a spell's Storm, Replicate or Casualty, an effect that copies
+   * a spell, a trigger of another permanent): one more copy is made, and its controller may choose new targets for that one (CR 707.10c). The copies of a spell made for each permanent it could target (Feather, Radiant Arbiter) are not
+   * replaced (docs/ROADMAP.md). Each such effect applies once to one copying (CR 614.5), so two of them make two more copies. It is the ability of the permanent (lost with
+   * "loses all abilities") and applies to its controller only; a copy of an ability on the stack is not a copy of a spell.
+   */
+  | { readonly kind: 'copySpellExtra' }
+  /**
    * "If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead." (CR 614.1a, 122.6,
    * 616.1): a replacement effect of a permanent on the battlefield for every putting of counters of the kind `counter` on a permanent that `what` matches
    * (`controller: 'you'` is the controller of the permanent with the ability, `other` leaves that permanent out; what is read is the permanent as it is, or as it would
@@ -12035,7 +12163,8 @@ export type StaticEffect =
                 | 'improvise'
                 | 'cascade'
                 | 'offspring'
-                | 'replicate';
+                | 'replicate'
+                | 'casualty';
             }
           >
         | { readonly kind: 'replicateAtManaCost' };
@@ -12360,6 +12489,16 @@ export type StaticEffect =
        * kind, which the face must list; the permission is not one to cast it for its mana cost (it is not "cast from your graveyard" for `mayCastFromGraveyard`). Not with `cost`.
        */
       readonly using?: 'blitz';
+      /**
+       * "You may cast this card from your graveyard by discarding a card in addition to paying its other costs." (Dragon Man; CR 601.2b, 601.2f-h, 118.8): the cards of the hand discarded
+       * as an additional cost when the card is cast from the graveyard through this ability (a whole number of 1 or more). A cast of the card another way is not changed by it. Not with `using`.
+       */
+      readonly discard?: number;
+      /**
+       * "You may cast this card from your graveyard or from exile." (Squee, the Immortal; CR 113.6b, 601.2a): the permission works in exile as well: its owner may cast the card from there
+       * (a card of exile, whoever it is exiled by), at the timing its type allows and paying its ordinary mana cost, as from the graveyard. Not with `using` or `cost`.
+       */
+      readonly orExile?: true;
     }
   /**
    * "+N/+N" to the subject, in layer 7c (CR 613.4c). Negative numbers are allowed. The amounts may
@@ -13122,6 +13261,12 @@ export type StaticEffect =
        * `TurnLog.graveyardedElsewhere`, so a card that moved on and came back is a new object and does not count). Only with `cast`, and not with `land`.
        */
       readonly putElsewhereThisTurn?: true;
+      /**
+       * "Once during each of your turns, you may cast an instant or sorcery spell from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead." (Kess,
+       * Dissident Mage; CR 601.2a, 614.1a): a spell cast from the graveyard with this permission carries the rider `StackData.exileInstead`. A card with a permission of its own to be cast from
+       * the graveyard (flashback) uses that one, and the rider does not apply. Only with `cast`.
+       */
+      readonly exileInstead?: true;
     }
   /**
    * "During each of your turns, you may play a land and cast a permanent spell of each permanent type from your graveyard." (CR 601.2a, 305.1, 113.6): while the permanent has the

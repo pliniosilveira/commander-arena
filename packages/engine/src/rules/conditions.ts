@@ -214,6 +214,11 @@ export function evaluateCondition(
       const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
       return source !== null && (source.stack?.replicated ?? 0) > 0;
     }
+    case 'casualtyPaid': {
+      // CR 702.153a, 603.4 (Casualty): "if a casualty cost was paid for it": the spell carries the count on the stack, or its last-known information does once it has left (CR 113.7a).
+      const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
+      return (source?.stack?.casualty ?? 0) > 0;
+    }
     case 'offspringPaid': {
       // CR 702.175a, 603.4: the spell carries the fact on the stack and the permanent it became keeps it (`GameObject.offspringPaid`); once either has left, its last-known
       // information says (CR 113.7a), so the token is still made when the creature left before the trigger resolved.
@@ -681,6 +686,14 @@ export function evaluateCondition(
         (ctx.triggerAttackedAt ?? []).filter((seat) => seat === ctx.controller).length >=
         condition.count
       );
+    case 'attackedHasMoreLifeThanYou': {
+      // CR 603.2, 119.1 (Namor): the player the declaration attacked has a greater life total than the controller, read as the attack happens.
+      const attacked = ctx.triggerAttacked?.[0];
+      return (
+        attacked !== undefined &&
+        getSeat(state, attacked).life > getSeat(state, ctx.controller).life
+      );
+    }
     case 'attackedPlayerPoisoned':
       // CR 508.1b, 603.4 (Norn's Decree): a player poisoned has one or more poison counters; read from the declaration of the attack event this trigger came from.
       return (ctx.triggerAttacked ?? []).some((seat) => getSeat(state, seat).poison > 0);
@@ -692,6 +705,13 @@ export function evaluateCondition(
       return state.turn.step === condition.step;
     case 'cardLeftYourGraveyard':
       // CR 400.7 (D-206): the turn log, read now.
+      // Syrix (CR 400.7): "a creature card left your graveyard this turn" reads the card types the card had in the graveyard.
+      if (condition.types !== undefined) {
+        const types = condition.types;
+        return (state.turnLog.leftGraveyardCards ?? []).some(
+          (c) => c.seat === ctx.controller && c.types.some((t) => types.includes(t)),
+        );
+      }
       return state.turnLog.leftGraveyard.includes(ctx.controller);
     case 'descendedThisTurn':
       // A permanent card put into a graveyard of the controller from anywhere this turn (`TurnLog.graveyardEntries`: cards only, by owner, with their card types in the graveyard).
