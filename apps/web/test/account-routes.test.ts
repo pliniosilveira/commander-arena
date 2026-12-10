@@ -160,7 +160,7 @@ describe('sign-in', () => {
     const me = await browser.request('/api/me');
     expect(await me.json()).toEqual({
       available: true,
-      providers: ['google', 'discord'],
+      providers: ['google', 'discord', 'github', 'reddit'],
       user: { name: 'Ada Lovelace', provider: 'google' },
     });
   });
@@ -170,6 +170,62 @@ describe('sign-in', () => {
     await browser.signIn('discord');
     const me = await (await browser.request('/api/me')).json();
     expect(me.user).toEqual({ name: 'Ada L', provider: 'discord' });
+  });
+
+  test('GitHub: no scope (the public profile), PKCE, the login when there is no name, and a User-Agent', async () => {
+    const { browser, providers } = setup();
+    const start = await browser.request('/api/auth/github/start');
+    const location = new URL(start.headers.get('location') ?? '');
+    expect(`${location.origin}${location.pathname}`).toBe(
+      'https://github.com/login/oauth/authorize',
+    );
+    expect(location.searchParams.has('scope')).toBe(false);
+    expect(location.searchParams.get('code_challenge_method')).toBe('S256');
+    expect(location.searchParams.get('redirect_uri')).toBe(`${ORIGIN}/api/auth/github/callback`);
+    const [, state, verifier] = (browser.cookies.get('__Host-ca_login') ?? '').split('.');
+    await browser.request(`/api/auth/github/callback?code=c&state=${state}`);
+    const sent = new URLSearchParams(providers.calls[0]?.body);
+    expect(sent.get('client_secret')).toBe('github-secret');
+    expect(sent.get('code_verifier')).toBe(verifier);
+    expect(providers.calls.map((call) => call.userAgent)).toEqual([
+      'web:commander-arena:1.0',
+      'web:commander-arena:1.0',
+    ]);
+    const me = await (await browser.request('/api/me')).json();
+    expect(me.user).toEqual({ name: 'ada-l', provider: 'github' });
+  });
+
+  test('Reddit: scope "identity", a one-hour token, the client in HTTP Basic auth, and no PKCE (Reddit does not document it)', async () => {
+    const { browser, providers, db } = setup();
+    const start = await browser.request('/api/auth/reddit/start');
+    const location = new URL(start.headers.get('location') ?? '');
+    expect(`${location.origin}${location.pathname}`).toBe(
+      'https://www.reddit.com/api/v1/authorize',
+    );
+    expect(location.searchParams.get('scope')).toBe('identity');
+    expect(location.searchParams.get('duration')).toBe('temporary');
+    expect(location.searchParams.has('code_challenge')).toBe(false);
+    const answer = await browser.signIn('reddit');
+    expect(answer.headers.get('location')).toBe(`${ORIGIN}/?account=signed-in`);
+    const [token, profile] = providers.calls.slice(-2);
+    expect(token?.authorization).toBe(`Basic ${btoa('reddit-client:reddit-secret')}`);
+    const sent = new URLSearchParams(token?.body);
+    expect(sent.has('client_secret')).toBe(false);
+    expect(sent.has('code_verifier')).toBe(false);
+    expect(profile?.authorization).toBe('Bearer r-access');
+    expect(profile?.userAgent).toBe('web:commander-arena:1.0');
+    expect(await db.findIdentity('reddit', 'k2x9')).not.toBeNull();
+    const me = await (await browser.request('/api/me')).json();
+    expect(me.user).toEqual({ name: 'ada_reddit', provider: 'reddit' });
+  });
+
+  test('a GitHub answer without a numeric id signs no one in', async () => {
+    const db = new MemoryAccountDb();
+    const providers = fakeProviders({ github: { id: '12', login: 'x' } });
+    const browser = new FakeBrowser(() => testConfig(db, providers.fetch, () => T0));
+    const answer = await browser.signIn('github');
+    expect(answer.headers.get('location')).toBe(`${ORIGIN}/?account=failed`);
+    expect(db.users.size).toBe(0);
   });
 
   test('a state that does not match the cookie is refused before the provider is asked', async () => {

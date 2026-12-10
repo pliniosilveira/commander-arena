@@ -1,6 +1,6 @@
 /**
- * The account card of the start screen (SPEC 4.4): optional sign-in with Google or Discord, then the player's name, the deck sync's
- * status, "Sign out" and "Delete my account". Shown only where accounts work (`GET /api/me` says `available`): a player who never
+ * The account card of the start screen (SPEC 4.4): optional sign-in (Google, Discord, GitHub, Reddit), then the player's name, the
+ * deck sync's status, "Sign out" and "Delete my account". Shown only where accounts work (`GET /api/me` says `available`): a player who never
  * signs in, a preview version and the dev server see the menu as before, without it.
  */
 import { useState, useSyncExternalStore } from 'react';

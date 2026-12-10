@@ -5,6 +5,8 @@ import type { AccountNotice, SyncStatus } from '../../account/sync';
 export const PROVIDER_LABELS: Readonly<Record<Provider, string>> = {
   google: 'Google',
   discord: 'Discord',
+  github: 'GitHub',
+  reddit: 'Reddit',
 };
 
 export const ACCOUNT_PITCH =

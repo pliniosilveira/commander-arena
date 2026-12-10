@@ -1,5 +1,6 @@
 /** The page's side of the accounts API (`worker/accounts/routes.ts`): plain `fetch` to the site's own `/api/...` addresses. */
 import { readSyncDeck, type SyncDeck } from '../../worker/accounts/deck-rules';
+import { PROVIDER_IDS } from '../../worker/accounts/providers';
 import type { Provider } from '../../worker/accounts/store';
 
 export type { Provider };
@@ -41,7 +42,7 @@ export interface AccountApi {
 
 export type AccountFetch = (url: string, init?: RequestInit) => Promise<Response>;
 
-const PROVIDERS: readonly string[] = ['google', 'discord'];
+const PROVIDERS: readonly string[] = PROVIDER_IDS;
 
 function statusOf(body: unknown): AccountStatus {
   if (typeof body !== 'object' || body === null) return NO_ACCOUNTS;

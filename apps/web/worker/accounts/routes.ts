@@ -3,7 +3,7 @@
  *
  * - `GET /api/me`: `{ available, providers, user }`. `available` is false where sign-in does not work (no database, a preview host,
  *   the Vite dev server): the page then hides the account card and works as without accounts.
- * - `GET /api/auth/<google|discord>/start` and `/callback`: sign-in (`login.ts`).
+ * - `GET /api/auth/<google|discord|github|reddit>/start` and `/callback`: sign-in (`login.ts`).
  * - `POST /api/auth/logout`: ends this browser's session.
  * - `GET` and `PUT /api/decks`: the player's decks (`decks.ts`).
  * - `DELETE /api/account`: removes the user and everything of theirs.
@@ -16,7 +16,7 @@ import { sha256Hex } from './crypto';
 import { listDecks, putDecks } from './decks';
 import { type AccountsConfig, json, refuse } from './http';
 import { finishLogin, startLogin } from './login';
-import { type ClientCredentials, type Fetch, isProvider } from './providers';
+import { type ClientCredentials, type Fetch, isProvider, PROVIDER_IDS } from './providers';
 import { type AccountDb, D1AccountDb, type D1Database, type Provider } from './store';
 
 const PATHS = ['/api/me', '/api/auth/', '/api/decks', '/api/account'];
@@ -27,7 +27,7 @@ export function isAccountsPath(pathname: string): boolean {
   );
 }
 
-/** The Worker's bindings the accounts read (`wrangler.jsonc`; the four secrets are set with `wrangler secret put`). */
+/** The Worker's bindings the accounts read (`wrangler.jsonc`; each provider's id and secret are set with `wrangler secret put`). */
 export interface AccountsEnv {
   readonly DB?: D1Database;
   /** The production origin, such as `https://commander-arena.example.workers.dev`. */
@@ -36,6 +36,10 @@ export interface AccountsEnv {
   readonly GOOGLE_CLIENT_SECRET?: string;
   readonly DISCORD_CLIENT_ID?: string;
   readonly DISCORD_CLIENT_SECRET?: string;
+  readonly GITHUB_CLIENT_ID?: string;
+  readonly GITHUB_CLIENT_SECRET?: string;
+  readonly REDDIT_CLIENT_ID?: string;
+  readonly REDDIT_CLIENT_SECRET?: string;
 }
 
 function credentialsOf(id: string | undefined, secret: string | undefined) {
@@ -53,10 +57,16 @@ export function accountsConfig(
   const database = db ?? (env.DB === undefined ? undefined : new D1AccountDb(env.DB));
   if (database === undefined || origin === undefined || origin === '') return null;
   const credentials: Partial<Record<Provider, ClientCredentials>> = {};
-  const google = credentialsOf(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET);
-  const discord = credentialsOf(env.DISCORD_CLIENT_ID, env.DISCORD_CLIENT_SECRET);
-  if (google) credentials.google = google;
-  if (discord) credentials.discord = discord;
+  const found: Record<Provider, ClientCredentials | undefined> = {
+    google: credentialsOf(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET),
+    discord: credentialsOf(env.DISCORD_CLIENT_ID, env.DISCORD_CLIENT_SECRET),
+    github: credentialsOf(env.GITHUB_CLIENT_ID, env.GITHUB_CLIENT_SECRET),
+    reddit: credentialsOf(env.REDDIT_CLIENT_ID, env.REDDIT_CLIENT_SECRET),
+  };
+  for (const provider of PROVIDER_IDS) {
+    const pair = found[provider];
+    if (pair) credentials[provider] = pair;
+  }
   return { db: database, fetch: fetchFn, now, origin, credentials };
 }
 
@@ -101,7 +111,7 @@ export async function handleAccounts(
       if (method !== 'GET') return refuse(405, 'only GET');
       const session = await sessionOf(config, request);
       const user = session === null ? null : await config.db.getUser(session.userId);
-      const providers = (['google', 'discord'] as const).filter((p) => config.credentials[p]);
+      const providers = PROVIDER_IDS.filter((p) => config.credentials[p]);
       return json(200, {
         available: true,
         providers,

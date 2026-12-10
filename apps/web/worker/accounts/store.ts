@@ -5,8 +5,10 @@
  * The D1 types below are the few members this file calls, written out so the Worker needs no type package.
  */
 import type { SyncDeck } from './deck-rules';
+import { isProvider } from './providers';
 
-export type Provider = 'google' | 'discord';
+/** The sign-in providers (`providers.ts`). The database keeps any name: a new provider needs no migration. */
+export type Provider = 'google' | 'discord' | 'github' | 'reddit';
 
 export interface AccountUser {
   readonly id: string;
@@ -69,8 +71,6 @@ interface DeckRow {
   readonly deleted: number;
 }
 
-const PROVIDERS: readonly string[] = ['google', 'discord'];
-
 /** D1 runs at most this many statements in one batch comfortably; larger uploads are split. */
 const BATCH = 50;
 
@@ -115,7 +115,7 @@ export class D1AccountDb implements AccountDb {
       )
       .bind(userId)
       .first<{ id: string; display_name: string; provider: string }>();
-    if (row === null || !PROVIDERS.includes(row.provider)) return null;
+    if (row === null || !isProvider(row.provider)) return null;
     return { id: row.id, displayName: row.display_name, provider: row.provider as Provider };
   }
 

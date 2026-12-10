@@ -1,5 +1,6 @@
 // The database of the accounts behind its interface: the same contract checked on the in-memory fake the route tests use and on
 // `D1AccountDb` with the real migration (worker/migrations), run by Node's built-in SQLite as a stand-in for D1. SYNTHETIC data.
+import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, test } from 'vitest';
 import { type AccountDb, D1AccountDb } from '../worker/accounts/store';
@@ -93,7 +94,32 @@ describe.each(contract)('AccountDb: %s', (_name, make) => {
   });
 });
 
-describe('the migration', () => {
+describe('the migrations', () => {
+  test('any provider name is kept: GitHub and Reddit need no migration of their own', async () => {
+    const db = new D1AccountDb(d1Over(new DatabaseSync(':memory:')));
+    for (const provider of ['github', 'reddit'] as const) {
+      await db.createUser(
+        { id: `u-${provider}`, displayName: provider, createdAt: T0 },
+        { provider, providerUserId: '1' },
+      );
+      expect(await db.findIdentity(provider, '1')).toBe(`u-${provider}`);
+      expect((await db.getUser(`u-${provider}`))?.provider).toBe(provider);
+    }
+  });
+
+  test('0002 keeps the identities 0001 stored', async () => {
+    const sqlite = new DatabaseSync(':memory:');
+    const dir = new URL('../worker/migrations/', import.meta.url);
+    sqlite.exec('PRAGMA foreign_keys = ON');
+    sqlite.exec(readFileSync(new URL('0001_accounts.sql', dir), 'utf8'));
+    sqlite.exec("INSERT INTO users VALUES ('u1', 'Ada', 1)");
+    sqlite.exec("INSERT INTO identities VALUES ('google', 'sub-1', 'u1', 1)");
+    sqlite.exec(readFileSync(new URL('0002_any_provider.sql', dir), 'utf8'));
+    expect(
+      sqlite.prepare('SELECT provider, provider_user_id, user_id FROM identities').all(),
+    ).toEqual([{ provider: 'google', provider_user_id: 'sub-1', user_id: 'u1' }]);
+  });
+
   test('the database refuses a deck over the size limit even if the Worker did not', async () => {
     const db = new D1AccountDb(d1Over(new DatabaseSync(':memory:')));
     await db.createUser(

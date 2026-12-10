@@ -1,7 +1,7 @@
 // Test doubles of the accounts: an in-memory `AccountDb`, a D1 stand-in over Node's built-in SQLite (to run the real migration and
 // SQL of `D1AccountDb`), fake Google and Discord endpoints, and a browser that talks to the routes with its own cookie jar.
 // SYNTHETIC: every id, name, token and decklist here is made up.
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { SyncDeck } from '../worker/accounts/deck-rules';
@@ -115,7 +115,11 @@ class SqliteStatement implements D1PreparedStatement {
 export function d1Over(db: SqliteLike): D1Database {
   db.exec('PRAGMA foreign_keys = ON');
   const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '../worker/migrations');
-  db.exec(readFileSync(path.join(dir, '0001_accounts.sql'), 'utf8'));
+  // Every migration in order, as `wrangler d1 migrations apply` runs them.
+  for (const file of readdirSync(dir)
+    .filter((name) => name.endsWith('.sql'))
+    .sort())
+    db.exec(readFileSync(path.join(dir, file), 'utf8'));
   return {
     prepare: (sql) => new SqliteStatement(db, sql),
     async batch(statements) {
@@ -137,16 +141,20 @@ export interface ProviderCall {
   readonly url: string;
   readonly body: string;
   readonly authorization: string | null;
+  readonly userAgent: string | null;
 }
 
-/** Google's and Discord's token and profile endpoints, answering one made-up user each; every call is recorded. */
-export function fakeProviders(
-  profiles: { google?: Record<string, unknown>; discord?: Record<string, unknown> } = {},
-) {
+/** The providers' token and profile endpoints, answering one made-up user each; every call is recorded. */
+export function fakeProviders(profiles: Partial<Record<Provider, Record<string, unknown>>> = {}) {
   const calls: ProviderCall[] = [];
   const fetch = async (url: string, init: RequestInit): Promise<Response> => {
     const headers = new Headers(init.headers);
-    calls.push({ url, body: String(init.body ?? ''), authorization: headers.get('authorization') });
+    calls.push({
+      url,
+      body: String(init.body ?? ''),
+      authorization: headers.get('authorization'),
+      userAgent: headers.get('user-agent'),
+    });
     const ok = (body: unknown) =>
       new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });
     if (url === 'https://oauth2.googleapis.com/token') return ok({ access_token: 'g-access' });
@@ -155,6 +163,14 @@ export function fakeProviders(
       return ok(profiles.google ?? { sub: 'google-user-1', name: 'Ada Lovelace' });
     if (url === 'https://discord.com/api/users/@me')
       return ok(profiles.discord ?? { id: '4242', username: 'ada', global_name: 'Ada L' });
+    if (url === 'https://github.com/login/oauth/access_token')
+      return ok({ access_token: 'gh-access' });
+    if (url === 'https://api.github.com/user')
+      return ok(profiles.github ?? { id: 583231, login: 'ada-l', name: null });
+    if (url === 'https://www.reddit.com/api/v1/access_token')
+      return ok({ access_token: 'r-access' });
+    if (url === 'https://oauth.reddit.com/api/v1/me')
+      return ok(profiles.reddit ?? { id: 'k2x9', name: 'ada_reddit' });
     return new Response('not found', { status: 404 });
   };
   return { calls, fetch };
@@ -172,6 +188,10 @@ export function testConfig(
       GOOGLE_CLIENT_SECRET: 'google-secret',
       DISCORD_CLIENT_ID: 'discord-client',
       DISCORD_CLIENT_SECRET: 'discord-secret',
+      GITHUB_CLIENT_ID: 'github-client',
+      GITHUB_CLIENT_SECRET: 'github-secret',
+      REDDIT_CLIENT_ID: 'reddit-client',
+      REDDIT_CLIENT_SECRET: 'reddit-secret',
     },
     fetch,
     now,

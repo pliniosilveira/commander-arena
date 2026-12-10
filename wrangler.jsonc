@@ -11,8 +11,8 @@
   "assets": { "directory": "./apps/web/dist", "binding": "ASSETS" },
   // Sign-in works only on this origin: the providers accept only the redirect addresses registered with them, so preview
   // versions, on hosts of their own, show no sign-in. For `wrangler dev`, set AUTH_ORIGIN=http://localhost:8787 in `.dev.vars`.
-  // The client ids and secrets are not here: `npx wrangler secret put GOOGLE_CLIENT_ID` (and GOOGLE_CLIENT_SECRET,
-  // DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET).
+  // The client ids and secrets are not here: `npx wrangler secret put GOOGLE_CLIENT_ID` (and GOOGLE_CLIENT_SECRET, and the same
+  // two for DISCORD_, GITHUB_ and REDDIT_). A provider without both is not offered.
   "vars": { "AUTH_ORIGIN": "https://commander-arena.plinio89s.workers.dev" },
   // The accounts' database (`npx wrangler d1 create commander-arena`). The id names it; access needs the Cloudflare account.
   "d1_databases": [
