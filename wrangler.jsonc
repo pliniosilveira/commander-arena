@@ -21,13 +21,18 @@
   // (apps/web/worker/tables). The class lives in the Worker `commander-arena-tables` (`wrangler.tables.jsonc`): Cloudflare makes no
   // preview URL for a Worker that implements a Durable Object. The migrations record what Cloudflare applied to this Worker: v1
   // made `TableObject` here, v2 renamed it `TableRoom` (the tables config, deployed here by mistake under this name), v3 deletes
-  // it (no table is carried over). No binding may name the class in the deploy that deletes it, so `TABLES` comes back after.
+  // it (no table is carried over). No binding may name the class in the deploy that deletes it, so `TABLES` came back in a later deploy.
   // The TURN relay's key is not here: `npx wrangler secret put TURN_KEY_ID` and `TURN_KEY_API_TOKEN`. Without them there is no relay.
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["TableObject"] },
     { "tag": "v2", "renamed_classes": [{ "from": "TableObject", "to": "TableRoom" }] },
     { "tag": "v3", "deleted_classes": ["TableRoom"] }
   ],
+  "durable_objects": {
+    "bindings": [
+      { "name": "TABLES", "class_name": "TableRoom", "script_name": "commander-arena-tables" }
+    ]
+  },
   "d1_databases": [
     {
       "binding": "DB",
