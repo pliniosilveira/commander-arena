@@ -245,6 +245,7 @@ import { peaceOfferingLowerings } from './peace-offering';
 import { lookTopMayRevealCreateLowering } from './peace-offering-fisher';
 import { PILES_LOWERINGS } from './piles';
 import { PLANESWALKER_LOWERINGS } from './planeswalker';
+import { FRIEND_OR_FOE_LOWERINGS } from './friend-or-foe';
 import { PLAYER_CHOICES_LOWERINGS } from './player-choices';
 import { PLAYER_CHOOSES_ATTACKER_LOWERINGS } from './player-chooses-attacker';
 import { PLAYER_MANA_ABILITY_LOWERINGS } from './player-mana-ability';
@@ -4284,6 +4285,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...SECRET_PLAYER_LOWERINGS,
   ...VOTE_PERMANENTS_LOWERINGS,
   ...PLAYER_CHOICES_LOWERINGS,
+  ...FRIEND_OR_FOE_LOWERINGS,
   ...CHOOSE_PER_OPPONENT_COPY_LOWERINGS,
   // Valakut Exploration: "put them into their owner's graveyard, then ~ deals that much damage to each opponent" after "if there are cards exiled with ~".
   ...EXILED_WITH_LOWERINGS,

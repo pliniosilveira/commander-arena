@@ -334,6 +334,7 @@ import {
   EFFECT_PLAYER_PROTECTION,
   EFFECT_SHUFFLE,
 } from './player';
+import { FRIEND_OR_FOE_EFFECT_RULES } from './friend-or-foe';
 import { PLAYER_CHOICES_EFFECT_RULES } from './player-choices';
 import { PLAYER_CHOOSES_ATTACKER_EFFECT_RULES } from './player-chooses-attacker';
 import { PLAYER_MANA_ABILITY_EFFECT_RULES } from './player-mana-ability';
@@ -2316,6 +2317,8 @@ export const EFFECT_RULES = [
   ...VOTE_PERMANENTS_EFFECT_RULES,
   // Seize the Spotlight: each opponent chooses a word, then a reward for each player who chose it.
   ...PLAYER_CHOICES_EFFECT_RULES,
+  // Zndrsplt's Judgment: you choose friend or foe for each player; friends copy a creature, foes return one.
+  ...FRIEND_OR_FOE_EFFECT_RULES,
   // Issue 115 (Benthic Anomaly): "for each opponent, choose a creature that player controls. Create a token that's a copy of one of those creatures, except ...".
   ...CHOOSE_PER_OPPONENT_COPY_EFFECT_RULES,
   // Stage P45 (D-197): "The Ring tempts you."

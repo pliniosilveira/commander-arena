@@ -296,3 +296,37 @@ describe('Parnesse, the Subtle Brush, first ability: "counter that spell or abil
     g.expect.life(0, 40);
   });
 });
+
+describe("Zndrsplt's Judgment: friend or foe for each player", () => {
+  const judgment = real("Zndrsplt's Judgment");
+  const J = judgment.name;
+  test('the card is valid', () => expect(validateCard(judgment)).toEqual([]));
+
+  function table(seats: 2 | 3 | 4) {
+    let b = scenario({ seats }).define(judgment);
+    for (let seat = 0; seat < seats; seat += 1) {
+      b = b.seat(seat);
+      if (seat === 0) b = b.hand(J).battlefield('Island', { count: 9 });
+      b = b.battlefield(seat === 0 ? ELVES : BEARS).library(...FILLER);
+    }
+    return b.at('precombatMain', { active: 0, turn: 3 }).build();
+  }
+
+  test('three seats: the caster answers for every player; friends copy their own creature, foes return one (CR 101.4, 111.2)', () => {
+    const g = table(3);
+    g.act(0).cast(J, { pay: true });
+    g.passAll();
+    g.act(0).chooseOption('friend'); // for seat 0
+    g.act(0).chooseOption('foe'); // for seat 1
+    g.act(0).chooseOption('friend'); // for seat 2
+    g.act(0).choosePermanents({ name: ELVES, seat: 0 });
+    g.act(2).choosePermanents({ name: BEARS, seat: 2 });
+    expect(g.find({ name: ELVES, zone: 'battlefield', seat: 0 })).toHaveLength(2);
+    expect(g.find({ name: BEARS, zone: 'battlefield', seat: 2 })).toHaveLength(2);
+    // the token of a friend is theirs, not the caster's.
+    expect(g.find({ name: BEARS, zone: 'battlefield', seat: 0 })).toHaveLength(0);
+    // the foe returned their creature to its owner's hand.
+    expect(g.find({ name: BEARS, zone: 'battlefield', seat: 1 })).toHaveLength(0);
+    expect(g.find({ name: BEARS, zone: 'hand', seat: 1 })).toHaveLength(1);
+  });
+});

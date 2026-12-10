@@ -50,6 +50,7 @@ import { MELD_NEEDS } from './meld';
 import { MODAL_NEEDS, MODE_CHOICE_NEEDS, MODE_COST_NEEDS } from './modal';
 import { NOUN_EXTRA_NEEDS, SELECTOR_NEEDS } from './nouns';
 import { PLANESWALKER_NEEDS } from './planeswalker';
+import { FRIEND_OR_FOE_NEEDS } from './friend-or-foe';
 import { PLAYER_CHOICES_NEEDS } from './player-choices';
 import { REVEAL_TOP_CARD_NEEDS } from './reveal-top-card';
 import { REVEAL_TOP_DUEL_NEEDS } from './reveal-top-duel';
@@ -237,6 +238,7 @@ export const DECLARED_NEEDS: readonly FeatureRef[] = [
     ...SECRET_PLAYER_NEEDS,
     ...VOTE_PERMANENTS_NEEDS,
     ...PLAYER_CHOICES_NEEDS,
+    ...FRIEND_OR_FOE_NEEDS,
     ...CHOOSE_PER_OPPONENT_COPY_NEEDS,
     ...FINALE_NEEDS,
     ...GIDEON_NEEDS,
