@@ -160,3 +160,147 @@ describe('Colonel Autumn: exploit given to other legendary creatures, and a coun
     expect(counters(g, AUTUMN.name)).toBe(1);
   });
 });
+
+const RADRAT = parsed(
+  'Ruthless Radrat',
+  'Creature — Rat Mutant',
+  "Squad—Exile four cards from your graveyard. (As an additional cost to cast this spell, you may pay its squad cost any number of times. When this creature enters, create that many tokens that are copies of it.)\nMenace (This creature can't be blocked except by two or more creatures.)",
+  { manaCost: '{1}{B}{B}', colors: ['B'], power: '2', toughness: '2' },
+);
+const DISCIPLE = parsed(
+  'Thrill-Kill Disciple',
+  'Creature — Human Mercenary',
+  'Squad—{1}, Discard a card. (As an additional cost to cast this spell, you may pay its squad cost any number of times. When this creature enters, create that many tokens that are copies of it.)\nWhen this creature dies, create a Junk token.',
+  { manaCost: '{2}{R}', colors: ['R'], power: '3', toughness: '2' },
+);
+
+describe('Ruthless Radrat: "Squad—Exile four cards from your graveyard."', () => {
+  test('is valid', () => {
+    expect(validateCard(RADRAT)).toEqual([]);
+  });
+
+  const play = (graveyard: number) => {
+    return scenario({ seats: 3 })
+      .define(RADRAT)
+      .seat(0)
+      .hand(RADRAT.name)
+      .battlefield('Swamp', { count: 3 })
+      .graveyard(...Array.from({ length: graveyard }, () => BEARS))
+      .library(...FILLER)
+      .seat(1)
+      .library(...FILLER)
+      .seat(2)
+      .library(...FILLER)
+      .at('precombatMain')
+      .build();
+  };
+  const rats = (g: ReturnType<typeof play>) =>
+    g.find({ name: RADRAT.name, zone: 'battlefield', seat: 0 });
+
+  test('the question is capped by the cards of the graveyard: eight cards allow two payments', () => {
+    const g = play(9);
+    g.act(0).cast(RADRAT.name);
+    const d = g.state.pending;
+    if (d?.kind !== 'chooseX') throw new Error(`pending ${d?.kind}`);
+    expect(d.purpose).toBe('squad');
+    expect(d.max).toBe(2);
+  });
+
+  test('with a card to spare the caster chooses which eight to exile', () => {
+    const g = play(9);
+    g.act(0).cast(RADRAT.name, { squads: 2 });
+    g.act(0).payAuto();
+    const ask = g.state.pending;
+    if (ask?.kind !== 'chooseCards') throw new Error(`pending ${ask?.kind}`);
+    expect(ask.min).toBe(8);
+  });
+
+  test('paying it twice exiles eight cards and makes two token copies', () => {
+    const g = play(8);
+    g.act(0).cast(RADRAT.name, { squads: 2 });
+    g.act(0).payAuto();
+    expect(g.find({ name: BEARS, zone: 'graveyard', seat: 0 })).toHaveLength(0);
+    expect(g.find({ name: BEARS, zone: 'exile' })).toHaveLength(8);
+    g.passAll();
+    g.passAll();
+    expect(rats(g)).toHaveLength(3);
+    expect(rats(g).filter((o) => o.token !== null)).toHaveLength(2);
+    g.expect.invariants();
+  });
+
+  test('with fewer than four cards in the graveyard it is not asked and casts normally', () => {
+    const g = play(3);
+    g.act(0).cast(RADRAT.name, { pay: true });
+    g.passAll();
+    expect(rats(g)).toHaveLength(1);
+    expect(g.find({ name: BEARS, zone: 'graveyard', seat: 0 })).toHaveLength(3);
+  });
+});
+
+describe('Thrill-Kill Disciple: "Squad—{1}, Discard a card."', () => {
+  test('is valid', () => {
+    expect(validateCard(DISCIPLE)).toEqual([]);
+  });
+
+  const play = () =>
+    scenario({ seats: 3 })
+      .define(DISCIPLE)
+      .seat(0)
+      .hand(DISCIPLE.name, BEARS, 'Llanowar Elves', 'Typhoid Rats')
+      .battlefield('Mountain', { count: 5 })
+      .library(...FILLER)
+      .seat(1)
+      .library(...FILLER)
+      .seat(2)
+      .library(...FILLER)
+      .at('precombatMain')
+      .build();
+
+  test('the question allows as many payments as mana ({1} each) and cards allow', () => {
+    const g = play();
+    g.act(0).cast(DISCIPLE.name);
+    const d = g.state.pending;
+    if (d?.kind !== 'chooseX') throw new Error(`pending ${d?.kind}`);
+    // {2}{R} plus {1} each time: 5 lands pay it twice; three other cards would pay three discards.
+    expect(d.max).toBe(2);
+  });
+
+  test('paying it twice costs {1} and a discarded card each time, and makes two token copies', () => {
+    const g = play();
+    g.act(0).cast(DISCIPLE.name, { squads: 2 });
+    g.act(0).payAuto();
+    // The two discards are chosen from the three other cards of the hand.
+    const ask = g.state.pending;
+    if (ask?.kind !== 'chooseCards') throw new Error(`pending ${ask?.kind}`);
+    expect(ask.min).toBe(2);
+    g.act(0).chooseCards(BEARS, 'Llanowar Elves');
+    g.expect.zone(BEARS, 'graveyard', { seat: 0 });
+    g.expect.zone('Llanowar Elves', 'graveyard', { seat: 0 });
+    g.passAll();
+    g.passAll();
+    const all = g.find({ name: DISCIPLE.name, zone: 'battlefield', seat: 0 });
+    expect(all).toHaveLength(3);
+    expect(all.filter((o) => o.token !== null)).toHaveLength(2);
+    g.expect.invariants();
+  });
+
+  test('when it dies it creates a Junk token', () => {
+    const g = scenario({ seats: 3 })
+      .define(DISCIPLE)
+      .seat(0)
+      .hand('Lightning Bolt')
+      .battlefield(DISCIPLE.name, 'Mountain')
+      .library(...FILLER)
+      .seat(1)
+      .library(...FILLER)
+      .seat(2)
+      .library(...FILLER)
+      .at('precombatMain')
+      .build();
+    g.act(0).cast('Lightning Bolt', { pay: true, targets: [DISCIPLE.name] });
+    g.passAll();
+    g.passAll();
+    g.expect.zone(DISCIPLE.name, 'graveyard', { seat: 0 });
+    expect(g.find({ name: 'Junk', zone: 'battlefield', seat: 0 })).toHaveLength(1);
+  });
+});

@@ -668,6 +668,7 @@ describe('unmatched abilities', () => {
       'trigger.put-into-any-graveyard',
       'trigger.put-into-any-graveyard-batch',
       'trigger.this-exploits',
+      'trigger.creature-you-control-exploits',
       'trigger.gain-control-of-this-from-another-player',
       'trigger.damage-batch',
       'trigger.chapter',

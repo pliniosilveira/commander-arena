@@ -137,7 +137,7 @@ export function chooseXAnswer(view: GameView, d: ChooseXDecision): Action {
   if (d.purpose === 'multikicker') return chooseKicksAnswer(view, d);
   if (d.purpose === 'replicate') return chooseReplicasAnswer(view, d);
   // CR 702.157a: every payment makes a token copy, so it pays as often as it can, as for Replicate.
-  if (d.purpose === 'squad') return chooseReplicasAnswer(view, d);
+  if (d.purpose === 'squad') return chooseSquadAnswer(view, d);
   // D-151: "pay any amount of {R}. When you do, it deals that much damage": all it can pay, the damage goes to the opponent or a creature it kills.
   if (d.purpose === 'payAnyAmount') return { kind: 'chooseX', value: d.max };
   // D-217: "may draw up to two cards": drawing is a gain, so as many as it may.
@@ -217,6 +217,19 @@ function chooseReplicasAnswer(view: GameView, d: ChooseXDecision): Action {
   const source = findObject(view, d.source);
   const want = source !== undefined && hasXInCost(source) ? Math.ceil(d.max / 2) : d.max;
   return { kind: 'chooseX', value: Math.max(d.min, Math.min(d.max, want)) };
+}
+
+/**
+ * CR 702.157a (Squad—{1}, Discard a card.): a squad cost that discards cards is paid as often as it can, but never with more cards than the agent is glad to lose
+ * (`expendableCount`); the engine offered no more than the hand and the graveyard allow, so the answer is legal. A cost with no discard is `chooseReplicasAnswer`'s.
+ */
+function chooseSquadAnswer(view: GameView, d: ChooseXDecision): Action {
+  const answer = chooseReplicasAnswer(view, d);
+  const perTime = (d.cost ?? []).reduce((n, c) => n + (c.kind === 'discard' ? c.count : 0), 0);
+  if (perTime === 0 || answer.kind !== 'chooseX') return answer;
+  const hand = ownHand(view).filter((o) => o.id !== d.source);
+  const afford = Math.floor(expendableCount(view, hand) / perTime);
+  return { kind: 'chooseX', value: Math.max(d.min, Math.min(answer.value, afford)) };
 }
 
 /**
