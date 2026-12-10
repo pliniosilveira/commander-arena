@@ -160,7 +160,7 @@ describe('sign-in', () => {
     const me = await browser.request('/api/me');
     expect(await me.json()).toEqual({
       available: true,
-      providers: ['google', 'discord', 'github', 'reddit'],
+      providers: ['google', 'discord', 'github'],
       user: { name: 'Ada Lovelace', provider: 'google' },
     });
   });
@@ -193,30 +193,6 @@ describe('sign-in', () => {
     ]);
     const me = await (await browser.request('/api/me')).json();
     expect(me.user).toEqual({ name: 'ada-l', provider: 'github' });
-  });
-
-  test('Reddit: scope "identity", a one-hour token, the client in HTTP Basic auth, and no PKCE (Reddit does not document it)', async () => {
-    const { browser, providers, db } = setup();
-    const start = await browser.request('/api/auth/reddit/start');
-    const location = new URL(start.headers.get('location') ?? '');
-    expect(`${location.origin}${location.pathname}`).toBe(
-      'https://www.reddit.com/api/v1/authorize',
-    );
-    expect(location.searchParams.get('scope')).toBe('identity');
-    expect(location.searchParams.get('duration')).toBe('temporary');
-    expect(location.searchParams.has('code_challenge')).toBe(false);
-    const answer = await browser.signIn('reddit');
-    expect(answer.headers.get('location')).toBe(`${ORIGIN}/?account=signed-in`);
-    const [token, profile] = providers.calls.slice(-2);
-    expect(token?.authorization).toBe(`Basic ${btoa('reddit-client:reddit-secret')}`);
-    const sent = new URLSearchParams(token?.body);
-    expect(sent.has('client_secret')).toBe(false);
-    expect(sent.has('code_verifier')).toBe(false);
-    expect(profile?.authorization).toBe('Bearer r-access');
-    expect(profile?.userAgent).toBe('web:commander-arena:1.0');
-    expect(await db.findIdentity('reddit', 'k2x9')).not.toBeNull();
-    const me = await (await browser.request('/api/me')).json();
-    expect(me.user).toEqual({ name: 'ada_reddit', provider: 'reddit' });
   });
 
   test('a GitHub answer without a numeric id signs no one in', async () => {

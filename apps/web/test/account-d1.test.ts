@@ -95,16 +95,14 @@ describe.each(contract)('AccountDb: %s', (_name, make) => {
 });
 
 describe('the migrations', () => {
-  test('any provider name is kept: GitHub and Reddit need no migration of their own', async () => {
+  test('a provider added after 0001 (GitHub) needs no migration of its own', async () => {
     const db = new D1AccountDb(d1Over(new DatabaseSync(':memory:')));
-    for (const provider of ['github', 'reddit'] as const) {
-      await db.createUser(
-        { id: `u-${provider}`, displayName: provider, createdAt: T0 },
-        { provider, providerUserId: '1' },
-      );
-      expect(await db.findIdentity(provider, '1')).toBe(`u-${provider}`);
-      expect((await db.getUser(`u-${provider}`))?.provider).toBe(provider);
-    }
+    await db.createUser(
+      { id: 'u-github', displayName: 'github', createdAt: T0 },
+      { provider: 'github', providerUserId: '1' },
+    );
+    expect(await db.findIdentity('github', '1')).toBe('u-github');
+    expect((await db.getUser('u-github'))?.provider).toBe('github');
   });
 
   test('0002 keeps the identities 0001 stored', async () => {
