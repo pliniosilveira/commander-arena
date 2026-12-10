@@ -3765,9 +3765,24 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      if (a.kind === 'diedThisTurn' && a.subtype !== undefined) {
+        if (typeof a.subtype !== 'string' || a.subtype === '') {
+          issue(out, `${path}.subtype`, 'history subtype filter is a subtype name');
+        } else if (a.leftBattlefield !== undefined) {
+          issue(out, `${path}.subtype`, 'a permanent that left the battlefield records no subtypes');
+        }
+      }
       for (const key of Object.keys(a)) {
         if (
-          !['kind', 'types', 'controller', 'token', 'modified', 'leftBattlefield'].includes(key)
+          ![
+            'kind',
+            'types',
+            'controller',
+            'token',
+            'modified',
+            'leftBattlefield',
+            'subtype',
+          ].includes(key)
         ) {
           issue(out, `${path}.${key}`, 'history does not record this property');
         }

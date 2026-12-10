@@ -117,3 +117,69 @@ describe('Wild Wasteland: "Skip your draw step." (CR 614.10, 504.1)', () => {
     g.expect.invariants();
   });
 });
+
+describe('White Glove Gourmand: "At the beginning of your end step, if another Human died under your control this turn, create a Food token." (CR 700.4, 603.4)', () => {
+  const gourmand = real('White Glove Gourmand');
+  const BOLT = 'Lightning Bolt';
+
+  const game = () => {
+    const g = scenario()
+      .define(gourmand)
+      .seat(0)
+      .hand(gourmand.name)
+      .battlefield('Plains', 'Plains', 'Swamp', 'Swamp')
+      .battlefield('Grizzly Bears')
+      .seat(1)
+      .hand(BOLT, BOLT)
+      .battlefield('Mountain', 'Mountain')
+      .battlefield('Grizzly Bears')
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0).cast(gourmand.name, { pay: true });
+    g.passAll();
+    return g;
+  };
+
+  const foods = (g: ReturnType<typeof game>) =>
+    g.find({ name: 'Food', zone: 'battlefield', seat: 0 }).length;
+
+  test('the card is valid', () => {
+    expect(validateCard(gourmand)).toEqual([]);
+  });
+
+  test('with no Human dead the end step makes no Food (the condition is checked, CR 603.4)', () => {
+    const g = game();
+    g.advanceTo('end');
+    g.passAll();
+    expect(foods(g)).toBe(0);
+    g.expect.invariants();
+  });
+
+  test('a Human token of yours that died this turn makes one Food, however many died', () => {
+    const g = game();
+    const tokens = g.find({ name: 'Human Soldier', zone: 'battlefield', seat: 0 });
+    expect(tokens).toHaveLength(2);
+    for (const t of tokens) {
+      g.act(0).pass();
+      g.act(1).cast(`${BOLT}[0]`, { targets: [t.id], pay: true });
+      g.passAll();
+    }
+    g.advanceTo('end');
+    g.passAll();
+    expect(foods(g)).toBe(1);
+    g.expect.invariants();
+  });
+
+  test('a creature that is not a Human dying does not count', () => {
+    const g = game();
+    const [bears] = g.find({ name: 'Grizzly Bears', zone: 'battlefield', seat: 0 });
+    if (bears === undefined) throw new Error('no Grizzly Bears');
+    g.act(0).pass();
+    g.act(1).cast(`${BOLT}[0]`, { targets: [bears.id], pay: true });
+    g.passAll();
+    g.advanceTo('end');
+    g.passAll();
+    expect(foods(g)).toBe(0);
+    g.expect.invariants();
+  });
+});

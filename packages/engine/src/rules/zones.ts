@@ -1616,6 +1616,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
             token: old.token !== null,
             // CR 700.9, 603.10a: modified as it left (`state` is still the battlefield with its counters and attachments).
             modified: isModified(state, old),
+            subtypes: last?.characteristics.subtypes ?? derive(state, old).subtypes,
           },
         ],
       },

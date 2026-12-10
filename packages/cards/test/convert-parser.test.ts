@@ -872,6 +872,7 @@ describe('unmatched abilities', () => {
       'condition.entered-from-graveyard',
       'condition.not-put-with-this-ability',
       'condition.not-cast',
+      'condition.another-subtype-died',
       'condition.cost-contains-x',
       'condition.sacrificed-to-activate',
       'condition.life-paid-to-activate',

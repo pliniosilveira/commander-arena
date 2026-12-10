@@ -239,6 +239,12 @@ export type Amount =
        */
       readonly modified?: true;
       /**
+       * "Another Human died under your control this turn" (CR 700.4, 205.3, 603.4): only the permanents that had this subtype as they left the battlefield. Not with `leftBattlefield`
+       * (that count reads `TurnLog.left`, which records no subtypes). The permanent the ability belongs to is never counted when it is still there to ask (CR 400.7: a permanent that
+       * died is a new object if it returns), which is what "another" says.
+       */
+      readonly subtype?: string;
+      /**
        * "A permanent left the battlefield under your control this turn" (Revolt, an ability word: CR 207.2c; CR 400.7): counts the permanents that left the battlefield for any
        * zone, a token included (the Revolt rulings), read from `TurnLog.left`, not only those put into a graveyard. Not with `modified`.
        */

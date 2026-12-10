@@ -91,6 +91,11 @@ type StateAmount = Extract<
 
 const CREATURE_TYPE_SET: ReadonlySet<string> = new Set(CREATURE_TYPES);
 
+/** The subtypes a record of `TurnLog.died` holds (the records of `entered` and `left` hold none). */
+function subtypesOf(e: object): readonly string[] {
+  return 'subtypes' in e && Array.isArray(e.subtypes) ? e.subtypes : [];
+}
+
 /** History uses the event's controller and types, never the object's current zone or characteristics. */
 export function historyCount(
   state: GameState,
@@ -106,9 +111,12 @@ export function historyCount(
       : amount.leftBattlefield === true
         ? (state.turnLog.left ?? [])
         : state.turnLog.died.filter((e) => !onlyModified || e.modified);
+  // CR 205.3: "another Human died": the deaths record the subtypes the permanent had as it left.
+  const subtype = amount.kind === 'diedThisTurn' ? amount.subtype : undefined;
   return entries.filter(
     (e) =>
       (amount.controller === 'any' || e.controller === controller) &&
+      (subtype === undefined || subtypesOf(e).includes(subtype)) &&
       (amount.types === undefined || amount.types.every((t) => e.types.includes(t))) &&
       (amount.token === undefined || amount.token === e.token),
   ).length;

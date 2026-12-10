@@ -4009,6 +4009,8 @@ export interface TurnLog {
     readonly token: boolean;
     /** CR 700.9, 603.10a: whether the permanent was modified as it left the battlefield (a counter, an Equipment, or an Aura its controller controlled). */
     readonly modified: boolean;
+    /** CR 700.4, 205.3: the subtypes it had as it left ("another Human died under your control this turn"). */
+    readonly subtypes: readonly string[];
   }[];
   /**
    * Each time a card left a graveyard this turn (D-206, CR 400.7), by the seat that owns the card, in order: "if a card left your graveyard this turn".

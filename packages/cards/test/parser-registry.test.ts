@@ -2374,6 +2374,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.no-creature-died-this-turn': permanent(
     (e) => `At the beginning of each player's end step, if ${e}, ~ deals 4 damage to that player.`,
   ),
+  'condition.another-subtype-died': permanent(
+    (e) => `At the beginning of your end step, if ${e}, create a Food token.`,
+  ),
   'condition.modified-creature-died': permanent(
     (e) =>
       `At the beginning of each end step, if ${e}, create a 2/1 white and black Inkling creature token with flying.`,

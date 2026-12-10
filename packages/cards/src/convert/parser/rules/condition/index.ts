@@ -96,6 +96,7 @@ import { MIND_FLAYARRRS_G8_CONDITION_RULES } from './mind-flayarrrs-g8';
 import { NIV_CONDITION_RULES } from './niv';
 import { NO_COUNTERS_CONDITION_RULES } from './no-counters';
 import { NOT_CAST_CONDITION_RULES } from './not-cast';
+import { SUBTYPE_DIED_CONDITION_RULES } from './subtype-died';
 import { PARTY_CONDITION_RULES } from './party';
 import { PLAYED_LAND_CONDITION_RULES } from './played-land';
 import { PRISMARI_G2_CONDITION_RULES } from './prismari-g2';
@@ -805,6 +806,8 @@ export const CONDITION_RULES = [
   ...PUT_WITH_THIS_ABILITY_CONDITION_RULES,
   // Rapid Augmenter: "it wasn't cast".
   ...NOT_CAST_CONDITION_RULES,
+  // White Glove Gourmand: "another Human died under your control this turn".
+  ...SUBTYPE_DIED_CONDITION_RULES,
   // Quandrix Unlimited deck, group I: "if that spell's mana cost or that ability's activation cost contains {X}".
   ...UNBOUND_I_CONDITION_RULES,
   // Ashnod the Uncaring: "if one or more permanents were sacrificed to activate it".
