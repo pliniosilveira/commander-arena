@@ -3046,19 +3046,10 @@
     "201269a1-8f11-485a-a9be-6447b189b4df": {
       "name": "Merciful Mandate",
       "group": "acceptance",
-      "status": "unsupported",
-      "unparsed": [
-        {
-          "face": 0,
-          "ability": 0,
-          "text": "Untap all creatures you control. If it's a combat phase, you may end the combat phase.",
-          "reason": "unrecognised",
-          "slot": "effect",
-          "closestRule": "spell.effect"
-        }
-      ],
+      "status": "supported",
+      "unparsed": [],
       "reasons": [],
-      "ast": "8bb562e2"
+      "ast": "427a7acc"
     },
     "2038138e-2e52-41e4-90fc-443fa054c5c0": {
       "name": "Shoot the Sheriff",
@@ -25028,7 +25019,7 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2820,
+      "supported": 2821,
       "total": 2846
     }
   }

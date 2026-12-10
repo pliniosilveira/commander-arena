@@ -544,6 +544,9 @@ export function checkDragonsEffect(
       // CR 701.20a: the players who reveal the top card of their own library.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
       return true;
+    case 'endCombatPhase':
+      // CR 724.2: no operands.
+      return true;
     case 'shareKeywords':
       // CR 702.9, 702.14, 702.16, 611.2c: the creatures the effect names as it resolves share the keywords of the list that one of them has.
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);

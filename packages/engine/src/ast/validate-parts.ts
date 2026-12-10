@@ -7507,6 +7507,8 @@ export const MAY_EFFECT_KINDS = [
   'exileTop',
   // Multiple Choice (CR 608.2d, 102.1): "you may choose a player. They return a creature they control ...": the player is what "they" reads; no "if you do" is read after it (it counts nothing done).
   'choosePlayer',
+  // Merciful Mandate (CR 724.2, 608.2d): "you may end the combat phase": a phase that was ended is something done (`performed`).
+  'endCombatPhase',
 ];
 
 /**

@@ -461,3 +461,64 @@ describe('Concerted Effort: creatures you control gain the keywords one of them 
     g.expect.derived('Grizzly Bears', { keywords: ['landwalk', 'protection'] });
   });
 });
+
+describe('Merciful Mandate: "If it\'s a combat phase, you may end the combat phase." (CR 724.2)', () => {
+  const MANDATE = parsed(
+    'SYNTHETIC Mandate',
+    'Instant',
+    "Untap all creatures you control. If it's a combat phase, you may end the combat phase.",
+    { manaCost: '{1}{W}', colors: ['W'] },
+  );
+  const build = () =>
+    scenario()
+      .define(MANDATE)
+      .seat(0)
+      .hand(MANDATE.name)
+      .battlefield('Grizzly Bears', 'Plains', 'Plains')
+      .library(...FILLER)
+      .seat(1)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('ends the combat phase: the attacker leaves combat and the game goes to the second main phase', () => {
+    const g = build();
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).attack('Grizzly Bears');
+    g.act(0).cast(MANDATE.name, { pay: true });
+    g.passAll();
+    g.act(0).accept();
+    g.expect.step('postcombatMain');
+    g.expect.zone(MANDATE.name, 'exile', { seat: 0 });
+  });
+
+  test('exiles every object on the stack, the spell it answers included (CR 724.2b)', () => {
+    const g = scenario()
+      .define(MANDATE)
+      .seat(0)
+      .hand(MANDATE.name, 'Lightning Bolt')
+      .battlefield('Grizzly Bears', 'Plains', 'Plains', 'Mountain')
+      .library(...FILLER)
+      .seat(1)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).attack('Grizzly Bears');
+    g.act(0).cast('Lightning Bolt', { pay: true, targets: [{ player: 1 }] });
+    g.act(0).cast(MANDATE.name, { pay: true });
+    g.passAll();
+    g.act(0).accept();
+    g.expect.zone('Lightning Bolt', 'exile', { seat: 0 });
+    g.expect.life(1, 40);
+    g.expect.step('postcombatMain');
+  });
+
+  test('does nothing outside a combat phase (CR 724.2g)', () => {
+    const g = build();
+    g.act(0).cast(MANDATE.name, { pay: true });
+    g.passAll();
+    g.expect.step('precombatMain');
+    g.expect.zone(MANDATE.name, 'graveyard', { seat: 0 });
+  });
+});

@@ -1064,6 +1064,11 @@ export interface TurnState {
    */
   readonly addedPhases?: readonly AddedPhase[];
   /**
+   * Present, and `true`, from the moment an effect ends the combat phase (CR 724.2, Merciful Mandate) until the resolution that began it is over: the flow then performs
+   * state-based actions with no priority and skips to the next phase (`rules/end-combat-phase.ts`, `afterResolution`).
+   */
+  readonly endingCombat?: true;
+  /**
    * Present while an added phase is going on (D-187): the phase of the turn's own sequence it follows. When the added phases end the turn goes on with
    * the phase after that one, and an effect that adds a phase "after this phase" in the added one adds it after the added one.
    */

@@ -4647,6 +4647,12 @@ export type Effect =
    */
   | { readonly kind: 'revealTopCard'; readonly player: PlayerSelector }
   /**
+   * "You may end the combat phase." (Merciful Mandate, CR 724.2): in a combat phase, the triggers waiting to go on the stack cease to exist, every object on the stack is exiled (the
+   * resolving spell too), and once the resolution is over the combat phase ends with the end of combat step skipped, going straight to the next phase. At any time that is not a
+   * combat phase it does nothing (CR 724.2g).
+   */
+  | { readonly kind: 'endCombatPhase' }
+  /**
    * "Creatures you control gain flying until end of turn if a creature you control has flying. The same is true for fear, first strike, ..." (Concerted Effort, CR 702.9, 702.14,
    * 702.16, 611.2a, 611.2c, 613.1f): every creature `objects` names (as the effect resolves) gains, until end of turn, each instance of the keywords of `keywords` that one of those
    * creatures has: flying if one has flying, swampwalk if one has swampwalk (landwalks of different land types are different abilities, CR 702.14e), protection from red if one has it.

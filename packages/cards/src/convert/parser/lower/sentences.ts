@@ -1323,6 +1323,8 @@ const MAY_KINDS: ReadonlySet<string> = new Set([
   'mill',
   // D-151: "you may behold a Dragon. If you do, ..." (CR 701.4).
   'behold',
+  // Merciful Mandate (CR 724.2): "If it's a combat phase, you may end the combat phase."
+  'endCombatPhase',
   // D-212: "you may have ~ become a copy of ... If you do, ..." (CR 707.2).
   'becomeCopy',
   // Quandrix Unlimited deck, group G (CR 122.1, 608.2c): "you may remove a +1/+1 counter from ~. If you do, ...".
@@ -1805,6 +1807,35 @@ function lowerLoneMay(
     const [counters, ...others] = put.value;
     if (counters?.kind !== 'addCounters' || others.length > 0) return refuse(sentence);
     return { ok: true, value: [{ kind: 'may', effect: counters }], rule: clause.rule };
+  }
+  // Merciful Mandate (CR 724.2, 608.2d): "If it's a combat phase, you may end the combat phase.": the engine's `may` of `endCombatPhase`, under the test of the phase.
+  if (clause?.verb === 'endCombatPhase' && clause.optional && more.length === 0) {
+    if (
+      (sentence.condition !== undefined && sentence.condition.test.kind !== 'yourCombatPhase') ||
+      sentence.instead === true ||
+      sentence.where !== undefined ||
+      sentence.reflexive === true ||
+      sentence.delayed !== undefined ||
+      clause.condition !== undefined ||
+      clause.duration !== undefined
+    ) {
+      return refuse(sentence);
+    }
+    const blockedEnd = missingFeatures(['effect:may', 'effect:conditional']);
+    if (blockedEnd.length > 0) return { ...refuse(sentence), needs: blockedEnd };
+    const end = lowerClauses([{ ...clause, optional: false }], ctx);
+    if (!end.ok) return end;
+    const [endOnly, ...endRest] = end.value;
+    if (endOnly?.kind !== 'endCombatPhase' || endRest.length > 0) return refuse(sentence);
+    const offer: Effect = { kind: 'may', effect: endOnly };
+    if (sentence.condition === undefined) return { ok: true, value: [offer], rule: clause.rule };
+    const guard = lowerCondition(sentence.condition, false, ctx);
+    if (!guard.ok) return guard;
+    return {
+      ok: true,
+      value: [{ kind: 'conditional', condition: guard.value, effect: offer }],
+      rule: clause.rule,
+    };
   }
   // Issue 100 (CR 608.2g): "..., you may cast a spell ... without paying its mana cost": the free cast asks the controller itself (and may be declined), so the "you may" of the
   // trigger that made the clause optional is already said by the engine's `castFree`, not a `may` of its own (whose answer `didPrevious` could not read).

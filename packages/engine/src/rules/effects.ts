@@ -128,6 +128,7 @@ import {
 import { createEmblem, rememberInEmblems } from './emblem';
 import { runEmpowerJace } from './empower';
 import { requireAttackingPlayer } from './encore';
+import { beginEndingCombat } from './end-combat-phase';
 import { gainEnergy, loseEnergy } from './energy';
 import { runEnterAttacking } from './enter-attacking';
 import { runEnterBlocking } from './enter-blocking';
@@ -6200,6 +6201,16 @@ function runEffect(
     case 'revealTopCard':
       // CR 701.20a, 400.7j: reveal the top card; it is `moved` for the effects after it (rules/reveal-top-card.ts).
       return runRevealTopCard(state, effect, ctx, targets);
+
+    case 'endCombatPhase': {
+      // CR 724.2 (Merciful Mandate): rules/end-combat-phase.ts.
+      const ending = beginEndingCombat(state, ctx.controller, ctx.source);
+      if (ending === null) return done(state);
+      return {
+        ...done(ending.state, [], moveInstructions(ending.stackToExile, 'exile')),
+        performed: 1,
+      };
+    }
 
     case 'shareKeywords':
       // CR 702.9, 611.2a: each creature gains the keywords one of them has (rules/share-keywords.ts).

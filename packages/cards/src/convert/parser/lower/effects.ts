@@ -135,6 +135,7 @@ import { ELDRAZI_INCURSION_D_LOWERINGS } from './eldrazi-incursion-d';
 import { ELVEN_COUNCIL_LOWERINGS } from './elven-council';
 import { ELVEN_COUNCIL_REVEAL_LOWERINGS } from './elven-council-reveal';
 import { ENCHANTED_PLAYER_LOWERINGS } from './enchanted-player';
+import { END_COMBAT_PHASE } from './end-combat-phase';
 import { ENDURING_LOWERINGS } from './enduring';
 import { ENDURING_SAGAS_LOWERINGS } from './enduring-sagas';
 import { EXILE_COUNTERS_LOWERINGS } from './exile-counters';
@@ -4164,6 +4165,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   EACH_PLAYER_REVEALS_THEN_DRAWS,
   EACH_PLAYER_REVEALS_INVESTIGATES_DRAWS,
   ...ALEXANDER_LOWERINGS,
+  END_COMBAT_PHASE,
   CREATURES_SHARE_KEYWORDS,
   // Witherbloom Witchcraft (issue 190): one reveal and a branch for each kind of card, a token among them.
   revealTopBranchesLowering(lowerCreateToken),

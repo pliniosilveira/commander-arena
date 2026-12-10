@@ -213,6 +213,8 @@ const TURN_CONDITIONS = [
   'condition.no-spell-cast-this-turn',
   // Issue 144 (Great Train Heist): "If it's your combat phase, there is an additional combat phase after this phase." (CR 506.1, 500.8).
   'condition.your-combat-phase',
+  // Merciful Mandate: "If it's a combat phase, you may end the combat phase." (CR 506.1, 724.2).
+  'condition.a-combat-phase',
   // Limit Break deck, group 4 (Tifa, Martial Artist): "If it's the first combat phase of your turn, there is an additional combat phase after this phase."
   'condition.first-combat-phase',
   // Food and Fellowship deck, group B (Motivated Pony): "If a Food entered the battlefield under your control this turn, untap those creatures ..." (CR 400.7: the turn log).
@@ -1026,8 +1028,9 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
                   const ahead = pattern(
                     // Issue 244 (Return to Dust): "you may exile up to one other target ..." after a test of how the spell was cast.
                     // Urge to Feed (CR 701.26a, 608.2d): "You may tap any number of untapped Vampire creatures you control. If you do, ...".
+                    // Merciful Mandate (CR 724.2): "If it's a combat phase, you may end the combat phase."
                     // Jolted Awake (issue 114): "Then you may pay an amount of {E} equal to that card's mana value.", the offer of energy as a sentence of its own.
-                    /(?=you may (?:sacrifice |discard |mill |shuffle\.|put it onto the battlefield|put (?:an? [+-]\d+\/[+-]\d+ counter|two [+-]\d+\/[+-]\d+ counters) on a creature(?: you control)?\.|exile up to one other target |pay an amount of \{E\} |tap (?:X|any number of) untapped ))/iu,
+                    /(?=you may (?:sacrifice |discard |mill |shuffle\.|put it onto the battlefield|put (?:an? [+-]\d+\/[+-]\d+ counter|two [+-]\d+\/[+-]\d+ counters) on a creature(?: you control)?\.|exile up to one other target |pay an amount of \{E\} |tap (?:X|any number of) untapped |end the combat phase))/iu,
                   )(c, p);
                   return ahead.ok ? literal('you may ')(c, p) : ahead;
                 },

@@ -157,6 +157,7 @@ import { ELVEN_COUNCIL_EFFECT_RULES } from './elven-council';
 import { ELVEN_COUNCIL_REVEAL_EFFECT_RULES } from './elven-council-reveal';
 import { ENCHANT_ONLY_RIDER_EFFECT_RULES } from './enchant-only-rider';
 import { ENCHANTED_PLAYER_EFFECT_RULES } from './enchanted-player';
+import { END_COMBAT_PHASE_EFFECT_RULES } from './end-combat-phase';
 import { ENDURING_EFFECT_RULES } from './enduring';
 import { ENDURING_SAGAS_EFFECT_RULES } from './enduring-sagas';
 import { ENTERS_WITH_ADDITIONAL_EFFECT_RULES } from './enters-with-additional';
@@ -2368,6 +2369,7 @@ export const EFFECT_RULES = [
   // Federation Fleet deck, group B: "each player reveals the top card of their library, then draws a card. For each nonland card revealed this way, put a +1/+1 counter on ~."
   ...PARLEY_EFFECT_RULES,
   ...ALEXANDER_EFFECT_RULES,
+  ...END_COMBAT_PHASE_EFFECT_RULES,
   ...GRILKA_EFFECT_RULES,
   // Raining Cats and Dogs deck, group 5: Warp World.
   ...CATS_DOGS_G5_EFFECT_RULES,
