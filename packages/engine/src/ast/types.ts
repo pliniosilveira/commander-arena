@@ -6019,6 +6019,12 @@ export type Effect =
        * choice to stop (the question lists no "Done"). An offer in the text ("you may") is the `optional` of the ability or a `may` around this, not the last option of the question.
        */
       readonly required?: true;
+      /**
+       * "You may remove three quest counters from among permanents you control" (Overseer of Vault 76, CR 122.1, 608.2d): exactly `upTo` counters of the kind `counter` are removed, the
+       * controller choosing each, or none at all when the permanents have fewer than that between them (the ruling: the choice is to remove exactly that many, so a smaller number is not
+       * removed and the effect did nothing). Needs `upTo` and `counter`; the question lists no "Done", as for `required`.
+       */
+      readonly exactly?: true;
     }
   /**
    * "Each player may discard their hand and draw seven cards" and "target opponent may have you draw three cards. If the player doesn't, ..." (D-210, CR 608.2d,
@@ -10389,6 +10395,11 @@ export type Condition =
    * There is no comprehensive rule for it: the card says what a prime number is in its reminder text.
    */
   | { readonly kind: 'amountIsPrime'; readonly amount: Amount }
+  /**
+   * "If the number of attacking creatures is greater than the number of quest counters on this creature" (ED-E, Lonesome Eyebot; CR 603.4, 608.2c): one state-reading amount (as for `amountIs`)
+   * is strictly greater than another, both as they are when the condition is read (as the ability triggers and again as it resolves, for an intervening "if").
+   */
+  | { readonly kind: 'amountGreaterThan'; readonly amount: Amount; readonly than: Amount }
   /**
    * "If you're the monarch", "if an opponent is the monarch" (CR 725, D-131): the holder of the designation is one of
    * the players `player` names (relative to the controller of the thing that asks: `you`, `eachOpponent`, ...). A

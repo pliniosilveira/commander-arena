@@ -830,7 +830,12 @@ const UNLESS_PAYS: Parser<IrCondition> = map(
   sequence(
     literal(' '),
     family<IrCondition>('condition', {
-      only: ['condition.unless-pays', 'condition.unless-escaped', 'condition.unless-return'],
+      only: [
+        'condition.unless-pays',
+        'condition.unless-escaped',
+        'condition.unless-return',
+        'condition.unless-controller-has-source-deal-damage',
+      ],
     }),
   ),
   ([, condition]) => condition,
@@ -894,6 +899,7 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
     let at = start;
     let condition: IrCondition | undefined;
     let reflexive = false;
+    let reflexiveThey = false;
     let afterDiscard: IrSentence['afterDiscard'];
     let afterExile = false;
     let afterReveal: string | undefined;
@@ -960,9 +966,12 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
       const lead = choice(
         literal('when you do, '),
         literal('when you pay this cost one or more times, '),
+        // Yes Man, Personal Securitron (CR 603.12): "Target opponent gains control of ~. When they do, ...": the reflexive ability of what the player named before it did.
+        map(literal('when they do, '), () => 'when they do, '),
       )(ctx, start);
       if (lead.ok) {
         reflexive = true;
+        if (lead.value === 'when they do, ') reflexiveThey = true;
         at = lead.pos;
       }
     }
@@ -1135,7 +1144,7 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
         afterReveal === undefined &&
         !afterDraw &&
         afterCounters === undefined
-          ? { reflexive: true as const }
+          ? { reflexive: true as const, ...(reflexiveThey ? { reflexiveBy: 'they' as const } : {}) }
           : {}),
         ...(afterReveal === undefined ? {} : { afterReveal }),
         ...(afterDraw ? { afterDraw: true as const } : {}),
@@ -1189,6 +1198,9 @@ export const ACTIVATED_SENTENCE: Parser<IrSentence> = sentenceParser({
   // Conduit of Worlds: "If you haven't cast a spell this turn, you may cast that card. If you do, you can't cast additional spells this turn." (CR 608.2c): the lowering
   // reads an "If you do" only after an instruction it can tell was done, and refuses it anywhere else.
   ifYouDo: true,
+  // Yes Man, Personal Securitron (CR 603.12): "{T}: Target opponent gains control of ~. When they do, you draw two cards ...": the lowering reads a reflexive ability only after an
+  // instruction it can tell was done, and refuses it anywhere else.
+  reflexive: true,
   delayed: true,
 });
 

@@ -34,6 +34,8 @@ describe('flavor words (CR 207.2d): taken off only when the line does not read a
     ],
     ["Who's Next? — Draw a card.", 'Draw a card.'],
     ["Mog-Mog's Bane — Draw a card.", 'Draw a card.'],
+    // A flavor word that starts with the card's own short name, which the normalization wrote as "~" (ED-E My Love).
+    ['~ My Love — Draw a card.', 'Draw a card.'],
   ])('%s', (line, rest) => {
     expect(stripFlavorWord(line)).toBe(rest);
   });

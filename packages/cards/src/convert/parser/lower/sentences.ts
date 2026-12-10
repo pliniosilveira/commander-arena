@@ -466,6 +466,44 @@ function lowerUnless(sentence: IrSentence, ctx: LowerContext): LowerResult<Effec
 }
 
 /**
+ * "~ deals damage equal to the number of quest counters on it to up to one target creature unless that creature's controller has ~ deal that much damage to them." (Craig Boone,
+ * CR 120.3, 608.2d): that controller is asked; when they accept, the damage is dealt to them instead (the engine's `playersMay` run as the player asked, whose "you" is the recipient;
+ * the source stays the ability's), when they decline it is dealt to the creature. The sentence is one damage clause to an object.
+ */
+function lowerUnlessDealsDamage(
+  sentence: IrSentence,
+  ctx: LowerContext,
+): LowerResult<Effects> | null {
+  const [clause, ...more] = sentence.clauses;
+  const test = clause?.condition?.test;
+  if (clause === undefined || test?.kind !== 'unlessDealsDamage') return null;
+  if (more.length > 0 || sentence.condition !== undefined || clause.optional) {
+    return refuse(sentence);
+  }
+  const blocked = missingFeatures(['effect:playersMay', 'effect:dealDamage']);
+  if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+  const { condition: _unless, ...instruction } = clause;
+  void _unless;
+  const body = lowerClauses([{ ...instruction, optional: false }], ctx);
+  if (!body.ok) return body;
+  const [damage, ...rest] = body.value;
+  if (rest.length > 0 || damage?.kind !== 'dealDamage' || damage.from !== undefined) {
+    return refuse(sentence);
+  }
+  if (damage.to.kind !== 'target') return refuse(sentence);
+  const player = playerSelectorOf(test.who, ctx);
+  if (!player.ok) return player;
+  const effect: Effect = {
+    kind: 'playersMay',
+    players: player.value,
+    effect: { ...damage, to: { kind: 'you' } },
+    runsAs: 'chooser',
+    otherwise: damage,
+  };
+  return { ok: true, value: [effect], rule: clause.rule };
+}
+
+/**
  * "Sacrifice it unless you return an untapped Plains you control to its owner's hand" (Karoo, D-258, CR 118.12a): "[Do something] unless [a player does
  * something else]" means "[A player may do something else]. If [that player doesn't], [do something]", so the engine's `may` of the return (a choice among the
  * matching permanents the controller controls, asked only when there is one: nothing that cannot be done is offered, CR 608.2d) and a `conditional` on "not
@@ -1341,6 +1379,8 @@ const MAY_KINDS: ReadonlySet<string> = new Set([
   'setTypes',
   // Aven Mimeomancer (CR 122.1, 608.2c): "you may put a feather counter on target creature. If you do, ...": done when a counter was put (the engine's `may` of `addCounters` counts them).
   'addCounters',
+  // Yes Man, Personal Securitron (CR 603.12, 613.1b): "Target opponent gains control of ~. When they do, ...": done when a permanent really changed hands.
+  'gainControl',
 ]);
 
 /**
@@ -2603,7 +2643,8 @@ function lowerTokenRiderOfYouDont(
  */
 function lowerReflexive(next: IrSentence, ctx: LowerContext): LowerResult<Effect> {
   const before = ctx.targets.length;
-  const after = lowerClauses(next.clauses, ctx);
+  // Craig Boone: "... unless that creature's controller has ~ deal that much damage to them" is read by its own lowering, never by the clause's own.
+  const after = lowerUnlessDealsDamage(next, ctx) ?? lowerClauses(next.clauses, ctx);
   if (!after.ok) return after;
   const own = ctx.targets.splice(before);
   return {
@@ -2943,6 +2984,8 @@ function lowerDoneReflexive(
   if (more.length > 0 || clause.condition !== undefined || clause.duration !== undefined) {
     return refuse(sentence);
   }
+  // "Target opponent gains control of ~. When they do, ..." (Yes Man): the player who gains control is the one the instruction named, and only a gain of control is "they do".
+  if (next.reflexiveBy === 'they' && clause.args.player === undefined) return refuse(next);
   if (
     sentence.condition !== undefined ||
     sentence.where !== undefined ||
@@ -4424,6 +4467,9 @@ function lowerStep(
   const [first] = sentence.clauses;
   if (first === undefined) return { stopped: refuse(sentence) };
   const stop = (failed: LowerFailure): StepResult => ({ stopped: failed });
+  // "When they do, ..." (Yes Man, Personal Securitron, CR 603.12): the reflexive ability of a gain of control by the player the instruction named, which `lowerDoneReflexive` reads and nothing else.
+  const theyDo = sentences[i + 1];
+  if (theyDo?.reflexiveBy === 'they' && first.verb !== 'gainControl') return stop(refuse(theyDo));
   // "When you discard a nonland card this way, ..." (Federation Fleet deck, group D, CR 603.12): the reflexive ability of the discards before it.
   if (sentence.afterDiscard !== undefined)
     return lowerAfterDiscard(sentence, sentences, i, steps, ctx);
@@ -4891,6 +4937,12 @@ function lowerStep(
   if (unless !== null) {
     if (!unless.ok) return stop(unless);
     steps.push({ effects: unless.value, replaceable: false });
+    return { last: i };
+  }
+  const unlessDeals = lowerUnlessDealsDamage(sentence, ctx);
+  if (unlessDeals !== null) {
+    if (!unlessDeals.ok) return stop(unlessDeals);
+    steps.push({ effects: unlessDeals.value, replaceable: false });
     return { last: i };
   }
   const unlessReturn = lowerUnlessReturn(sentence, ctx);

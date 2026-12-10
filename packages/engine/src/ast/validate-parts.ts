@@ -6040,6 +6040,11 @@ export function checkCondition(
       // Zimone, All-Questioning: an amount that reads the game now, which is or is not a prime number.
       checkStateAmount(c.amount, `${path}.amount`, out, 'a condition');
       break;
+    case 'amountGreaterThan':
+      // CR 603.4, 608.2c: two amounts that read the game now, the first strictly greater than the second.
+      checkStateAmount(c.amount, `${path}.amount`, out, 'a condition');
+      checkStateAmount(c.than, `${path}.than`, out, 'a condition');
+      break;
     case 'completedDungeon':
       // CR 309.7: whether one of the players the selector names has completed a dungeon.
       checkConditionPlayers(c.player, `${path}.player`, out);
@@ -7541,6 +7546,8 @@ export const MAY_EFFECT_KINDS = [
   'setTypes',
   // Superior Foes of Spider-Man (CR 701.13, 608.2c): "you may exile the top card of your library. If you do, you may play that card until ...": a card really exiled is something done (`performed`).
   'exileTop',
+  // Yes Man, Personal Securitron (CR 603.12, 613.1b): "Target opponent gains control of ~. When they do, ...": a permanent that really changed hands is something done (`performed`).
+  'gainControl',
   // Multiple Choice (CR 608.2d, 102.1): "you may choose a player. They return a creature they control ...": the player is what "they" reads; no "if you do" is read after it (it counts nothing done).
   'choosePlayer',
 ];
@@ -10619,6 +10626,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       if (e.required !== undefined && (e.required !== true || e.upTo === undefined)) {
         issue(out, `${path}.required`, 'required must be true, and needs upTo');
+      }
+      if (
+        e.exactly !== undefined &&
+        (e.exactly !== true || e.upTo === undefined || e.counter === undefined)
+      ) {
+        issue(out, `${path}.exactly`, 'exactly must be true, and needs upTo and counter');
       }
       break;
     case 'moveAllCounters':

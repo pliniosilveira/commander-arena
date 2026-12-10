@@ -1107,6 +1107,8 @@ export interface IrCondition extends IrNode {
         /** "... or pays 3 life" (Indulgent Tormentor, CR 118.12a): the other cost the player may pay instead of `cost`. */
         readonly orCost?: readonly IrCost[];
       }
+    // Craig Boone (CR 608.2d): "unless that creature's controller has ~ deal that much damage to them"; `who` is the player asked
+    | { readonly kind: 'unlessDealsDamage'; readonly who: IrNoun }
     // D-258 (the Bruna deck, CR 118.12a): "unless you return an untapped Plains you control to its owner's hand": the `return` clause of one permanent the controller chooses
     | { readonly kind: 'unlessReturn'; readonly clause: IrClause }
     // "you have two or more opponents" (CR 102.1: the players you play against)
@@ -1351,6 +1353,8 @@ export interface IrCondition extends IrNode {
       }
     /** "you control a prime number of lands" (Zimone, All-Questioning): the engine's `amountIsPrime`. */
     | { readonly kind: 'amountIsPrime'; readonly amount: IrAmount }
+    /** "the number of attacking creatures is greater than the number of quest counters on ~" (ED-E, Lonesome Eyebot): the engine's `amountGreaterThan`. */
+    | { readonly kind: 'amountGreaterThan'; readonly amount: IrAmount; readonly than: IrAmount }
     // "if you're the monarch", "if an opponent is the monarch" (CR 725.1: a designation); `not` for the negative
     | {
         readonly kind: 'designation';
@@ -2176,6 +2180,11 @@ export interface IrSentence extends IrNode {
    * when the player did what it offered. Read only in the body of a triggered ability.
    */
   readonly reflexive?: true;
+  /**
+   * "When they do, ..." (Yes Man, Personal Securitron, CR 603.12): `reflexive`, said of the player an instruction acted on ("Target opponent gains control of ~.") instead of "you". The lowering
+   * reads it only after an instruction whose player is that one (a gain of control), and refuses it anywhere else.
+   */
+  readonly reflexiveBy?: 'they';
   /**
    * "When you discard a nonland card this way, ..." (Federation Fleet deck, group D, CR 603.12, 608.2c): a reflexive triggered ability created when the discards of the instructions before it
    * in the same text discarded a card of the kind. Not `reflexive` ("When you do" asks whether a "you may" offer was taken): the lowering reads it alone, and refuses it where no discard came before.
@@ -3554,5 +3563,6 @@ export function nounsOfClause(clause: IrClause): IrNoun[] {
   }
   // "unless that player pays {1}": the player who pays.
   if (clause.condition?.test.kind === 'unlessPays') visit(clause.condition.test.who);
+  if (clause.condition?.test.kind === 'unlessDealsDamage') visit(clause.condition.test.who);
   return out.sort((a, b) => a.span.start - b.span.start);
 }

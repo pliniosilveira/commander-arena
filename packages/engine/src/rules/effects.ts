@@ -5994,8 +5994,19 @@ function runEffect(
       );
     }
 
-    case 'removeChosenCounters':
+    case 'removeChosenCounters': {
       // CR 122.1, 608.2d: the controller takes counters off the permanents the selector names, one at a time (rules/counter-pick.ts).
+      const from = resolveObjects(state, effect.objects, ctx, targets);
+      // "Remove three quest counters from among permanents you control" (Overseer of Vault 76): exactly that many, or none when the permanents have fewer between them.
+      if (
+        effect.exactly === true &&
+        from.reduce(
+          (sum, id) => sum + (state.objects[id]?.counters[effect.counter ?? ''] ?? 0),
+          0,
+        ) < (effect.upTo ?? 0)
+      ) {
+        return done(next);
+      }
       return done(
         next,
         [],
@@ -6003,16 +6014,19 @@ function runEffect(
           {
             kind: 'counterPick',
             mode: 'remove',
-            objects: resolveObjects(state, effect.objects, ctx, targets),
+            objects: from,
             to: null,
             left: effect.upTo ?? null,
             removed: 0,
             chosen: null,
             ...(effect.counter === undefined ? {} : { counterKind: effect.counter }),
-            ...(effect.required === true ? { required: true as const } : {}),
+            ...(effect.required === true || effect.exactly === true
+              ? { required: true as const }
+              : {}),
           },
         ],
       );
+    }
 
     case 'removeAllPlayerCounters': {
       const removed: GameEvent[] = [];

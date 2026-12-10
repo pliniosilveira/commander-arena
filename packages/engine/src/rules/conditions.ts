@@ -593,6 +593,13 @@ export function evaluateCondition(
       );
       return isPrime(n);
     }
+    case 'amountGreaterThan': {
+      // CR 603.4, 608.2c (ED-E, Lonesome Eyebot): both amounts as they are now (the validator allows only amounts that need no target, X, trigger subject or earlier instruction).
+      const reads = { controller: ctx.controller, source: ctx.source };
+      return (
+        amountOf(state, condition.amount, reads, []) > amountOf(state, condition.than, reads, [])
+      );
+    }
     case 'classLevelIs':
       // CR 716.2a, 716.2d (D-235): the level of the permanent the ability belongs to; none is level 1.
       return (

@@ -61,7 +61,7 @@ const TYPES_ID = 'effect.becomes-creature-type-permanently';
 export const EFFECT_BECOMES_CREATURE_TYPE_PERMANENTLY = defineRule<Clauses>({
   id: TYPES_ID,
   family: 'effect',
-  leading: ['target'],
+  leading: ['target', 'it'],
   cites: [
     'CR 205.3d (Subtypes)',
     'CR 205.1b (Type Line)',
@@ -74,6 +74,8 @@ export const EFFECT_BECOMES_CREATURE_TYPE_PERMANENTLY = defineRule<Clauses>({
     'target attacking Vampire becomes a Demon in addition to its other types',
     "target attacking Vampire that isn't a Demon becomes a Demon in addition to its other types",
     'target creature becomes an Elf Warrior in addition to its other types',
+    // Butch DeLoria, Tunnel Snake: "It" is the permanent the sentence before named.
+    'it becomes a Rogue in addition to its other types',
   ],
   rejects: [
     'target creature becomes a Demon in addition to its other types until end of turn',
@@ -86,6 +88,8 @@ export const EFFECT_BECOMES_CREATURE_TYPE_PERMANENTLY = defineRule<Clauses>({
     'target creature become a Demon in addition to its other types',
     'target creatures become Demons in addition to their other types',
     'target creature becomes Demon in addition to its other types',
+    'it becomes a Rogue',
+    'it becomes a Rogue in addition to its other types until end of turn',
   ],
   parse: single(
     TYPES_ID,
@@ -93,7 +97,7 @@ export const EFFECT_BECOMES_CREATURE_TYPE_PERMANENTLY = defineRule<Clauses>({
       // Looked at first, so that a "becomes" without the words stops where it always did (the diagnostics of `effect.becomes`).
       pattern(/(?=[^.]*? becomes an? [^.]*? in addition to (?:its|his|her|their) other types)/iu),
       family<IrNoun>('noun', {
-        only: ['noun.target-permanent-that-isnt-subtype', 'noun.target-permanent'],
+        only: ['noun.target-permanent-that-isnt-subtype', 'noun.target-permanent', 'noun.it'],
       }),
       pattern(/ becomes an? /iu),
       spanned(CREATURE_TYPE_LIST),
