@@ -21,11 +21,9 @@
   // the class here; v2 removes it from this Worker (its tables last hours, so none is carried over). The binding names the class
   // `TableRoom`, its name in the tables Worker: with the name `TableObject` Cloudflare refuses that deletion.
   // The TURN relay's key is not here: `npx wrangler secret put TURN_KEY_ID` and `TURN_KEY_API_TOKEN`. Without them there is no relay.
-  "durable_objects": {
-    "bindings": [
-      { "name": "TABLES", "class_name": "TableRoom", "script_name": "commander-arena-tables" }
-    ]
-  },
+  // Step 1 of 2 of moving the class out (Cloudflare's delete-class procedure: no binding may name the deleted class's namespace
+  // in the deploy that deletes it). This version has no `TABLES` binding, so multiplayer is off until step 2 adds the binding to
+  // `TableRoom` in `commander-arena-tables` again: the routes answer "no multiplayer tables on this host".
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["TableObject"] },
     { "tag": "v2", "deleted_classes": ["TableObject"] }
