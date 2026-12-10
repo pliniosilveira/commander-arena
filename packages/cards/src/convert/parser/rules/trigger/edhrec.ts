@@ -375,10 +375,51 @@ export const TRIGGER_ENCHANTED_BY_YOU_ATTACK = defineRule<IrTrigger>({
   },
 });
 
+/**
+ * `trigger.you-copy-a-spell`: "you copy a spell" (Parnesse, the Subtle Brush; CR 707.10, 603.2): the controller of the ability copies a spell, whatever put the copy on the stack. The engine's
+ * `castSpell` with `copiedOnly`, about the spell that was copied. Not read: "cast or copy" (`trigger.cast-or-copy`), another player, a kind of spell, a copy of anything but a spell.
+ */
+export const TRIGGER_YOU_COPY_A_SPELL = defineRule<IrTrigger>({
+  id: 'trigger.you-copy-a-spell',
+  family: 'trigger',
+  leading: ['you'],
+  cites: ['CR 707.10 (Copying Objects)', 'CR 603.2 (Handling Triggered Abilities)'],
+  examples: ['you copy a spell'],
+  rejects: [
+    'you copy a spell or',
+    'you copy an instant or sorcery spell',
+    'you cast or copy a spell',
+    'an opponent copies a spell',
+    'you copy spells',
+    'you copy ~',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'trigger.you-copy-a-spell';
+    const r = sequence(youNoun(id), spanned(pattern(/ copy a spell(?![\p{L}\p{N}])/iu)))(ctx, pos);
+    if (!r.ok) return r;
+    const [actor, spell] = r.value;
+    const subject = makeNoun(id, spell.span, 'a', { raw: 'spell', types: [] });
+    return {
+      ok: true,
+      value: {
+        kind: 'trigger',
+        event: 'copy',
+        subject,
+        actor,
+        args: {},
+        span: { start: pos, end: r.pos },
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const EDHREC_TRIGGER_RULES = [
   TRIGGER_ATTACK_ONE_OR_MORE,
   TRIGGER_ENCHANTED_BY_YOU_ATTACK,
   TRIGGER_YOU_ATTACK_WITH_ONE_OR_MORE,
   TRIGGER_ENTERS_ONE_OR_MORE,
   TRIGGER_CAST_OR_COPY,
+  TRIGGER_YOU_COPY_A_SPELL,
 ].map(quietly);

@@ -189,20 +189,20 @@ describe('look at the top two cards, one into your hand and the other into your 
     });
   });
 
-  test.each([LOOK.replace('top two', 'top three'), LOOK.replace('the other', 'the rest')])(
-    'a near miss is not read: %s',
-    (text) => {
-      const imported = parseOnly(
-        syntheticCard({
-          name: 'SYNTHETIC Looker',
-          manaCost: '{1}{U}',
-          typeLine: 'Sorcery',
-          oracleText: text.charAt(0).toUpperCase() + text.slice(1),
-        }),
-      );
-      expect(imported.support.status).toBe('unsupported');
-    },
-  );
+  test.each([
+    LOOK.replace('top two', 'top three'),
+    LOOK.replace('into your hand', 'onto the battlefield'),
+  ])('a near miss is not read: %s', (text) => {
+    const imported = parseOnly(
+      syntheticCard({
+        name: 'SYNTHETIC Looker',
+        manaCost: '{1}{U}',
+        typeLine: 'Sorcery',
+        oracleText: text.charAt(0).toUpperCase() + text.slice(1),
+      }),
+    );
+    expect(imported.support.status).toBe('unsupported');
+  });
 });
 
 describe('choose two target creatures controlled by different players, return those creatures (Run Away Together)', () => {

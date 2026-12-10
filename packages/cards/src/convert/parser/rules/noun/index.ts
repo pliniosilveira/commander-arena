@@ -82,6 +82,7 @@ import { NOUN_LIBRARY_CARD_MANA_VALUE_X } from './library-mv-x';
 import { LIMIT_BREAK_G4_EARLY_NOUN_RULES } from './limit-break-g4';
 import { LOREHOLD_G1_NOUN_RULES } from './lorehold-g1';
 import { LOREHOLD_G2_NOUN_RULES } from './lorehold-g2';
+import { MAESTROS_G3_NOUN_RULES } from './maestros-g3';
 import { ONE_OR_TWO_NOUN_RULES } from './one-or-two';
 import { NOUN_OTHER_SUBTYPE_PAIR } from './other-subtype-pair';
 import { PAIR_NOUN_RULES } from './pair';
@@ -644,6 +645,33 @@ export const NOUN_TARGET_GRAVEYARD_CARD = defineRule<IrNoun>({
   parse: targetOf(ID.targetGraveyard, (plural) =>
     // Puca's Covenant: "with mana value less than or equal to the number of counters on that creature" (CR 202.3, 122.1).
     graveyardPhrase(plural, 'from', graveyardLimit, false, false, false, true),
+  ),
+});
+
+/**
+ * `noun.target-cards-single-graveyard`: "up to two target cards from a single graveyard" (Waste Management, CR 115.1, 601.2c, 404.1): at least two cards are named, all of them in the
+ * graveyard of one player (the engine's `TargetSpec.singleGraveyard`). Not read: "your", "a", "an opponent's" or "all" graveyards, "single" without "from a".
+ */
+export const NOUN_TARGET_CARDS_SINGLE_GRAVEYARD = defineRule<IrNoun>({
+  id: 'noun.target-cards-single-graveyard',
+  family: 'noun',
+  leading: [],
+  cites: ['CR 404.1 (Graveyard)', 'CR 115.1 (Targets)', 'CR 601.2c (Casting Spells)'],
+  examples: [
+    'up to two target cards from a single graveyard',
+    'two target creature cards from a single graveyard',
+  ],
+  rejects: [
+    'up to two target cards from a graveyard',
+    'up to two target cards from your graveyard',
+    'up to two target cards from a single',
+    'up to two target cards from single graveyard',
+    'up to two target cards from a single graveyards',
+    'up to two cards from a single graveyard',
+  ],
+  parse: map(
+    targetOf('noun.target-cards-single-graveyard', (plural) => graveyardPhrase(plural, 'single')),
+    (noun): IrNoun => ({ ...noun, singleGraveyard: true }),
   ),
 });
 
@@ -1516,9 +1544,12 @@ export const NOUN_RULES = [
   ...KORVOLD_NOUN_RULES,
   // D-270: "up to three other target creatures from the battlefield and/or creature cards from graveyards".
   ...CROSS_ZONE_NOUN_RULES,
+  // Maestros Massacre deck, group 3 (issue 173): "target card named ~ from your graveyard".
+  ...MAESTROS_G3_NOUN_RULES,
   NOUN_TARGET_GRAVEYARD_CARD,
   NOUN_UP_TO_GRAVEYARD_CARDS,
   NOUN_UP_TO_ONE_PERMANENT,
+  NOUN_TARGET_CARDS_SINGLE_GRAVEYARD,
   NOUN_TARGET_GRAVEYARD_CARD_SHARED_ZONE,
   NOUN_TARGET_CARDS_IN_YOUR_GRAVEYARD,
   NOUN_TARGET_CARD_IN_A_GRAVEYARD,

@@ -617,7 +617,11 @@ export function checkFilter(
     );
   }
   // CR 601.2i: "the first artifact spell you cast each turn" is the first of the card types the filter names.
-  if (f.firstOfTypeThisTurn === true && (f.types?.length ?? 0) === 0) {
+  if (
+    f.firstOfTypeThisTurn === true &&
+    (f.types?.length ?? 0) === 0 &&
+    !(f.anyOf ?? []).some((member) => (member.types?.length ?? 0) > 0)
+  ) {
     issue(out, `${path}.firstOfTypeThisTurn`, 'firstOfTypeThisTurn needs types');
   }
   // CR 208.4b: "with base power 0" is a whole number of power.
@@ -1923,6 +1927,29 @@ export function declareTargets(
         );
       }
     }
+    if (spec.singleGraveyard !== undefined) {
+      // CR 115.1, 404.1 (Waste Management): "up to two target cards from a single graveyard".
+      if (spec.singleGraveyard !== true) {
+        issue(out, `${p}.singleGraveyard`, 'singleGraveyard must be true when present');
+      }
+      if (what?.kind !== 'object' || what.filter.zone !== 'graveyard') {
+        issue(out, `${p}.what`, 'targets from a single graveyard are cards in graveyards');
+      }
+      if (
+        spec.onePerOpponent !== undefined ||
+        spec.differentControllers !== undefined ||
+        spec.ownedByTarget !== undefined ||
+        spec.divide !== undefined ||
+        spec.countX !== undefined ||
+        spec.totalPowerAtMost !== undefined
+      ) {
+        issue(
+          out,
+          p,
+          'targets from a single graveyard have no onePerOpponent, differentControllers, ownedByTarget, divide, countX or totalPowerAtMost',
+        );
+      }
+    }
     if (spec.everyController !== undefined) {
       // CR 115.1, 601.2c (Guff Rewrites History): "for each player, choose target ... that player controls".
       if (spec.everyController !== true) {
@@ -2916,6 +2943,12 @@ const THIS_WAY_KINDS = Object.keys(THIS_WAY_SOURCES);
 function thisWayProduced(e: Effect): ThisWayKind[] {
   if (e?.kind === 'sequence')
     return Array.isArray(e.effects) ? e.effects.flatMap(thisWayProduced) : [];
+  // Waste Management (CR 608.2c): "If this spell was kicked, instead exile target player's graveyard" then "for each creature card exiled this way": whichever branch runs, both do the
+  // same kind of thing, so what both produce is always produced.
+  if (e?.kind === 'conditional' && e.else !== undefined) {
+    const other = new Set(thisWayProduced(e.else));
+    return thisWayProduced(e.effect).filter((k) => other.has(k));
+  }
   if (e?.kind === 'sacrifice') return ['sacrificed', 'sacrificedOwn', 'landCardsToGraveyard'];
   if (e?.kind === 'destroy')
     return [
@@ -3799,6 +3832,9 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       if (!isOneOf(a.stat, ['manaValue', 'power'])) {
         issue(out, `${path}.stat`, "revealedCard reads the 'manaValue' or the 'power'");
       }
+      break;
+    case 'casualtyPaid':
+      // CR 702.153a (Casualty): the creatures sacrificed for the casualty of the spell; the keyword expands to the ability that reads it.
       break;
     case 'sacrificedAsCost':
       // D-491 (CR 118.8): what the spell sacrificed for its additional cost; the face is checked as a whole (`checkSacrificedAsCost`: only a spell's own cast trigger and text).
@@ -5993,6 +6029,7 @@ export function checkCondition(
     case 'sacrificedAsCost': // D-491: the face must list a cost that sacrifices any number of permanents (`checkSacrificedAsCost`)
     case 'additionalCostPaid': // CR 118.8, 701.68a: the face must list an optional blight additional cost (`checkAdditionalCostPaid`)
     case 'replicated': // D-129: the face must list a replicate cost (`checkCastFace`)
+    case 'casualtyPaid': // CR 702.153a: the one the keyword expands to
     case 'cameUnderControlSinceLastUpkeep': // D-127: where it may stand is checked with the trigger (validate.ts)
     case 'escaped': // D-124: the face must list an escape cost (`checkCastFace`)
     case 'foretold': // CR 702.143a: the face must list a foretell cost (`checkCastFace`)
@@ -7581,13 +7618,19 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
         ofKind !== 'target' &&
         ofKind !== 'moved' &&
         ofKind !== 'triggerSubject' &&
+        ofKind !== 'triggerCard' &&
         ofKind !== 'attached'
       ) {
         issue(
           out,
           `${path}.of`,
-          'objectMatches reads a target, the object that was moved, the object that caused the trigger or the permanent this Aura or Equipment is attached to',
+          'objectMatches reads a target, the object that was moved, the object that caused the trigger, the card a dying permanent became or the permanent this Aura or Equipment is attached to',
         );
+      } else if (ofKind === 'triggerCard') {
+        // Cryptic Pursuit (CR 603.10a, 400.7): "if it's an instant or sorcery card" of the card a permanent that died became, in a trigger about a permanent.
+        if (scope.triggerSubject !== 'permanent') {
+          issue(out, `${path}.of`, "'triggerCard' needs a trigger about a permanent");
+        }
       } else if (ofKind === 'triggerSubject') {
         // D-149: "If that land is a Plains": the permanent whose event caused the trigger.
         // D-646 (CR 202.3, 608.2h): or the spell that was cast ("If that spell's mana value is 5 or greater"), read from the spell on the stack or from its last-known information.
@@ -8182,6 +8225,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         }
       }
       // CR 101.4, 608.2d (Seize the Spotlight): "for each player who chose fame, gain control of a creature that player controls": the controller chooses among the permanents of each player who chose.
+      if (
+        e.byChoosingPlayer !== undefined &&
+        (e.byChoosingPlayer !== true || e.perChoice === undefined)
+      ) {
+        issue(out, `${path}.byChoosingPlayer`, 'byChoosingPlayer is true, and goes with perChoice');
+      }
       if (e.perChoice !== undefined) {
         if (e.chooser !== undefined || e.perVote !== undefined) {
           issue(out, `${path}.perChoice`, 'perChoice has no chooser and no perVote');
@@ -8708,6 +8757,16 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       if (e.tapped !== undefined && e.tapped !== true) {
         issue(out, `${path}.tapped`, 'tapped must be true when present');
+      }
+      if (
+        e.eachUnderOriginalController !== undefined &&
+        (e.eachUnderOriginalController !== true || e.attackingOtherOpponents === true)
+      ) {
+        issue(
+          out,
+          `${path}.eachUnderOriginalController`,
+          'eachUnderOriginalController is true, and not with attackingOtherOpponents',
+        );
       }
       if (
         e.removeSupertypes !== undefined &&
@@ -9772,6 +9831,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.chosenTo !== 'graveyard') {
         issue(out, `${path}.chosenTo`, 'the chosen pile is put into the graveyard');
       }
+      break;
+    case 'opponentsSacrificePile':
+      // CR 700.3, 701.21 (Make an Example): no parameter; the opponents separate, the controller chooses.
       break;
     case 'exileTopAnyNumber':
       // D-661 (CR 701.13, 608.2d): no parameter; the player decides how many times.
@@ -13143,6 +13205,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (!Array.isArray(e.options) || options.length < 2 || options.length > 8) {
         issue(out, `${path}.options`, 'a choice offers two to eight options');
       }
+      if (
+        e.controllerChooses !== undefined &&
+        (e.controllerChooses !== true || e.secret === true)
+      ) {
+        issue(out, `${path}.controllerChooses`, 'controllerChooses is true, and not with secret');
+      }
       const seen = new Set<string>();
       options.forEach((option, i) => {
         if (typeof option !== 'string' || option.trim() === '') {
@@ -13350,6 +13418,24 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       } else if (e.adventure === true && kindOf(e.objects) === 'triggerCard') {
         if (scope.triggerSubject !== 'permanent') {
           issue(out, `${path}.objects`, "'triggerCard' needs a trigger about a permanent");
+        }
+      } else if (kindOf(e.objects) === 'this') {
+        // Skyclave Shade (CR 113.6b, 611.2a): "you may cast it from your graveyard this turn": the card with the ability, in the graveyard its triggered ability works from (`validateCard`
+        // checks `functionsIn`), for the rest of this turn.
+        if (scope.owner !== 'ability') {
+          issue(out, `${path}.objects`, "'this' is only valid in abilities");
+        }
+        if (
+          e.adventure !== undefined ||
+          e.from !== undefined ||
+          e.anyGraveyard !== undefined ||
+          e.whenCast !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.objects`,
+            'a permission to cast this card has no adventure, from, anyGraveyard or whenCast',
+          );
         }
       } else if (kindOf(e.objects) === 'choose') {
         // Mission Briefing (CR 608.2d): "choose an instant or sorcery card in your graveyard. You may cast it this turn": one card of the controller's graveyard, chosen as the effect resolves.

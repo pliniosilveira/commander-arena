@@ -157,6 +157,7 @@ import { FLASH_PERMISSION_LOWERINGS } from './flash-permission';
 import { FLEET_E_LOWERINGS } from './fleet-e';
 import { FLORIAN_LOWERINGS } from './florian';
 import { FOOD_D_LOWERINGS } from './food-d';
+import { FRIEND_OR_FOE_LOWERINGS } from './friend-or-foe';
 import { GAIN_KEYWORD_CHOICE_LOWERINGS } from './gain-keyword-choice';
 import { GALADRIEL_G1_LOWERINGS } from './galadriel-g1';
 import { GALADRIEL_G3_LOWERINGS } from './galadriel-g3';
@@ -211,6 +212,7 @@ import { LOCKE_LOWERINGS } from './locke';
 import { LOOK_ELSE_LOWERINGS } from './look-else';
 import { LOREHOLD_G1_LOWERINGS } from './lorehold-g1';
 import { LOREHOLD_G2_LOWERINGS } from './lorehold-g2';
+import { MAESTROS_G3_LOWERINGS } from './maestros-g3';
 import { MANIFEST_COUNTERS_LOWERINGS } from './manifest-counters';
 import { MANIFEST_DREAD_LOWERINGS } from './manifest-dread';
 import { MARDU_SURGE_LOWERINGS } from './mardu-surge';
@@ -236,6 +238,7 @@ import {
   recipientOf,
 } from './nouns';
 import { OPPONENT_REVEALS_PUT_LOWERINGS } from './opponent-reveals-put';
+import { OWNER_SHUFFLE_EXILE_LOWERINGS } from './owner-shuffle-exile';
 import {
   EACH_PLAYER_REVEALS_INVESTIGATES_DRAWS,
   EACH_PLAYER_REVEALS_THEN_DRAWS,
@@ -735,7 +738,8 @@ const COUNTER_UNLESS: Lowering<IrClause, Effects> = {
     if (objects.det === 'triggerSubject') {
       const wanted = /^that spell or ability$/iu.test(objects.filter.raw.trim()) ? 'both' : 'spell';
       if (
-        objects.rule !== 'effect.counter-that-unless' ||
+        (objects.rule !== 'effect.counter-that-unless' &&
+          objects.rule !== 'effect.counter-that-unless-life') ||
         ctx.becomesTargetOf === null ||
         (wanted === 'spell' && ctx.becomesTargetOf !== 'spell')
       ) {
@@ -2867,6 +2871,31 @@ const LOOK_TAKE_BOTTOM: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "Look at the top seven cards. Put two of them into your hand and the rest on the bottom of your library in a random order." (Drawn from Dreams, CR 401.2, 401.4, 701.24): `lookAtTop`, `taken` cards into the hand unrevealed, the rest to the bottom in a random order. */
+const LOOK_TAKE_BOTTOM_RANDOM: Lowering<IrClause, Effects> = {
+  head: 'lookTakeBottomRandom',
+  id: 'lower.look-take-bottom-random',
+  needs: ['effect:lookAtTop'],
+  lower(clause, ctx) {
+    const count = amountArg(clause, 'count', ctx);
+    const taken = arg(clause, 'taken');
+    if (!count.ok) return count;
+    if (taken?.kind !== 'number') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'lookAtTop',
+          count: count.value,
+          take: { filter: {}, max: taken.value, min: taken.value, hidden: true },
+          rest: 'bottomRandom',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 /** One chosen card goes to the hand without reveal; the remaining cards are ordered on top (CR 401.4). */
 const LOOK_TAKE_ONE_TOP: Lowering<IrClause, Effects> = {
   head: 'lookTakeOneTop',
@@ -4113,6 +4142,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   },
   LOOK_TAKE,
   LOOK_TAKE_BOTTOM,
+  LOOK_TAKE_BOTTOM_RANDOM,
   LOOK_TAKE_ONE_TOP,
   LOOK_TAKE_ONE_BOTTOM,
   PUMP,
@@ -4247,6 +4277,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...COPY_CHOSEN_TOKEN_LOWERINGS,
   ...ENDURING_SAGAS_LOWERINGS,
   ...COPY_EACH_CHOSEN_LOWERINGS,
+  ...MAESTROS_G3_LOWERINGS,
   // Painbow deck, group 1 (Jared Carthalion): "For each of them, put a number of +1/+1 counters on it equal to the number of colors it is."
   ...COLOR_COUNTERS_LOWERINGS,
   ...FLEET_E_LOWERINGS,
@@ -4291,6 +4322,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...SECRET_PLAYER_LOWERINGS,
   ...VOTE_PERMANENTS_LOWERINGS,
   ...PLAYER_CHOICES_LOWERINGS,
+  ...FRIEND_OR_FOE_LOWERINGS,
   ...CHOOSE_PER_OPPONENT_COPY_LOWERINGS,
   // Valakut Exploration: "put them into their owner's graveyard, then ~ deals that much damage to each opponent" after "if there are cards exiled with ~".
   ...EXILED_WITH_LOWERINGS,
@@ -4356,6 +4388,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...CONTROLLER_DAMAGE_LOWERINGS,
   ...RANDOM_OPPONENT_LOWERINGS,
   ...WILDFIRE_DEVILS_LOWERINGS,
+  ...OWNER_SHUFFLE_EXILE_LOWERINGS,
   ...FLORIAN_LOWERINGS,
   ...BECOMES_PERMANENTLY_LOWERINGS,
   ...REVEAL_TOP_MAY_PUT_LOWERINGS,

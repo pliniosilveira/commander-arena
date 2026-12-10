@@ -164,6 +164,22 @@ describe('the casual and greedy agents', () => {
   });
 });
 
+describe('the controller chooses for each player (friend or foe, CR 101.4)', () => {
+  const ask = (seat: number, forSeat: number): ChooseOptionDecision =>
+    ({
+      kind: 'chooseOption',
+      seat,
+      purpose: 'vote',
+      options: ['friend', 'foe'],
+      vote: { controller: seat, cast: [], choice: true, forSeat },
+    }) as unknown as ChooseOptionDecision;
+  test('the casual agent makes itself a friend and every other player a foe', () => {
+    expect(chooseVote(ask(0, 0))).toEqual({ kind: 'chooseOption', option: 'friend' });
+    expect(chooseVote(ask(0, 1))).toEqual({ kind: 'chooseOption', option: 'foe' });
+    expect(chooseVote(ask(2, 3))).toEqual({ kind: 'chooseOption', option: 'foe' });
+  });
+});
+
 describe('the heuristic agent plays each option out', () => {
   /** The score for the seat that votes of casting `option` and letting the casual agent answer the rest, read apart from the agent. */
   const scoreOf = (g: ScenarioGame, option: string): number => {

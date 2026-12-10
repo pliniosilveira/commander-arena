@@ -1689,7 +1689,14 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   if (old.zone === 'graveyard' && to !== 'graveyard' && old.card !== null) {
     next = {
       ...next,
-      turnLog: { ...next.turnLog, leftGraveyard: [...next.turnLog.leftGraveyard, old.owner] },
+      turnLog: {
+        ...next.turnLog,
+        leftGraveyard: [...next.turnLog.leftGraveyard, old.owner],
+        leftGraveyardCards: [
+          ...(next.turnLog.leftGraveyardCards ?? []),
+          { seat: old.owner, types: derive(state, old).types },
+        ],
+      },
     };
   }
   // CR 400.7: what the old object became, for "return it" of an ability whose source left (`thisCard`).

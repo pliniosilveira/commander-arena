@@ -370,6 +370,19 @@ function occurrences(
         ...(a.target.kind === 'player' ? { attacked: [a.target.seat] } : {}),
       }));
     case 'castSpell':
+      // CR 707.10, 603.2 (Parnesse, the Subtle Brush): "Whenever you copy a spell": a copy of a spell put onto the stack, not a spell that was cast; the spell it is a copy of is the subject.
+      if (trigger.copiedOnly === true) {
+        return event.kind === 'spellCopied' && state.objects[event.copy]?.stack?.kind === 'spell'
+          ? [
+              {
+                subject: event.original,
+                seat: event.seat,
+                player: event.seat,
+                targetCount: state.objects[event.copy]?.stack?.chosenTargets.length ?? 0,
+              },
+            ]
+          : [];
+      }
       // D-218 (CR 707.10): a copy put onto the stack is not cast, but "cast or copy" counts it, under the control of the player who has it.
       // A copy of an ability (`spellCopied` of an ability, Unbound Flourishing) is no spell: "cast or copy a spell" does not see it.
       if (

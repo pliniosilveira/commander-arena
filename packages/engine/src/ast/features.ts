@@ -333,6 +333,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'movedSharesTypeWithSpell',
     // Liliana, Heretical Healer (CR 608.2c, 400.7j): "Exile ~, then return her to the battlefield transformed. If you do, ..." (`objectMatches.inZone` of `battlefield`).
     'objectMatchesOnBattlefield',
+    // Cryptic Pursuit (CR 603.10a, 400.7): "exile it if it's an instant or sorcery card" in a trigger about a permanent that died (`objectMatches` of `triggerCard`).
+    'objectMatchesTriggerCard',
     // Issue 103: "Return it to the command zone at the beginning of the next end step." (`delayedTrigger` of a `moveToZone` to the command zone).
     'delayedReturnToCommandZone',
     // Ahoy Mateys deck, group 3 (Zara): "Return that creature to its owner's hand at the beginning of the next end step" (a delayed `moveToZone` to the hand of the `moved` objects).
@@ -707,6 +709,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'handCards',
     // D-663: "exile the top four cards in a face-down pile, then ... in a face-up pile. An opponent chooses one of those piles" (CR 700.3).
     'exilePiles',
+    'opponentsSacrificePile',
     // D-661: "as many times as you choose, you may exile the top card of your library".
     'exileTopAnyNumber',
     // D-662: "whenever a creature you control deals combat damage to a player this turn, ..." (CR 603.7).
@@ -1190,6 +1193,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'nightbound',
     'exalted',
     'annihilator',
+    // CR 702.153: Casualty N.
+    'casualty',
     // CR 702.189: Firebending N.
     'firebending',
     // D-472: Afflict N (CR 702.130).
@@ -1346,6 +1351,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'energyGainBonus',
     // "If you would roll one or more dice, instead roll that many dice plus one and ignore the lowest roll" (Barbarian Class, CR 706.6).
     'rollDiceExtraIgnoreLowest',
+    // CR 707.10, 614.1a (Twinning Staff): "If you would copy a spell one or more times, instead copy it that many times plus an additional time."
+    'copySpellExtra',
     // "If you would proliferate, proliferate twice instead" (Tekuthal, CR 614.1a).
     'proliferateDouble',
     // "If you would flip a coin, instead flip two coins and ignore one" (Krark's Thumb, CR 705.3, 614.1a).
@@ -1931,6 +1938,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'countX',
     // Hylda group 3 (CR 115.1, 601.2c): "any number of target tapped creatures with different controllers" (`TargetSpec.differentControllers`).
     'differentControllers',
+    // Waste Management (CR 115.1, 404.1): "up to two target cards from a single graveyard" (`TargetSpec.singleGraveyard`).
+    'singleGraveyard',
     // Guff Rewrites History (CR 115.1, 601.2c): "for each player, choose target ... that player controls" (`TargetSpec.everyController`).
     'everyController',
     // Reunion of the House (CR 115.1, 208.1): "any number of target creature cards with total power 10 or less" (`TargetSpec.totalPowerAtMost`).
@@ -2018,6 +2027,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'xAtLeast',
     // D-129: "if a replicate cost was paid for it" (CR 702.56a).
     'replicated',
+    // CR 702.153a: "if a casualty cost was paid for it".
+    'casualtyPaid',
     // CR 118.8, 701.68a: "if this spell's additional cost was paid" (the optional blight).
     'additionalCostPaid',
     // D-491: "if you sacrificed one or more creatures to cast it" (`Cost` `sacrifice` with `anyNumber`).
@@ -2652,6 +2663,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cardsToGraveyardThisTurn',
     // D-491: "for each creature sacrificed this way" for the additional cost of a spell (CR 118.8).
     'sacrificedAsCost',
+    // CR 702.153a: the creatures sacrificed for the casualty of a spell.
+    'casualtyPaid',
     // D-575: "for each card exiled this way" for a spell's additional cost.
     'exiledAsCost',
     // CR 608.2h: "the revealed card's mana value" for a spell's additional cost that reveals a card of the hand (`revealedCard`).
@@ -3126,6 +3139,8 @@ export const ABILITY_FEATURES = [
   'movedSharesTypeWithSpell',
   /** "Exile ~, then return her to the battlefield transformed. If you do, ..." (Liliana, Heretical Healer, CR 608.2c, 400.7j): the engine's `objectMatches` with `inZone` `battlefield`. */
   'objectMatchesOnBattlefield',
+  /** Cryptic Pursuit (CR 603.10a, 400.7): "exile it if it's an instant or sorcery card" in a trigger about a permanent that died (`objectMatches` of `triggerCard`). */
+  'objectMatchesTriggerCard',
   /** "Return it to the command zone at the beginning of the next end step" (issue 103, CR 603.7c, 903.9): a `delayedTrigger` of a `moveToZone` to the command zone of the `moved` commander. */
   'delayedReturnToCommandZone',
   /** "Return that creature to its owner's hand at the beginning of the next end step" (Zara, CR 603.7c, 108.3): a `delayedTrigger` of a `moveToZone` to the hand of the `moved` objects. */
@@ -3696,6 +3711,8 @@ export const SELECTOR_KINDS = [
   'countX',
   /** "Any number of target tapped creatures with different controllers" (CR 115.1, 601.2c, Hylda group 3): the engine's `TargetSpec.differentControllers`. */
   'differentControllers',
+  /** "Up to two target cards from a single graveyard" (CR 115.1, 404.1, Waste Management): the engine's `TargetSpec.singleGraveyard`, every target is in the graveyard of one player. */
+  'singleGraveyard',
   /** "For each player, choose target nonland permanent that player controls" (CR 115.1, 601.2c, Guff Rewrites History): the engine's `TargetSpec.everyController`, a target for each player who has a legal one. */
   'everyController',
   /** "Any number of target creature cards with total power 10 or less" (CR 115.1, 208.1, Reunion of the House): the engine's `TargetSpec.totalPowerAtMost`. */
@@ -3794,6 +3811,8 @@ export const CONDITION_KINDS = [
   'xAtLeast',
   /** "If a replicate cost was paid for it" (CR 702.56a): the engine's `replicated`. */
   'replicated',
+  /** "If a casualty cost was paid for it" (CR 702.153a): the engine's `casualtyPaid`. */
+  'casualtyPaid',
   /** "If this spell's additional cost was paid" (CR 118.8, 701.68a): the engine's `additionalCostPaid`. */
   'additionalCostPaid',
   /** "If you sacrificed one or more creatures to cast it" (CR 118.8, D-491): the engine's `sacrificedAsCost`. */
@@ -4510,6 +4529,8 @@ export const AMOUNT_KINDS = [
   'cardsToGraveyardThisTurn',
   /** "For each creature sacrificed this way" for the additional cost of a spell (CR 118.8, D-491) or the cost of an activated ability (CR 602.2b, D-583): the engine's `sacrificedAsCost`. */
   'sacrificedAsCost',
+  /** The creatures sacrificed for the casualty cost of a spell (CR 702.153a): the engine's `casualtyPaid`. */
+  'casualtyPaid',
   /** "For each card exiled this way" for a spell's additional cost (D-575): the engine's `exiledAsCost`. */
   'exiledAsCost',
   /** "The revealed card's mana value" for a spell's additional cost (CR 608.2h, Calamity of the Titans): the engine's `revealedCard`. */
@@ -4744,6 +4765,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   lookTakeTotalAtMost: true,
   movedSharesTypeWithSpell: true,
   objectMatchesOnBattlefield: true,
+  objectMatchesTriggerCard: true,
   delayedReturnToCommandZone: true,
   delayedReturnToHand: true,
   modeCost: true,
@@ -4965,6 +4987,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   opponentChoosesCard: true,
   handCards: true,
   exilePiles: true,
+  opponentsSacrificePile: true,
   exileTopAnyNumber: true,
   delayedCombatDamageTurn: true,
   delayedCombatDamageToPlayer: true,
@@ -5251,6 +5274,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   nightbound: true,
   exalted: true,
   annihilator: true,
+  casualty: true,
   firebending: true,
   afflict: true,
   dredge: true,
@@ -5344,6 +5368,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   energyGainDouble: true,
   energyGainBonus: true,
   rollDiceExtraIgnoreLowest: true,
+  copySpellExtra: true,
   proliferateDouble: true,
   coinFlipTwice: true,
   manaDouble: true,

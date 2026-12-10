@@ -591,6 +591,11 @@ export interface StackData {
    * made for the spell are copied), which makes no difference to it: only casting triggers Replicate.
    */
   readonly replicated?: number;
+  /**
+   * How many creatures were sacrificed for the casualty cost of the spell (CR 702.153a, 702.153b: one for each instance paid), at least 1 when present. Absent for a spell with no
+   * casualty and for one whose caster sacrificed none. A copy of the spell has it too (CR 707.10), which makes no difference to it: only casting triggers Casualty.
+   */
+  readonly casualty?: number;
   /** How many times the squad cost was paid (CR 702.157a), at least 1 when present; the permanent the spell becomes remembers it (`GameObject.squads`). */
   readonly squads?: number;
   /**
@@ -748,6 +753,8 @@ export interface StackData {
     readonly exileOthers?: number;
     /** Exploration Broodship: the permanent sacrificed as an additional cost of this spell (CR 601.2b). */
     readonly sacrifice?: ObjectFilter;
+    /** Kess, Dissident Mage (CR 614.1a): the spell is exiled instead of going to a graveyard (read like `StackData.exileInstead`). */
+    readonly exileInstead?: true;
   };
   /**
    * The named alternative cost the spell was cast for (D-121): `overload` (CR 702.96a: its text has
@@ -1436,6 +1443,12 @@ export interface CastingContext {
      */
     readonly sacrificeAny?: ObjectFilter | null;
     readonly sacrificeAnyAsked?: true;
+    /**
+     * CR 702.153a, 702.153b (Casualty): the power each instance of casualty of the spell asks for, in the order they are asked, one question each ("you may sacrifice a creature with
+     * power N or greater"); the ones left to ask. `casualtyAsked` is set once the question is being asked (the answer goes to it and not to the sacrifice).
+     */
+    readonly casualty?: readonly number[];
+    readonly casualtyAsked?: true;
     readonly discard: number;
     /** D-667 (CR 702.81a): the cards discarded are only those this filter matches ("a land card"); absent for any card. */
     readonly discardFilter?: ObjectFilter;
@@ -2119,6 +2132,23 @@ export type Instruction =
       readonly pick?: 1 | 2;
     }
   /**
+   * "Each opponent separates the creatures they control into two piles. For each opponent, you choose one of their piles. Each opponent sacrifices the creatures in their chosen pile." (`opponentsSacrificePile`,
+   * Make an Example, CR 700.3, 701.21): `seats` are the opponents, in turn order; `separated` the piles made so far (one entry per opponent, in that order), `picks` the piles chosen so far (the
+   * same order). `chosen` is the answer of the opponent now separating (null until it is answered), `pick` the answer of the controller now choosing. See rules/creature-piles.ts.
+   */
+  | {
+      readonly kind: 'creaturePiles';
+      readonly seats: readonly SeatId[];
+      readonly separated: readonly {
+        readonly seat: SeatId;
+        readonly first: readonly ObjectId[];
+        readonly second: readonly ObjectId[];
+      }[];
+      readonly picks: readonly (1 | 2)[];
+      readonly chosen: readonly ObjectId[] | null;
+      readonly pick?: 1 | 2;
+    }
+  /**
    * "Target opponent chooses X cards from their hand" (`handCards`, Extract Brain, CR 608.2d, 402.3): `seat` chooses `count` of the `cards` of their hand, a `chooseCards` decision of
    * purpose `handChoice`; `chosen` is null until it is answered. The cards chosen stay in the hand and are what `moved` names afterwards. See rules/hand-cards.ts.
    */
@@ -2604,6 +2634,11 @@ export type Instruction =
       readonly retarget?: ObjectId;
       /** Nalfeshnee (CR 707.10f, 613.1f): what the permanent the copy becomes has (`copySpell.permanentGains`). */
       readonly gains?: readonly Ability[];
+      /**
+       * Twinning Staff (CR 707.10, 614.1a, 614.5): set once the replacement effects "If you would copy a spell one or more times, instead copy it that many times plus an additional time"
+       * have been applied to this copying (`rules/copy-spell.ts`), so that the instruction made of them, and the copies that follow it, are not replaced again.
+       */
+      readonly replaced?: true;
     }
   /**
    * CR 115.7a, 115.7b (D-181): "Change the target of target spell or ability with a single target." The target of `object`, a spell or ability on
@@ -2704,6 +2739,8 @@ export type Instruction =
       readonly other?: true;
       /** `eachPlayerChooses` (CR 101.4): not a vote (CR 701.38c), asked of exactly these players, in this order (the active player first), and nothing is revealed at the end. */
       readonly voters?: readonly SeatId[];
+      /** `eachPlayerChooses.controllerChooses`: the controller of the effect answers for each of `voters` (`VoteQuestion.forSeat`). */
+      readonly byController?: true;
     }
   /**
    * CR 702.94a (Miracle, D-274): the player who drew a card with miracle as the first card of their turn is asked whether to reveal it (`confirmOptional`,
@@ -4016,6 +4053,14 @@ export interface TurnLog {
    * A card that goes from one graveyard to another is not here (it stays in a graveyard: no zone change of that kind is made).
    */
   readonly leftGraveyard: readonly SeatId[];
+  /**
+   * The same cards with their card types as they were in the graveyard they left (CR 400.7), for "if a creature card left your graveyard this turn" (Syrix, Carrier of the Flame).
+   * Absent until a card leaves a graveyard.
+   */
+  readonly leftGraveyardCards?: readonly {
+    readonly seat: SeatId;
+    readonly types: readonly CardType[];
+  }[];
   /**
    * Each card put into a graveyard this turn from anywhere (CR 603.2, 400.7), in order: the seat that owns it and its card types in the graveyard. A token is not a card and is
    * not here. "For the first time each turn" of a trigger about cards put into your graveyard reads it.

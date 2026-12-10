@@ -231,6 +231,8 @@ export interface IrNoun extends IrNode {
   readonly anyNumber?: true;
   /** "any number of target tapped creatures with different controllers" (Hylda group 3, CR 115.1, 601.2c): with `anyNumber` on a target, no two of them have the same controller. */
   readonly differentControllers?: true;
+  /** "up to two target cards from a single graveyard" (Waste Management, CR 115.1, 404.1): every card of the slot is in the graveyard of one player. */
+  readonly singleGraveyard?: true;
   /** "For each player, choose target nonland permanent that player controls" (Guff Rewrites History, CR 115.1, 601.2c): with `differentControllers`, a target for each player who has a legal one. */
   readonly everyController?: true;
   /** "one or more Treasures" (stage P41, D-188, CR 701.21): with `anyNumber`, the player chooses at least one of them. */
@@ -1467,7 +1469,7 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'movedTotalManaValue'; readonly atMost: number }
     // Death Toll deck, group B (CR 205.2a, 608.2c): "two cards that share all their card types were milled this way": the cards the instruction before it milled; lowered only after a mill.
     | { readonly kind: 'movedShareAllCardTypes' }
-    | { readonly kind: 'cardLeftYourGraveyard' }
+    | { readonly kind: 'cardLeftYourGraveyard'; readonly types?: readonly string[] }
     // Ahoy Mateys deck, group 5: "you descended this turn".
     | { readonly kind: 'descendedThisTurn' }
     // Mind Flayarrrs deck (River of Tears): "you played a land this turn" (CR 305.1).
@@ -2773,6 +2775,8 @@ export type IrStaticEffect =
       readonly cost?: readonly string[];
       /** "... using its blitz ability" (CR 702.152a): the permission is for the blitz cost only. */
       readonly using?: 'blitz';
+      /** "... from your graveyard or from exile" (Squee, the Immortal): the permission works in exile too. */
+      readonly orExile?: true;
     }
   /** "can't be blocked by Walls", "can't be blocked by creatures with power 2 or less" (stage P31, CR 509.1b): the blockers excluded. */
   | { readonly kind: 'cantBeBlockedBy'; readonly blockers: IrFilter }
@@ -2872,7 +2876,15 @@ export type IrStaticEffect =
    */
   | {
       readonly kind: 'spellKeyword';
-      readonly keyword: 'demonstrate' | 'convoke' | 'improvise' | 'cascade' | 'replicateAtManaCost';
+      readonly keyword:
+        | 'demonstrate'
+        | 'convoke'
+        | 'improvise'
+        | 'cascade'
+        | 'replicateAtManaCost'
+        | 'casualty';
+      /** "The first instant or sorcery spell you cast each turn has casualty 2." (Anhelo, CR 702.153a): the number after the keyword, a positive whole number; only with `casualty`. */
+      readonly count?: number;
       /** "Cascade, cascade." (Zhulodok, CR 702.85a): the keyword is given this many times (2), each an instance that triggers by itself; left out, once. */
       readonly times?: number;
     }
@@ -3197,6 +3209,8 @@ export type IrStaticEffect =
       readonly sacrifice?: IrFilter;
       /** "from among cards in your graveyard that were put there from anywhere other than the battlefield this turn" (Banon, CR 404.1): the engine's `putElsewhereThisTurn`. */
       readonly putElsewhereThisTurn?: true;
+      /** "If a spell cast this way would be put into your graveyard, exile it instead." (Kess, Dissident Mage, CR 614.1a): the engine's `exileInstead`. */
+      readonly exileInstead?: true;
     }
   /**
    * "During your turn, as long as you've sacrificed a nontoken permanent this turn, you may play cards exiled with ~." (Evendo Brushrazer, CR 607.2a, 601.2a, 305.1): the controller may

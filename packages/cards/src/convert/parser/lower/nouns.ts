@@ -139,6 +139,8 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:differentControllers',
   // Guff Rewrites History: "for each player, choose target ... that player controls" (`TargetSpec.everyController`).
   'selector:everyController',
+  // Waste Management: "up to two target cards from a single graveyard" (`TargetSpec.singleGraveyard`).
+  'selector:singleGraveyard',
   // Ringsight: "a card that shares a color with a legendary creature you control" (`ObjectFilter.sharesColorWith`).
   'selector:sharesColorWith',
   // Breaking of the Fellowship: "another target creature that player controls" (`TargetSpec.sameControllerAs`).
@@ -1054,6 +1056,12 @@ export function declareDividedTarget(
 function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
   const id = noun.ref;
   if (id === undefined) return failure(noun, []);
+  // Rekindling Phoenix (CR 201.2): "target card named ~ from your graveyard", the tilde the card's whole name (a text that may name a shorter one is refused).
+  if (noun.filter.namedSelf === true && noun.det === 'target') {
+    if (!ctx.namedWholeName || ctx.cardName === '') return failure(noun, []);
+    const { namedSelf: _named, ...rest } = noun.filter;
+    return declareTarget({ ...noun, filter: { ...rest, named: ctx.cardName } }, ctx);
+  }
   // CR 508.6 (Echoing Assault): "attacking that player" is the one player a trigger with an occurrence for each player attacked is about; anywhere else the words name no player.
   if (noun.filter.attackingOpponents === 'triggerAttacked' && ctx.eachAttackedPlayer === null) {
     return failure(noun, []);
@@ -1553,6 +1561,12 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         if (blocked.length > 0) return failure(noun, blocked);
         if (noun.perOpponent !== true) return failure(noun, []);
       }
+      if (noun.singleGraveyard === true) {
+        const blocked = missingFeatures(['selector:singleGraveyard']);
+        if (blocked.length > 0) return failure(noun, blocked);
+        // The engine's `singleGraveyard` is the plain slot of a count: not any number, not a number of each opponent.
+        if (anyNumberTarget || noun.perOpponent === true) return failure(noun, []);
+      }
       if (noun.everyController === true) {
         const blocked = missingFeatures(['selector:everyController']);
         if (blocked.length > 0) return failure(noun, blocked);
@@ -1629,6 +1643,7 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
                       ...(noun.differentControllers === true
                         ? { differentControllers: true as const }
                         : {}),
+                      ...(noun.singleGraveyard === true ? { singleGraveyard: true as const } : {}),
                       ...(apart === undefined ? {} : { differentFrom: apart }),
                       ...(sameController === undefined ? {} : { sameControllerAs: sameController }),
                       ...(noun.chosenByTriggerPlayer === true

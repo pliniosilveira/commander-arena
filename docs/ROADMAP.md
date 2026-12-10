@@ -145,7 +145,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - "For each other opponent, create a token that's a copy of ~ tapped and attacking that player" (Shredder): makes no tokens if ~ left combat before it resolves; a token attacks the player, never a planeswalker or battle.
 - Tomik, Orzhov Lawmage: the planeswalker attack limit is read as one static ability of the creature, not an ability given to each planeswalker, so a planeswalker that loses its abilities is still limited.
 - `forEachCounterKind` (Skyship Plunderer, Exotic Pets): player counters are only poison, energy and experience; "either of those tokens" reads the objects the previous instruction moved.
-- "Choose a kind of counter on a creature you control" (Contractual Safeguard): the creature is chosen first, then a kind it has; "each other creature" leaves that creature out, which the card's text does not make explicit.
+- "Choose a kind of counter on a creature you control" (Contractual Safeguard): the creature is chosen first, then a kind it has.
 - Fuse: only halves that are instants or sorceries with plain spell text (no modes, X, additional or alternative costs, or other keywords) are cast fused.
 - Ixhel, Scion of Atraxa: the controller exiles the top card of each poisoned opponent's library, not that opponent; same result with no choices, and not yet distinguishable by effects that care who exiles.
 - "Must be blocked by exactly one creature if able" (Nacatl War-Pride): the engine accepts the exceptions of CR 509.1c, but the block prompt and the AI allow at most one blocker even when no single block is possible.
@@ -203,7 +203,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Skaab Ruinator shape: an additional cost of exiling graveyard cards is a fixed count, alone; it is not X cards and not one way of an "or" choice.
 - Disorienting Choice: a chosen permanent that became an illegal target before resolution is not counted as chosen, so it adds nothing to the number of lands searched for.
 - "Three or more creatures with different powers" and "~'s power is even/odd" are read only by permissions to cast (from the top of the library, as though with flash); a +N/+N or keyword static with them stays unsupported.
-- Face-down and face-up filters (Glitch Interpreter, Whisperwood Elemental): read from permanents on the battlefield only, not from last-known information or the subject of a static ability.
+- Face-down and face-up filters (Glitch Interpreter, Whisperwood Elemental): read from battlefield permanents and a dies trigger's last-known information, not a static ability's subject.
 - "Discard a card or sacrifice a permanent" (Eumidian Wastewaker) is asked as a yes/no question (yes discards, no sacrifices) and the AI answers it like any "may"; the two options are not named.
 - Outlaw (CR 700.12): the singular noun alone ("an outlaw you control", "target outlaw") is not read, only "outlaw" before a type or card word and the plural "outlaws"; "Outlaw" is no subtype.
 - Bladegriff Prototype: if the damaged player has left the game, the first opponent in turn order chooses the target; the controller does not choose which opponent does.
@@ -711,3 +711,4 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Morophon, the Boundless (`colorCostReduction`): hybrid halves are chosen to remove the most symbols; when two such choices leave different hybrid symbols, the engine picks one and does not ask the caster (CR 118.7e).
 - Tile power and toughness colours: a card that is a copy made "except" with another power and toughness is compared with the printed card of that name when its owner's deck stores one (the view has no base values).
 - "Faces a villainous choice" is read for "that player" only, with two options; the choice of each player of a group (CR 701.55d) and a choice whose option names a target are not read.
+- Twinning Staff adds no extra copy to a spell copied once per possible target (a `retarget` copy).

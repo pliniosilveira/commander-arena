@@ -75,6 +75,7 @@ type StateAmount = Extract<
       | 'greatestManaValueCast'
       | 'cardsToGraveyardThisTurn'
       | 'sacrificedAsCost'
+      | 'casualtyPaid'
       | 'tappedAsCostPower'
       | 'countersRemovedAsCost'
       | 'exiledAsCost'
@@ -151,6 +152,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'greatestManaValueCast' ||
     amount.kind === 'cardsToGraveyardThisTurn' ||
     amount.kind === 'sacrificedAsCost' ||
+    amount.kind === 'casualtyPaid' ||
     amount.kind === 'tappedAsCostPower' ||
     amount.kind === 'countersRemovedAsCost' ||
     amount.kind === 'exiledAsCost' ||
@@ -923,6 +925,11 @@ export function stateAmountOf(
       // or, once it has left the stack, from its last-known information (CR 113.7a).
       const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
       return source?.stack?.sacrificedAsCost?.length ?? 0;
+    }
+    case 'casualtyPaid': {
+      // CR 702.153a, 702.153b (Casualty): the creatures sacrificed for the casualty of the spell that is the source, read from the spell or, once it has left the stack, from its last-known information (CR 113.7a).
+      const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
+      return source?.stack?.casualty ?? 0;
     }
     case 'exiledAsCost': {
       const source = ctx.source === null ? null : objectOrLki(state, ctx.source);

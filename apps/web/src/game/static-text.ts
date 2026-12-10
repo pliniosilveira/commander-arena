@@ -531,6 +531,10 @@ export function replacementWording(replacement: Replacement, noun = 'permanent')
   if (replacement.kind === 'rollDiceExtraIgnoreLowest') {
     return 'If you would roll one or more dice, instead roll that many dice plus one and ignore the lowest roll';
   }
+  // CR 614.1a, 707.10 (Twinning Staff): every copying of a spell by its controller.
+  if (replacement.kind === 'copySpellExtra') {
+    return 'If you would copy a spell one or more times, instead copy it that many times plus an additional time. You may choose new targets for the additional copy';
+  }
   // CR 106.12, 614.1a (Mana Reflection): the mana its controller's permanents make when tapped for mana.
   if (replacement.kind === 'manaDouble') {
     return 'If you tap a permanent for mana, it produces twice as much of that mana instead';

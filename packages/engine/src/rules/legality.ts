@@ -432,6 +432,29 @@ export function castPermissionExiles(state: GameState, seat: SeatId, obj: GameOb
 }
 
 /**
+ * CR 113.6b, 601.2a (Squee, the Immortal): whether the card `obj` in exile has the permission "You may cast this card from your graveyard or from exile" (`castFromGraveyard` with
+ * `orExile`) and its condition holds, for its owner `seat`. The ability is read from the card's front face, which is what it is in exile (CR 712.8a).
+ */
+export function mayCastFromExileByOwnAbility(
+  state: GameState,
+  seat: SeatId,
+  obj: GameObject,
+): boolean {
+  if (obj.zone !== 'exile' || obj.owner !== seat || obj.card === null) return false;
+  const face = faceOf(state, obj);
+  return (
+    face?.abilities.some(
+      (a) =>
+        a.kind === 'static' &&
+        a.static.kind === 'castFromGraveyard' &&
+        a.static.orExile === true &&
+        (a.condition === undefined ||
+          evaluateCondition(state, a.condition, { controller: seat, source: obj.id })),
+    ) ?? false
+  );
+}
+
+/**
  * CR 715.3, 601.2 (Hildibrand Manderville): whether an effect ("you may cast it from your graveyard as an Adventure until the end of your next turn") lets `seat` cast the Adventure half
  * of `obj`, a card in their own graveyard: a `castPermission` of the seat that names this very object (a card that left the graveyard is a new one, CR 400.7) and has not ended.
  */
@@ -722,7 +745,9 @@ export function castZone(
     }
     // Tlincalli Hunter: the alternative cost a permanent gives for spells cast from exile is paid instead of the mana cost of a card the player may cast from exile.
     return (alternative === undefined || alternative === 'energyGrant') &&
-      mayPlayFromExile(state, seat, obj)
+      (mayPlayFromExile(state, seat, obj) ||
+        // CR 113.6b (Squee, the Immortal): the card's own permission to be cast from exile.
+        (alternative === undefined && mayCastFromExileByOwnAbility(state, seat, obj)))
       ? 'exile'
       : null;
   }
@@ -1284,7 +1309,10 @@ export function castableObjects(state: GameState, seat: SeatId): FaceOption[] {
     ...otherGraveyardCardsFromLibraries(state, seat),
   ];
   const playable = state.exile.filter(
-    (id) => !onAdventure.includes(id) && mayPlayFromExile(state, seat, getObject(state, id)),
+    (id) =>
+      !onAdventure.includes(id) &&
+      (mayPlayFromExile(state, seat, getObject(state, id)) ||
+        mayCastFromExileByOwnAbility(state, seat, getObject(state, id))),
   );
   const top = getSeat(state, seat).library[0];
   const candidates = [

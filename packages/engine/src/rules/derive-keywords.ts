@@ -758,6 +758,23 @@ const REPLICATE_ABILITY: Ability = {
 };
 
 /**
+ * CR 702.153a: "Casualty N" means, besides the optional additional cost, "When you do, copy this spell and you may choose new targets for the copy." The sacrifice is paid as the
+ * spell is cast (`rules/cast-additional.ts`), so the reflexive trigger is the spell's own "When you cast this spell" ability with the intervening "if" a casualty cost was paid
+ * (CR 603.4, 603.12). One ability whatever the number of instances (CR 702.153b: each instance paid copies the spell once, which the count of creatures sacrificed gives).
+ */
+const CASUALTY_ABILITY: Ability = {
+  kind: 'triggered',
+  trigger: { kind: 'castSpell', filter: { stackKind: 'spell' }, by: 'you', self: true },
+  interveningIf: { kind: 'casualtyPaid' },
+  effect: {
+    kind: 'copySpell',
+    spell: { kind: 'triggerSubject' },
+    newTargets: 'may',
+    count: { kind: 'casualtyPaid' },
+  },
+};
+
+/**
  * CR 702.41a: "Affinity for [text]" means "This spell costs {1} less to cast for each [text] you control":
  * a static ability that functions on the stack (CR 113.6d), a cost reduction of the spell itself (D-095,
  * D-101). What is counted is the caster's (`controller: 'you'`), on the battlefield, as the cost is
@@ -1225,6 +1242,8 @@ export function expansionOf(ability: Ability): Ability[] {
       return [{ ...STORM_ABILITY, effect: { kind: 'storm', gravestorm: true } }];
     case 'replicate':
       return [REPLICATE_ABILITY];
+    case 'casualty':
+      return [CASUALTY_ABILITY];
     case 'squad':
       return [SQUAD_ABILITY];
     case 'unearth':

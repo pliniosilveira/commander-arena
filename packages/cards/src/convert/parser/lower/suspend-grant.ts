@@ -6,7 +6,7 @@ import type { Effect } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
 import { withoutZone } from '../rules/noun/phrases';
 import { amountArg, arg, type Effects, failure } from './clauses';
-import { lowerFilter } from './nouns';
+import { lowerFilter, objectSelectorOf } from './nouns';
 import type { Lowering } from './types';
 
 /**
@@ -70,7 +70,58 @@ const TIME_COUNTERS_SUSPEND: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "You may exile it and put three time counters on it. If you do, exile up to one target creature and put three time counters on it. Each card exiled this way that doesn't have suspend gains
+ * suspend." (CR 122.1, 702.62a, 603.10a): the card the permanent became (`thisCard`) is exiled, with the counters and suspend, if the controller wants it; then, only if they did (`didPrevious`),
+ * the target. Each card exiled gets the counters and suspend right after its own exile, which is the same as at the end: the cards stay in exile, and a card that was not exiled gets nothing.
+ */
+const MAY_EXILE_IT_AND_TARGET_TIME_SUSPEND: Lowering<IrClause, Effects> = {
+  head: 'mayExileItAndTargetTimeSuspend',
+  id: 'lower.may-exile-it-and-target-time-suspend',
+  needs: ['effect:exile', 'selector:thisCard', ...FEATURES],
+  // The "you may" is the triggered ability's own offer (CR 603.5): it asks once for the whole ability.
+  acceptsOptional: true,
+  lower(clause, ctx) {
+    const target = arg(clause, 'target');
+    if (target?.kind !== 'noun' || !ctx.itIsCard) return failure(clause);
+    const own = amountArg(clause, 'own', ctx);
+    if (!own.ok) return own;
+    const count = amountArg(clause, 'count', ctx);
+    if (!count.ok) return count;
+    if (
+      typeof own.value !== 'number' ||
+      own.value < 1 ||
+      typeof count.value !== 'number' ||
+      count.value < 1
+    ) {
+      return failure(clause);
+    }
+    const objects = objectSelectorOf(target, ctx);
+    if (!objects.ok) return objects;
+    return {
+      ok: true,
+      value: [
+        { kind: 'exile', objects: { kind: 'thisCard' } },
+        {
+          kind: 'conditional',
+          condition: { kind: 'didPrevious' },
+          effect: {
+            kind: 'sequence',
+            effects: [
+              ...timeCountersAndSuspend(own.value),
+              { kind: 'exile', objects: objects.value },
+              ...timeCountersAndSuspend(count.value),
+            ],
+          },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const SUSPEND_GRANT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  MAY_EXILE_IT_AND_TARGET_TIME_SUSPEND,
   EXILE_TOP_UNTIL_TIME_SUSPEND,
   TIME_COUNTERS_SUSPEND,
 ];

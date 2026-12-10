@@ -97,6 +97,7 @@ import { counterRemovalLocked } from './counter-lock';
 import { runCounterPick } from './counter-pick';
 import { blocks, counterBlocked, counterBlockers } from './counter-prevention';
 import { putCountersOn } from './counter-put';
+import { runCreaturePiles, startCreaturePiles } from './creature-piles';
 import {
   asking,
   runDealDamage,
@@ -574,6 +575,7 @@ export function runInstruction(
   if (instruction.kind === 'lookSplit') return runLookSplit(state, res, instruction);
   if (instruction.kind === 'pileSeparate') return runPileSeparate(state, res, instruction);
   if (instruction.kind === 'exilePiles') return runExilePiles(state, res, instruction);
+  if (instruction.kind === 'creaturePiles') return runCreaturePiles(state, res, instruction);
   if (instruction.kind === 'exileAnyNumber') return runExileAnyNumber(state, res, instruction);
   if (instruction.kind === 'opponentChoosesCard') {
     return runOpponentChoosesCard(state, res, instruction);
@@ -1366,6 +1368,8 @@ function runEffect(
             filter: effect.filter,
             count: effect.count,
             ...(effect.exactly === true ? { exactly: true as const } : {}),
+            // Zndrsplt's Judgment (CR 101.4): "each friend ... a creature they control": the player who chose makes the choice, the filter read for them as "you".
+            ...(effect.byChoosingPlayer === true ? { seat: c.seat, asChooser: true as const } : {}),
             ofPlayer: { seat: c.seat, first: i === 0 },
             chosen: null,
           })),
@@ -3898,6 +3902,7 @@ function runEffect(
             voters: resolvePlayers(state, effect.players, ctx, targets).filter(
               (seat) => !getSeat(state, seat).hasLost,
             ),
+            ...(effect.controllerChooses === true ? { byController: true as const } : {}),
             ...(effect.secret === true ? { secret: true as const } : {}),
           },
         ],
@@ -4592,9 +4597,12 @@ function runEffect(
       // D-213 (CR 707.2, 707.9b): a token for each permanent the group names, with the copiable values of that permanent and the abilities the exceptions add.
       // They are created together, so the replacement effects of their creation are settled once for all of them (D-221, CR 616.1).
       const wanted: TokenBatch[] = [];
+      // Zndrsplt's Judgment (CR 111.2): with `eachUnderOriginalController` the controller of each token is the controller of the permanent it copies.
+      const ownerOfWanted: SeatId[] = [];
       for (const id of resolveObjects(state, effect.objects, ctx, targets)) {
         const original = state.objects[id] ?? state.lki[id]?.object;
         if (original === undefined) continue;
+        ownerOfWanted.push(controllerOf(state, original));
         const values = valuesToCopy(state, original);
         const prepareOf = prepareCardOf(state, original); // CR 722.2b (D-225)
         wanted.push({
@@ -4636,6 +4644,24 @@ function runEffect(
           created = [...created, ...made.created];
         }
         return { ...done(next, events, front), lastMoved: created, performed: created.length };
+      }
+      if (effect.eachUnderOriginalController === true) {
+        // CR 101.4: each player creates their tokens in turn order starting with the active player; a group is settled together (CR 616.1).
+        let next = state;
+        const events: GameEvent[] = [];
+        const front: Instruction[] = [];
+        let created: ObjectId[] = [];
+        for (const seat of seatsInOrder(state, state.turn.activeSeat)) {
+          const group = wanted.filter((_, i) => ownerOfWanted[i] === seat);
+          if (group.length === 0) continue;
+          const made = makeSettled(next, res, seat, group, effect.tapped === true, flow);
+          if (made.kind === 'asked') return asking(state, made);
+          next = made.state;
+          events.push(...made.events);
+          front.push(...made.front);
+          created = [...created, ...made.created];
+        }
+        return { ...done(next, events, front), lastMoved: created };
       }
       // D-639 (CR 110.5b): "create a tapped and attacking token that's a copy of that token": the tokens enter tapped.
       const made = makeSettled(state, res, res.controller, wanted, effect.tapped === true, flow);
@@ -5787,6 +5813,10 @@ function runEffect(
     case 'exilePiles':
       // CR 700.3, 406.3 (D-663): a face-down pile and a face-up pile of exiled cards; an opponent chooses one (rules/exile-piles.ts).
       return startExilePiles(state, res, effect, ctx);
+
+    case 'opponentsSacrificePile':
+      // CR 700.3, 701.21 (Make an Example): each opponent separates their creatures into two piles, you choose one of each, each sacrifices the chosen pile (rules/creature-piles.ts).
+      return startCreaturePiles(state, res);
 
     case 'exileTopAnyNumber':
       // CR 701.13, 608.2d (D-661): "As many times as you choose, you may exile the top card of your library" (rules/exile-any-number.ts).

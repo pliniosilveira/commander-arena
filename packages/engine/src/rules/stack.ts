@@ -1257,6 +1257,7 @@ export function answerResolutionCards(
       head.kind !== 'lookTake' &&
       head.kind !== 'lookSplit' &&
       head.kind !== 'pileSeparate' &&
+      head.kind !== 'creaturePiles' &&
       head.kind !== 'opponentChoosesCard' &&
       head.kind !== 'handCards' &&
       head.kind !== 'castFree' &&

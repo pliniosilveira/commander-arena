@@ -752,13 +752,18 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         s.keyword?.kind !== 'cascade' &&
         s.keyword?.kind !== 'offspring' &&
         s.keyword?.kind !== 'replicate' &&
+        s.keyword?.kind !== 'casualty' &&
         s.keyword?.kind !== 'replicateAtManaCost'
       ) {
         issue(
           out,
           `${path}.keyword`,
-          'only demonstrate and convoke (and improvise, cascade, offspring, replicate, replicateAtManaCost) can be given to spells',
+          'only demonstrate and convoke (and improvise, cascade, offspring, replicate, casualty, replicateAtManaCost) can be given to spells',
         );
+      }
+      // CR 702.153a: the power a casualty given to spells asks for is a positive whole number.
+      if (s.keyword?.kind === 'casualty' && (!isCount(s.keyword.count) || s.keyword.count < 1)) {
+        issue(out, `${path}.keyword.count`, 'casualty needs a positive integer');
       }
       // CR 702.175a: the cost of an offspring given to spells is checked as the keyword's own is (mana, no {X}).
       if (s.keyword?.kind === 'offspring' || s.keyword?.kind === 'replicate')
@@ -1320,6 +1325,12 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
           `${path}.using`,
           'castFromGraveyard using is "blitz" and has no cost of its own',
         );
+      }
+      if (
+        s.orExile !== undefined &&
+        (s.orExile !== true || s.using !== undefined || s.cost !== undefined)
+      ) {
+        issue(out, `${path}.orExile`, 'castFromGraveyard orExile is true and has no using or cost');
       }
       if (s.cost !== undefined) {
         if (!Array.isArray(s.cost) || s.cost.length === 0) {
@@ -3105,6 +3116,17 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           out,
           `${path}.functionsIn`,
           "casting this card needs a triggered ability with functionsIn: 'graveyard'",
+        );
+      }
+      // CR 113.6b (Skyclave Shade): "you may cast it from your graveyard this turn" names the card in the graveyard its ability works from.
+      if (
+        a.functionsIn !== 'graveyard' &&
+        JSON.stringify(a.effect ?? null).includes('"kind":"mayCast","objects":{"kind":"this"}')
+      ) {
+        issue(
+          out,
+          `${path}.functionsIn`,
+          "a permission to cast this card needs a triggered ability with functionsIn: 'graveyard'",
         );
       }
       const targets = declareTargets(

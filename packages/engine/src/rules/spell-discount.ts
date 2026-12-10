@@ -27,12 +27,15 @@ export function runPlayerSpellsCostLess(
       id: `ce${timestamp}`,
       timestamp,
       objects: [],
-      // CR 500.1, 611.2a: it ends as the next turn of the controller of the effect begins, the turn it resolves in not counted.
-      until: {
-        kind: 'turnStart',
-        seat: ctx.controller,
-        turnsTaken: (next.seats[ctx.controller]?.turnsTaken ?? 0) + 1,
-      },
+      // CR 500.1, 611.2a: it ends as the next turn of the controller of the effect begins, the turn it resolves in not counted; CR 514.2: "this turn" ends in the cleanup step.
+      until:
+        node.duration === 'endOfTurn'
+          ? 'endOfTurn'
+          : {
+              kind: 'turnStart',
+              seat: ctx.controller,
+              turnsTaken: (next.seats[ctx.controller]?.turnsTaken ?? 0) + 1,
+            },
       change: { kind: 'spellsCostLess', seat, spells: node.spells, lessGeneric: node.amount },
     });
   }

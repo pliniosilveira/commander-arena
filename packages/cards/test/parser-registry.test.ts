@@ -151,6 +151,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.energy-gain-double': asIs,
   'replacement.energy-gain-bonus': asIs,
   'replacement.roll-dice-extra-ignore-lowest': asIs,
+  'replacement.copy-spell-extra': asIs,
   // Counter Intelligence deck, group 2 (Tekuthal).
   'replacement.proliferate-twice': asIs,
   'replacement.flip-two-coins-ignore-one': asIs,
@@ -632,6 +633,21 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.player': spell((e) => `~ deals 1 damage to ${e}.`),
   'noun.target-spell': spell((e) => `Counter ${e}.`),
   'noun.target-graveyard-card': spell((e) => `Exile ${e}.`),
+  // Maestros Massacre deck, group 3 (issue 173).
+  'noun.target-card-named-self': permanent(
+    (e) => `At the beginning of your upkeep, return ${e} to the battlefield.`,
+  ),
+  'effect.copy-each-plain': spell((e) => `${cap(e)}.`),
+  'token.copy-card-exiled-with-self': permanent((e) => `{3}, {T}: Create ${e}.`),
+  'effect.counter-that-unless-life': permanent(
+    (e) =>
+      `Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls, ${e}.`,
+  ),
+  'effect.return-other-exiled-with-self-to-graveyard': permanent(
+    (e) => `Whenever a nontoken creature dies, you may exile that card. If you do, ${e}.`,
+  ),
+  // Waste Management (CR 115.1, 404.1): up to two cards of one graveyard.
+  'noun.target-cards-single-graveyard': spell((e) => `Exile ${e}.`),
   // Group 8 of the Hashaton deck (D-362): the same cards said with "in", the chosen cards, the discard condition and the rider of the cast permission.
   'noun.target-cards-in-your-graveyard': spell((e) => `Choose ${e}.`),
   'noun.the-chosen-cards': spell(
@@ -1583,6 +1599,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.gain-control-per-chooser': spell((e) => `${cap(e)}.`),
   'effect.untap-chosen-gain-haste': spell((e) => `${cap(e)}.`),
   'effect.per-chooser-draw-treasure': spell((e) => `${cap(e)}.`),
+  'effect.controller-chooses-for-each-player': spell((e) => `${cap(e)}.`),
+  'effect.each-chooser-copies-own-creature': spell((e) => `${cap(e)}.`),
+  'effect.each-chooser-returns-own-creature': spell((e) => `${cap(e)}.`),
   'effect.per-chooser-you-and-that-player-each': spell((e) => `${cap(e)}.`),
   // Issue 115 (Benthic Anomaly): two sentences read as one instruction.
   'effect.choose-per-opponent-copy-total': permanent((e) => `When ~ enters, ${e}.`),
@@ -1624,6 +1643,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.first-spell-from-exile-has-cascade': asIs,
   'static.first-spell-with-treasure-mana-has-cascade': asIs,
   'static.first-spell-has-cascade': asIs,
+  'static.first-spell-has-casualty': asIs,
   'static.each-spell-you-cast-has-replicate': asIs,
   'static.permanent-spells-from-hand-gain-evoke': asIs,
   'static.colorless-spells-from-hand-have-double-cascade': asIs,
@@ -1896,6 +1916,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.enters-one-or-more': whenever,
   'trigger.lands-enter-opponent-not-played': whenever,
   'trigger.cast-or-copy': whenever,
+  'trigger.you-copy-a-spell': whenever,
   // D-650: "each other creature that's attacking one of your opponents".
   'noun.each-other-attacking-opponent': permanent(
     (e) => `When ~ enters, ${e} gets +1/+0 until end of turn.`,
