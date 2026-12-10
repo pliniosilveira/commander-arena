@@ -600,7 +600,13 @@ export interface CombatView {
 export interface GameView {
   readonly viewer: SeatId;
   readonly turn: number;
+  /** The seat whose turn this is: the active player, unless `noActivePlayer` says they have left the game. */
   readonly activeSeat: SeatId;
+  /**
+   * Present (true) when the player whose turn this is has left the game (CR 800.4j): the turn goes on to its end without an active player, and the
+   * next player in turn order who is still in the game receives priority in their place. Absent otherwise.
+   */
+  readonly noActivePlayer?: true;
   readonly phase: PhaseId;
   readonly step: StepId;
   /**
@@ -1220,6 +1226,9 @@ export function getView(state: GameState, viewer: SeatId): GameView {
     viewer,
     turn: state.turn.number,
     activeSeat: state.turn.activeSeat,
+    ...(state.seats[state.turn.activeSeat]?.hasLost === true && state.result === null
+      ? { noActivePlayer: true as const }
+      : {}),
     phase: state.turn.phase,
     step: state.turn.step,
     ...(state.turn.addedAfter === undefined ? {} : { addedPhase: true as const }),

@@ -95,6 +95,7 @@ import {
 } from './rules/graveyard-play';
 import { initiativeAfterLoss } from './rules/initiative';
 import { leaveGame } from './rules/leave-game';
+import { goOnAfterLeaving } from './rules/leave-resume';
 import { canPlayLand } from './rules/legality';
 import { applyLegendRule } from './rules/legend-rule';
 import { linkedExileTurnUse, markLinkedExileTurnUse } from './rules/linked-exile-play';
@@ -366,6 +367,7 @@ function playLand(
 }
 
 function concede(state: GameState, seat: SeatId): Result {
+  const asked = state.pending;
   // CR 104.3a: a player can concede at any time and loses immediately.
   const next = patchSeat({ ...state, pending: null, casting: null, triggering: null }, seat, {
     hasLost: true,
@@ -388,9 +390,10 @@ function concede(state: GameState, seat: SeatId): Result {
   const end = evaluateGameEnd(initiative.state);
   events.push(...end.events);
   if (end.state.result) return ok(end.state, events);
-  // CR 800.4j: the game goes on without the seat that left; the next seat in turn order gets priority.
-  const granted = grantPriority({ ...end.state, resolution: null }, seat, events);
-  return ok(granted.state, [...events, ...granted.events]);
+  // CR 800.4: the game goes on without the seat that left, from where it asked them (CR 800.4f: a cost they were asked about is not paid; CR 800.4j: the next
+  // seat in turn order gets priority).
+  const resumed = goOnAfterLeaving(end.state, asked, events);
+  return ok(resumed.state, [...events, ...resumed.events]);
 }
 
 function resumeAfterSbaDecision(state: GameState, prior: readonly GameEvent[] = []): Result {

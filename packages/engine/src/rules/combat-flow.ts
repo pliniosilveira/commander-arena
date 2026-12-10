@@ -185,6 +185,14 @@ function askBlockers(state: GameState, prior: readonly GameEvent[]): Outcome {
   return { state: granted.state, events: [...declarations, ...granted.events] };
 }
 
+/**
+ * The declare blockers step goes on after a defending player left the game while they were declaring (CR 802.4, 800.4a): the defending players still in
+ * the game who have not declared yet are asked in turn order, or priority goes to the active player when none is left.
+ */
+export function resumeBlockers(state: GameState): Outcome {
+  return askBlockers(state, []);
+}
+
 function withDeclaredBy(state: GameState, seat: SeatId): GameState {
   const combat = state.combat;
   if (combat === null) return state;

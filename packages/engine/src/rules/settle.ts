@@ -10,6 +10,7 @@ import type { NewDecision } from '../state/decisions';
 import type { GameEvent } from '../state/events';
 import type { GameState } from '../state/types';
 import { releaseExiled } from './exile-return';
+import { exileHeldByLeftPlayers } from './left-controller';
 import { checkStateBasedActions, evaluateGameEnd } from './sba';
 import { putTriggersOnStack } from './trigger-stack';
 import { collectTriggers } from './triggers';
@@ -40,6 +41,12 @@ export function settle(input: GameState, prior: readonly GameEvent[] = []): Sett
         return { state, events, performed: true, decision: null, paused: true };
       }
       state = collectTriggers(state, released.events);
+    }
+    // CR 800.4c: a permanent whose control effect has ended while its default controller is out of the game is exiled as the effect ends, before anything else.
+    const orphaned = exileHeldByLeftPlayers(state);
+    if (orphaned.events.length > 0) {
+      state = collectTriggers(orphaned.state, orphaned.events);
+      events.push(...orphaned.events);
     }
     const r = checkStateBasedActions(state);
     state = collectTriggers(r.state, r.events);
