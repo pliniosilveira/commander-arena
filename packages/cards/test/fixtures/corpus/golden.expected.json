@@ -1,5 +1,5 @@
 {
-  "parserVersion": 283,
+  "parserVersion": 284,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -677,6 +677,14 @@
       "reasons": [],
       "ast": "d8a653a4"
     },
+    "064a2f4a-ff3f-4622-8727-24b22965416d": {
+      "name": "H.E.R.B.I.E., Lovable Robot",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "331aa885"
+    },
     "0665daf5-e12a-4b59-81fc-63fec2807571": {
       "name": "Anya, Merciless Angel",
       "group": "acceptance",
@@ -772,6 +780,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "7ab917e2"
+    },
+    "06f42f49-32f0-413b-8437-b8efa4d647c2": {
+      "name": "Genesis Ultimatum",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "0496650f"
     },
     "06f7ec6d-d70e-44d8-bf43-ae667d244ab4": {
       "name": "Espers to Magicite",
@@ -909,6 +925,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "d6eef996"
+    },
+    "085016ee-4429-453f-b7f3-d61065f1214e": {
+      "name": "Invisible Woman",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "4c637c84"
     },
     "0895c9b7-ae7d-4bb3-af17-3b75deb50a25": {
       "name": "Command Tower",
@@ -2144,6 +2168,14 @@
       "reasons": [],
       "ast": "fea9a04e"
     },
+    "171a0a09-4aee-466c-aebd-3b0d4c1f51b4": {
+      "name": "Namor, Atlantean King",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "1d3dc796"
+    },
     "1733c71b-fd28-48dd-8a3d-41afd4b22f0e": {
       "name": "Hylda of the Icy Crown",
       "group": "acceptance",
@@ -2383,6 +2415,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "b03c922e"
+    },
+    "197582b9-4c86-41a3-ad0c-789a0db8e087": {
+      "name": "Quantum Misalignment",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "604a9977"
     },
     "1999b5ac-21fb-4d99-ad72-58bf507f9a59": {
       "name": "Cliffgate",
@@ -3247,6 +3287,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "243756cf"
+    },
+    "223504ba-174a-46f2-a4a2-5d663a82dfd3": {
+      "name": "Alicia Masters, Skilled Sculptor",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ed204e44"
     },
     "223fa044-d387-4884-bf4e-75f1b61c6a46": {
       "name": "Curiosity",
@@ -4458,6 +4506,14 @@
       "reasons": [],
       "ast": "812829a8"
     },
+    "2fe0ebf5-52ed-4e92-9b93-81e9ae564439": {
+      "name": "Ultimate Nullification",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "9c43ee2a"
+    },
     "2ffc7509-c7ce-44c4-a8cf-90ed161b5d10": {
       "name": "Shatter the Sky",
       "group": "acceptance",
@@ -4731,6 +4787,14 @@
       "reasons": [],
       "ast": "8bf43001"
     },
+    "32c14d7f-fdaa-4340-af94-1f10bf064f51": {
+      "name": "Crystal, Inhuman Princess",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "59921af8"
+    },
     "32de1b70-f993-4423-b0ef-0762c2b4d1b1": {
       "name": "Gruff Triplets",
       "group": "acceptance",
@@ -4866,6 +4930,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "0b087e75"
+    },
+    "33fa949c-f29e-4a98-9381-ecfa9e5c3f6d": {
+      "name": "Council of Reeds",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "b4d36163"
     },
     "33fd9192-3e9b-4d3a-92aa-06de29d449df": {
       "name": "Vraska's Fall",
@@ -5925,6 +5997,14 @@
       "reasons": [],
       "ast": "5cd53ce7"
     },
+    "3d5c98ff-fcf1-42bd-9533-2648791a4f45": {
+      "name": "Power Pack",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "293da40a"
+    },
     "3d6fa57a-aa53-4b5c-b8af-a7612c823117": {
       "name": "Faithless Looting",
       "group": "training",
@@ -6268,6 +6348,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "c35ee33b"
+    },
+    "4232995b-68c0-4514-8cde-bc62b9d1cbaa": {
+      "name": "Galactus, Devourer of Worlds",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "7a3f811f"
     },
     "42410e81-f4a6-4501-82e4-6e745934976c": {
       "name": "Death Kiss",
@@ -7141,6 +7229,14 @@
       "reasons": [],
       "ast": "5f95d697"
     },
+    "4a75ef46-c5ae-4b1a-a681-d439b01f6731": {
+      "name": "It's Clobberin' Time!",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "49c6206d"
+    },
     "4a8f2104-57ec-4b23-9857-f26afa5cbcfe": {
       "name": "Twins of Discord",
       "group": "acceptance",
@@ -7292,6 +7388,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "1e19b9a7"
+    },
+    "4c3ad545-b375-44a7-a24e-58baacc4e4b6": {
+      "name": "Annie Joins Up",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "f5ab828f"
     },
     "4c6a0c30-b547-4eff-8ff4-0ca25803c076": {
       "name": "Urza's Saga",
@@ -9113,6 +9217,14 @@
       "reasons": [],
       "ast": "80572aec"
     },
+    "5efce07e-24c4-4520-a46f-9954b67c4e6e": {
+      "name": "Lockjaw, Slobbering Teleporter",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "a56dfb8c"
+    },
     "5f15125e-ae89-471e-b055-226a783bc7c1": {
       "name": "Aetherflux Reservoir",
       "group": "acceptance",
@@ -10017,6 +10129,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "e68ccdd1"
+    },
+    "67af9477-82b2-459e-8c09-b9a93a1d1c94": {
+      "name": "Fantastic Elasticity",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "91590309"
     },
     "67d29e56-9ca8-46bc-9ee0-20184e867ce4": {
       "name": "Summon: Valefor",
@@ -11089,6 +11209,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "50774269"
+    },
+    "71bc69a5-7cec-4abd-b97d-13f8e1f9afac": {
+      "name": "Baxter Building",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "685aae61"
     },
     "71c52bf5-2a5d-488e-8b15-7ef290e4b77d": {
       "name": "War Room",
@@ -12876,6 +13004,14 @@
       "reasons": [],
       "ast": "107b7195"
     },
+    "8430ae03-2d4c-4031-aa29-4d53815ded78": {
+      "name": "Negative Zone Portal",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "03f9ba4d"
+    },
     "84391c32-5bb7-4c36-be50-bbb5f8732156": {
       "name": "Rukarumel, Biologist",
       "group": "acceptance",
@@ -13323,6 +13459,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "35abead9"
+    },
+    "89931cf0-f20b-49b5-88c6-2a92aee8c50c": {
+      "name": "Valeria Richards, Precocious",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "3fd203ea"
     },
     "89ca686a-7c72-4d8f-9290-e89635624a83": {
       "name": "Cavern of Souls",
@@ -15102,6 +15246,14 @@
       "reasons": [],
       "ast": "c6b3562e"
     },
+    "9b0abb58-4e2c-45dc-99b1-61a4cb79354b": {
+      "name": "The Fantasticar",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "404cda45"
+    },
     "9b0b8f00-6367-4dc9-b33e-680470b3a36c": {
       "name": "The Mending of Dominaria",
       "group": "acceptance",
@@ -16022,6 +16174,14 @@
       "reasons": [],
       "ast": "96fcc3ff"
     },
+    "a30f30e3-dbbf-4cb2-b3d0-76f57dffb2dd": {
+      "name": "Black Bolt, Inhuman King",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "73fadb17"
+    },
     "a3112971-3af4-46e8-b2d6-a8759b39d0d1": {
       "name": "Ganax, Astral Hunter",
       "group": "acceptance",
@@ -16502,6 +16662,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "fbad6523"
+    },
+    "a8011dce-17fb-46e1-8297-81a4acccbd05": {
+      "name": "Mister Fantastic",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "9ce19ff2"
     },
     "a8052556-8962-4130-86a8-6fb7b6a324f7": {
       "name": "Thriving Grove",
@@ -17103,6 +17271,14 @@
       "reasons": [],
       "ast": "74490b0c"
     },
+    "ad9d969e-def5-45a3-b65b-0c776f62ef0e": {
+      "name": "Into the Time Vortex",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "c2aa665f"
+    },
     "ada48353-4c86-44d6-83a5-e7e3c703b948": {
       "name": "Redcap Gutter-Dweller",
       "group": "acceptance",
@@ -17264,6 +17440,14 @@
       "reasons": [],
       "ast": "adbf9c44"
     },
+    "af20f452-5cb9-47cc-9a81-71f23204ddd0": {
+      "name": "Franklin Richards, Ascendant",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "39e11686"
+    },
     "af247e2f-b271-4f5b-ab98-4579d2c17c21": {
       "name": "Archfiend of Depravity",
       "group": "acceptance",
@@ -17423,6 +17607,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "6a68abaf"
+    },
+    "b08633e9-7b8f-4f69-a3b7-8d982b17574c": {
+      "name": "Willie Lumpkin, Postman",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "557f368b"
     },
     "b0871e12-b156-4fa6-b01c-acaae222b3a5": {
       "name": "Sprouting Goblin",
@@ -18603,6 +18795,14 @@
       "reasons": [],
       "ast": "820bba93"
     },
+    "be02005c-0e37-4dba-ac8e-3c69d06bbec2": {
+      "name": "Silver Surfer, Galactus's Herald",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ceb1f198"
+    },
     "be094704-5232-4b10-beeb-aa9bbfae063d": {
       "name": "Feldon of the Third Path",
       "group": "acceptance",
@@ -18818,6 +19018,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "aea398de"
+    },
+    "c03ca2e6-fcce-4018-952f-1c451ab92cfd": {
+      "name": "Dragon Man, Reformed Robot",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "43f5edae"
     },
     "c0636d16-671c-4e80-af8c-67d80d2cd979": {
       "name": "Irregular Cohort",
@@ -19387,6 +19595,14 @@
       "reasons": [],
       "ast": "a019bb51"
     },
+    "c6815bbb-24a5-4c9f-bf30-6190bc766d05": {
+      "name": "Recurring Insight",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "d8c9b55a"
+    },
     "c68faebc-b2cd-461b-b93e-e1fcd4816810": {
       "name": "Midnight Clock",
       "group": "acceptance",
@@ -19619,6 +19835,14 @@
       "reasons": [],
       "ast": "9a87f3db"
     },
+    "c8de07d4-9bc1-4bfe-b5a4-0a58e05af022": {
+      "name": "The Thing",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "dac2750b"
+    },
     "c8decfdf-1421-4649-acde-5215e7f08bb9": {
       "name": "Martial Impetus",
       "group": "acceptance",
@@ -19714,6 +19938,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "0743eb2c"
+    },
+    "c96d67fb-359c-4439-aa1b-598d9bca2880": {
+      "name": "Invisible Force Field",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ac6fc9b1"
     },
     "c97361b5-af16-4a7b-af85-a429dbaf4ad2": {
       "name": "Mind Stone",
@@ -20987,6 +21219,14 @@
       "reasons": [],
       "ast": "59d167bd"
     },
+    "d55cb52d-b35c-4602-a518-cd51f155a2d1": {
+      "name": "Human Torch",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "c43b9a06"
+    },
     "d55f6c70-321f-4fb4-bd33-0850ae1a7c36": {
       "name": "Narset's Reversal",
       "group": "acceptance",
@@ -22155,6 +22395,14 @@
       "reasons": [],
       "ast": "1a264308"
     },
+    "e119c709-bf9d-451e-827b-9787d455029a": {
+      "name": "First Family",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "a5cca0ab"
+    },
     "e157ad1e-be35-47f3-92db-01799f8fb6a5": {
       "name": "Psychic Frog",
       "group": "acceptance",
@@ -22586,6 +22834,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "690e6368"
+    },
+    "e715d33e-3d60-4623-b843-db0b906ae98b": {
+      "name": "Flame On!",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "b530d392"
     },
     "e71e7a68-d96e-4ebb-8d4f-9c45ff8b8b66": {
       "name": "Neverwinter Hydra",
@@ -25171,8 +25427,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2866,
-      "total": 2879
+      "supported": 2898,
+      "total": 2911
     }
   }
 }
