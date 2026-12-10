@@ -36,6 +36,8 @@ export const EFFECT_COPY_SPELL_FOR_EACH = defineRule<Clauses>({
     "copy that spell for each time you've cast your commander from the command zone this game",
     "copy it for each time you've cast your commander from the command zone this game. you may choose new targets for the copies",
     "copy that spell for each time you've cast your commander from the command zone this game. you may choose new targets for the copies",
+    // Issue 171 (Storm of Forms, CR 122.1): a copy for each kind of counter among permanents you control.
+    'copy it for each kind of counter among permanents you control. you may choose new targets for the copies',
   ],
   rejects: [
     "copy it for each time you've cast your commander from the command zone this game. you may choose new targets for the copy",
@@ -57,7 +59,11 @@ export const EFFECT_COPY_SPELL_FOR_EACH = defineRule<Clauses>({
       literal('copy '),
       spanned(pattern(new RegExp(`(?:it|that spell)${BOUNDARY}`, 'iu'))),
       literal(' '),
-      spanned(family<IrAmount>('amount', { only: ['amount.for-each-commander-cast'] })),
+      spanned(
+        family<IrAmount>('amount', {
+          only: ['amount.for-each-commander-cast', 'amount.for-each-counter-kind-among'],
+        }),
+      ),
     )(ctx, pos);
     if (!head.ok) return head;
     const [, spellWord, , count] = head.value;

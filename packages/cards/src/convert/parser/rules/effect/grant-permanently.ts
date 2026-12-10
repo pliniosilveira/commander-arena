@@ -176,8 +176,68 @@ export const EFFECT_RETURN_EXILED_CARD_TAPPED = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.lead-grants-it-triggered-ability`: "Until end of turn, it gains \"Whenever ~ deals combat damage to a player, draw a card.\"" (Family's Favor; CR 611.2a, 613.1f, 611.2c): the
+ * permanent an earlier sentence named (a target of the ability) has a triggered ability for the turn. The engine's `grantAbility` with the duration `untilEndOfTurn`, as for a target. Not
+ * read: another duration or none, a keyword or a pump with it, a target or a group as the subject, an activated or a mana ability, "has".
+ */
+export const EFFECT_LEAD_GRANTS_IT_TRIGGERED_ABILITY = defineRule<Clauses>({
+  id: 'effect.lead-grants-it-triggered-ability',
+  family: 'effect',
+  leading: ['until'],
+  cites: [
+    'CR 611.2a (Continuous Effects)',
+    'CR 611.2c (Continuous Effects)',
+    'CR 613.1f (Interaction of Continuous Effects)',
+  ],
+  examples: [
+    'Until end of turn, it gains "When ~ dies, draw a card."',
+    'Until end of turn, it gains "Whenever ~ deals combat damage to a player, remove a shield counter from it. If you do, draw a card."',
+  ],
+  rejects: [
+    'Until end of turn, it gains "When ~ dies, draw a card',
+    'Until end of turn, it gains flying',
+    'Until end of turn, it gains "{T}: Add {G}."',
+    'Until end of turn, it has "When ~ dies, draw a card."',
+    'Until your next turn, it gains "When ~ dies, draw a card."',
+    'Until end of turn, they gain "When ~ dies, draw a card."',
+    'Until end of turn, target creature gains "When ~ dies, draw a card."',
+    'it gains "When ~ dies, draw a card." until end of turn',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.lead-grants-it-triggered-ability';
+    const duration = family<IrDuration>('duration')(ctx, pos);
+    if (!duration.ok) return duration;
+    if (duration.value.scope !== 'untilEndOfTurn') return fail(ctx, pos);
+    const head = sequence(
+      literal(', '),
+      family<IrNoun>('noun', { only: ['noun.it'] }),
+      literal(' gains '),
+    )(ctx, duration.pos);
+    if (!head.ok) return head;
+    const quoted = TRIGGERED_QUOTE(ctx, head.pos);
+    if (!quoted.ok) return quoted;
+    return {
+      ok: true,
+      value: [
+        {
+          ...makeClause(
+            id,
+            'grantAbility',
+            { objects: head.value[1], ability: quoted.value },
+            quoted.value.span,
+          ),
+          duration: duration.value,
+        },
+      ],
+      pos: quoted.pos,
+    };
+  },
+});
+
 export const GRANT_PERMANENTLY_EFFECT_RULES = [
   EFFECT_GAINS_TRIGGERED_ABILITY_PERMANENTLY,
+  EFFECT_LEAD_GRANTS_IT_TRIGGERED_ABILITY,
   EFFECT_GAINS_CANT_BE_SACRIFICED,
   EFFECT_RETURN_EXILED_CARD_TAPPED,
 ];

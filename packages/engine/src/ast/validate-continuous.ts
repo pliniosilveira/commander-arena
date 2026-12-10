@@ -182,6 +182,16 @@ function isArtifactBecoming(e: Extract<ContinuousNode, { kind: 'setTypes' }>): b
   );
 }
 
+/** CR 611.2b, 122.1: the counter kind of "for as long as it has a feather counter on it", with the duration `permanent`. */
+function checkWhileHasCounter(counter: unknown, duration: unknown, path: string, out: AstIssue[]) {
+  if (typeof counter !== 'string' || counter === '') {
+    issue(out, `${path}.whileHasCounter`, 'whileHasCounter names a kind of counter');
+  }
+  if (duration !== 'permanent') {
+    issue(out, `${path}.duration`, 'whileHasCounter goes with the duration permanent');
+  }
+}
+
 function checkSetTypes(
   e: Extract<ContinuousNode, { kind: 'setTypes' }>,
   path: string,
@@ -491,6 +501,13 @@ export function checkContinuousEffect(
         name('toughness'),
         e.kind === 'modifyPt',
       );
+      // CR 611.2b (Aven Mimeomancer): "for as long as it has a feather counter on it" with fixed base power and toughness.
+      if (e.kind === 'setPt' && e.whileHasCounter !== undefined) {
+        checkWhileHasCounter(e.whileHasCounter, e.duration, path, out);
+        if (typeof e.power !== 'number' || typeof e.toughness !== 'number') {
+          issue(out, path, 'whileHasCounter sets base power and toughness to fixed numbers');
+        }
+      }
       break;
     }
     case 'loseAllAbilities':
@@ -515,6 +532,13 @@ export function checkContinuousEffect(
       checkGrantAbility(e, path, scope, out);
       break;
     case 'grantKeyword':
+      // CR 611.2b (Aven Mimeomancer): "has flying for as long as it has a feather counter on it".
+      if (e.whileHasCounter !== undefined) {
+        checkWhileHasCounter(e.whileHasCounter, e.duration, path, out);
+        if (e.duringYourTurn === true || !GRANTABLE_KEYWORDS.includes(e.keyword?.kind)) {
+          issue(out, path, 'whileHasCounter gives a keyword without parameters, at all times');
+        }
+      }
       // D-653 (CR 604.1): "During your turn, this creature has first strike": only while it is its controller's turn; true or absent, and a keyword without parameters.
       if (e.duringYourTurn !== undefined && e.duringYourTurn !== true) {
         issue(out, `${path}.duringYourTurn`, 'duringYourTurn is true or absent');

@@ -223,7 +223,57 @@ export const AMOUNT_FOR_EACH_CREATURE_TYPE = defineRule<IrAmount>({
   },
 });
 
+/** `<head>counters among <permanents>`: the kinds of counter the battlefield permanents of a group have between them (CR 122.1). */
+function counterKindsAmong(rule: string, head: string): Parser<IrAmount> {
+  return (ctx, pos) => {
+    const r = spanned(sequence(literal(head), counted(rule, true)))(ctx, pos);
+    if (!r.ok) return r;
+    const of = r.value.value[1];
+    // The permanents of the battlefield only: the engine's count reads no counter of a card in another zone.
+    if (of.filter.card === true || (of.filter.zone ?? 'battlefield') !== 'battlefield') {
+      return fail(ctx, pos);
+    }
+    return {
+      ok: true,
+      value: { kind: 'counterKindsAmong', of, span: r.value.span },
+      pos: r.pos,
+    };
+  };
+}
+
+/** "the number of different kinds of counters among permanents you control", read after "where X is" and "equal to" (`amount/value.ts`). */
+export const COUNTER_KINDS_AMONG_VALUE: Parser<IrAmount> = counterKindsAmong(
+  'amount.where-x',
+  'the number of different kinds of counters among ',
+);
+
+/**
+ * `amount.for-each-counter-kind-among`: "for each kind of counter among permanents you control" (Storm of Forms, CR 122.1, 608.2c): how many distinct kinds of counter the permanents of a group have
+ * between them, each once however many permanents or counters have it. The engine's `counterKindsAmong`. Not read: "for each counter", "for each kind of counter" with no group,
+ * "among cards in your graveyard", "among the permanents you control", the plural "kinds of counter", "for each kind of counter on" (a loop over the kinds, not a count).
+ */
+export const AMOUNT_FOR_EACH_COUNTER_KIND_AMONG = defineRule<IrAmount>({
+  id: 'amount.for-each-counter-kind-among',
+  family: 'amount',
+  leading: ['for'],
+  cites: ['CR 122.1 (Counters)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  examples: [
+    'for each kind of counter among permanents you control',
+    'for each kind of counter among creatures you control',
+  ],
+  rejects: [
+    'for each counter among permanents you control',
+    'for each kind of counter',
+    'for each kind of counter among cards in your graveyard',
+    'for each kind of counter among the permanents you control',
+    'for each kinds of counter among permanents you control',
+    'for each kind of counter on permanents you control',
+  ],
+  parse: counterKindsAmong('amount.for-each-counter-kind-among', 'for each kind of counter among '),
+});
+
 export const CARD_TYPES_AMOUNT_RULES = [
+  AMOUNT_FOR_EACH_COUNTER_KIND_AMONG,
   AMOUNT_FOR_EACH_DIFFERENT_POWER,
   AMOUNT_FOR_EACH_CREATURE_TYPE,
   AMOUNT_FOR_EACH_CARD_TYPE,

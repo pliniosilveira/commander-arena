@@ -300,7 +300,10 @@ export function runContinuous(
   }
   // CR 611.2b, 122.1 (Minas Morgul): "for as long as that creature has a shadow counter on it": one effect for each object that has the counter now, each ending, for good,
   // as that object stops having it (`endLostControlEffects`); an object with none has the duration over before the effect begins.
-  if (node.kind === 'setTypes' && node.whileHasCounter !== undefined) {
+  if (
+    (node.kind === 'setTypes' || node.kind === 'setPt' || node.kind === 'grantKeyword') &&
+    node.whileHasCounter !== undefined
+  ) {
     const counter = node.whileHasCounter;
     let next = state;
     const made: ContinuousEffect[] = [];

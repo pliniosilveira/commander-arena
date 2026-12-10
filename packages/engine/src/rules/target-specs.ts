@@ -8,6 +8,7 @@ import type { CardFace } from '../cards/definition';
 import { definitionOf, printedCard } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { auraTargetSpec, BESTOW_TARGET_SPEC } from './attach';
+import { AWAKEN_TARGET_SPEC } from './awaken';
 import { castInOwnMainPhase } from './cast-phase';
 import { printedFaceOf } from './layouts';
 import { chosenModeSpecs, modalOfAbility, modalOfSpellText } from './modes';
@@ -37,6 +38,8 @@ export function targetSpecsOf(
   bestowed = obj.stack?.alt === 'bestow',
   /** CR 702.140a: the spell is cast for its mutate cost: a mutating creature spell, which has a target of its own first. */
   mutating = obj.stack?.alt === 'mutate',
+  /** CR 702.113b: the spell is cast for its awaken cost: it has the target of the awaken spell ability, a land its caster controls, after the others. */
+  awakened = obj.stack?.alt === 'awaken',
 ): readonly TargetSpec[] {
   // CR 702.96b: a spell cast for its overload cost won't require any targets.
   if (overloaded && obj.stack?.ability == null) return [];
@@ -67,5 +70,6 @@ export function targetSpecsOf(
         ? BESTOW_TARGET_SPEC
         : auraTargetSpec(face);
   const own = aura ?? (mutating && obj.zone !== 'battlefield' ? MUTATE_TARGET_SPEC : null);
-  return own === null ? declared : [own, ...declared];
+  const first = own === null ? declared : [own, ...declared];
+  return awakened && obj.zone !== 'battlefield' ? [...first, AWAKEN_TARGET_SPEC] : first;
 }

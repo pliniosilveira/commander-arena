@@ -351,7 +351,8 @@ const NEW_TARGETS_SENTENCE = /^you may choose new targets for the copy\.$/i;
  * commander from the command zone this game"; joined only to a sentence that says it (`effect.copy-spell-for-each`).
  */
 const NEW_TARGETS_COPIES_SENTENCE = /^you may choose new targets for the copies\.$/i;
-const COPY_FOR_EACH = /(?:^|, )copy (?:it|that spell) for each time [^.]*\.$/i;
+const COPY_FOR_EACH =
+  /(?:^|, )copy (?:it|that spell) for each (?:time|kind of counter among) [^.]*\.$/i;
 /** "Copy target instant or sorcery spell an opponent controls twice." (issue 81, Venser, Fervent Forger): its permission to choose new targets for the copies is the next sentence. */
 const COPY_TWICE = /(?:^|, )(?:copy target [^.]* an opponent controls|copy ~) twice\.$/i;
 /** Jaya's Phoenix's sibling cards (issue 132): "... copy that ability." and "... copy that spell or ability twice." take the sentence about the new targets of the copies. */

@@ -106,6 +106,8 @@ import { COUNTER_EXILE_CAST_WHILE_EXILED_LOWERINGS } from './counter-exile-cast-
 import { COUNTER_GROUP_A_LOWERINGS } from './counter-group-a';
 import { COUNTER_INTELLIGENCE_G2_LOWERINGS } from './counter-intelligence-g2';
 import { COUNTER_INTELLIGENCE_G3_LOWERINGS } from './counter-intelligence-g3';
+import { COUNTER_KIND_CHOICE_LOWERINGS } from './counter-kind-choice';
+import { COUNTER_KINDS_LOWERINGS } from './counter-kinds';
 import { DACK_LOWERINGS } from './dack';
 import { DAMAGE_BATCH_LOWERINGS } from './damage-batch';
 import { DAMAGE_UNPREVENTABLE_LOWERINGS } from './damage-unpreventable';
@@ -218,6 +220,7 @@ import { MISC1_LOWERINGS } from './misc1';
 import { MISHRA_E2_LOWERINGS } from './mishra-e2';
 import { MONARCH_LOWERINGS } from './monarch';
 import { MOVE_COUNTERS_LOWERINGS } from './move-counters';
+import { MOVE_COUNTERS_ONTO_THAT_LOWERINGS } from './move-counters-onto-that';
 import { NEXT_COMBAT_DAMAGE_LOWERINGS } from './next-combat-damage';
 import { NEXT_SPELL_LOWERINGS } from './next-spell';
 import { NIV_LOWERINGS } from './niv';
@@ -307,6 +310,7 @@ import { VELOCI_B_LOWERINGS } from './veloci-b';
 import { VOTE_PERMANENTS_LOWERINGS } from './vote-permanents';
 import { VRASKA_LOWERINGS } from './vraska';
 import { VRONOS_LOWERINGS } from './vronos';
+import { WHILE_COUNTER_PT_LOWERINGS } from './while-counter-pt';
 import { WILD_RICOCHET_LOWERINGS } from './wild-ricochet';
 import { WILDFIRE_DEVILS_LOWERINGS } from './wildfire-devils';
 import { WIN_GAME_LOWERINGS } from './win-game';
@@ -394,7 +398,11 @@ const GOAD: Lowering<IrClause, Effects> = {
   lower(clause, ctx) {
     const operandNoun = operand(clause, 'objects');
     if (operandNoun?.kind !== 'noun') return failure(clause);
-    const object = objectSelectorOf(operandNoun, ctx, { moved: true, token: true });
+    const object = objectSelectorOf(operandNoun, ctx, {
+      moved: true,
+      token: true,
+      triggerSubject: true,
+    });
     if (!object.ok) return object;
     // "The tokens are goaded for the rest of the game" (CR 701.15a, 611.2b): no end.
     const forever = arg(clause, 'forever');
@@ -4372,6 +4380,9 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...BOLSTER_LOWERINGS,
   ...SHARE_KEYWORDS_LOWERINGS,
   ...ASSIMILATE_LOWERINGS,
+  ...COUNTER_KINDS_LOWERINGS,
+  ...COUNTER_KIND_CHOICE_LOWERINGS,
+  ...MOVE_COUNTERS_ONTO_THAT_LOWERINGS,
   ...SAME_COUNTERS_LOWERINGS,
   ...TROYAN_G4_LOWERINGS,
   ...TRICKY_TERRAIN_MISC_LOWERINGS,
@@ -4400,6 +4411,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...MARDU_SURGE_LOWERINGS,
   ...TOKEN_CONTROL_LOWERINGS,
   ...MOVE_COUNTERS_LOWERINGS,
+  ...WHILE_COUNTER_PT_LOWERINGS,
   ...COUNTER_CHOICE_LOWERINGS,
   ...SEARCH_PAIR_LOWERINGS,
   ...ENCHANTED_PLAYER_LOWERINGS,

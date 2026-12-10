@@ -8,6 +8,7 @@
 import type {
   Ability,
   Cost,
+  CounterKindSource,
   DoorValues,
   DungeonId,
   DungeonRoom,
@@ -1558,6 +1559,16 @@ export type Instruction =
       readonly kind: 'chooseColor';
       readonly chosen: string | null;
     }
+  /**
+   * `chooseCounterKind` (Aven Courier, Contractual Safeguard, Crystalline Giant; CR 122.1, 608.2d): the kind of counter picked, null until then; "" when no kind could be chosen. It becomes
+   * `ResolutionContext.chosenCounterKind`, which `addCounters` with `counterKind` `chosen` reads. Asked as a `chooseOption` decision of purpose `resolvingCounterKind` (the options are the kinds).
+   */
+  | {
+      readonly kind: 'chooseCounterKind';
+      readonly from: CounterKindSource;
+      readonly random: boolean;
+      readonly chosen: string | null;
+    }
   /** `chooseCommanderValue` (Stinging Study): `chosen` is the mana value picked, null until then. */
   | {
       readonly kind: 'chooseCommanderValue';
@@ -2872,6 +2883,8 @@ export interface ResolutionContext {
   readonly chosenCreatureType?: string;
   /** The color a resolving `chooseColor` instruction had its controller choose (CR 105.1, 608.2d), what `chosenColor` of a filter reads in the instructions after it. */
   readonly chosenColor?: string;
+  /** The kind of counter a resolving `chooseCounterKind` chose (CR 122.1, 608.2d), "" for none; what `addCounters` with `counterKind` `chosen` reads. */
+  readonly chosenCounterKind?: string;
   /** The commander mana value a resolving `chooseCommanderValue` had its controller choose (CR 608.2d), what the amount `chosenValue` reads. */
   readonly chosenValue?: number;
   /** The number a resolving `chooseNumber` effect had its controller choose (CR 608.2d), what `powerAtLeastChosenNumber` reads. */

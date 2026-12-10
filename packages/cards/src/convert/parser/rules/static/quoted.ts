@@ -139,7 +139,10 @@ export const TOKEN_QUOTED_ABILITY_OR_CREW_BONUS: Parser<IrQuotedAbility> = (ctx,
         // CR 611.3a, 613.4c (Digsite Engineer, Minn, Wily Illusionist): "~ gets +1/+1 for each artifact you control.": a bonus of the token to itself that follows the board.
         (e.kind === 'ptCount' && withStatics.ok && ability.statement.subject.det === 'self') ||
         (e.kind === 'restriction' &&
-          (e.restriction === 'cantBlock' || e.restriction === 'attacksEachCombat')),
+          // Issue 171 (Exotic Pets, CR 509.1b): the token's "~ can't be blocked."
+          (e.restriction === 'cantBlock' ||
+            e.restriction === 'cantBeBlocked' ||
+            e.restriction === 'attacksEachCombat')),
     )
   ) {
     return fail(ctx, pos);

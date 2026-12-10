@@ -143,6 +143,8 @@ One line per known limit, at most 40 words; delete the line in the change that f
 
 - "For each other opponent, create a token that's a copy of ~ tapped and attacking that player" (Shredder): makes no tokens if ~ left combat before it resolves; a token attacks the player, never a planeswalker or battle.
 - Tomik, Orzhov Lawmage: the planeswalker attack limit is read as one static ability of the creature, not an ability given to each planeswalker, so a planeswalker that loses its abilities is still limited.
+- `forEachCounterKind` (Skyship Plunderer, Exotic Pets): player counters are only poison, energy and experience; "either of those tokens" reads the objects the previous instruction moved.
+- "Choose a kind of counter on a creature you control" (Contractual Safeguard): the creature is chosen first, then a kind it has; "each other creature" leaves that creature out, which the card's text does not make explicit.
 - Fuse: only halves that are instants or sorceries with plain spell text (no modes, X, additional or alternative costs, or other keywords) are cast fused.
 - Ixhel, Scion of Atraxa: the controller exiles the top card of each poisoned opponent's library, not that opponent; same result with no choices, and not yet distinguishable by effects that care who exiles.
 - "Must be blocked by exactly one creature if able" (Nacatl War-Pride): the engine accepts the exceptions of CR 509.1c, but the block prompt and the AI allow at most one blocker even when no single block is possible.

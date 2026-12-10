@@ -463,7 +463,15 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
       }
       break;
     case 'entersWithCounters':
-      if (typeof r.counter !== 'string' || r.counter === '') {
+      if (r.ofChosenOption === true) {
+        // CR 614.12a (Denry Klin): the kind is the option the controller chose as it entered (an `asEntersChoose` of `what` `option` on the face).
+        if (r.counter !== '') issue(out, `${path}.counter`, 'ofChosenOption leaves counter empty');
+        if (!isCount(r.count) || r.count < 1) {
+          issue(out, `${path}.count`, 'ofChosenOption counts a whole number of 1 or more');
+        }
+      } else if (r.ofChosenOption !== undefined) {
+        issue(out, `${path}.ofChosenOption`, 'ofChosenOption is true when present');
+      } else if (typeof r.counter !== 'string' || r.counter === '') {
         issue(out, `${path}.counter`, 'counter name must be non-empty');
       }
       // D-103: "enters with X +1/+1 counters" reads the X of the spell it entered from (CR 107.3m).

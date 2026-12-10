@@ -595,13 +595,19 @@ const sacrificeAction: Action = (subject, you, rule) =>
  */
 const investigateAction: Action = (subject, you, rule) =>
   map(
-    spanned(pattern(new RegExp(`investigate${you ? '' : 's'}(?![\\p{L}\\p{N}])`, 'iu'))),
-    ({ span }) => {
+    spanned(
+      sequence(
+        pattern(new RegExp(`investigate${you ? '' : 's'}(?![\\p{L}\\p{N}])`, 'iu')),
+        // CR 608.2c (Declaration in Stone): "that player investigates for each nontoken creature exiled this way": the number of Clues is the count of the "for each".
+        optional(FOR_EACH, null),
+      ),
+    ),
+    ({ value, span }) => {
       const token: IrToken = {
         kind: 'token',
         predefined: 'Clue',
         investigate: true,
-        count: { kind: 'number', value: 1, span },
+        count: value[1] ?? { kind: 'number', value: 1, span },
         span,
         rule,
       };
@@ -916,6 +922,7 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'its controller creates a number of Treasure tokens equal to twice the number of profit votes',
     'target player creates a Treasure token',
     'its controller investigates',
+    'its controller investigates for each nontoken creature exiled this way',
     'you investigate',
     'target opponent loses life equal to your devotion to black',
     'you draw cards equal to the greatest power among creatures you control',
