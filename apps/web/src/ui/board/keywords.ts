@@ -51,6 +51,8 @@ const LABELS: Readonly<Record<string, readonly [short: string, full: string]>> =
   devoid: ['Dvd', 'Devoid'],
   exalted: ['Exl', 'Exalted'],
   annihilator: ['Ann', 'Annihilator'],
+  // Maestros Massacre deck (CR 702.153a): Casualty N, on a spell.
+  casualty: ['Cas', 'Casualty'],
   // Azula deck (CR 702.189a): Firebending N.
   firebending: ['Fbd', 'Firebending'],
   // Gisa deck group 1 (D-472): Afflict N (CR 702.130a).
@@ -179,6 +181,8 @@ const PARAMETERIZED: Readonly<
   Record<string, (text: string) => readonly (readonly [short: string, full: string])[]>
 > = {
   annihilator: (text) => numbered(text, 'Annihilator', 'Ann'),
+  // "Casualty 2": one chip per instance (CR 702.153b: each is asked and triggers separately).
+  casualty: (text) => numbered(text, 'Casualty', 'Cas'),
   // "Gift an Octopus" (CR 702.174a): the chip names the gift.
   gift: (text) =>
     [...text.matchAll(/\bgift (an? [^.(\n,]+)/gi)].map(
