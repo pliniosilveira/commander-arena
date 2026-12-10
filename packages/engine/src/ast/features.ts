@@ -1025,6 +1025,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'milled',
     // Galadriel group 3: "Whenever you roll a die's highest natural result" (CR 706.1a, 706.2).
     'rollsHighest',
+    // Mr. House: "Whenever you roll a 4 or higher" (CR 706.2).
+    'rollsAtLeast',
     // Vrondiss, Barbarian Class: "Whenever you roll one or more dice" (CR 706.1, 603.2).
     'rollsDice',
     // CR 705.2 (Setzer): "Whenever you win a coin flip".
@@ -2206,6 +2208,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'dieResultAbove',
     // Luck Bobblehead (CR 706.2): "If you rolled 6 exactly seven times".
     'diceResultCount',
+    // Mr. House (CR 706.2): "If you rolled 6 or higher".
+    'rolledAtLeast',
     // CR 701.30d: "If you win" after a clash.
     'clashWon',
     // CR 705.2: "If you win the flip" after "flip a coin".
@@ -2676,6 +2680,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'otherDieResult',
     // Luck Bobblehead (CR 706.2): "for each even result" of the dice rolled together.
     'diceResultCount',
+    // Mr. House (CR 602.2b): "for each mana from Treasures spent to activate this ability".
+    'manaSpentOnAbility',
     // "Flip that many coins. For each flip you win, draw a card" (Yusri, CR 705.2, 608.2d): the coins flipped and won, the heads, the number chosen.
     'coinFlipsMade',
     'coinFlipsWon',
@@ -3996,6 +4002,8 @@ export const CONDITION_KINDS = [
   'dieResultAbove',
   /** "If you rolled 6 exactly seven times" (Luck Bobblehead, CR 706.2): the engine's `diceResultCount` condition. */
   'diceResultCount',
+  /** "If you rolled 6 or higher" (Mr. House, CR 706.2): the engine's `rolledAtLeast` condition. */
+  'rolledAtLeast',
   /** "If you win" after a clash (CR 701.30d): the engine's `clashWon`. */
   'clashWon',
   /** "If you win the flip" after "flip a coin" (CR 705.2): the engine's `coinFlipWon`. */
@@ -4538,6 +4546,8 @@ export const AMOUNT_KINDS = [
   'otherDieResult',
   /** "For each even result" of dice rolled together (Luck Bobblehead, CR 706.2): the engine's `diceResultCount` amount. */
   'diceResultCount',
+  /** "For each mana from Treasures spent to activate this ability" (Mr. House, CR 602.2b): the engine's `manaSpentOnAbility` amount. */
+  'manaSpentOnAbility',
   'coinFlipsMade',
   'coinFlipsWon',
   'coinFlipsHeads',
@@ -5154,6 +5164,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   surveils: true,
   milled: true,
   rollsHighest: true,
+  rollsAtLeast: true,
   rollsDice: true,
   winsCoinFlip: true,
   removesCounterWhileExiled: true,

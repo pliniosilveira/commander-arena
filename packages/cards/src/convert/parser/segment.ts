@@ -768,6 +768,13 @@ const OTHERWISE_DESTROY_MOST_VOTED =
 const ROLL_X_DICE_WHERE_X = /^roll x [a-z]+-sided dice, where x is .+\.$/i;
 const TAPPED_TREASURE_PER_EVEN_RESULT = /^create a tapped treasure token for each even result\.$/i;
 const IF_ROLLED_EXACTLY_TIMES_WIN = /^if you rolled \d+ exactly [a-z]+ times, you win the game\.$/i;
+/**
+ * "Create a 3/3 colorless Robot artifact creature token. If you rolled 6 or higher, instead create that token and a Treasure token." (Mr. House, CR 706.2, 608.2c): the second sentence
+ * replaces what the first does, so the two are one instruction (`effect.create-token-instead-with-treasure-on-roll`).
+ */
+const CREATE_A_TOKEN_SENTENCE = /^create (?:a|an|\d+) [^.]+ tokens?\.$/i;
+const IF_ROLLED_INSTEAD_TOKEN_AND_TREASURE =
+  /^if you rolled \d+ or higher, instead create that token and a treasure token\.$/i;
 const COPY_THOSE_CARDS = /^copy those cards\.$/i;
 const CAST_THE_COPIES_IF_ABLE = /^cast the copies if able without paying their mana costs\.$/i;
 /**
@@ -1707,6 +1714,17 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;
+      continue;
+    }
+    // Mr. House: the token, and the same token with a Treasure when the roll was high.
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, CREATE_A_TOKEN_SENTENCE) &&
+      said(b, IF_ROLLED_INSTEAD_TOKEN_AND_TREASURE)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
       continue;
     }
     // Luck Bobblehead: the roll of X dice, a tapped Treasure for each even result and the win for a count of one result.

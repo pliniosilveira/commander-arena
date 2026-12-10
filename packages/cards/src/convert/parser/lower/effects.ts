@@ -3354,6 +3354,68 @@ const CREATE_TOKEN: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Create a 3/3 colorless Robot artifact creature token. If you rolled 6 or higher, instead create that token and a Treasure token." (Mr. House, CR 706.2, 608.2c): the token the first
+ * sentence creates, or, when the die that triggered the ability showed the number or more, that token and a Treasure (the engine's `conditional` on `rolledAtLeast`).
+ */
+const CREATE_TOKEN_INSTEAD_WITH_TREASURE: Lowering<IrClause, Effects> = {
+  head: 'createTokenInsteadWithTreasure',
+  id: 'lower.create-token-instead-with-treasure',
+  needs: ['effect:createToken', 'effect:conditional', 'condition:rolledAtLeast'],
+  lower(clause, ctx) {
+    const min = arg(clause, 'min');
+    if (min?.kind !== 'number') return failure(clause);
+    const { min: _min, ...args } = clause.args;
+    const made = lowerCreateToken({ ...clause, verb: 'createToken', args }, ctx);
+    if (!made.ok) return made;
+    const [token, ...rest] = made.value;
+    if (token === undefined || rest.length > 0) return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'conditional',
+          condition: { kind: 'rolledAtLeast', value: min.value },
+          effect: {
+            kind: 'sequence',
+            effects: [
+              token,
+              { kind: 'createToken', token: { kind: 'preset', preset: 'Treasure' }, count: 1 },
+            ],
+          },
+          else: token,
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
+ * "Roll a six-sided die plus an additional six-sided die for each mana from Treasures spent to activate this ability." (Mr. House, CR 706.1, 602.2b): the engine's `rollDie` of one die and
+ * one more for each mana a Treasure made of the cost of the ability.
+ */
+const ROLL_DIE_PLUS_PER_TREASURE_MANA: Lowering<IrClause, Effects> = {
+  head: 'rollDiePlusPerTreasureMana',
+  id: 'lower.roll-die-plus-per-treasure-mana',
+  needs: ['effect:rollDie', 'amount:manaSpentOnAbility'],
+  lower(clause) {
+    const sides = arg(clause, 'sides');
+    if (sides?.kind !== 'number') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'rollDie',
+          sides: sides.value,
+          dice: { kind: 'sum', of: [1, { kind: 'manaSpentOnAbility', fromType: 'Treasure' }] },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "Create a Food token or a Treasure token" (stage P35, D-176, CR 608.2d): the controller chooses which of the two is created as the
  * instruction resolves, the engine's `chooseOne` of two `createToken`. Each is a predefined token of one, worded for the choice as the
  * instruction it is ("create a Food token").
@@ -3924,6 +3986,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ADD_COUNTERS,
   DOUBLE_COUNTERS,
   CREATE_TOKEN,
+  CREATE_TOKEN_INSTEAD_WITH_TREASURE,
+  ROLL_DIE_PLUS_PER_TREASURE_MANA,
   {
     // "Each opponent may create X 1/1 ... tokens. For each opponent who does, create X 1/1 ... tokens." (Tempt with Vengeance, issue 101, CR 101.4, 111.2, 608.2d): each opponent is
     // asked once; one who accepts creates the first tokens, and the controller of the spell creates the second for them, which is what "for each opponent who does" comes to.

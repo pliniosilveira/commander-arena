@@ -77,6 +77,12 @@ export type Amount =
       readonly match: { readonly even: true } | { readonly equals: number };
     }
   /**
+   * "Roll a six-sided die plus an additional six-sided die for each mana from Treasures spent to activate this ability" (Mr. House, CR 601.2h, 602.2b): how much mana was spent to pay
+   * the cost of the activated ability that is resolving, in all or (with `fromType`) from sources that have that card type or subtype ("Treasure"). Read in the effect of an ability;
+   * a triggered ability has no mana spent, so it is 0.
+   */
+  | { readonly kind: 'manaSpentOnAbility'; readonly fromType?: string }
+  /**
    * "The number of coins flipped this way", "the flips you won", "each coin that comes up heads" (Yusri, Squee's Revenge, Ral Zarek; CR 705.2, 608.2c): the tally of the coin flips of this
    * resolution, read as the amount is. `coinFlipsMade` counts every flip, `coinFlipsWon` the flips the controller won (a flip with no call is neither won nor lost), `coinFlipsHeads` the
    * flips that came up heads. 0 where none was flipped.
@@ -8666,6 +8672,11 @@ export type Trigger =
    */
   | { readonly kind: 'rollsHighest'; readonly who: 'you' | 'opponent' | 'any' }
   /**
+   * "Whenever you roll a 4 or higher" (CR 706.1, 706.2, 603.2; Mr. House): once for each die the player `who` names (relative to the controller of this ability) rolls whose natural result
+   * is `min` or more. Every die of a roll counts apart. The result is "that much" (`triggerDamage`, and the condition `rolledAtLeast`) in the effect.
+   */
+  | { readonly kind: 'rollsAtLeast'; readonly who: 'you' | 'opponent' | 'any'; readonly min: number }
+  /**
    * "Whenever you roll one or more dice" (CR 706.1, 706.6, 603.2; Vrondiss, Barbarian Class): once each time the player `who` names (relative to the controller of this ability)
    * rolls dice, however many: a roll of two dice is one occurrence (the event `diceRolled`), and a die ignored by a replacement of the roll (`rollDiceExtraIgnoreLowest`) was never
    * rolled and does not count. A roll-off is one roll for each player.
@@ -10924,6 +10935,10 @@ export type Condition =
    * Only in a `conditional` after a `rollDie` of the same sequence (`validateCard` checks it); false if no die was rolled.
    */
   | { readonly kind: 'dieResult'; readonly compare: NumberComparison }
+  /**
+   * "If you rolled 6 or higher" (Mr. House, CR 706.2): the die whose roll caused the trigger showed `value` or more. Only in a triggered ability whose trigger is `rollsAtLeast`.
+   */
+  | { readonly kind: 'rolledAtLeast'; readonly value: number }
   /**
    * "If you rolled 6 exactly seven times" (Luck Bobblehead, CR 706.2): the number of dice of the latest `rollDie` with `dice` of this resolution whose result is `match` (even, or exactly a
    * number) against a whole number. Only in a `conditional` after such a roll of the same sequence (`validateCard` checks it); false if no dice were rolled.

@@ -1882,10 +1882,15 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
     case 'scries':
     case 'surveils':
     case 'rollsHighest':
+    case 'rollsAtLeast':
     case 'rollsDice':
     case 'winsCoinFlip':
     case 'winsClash':
     case 'losesGame':
+      // CR 706.2 (Mr. House): the least result a die must show is a number a die can show.
+      if (t.kind === 'rollsAtLeast' && (!isCount(t.min) || t.min < 2)) {
+        issue(out, `${path}.min`, 'min is a whole number from 2');
+      }
       // D-464, D-465, D-513: the player who commits the crime, creates the token or scries, relative to the controller of this ability.
       if (!isOneOf(t.who, ['you', 'opponent', 'any'])) {
         issue(out, `${path}.who`, `unknown player ${String(t.who)}`);
@@ -2494,7 +2499,9 @@ function hasDamage(t: Trigger): boolean {
     t?.kind === 'countersAdded' ||
     // D-513: the cards looked at while scrying are "that many".
     t?.kind === 'scries' ||
-    t?.kind === 'surveils'
+    t?.kind === 'surveils' ||
+    // CR 706.2 (Mr. House): the die's result is "that much".
+    t?.kind === 'rollsAtLeast'
   );
 }
 

@@ -3222,6 +3222,15 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
         );
       }
       break;
+    case 'manaSpentOnAbility':
+      // CR 601.2h, 602.2b (Mr. House): the mana spent to activate the ability that resolves; a spell reads `manaSpent`.
+      if (scope.owner !== 'ability') {
+        issue(out, path, 'manaSpentOnAbility is read in the effect of an ability');
+      }
+      if (a.fromType !== undefined && (typeof a.fromType !== 'string' || a.fromType === '')) {
+        issue(out, `${path}.fromType`, 'fromType is a card type or subtype');
+      }
+      break;
     case 'diceResultCount':
       // CR 706.1 (Luck Bobblehead): the dice rolled together earlier in the same sequence.
       if (scope.diceRolled !== true) {
@@ -5959,6 +5968,7 @@ export function checkCondition(
         `${c.kind} reads the vote earlier in the same resolution: it is only valid in a conditional effect after a vote of the same sequence`,
       );
       break;
+    case 'rolledAtLeast':
     case 'diceResultCount':
     case 'dieResultAbove':
     case 'dieResult':
@@ -7879,6 +7889,19 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
       // CR 701.38a: "If the vote is tied": the vote earlier in the same sequence.
       if (scope.voteOptions === undefined) {
         issue(out, path, 'voteTied needs a vote effect before it in the same sequence');
+      }
+      break;
+    case 'rolledAtLeast':
+      // CR 706.2 (Mr. House): the die that caused the trigger; its result is `triggerDamage`.
+      if (scope.triggerDamage !== true) {
+        issue(
+          out,
+          path,
+          'rolledAtLeast needs a triggered ability whose trigger is a roll (rollsAtLeast)',
+        );
+      }
+      if (!isCount(c.value) || c.value < 1) {
+        issue(out, `${path}.value`, 'a die result is a whole number from 1');
       }
       break;
     case 'diceResultCount': {

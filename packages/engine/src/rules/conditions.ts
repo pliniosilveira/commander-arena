@@ -945,6 +945,9 @@ export function evaluateCondition(
       if (cmp === 'atMost') return ctx.dieResult <= value;
       return ctx.dieResult === value;
     }
+    case 'rolledAtLeast':
+      // CR 706.2 (Mr. House): the die whose roll triggered this ability showed the number or more (`triggerDamage` carries the result).
+      return ctx.triggerDamage !== undefined && ctx.triggerDamage >= condition.value;
     case 'diceResultCount': {
       // CR 706.2 (Luck Bobblehead): "If you rolled 6 exactly seven times": how many of the dice rolled together show the result, against the number.
       if (ctx.diceResults === undefined) return false;

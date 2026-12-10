@@ -498,6 +498,13 @@ export function amountOf(
   }
   // CR 706.2 (Galadriel group 3): "where X is the result": the natural result of the die rolled earlier in this resolution (0 when none was: `validateCard` forbids that).
   if (amount.kind === 'dieResult') return ctx.dieResult ?? 0;
+  // CR 601.2h, 602.2b (Mr. House): the mana spent to activate the ability that is resolving.
+  if (amount.kind === 'manaSpentOnAbility') {
+    return manaSpentOf(
+      ctx.thisObject === undefined ? null : (state.objects[ctx.thisObject] ?? null),
+      amount.fromType,
+    );
+  }
   // CR 706.1, 706.2 (Luck Bobblehead): "for each even result": the dice rolled together by this resolution whose result matches.
   if (amount.kind === 'diceResultCount') {
     const m = amount.match;

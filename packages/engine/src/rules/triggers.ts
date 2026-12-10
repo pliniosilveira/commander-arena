@@ -638,6 +638,11 @@ function occurrences(
       return event.kind === 'dieRolled' && event.result === event.sides
         ? [{ subject: null, seat: event.seat, player: event.seat }]
         : [];
+    case 'rollsAtLeast':
+      // CR 706.1, 706.2 (Mr. House): a die rolled whose natural result is at least the number; the result is what "that much" reads.
+      return event.kind === 'dieRolled' && event.result >= trigger.min
+        ? [{ subject: null, seat: event.seat, player: event.seat, damage: event.result }]
+        : [];
     case 'rollsDice':
       // CR 706.1, 603.2 (Vrondiss): one occurrence for a roll of one or more dice, whatever the number of dice (`diceRolled`; ignored dice, CR 706.6, are not in it).
       return event.kind === 'diceRolled'
@@ -1388,6 +1393,7 @@ function matches(
     case 'scries':
     case 'surveils':
     case 'rollsHighest':
+    case 'rollsAtLeast':
     case 'rollsDice':
     case 'winsCoinFlip':
     case 'winsClash':

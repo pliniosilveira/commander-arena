@@ -143,6 +143,8 @@ export interface SelectContext {
   readonly dieResult?: number;
   /** The results of the dice the resolution rolled together, for the amount `diceResultCount` (CR 706.1). Absent where none were rolled: the amount is 0. */
   readonly diceResults?: readonly number[];
+  /** The spell or ability on the stack that is resolving, for `manaSpentOnAbility`. Absent where nothing resolves. */
+  readonly thisObject?: ObjectId;
   /** The coin flips of the resolution so far, for the amounts `coinFlipsMade`, `coinFlipsWon` and `coinFlipsHeads` (CR 705.2). Absent where none was flipped: the amounts are 0. */
   readonly coinTally?: CoinTally;
   /** The result of the two dice the resolution rolled that the controller did not choose, for the amount `otherDieResult` (CR 706.3, Reckless Endeavor). */

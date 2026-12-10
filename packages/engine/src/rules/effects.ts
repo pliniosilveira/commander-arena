@@ -1225,6 +1225,7 @@ function contextOf(state: GameState, res: ResolutionContext): SelectContext {
     // CR 107.3a: the X announced for the spell or ability that is resolving.
     // CR 107.3a, 601.2b: an ability that has no X of its own ("When you cast this spell, you gain half X life") reads the X of the spell it belongs to, as it is on the stack or as it last was.
     x: abilityXOf(state, res),
+    thisObject: res.object,
     ...(res.lastMoved === undefined ? {} : { moved: res.lastMoved }),
     ...(res.exiledThisResolution === undefined ? {} : { exiled: res.exiledThisResolution }),
     ...(res.triggerSubject === undefined ? {} : { triggerSubject: res.triggerSubject }),

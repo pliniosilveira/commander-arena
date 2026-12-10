@@ -9,24 +9,33 @@ import { type Clauses, single } from './operands';
 
 const ID = 'effect.roll-dice-treasure-per-even-win';
 
-const WORDS: Readonly<Record<string, number>> = {
-  two: 2,
-  three: 3,
+/** The sizes of the dice a text names ("six-sided"). */
+const SIDES: Readonly<Record<string, number>> = {
   four: 4,
   six: 6,
   eight: 8,
   ten: 10,
   twelve: 12,
   twenty: 20,
-  five: 5,
-  seven: 7,
-  nine: 9,
-  one: 1,
 };
 
-/** The number of a number word ("six-sided": 6, "seven times": 7). */
-const wordValue = (word: string | undefined): number | undefined =>
-  word === undefined ? undefined : WORDS[word.toLowerCase()];
+/** The number words of a count of times ("seven times"). */
+const TIMES: Readonly<Record<string, number>> = {
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+  eleven: 11,
+  twelve: 12,
+};
+
+const lookup = (table: Readonly<Record<string, number>>, word: string | undefined) =>
+  word === undefined ? undefined : table[word.toLowerCase()];
 
 /**
  * `effect.roll-dice-treasure-per-even-win`: "Roll X six-sided dice, where X is the number of Bobbleheads you control. Create a tapped Treasure token for each even result. If you rolled 6
@@ -70,11 +79,10 @@ export const EFFECT_ROLL_DICE_TREASURE_PER_EVEN_WIN = defineRule<Clauses>({
         ),
       ),
       ([head, , tail]) =>
-        wordValue(head[1]) !== undefined &&
-        wordValue(head[1]) !== 1 &&
-        wordValue(tail[2]) !== undefined &&
+        lookup(SIDES, head[1]) !== undefined &&
+        lookup(TIMES, tail[2]) !== undefined &&
         Number(tail[1]) >= 1 &&
-        Number(tail[1]) <= (wordValue(head[1]) ?? 0),
+        Number(tail[1]) <= (lookup(SIDES, head[1]) ?? 0),
     ),
     ([head, amount, tail]) => {
       const num = (value: number): IrAmount => ({ kind: 'number', value, span: amount.span });
@@ -82,9 +90,9 @@ export const EFFECT_ROLL_DICE_TREASURE_PER_EVEN_WIN = defineRule<Clauses>({
         verb: 'rollDiceTreasureWin',
         args: {
           dice: amount,
-          sides: num(wordValue(head[1]) ?? 0),
+          sides: num(lookup(SIDES, head[1]) ?? 0),
           face: num(Number(tail[1])),
-          times: num(wordValue(tail[2]) ?? 0),
+          times: num(lookup(TIMES, tail[2]) ?? 0),
         },
       };
     },
