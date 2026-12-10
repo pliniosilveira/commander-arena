@@ -73,6 +73,41 @@ describe('The Thing: four +1/+1 counters at the beginning of combat if you cast 
   });
 });
 
+describe('Flame On!: counters for the noncreature, nonland cards of your graveyard', () => {
+  const flame = real('Flame On!');
+  const build = (graveyard: readonly string[]) => {
+    let b = scenario()
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(flame.name);
+    for (const name of graveyard) b = b.graveyard(name);
+    return b
+      .battlefield(BEARS, { label: 'bear' })
+      .battlefield('Mountain', { count: 5 })
+      .seat(1)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0 })
+      .define(flame)
+      .build();
+  };
+
+  test('counts cards that are neither creature nor land (CR 205.2a, 608.2c)', () => {
+    const g = build([BOLT, BOLT, BEARS, 'Mountain']);
+    g.act(0).cast(flame.name, { targets: [{ name: BEARS, zone: 'battlefield' }], pay: true });
+    g.passAll();
+    g.expect.counters('bear', { '+1/+1': 2 });
+    g.expect.derived('bear', { keywords: ['flying'] });
+    g.expect.invariants();
+  });
+
+  test('an empty graveyard puts no counters on it', () => {
+    const g = build([BEARS, 'Mountain']);
+    g.act(0).cast(flame.name, { targets: [{ name: BEARS, zone: 'battlefield' }], pay: true });
+    g.passAll();
+    g.expect.counters('bear', {});
+  });
+});
+
 describe('the wording is read only as the Oracle text has it', () => {
   test.each([
     "At the beginning of combat on your turn, if you've cast a noncreature spells this turn, draw a card.",

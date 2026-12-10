@@ -17,6 +17,8 @@
  * A counter, a chosen type and "for each opponent" are not objects of that kind and are not read. "With flying" and
  * "nontoken" are parts of the engine's filter since D-133 (stage P29); a static ability refuses them in a count.
  */
+
+import type { CardType } from '@commander-arena/engine';
 import {
   choice,
   fail,
@@ -559,9 +561,14 @@ function cards(plural: boolean, are = false): Parser<IrFilter> {
       colors,
       supertypes,
       // Wreck Hunter (CR 205.2a): "for each nonland card in that player's graveyard": a card that is not a land card.
-      optional(
-        map(literal('nonland '), () => true as const),
-        false as const,
+      // Flame On! (CR 205.2a): "noncreature, nonland cards in your graveyard": cards that are none of the card types named, in a list of "non" words.
+      many(
+        map(
+          pattern(
+            /non(artifact|creature|enchantment|instant|land|planeswalker|sorcery|battle)(?:, | )/iu,
+          ),
+          (m) => (m[1] ?? '').toLowerCase() as CardType,
+        ),
       ),
       words,
       pattern(new RegExp(`card${plural ? 's' : ''}${BOUNDARY}`, 'iu')),
@@ -584,8 +591,9 @@ function cards(plural: boolean, are = false): Parser<IrFilter> {
       ),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [colorWords, supertypeWords, nonland, { subtypes, types }, , place, , putThere] = r.value;
-    if (nonland && types.length > 0) return fail(ctx, pos);
+    const [colorWords, supertypeWords, nonTypes, { subtypes, types }, , place, , putThere] =
+      r.value;
+    if (nonTypes.length > 0 && types.length > 0) return fail(ctx, pos);
     if (putThere && place.zone !== 'graveyard') return fail(ctx, pos);
     const raw = ctx.text.slice(pos, r.pos);
     const simpleController =
@@ -597,7 +605,7 @@ function cards(plural: boolean, are = false): Parser<IrFilter> {
       {
         ...NO_PARTS,
         types,
-        notTypes: nonland ? ['land'] : [],
+        notTypes: nonTypes,
         colors: colorWords,
         supertypes: supertypeWords,
         controller: simpleController,
