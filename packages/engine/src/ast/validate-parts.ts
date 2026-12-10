@@ -10625,6 +10625,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.required !== undefined && (e.required !== true || e.upTo === undefined)) {
         issue(out, `${path}.required`, 'required must be true, and needs upTo');
       }
+      if (
+        e.exactly !== undefined &&
+        (e.exactly !== true || e.upTo === undefined || e.counter === undefined)
+      ) {
+        issue(out, `${path}.exactly`, 'exactly must be true, and needs upTo and counter');
+      }
       break;
     case 'moveAllCounters':
       // CR 122.1: both permanents are targets of the ability (or the triggering permanent), as for a copy that names its original.

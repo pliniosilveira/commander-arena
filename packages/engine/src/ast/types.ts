@@ -6019,6 +6019,12 @@ export type Effect =
        * choice to stop (the question lists no "Done"). An offer in the text ("you may") is the `optional` of the ability or a `may` around this, not the last option of the question.
        */
       readonly required?: true;
+      /**
+       * "You may remove three quest counters from among permanents you control" (Overseer of Vault 76, CR 122.1, 608.2d): exactly `upTo` counters of the kind `counter` are removed, the
+       * controller choosing each, or none at all when the permanents have fewer than that between them (the ruling: the choice is to remove exactly that many, so a smaller number is not
+       * removed and the effect did nothing). Needs `upTo` and `counter`; the question lists no "Done", as for `required`.
+       */
+      readonly exactly?: true;
     }
   /**
    * "Each player may discard their hand and draw seven cards" and "target opponent may have you draw three cards. If the player doesn't, ..." (D-210, CR 608.2d,

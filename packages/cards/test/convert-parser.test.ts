@@ -1538,6 +1538,7 @@ describe('unmatched abilities', () => {
       'effect.move-counters-onto-others',
       'effect.move-counters-from-others-onto-self',
       'effect.remove-chosen-counters',
+      'effect.remove-exact-counters-from-among',
       'effect.move-counter',
       'effect.search-pair',
       'effect.attach-to-that-player',

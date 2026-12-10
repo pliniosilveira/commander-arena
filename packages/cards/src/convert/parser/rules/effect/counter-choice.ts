@@ -3,8 +3,9 @@
  * counters from target permanent" (Glissa Sunslayer) and "Move a counter from target permanent you control onto a second target permanent" (Nesting Grounds). The engine runs the removals as
  * `removeChosenCounters` and the move as `moveCounter` (`rules/counter-pick.ts`): the kind of counter and the permanent it comes off are asked as the effect resolves.
  */
-import { choice, literal, map, pattern, satisfy, sequence } from '../../combinators';
-import type { IrAmount, IrNoun } from '../../ir/types';
+import { choice, fail, literal, map, pattern, satisfy, sequence } from '../../combinators';
+import type { IrAmount, IrCounterSpec, IrNoun } from '../../ir/types';
+import { counted } from '../amount/count';
 import { defineRule, family, spanned } from '../registry';
 import { type Clauses, makeClause } from './operands';
 
@@ -208,4 +209,85 @@ export const EFFECT_MOVE_COUNTER = defineRule<Clauses>({
   },
 });
 
-export const COUNTER_CHOICE_RULES = [EFFECT_REMOVE_CHOSEN_COUNTERS, EFFECT_MOVE_COUNTER];
+const EXACT_ID = 'effect.remove-exact-counters-from-among';
+
+/**
+ * `effect.remove-exact-counters-from-among`: "remove three quest counters from among permanents you control" (Overseer of Vault 76; CR 122.1, 608.2d: the controller takes that many counters
+ * of the kind, one at a time, from any of the permanents the group names; the ruling: it is a choice to remove exactly that many, so with fewer between the permanents nothing is removed).
+ * The engine's `removeChosenCounters` with `exactly`. Not read: "up to", "any number", no kind of counter, "a counter", one permanent, a target, a trailing clause.
+ */
+export const EFFECT_REMOVE_EXACT_COUNTERS_FROM_AMONG = defineRule<Clauses>({
+  id: EXACT_ID,
+  family: 'effect',
+  leading: ['remove'],
+  cites: [
+    'CR 122.1 (Counters)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+  ],
+  examples: [
+    'remove three quest counters from among permanents you control',
+    'remove two charge counters from among creatures you control',
+    'remove three +1/+1 counters from among creatures you control',
+  ],
+  rejects: [
+    'remove up to three quest counters from among permanents you control',
+    'remove any number of quest counters from among permanents you control',
+    'remove three counters from among permanents you control',
+    'remove a quest counter from among permanents you control',
+    'remove three quest counters from ~',
+    'remove three quest counters from target permanent',
+    'remove three quest counters from among permanents you control and draw a card',
+    'remove three quest counters from among target permanents',
+    'remove three quest counter from among permanents you control',
+  ],
+  parse: (ctx, pos) => {
+    const head = sequence(
+      literal('remove '),
+      spanned(family<IrAmount>('amount', { only: ['amount.number'] })),
+      pattern(/ ([+-]\d+\/[+-]\d+|[a-z]+) counters from among /iu),
+    )(ctx, pos);
+    if (!head.ok) return head;
+    const [, count, lead] = head.value;
+    const name = (lead[1] ?? '').toLowerCase();
+    if (count.value.kind !== 'number' || count.value.value < 2 || name === '') {
+      return fail(ctx, pos);
+    }
+    const group = counted(EXACT_ID, true)(ctx, head.pos);
+    if (!group.ok) return group;
+    const end = pattern(/(?=\.|$)/u)(ctx, group.pos);
+    if (!end.ok) return end;
+    // The permanents of one kind the controller has, on the battlefield: not a card in another zone, not a target.
+    if (
+      group.value.det === 'target' ||
+      group.value.filter.card === true ||
+      (group.value.filter.zone ?? 'battlefield') !== 'battlefield'
+    ) {
+      return fail(ctx, pos);
+    }
+    const counter: IrCounterSpec = {
+      kind: 'counterSpec',
+      name,
+      span: count.span,
+      rule: EXACT_ID,
+    };
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          EXACT_ID,
+          'removeExactCounters',
+          { objects: group.value, upTo: count.value, counter },
+          { start: pos, end: group.pos },
+        ),
+      ],
+      pos: group.pos,
+    };
+  },
+});
+
+export const COUNTER_CHOICE_RULES = [
+  EFFECT_REMOVE_CHOSEN_COUNTERS,
+  EFFECT_REMOVE_EXACT_COUNTERS_FROM_AMONG,
+  EFFECT_MOVE_COUNTER,
+];
