@@ -217,6 +217,38 @@ const DETHRONE_ABILITY: Ability = {
 };
 
 /**
+ * CR 702.149a (Training): "Whenever this creature and at least one other creature with power greater than this creature's power attack, put a +1/+1 counter on this creature." The
+ * creatures that attack are part of the event, so the condition is read as they are declared (as `triggerCondition`) and not again as the ability resolves; this creature's own power
+ * and the others' are read at that moment (`powerGreaterThanSource`).
+ */
+const TRAINING_ABILITY: Ability = {
+  kind: 'triggered',
+  trigger: { kind: 'attacks', what: { kind: 'this' } },
+  triggerCondition: {
+    kind: 'controlsAtLeast',
+    filter: { types: ['creature'], attacking: true, other: true, powerGreaterThanSource: true },
+    count: 1,
+  },
+  effect: { kind: 'addCounters', objects: { kind: 'this' }, counter: '+1/+1', count: 1 },
+};
+
+/**
+ * CR 702.154a (Enlist), the triggered half: "When you do, this creature gets +X/+0 until end of turn, where X is the tapped creature's power." The static half, the optional cost of
+ * attacking, is asked as the attackers are declared (`rules/enlist.ts`); this ability is linked to it (CR 702.154b) and triggers on its `enlisted` event.
+ */
+const ENLIST_ABILITY: Ability = {
+  kind: 'triggered',
+  trigger: { kind: 'enlists' },
+  effect: {
+    kind: 'modifyPt',
+    objects: { kind: 'this' },
+    power: { kind: 'enlistedPower' },
+    toughness: 0,
+    duration: 'untilEndOfTurn',
+  },
+};
+
+/**
  * CR 702.121a (Melee): "Whenever this creature attacks, it gets +1/+1 until end of turn for each opponent you attacked this combat." The attack that triggers it is recorded
  * before the ability is put on the stack, and the number is counted as the ability resolves.
  */
@@ -758,6 +790,23 @@ const REPLICATE_ABILITY: Ability = {
 };
 
 /**
+ * CR 702.153a: "Casualty N" means, besides the optional additional cost, "When you do, copy this spell and you may choose new targets for the copy." The sacrifice is paid as the
+ * spell is cast (`rules/cast-additional.ts`), so the reflexive trigger is the spell's own "When you cast this spell" ability with the intervening "if" a casualty cost was paid
+ * (CR 603.4, 603.12). One ability whatever the number of instances (CR 702.153b: each instance paid copies the spell once, which the count of creatures sacrificed gives).
+ */
+const CASUALTY_ABILITY: Ability = {
+  kind: 'triggered',
+  trigger: { kind: 'castSpell', filter: { stackKind: 'spell' }, by: 'you', self: true },
+  interveningIf: { kind: 'casualtyPaid' },
+  effect: {
+    kind: 'copySpell',
+    spell: { kind: 'triggerSubject' },
+    newTargets: 'may',
+    count: { kind: 'casualtyPaid' },
+  },
+};
+
+/**
  * CR 702.41a: "Affinity for [text]" means "This spell costs {1} less to cast for each [text] you control":
  * a static ability that functions on the stack (CR 113.6d), a cost reduction of the spell itself (D-095,
  * D-101). What is counted is the caster's (`controller: 'you'`), on the battlefield, as the cost is
@@ -1225,6 +1274,8 @@ export function expansionOf(ability: Ability): Ability[] {
       return [{ ...STORM_ABILITY, effect: { kind: 'storm', gravestorm: true } }];
     case 'replicate':
       return [REPLICATE_ABILITY];
+    case 'casualty':
+      return [CASUALTY_ABILITY];
     case 'squad':
       return [SQUAD_ABILITY];
     case 'unearth':
@@ -1268,6 +1319,10 @@ export function expansionOf(ability: Ability): Ability[] {
       return [DETHRONE_ABILITY];
     case 'melee':
       return [MELEE_ABILITY];
+    case 'training':
+      return [TRAINING_ABILITY];
+    case 'enlist':
+      return [ENLIST_ABILITY];
     case 'decayed':
       return [DECAYED_ABILITY];
     case 'myriad':

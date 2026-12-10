@@ -1056,6 +1056,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
       kicks,
       request.countersRemoved ?? 0,
       diceTotal,
+      request.entersChosen?.option ?? null,
     );
     // CR 614.1c, 122.6 (Yuna, Grand Summoner): "that creature enters with two additional +1/+1 counters on it", from the effect the spell used up as it was cast.
     if (old.zone === 'stack' && old.stack?.entersWithCounters !== undefined) {
@@ -1615,6 +1616,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
             token: old.token !== null,
             // CR 700.9, 603.10a: modified as it left (`state` is still the battlefield with its counters and attachments).
             modified: isModified(state, old),
+            subtypes: last?.characteristics.subtypes ?? derive(state, old).subtypes,
           },
         ],
       },
@@ -1688,7 +1690,14 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   if (old.zone === 'graveyard' && to !== 'graveyard' && old.card !== null) {
     next = {
       ...next,
-      turnLog: { ...next.turnLog, leftGraveyard: [...next.turnLog.leftGraveyard, old.owner] },
+      turnLog: {
+        ...next.turnLog,
+        leftGraveyard: [...next.turnLog.leftGraveyard, old.owner],
+        leftGraveyardCards: [
+          ...(next.turnLog.leftGraveyardCards ?? []),
+          { seat: old.owner, types: derive(state, old).types },
+        ],
+      },
     };
   }
   // CR 400.7: what the old object became, for "return it" of an ability whose source left (`thisCard`).

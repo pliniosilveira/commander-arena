@@ -72,4 +72,52 @@ export const CONDITION_OWN_AND_CONTROL_NAMED = defineRule<IrCondition>({
   },
 });
 
-export const MELD_CONDITION_RULES = [CONDITION_OWN_AND_CONTROL_NAMED];
+/**
+ * `condition.control-named`: "you control a creature named Silver Surfer, ~'s Herald" (Galactus; CR 201.2, 109.4): a permanent of the type, controlled by the controller, whose name is
+ * exactly this text (a "~" in it is the card's own short name, written back as the card names it). Not read: a count, "two or more", a plural ("creatures named"), a card, "you own", an
+ * empty name.
+ */
+export const CONDITION_CONTROL_NAMED = defineRule<IrCondition>({
+  id: 'condition.control-named',
+  family: 'condition',
+  leading: ['you'],
+  cites: ['CR 201.2 (Name)', 'CR 109.4 (Objects)', 'CR 603.4 (Handling Triggered Abilities)'],
+  examples: [
+    'you control a creature named Graf Rats',
+    "you control a creature named Silver Surfer, ~'s Herald",
+    'you control an artifact named The Mightstone and Weakstone',
+  ],
+  rejects: [
+    'you control a creature named',
+    'you control creatures named Graf Rats',
+    'you control two creatures named Graf Rats',
+    'you control a card named Graf Rats',
+    'you control a creature named Graf Rats.',
+    'you own a creature named Graf Rats',
+    'you both own and control ~ and a creature named Graf Rats',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        new RegExp(`you control an? (${NAMED_TYPES}) named ([^.]*[^.\\s])(?![\\p{L}\\p{N}])`, 'u'),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const { value: match, span } = r.value;
+    const type = match[1];
+    const name = match[2];
+    if (type === undefined || name === undefined || name.trim() === '') return fail(ctx, pos);
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'controlsNamed', name: name.trim(), type },
+        span,
+        rule: 'condition.control-named',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+export const MELD_CONDITION_RULES = [CONDITION_OWN_AND_CONTROL_NAMED, CONDITION_CONTROL_NAMED];

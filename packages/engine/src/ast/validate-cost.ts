@@ -273,6 +273,7 @@ const ALTERNATIVE_KINDS: readonly AlternativeCost['kind'][] = [
   'payLife',
   'payMana',
   'blitz',
+  'awaken',
 ];
 
 /**
@@ -315,16 +316,16 @@ export function checkAlternativeCosts(
     }
     // CR 702.176a (issue 81): an impending cost says how many time counters the permanent enters with; no other kind has the field.
     const counters = (alt as { readonly counters?: unknown }).counters;
-    if (alt.kind === 'impending') {
+    if (alt.kind === 'impending' || alt.kind === 'awaken') {
       if (!Number.isSafeInteger(counters) || (counters as number) < 1) {
         issue(
           out,
           `${p}.counters`,
-          'impending enters with a positive whole number of time counters',
+          `${alt.kind} names a positive whole number of counters (CR 702.176a, 702.113a)`,
         );
       }
     } else if (counters !== undefined) {
-      issue(out, `${p}.counters`, `only impending names counters (${alt.kind} has none)`);
+      issue(out, `${p}.counters`, `only impending and awaken name counters (${alt.kind} has none)`);
     }
     // CR 118.9, 118.4 (Snuff Out): a payLife cost says how much life, a positive whole number; no other kind has the field.
     const life = (alt as { readonly life?: unknown }).life;

@@ -15,6 +15,7 @@ import { getSeat, objectsInZone, opponentsOf, seatsInOrder } from '../state/ops'
 import type { ChosenTarget, GameState, ThisWayCounts } from '../state/types';
 import { commanderIdentity } from './commander-identity';
 import { controllerOf } from './control';
+import { counterKindsAmongOf } from './counter-kinds';
 import { countersOfKind } from './counters-of-kind';
 import { derive } from './derive';
 import { commandersCastCount, commandersManaValue } from './derive-count';
@@ -58,11 +59,13 @@ type StateAmount = Extract<
       | 'opponentCount'
       | 'opponentsPoisonCounters'
       | 'opponentsAttackedThisCombat'
+      | 'enlistedPower'
       | 'movedCount'
       | 'cardsStillExiled'
       | 'cardsDrawnThisTurn'
       | 'cardsDiscardedThisTurn'
       | 'creaturesAttackedThisTurn'
+      | 'creaturesDealtCombatDamageThisTurn'
       | 'opponentsAttackedThisTurn'
       | 'energyPaidOrLostThisTurn'
       | 'experienceCounters'
@@ -73,6 +76,7 @@ type StateAmount = Extract<
       | 'greatestManaValueCast'
       | 'cardsToGraveyardThisTurn'
       | 'sacrificedAsCost'
+      | 'casualtyPaid'
       | 'tappedAsCostPower'
       | 'countersRemovedAsCost'
       | 'exiledAsCost'
@@ -82,12 +86,18 @@ type StateAmount = Extract<
       | 'differentNamesAmong'
       | 'differentPowersAmong'
       | 'creatureTypesAmong'
+      | 'counterKindsAmong'
       | 'greatestSharedCreatureType'
       | 'colorsAmong';
   }
 >;
 
 const CREATURE_TYPE_SET: ReadonlySet<string> = new Set(CREATURE_TYPES);
+
+/** The subtypes a record of `TurnLog.died` holds (the records of `entered` and `left` hold none). */
+function subtypesOf(e: object): readonly string[] {
+  return 'subtypes' in e && Array.isArray(e.subtypes) ? e.subtypes : [];
+}
 
 /** History uses the event's controller and types, never the object's current zone or characteristics. */
 export function historyCount(
@@ -104,9 +114,12 @@ export function historyCount(
       : amount.leftBattlefield === true
         ? (state.turnLog.left ?? [])
         : state.turnLog.died.filter((e) => !onlyModified || e.modified);
+  // CR 205.3: "another Human died": the deaths record the subtypes the permanent had as it left.
+  const subtype = amount.kind === 'diedThisTurn' ? amount.subtype : undefined;
   return entries.filter(
     (e) =>
       (amount.controller === 'any' || e.controller === controller) &&
+      (subtype === undefined || subtypesOf(e).includes(subtype)) &&
       (amount.types === undefined || amount.types.every((t) => e.types.includes(t))) &&
       (amount.token === undefined || amount.token === e.token),
   ).length;
@@ -132,11 +145,13 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'opponentCount' ||
     amount.kind === 'opponentsPoisonCounters' ||
     amount.kind === 'opponentsAttackedThisCombat' ||
+    amount.kind === 'enlistedPower' ||
     amount.kind === 'movedCount' ||
     amount.kind === 'cardsStillExiled' ||
     amount.kind === 'cardsDrawnThisTurn' ||
     amount.kind === 'cardsDiscardedThisTurn' ||
     amount.kind === 'creaturesAttackedThisTurn' ||
+    amount.kind === 'creaturesDealtCombatDamageThisTurn' ||
     amount.kind === 'opponentsAttackedThisTurn' ||
     amount.kind === 'energyPaidOrLostThisTurn' ||
     amount.kind === 'experienceCounters' ||
@@ -147,6 +162,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'greatestManaValueCast' ||
     amount.kind === 'cardsToGraveyardThisTurn' ||
     amount.kind === 'sacrificedAsCost' ||
+    amount.kind === 'casualtyPaid' ||
     amount.kind === 'tappedAsCostPower' ||
     amount.kind === 'countersRemovedAsCost' ||
     amount.kind === 'exiledAsCost' ||
@@ -156,6 +172,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'differentNamesAmong' ||
     amount.kind === 'differentPowersAmong' ||
     amount.kind === 'creatureTypesAmong' ||
+    amount.kind === 'counterKindsAmong' ||
     amount.kind === 'greatestSharedCreatureType' ||
     amount.kind === 'colorsAmong'
   );
@@ -344,13 +361,25 @@ function greatestSharedCreatureTypeOf(
  * CR 105.2, 105.2c (Vivid): "the number of colors among permanents you control": the colors of the battlefield permanents the filter matches, each once, as the permanents
  * have them now (layers 1, 4 and 5, through `derive`); colorless is no color.
  */
-function colorsAmongOf(state: GameState, filter: ObjectFilter, ctx: SelectContext): number {
+function colorsAmongOf(
+  state: GameState,
+  filter: ObjectFilter,
+  ctx: SelectContext,
+  andSpellsCast = false,
+): number {
   const seen = new Set<string>();
   for (const id of objectsInZone(state, 'battlefield')) {
     if (id === ctx.excluded) continue;
     const obj = state.objects[id];
     if (obj === undefined || !matchesFilter(state, obj, filter, ctx)) continue;
     for (const color of derive(state, obj).colors) seen.add(color);
+  }
+  // CR 601.2i (First Family): the colors the controller's spells had as they were cast this turn (a copy is not cast, CR 707.10).
+  if (andSpellsCast) {
+    for (const s of state.turnLog.castSpells) {
+      if (s.seat !== ctx.controller) continue;
+      for (const color of s.colors ?? []) seen.add(color);
+    }
   }
   return seen.size;
 }
@@ -495,6 +524,19 @@ export function amountOf(
   }
   // CR 706.2 (Galadriel group 3): "where X is the result": the natural result of the die rolled earlier in this resolution (0 when none was: `validateCard` forbids that).
   if (amount.kind === 'dieResult') return ctx.dieResult ?? 0;
+  // CR 601.2h, 602.2b (Mr. House): the mana spent to activate the ability that is resolving.
+  if (amount.kind === 'manaSpentOnAbility') {
+    return manaSpentOf(
+      ctx.thisObject === undefined ? null : (state.objects[ctx.thisObject] ?? null),
+      amount.fromType,
+    );
+  }
+  // CR 706.1, 706.2 (Luck Bobblehead): "for each even result": the dice rolled together by this resolution whose result matches.
+  if (amount.kind === 'diceResultCount') {
+    const m = amount.match;
+    return (ctx.diceResults ?? []).filter((r) => ('even' in m ? r % 2 === 0 : r === m.equals))
+      .length;
+  }
   // CR 705.2 (Yusri, Squee's Revenge, Ral Zarek): the coins flipped by this resolution so far.
   if (amount.kind === 'coinFlipsMade') return ctx.coinTally?.made ?? 0;
   if (amount.kind === 'coinFlipsWon') return ctx.coinTally?.won ?? 0;
@@ -643,6 +685,8 @@ export function amountOf(
   }
   // D-151: written into a delayed trigger as it is created; a card that still has it is read as nothing.
   if (amount.kind === 'exiledStillThere') return 0;
+  // `eachKindCount` is written into the body of a `forEachCounterKind` as it runs (rules/counter-kinds.ts); one left is nothing.
+  if (amount.kind === 'eachKindCount') return 0;
   // D-131: what the game says now (toughness, counters, greatest or total of a stat, devotion, ...).
   if (isStateAmount(amount)) return stateAmountOf(state, amount, ctx, targets);
   // D-151: "the difference": the limit less the mana value of the card, nothing when there is no card.
@@ -741,10 +785,12 @@ export function stateAmountOf(
       return differentPowersAmongOf(state, amount.filter, ctx);
     case 'creatureTypesAmong':
       return creatureTypesAmongOf(state, amount.filter, ctx);
+    case 'counterKindsAmong':
+      return counterKindsAmongOf(state, amount.filter, ctx);
     case 'greatestSharedCreatureType':
       return greatestSharedCreatureTypeOf(state, amount.filter, ctx);
     case 'colorsAmong':
-      return colorsAmongOf(state, amount.filter, ctx);
+      return colorsAmongOf(state, amount.filter, ctx, amount.andSpellsCast === true);
     case 'devotion':
       return devotionOf(state, ctx.controller, amount.colors);
     case 'commanderColors':
@@ -799,6 +845,15 @@ export function stateAmountOf(
         (sum, seat) => sum + getSeat(state, seat).poison,
         0,
       );
+    case 'enlistedPower': {
+      // CR 702.154a: "where X is the tapped creature's power": the creature the source enlisted this combat, as it is now or as it last was (CR 113.7a).
+      const enlisted = (state.combat?.attackers ?? []).find(
+        (a) => a.object === ctx.source,
+      )?.enlisted;
+      if (enlisted === undefined) return 0;
+      const creature = objectOrLki(state, enlisted);
+      return creature === null ? 0 : (derive(state, creature).power ?? 0);
+    }
     case 'opponentsAttackedThisCombat': {
       // CR 702.121a (Melee), 508.6: the opponents of the controller that creatures of the controller were declared attacking, in the combat phase in progress, each once.
       const record = state.combatAttacks;
@@ -828,6 +883,13 @@ export function stateAmountOf(
     case 'creaturesAttackedThisTurn':
       // CR 508.1 (Rowdy Research): the different creatures any player declared as attackers this turn; the turn log keeps the ones that have since left the battlefield.
       return new Set(state.turnLog.attackedWith.map((a) => a.object)).size;
+    case 'creaturesDealtCombatDamageThisTurn':
+      // CR 510.2, 113.7a (Excess): the different creatures the controller controlled as they dealt combat damage to a player this turn, read from the turn log as they were.
+      return new Set(
+        state.turnLog.combatDamaged
+          .filter((d) => d.controller === ctx.controller && d.types.includes('creature'))
+          .map((d) => d.source),
+      ).size;
     case 'opponentsAttackedThisTurn': {
       // CR 508.1b, 508.6 (Korok, Liberated Rage): the different players other than the controller that creatures the controller declared as attackers attacked as players this turn.
       // An attack on a planeswalker or a battle never enters `attackedPlayers`; a player that left the game stays counted (Scryfall ruling of 2026-10-07).
@@ -907,6 +969,11 @@ export function stateAmountOf(
       // or, once it has left the stack, from its last-known information (CR 113.7a).
       const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
       return source?.stack?.sacrificedAsCost?.length ?? 0;
+    }
+    case 'casualtyPaid': {
+      // CR 702.153a, 702.153b (Casualty): the creatures sacrificed for the casualty of the spell that is the source, read from the spell or, once it has left the stack, from its last-known information (CR 113.7a).
+      const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
+      return source?.stack?.casualty ?? 0;
     }
     case 'exiledAsCost': {
       const source = ctx.source === null ? null : objectOrLki(state, ctx.source);

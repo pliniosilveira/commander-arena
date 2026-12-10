@@ -48,6 +48,7 @@ export const PLAYER_ONLY_KINDS: readonly string[] = [
   // CR 608.2d (Star Athlete): "deals 5 damage to that player" of the player who declined an offer.
   'declinedPlayer',
   'triggerDamagedPlayers',
+  'triggerAttackedPlayers',
   'triggerSourceControllers',
   'discardedThisWay',
   'damagedThisWay',
@@ -312,6 +313,10 @@ export function tokenDefinitionOf(
     abilities: [...values.abilities],
     ...(prepareOf === null ? {} : { prepareOf }),
     copy: true as const,
+    // CR 614.1c, 122.6 (Littjara Mirrorlake): "enters with an additional +1/+1 counter on it": an entry replacement, not a copiable value.
+    ...(token.entersWithCounters === undefined
+      ? {}
+      : { entryCounters: { [token.entersWithCounters.counter]: token.entersWithCounters.count } }),
     // CR 709.5b: the halves of a copied Room are part of the copiable values.
     ...(values.doors === undefined ? {} : { doors: values.doors }),
   };

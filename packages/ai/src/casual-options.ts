@@ -11,6 +11,7 @@
 import type { Action, ChooseOptionDecision, GameView, ObjectView } from '@commander-arena/engine';
 import { chooseCardType } from './casual-card-type';
 import { chooseCardNameOption, choosePlayerOption } from './casual-chosen-subject';
+import { chooseCounterKindOption } from './casual-counter-kind';
 import { chooseCounterPick } from './casual-counter-pick';
 import { chooseNamedOption } from './casual-dragons';
 import { chooseDungeon, chooseDungeonRoom } from './casual-dungeon';
@@ -157,6 +158,8 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
     }
     return { kind: 'chooseOption', option: best ?? d.options[0] ?? '' };
   }
+  // CR 122.1, 608.2d (Aven Courier, Contractual Safeguard): the kind of counter to put on the agent's own permanents (casual-counter-kind.ts).
+  if (d.purpose === 'resolvingCounterKind') return chooseCounterKindOption(d);
   // CR 903.3, 608.2d (Stinging Study): draw X and lose X, so the greatest mana value that leaves the agent with more than 5 life, else the least.
   if (d.purpose === 'resolvingValue') {
     const life = view.seats.find((s) => s.id === d.seat)?.life ?? 0;

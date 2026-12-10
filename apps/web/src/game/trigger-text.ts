@@ -460,7 +460,10 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
           ? ' you'
           : trigger.at === 'youOrPlaneswalkers'
             ? ' you or a planeswalker you control'
-            : '';
+            : // Gahiji, Honored One (CR 508.1b, 508.6): an opponent, or a planeswalker an opponent controls.
+              trigger.at === 'opponentOrPlaneswalkers'
+              ? ' one of your opponents or a planeswalker an opponent controls'
+              : '';
       // D-151 (CR 500.8): "attacks for the first time each turn", not again in an additional combat phase.
       const first = trigger.firstTimeEachTurn === true ? ' for the first time each turn' : '';
       // CR 508.5: "..., if you're the defending player".
@@ -559,6 +562,9 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
     case 'rollsDice':
       // CR 706.1, 603.2 (Vrondiss, Barbarian Class): once for each roll of one or more dice by the player.
       return `Whenever ${trigger.who === 'you' ? 'you roll' : `${BY_WORDS[trigger.who]} rolls`} one or more dice`;
+    case 'rollsAtLeast':
+      // CR 706.2 (Mr. House): once for each die the player rolls whose natural result is at least the number.
+      return `Whenever ${trigger.who === 'you' ? 'you roll' : `${BY_WORDS[trigger.who]} rolls`} a ${trigger.min} or higher`;
     case 'rollsHighest':
       // CR 706.1a, 706.2 (Galadriel group 3): once for each die the player rolls whose natural result is the most it can show.
       return `Whenever ${trigger.who === 'you' ? 'you roll' : `${BY_WORDS[trigger.who]} rolls`} a die's highest natural result`;
@@ -665,6 +671,9 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
     case 'roomFullyUnlocked':
       // CR 709.5i (Room): any Room whose second half the controller unlocks.
       return 'Whenever you fully unlock a Room';
+    case 'creatureExploits':
+      // CR 702.110b (Exploit): any creature of the controller.
+      return 'Whenever a creature you control exploits a creature';
     case 'exploits':
       // CR 702.110b (Exploit): the creature with the ability.
       return 'When this creature exploits a creature';
@@ -845,6 +854,9 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
     case 'exerted':
       // CR 701.43d, 607.2h: "You may exert ~ as it attacks. When you do, ...": the creature was exerted.
       return 'When you exert this creature as it attacks';
+    case 'enlists':
+      // CR 702.154a: the creature enlisted another creature as it attacked.
+      return 'When this creature enlists a creature';
     case 'expend':
       // CR 700.14: the mana you spent to cast spells this turn reaches this amount.
       return `Whenever you expend ${trigger.amount}`;
@@ -940,6 +952,12 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
         return trigger.what === undefined
           ? 'Whenever you attack a player'
           : `Whenever one or more ${things} you control attack a player`;
+      }
+      // Zurzoth, Chaos Rider (CR 508.1b, 508.6, 603.2c): "Whenever one or more Devils you control attack one or more players", once for the declaration.
+      if (trigger.attackedPlayers === true) {
+        return trigger.who === 'you' && trigger.atLeast === 1 && trigger.what !== undefined
+          ? `Whenever one or more ${things} you control attack one or more players`
+          : null;
       }
       // CR 508.1b (Lulu, Stern Guardian; Mirkwood Trapper): "Whenever an opponent attacks you", "Whenever a player attacks you".
       if (trigger.attackedYou === true) {

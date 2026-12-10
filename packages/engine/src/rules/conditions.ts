@@ -102,6 +102,8 @@ export interface ConditionContext {
   readonly performed?: number;
   /** The result of the latest die the resolution rolled, for `dieResult` (D-271). Absent where none was rolled, which fails that condition closed. */
   readonly dieResult?: number;
+  /** The results of the dice the resolution rolled together, for `diceResultCount` (CR 706.1). Absent where none were rolled: the condition fails closed. */
+  readonly diceResults?: readonly number[];
   /** The damage that caused the trigger of this resolution, for `dieResultAbove` ("the damage dealt", D-133). */
   readonly triggerDamage?: number;
   /** Whether the controller won the latest clash of the resolution, for `clashWon` (CR 701.30d). Absent where none happened, which fails that condition closed. */
@@ -211,6 +213,11 @@ export function evaluateCondition(
       // last-known information does once it has left (CR 113.7a), as the trigger resolves after the spell was countered.
       const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
       return source !== null && (source.stack?.replicated ?? 0) > 0;
+    }
+    case 'casualtyPaid': {
+      // CR 702.153a, 603.4 (Casualty): "if a casualty cost was paid for it": the spell carries the count on the stack, or its last-known information does once it has left (CR 113.7a).
+      const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
+      return (source?.stack?.casualty ?? 0) > 0;
     }
     case 'offspringPaid': {
       // CR 702.175a, 603.4: the spell carries the fact on the stack and the permanent it became keeps it (`GameObject.offspringPaid`); once either has left, its last-known
@@ -324,6 +331,9 @@ export function evaluateCondition(
     case 'didPrevious':
       // CR 603.12, 608.2c (D-135; Learn, CR 701.48a, reads the same way): "if you do": the nearest `may` effect before this was accepted and did something.
       return (ctx.performed ?? 0) > 0;
+    case 'movedAtLeast':
+      // CR 608.2c (Mysterious Stranger): "If two or more cards are exiled this way": the objects the earlier instruction moved.
+      return (ctx.moved ?? []).length >= condition.count;
     case 'movedTotalManaValue': {
       // CR 202.3, 608.2c (D-661): the mana values of the cards the earlier effects of this resolution moved, added up (a card gone from where it was counts 0).
       const total = (ctx.moved ?? []).reduce((sum, id) => {
@@ -593,6 +603,13 @@ export function evaluateCondition(
       );
       return isPrime(n);
     }
+    case 'amountGreaterThan': {
+      // CR 603.4, 608.2c (ED-E, Lonesome Eyebot): both amounts as they are now (the validator allows only amounts that need no target, X, trigger subject or earlier instruction).
+      const reads = { controller: ctx.controller, source: ctx.source };
+      return (
+        amountOf(state, condition.amount, reads, []) > amountOf(state, condition.than, reads, [])
+      );
+    }
     case 'classLevelIs':
       // CR 716.2a, 716.2d (D-235): the level of the permanent the ability belongs to; none is level 1.
       return (
@@ -669,6 +686,14 @@ export function evaluateCondition(
         (ctx.triggerAttackedAt ?? []).filter((seat) => seat === ctx.controller).length >=
         condition.count
       );
+    case 'attackedHasMoreLifeThanYou': {
+      // CR 603.2, 119.1 (Namor): the player the declaration attacked has a greater life total than the controller, read as the attack happens.
+      const attacked = ctx.triggerAttacked?.[0];
+      return (
+        attacked !== undefined &&
+        getSeat(state, attacked).life > getSeat(state, ctx.controller).life
+      );
+    }
     case 'attackedPlayerPoisoned':
       // CR 508.1b, 603.4 (Norn's Decree): a player poisoned has one or more poison counters; read from the declaration of the attack event this trigger came from.
       return (ctx.triggerAttacked ?? []).some((seat) => getSeat(state, seat).poison > 0);
@@ -680,6 +705,13 @@ export function evaluateCondition(
       return state.turn.step === condition.step;
     case 'cardLeftYourGraveyard':
       // CR 400.7 (D-206): the turn log, read now.
+      // Syrix (CR 400.7): "a creature card left your graveyard this turn" reads the card types the card had in the graveyard.
+      if (condition.types !== undefined) {
+        const types = condition.types;
+        return (state.turnLog.leftGraveyardCards ?? []).some(
+          (c) => c.seat === ctx.controller && c.types.some((t) => types.includes(t)),
+        );
+      }
       return state.turnLog.leftGraveyard.includes(ctx.controller);
     case 'descendedThisTurn':
       // A permanent card put into a graveyard of the controller from anywhere this turn (`TurnLog.graveyardEntries`: cards only, by owner, with their card types in the graveyard).
@@ -905,6 +937,9 @@ export function evaluateCondition(
         ([option, n]) => option === condition.option || mine > n,
       );
     }
+    case 'noObjectVotes':
+      // CR 701.38a (Vault 11: Voter's Dilemma): "if no creature got votes": the vote finished and its tally has no permanent in it (abstentions are in no tally).
+      return ctx.votes !== undefined && Object.keys(ctx.votes).length === 0;
     case 'voteTied': {
       // CR 701.38a: "if the vote is tied": more than one option has the most votes (the options that got fewer are not part of a tie).
       if (ctx.votes === undefined) return false;
@@ -939,6 +974,19 @@ export function evaluateCondition(
       if (cmp === 'atLeast') return ctx.dieResult >= value;
       if (cmp === 'atMost') return ctx.dieResult <= value;
       return ctx.dieResult === value;
+    }
+    case 'rolledAtLeast':
+      // CR 706.2 (Mr. House): the die whose roll triggered this ability showed the number or more (`triggerDamage` carries the result).
+      return ctx.triggerDamage !== undefined && ctx.triggerDamage >= condition.value;
+    case 'diceResultCount': {
+      // CR 706.2 (Luck Bobblehead): "If you rolled 6 exactly seven times": how many of the dice rolled together show the result, against the number.
+      if (ctx.diceResults === undefined) return false;
+      const m = condition.match;
+      const n = ctx.diceResults.filter((r) => ('even' in m ? r % 2 === 0 : r === m.equals)).length;
+      const { cmp, value } = condition.compare;
+      if (cmp === 'atLeast') return n >= value;
+      if (cmp === 'atMost') return n <= value;
+      return n === value;
     }
     case 'dieResultAbove': {
       // CR 706.2, 706.3b (Sword of Hours): "the result is greater than the damage dealt": the result of the die rolled earlier in this resolution against an amount, strictly.
@@ -1008,6 +1056,13 @@ export function evaluateCondition(
       return (
         playerStatOf(state, them, condition.stat) >
         playerStatOf(state, ctx.controller, condition.stat)
+      );
+    }
+    case 'subjectEnlisted': {
+      // CR 702.154a, 702.154c (Aradesh): the creature the event is about tapped a creature for its enlist ability as this combat's attackers were declared.
+      if (ctx.triggerSubject === undefined) return false;
+      return (state.combat?.attackers ?? []).some(
+        (a) => a.object === ctx.triggerSubject && a.enlisted !== undefined,
       );
     }
     case 'subjectHadToAttack': {

@@ -86,6 +86,46 @@ export const EFFECT_PROLIFERATE_TIMES = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.proliferate-then-again`: "proliferate, then proliferate again" (CR 701.34a: the action is done twice in a row, each with its own choice), the same as "proliferate two
+ * times".
+ */
+export const EFFECT_PROLIFERATE_THEN_AGAIN = defineRule<Clauses>({
+  id: 'effect.proliferate-then-again',
+  family: 'effect',
+  leading: ['proliferate'],
+  cites: ['CR 701.34 (Proliferate)', 'CR 701.34a (Proliferate)'],
+  examples: ['proliferate, then proliferate again', 'Proliferate, then proliferate again'],
+  rejects: [
+    'proliferate, then proliferate',
+    'proliferate then proliferate again',
+    'proliferate, then proliferate again and draw a card',
+    'proliferate, then proliferate twice',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(pattern(new RegExp(`proliferate, then proliferate again${BOUNDARY}`, 'iu')))(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    const span = r.value.span;
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.proliferate-then-again',
+          'proliferate',
+          {
+            times: { kind: 'number', value: 2, span },
+          },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 function flag(rule: string, span: Span): IrFlag {
   return { kind: 'flag', value: true, span, rule };
 }
@@ -389,6 +429,8 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
     'spend this mana only to cast a creature spell of the chosen type or activate an ability of a creature source of the chosen type',
     // D-329: the spells of two card types, joined by "and".
     'spend this mana only to cast instant and sorcery spells',
+    // Cormela, Glamour Thief: the same two types joined by "and/or".
+    'spend this mana only to cast instant and/or sorcery spells',
     // Séance Board: card types and creature types in one list.
     'spend this mana only to cast instant, sorcery, Demon, and Spirit spells',
     'spend this mana only to cast artifact, Angel, and Demon spells',
@@ -417,6 +459,8 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
     'spend this mana only to cast Vampire and/or Vampire spells',
     'spend this mana only to cast Vampire, Cleric, and/or Demon spell',
     'spend this mana only to cast instant and sorcery spell',
+    'spend this mana only to cast instant and/or sorcery spell',
+    'spend this mana only to cast instant and/or and sorcery spells',
     'spend this mana only to cast instant and sorcery',
     'spend this mana only to cast instant and spells',
     'spend this mana only to cast instant and sorcery and spells',
@@ -619,6 +663,7 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
 });
 
 export const ANGEL_EFFECT_RULES = [
+  EFFECT_PROLIFERATE_THEN_AGAIN,
   EFFECT_PROLIFERATE,
   EFFECT_PROLIFERATE_TIMES,
   EFFECT_EXILE_PER_OPPONENT,

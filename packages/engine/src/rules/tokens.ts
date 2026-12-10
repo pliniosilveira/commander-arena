@@ -144,7 +144,15 @@ export function makeTokens(
 ): { state: GameState; events: GameEvent[] } {
   let state = input;
   const events: GameEvent[] = [];
-  const { abilities, prepareOf, doors, back, copy, ...characteristics } = definition;
+  const {
+    abilities,
+    prepareOf,
+    doors,
+    back,
+    copy,
+    entryCounters: extraEntryCounters,
+    ...characteristics
+  } = definition;
   const backFace =
     back === undefined
       ? undefined
@@ -232,7 +240,7 @@ export function makeTokens(
       before,
       token,
       addCounterMaps(
-        addCounterMaps(intrinsic, entry?.counters ?? {}),
+        addCounterMaps(addCounterMaps(intrinsic, entry?.counters ?? {}), extraEntryCounters ?? {}),
         groupEntryCounters(before, token),
       ),
     );

@@ -24,6 +24,7 @@ export function readsTriggerSubject(ability: Ability): boolean {
   if (
     effects.includes('"subjectControlledByYou"') ||
     effects.includes('"subjectHadToAttack"') ||
+    effects.includes('"subjectEnlisted"') ||
     effects.includes('"subjectMatches"') ||
     effects.includes('"subjectStat"') ||
     // Selvala: "if its power is greater than each other creature's power" reads the creature that entered as the ability resolves.
@@ -56,6 +57,8 @@ export function readsTriggerSubject(ability: Ability): boolean {
     condition.includes('"subjectStat"') ||
     condition.includes('"subjectControlledByYou"') ||
     condition.includes('"subjectHadToAttack"') ||
+    // Aradesh, the Founder: the creature that attacked enlisted a creature this combat, read again as the ability resolves.
+    condition.includes('"subjectEnlisted"') ||
     // Endless Evil: the type the creature that died had, read again as the ability resolves.
     condition.includes('"subjectMatches"') ||
     // Guardian Project: the name of the creature that entered, read again as the ability resolves.
@@ -104,6 +107,8 @@ export function readsTriggerDamage(ability: Ability): boolean {
       JSON.stringify(ability.targets ?? []).includes('"manaValueTriggerAmount"') ||
       // Issue 81 (Shark Typhoon): the X of the cycling cost travels with the trigger as the number of its event.
       JSON.stringify([ability.effect, ability.modes ?? []]).includes('"triggerCycleX"') ||
+      // CR 706.2 (Mr. House): the die's result travels with the trigger for "if you rolled 6 or higher".
+      JSON.stringify([ability.effect, ability.modes ?? []]).includes('"rolledAtLeast"') ||
       JSON.stringify([ability.effect, ability.modes ?? []]).includes('"triggerAttackerCount"') ||
       // CR 603.2c (Malcolm): the opponents dealt damage travel with the trigger as the number of its event.
       JSON.stringify([ability.effect, ability.modes ?? []]).includes('"triggerDamagedPlayerCount"'))
@@ -151,6 +156,8 @@ export function readsTriggerAttacked(ability: Ability): boolean {
       JSON.stringify([ability.effect, ability.modes ?? [], ability.interveningIf ?? null]).includes(
         '"triggerAttackedPlayer"',
       ) ||
+      // CR 508.6, 603.2c (Zurzoth): "those players", the players the counted creatures attack.
+      JSON.stringify([ability.effect, ability.modes ?? []]).includes('"triggerAttackedPlayers"') ||
       // CR 508.6 (Echoing Assault): a target filter "attacking that player" reads the player the declaration attacked, as the targets are chosen and again as the ability resolves.
       JSON.stringify([ability.effect, ability.modes ?? [], ability.targets ?? []]).includes(
         '"triggerAttacked"',

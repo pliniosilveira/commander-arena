@@ -161,6 +161,45 @@ function lowerEquipCosts(
   };
 }
 
+/**
+ * "Squad—{1}, Discard a card." and "Squad—Exile four cards from your graveyard." (CR 702.157a, 118.8): a squad cost that is a mana cost, a discard of cards of the hand and an exile of cards
+ * from the graveyard, each once at most, paid again for each time the caster chose to pay it (the engine's `rules/cast-cost.ts`).
+ */
+function lowerSquadCosts(
+  ability: IrKeyword,
+  written: readonly IrCost[],
+): LowerResult<readonly Ability[]> {
+  const kinds = written.map((c) => c.kind);
+  if (
+    kinds.some((k) => k !== 'mana' && k !== 'discard' && k !== 'exile') ||
+    new Set(kinds).size !== kinds.length ||
+    ability.params.length > 0
+  ) {
+    return failure(ability);
+  }
+  const costs: Cost[] = [];
+  for (const item of written) {
+    const lowered = lowerCost(item, { additional: true });
+    if (!lowered.ok) return lowered;
+    // The engine discards any cards of the hand for a squad cost: a kind of card is not run.
+    if (lowered.value.kind === 'discard' && lowered.value.filter !== undefined) {
+      return failure(ability);
+    }
+    costs.push(lowered.value);
+  }
+  const blocked = gate(ability, [
+    'ability:keyword',
+    'keyword:squad',
+    ...costs.map((c) => `cost:${c.kind}` as FeatureRef),
+  ]);
+  if (blocked !== null) return blocked;
+  return {
+    ok: true,
+    value: [{ kind: 'keyword', keyword: { kind: 'squad', cost: costs } }],
+    rule: KEYWORD_RULE.squad,
+  };
+}
+
 /** The flashback cost that sacrifices permanents or exiles X cards of the graveyard: each of mana, life, one sacrifice, one tap and one exile at most once, as the engine's `checkFlashbackCost` takes them. */
 function lowerFlashbackSacrifice(
   ability: IrKeyword,
@@ -322,6 +361,13 @@ function lowerCostedKeyword(
     ability.params.length === 0
   ) {
     return lowerEquipCosts(ability, [only, ...more], 'flashback');
+  }
+  if (name === 'squad' && only !== undefined && more.length > 0) {
+    return lowerSquadCosts(ability, [only, ...more]);
+  }
+  // "Squad—Exile four cards from your graveyard.": one cost that is no mana.
+  if (name === 'squad' && only !== undefined && only.kind !== 'mana') {
+    return lowerSquadCosts(ability, [only]);
   }
   if (only === undefined || more.length > 0 || ability.params.length > 0) return failure(ability);
   // A cost the engine does not pay for this keyword is refused at the keyword, whatever else it is.
@@ -624,6 +670,7 @@ function lowerNumbered(
     | 'hideaway'
     | 'vanishing'
     | 'devour'
+    | 'casualty'
     | 'backup',
 ): LowerResult<readonly Ability[]> {
   const [count, ...more] = ability.params;
@@ -885,6 +932,7 @@ export function lowerKeyword(
     ability.name === 'hideaway' ||
     ability.name === 'vanishing' ||
     ability.name === 'devour' ||
+    ability.name === 'casualty' ||
     ability.name === 'backup'
   ) {
     return lowerNumbered(ability, ability.name);
@@ -1195,6 +1243,14 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'rollDiceExtraIgnoreLowest' });
   }
+  if (event.verb === 'copySpellExtra') {
+    // CR 614.1a, 707.10 (Twinning Staff): every copying of a spell by the controller is one copy more, with new targets for it.
+    if (event.condition !== undefined || Object.keys(event.args).length > 0)
+      return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:copySpellExtra']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'copySpellExtra' });
+  }
   if (event.verb === 'skipDraw') {
     // CR 614.11, 121.6 (issue 25, D-332): every draw of the controller is skipped, or only while the plain condition holds.
     const blocked = gate(ability, ['ability:replacement', 'replacement:skipDraw']);
@@ -1306,6 +1362,52 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       ...(spec.behold ? { fromBattlefield: true as const } : {}),
       ...(orIf === undefined ? {} : { orIf }),
     });
+  }
+  // Issue 171 (Denry Klin, CR 614.12a, 122.6): "~ enters with your choice of a +1/+1, first strike, or vigilance counter on it.": the question of the kinds, and the counter of the kind chosen.
+  if (event.verb === 'entersWithCounterChoice') {
+    const what = event.args.what;
+    if (what?.kind !== 'choiceKind' || what.what !== 'option' || what.options === undefined) {
+      return failure(ability);
+    }
+    if (what.options.length < 2 || event.condition !== undefined) return failure(ability);
+    const blocked = gate(ability, [
+      'ability:replacement',
+      'replacement:asEntersChoose',
+      'replacement:entersWithCounters',
+    ]);
+    if (blocked !== null) return blocked;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'replacement',
+          replacement: { kind: 'asEntersChoose', what: 'option', options: [...what.options] },
+        },
+        {
+          kind: 'replacement',
+          replacement: { kind: 'entersWithCounters', counter: '', count: 1, ofChosenOption: true },
+        },
+      ],
+      rule: ability.rule,
+    };
+  }
+  // Issue 171 (Agent's Toolkit, CR 614.1c, 122.6): "~ enters with a +1/+1 counter, a flying counter, ... on it.": one counter of each kind listed.
+  if (event.verb === 'entersWithCounterList') {
+    const what = event.args.what;
+    if (what?.kind !== 'choiceKind' || what.what !== 'option' || what.options === undefined) {
+      return failure(ability);
+    }
+    if (what.options.length < 3 || event.condition !== undefined) return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:entersWithCounters']);
+    if (blocked !== null) return blocked;
+    return {
+      ok: true,
+      value: what.options.map((counter) => ({
+        kind: 'replacement' as const,
+        replacement: { kind: 'entersWithCounters' as const, counter, count: 1 },
+      })),
+      rule: ability.rule,
+    };
   }
   if (event.verb === 'entersChoose') {
     // D-100: "As ~ enters, choose a creature type / a color". On a permanent face only; the engine
@@ -2046,6 +2148,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:typecycling',
   'keyword:toxic',
   'keyword:annihilator',
+  'keyword:casualty',
   'keyword:firebending',
   'keyword:afflict',
   'keyword:dredge',

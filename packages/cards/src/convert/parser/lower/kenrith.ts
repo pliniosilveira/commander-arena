@@ -48,4 +48,44 @@ const PLAYER_SPELLS_COST_LESS: Lowering<IrClause, Effects> = {
   },
 };
 
-export const KENRITH_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [PLAYER_SPELLS_COST_LESS];
+/**
+ * "Instant and sorcery spells you cast this turn cost {1} less to cast." (Spellbinding Soprano; CR 601.2f, 118.7a, 611.2a, 514.2): the engine's `playerSpellsCostLess` for the controller of the
+ * ability, until end of turn.
+ */
+const SPELLS_COST_LESS_THIS_TURN: Lowering<IrClause, Effects> = {
+  head: 'spellsYouCastCostLessThisTurn',
+  id: 'lower.spells-you-cast-cost-less-this-turn',
+  needs: ['effect:playerSpellsCostLess'],
+  lower(clause) {
+    const types = arg(clause, 'spells');
+    const amount = arg(clause, 'amount');
+    if (
+      types?.kind !== 'typeList' ||
+      types.cardTypes === undefined ||
+      types.cardTypes.length === 0 ||
+      amount?.kind !== 'number'
+    ) {
+      return failure(clause);
+    }
+    const blocked = missingFeatures(['effect:playerSpellsCostLess']);
+    if (blocked.length > 0) return failure(clause, blocked);
+    const cardTypes = types.cardTypes as readonly CardType[];
+    const spells: ObjectFilter =
+      cardTypes.length === 1
+        ? { types: [...cardTypes] }
+        : { anyOf: cardTypes.map((t) => ({ types: [t] })) };
+    const effect: Effect = {
+      kind: 'playerSpellsCostLess',
+      player: { kind: 'you' },
+      spells,
+      amount: amount.value,
+      duration: 'endOfTurn',
+    };
+    return { ok: true, value: [effect], rule: clause.rule };
+  },
+};
+
+export const KENRITH_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  PLAYER_SPELLS_COST_LESS,
+  SPELLS_COST_LESS_THIS_TURN,
+];

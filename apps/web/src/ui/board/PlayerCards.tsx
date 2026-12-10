@@ -32,6 +32,10 @@ export const POISON_TITLE =
 export const EXPERIENCE_TITLE =
   'Experience counters. A player keeps them for the rest of the game, and some cards count them (CR 122.1).';
 
+/** Rad counters (CR 122.1i, 728.1): what they do at the beginning of their player's precombat main phase. */
+export const RAD_TITLE =
+  'Rad counters. At the beginning of their player’s precombat main phase, that player mills that many cards; for each nonland card milled, they lose 1 life and remove one rad counter (CR 728.1).';
+
 /** Energy counters (CR 107.14, 122.1): paid as {E}; a player keeps them for the rest of the game. */
 export const ENERGY_TITLE =
   'Energy counters. {E} is paid by removing one energy counter from yourself; you keep them for the rest of the game (CR 107.14).';
@@ -89,12 +93,14 @@ const COUNTER_CARDS = {
   poison: 'Poison Counter',
   energy: 'Energy Reserve',
   experience: 'Experience',
+  rad: 'Rad Counter',
 } as const;
 
 const COUNTER_TITLES = {
   poison: POISON_TITLE,
   energy: ENERGY_TITLE,
   experience: EXPERIENCE_TITLE,
+  rad: RAD_TITLE,
 } as const;
 
 function EmblemTile({ view, card }: { view: GameView; card: EmblemCard }) {

@@ -64,6 +64,7 @@ import {
   answerBlockPayment,
   answerCombatReplacement,
   answerDamage,
+  answerEnlist,
   answerExert,
 } from './rules/combat-flow';
 import { bringCompanion } from './rules/companion';
@@ -132,6 +133,7 @@ import {
   answerResolutionColor,
   answerResolutionCommanderChoice,
   answerResolutionCommanderValue,
+  answerResolutionCounterKind,
   answerResolutionCounterPick,
   answerResolutionCreatureType,
   answerResolutionDevour,
@@ -707,6 +709,11 @@ function answerChooseOption(
     if (!d.options.includes(option)) return fail('That is not one of the options');
     return finishResolutionAnswer(answerResolutionColor(state, option));
   }
+  if (d.purpose === 'resolvingCounterKind') {
+    // CR 122.1, 608.2d (Aven Courier): the kind of counter the controller chose for "Choose a kind of counter ...".
+    if (!d.options.includes(option)) return fail('That is not one of the options');
+    return finishResolutionAnswer(answerResolutionCounterKind(state, option));
+  }
   if (d.purpose === 'resolvingValue') {
     // CR 903.3, 608.2d (Stinging Study): the commander mana value the controller chose.
     if (!d.options.includes(option)) return fail('That is not one of the options');
@@ -1276,6 +1283,14 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
       return fail('Choose whether the commander goes to the command zone');
     }
     case 'choosePermanent': {
+      // CR 702.154a, 508.1g: "which creature does this attacker enlist?" can be taken back, which asks for the attackers again (CR 733).
+      if (d.purpose === 'enlist') {
+        if (action.kind === 'cancel') return answerEnlist(state, seat, d, 'cancel');
+        if (action.kind !== 'choosePermanents')
+          return fail('Choose a creature to enlist or cancel');
+        if (!validPermanentChoice(action.objects, d)) return fail('That is not a legal choice');
+        return answerEnlist(state, seat, d, action.objects);
+      }
       // A sacrifice that is a cost of an activation can be taken back (CR 733) with `cancel`.
       if (d.forCost && action.kind === 'cancel') return cancelCast(state);
       if (action.kind !== 'choosePermanents') return fail('Choose permanents');

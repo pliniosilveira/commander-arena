@@ -66,6 +66,7 @@ export type AngelStaticEffect = Extract<
       | 'opponentsCantWin'
       | 'opponentsSkipExtraTurns'
       | 'playersSkipExtraTurns'
+      | 'skipsDrawStep'
       | 'cantGainLife'
       | 'damageCantBePrevented'
       | 'damageAsThoughWither'
@@ -89,6 +90,7 @@ export function isAngelStatic(effect: IrStaticEffect): effect is AngelStaticEffe
     effect.kind === 'opponentsCantWin' ||
     effect.kind === 'opponentsSkipExtraTurns' ||
     effect.kind === 'playersSkipExtraTurns' ||
+    effect.kind === 'skipsDrawStep' ||
     effect.kind === 'cantGainLife' ||
     effect.kind === 'damageCantBePrevented' ||
     effect.kind === 'damageAsThoughWither' ||
@@ -285,6 +287,7 @@ export function lowerAngelStatic(
       case 'cantLoseGame':
       case 'opponentsSkipExtraTurns':
       case 'playersSkipExtraTurns':
+      case 'skipsDrawStep':
       case 'opponentsCantWin': {
         // The controller of the permanent is the player: "You" is the subject, and "your opponents" are said of them.
         if (subject.det !== 'you') return failure(ability);
@@ -502,6 +505,7 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'static:opponentsCantWin',
   'static:opponentsSkipExtraTurns',
   'static:playersSkipExtraTurns',
+  'static:skipsDrawStep',
   'static:cantGainLife',
   'static:damageCantBePrevented',
   'static:damageAsThoughWither',
@@ -525,6 +529,7 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'replacement:energyGainDouble',
   'replacement:energyGainBonus',
   'replacement:rollDiceExtraIgnoreLowest',
+  'replacement:copySpellExtra',
   'replacement:proliferateDouble',
   'replacement:coinFlipTwice',
   'replacement:manaDouble',

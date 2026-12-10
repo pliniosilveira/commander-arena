@@ -493,6 +493,8 @@ function effectOf(
               ? {}
               : { cost: [{ kind: 'mana' as const, symbols: [...effect.cost] }] }),
             ...(effect.using === undefined ? {} : { using: effect.using }),
+            ...(effect.discard === undefined ? {} : { discard: effect.discard }),
+            ...(effect.orExile === true ? { orExile: true as const } : {}),
           })
         : failure(at);
     case 'chosenType':
@@ -920,6 +922,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:opponentsSkipExtraTurns'];
     case 'playersSkipExtraTurns':
       return ['static:playersSkipExtraTurns'];
+    case 'skipsDrawStep':
+      return ['static:skipsDrawStep'];
     case 'cantGainLife':
       return ['static:cantGainLife'];
     case 'damageCantBePrevented':

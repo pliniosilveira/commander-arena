@@ -73,6 +73,8 @@ export const SELECTOR_NEEDS: Readonly<Partial<Record<IrNoun['det'], FeatureRef>>
   attackedPlayers: 'selector:attackedPlayers',
   // CR 603.2c: "each of those opponents" of a damage batch trigger to your opponents (Breeches).
   triggerDamagedPlayers: 'selector:triggerDamagedPlayers',
+  // CR 508.6, 603.2c: "those players" of an attack batch trigger with "one or more players" (Zurzoth).
+  triggerAttackedPlayers: 'selector:triggerAttackedPlayers',
   // CR 120.2a: "each opponent dealt combat damage this game by a creature named ~".
   combatDamagedByNamed: 'selector:combatDamagedByNamed',
   // CR 119.3: "each opponent who lost life this turn"; CR 120.2a: "each opponent who was dealt combat damage by ~ this turn".
@@ -137,6 +139,10 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:differentControllers',
   // Guff Rewrites History: "for each player, choose target ... that player controls" (`TargetSpec.everyController`).
   'selector:everyController',
+  // V.A.T.S.: "any number of target creatures with equal toughness" (`TargetSpec.equalToughness`).
+  'selector:equalToughness',
+  // Waste Management: "up to two target cards from a single graveyard" (`TargetSpec.singleGraveyard`).
+  'selector:singleGraveyard',
   // Ringsight: "a card that shares a color with a legendary creature you control" (`ObjectFilter.sharesColorWith`).
   'selector:sharesColorWith',
   // Breaking of the Fellowship: "another target creature that player controls" (`TargetSpec.sameControllerAs`).
@@ -158,6 +164,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:greatest',
   'selector:least',
   'selector:chooseDealtCombatDamageToYou',
+  'selector:chooseFractionOfOwn',
   'selector:giftRecipient',
   'selector:attacking',
   'selector:colorCount',
@@ -1059,6 +1066,12 @@ export function declareDividedTarget(
 function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
   const id = noun.ref;
   if (id === undefined) return failure(noun, []);
+  // Rekindling Phoenix (CR 201.2): "target card named ~ from your graveyard", the tilde the card's whole name (a text that may name a shorter one is refused).
+  if (noun.filter.namedSelf === true && noun.det === 'target') {
+    if (!ctx.namedWholeName || ctx.cardName === '') return failure(noun, []);
+    const { namedSelf: _named, ...rest } = noun.filter;
+    return declareTarget({ ...noun, filter: { ...rest, named: ctx.cardName } }, ctx);
+  }
   // CR 508.6 (Echoing Assault): "attacking that player" is the one player a trigger with an occurrence for each player attacked is about; anywhere else the words name no player.
   if (noun.filter.attackingOpponents === 'triggerAttacked' && ctx.eachAttackedPlayer === null) {
     return failure(noun, []);
@@ -1553,10 +1566,22 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
           return failure(noun, []);
         }
       }
+      if (noun.equalToughness === true) {
+        const blocked = missingFeatures(['selector:equalToughness']);
+        if (blocked.length > 0) return failure(noun, blocked);
+        // Only a slot of any number of objects says it.
+        if (!anyNumberTarget) return failure(noun, []);
+      }
       if (noun.perOpponentPoisonAtLeast !== undefined) {
         const blocked = missingFeatures(['selector:opponentsWithPoison']);
         if (blocked.length > 0) return failure(noun, blocked);
         if (noun.perOpponent !== true) return failure(noun, []);
+      }
+      if (noun.singleGraveyard === true) {
+        const blocked = missingFeatures(['selector:singleGraveyard']);
+        if (blocked.length > 0) return failure(noun, blocked);
+        // The engine's `singleGraveyard` is the plain slot of a count: not any number, not a number of each opponent.
+        if (anyNumberTarget || noun.perOpponent === true) return failure(noun, []);
       }
       if (noun.everyController === true) {
         const blocked = missingFeatures(['selector:everyController']);
@@ -1589,6 +1614,14 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         // The X is read by the spell: the face announces it (`SpellText.x`).
         ctx.usesX = true;
       }
+      // Power Pack (CR 115.1, 603.3d): "target ... card from your graveyard chosen at random": the engine picks the one target as the ability goes on the stack.
+      if (noun.randomTarget === true) {
+        const blocked = missingFeatures(['selector:targetRandom']);
+        if (blocked.length > 0) return failure(noun, blocked);
+        if (!ctx.triggeredBody || countX || anyNumberTarget || noun.perOpponent === true) {
+          return failure(noun, []);
+        }
+      }
       spec = countX
         ? {
             id,
@@ -1606,6 +1639,7 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
                 ? { differentControllers: true as const }
                 : {}),
               ...(noun.everyController === true ? { everyController: true as const } : {}),
+              ...(noun.equalToughness === true ? { equalToughness: true as const } : {}),
             }
           : noun.perOpponent === true
             ? {
@@ -1631,9 +1665,11 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
                       id,
                       what: { kind: 'object', filter: filter.value },
                       ...boundsOf(noun),
+                      ...(noun.randomTarget === true ? { random: true as const } : {}),
                       ...(noun.differentControllers === true
                         ? { differentControllers: true as const }
                         : {}),
+                      ...(noun.singleGraveyard === true ? { singleGraveyard: true as const } : {}),
                       ...(apart === undefined ? {} : { differentFrom: apart }),
                       ...(sameController === undefined ? {} : { sameControllerAs: sameController }),
                       ...(noun.chosenByTriggerPlayer === true
@@ -2275,6 +2311,12 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
       if (ctx.owner !== 'ability') return failure(noun, []);
       const blocked = gate(noun, need === undefined ? [] : [need]);
       return blocked ?? ok({ kind: 'attackedPlayers', of: { kind: 'this' } });
+    }
+    case 'triggerAttackedPlayers': {
+      // CR 508.6, 603.2c (Zurzoth): "those players", the players an "attack one or more players" trigger counted; only in the body of such a trigger.
+      if (!ctx.attackedPlayersTrigger) return failure(noun, []);
+      const blocked = gate(noun, need === undefined ? [] : [need]);
+      return blocked ?? ok({ kind: 'triggerAttackedPlayers' });
     }
     case 'triggerDamagedPlayers': {
       // CR 603.2c: the opponents a batch trigger damaged; `validateCard` refuses it in any other ability.

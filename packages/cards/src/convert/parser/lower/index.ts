@@ -40,6 +40,7 @@ import { ENTERS_EMBLEM_NEEDS } from './enters-emblem';
 import { EXILED_WITH_NEEDS } from './exiled-with';
 import type { FeatureRef } from './features';
 import { FINALE_NEEDS } from './finale';
+import { FRIEND_OR_FOE_NEEDS } from './friend-or-foe';
 import { GIDEON_NEEDS } from './gideon';
 import { GRAVEYARD_UNTARGETABLE_NEEDS } from './graveyard-untargetable';
 import { KORVOLD_NEEDS } from './korvold';
@@ -238,6 +239,7 @@ export const DECLARED_NEEDS: readonly FeatureRef[] = [
     ...SECRET_PLAYER_NEEDS,
     ...VOTE_PERMANENTS_NEEDS,
     ...PLAYER_CHOICES_NEEDS,
+    ...FRIEND_OR_FOE_NEEDS,
     ...CHOOSE_PER_OPPONENT_COPY_NEEDS,
     ...FINALE_NEEDS,
     ...GIDEON_NEEDS,

@@ -93,6 +93,7 @@ const EXECUTABLE_KEYWORDS = [
   'improvise', // scenario-xx-pay-options
   'delve', // scenario-xx-pay-options
   'cascade', // scenario-xx-cascade
+  'casualty', // convert-grammar-engine-maestros-g1
   'demonstrate', // scenario-xx-prismari-g3-demonstrate (D-665)
   'retrace', // scenario-xx-prismari-g3-retrace (D-667)
   'jumpStart', // scenario-xx-jump-start
@@ -128,6 +129,8 @@ const EXECUTABLE_KEYWORDS = [
   'levelUp', // scenario-xx-leveler
   'dethrone', // scenario-xx-extra-combat
   'melee', // convert-grammar-engine-limit-break-g4 (Tifa, Martial Artist)
+  'training', // convert-grammar-engine-fallout-keywords (Elder Arthur Maxson)
+  'enlist', // convert-grammar-engine-fallout-keywords (Aradesh, the Founder)
   'myriad', // scenario-xx-extra-combat
   'decayed', // scenario-xx-gisa-g5-decayed (D-478)
 ];
@@ -251,6 +254,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   improvise: { kind: 'improvise' },
   delve: { kind: 'delve' },
   cascade: { kind: 'cascade' },
+  casualty: { kind: 'casualty', count: 2 },
   demonstrate: { kind: 'demonstrate' },
   retrace: { kind: 'retrace' },
   jumpStart: { kind: 'jumpStart' },
@@ -283,6 +287,8 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   vanishing: { kind: 'vanishing', count: 3 },
   dethrone: { kind: 'dethrone' },
   melee: { kind: 'melee' },
+  training: { kind: 'training' },
+  enlist: { kind: 'enlist' },
   readAhead: { kind: 'readAhead' },
   rebound: { kind: 'rebound' },
   cipher: { kind: 'cipher' },
@@ -449,6 +455,8 @@ describe('supported feature gate', () => {
         'entersCausesTrigger',
         // Glorybringer: "When you do" after exerting.
         'exerted',
+        // CR 702.154a: the linked "when you do" of Enlist.
+        'enlists',
         // CR 700.14: "Whenever you expend N".
         'expend',
         'exiledFromLibraryOrGraveyard',
@@ -464,6 +472,7 @@ describe('supported feature gate', () => {
         'lastCounterRemoved',
         'leavesBatch',
         'countersRemoved',
+        'creatureExploits',
         'leavesBattlefield',
         'leftGraveyard',
         'lifeGained',
@@ -483,6 +492,7 @@ describe('supported feature gate', () => {
         // Watcher of Hours: "Whenever you remove a time counter from this card while it's exiled".
         'removesCounterWhileExiled',
         'ringTempted',
+        'rollsAtLeast',
         // Vrondiss, Barbarian Class: "Whenever you roll one or more dice".
         'rollsDice',
         // Galadriel group 3: "Whenever you roll a die's highest natural result".
@@ -557,6 +567,7 @@ describe('supported feature gate', () => {
       'castNth',
       // Issue 100: "whenever you cast your first instant or sorcery spell each turn".
       'castFirstOfKind',
+      'castNthOfKind',
       'castDuringOpponentTurn',
       'castDuringYourTurn',
       // Issue 102: "enters from a graveyard" and "leaves your graveyard during your turn".
@@ -597,6 +608,7 @@ describe('supported feature gate', () => {
       'attackBatchEnchantedPlayer',
       'attackBatchTotalPower',
       'attackBatchExactly',
+      'attackBatchAttackedPlayers',
       'dealtDamageNoncombat',
       'dealtDamageExcess',
       'dealtDamageFirstTime',

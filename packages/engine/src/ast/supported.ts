@@ -178,6 +178,8 @@ function walkEffect(
       ) {
         return;
       }
+      // Skyclave Shade (CR 113.6b): the card itself, in the graveyard its triggered ability works from; it is there when the ability resolves or the permission is not given.
+      if (effect.objects.kind === 'this') return;
       const zone = filter?.zone;
       if (zone !== 'graveyard') {
         out.push({
@@ -1172,8 +1174,12 @@ function walkAbility(
         // CR 702.175a: the offspring cost, an additional cost paid as the spell is cast; mana only, no X.
         activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana']);
       } else if (a.keyword.kind === 'squad') {
-        // CR 702.157a: the squad cost, an additional cost paid any number of times as the spell is cast; mana only, no X.
-        activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana']);
+        // CR 702.157a: the squad cost, an additional cost paid any number of times as the spell is cast; mana (no X), a discard or an exile from the graveyard.
+        activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, [
+          'mana',
+          'discard',
+          'exileFromGraveyard',
+        ]);
       } else if (a.keyword.kind === 'buyback') {
         // CR 702.27a: the buyback cost, an additional cost paid as the spell is cast; mana only, no X (Galadriel group 3).
         activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana']);
@@ -1419,6 +1425,26 @@ export function unsupportedFeatureIssues(def: CardDefinition): AstIssue[] {
         path: `${base}.abilities`,
         message: 'more than one offspring ability is not implemented by the engine yet',
       });
+    }
+    // The cards a squad cost discards or exiles are counted with the face's own additional costs of the same kind (`rules/cast-cost.ts`), so the two are not combined.
+    const squadAbility = face.abilities.find(
+      (a) => a.kind === 'keyword' && a.keyword.kind === 'squad',
+    );
+    if (squadAbility?.kind === 'keyword' && squadAbility.keyword.kind === 'squad') {
+      const squadKinds = new Set(squadAbility.keyword.cost.map((c) => c.kind));
+      if (
+        (face.additionalCosts ?? []).some(
+          (c) =>
+            (c.kind === 'discard' && squadKinds.has('discard')) ||
+            (c.kind === 'exileFromGraveyard' && squadKinds.has('exileFromGraveyard')),
+        )
+      ) {
+        out.push({
+          path: `${base}.abilities`,
+          message:
+            'a squad cost that discards or exiles from the graveyard together with an additional cost of the same kind is not implemented by the engine yet',
+        });
+      }
     }
     // CR 702.157a: the engine asks one squad count, so one instance is run.
     if (

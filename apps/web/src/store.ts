@@ -13,13 +13,14 @@ import type {
   StepId,
 } from '@commander-arena/engine';
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import type {
-  GameClient,
-  GameStarted,
-  HonestySummary,
-  LogEntry,
-  NewGameOptions,
-  Snapshot,
+import {
+  type GameClient,
+  type GameStarted,
+  HOST_SEAT,
+  type HonestySummary,
+  type LogEntry,
+  type NewGameOptions,
+  type Snapshot,
 } from './game/protocol';
 import type { RevealedCard } from './game/revealed-cards';
 import { setDeckSeatNames } from './game/seat-name';
@@ -33,7 +34,16 @@ import {
   shouldStop,
 } from './policy/should-stop';
 
-export type Screen = 'menu' | 'import' | 'claude' | 'loading' | 'playing' | 'table';
+/** `lobby`: the host's invite page of a multiplayer table; `join`: a guest's page from an invite link (SPEC 4.5, issue 753). */
+export type Screen =
+  | 'menu'
+  | 'import'
+  | 'claude'
+  | 'loading'
+  | 'playing'
+  | 'table'
+  | 'lobby'
+  | 'join';
 
 /**
  * The decks of a game with more than one opponent (the "more opponents" project), for the versus
@@ -181,6 +191,13 @@ export interface AppActions {
   fail(message: string): void;
   /** The host's notice that `seat` decides now (`GameClient.setDecidingListener`); ignored when no call is in flight. */
   noteDeciding(seat: SeatId): void;
+  /**
+   * A snapshot no action of this page asked for (`GameClient.setSnapshotListener`, issue 753): another human acted and the game
+   * moved on. Applied in order; then the autopilot runs if the game now waits on this page.
+   */
+  receive(snapshot: Snapshot): void;
+  /** Opens the host's invite page of a multiplayer table (issue 753). */
+  openLobby(): void;
 }
 
 export type AppStore = StoreApi<AppState & AppActions>;
@@ -219,6 +236,13 @@ export interface StoreOptions {
    * for a game the host cannot replay. An error in it never reaches the game.
    */
   readonly onGameEnd?: (record: GameRecord, result: GameResult, turns: number) => void;
+  /** The first screen: the menu, or a guest's join page when the page was opened from an invite link. */
+  readonly initialScreen?: Screen;
+  /**
+   * Where "Back to menu" leads instead of the menu, or null for the menu: at a multiplayer table (issue 753), the table's lobby
+   * (the host's, or a guest's page). Called as the player leaves, so it may end the table's game first.
+   */
+  readonly leaveGame?: () => Screen | null;
 }
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -234,6 +258,8 @@ export function createAppStore(options: StoreOptions): AppStore {
   let queued: { readonly action: Action; readonly done: () => void } | null = null;
   let generation = 0;
   let callSeq = 0;
+  /** Snapshots pushed while a game was starting (`receive`), applied right after its first one. */
+  const early: Snapshot[] = [];
 
   const store: AppStore = createStore<AppState & AppActions>((set, get) => {
     /** Sets the in-flight flag the closure and the state both keep (the page shows the state's). */
@@ -336,6 +362,11 @@ export function createAppStore(options: StoreOptions): AppStore {
         const view: GameView = snapshot.view;
         const pending = view.pending;
         if (view.result !== null || pending === null) return;
+        // At a table of several humans the game may wait on another player (issue 753): nothing to send for them.
+        if (pending.seat !== view.viewer) {
+          set({ passing: false });
+          return;
+        }
         let action: Action | null = null;
         // A running "Pass turn" decides first; once it says `end`, the normal policy takes over.
         const yielding = get().yieldTurn;
@@ -445,7 +476,7 @@ export function createAppStore(options: StoreOptions): AppStore {
     }
 
     return {
-      screen: 'menu',
+      screen: options.initialScreen ?? 'menu',
       table: null,
       importTab: 'import',
       options: null,
@@ -466,6 +497,7 @@ export function createAppStore(options: StoreOptions): AppStore {
 
       async startGame(opts) {
         generation += 1;
+        early.length = 0;
         gate?.release();
         const gen = generation;
         seized = false;
@@ -475,12 +507,14 @@ export function createAppStore(options: StoreOptions): AppStore {
           const replay = opts.replayDecks?.[seat];
           return replay === undefined || replay.hidden !== undefined ? fallback : replay.name;
         };
-        setDeckSeatNames([
-          deckNameOf(0, opts.humanPreconName),
-          ...(opponents.length > 0
-            ? opponents.map((o, i) => deckNameOf(i + 1, o.preconName))
-            : [deckNameOf(1, opts.aiPreconName)]),
-        ]);
+        setDeckSeatNames(
+          opts.seatLabels ?? [
+            deckNameOf(HOST_SEAT, opts.humanPreconName),
+            ...(opponents.length > 0
+              ? opponents.map((o, i) => deckNameOf(i + 1, o.preconName))
+              : [deckNameOf(1, opts.aiPreconName)]),
+          ],
+        );
         set({
           screen: 'loading',
           table:
@@ -504,6 +538,10 @@ export function createAppStore(options: StoreOptions): AppStore {
           summary: started.summary,
         });
         apply(started.snapshot);
+        // What another player's page did while this one was starting (issue 753), in order.
+        for (const pushed of early.splice(0)) {
+          if (pushed.revision > (get().snapshot?.revision ?? 0)) apply(pushed);
+        }
         setBusy(true);
         try {
           await driveAndEnd(gen);
@@ -590,10 +628,11 @@ export function createAppStore(options: StoreOptions): AppStore {
       },
 
       backToMenu() {
+        const screen = options.leaveGame?.() ?? 'menu';
         generation += 1;
         gate?.release();
         set({
-          screen: 'menu',
+          screen,
           table: null,
           snapshot: null,
           log: [],
@@ -672,6 +711,31 @@ export function createAppStore(options: StoreOptions): AppStore {
 
       noteDeciding(seat) {
         if (get().hostCall !== null) set({ deciding: seat });
+      },
+
+      receive(snapshot) {
+        const current = get().snapshot;
+        // A snapshot pushed while the game is still starting waits for the first one (`startGame`).
+        if (current === null) {
+          if (get().screen === 'loading') early.push(snapshot);
+          return;
+        }
+        // Never an older snapshot than the one shown.
+        if (snapshot.revision <= current.revision) return;
+        apply(snapshot);
+        if (busy) return;
+        const gen = generation;
+        setBusy(true);
+        void driveAndEnd(gen).finally(() => {
+          setBusy(false);
+          flushQueued();
+        });
+      },
+
+      openLobby() {
+        generation += 1;
+        gate?.release();
+        set({ screen: 'lobby', snapshot: null, log: [], passing: false, error: null });
       },
     };
   });

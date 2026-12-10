@@ -5,7 +5,7 @@
 import type { Effect, ManaColor, ObjectFilter } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
 import { arg, type Effects, failure } from './clauses';
-import { objectRefOf } from './nouns';
+import { objectRefOf, playerSelectorOf } from './nouns';
 import type { LowerContext, Lowering, LowerResult } from './types';
 
 const MANA_COLORS: readonly string[] = ['W', 'U', 'B', 'R', 'G', 'C'];
@@ -315,6 +315,45 @@ const COPY_CHOOSE_ONE: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Up to one target opponent may also copy that spell. They may choose new targets for that copy." (Parnesse, the Subtle Brush; CR 707.10, 707.10c, 115.1): the chosen opponent, if any, decides
+ * whether to copy the spell of the cast trigger; the copy is theirs and they choose its new targets (`playersMay` of the target, run as the player asked, with `copier` `chooser`).
+ */
+const TARGET_OPPONENT_MAY_COPY_THAT_SPELL: Lowering<IrClause, Effects> = {
+  head: 'opponentMayCopyThatSpell',
+  id: 'lower.target-opponent-may-copy-that-spell',
+  needs: [
+    'effect:playersMay',
+    'effect:copySpell',
+    'selector:copyChooser',
+    'selector:target',
+    'selector:triggerSubject',
+  ],
+  lower(clause, ctx) {
+    const noun = arg(clause, 'player');
+    if (noun?.kind !== 'noun') return failure(clause);
+    const players = playerSelectorOf(noun, ctx);
+    if (!players.ok) return players;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'playersMay',
+          players: players.value,
+          runsAs: 'chooser',
+          effect: {
+            kind: 'copySpell',
+            spell: { kind: 'triggerSubject' },
+            newTargets: 'may',
+            copier: 'chooser',
+          },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export function peaceOfferingLowerings(
   lowerToken: (clause: IrClause, ctx: LowerContext) => LowerResult<Effects>,
 ): readonly Lowering<IrClause, Effects>[] {
@@ -325,6 +364,7 @@ export function peaceOfferingLowerings(
     REVEAL_EACH_MANA_LIFE_THEN_DRAW,
     REMOVE_ATTACKERS_ATTACK_AGAIN,
     TEMPTING_OFFER_COPY_SPELL,
+    TARGET_OPPONENT_MAY_COPY_THAT_SPELL,
     COPY_CHOOSE_ONE,
   ];
 }

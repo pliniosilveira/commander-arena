@@ -202,8 +202,9 @@ export const MAY_PLAY: Lowering<IrClause, Effects> = {
     if (arg(clause, 'oneOf') !== undefined || arg(clause, 'lifeForMana') !== undefined) {
       const blocked = missingFeatures(['ability:mayPlayOneLifeForMana']);
       if (blocked.length > 0) return failure(clause, blocked);
+      // Xander's Pact: "you may cast spells from among those cards this turn" pays life for each spell, with no `oneOf`.
       if (
-        arg(clause, 'oneOf')?.kind !== 'flag' ||
+        (arg(clause, 'oneOf') !== undefined && arg(clause, 'oneOf')?.kind !== 'flag') ||
         arg(clause, 'lifeForMana')?.kind !== 'flag' ||
         lasts !== 'endOfTurn'
       ) {

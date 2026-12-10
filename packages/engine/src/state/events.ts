@@ -493,6 +493,13 @@ export type GameEvent =
       readonly from: number;
       readonly to: number;
     }
+  /** `seat` had `from` rad counters and has `to` (CR 122.1i, 728.1): gained, removed by an effect or by the inherent triggered ability of rad counters, or proliferated. */
+  | {
+      readonly kind: 'radChanged';
+      readonly seat: SeatId;
+      readonly from: number;
+      readonly to: number;
+    }
   /** CR 722.3a, 722.3c (D-214): `object` became prepared and the copy of its prepare spell was made in exile. */
   | { readonly kind: 'prepared'; readonly object: ObjectId; readonly copy: ObjectId }
   | {
@@ -766,6 +773,8 @@ export type GameEvent =
   | {
       readonly kind: 'pilesSeparated';
       readonly seat: SeatId;
+      /** Make an Example (CR 700.3): the piles are of the creatures `seat` controls, on the battlefield, not revealed cards of a library. */
+      readonly creatures?: true;
       readonly first: readonly string[];
       readonly second: readonly string[];
     }
@@ -822,6 +831,8 @@ export type GameEvent =
   | {
       readonly kind: 'optionChosen';
       readonly seat: SeatId;
+      /** "For each player, choose friend or foe" (CR 101.4): the player `seat` chose `option` for. */
+      readonly forSeat?: SeatId;
       readonly source: ObjectId;
       readonly purpose:
         | 'creatureType'
@@ -842,6 +853,7 @@ export type GameEvent =
         | 'protectionColor'
         | 'protectionCardType'
         | 'resolvingColor'
+        | 'resolvingCounterKind'
         | 'clashOpponent'
         | 'playerChoice'
         | 'chooseOpponent'
@@ -885,6 +897,16 @@ export type GameEvent =
    * trigger. It comes with the `attackersDeclared` event of the declaration.
    */
   | { readonly kind: 'exerted'; readonly seat: SeatId; readonly object: ObjectId }
+  /**
+   * A creature enlisted a creature as it attacked (CR 702.154a, 702.154c, 508.1g): `seat`, its controller, tapped `enlisted` as the cost of the enlist ability of the attacking creature
+   * `object`. The "When you do" ability of the keyword (CR 607.2h) triggers. It comes with the `attackersDeclared` event of the declaration, and the `tapped` event of the creature.
+   */
+  | {
+      readonly kind: 'enlisted';
+      readonly seat: SeatId;
+      readonly object: ObjectId;
+      readonly enlisted: ObjectId;
+    }
   /**
    * A card with madness was discarded and exiled instead of going to the graveyard (CR 702.35a, D-128). `object` is
    * the card in exile (public: exile is a public zone); the `discarded` event before it has the id the card had in

@@ -44,6 +44,7 @@ import {
 import { attackLimitsAgainst, blockersLeft, combatCreatureLimit } from './combat-limits';
 import { askingFlow } from './damage-order';
 import { attackerDefender } from './defending';
+import { applyEnlists, enlistCandidates, hasEnlist, tapEnlisted } from './enlist';
 import { applyExerts, canExert, type ExertAttack } from './exert';
 import { applyPaymentPlan, payableSources, planFor } from './mana-engine';
 import { type ManualTap, payByTapping } from './pay-manual';
@@ -362,7 +363,7 @@ export function answerAttackers(
  */
 function askExerts(state: GameState, seat: SeatId, attacks: readonly ExertAttack[]): Result {
   const next = attacks.find((a) => a.exert === undefined && canExert(state, seat, a.attacker));
-  if (next === undefined) return finishAttackers(state, seat, attacks);
+  if (next === undefined) return askEnlists(state, seat, attacks);
   const info = sourceInfo(state, next.attacker);
   return ok(
     setPending(
@@ -382,6 +383,71 @@ function askExerts(state: GameState, seat: SeatId, attacks: readonly ExertAttack
       },
     ),
     [],
+  );
+}
+
+/**
+ * CR 702.154a, 702.154b, 508.1g: "Enlist" is an optional cost of attacking, chosen as the attackers are, after the exert questions and before the cost of attacking is determined and
+ * paid. Each attacker with the keyword is asked in turn which creature to tap (a `choosePermanent` of purpose 'enlist' that carries the declaration), unless no creature can be tapped
+ * for it; with none left to ask the declaration goes on.
+ */
+function askEnlists(state: GameState, seat: SeatId, attacks: readonly ExertAttack[]): Result {
+  let answered = attacks;
+  for (const a of attacks) {
+    if (a.enlist !== undefined || !hasEnlist(state, a.attacker)) continue;
+    const legal = enlistCandidates(state, seat, answered);
+    if (legal.length === 0) {
+      answered = answered.map((x) => (x.attacker === a.attacker ? { ...x, enlist: null } : x));
+      continue;
+    }
+    return ok(
+      setPending(
+        { ...state, pending: null },
+        {
+          kind: 'choosePermanent',
+          seat,
+          source: a.attacker,
+          purpose: 'enlist',
+          min: 0,
+          max: 1,
+          legal,
+          forCost: true,
+          enlistAttacks: answered.map((x) => ({
+            attacker: x.attacker,
+            target: x.target,
+            ...(x.exert === undefined ? {} : { exert: x.exert }),
+            ...(x.enlist === undefined ? {} : { enlist: x.enlist }),
+          })),
+        },
+      ),
+      [],
+    );
+  }
+  return finishAttackers(state, seat, answered);
+}
+
+/**
+ * The answer to "which creature does this attacker enlist?" (CR 702.154a, 508.1g): the choice (none is "up to one") is kept with the declaration, then the next attacker with the
+ * keyword is asked, or the declaration goes on. `cancel` takes the declaration back and asks `declareAttackers` again (CR 733).
+ */
+export function answerEnlist(
+  state: GameState,
+  seat: SeatId,
+  d: Extract<PendingDecision, { kind: 'choosePermanent' }>,
+  chosen: readonly ObjectId[] | 'cancel',
+): Result {
+  if (chosen === 'cancel') {
+    const asked = declareAttackersDecision({ ...state, pending: null }, seat);
+    if (asked === null) return fail('Nothing can attack');
+    return ok(setPending({ ...state, pending: null }, asked), []);
+  }
+  const attacks = d.enlistAttacks;
+  if (attacks === undefined) return fail('No attack is being declared');
+  const [pick] = chosen;
+  return askEnlists(
+    { ...state, pending: null },
+    seat,
+    attacks.map((a) => (a.attacker === d.source ? { ...a, enlist: pick ?? null } : a)),
   );
 }
 
@@ -415,7 +481,8 @@ function finishAttackers(state: GameState, seat: SeatId, attacks: readonly Exert
   // CR 508.1h: the creatures are chosen, so the total cost is determined; it is paid before they are declared.
   const source = symbols.length === 0 ? null : firstTaxSource(state, attacks);
   if (source !== null) {
-    const tapped = withAttackersTapped(state, seat, attacks); // CR 508.1f: tapped before the cost is paid
+    // CR 508.1f: tapped before the cost is paid; CR 702.154a: so are the creatures chosen to enlist.
+    const tapped = tapEnlisted(withAttackersTapped(state, seat, attacks), seat, attacks).state;
     return ok(
       setPending(state, {
         kind: 'payMana',
@@ -428,6 +495,7 @@ function finishAttackers(state: GameState, seat: SeatId, attacks: readonly Exert
           attacker: a.attacker,
           target: a.target,
           ...(a.exert === true ? { exert: true as const } : {}),
+          ...(a.enlist == null ? {} : { enlist: a.enlist }),
         })),
       }),
       [],
@@ -441,8 +509,10 @@ function finishAttackers(state: GameState, seat: SeatId, attacks: readonly Exert
   );
   // CR 701.43a, 508.1g: the exerted attackers do not untap next turn, and the abilities linked to the exert ability trigger with the declaration.
   const exerted = applyExerts(declared.state, seat, attacks);
-  const events = [...declared.events, ...exerted.events];
-  const granted = grantPriority(exerted.state, seat, events); // CR 508.2
+  // CR 702.154a, 508.1g: the creatures chosen to enlist are tapped, and the abilities linked to the enlist ability trigger with the declaration.
+  const enlisted = applyEnlists(exerted.state, seat, attacks);
+  const events = [...declared.events, ...exerted.events, ...enlisted.events];
+  const granted = grantPriority(enlisted.state, seat, events); // CR 508.2
   return ok(granted.state, [...events, ...granted.events]);
 }
 
@@ -473,27 +543,32 @@ export function answerAttackPayment(
     attacks,
     requiredAttackers(state, attackCandidates(state, seat)),
   );
+  // CR 702.154a, 508.1h: the creatures chosen to enlist are tapped before the mana is paid, so they cannot pay for it.
+  const tappedForEnlist = tapEnlisted(declared.state, seat, attacks);
   let paid: { state: GameState; events: GameEvent[] };
   if (action.kind === 'payManual') {
-    const r = payByTapping(declared.state, seat, symbols, { ability: true }, action.taps);
+    const r = payByTapping(tappedForEnlist.state, seat, symbols, { ability: true }, action.taps);
     if ('error' in r) return fail(r.error);
     paid = r;
   } else {
-    const plan = planFor(declared.state, seat, symbols, { ability: true });
+    const plan = planFor(tappedForEnlist.state, seat, symbols, { ability: true });
     if (plan === null) return fail('You cannot pay that cost');
-    paid = applyPaymentPlan(declared.state, seat, plan, plan.lifePaid);
+    paid = applyPaymentPlan(tappedForEnlist.state, seat, plan, plan.lifePaid);
   }
   // The attackers tapped, the mana paid, then the attackers are declared (CR 508.1f, 508.1h, 508.1k).
   const declaration = declared.events.filter((e) => e.kind === 'attackersDeclared');
   // CR 701.43a, 508.1g: the exerted attackers (chosen before the cost was determined) do not untap next turn, and the abilities linked to exert trigger.
   const exerted = applyExerts(paid.state, seat, attacks);
+  const enlisted = applyEnlists(exerted.state, seat, attacks);
   const events = [
     ...declared.events.filter((e) => e.kind !== 'attackersDeclared'),
+    ...tappedForEnlist.events,
     ...paid.events,
     ...declaration,
     ...exerted.events,
+    ...enlisted.events,
   ];
-  const granted = grantPriority(exerted.state, seat, events); // CR 508.2
+  const granted = grantPriority(enlisted.state, seat, events); // CR 508.2
   return ok(granted.state, [...events, ...granted.events]);
 }
 

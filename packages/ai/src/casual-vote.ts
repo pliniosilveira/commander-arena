@@ -6,7 +6,8 @@
  *  - the player who controls the effect votes for the first option the card lists (the one the card names first);
  *  - any other player does not add to what the controller backs: it votes for the option with the fewest votes so far, and on a tie for the later
  *    option, so with two options it takes the one the controller did not.
- * Every answer is one of the options, so it is always legal.
+ * "For each player, choose friend or foe" (CR 101.4, `VoteQuestion.forSeat`: the controller answers for another player): the agent backs itself and takes the card's first option for its own
+ * seat, and the last option for every other player (the first option of such a card is the good one for the player, the last the bad one). Every answer is one of the options, so it is always legal.
  */
 import type { Action, ChooseOptionDecision, GameView } from '@commander-arena/engine';
 
@@ -41,7 +42,20 @@ export function chooseColorWord(view: GameView, d: ChooseOptionDecision): Action
 export function chooseVote(d: ChooseOptionDecision): Action {
   const first = d.options[0];
   if (first === undefined) throw new Error('a vote with no options');
+  // `voteFor.upToOne` (Vault 11: Voter's Dilemma, "votes for up to one creature"): the last option, `noVote`, votes for none. A vote for a creature is a vote to lose it, so the agent
+  // votes for a creature of another player (the first listed) and, with none, for no creature at all.
+  if (d.options.includes('noVote')) {
+    const theirs = d.vote?.choices?.findIndex(
+      (c) => c.kind === 'object' && c.controller !== d.seat,
+    );
+    const pick = theirs === undefined || theirs < 0 ? undefined : d.options[theirs];
+    return { kind: 'chooseOption', option: pick ?? 'noVote' };
+  }
   const cast = d.vote?.cast ?? [];
+  if (d.vote?.forSeat !== undefined) {
+    const last = d.options[d.options.length - 1] ?? first;
+    return { kind: 'chooseOption', option: d.vote.forSeat === d.seat ? first : last };
+  }
   if (d.vote === undefined || d.vote.controller === d.seat) {
     return { kind: 'chooseOption', option: first };
   }

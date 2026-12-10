@@ -4,10 +4,10 @@
  * workers that play out the AI's plannings in parallel (`play-out-pool.ts`, issue 653), started when a game
  * against the heuristic opponent begins.
  */
-import { expose } from 'comlink';
+import { expose, proxy } from 'comlink';
 import { GameHost } from './host';
 import { overrideFromName, type PoolWorker, poolSizeFor, WorkerPlayOutPool } from './play-out-pool';
-import type { GameClient } from './protocol';
+import type { GameClient, SeatLink, Snapshot } from './protocol';
 
 const size = poolSizeFor(navigator.hardwareConcurrency, overrideFromName(self.name));
 const playOuts =
@@ -21,7 +21,14 @@ const playOuts =
           }) as unknown as PoolWorker,
       });
 
-const host: GameClient = new GameHost({
+/** The host of the Worker: a guest's link crosses to the page as a Comlink proxy (issue 753 step 2). */
+class WorkerHost extends GameHost {
+  override async connectSeat(seat: number, push: (snapshot: Snapshot) => void): Promise<SeatLink> {
+    return proxy(this.connect(seat, push));
+  }
+}
+
+const host: GameClient = new WorkerHost({
   clock: () => performance.now(),
   ...(playOuts === undefined ? {} : { playOuts }),
 });

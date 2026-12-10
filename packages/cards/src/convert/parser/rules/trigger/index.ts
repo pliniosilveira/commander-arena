@@ -101,6 +101,7 @@ import { PUT_WITH_TRIGGER_RULES } from './put-with';
 import { QUANDRIX_E_TRIGGER_RULES } from './quandrix-e';
 import { RECURSION_TRIGGER_RULES } from './recursion';
 import { RIDERS_C_TRIGGER_RULES } from './riders-c';
+import { ROLL_AT_LEAST_TRIGGER_RULES } from './roll-at-least';
 import { ROOM_TRIGGER_RULES } from './room';
 import { SACRIFICE_AND_GRAVEYARD_TRIGGER_RULES } from './sacrifice-and-graveyard';
 import {
@@ -200,7 +201,7 @@ const EVENT_WORDS: Readonly<Record<EventName, Parser<EventName>>> = {
   ),
   // CR 120.2a, 510.2: "deals combat damage to a player" (the engine's `dealsCombatDamage` to a player), one event of an "or" list.
   dealsCombatDamageToPlayer: map(
-    pattern(/ deals combat damage to a player(?![\p{L}\p{N}])(?! or)/iu),
+    pattern(/ deals combat damage to a player(?![\p{L}\p{N}])(?! or(?! dies(?![\p{L}\p{N}])))/iu),
     (): EventName => 'dealsCombatDamageToPlayer',
   ),
   // CR 603.2, 601.2c: "becomes the target of a spell" (a spell, not an ability: the engine's `becomesTarget` with `spellOnly`).
@@ -466,14 +467,19 @@ export const TRIGGER_ATTACKS_YOU = defineRule<IrTrigger>({
     'a creature with flying attacks you or a planeswalker you control',
     'a nontoken creature attacks you',
     'a creature attacks one of your opponents',
+    'a creature attacks one of your opponents or a planeswalker an opponent controls',
     '~ attacks a player',
     'a creature you control attacks a player',
+    // Namor: the player attacked has more life than you.
+    '~ attacks a player who has more life than you',
   ],
   rejects: [
     '~ attacks a player and',
     '~ attacks a players',
     '~ attacks a player or',
     'a creature attacks one of your opponent',
+    'a creature attacks one of your opponents or a planeswalker an opponent controls and',
+    'a creature attacks one of your opponents or a planeswalker an opponent control',
     'a creature attacks one of your opponents and',
     'a creature attacks',
     'a creature attacks you or',
@@ -484,6 +490,9 @@ export const TRIGGER_ATTACKS_YOU = defineRule<IrTrigger>({
     'a creature attacks you and',
     'a creature attacks target player',
     'you attack you',
+    '~ attacks a player who has more life than you and',
+    '~ attacks a player who has more life than another player',
+    '~ attacks a player who has less life than you',
   ],
   parse: (ctx, pos) => {
     const r = sequence(
@@ -495,9 +504,21 @@ export const TRIGGER_ATTACKS_YOU = defineRule<IrTrigger>({
         ),
         map(pattern(/ attacks you(?![\p{L}\p{N}]| or )/iu), () => 'you' as const),
         // CR 508.1b, 508.6, 603.2 (Shredder, Shadow Master): a creature declared as attacking a player, not a planeswalker or a battle.
+        // Namor (CR 603.2, 119.1): "attacks a player who has more life than you", a condition of the event itself.
+        map(
+          pattern(/ attacks a player who has more life than you(?![\p{L}\p{N}'’])/iu),
+          () => 'playerMoreLife' as const,
+        ),
         map(
           pattern(/ attacks a player(?![\p{L}\p{N}'’]| (?:and|or)(?![\p{L}\p{N}]))/iu),
           () => 'player' as const,
+        ),
+        // CR 508.1b, 508.6, 603.2 (Gahiji, Honored One): an opponent as a player, or a planeswalker an opponent controls.
+        map(
+          pattern(
+            / attacks one of your opponents or a planeswalker an opponent controls(?![\p{L}\p{N}'’]| (?:and|or)(?![\p{L}\p{N}]))/iu,
+          ),
+          () => 'opponentOrPlaneswalkers' as const,
         ),
         // CR 508.1b, 508.6, 603.2 (Calculating Lich): a creature declared as attacking one of the controller's opponents as a player.
         map(
@@ -513,7 +534,17 @@ export const TRIGGER_ATTACKS_YOU = defineRule<IrTrigger>({
         ...trigger('trigger.attacks-you', { start: pos, end: r.pos }, 'attacks', {
           subject: r.value[0],
         }),
-        at: r.value[1],
+        at: r.value[1] === 'playerMoreLife' ? 'player' : r.value[1],
+        ...(r.value[1] === 'playerMoreLife'
+          ? {
+              whileCondition: {
+                kind: 'condition' as const,
+                test: { kind: 'attackedHasMoreLifeThanYou' as const },
+                span: { start: pos, end: r.pos },
+                rule: 'trigger.attacks-you',
+              },
+            }
+          : {}),
       },
       pos: r.pos,
     };
@@ -794,6 +825,8 @@ export const TRIGGER_OR = defineRule<IrTrigger>({
     // CR 510.2, 603.2c: Misfortune Teller.
     '~ enters or deals combat damage to a player',
     '~ attacks or deals combat damage to a player',
+    // Park Heights Maverick: the damage event first, "dies" after it.
+    '~ deals combat damage to a player or dies',
     // Wand of Orcus (CR 301.5a, 508.1, 509.1, 603.2c): the creature an Equipment is attached to, as in a trigger of one event.
     'equipped creature attacks or blocks',
     'enchanted creature attacks or blocks',
@@ -803,6 +836,7 @@ export const TRIGGER_OR = defineRule<IrTrigger>({
     'equipped creature enters or attacks',
     'equipped creatures attacks or blocks',
     '~ deals combat damage to a player or enters',
+    '~ deals combat damage to a player or planeswalker or dies',
     '~ enters or deals combat damage to a player or planeswalker',
     '~ enters or deals combat damage to a creature',
     '~ becomes monstrous or becomes monstrous',
@@ -2142,6 +2176,8 @@ export const TRIGGER_RULES = [
   ...GALADRIEL_G1_TRIGGER_RULES,
   // Galadriel deck, group 3 (issue 43): "you roll a die's highest natural result".
   ...GALADRIEL_G3_TRIGGER_RULES,
+  // Mr. House: "you roll a 4 or higher".
+  ...ROLL_AT_LEAST_TRIGGER_RULES,
   ...COIN_FLIP_TRIGGER_RULES,
   ...CLASH_TRIGGER_RULES,
   // Share the Spoils (CR 104.3): "an opponent loses the game".

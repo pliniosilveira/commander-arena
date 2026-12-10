@@ -112,7 +112,7 @@ export function stripAbilityWord(line: string): string {
  * name them. A label is a capitalized phrase of one to six words (letters, apostrophes, hyphens, "!" and "?"; no digit, comma, period, colon, brace or
  * bullet), an em dash with a space on each side and the ability.
  */
-const FLAVOR_LABEL = /^(\p{Lu}[\p{L}'’!?-]*(?: [\p{L}'’!?-]+){0,5}) — (?=\S)/u;
+const FLAVOR_LABEL = /^((?:\p{Lu}[\p{L}'’!?-]*|~(?= \p{Lu}))(?: [\p{L}'’!?-]+){0,5}) — (?=\S)/u;
 
 /**
  * Labels that look like a flavor word and are not (CR 207.2d only covers italic labels without a rules meaning): the head of a mode list
@@ -135,7 +135,7 @@ export function stripFlavorWord(line: string): string {
   const rest = line.slice(m[0].length);
   // What follows is an ability, which starts a sentence ("Whenever ...", "Equip {4}", "{T}: ...", "+1/+1 counters ..." is not one): a lower case word after the dash
   // means the dash is inside a sentence and the words before it are not a label.
-  return /^[\p{Lu}{]/u.test(rest) ? rest : line;
+  return /^[\p{Lu}{~]/u.test(rest) ? rest : line;
 }
 
 const SELF_NOUNS =

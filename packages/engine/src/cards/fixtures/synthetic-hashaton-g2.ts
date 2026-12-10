@@ -83,6 +83,22 @@ const creature = (
   });
 
 export const SYNTHETIC_HASHATON_G2_LIST: readonly CardDefinition[] = [
+  // "Your opponents can't gain life this turn." (CR 119.7, 611.2a): the one-shot form, an instant (issue 895).
+  singleFace({
+    name: 'SYNTHETIC Sour Moment',
+    manaCost: ['R'],
+    types: ['instant'],
+    colors: ['R'],
+    colorIdentity: ['R'],
+    oracleText: "Your opponents can't gain life this turn.",
+    spell: {
+      effect: {
+        kind: 'playerCantGainLife',
+        player: { kind: 'eachOpponent' },
+        duration: 'untilEndOfTurn',
+      },
+    },
+  }),
   // "Your opponents can't gain life." (CR 119.7), on its own.
   singleFace({
     name: 'SYNTHETIC Joyless Idol',

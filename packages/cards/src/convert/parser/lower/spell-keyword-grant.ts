@@ -177,7 +177,14 @@ export function lowerSpellKeywordStatic(ability: Static): LowerResult<readonly A
   // "Cascade, cascade." (CR 702.85a, 702.85c): each instance of the keyword is a grant of its own, and each triggers separately.
   const grant: Ability = {
     kind: 'static',
-    static: { kind: 'grantKeywordToSpells', what: what.value, keyword: { kind: effect.keyword } },
+    static: {
+      kind: 'grantKeywordToSpells',
+      what: what.value,
+      keyword:
+        effect.keyword === 'casualty'
+          ? { kind: 'casualty', count: effect.count ?? 0 }
+          : { kind: effect.keyword },
+    },
   };
   return {
     ok: true,

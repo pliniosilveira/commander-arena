@@ -9,11 +9,13 @@ import { restrictionWords, riderWords } from '../../game/angels-text';
 import { companionId, companionState } from '../../game/companion';
 import {
   customSeatName,
+  ownSeatLabel,
   seatNamesVersion,
   setSeatName,
   startPossessiveOf,
   subscribeSeatNames,
 } from '../../game/seat-name';
+import { useAccountName } from '../account-context';
 import { shownCost } from '../decisions/cast-cost';
 import { useDraggable, useDropZone } from '../dnd/DragProvider';
 import { useInteraction } from '../interaction';
@@ -359,6 +361,9 @@ export function PlayerStrip({
   const [renaming, setRenaming] = useState(false);
   const canRename = !mine;
   const who = customSeatName(seat.id) ?? label ?? seatLabel(view, seat.id);
+  // The signed-in player's own strip also shows the account's name (SPEC 4.4).
+  const accountName = useAccountName();
+  const shown = mine ? ownSeatLabel(who, accountName) : who;
   const classes = [
     'board-strip',
     mine ? 'board-strip-me' : 'board-strip-opp',
@@ -384,7 +389,7 @@ export function PlayerStrip({
           dimmed ? ' is-dimmed' : ''
         }`}
         data-seat={seat.id}
-        aria-label={`${who}, ${seat.life} life${seat.poison > 0 ? `, ${seat.poison} poison` : ''}${seat.energy !== undefined && seat.energy > 0 ? `, ${seat.energy} energy` : ''}${seat.experience !== undefined && seat.experience > 0 ? `, ${seat.experience} experience` : ''}${
+        aria-label={`${who}, ${seat.life} life${seat.poison > 0 ? `, ${seat.poison} poison` : ''}${seat.energy !== undefined && seat.energy > 0 ? `, ${seat.energy} energy` : ''}${seat.experience !== undefined && seat.experience > 0 ? `, ${seat.experience} experience` : ''}${seat.rad !== undefined && seat.rad > 0 ? `, ${seat.rad} rad` : ''}${
           view.monarch === seat.id ? ', the monarch' : ''
         }${view.initiative === seat.id ? ', has the initiative' : ''}${seat.dungeon === undefined ? '' : `, in ${seat.dungeon.name}, ${seat.dungeon.roomName}`}${seat.citysBlessing === true ? ', has the city’s blessing' : ''}${seat.speed === undefined ? '' : `, speed ${seat.speed} of 4`}${seat.ringTempted === undefined ? '' : `, the Ring has tempted ${seat.ringTempted === 1 ? 'once' : `${seat.ringTempted} times`}`}${clickable ? ', can be chosen' : ''}`}
         aria-pressed={selected}
@@ -405,7 +410,7 @@ export function PlayerStrip({
               }
             : {})}
         >
-          {who}
+          {shown}
         </span>
         <span className="board-life-total">{seat.life}</span>
         <span className="board-seat-flags">

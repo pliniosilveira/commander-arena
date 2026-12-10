@@ -405,8 +405,8 @@ describe('"Whenever an opponent casts ..." (CR 601.2i; D-111: by an opponent)', 
   test.each([
     [
       // "their first spell each turn" and, since The Frightful Four, "their first creature spell each turn" are read; the second one is another trigger.
-      'Whenever an opponent casts their second creature spell each turn, you gain 1 life.',
-      'their second creature spell each turn, you gain 1 life.',
+      'Whenever an opponent casts their fifth creature spell each turn, you gain 1 life.',
+      'their fifth creature spell each turn, you gain 1 life.',
     ],
     [
       'Whenever an opponent cast a spell, you gain 1 life.',
@@ -757,12 +757,12 @@ describe('"unless that player pays {1}" (CR 118.12a)', () => {
     [
       'Whenever an opponent casts a spell, you may draw a card unless any opponent pays {1}.',
       'any opponent pays {1}.',
-      'condition.unless-pays',
+      'condition.unless-controller-has-source-deal-damage',
     ],
     [
       'Whenever an opponent casts a spell, draw a card and lose 1 life unless that player pays {1}.',
       'that player pays {1}.',
-      'ability.triggered',
+      'condition.unless-controller-has-source-deal-damage',
     ],
     [
       'Whenever an opponent casts a spell, draw a card unless that player pays {R/W}.',
@@ -770,8 +770,8 @@ describe('"unless that player pays {1}" (CR 118.12a)', () => {
       'condition.unless-pays',
     ],
     [
-      "Whenever an opponent casts their second noncreature spell each turn, draw a card unless that player pays {X}, where X is ~'s power.",
-      "their second noncreature spell each turn, draw a card unless that player pays {X}, where X is ~'s power.",
+      "Whenever an opponent casts their fifth noncreature spell each turn, draw a card unless that player pays {X}, where X is ~'s power.",
+      "their fifth noncreature spell each turn, draw a card unless that player pays {X}, where X is ~'s power.",
       'trigger.cast',
     ],
   ])('%s stops at "%s"', (text, stoppedAt, closestRule) => {

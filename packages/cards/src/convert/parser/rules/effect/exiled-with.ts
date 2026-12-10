@@ -217,7 +217,53 @@ export const EFFECT_EXILE_THEM_AGAIN = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.return-exiled-with-at-random`: "return a card exiled with ~ at random to its owner's hand" (Negative Zone Portal, CR 607.2a, 701.13, 400.3): one of the cards the permanent exiled
+ * with its linked ability that is still in exile, picked by the game (nobody chooses), goes to its owner's hand. The engine's `moveToZone` with `atRandom` of the `linkedExile` cards; "it"
+ * for the permanent is read as `~` does (the permanent may have been sacrificed by the sentence before it: last-known information). Not read: "target", "each", "two cards", another
+ * zone, "from a graveyard", "at random" missing, a trailing word.
+ */
+export const EFFECT_RETURN_EXILED_WITH_AT_RANDOM = defineRule<Clauses>({
+  id: 'effect.return-exiled-with-at-random',
+  family: 'effect',
+  leading: ['return'],
+  cites: [
+    'CR 607.2a (Linked Abilities)',
+    'CR 701.13 (Exile)',
+    'CR 400.3 (General)',
+    'CR 108.3 (Owners)',
+  ],
+  examples: [
+    "return a card exiled with ~ at random to its owner's hand",
+    "return a card exiled with it at random to its owner's hand",
+  ],
+  rejects: [
+    "return a card exiled with ~ to its owner's hand",
+    "return target card exiled with ~ at random to its owner's hand",
+    "return each card exiled with ~ at random to its owner's hand",
+    "return two cards exiled with ~ at random to its owner's hand",
+    "return a card exiled with ~ at random to its owner's graveyard",
+    'return a card exiled with ~ at random to your hand',
+    "return a card exiled with target creature at random to its owner's hand",
+    "return a card exiled with ~ at random to its owner's hand and draw a card",
+    "return a card exiled with ~ at random to its owner's hand.",
+  ],
+  parse: single(
+    'effect.return-exiled-with-at-random',
+    spanned(
+      pattern(
+        new RegExp(
+          `return a card exiled with (?:~|it) at random to its owner['\u2019]s hand${BOUNDARY}(?!s+(?:and|then)\b)`,
+          'iu',
+        ),
+      ),
+    ),
+    () => ({ verb: 'returnExiledWithAtRandom', args: {} }),
+  ),
+});
+
 export const EXILED_WITH_EFFECT_RULES = [
+  EFFECT_RETURN_EXILED_WITH_AT_RANDOM,
   EFFECT_MAY_PLAY_WHILE_EXILED,
   EFFECT_PUT_THEM_OWNERS_GRAVEYARD,
   EFFECT_RETURN_THOSE_CARDS_OWNERS_CONTROL,

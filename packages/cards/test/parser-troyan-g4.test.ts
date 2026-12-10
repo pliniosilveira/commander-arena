@@ -53,8 +53,8 @@ describe('Rashmi, Eternities Crafter (CR 601.2i, 603.2, 701.20a, 608.2g)', () =>
 
   test.each([
     // the second spell of the opponent or of everybody is another trigger (the engine's cast count, not the Troyan reveal)
-    `Whenever an opponent casts their second creature spell each turn, ${BODY}`,
-    `Whenever a player casts their second creature spell each turn, ${BODY}`,
+    `Whenever an opponent casts their fifth creature spell each turn, ${BODY}`,
+    `Whenever a player casts their fifth creature spell each turn, ${BODY}`,
     // "greater" is not "lesser"
     `Whenever you cast a spell, ${BODY.replace('lesser', 'greater')}`,
     // the comparison, the kind of spell, the card's fate or the number of cards is not the one read

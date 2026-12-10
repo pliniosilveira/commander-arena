@@ -373,6 +373,7 @@ function greatestManaValueAmongForSource(
   state: GameState,
   filter: ObjectFilter,
   source: GameObject,
+  also?: ObjectFilter,
 ): number {
   const chosen = chosenOf(state, source.id);
   const ctx = {
@@ -387,6 +388,17 @@ function greatestManaValueAmongForSource(
     const view = typeViewOf(state, obj);
     if (!matchesFilterWith(state, obj, () => view, filter, ctx)) continue;
     best = Math.max(best, view.manaValue ?? 0);
+  }
+  // CR 202.3, 604.3 (Dragon Man): "and noncreature cards in your graveyard": the cards of the other filter in its own zone, read the same way.
+  if (also !== undefined) {
+    const zone = also.zone ?? 'graveyard';
+    for (const id of objectsInZone(state, zone)) {
+      const obj = state.objects[id];
+      if (obj === undefined) continue;
+      const view = typeViewOf(state, obj);
+      if (!matchesFilterWith(state, obj, () => view, { ...also, zone }, ctx)) continue;
+      best = Math.max(best, view.manaValue ?? 0);
+    }
   }
   return best;
 }
@@ -517,7 +529,7 @@ export function staticAmountOf(
   if (amount.kind === 'greatestPowerAmong')
     return greatestPrintedPowerFor(state, amount.filter, source);
   if (amount.kind === 'greatestManaValueAmong')
-    return greatestManaValueAmongForSource(state, amount.filter, source);
+    return greatestManaValueAmongForSource(state, amount.filter, source, amount.also);
   if (amount.kind === 'times')
     return (
       amount.factor * countForRecipient(state, amount.of.filter, source, recipient, keywordsOf)

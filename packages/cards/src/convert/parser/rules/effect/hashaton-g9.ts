@@ -8,7 +8,7 @@ import type { IrNoun } from '../../ir/types';
 import { spellPhrase } from '../noun/phrases';
 import { defineRule, family, quietly } from '../registry';
 import { flag } from './dragons';
-import { type Clauses, single } from './operands';
+import { type Clauses, makeClause, single } from './operands';
 
 /**
  * `effect.exile-random-from-hand`: "that source's controller exiles a card from their hand at random", "that player exiles a card from their hand at random" (CR 701.13: exile;
@@ -108,13 +108,17 @@ export const EFFECT_CAST_IT_FREE = defineRule<Clauses>({
     'CR 118.9 (Costs)',
     'CR 601.2 (Casting Spells)',
   ],
-  examples: ['cast it without paying its mana cost'],
+  examples: [
+    'cast it without paying its mana cost',
+    // Power Pack (CR 603.7c, 608.2g): the card an instruction before it exiled, said as "that card".
+    'cast that card without paying its mana cost',
+  ],
   rejects: [
     'cast it',
     'cast it by paying {2} rather than its mana cost',
     'cast it without paying its mana cost this turn',
     'cast them without paying their mana costs',
-    'cast that card without paying its mana cost',
+    'cast those cards without paying their mana costs',
     'play it without paying its mana cost',
     'cast it without paying its mana cost and draw a card',
     'cast target card without paying its mana cost',
@@ -123,7 +127,7 @@ export const EFFECT_CAST_IT_FREE = defineRule<Clauses>({
     'effect.cast-it-free',
     sequence(
       literal('cast '),
-      family<IrNoun>('noun', { only: ['noun.it'] }),
+      family<IrNoun>('noun', { only: ['noun.it', 'noun.that-card'] }),
       pattern(
         / without paying its mana cost(?![\p{L}\p{N}])(?!\s+(?:and|then|this)(?![\p{L}\p{N}]))/iu,
       ),
@@ -237,6 +241,40 @@ export const EFFECT_PUT_REST_BOTTOM_RANDOM = defineRule<Clauses>({
 });
 
 /**
+ * `effect.that-spell-exile-instead` (Power Pack, CR 614.1a, 608.2g): "If that spell would be put into your graveyard, exile it instead." after "you may cast that card without paying its
+ * mana cost": the rider of that one spell. The lowering folds it into the free cast of the sentence before it (`exileInstead`) and refuses it anywhere else. Not read: another zone
+ * ("a graveyard"), another owner, another replacement, anything after the sentence.
+ */
+export const EFFECT_THAT_SPELL_EXILE_INSTEAD = defineRule<Clauses>({
+  id: 'effect.that-spell-exile-instead',
+  family: 'effect',
+  leading: ['if'],
+  cites: ['CR 614.1a (Replacement Effects)', 'CR 608.2g (Resolving Spells and Abilities)'],
+  examples: ['if that spell would be put into your graveyard, exile it instead'],
+  rejects: [
+    'if that spell would be put into a graveyard, exile it instead',
+    "if that spell would be put into an opponent's graveyard, exile it instead",
+    'if that spell would be put into your graveyard, exile it instead of putting it anywhere else',
+    'if that card would be put into your graveyard, exile it instead',
+    'if that spell would be countered, exile it instead',
+    'if that spell would be put into your graveyard, exile it instead and draw a card',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /if that spell would be put into your graveyard, exile it instead(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    if (!/^(?:\.|$)/u.test(ctx.text.slice(r.pos))) return fail(ctx, pos);
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: [makeClause('effect.that-spell-exile-instead', 'castExileInstead', {}, span)],
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * Quiet: a line these rules do not read ("Put a +1/+1 counter on ~", "Put any number of cards from your hand ...", "Cast a spell ...") must stop where it always did, so the
  * words they share with the older rules ("put ", "cast ") do not become the closest rule of its diagnostic. Their matches are recorded as usual.
  */
@@ -245,5 +283,6 @@ export const HASHATON_G9_EFFECT_RULES = [
   quietly(EFFECT_PUT_IT_ONTO_BATTLEFIELD),
   quietly(EFFECT_CAST_IT_FREE),
   quietly(EFFECT_CAST_KIND_FROM_AMONG),
+  quietly(EFFECT_THAT_SPELL_EXILE_INSTEAD),
   quietly(EFFECT_PUT_REST_BOTTOM_RANDOM),
 ];

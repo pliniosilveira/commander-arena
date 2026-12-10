@@ -93,6 +93,7 @@ import {
   issue,
   loyaltyOffPlaneswalkerIssues,
   readsCombatOrSource,
+  readsCombatOrSourceBesidesBaseValues,
   readsCombatOrSourceBesidesCommander,
   readsKeywords,
   type Scope,
@@ -462,7 +463,15 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
       }
       break;
     case 'entersWithCounters':
-      if (typeof r.counter !== 'string' || r.counter === '') {
+      if (r.ofChosenOption === true) {
+        // CR 614.12a (Denry Klin): the kind is the option the controller chose as it entered (an `asEntersChoose` of `what` `option` on the face).
+        if (r.counter !== '') issue(out, `${path}.counter`, 'ofChosenOption leaves counter empty');
+        if (!isCount(r.count) || r.count < 1) {
+          issue(out, `${path}.count`, 'ofChosenOption counts a whole number of 1 or more');
+        }
+      } else if (r.ofChosenOption !== undefined) {
+        issue(out, `${path}.ofChosenOption`, 'ofChosenOption is true when present');
+      } else if (typeof r.counter !== 'string' || r.counter === '') {
         issue(out, `${path}.counter`, 'counter name must be non-empty');
       }
       // D-103: "enters with X +1/+1 counters" reads the X of the spell it entered from (CR 107.3m).
@@ -743,13 +752,18 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         s.keyword?.kind !== 'cascade' &&
         s.keyword?.kind !== 'offspring' &&
         s.keyword?.kind !== 'replicate' &&
+        s.keyword?.kind !== 'casualty' &&
         s.keyword?.kind !== 'replicateAtManaCost'
       ) {
         issue(
           out,
           `${path}.keyword`,
-          'only demonstrate and convoke (and improvise, cascade, offspring, replicate, replicateAtManaCost) can be given to spells',
+          'only demonstrate and convoke (and improvise, cascade, offspring, replicate, casualty, replicateAtManaCost) can be given to spells',
         );
+      }
+      // CR 702.153a: the power a casualty given to spells asks for is a positive whole number.
+      if (s.keyword?.kind === 'casualty' && (!isCount(s.keyword.count) || s.keyword.count < 1)) {
+        issue(out, `${path}.keyword.count`, 'casualty needs a positive integer');
       }
       // CR 702.175a: the cost of an offspring given to spells is checked as the keyword's own is (mana, no {X}).
       if (s.keyword?.kind === 'offspring' || s.keyword?.kind === 'replicate')
@@ -1312,6 +1326,12 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
           'castFromGraveyard using is "blitz" and has no cost of its own',
         );
       }
+      if (
+        s.orExile !== undefined &&
+        (s.orExile !== true || s.using !== undefined || s.cost !== undefined)
+      ) {
+        issue(out, `${path}.orExile`, 'castFromGraveyard orExile is true and has no using or cost');
+      }
       if (s.cost !== undefined) {
         if (!Array.isArray(s.cost) || s.cost.length === 0) {
           issue(
@@ -1324,6 +1344,17 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         } else {
           checkFlashbackCost(s.cost, `${path}.cost`, out);
         }
+      }
+      // CR 601.2b, 118.8 (Dragon Man): the cards discarded as an additional cost: a whole number of 1 or more, and not with `using` (a blitz cost says its own discard).
+      if (
+        s.discard !== undefined &&
+        (!Number.isSafeInteger(s.discard) || s.discard < 1 || s.using !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.discard`,
+          'the discard of castFromGraveyard is a whole number of 1 or more, and does not go with using',
+        );
       }
       break;
     case 'grantAbility':
@@ -1619,7 +1650,16 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
   if (at !== undefined) {
     if (t?.kind !== 'attacks') {
       issue(out, `${path}.at`, 'at (whom it attacks) belongs to an attacks trigger');
-    } else if (!isOneOf(at, ['you', 'youOrPlaneswalkers', 'defendingYou', 'opponent', 'player'])) {
+    } else if (
+      !isOneOf(at, [
+        'you',
+        'youOrPlaneswalkers',
+        'defendingYou',
+        'opponent',
+        'opponentOrPlaneswalkers',
+        'player',
+      ])
+    ) {
       issue(out, `${path}.at`, `unknown attack target ${JSON.stringify(at)}`);
     }
   }
@@ -1755,14 +1795,26 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
         if (t.self !== undefined) issue(out, `${path}.nth`, 'a self cast trigger has no count');
       }
       // CR 601.2i: "your first instant or sorcery spell each turn": the first spell of the card types the filter names; not with `self` or `nth`.
-      if (t.firstOfKind !== undefined) {
+      if (t.nthOfKind !== undefined) {
+        if (!isCount(t.nthOfKind) || t.nthOfKind < 2)
+          issue(out, `${path}.nthOfKind`, 'nthOfKind must be an integer of 2 or more');
+        if (t.self !== undefined || t.nth !== undefined || t.firstOfKind !== undefined) {
+          issue(
+            out,
+            `${path}.nthOfKind`,
+            'nthOfKind is not for a self trigger or with nth or firstOfKind',
+          );
+        }
+      }
+      if (t.firstOfKind !== undefined || t.nthOfKind !== undefined) {
         const typed =
           (t.filter?.types?.length ?? 0) > 0 ||
           (t.filter?.notTypes?.length ?? 0) > 0 ||
           t.filter?.outlaw === true ||
           (t.filter?.anyOf?.some((m) => (m.types?.length ?? 0) > 0) ?? false) ||
           (t.filter?.anyOf?.some((m) => (m.subtypes?.length ?? 0) > 0) ?? false);
-        if (t.firstOfKind !== true) issue(out, `${path}.firstOfKind`, 'firstOfKind must be true');
+        if (t.firstOfKind !== undefined && t.firstOfKind !== true)
+          issue(out, `${path}.firstOfKind`, 'firstOfKind must be true');
         if (t.self !== undefined || t.nth !== undefined) {
           issue(out, `${path}.firstOfKind`, 'firstOfKind is not for a self trigger or with nth');
         }
@@ -1874,10 +1926,15 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
     case 'scries':
     case 'surveils':
     case 'rollsHighest':
+    case 'rollsAtLeast':
     case 'rollsDice':
     case 'winsCoinFlip':
     case 'winsClash':
     case 'losesGame':
+      // CR 706.2 (Mr. House): the least result a die must show is a number a die can show.
+      if (t.kind === 'rollsAtLeast' && (!isCount(t.min) || t.min < 2)) {
+        issue(out, `${path}.min`, 'min is a whole number from 2');
+      }
       // D-464, D-465, D-513: the player who commits the crime, creates the token or scries, relative to the controller of this ability.
       if (!isOneOf(t.who, ['you', 'opponent', 'any'])) {
         issue(out, `${path}.who`, `unknown player ${String(t.who)}`);
@@ -1909,6 +1966,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
     case 'cycled':
       // D-179: "when you cycle this card" has no parameters; the face is checked for Cycling or typecycling with its abilities.
       break;
+    case 'enlists':
     case 'exerted':
       // CR 701.43d: "When you do" has no parameters; the face is checked for the exert static ability it is linked to.
       break;
@@ -2076,7 +2134,8 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
             f.zone !== undefined ||
             f.owner !== undefined ||
             f.stackKind !== undefined ||
-            readsCombatOrSource(f),
+            // CR 208.4b (Bess, Soul Nourisher): the base power and toughness of a permanent that entered are derived as it enters, so they may be read.
+            readsCombatOrSourceBesidesBaseValues(f),
         )
       ) {
         issue(
@@ -2120,6 +2179,9 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
           }
         }
       }
+      break;
+    case 'creatureExploits':
+      if (!isOneOf(t.who, ['you'])) issue(out, `${path}.who`, `unknown player ${String(t.who)}`);
       break;
     case 'exploits':
     case 'gainsControlOfThis': // CR 613.1b (Risky Move): no parameters; the permanent with the ability.
@@ -2486,7 +2548,9 @@ function hasDamage(t: Trigger): boolean {
     t?.kind === 'countersAdded' ||
     // D-513: the cards looked at while scrying are "that many".
     t?.kind === 'scries' ||
-    t?.kind === 'surveils'
+    t?.kind === 'surveils' ||
+    // CR 706.2 (Mr. House): the die's result is "that much".
+    t?.kind === 'rollsAtLeast'
   );
 }
 
@@ -2571,6 +2635,7 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
     case 'lastCounterRemoved':
     case 'countersRemoved':
     case 'tapsForMana':
+    case 'enlists':
     case 'exerted':
       return 'permanent';
     case 'castSpell':
@@ -2589,6 +2654,7 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
     case 'doorUnlocked':
     case 'roomFullyUnlocked':
     case 'exploits':
+    case 'creatureExploits':
     case 'gainsControlOfThis':
       return 'permanent';
     default:
@@ -3088,6 +3154,17 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           "casting this card needs a triggered ability with functionsIn: 'graveyard'",
         );
       }
+      // CR 113.6b (Skyclave Shade): "you may cast it from your graveyard this turn" names the card in the graveyard its ability works from.
+      if (
+        a.functionsIn !== 'graveyard' &&
+        JSON.stringify(a.effect ?? null).includes('"kind":"mayCast","objects":{"kind":"this"}')
+      ) {
+        issue(
+          out,
+          `${path}.functionsIn`,
+          "a permission to cast this card needs a triggered ability with functionsIn: 'graveyard'",
+        );
+      }
       const targets = declareTargets(
         a.targets,
         `${path}.targets`,
@@ -3106,7 +3183,8 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         a.trigger?.kind === 'becomesMonstrous' && kindOf(a.trigger.what) === 'this',
         // CR 603.3d (Bladegriff Prototype): the player the event is about may choose the target.
         triggerHasPlayer(a.trigger) && a.modes === undefined && a.chooseModes === undefined,
-        false,
+        // CR 115.1, 603.3d (Power Pack): "target ... card ... chosen at random" is picked by the generator as the ability goes on the stack.
+        a.modes === undefined && a.chooseModes === undefined ? 'object' : false,
         // CR 603.3d (Karplusan Minotaur): an opponent of the controller may choose the target.
         a.modes === undefined && a.chooseModes === undefined,
       );
@@ -3171,6 +3249,9 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         // CR 701.38a (Erestor of the Council): the ability reads who voted for what in the vote that finished.
         ...(a.trigger.kind === 'votingFinished' ? { voteTrigger: true } : {}),
         ...(a.trigger.kind === 'attackBatch' ? { triggerAttackerCount: true } : {}),
+        ...(a.trigger.kind === 'attackBatch' && a.trigger.attackedPlayers === true
+          ? { triggerAttackedPlayers: true }
+          : {}),
         // CR 509.1h (She-Hulk, Wallbreaker): "each creature blocking it" counts the blockers of the attacker the trigger is about.
         ...(a.trigger.kind === 'becomesBlocked' || a.trigger.kind === 'becomesBlockedBy'
           ? { blockedTriggerSubject: true }
@@ -3184,11 +3265,13 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         ...(hasTargetCount(a.trigger) ? { triggerTargetCount: true } : {}),
         ...(a.trigger?.kind === 'attackBatch' ||
         a.trigger?.kind === 'playerAttacksOpponent' ||
-        (a.trigger?.kind === 'attacks' && a.trigger.at === 'opponent')
+        (a.trigger?.kind === 'attacks' &&
+          (a.trigger.at === 'opponent' || a.trigger.at === 'player'))
           ? { triggerAttacked: true }
           : {}),
         ...(a.trigger?.kind === 'playerAttacksOpponent' ||
-        (a.trigger?.kind === 'attacks' && a.trigger.at === 'opponent') ||
+        (a.trigger?.kind === 'attacks' &&
+          (a.trigger.at === 'opponent' || a.trigger.at === 'player')) ||
         (a.trigger?.kind === 'attackBatch' &&
           (a.trigger.eachAttackedPlayer === true ||
             a.trigger.eachAttackedOpponent === true ||
@@ -3360,6 +3443,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         for (const kind of [
           'subjectControlledByYou',
           'subjectHadToAttack',
+          'subjectEnlisted',
           'subjectMatches',
           'subjectStat',
           'subjectGreaterThanEach',
@@ -3383,6 +3467,20 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
             out,
             `${path}.interveningIf`,
             'attackedHasMoreLifeThanOtherOpponent reads the player a playerAttacksOpponent trigger is about: it is only valid in the intervening "if" of one',
+          );
+        }
+        // CR 603.2 (Namor): "attacks a player who has more life than you" reads the player an attack at an opponent was declared at.
+        if (
+          conditionHas(a.triggerCondition, 'attackedHasMoreLifeThanYou') &&
+          !(
+            a.trigger?.kind === 'attacks' &&
+            (a.trigger.at === 'opponent' || a.trigger.at === 'player')
+          )
+        ) {
+          issue(
+            out,
+            `${path}.triggerCondition`,
+            'attackedHasMoreLifeThanYou reads the player an attacks trigger with at "opponent" or "player" is about: it is only valid in the triggerCondition of one',
           );
         }
         // CR 603.4, 707.10e (Exterminator Magmarch): `spellCouldTarget` reads the spell a castSpell trigger is about, as it is on the stack.
@@ -3538,6 +3636,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         for (const kind of [
           'subjectControlledByYou',
           'subjectHadToAttack',
+          'subjectEnlisted',
           'subjectMatches',
           'subjectStat',
           'subjectGreaterThanEach',

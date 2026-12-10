@@ -34,6 +34,7 @@ import {
   PREVENT_REFLECT_TRIPLE_JOINS,
 } from './segment-prevent-reflect';
 import { REVEAL_UNTIL_TRIPLE_JOINS } from './segment-reveal-until';
+import { SEARCH_SPLIT_REST_JOIN } from './segment-search-rest';
 import { SUSPEND_GRANT_PAIR_JOINS, SUSPEND_GRANT_TRIPLE_JOINS } from './segment-suspend-grant';
 
 export type FaceKind = 'spell' | 'permanent';
@@ -100,6 +101,10 @@ const DELAYED_COMBAT_BATCH_LEAD =
   /^whenever one or more creatures you control deal combat damage to one or more players this turn, /i;
 /** "Whenever a nontoken creature an opponent controls enters this turn, " (Theoretical Duplication, CR 603.7): the lead of a spell's sentence that creates a delayed triggered ability for the turn. */
 const DELAYED_ENTERS_LEAD = /^whenever an? [^,.]+ enters this turn, /i;
+/** "Whenever a creature you control attacks this turn, " (Indulge, CR 603.7, 508.1): the lead of a spell's sentence that creates a delayed triggered ability for the turn. */
+const DELAYED_ATTACKS_LEAD = /^whenever an? [^,.]+ attacks this turn, /i;
+/** "At the beginning of the next main phase this turn, " (Vivien's Stampede, CR 603.7, 603.7a): the lead of a spell's sentence that creates a delayed triggered ability for the turn. */
+const DELAYED_MAIN_LEAD = /^at the beginning of the next main phase this turn, /i;
 /** A line that starts a modal spell or ability: "Choose one —", "Choose one. If you control ...". */
 /** "Tiered" (D-433, CR 702.183a) is the lead line of a modal text whose modes have costs, as "Choose one —" is of the others. */
 const MODAL_HEADER =
@@ -168,6 +173,13 @@ const SPELL_LEAVE_EXILE_RIDER =
 /** "choose an instant or sorcery card in your graveyard. You may cast it this turn. If that spell would be put into your graveyard, exile it instead." (Mission Briefing): the permission with its rider. */
 const CHOSEN_CAST_RIDER =
   /(?:^|, then )choose an? [^.:]+ card in your graveyard\. you may cast it this turn\. if that spell would be put into your graveyard, exile it instead\./i;
+
+/**
+ * "Once during each of your turns, you may cast an instant or sorcery spell from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead." (Kess,
+ * Dissident Mage, CR 601.2a, 614.1a): the rider belongs to the permission the first sentence gives (`static.graveyard-play-once-each-turn`), not to a replacement effect of the permanent.
+ */
+const GRAVEYARD_PLAY_RIDER =
+  /^once during each of your turns, you may cast [^.,:]+ spell from your graveyard\. if a spell cast this way would be put into your graveyard, exile it instead\.$/i;
 
 function isOpenQuote(c: string): boolean {
   return c === '"' || c === '“';
@@ -347,9 +359,11 @@ const NEW_TARGETS_SENTENCE = /^you may choose new targets for the copy\.$/i;
  * commander from the command zone this game"; joined only to a sentence that says it (`effect.copy-spell-for-each`).
  */
 const NEW_TARGETS_COPIES_SENTENCE = /^you may choose new targets for the copies\.$/i;
-const COPY_FOR_EACH = /(?:^|, )copy (?:it|that spell) for each time [^.]*\.$/i;
+const COPY_FOR_EACH =
+  /(?:^|, )copy (?:it|that spell) for each (?:time|kind of counter among) [^.]*\.$/i;
 /** "Copy target instant or sorcery spell an opponent controls twice." (issue 81, Venser, Fervent Forger): its permission to choose new targets for the copies is the next sentence. */
-const COPY_TWICE = /(?:^|, )(?:copy target [^.]* an opponent controls|copy ~) twice\.$/i;
+const COPY_TWICE =
+  /(?:^|, )(?:copy target [^.]* an opponent controls|copy target (?:activated or )?triggered ability you control|copy ~) twice\.$/i;
 /** Jaya's Phoenix's sibling cards (issue 132): "... copy that ability." and "... copy that spell or ability twice." take the sentence about the new targets of the copies. */
 const COPY_ABILITY_COPIES =
   /(?:^|, )(?:until end of turn, whenever you activate an ability of a planeswalker of that type, copy that ability|when you next cast an instant spell, cast a sorcery spell, or activate a loyalty ability this turn, copy that spell or ability twice)\.$/i;
@@ -565,6 +579,9 @@ const PUT_REST_OF_THOSE = /^put the rest of those cards [^.]*\.$/i;
 /** "Put up to two planeswalker cards from among them onto the battlefield." (Deploy the Gatewatch): the middle sentence of a look at the top cards, for `effect.look-put-up-to`. */
 const PUT_UP_TO_FROM_AMONG =
   /^put up to (?:two|three|four|\d+) [^.]* cards from among them onto the battlefield\.$/i;
+/** "Put any number of permanent cards from among them onto the battlefield and the rest into your hand." (Genesis Ultimatum): the second sentence of its look at the top cards, for `effect.look-put-any-rest-hand`. */
+const PUT_ANY_REST_HAND =
+  /^put any number of [^.]* cards from among them onto the battlefield and the rest into your hand\.$/i;
 /** Expand the Sphere: the second and third sentences of its look at the top cards, for `effect.look-put-lands-proliferate`. */
 const PUT_UP_TO_LANDS_TAPPED_REST =
   /^put up to \w+ land cards from among them onto the battlefield tapped and the rest on the bottom of your library in a random order\.$/i;
@@ -645,7 +662,7 @@ const SPLIT_THE_TOP =
  * sentence says what is done with the cards the first one looks at, so the two are read as one instruction (`effect.look-take-bottom`).
  */
 const PUT_HAND_REST_BOTTOM =
-  /^put \w+ of them into your hand and the rest on the bottom of your library in any order\.$/i;
+  /^put \w+ of them into your hand and the rest on the bottom of your library in (?:any|a random) order\.$/i;
 const PUT_HAND_REST_TOP =
   /^put one of them into your hand and the rest on top of your library in any order\.$/i;
 const PUT_HAND_OTHER_BOTTOM =
@@ -737,6 +754,53 @@ const MAY_CAST_THE_COPIES = /^you may cast the copies without paying their mana 
  */
 const EXILE_TWO_CARDS_FROM_GRAVEYARDS =
   /^exile target [^.]* from your graveyard and target [^.]* from an opponent['’]s graveyard\.$/i;
+/** "Choose any number of target creatures with equal toughness. Destroy the chosen creatures." (V.A.T.S., CR 115.1, 701.8): two sentences, one instruction (`effect.choose-equal-toughness-destroy`). */
+const CHOOSE_EQUAL_TOUGHNESS_TARGETS =
+  /^choose any number of target [^.]* with equal toughness\.$/i;
+/**
+ * "Choose a creature at random. You gain control of that creature until end of turn. Untap it. It gains haste until end of turn. Then destroy all other creatures." (The Nipton Lottery,
+ * CR 701.13): five sentences, one instruction (`effect.random-creature-takeover`).
+ */
+const CHOOSE_CREATURE_AT_RANDOM = /^choose a creature at random\.$/i;
+const GAIN_CONTROL_OF_THAT_CREATURE_UNTIL_EOT =
+  /^you gain control of that creature until end of turn\.$/i;
+const UNTAP_IT = /^untap it\.$/i;
+const IT_GAINS_HASTE_UNTIL_EOT = /^it gains haste until end of turn\.$/i;
+const THEN_DESTROY_ALL_OTHER_CREATURES = /^then destroy all other creatures\.$/i;
+/**
+ * "Each player secretly votes for up to one creature, then those votes are revealed. If no creature got votes, each player draws a card. Otherwise, destroy each creature with the most votes
+ * or tied for most votes." (Vault 11: Voter's Dilemma, CR 701.38a): three sentences, one instruction (`effect.vote-creature-or-draw`).
+ */
+const SECRET_VOTE_UP_TO_ONE_CREATURE =
+  /^each player secretly votes for up to one creature, then those votes are revealed\.$/i;
+const IF_NO_CREATURE_GOT_VOTES_EACH_PLAYER_DRAWS =
+  /^if no creature got votes, each player draws a card\.$/i;
+const OTHERWISE_DESTROY_MOST_VOTED =
+  /^otherwise, destroy each creature with the most votes or tied for most votes\.$/i;
+/**
+ * "Roll X six-sided dice, where X is the number of Bobbleheads you control. Create a tapped Treasure token for each even result. If you rolled 6 exactly seven times, you win the game."
+ * (Luck Bobblehead, CR 706.1, 706.2): three sentences, one instruction (`effect.roll-dice-treasure-per-even-win`).
+ */
+const ROLL_X_DICE_WHERE_X = /^roll x [a-z]+-sided dice, where x is .+\.$/i;
+const TAPPED_TREASURE_PER_EVEN_RESULT = /^create a tapped treasure token for each even result\.$/i;
+const IF_ROLLED_EXACTLY_TIMES_WIN = /^if you rolled \d+ exactly [a-z]+ times, you win the game\.$/i;
+/**
+ * "Create a 3/3 colorless Robot artifact creature token. If you rolled 6 or higher, instead create that token and a Treasure token." (Mr. House, CR 706.2, 608.2c): the second sentence
+ * replaces what the first does, so the two are one instruction (`effect.create-token-instead-with-treasure-on-roll`).
+ */
+const CREATE_A_TOKEN_SENTENCE = /^create (?:a|an|\d+) [^.]+ tokens?\.$/i;
+const IF_ROLLED_INSTEAD_TOKEN_AND_TREASURE =
+  /^if you rolled \d+ or higher, instead create that token and a treasure token\.$/i;
+/**
+ * "For each graveyard with an instant or sorcery card in it, exile target instant or sorcery card from that graveyard. If two or more cards are exiled this way, choose one of them at random and
+ * copy it. You may cast the copy without paying its mana cost." (Mysterious Stranger, CR 707.12, 608.2d): three sentences, one instruction
+ * (`effect.each-graveyard-exile-copy-one-at-random`).
+ */
+const FOR_EACH_GRAVEYARD_EXILE_TARGET_FROM_THAT_GRAVEYARD =
+  /^for each graveyard with an instant or sorcery card in it, exile target instant or sorcery card from that graveyard\.$/i;
+const IF_TWO_OR_MORE_EXILED_CHOOSE_AT_RANDOM_AND_COPY =
+  /^if two or more cards are exiled this way, choose one of them at random and copy it\.$/i;
+const YOU_MAY_CAST_THE_COPY_FREE = /^you may cast the copy without paying its mana cost\.$/i;
 const COPY_THOSE_CARDS = /^copy those cards\.$/i;
 const CAST_THE_COPIES_IF_ABLE = /^cast the copies if able without paying their mana costs\.$/i;
 /**
@@ -1173,6 +1237,15 @@ const THEN_THAT_PLAYER_BOTTOM_RANDOM =
 const GAINS_FLASHBACK =
   /^each [^.,]* cards? in your graveyard gains flashback until end of turn\.$/i;
 const FLASHBACK_COST_IS_MANA_COST = /^the flashback cost is equal to its mana cost\.$/i;
+/**
+ * "Target creature card in your graveyard that's an artifact or that has mana value 3 or less gains escape until end of turn. The escape cost is equal to its mana cost plus exile two other
+ * cards from your graveyard." (Desdemona, Freedom's Edge, CR 702.138a, 118.9): the second sentence says what the escape the first gives costs, so the two are one instruction
+ * (`effect.gain-escape-from-mana-cost`).
+ */
+const GAINS_ESCAPE_TARGET =
+  /^target [^.,]* cards? in your graveyard that['’]s an artifact or that has mana value \d+ or less gains escape until end of turn\.$/i;
+const ESCAPE_COST_IS_MANA_COST_PLUS =
+  /^the escape cost is equal to its mana cost plus exile \w+ other cards? from your graveyard\.$/i;
 
 /**
  * "Reveal the top five cards of your library. An opponent separates those cards into two piles. Put one pile into your hand and the other into your graveyard." (D-303, CR 700.3):
@@ -1181,6 +1254,15 @@ const FLASHBACK_COST_IS_MANA_COST = /^the flashback cost is equal to its mana co
  */
 const REVEAL_THE_TOP = /^reveal the top [^.]* cards of your library\.$/i;
 const SEPARATES_INTO_PILES = /^an opponent separates those cards into two piles\.$/i;
+/**
+ * "Each opponent separates the creatures they control into two piles. For each opponent, you choose one of their piles. Each opponent sacrifices the creatures in their chosen pile."
+ * (Make an Example, CR 700.3, 701.21): three sentences that are one instruction (who separates what, who chooses and what happens to the pile chosen), kept together so
+ * `effect.opponents-separate-creatures-sacrifice` reads them as one. Only all three in a row.
+ */
+const OPPONENTS_SEPARATE_CREATURES =
+  /^each opponent separates the creatures they control into two piles\.$/i;
+const YOU_CHOOSE_ONE_OF_THEIR_PILES = /^for each opponent, you choose one of their piles\.$/i;
+const SACRIFICE_CHOSEN_PILE = /^each opponent sacrifices the creatures in their chosen pile\.$/i;
 /**
  * "Reveal the top X cards of your library. Put all land cards from among them onto the battlefield tapped and the rest on the bottom of your library in a random order." (Quandrix
  * Unlimited deck, group D2, Animist's Awakening, CR 701.20): the second sentence says what is done with the cards the first one reveals, so the two are one instruction
@@ -1206,7 +1288,7 @@ const PUT_ALL_REVEALED_HAND =
  * (`effect.look-take-one-graveyard`).
  */
 const PUT_HAND_REST_GRAVEYARD =
-  /^put one of (?:them into your hand and the rest|those cards into your hand and the other) into your graveyard\.$/i;
+  /^put one of (?:(?:them|those cards) into your hand and the rest|those cards into your hand and the other) into your graveyard\.$/i;
 /**
  * "When this creature enters, reveal the top two cards of your library. Put one of them into your hand and the other into your graveyard." (Chrome Courier, CR 701.20a, 608.2c): the
  * second sentence says what is done with the two cards the first one reveals, so the two are one instruction (`effect.reveal-take-one-graveyard`).
@@ -1666,6 +1748,67 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     const said = (span: Span | undefined, re: RegExp) =>
       span !== undefined && re.test(text.slice(span.start, span.end));
     const e = spans[i + 4];
+    // Vault 11: Voter's Dilemma: the vote for up to one creature, the draw if nobody was voted for and the destruction otherwise.
+    if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, SECRET_VOTE_UP_TO_ONE_CREATURE) &&
+      said(b, IF_NO_CREATURE_GOT_VOTES_EACH_PLAYER_DRAWS) &&
+      said(c, OTHERWISE_DESTROY_MOST_VOTED)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+      continue;
+    }
+    // Mysterious Stranger: the exile of a card from each graveyard, the copy of one picked at random and the free cast.
+    if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, FOR_EACH_GRAVEYARD_EXILE_TARGET_FROM_THAT_GRAVEYARD) &&
+      said(b, IF_TWO_OR_MORE_EXILED_CHOOSE_AT_RANDOM_AND_COPY) &&
+      said(c, YOU_MAY_CAST_THE_COPY_FREE)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+      continue;
+    }
+    // Mr. House: the token, and the same token with a Treasure when the roll was high.
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, CREATE_A_TOKEN_SENTENCE) &&
+      said(b, IF_ROLLED_INSTEAD_TOKEN_AND_TREASURE)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+      continue;
+    }
+    // Luck Bobblehead: the roll of X dice, a tapped Treasure for each even result and the win for a count of one result.
+    if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, ROLL_X_DICE_WHERE_X) &&
+      said(b, TAPPED_TREASURE_PER_EVEN_RESULT) &&
+      said(c, IF_ROLLED_EXACTLY_TIMES_WIN)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+      continue;
+    }
+    // The Nipton Lottery: the random choice, the control, the untap, the haste and the destruction of the others.
+    if (
+      a !== undefined &&
+      e !== undefined &&
+      said(a, CHOOSE_CREATURE_AT_RANDOM) &&
+      said(b, GAIN_CONTROL_OF_THAT_CREATURE_UNTIL_EOT) &&
+      said(c, UNTAP_IT) &&
+      said(d, IT_GAINS_HASTE_UNTIL_EOT) &&
+      said(e, THEN_DESTROY_ALL_OTHER_CREATURES)
+    ) {
+      out.push({ start: a.start, end: e.end });
+      i += 4;
+      continue;
+    }
     // Durnan of the Yawning Portal: the look, the offer of a creature card, the rest, the permission and undaunted.
     if (
       a !== undefined &&
@@ -1711,6 +1854,17 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       b !== undefined &&
       said(a, THAT_PLAYER_ADDS_PRODUCED_TYPE) &&
       said(b, THEN_THAT_LAND_DEALS_DAMAGE)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+      continue;
+    }
+    // V.A.T.S.: the choice of the targets of equal toughness and the destruction of the creatures chosen.
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, CHOOSE_EQUAL_TOUGHNESS_TARGETS) &&
+      said(b, DESTROY_THE_CHOSEN_CREATURES)
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;
@@ -1899,6 +2053,17 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       i += 2;
       continue;
     }
+    // Issue 895 (Nissa's Pilgrimage): the search that splits its cards between two places, and the shuffle after it, are one instruction (`effect.search`).
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, SEARCH_SPLIT_REST_JOIN[0]) &&
+      said(b, SEARCH_SPLIT_REST_JOIN[1])
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+      continue;
+    }
     // Counter Blitz deck, group E (Scholar of New Horizons): the four sentences of a search that may put its card onto the battlefield (`effect.search-reveal-may-put-else-hand`).
     if (
       a !== undefined &&
@@ -2056,6 +2221,15 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(a, REVEAL_THE_TOP) &&
       said(b, SEPARATES_INTO_PILES) &&
       said(c, PUT_ONE_PILE)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, OPPONENTS_SEPARATE_CREATURES) &&
+      said(b, YOU_CHOOSE_ONE_OF_THEIR_PILES) &&
+      said(c, SACRIFICE_CHOSEN_PILE)
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;
@@ -2356,7 +2530,9 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, MAY_CAST_IN_A_GRAVEYARD) && said(b, WHEN_CAST_IT_GAINS_ABILITIES)) ||
         (said(a, EACH_PLAYER_CHOOSES_CREATURES) && said(b, EXILE_THEM_UNTIL_LEAVES)) ||
         (said(a, GAINS_ABILITIES_OF_TARGET) && said(b, SPEND_BLUE_AS_ANY_COLOR)) ||
-        (said(a, GAINS_FLASHBACK) && said(b, FLASHBACK_COST_IS_MANA_COST)))
+        (said(a, LOOK_AT_TOP) && said(b, PUT_ANY_REST_HAND)) ||
+        (said(a, GAINS_FLASHBACK) && said(b, FLASHBACK_COST_IS_MANA_COST)) ||
+        (said(a, GAINS_ESCAPE_TARGET) && said(b, ESCAPE_COST_IS_MANA_COST_PLUS)))
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;
@@ -2923,7 +3099,9 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
     TRIGGER_WORD.test(text) &&
     !DELAYED_CAST_LEAD.test(text) &&
     !DELAYED_COMBAT_BATCH_LEAD.test(text) &&
-    !DELAYED_ENTERS_LEAD.test(text)
+    !DELAYED_ENTERS_LEAD.test(text) &&
+    !DELAYED_ATTACKS_LEAD.test(text) &&
+    !DELAYED_MAIN_LEAD.test(text)
   ) {
     const word = /^\S+/.exec(text) ?? [''];
     const wordSpan = { start: 0, end: word[0].length };
@@ -3007,6 +3185,10 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
   // Mission Briefing (CR 608.2d, 614.1a): "..., then choose an instant or sorcery card in your graveyard. You may cast it this turn. If that spell would be put into your graveyard, exile it
   // instead.": the rider belongs to the permission the sentence before it gives, so the text is a spell and not a replacement effect of a permanent.
   if (CHOSEN_CAST_RIDER.test(text) && costColon(text) <= 0) {
+    return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
+  }
+
+  if (GRAVEYARD_PLAY_RIDER.test(text)) {
     return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
   }
 

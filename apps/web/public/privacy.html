@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <title>Privacy · Commander Arena</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f7f5f0;
+        --text: #1d1b18;
+        --dim: #5b574f;
+        --line: #d9d4c8;
+        --link: #1f5fbf;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #16171a;
+          --text: #ece9e2;
+          --dim: #a9a49a;
+          --line: #34363b;
+          --link: #8db8ff;
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 16px/1.55 system-ui, sans-serif;
+      }
+      main {
+        max-width: 680px;
+        margin: 0 auto;
+        padding: 28px 16px 48px;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 28px;
+      }
+      h2 {
+        margin: 28px 0 6px;
+        font-size: 19px;
+      }
+      p,
+      li {
+        margin: 6px 0;
+      }
+      .dim {
+        color: var(--dim);
+      }
+      a {
+        color: var(--link);
+      }
+      aside {
+        margin: 14px 0;
+        padding: 10px 14px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Privacy</h1>
+      <p class="dim">Commander Arena: what we keep about you, why, and how to delete it.</p>
+
+      <h2>You do not need an account</h2>
+      <p>
+        The game works fully without signing in. Without an account, everything stays in your own
+        browser: your decks, your settings and your games. We keep nothing about you.
+      </p>
+
+      <h2>If you sign in</h2>
+      <p>
+        You can sign in with Google, Discord or GitHub. The only reason is to keep your saved decks on all
+        your devices: save a deck on your laptop, and it is there on your phone.
+      </p>
+      <p>We store only this:</p>
+      <ul>
+        <li>Which service you signed in with (Google, Discord or GitHub).</li>
+        <li>
+          The account number that service gives us for you. It is a code, not your e-mail address.
+        </li>
+        <li>Your name as that service shows it, so we can say "Signed in as …".</li>
+        <li>Your saved decks: each deck's name, its card list and when you saved it.</li>
+        <li>
+          One sign-in record for each browser where you are signed in. It ends after 30 days, or
+          when you sign out.
+        </li>
+      </ul>
+      <aside>
+        <strong>What is a sign-in record?</strong> When you sign in, your browser gets a long random
+        code in a cookie (a small note the browser keeps for this site). We keep only a scrambled
+        version of that code (a "hash"), so even someone who saw our records could not use it to
+        sign in as you.
+      </aside>
+
+      <h2>What we never store</h2>
+      <ul>
+        <li>Your e-mail address. We do not even ask these services for it.</li>
+        <li>A password. You sign in through one of these services; we never see your password.</li>
+        <li>
+          Your Claude API key, if you play against Claude. It stays in your browser and is sent only
+          to Anthropic.
+        </li>
+        <li>Your games. The game history stays on your device.</li>
+      </ul>
+      <p>
+        We do not sell or share your data, show ads, or use trackers. The data lives in a Cloudflare
+        database (Cloudflare runs the site).
+      </p>
+
+      <h2>How to delete everything</h2>
+      <ol>
+        <li>Open the start screen of the game.</li>
+        <li>In the "Account" box, click "Delete my account…", then "Delete my account".</li>
+      </ol>
+      <p>
+        This removes your account, your decks on our server and every sign-in record, at once and
+        for good. The decks on your own device stay there, and you can keep playing without an
+        account.
+      </p>
+      <p>
+        You can also remove the game's access from the service: in your Google account (Security,
+        then "Third-party apps"), in Discord (User Settings, then "Authorized Apps") or in GitHub
+        (Settings, then "Applications", then "Authorized OAuth Apps"). That stops future sign-ins; to remove the data we already have, use "Delete my
+        account".
+      </p>
+
+      <h2>Questions</h2>
+      <p>
+        Commander Arena is an unofficial, free fan project. Ask anything on
+        <a href="https://github.com/pliniosilveira/commander-arena/issues">GitHub</a>.
+      </p>
+      <p><a href="./">Back to the game</a></p>
+    </main>
+  </body>
+</html>

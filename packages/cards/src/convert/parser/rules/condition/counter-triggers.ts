@@ -248,9 +248,41 @@ export const CONDITION_THAT_CREATURE_HAD_TO_ATTACK = defineRule<IrCondition>({
   },
 });
 
+/**
+ * `condition.it-enlisted-a-creature-this-combat`: "it enlisted a creature this combat" (Aradesh, the Founder; CR 702.154c: a creature enlists another when the cost of its enlist ability
+ * is paid by tapping the other creature). The engine's `subjectEnlisted`, the intervening "if" of a trigger about an attacking creature. Not read: another noun, tense or span.
+ */
+export const CONDITION_IT_ENLISTED_A_CREATURE_THIS_COMBAT = defineRule<IrCondition>({
+  id: 'condition.it-enlisted-a-creature-this-combat',
+  family: 'condition',
+  leading: ['it'],
+  cites: ['CR 702.154c (Enlist)', 'CR 603.4 (Handling Triggered Abilities)'],
+  examples: ['it enlisted a creature this combat'],
+  rejects: [
+    'it enlisted a creature',
+    'it enlisted a creature this turn',
+    'it enlists a creature this combat',
+    'that creature enlisted a creature this combat',
+    'it enlisted two creatures this combat',
+    'it enlisted a creature this combat and',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(new RegExp(`it enlisted a creature this combat${END}`, 'iu'))(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: condition('condition.it-enlisted-a-creature-this-combat', pos, r.pos, {
+        kind: 'subjectEnlisted',
+      }),
+      pos: r.pos,
+    };
+  },
+});
+
 export const COUNTER_TRIGGER_CONDITION_RULES = [
   CONDITION_CONTROL_THAT_CREATURE,
   CONDITION_ITS_STAT_WAS,
   CONDITION_THAT_CREATURE_HAD_TO_ATTACK,
+  CONDITION_IT_ENLISTED_A_CREATURE_THIS_COMBAT,
   CONDITION_YOU_PUT_COUNTER_THIS_TURN,
 ];

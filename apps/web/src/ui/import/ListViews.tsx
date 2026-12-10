@@ -22,8 +22,9 @@ export function SavedDecksView({
     <section className="imp-section" aria-labelledby="imp-decks-h">
       <h2 id="imp-decks-h">My decks</h2>
       <p className="scr-help">
-        Saved in this browser only. A saved deck keeps your pasted list; editing it imports it
-        again, so it needs a connection to Scryfall.
+        Saved in this browser, and in your account when you are signed in (start screen). A saved
+        deck keeps your pasted list; editing it imports it again, so it needs a connection to
+        Scryfall.
       </p>
       {decks === null ? (
         <p aria-live="polite">

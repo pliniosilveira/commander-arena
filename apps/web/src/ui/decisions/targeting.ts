@@ -42,11 +42,18 @@ export function slotStatuses(
         const found = spec.legal.find((l) => sameTarget(l, p));
         return sum + (found?.kind === 'object' ? (found.power ?? 0) : 0);
       }, 0) <= spec.totalPowerAtMost;
+    // CR 115.1 (V.A.T.S., `TargetSpec.equalToughness`): the targets of the slot all have the same toughness.
+    const toughnesses = here.map((p) => {
+      const found = spec.legal.find((l) => sameTarget(l, p));
+      return found?.kind === 'object' ? found.toughness : undefined;
+    });
+    const equalToughness =
+      spec.equalToughness !== true || toughnesses.every((n) => n === toughnesses[0]);
     return {
       spec,
       count,
       full: count >= spec.max,
-      ok: count >= spec.min && count <= spec.max && withinPower,
+      ok: count >= spec.min && count <= spec.max && withinPower && equalToughness,
     };
   });
 }
@@ -141,6 +148,12 @@ export function repeatsOtherSlot(
     return tied === undefined || pick === undefined ? undefined : groupOf(tied, pick);
   };
   const mine = groupOf(spec, target);
+  // CR 115.1, 404.1 (`sameGroup`): "from a single graveyard": the cards of one graveyard only, the first picked decides.
+  if (spec.sameGroup === true) {
+    const first = picks.find((p) => p.specId === spec.specId);
+    const owner = first === undefined ? undefined : groupOf(spec, first);
+    if (owner !== undefined && owner !== mine) return true;
+  }
   const named = tiedGroup(specs.find((o) => o.specId === spec.sameControllerAs));
   if (named !== undefined && named !== mine) return true;
   const dependents = specs.filter((o) => o.sameControllerAs === spec.specId);

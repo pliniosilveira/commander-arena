@@ -21,6 +21,7 @@ import { MULTIWORD_FORMS, readCreatureType } from './creature-types';
 export const OTHER_SUBTYPES: ReadonlySet<string> = new Set([
   // 205.3g
   'Blood',
+  'Bobblehead',
   'Clue',
   'Equipment',
   'Food',

@@ -579,7 +579,7 @@ const P1_EFFECTS: readonly Line[] = [
   {
     kind: 'sorcery',
     text: 'Create a 1/1 white Soldier creature token with flash.',
-    expect: no('with flash.', 'token.custom'),
+    expect: no('with flash.', 'effect.create-token-instead-with-treasure-on-roll'),
     note: 'a token with an ability the engine has no keyword for would be created without it',
   },
   { kind: 'sorcery', text: 'Sacrifice a creature.', expect: OK },

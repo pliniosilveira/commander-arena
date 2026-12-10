@@ -171,6 +171,15 @@ export function drawLimitReached(state: GameState, seat: SeatId): boolean {
  * raises the life total) does not happen.
  */
 export function cannotGainLife(state: GameState, seat: SeatId): boolean {
+  // CR 119.7, 611.2a: "Your opponents can't gain life this turn" (`playerCantGainLife`).
+  if (
+    state.continuousEffects.some(
+      (effect) =>
+        effect.change.kind === 'playerCantGainLife' && (effect.players ?? []).includes(seat),
+    )
+  ) {
+    return true;
+  }
   for (const id of state.battlefield) {
     const obj = state.objects[id];
     if (obj === undefined) continue;

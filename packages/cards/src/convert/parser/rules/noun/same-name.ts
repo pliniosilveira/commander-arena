@@ -244,6 +244,81 @@ export const NOUN_TARGET_PERMANENT_AND_SAME_NAME_OTHERS = defineRule<IrNoun>({
   },
 });
 
+const CONTROLLER_NAMESAKES_ID = 'noun.target-permanent-and-same-name-others-of-controller';
+
+/**
+ * `noun.target-permanent-and-same-name-others-of-controller`: "target creature and all other creatures its controller controls with the same name as that creature" (Declaration in Stone;
+ * CR 201.2: the name, and 201.2a: an object with no name has the same name as nothing; CR 608.2c: the effect works out which permanents have the name as it resolves). The target is a
+ * permanent of one card type (or "permanent") of a noun of its own, numbered with the other targets of the text; the objects are that permanent and every other permanent of that type
+ * its controller controls that has its name (the engine's `each` with `sameNameAs`, `controlledBy` the controller of the target and `plus` the target). Not read: a target with a restriction,
+ * a count, "up to", "all" without "other", another type for the others than the target's, "that player" or "you" for the controller, "the same name as" something else than "that" and
+ * the type word.
+ */
+export const NOUN_TARGET_PERMANENT_AND_SAME_NAME_OTHERS_OF_CONTROLLER = defineRule<IrNoun>({
+  id: CONTROLLER_NAMESAKES_ID,
+  family: 'noun',
+  leading: ['target'],
+  cites: ['CR 201.2 (Name)', 'CR 115.1 (Targets)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  examples: [
+    'target creature and all other creatures its controller controls with the same name as that creature',
+    'target artifact and all other artifacts its controller controls with the same name as that artifact',
+  ],
+  rejects: [
+    'target creature and all other creatures its controller controls',
+    'target creature and all creatures its controller controls with the same name as that creature',
+    'target creature and other creatures its controller controls with the same name as that creature',
+    'target creature and all other artifacts its controller controls with the same name as that creature',
+    'target creature and all other creatures its controller controls with the same name as target creature',
+    'target creature and all other creatures that player controls with the same name as that creature',
+    'target creature and all other creatures you control with the same name as that creature',
+    'target creature an opponent controls and all other creatures its controller controls with the same name as that creature',
+    'two target creatures and all other creatures its controller controls with the same name as that creature',
+    'target creature and all other creatures with the same name as that creature',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      literal('target '),
+      pattern(
+        new RegExp(
+          `(${PERMANENT_TYPES}|permanent) and all other (\\1)s its controller controls with the same name as that (\\1)${BOUNDARY}`,
+          'iu',
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const word = (r.value[1][1] ?? '').toLowerCase();
+    if (word === '') return fail(ctx, pos);
+    const raw = ctx.text.slice(pos, r.pos);
+    const types = word === 'permanent' ? [] : [word];
+    const target: IrNoun = {
+      kind: 'noun',
+      det: 'target',
+      filter: toFilter('battlefield', { ...NO_PARTS, types }, raw),
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos, end: r.pos },
+      rule: CONTROLLER_NAMESAKES_ID,
+    };
+    const set: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter: {
+        ...toFilter('battlefield', { ...NO_PARTS, types }, raw),
+        sameNameAsNoun: target,
+        withNamedTarget: true,
+        controllerOfNamed: true,
+      },
+      upTo: false,
+      plural: true,
+      other: false,
+      span: { start: pos, end: r.pos },
+      rule: CONTROLLER_NAMESAKES_ID,
+    };
+    return { ok: true, value: set, pos: r.pos };
+  },
+});
+
 const PERMANENTS_ID = 'noun.target-permanent-and-same-name-permanents';
 
 /**
@@ -321,5 +396,6 @@ export const SAME_NAME_NOUN_RULES = [NOUN_TARGET_CARD_AND_SAME_NAME];
 export const SAME_NAME_TOKENS_NOUN_RULES = [
   NOUN_TARGET_PERMANENT_AND_SAME_NAME_TOKENS,
   NOUN_TARGET_PERMANENT_AND_SAME_NAME_OTHERS,
+  NOUN_TARGET_PERMANENT_AND_SAME_NAME_OTHERS_OF_CONTROLLER,
   NOUN_TARGET_PERMANENT_AND_SAME_NAME_PERMANENTS,
 ];

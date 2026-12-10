@@ -256,9 +256,15 @@ const INSTANCE_KEYWORDS: readonly (string | null)[] = [
   'extort',
   // CR 702.121b: if a creature has multiple instances of melee, each triggers separately.
   'melee',
+  // CR 702.110a: each instance of exploit is its own enters trigger (a granted one besides a printed one).
+  'exploit',
+  // CR 702.149b: if a creature has multiple instances of training, each triggers separately.
+  'training',
   'demonstrate',
   'storm',
   'cascade',
+  // CR 702.153b: each instance of casualty is paid for on its own (its own question as the spell is cast); the one trigger that copies the spell is added once (below).
+  'casualty',
 ];
 
 /** The keywords a grant gives together with the abilities they stand for, once (D-478: Decayed, a static and a triggered ability; CR 702.56a: a Replicate given to a spell, with its trigger). */
@@ -365,7 +371,13 @@ export function applyAbilityLayer(
     else if (INSTANCE_KEYWORDS.includes(keywordKindOf(step.grant))) {
       // CR 702.83b, 702.108b, 702.130b (D-149, D-472): every instance of exalted, prowess or afflict is its own triggered ability, so each grant adds one,
       // whatever the object already has, and the triggered ability the keyword stands for with it.
-      abilities = [...abilities, step.grant, ...expansionOf(step.grant)];
+      // CR 702.153b (Casualty): the trigger of the instances is one ability that copies the spell once for each creature sacrificed, so a second instance adds none.
+      const expansion = expansionOf(step.grant).filter(
+        (e) =>
+          keywordKindOf(step.grant ?? e) !== 'casualty' ||
+          !abilities.some((a) => JSON.stringify(a) === JSON.stringify(e)),
+      );
+      abilities = [...abilities, step.grant, ...expansion];
     } else if (!hasAbility(abilities, step.grant)) {
       // D-478 (CR 702.147a): a granted decayed has the static and the triggered ability it stands for, once.
       abilities = EXPANDED_WHEN_GRANTED.includes(keywordKindOf(step.grant))

@@ -236,6 +236,8 @@ export function describeEvent(
   const who = (seat: SeatId) => seatName(seat, viewer, seatCount);
   /** What a vote was for (CR 701.38b): the word of the card, a player ("seat:1": "you", "Opponent") or a permanent ("object:o5": its name). */
   const voteChoiceText = (option: string): string => {
+    // `voteFor.upToOne` (Vault 11: Voter's Dilemma): a vote for no creature.
+    if (option === 'noVote') return 'no creature';
     const seatMatch = /^seat:(\d+)$/u.exec(option);
     if (seatMatch !== null) return who(Number(seatMatch[1]));
     const objectMatch = /^object:(o\d+)$/u.exec(option);
@@ -818,6 +820,20 @@ export function describeEvent(
         'CR 122.1',
       );
     }
+    case 'radChanged': {
+      // CR 122.1i, 728.1: "You get 3 rad counters (3 in all)."; the counters the inherent ability or an effect removes read as the new total.
+      const change = event.to - event.from;
+      const counters = `${Math.abs(change)} rad counter${Math.abs(change) === 1 ? '' : 's'}`;
+      return line(
+        'major',
+        change > 0
+          ? `${who(event.seat)} ${verb(event.seat, 'get', 'gets')} ${counters} (${event.to} in all).`
+          : `${possessive(event.seat, viewer, seatCount)} rad counters: ${event.from} to ${event.to}.`,
+        event.seat,
+        [],
+        'CR 728.1',
+      );
+    }
     case 'poisonChanged': {
       // CR 120.3b (infect), 120.3g (toxic), 122.1: "You get 2 poison counters (3 of 10)." Ten or
       // more loses the game at the next state-based action check (CR 704.5c), which has its own line.
@@ -1287,6 +1303,17 @@ export function describeEvent(
           'CR 701.49a',
         );
       }
+      // CR 101.4 (Zndrsplt's Judgment): "You choose foe for Opponent (Zndrsplt's Judgment)."
+      if (event.forSeat !== undefined) {
+        const subject = event.forSeat === viewer ? 'yourself' : who(event.forSeat);
+        return line(
+          'major',
+          `${who(event.seat)} ${verb(event.seat, 'choose', 'chooses')} ${event.option} for ${subject} (${label(event.source)}).`,
+          event.seat,
+          [],
+          'CR 101.4',
+        );
+      }
       // CR 701.38a (D-194): "You vote for profit (Emissary Green)."/ "Opponent votes for security (Emissary Green)." A vote is public.
       if (event.purpose === 'vote') {
         return line(
@@ -1588,7 +1615,7 @@ export function describeEvent(
       // CR 700.3 (D-303): the piles are public (the cards were revealed and are still in the library).
       return line(
         'major',
-        `${who(event.seat)} ${verb(event.seat, 'separate', 'separates')} the revealed cards into two piles: ${pileText(event.first)} and ${pileText(event.second)}.`,
+        `${who(event.seat)} ${verb(event.seat, 'separate', 'separates')} ${event.creatures === true ? 'the creatures they control' : 'the revealed cards'} into two piles: ${pileText(event.first)} and ${pileText(event.second)}.`,
         event.seat,
         [],
         'CR 700.3',
@@ -2007,6 +2034,15 @@ export function describeEvent(
         event.seat,
         [event.object],
         'CR 701.43a',
+      );
+    case 'enlisted':
+      // CR 702.154a (Enlist): the tapped creature adds its power to the attacker.
+      return line(
+        'major',
+        `${who(event.seat)} ${verb(event.seat, 'enlist', 'enlists')} ${name(event.enlisted)} with ${name(event.object)}.`,
+        event.seat,
+        [event.object, event.enlisted],
+        'CR 702.154a',
       );
     case 'meldFailed':
       // CR 701.42b, 701.42c (D-277): what could not be melded stays where it is.

@@ -143,7 +143,7 @@ describe('a game against the Claude opponent', () => {
       const session = new ClaudeSession({ readKey: () => KEY, makeAdvisor: () => counting });
       const client = withClaudeAdvisor(new GameHost({ clock }), session);
       const first = (await client.newGame({ ...options, seed })).snapshot;
-      if (first.steps.some((step) => step.seat !== 0 && step.action.kind === 'keepHand')) continue;
+      if (first.steps.some((step) => step.seat !== 0 && step.action?.kind === 'keepHand')) continue;
       checked = true;
       expect(first.view.pending?.kind).toBe('mulligan');
       expect(mulliganCalls).toBe(1);

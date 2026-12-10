@@ -31,6 +31,7 @@ import { AHOY_G10_LOWERINGS, revealEachTokenLowering } from './ahoy-g10';
 import { ALEXANDER_LOWERINGS } from './alexander';
 import { lowerAmount } from './amounts';
 import { ANGEL_LOWERINGS } from './angels';
+import { ANIMATE_FOR_GOOD_LOWERINGS } from './animate-for-good';
 import { ARCANUM_LOWERINGS } from './arcanum';
 import { ARDEN_LOWERINGS } from './arden';
 import { ASSIMILATE_LOWERINGS } from './assimilate';
@@ -45,6 +46,7 @@ import { BERSERKER_LOWERINGS } from './berserker';
 import { BLIGHT_LOWERINGS } from './blight';
 import { BOLSTER_LOWERINGS } from './bolster';
 import { BOTTOM_GRAVEYARD_LOWERINGS } from './bottom-graveyard';
+import { CANT_GAIN_LIFE_LOWERINGS } from './cant-gain-life';
 import { CASE_LOWERINGS } from './case-solved';
 import { CATS_DOGS_G5_LOWERINGS } from './cats-dogs-g5';
 import { CHANGE_TARGET } from './change-target';
@@ -107,6 +109,8 @@ import { COUNTER_EXILE_CAST_WHILE_EXILED_LOWERINGS } from './counter-exile-cast-
 import { COUNTER_GROUP_A_LOWERINGS } from './counter-group-a';
 import { COUNTER_INTELLIGENCE_G2_LOWERINGS } from './counter-intelligence-g2';
 import { COUNTER_INTELLIGENCE_G3_LOWERINGS } from './counter-intelligence-g3';
+import { COUNTER_KIND_CHOICE_LOWERINGS } from './counter-kind-choice';
+import { COUNTER_KINDS_LOWERINGS } from './counter-kinds';
 import { CREATURES_SHARE_KEYWORDS } from './creatures-share-keywords';
 import { DACK_LOWERINGS } from './dack';
 import { DAMAGE_BATCH_LOWERINGS } from './damage-batch';
@@ -158,6 +162,7 @@ import { FLASH_PERMISSION_LOWERINGS } from './flash-permission';
 import { FLEET_E_LOWERINGS } from './fleet-e';
 import { FLORIAN_LOWERINGS } from './florian';
 import { FOOD_D_LOWERINGS } from './food-d';
+import { FRIEND_OR_FOE_LOWERINGS } from './friend-or-foe';
 import { GAIN_KEYWORD_CHOICE_LOWERINGS } from './gain-keyword-choice';
 import { GALADRIEL_G1_LOWERINGS } from './galadriel-g1';
 import { GALADRIEL_G3_LOWERINGS } from './galadriel-g3';
@@ -212,6 +217,7 @@ import { LOCKE_LOWERINGS } from './locke';
 import { LOOK_ELSE_LOWERINGS } from './look-else';
 import { LOREHOLD_G1_LOWERINGS } from './lorehold-g1';
 import { LOREHOLD_G2_LOWERINGS } from './lorehold-g2';
+import { MAESTROS_G3_LOWERINGS } from './maestros-g3';
 import { MANIFEST_COUNTERS_LOWERINGS } from './manifest-counters';
 import { MANIFEST_DREAD_LOWERINGS } from './manifest-dread';
 import { MARDU_SURGE_LOWERINGS } from './mardu-surge';
@@ -221,6 +227,7 @@ import { MISC1_LOWERINGS } from './misc1';
 import { MISHRA_E2_LOWERINGS } from './mishra-e2';
 import { MONARCH_LOWERINGS } from './monarch';
 import { MOVE_COUNTERS_LOWERINGS } from './move-counters';
+import { MOVE_COUNTERS_ONTO_THAT_LOWERINGS } from './move-counters-onto-that';
 import { NEXT_COMBAT_DAMAGE_LOWERINGS } from './next-combat-damage';
 import { NEXT_SPELL_LOWERINGS } from './next-spell';
 import { NIV_LOWERINGS } from './niv';
@@ -236,6 +243,7 @@ import {
   recipientOf,
 } from './nouns';
 import { OPPONENT_REVEALS_PUT_LOWERINGS } from './opponent-reveals-put';
+import { OWNER_SHUFFLE_EXILE_LOWERINGS } from './owner-shuffle-exile';
 import {
   EACH_PLAYER_REVEALS_INVESTIGATES_DRAWS,
   EACH_PLAYER_REVEALS_THEN_DRAWS,
@@ -247,7 +255,7 @@ import { peaceOfferingLowerings } from './peace-offering';
 import { lookTopMayRevealCreateLowering } from './peace-offering-fisher';
 import { PILES_LOWERINGS } from './piles';
 import { PLANESWALKER_LOWERINGS } from './planeswalker';
-import { PLAYER_CHOICES_LOWERINGS } from './player-choices';
+import { PLAYER_CHOICES_LOWERINGS, perChooserYouAndThatPlayerEachLowering } from './player-choices';
 import { PLAYER_CHOOSES_ATTACKER_LOWERINGS } from './player-chooses-attacker';
 import { PLAYER_MANA_ABILITY_LOWERINGS } from './player-mana-ability';
 import { PLAYER_PROTECTION_COLOR_LOWERINGS } from './player-protection-color';
@@ -269,6 +277,7 @@ import { QUANDRIX_G_LOWERINGS } from './quandrix-g';
 import { QUICK_DRAW_LOWERINGS } from './quick-draw';
 import { RAMP_LANDS_LOWERINGS } from './ramp-lands';
 import { RANDOM_OPPONENT_LOWERINGS } from './random-opponent';
+import { RANDOM_TAKEOVER_LOWERINGS } from './random-takeover';
 import { RETURN_CONTROL_LOWERINGS } from './return-control';
 import { RETURNED_LAND_LOWERINGS } from './returned-land';
 import { REVEAL_CHOSEN_TYPE_LOWERINGS } from './reveal-chosen-type';
@@ -280,6 +289,7 @@ import { REVEAL_TOP_MAY_PUT_LOWERINGS } from './reveal-top-may-put';
 import { REVEAL_UNTIL_CAST_LOWERINGS } from './reveal-until-cast';
 import { REVIVAL_TRANCE_LOWERINGS } from './revival-trance';
 import { RIDERS_B_LOWERINGS } from './riders-b';
+import { ROLL_DICE_COUNT_LOWERINGS } from './roll-dice-count';
 import { SAME_COUNTERS_LOWERINGS } from './same-counters';
 import { SEARCH_PAIR_LOWERINGS } from './search-pair';
 import { SECRET_CHOICES_LOWERINGS } from './secret-choices';
@@ -307,9 +317,11 @@ import { UNBOUND_I_LOWERINGS } from './unbound-i';
 import { VALKI_LOWERINGS } from './valki';
 import { VAMPIRIC_BLOODLINE_F_LOWERINGS } from './vampiric-bloodline-f';
 import { VELOCI_B_LOWERINGS } from './veloci-b';
+import { VOTE_CREATURE_OR_DRAW_LOWERINGS } from './vote-creature-or-draw';
 import { VOTE_PERMANENTS_LOWERINGS } from './vote-permanents';
 import { VRASKA_LOWERINGS } from './vraska';
 import { VRONOS_LOWERINGS } from './vronos';
+import { WHILE_COUNTER_PT_LOWERINGS } from './while-counter-pt';
 import { WILD_RICOCHET_LOWERINGS } from './wild-ricochet';
 import { WILDFIRE_DEVILS_LOWERINGS } from './wildfire-devils';
 import { WIN_GAME_LOWERINGS } from './win-game';
@@ -397,7 +409,11 @@ const GOAD: Lowering<IrClause, Effects> = {
   lower(clause, ctx) {
     const operandNoun = operand(clause, 'objects');
     if (operandNoun?.kind !== 'noun') return failure(clause);
-    const object = objectSelectorOf(operandNoun, ctx, { moved: true, token: true });
+    const object = objectSelectorOf(operandNoun, ctx, {
+      moved: true,
+      token: true,
+      triggerSubject: true,
+    });
     if (!object.ok) return object;
     // "The tokens are goaded for the rest of the game" (CR 701.15a, 611.2b): no end.
     const forever = arg(clause, 'forever');
@@ -495,6 +511,33 @@ const PLAYERS_WHO_DID_CANT_ATTACK_YOU: Lowering<IrClause, Effects> = {
           duration: 'untilYourNextTurn',
           players: { kind: 'putCountersThisWay' },
           planeswalkers: true,
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
+ * "If they do, that player can't attack you or permanents you control during their next turn." (Willie Lumpkin, CR 508.1a, 506.3, 608.2c): the engine's `creaturesCantAttackYou` of the
+ * creatures of each opponent who drew a card to the offer before it (`actedThisWay` `drew` of `eachOpponent`: the controller is no opponent, and no other opponent drew in this
+ * resolution), barring them from the controller and every permanent they control until the end of that opponent's next turn. Only right after an offer to draw.
+ */
+const THEY_DID_CANT_ATTACK_YOU_OR_PERMANENTS: Lowering<IrClause, Effects> = {
+  head: 'theyDidCantAttackYouOrPermanents',
+  id: 'lower.they-did-cant-attack-you-or-permanents',
+  needs: ['effect:creaturesCantAttackYou', 'selector:actedThisWay'],
+  lower(clause, ctx) {
+    if (!ctx.lastWasDrawOffer) return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'creaturesCantAttackYou',
+          creatures: { types: ['creature'] },
+          duration: 'duringTheirNextTurn',
+          players: { kind: 'actedThisWay', act: 'drew', of: { kind: 'eachOpponent' } },
+          permanents: true,
         },
       ],
       rule: clause.rule,
@@ -743,7 +786,8 @@ const COUNTER_UNLESS: Lowering<IrClause, Effects> = {
     if (objects.det === 'triggerSubject') {
       const wanted = /^that spell or ability$/iu.test(objects.filter.raw.trim()) ? 'both' : 'spell';
       if (
-        objects.rule !== 'effect.counter-that-unless' ||
+        (objects.rule !== 'effect.counter-that-unless' &&
+          objects.rule !== 'effect.counter-that-unless-life') ||
         ctx.becomesTargetOf === null ||
         (wanted === 'spell' && ctx.becomesTargetOf !== 'spell')
       ) {
@@ -1451,8 +1495,9 @@ const PUT_LIBRARY: Lowering<IrClause, Effects> = {
       };
     }
     // CR 401.7, 608.2n (Approach of the Second Sun): "put ~ into its owner's library seventh from the top" in the text of an instant or sorcery: the spell moves itself from the stack as it resolves
-    // (it is no longer on the stack to go to the graveyard at the end), a number from the top only.
-    const spellPutsItself = ctx.owner === 'spell' && typeof position === 'number';
+    // (it is no longer on the stack to go to the graveyard at the end), a number from the top or the bottom (Ultimate Nullification: "Put ~ on the bottom of its owner's library").
+    const spellPutsItself =
+      ctx.owner === 'spell' && (typeof position === 'number' || position === 'bottom');
     const refused = spellPutsItself ? null : selfRefusal(clause, ctx);
     if (refused !== null) return refused;
     // "Put all creatures on the bottom of their owners' libraries" (CR 401.4, 108.3): the engine's `moveToZone` with `ownersArrange`: each owner orders the cards that reach
@@ -2294,6 +2339,7 @@ function playerVerb(
     | 'loseLife'
     | 'gainEnergy'
     | 'gainExperience'
+    | 'gainRad'
     | 'shuffle'
     | 'mill',
 ): Lowering<IrClause, Effects> {
@@ -2875,6 +2921,31 @@ const LOOK_TAKE_BOTTOM: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "Look at the top seven cards. Put two of them into your hand and the rest on the bottom of your library in a random order." (Drawn from Dreams, CR 401.2, 401.4, 701.24): `lookAtTop`, `taken` cards into the hand unrevealed, the rest to the bottom in a random order. */
+const LOOK_TAKE_BOTTOM_RANDOM: Lowering<IrClause, Effects> = {
+  head: 'lookTakeBottomRandom',
+  id: 'lower.look-take-bottom-random',
+  needs: ['effect:lookAtTop'],
+  lower(clause, ctx) {
+    const count = amountArg(clause, 'count', ctx);
+    const taken = arg(clause, 'taken');
+    if (!count.ok) return count;
+    if (taken?.kind !== 'number') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'lookAtTop',
+          count: count.value,
+          take: { filter: {}, max: taken.value, min: taken.value, hidden: true },
+          rest: 'bottomRandom',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 /** One chosen card goes to the hand without reveal; the remaining cards are ordered on top (CR 401.4). */
 const LOOK_TAKE_ONE_TOP: Lowering<IrClause, Effects> = {
   head: 'lookTakeOneTop',
@@ -3013,6 +3084,7 @@ const SACRIFICE: Lowering<IrClause, Effects> = {
       ...(what.dealtCombatDamageToYou === true
         ? (['selector:chooseDealtCombatDamageToYou'] as const)
         : []),
+      ...(what.fractionOfOwn !== undefined ? (['selector:chooseFractionOfOwn'] as const) : []),
     ]);
     if (blocked.length > 0) return failure(clause, blocked);
     const filter = lowerFilter(what);
@@ -3040,6 +3112,7 @@ const SACRIFICE: Lowering<IrClause, Effects> = {
       ...(what.greatest === undefined ? {} : { greatest: what.greatest }),
       ...(what.least === undefined ? {} : { least: what.least }),
       ...(what.dealtCombatDamageToYou === true ? { dealtCombatDamageToYou: true as const } : {}),
+      ...(what.fractionOfOwn === undefined ? {} : { fractionOfOwn: what.fractionOfOwn }),
       ...(xCount !== undefined ? { count: xCount } : {}),
       ...(count > 1 && what.anyNumber !== true ? { count } : {}),
     };
@@ -3359,6 +3432,68 @@ const CREATE_TOKEN: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Create a 3/3 colorless Robot artifact creature token. If you rolled 6 or higher, instead create that token and a Treasure token." (Mr. House, CR 706.2, 608.2c): the token the first
+ * sentence creates, or, when the die that triggered the ability showed the number or more, that token and a Treasure (the engine's `conditional` on `rolledAtLeast`).
+ */
+const CREATE_TOKEN_INSTEAD_WITH_TREASURE: Lowering<IrClause, Effects> = {
+  head: 'createTokenInsteadWithTreasure',
+  id: 'lower.create-token-instead-with-treasure',
+  needs: ['effect:createToken', 'effect:conditional', 'condition:rolledAtLeast'],
+  lower(clause, ctx) {
+    const min = arg(clause, 'min');
+    if (min?.kind !== 'number') return failure(clause);
+    const { min: _min, ...args } = clause.args;
+    const made = lowerCreateToken({ ...clause, verb: 'createToken', args }, ctx);
+    if (!made.ok) return made;
+    const [token, ...rest] = made.value;
+    if (token === undefined || rest.length > 0) return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'conditional',
+          condition: { kind: 'rolledAtLeast', value: min.value },
+          effect: {
+            kind: 'sequence',
+            effects: [
+              token,
+              { kind: 'createToken', token: { kind: 'preset', preset: 'Treasure' }, count: 1 },
+            ],
+          },
+          else: token,
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
+ * "Roll a six-sided die plus an additional six-sided die for each mana from Treasures spent to activate this ability." (Mr. House, CR 706.1, 602.2b): the engine's `rollDie` of one die and
+ * one more for each mana a Treasure made of the cost of the ability.
+ */
+const ROLL_DIE_PLUS_PER_TREASURE_MANA: Lowering<IrClause, Effects> = {
+  head: 'rollDiePlusPerTreasureMana',
+  id: 'lower.roll-die-plus-per-treasure-mana',
+  needs: ['effect:rollDie', 'amount:manaSpentOnAbility'],
+  lower(clause) {
+    const sides = arg(clause, 'sides');
+    if (sides?.kind !== 'number') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'rollDie',
+          sides: sides.value,
+          dice: { kind: 'sum', of: [1, { kind: 'manaSpentOnAbility', fromType: 'Treasure' }] },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "Create a Food token or a Treasure token" (stage P35, D-176, CR 608.2d): the controller chooses which of the two is created as the
  * instruction resolves, the engine's `chooseOne` of two `createToken`. Each is a predefined token of one, worded for the choice as the
  * instruction it is ("create a Food token").
@@ -3553,7 +3688,7 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
   // Issue 144 (CR 508.4, 110.5b): "create a 1/1 red Goblin creature token that's tapped and attacking": the token enters tapped, then the engine's `enterAttacking` puts it in the combat
   // against whom the source attacks, never declared as an attacker. Only where the source is the attacker ("Whenever this creature attacks"): anywhere else the controller chooses whom
   // it attacks (CR 508.4), which the engine does not ask.
-  if (token.tappedAndAttacking === true && ctx.selfAttackTrigger) {
+  if (token.tappedAndAttacking === true && (ctx.selfAttackTrigger || ctx.delayedAttackTrigger)) {
     const blockedAttack = missingFeatures(['effect:enterAttacking', 'token:tapped']);
     if (blockedAttack.length > 0) {
       return { ok: false, needs: blockedAttack, at: token.span, rule: token.rule };
@@ -3929,6 +4064,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ADD_COUNTERS,
   DOUBLE_COUNTERS,
   CREATE_TOKEN,
+  CREATE_TOKEN_INSTEAD_WITH_TREASURE,
+  ROLL_DIE_PLUS_PER_TREASURE_MANA,
   {
     // "Each opponent may create X 1/1 ... tokens. For each opponent who does, create X 1/1 ... tokens." (Tempt with Vengeance, issue 101, CR 101.4, 111.2, 608.2d): each opponent is
     // asked once; one who accepts creates the first tokens, and the controller of the spell creates the second for them, which is what "for each opponent who does" comes to.
@@ -4067,6 +4204,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   END_GOAD,
   GOAD_COUNTERED,
   PLAYERS_WHO_DID_CANT_ATTACK_YOU,
+  THEY_DID_CANT_ATTACK_YOU_OR_PERMANENTS,
   HELD_BY_COUNTER,
   REMOVE_FROM_COMBAT,
   ATTACK_RANDOM_OPPONENT,
@@ -4083,6 +4221,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   playerVerb('gainLife'),
   playerVerb('gainEnergy'),
   playerVerb('gainExperience'),
+  playerVerb('gainRad'),
   DOUBLE_PLAYER_COUNTERS,
   playerVerb('loseLife'),
   PLAYER_LOCK,
@@ -4121,6 +4260,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   },
   LOOK_TAKE,
   LOOK_TAKE_BOTTOM,
+  LOOK_TAKE_BOTTOM_RANDOM,
   LOOK_TAKE_ONE_TOP,
   LOOK_TAKE_ONE_BOTTOM,
   PUMP,
@@ -4198,6 +4338,9 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...EXILECAST1_LOWERINGS,
   ...DANITHA_G1B_LOWERINGS,
   ...DEATH_TOLL_B_LOWERINGS,
+  ...RANDOM_TAKEOVER_LOWERINGS,
+  ...VOTE_CREATURE_OR_DRAW_LOWERINGS,
+  ...ROLL_DICE_COUNT_LOWERINGS,
   ...VAMPIRIC_BLOODLINE_F_LOWERINGS,
   // D-411: "you may put a land card from among them into your hand" after a mill.
   ...DANITHA_G2_LOWERINGS,
@@ -4241,6 +4384,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   revealEachTokenLowering(lowerCreateToken),
   // Raining Cats and Dogs deck, group 5 (Phabine): the parley with a Citizen for each land and a pump for each nonland.
   revealLandTokenNonlandPumpLowering(lowerCreateToken),
+  // Cabaretti Cacophony deck, group 2 (Master of Ceremonies): "For each player who chose money, you and that player each create a Treasure token."
+  perChooserYouAndThatPlayerEachLowering(lowerCreateToken),
   ...peaceOfferingLowerings(lowerCreateToken),
   // Peace Offering deck, group F (Fisher's Talent): "Look at the top card of your library. You may reveal it if it's a land card. Create ... if you revealed it this way."
   lookTopMayRevealCreateLowering(lowerCreateToken),
@@ -4256,6 +4401,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...COPY_CHOSEN_TOKEN_LOWERINGS,
   ...ENDURING_SAGAS_LOWERINGS,
   ...COPY_EACH_CHOSEN_LOWERINGS,
+  ...MAESTROS_G3_LOWERINGS,
   // Painbow deck, group 1 (Jared Carthalion): "For each of them, put a number of +1/+1 counters on it equal to the number of colors it is."
   ...COLOR_COUNTERS_LOWERINGS,
   ...FLEET_E_LOWERINGS,
@@ -4300,6 +4446,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...SECRET_PLAYER_LOWERINGS,
   ...VOTE_PERMANENTS_LOWERINGS,
   ...PLAYER_CHOICES_LOWERINGS,
+  ...FRIEND_OR_FOE_LOWERINGS,
   ...CHOOSE_PER_OPPONENT_COPY_LOWERINGS,
   // Valakut Exploration: "put them into their owner's graveyard, then ~ deals that much damage to each opponent" after "if there are cards exiled with ~".
   ...EXILED_WITH_LOWERINGS,
@@ -4365,6 +4512,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...CONTROLLER_DAMAGE_LOWERINGS,
   ...RANDOM_OPPONENT_LOWERINGS,
   ...WILDFIRE_DEVILS_LOWERINGS,
+  ...OWNER_SHUFFLE_EXILE_LOWERINGS,
   ...FLORIAN_LOWERINGS,
   ...BECOMES_PERMANENTLY_LOWERINGS,
   ...REVEAL_TOP_MAY_PUT_LOWERINGS,
@@ -4384,11 +4532,16 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...REVIVAL_TRANCE_LOWERINGS,
   ...GRAVECAST_LOWERINGS,
   ...GRAVEYARD_CAST_LOWERINGS,
+  ...CANT_GAIN_LIFE_LOWERINGS,
+  ...ANIMATE_FOR_GOOD_LOWERINGS,
   ...HASHATON_G7_LOWERINGS,
   ...HASHATON_GROUP_4_LOWERINGS,
   ...BOLSTER_LOWERINGS,
   ...SHARE_KEYWORDS_LOWERINGS,
   ...ASSIMILATE_LOWERINGS,
+  ...COUNTER_KINDS_LOWERINGS,
+  ...COUNTER_KIND_CHOICE_LOWERINGS,
+  ...MOVE_COUNTERS_ONTO_THAT_LOWERINGS,
   ...SAME_COUNTERS_LOWERINGS,
   ...TROYAN_G4_LOWERINGS,
   ...TRICKY_TERRAIN_MISC_LOWERINGS,
@@ -4417,6 +4570,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...MARDU_SURGE_LOWERINGS,
   ...TOKEN_CONTROL_LOWERINGS,
   ...MOVE_COUNTERS_LOWERINGS,
+  ...WHILE_COUNTER_PT_LOWERINGS,
   ...COUNTER_CHOICE_LOWERINGS,
   ...SEARCH_PAIR_LOWERINGS,
   ...ENCHANTED_PLAYER_LOWERINGS,
@@ -4538,6 +4692,7 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
         kind === 'sacrificedToActivate' ||
         kind === 'lifePaidToActivate' ||
         kind === 'unlessReturn' ||
+        kind === 'unlessDealsDamage' ||
         kind === 'diesThisWay' ||
         kind === 'thePlayerIs' ||
         kind === 'cardsExiledWithSelf' ||
@@ -4545,6 +4700,7 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
         kind === 'loyaltyActivatedThisTurn' ||
         kind === 'coinFlipLost' ||
         kind === 'selfOnBattlefield' ||
+        kind === 'controlsNamed' ||
         kind === 'castThisWay'
         ? []
         : missingFeatures([`condition:${kind}`]),

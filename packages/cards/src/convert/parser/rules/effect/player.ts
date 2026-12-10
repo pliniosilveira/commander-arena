@@ -428,6 +428,43 @@ const experienceAction: Action = (subject, you, rule) =>
   );
 
 /**
+ * "get three rad counters", "gets a rad counter" (CR 122.1i, 728.1: the player puts that many rad counters on themselves): the engine's `gainRad`. Not read: an amount that is not a
+ * number ("that many"), a singular noun after a number, another kind of counter.
+ */
+const radAction: Action = (subject, you, rule) =>
+  map(
+    spanned(
+      sequence(
+        verbWord('get', you),
+        choice(
+          map(pattern(/a rad counter(?![\p{L}\p{N}])/iu), () => 1),
+          map(
+            sequence(
+              satisfy(quantity, (n) => n >= 2),
+              pattern(/ rad counters(?![\p{L}\p{N}])/iu),
+            ),
+            ([n]) => n,
+          ),
+        ),
+      ),
+    ),
+    ({ value, span }) =>
+      actionClause(
+        rule,
+        'gainRad',
+        { player: subject, amount: { kind: 'number', value: value[1], span } },
+        span,
+      ),
+  );
+
+/** "loses all rad counters" (CR 122.1i, 728.1, Survivor's Med Kit): the engine's `removeAllRadCounters`. Not read: some of them, one kind of counter that is not rad, a missing "all". */
+const radLoseAllAction: Action = (subject, you, rule) =>
+  map(
+    spanned(sequence(verbWord('lose', you), pattern(/all rad counters(?![\p{L}\p{N}])/iu))),
+    ({ span }) => actionClause(rule, 'removeAllRadCounters', { player: subject }, span),
+  );
+
+/**
  * "gets two poison counters", "get a poison counter" (CR 122.1, 704.5c: the player puts that many poison counters on themselves; Bloodroot Apothecary): the engine's `givePoison`. A
  * player with ten or more is out of the game as a state-based action. Not read: an amount that is not a number ("that many"), another kind of counter.
  */
@@ -571,6 +608,8 @@ const sacrificeAction: Action = (subject, you, rule) =>
               family<IrNoun>('noun', {
                 only: [
                   'noun.a-greatest-permanent',
+                  // Legate Lanius (CR 107.1a): "a tenth of the creatures they control of their choice, rounded up".
+                  'noun.a-fraction-of-permanents-they-control',
                   // Witch-king of Angmar (CR 510.2): "a creature of their choice that dealt combat damage to you this turn", before the plain noun, of which it is a longer reading.
                   'noun.a-creature-that-dealt-damage-to-you',
                   'noun.a-permanent',
@@ -595,13 +634,19 @@ const sacrificeAction: Action = (subject, you, rule) =>
  */
 const investigateAction: Action = (subject, you, rule) =>
   map(
-    spanned(pattern(new RegExp(`investigate${you ? '' : 's'}(?![\\p{L}\\p{N}])`, 'iu'))),
-    ({ span }) => {
+    spanned(
+      sequence(
+        pattern(new RegExp(`investigate${you ? '' : 's'}(?![\\p{L}\\p{N}])`, 'iu')),
+        // CR 608.2c (Declaration in Stone): "that player investigates for each nontoken creature exiled this way": the number of Clues is the count of the "for each".
+        optional(FOR_EACH, null),
+      ),
+    ),
+    ({ value, span }) => {
       const token: IrToken = {
         kind: 'token',
         predefined: 'Clue',
         investigate: true,
-        count: { kind: 'number', value: 1, span },
+        count: value[1] ?? { kind: 'number', value: 1, span },
         span,
         rule,
       };
@@ -732,6 +777,8 @@ export const PLAYER_SUBJECTS = [
   // Feed the Infection (corrupted): "each opponent who has three or more poison counters loses 3 life".
   'noun.each-player-with-poison',
   'noun.you-and-player',
+  // Zurzoth, Chaos Rider: "you and those players each draw a card, then discard a card at random".
+  'noun.you-and-those-players',
   // D-486: "any number of target players each lose 2 life and sacrifice a creature of their choice".
   'noun.any-number-target-players',
   // Will of the Abzan: "any number of target opponents each sacrifice a creature with the greatest power among creatures that player controls and lose 3 life".
@@ -914,6 +961,7 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'its controller creates a number of Treasure tokens equal to twice the number of profit votes',
     'target player creates a Treasure token',
     'its controller investigates',
+    'its controller investigates for each nontoken creature exiled this way',
     'you investigate',
     'target opponent loses life equal to your devotion to black',
     'you draw cards equal to the greatest power among creatures you control',
@@ -930,6 +978,11 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'you get an experience counter',
     'you get two experience counters',
     'target player gets an experience counter',
+    // CR 122.1i, 728.1: rad counters.
+    'you get three rad counters',
+    'target player gets a rad counter',
+    'target player loses all rad counters',
+    'each opponent loses all rad counters',
     // Bloodroot Apothecary (CR 122.1, 704.5c): poison counters.
     'that player gets two poison counters',
     'target opponent gets a poison counter',
@@ -974,6 +1027,14 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'each player ~ attacked loses the game',
     'each opponent loses the game and you win the game',
     'you get an experience counters',
+    'you get three rad counter',
+    'you get 1 rad counters',
+    'you get rad counters',
+    'you get an rad counter',
+    'target player loses all rad counter',
+    'target player loses rad counters',
+    'target player loses two rad counters',
+    'target player loses all poison counters',
     'you get 1 experience counters',
     'you get an experience',
     'you get a experience counter',
@@ -1110,6 +1171,9 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
         // Issue 105: ", then you may pay eight {E}".
         alone('effect.player.energy-offer', energyOfferAction),
         part('effect.player.experience', experienceAction),
+        // CR 122.1i, 728.1: rad counters.
+        part('effect.player.rad', radAction),
+        part('effect.player.rad-lose-all', radLoseAllAction),
         // Bloodroot Apothecary (CR 122.1): "that player gets two poison counters".
         part('effect.player.poison', poisonAction),
         part('effect.player.sacrifice', sacrificeAction),

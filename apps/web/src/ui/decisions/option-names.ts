@@ -87,6 +87,11 @@ export function isResolvingValueChoice(d: Asked): boolean {
   return d.purpose === 'resolvingValue';
 }
 
+/** True for "Choose a kind of counter ..." as an effect resolves (CR 122.1, 608.2d; Aven Courier, Contractual Safeguard): the options are the kinds of counter. */
+export function isResolvingCounterKindChoice(d: Asked): boolean {
+  return d.purpose === 'resolvingCounterKind';
+}
+
 /** True for "gains protection from the color of your choice" (CR 702.16, 608.2d, D-451): the options are the five color letters, chosen as the effect resolves. */
 export function isProtectionColorChoice(d: Asked): boolean {
   return d.purpose === 'protectionColor';
@@ -174,6 +179,8 @@ export function namedOptionPrompt(
   if (isResolvingColorChoice(d)) return `Choose a color for ${d.sourceName}.`;
   // CR 903.3, 608.2d (Stinging Study): asked as the spell resolves.
   if (isResolvingValueChoice(d)) return `Choose the mana value of a commander for ${d.sourceName}.`;
+  // CR 122.1, 608.2d (Aven Courier): asked as the ability resolves.
+  if (isResolvingCounterKindChoice(d)) return `Choose a kind of counter for ${d.sourceName}.`;
   // D-451 (CR 702.16, 608.2d): asked as the spell resolves, so there is no "enters".
   if (isProtectionColorChoice(d)) {
     return `Choose a color for ${d.sourceName}: protection from it until end of turn.`;
@@ -200,17 +207,26 @@ export function votePrompt(
   // CR 701.38b: a vote for players or permanents has no words to list; CR 701.38a ("secretly"): nobody sees the votes until all are cast.
   // CR 101.4, 701.38c ("Each opponent chooses fame or fortune"): a choice every player makes in turn, not a vote.
   const choice = vote?.choice === true;
+  // CR 101.4 (Zndrsplt's Judgment): "For each player, choose friend or foe": the controller answers for each player in turn.
+  const forSeat = vote?.forSeat;
   const question =
     vote?.choices === undefined
-      ? `${choice ? 'Choose' : 'Vote for'} ${optionList(options)}.`
+      ? forSeat === undefined
+        ? `${choice ? 'Choose' : 'Vote for'} ${optionList(options)}.`
+        : `Choose ${optionList(options)} for ${forSeat === seat ? 'yourself' : 'Opponent'}.`
       : vote.choices.some((c) => c.kind === 'object')
-        ? 'Vote for a creature.'
+        ? // `voteFor.upToOne` (Vault 11: Voter's Dilemma): the extra option `noVote` lets a voter vote for none.
+          options.includes('noVote')
+          ? 'Vote for up to one creature.'
+          : 'Vote for a creature.'
         : 'Vote for a player.';
   const secret = vote?.secret === true ? ' The votes are secret until everyone has voted.' : '';
   const cast = vote?.cast ?? [];
   if (secret !== '') return `${question}${secret}`;
   if (cast.length === 0) return question;
   const who = (voter: number) => (voter === seat ? 'You' : 'Opponent');
+  if (forSeat !== undefined)
+    return `${question} ${cast.map((c) => `${who(c.seat)}: ${c.option}.`).join(' ')}`;
   return `${question} ${cast.map((c) => `${who(c.seat)} ${choice ? 'chose' : 'voted for'} ${c.option}.`).join(' ')}`;
 }
 
@@ -330,6 +346,8 @@ export function namedOptionRows(
     const seatWord = (seat: number) => (seat === d.seat ? 'You' : `Player ${seat + 1}`);
     return d.options.map((option, i) => {
       const choice = choices[i];
+      // `voteFor.upToOne`: the last option votes for no creature.
+      if (option === 'noVote') return { option, label: 'No vote', detail: 'Vote for no creature' };
       if (choice === undefined) return { option, label: option, detail: null };
       return choice.kind === 'player'
         ? { option, label: seatWord(choice.seat), detail: null }

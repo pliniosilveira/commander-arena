@@ -31,6 +31,7 @@ import {
 } from '../static/quoted';
 import { AURA_TOKEN_RULES } from './aura';
 import { TOKEN_COPY_ADDS_SUBTYPE } from './copy-adds-subtype';
+import { COPY_ENTERS_COUNTER_TOKEN_RULES } from './copy-enters-counter';
 import {
   TOKEN_COPIES_EXCEPT_ADDITIVE,
   TOKEN_COPIES_HALF_PT,
@@ -39,7 +40,6 @@ import {
   TOKEN_COPY_EXCEPT_ADDITIVE_COLORED,
 } from './copy-except';
 import { COPY_EXCEPT_NAME_TOKEN_RULES } from './copy-except-name';
-
 import {
   TOKEN_COPY_EXCEPT_ADDITIVE_QUOTED,
   TOKEN_COPY_EXCEPT_PT,
@@ -54,6 +54,7 @@ import { TOKEN_COPY_EXILED_CARD } from './copy-exiled-card';
 import { COPY_IT_NOT_LEGENDARY_TOKEN_RULES } from './copy-it-not-legendary';
 import { FAMILY_MATTERS_C_TOKEN_RULES } from './family-matters-c';
 import { GALADRIEL_G3_TOKEN_RULES } from './galadriel-g3';
+import { MAESTROS_G3_TOKEN_RULES } from './maestros-g3';
 import { TOKEN_COPIES_X } from './prismari-g1';
 import { SEEK_OUT_TOKEN_RULES } from './seek-out';
 
@@ -1251,6 +1252,8 @@ export const TOKEN_RULES = [
   ...FAMILY_MATTERS_C_TOKEN_RULES,
   // Tempestra, Dame of Games: "..., except it isn't legendary" of a token copy.
   ...COPY_IT_NOT_LEGENDARY_TOKEN_RULES,
+  // Littjara Mirrorlake: "..., except it enters with an additional +1/+1 counter on it" of a token copy.
+  ...COPY_ENTERS_COUNTER_TOKEN_RULES,
   // Federation Fleet deck, group A (Reg Barclay): "..., except it isn't legendary, it's an Illusion artifact in addition to its other types, and it has haste".
   ...SEEK_OUT_TOKEN_RULES,
   ...AURA_TOKEN_RULES,
@@ -1260,4 +1263,6 @@ export const TOKEN_RULES = [
   TOKEN_COPY_THAT_CREATURE,
   // Osgir, the Reconstructor: "two tokens that are copies of the exiled card", the card the cost exiled from the graveyard.
   TOKEN_COPY_EXILED_CARD,
+  // Maestros Massacre deck, group 3 (Mimic Vat): "a token that's a copy of a card exiled with ~".
+  ...MAESTROS_G3_TOKEN_RULES,
 ];

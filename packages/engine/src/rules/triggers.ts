@@ -55,6 +55,7 @@ import { findInitiativeTriggers } from './initiative';
 import { findLaterTriggers } from './later-triggers';
 import { isLoyaltyAbility } from './loyalty';
 import { findMonarchTriggers } from './monarch';
+import { findRadTriggers } from './rad';
 import { findRingTriggers } from './ring';
 import { chaptersReached, loreChange, readAheadBlocks } from './saga';
 import { matchesFilter, type SelectContext } from './select';
@@ -370,6 +371,19 @@ function occurrences(
         ...(a.target.kind === 'player' ? { attacked: [a.target.seat] } : {}),
       }));
     case 'castSpell':
+      // CR 707.10, 603.2 (Parnesse, the Subtle Brush): "Whenever you copy a spell": a copy of a spell put onto the stack, not a spell that was cast; the spell it is a copy of is the subject.
+      if (trigger.copiedOnly === true) {
+        return event.kind === 'spellCopied' && state.objects[event.copy]?.stack?.kind === 'spell'
+          ? [
+              {
+                subject: event.original,
+                seat: event.seat,
+                player: event.seat,
+                targetCount: state.objects[event.copy]?.stack?.chosenTargets.length ?? 0,
+              },
+            ]
+          : [];
+      }
       // D-218 (CR 707.10): a copy put onto the stack is not cast, but "cast or copy" counts it, under the control of the player who has it.
       // A copy of an ability (`spellCopied` of an ability, Unbound Flourishing) is no spell: "cast or copy a spell" does not see it.
       if (
@@ -409,6 +423,11 @@ function occurrences(
               ...(event.x === undefined ? {} : { damage: event.x }),
             },
           ]
+        : [];
+    case 'enlists':
+      // CR 702.154a, 607.2h, 603.12: the creature that enlisted a creature as it attacked, with the ability linked to its enlist ability.
+      return event.kind === 'enlisted'
+        ? [{ subject: event.object, seat: event.seat, player: event.seat }]
         : [];
     case 'exerted':
       // CR 701.43d, 603.12: the creature that was exerted as it attacked, with the ability linked to its exert ability.
@@ -638,6 +657,11 @@ function occurrences(
       return event.kind === 'dieRolled' && event.result === event.sides
         ? [{ subject: null, seat: event.seat, player: event.seat }]
         : [];
+    case 'rollsAtLeast':
+      // CR 706.1, 706.2 (Mr. House): a die rolled whose natural result is at least the number; the result is what "that much" reads.
+      return event.kind === 'dieRolled' && event.result >= trigger.min
+        ? [{ subject: null, seat: event.seat, player: event.seat, damage: event.result }]
+        : [];
     case 'rollsDice':
       // CR 706.1, 603.2 (Vrondiss): one occurrence for a roll of one or more dice, whatever the number of dice (`diceRolled`; ignored dice, CR 706.6, are not in it).
       return event.kind === 'diceRolled'
@@ -715,6 +739,9 @@ function occurrences(
         : [];
     case 'exploits':
       // CR 702.110b (Exploit): the creature whose exploit ability had its controller sacrifice a creature; the creature itself is the subject.
+      return event.kind === 'exploited' ? [{ subject: event.creature, seat: event.seat }] : [];
+    case 'creatureExploits':
+      // CR 702.110b: any creature whose exploit ability had its controller sacrifice a creature; the creature is the subject, its controller the seat.
       return event.kind === 'exploited' ? [{ subject: event.creature, seat: event.seat }] : [];
     case 'gainsControlOfThis':
       // CR 613.1b, 110.2 (Risky Move): the permanent that changed controller and the player it went to; one that did not change hands is no event.
@@ -1224,7 +1251,14 @@ function matchesWhat(
  */
 function attacksAt(
   state: GameState,
-  at: 'you' | 'youOrPlaneswalkers' | 'defendingYou' | 'opponent' | 'player' | undefined,
+  at:
+    | 'you'
+    | 'youOrPlaneswalkers'
+    | 'defendingYou'
+    | 'opponent'
+    | 'opponentOrPlaneswalkers'
+    | 'player'
+    | undefined,
   target: AttackTarget | undefined,
   you: SeatId,
 ): boolean {
@@ -1232,6 +1266,17 @@ function attacksAt(
   if (target === undefined) return false;
   // CR 508.1b, 508.6: "attacks one of your opponents": a player other than the controller, as a player.
   if (at === 'opponent') return target.kind === 'player' && target.seat !== you;
+  // CR 508.1b, 508.6 (Gahiji, Honored One): "attacks one of your opponents or a planeswalker an opponent controls": an opponent of the controller as a player, or a
+  // planeswalker an opponent controls (not a battle).
+  if (at === 'opponentOrPlaneswalkers') {
+    if (target.kind === 'player') return target.seat !== you;
+    const walker = objectOrLki(state, target.object);
+    return (
+      walker !== null &&
+      controllerOf(state, walker) !== you &&
+      derive(state, walker).types.includes('planeswalker')
+    );
+  }
   // CR 508.1b (Shredder, Shadow Master): "attacks a player": declared as attacking a player, not a planeswalker or a battle.
   if (at === 'player') return target.kind === 'player';
   if (target.kind === 'player') return target.seat === you;
@@ -1302,6 +1347,9 @@ function matches(
     case 'exploits':
       // CR 702.110b: "When this creature exploits a creature": only the creature with the ability, which the controller of the ability controls.
       return subject?.id === candidate.id;
+    case 'creatureExploits':
+      // CR 702.110b: "Whenever a creature you control exploits a creature": the controller of the exploit ability (the seat of the event) is the controller of this ability.
+      return occ.seat === candidate.controller;
     case 'doorUnlocked':
       // CR 709.5h: "you unlock this door": the player is the controller of the ability and the Room is its source; whether the half is the ability's own is checked by the caller.
       return occ.seat === candidate.controller && subject?.id === candidate.id;
@@ -1391,6 +1439,7 @@ function matches(
     case 'scries':
     case 'surveils':
     case 'rollsHighest':
+    case 'rollsAtLeast':
     case 'rollsDice':
     case 'winsCoinFlip':
     case 'winsClash':
@@ -1665,6 +1714,9 @@ function matches(
     case 'cycled':
       // CR 702.29c: "when you cycle this card": the card with the ability is the one that was cycled.
       return subject !== null && subject.id === candidate.id;
+    case 'enlists':
+      // CR 607.2h: the ability is linked to the enlist ability of the creature itself: only that creature's enlist triggers it.
+      return subject !== null && subject.id === candidate.id;
     case 'exerted':
       // CR 607.2h: the ability is linked to the exert ability of the creature itself: only that creature's exert triggers it.
       return subject !== null && subject.id === candidate.id;
@@ -1701,7 +1753,7 @@ function matches(
         (trigger.legendary !== true || derive(state, subject).supertypes.includes('legendary')) &&
         derive(state, subject).types.length >= (trigger.minCardTypes ?? 1)
       );
-    case 'castSpell':
+    case 'castSpell': {
       if (subject === null) return false;
       // CR 702.85a (D-120): "When you cast this spell" is the spell's own ability, for that spell only.
       if (trigger.self === true && subject.id !== candidate.id) return false;
@@ -1719,8 +1771,9 @@ function matches(
       }
       // D-229: "their second spell each turn": the caster's nth spell of the turn.
       if (trigger.nth !== undefined && occ.nth !== trigger.nth) return false;
-      // CR 601.2i, 603.2: "your first instant or sorcery spell each turn": no other spell of those card types was cast by the caster before it this turn (this one is in the log).
-      if (trigger.firstOfKind === true) {
+      // CR 601.2i, 603.2: "your first instant or sorcery spell each turn" (or "fourth noncreature"): no other spell of those card types was cast by the caster before it this turn (this one is in the log).
+      const ofKindCount = trigger.firstOfKind === true ? 1 : trigger.nthOfKind;
+      if (ofKindCount !== undefined) {
         const wanted = [
           ...(trigger.filter.types ?? []),
           ...(trigger.filter.anyOf ?? []).flatMap((m) => m.types ?? []),
@@ -1742,7 +1795,7 @@ function matches(
               (s.subtypes ?? []).some((t) => wantedSubtypes.includes(t))) &&
             !s.types.some((t) => unwanted.includes(t)),
         );
-        if (same.length !== 1) return false;
+        if (same.length !== ofKindCount) return false;
       }
       // D-565: "during each opponent's turn" is relative to the controller of this ability.
       if (trigger.duringTurn === 'opponent' && state.turn.activeSeat === candidate.controller)
@@ -1751,6 +1804,7 @@ function matches(
       if (trigger.duringTurn === 'you' && state.turn.activeSeat !== candidate.controller)
         return false;
       return matchesFilter(state, subject, trigger.filter, ctx);
+    }
     case 'step':
       // CR 503 to 514: whose turn it is, relative to the controller of the ability.
       if (trigger.whose === 'you') return occ.seat === candidate.controller;
@@ -1921,6 +1975,7 @@ function isRelevant(event: GameEvent): boolean {
     case 'landPlayed': // CR 305.1: "whenever you play a card"
     case 'spellCopied': // D-218: "whenever you cast or copy"
     case 'exerted': // CR 701.43d
+    case 'enlisted': // CR 702.154a
     case 'cycled':
     case 'discarded':
     case 'tapped':
@@ -1992,6 +2047,11 @@ function attackBatchMembers(
     if (trigger.attackedOtherOpponent === true) {
       const at = occ.attackersAtPlayer?.[i];
       if (at === undefined || at === null || at === controller || at === occ.seat) return false;
+    }
+    // CR 508.1b, 508.6 (Zurzoth, Chaos Rider): "attack one or more players": the creatures counted are those declared as attacking a player, not a planeswalker or a battle.
+    if (trigger.attackedPlayers === true) {
+      const at = occ.attackersAtPlayer?.[i];
+      if (at === undefined || at === null) return false;
     }
     if (trigger.attackingYourOpponents === true) {
       const at = occ.attackersAt?.[i];
@@ -2346,6 +2406,7 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
               source: id,
               ...(occ.subject === null ? {} : { triggerSubject: occ.subject }),
               ...(occ.player === undefined ? {} : { triggerPlayer: occ.player }),
+              ...(occ.attacked === undefined ? {} : { triggerAttacked: occ.attacked }),
             })
           ) {
             continue;
@@ -2393,9 +2454,26 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
             ability.trigger.attackedEnchantedPlayer === true &&
             candidate.attachedToPlayer !== undefined
               ? { attacked: [candidate.attachedToPlayer] }
-              : occ.attacked === undefined
-                ? {}
-                : { attacked: occ.attacked }),
+              : ability.trigger.kind === 'attackBatch' &&
+                  ability.trigger.attackedPlayers === true &&
+                  occ.attackers !== undefined
+                ? {
+                    // CR 508.6, 603.2c (Zurzoth): "those players" are the players the counted creatures attack, each once.
+                    attacked: [
+                      ...new Set(
+                        attackBatchMembers(state, ability.trigger, occ, candidate.controller, id, {
+                          controller: candidate.controller,
+                          source: id,
+                        }).flatMap((member) => {
+                          const at = occ.attackersAtPlayer?.[occ.attackers?.indexOf(member) ?? -1];
+                          return at === undefined || at === null ? [] : [at];
+                        }),
+                      ),
+                    ],
+                  }
+                : occ.attacked === undefined
+                  ? {}
+                  : { attacked: occ.attacked }),
             // CR 603.2c: "those creatures" of a batch that counts only the creatures attacking an opponent are those, not every creature declared.
             ...(occ.attackers === undefined || ability.trigger.kind !== 'attackBatch'
               ? {}
@@ -2869,6 +2947,8 @@ export function collectTriggers(recorded: GameState, events: readonly GameEvent[
     // CR 726.2 (the initiative) and CR 309.4c (the room abilities of a dungeon): inherent abilities too.
     ...findInitiativeTriggers(state, events),
     ...findDungeonTriggers(state, events),
+    // CR 728.1, 122.1i: the inherent ability of rad counters, at the beginning of the precombat main phase of a player who has some.
+    ...findRadTriggers(state, events),
   ];
   // CR 701.54c (D-196): the abilities of the Ring, which belong to no object either.
   const ring = findRingTriggers(state, events);

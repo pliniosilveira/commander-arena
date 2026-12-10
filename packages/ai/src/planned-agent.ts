@@ -16,7 +16,8 @@
  * being cast; the attack step at the declare attackers decision; the plan's blocks; and a response whose
  * condition holds when an opponent's spell or ability is on top of the stack. Everything else, and anything
  * the plan names that is not legal now, goes to the executor: mana payment, trigger order, damage assignment,
- * plain priority passes, open targets. An advisor that fails (an error, a timeout, a refusal, an invalid plan)
+ * plain priority passes, open targets. One exception at the declare attackers decision: when an attack wins the game
+ * (`plan-win.ts`) and the plan's attack does not, the agent makes the winning attack. An advisor that fails (an error, a timeout, a refusal, an invalid plan)
  * leaves the decision to the executor and is written down; the game never waits on it beyond the host's limit.
  *
  * Everything it returns is an ordinary action, so the action log replays without the advisor. The agent itself
@@ -91,6 +92,7 @@ import type {
   PlanTarget,
   TriggerRecord,
 } from './plan-types';
+import { attackWins, winningAttack } from './plan-win';
 
 type Failed = {
   ok: false;
@@ -304,6 +306,14 @@ export class PlannedAgent implements Agent {
         : decision.kind === 'mulliganBottom'
           ? this.bottomFromClaude(decision)
           : this.fromPlan(view, decision);
+    if (decision.kind === 'declareAttackers') {
+      // The safety net of `plan-win.ts`: an attack that wins the game is made, whatever the plan says.
+      const win = winningAttack(view, decision);
+      if (win !== null && (followed === null || !attackWins(view, followed.action))) {
+        this.notes.push({ kind: 'win', planned: followed !== null });
+        return win;
+      }
+    }
     if (followed === null) return this.executor.decide(view, decision, ctx);
     await this.shadowOf(view, decision, ctx, followed, started);
     return followed.action;

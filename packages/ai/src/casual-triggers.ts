@@ -113,7 +113,12 @@ export function planFor(effect: Effect, id: string): SlotPlan | null {
       return isTarget(effect.player, id) ? harm() : null;
     case 'gainLife':
     case 'draw':
+    // CR 122.1i, 728.1 (Survivor's Med Kit): losing every rad counter is for the player who has them, which the agent aims at itself.
+    case 'removeAllRadCounters':
       return isTarget(effect.player, id) ? help() : null;
+    // Rad counters mill a player and cost them life, so they are given to an opponent.
+    case 'gainRad':
+      return isTarget(effect.player, id) ? harm() : null;
     case 'untap':
       return isTarget(effect.objects, id) ? help(true) : null;
     case 'restrict':
@@ -231,6 +236,18 @@ export function chooseSlot(
           return true;
         })
       : ranked;
+  if (slot.sameGroup === true) {
+    // CR 115.1, 404.1 ("from a single graveyard"): the cards of the best-scored card's graveyard only.
+    const first = ranked[0];
+    const group = first?.t.kind === 'object' ? first.t.group : undefined;
+    const same = ranked.filter((r) => r.t.kind === 'object' && r.t.group === group);
+    const n = Math.min(
+      slot.max,
+      same.length,
+      Math.max(slot.min, same.filter((r) => r.score >= 0).length),
+    );
+    return same.slice(0, n).map((r) => r.t);
+  }
   const wanted = pool.filter((r) => r.score >= 0).length;
   const count = Math.min(slot.max, pool.length, Math.max(slot.min, wanted));
   return pool.slice(0, count).map((r) => r.t);

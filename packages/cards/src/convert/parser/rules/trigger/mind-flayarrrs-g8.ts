@@ -227,9 +227,52 @@ export const TRIGGER_THIS_EXPLOITS = defineRule<IrTrigger>({
   },
 });
 
+/**
+ * `trigger.creature-you-control-exploits`: "a creature you control exploits a creature" (CR 702.110b: a creature "exploits a creature" when the controller of its exploit ability sacrifices
+ * a creature as the ability resolves; Colonel Autumn). Any creature of the controller, the one with the ability too. Not read: another controller, a kind of creature, "another", a plural,
+ * the past tense, more words after it.
+ */
+export const TRIGGER_CREATURE_YOU_CONTROL_EXPLOITS = defineRule<IrTrigger>({
+  id: 'trigger.creature-you-control-exploits',
+  family: 'trigger',
+  leading: ['a'],
+  cites: ['CR 702.110b (Exploit)'],
+  examples: ['a creature you control exploits a creature'],
+  rejects: [
+    'a creature exploits a creature',
+    'a creature you control exploits',
+    'a creature an opponent controls exploits a creature',
+    'a creature you control exploits a Zombie',
+    'a creature you control exploits a creature or',
+    'a creature you control exploits a creature and',
+    'a creature you control exploited a creature',
+    'creatures you control exploit a creature',
+    'another creature you control exploits a creature',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /a creature you control exploits a creature(?![\p{L}\p{N}])(?!\s+(?:or|and)(?![\p{L}\p{N}]))/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: {
+        kind: 'trigger',
+        event: 'creatureExploits',
+        args: {},
+        span,
+        rule: 'trigger.creature-you-control-exploits',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const MIND_FLAYARRRS_G8_TRIGGER_RULES = [
   TRIGGER_PUT_INTO_OPPONENT_GRAVEYARD,
   TRIGGER_PUT_INTO_ANY_GRAVEYARD,
   TRIGGER_PUT_INTO_ANY_GRAVEYARD_BATCH,
   TRIGGER_THIS_EXPLOITS,
+  TRIGGER_CREATURE_YOU_CONTROL_EXPLOITS,
 ];

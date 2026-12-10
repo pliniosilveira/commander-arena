@@ -12,7 +12,9 @@ export function answerResolutionPile(state: GameState, option: string): ResolveO
   const d = state.pending;
   if (
     !res ||
-    (head?.kind !== 'pileSeparate' && head?.kind !== 'exilePiles') ||
+    (head?.kind !== 'pileSeparate' &&
+      head?.kind !== 'exilePiles' &&
+      head?.kind !== 'creaturePiles') ||
     d?.kind !== 'chooseOption' ||
     d.purpose !== 'pile'
   ) {

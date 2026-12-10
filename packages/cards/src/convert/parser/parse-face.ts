@@ -478,11 +478,13 @@ const STATION_SYMBOL = /^(\d+)\+ \| (.+)$/su;
 const X_AT_MOST_PLAYERS = /^X can['’]t be greater than the number of players in the game\.$/u;
 
 /**
+ * Nissa's Pilgrimage (issue 895): "Spell mastery — If there are two or more instant and/or sorcery cards in your graveyard, search your library for up to three basic Forest cards instead of two."
+ * says only the new number of the search before it (`effect.search-instead`).
  * Unholy Heat (CR 207.2c, 608.2c, 614.1a): "Delirium — ~ deals 6 damage instead if there are four or more card types among cards in your graveyard." is, without its ability word, a line
  * that says what replaces the damage of the line before it, as the "If ..., ~ deals 6 damage instead." of one line does.
  */
 const INSTEAD_LINE =
-  /^(?:If [^\n]+?(?:, instead (?!of\b)|[^\n]* instead\.$)|~ deals [^\n.]+? damage instead if [^\n.]+\.$)/u;
+  /^(?:If [^\n]+?(?:, instead (?!of\b)|[^\n]* instead\.$|[^\n]+, search your library for up to \S+ [^\n.,]+ instead of \S+\.$)|~ deals [^\n.]+? damage instead if [^\n.]+\.$)/u;
 
 function joinInsteadLines(lines: readonly string[]): string[] {
   const out: string[] = [];

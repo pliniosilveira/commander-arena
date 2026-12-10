@@ -182,6 +182,16 @@ function isArtifactBecoming(e: Extract<ContinuousNode, { kind: 'setTypes' }>): b
   );
 }
 
+/** CR 611.2b, 122.1: the counter kind of "for as long as it has a feather counter on it", with the duration `permanent`. */
+function checkWhileHasCounter(counter: unknown, duration: unknown, path: string, out: AstIssue[]) {
+  if (typeof counter !== 'string' || counter === '') {
+    issue(out, `${path}.whileHasCounter`, 'whileHasCounter names a kind of counter');
+  }
+  if (duration !== 'permanent') {
+    issue(out, `${path}.duration`, 'whileHasCounter goes with the duration permanent');
+  }
+}
+
 function checkSetTypes(
   e: Extract<ContinuousNode, { kind: 'setTypes' }>,
   path: string,
@@ -435,6 +445,15 @@ export function checkContinuousEffect(
     if (e.restriction !== 'attacksEachCombat') {
       issue(out, `${path}.duration`, '"this combat" is the duration of attacksEachCombat only');
     }
+  } else if (e.kind === 'restrict' && e.duration === 'untilItsControllersNextCombat') {
+    // CR 508.1d, 611.2a (Sizzling Soloist): the one duration of "attacks during its controller's next combat phase if able".
+    if (e.restriction !== 'attacksEachCombat') {
+      issue(
+        out,
+        `${path}.duration`,
+        '"during its controller\'s next combat phase" is the duration of attacksEachCombat only',
+      );
+    }
   } else if (e.kind === 'restrict' && e.duration === 'untilYourNextTurn') {
     // CR 611.2a, 500.1 (Taunt from the Rampart, Sly Instigator, Twisted Caverns): "until your next turn" is the duration of cantBlock, cantBeBlocked and cantAttack only here (`runContinuous` ends it as the next turn of the controller begins).
     if (
@@ -482,6 +501,13 @@ export function checkContinuousEffect(
         name('toughness'),
         e.kind === 'modifyPt',
       );
+      // CR 611.2b (Aven Mimeomancer): "for as long as it has a feather counter on it" with fixed base power and toughness.
+      if (e.kind === 'setPt' && e.whileHasCounter !== undefined) {
+        checkWhileHasCounter(e.whileHasCounter, e.duration, path, out);
+        if (typeof e.power !== 'number' || typeof e.toughness !== 'number') {
+          issue(out, path, 'whileHasCounter sets base power and toughness to fixed numbers');
+        }
+      }
       break;
     }
     case 'loseAllAbilities':
@@ -506,6 +532,13 @@ export function checkContinuousEffect(
       checkGrantAbility(e, path, scope, out);
       break;
     case 'grantKeyword':
+      // CR 611.2b (Aven Mimeomancer): "has flying for as long as it has a feather counter on it".
+      if (e.whileHasCounter !== undefined) {
+        checkWhileHasCounter(e.whileHasCounter, e.duration, path, out);
+        if (e.duringYourTurn === true || !GRANTABLE_KEYWORDS.includes(e.keyword?.kind)) {
+          issue(out, path, 'whileHasCounter gives a keyword without parameters, at all times');
+        }
+      }
       // D-653 (CR 604.1): "During your turn, this creature has first strike": only while it is its controller's turn; true or absent, and a keyword without parameters.
       if (e.duringYourTurn !== undefined && e.duringYourTurn !== true) {
         issue(out, `${path}.duringYourTurn`, 'duringYourTurn is true or absent');

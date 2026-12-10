@@ -238,7 +238,7 @@ export function gainParser(
 export const EFFECT_GAIN_KEYWORD = defineRule<Clauses>({
   id: 'effect.gain-keyword',
   family: 'effect',
-  leading: ['~', 'target', 'another', 'it', 'he', 'she', 'enchanted', 'equipped', 'that'],
+  leading: ['~', 'target', 'another', 'it', 'he', 'she', 'enchanted', 'equipped', 'that', 'the'],
   cites: [
     'CR 611.2a (Continuous Effects)',
     'CR 613.1f (Interaction of Continuous Effects)',
@@ -268,6 +268,8 @@ export const EFFECT_GAIN_KEYWORD = defineRule<Clauses>({
     'equipped creature gains flying until end of turn',
     'that creature gains trample until end of turn',
     'that creature also gains trample until end of turn',
+    // Aradesh, the Founder: the creature the attack trigger is about.
+    'the creature that attacked gains double strike until end of turn',
     'target creature also gains trample until end of turn',
     // Issue 101 (Legion Warboss, CR 508.1d): the requirement of one combat.
     'that token gains haste until end of turn and attacks this combat if able',
@@ -340,8 +342,13 @@ export const EFFECT_GAIN_KEYWORD_ALL = defineRule<Clauses>({
     'creatures you control gain flying and protection from red and from blue until end of turn',
     // Borg Incursion (CR 702.16a, 608.2d): one color chosen as the effect resolves, for the whole group.
     'artifact creatures you control gain protection from the color of your choice until end of turn',
+    // Cabaretti Confluence (CR 115.1, 702.7): the creatures of a player the text targets.
+    'creatures target player controls get +1/+1 and gain first strike until end of turn',
+    'creatures target player controls gain first strike until end of turn',
   ],
   rejects: [
+    'creatures target player controls gain first strike',
+    'all creatures target player controls gain first strike until end of turn',
     'creatures you control gain lifelink, indestructible, and protection from each color',
     'creatures you control gain lifelink, indestructible and protection from each color until end of turn',
     "creatures you control gain protection from each color that's not in your commander's color identity until end of turn",
@@ -369,6 +376,8 @@ export const EFFECT_GAIN_KEYWORD_ALL = defineRule<Clauses>({
       'noun.token-permanents',
       // CR 205.3m: "Goblins and Orcs you control gain double strike and haste until end of turn" (Assault on Osgiliath).
       'noun.subtype-pair',
+      // CR 115.1, 702.7: "creatures target player controls get +1/+1 and gain first strike until end of turn" (Cabaretti Confluence).
+      'noun.group-of-target-player',
     ],
     true,
     undefined,

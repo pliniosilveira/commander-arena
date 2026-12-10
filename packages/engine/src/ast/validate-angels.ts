@@ -279,6 +279,29 @@ export function checkAngelsTrigger(t: Trigger, path: string, out: AstIssue[]): b
           "eachAttackedOpponent is about the creatures of 'you' and does not go with eachAttackedPlayer, attackedEnchantedPlayer or attackingYourOpponents",
         );
       }
+      if (t.attackedPlayers !== undefined && t.attackedPlayers !== true) {
+        issue(out, `${path}.attackedPlayers`, 'attackedPlayers is true when present');
+      }
+      if (
+        t.attackedPlayers === true &&
+        (t.who !== 'you' ||
+          t.eachAttackedPlayer === true ||
+          t.eachAttackedOpponent === true ||
+          t.attackedEnchantedPlayer === true ||
+          t.attackedEnchantedPlayerOrPlaneswalkers === true ||
+          t.attackingYourOpponents === true ||
+          t.attackedYou === true ||
+          t.attackedYouOrPlaneswalkers === true ||
+          t.attackedPlaneswalkers === true ||
+          t.attackedOtherOpponent === true ||
+          t.attackedInitiativeHolder === true)
+      ) {
+        issue(
+          out,
+          `${path}.attackedPlayers`,
+          "attackedPlayers is about the creatures of 'you' and does not go with another attacked-player condition",
+        );
+      }
       if (t.includesSource !== undefined && t.includesSource !== true) {
         issue(out, `${path}.includesSource`, 'includesSource is true when present');
       }
@@ -378,6 +401,7 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
     case 'exploreAgain':
     case 'energyGainDouble':
     case 'rollDiceExtraIgnoreLowest':
+    case 'copySpellExtra':
       return true;
     case 'countersDouble':
       // CR 614.1a, 122.6: the permanents whose counters of one kind are doubled.
@@ -707,6 +731,7 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
     case 'opponentsCantWin':
     case 'opponentsSkipExtraTurns': // CR 614.10: no field
     case 'playersSkipExtraTurns': // CR 614.10: no field
+    case 'skipsDrawStep': // CR 614.10, 504.1: no field
       return true;
     case 'playerProtection':
       // CR 702.16 (D-376): the chosen card type (the card must ask the question, `validate-chosen.ts`) or card types it names.

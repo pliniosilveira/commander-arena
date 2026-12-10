@@ -355,6 +355,23 @@ export function lowerCondition(
       ctx.meldPartner = test.name;
       return ok({ kind: 'ownsAndControlsNamed', name: test.name, type: test.type as CardType });
     }
+    case 'controlsNamed': {
+      // CR 201.2, 109.4 (Galactus): "you control a creature named X" is the engine's `controlsAtLeast` of one permanent of the type with that name. A "~" in the name is the
+      // card's own short name; without one the name cannot be written back.
+      const blocked = missingFeatures(['condition:controlsAtLeast']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (!(CARD_TYPES as readonly string[]).includes(test.type)) return failure(c, []);
+      let name = test.name;
+      if (name.includes('~')) {
+        if (ctx === undefined || ctx.selfName === '') return failure(c, []);
+        name = name.split('~').join(ctx.selfName);
+      }
+      return ok({
+        kind: 'controlsAtLeast',
+        filter: { types: [test.type as CardType], controller: 'you', named: name },
+        count: 1,
+      });
+    }
     case 'differentManaValuesExiledWithSelf': {
       // CR 202.3, 607.2a (Azor's Gateway): "cards with five or more different mana values are exiled with ~": the distinct mana values of the cards the permanent exiled with its linked
       // ability, read as the ability resolves.
@@ -504,6 +521,13 @@ export function lowerCondition(
       if (blocked.length > 0) return failure(c, blocked);
       if (ctx?.interveningCondition !== true) return failure(c, []);
       return ok({ kind: 'subjectHadToAttack' });
+    }
+    case 'subjectEnlisted': {
+      // CR 702.154c (Aradesh): "if it enlisted a creature this combat" is the intervening "if" of a trigger about an attacking creature.
+      const blocked = missingFeatures(['condition:subjectEnlisted']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (ctx?.interveningCondition !== true) return failure(c, []);
+      return ok({ kind: 'subjectEnlisted' });
     }
     case 'subjectGreaterThanEach': {
       // CR 603.10a, 208.1, 608.2c (Selvala, Heart of the Wilds): "its power is greater than each other creature's power" is read as the instruction comes up (a conditional effect, not the
@@ -803,6 +827,17 @@ export function lowerCondition(
       if (!amount.ok) return amount;
       return ok({ kind: 'amountIsPrime', amount: amount.value });
     }
+    case 'amountGreaterThan': {
+      // "The number of attacking creatures is greater than the number of quest counters on ~" (ED-E): two counts of the game, read as the ability triggers and as it resolves (CR 603.4).
+      const blocked = missingFeatures(['condition:amountGreaterThan']);
+      if (blocked.length > 0) return failure(c, blocked);
+      const lctx = ctx ?? newContext('ability', []);
+      const amount = lowerAmount(test.amount, lctx, c.rule);
+      if (!amount.ok) return amount;
+      const than = lowerAmount(test.than, lctx, c.rule);
+      if (!than.ok) return than;
+      return ok({ kind: 'amountGreaterThan', amount: amount.value, than: than.value });
+    }
     case 'designation': {
       // CR 725.1: the monarch is a designation a player has; the selector names the players that count.
       const blocked = missingFeatures(['condition:playerHasDesignation']);
@@ -849,6 +884,30 @@ export function lowerCondition(
           const intervening = missingFeatures(['condition:subjectMatches']);
           if (intervening.length > 0) return failure(c, intervening);
           return ok({ kind: 'subjectMatches', filter: matched.value });
+        }
+        // Cryptic Pursuit (CR 603.10a, 400.7, 708.9): "Whenever a face-down creature you control dies, exile it if it's an instant or sorcery card": a permanent is never an instant or a sorcery,
+        // so the test is about the card the permanent became in the graveyard (a face-down creature is a card there, with its own characteristics), not the permanent as it last was.
+        const members = matched.value.anyOf ?? [];
+        if (
+          ctx?.diesTrigger === true &&
+          members.length > 0 &&
+          members.every(
+            (m) => m.types?.length === 1 && (m.types[0] === 'instant' || m.types[0] === 'sorcery'),
+          )
+        ) {
+          const card = missingFeatures([
+            'selector:triggerCard',
+            'ability:objectMatchesTriggerCard',
+          ]);
+          if (card.length > 0) return failure(c, card);
+          return ok({
+            kind: 'objectMatches',
+            of:
+              ctx.triggerCardZones === undefined
+                ? { kind: 'triggerCard' }
+                : { kind: 'triggerCard', zones: [...ctx.triggerCardZones] },
+            filter: matched.value,
+          });
         }
         return ok({ kind: 'objectMatches', of: { kind: 'triggerSubject' }, filter: matched.value });
       }
@@ -1101,6 +1160,11 @@ export function lowerCondition(
         ? failure(c, blocked)
         : ok({ kind: 'attackedHasMoreLifeThanOtherOpponent' });
     }
+    case 'attackedHasMoreLifeThanYou': {
+      // CR 603.2, 119.1 (Namor): a condition of the `attacks` event, read once as the attack is declared.
+      const blocked = missingFeatures(['condition:attackedHasMoreLifeThanYou']);
+      return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'attackedHasMoreLifeThanYou' });
+    }
     case 'attackedPlayerPoisoned': {
       // CR 508.1b, 603.4 (Norn's Decree): read from the declaration of the `attackBatch` trigger the ability belongs to, as its intervening "if"; `validateCard` refuses it anywhere else.
       const blocked = missingFeatures(['condition:attackedPlayerPoisoned']);
@@ -1241,7 +1305,11 @@ export function lowerCondition(
     case 'cardLeftYourGraveyard': {
       // CR 400.7 (stage P49, D-206): the turn log of cards that left a graveyard.
       const blocked = missingFeatures(['condition:cardLeftYourGraveyard']);
-      return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'cardLeftYourGraveyard' });
+      if (blocked.length > 0) return failure(c, blocked);
+      const types = (test.types ?? []).filter((t): t is CardType =>
+        (CARD_TYPES as readonly string[]).includes(t),
+      );
+      return ok({ kind: 'cardLeftYourGraveyard', ...(types.length === 0 ? {} : { types }) });
     }
     case 'descendedThisTurn': {
       // Ahoy Mateys deck, group 5: the turn log of permanent cards put into a graveyard.
@@ -1427,6 +1495,9 @@ export function lowerCondition(
     case 'didPrevious':
     case 'unlessPays':
       return failure(c, missingFeatures([`condition:${test.kind}`]));
+    case 'unlessDealsDamage':
+      // Only lowered by `lowerUnlessDealsDamage` (sentences.ts), which reads the clause it follows.
+      return failure(c, []);
     case 'discardedThisWay': {
       // "If a creature card was discarded this way" (stage P52, D-210, CR 608.2c): what a discard before it in the same text did.
       const blocked = missingFeatures(['condition:thisWayAtLeast']);
@@ -1544,6 +1615,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:subjectMatches',
   'condition:subjectStat',
   'condition:subjectHadToAttack',
+  'condition:subjectEnlisted',
   'condition:subjectGreaterThanEach',
   'condition:putCountersThisTurn',
   'condition:counterPutOnThisThisTurn',
@@ -1566,6 +1638,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:unlessPays',
   'condition:amountIs',
   'condition:amountIsPrime',
+  'condition:amountGreaterThan',
   'condition:playerHasDesignation',
   'condition:objectMatches',
   'condition:manaValueAtMostAmount',
@@ -1580,6 +1653,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:attackersAtYouAtLeast',
   'condition:attackedHasMoreLifeThanOtherOpponent',
   'condition:attackedPlayerPoisoned',
+  'condition:attackedHasMoreLifeThanYou',
   'condition:spellCouldTarget',
   'condition:sameNameAtLeast',
   'condition:attackingMostLife',

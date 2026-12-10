@@ -375,6 +375,16 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const blocked = missingFeatures(['trigger:rollsHighest']);
       return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'rollsHighest', who });
     }
+    case 'rollsAtLeast': {
+      // "Whenever you roll a 4 or higher" (Mr. House, CR 706.2): the player is relative to the controller of the ability; the number is the least result of a die.
+      const who = whoOf(t.actor);
+      const min = t.args.min;
+      if (who === null || min?.kind !== 'number') return failure(t);
+      const blocked = missingFeatures(['trigger:rollsAtLeast']);
+      return blocked.length > 0
+        ? failure(t, blocked)
+        : ok({ kind: 'rollsAtLeast', who, min: min.value });
+    }
     case 'rollsDice': {
       // "Whenever you roll one or more dice" (Vrondiss, Barbarian Class, CR 706.1, 603.2): the player is relative to the controller of the ability.
       const who = whoOf(t.actor);
@@ -676,6 +686,13 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       // "When ~ exploits a creature" (CR 702.110b): the creature with the ability, which the engine's Exploit ability makes exploit what its controller sacrifices.
       const blocked = missingFeatures(['trigger:exploits']);
       return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'exploits' });
+    }
+    case 'creatureExploits': {
+      // "Whenever a creature you control exploits a creature" (CR 702.110b): any creature of the controller, as the engine's Exploit abilities make it exploit what is sacrificed.
+      const blocked = missingFeatures(['trigger:creatureExploits']);
+      return blocked.length > 0
+        ? failure(t, blocked)
+        : ok({ kind: 'creatureExploits', who: 'you' });
     }
     case 'gainsControlOfThis': {
       // "When you gain control of ~ from another player" (Risky Move, CR 613.1b): the permanent with the ability changed hands to its controller.
@@ -1038,6 +1055,10 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         const blocked = missingFeatures(['trigger:attackBatchExactly']);
         if (blocked.length > 0) return failure(t, blocked);
       }
+      if (t.attackedPlayers === true) {
+        const blocked = missingFeatures(['trigger:attackBatchAttackedPlayers']);
+        if (blocked.length > 0) return failure(t, blocked);
+      }
       return ok({
         kind: 'attackBatch',
         who,
@@ -1059,6 +1080,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         ...(t.attackedOtherOpponent === true ? { attackedOtherOpponent: true as const } : {}),
         ...(t.eachAttackedPlayer === true ? { eachAttackedPlayer: true as const } : {}),
         ...(t.eachAttackedOpponent === true ? { eachAttackedOpponent: true as const } : {}),
+        ...(t.attackedPlayers === true ? { attackedPlayers: true as const } : {}),
         ...(t.includesSource === true ? { includesSource: true as const } : {}),
         ...(t.includesEquipped === true ? { includesEquipped: true as const } : {}),
         ...(t.attackingYourOpponents === true ? { attackingYourOpponents: true as const } : {}),
@@ -1089,6 +1111,11 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       if (!filter.ok) return filter;
       return ok({ kind: 'castSpell', filter: filter.value, by: 'you', orCopy: true });
     }
+    case 'copy': {
+      // "Whenever you copy a spell" (Parnesse, CR 707.10): the controller's copy of a spell, the cast trigger of the copy only, about the spell that was copied.
+      if (t.actor?.det !== 'you') return failure(t);
+      return ok({ kind: 'castSpell', filter: { stackKind: 'spell' }, by: 'you', copiedOnly: true });
+    }
     case 'cast': {
       // CR 601.2i: "you cast" is the controller of this ability, "an opponent casts" a player it does not
       // control (D-111), "a player casts" any player.
@@ -1100,7 +1127,12 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       if (!filter.ok) return filter;
       // CR 603.2, 607.2d (Sewer Nemesis): "the chosen player casts a spell" is the plain cast trigger of the player the permanent chose as it entered.
       if (by === 'chosenPlayer') {
-        if (t.nth !== undefined || t.firstOfKind === true || t.duringTurn !== undefined) {
+        if (
+          t.nth !== undefined ||
+          t.nthOfKind !== undefined ||
+          t.firstOfKind === true ||
+          t.duringTurn !== undefined
+        ) {
           return failure(t);
         }
         const missing = missingFeatures(['selector:castByChosenPlayer']);
@@ -1109,7 +1141,12 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       }
       // CR 303.4m, 603.2 (Maddening Hex): "enchanted player casts a noncreature spell" is the plain cast trigger of the player the Aura is attached to.
       if (by === 'enchantedPlayer') {
-        if (t.nth !== undefined || t.firstOfKind === true || t.duringTurn !== undefined) {
+        if (
+          t.nth !== undefined ||
+          t.nthOfKind !== undefined ||
+          t.firstOfKind === true ||
+          t.duringTurn !== undefined
+        ) {
           return failure(t);
         }
         const missing = missingFeatures(['trigger:castEnchantedPlayer']);
@@ -1137,6 +1174,12 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         const missing = missingFeatures(['trigger:castFirstOfKind']);
         if (missing.length > 0) return failure(t, missing);
         return ok({ kind: 'castSpell', filter: filter.value, by, firstOfKind: true });
+      }
+      // "Whenever you cast your fourth noncreature spell each turn" (CR 601.2i): the caster's nth spell of the kind.
+      if (t.nthOfKind !== undefined) {
+        const missing = missingFeatures(['trigger:castNthOfKind']);
+        if (missing.length > 0) return failure(t, missing);
+        return ok({ kind: 'castSpell', filter: filter.value, by, nthOfKind: t.nthOfKind });
       }
       // "Whenever an opponent casts a spell during your turn" (CR 603.2): the active player is the controller of this ability.
       if (t.duringTurn === 'you') {
@@ -1277,7 +1320,7 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
     return { selector: { kind: 'triggerPlayer' }, needs: ['selector:triggerPlayer'] };
   }
   if (more.length > 0) return null;
-  if (only.event === 'cast' || only.event === 'castOrCopy') {
+  if (only.event === 'cast' || only.event === 'castOrCopy' || only.event === 'copy') {
     return {
       selector: { kind: 'controllerOf', of: { kind: 'triggerSubject' } },
       needs: ['selector:controllerOf', 'selector:triggerSubject'],
@@ -1367,6 +1410,7 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
       'surveils',
       'milled',
       'rollsHighest',
+      'rollsAtLeast',
       'rollsDice',
       'winsCoinFlip',
       'winsClash',
@@ -1533,7 +1577,14 @@ function lowerSacrificeModalTriggered(
   if (blocked.length > 0) return failure(ability, blocked);
   const offer = lowerOfferSentence(sentence, ctx);
   if (!offer.ok) return offer;
+  // CR 603.12, 508.4 (Caesar, Legion's Emperor): the modes of the reflexive ability resolve on their own, after the attack declaration's trigger is gone, so they have no "player the declaration
+  // attacked": a token "tapped and attacking" there enters attacking the first opponent and its controller chooses what it attacks (`controllerChooses`), among every player, planeswalker or battle
+  // it could attack.
+  const outerBatch = ctx.attackBatchPlayer;
+  if (outerBatch !== null)
+    ctx.attackBatchPlayer = { selector: { kind: 'eachOpponent' }, needs: [] };
   const lowered = lowerModes(modal, ctx);
+  ctx.attackBatchPlayer = outerBatch;
   if (!lowered.ok) return lowered;
   if (lowered.value.usesX) return failure(ability);
   const { modes, chooseModes } = lowered.value;
@@ -2424,6 +2475,11 @@ function lowerTriggeredAbility(
     events.length === 1 &&
     events[0]?.event === 'blockedBy' &&
     triggers[0]?.kind === 'becomesBlockedBy';
+  ctx.attackedPlayersTrigger =
+    triggers.length === 1 &&
+    triggers[0]?.kind === 'attackBatch' &&
+    triggers[0].who === 'you' &&
+    triggers[0].attackedPlayers === true;
   ctx.attackBatchThose =
     triggers.length > 0 &&
     triggers.every(
@@ -2433,6 +2489,7 @@ function lowerTriggeredAbility(
         t.attackedEnchantedPlayer !== true &&
         t.eachAttackedPlayer !== true &&
         t.eachAttackedOpponent !== true &&
+        t.attackedPlayers !== true &&
         (t.what === undefined ||
           JSON.stringify(t.what) === JSON.stringify({ types: ['creature'] })),
     );
@@ -2478,7 +2535,10 @@ function lowerTriggeredAbility(
     clauses.some((c) =>
       nounsOfClause(c).some(
         // Issue 133: "that spell or ability" of `effect.counter-that-unless` is the spell or ability itself, which the lowering of that clause reads as `triggerSubject`.
-        (n) => n.det === 'triggerSubject' && n.rule !== 'effect.counter-that-unless',
+        (n) =>
+          n.det === 'triggerSubject' &&
+          n.rule !== 'effect.counter-that-unless' &&
+          n.rule !== 'effect.counter-that-unless-life',
       ),
     )
   ) {
@@ -2755,6 +2815,7 @@ function lowerTriggeredAbility(
   // "return this card from your graveyard to your hand" (stage P34, D-152, CR 113.6b): the ability works while its card is in the graveyard.
   ctx.graveyardSource = true;
   ctx.exileSource = JSON.stringify(interveningIf ?? null).includes('"thisExiled"');
+  ctx.graveyardIt = JSON.stringify(interveningIf ?? null).includes('"thisInYourGraveyard"');
   const lowered = lowerSentences(
     sentences.map((s, i) => ({
       ...s,
@@ -2773,6 +2834,7 @@ function lowerTriggeredAbility(
   );
   ctx.graveyardSource = false;
   ctx.exileSource = false;
+  ctx.graveyardIt = false;
   if (!lowered.ok) return lowered;
   let effects: readonly Effect[] = lowered.value;
   if (mayFirst) {
@@ -3101,6 +3163,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:doorUnlocked',
   'trigger:roomFullyUnlocked',
   'trigger:exploits',
+  'trigger:creatureExploits',
   'trigger:gainsControlOfThis',
   'static:exertOnAttack',
   'trigger:tappedForMana',
@@ -3139,6 +3202,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:surveilsFirstEachTurn',
   'trigger:removesCounterWhileExiled',
   'trigger:rollsHighest',
+  'trigger:rollsAtLeast',
   'trigger:rollsDice',
   'trigger:winsCoinFlip',
   'trigger:winsClash',

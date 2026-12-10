@@ -472,6 +472,9 @@ export function lowerAmount(
           ...(amount.types === undefined ? {} : { types: amount.types as readonly CardType[] }),
           ...(amount.token === undefined ? {} : { token: amount.token }),
           ...(modified ? { modified: true as const } : {}),
+          ...(amount.kind === 'diedThisTurn' && amount.subtype !== undefined
+            ? { subtype: amount.subtype }
+            : {}),
           ...(amount.kind === 'diedThisTurn' && amount.leftBattlefield === true
             ? { leftBattlefield: true as const }
             : {}),
@@ -519,6 +522,12 @@ export function lowerAmount(
       const blocked = needs('creaturesAttackedThisTurn');
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'creaturesAttackedThisTurn' }, rule };
+    }
+    case 'creaturesDealtCombatDamageThisTurn': {
+      // CR 510.2, 113.7a (Excess): the different creatures the controller controlled as they dealt combat damage to a player this turn, read from the turn log.
+      const blocked = needs('creaturesDealtCombatDamageThisTurn');
+      if (blocked !== null) return blocked;
+      return { ok: true, value: { kind: 'creaturesDealtCombatDamageThisTurn' }, rule };
     }
     case 'opponentsAttackedThisTurn': {
       // CR 508.1b, 508.6 (Korok, Liberated Rage): the different opponents attacked as players this turn, counted as the ability resolves.
@@ -717,6 +726,17 @@ export function lowerAmount(
       const filter = countFilter(amount.of);
       if (!filter.ok) return filter;
       return { ok: true, value: { kind: 'cardTypesAmong', filter: filter.value }, rule };
+    }
+    case 'counterKindsAmong': {
+      // "The number of different kinds of counters among permanents you control" (Perrie, the Pulverizer, CR 122.1): the engine's `counterKindsAmong`, of permanents on the battlefield.
+      const blocked = needs('counterKindsAmong');
+      if (blocked !== null) return blocked;
+      if (amount.of.filter.zone !== undefined && amount.of.filter.zone !== 'battlefield') {
+        return { ok: false, needs: [], at: amount.span, rule };
+      }
+      const filter = countFilter(amount.of);
+      if (!filter.ok) return filter;
+      return { ok: true, value: { kind: 'counterKindsAmong', filter: filter.value }, rule };
     }
     case 'creatureTypesAmong': {
       // "For each creature type among creatures you control" (Valiant Changeling, CR 205.3m): the engine's `creatureTypesAmong`, of permanents on the battlefield.
@@ -1226,7 +1246,15 @@ export function lowerAmount(
       }
       const filter = countFilter(amount.of);
       if (!filter.ok) return filter;
-      return { ok: true, value: { kind: 'colorsAmong', filter: filter.value }, rule };
+      return {
+        ok: true,
+        value: {
+          kind: 'colorsAmong',
+          filter: filter.value,
+          ...(amount.andSpellsCast === true ? { andSpellsCast: true as const } : {}),
+        },
+        rule,
+      };
     }
   }
 }
@@ -1379,7 +1407,7 @@ export function lowerStaticPtStep(
   if (count.kind === 'colorsAmong') {
     const missing = missingFeatures(['amount:colorsAmong']);
     if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
-    if (step !== 1 || staticCannotRead(count.of.filter)) {
+    if (step !== 1 || count.andSpellsCast === true || staticCannotRead(count.of.filter)) {
       return { ok: false, needs: [], at: count.span, rule };
     }
     const { zone, ...rest } = count.of.filter;
@@ -1548,6 +1576,44 @@ export function lowerDefinedPt(
     if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
     return { ok: true, value: { kind: 'greatestNoted' }, rule };
   }
+  // CR 202.3, 604.3 (Dragon Man): "equal to the greatest mana value among noncreature permanents you control and noncreature cards in your graveyard", the engine's
+  // `greatestManaValueAmong` of the battlefield permanents, with `also` the cards of the other zone. Read through layers 1, 4 and 5 as a count is.
+  if (count.kind === 'aggregate' && count.how === 'greatest' && count.stat === 'manaValue') {
+    const missing = missingFeatures(['amount:greatestManaValueAmong']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
+    const zone = count.of.filter.zone;
+    if (
+      (zone !== undefined && zone !== 'battlefield') ||
+      count.asCast === true ||
+      typeof count.of.filter.controller === 'object' ||
+      staticCannotRead(count.of.filter)
+    ) {
+      return { ok: false, needs: [], at: count.span, rule };
+    }
+    const filter = countFilter(count.of);
+    if (!filter.ok) return filter;
+    if (count.also === undefined) {
+      return { ok: true, value: { kind: 'greatestManaValueAmong', filter: filter.value }, rule };
+    }
+    // The second group is of cards in a zone besides the battlefield and the stack (never read as "you cast").
+    const alsoZone = count.also.filter.zone;
+    if (
+      alsoZone === undefined ||
+      alsoZone === 'battlefield' ||
+      alsoZone === 'stack' ||
+      typeof count.also.filter.controller === 'object' ||
+      staticCannotRead(count.also.filter)
+    ) {
+      return { ok: false, needs: [], at: count.span, rule };
+    }
+    const also = countFilter(count.also);
+    if (!also.ok) return also;
+    return {
+      ok: true,
+      value: { kind: 'greatestManaValueAmong', filter: filter.value, also: also.value },
+      rule,
+    };
+  }
   // CR 700.8, 604.3 (Archpriest of Iona): "equal to the number of creatures in your party", the engine's `partySize`.
   if (count.kind === 'partySize') {
     const lowered = lowerAmount(count, ctx, rule);
@@ -1649,6 +1715,7 @@ export const AMOUNT_NEEDS = [
   'amount:cardsDrawnThisTurn',
   'amount:cardsDiscardedThisTurn',
   'amount:creaturesAttackedThisTurn',
+  'amount:creaturesDealtCombatDamageThisTurn',
   'amount:opponentsAttackedThisTurn',
   'amount:energyPaidOrLostThisTurn',
   'amount:experienceCounters',
@@ -1679,6 +1746,8 @@ export const AMOUNT_NEEDS = [
   'amount:greatestManaValueAmong',
   'amount:cardTypesAmong',
   'amount:creatureTypesAmong',
+  'amount:counterKindsAmong',
+  'amount:eachKindCount',
   'amount:greatestSharedCreatureType',
   'amount:differentManaValuesAmong',
   'amount:differentNamesAmong',

@@ -430,6 +430,8 @@ const TRAILING_CONDITIONS = [
   'condition.it-was-attacking',
   // Deathbringer Liege: "you may destroy target creature if it's tapped" (CR 608.2c); `trailingTapped` below turns it into a test of the object "it" names.
   'condition.this-tapped',
+  // Cryptic Pursuit: "exile it if it's an instant or sorcery card" (CR 608.2c): the test of the object "it" names, as `trailingTapped` makes the tapped test.
+  'condition.it-matches',
   // Selvala, Heart of the Wilds: "its controller may draw a card if its power is greater than each other creature's power" (CR 608.2c).
   'condition.its-stat-greater-than-each-other',
   // Shelinda, Yevon Acolyte: "put a +1/+1 counter on that creature if its power is less than ~'s power" (CR 608.2c).
@@ -658,6 +660,20 @@ const BLOCKS_THIS_TURN_LEAD: Parser<NonNullable<IrSentence['delayed']>> = map(
   }),
 );
 
+/** "Whenever a creature you control attacks this turn, " (Indulge, CR 603.7, 508.1): the creature that attacks is the subject (`triggerSubject`) of what the sentence does. */
+const ATTACKS_THIS_TURN_LEAD: Parser<NonNullable<IrSentence['delayed']>> = map(
+  sequence(
+    literal('whenever '),
+    triggerSubject('sentence.delayed-attacks'),
+    literal(' attacks this turn, '),
+  ),
+  ([, subject]) => ({
+    step: 'creatureAttacks' as const,
+    whose: 'you' as const,
+    spell: subject,
+  }),
+);
+
 /** "Until end of turn, whenever a nontoken creature you control dies, " (Infested Thrinax): the permanent that dies is the subject (`triggerSubject`) of what the sentence does. */
 const DIES_UNTIL_END_OF_TURN_LEAD: Parser<NonNullable<IrSentence['delayed']>> = map(
   sequence(
@@ -681,6 +697,11 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
     })),
     map(literal('at the beginning of the next end step, '), () => ({
       step: 'endStep' as const,
+      whose: 'each' as const,
+    })),
+    // Vivien's Stampede (CR 603.7, 603.7a, 500.1): the next main phase of this turn, whoever's turn it is.
+    map(literal('at the beginning of the next main phase this turn, '), () => ({
+      step: 'nextMainThisTurn' as const,
       whose: 'each' as const,
     })),
     // Vanish into Memory (CR 603.7, 603.7c): the controller's next upkeep.
@@ -763,6 +784,14 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
         whose: 'you' as const,
       }),
     ),
+    // Human Torch (CR 603.7, 603.7c, 510.2, 514.2): the creature with the ability (`~`, or "he"/"she" of it), each time it deals combat damage to an opponent, this turn.
+    map(
+      pattern(/until end of turn, whenever (?:~|he|she) deals combat damage to an opponent, /iu),
+      () => ({
+        step: 'combatDamageSelfOpponentTurn' as const,
+        whose: 'you' as const,
+      }),
+    ),
     // Massacre Girl (CR 603.7, 603.10a, 700.4): the creatures that die, any player's, for the rest of the turn.
     map(literal('whenever a creature dies this turn, '), () => ({
       step: 'creatureDies' as const,
@@ -776,6 +805,8 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
     ENTERS_THIS_TURN_LEAD,
     // Noxious Assault (CR 603.7, 509.1g): "Whenever a creature blocks this turn, ": the creatures declared as blockers, for the rest of the turn; the blocker is the subject of what the sentence does.
     BLOCKS_THIS_TURN_LEAD,
+    // Indulge (CR 603.7, 508.1): "Whenever a creature you control attacks this turn, ": the creatures declared as attackers, for the rest of the turn.
+    ATTACKS_THIS_TURN_LEAD,
     // D-336 (CR 603.7, 603.7a): "When you next cast an instant or sorcery spell this turn, ": the next spell of that kind its controller casts.
     NEXT_CAST_LEAD,
     EACH_CAST_LEAD,
@@ -792,7 +823,7 @@ const PLAYER_MAY: Parser<NonNullable<IrSentence['mayBy']>> = quiet((ctx, pos) =>
   // Yawgmoth Praetor, `effect.its-controller-may-pay-draw`). "Each opponent may create a Treasure token. For each opponent who does, you create a Treasure token." (Tempting Contract) is one
   // instruction of its own too (`effect.opponents-may-create-tokens`). "Each player may put a land card from their hand onto the battlefield, then each opponent who didn't draws a card." (Kynaios and Tiro of Meletis) is one too (`effect.each-player-may-put-from-hand-then-didnt-draw`).
   const ahead = pattern(
-    /(?=(?:each (?:other )?(?:player|opponent)|target (?:player|opponent)) may (?!create [^.]*\. for each opponent who does, |put an? [^.,]* card from their hand onto the battlefield, then each opponent who didn['’]t draws a card)|(?:its|that (?:creature|permanent|land|artifact|enchantment|planeswalker)['’]s) controller may (?!search |pay [^.]*\. if they do, they draw )|(?:they|that player) may tap )/iu,
+    /(?=(?:each (?:other )?(?:player|opponent)|target (?:player|opponent)) may (?!create [^.]*\. for each opponent who does, |put an? [^.,]* card from their hand onto the battlefield, then each opponent who didn['’]t draws a card)|(?:its|that (?:creature|permanent|land|artifact|enchantment|planeswalker)['’]s) controller may (?!search |pay [^.]*\. if they do, they draw )|(?:they|that player) may (?:tap|draw ))/iu,
   )(ctx, pos);
   if (!ahead.ok) return ahead;
   return map(
@@ -845,7 +876,12 @@ const UNLESS_PAYS: Parser<IrCondition> = map(
   sequence(
     literal(' '),
     family<IrCondition>('condition', {
-      only: ['condition.unless-pays', 'condition.unless-escaped', 'condition.unless-return'],
+      only: [
+        'condition.unless-pays',
+        'condition.unless-escaped',
+        'condition.unless-return',
+        'condition.unless-controller-has-source-deal-damage',
+      ],
     }),
   ),
   ([, condition]) => condition,
@@ -909,6 +945,7 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
     let at = start;
     let condition: IrCondition | undefined;
     let reflexive = false;
+    let reflexiveThey = false;
     let afterDiscard: IrSentence['afterDiscard'];
     let afterExile = false;
     let afterReveal: string | undefined;
@@ -975,9 +1012,12 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
       const lead = choice(
         literal('when you do, '),
         literal('when you pay this cost one or more times, '),
+        // Yes Man, Personal Securitron (CR 603.12): "Target opponent gains control of ~. When they do, ...": the reflexive ability of what the player named before it did.
+        map(literal('when they do, '), () => 'when they do, '),
       )(ctx, start);
       if (lead.ok) {
         reflexive = true;
+        if (lead.value === 'when they do, ') reflexiveThey = true;
         at = lead.pos;
       }
     }
@@ -1142,7 +1182,12 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
         kind: 'sentence',
         clauses,
         ...(condition === undefined ? {} : { condition }),
-        ...(instead || trailingIf?.instead === true ? { instead: true } : {}),
+        // Nissa's Pilgrimage (issue 895): "... search your library for up to three basic Forest cards instead of two." says its own "instead" (`effect.search-instead`).
+        ...(instead ||
+        trailingIf?.instead === true ||
+        (condition !== undefined && clauses.length === 1 && clauses[0]?.verb === 'searchInstead')
+          ? { instead: true }
+          : {}),
         ...(otherwise ? { otherwise: true as const } : {}),
         ...(where === null ? {} : { where }),
         ...(reflexive &&
@@ -1151,7 +1196,7 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
         afterReveal === undefined &&
         !afterDraw &&
         afterCounters === undefined
-          ? { reflexive: true as const }
+          ? { reflexive: true as const, ...(reflexiveThey ? { reflexiveBy: 'they' as const } : {}) }
           : {}),
         ...(afterReveal === undefined ? {} : { afterReveal }),
         ...(afterDraw ? { afterDraw: true as const } : {}),
@@ -1205,6 +1250,9 @@ export const ACTIVATED_SENTENCE: Parser<IrSentence> = sentenceParser({
   // Conduit of Worlds: "If you haven't cast a spell this turn, you may cast that card. If you do, you can't cast additional spells this turn." (CR 608.2c): the lowering
   // reads an "If you do" only after an instruction it can tell was done, and refuses it anywhere else.
   ifYouDo: true,
+  // Yes Man, Personal Securitron (CR 603.12): "{T}: Target opponent gains control of ~. When they do, you draw two cards ...": the lowering reads a reflexive ability only after an
+  // instruction it can tell was done, and refuses it anywhere else.
+  reflexive: true,
   delayed: true,
 });
 

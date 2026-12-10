@@ -225,7 +225,9 @@ export const SEARCH: Lowering<IrClause, Effects> = {
     ctx.searched = cards.ref ?? null;
     ctx.didSearch = true;
     const total = destinations.reduce((sum, d) => sum + (d.count === 'rest' ? 0 : d.count), 0);
-    if (!rest && total !== max) return failure(clause);
+    // Nissa's Pilgrimage: "put one onto the battlefield tapped and the rest into your hand" in a search for up to two or three cards: the cards that are left go to the last place.
+    const leftOver = destinations.some((d) => d.count === 'rest');
+    if (!rest && (leftOver ? total >= max : total !== max)) return failure(clause);
     return {
       ok: true,
       value: [

@@ -58,6 +58,7 @@ import { ESPERS_NOUN_RULES } from './espers';
 import { ETERNAL_MIGHT_NOUN_RULES } from './eternal-might';
 import { FAE_DOMINION_NOUN_RULES } from './fae-dominion';
 import { FEDERATION_F_NOUN_RULES } from './federation-f';
+import { FRACTION_OF_OWN_NOUN_RULES } from './fraction-of-own';
 import { GALADRIEL_G3_NOUN_RULES } from './galadriel-g3';
 import { GISA_G2_NOUN_RULES } from './gisa-g2';
 import { GISA_G3_NOUN_RULES } from './gisa-g3';
@@ -83,6 +84,7 @@ import { NOUN_LIBRARY_CARD_MANA_VALUE_X } from './library-mv-x';
 import { LIMIT_BREAK_G4_EARLY_NOUN_RULES } from './limit-break-g4';
 import { LOREHOLD_G1_NOUN_RULES } from './lorehold-g1';
 import { LOREHOLD_G2_NOUN_RULES } from './lorehold-g2';
+import { MAESTROS_G3_NOUN_RULES } from './maestros-g3';
 import { ONE_OR_TWO_NOUN_RULES } from './one-or-two';
 import { NOUN_OTHER_SUBTYPE_PAIR } from './other-subtype-pair';
 import { PAIR_NOUN_RULES } from './pair';
@@ -103,7 +105,14 @@ import { PLAYERS_WHO_CONTROL_NOUN_RULES } from './players-who-control';
 import { PLAYERS_WITH_POISON_NOUN_RULES } from './players-with-poison';
 import { POWER_ABOVE_TARGET_NOUN_RULES } from './power-above-target';
 import { PRISMARI_G2_NOUN_RULES } from './prismari-g2';
-import { NOUN_EACH_OF_THEM, NOUN_HE, NOUN_IT, NOUN_THAT_TOKEN, NOUN_THE_TOKEN } from './pronoun';
+import {
+  NOUN_EACH_OF_THEM,
+  NOUN_HE,
+  NOUN_IT,
+  NOUN_THAT_TOKEN,
+  NOUN_THE_CREATURE_THAT_ATTACKED,
+  NOUN_THE_TOKEN,
+} from './pronoun';
 import { QUANDRIX_NOUN_RULES } from './quandrix';
 import { QUANDRIX_D1_NOUN_RULES } from './quandrix-d1';
 import { QUANDRIX_G_NOUN_RULES, QUANDRIX_G_TARGET_NOUN_RULES } from './quandrix-g';
@@ -118,6 +127,7 @@ import { withSubtypeClause } from './subtype-clause';
 import { TARGET_ISNT_SUBTYPE_NOUN_RULES } from './target-isnt-subtype';
 import { UNBOUND_B_NOUN_RULES } from './unbound-b';
 import { VAMPIRIC_BLOODLINE_F_NOUN_RULES } from './vampiric-bloodline-f';
+import { VATS_NOUN_RULES } from './vats';
 import { VIRTUE_AURA_NOUN_RULES } from './virtue-auras';
 import { VRASKA_EARLY_NOUN_RULES, VRASKA_NOUN_RULES } from './vraska';
 
@@ -645,6 +655,78 @@ export const NOUN_TARGET_GRAVEYARD_CARD = defineRule<IrNoun>({
   parse: targetOf(ID.targetGraveyard, (plural) =>
     // Puca's Covenant: "with mana value less than or equal to the number of counters on that creature" (CR 202.3, 122.1).
     graveyardPhrase(plural, 'from', graveyardLimit, false, false, false, true),
+  ),
+});
+
+/**
+ * `noun.target-graveyard-card-at-random` (Power Pack, CR 115.1, 603.3d, 404.1): one `noun.target-graveyard-card` of your own graveyard that nobody chooses: "target instant or sorcery card
+ * from your graveyard chosen at random". The engine draws it from the seeded generator as the ability goes on the stack (`TargetSpec.random`). Registered before the plain rule, whose
+ * phrase would stop before "chosen". Not read: a plural, "up to", another player's graveyard, "at random" without "chosen".
+ */
+export const NOUN_TARGET_GRAVEYARD_CARD_AT_RANDOM = defineRule<IrNoun>({
+  id: 'noun.target-graveyard-card-at-random',
+  family: 'noun',
+  leading: ['target'],
+  cites: ['CR 115.1 (Targets)', 'CR 603.3d (Triggered Abilities)', 'CR 404.1 (Graveyard)'],
+  examples: [
+    'target instant or sorcery card from your graveyard chosen at random',
+    'target creature card from your graveyard chosen at random',
+  ],
+  rejects: [
+    'target instant or sorcery card from your graveyard',
+    'target instant or sorcery card from your graveyard at random',
+    'two target creature cards from your graveyard chosen at random',
+    'up to one target creature card from your graveyard chosen at random',
+    "target creature card from an opponent's graveyard chosen at random",
+    'target creature card from a graveyard chosen at random',
+  ],
+  parse: (ctx, pos) => {
+    const base = NOUN_TARGET_GRAVEYARD_CARD.parse(ctx, pos);
+    if (!base.ok) return base;
+    const noun = base.value;
+    if (
+      noun.plural ||
+      noun.upTo ||
+      noun.count !== undefined ||
+      noun.filter.zone !== 'graveyard' ||
+      noun.filter.controller !== 'you'
+    ) {
+      return fail(ctx, pos);
+    }
+    const tail = literal(' chosen at random')(ctx, base.pos);
+    if (!tail.ok) return fail(ctx, pos);
+    return {
+      ok: true,
+      value: { ...noun, randomTarget: true, rule: 'noun.target-graveyard-card-at-random' },
+      pos: tail.pos,
+    };
+  },
+});
+
+/**
+ * `noun.target-cards-single-graveyard`: "up to two target cards from a single graveyard" (Waste Management, CR 115.1, 601.2c, 404.1): at least two cards are named, all of them in the
+ * graveyard of one player (the engine's `TargetSpec.singleGraveyard`). Not read: "your", "a", "an opponent's" or "all" graveyards, "single" without "from a".
+ */
+export const NOUN_TARGET_CARDS_SINGLE_GRAVEYARD = defineRule<IrNoun>({
+  id: 'noun.target-cards-single-graveyard',
+  family: 'noun',
+  leading: [],
+  cites: ['CR 404.1 (Graveyard)', 'CR 115.1 (Targets)', 'CR 601.2c (Casting Spells)'],
+  examples: [
+    'up to two target cards from a single graveyard',
+    'two target creature cards from a single graveyard',
+  ],
+  rejects: [
+    'up to two target cards from a graveyard',
+    'up to two target cards from your graveyard',
+    'up to two target cards from a single',
+    'up to two target cards from single graveyard',
+    'up to two target cards from a single graveyards',
+    'up to two cards from a single graveyard',
+  ],
+  parse: map(
+    targetOf('noun.target-cards-single-graveyard', (plural) => graveyardPhrase(plural, 'single')),
+    (noun): IrNoun => ({ ...noun, singleGraveyard: true }),
   ),
 });
 
@@ -1502,12 +1584,16 @@ export const NOUN_RULES = [
   ...STACK_ABILITY_NOUN_RULES,
   // Hylda deck, group 3 (issue 42): "any number of target tapped creatures with different controllers", before `noun.any-number-targets`, which would stop at "creatures".
   ...HYLDA_G3_NOUN_RULES,
+  // V.A.T.S.: "any number of target creatures with equal toughness", before `noun.any-number-targets`, which would stop at "creatures".
+  ...VATS_NOUN_RULES,
   // Stage P32 (D-147): "target commander" before `noun.target-permanent`, whose phrase would stop at "commander".
   ...DINOSAUR_NOUN_RULES,
   // Prismari deck, group 2 (D-656, D-657): "creatures named ~" before `noun.plain-permanents`, and "any number of targets" after `noun.any-number-targets`.
   ...PRISMARI_G2_NOUN_RULES,
   // Blame Game deck (Rite of the Raging Storm): "creatures named Lightning Rager", before `noun.plain-permanents`.
   ...CREATURES_NAMED_NOUN_RULES,
+  // Legate Lanius: "a tenth of the creatures they control of their choice, rounded up".
+  ...FRACTION_OF_OWN_NOUN_RULES,
   // Stage P34 (D-152): "each other opponent" and "each of up to two other targets".
   ...DRAGON_NOUN_RULES,
   // Special Move: "any other target", the second target of a bite.
@@ -1519,9 +1605,13 @@ export const NOUN_RULES = [
   ...KORVOLD_NOUN_RULES,
   // D-270: "up to three other target creatures from the battlefield and/or creature cards from graveyards".
   ...CROSS_ZONE_NOUN_RULES,
+  NOUN_TARGET_GRAVEYARD_CARD_AT_RANDOM,
+  // Maestros Massacre deck, group 3 (issue 173): "target card named ~ from your graveyard".
+  ...MAESTROS_G3_NOUN_RULES,
   NOUN_TARGET_GRAVEYARD_CARD,
   NOUN_UP_TO_GRAVEYARD_CARDS,
   NOUN_UP_TO_ONE_PERMANENT,
+  NOUN_TARGET_CARDS_SINGLE_GRAVEYARD,
   NOUN_TARGET_GRAVEYARD_CARD_SHARED_ZONE,
   NOUN_TARGET_CARDS_IN_YOUR_GRAVEYARD,
   NOUN_TARGET_CARD_IN_A_GRAVEYARD,
@@ -1626,6 +1716,7 @@ export const NOUN_RULES = [
   NOUN_EACH_OF_THEM,
   NOUN_THAT_TOKEN,
   NOUN_THE_TOKEN,
+  NOUN_THE_CREATURE_THAT_ATTACKED,
   // Stage P50 (D-207): "target triggered ability or colorless spell".
   ...VRASKA_NOUN_RULES,
   // Stage P33 (D-150): "that nonland permanent card", "this card".

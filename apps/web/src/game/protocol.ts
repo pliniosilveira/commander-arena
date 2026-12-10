@@ -1,6 +1,7 @@
 /**
  * What crosses the Worker boundary (SPEC 10, D-016): plain, structured-cloneable data only.
- * The Worker owns the real `GameState`; the page only ever sees a `GameView` for the human seat.
+ * The Worker owns the real `GameState`; a page only ever sees a `GameView` for its own human seat.
+ * The same data will cross the data channel to a guest's page (issue 753, `SeatLink`).
  */
 import type { AdvisorStatus, PlanAdvisor } from '@commander-arena/ai';
 import type { GameRecord, ReplayDeck } from '@commander-arena/cards';
@@ -17,8 +18,12 @@ import type { LookedCard } from './looked-cards';
 import type { RevealedCard } from './revealed-cards';
 import type { PrintedTypes } from './type-changes';
 
-/** The human is always seat 0; every other seat (1 to 3) is an AI. */
-export const HUMAN: SeatId = 0;
+/**
+ * The seat of the page that runs the host: always a human, and in a game of one human the only one. Every
+ * other seat (1 to 3) is an AI, or a human playing from another page when `OpponentOptions.human` says so
+ * (issue 753).
+ */
+export const HOST_SEAT: SeatId = 0;
 /** The first AI seat: the only one in a two-player game. */
 export const FIRST_AI_SEAT: SeatId = 1;
 
@@ -41,7 +46,33 @@ export interface OpponentOptions {
   readonly cards?: DeckConfig;
   readonly preconName?: string;
   readonly emblems?: readonly { readonly text: string; readonly abilities: readonly Ability[] }[];
+  /**
+   * A human plays this seat from another page (issue 753), not an AI: no agent is made for it, and its actions come
+   * through its `SeatLink`. `name` is what the other players' pages call them ("Waiting for Ana").
+   */
+  readonly human?: { readonly name?: string };
 }
+
+/**
+ * A human seat of the table and the name its player goes by, when they gave one (issue 753). `away`: a guest whose
+ * page has no link to the host right now (it dropped, or has not joined yet). `graceOver`: the game has waited on that
+ * guest for `RECONNECT_GRACE_MS`, and the host may settle the seat (`GameClient.resolveAbsent`).
+ */
+export interface PlayerSeat {
+  readonly seat: SeatId;
+  readonly name?: string;
+  readonly away?: true;
+  readonly graceOver?: true;
+}
+
+/**
+ * How long the game waits on a guest who dropped, counted from the moment it needs their decision, before the host may
+ * settle the seat (issue 753). Until the host does, the game keeps waiting: a guest may come back at any time.
+ */
+export const RECONNECT_GRACE_MS = 120_000;
+
+/** What the host may do with an absent guest's seat once the grace period is over: concede for them, or let the AI play it. */
+export type AbsentOutcome = 'concede' | 'ai';
 
 export interface NewGameOptions {
   readonly seed: number;
@@ -92,6 +123,13 @@ export interface NewGameOptions {
    * test deck and a seat with cards cannot be replayed.
    */
   readonly replayDecks?: readonly ReplayDeck[];
+  /** The name of the host's own player, for the other humans' pages (issue 753). Unused at a table of one human. */
+  readonly hostName?: string;
+  /**
+   * What the page calls each seat, in seat order, at a multiplayer table (issue 753): a player by their name, an AI by its deck with
+   * "(AI)" after it (`seatLabelOf`). Absent, a seat is called after its deck. Read by the page only.
+   */
+  readonly seatLabels?: readonly string[];
 }
 
 export type LogLevel = 'major' | 'detail';
@@ -122,10 +160,14 @@ export interface LogEntry {
   readonly action?: { readonly index: number; readonly seat: SeatId };
 }
 
-/** One action the engine accepted, with the events it produced (SPEC 12: replays are exact). */
+/**
+ * One action the engine accepted, with the events it produced (SPEC 12: replays are exact). At a table of several
+ * humans each page gets the steps as `stepsForSeat` leaves them (issue 753): another seat's action is null (a secret
+ * choice is an action too) and only the events the page draws are kept, since the raw events name cards that are hidden.
+ */
 export interface AppliedStep {
   readonly seat: SeatId;
-  readonly action: Action;
+  readonly action: Action | null;
   readonly events: readonly GameEvent[];
 }
 
@@ -166,7 +208,7 @@ export interface Snapshot {
    * players. Absent when nothing was revealed.
    */
   readonly revealed?: readonly RevealedCard[];
-  /** Everything applied since the previous snapshot: the human's action, then the AI's. */
+  /** Everything applied since this seat's previous snapshot: its own action, then the other seats'. */
   readonly steps: readonly AppliedStep[];
   readonly log: readonly LogEntry[];
   /** Actions applied since the game began. */
@@ -182,8 +224,10 @@ export interface Snapshot {
    * plan, or the offline AI after a failure). Absent in other games.
    */
   readonly claudeStatus?: Readonly<Record<number, AdvisorStatus>>;
-  /** How many human actions may be taken back right now (D-050). Zero when none. */
+  /** How many human actions may be taken back right now (D-050). Zero when none, and always at a table of several humans. */
   readonly undoDepth: number;
+  /** The human seats of the table and their names (issue 753). Absent at a table of one human, the host's. */
+  readonly players?: readonly PlayerSeat[];
   /**
    * After an undo: the whole log as it stands, replacing what the page holds. Null otherwise, when
    * `log` is only the new lines.
@@ -207,11 +251,50 @@ export interface GameStarted {
   readonly summary: HonestySummary;
 }
 
+/** The human seats of a snapshot's table: its `players`, else the host's seat alone. */
+export function humanSeatsOf(snapshot: Pick<Snapshot, 'players'> | null): ReadonlySet<SeatId> {
+  const players = snapshot?.players;
+  return new Set(players === undefined ? [HOST_SEAT] : players.map((p) => p.seat));
+}
+
+/**
+ * A guest's action as it crosses the connection. `seq` counts the guest's requests from 1 up, across reconnects: a page
+ * that lost the answer sends the same request again, and the host, which has seen that `seq`, does not apply it twice.
+ */
+export interface SeatRequest {
+  readonly seat: SeatId;
+  readonly seq: number;
+  readonly action: Action;
+}
+
+/**
+ * One human seat's line to the host (issue 753), for a player on another page. The host makes one per connection of a
+ * guest seat (`GameHost.connect`); the transport of step 2 holds it at the host's end of the connection, hands it each
+ * `act` message and sends back what it answers, sends the guest every snapshot the host pushes, and closes it when the
+ * connection is lost. A guest that comes back gets a new link, and `start` again.
+ */
+export interface SeatLink {
+  readonly seat: SeatId;
+  /**
+   * The game as this seat sees it now, and the honesty summary: the guest's first message, and the first again after a
+   * reconnect. `logReset` is the seat's whole log, which replaces what the page holds.
+   */
+  start(): Promise<GameStarted>;
+  /**
+   * Applies the action after every action queued before it, from any seat, then lets the AIs answer. The answer is this
+   * seat's snapshot. An action for any seat but the link's own is refused; a repeated `seq` is answered and not applied.
+   */
+  act(request: SeatRequest): Promise<Snapshot>;
+  /** The connection is gone: the pushes stop, a later `act` is refused, and the seat is away until a new link. */
+  close(): void;
+}
+
 /** Everything the page may ask the Worker. Implemented by the Worker and by an in-process host. */
 export interface GameClient {
   newGame(options: NewGameOptions): Promise<GameStarted>;
+  /** Acts for the host's seat (`HOST_SEAT`). */
   act(action: Action): Promise<Snapshot>;
-  /** Takes back the human's last small action, if the rules of D-050 allow it. */
+  /** Takes back the human's last small action, if the rules of D-050 allow it. Off at a table of several humans. */
   undo(): Promise<Snapshot>;
   /**
    * The game as a replay (issue 627): the seed, the settings, how each deck was built and every action applied so far. Null
@@ -230,4 +313,20 @@ export interface GameClient {
    * ("Waiting for Opponent 2…"). Only a notice: the page never acts on it. Null removes the listener.
    */
   setDecidingListener?(listener: ((seat: SeatId) => void) | null): Promise<void>;
+  /**
+   * The snapshots of the host's seat that no `act` asked for (issue 753): another human seat acted, and the game moved
+   * on. Only at a table of several humans; null removes the listener. Until one is set they wait for the next answer.
+   */
+  setSnapshotListener?(listener: ((snapshot: Snapshot) => void) | null): Promise<void>;
+  /**
+   * Settles the seat of a guest who is away once the game has waited on them for `RECONNECT_GRACE_MS` (issue 753):
+   * concede for them, or let the AI play the seat from now on. Refused before that; the default is to keep waiting.
+   */
+  resolveAbsent?(seat: SeatId, outcome: AbsentOutcome): Promise<Snapshot>;
+  /**
+   * A guest's `SeatLink` (`GameHost.connect`), for the transport of issue 753 step 2: the page holds the guest's data channel and
+   * the Worker holds the game, so the link crosses the Worker boundary (the Worker returns it as a Comlink proxy, and `push` is a
+   * proxy of the page's function).
+   */
+  connectSeat?(seat: SeatId, push: (snapshot: Snapshot) => void): Promise<SeatLink>;
 }

@@ -211,7 +211,8 @@ export const EFFECT_ADD_COUNTERS = defineRule<Clauses>({
 /**
  * `effect.add-counters-two-groups`: "put a +1/+1 counter on each creature you control and a loyalty counter on each other planeswalker you control" (Ajani Steadfast; CR 122.6, 306.5b):
  * two instructions about two groups, each with its own counter. Two clauses of `addCounters`, joined by "and". Only "a" counter on "each" group of permanents (`noun.each-permanent`),
- * each as `effect.add-counters` reads it. Not read: three groups, a number other than "a", a target, "for each".
+ * each as `effect.add-counters` reads it. A number of counters may be said ("put five +1/+1 counters on each creature you control and five loyalty counters on each other planeswalker you
+ * control", Ajani Unyielding; the count of a counter is read as `effect.add-counters` reads it). Not read: three groups, a target, "for each".
  */
 export const EFFECT_ADD_COUNTERS_TWO_GROUPS = defineRule<Clauses>({
   id: 'effect.add-counters-two-groups',
@@ -225,11 +226,14 @@ export const EFFECT_ADD_COUNTERS_TWO_GROUPS = defineRule<Clauses>({
   examples: [
     'put a +1/+1 counter on each creature you control and a loyalty counter on each other planeswalker you control',
     'put a +1/+1 counter on each creature you control and a +1/+1 counter on each planeswalker you control',
+    'put five +1/+1 counters on each creature you control and five loyalty counters on each other planeswalker you control',
+    'put two +1/+1 counters on each creature you control and a loyalty counter on each other planeswalker you control',
   ],
   rejects: [
     'put a +1/+1 counter on each creature you control',
     'put a +1/+1 counter on each creature you control and a loyalty counter on target planeswalker',
-    'put a +1/+1 counter on each creature you control and two loyalty counters on each other planeswalker you control',
+    'put five +1/+1 counters on each creature you control and five loyalty counters on target planeswalker',
+    'put x +1/+1 counters on each creature you control and x loyalty counters on each other planeswalker you control',
     'put a +1/+1 counter on each creature you control and a loyalty counter on each other planeswalker you control and a charge counter on each artifact you control',
     'put a +1/+1 counter on each creature you control and draw a card',
     'put a +1/+1 counter on each creature you control, and a loyalty counter on each other planeswalker you control',
@@ -239,7 +243,7 @@ export const EFFECT_ADD_COUNTERS_TWO_GROUPS = defineRule<Clauses>({
     const one = (lead: Parser<unknown>) =>
       sequence(
         lead,
-        family<IrAmount>('amount', { only: ['amount.article'] }),
+        family<IrAmount>('amount', { only: ['amount.article', 'amount.number'] }),
         literal(' '),
         map(
           spanned(pattern(COUNTER_NAME)),
@@ -250,7 +254,7 @@ export const EFFECT_ADD_COUNTERS_TWO_GROUPS = defineRule<Clauses>({
             rule: id,
           }),
         ),
-        pattern(/ counter on /i),
+        pattern(/ counters? on /i),
         operands(['noun.each-permanent'], id),
       );
     const r = sequence(one(literal('put ')), one(literal(' and ')))(ctx, pos);

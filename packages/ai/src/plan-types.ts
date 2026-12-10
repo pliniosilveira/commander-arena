@@ -311,6 +311,11 @@ export type PlanNote =
       readonly error: string | null;
     }
   | { readonly kind: 'trigger'; readonly trigger: TriggerRecord }
+  /**
+   * At the declare attackers decision an attack wins the game (`plan-win.ts`) and the plan attacked some other way
+   * (`planned`) or not at all: the agent made the winning attack.
+   */
+  | { readonly kind: 'win'; readonly planned: boolean }
   | {
       readonly kind: 'fallback';
       readonly role: ModelRole;

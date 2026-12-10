@@ -225,8 +225,12 @@ export interface TargetChoiceSpec {
    * of the targets, any player's, the controller of the spell included, so the slot is not "for each opponent". Absent otherwise.
    */
   readonly eachController?: true;
+  /** "Up to two target cards from a single graveyard" (`TargetSpec.singleGraveyard`, CR 115.1, 404.1): every target of this slot has the same `group` (the owner of the graveyard). */
+  readonly sameGroup?: true;
   /** "Any number of target creature cards with total power 10 or less" (`TargetSpec.totalPowerAtMost`, CR 208.1): the targets of this slot have total power of at most this; each `legal` target says its `power`. */
   readonly totalPowerAtMost?: number;
+  /** "Any number of target creatures with equal toughness" (`TargetSpec.equalToughness`, V.A.T.S.): the targets of this slot all have the same toughness; each `legal` target says its `toughness`. */
+  readonly equalToughness?: true;
   /** "Up to three target cards from their graveyard" (`TargetSpec.ownedByTarget`): every target of this slot is a card of the graveyard of the player chosen for the slot with this id (its `group`). */
   readonly ownedBy?: string;
   /** "Each of up to two other targets" (`TargetSpec.differentFrom`, D-151): no target of this slot is a target chosen for the slot with this id. */
@@ -353,6 +357,8 @@ export interface PayManaDecision extends DecisionBase {
     readonly target: AttackTarget;
     /** The attacker was exerted as it attacks (CR 701.43a, 508.1g): kept for the declaration that follows the payment. */
     readonly exert?: true;
+    /** The creature the attacker enlisted (CR 702.154a, 508.1g): kept for the declaration that follows the payment. */
+    readonly enlist?: ObjectId;
   }[];
   /**
    * For `'blockTax'` (CR 509.1d, D-149): the cost of blocking with the creatures in `blocks` ("Creatures can't block unless their controller
@@ -549,6 +555,8 @@ export interface ChoosePermanentDecision extends DecisionBase {
     | 'blight'
     | 'untapCost'
     | 'removeCountersCost'
+    // CR 702.154a, 508.1g: the creature an attacker with enlist taps as the optional cost of attacking (`enlistAttacks`); `min` 0, `max` 1, `source` the attacker asked about.
+    | 'enlist'
     | 'keep';
   /**
    * For `'fight'` (D-145, CR 701.14: "Each of those tokens fights a different one of those creatures"): `seat` (the controller of the effect)
@@ -621,6 +629,19 @@ export interface ChoosePermanentDecision extends DecisionBase {
    * permanent tapped lets the reflexive ability take from that player. Absent otherwise.
    */
   readonly forPlayer?: SeatId;
+  /**
+   * For `'enlist'` (CR 702.154a, 702.154b, 508.1g; the optional cost of attacking "Enlist"): `seat` is the attacking player, `source` the attacker being asked about, `legal` the
+   * creatures it may tap for the cost (untapped, not declared as attackers, with haste or under the player's control since the turn began, and not already chosen for another
+   * attacker), `min` 0 and `max` 1. `enlistAttacks` is the whole declaration with the answers so far (`enlist` an object once chosen, `null` once declined, absent while not asked).
+   * After the last question the cost of attacking is paid, if there is one (CR 508.1h), the creatures chosen are tapped and the attackers are declared. `cancel` takes the declaration
+   * back and asks the `declareAttackers` question again (CR 733).
+   */
+  readonly enlistAttacks?: readonly {
+    readonly attacker: ObjectId;
+    readonly target: AttackTarget;
+    readonly exert?: boolean;
+    readonly enlist?: ObjectId | null;
+  }[];
   readonly min: number;
   readonly max: number;
   readonly legal: readonly ObjectId[];
@@ -711,7 +732,7 @@ export interface ChooseCardsDecision extends DecisionBase {
     | 'separate'
     | 'opponentChoice'
     | 'handChoice';
-  readonly zone: 'library' | 'hand' | 'graveyard' | 'exile' | 'command';
+  readonly zone: 'library' | 'hand' | 'graveyard' | 'exile' | 'command' | 'battlefield';
   /** "From your hand or graveyard" (D-544): with `zone` `hand`, the cards of `legal` may also be in the graveyard of `seat`. Absent for every other question. */
   readonly alsoGraveyard?: true;
   readonly legal: readonly ObjectId[];
@@ -771,6 +792,7 @@ export interface ChooseCardsDecision extends DecisionBase {
    *
    * For `'separate'` (D-303, CR 700.3, "An opponent separates those cards into two piles"): `seat` is the player who separates, `legal` the revealed cards, still in a library
    * (`zone`), and the cards chosen (`min` 0, `max` all of them) are pile 1; the cards not chosen are pile 2 (CR 700.3a, 700.3d: either may be empty). All are public (`reveal`).
+   * `zone` 'battlefield' (`opponentsSacrificePile`, Make an Example): `legal` are the creatures `seat` controls, still on the battlefield.
    */
   readonly to?: 'hand' | 'bottom' | 'top';
   /**
@@ -1044,6 +1066,8 @@ export interface ChooseOptionDecision extends DecisionBase {
     | 'protectionColor'
     // CR 105.1, 608.2d (Oona, Queen of the Fae): "Choose a color" as an effect resolves: the options are `W`, `U`, `B`, `R`, `G`; the answer is kept for the rest of the resolution.
     | 'resolvingColor'
+    // CR 122.1, 608.2d (Aven Courier, Contractual Safeguard): "Choose a kind of counter ..." as an effect resolves: the options are the kinds of counter; the answer is kept for the rest of the resolution.
+    | 'resolvingCounterKind'
     // CR 903.3, 608.2d (Stinging Study): "the mana value of a commander you own": the options are the distinct mana values of the commanders, least first, as numbers.
     | 'resolvingValue'
     | 'protectionCardType'
@@ -1161,7 +1185,7 @@ export interface ChooseOptionDecision extends DecisionBase {
     readonly faceDownPile?: 1 | 2;
     readonly faceDownCount?: number;
     /** D-663 (CR 700.3c): the zone the piles are in while they are chosen between; absent for the library. The words of the question say it. */
-    readonly zone?: 'exile';
+    readonly zone?: 'exile' | 'battlefield';
   };
   readonly source: ObjectId;
   readonly sourceName: string;
@@ -1266,6 +1290,8 @@ export interface VoteQuestion {
   readonly secret?: true;
   /** Not a vote but a choice every player named makes in turn (`eachPlayerChooses`, CR 101.4, 701.38c): `cast` holds the choices already made, which later players see. */
   readonly choice?: true;
+  /** "For each player, choose friend or foe" (`eachPlayerChooses.controllerChooses`, CR 101.4): the player the choice of `seat` is for; the answer is recorded as theirs. Absent when each player chooses for themselves. */
+  readonly forSeat?: SeatId;
   /**
    * For a vote for players or permanents (`voteFor`, CR 701.38b): what each of `options` (`seat:<n>`, `object:<id>`) stands for, in the same order, so a player can be shown who or
    * what it is. Absent for a vote with words.

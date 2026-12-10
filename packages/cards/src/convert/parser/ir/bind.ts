@@ -144,6 +144,8 @@ const PLAYER_DETS: ReadonlySet<IrNoun['det']> = new Set([
   'attackedPlayers',
   // "each of those opponents" of a damage batch trigger: several players, as above.
   'triggerDamagedPlayers',
+  // "those players" of an attack batch trigger (Zurzoth): several players, as above.
+  'triggerAttackedPlayers',
   // "each opponent dealt combat damage this game by a creature named ~": several players, as above.
   'combatDamagedByNamed',
   // "each opponent who lost life this turn", "each opponent who was dealt combat damage by ~ this turn": several players, as above.
@@ -302,6 +304,12 @@ class Binder {
       }
       return;
     }
+    // "Whenever you attack, if the number of attacking creatures is greater than the number of quest counters on ~, put a quest counter on it." (ED-E, CR 603.4): the same.
+    const own = test?.kind === 'amountGreaterThan' ? selfCountersOf(test.than) : undefined;
+    if (own !== undefined) {
+      this.antecedents.push({ noun: { ...own, ref: 'self' }, kind: 'object' });
+      return;
+    }
     // "Whenever a land you control enters, if ~ is exiled, you may put a voyage counter on it." (Cosima, CR 603.4, 113.6b): the card the intervening "if" says is exiled is what "it" of the body
     // means, not the land that entered (the ability works from exile, so the card is the one it is about).
     if (condition !== undefined && test?.kind === 'thisExiled') {
@@ -334,6 +342,11 @@ class Binder {
     // "At the beginning of the end step, if three or more cards have been exiled with ~, sacrifice it." (Colfenor's Urn, CR 603.4, 607.2a): the permanent whose linked exile the "if" counts.
     if (condition !== undefined && test?.kind === 'cardsExiledWithSelf') {
       this.seed(selfNoun(condition), 'triggerSubject', true);
+      return;
+    }
+    const own = test?.kind === 'amountGreaterThan' ? selfCountersOf(test.than) : undefined;
+    if (own !== undefined) {
+      this.seed(own, 'triggerSubject', true);
       return;
     }
     if (test?.kind !== 'amountIs') return;
@@ -582,7 +595,12 @@ class Binder {
         (a) =>
           a.kind === 'object' &&
           a.noun.det === 'target' &&
-          a.noun.filter.controller === 'opponent' &&
+          // Declaration in Stone (CR 109.4, 608.2h): "Exile target creature and all other creatures its controller controls with the same name as that creature. That player investigates ...":
+          // a target creature of no controller named is as good, the player is the one who controls it.
+          (a.noun.filter.controller === 'opponent' ||
+            (a.noun.filter.controller === undefined &&
+              a.noun.filter.types?.length === 1 &&
+              a.noun.filter.types[0] === 'creature')) &&
           !a.noun.plural,
       );
       if (target !== undefined) {
@@ -811,6 +829,7 @@ class Binder {
       case 'colorsAmong':
       case 'differentPowersAmong':
       case 'greatestSharedCreatureType':
+      case 'counterKindsAmong':
         return { ...amount, of: this.noun(amount.of) };
       case 'cardTypesAmong':
         return {
@@ -1052,6 +1071,7 @@ class Binder {
     const condition =
       clause.condition !== undefined &&
       (test?.kind === 'unlessPays' ||
+        test?.kind === 'unlessDealsDamage' ||
         test?.kind === 'diesThisWay' ||
         test?.kind === 'objectMatches' ||
         test?.kind === 'controlsThat' ||
@@ -1269,9 +1289,17 @@ class Binder {
               ? this.countersPronoun(s.condition)
               : s.condition;
         // "Target opponent may have you draw three cards" (stage P52, D-210): the player asked is named before the clauses, and later sentences may say "that player".
+        // Willie Lumpkin (CR 608.2d): "you draw a card and that player may draw a card": the player asked is the player of the trigger, never the "you" of the sentence before it.
+        const wasAsked = this.playerAsked;
+        if (
+          s.mayBy !== undefined &&
+          /^that (?:player|opponent)$/iu.test(s.mayBy.who.filter.raw.trim())
+        ) {
+          this.playerAsked = true;
+        }
         const mayBy =
           s.mayBy === undefined ? undefined : { ...s.mayBy, who: this.noun(s.mayBy.who) };
-        if (mayBy !== undefined) this.playerAsked = true;
+        this.playerAsked = mayBy !== undefined ? true : wasAsked;
         // "When you next cast an instant or sorcery spell this turn, copy that spell" (D-336): the spell the delayed trigger waits for is what "that spell" and "it" say.
         const seeded =
           s.delayed?.spell === undefined ? undefined : this.seed(s.delayed.spell, 'triggerSubject');
@@ -1392,6 +1420,11 @@ function aboutSelf(trigger: IrTrigger): boolean {
 }
 
 /** The `~` that a cost such as "Remove a counter from ~" names. */
+/** The `~` an amount counts the counters of ("the number of quest counters on ~"), if it is that. */
+function selfCountersOf(amount: IrAmount): IrNoun | undefined {
+  return amount.kind === 'countersOn' && amount.of.det === 'self' ? amount.of : undefined;
+}
+
 function selfNoun(cost: { readonly span: Span; readonly rule: string }): IrNoun {
   return {
     kind: 'noun',

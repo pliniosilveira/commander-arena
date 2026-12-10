@@ -1,7 +1,7 @@
 /** The game log (SPEC 10 "Information"): grouped by turn, filterable, auto-scrolling. */
 import type { ObjectId } from '@commander-arena/engine';
 import { type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { LogEntry } from '../../game/protocol';
+import { humanSeatsOf, type LogEntry } from '../../game/protocol';
 import { type HoverHandlers, useHoverPreview } from '../board/hover';
 import { seatTone } from '../board/seat-tone';
 import { useApp } from '../store-context';
@@ -122,8 +122,16 @@ export function LogPanel() {
   const scroller = useRef<HTMLDivElement>(null);
   const viewer = view?.viewer ?? 0;
   const seatCount = view?.seats.length ?? 2;
-  const moves = useMemo(() => aiMoves(log, viewer, seatCount), [log, viewer, seatCount]);
-  const reportable = useMemo(() => firstLinesOfAiMoves(filterLog(log, filter)), [log, filter]);
+  const players = useApp((s) => s.snapshot?.players);
+  const humans = useMemo(() => humanSeatsOf(players === undefined ? null : { players }), [players]);
+  const moves = useMemo(
+    () => aiMoves(log, viewer, seatCount, humans),
+    [log, viewer, seatCount, humans],
+  );
+  const reportable = useMemo(
+    () => firstLinesOfAiMoves(filterLog(log, filter), humans),
+    [log, filter, humans],
+  );
   const report = (index: number | null) => {
     setPicked(index);
     setReporting(true);

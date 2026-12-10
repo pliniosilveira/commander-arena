@@ -18,7 +18,7 @@ import { SUBTYPE_WORD_NUMBERED } from '../noun/subtypes';
 import { defineRule, family, spanned } from '../registry';
 import { type Clauses, single } from './operands';
 import { EMBLEM_ABILITY } from './planeswalker';
-import { KIND, kindOfCards, subtypeOfCards } from './reveal-x-cards';
+import { KIND, kindOfCards, nonlandPermanentCards, subtypeOfCards } from './reveal-x-cards';
 
 /** A number of cards: digits or a word from one to ten (X is not read). */
 const NUMBER = family<IrArg>('amount', { only: ['amount.number'] });
@@ -41,6 +41,8 @@ export const EFFECT_REVEAL_PUT_ALL_HAND = defineRule<Clauses>({
   examples: [
     'Reveal the top four cards of your library. Put all land cards revealed this way into your hand and the rest into your graveyard',
     'reveal the top five cards of your library. put all creature cards revealed this way into your hand and the rest into your graveyard',
+    // Ajani Unyielding (CR 110.1, 205.2a): the cards of a permanent type that are no land.
+    'Reveal the top three cards of your library. Put all nonland permanent cards revealed this way into your hand and the rest on the bottom of your library in any order',
     // Sylvan Messenger (CR 701.20a, 401.4): a creature type, and the rest on the bottom in the order the player chooses.
     'Reveal the top four cards of your library. Put all Elf cards revealed this way into your hand and the rest on the bottom of your library in any order',
     'reveal the top four cards of your library. put all land cards revealed this way into your hand and the rest on the bottom of your library in any order',
@@ -56,6 +58,8 @@ export const EFFECT_REVEAL_PUT_ALL_HAND = defineRule<Clauses>({
     'reveal the top x cards of your library. put all land cards revealed this way into your hand and the rest into your graveyard',
     'reveal the top four cards of target player’s library. put all land cards revealed this way into your hand and the rest into your graveyard',
     'reveal the top four cards of your library. put all instant cards revealed this way into your hand and the rest into your graveyard',
+    'reveal the top four cards of your library. put all nonland cards revealed this way into your hand and the rest into your graveyard',
+    'reveal the top four cards of your library. put all permanent cards revealed this way into your hand and the rest into your graveyard',
     'reveal the top four cards of your library. put all instant cards revealed this way into your hand and the rest on the bottom of your library in any order',
     'reveal the top four cards of your library. put all elf cards revealed this way into your hand and the rest on the bottom of your library in any order',
     'reveal the top four cards of your library. put all Elf cards revealed this way into your hand and the rest on top of your library in any order',
@@ -68,6 +72,10 @@ export const EFFECT_REVEAL_PUT_ALL_HAND = defineRule<Clauses>({
       satisfy(NUMBER, (a) => a.kind === 'number' && a.value >= 2),
       literal(' cards of your library. put all '),
       choice(
+        // Ajani Unyielding (CR 110.1, 205.2a): "nonland permanent cards", the cards of the permanent types that are no land.
+        map(spanned(literal('nonland permanent')), (kind) =>
+          nonlandPermanentCards('effect.reveal-put-all-hand', kind.span),
+        ),
         map(spanned(pattern(new RegExp(`${KIND}(?= cards revealed this way)`, 'u'))), (kind) =>
           kindOfCards('effect.reveal-put-all-hand', kind.value[1] ?? '', kind.span),
         ),
@@ -118,6 +126,8 @@ export const EFFECT_LOOK_TAKE_ONE_GRAVEYARD = defineRule<Clauses>({
     'look at the top five cards of your library. put one of them into your hand and the rest into your graveyard',
     // Nymris, Oona's Trickster (issue 138): two cards, one taken and "the other" into the graveyard.
     'look at the top two cards of your library. put one of those cards into your hand and the other into your graveyard',
+    // Maestros Charm (CR 401.2, 701.20a): "those cards" and "the rest".
+    'look at the top five cards of your library. put one of those cards into your hand and the rest into your graveyard',
   ],
   rejects: [
     'look at the top three cards of your library. put one of them into your hand',
@@ -138,6 +148,14 @@ export const EFFECT_LOOK_TAKE_ONE_GRAVEYARD = defineRule<Clauses>({
         satisfy(NUMBER, (a) => a.kind === 'number' && a.value >= 2),
         literal(
           ' cards of your library. put one of them into your hand and the rest into your graveyard',
+        ),
+      ),
+      // Maestros Charm: "one of those cards" and "the rest", any count of two or more.
+      sequence(
+        literal('look at the top '),
+        satisfy(NUMBER, (a) => a.kind === 'number' && a.value >= 2),
+        literal(
+          ' cards of your library. put one of those cards into your hand and the rest into your graveyard',
         ),
       ),
       // "the other" says two cards: only a count of two reads it (Nymris, Oona's Trickster).

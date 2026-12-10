@@ -524,6 +524,9 @@ export function amountPhrase(amount: Amount, ctx: AmountContext = {}): string {
     case 'creaturesAttackedThisTurn':
       // CR 508.1 (Rowdy Research): "for each creature that attacked this turn".
       return 'the number of creatures that attacked this turn';
+    case 'creaturesDealtCombatDamageThisTurn':
+      // CR 510.2 (Excess): "for each creature you controlled that dealt combat damage to a player this turn".
+      return 'the number of creatures you controlled that dealt combat damage to a player this turn';
     case 'opponentsAttackedThisTurn':
       // CR 508.6 (Korok, Liberated Rage): "the number of opponents you attacked this turn".
       return 'the number of opponents you attacked this turn';

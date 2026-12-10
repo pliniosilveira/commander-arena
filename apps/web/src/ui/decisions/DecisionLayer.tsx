@@ -47,6 +47,7 @@ export function DecisionLayer({ children }: { children: ReactNode }) {
   const error = useApp((s) => s.error);
   const fullControl = useApp((s) => s.settings.fullControl);
   const undoDepth = useApp((s) => s.snapshot?.undoDepth ?? 0);
+  const players = useApp((s) => s.snapshot?.players);
   const manaTaps = useApp((s) => s.manaTaps);
   const options = useApp((s) => s.options);
   // The player's answer is sent and the game has not replied: the bar is locked (`awaitingReply`).
@@ -143,7 +144,16 @@ export function DecisionLayer({ children }: { children: ReactNode }) {
   const interactive = model !== null && !passing;
   // While the game has not answered, the bar shows the question just answered with its buttons locked.
   const bar = interactive ? (awaiting ? lockedBar(model.bar) : model.bar) : null;
-  const status = view === null ? null : waitingStatus({ view, thinking, planning, deciding });
+  const status =
+    view === null
+      ? null
+      : waitingStatus({
+          view,
+          thinking,
+          planning,
+          deciding,
+          ...(players === undefined ? {} : { players }),
+        });
   // A land tapped for mana whose mana is unspent can be clicked to take the tap back (issue 19).
   const interaction = interactive
     ? withManaUntap(
@@ -213,8 +223,13 @@ export function DecisionLayer({ children }: { children: ReactNode }) {
           waiting: awaiting
             ? {
                 status:
-                  waitingStatus({ view, thinking: true, planning, deciding }) ??
-                  'Waiting for the game',
+                  waitingStatus({
+                    view,
+                    thinking: true,
+                    planning,
+                    deciding,
+                    ...(players === undefined ? {} : { players }),
+                  }) ?? 'Waiting for the game',
                 planning,
               }
             : null,

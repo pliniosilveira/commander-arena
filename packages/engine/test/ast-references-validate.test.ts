@@ -123,6 +123,9 @@ describe('amounts that read an object', () => {
       'differentNamesAmong',
       'differentPowersAmong',
       'creatureTypesAmong',
+      // Issue 171 (Storm of Forms): "for each kind of counter among permanents you control".
+      'counterKindsAmong',
+      'eachKindCount',
       // CR 205.3m (Skemfar Shadowsage): the greatest number of creatures you control that share a creature type.
       'greatestSharedCreatureType',
       'timesAttacked',
@@ -156,6 +159,7 @@ describe('amounts that read an object', () => {
       'damageToThisThisTurn',
       // Limit Break deck (Melee): the opponents attacked this combat.
       'opponentsAttackedThisCombat',
+      'enlistedPower',
       'movedCount',
       'opponentsWithMore',
       // Slithermuse: "the difference" between the chosen player's hand and yours.
@@ -184,6 +188,7 @@ describe('amounts that read an object', () => {
       'cardsDrawnThisTurn',
       'cardsDiscardedThisTurn',
       'creaturesAttackedThisTurn',
+      'creaturesDealtCombatDamageThisTurn',
       'opponentsAttackedThisTurn',
       // CR 107.14 (Blaster Hulk): the energy paid or lost this turn.
       'energyPaidOrLostThisTurn',
@@ -201,6 +206,7 @@ describe('amounts that read an object', () => {
       // Issue 102: the cards put into your graveyard from your hand or library this turn.
       'cardsToGraveyardThisTurn',
       'sacrificedAsCost',
+      'casualtyPaid',
       // D-575: the cards selected for a spell's optional hand-exile cost.
       'exiledAsCost',
       // CR 608.2h: the card a spell's additional cost revealed from the hand.
@@ -216,6 +222,8 @@ describe('amounts that read an object', () => {
       'aurasAttachedToTriggerSubject',
       'dieResult',
       'otherDieResult',
+      'diceResultCount',
+      'manaSpentOnAbility',
       'coinFlipsMade',
       'coinFlipsWon',
       'coinFlipsHeads',

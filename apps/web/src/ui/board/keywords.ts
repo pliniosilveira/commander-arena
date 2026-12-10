@@ -51,6 +51,8 @@ const LABELS: Readonly<Record<string, readonly [short: string, full: string]>> =
   devoid: ['Dvd', 'Devoid'],
   exalted: ['Exl', 'Exalted'],
   annihilator: ['Ann', 'Annihilator'],
+  // Maestros Massacre deck (CR 702.153a): Casualty N, on a spell.
+  casualty: ['Cas', 'Casualty'],
   // Azula deck (CR 702.189a): Firebending N.
   firebending: ['Fbd', 'Firebending'],
   // Gisa deck group 1 (D-472): Afflict N (CR 702.130a).
@@ -150,6 +152,14 @@ const LABELS: Readonly<Record<string, readonly [short: string, full: string]>> =
     'Mel',
     'Melee (Whenever this creature attacks, it gets +1/+1 until end of turn for each opponent you attacked this combat.)',
   ],
+  training: [
+    'Trn',
+    'Training (Whenever this creature and at least one other creature with greater power attack, put a +1/+1 counter on this creature.)',
+  ],
+  enlist: [
+    'Enl',
+    "Enlist (As this creature attacks, you may tap up to one untapped creature you control that you didn't choose to attack with and that either has haste or has been under your control continuously since this turn began. When you do, this creature gets +X/+0 until end of turn, where X is the tapped creature's power.)",
+  ],
   myriad: ['Myr', `Myriad (${MYRIAD_REMINDER})`],
   // Gisa deck group 5 (D-478): the reminder text (CR 702.147a) rides in the tooltip.
   decayed: ['Dec', `Decayed (${DECAYED_REMINDER})`],
@@ -179,6 +189,8 @@ const PARAMETERIZED: Readonly<
   Record<string, (text: string) => readonly (readonly [short: string, full: string])[]>
 > = {
   annihilator: (text) => numbered(text, 'Annihilator', 'Ann'),
+  // "Casualty 2": one chip per instance (CR 702.153b: each is asked and triggers separately).
+  casualty: (text) => numbered(text, 'Casualty', 'Cas'),
   // "Gift an Octopus" (CR 702.174a): the chip names the gift.
   gift: (text) =>
     [...text.matchAll(/\bgift (an? [^.(\n,]+)/gi)].map(
@@ -334,6 +346,7 @@ const RESTRICTIONS: Readonly<Record<Restriction, readonly [short: string, full: 
   cantBeBlockedExceptByThreeOrMore: ['Unbl3', "Can't be blocked except by three or more creatures"],
   cantBeBlockedByMoreThanOne: ['Blk≤1', "Can't be blocked by more than one creature"],
   attacksEachCombat: ['Atk!', 'Attacks each combat'],
+  attacksOpponentWithMostLife: ['Atk!', 'Attacks the opponent with the most life'],
   mustBeBlocked: ['Blk!', 'Must be blocked if able'],
   mustBeBlockedByExactlyOne: ['Blk=1', 'Must be blocked by exactly one creature if able'],
   mustBlock: ['Blk!', 'Must block this turn if able'],

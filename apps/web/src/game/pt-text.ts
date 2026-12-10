@@ -53,6 +53,13 @@ function amountWords(amount: Amount | PtAmount | DefinedPtAmount, ctx: AmountCon
     case 'affected':
       // D-145: "+X/+0 where X is its power": the creature each effect is for.
       return `its ${amount.stat}`;
+    case 'greatestManaValueAmong': {
+      // CR 202.3, 604.3 (Dragon Man): "the greatest mana value among noncreature permanents you control and noncreature cards in your graveyard".
+      const among = thingsPhrase(amount.filter, true);
+      const also = amount.also === undefined ? null : thingsPhrase(amount.also, true);
+      if (among === null || (amount.also !== undefined && also === null)) return UNKNOWN;
+      return `the greatest mana value among ${among}${also === null ? '' : ` and ${also}`}`;
+    }
     case 'greatestNoted':
       // CR 604.3 (Bell Borca, Spectral Sergeant): the notes the permanent keeps for the turn.
       return 'the greatest number noted for it this turn';

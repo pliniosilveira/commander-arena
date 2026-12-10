@@ -7,6 +7,7 @@ import { ROOM_TEXT, roomOfInherent } from './dungeon';
 import { DUNGEONS } from './dungeon-data';
 import { INITIATIVE_TEXT } from './initiative';
 import { MONARCH_TEXT } from './monarch';
+import { RAD_TEXT } from './rad';
 import { RING_TEXT } from './ring';
 import { SPEED_TEXT } from './speed';
 
@@ -15,6 +16,7 @@ export const INHERENT_TEXT: Readonly<Record<InherentAbility, string>> = {
   ...MONARCH_TEXT,
   ...RING_TEXT,
   ...SPEED_TEXT,
+  ...RAD_TEXT,
   ...INITIATIVE_TEXT,
   ...ROOM_TEXT,
 };
@@ -22,6 +24,7 @@ export const INHERENT_TEXT: Readonly<Record<InherentAbility, string>> = {
 /** What an inherent ability is shown as: "The monarch", "The Ring", "Speed", "The initiative" or the name of a dungeon. */
 export function inherentName(ability: InherentAbility): string {
   if (ability === 'speedUp') return 'Speed';
+  if (ability === 'radiation') return 'Rad counters';
   // CR 726.2: the initiative's three abilities; CR 309.4c: a room ability has the dungeon card as its source.
   if (ability.startsWith('initiative')) return 'The initiative';
   const room = roomOfInherent(ability);

@@ -145,3 +145,16 @@ test('a click made while the autopilot is passing is not lost: it runs at the ne
   await conceding;
   expect(store.getState().snapshot?.view.result).not.toBeNull();
 });
+
+test('at a multiplayer table, leaving a game leads to the table’s lobby, not the menu (issue 753)', () => {
+  let atTable = true;
+  const store = createAppStore({
+    client: new GameHost({ clock: () => 0 }),
+    leaveGame: () => (atTable ? 'lobby' : null),
+  });
+  store.getState().backToMenu();
+  expect(store.getState().screen).toBe('lobby');
+  atTable = false;
+  store.getState().backToMenu();
+  expect(store.getState().screen).toBe('menu');
+});

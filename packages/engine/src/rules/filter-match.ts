@@ -711,13 +711,18 @@ export function matchesFilterWith(
     return false;
   }
   // CR 601.2i (Artifact Class): "the first artifact spell you cast each turn": no other spell cast by the caster this turn so far has one of the card types (a copy is not cast, CR 707.10).
+  // CR 601.2i (Anhelo, the Painter): "the first instant or sorcery spell you cast each turn": the card types of the members of `anyOf` count as well.
+  const firstOfTypes = [
+    ...(filter.types ?? []),
+    ...(filter.anyOf ?? []).flatMap((member) => member.types ?? []),
+  ];
   if (
     filter.firstOfTypeThisTurn === true &&
     state.turnLog.castSpells.some(
       (e) =>
         e.seat === controllerOf(state, obj) &&
         e.object !== obj.id &&
-        e.types.some((t) => filter.types?.includes(t) === true),
+        e.types.some((t) => firstOfTypes.includes(t)),
     )
   ) {
     return false;
