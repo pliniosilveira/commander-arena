@@ -896,6 +896,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'revealTopDuel',
     // CR 701.20a, 400.7j: "reveal the top card of your library. Draw cards equal to that card's mana value" (the card revealed is `moved` for what follows).
     'revealTopCard',
+    // Concerted Effort (CR 702.9, 611.2a): "creatures you control gain flying until end of turn if a creature you control has flying. The same is true for fear, ...".
+    'shareKeywords',
+    // CR 724.2: "you may end the combat phase" (Merciful Mandate).
+    'endCombatPhase',
     // CR 701.20a, 608.2c: "Reveal the top card of your library. If it's a creature card, ... If it's a land card, ..." (several branches on one revealed card).
     'revealTopBranches',
     // CR 702.5a, 613.1f: "it loses \"enchant creature card in a graveyard\" and gains \"enchant creature put onto the battlefield with this Aura\"" (Animate Dead).
@@ -1706,6 +1710,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'dealtDamageBySourceThisTurn',
     // Kaust: "a creature you control that was turned face up this turn" (`ObjectFilter.turnedFaceUpThisTurn`).
     'turnedFaceUpThisTurn',
+    // Own the Day: "untap all creatures that attacked this turn" (`ObjectFilter.attackedThisTurn`).
+    'attackedThisTurn',
     // Otherworldly Escort: "target creature that dealt damage to you this turn" (`ObjectFilter.dealtDamageToYouThisTurn`).
     'dealtDamageToYouThisTurn',
     // Lorehold group 2: "target card exiled with this creature" (`ObjectFilter.exiledWithSource`).
@@ -3473,6 +3479,8 @@ export const SELECTOR_KINDS = [
   'dealtDamageBySourceThisTurn',
   /** "A creature that was turned face up this turn" (CR 701.40b, Kaust): the engine's `ObjectFilter.turnedFaceUpThisTurn`. */
   'turnedFaceUpThisTurn',
+  /** "Creatures that attacked this turn" (CR 508.1, Own the Day): the engine's `ObjectFilter.attackedThisTurn`. */
+  'attackedThisTurn',
   /** "Target creature that dealt damage to you this turn" (CR 120.3, Otherworldly Escort): the engine's `ObjectFilter.dealtDamageToYouThisTurn`. */
   'dealtDamageToYouThisTurn',
   /** "Target card exiled with this creature" (CR 607.2a, Lorehold group 2): the engine's `ObjectFilter.exiledWithSource`. */
@@ -5185,6 +5193,8 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   revealTop: true,
   revealTopDuel: true,
   revealTopCard: true,
+  shareKeywords: true,
+  endCombatPhase: true,
   revealTopBranches: true,
   replaceEnchant: true,
   becomeAura: true,

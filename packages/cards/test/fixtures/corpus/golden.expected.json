@@ -1,5 +1,5 @@
 {
-  "parserVersion": 286,
+  "parserVersion": 287,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -170,6 +170,30 @@
       "reasons": [],
       "ast": "a1a8d964"
     },
+    "01b7ced9-5dcb-45ce-bcda-ffdc1afefb2a": {
+      "name": "Koloth, Tribble Hunter",
+      "group": "acceptance",
+      "status": "unsupported",
+      "unparsed": [
+        {
+          "face": 0,
+          "ability": 1,
+          "text": "All Tribbles get +1/+0 and are goaded.",
+          "reason": "unrecognised",
+          "closestRule": "none"
+        }
+      ],
+      "reasons": [],
+      "ast": "7f2d62c3"
+    },
+    "01c8a554-45a6-46ca-b40a-af0fd4529e40": {
+      "name": "Sword of Light and Shadow",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ffaae2f1"
+    },
     "01c8d29f-4924-4d55-80bc-0c0c06bcb733": {
       "name": "Eight-and-a-Half-Tails",
       "group": "acceptance",
@@ -301,6 +325,14 @@
       "reasons": [],
       "ast": "491af960"
     },
+    "02a8a5cc-62ce-4ae5-aa7d-760124af7d7b": {
+      "name": "World at War",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "89ef5e43"
+    },
     "02b6900b-219f-4832-8f93-6ef27ee76c0c": {
       "name": "Impulsivity",
       "group": "acceptance",
@@ -332,6 +364,23 @@
       "unparsed": [],
       "reasons": [],
       "ast": "284f9695"
+    },
+    "035bee4c-6f79-4123-9b6c-feba190052e8": {
+      "name": "Curzon Dax, Bound by Blood",
+      "group": "acceptance",
+      "status": "unsupported",
+      "unparsed": [
+        {
+          "face": 0,
+          "ability": 0,
+          "text": "Whenever another Klingon or Warrior you control dies, ~ deals 1 damage to each opponent.",
+          "reason": "unrecognised",
+          "slot": "trigger",
+          "closestRule": "trigger.or"
+        }
+      ],
+      "reasons": [],
+      "ast": "d63b78bb"
     },
     "038c0165-32b6-4e81-8180-604b49905207": {
       "name": "Black Sun's Zenith",
@@ -965,6 +1014,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "0f42f776"
+    },
+    "08c6ca45-09ff-4fe4-bc9b-45876e94f430": {
+      "name": "Rite of Ascension",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "c5e7f170"
     },
     "08d80efc-9542-4ba2-824c-c8615d8d07f2": {
       "name": "Undercity Sewers",
@@ -1927,6 +1984,14 @@
       "reasons": [],
       "ast": "e54ec7d5"
     },
+    "14c52244-4d09-49b9-b7c2-17ef1ffa2561": {
+      "name": "Imperial Hullbreachers",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "c7c201c7"
+    },
     "14f36157-f55f-495d-9ffe-f38135a59750": {
       "name": "Shire Shirriff",
       "group": "acceptance",
@@ -2648,6 +2713,23 @@
       "reasons": [],
       "ast": "1deb6ca7"
     },
+    "1b8be000-e2fd-4157-ace2-7b8603c03fba": {
+      "name": "Voq, Torchbearer",
+      "group": "acceptance",
+      "status": "unsupported",
+      "unparsed": [
+        {
+          "face": 0,
+          "ability": 1,
+          "text": "ChoH'a' — You may have ~ enter as a copy of a creature card in a graveyard, except he's a Klingon Spy in addition to his other types and has menace.",
+          "reason": "unrecognised",
+          "slot": "replacement",
+          "closestRule": "none"
+        }
+      ],
+      "reasons": [],
+      "ast": "ed18c751"
+    },
     "1b99c32d-1d02-410e-84bf-9db2ca05f576": {
       "name": "Healing Technique",
       "group": "acceptance",
@@ -2775,6 +2857,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "f706ac08"
+    },
+    "1ce8bc83-3cda-4ac5-ad9a-2a2a327c5193": {
+      "name": "Kang, Suspicious Captain",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "d63999d8"
     },
     "1cf7e5a0-cc8f-4bf7-9767-2f3bcae26339": {
       "name": "Octomancer",
@@ -3032,6 +3122,23 @@
       "reasons": [],
       "ast": "456e19ff"
     },
+    "1fc59e37-0dc0-4e24-af71-6bab4a2b56ca": {
+      "name": "Gnarling Targ",
+      "group": "acceptance",
+      "status": "unsupported",
+      "unparsed": [
+        {
+          "face": 0,
+          "ability": 1,
+          "text": "Whenever you attack, Klingons and Warriors you control get +2/+0 and gain trample until end of turn.",
+          "reason": "unrecognised",
+          "slot": "effect",
+          "closestRule": "ability.triggered"
+        }
+      ],
+      "reasons": [],
+      "ast": "3c1f4218"
+    },
     "1ff25f67-36a7-4cfa-a2b1-2135b5b6fb67": {
       "name": "Scavenging Ooze",
       "group": "training",
@@ -3039,6 +3146,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "364c242c"
+    },
+    "201269a1-8f11-485a-a9be-6447b189b4df": {
+      "name": "Merciful Mandate",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "427a7acc"
     },
     "2038138e-2e52-41e4-90fc-443fa054c5c0": {
       "name": "Shoot the Sheriff",
@@ -3367,6 +3482,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "ed69deee"
+    },
+    "22c53662-51b9-4a8c-8ec7-e8b456a268b7": {
+      "name": "Glory to the Empire!",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "b9bcbb71"
     },
     "22c643b1-62dd-477c-8944-97b3becdfdbe": {
       "name": "Phantom Steed",
@@ -3959,6 +4082,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "36899f26"
+    },
+    "2a078705-4afe-4887-94cc-f12f4690fb01": {
+      "name": "Kurn, Son of Mogh",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "d834bd3d"
     },
     "2a114ff8-fa7d-41b8-b412-6232fbb68efc": {
       "name": "Thrilling Encore",
@@ -5403,6 +5534,22 @@
       "reasons": [],
       "ast": "2edc0d5a"
     },
+    "373e2b58-ccf0-444b-aeb2-0b6e8d4e80e7": {
+      "name": "I.K.S. Negh'Var, Imperial Flagship",
+      "group": "acceptance",
+      "status": "unsupported",
+      "unparsed": [
+        {
+          "face": 0,
+          "ability": 0,
+          "text": "Klingons and Warriors you control have vigilance.",
+          "reason": "unrecognised",
+          "closestRule": "none"
+        }
+      ],
+      "reasons": [],
+      "ast": "e483592d"
+    },
     "37513bd8-7303-4ac6-a7a7-224184faf758": {
       "name": "Theorist's Sanctum",
       "group": "acceptance",
@@ -6172,6 +6319,22 @@
       "unparsed": [],
       "reasons": [],
       "ast": "c800dfcf"
+    },
+    "3e301803-49ab-4fce-82ae-945a39c458b5": {
+      "name": "The Sword of Kahless",
+      "group": "acceptance",
+      "status": "unsupported",
+      "unparsed": [
+        {
+          "face": 0,
+          "ability": 0,
+          "text": "Equipped creature gets +2/+2 and has \"Whenever ~ attacks, look at the top five cards of your library. You may put a Klingon or Warrior creature card from among them onto the battlefield. Put the rest on the bottom of your library in a random order.\"",
+          "reason": "notRunnable",
+          "closestRule": "static.attached"
+        }
+      ],
+      "reasons": [],
+      "ast": "fe4c3b36"
     },
     "3e5ca524-8dd1-4f7f-a467-5210d768b8a1": {
       "name": "Rampaging Ferocidon",
@@ -7332,6 +7495,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "e1474eb7"
+    },
+    "4a9bfeb2-b4b3-4c69-9739-a878c2704f46": {
+      "name": "Own the Day",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "55102e1d"
     },
     "4abda0ad-0a2b-4bd9-81c7-56329e62311d": {
       "name": "Stick Together",
@@ -10202,6 +10373,14 @@
       "reasons": [],
       "ast": "ccebab1a"
     },
+    "66fc3c1e-acea-46eb-8af8-b0740f006add": {
+      "name": "The Beacon of Kahless",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "6ff4df09"
+    },
     "67158085-4807-4f0e-8599-c55ec7ec252e": {
       "name": "Skyfisher Spider",
       "group": "acceptance",
@@ -12571,6 +12750,23 @@
       "reasons": [],
       "ast": "d6003dc8"
     },
+    "7e019f06-7e87-419e-b51d-e2cb86a6c7f1": {
+      "name": "Right of Vengeance",
+      "group": "acceptance",
+      "status": "unsupported",
+      "unparsed": [
+        {
+          "face": 0,
+          "ability": 0,
+          "text": "Until end of turn, whenever a creature deals combat damage to you, destroy that creature and create a 2/1 red Klingon Warrior creature token with haste.",
+          "reason": "unrecognised",
+          "slot": "noun",
+          "closestRule": "effect.lead-gain-becomes-subtype"
+        }
+      ],
+      "reasons": [],
+      "ast": "1422aa8f"
+    },
     "7e3fe8e4-e56a-4109-a314-96c44bbe7d22": {
       "name": "Fall of the Hammer",
       "group": "acceptance",
@@ -14230,6 +14426,23 @@
       "reasons": [],
       "ast": "d9f8f4ab"
     },
+    "8ea8ee52-30e1-415c-af52-66b209f05f0a": {
+      "name": "K't'inga-Class Battle Cruiser",
+      "group": "acceptance",
+      "status": "unsupported",
+      "unparsed": [
+        {
+          "face": 0,
+          "ability": 0,
+          "text": "Whenever ~ enters or attacks, one or two target Klingons and/or Warriors you control gain flying until end of turn.",
+          "reason": "unrecognised",
+          "slot": "noun",
+          "closestRule": "noun.target-permanent"
+        }
+      ],
+      "reasons": [],
+      "ast": "6caed8e7"
+    },
     "8eaa8833-ab9e-4bd8-92de-63e195b8d912": {
       "name": "Klaw, Master of Sound",
       "group": "acceptance",
@@ -15678,6 +15891,14 @@
       "reasons": [],
       "ast": "5ddafff1"
     },
+    "9d08cc9b-2b26-49de-80aa-962a358bfc1a": {
+      "name": "Blood-Sport Champion",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "6c15ba46"
+    },
     "9d14c7bd-7802-401c-b02b-c7f3c51b007f": {
       "name": "Wandertale Mentor",
       "group": "acceptance",
@@ -15685,6 +15906,23 @@
       "unparsed": [],
       "reasons": [],
       "ast": "36b41ee1"
+    },
+    "9d18253d-a38e-48a4-80bf-aa8fe5283584": {
+      "name": "Indelicate Healer",
+      "group": "acceptance",
+      "status": "unsupported",
+      "unparsed": [
+        {
+          "face": 0,
+          "ability": 0,
+          "text": "Whenever ~ or another Klingon or Warrior you control enters, creatures you control gain lifelink until end of turn.",
+          "reason": "unrecognised",
+          "slot": "trigger",
+          "closestRule": "trigger.or-subjects"
+        }
+      ],
+      "reasons": [],
+      "ast": "46b821af"
     },
     "9d22960b-babc-4cf3-b228-d32e13bc6014": {
       "name": "Esix, Fractal Bloom",
@@ -16526,6 +16764,14 @@
       "reasons": [],
       "ast": "4cebcc99"
     },
+    "a52d7ab2-a750-4c3a-9f0c-999121aa81af": {
+      "name": "K'Vort-Class Raider",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "9c46ff53"
+    },
     "a5350327-e84c-44b6-8359-87882e521048": {
       "name": "Niv-Mizzet, Ghost Counsel",
       "group": "acceptance",
@@ -16598,6 +16844,23 @@
       "unparsed": [],
       "reasons": [],
       "ast": "556ca39a"
+    },
+    "a5866d5e-ee03-4bca-9964-0d391eae9011": {
+      "name": "The Promise of Kahless",
+      "group": "acceptance",
+      "status": "unsupported",
+      "unparsed": [
+        {
+          "face": 0,
+          "ability": 0,
+          "text": "You may sacrifice a Klingon or Warrior. If you do, return all other Klingon and Warrior creature cards from your graveyard to the battlefield.",
+          "reason": "unrecognised",
+          "slot": "noun",
+          "closestRule": "noun.a-permanent"
+        }
+      ],
+      "reasons": [],
+      "ast": "1ef95c28"
     },
     "a58adf82-d9e2-4b47-933e-68180f280ba2": {
       "name": "Mystic Speculation",
@@ -16830,6 +17093,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "57f6a5af"
+    },
+    "a7fcdbab-491f-40d9-be40-409af0d6c3f5": {
+      "name": "Worf, Defiant Commander",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "c16441cf"
     },
     "a800bec4-bacc-43f9-a773-dd795959935b": {
       "name": "Locke, Treasure Hunter",
@@ -18235,6 +18506,30 @@
       "reasons": [],
       "ast": "f4f3543d"
     },
+    "b5697e53-eb2f-482b-8b4a-1dad165ac16f": {
+      "name": "Gagh Slinger",
+      "group": "acceptance",
+      "status": "unsupported",
+      "unparsed": [
+        {
+          "face": 0,
+          "ability": 0,
+          "text": "Klingon spells and Warrior spells you cast cost {1} less to cast.",
+          "reason": "unrecognised",
+          "closestRule": "none"
+        },
+        {
+          "face": 0,
+          "ability": 1,
+          "text": "Whenever another Klingon or Warrior you control enters, ~ deals 1 damage to each opponent.",
+          "reason": "unrecognised",
+          "slot": "trigger",
+          "closestRule": "trigger.or"
+        }
+      ],
+      "reasons": [],
+      "ast": "1199f96a"
+    },
     "b574c540-9f8a-4fd4-8809-d02c9b099ddc": {
       "name": "Sea Gate",
       "group": "acceptance",
@@ -18338,6 +18633,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "fb4f7bdb"
+    },
+    "b7115ed6-526c-491d-828f-f60b18437361": {
+      "name": "Qo'noS Quartermaster",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "d1894d4d"
     },
     "b74c072d-77ac-460d-9d9c-75b25874f58b": {
       "name": "Captain Mar-Vell, Space-Born",
@@ -18866,6 +19169,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "ccb41bea"
+    },
+    "bce974a2-d9ad-4ef5-bc2e-7aa2833a39f5": {
+      "name": "Sins of the Father",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ad4a70a5"
     },
     "bd1ccc6f-d281-413e-889e-1e022c3f2a99": {
       "name": "Misfortune Teller",
@@ -21019,6 +21330,14 @@
       "reasons": [],
       "ast": "fc33c5d6"
     },
+    "d17c3079-372d-4e4f-8214-12a9893088ff": {
+      "name": "Martok, Hero of the Empire",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "c3a08225"
+    },
     "d18a014e-16a0-4641-9546-ff3729437eed": {
       "name": "Cayth, Famed Mechanist",
       "group": "acceptance",
@@ -21499,6 +21818,14 @@
       "reasons": [],
       "ast": "cf96c06a"
     },
+    "d629311f-a7fc-4af5-91ce-5bf506a3cdb3": {
+      "name": "Alexander, Ship's Fool",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "03c0137c"
+    },
     "d65728cf-e9ce-46d8-a890-e1295b18cfbe": {
       "name": "Endless Detour",
       "group": "acceptance",
@@ -21691,6 +22018,14 @@
       "reasons": [],
       "ast": "8ea4b010"
     },
+    "d8366080-dd0c-40cf-84e9-f628dfe8f45c": {
+      "name": "Grilka, Widowed Warrior",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "a4661109"
+    },
     "d852099f-46c6-4676-860c-20a582f733d1": {
       "name": "Orcish Siegemaster",
       "group": "acceptance",
@@ -21850,6 +22185,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "51fd6b31"
+    },
+    "d974fee0-7d20-465c-a7e3-bc361e241cd4": {
+      "name": "Galvanizing Tenor",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "e9fdfe39"
     },
     "d97a0e41-9dd7-4466-afb7-3d8bd6cd0eed": {
       "name": "Foreboding Steamboat",
@@ -25359,6 +25702,23 @@
       "reasons": [],
       "ast": "a15011c4"
     },
+    "fc8d8c51-428c-4b2f-965d-c43ec94997c3": {
+      "name": "Kor, Cause of Vengeance",
+      "group": "acceptance",
+      "status": "unsupported",
+      "unparsed": [
+        {
+          "face": 0,
+          "ability": 0,
+          "text": "Whenever you attack, you may sacrifice another creature. If you do, draw a card, then Klingons and Warriors you control get +2/+2 until end of turn.",
+          "reason": "unrecognised",
+          "slot": "effect",
+          "closestRule": "ability.triggered"
+        }
+      ],
+      "reasons": [],
+      "ast": "a61e7e0e"
+    },
     "fc9ec820-4245-4a96-b009-5308a818ca58": {
       "name": "Watery Grave",
       "group": "training",
@@ -25423,6 +25783,14 @@
       "reasons": [],
       "ast": "5f46e744"
     },
+    "fd4236e5-6a2c-45ec-afb3-cd4fc516fbf1": {
+      "name": "Concerted Effort",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "2c7b7ab0"
+    },
     "fd51dce2-8e8a-4686-910e-1bbc2825d190": {
       "name": "Radical Idea",
       "group": "acceptance",
@@ -25430,6 +25798,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "da115b8a"
+    },
+    "fd549938-8919-45ac-bf52-92492d9d1d49": {
+      "name": "Ferocious Colonist",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "f2d6a008"
     },
     "fd949f82-fc10-4e37-8aa9-6c7569fe3c55": {
       "name": "Akroma's Will",
@@ -25699,8 +26075,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2932,
-      "total": 2945
+      "supported": 2953,
+      "total": 2978
     }
   }
 }

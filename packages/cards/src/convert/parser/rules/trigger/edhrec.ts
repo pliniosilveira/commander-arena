@@ -32,11 +32,13 @@ export const TRIGGER_ATTACK_ONE_OR_MORE = defineRule<IrTrigger>({
     'one or more Angels you control attack',
     'one or more Demons you control attack a player',
     'one or more Dragons you control attack an opponent',
+    'one or more goaded creatures attack',
     'one or more tokens you control attack a player',
     'one or more creature tokens you control attack',
     'one or more Devils you control attack one or more players',
   ],
   rejects: [
+    'one or more goaded creatures attack a player',
     'one or more creatures attack you',
     'one or more creatures attacks',
     'one or more artifact creatures attack',
@@ -104,9 +106,14 @@ export const TRIGGER_ATTACK_ONE_OR_MORE = defineRule<IrTrigger>({
     void _controller;
     const plain = rest.types?.length === 1 && rest.types[0] === 'creature';
     const bare = plain && Object.keys(rest).every((k) => ['types', 'raw'].includes(k));
+    // Kang (CR 701.15b, 508.1): "one or more goaded creatures attack": the goaded creatures of any player, a batch with the goaded filter.
+    const goadedOnly =
+      plain &&
+      rest.goaded === true &&
+      Object.keys(rest).every((k) => ['types', 'raw', 'goaded'].includes(k));
     // "One or more artifact creatures attack" with nobody named would be any player's: the engine's batch is the attackers of one player at a time, so only
     // "creatures" alone is said of every player; a kind of creature is said of "you control".
-    if (!yours && !bare) return fail(ctx, pos);
+    if (!yours && !bare && !goadedOnly) return fail(ctx, pos);
     if ((player.ok || opponent.ok || players.ok) && !yours) return fail(ctx, pos);
     // " a player" followed by more words (" a players") is not read.
     if (!player.ok && /^ a player/iu.test(ctx.text.slice(verb.pos))) return fail(ctx, pos);

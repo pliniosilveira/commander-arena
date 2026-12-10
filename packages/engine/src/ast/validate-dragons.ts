@@ -26,6 +26,18 @@ import {
   type Scope,
 } from './validate-parts';
 
+/** The keywords `shareKeywords` shares (Concerted Effort): the ones with a value to copy, and the ones without a parameter the card names. */
+export const SHAREABLE_KEYWORDS: readonly string[] = [
+  'flying',
+  'fear',
+  'firstStrike',
+  'doubleStrike',
+  'landwalk',
+  'protection',
+  'trample',
+  'vigilance',
+];
+
 /** The effect kinds D-151 adds. True when `e` is one of them (it was checked here). */
 export function checkDragonsEffect(
   e: Effect,
@@ -536,6 +548,22 @@ export function checkDragonsEffect(
       // CR 701.20a: the players who reveal the top card of their own library.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
       return true;
+    case 'endCombatPhase':
+      // CR 724.2: no operands.
+      return true;
+    case 'shareKeywords':
+      // CR 702.9, 702.14, 702.16, 611.2c: the creatures the effect names as it resolves share the keywords of the list that one of them has.
+      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      if (!Array.isArray(e.keywords) || e.keywords.length === 0) {
+        issue(out, `${path}.keywords`, 'shareKeywords needs at least one keyword');
+      } else {
+        for (const k of e.keywords) {
+          if (!SHAREABLE_KEYWORDS.includes(k)) {
+            issue(out, `${path}.keywords`, `shareKeywords cannot share ${String(k)}`);
+          }
+        }
+      }
+      return true;
     case 'revealTopDuel':
       // CR 701.20a, 119.3: "the other player" is defined only when exactly two players are named, so the selector is `all` of two members.
       checkPlayerSelector(e.players, `${path}.players`, scope, out);
@@ -838,12 +866,22 @@ export function checkDragonsEffect(
         scope.mainPhaseTrigger !== true &&
         scope.combatPhaseCondition !== true &&
         scope.combatStepSpell !== true &&
-        !(e.thenMain === true && scope.mainPhaseSpell === true)
+        !((e.thenMain === true || e.afterSecondMain === true) && scope.mainPhaseSpell === true)
       ) {
         issue(
           out,
           path,
           'an additional combat phase is added by a triggered ability of an attack or of combat damage, one that checks that it is your main phase, an effect that checks that it is your combat phase, or a spell cast only during a step of combat',
+        );
+      }
+      if (e.afterSecondMain !== undefined && e.afterSecondMain !== true) {
+        issue(out, `${path}.afterSecondMain`, 'afterSecondMain must be true when present');
+      }
+      if (e.afterSecondMain === true && scope.mainPhaseSpell !== true) {
+        issue(
+          out,
+          `${path}.afterSecondMain`,
+          'the second main phase of the turn is named by the text of a sorcery',
         );
       }
       if (e.thenMain !== undefined && e.thenMain !== true) {
