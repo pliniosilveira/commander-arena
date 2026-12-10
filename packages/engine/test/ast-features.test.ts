@@ -160,6 +160,7 @@ describe('the dimensions', () => {
       'cameUnderControlSinceLastUpkeep',
       'amountIs',
       'amountIsPrime',
+      'amountGreaterThan',
       'playerHasDesignation',
       'maxSpeed',
       'completedDungeon',
