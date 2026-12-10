@@ -48,3 +48,37 @@ describe('Gary Clone: "each creature you control named ~ gets +1/+0 until end of
     g.expect.invariants();
   });
 });
+
+describe('Charisma Bobblehead: "Create X 1/1 white Soldier creature tokens, where X is the number of Bobbleheads you control. Activate only as a sorcery." (CR 205.3g, 107.3, 602.5d)', () => {
+  const bobble = real('Charisma Bobblehead');
+
+  const board = (at: 'precombatMain' | 'upkeep') =>
+    scenario()
+      .define(bobble)
+      .seat(0)
+      .battlefield(bobble.name)
+      .battlefield(bobble.name)
+      .battlefield('Mountain', 'Mountain', 'Mountain', 'Mountain')
+      .seat(1)
+      .battlefield(bobble.name)
+      .at(at)
+      .build();
+
+  test('the card is valid', () => {
+    expect(validateCard(bobble)).toEqual([]);
+  });
+
+  test('it makes one Soldier for each Bobblehead its controller controls, and not those of an opponent', () => {
+    const g = board('precombatMain');
+    g.act(0).activate(`${bobble.name}[0]`, { ability: 1, pay: true });
+    g.passAll();
+    expect(g.find({ name: 'Soldier', zone: 'battlefield', seat: 0 })).toHaveLength(2);
+    expect(g.find({ name: 'Soldier', zone: 'battlefield', seat: 1 })).toHaveLength(0);
+    g.expect.invariants();
+  });
+
+  test('it can be activated only at sorcery speed', () => {
+    const g = board('upkeep');
+    expect(() => g.act(0).activate(`${bobble.name}[0]`, { ability: 1, pay: true })).toThrow();
+  });
+});
