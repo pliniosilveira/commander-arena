@@ -3,7 +3,7 @@
  *
  * - `GET /api/me`: `{ available, providers, user }`. `available` is false where sign-in does not work (no database, a preview host,
  *   the Vite dev server): the page then hides the account card and works as without accounts.
- * - `GET /api/auth/<google|discord|github|reddit>/start` and `/callback`: sign-in (`login.ts`).
+ * - `GET /api/auth/<google|discord|github>/start` and `/callback`: sign-in (`login.ts`).
  * - `POST /api/auth/logout`: ends this browser's session.
  * - `GET` and `PUT /api/decks`: the player's decks (`decks.ts`).
  * - `DELETE /api/account`: removes the user and everything of theirs.
@@ -38,8 +38,6 @@ export interface AccountsEnv {
   readonly DISCORD_CLIENT_SECRET?: string;
   readonly GITHUB_CLIENT_ID?: string;
   readonly GITHUB_CLIENT_SECRET?: string;
-  readonly REDDIT_CLIENT_ID?: string;
-  readonly REDDIT_CLIENT_SECRET?: string;
 }
 
 function credentialsOf(id: string | undefined, secret: string | undefined) {
@@ -61,7 +59,6 @@ export function accountsConfig(
     google: credentialsOf(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET),
     discord: credentialsOf(env.DISCORD_CLIENT_ID, env.DISCORD_CLIENT_SECRET),
     github: credentialsOf(env.GITHUB_CLIENT_ID, env.GITHUB_CLIENT_SECRET),
-    reddit: credentialsOf(env.REDDIT_CLIENT_ID, env.REDDIT_CLIENT_SECRET),
   };
   for (const provider of PROVIDER_IDS) {
     const pair = found[provider];
