@@ -101,6 +101,7 @@ import { PUT_WITH_TRIGGER_RULES } from './put-with';
 import { QUANDRIX_E_TRIGGER_RULES } from './quandrix-e';
 import { RECURSION_TRIGGER_RULES } from './recursion';
 import { RIDERS_C_TRIGGER_RULES } from './riders-c';
+import { ROLL_AT_LEAST_TRIGGER_RULES } from './roll-at-least';
 import { ROOM_TRIGGER_RULES } from './room';
 import { SACRIFICE_AND_GRAVEYARD_TRIGGER_RULES } from './sacrifice-and-graveyard';
 import {
@@ -2145,6 +2146,8 @@ export const TRIGGER_RULES = [
   ...GALADRIEL_G1_TRIGGER_RULES,
   // Galadriel deck, group 3 (issue 43): "you roll a die's highest natural result".
   ...GALADRIEL_G3_TRIGGER_RULES,
+  // Mr. House: "you roll a 4 or higher".
+  ...ROLL_AT_LEAST_TRIGGER_RULES,
   ...COIN_FLIP_TRIGGER_RULES,
   ...CLASH_TRIGGER_RULES,
   // Share the Spoils (CR 104.3): "an opponent loses the game".

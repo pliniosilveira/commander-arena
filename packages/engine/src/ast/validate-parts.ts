@@ -248,6 +248,8 @@ export interface Scope {
   readonly dieSides?: number;
   /** True after a `rollDie` of two dice earlier in the same sequence: the amount `otherDieResult` reads the result not chosen (CR 706.3, Reckless Endeavor). */
   readonly otherDie?: boolean;
+  /** True after a `rollDie` of several dice (`dice`) earlier in the same sequence: `diceResultCount` counts their results (CR 706.1, Luck Bobblehead). */
+  readonly diceRolled?: boolean;
   /** True after a `clash` earlier in the same sequence: the condition `clashWon` reads who won it (CR 701.30d). */
   readonly clashed?: boolean;
   /** True after a coin flip earlier in the same sequence: the condition `coinFlipWon` reads whether the call won (CR 705.2). */
@@ -1336,6 +1338,13 @@ export const readsKeywords = (f: ObjectFilter): boolean =>
   f.noAbilities !== undefined ||
   f.noManaAbilities !== undefined;
 
+/** `diceResultCount` counts the dice whose result is even, or exactly a die result from 1. */
+function diceMatchOk(m: unknown): boolean {
+  if (typeof m !== 'object' || m === null) return false;
+  const r = m as { even?: unknown; equals?: unknown };
+  return r.even === true ? r.equals === undefined : isCount(r.equals) && r.equals >= 1;
+}
+
 export function filterSome(f: ObjectFilter, test: (f: ObjectFilter) => boolean): boolean {
   return test(f) || (Array.isArray(f.anyOf) && f.anyOf.some((m) => filterSome(m, test)));
 }
@@ -1877,6 +1886,34 @@ export function declareTargets(
           out,
           `${p}.totalPowerAtMost`,
           'a total power limit goes with any number of targets, and not with divide, countX, onePerOpponent, differentControllers or upToThatMany',
+        );
+      }
+    }
+    if (spec.equalToughness !== undefined) {
+      // V.A.T.S. (CR 115.1, 601.2c, 608.2b): "any number of target creatures with equal toughness".
+      if (spec.equalToughness !== true) {
+        issue(out, `${p}.equalToughness`, 'equalToughness must be true when present');
+      }
+      if (what?.kind !== 'object') {
+        issue(
+          out,
+          `${p}.what`,
+          'a slot of equal toughness names objects (permanents), not players',
+        );
+      }
+      if (
+        spec.anyNumber !== true ||
+        spec.divide !== undefined ||
+        spec.countX !== undefined ||
+        spec.onePerOpponent !== undefined ||
+        spec.differentControllers !== undefined ||
+        spec.totalPowerAtMost !== undefined ||
+        spec.upToThatMany !== undefined
+      ) {
+        issue(
+          out,
+          `${p}.equalToughness`,
+          'equal toughness goes with any number of targets, and not with divide, countX, onePerOpponent, differentControllers, totalPowerAtMost or upToThatMany',
         );
       }
     }
@@ -3184,6 +3221,28 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
           path,
           'dieResult needs a rollDie before it in the same sequence (the result of the roll is what it reads)',
         );
+      }
+      break;
+    case 'manaSpentOnAbility':
+      // CR 601.2h, 602.2b (Mr. House): the mana spent to activate the ability that resolves; a spell reads `manaSpent`.
+      if (scope.owner !== 'ability') {
+        issue(out, path, 'manaSpentOnAbility is read in the effect of an ability');
+      }
+      if (a.fromType !== undefined && (typeof a.fromType !== 'string' || a.fromType === '')) {
+        issue(out, `${path}.fromType`, 'fromType is a card type or subtype');
+      }
+      break;
+    case 'diceResultCount':
+      // CR 706.1 (Luck Bobblehead): the dice rolled together earlier in the same sequence.
+      if (scope.diceRolled !== true) {
+        issue(
+          out,
+          path,
+          'diceResultCount needs a rollDie with dice before it in the same sequence',
+        );
+      }
+      if (!diceMatchOk(a.match)) {
+        issue(out, `${path}.match`, 'match is even: true, or equals a die result from 1');
       }
       break;
     case 'otherDieResult':
@@ -5491,6 +5550,7 @@ export function checkCondition(
     case 'didPrevious':
     case 'thisWayAtLeast':
     case 'movedTotalManaValue':
+    case 'movedAtLeast':
     case 'movedShareAllCardTypes':
     case 'manaValueAtMostAmount':
     case 'manaValueAtLeastAmount':
@@ -5922,6 +5982,7 @@ export function checkCondition(
       break;
     case 'allChose':
     case 'voteMost':
+    case 'noObjectVotes':
     case 'voteTied':
       // CR 701.38a: the tally of a vote is read in the `conditional` effect after the vote (`checkEffectCondition`), nowhere else.
       issue(
@@ -5930,6 +5991,8 @@ export function checkCondition(
         `${c.kind} reads the vote earlier in the same resolution: it is only valid in a conditional effect after a vote of the same sequence`,
       );
       break;
+    case 'rolledAtLeast':
+    case 'diceResultCount':
     case 'dieResultAbove':
     case 'dieResult':
       // D-271, CR 706.2: the result of a die is read in the `conditional` effect after the roll (`checkEffectCondition`), nowhere else.
@@ -7692,6 +7755,13 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
         );
       }
       break;
+    case 'movedAtLeast':
+      // CR 608.2c (Mysterious Stranger): the cards an earlier moving effect of the sequence moved, counted.
+      checkRef({ kind: 'moved' }, 'object', `${path}`, scope, out);
+      if (!isCount(c.count) || c.count < 1) {
+        issue(out, `${path}.count`, 'count is a whole number from 1');
+      }
+      break;
     case 'movedTotalManaValue':
       // D-661 (CR 202.3): the cards an earlier moving effect of the sequence moved, added up, against a whole number.
       checkRef({ kind: 'moved' }, 'object', `${path}`, scope, out);
@@ -7847,12 +7917,55 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
         );
       }
       break;
+    case 'noObjectVotes':
+      // CR 701.38a (Vault 11: Voter's Dilemma): "If no creature got votes": the vote for permanents earlier in the same sequence.
+      if (scope.voteChoices !== 'objects') {
+        issue(
+          out,
+          path,
+          'noObjectVotes needs a vote for permanents before it in the same sequence',
+        );
+      }
+      break;
     case 'voteTied':
       // CR 701.38a: "If the vote is tied": the vote earlier in the same sequence.
       if (scope.voteOptions === undefined) {
         issue(out, path, 'voteTied needs a vote effect before it in the same sequence');
       }
       break;
+    case 'rolledAtLeast':
+      // CR 706.2 (Mr. House): the die that caused the trigger; its result is `triggerDamage`.
+      if (scope.triggerDamage !== true) {
+        issue(
+          out,
+          path,
+          'rolledAtLeast needs a triggered ability whose trigger is a roll (rollsAtLeast)',
+        );
+      }
+      if (!isCount(c.value) || c.value < 1) {
+        issue(out, `${path}.value`, 'a die result is a whole number from 1');
+      }
+      break;
+    case 'diceResultCount': {
+      // CR 706.2 (Luck Bobblehead): "If you rolled 6 exactly seven times": the dice rolled together earlier in the same sequence.
+      if (scope.diceRolled !== true) {
+        issue(
+          out,
+          path,
+          'diceResultCount needs a rollDie with dice before it in the same sequence',
+        );
+      }
+      if (!diceMatchOk(c.match)) {
+        issue(out, `${path}.match`, 'match is even: true, or equals a die result from 1');
+      }
+      if (!isOneOf(c.compare?.cmp, ['atLeast', 'atMost', 'equal'])) {
+        issue(out, `${path}.compare.cmp`, `unknown comparison ${JSON.stringify(c.compare?.cmp)}`);
+      }
+      if (!isCount(c.compare?.value)) {
+        issue(out, `${path}.compare.value`, 'a number of dice is a whole number');
+      }
+      break;
+    }
     case 'dieResult': {
       // D-271, CR 706.2, 706.3a: "If the result is 1", "if the result is 4 or more": a number a die of the roll can show.
       const sides = scope.dieSides;
@@ -8044,6 +8157,28 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'chooseObjects':
       if (typeof e.id !== 'string' || e.id.length === 0)
         issue(out, `${path}.id`, 'chooseObjects needs an id');
+      // CR 701.13 (The Nipton Lottery): "choose a creature at random".
+      if (e.atRandom !== undefined) {
+        if (
+          e.atRandom !== true ||
+          e.chooser !== undefined ||
+          e.perVote !== undefined ||
+          e.perChoice !== undefined ||
+          e.perPlayer !== undefined ||
+          e.perOpponent !== undefined ||
+          e.anyNumber !== undefined ||
+          e.differentNames !== undefined ||
+          e.fromMoved !== undefined ||
+          e.fromChosen !== undefined ||
+          e.damageSource !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.atRandom`,
+            'atRandom is true, with no chooser, perVote, perChoice, perPlayer, perOpponent, anyNumber, differentNames, fromMoved, fromChosen or damageSource',
+          );
+        }
+      }
       if (!Number.isInteger(e.count) || e.count < 1)
         issue(out, `${path}.count`, 'chooseObjects count must be positive');
       if (e.exactly !== undefined && e.exactly !== true)
@@ -8418,6 +8553,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
               dieSides: child.plus === undefined ? child.sides : Number.POSITIVE_INFINITY,
               ...(child.count === 2 ? { otherDie: true } : {}),
             };
+          }
+          // CR 706.1 (Luck Bobblehead): after "roll X dice", the amount and the condition `diceResultCount` count the results.
+          if (child?.kind === 'rollDie' && child.dice !== undefined) {
+            after = { ...after, diceRolled: true };
           }
           // CR 701.20a: after a reveal until, `bottomRevealed` has revealed cards to move.
           if (child?.kind === 'revealUntil' && after.revealedEarlier !== true) {
@@ -11657,6 +11796,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.mandatory !== undefined && e.mandatory !== true) {
         issue(out, `${path}.mandatory`, 'mandatory is true when present');
       }
+      // CR 608.2d (Mysterious Stranger): "choose one of them at random": one card, so one copy.
+      if (e.atRandom !== undefined && (e.atRandom !== true || e.times !== undefined)) {
+        issue(out, `${path}.atRandom`, 'atRandom is true and goes without times');
+      }
       // Blue Mage's Cane (CR 118.9, 601.2f): "by paying {3} rather than paying its mana cost": mana only, at least one symbol.
       if (e.cost !== undefined) {
         const costs = e.cost as readonly { kind?: unknown; symbols?: unknown }[];
@@ -13187,6 +13330,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.secret !== undefined && e.secret !== true) {
         issue(out, `${path}.secret`, 'secret must be true when present');
       }
+      if (e.upToOne !== undefined && (e.upToOne !== true || choices?.kind !== 'objects')) {
+        issue(out, `${path}.upToOne`, 'upToOne is true, and only for a vote for permanents');
+      }
       break;
     }
     case 'reflexive': {
@@ -13690,6 +13836,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // CR 706.1, 706.3 (Reckless Endeavor): "roll two d12 and choose one result".
       if (e.count !== undefined && e.count !== 2) {
         issue(out, `${path}.count`, 'count is 2 (two dice, one result chosen) when present');
+      }
+      // CR 706.1 (Luck Bobblehead): "Roll X six-sided dice": the number is an amount read as the roll starts, and the roll has no modifier, no choice and no ignored die.
+      if (e.dice !== undefined) {
+        if (e.plus !== undefined || e.count !== undefined || e.ignoreLowest !== undefined) {
+          issue(out, `${path}.dice`, 'dice goes with none of plus, count and ignoreLowest');
+        }
+        checkAmount(e.dice, `${path}.dice`, scope, out);
       }
       // CR 706.1, 706.6 (Berserker's Frenzy): "roll two d20 and ignore the lower roll": the instruction itself fixes the two dice, so it has neither a modifier nor a choice.
       if (

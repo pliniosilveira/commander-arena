@@ -375,6 +375,16 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const blocked = missingFeatures(['trigger:rollsHighest']);
       return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'rollsHighest', who });
     }
+    case 'rollsAtLeast': {
+      // "Whenever you roll a 4 or higher" (Mr. House, CR 706.2): the player is relative to the controller of the ability; the number is the least result of a die.
+      const who = whoOf(t.actor);
+      const min = t.args.min;
+      if (who === null || min?.kind !== 'number') return failure(t);
+      const blocked = missingFeatures(['trigger:rollsAtLeast']);
+      return blocked.length > 0
+        ? failure(t, blocked)
+        : ok({ kind: 'rollsAtLeast', who, min: min.value });
+    }
     case 'rollsDice': {
       // "Whenever you roll one or more dice" (Vrondiss, Barbarian Class, CR 706.1, 603.2): the player is relative to the controller of the ability.
       const who = whoOf(t.actor);
@@ -1374,6 +1384,7 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
       'surveils',
       'milled',
       'rollsHighest',
+      'rollsAtLeast',
       'rollsDice',
       'winsCoinFlip',
       'winsClash',
@@ -3142,6 +3153,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:surveilsFirstEachTurn',
   'trigger:removesCounterWhileExiled',
   'trigger:rollsHighest',
+  'trigger:rollsAtLeast',
   'trigger:rollsDice',
   'trigger:winsCoinFlip',
   'trigger:winsClash',

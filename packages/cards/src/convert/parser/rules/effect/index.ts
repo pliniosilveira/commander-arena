@@ -211,6 +211,7 @@ import { GRAVECAST_EFFECT_RULES } from './gravecast';
 import { GRAVEYARD_CAST_EFFECT_RULES } from './graveyard-cast';
 import { GRAVEYARD_CHOICE_RULES } from './graveyard-choice';
 import { GRAVEYARD_COPY_EFFECT_RULES } from './graveyard-copy';
+import { GRAVEYARDS_EXILE_COPY_RANDOM_EFFECT_RULES } from './graveyards-exile-copy-random';
 import { GRELL_EFFECT_RULES } from './grell';
 import { GROUP_BASE_PT_RULES } from './group-base-pt';
 import { GROUP_BASE_PT_SOURCE_RULES } from './group-base-pt-source';
@@ -366,6 +367,7 @@ import { QUANDRIX_G_EFFECT_RULES } from './quandrix-g';
 import { QUICK_DRAW_EFFECT_RULES, QUICK_DRAW_FIRST_EFFECT_RULES } from './quick-draw';
 import { RAMP_LANDS_EFFECT_RULES } from './ramp-lands';
 import { RANDOM_OPPONENT_DAMAGE_RULE, RANDOM_OPPONENT_EFFECT_RULES } from './random-opponent';
+import { RANDOM_TAKEOVER_EFFECT_RULES } from './random-takeover';
 import { RECURSION_EFFECT_RULES } from './recursion';
 import { REGENERATE_RULES } from './regenerate';
 import { RESTRICT_RULES } from './restrict';
@@ -385,6 +387,8 @@ import { REVEAL_X_CARDS_EFFECT_RULES } from './reveal-x-cards';
 import { REVIVAL_TRANCE_EFFECT_RULES } from './revival-trance';
 import { RIDERS_B_EFFECT_RULES } from './riders-b';
 import { RING_EFFECT_RULES } from './ring';
+import { ROLL_DICE_COUNT_EFFECT_RULES } from './roll-dice-count';
+import { ROLL_DIE_PER_TREASURE_MANA_EFFECT_RULES } from './roll-die-per-treasure-mana';
 import { SACRIFICE_RULES } from './sacrifice';
 import { SAME_COUNTERS_EFFECT_RULES } from './same-counters';
 import { SCYTHE_SPECTER_EFFECT_RULES } from './scythe-specter';
@@ -416,6 +420,7 @@ import { THRONE_EFFECT_RULES } from './throne';
 import { TIMED_FLASH_COUNTERS_EFFECT_RULES } from './timed-flash-counters';
 import { TOKEN_EFFECT_RULES } from './token';
 import { TOKEN_CONTROL_EFFECT_RULES } from './token-control';
+import { TOKEN_INSTEAD_WITH_TREASURE_EFFECT_RULES } from './token-instead-with-treasure';
 import { TRANSFORM_RULES } from './transform';
 import { TRICKY_TERRAIN_MISC_EFFECT_RULES } from './tricky-terrain-misc';
 import { TROYAN_G4_EFFECT_RULES } from './troyan-g4';
@@ -426,9 +431,11 @@ import { UP_TO_THAT_MANY_EFFECT_RULES } from './up-to-that-many';
 import { VALIGARMANDA_EFFECT_RULES } from './valigarmanda';
 import { VALKI_EFFECT_RULES } from './valki';
 import { VAMPIRIC_BLOODLINE_F_EFFECT_RULES } from './vampiric-bloodline-f';
+import { VATS_EFFECT_RULES } from './vats';
 import { VELOCI_B_EFFECT_RULES } from './veloci-b';
 import { EFFECT_VENTURE } from './venture';
 import { VOTE_EFFECT_RULES } from './vote';
+import { VOTE_CREATURE_OR_DRAW_EFFECT_RULES } from './vote-creature-or-draw';
 import { VOTE_PERMANENTS_EFFECT_RULES } from './vote-permanents';
 import { VRASKA_EFFECT_RULES } from './vraska';
 import { WHILE_COUNTER_PT_RULES } from './while-counter-pt';
@@ -1980,6 +1987,18 @@ export const EFFECT_RULES = [
   // choose and gain rules, and are tried first.
   // Shredder, Shadow Master: "sacrifice those tokens at end of combat", of which the plain "sacrifice those tokens" of the Prismari rules is a prefix.
   ...SHREDDER_EFFECT_RULES,
+  // The Nipton Lottery: "Choose a creature at random. You gain control of that creature ..." starts like the plain choose rules, and is tried first.
+  ...RANDOM_TAKEOVER_EFFECT_RULES,
+  // Vault 11: "Each player secretly votes for up to one creature, ..." starts like `effect.secret-vote`, and is tried first.
+  ...VOTE_CREATURE_OR_DRAW_EFFECT_RULES,
+  ...ROLL_DICE_COUNT_EFFECT_RULES,
+  // Mysterious Stranger: "For each graveyard with an instant or sorcery card in it, exile target ..." starts like the for-each rules.
+  ...GRAVEYARDS_EXILE_COPY_RANDOM_EFFECT_RULES,
+  // Mr. House: the roll plus a die per Treasure mana, and the token that is joined by a Treasure on a high roll; both start like the plain roll and create rules.
+  ...ROLL_DIE_PER_TREASURE_MANA_EFFECT_RULES,
+  ...TOKEN_INSTEAD_WITH_TREASURE_EFFECT_RULES,
+  // V.A.T.S.: "Choose any number of target creatures with equal toughness. Destroy the chosen creatures." starts like `effect.choose-any-number-target`, and is tried first.
+  ...VATS_EFFECT_RULES,
   ...PRISMARI_G1_EFFECT_RULES,
   ...HATE_MIRAGE_EFFECT_RULES,
   ...WILD_RICOCHET_EFFECT_RULES,

@@ -211,7 +211,10 @@ export function votePrompt(
     vote?.choices === undefined
       ? `${choice ? 'Choose' : 'Vote for'} ${optionList(options)}.`
       : vote.choices.some((c) => c.kind === 'object')
-        ? 'Vote for a creature.'
+        ? // `voteFor.upToOne` (Vault 11: Voter's Dilemma): the extra option `noVote` lets a voter vote for none.
+          options.includes('noVote')
+          ? 'Vote for up to one creature.'
+          : 'Vote for a creature.'
         : 'Vote for a player.';
   const secret = vote?.secret === true ? ' The votes are secret until everyone has voted.' : '';
   const cast = vote?.cast ?? [];
@@ -337,6 +340,8 @@ export function namedOptionRows(
     const seatWord = (seat: number) => (seat === d.seat ? 'You' : `Player ${seat + 1}`);
     return d.options.map((option, i) => {
       const choice = choices[i];
+      // `voteFor.upToOne`: the last option votes for no creature.
+      if (option === 'noVote') return { option, label: 'No vote', detail: 'Vote for no creature' };
       if (choice === undefined) return { option, label: option, detail: null };
       return choice.kind === 'player'
         ? { option, label: seatWord(choice.seat), detail: null }

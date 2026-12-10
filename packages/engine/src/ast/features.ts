@@ -1031,6 +1031,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'milled',
     // Galadriel group 3: "Whenever you roll a die's highest natural result" (CR 706.1a, 706.2).
     'rollsHighest',
+    // Mr. House: "Whenever you roll a 4 or higher" (CR 706.2).
+    'rollsAtLeast',
     // Vrondiss, Barbarian Class: "Whenever you roll one or more dice" (CR 706.1, 603.2).
     'rollsDice',
     // CR 705.2 (Setzer): "Whenever you win a coin flip".
@@ -1804,6 +1806,12 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chooseObjectsChooser',
     // CR 201.2, 608.2d (Battle for Bretagard): `chooseObjects.differentNames`, "any number of ... with different names".
     'chooseObjectsDifferentNames',
+    // CR 701.13, 608.2d (The Nipton Lottery): `chooseObjects.atRandom`, "choose a creature at random".
+    'chooseObjectsAtRandom',
+    // CR 701.38a, 701.38b (Vault 11: Voter's Dilemma): `voteFor.upToOne`, "each player secretly votes for up to one creature".
+    'voteUpToOne',
+    // Mysterious Stranger (CR 707.12, 608.2d): "choose one of them at random and copy it".
+    'copyCardAtRandom',
     // D-110: "defending player" (CR 508.5) and "it" for the card the source became (CR 400.7, Persist).
     'defendingPlayer',
     // "The player to your right" (Hithlain Rope): `PlayerSelector` `playerToYourRight`.
@@ -1942,6 +1950,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'everyController',
     // Reunion of the House (CR 115.1, 208.1): "any number of target creature cards with total power 10 or less" (`TargetSpec.totalPowerAtMost`).
     'totalPowerAtMost',
+    // V.A.T.S. (CR 115.1, 601.2c, 608.2b): "any number of target creatures with equal toughness" (`TargetSpec.equalToughness`).
+    'equalToughness',
     // CR 115.1, 608.2b: "up to three target cards from their graveyard" after "target player" (`TargetSpec.ownedByTarget`).
     'ownedByTarget',
     // CR 115.1, 109.4: "another target creature that player controls" (`TargetSpec.sameControllerAs`).
@@ -2108,6 +2118,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'didPrevious',
     // D-661: "if the total mana value of the cards exiled this way is 13 or less" (`movedTotalManaValue`).
     'movedTotalManaValue',
+    // Mysterious Stranger (CR 608.2c): "If two or more cards are exiled this way".
+    'movedAtLeast',
     // CR 205.2a: "If two cards that share all their card types were milled this way" (`movedShareAllCardTypes`).
     'movedShareAllCardTypes',
     // CR 202.3, 608.2c: "If that card's mana value is less than or equal to the number of experience counters you have" (`manaValueAtMostAmount`).
@@ -2214,6 +2226,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'dieResult',
     // Sword of Hours (CR 706.2): "if the result is greater than the damage dealt".
     'dieResultAbove',
+    // Luck Bobblehead (CR 706.2): "If you rolled 6 exactly seven times".
+    'diceResultCount',
+    // Mr. House (CR 706.2): "If you rolled 6 or higher".
+    'rolledAtLeast',
     // CR 701.30d: "If you win" after a clash.
     'clashWon',
     // CR 705.2: "If you win the flip" after "flip a coin".
@@ -2225,6 +2241,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 701.38a: "If time gets more votes", "if the vote is tied" after a vote.
     'voteMost',
     'voteTied',
+    // CR 701.38a, 701.38b: "If no creature got votes" after a vote for permanents (Vault 11: Voter's Dilemma).
+    'noObjectVotes',
     // CR 101.4: "If each opponent chose silence" after an `eachPlayerChooses`.
     'allChose',
     // "If X is 10 or more" (CR 107.3, 608.2c).
@@ -2684,6 +2702,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'dieResult',
     // Reckless Endeavor (CR 706.3): "the other result" of two dice rolled, one result chosen.
     'otherDieResult',
+    // Luck Bobblehead (CR 706.2): "for each even result" of the dice rolled together.
+    'diceResultCount',
+    // Mr. House (CR 602.2b): "for each mana from Treasures spent to activate this ability".
+    'manaSpentOnAbility',
     // "Flip that many coins. For each flip you win, draw a card" (Yusri, CR 705.2, 608.2d): the coins flipped and won, the heads, the number chosen.
     'coinFlipsMade',
     'coinFlipsWon',
@@ -3561,6 +3583,12 @@ export const SELECTOR_KINDS = [
   'chooseObjectsChooser',
   /** "Choose any number of artifact tokens and/or creature tokens you control with different names" (CR 201.2, 608.2d, Battle for Bretagard): the engine's `chooseObjects.differentNames`. */
   'chooseObjectsDifferentNames',
+  /** "Choose a creature at random" (CR 701.13, 608.2d, The Nipton Lottery): the engine's `chooseObjects.atRandom`. */
+  'chooseObjectsAtRandom',
+  /** "Each player secretly votes for up to one creature" (CR 701.38a, Vault 11: Voter's Dilemma): the engine's `voteFor.upToOne`, a voter may vote for none. */
+  'voteUpToOne',
+  /** "Choose one of them at random and copy it" (Mysterious Stranger, CR 707.12, 608.2d): `copyCardAndCast` with `atRandom`. */
+  'copyCardAtRandom',
   /** "Defending player" (CR 508.5, Annihilator): the engine's `PlayerSelector` `defendingPlayer`. */
   'defendingPlayer',
   /** "The player to your right" (Hithlain Rope): the engine's `PlayerSelector` `playerToYourRight`. */
@@ -3714,6 +3742,8 @@ export const SELECTOR_KINDS = [
   'everyController',
   /** "Any number of target creature cards with total power 10 or less" (CR 115.1, 208.1, Reunion of the House): the engine's `TargetSpec.totalPowerAtMost`. */
   'totalPowerAtMost',
+  /** "Any number of target creatures with equal toughness" (CR 115.1, 601.2c, 608.2b, V.A.T.S.): the engine's `TargetSpec.equalToughness`. */
+  'equalToughness',
   /** "Target player shuffles up to three target cards from their graveyard into their library" (CR 115.1, 608.2b): the engine's `TargetSpec.ownedByTarget`. */
   'ownedByTarget',
   /** "Another target creature that player controls" (CR 115.1, 109.4, Breaking of the Fellowship): the engine's `TargetSpec.sameControllerAs`. */
@@ -3904,6 +3934,8 @@ export const CONDITION_KINDS = [
   'didPrevious',
   /** "If the total mana value of the cards exiled this way is 13 or less" (CR 202.3, 608.2c, D-661): the engine's `movedTotalManaValue`. */
   'movedTotalManaValue',
+  /** "If two or more cards are exiled this way" (Mysterious Stranger, CR 608.2c): the engine's `movedAtLeast`. */
+  'movedAtLeast',
   /** "If two cards that share all their card types were milled this way" (CR 205.2a, 608.2c): the engine's `movedShareAllCardTypes`. */
   'movedShareAllCardTypes',
   /** "If that card's mana value is less than or equal to the number of experience counters you have" (CR 202.3, 608.2c): the engine's `manaValueAtMostAmount`. */
@@ -4006,6 +4038,10 @@ export const CONDITION_KINDS = [
   'dieResult',
   /** "If the result is greater than the damage dealt" (Sword of Hours, CR 706.2): the engine's `dieResultAbove`. */
   'dieResultAbove',
+  /** "If you rolled 6 exactly seven times" (Luck Bobblehead, CR 706.2): the engine's `diceResultCount` condition. */
+  'diceResultCount',
+  /** "If you rolled 6 or higher" (Mr. House, CR 706.2): the engine's `rolledAtLeast` condition. */
+  'rolledAtLeast',
   /** "If you win" after a clash (CR 701.30d): the engine's `clashWon`. */
   'clashWon',
   /** "If you win the flip" after "flip a coin" (CR 705.2): the engine's `coinFlipWon`. */
@@ -4018,6 +4054,8 @@ export const CONDITION_KINDS = [
   'voteMost',
   /** "If the vote is tied" after a vote (CR 701.38a): the engine's `voteTied`. */
   'voteTied',
+  /** "If no creature got votes" after a vote for permanents (CR 701.38a, Vault 11: Voter's Dilemma): the engine's `noObjectVotes`. */
+  'noObjectVotes',
   /** "If each opponent chose silence" after a choice (CR 101.4, Prisoner's Dilemma): the engine's `allChose`. */
   'allChose',
   /** "If this card is in your graveyard" (CR 113.6b, D-271): the engine's `thisInYourGraveyard`. */
@@ -4548,6 +4586,10 @@ export const AMOUNT_KINDS = [
   'dieResult',
   /** "The other result" of two dice rolled and one result chosen (Reckless Endeavor, CR 706.3): the engine's `otherDieResult` amount. */
   'otherDieResult',
+  /** "For each even result" of dice rolled together (Luck Bobblehead, CR 706.2): the engine's `diceResultCount` amount. */
+  'diceResultCount',
+  /** "For each mana from Treasures spent to activate this ability" (Mr. House, CR 602.2b): the engine's `manaSpentOnAbility` amount. */
+  'manaSpentOnAbility',
   'coinFlipsMade',
   'coinFlipsWon',
   'coinFlipsHeads',
@@ -5167,6 +5209,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   surveils: true,
   milled: true,
   rollsHighest: true,
+  rollsAtLeast: true,
   rollsDice: true,
   winsCoinFlip: true,
   removesCounterWhileExiled: true,

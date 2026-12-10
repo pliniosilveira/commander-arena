@@ -173,6 +173,7 @@ describe('the dimensions', () => {
       'thisMatches',
       'didPrevious',
       'movedTotalManaValue',
+      'movedAtLeast',
       'movedShareAllCardTypes',
       // CR 202.3, 608.2c: "If that card's mana value is less than or equal to the number of experience counters you have".
       'manaValueAtMostAmount',
@@ -260,6 +261,9 @@ describe('the dimensions', () => {
       'dieResult',
       // Sword of Hours: "if the result is greater than the damage dealt".
       'dieResultAbove',
+      // Luck Bobblehead, Mr. House: "if you rolled 6 exactly seven times", "if you rolled 6 or higher".
+      'diceResultCount',
+      'rolledAtLeast',
       // CR 701.30d: "If you win" after a clash.
       'clashWon',
       'coinFlipWon',
@@ -267,6 +271,8 @@ describe('the dimensions', () => {
       'coinFlipsWonAtLeast',
       'voteMost',
       'voteTied',
+      // Vault 11: "If no creature got votes".
+      'noObjectVotes',
       'allChose',
       // CR 107.3: "If X is 10 or more".
       'thisInYourGraveyard',

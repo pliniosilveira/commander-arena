@@ -559,6 +559,9 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
     case 'rollsDice':
       // CR 706.1, 603.2 (Vrondiss, Barbarian Class): once for each roll of one or more dice by the player.
       return `Whenever ${trigger.who === 'you' ? 'you roll' : `${BY_WORDS[trigger.who]} rolls`} one or more dice`;
+    case 'rollsAtLeast':
+      // CR 706.2 (Mr. House): once for each die the player rolls whose natural result is at least the number.
+      return `Whenever ${trigger.who === 'you' ? 'you roll' : `${BY_WORDS[trigger.who]} rolls`} a ${trigger.min} or higher`;
     case 'rollsHighest':
       // CR 706.1a, 706.2 (Galadriel group 3): once for each die the player rolls whose natural result is the most it can show.
       return `Whenever ${trigger.who === 'you' ? 'you roll' : `${BY_WORDS[trigger.who]} rolls`} a die's highest natural result`;

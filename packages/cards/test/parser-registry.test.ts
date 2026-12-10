@@ -885,6 +885,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.enters-state': whenever,
   'trigger.leaves-to': whenever,
   'noun.any-number-permanents': spell((e) => `Sacrifice ${e}.`),
+  // V.A.T.S. (CR 115.1): "any number of target creatures with equal toughness" is the target of a destroy of the chosen creatures.
+  'noun.any-number-targets-equal-toughness': spell(
+    (e) => `Choose ${e}. Destroy the chosen creatures.`,
+  ),
   'noun.a-greatest-permanent': spell((e) => `Target opponent sacrifices ${e}.`),
   'noun.a-fraction-of-permanents-they-control': spell((e) => `Each opponent sacrifices ${e}.`),
   'amount.that-many': spell(
@@ -1571,6 +1575,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.roll-highest': whenever,
   // Vrondiss, Barbarian Class (CR 706.1): "you roll one or more dice" follows "Whenever".
   'trigger.roll-dice': whenever,
+  // Mr. House (CR 706.2): "you roll a 4 or higher" follows "Whenever".
+  'trigger.roll-at-least': whenever,
   // Setzer, Wandering Gambler (CR 705.2): "you win a coin flip" follows "Whenever"; "flip a coin" is an instruction of a spell.
   'trigger.win-coin-flip': whenever,
   // Marvo, Deep Operative (CR 701.30d): "you win a clash" follows "Whenever".

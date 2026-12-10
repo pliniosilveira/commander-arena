@@ -1529,6 +1529,8 @@ export type Instruction =
       readonly fromMoved?: true;
       /** `chooseObjects.damageSource` (CR 609.7a): the candidates are the permanents and the spells on the stack the filter matches. */
       readonly damageSource?: true;
+      /** `chooseObjects.atRandom` (CR 701.13): the game's seeded generator picks the permanents, nobody is asked. */
+      readonly atRandom?: true;
       readonly chosen: readonly ObjectId[] | null;
     }
   /**
@@ -2704,6 +2706,8 @@ export type Instruction =
       readonly secret?: true;
       /** `voteFor.other`: a voter's own seat is not among their choices. */
       readonly other?: true;
+      /** `voteFor.upToOne`: a voter may vote for none of the permanents (`NO_VOTE_OPTION`). */
+      readonly upToOne?: true;
       /** `eachPlayerChooses` (CR 101.4): not a vote (CR 701.38c), asked of exactly these players, in this order (the active player first), and nothing is revealed at the end. */
       readonly voters?: readonly SeatId[];
     }
@@ -3025,6 +3029,8 @@ export interface ResolutionContext {
   readonly dieResult?: number;
   /** The result of the two dice of the latest `rollDie` of two dice that the controller did not choose (CR 706.3, Reckless Endeavor), which the amount `otherDieResult` reads. */
   readonly otherDieResult?: number;
+  /** The results of the dice of the latest `rollDie` with `dice` of this resolution (CR 706.1), which the amount and the condition `diceResultCount` count. Absent until such a roll. */
+  readonly diceResults?: readonly number[];
   /** Whether the controller won the latest `clash` of this resolution (CR 701.30d), which the condition `clashWon` reads. Absent until a clash happens. */
   readonly clashWon?: boolean;
   /** Whether the controller won the latest `coinFlip` of this resolution (CR 705.2), which the condition `coinFlipWon` reads. Absent until a coin is flipped. */

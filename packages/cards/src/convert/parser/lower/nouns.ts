@@ -137,6 +137,8 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:differentControllers',
   // Guff Rewrites History: "for each player, choose target ... that player controls" (`TargetSpec.everyController`).
   'selector:everyController',
+  // V.A.T.S.: "any number of target creatures with equal toughness" (`TargetSpec.equalToughness`).
+  'selector:equalToughness',
   // Ringsight: "a card that shares a color with a legendary creature you control" (`ObjectFilter.sharesColorWith`).
   'selector:sharesColorWith',
   // Breaking of the Fellowship: "another target creature that player controls" (`TargetSpec.sameControllerAs`).
@@ -1547,6 +1549,12 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
           return failure(noun, []);
         }
       }
+      if (noun.equalToughness === true) {
+        const blocked = missingFeatures(['selector:equalToughness']);
+        if (blocked.length > 0) return failure(noun, blocked);
+        // Only a slot of any number of objects says it.
+        if (!anyNumberTarget) return failure(noun, []);
+      }
       if (noun.perOpponentPoisonAtLeast !== undefined) {
         const blocked = missingFeatures(['selector:opponentsWithPoison']);
         if (blocked.length > 0) return failure(noun, blocked);
@@ -1600,6 +1608,7 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
                 ? { differentControllers: true as const }
                 : {}),
               ...(noun.everyController === true ? { everyController: true as const } : {}),
+              ...(noun.equalToughness === true ? { equalToughness: true as const } : {}),
             }
           : noun.perOpponent === true
             ? {

@@ -276,6 +276,7 @@ export function targetChoiceSpecs(
       ...(spec.differentFrom === undefined ? {} : { differentFrom: spec.differentFrom }),
       ...(spec.sameControllerAs === undefined ? {} : { sameControllerAs: spec.sameControllerAs }),
       ...(spec.totalPowerAtMost === undefined ? {} : { totalPowerAtMost: spec.totalPowerAtMost }),
+      ...(spec.equalToughness === true ? { equalToughness: true as const } : {}),
       ...(spec.ownedByTarget === undefined ? {} : { ownedBy: spec.ownedByTarget }),
       ...(slotMode?.differentFrom === undefined && spec.alsoDifferentFrom === undefined
         ? {}
@@ -372,6 +373,16 @@ export function targetAnswerError(
       }, 0);
       if (total > spec.totalPowerAtMost) {
         return `The targets must have total power ${spec.totalPowerAtMost} or less`;
+      }
+    }
+    // CR 115.1, 601.2c (V.A.T.S.): "with equal toughness": the targets chosen for the slot all have the same toughness.
+    if (spec.equalToughness === true) {
+      const toughnesses = picks.map((t) => {
+        const found = spec.legal.find((l) => sameTarget(l, t));
+        return found?.kind === 'object' ? found.toughness : undefined;
+      });
+      if (toughnesses.some((n) => n !== toughnesses[0])) {
+        return 'The targets must all have the same toughness';
       }
     }
     // CR 601.2d: the division is announced with the targets, each of them gets at least 1 and all of it is given out.

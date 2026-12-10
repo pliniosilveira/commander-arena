@@ -2328,7 +2328,7 @@ function withPhyrexianLife(
  * CR 601.2h (D-183): the spell remembers the mana spent to cast it, in all and by the card types of the sources that made it ("the amount of mana
  * spent to cast it", "for each mana from an artifact source spent to cast it", D-260: "for each {S} spent to cast this spell"). `spent` has one entry for each
  * mana, the source's card types; `spentSnow` is how many of them a snow source made.
- * Nothing for an ability, and nothing when no mana was spent.
+ * Nothing when no mana was spent. An activated ability keeps it too (CR 602.2b), for `manaSpentOnAbility`.
  */
 function withManaSpent(
   state: GameState,
@@ -2338,7 +2338,8 @@ function withManaSpent(
   spentColors: readonly ManaColor[],
 ): GameState {
   const stack = state.objects[casting.object]?.stack;
-  if (casting.activation !== null || spent.length === 0 || stack === null || stack === undefined) {
+  // CR 601.2h, 602.2b (Mr. House): the ability on the stack remembers the mana spent to activate it as a spell does.
+  if (spent.length === 0 || stack === null || stack === undefined) {
     return state;
   }
   const fromTypes: Record<string, number> = {};

@@ -69,6 +69,20 @@ export type Amount =
    */
   | { readonly kind: 'dieResult' }
   /**
+   * "Create a tapped Treasure token for each even result" (Luck Bobblehead, CR 706.1, 706.2): how many of the dice of the latest `rollDie` with `dice` of this resolution show a result that
+   * is `even`, or exactly `equals`. Valid only after such a roll in the same sequence (`validateCard` checks it).
+   */
+  | {
+      readonly kind: 'diceResultCount';
+      readonly match: { readonly even: true } | { readonly equals: number };
+    }
+  /**
+   * "Roll a six-sided die plus an additional six-sided die for each mana from Treasures spent to activate this ability" (Mr. House, CR 601.2h, 602.2b): how much mana was spent to pay
+   * the cost of the activated ability that is resolving, in all or (with `fromType`) from sources that have that card type or subtype ("Treasure"). Read in the effect of an ability;
+   * a triggered ability has no mana spent, so it is 0.
+   */
+  | { readonly kind: 'manaSpentOnAbility'; readonly fromType?: string }
+  /**
    * "The number of coins flipped this way", "the flips you won", "each coin that comes up heads" (Yusri, Squee's Revenge, Ral Zarek; CR 705.2, 608.2c): the tally of the coin flips of this
    * resolution, read as the amount is. `coinFlipsMade` counts every flip, `coinFlipsWon` the flips the controller won (a flip with no call is neither won nor lost), `coinFlipsHeads` the
    * flips that came up heads. 0 where none was flipped.
@@ -2394,6 +2408,13 @@ export interface TargetSpec {
    */
   readonly totalPowerAtMost?: number;
   /**
+   * "Choose any number of target creatures with equal toughness" (V.A.T.S.; CR 115.1, 601.2c, 608.2b): every target of this slot has the same toughness as each other, read as the
+   * targets are chosen (a slot of one target is always equal). As the spell or ability resolves the toughness is read again: if the targets still legal no longer all have the same one,
+   * the whole selection of this slot is illegal and none of them is affected (CR 608.2b). `what` is an `object` filter of permanents; goes with `anyNumber` and not with `divide`,
+   * `countX`, `onePerOpponent`, `differentControllers`, `totalPowerAtMost` or `upToThatMany`.
+   */
+  readonly equalToughness?: true;
+  /**
    * "Target player shuffles up to three target cards from their graveyard into their library" (CR 115.1, 608.2b): the slot's targets are cards in the graveyard of
    * the player chosen for the earlier player slot this id names (`what` is an `object` filter of `zone` `graveyard`). A target of another player's graveyard is not
    * legal; as the spell or ability resolves, the cards are legal only while they are still in that player's graveyard.
@@ -3585,6 +3606,12 @@ export type Effect =
        * an ability on the stack and a face-up object in the command zone are not offered. With `count` 1 and `exactly`, the controller must choose when there is a candidate.
        */
       readonly damageSource?: true;
+      /**
+       * "Choose a creature at random" (The Nipton Lottery; CR 608.2d, 701.13): nobody chooses. `count` of the permanents the filter matches (all of them when fewer), whoever controls them,
+       * are picked by the seeded generator of the game and remembered under `id` as a choice is; the pick is not a target, so a creature with shroud or hexproof can be picked. With no
+       * candidate nothing is remembered. Not with `chooser`, `perVote`, `perChoice`, `perPlayer`, `perOpponent`, `anyNumber`, `differentNames`, `fromMoved`, `fromChosen` or `damageSource`.
+       */
+      readonly atRandom?: true;
     }
   /**
    * "Choose a color" as the effect resolves (CR 105.1, 608.2d; Oona, Queen of the Fae): the controller chooses one of the five colors, a `chooseOption` decision of purpose
@@ -3708,6 +3735,11 @@ export type Effect =
        * that can be cast (in the order they choose), and each question needs a card while one can be cast. Left out, casting is optional ("you may cast").
        */
       readonly mandatory?: true;
+      /**
+       * "If two or more cards are exiled this way, choose one of them at random and copy it. You may cast the copy without paying its mana cost." (Mysterious Stranger, CR 707.12,
+       * 608.2d): of the cards `objects` names that are in exile, the game's seeded generator picks one (nobody is asked, nothing is targeted) and only that card is copied. Not with `times`.
+       */
+      readonly atRandom?: true;
     }
   /**
    * "You may cast a copy of it from exile without paying its mana cost" for a card that is named by its card, not by an object (Paradigm, `rules/paradigm.ts`; CR 707.12, 608.2g, 704.5e):
@@ -4073,6 +4105,12 @@ export type Effect =
       readonly secret?: true;
       /** "Each player votes for another player" (CR 701.38b, Mob Verdict): a voter may not vote for themselves (`players` only); a voter with nobody to vote for does not vote. */
       readonly other?: true;
+      /**
+       * "Each player secretly votes for up to one creature" (Vault 11: Voter's Dilemma, CR 701.38a, 701.38b): a voter may also vote for none of the choices. Their abstention is a vote
+       * cast for no permanent: it is revealed with the others, gives no votes to anything and counts for nothing. Only for permanents (`objects`); a voter with no permanent to
+       * choose among is not asked, as ever.
+       */
+      readonly upToOne?: true;
     }
   /**
    * A reflexive triggered ability (CR 603.12, D-135): "When you do, [effect]" after a `may` effect of the same
@@ -7101,6 +7139,11 @@ export type Effect =
        * have happened (no event, nothing triggers); `dieResult` is the one roll that is kept (alike dice that tie keep one result either way). Not with `plus` or `count`.
        */
       readonly ignoreLowest?: true;
+      /**
+       * "Roll X six-sided dice" (Luck Bobblehead, CR 706.1, 706.2): the controller rolls as many dice of `sides` sides as the amount says (read as the roll starts) as one roll; each shows
+       * a result (`dieRolled`), and the condition and the amount `diceResultCount` of later instructions count the results. `dieResult` is not set. Not with `plus`, `count` or `ignoreLowest`.
+       */
+      readonly dice?: Amount;
     }
   /**
    * What the engine itself puts in the choice of one of two dice (`rollDie` with `count` 2): the result chosen is the higher or the lower of `results`, the other one is the other result.
@@ -8669,6 +8712,11 @@ export type Trigger =
    * Every die of a roll counts apart. The roll that triggers it is the roll of `rollDie` (the event `dieRolled`).
    */
   | { readonly kind: 'rollsHighest'; readonly who: 'you' | 'opponent' | 'any' }
+  /**
+   * "Whenever you roll a 4 or higher" (CR 706.1, 706.2, 603.2; Mr. House): once for each die the player `who` names (relative to the controller of this ability) rolls whose natural result
+   * is `min` or more. Every die of a roll counts apart. The result is "that much" (`triggerDamage`, and the condition `rolledAtLeast`) in the effect.
+   */
+  | { readonly kind: 'rollsAtLeast'; readonly who: 'you' | 'opponent' | 'any'; readonly min: number }
   /**
    * "Whenever you roll one or more dice" (CR 706.1, 706.6, 603.2; Vrondiss, Barbarian Class): once each time the player `who` names (relative to the controller of this ability)
    * rolls dice, however many: a roll of two dice is one occurrence (the event `diceRolled`), and a die ignored by a replacement of the roll (`rollDiceExtraIgnoreLowest`) was never
@@ -10603,6 +10651,11 @@ export type Condition =
    */
   | { readonly kind: 'movedTotalManaValue'; readonly compare: NumberComparison }
   /**
+   * "If two or more cards are exiled this way" (Mysterious Stranger, CR 608.2c): the cards the instruction before it moved (`moved`) number at least `count`. Only in a `conditional`
+   * effect after an effect that moves cards.
+   */
+  | { readonly kind: 'movedAtLeast'; readonly count: number }
+  /**
    * "If two cards that share all their card types were milled this way" (CR 205.2a, 608.2c, Demonic Covenant): among the cards the earlier effects of this resolution moved (`moved`:
    * the cards a `mill` put into a graveyard), at least two have the same card types, no more and no fewer (supertypes and subtypes are not card types: a creature and a legendary
    * creature share all their card types; a land and an artifact land do not). A card of `moved` that is no longer there is read as it last was; with fewer than two cards the test is false.
@@ -10965,6 +11018,19 @@ export type Condition =
    */
   | { readonly kind: 'dieResult'; readonly compare: NumberComparison }
   /**
+   * "If you rolled 6 or higher" (Mr. House, CR 706.2): the die whose roll caused the trigger showed `value` or more. Only in a triggered ability whose trigger is `rollsAtLeast`.
+   */
+  | { readonly kind: 'rolledAtLeast'; readonly value: number }
+  /**
+   * "If you rolled 6 exactly seven times" (Luck Bobblehead, CR 706.2): the number of dice of the latest `rollDie` with `dice` of this resolution whose result is `match` (even, or exactly a
+   * number) against a whole number. Only in a `conditional` after such a roll of the same sequence (`validateCard` checks it); false if no dice were rolled.
+   */
+  | {
+      readonly kind: 'diceResultCount';
+      readonly match: { readonly even: true } | { readonly equals: number };
+      readonly compare: NumberComparison;
+    }
+  /**
    * "If the result is greater than the damage dealt" (Sword of Hours, CR 706.2, 706.3b): the result of the latest `rollDie` of this resolution is strictly more than the amount `than`
    * (an amount read as the condition is: `triggerDamage` in a trigger about damage dealt, or a number). Only in a `conditional` after a `rollDie` of the same sequence (`validateCard`
    * checks it); false if no die was rolled.
@@ -10995,6 +11061,11 @@ export type Condition =
    * `ResolutionContext.votes`). Only in a `conditional` after a `vote` of the same sequence that offers `option` (`validateCard` checks it); false if nobody voted for it.
    */
   | { readonly kind: 'voteMost'; readonly option: string }
+  /**
+   * "If no creature got votes" (CR 701.38a, 701.38b, Vault 11: Voter's Dilemma): no permanent got a vote in the latest `voteFor` of permanents of this resolution (every voter abstained, or
+   * none had a permanent to vote for). Only in a `conditional` after a `voteFor` of permanents of the same sequence (`validateCard` checks it).
+   */
+  | { readonly kind: 'noObjectVotes' }
   /**
    * "If the vote is tied" (CR 701.38a, Plea for Power): more than one option got the most votes of the latest `vote` of this resolution, so with several options two others
    * may trail behind (a tie is only between the options that lead). Only in a `conditional` after a `vote` of the same sequence (`validateCard` checks it).

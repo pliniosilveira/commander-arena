@@ -174,11 +174,10 @@ export function checkInvariants(state: GameState): string[] {
         problems.push(`${id} has ${kicks} kicks that it cannot have`);
       }
     }
-    // CR 601.2h (D-183): the mana spent to cast a spell belongs to a spell, is at least 1 when present, and no card type has more of it than there is.
+    // CR 601.2h (D-183): the mana spent to cast a spell (or, CR 602.2b, to activate an ability) is at least 1 when present, and no card type has more of it than there is.
     if (obj.stack?.manaSpent !== undefined) {
       const { total, fromTypes, fromSubtypes, snow, colorless } = obj.stack.manaSpent;
       if (
-        obj.stack.kind !== 'spell' ||
         !Number.isSafeInteger(total) ||
         total < 1 ||
         Object.values(fromTypes).some((n) => !Number.isSafeInteger(n) || n < 1 || n > total) ||
