@@ -1,10 +1,10 @@
 // A player leaves a game of three or four seats in the middle of a turn, a step or an effect (CR 800.4, issue 753). Pins:
-// - CR 800.4j: "If a player leaves the game during their turn, that turn continues to its completion without an active player": no one draws in its draw step
+// - CR 800.4j: the turn of a player who leaves during it goes on to its end with no active player: no one draws in its draw step
 //   (CR 504.1, the draw is the active player's), the cleanup step goes on without priority (CR 514.3), and the view says there is no active player.
 // - CR 802.4 (Attack multiple players option): each defending player declares blockers in APNAP order; one who leaves while declaring takes nothing with them,
 //   the next defending player still declares (CR 509.1, 800.4a).
-// - CR 800.4f: "If an object requires a player who has left the game to pay a cost or choose whether to pay a cost, that cost is not paid" ("unless that player
-//   pays", CR 118.12a): the resolution goes on at once, with the cost not paid.
+// - CR 800.4f: a cost that a player who has left would pay, or choose whether to pay, is not paid (an "unless that player pays" ability, CR 118.12a): the
+//   resolution goes on at once, with the cost not paid.
 // - CR 800.4c: a control effect that ends when the player who controlled the object by default has left the game exiles the object.
 // The cards are real fixtures, SYNTHETIC ones of `src/cards/fixtures/`, or SYNTHETIC ones defined here.
 import { describe, expect, test } from 'vitest';

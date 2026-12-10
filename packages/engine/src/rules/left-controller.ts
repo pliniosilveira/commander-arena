@@ -1,7 +1,6 @@
 /**
- * CR 800.4c (Multiplayer rules): "If an effect that gives a player still in the game control of an object ends, there is no other effect giving control of that object
- * to another player in the game, and the player who controlled that object by default has left the game, the object is exiled. This is not a state-based action. It
- * happens as soon as the control-changing effect ends."
+ * CR 800.4c (Multiplayer rules): when a control effect for a player still in the game ends, no other effect gives the object to a player in the game, and the player
+ * who controls it by default has left, the object is exiled. It is not a state-based action: it happens as the effect ends.
  *
  * The player who controls a permanent by default is the one it entered under (`GameObject.controller`); `controllerOf` falls back to them when no control effect
  * applies. So a permanent on the battlefield whose controller, read now, has left the game is one whose last control effect has ended: it is exiled. One owned by a

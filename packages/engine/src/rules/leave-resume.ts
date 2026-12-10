@@ -3,7 +3,7 @@
  * them, instead of being dropped. `leaveGame` has already removed them (CR 800.4a); `asked` is the decision they were answering.
  *
  * - A resolution that asked them whether to pay a cost, or for the payment ("unless that player pays", Ward, "counter it unless its controller pays"):
- *   CR 800.4f, "that cost is not paid". The instruction that asked finds the payer gone and goes on as if they did not pay (`runCounterUnlessPays`),
+ *   CR 800.4f, the cost is not paid. The instruction that asked finds the payer gone and goes on as if they did not pay (`runCounterUnlessPays`),
  *   and the rest of the resolution follows at once. A resolution of an object of theirs has ended: the object left the game or ceased to exist.
  * - Their declaration of blockers, or the payment of its cost (CR 509.1d): the other defending players still declare theirs, in turn order (CR 802.4).
  * - Their discard to hand size in the cleanup step (CR 514.1): their hand left the game with them, and the cleanup step goes on with no priority
