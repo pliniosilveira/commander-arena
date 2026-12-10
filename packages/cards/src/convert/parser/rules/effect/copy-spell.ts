@@ -22,7 +22,7 @@ import {
   satisfy,
   sequence,
 } from '../../combinators';
-import type { IrFilter, IrNoun } from '../../ir/types';
+import type { IrAmount, IrFilter, IrNoun } from '../../ir/types';
 import { BOUNDARY, spellPhrase } from '../noun/phrases';
 import { defineRule, node, spanned } from '../registry';
 import { readQuotedAbility } from '../static/quoted';
@@ -36,8 +36,13 @@ const YOU_CONTROL = pattern(new RegExp(` you control${BOUNDARY}`, 'iu'));
  * of the same sentence ("... for the copy and ...").
  */
 const NEW_TARGETS = quiet(
-  pattern(/\. you may choose new targets for the copy(?![\p{L}\p{N}])(?!,| and\b| then\b)/iu),
+  pattern(
+    /\. you may choose new targets for the cop(?:y|ies)(?![\p{L}\p{N}])(?!,| and\b| then\b)/iu,
+  ),
 );
+
+/** " twice": two copies (Mister Fantastic, CR 707.10); only of a target ability of the controller on the stack. */
+const TWICE = quiet(pattern(/ twice(?![\p{L}\p{N}])/iu));
 
 /**
  * ". The copy targets that token": the next sentence, taken with the clause (Frontline Heroism, CR 707.10e): the copy has the token the instruction before made as the target of
@@ -183,6 +188,9 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
     'copy target activated or triggered ability you control. you may choose new targets for the copy',
     'copy target triggered ability you control. you may choose new targets for the copy',
     'copy target triggered ability you control',
+    // Mister Fantastic (CR 707.10, 707.10c): two copies, with new targets for each.
+    'copy target triggered ability you control twice. you may choose new targets for the copies',
+    'copy target triggered ability you control twice',
     'copy target permanent spell you control',
     'copy target spell. you may choose new targets for the copy',
     'copy target instant or sorcery spell',
@@ -210,6 +218,12 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
     'copy target instant or sorcery spell, then return it to your hand',
     'copy target instant or sorcery spell and draw a card',
     'copy target instant or sorcery spell. you may choose new targets for the copies',
+    'copy target instant or sorcery spell twice',
+    'copy target permanent spell you control twice',
+    'copy target triggered ability you control twice. you may choose new targets for the copy',
+    'copy target triggered ability you control. you may choose new targets for the copies',
+    'copy target triggered ability you control twice and you may choose new targets for the copies',
+    'copy that spell twice',
     'copy target instant or sorcery spell. you may choose a new target for the copy',
     'copy target instant or sorcery spell you don’t control',
     'copy target instant or sorcery spell with mana value X or less',
@@ -262,6 +276,7 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
               const that = THAT_SPELL(c, p);
               return that.ok ? that : IT_SPELL(c, p);
             },
+            optional(TWICE, null),
             optional(THEN_RETURN, null),
             optional(IF_TARGETS, null),
             optional(AND_NEW_TARGETS, null),
@@ -273,7 +288,25 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
           ),
         ),
         ({ value }) => {
-          const [, spell, returnIt, ifTargets, andNew, , nextNew, onToken, elseDraw, gains] = value;
+          const [, spell, twice, returnIt, ifTargets, andNew, , nextNew, onToken, elseDraw, gains] =
+            value;
+          // Mister Fantastic (CR 707.10): "twice" is said of a target ability on the stack, and the copies are then "the copies" (a single copy "the copy").
+          if (twice !== null) {
+            if (
+              spell.det !== 'target' ||
+              (spell.filter.stackKind !== 'triggeredAbility' &&
+                spell.filter.stackKind !== 'ability') ||
+              returnIt !== null ||
+              ifTargets !== null ||
+              andNew !== null ||
+              onToken !== null ||
+              elseDraw !== null ||
+              gains !== null
+            ) {
+              return false;
+            }
+          }
+          if (nextNew !== null && (twice !== null) !== /copies/iu.test(nextNew[0])) return false;
           // The rider is said of the one copy of the spell of the trigger and nothing else.
           if (
             gains !== null &&
@@ -305,7 +338,8 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
         },
       ),
       ({ value, span }): Clauses => {
-        const [, spell, returnIt, ifTargets, andNew, , nextNew, onToken, elseDraw, gains] = value;
+        const [, spell, twice, returnIt, ifTargets, andNew, , nextNew, onToken, elseDraw, gains] =
+          value;
         const newTargets = andNew ?? nextNew;
         return [
           makeClause(
@@ -319,6 +353,7 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
                 span,
                 rule: 'effect.copy-spell',
               },
+              ...(twice === null ? {} : { count: { kind: 'number', value: 2, span } as IrAmount }),
               ...(returnIt === null
                 ? {}
                 : { returnIt: { kind: 'flag', value: true, span, rule: 'effect.copy-spell' } }),

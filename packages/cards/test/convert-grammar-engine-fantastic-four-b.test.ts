@@ -1,7 +1,7 @@
 // The Fantastic Four deck, group B: "the number of colors among permanents you control and spells you've cast this turn" (CR 105.2 colors, 601.2i spells cast).
 // The REAL Oracle text of First Family (golden corpus) goes through the grammar with no override and is played through applyAction.
 import { readFileSync } from 'node:fs';
-import { type CardDefinition, getView, validateCard } from '@commander-arena/engine';
+import { type CardDefinition, getView, syntheticCard, validateCard } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { fromGoldenCard, importCard, parseGolden } from '../src/index';
@@ -558,6 +558,48 @@ describe('Human Torch: pay {R}{G}{W}{U} when it attacks, and its combat damage t
     attack(g, false);
     g.expect.life(1, 37);
     g.expect.life(2, 40);
+    g.expect.invariants();
+  });
+});
+
+describe('Mister Fantastic: copy a triggered ability you control twice, with new targets for each copy (3 seats)', () => {
+  const fantastic = real('Mister Fantastic');
+  const SCOUT = 'SYNTHETIC Needling Scout';
+  const board = () =>
+    scenario({ seats: 3 })
+      .define(fantastic)
+      .define(syntheticCard(SCOUT))
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(SCOUT)
+      .battlefield(fantastic.name)
+      .battlefield('Mountain', 'Mountain', 'Mountain', 'Forest', 'Plains', 'Island')
+      .seat(1)
+      .library(...LIBRARY)
+      .seat(2)
+      .library(...LIBRARY)
+      .seat(0)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('the card is valid', () => {
+    expect(validateCard(fantastic)).toEqual([]);
+  });
+
+  test('two copies of the trigger, each aimed at a player of its own choosing (CR 707.10, 707.10c)', () => {
+    const g = board();
+    g.act(0).cast(SCOUT, { pay: true });
+    g.passAll();
+    g.act(0).chooseTargets({ player: 1 });
+    const trigger = g.state.stack.at(-1) ?? '';
+    g.act(0).activate(fantastic.name, { targets: [trigger], pay: true });
+    g.passAll();
+    g.act(0).chooseTargets({ player: 2 });
+    g.act(0).chooseTargets({ player: 2 });
+    g.passAll();
+    g.expect.life(1, 39);
+    g.expect.life(2, 38);
+    g.expect.life(0, 40);
     g.expect.invariants();
   });
 });
