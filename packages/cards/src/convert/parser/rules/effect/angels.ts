@@ -389,6 +389,8 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
     'spend this mana only to cast a creature spell of the chosen type or activate an ability of a creature source of the chosen type',
     // D-329: the spells of two card types, joined by "and".
     'spend this mana only to cast instant and sorcery spells',
+    // Cormela, Glamour Thief: the same two types joined by "and/or".
+    'spend this mana only to cast instant and/or sorcery spells',
     // Séance Board: card types and creature types in one list.
     'spend this mana only to cast instant, sorcery, Demon, and Spirit spells',
     'spend this mana only to cast artifact, Angel, and Demon spells',
@@ -417,6 +419,8 @@ export const EFFECT_SPEND_ONLY = defineRule<Clauses>({
     'spend this mana only to cast Vampire and/or Vampire spells',
     'spend this mana only to cast Vampire, Cleric, and/or Demon spell',
     'spend this mana only to cast instant and sorcery spell',
+    'spend this mana only to cast instant and/or sorcery spell',
+    'spend this mana only to cast instant and/or and sorcery spells',
     'spend this mana only to cast instant and sorcery',
     'spend this mana only to cast instant and spells',
     'spend this mana only to cast instant and sorcery and spells',

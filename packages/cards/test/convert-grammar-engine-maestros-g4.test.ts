@@ -185,3 +185,87 @@ describe('Waste Management', () => {
     g.expect.invariants();
   });
 });
+
+const cormela = real('Cormela, Glamour Thief');
+
+describe('Cormela, Glamour Thief', () => {
+  const build = () =>
+    scenario()
+      .define(cormela)
+      .seat(0)
+      .library(...LIB)
+      .hand('Lightning Bolt', 'Grizzly Bears')
+      .battlefield(cormela.name, { label: 'cormela' })
+      .battlefield('Island', { label: 'island' })
+      .seat(1)
+      .library(...LIB)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('{1}, {T}: adds {U}{B}{R}, spendable on an instant (CR 106.6)', () => {
+    const g = build();
+    g.act(0).tapForMana('island').tapForMana('cormela');
+    g.expect.pool(0, { U: 1, B: 1, R: 1 });
+    g.act(0).cast('Lightning Bolt', { targets: [{ player: 1 }], pay: true });
+    g.passAll();
+    g.expect.life(1, 37);
+    g.expect.invariants();
+  });
+
+  test('the mana cannot be spent on a creature spell', () => {
+    const g = build();
+    g.act(0).tapForMana('island').tapForMana('cormela');
+    // Grizzly Bears needs {1}{G}: the restricted U, B and R cannot pay for a creature spell.
+    expect(() => g.act(0).cast('Grizzly Bears', { pay: true })).toThrow();
+  });
+});
+
+const soprano = real('Spellbinding Soprano');
+
+describe('Spellbinding Soprano', () => {
+  const build = () =>
+    scenario()
+      .define(soprano)
+      .seat(0)
+      .library(...LIB)
+      .hand('Divination', 'Grizzly Bears')
+      .battlefield(soprano.name)
+      .battlefield('Island', { count: 2 })
+      .battlefield('Forest', { count: 1 })
+      .seat(1)
+      .library(...LIB)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('after it attacks, instant and sorcery spells cost {1} less this turn, not creature spells (CR 601.2f)', () => {
+    const g = build();
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).attack(soprano.name);
+    g.passAll();
+    g.advanceTo('postcombatMain');
+    // Divination costs {2}{U}: {1}{U} with the reduction, which two Islands pay.
+    g.act(0).cast('Divination', { pay: true });
+    g.passAll();
+    g.expect.zone('Divination', 'graveyard', { seat: 0 });
+    // The creature spell Grizzly Bears ({1}{G}) is not reduced, and the Forest alone cannot pay it.
+    expect(() => g.act(0).cast('Grizzly Bears', { pay: true })).toThrow();
+    g.expect.invariants();
+  });
+
+  test('without the attack the sorcery costs its full {2}{U}', () => {
+    const g = build();
+    expect(() => g.act(0).cast('Divination', { pay: true })).not.toThrow();
+    g.expect.invariants();
+  });
+
+  test('the reduction ends with the turn', () => {
+    const g = build();
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).attack(soprano.name);
+    g.passAll();
+    g.advanceTo('upkeep', { turn: 'next' });
+    g.advanceTo('upkeep', { turn: 'next' });
+    g.advanceTo('precombatMain');
+    expect(g.state.continuousEffects.some((e) => e.change.kind === 'spellsCostLess')).toBe(false);
+  });
+});

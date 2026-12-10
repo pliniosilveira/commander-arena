@@ -4857,14 +4857,15 @@ export type Effect =
   /**
    * "Until your next turn, instant, sorcery, and planeswalker spells that player casts cost {2} less to cast." (CR 601.2f, 118.7a, 611.2a, 500.1; Will Kenrith): each player `player` names
    * (fixed as the effect resolves, CR 611.2c) casts the spells `spells` describes (a spell being cast, as `costReduction`'s filter does: no zone) for `amount` generic mana less, never below
-   * zero, until the next turn of the controller of the effect begins (the turn it resolves in not counted). It applies to every spell that matches, not once. `duration` is `untilYourNextTurn`.
+   * zero, until the next turn of the controller of the effect begins (the turn it resolves in not counted). It applies to every spell that matches, not once. `duration` is `untilYourNextTurn`,
+   * or `endOfTurn` for "Instant and sorcery spells you cast this turn cost {1} less to cast" (Spellbinding Soprano, CR 601.2f, 611.2a, 514.2): the rest of this turn.
    */
   | {
       readonly kind: 'playerSpellsCostLess';
       readonly player: PlayerSelector;
       readonly spells: ObjectFilter;
       readonly amount: number;
-      readonly duration: 'untilYourNextTurn';
+      readonly duration: 'untilYourNextTurn' | 'endOfTurn';
     }
   /**
    * "Rather than pay the mana cost of the next spell you cast this turn, you may pay life equal to that spell's mana value" (`nextSpellPayLife`, Marshland Bloodcaster, CR 118.9, 601.2b,

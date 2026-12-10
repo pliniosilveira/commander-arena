@@ -1370,7 +1370,8 @@ export function spellPhrase(plural = false): Parser<IrFilter> {
 export function spellTypesAndPhrase(): Parser<IrFilter> {
   return (ctx, pos) => {
     const r = sequence(
-      typeChoice(CARD_TYPES, false, 'and'),
+      // Cormela, Glamour Thief: "instant and/or sorcery spells", the same choice said with "and/or".
+      choice(typeChoice(CARD_TYPES, false, 'and'), typeChoice(CARD_TYPES, false, 'and/or')),
       literal(' '),
       pattern(new RegExp(`spells${BOUNDARY}`, 'iu')),
     )(ctx, pos);

@@ -1183,6 +1183,7 @@ describe('unmatched abilities', () => {
       'effect.self-enters-with-counters-for-each',
       'effect.lead-targets-have-base-pt-lose-abilities',
       'effect.lead-spells-cost-less',
+      'effect.spells-you-cast-this-turn-cost-less',
       'effect.put-milled-into-hand',
       'effect.pay-any-number-of-times',
       'effect.exile-up-to-that-many-and-copy',
