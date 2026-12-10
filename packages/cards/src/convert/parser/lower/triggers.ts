@@ -2748,6 +2748,7 @@ function lowerTriggeredAbility(
   // "return this card from your graveyard to your hand" (stage P34, D-152, CR 113.6b): the ability works while its card is in the graveyard.
   ctx.graveyardSource = true;
   ctx.exileSource = JSON.stringify(interveningIf ?? null).includes('"thisExiled"');
+  ctx.graveyardIt = JSON.stringify(interveningIf ?? null).includes('"thisInYourGraveyard"');
   const lowered = lowerSentences(
     sentences.map((s, i) => ({
       ...s,
@@ -2766,6 +2767,7 @@ function lowerTriggeredAbility(
   );
   ctx.graveyardSource = false;
   ctx.exileSource = false;
+  ctx.graveyardIt = false;
   if (!lowered.ok) return lowered;
   let effects: readonly Effect[] = lowered.value;
   if (mayFirst) {

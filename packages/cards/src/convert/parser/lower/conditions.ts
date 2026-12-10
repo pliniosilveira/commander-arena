@@ -850,6 +850,30 @@ export function lowerCondition(
           if (intervening.length > 0) return failure(c, intervening);
           return ok({ kind: 'subjectMatches', filter: matched.value });
         }
+        // Cryptic Pursuit (CR 603.10a, 400.7, 708.9): "Whenever a face-down creature you control dies, exile it if it's an instant or sorcery card": a permanent is never an instant or a sorcery,
+        // so the test is about the card the permanent became in the graveyard (a face-down creature is a card there, with its own characteristics), not the permanent as it last was.
+        const members = matched.value.anyOf ?? [];
+        if (
+          ctx?.diesTrigger === true &&
+          members.length > 0 &&
+          members.every(
+            (m) => m.types?.length === 1 && (m.types[0] === 'instant' || m.types[0] === 'sorcery'),
+          )
+        ) {
+          const card = missingFeatures([
+            'selector:triggerCard',
+            'ability:objectMatchesTriggerCard',
+          ]);
+          if (card.length > 0) return failure(c, card);
+          return ok({
+            kind: 'objectMatches',
+            of:
+              ctx.triggerCardZones === undefined
+                ? { kind: 'triggerCard' }
+                : { kind: 'triggerCard', zones: [...ctx.triggerCardZones] },
+            filter: matched.value,
+          });
+        }
         return ok({ kind: 'objectMatches', of: { kind: 'triggerSubject' }, filter: matched.value });
       }
       // "When ~ dies, if it was a creature, ..." (Enduring Tenacity, CR 603.4, 603.10a, 113.7a): the intervening "if" of an ability about the source itself, whose "it" is the
@@ -1241,7 +1265,11 @@ export function lowerCondition(
     case 'cardLeftYourGraveyard': {
       // CR 400.7 (stage P49, D-206): the turn log of cards that left a graveyard.
       const blocked = missingFeatures(['condition:cardLeftYourGraveyard']);
-      return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'cardLeftYourGraveyard' });
+      if (blocked.length > 0) return failure(c, blocked);
+      const types = (test.types ?? []).filter((t): t is CardType =>
+        (CARD_TYPES as readonly string[]).includes(t),
+      );
+      return ok({ kind: 'cardLeftYourGraveyard', ...(types.length === 0 ? {} : { types }) });
     }
     case 'descendedThisTurn': {
       // Ahoy Mateys deck, group 5: the turn log of permanent cards put into a graveyard.

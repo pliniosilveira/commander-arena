@@ -92,11 +92,31 @@ export const WHAT_IT_IS: Parser<IrFilter> = (ctx, pos) => {
     types: [] as string[],
     anyOf: true,
   }));
-  const r = choice(permanentCard, named, typed, modifiedCard)(ctx, pos);
+  // Cryptic Pursuit (CR 205.2a): "an instant or sorcery card" is a card of either type.
+  const eitherSpell = map(
+    pattern(new RegExp(`(instant or sorcery|sorcery or instant) card${BOUNDARY}`, 'iu')),
+    () => ({
+      modifiers: [] as ((p: FilterParts) => FilterParts)[],
+      subtypes: [] as string[],
+      types: [] as string[],
+      spells: true,
+    }),
+  );
+  const r = choice(eitherSpell, permanentCard, named, typed, modifiedCard)(ctx, pos);
   if (!r.ok) return r;
   const { modifiers, subtypes, types } = r.value;
   const raw = ctx.text.slice(pos, r.pos);
   const filter = whatItIs(modifiers, subtypes, types, raw);
+  if ('spells' in r.value) {
+    return {
+      ok: true,
+      value: {
+        ...filter,
+        anyOf: ['instant', 'sorcery'].map((t): IrFilter => ({ types: [t], raw: t })),
+      },
+      pos: r.pos,
+    };
+  }
   return {
     ok: true,
     value:
@@ -172,6 +192,8 @@ export const CONDITION_IT_MATCHES = defineRule<IrCondition>({
     // Lion Sash (CR 110.1): a card of any permanent type.
     'it was a permanent card',
     "it's a permanent card",
+    // Cryptic Pursuit: a card of either of two spell types.
+    "it's an instant or sorcery card",
     // Princess Yue: the pronoun of a named card, in the past (a creature that died).
     'she was a nonland creature',
     'he was a legendary creature',

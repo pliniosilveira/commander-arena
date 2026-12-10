@@ -333,6 +333,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'movedSharesTypeWithSpell',
     // Liliana, Heretical Healer (CR 608.2c, 400.7j): "Exile ~, then return her to the battlefield transformed. If you do, ..." (`objectMatches.inZone` of `battlefield`).
     'objectMatchesOnBattlefield',
+    // Cryptic Pursuit (CR 603.10a, 400.7): "exile it if it's an instant or sorcery card" in a trigger about a permanent that died (`objectMatches` of `triggerCard`).
+    'objectMatchesTriggerCard',
     // Issue 103: "Return it to the command zone at the beginning of the next end step." (`delayedTrigger` of a `moveToZone` to the command zone).
     'delayedReturnToCommandZone',
     // Ahoy Mateys deck, group 3 (Zara): "Return that creature to its owner's hand at the beginning of the next end step" (a delayed `moveToZone` to the hand of the `moved` objects).
@@ -3116,6 +3118,8 @@ export const ABILITY_FEATURES = [
   'movedSharesTypeWithSpell',
   /** "Exile ~, then return her to the battlefield transformed. If you do, ..." (Liliana, Heretical Healer, CR 608.2c, 400.7j): the engine's `objectMatches` with `inZone` `battlefield`. */
   'objectMatchesOnBattlefield',
+  /** Cryptic Pursuit (CR 603.10a, 400.7): "exile it if it's an instant or sorcery card" in a trigger about a permanent that died (`objectMatches` of `triggerCard`). */
+  'objectMatchesTriggerCard',
   /** "Return it to the command zone at the beginning of the next end step" (issue 103, CR 603.7c, 903.9): a `delayedTrigger` of a `moveToZone` to the command zone of the `moved` commander. */
   'delayedReturnToCommandZone',
   /** "Return that creature to its owner's hand at the beginning of the next end step" (Zara, CR 603.7c, 108.3): a `delayedTrigger` of a `moveToZone` to the hand of the `moved` objects. */
@@ -4725,6 +4729,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   lookTakeTotalAtMost: true,
   movedSharesTypeWithSpell: true,
   objectMatchesOnBattlefield: true,
+  objectMatchesTriggerCard: true,
   delayedReturnToCommandZone: true,
   delayedReturnToHand: true,
   modeCost: true,

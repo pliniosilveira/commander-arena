@@ -58,32 +58,41 @@ export const CONDITION_MANA_SPENT_AT_LEAST = defineRule<IrCondition>({
 /**
  * `condition.card-left-graveyard`: "a card left your graveyard this turn" (CR 400.7: the turn log of cards that left a graveyard, to any zone). The
  * engine's `cardLeftYourGraveyard`, read as the event happens and again as the ability resolves (CR 603.4). Not read: another player's graveyard, a
- * count ("two or more cards"), "a creature card", another time ("last turn").
+ * count ("two or more cards"), another time ("last turn"). With one card type before "card" ("a creature card", Syrix), only a card of that type counts.
  */
 export const CONDITION_CARD_LEFT_GRAVEYARD = defineRule<IrCondition>({
   id: 'condition.card-left-graveyard',
   family: 'condition',
   leading: ['a'],
   cites: ['CR 400.7 (General)', 'CR 603.4 (Handling Triggered Abilities)'],
-  examples: ['a card left your graveyard this turn'],
+  examples: [
+    'a card left your graveyard this turn',
+    'a creature card left your graveyard this turn',
+  ],
   rejects: [
     'a card left your graveyard this turn.',
     'a card left a graveyard this turn',
     "a card left an opponent's graveyard this turn",
-    'a creature card left your graveyard this turn',
+    'a creature or artifact card left your graveyard this turn',
+    'a land creature card left your graveyard this turn',
     'two cards left your graveyard this turn',
     'a card left your graveyard',
     'a card leaves your graveyard this turn',
     'a card left your hand this turn',
   ],
   parse: (ctx, pos) => {
-    const r = spanned(pattern(/a card left your graveyard this turn(?![\p{L}\p{N}])/iu))(ctx, pos);
+    const r = spanned(
+      pattern(
+        /a (?:(artifact|creature|enchantment|instant|land|planeswalker|sorcery) )?card left your graveyard this turn(?![\p{L}\p{N}])/iu,
+      ),
+    )(ctx, pos);
     if (!r.ok) return r;
+    const type = /^a (\w+) card/iu.exec(ctx.text.slice(pos, r.pos))?.[1]?.toLowerCase();
     return {
       ok: true,
       value: {
         kind: 'condition',
-        test: { kind: 'cardLeftYourGraveyard' },
+        test: { kind: 'cardLeftYourGraveyard', ...(type === undefined ? {} : { types: [type] }) },
         span: { start: pos, end: r.pos },
         rule: 'condition.card-left-graveyard',
       },

@@ -178,6 +178,8 @@ function walkEffect(
       ) {
         return;
       }
+      // Skyclave Shade (CR 113.6b): the card itself, in the graveyard its triggered ability works from; it is there when the ability resolves or the permission is not given.
+      if (effect.objects.kind === 'this') return;
       const zone = filter?.zone;
       if (zone !== 'graveyard') {
         out.push({

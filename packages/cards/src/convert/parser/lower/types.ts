@@ -187,6 +187,11 @@ export interface LowerContext {
    */
   exileSource: boolean;
   /**
+   * Whether "it" of the body of the triggered ability being lowered is the card itself in its owner's graveyard, which its intervening "if this card is in your graveyard" says (Skyclave Shade):
+   * "you may cast it from your graveyard this turn" is then the engine's `mayCast` of that card.
+   */
+  graveyardIt: boolean;
+  /**
    * True while the body of an ordinary activated ability is lowered (Demolition Field, CR 608.2d): an activated ability has no "you may" of its own, so a lone optional
    * search is the engine's `search` with `optional`, asked where it comes up.
    */
@@ -728,6 +733,7 @@ export function newContext(
     selfMoved: false,
     graveyardSource: false,
     exileSource: false,
+    graveyardIt: false,
     activatedBody: false,
     usedGraveyardSource: false,
     usedHandSource: false,

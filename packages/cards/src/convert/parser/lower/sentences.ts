@@ -3207,6 +3207,77 @@ function lowerAmassReflexive(
 }
 
 /**
+ * "You may cast the exiled card without paying its mana cost. If you do, return ~ to its owner's hand." (Smuggler's Buggy, CR 608.2c, 608.2g, 118.9): the engine's `castFree` of the card a
+ * linked ability exiled (which asks the question itself and counts the spell cast as done, `performed`), then a `conditional` on `didPrevious` of the instructions of the sentence after it. Null
+ * when the sentence is not one offered free cast followed by "If you do"; any other shape of either sentence is refused, never guessed.
+ */
+function lowerCastFreeThenIfDo(
+  sentence: IrSentence,
+  sentences: readonly IrSentence[],
+  i: number,
+  ctx: LowerContext,
+): LowerResult<Effects> | null {
+  const [cast, ...more] = sentence.clauses;
+  const next = sentences[i + 1];
+  if (cast?.verb !== 'castFree' || !cast.optional || next?.condition?.test.kind !== 'didPrevious') {
+    return null;
+  }
+  if (next.reflexive === true) return null;
+  if (
+    more.length > 0 ||
+    sentence.condition !== undefined ||
+    sentence.instead === true ||
+    sentence.where !== undefined ||
+    sentence.delayed !== undefined ||
+    sentence.reflexive === true ||
+    sentence.otherwise === true ||
+    cast.condition !== undefined ||
+    next.instead === true ||
+    next.where !== undefined ||
+    next.delayed !== undefined ||
+    next.otherwise === true ||
+    next.clauses.some((c) => c.optional || c.condition !== undefined)
+  ) {
+    return refuse(sentence);
+  }
+  const blocked = missingFeatures([
+    'effect:castFree',
+    'condition:didPrevious',
+    'effect:conditional',
+  ]);
+  if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+  // The trigger's "you may" is the offer the engine's `castFree` asks itself, as `lowerLoneMay` reads it.
+  const offered = lowerClauses(
+    [
+      {
+        ...cast,
+        optional: false,
+        args: {
+          ...cast.args,
+          mayWritten: { kind: 'flag', value: true, span: cast.span, rule: cast.rule },
+        },
+      },
+    ],
+    ctx,
+  );
+  if (!offered.ok) return offered;
+  const [only, ...extra] = offered.value;
+  if (only?.kind !== 'castFree' || only.objects.kind !== 'linkedExile' || extra.length > 0) {
+    return refuse(sentence);
+  }
+  const after = lowerClauses(next.clauses, ctx);
+  if (!after.ok) return after;
+  return {
+    ok: true,
+    value: [
+      only,
+      { kind: 'conditional', condition: { kind: 'didPrevious' }, effect: oneEffect(after.value) },
+    ],
+    rule: cast.rule,
+  };
+}
+
+/**
  * "If you cast a spell this way, put a +1/+1 counter on ~." (Helmut Zemo, Mastermind, CR 608.2c, 608.2g): the sentence after the engine's `castCard` (the offer to cast the target card, which asks
  * the question itself and counts the cast as done when it is accepted), a `conditional` on `didPrevious` of its instructions. Only right after exactly one `castCard`; null when the sentence is
  * not that condition, and any other shape of it is refused, never guessed.
@@ -4730,6 +4801,13 @@ function lowerStep(
     return { last: i + 1 };
   }
   // "If you haven't cast a spell this turn, you may cast that card. If you do, you can't cast additional spells this turn." (Conduit of Worlds, CR 608.2c, 608.2g).
+  // "You may cast the exiled card without paying its mana cost. If you do, return ~ to its owner's hand." (Smuggler's Buggy, CR 608.2c).
+  const castFreeThen = lowerCastFreeThenIfDo(sentence, sentences, i, ctx);
+  if (castFreeThen !== null) {
+    if (!castFreeThen.ok) return stop(castFreeThen);
+    steps.push({ effects: castFreeThen.value, replaceable: false });
+    return { last: i + 1 };
+  }
   const castThen = lowerCastThenIfDo(sentence, sentences, i, ctx);
   if (castThen !== null) {
     if (!castThen.ok) return stop(castThen);

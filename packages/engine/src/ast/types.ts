@@ -4090,7 +4090,9 @@ export type Effect =
       readonly kind: 'mayCast';
       /**
        * A target card of a graveyard; or (Hildibrand Manderville, issue 98) the card the permanent with the ability became in its owner's graveyard: `thisCard` in an ability of
-       * a permanent that dies, `triggerCard` in a trigger about a permanent that died. Only with `adventure`.
+       * a permanent that dies, `triggerCard` in a trigger about a permanent that died. Only with `adventure`. Or (Skyclave Shade, "if this card is in your graveyard ... you may cast it from
+       * your graveyard this turn", CR 113.6b, 601.2, 611.2a) `this`: the card with a triggered ability that works from its graveyard (`functionsIn: 'graveyard'`), which may be cast from
+       * there until end of turn at the timing of its type, paying its ordinary cost (not with `adventure`, `from`, `anyGraveyard` or `whenCast`).
        */
       readonly objects: ObjectSelector | ChooseSelector;
       /**
@@ -10598,7 +10600,14 @@ export type Condition =
    * the turn began (a card cast from it, exiled, returned, shuffled in; a card that moved on from there is a new object and counts once, as it left).
    * Read from the turn log, so it is read as the event happens and again as the ability resolves.
    */
-  | { readonly kind: 'cardLeftYourGraveyard' }
+  | {
+      readonly kind: 'cardLeftYourGraveyard';
+      /**
+       * "If a creature card left your graveyard this turn" (Syrix, Carrier of the Flame; CR 603.4, 400.7): only a card with one of these card types, as it was in the graveyard it left
+       * (`TurnLog.leftGraveyardCards`), counts. Left out, a card of any kind.
+       */
+      readonly types?: readonly CardType[];
+    }
   /**
    * "If you descended this turn" (Enterprising Scallywag; the Descend rule is not verified against the CR text here, CR 603.4, 404.1, 400.7): a permanent card owned by the controller
    * was put into their graveyard from anywhere since the turn began (a token is not a card). Read from the turn log, as the event happens and again as the ability resolves.
@@ -12099,6 +12108,11 @@ export type StaticEffect =
        * kind, which the face must list; the permission is not one to cast it for its mana cost (it is not "cast from your graveyard" for `mayCastFromGraveyard`). Not with `cost`.
        */
       readonly using?: 'blitz';
+      /**
+       * "You may cast this card from your graveyard or from exile." (Squee, the Immortal; CR 113.6b, 601.2a): the permission works in exile as well: its owner may cast the card from there
+       * (a card of exile, whoever it is exiled by), at the timing its type allows and paying its ordinary mana cost, as from the graveyard. Not with `using` or `cost`.
+       */
+      readonly orExile?: true;
     }
   /**
    * "+N/+N" to the subject, in layer 7c (CR 613.4c). Negative numbers are allowed. The amounts may
@@ -12855,6 +12869,12 @@ export type StaticEffect =
        * `TurnLog.graveyardedElsewhere`, so a card that moved on and came back is a new object and does not count). Only with `cast`, and not with `land`.
        */
       readonly putElsewhereThisTurn?: true;
+      /**
+       * "Once during each of your turns, you may cast an instant or sorcery spell from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead." (Kess,
+       * Dissident Mage; CR 601.2a, 614.1a): a spell cast from the graveyard with this permission carries the rider `StackData.exileInstead`. A card with a permission of its own to be cast from
+       * the graveyard (flashback) uses that one, and the rider does not apply. Only with `cast`.
+       */
+      readonly exileInstead?: true;
     }
   /**
    * "During each of your turns, you may play a land and cast a permanent spell of each permanent type from your graveyard." (CR 601.2a, 305.1, 113.6): while the permanent has the

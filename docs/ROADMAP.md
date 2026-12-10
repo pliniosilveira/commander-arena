@@ -200,7 +200,8 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Skaab Ruinator shape: an additional cost of exiling graveyard cards is a fixed count, alone; it is not X cards and not one way of an "or" choice.
 - Disorienting Choice: a chosen permanent that became an illegal target before resolution is not counted as chosen, so it adds nothing to the number of lands searched for.
 - "Three or more creatures with different powers" and "~'s power is even/odd" are read only by permissions to cast (from the top of the library, as though with flash); a +N/+N or keyword static with them stays unsupported.
-- Face-down and face-up filters (Glitch Interpreter, Whisperwood Elemental): read from permanents on the battlefield only, not from last-known information or the subject of a static ability.
+- Face-down and face-up filters (Glitch Interpreter, Whisperwood Elemental): read from permanents on the battlefield and from last-known information of a dies trigger, not from the subject of a static ability.
+- Cryptic Pursuit: a face-down creature that is not an instant or sorcery card stays in the graveyard and is not offered for casting; whether the text lets a creature card be cast is unread.
 - "Discard a card or sacrifice a permanent" (Eumidian Wastewaker) is asked as a yes/no question (yes discards, no sacrifices) and the AI answers it like any "may"; the two options are not named.
 - Outlaw (CR 700.12): the singular noun alone ("an outlaw you control", "target outlaw") is not read, only "outlaw" before a type or card word and the plural "outlaws"; "Outlaw" is no subtype.
 - Bladegriff Prototype: if the damaged player has left the game, the first opponent in turn order chooses the target; the controller does not choose which opponent does.

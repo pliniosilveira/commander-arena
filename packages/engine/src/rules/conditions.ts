@@ -685,6 +685,13 @@ export function evaluateCondition(
       return state.turn.step === condition.step;
     case 'cardLeftYourGraveyard':
       // CR 400.7 (D-206): the turn log, read now.
+      // Syrix (CR 400.7): "a creature card left your graveyard this turn" reads the card types the card had in the graveyard.
+      if (condition.types !== undefined) {
+        const types = condition.types;
+        return (state.turnLog.leftGraveyardCards ?? []).some(
+          (c) => c.seat === ctx.controller && c.types.some((t) => types.includes(t)),
+        );
+      }
       return state.turnLog.leftGraveyard.includes(ctx.controller);
     case 'descendedThisTurn':
       // A permanent card put into a graveyard of the controller from anywhere this turn (`TurnLog.graveyardEntries`: cards only, by owner, with their card types in the graveyard).
