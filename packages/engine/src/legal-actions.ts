@@ -253,6 +253,9 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
                     groupsOf(picks).every(
                       (g, i, all) => g === undefined || all.indexOf(g) === i,
                     )) &&
+                  // CR 115.1, 404.1: "from a single graveyard".
+                  (spec.sameGroup !== true ||
+                    groupsOf(picks).every((g, _i, all) => g !== undefined && g === all[0])) &&
                   // CR 208.1: "with total power 10 or less".
                   (spec.totalPowerAtMost === undefined ||
                     picks.reduce((sum, t) => sum + (t.kind === 'object' ? (t.power ?? 0) : 0), 0) <=

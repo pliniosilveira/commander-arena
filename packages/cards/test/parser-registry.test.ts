@@ -624,7 +624,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.any-target': spell((e) => `~ deals 1 damage to ${e}.`),
   'noun.player': spell((e) => `~ deals 1 damage to ${e}.`),
   'noun.target-spell': spell((e) => `Counter ${e}.`),
-  'noun.target-graveyard-card': spell((e) => `Exile ${e}.`),
+  // Waste Management (CR 115.1, 404.1): up to two cards of one graveyard.
+  'noun.target-cards-single-graveyard': spell((e) => `Exile ${e}.`),
   // Group 8 of the Hashaton deck (D-362): the same cards said with "in", the chosen cards, the discard condition and the rider of the cast permission.
   'noun.target-cards-in-your-graveyard': spell((e) => `Choose ${e}.`),
   'noun.the-chosen-cards': spell(

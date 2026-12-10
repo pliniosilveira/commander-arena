@@ -952,6 +952,45 @@ export const EFFECT_LOOK_TAKE_BOTTOM = defineRule<Clauses>({
 });
 
 /**
+ * `effect.look-take-bottom-random`: "Look at the top seven cards of your library. Put two of them into your hand and the rest on the bottom of your library in a random order"
+ * (Drawn from Dreams; CR 401.2, 401.4, 701.20a, 701.24): the sibling of `effect.look-take-bottom` whose rest goes to the bottom in a random order, so nobody chooses it. The cards put
+ * into the hand are not revealed. Not read: a number taken that is not smaller than the number looked at, "any order" (`effect.look-take-bottom`), another library, X, another place.
+ */
+export const EFFECT_LOOK_TAKE_BOTTOM_RANDOM = defineRule<Clauses>({
+  id: 'effect.look-take-bottom-random',
+  family: 'effect',
+  leading: ['look'],
+  cites: ['CR 401.2 (Library)', 'CR 401.4 (Library)', 'CR 701.24 (Shuffle)'],
+  examples: [
+    'look at the top seven cards of your library. put two of them into your hand and the rest on the bottom of your library in a random order',
+    'look at the top four cards of your library. put one of them into your hand and the rest on the bottom of your library in a random order',
+  ],
+  rejects: [
+    'look at the top seven cards of your library. put two of them into your hand and the rest on the bottom of your library',
+    'look at the top seven cards of your library. put two of them into your hand and the rest on the bottom of your library in any order',
+    'look at the top seven cards of your library. put two of them into your hand and the rest into your graveyard',
+    'look at the top seven cards of your library. put seven of them into your hand and the rest on the bottom of your library in a random order',
+    'look at the top x cards of your library. put two of them into your hand and the rest on the bottom of your library in a random order',
+    'look at the top seven cards of target player’s library. put two of them into your hand and the rest on the bottom of your library in a random order',
+    'look at the top seven cards of your library. put two of them into your hand and the rest on top of your library in a random order',
+  ],
+  parse: single(
+    'effect.look-take-bottom-random',
+    satisfy(
+      sequence(
+        literal('look at the top '),
+        AT_LEAST(2),
+        literal(' cards of your library. put '),
+        AT_LEAST(1),
+        literal(' of them into your hand and the rest on the bottom of your library in a random order'),
+      ),
+      ([, count, , taken]) => numberOf(taken) < numberOf(count),
+    ),
+    ([, count, , taken]) => ({ verb: 'lookTakeBottomRandom', args: { count, taken } }),
+  ),
+});
+
+/**
  * `effect.look-take-one-top`: "Look at the top five cards of your library. Put one of them into
  * your hand and the rest on top of your library in any order" (CR 401.2, 401.4). The cards put
  * into the hand are not revealed; the remaining cards are reordered on top.
@@ -1032,6 +1071,7 @@ export const LIBRARY_RULES = [
   EFFECT_LOOK_PUT_ATTACH,
   EFFECT_LOOK_PUT_ONTO,
   EFFECT_LOOK_TAKE_BOTTOM,
+  EFFECT_LOOK_TAKE_BOTTOM_RANDOM,
   EFFECT_LOOK_TAKE_ONE_TOP,
   EFFECT_LOOK_TAKE_ONE_BOTTOM,
   EFFECT_LOOK_SPLIT,

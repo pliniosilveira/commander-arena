@@ -1558,6 +1558,7 @@ export function graveyardPhrase(
     | 'fromThatPlayer'
     | 'fromTheirs'
     | 'fromPlayers'
+    | 'single'
     | 'sharedZone' = 'from',
   // Puca's Covenant: "target permanent card with mana value less than or equal to the number of counters on that creature from your graveyard": the amount a caller reads after the
   // " with mana value less than or equal to " words, which the filter keeps as `manaValueAtMostAmount` for the lowering.
@@ -1572,7 +1573,10 @@ export function graveyardPhrase(
   allowPowerLessThanSource = false,
 ): Parser<IrFilter> {
   const owner: Parser<'you' | 'opponent' | 'defendingPlayer' | undefined> =
-    preposition === 'sharedZone'
+    preposition === 'single'
+      ? // Waste Management (CR 115.1, 404.1): "up to two target cards from a single graveyard": any one graveyard, so no owner; the noun says it is one.
+        map(literal(' from a single graveyard'), () => undefined)
+      : preposition === 'sharedZone'
       ? // Thwart the Grave: "Return target creature card and up to one target Cleric creature card from your graveyard": the first card has no zone words of its own, the last
         // one's "from ..." says where both lie. The caller gives the first the owner of the last.
         map(literal(''), () => undefined)

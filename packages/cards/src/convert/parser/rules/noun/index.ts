@@ -648,6 +648,35 @@ export const NOUN_TARGET_GRAVEYARD_CARD = defineRule<IrNoun>({
 });
 
 /**
+ * `noun.target-cards-single-graveyard`: "up to two target cards from a single graveyard" (Waste Management, CR 115.1, 601.2c, 404.1): at least two cards are named, all of them in the
+ * graveyard of one player (the engine's `TargetSpec.singleGraveyard`). Not read: one card, "your", "a", "an opponent's" or "all" graveyards, "single" without "from a".
+ */
+export const NOUN_TARGET_CARDS_SINGLE_GRAVEYARD = defineRule<IrNoun>({
+  id: 'noun.target-cards-single-graveyard',
+  family: 'noun',
+  leading: [],
+  cites: ['CR 404.1 (Graveyard)', 'CR 115.1 (Targets)', 'CR 601.2c (Casting Spells)'],
+  examples: [
+    'up to two target cards from a single graveyard',
+    'two target creature cards from a single graveyard',
+  ],
+  rejects: [
+    'up to one target card from a single graveyard',
+    'target card from a single graveyard',
+    'up to two target cards from a graveyard',
+    'up to two target cards from your graveyard',
+    'up to two target cards from a single',
+    'up to two target cards from single graveyard',
+    'up to two target cards from a single graveyards',
+    'up to two cards from a single graveyard',
+  ],
+  parse: map(
+    targetOf('noun.target-cards-single-graveyard', (plural) => graveyardPhrase(plural, 'single')),
+    (noun): IrNoun => ({ ...noun, singleGraveyard: true }),
+  ),
+});
+
+/**
  * `noun.target-graveyard-card-shared-zone` (Thwart the Grave, CR 404.1, 115.1): "target creature card" with no zone words, said before "and target ..." (or "and up to one target ...") whose "from your
  * graveyard" says where both cards lie. The effect rule that reads the pair gives this card the graveyard owner of the last one; nothing else asks for this noun by its id.
  */
@@ -1519,6 +1548,7 @@ export const NOUN_RULES = [
   NOUN_TARGET_GRAVEYARD_CARD,
   NOUN_UP_TO_GRAVEYARD_CARDS,
   NOUN_UP_TO_ONE_PERMANENT,
+  NOUN_TARGET_CARDS_SINGLE_GRAVEYARD,
   NOUN_TARGET_GRAVEYARD_CARD_SHARED_ZONE,
   NOUN_TARGET_CARDS_IN_YOUR_GRAVEYARD,
   NOUN_TARGET_CARD_IN_A_GRAVEYARD,

@@ -294,6 +294,15 @@ function chooseTargetsOf(view: GameView, d: TargetsDecision): Action {
       .sort((a, b) => b.score - a.score || a.index - b.index);
     const hostile = ranked.filter((r) => r.score > 0).length;
     const count = Math.min(spec.max, legal.length, Math.max(spec.min, hostile));
+    if (spec.sameGroup === true) {
+      // CR 115.1, 404.1 ("from a single graveyard"): the cards come from the graveyard of the best-scored card's owner.
+      const first = ranked[0];
+      const group = first?.t.kind === 'object' ? first.t.group : undefined;
+      for (const r of ranked.filter((q) => q.t.kind === 'object' && q.t.group === group).slice(0, count)) {
+        targets.push(r.t);
+      }
+      continue;
+    }
     if (spec.onePerGroup === true) {
       // D-149, Hylda group 3: "for each opponent" and "with different controllers": at most one target of each controller, the best-scored one first.
       const seen = new Set<number>();

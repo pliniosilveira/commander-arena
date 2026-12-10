@@ -2358,6 +2358,12 @@ export interface TargetSpec {
    */
   readonly differentControllers?: true;
   /**
+   * "Exile up to two target cards from a single graveyard" (CR 115.1, 601.2c, 404.1, Waste Management): every target of this slot is a card in the graveyard of one player, the same one
+   * for all of them (the opposite of `differentControllers`). `what` is an `object` filter on graveyard cards; with `onePerOpponent`, `differentControllers`, `ownedByTarget`, `divide`,
+   * `countX` or `totalPowerAtMost` it is refused. A card of a graveyard is its owner's (CR 404.1, 108.3).
+   */
+  readonly singleGraveyard?: true;
+  /**
    * "For each player, choose target nonenchantment, nonland permanent that player controls" (CR 115.1, 601.2c, 603.3d, Guff Rewrites History): with `differentControllers`, the slot must take
    * a target for each player who controls a legal one, not just any number of them (so exactly one for every player who has a choice, and none for a player who has none). The spell or
    * ability is still put on the stack when no player has a legal target. Only with `differentControllers` and `anyNumber`.
