@@ -5,6 +5,9 @@
  * - `GET /api/tables/<id>/ws?role=host|guest&peer=<peer id>`: a page's WebSocket to the table's Durable Object, which passes the
  *   WebRTC offers, answers and ICE candidates between the host and each guest (`relay.ts`). A guest needs no account; the host's
  *   socket is accepted only with the session of the account that created the table.
+ * - `POST /api/tables/<id>/status?peer=<peer id>`: whether the table exists, its host is here and there is room,
+ *   `{ hostOnline, full }`, or 404: what a guest's page asks before joining and when its socket cannot open (a refused WebSocket
+ *   tells the page nothing). A POST, because a browser sends no `Origin` with a same-site GET.
  * - `POST /api/tables/<id>/turn`: short-lived TURN relay credentials for a page of the table (`turn.ts`), within a cap per table
  *   and a cap per host account. `{ iceServers }`, or 503 when the relay is not set up.
  *
@@ -100,10 +103,17 @@ export async function handleTables(
       return json(201, { id });
     }
 
-    const match = /^\/api\/tables\/([^/]+)\/(ws|turn)$/.exec(url.pathname);
+    const match = /^\/api\/tables\/([^/]+)\/(ws|turn|status)$/.exec(url.pathname);
     if (match === null) return refuse(404, 'unknown path');
     const [, tableId = '', what] = match;
     if (!isTableId(tableId)) return refuse(404, 'no such table');
+
+    if (what === 'status') {
+      if (request.method !== 'POST') return refuse(405, 'only POST');
+      const peer = url.searchParams.get('peer');
+      const query = peer !== null && /^[A-Za-z0-9_-]{16,64}$/.test(peer) ? `?peer=${peer}` : '';
+      return internal(config, tableId, `/status${query}`, { method: 'GET' });
+    }
 
     if (what === 'ws') {
       if (request.method !== 'GET') return refuse(405, 'only GET');

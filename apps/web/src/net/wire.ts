@@ -3,7 +3,11 @@
  * plain structured data, written as JSON. A guest says `hello` with its versions (a mismatch is refused in plain words), sends its
  * deck as a `ReplayDeck` with the card data the host may not have, then plays with `act`; the host answers each `act` and sends
  * every snapshot of the guest's seat, and the whole game again (`started`) after a reconnect. `ping` measures and keeps the
- * channel alive.
+ * channel alive; each ping carries the round trip the guest measured last, which the lobby shows.
+ *
+ * The lobby (issue 753 step 3): the host sends each guest the table as it stands (`lobby`: every seat in turn order, with its
+ * state, deck and readiness) whenever it changes. A guest may `leave`; the host may remove a guest (`refused` with code
+ * `removed`). After a game the host goes `back-to-lobby` with the same guests connected, for a rematch.
  *
  * A data channel message has a size limit (`maxMessageSize`, 256 KiB in Chrome), and a snapshot with its log or a deck with its
  * card data may be larger, so every message travels in frames of `FRAME_BYTES` (`Framer`, `Deframer`).
@@ -31,17 +35,56 @@ export function seatLabelOf(seat: TableSeat): string {
   return seat.human ? seat.name : `${seat.deck} (AI)`;
 }
 
+/** How a seat's page is linked to the host's: joining, linked, dropped (it tries again by itself), or gone for good. */
+export type SeatState = 'connecting' | 'connected' | 'away' | 'left';
+
+/** The route a guest's connection took: straight between the two browsers, or through the TURN relay. */
+export type LinkPath = 'direct' | 'relay';
+
+/** One seat of the lobby as every page shows it. `key` is an opaque name of the seat, never a peer id. */
+export interface LobbySeat {
+  readonly key: string;
+  readonly kind: 'host' | 'guest' | 'ai';
+  readonly name: string;
+  /** The deck's name, or null while none is chosen (or accepted). */
+  readonly deck: string | null;
+  readonly state: SeatState;
+  /** A guest's connection, once known. */
+  readonly path: LinkPath | null;
+  /** A guest's last round trip to the host, in milliseconds. */
+  readonly ping: number | null;
+  /** The host and AIs are always ready; a guest once they pressed Ready with an accepted deck. */
+  readonly ready: boolean;
+  /** On a guest's page: this seat is theirs. */
+  readonly you?: boolean;
+}
+
+/** The table before a game, as the host sends it to every guest. */
+export interface LobbyInfo {
+  /** The seats in turn order, the host first: who plays, and in which order, if the game starts now. */
+  readonly seats: readonly LobbySeat[];
+  /** Friends at the table without a seat right now: joining, dropped or gone. */
+  readonly others: readonly LobbySeat[];
+}
+
+/** Why the host turned a page away for good: the guest's page explains each in its own words. */
+export type RefusalCode = 'version' | 'full' | 'started' | 'removed';
+
 export type GuestMessage =
   | { readonly type: 'hello'; readonly versions: Versions; readonly name: string }
   | { readonly type: 'deck'; readonly deck: ReplayDeck }
   /** "I am ready to start" (or no longer). The host answers with its own `ready`, which is the truth. */
   | { readonly type: 'ready'; readonly ready: boolean }
   | { readonly type: 'act'; readonly seat: SeatId; readonly seq: number; readonly action: Action }
-  | { readonly type: 'ping'; readonly at: number };
+  /** `rtt`: the round trip of the guest's previous ping, in milliseconds, for the lobby. */
+  | { readonly type: 'ping'; readonly at: number; readonly rtt?: number }
+  /** The guest leaves the table (before a game, or after conceding one). */
+  | { readonly type: 'leave' };
 
 export type HostMessage =
-  | { readonly type: 'welcome'; readonly hostName: string }
-  | { readonly type: 'refused'; readonly reason: string }
+  /** `inGame`: a game is on. When it is not and the guest's page still holds one, that game is over: back to the lobby. */
+  | { readonly type: 'welcome'; readonly hostName: string; readonly inGame?: boolean }
+  | { readonly type: 'refused'; readonly reason: string; readonly code?: RefusalCode }
   | { readonly type: 'deck-ok' }
   | { readonly type: 'deck-refused'; readonly reason: string }
   /** Whether the host counts this guest as ready: the answer to the guest's `ready`; also sent when a changed deck clears it. */
@@ -54,7 +97,13 @@ export type HostMessage =
     }
   | { readonly type: 'snapshot'; readonly snapshot: Snapshot }
   | { readonly type: 'answer'; readonly seq: number; readonly snapshot: Snapshot }
-  | { readonly type: 'pong'; readonly at: number };
+  | { readonly type: 'pong'; readonly at: number }
+  | { readonly type: 'lobby'; readonly lobby: LobbyInfo }
+  /** The game is over (or the host ended it): the table is a lobby again, for the next game. */
+  | { readonly type: 'back-to-lobby' };
+
+/** The longest round trip a page reports, in milliseconds: anything longer is shown as this. */
+export const MAX_RTT_MS = 60_000;
 
 /** The longest player name, in characters. */
 export const MAX_NAME = 24;
@@ -120,7 +169,12 @@ export function parseGuestMessage(value: unknown): GuestMessage | null {
           }
         : null;
     case 'ping':
-      return typeof value.at === 'number' ? { type: 'ping', at: value.at } : null;
+      if (typeof value.at !== 'number') return null;
+      return typeof value.rtt === 'number' && Number.isFinite(value.rtt) && value.rtt >= 0
+        ? { type: 'ping', at: value.at, rtt: Math.min(Math.round(value.rtt), MAX_RTT_MS) }
+        : { type: 'ping', at: value.at };
+    case 'leave':
+      return { type: 'leave' };
     default:
       return null;
   }
@@ -151,6 +205,14 @@ export function parseHostMessage(value: unknown): HostMessage | null {
         : null;
     case 'pong':
       return typeof value.at === 'number' ? { type: 'pong', at: value.at } : null;
+    case 'lobby':
+      return isRecord(value.lobby) &&
+        Array.isArray(value.lobby.seats) &&
+        Array.isArray(value.lobby.others)
+        ? (value as unknown as HostMessage)
+        : null;
+    case 'back-to-lobby':
+      return { type: 'back-to-lobby' };
     default:
       return null;
   }

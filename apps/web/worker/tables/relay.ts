@@ -66,7 +66,17 @@ export type ServerMessage =
   | { readonly type: 'host-offline' }
   | { readonly type: 'signal'; readonly from: string; readonly data: unknown }
   | { readonly type: 'error'; readonly message: string }
-  | { readonly type: 'closed'; readonly reason: string };
+  | { readonly type: 'closed'; readonly reason: string; readonly code: ClosedCode };
+
+/** Why a table ended, for the guest's page to explain: the host closed it, its time ran out, or its host was gone too long. */
+export type ClosedCode = 'host-closed' | 'expired' | 'host-gone';
+
+/** A table as a guest's page asks about it before and while joining (`POST /api/tables/<id>/status`). */
+export interface TableStatus {
+  readonly hostOnline: boolean;
+  /** No room for another guest's socket (the asking page's own socket does not count). */
+  readonly full: boolean;
+}
 
 /** Guest sockets at once: three invited seats (the engine plays at most four). */
 export const MAX_GUESTS = 3;
@@ -199,7 +209,7 @@ export class TableRelay {
       return;
     }
     if (message.type === 'close') {
-      if (socket.tag.role === 'host') await this.end('the host closed the table');
+      if (socket.tag.role === 'host') await this.end('the host closed the table', 'host-closed');
       return;
     }
     if (socket.tag.role === 'guest') {
@@ -237,11 +247,11 @@ export class TableRelay {
     if (meta === null) return;
     const end = meta.createdAt + MAX_LIFETIME_MS;
     if (this.now() >= end) {
-      await this.end('the table is over (time limit)');
+      await this.end('the table is over (time limit)', 'expired');
       return;
     }
     if (this.hostSocket(null) === null) {
-      await this.end('the host is gone');
+      await this.end('the host is gone', 'host-gone');
       return;
     }
     await this.store.setAlarm(end);
@@ -266,10 +276,21 @@ export class TableRelay {
     return { ok: true, hostUserId: meta.hostUserId };
   }
 
+  /**
+   * The table as a guest's page sees it: whether the host is here and whether there is room for `peer` (whose own earlier socket
+   * does not count). Null when there is no such table, or its time is over.
+   */
+  async status(peer: string | null): Promise<TableStatus | null> {
+    const meta = await this.load();
+    if (meta === null || this.now() >= meta.createdAt + MAX_LIFETIME_MS) return null;
+    const guests = this.sockets().filter((s) => s.tag.role === 'guest' && s.tag.peer !== peer);
+    return { hostOnline: this.hostSocket(null) !== null, full: guests.length >= MAX_GUESTS };
+  }
+
   /** Ends the table: every page is told and its socket closed, and the storage is cleared. */
-  async end(reason: string): Promise<void> {
+  async end(reason: string, code: ClosedCode): Promise<void> {
     for (const socket of this.sockets()) {
-      send(socket, { type: 'closed', reason });
+      send(socket, { type: 'closed', reason, code });
       socket.close(CLOSE_NORMAL, 'table closed');
     }
     this.meta = null;

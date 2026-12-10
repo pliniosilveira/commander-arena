@@ -81,6 +81,15 @@ export class HostTable {
       this.options.onStatus?.('closed', event.reason);
       return;
     }
+    // Whether a guest's page is at the table at all: the lobby shows it joining, and gone when it closes.
+    if (event.type === 'peer-joined') {
+      this.options.session.socketJoined(event.peer);
+      return;
+    }
+    if (event.type === 'peer-left') {
+      this.options.session.socketLeft(event.peer);
+      return;
+    }
     if (event.type !== 'signal') return;
     const from = event.from;
     const signal = parseSignal(event.data);
@@ -102,6 +111,12 @@ export class HostTable {
               from,
               framedLink(rtcChannel(channel), MAX_GUEST_MESSAGE_CHARS),
             );
+            // Direct or through the relay, for the lobby: the browser knows once the pair is chosen, which it is by now.
+            void peer.path().then((path) => {
+              if (this.peers.get(from) === peer && path !== 'unknown') {
+                this.options.session.setPath(from, path);
+              }
+            });
           },
           onFailed: () => {
             if (this.peers.get(from) === peer) this.peers.delete(from);

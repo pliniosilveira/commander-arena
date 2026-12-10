@@ -32,24 +32,28 @@ const deck = (id: string): Extract<PreconDeck, { ok: true }> =>
     printingArt: {},
   }) as unknown as Extract<PreconDeck, { ok: true }>;
 
+const GUEST = {
+  kind: 'guest' as const,
+  name: 'Ana',
+  replay: { name: 'Deck guest', decklist: '1 Synthetic guest' },
+  deck: { cards: [], commanders: [] } as unknown as DeckConfig,
+};
+
 describe('the options of a game with several AIs', () => {
   const request = {
     seed: 7,
     hostName: 'Bea',
     host: deck('host'),
-    guests: [
-      {
-        name: 'Ana',
-        replay: { name: 'Deck guest', decklist: '1 Synthetic guest' },
-        deck: { cards: [], commanders: [] } as unknown as DeckConfig,
-      },
+    others: [
+      GUEST,
+      { kind: 'ai' as const, deck: deck('one') },
+      { kind: 'ai' as const, deck: deck('two') },
     ],
-    ais: [deck('one'), deck('two')],
     kind: 'normal' as const,
     seatLabels: ['Bea', 'Ana', 'Deck one (AI)', 'Deck two (AI)'],
   };
 
-  test('the host, then the friends as human seats, then each AI; every deck has a record', () => {
+  test('the host, then the others in turn order, friends as human seats; every deck has a record', () => {
     const options = multiplayerOptions(request);
     expect(options.opponents?.map((o) => o.human?.name ?? o.preconName)).toEqual([
       'Ana',
@@ -64,6 +68,22 @@ describe('the options of a game with several AIs', () => {
     ]);
     expect(options.seatLabels).toEqual(request.seatLabels);
     expect(options.ai).toBe('normal');
+  });
+
+  test('an AI may sit before a friend: the seats follow the order the host chose', () => {
+    const options = multiplayerOptions({
+      ...request,
+      others: [{ kind: 'ai', deck: deck('one') }, GUEST],
+      seatLabels: ['Bea', 'Deck one (AI)', 'Ana'],
+    });
+    expect(
+      options.opponents?.map((o) => (o.human === undefined ? o.preconName : o.human.name)),
+    ).toEqual(['Deck one', 'Ana']);
+    expect(options.replayDecks?.map((d) => d.name)).toEqual([
+      'Deck host',
+      'Deck one',
+      'Deck guest',
+    ]);
   });
 
   test('the kind of AI is the one chosen, for every AI seat', () => {

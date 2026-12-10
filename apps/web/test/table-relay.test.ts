@@ -200,7 +200,11 @@ describe('passing signals', () => {
     await t.relay.message(t.host, JSON.stringify({ type: 'close' }));
     expect(t.meta()).toBeNull();
     for (const s of [t.host, t.ana, t.bo]) {
-      expect(s.sent.at(-1)).toEqual({ type: 'closed', reason: 'the host closed the table' });
+      expect(s.sent.at(-1)).toEqual({
+        type: 'closed',
+        reason: 'the host closed the table',
+        code: 'host-closed',
+      });
       expect(s.closed).not.toBeNull();
     }
   });
@@ -238,7 +242,11 @@ describe('the end of a table', () => {
     u.advance(MAX_LIFETIME_MS);
     await u.relay.alarm();
     expect(u.meta()).toBeNull();
-    expect(ana.sent.at(-1)).toEqual({ type: 'closed', reason: 'the table is over (time limit)' });
+    expect(ana.sent.at(-1)).toEqual({
+      type: 'closed',
+      reason: 'the table is over (time limit)',
+      code: 'expired',
+    });
   });
 });
 

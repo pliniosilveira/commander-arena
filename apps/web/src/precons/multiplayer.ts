@@ -55,15 +55,18 @@ export interface SeatedGuest {
   readonly deck: DeckConfig;
 }
 
+/** A seat after the host's: a guest (a human seat) or an AI player with its prepared deck. */
+export type OtherSeat =
+  | ({ readonly kind: 'guest' } & SeatedGuest)
+  | { readonly kind: 'ai'; readonly deck: Extract<PreconDeck, { ok: true }> };
+
 export interface MultiplayerRequest {
   readonly seed: number;
   readonly hostName: string;
   /** The host's deck, prepared (`Precons.prepare`). */
   readonly host: Extract<PreconDeck, { ok: true }>;
-  /** The guests in seat order: seats 1, 2, … */
-  readonly guests: readonly SeatedGuest[];
-  /** The AI players after the guests, each with its prepared deck (none: a table of humans only). */
-  readonly ais: readonly Extract<PreconDeck, { ok: true }>[];
+  /** The seats after the host's, in turn order: seats 1, 2, … (at most four seats in all; the lobby keeps to that). */
+  readonly others: readonly OtherSeat[];
   /** Which agent plays every AI seat: the built-in one, or Claude (the host's page holds the key). */
   readonly kind: 'normal' | 'claude';
   /** What the pages call each seat (`seatLabelOf`). */
@@ -71,27 +74,25 @@ export interface MultiplayerRequest {
 }
 
 /**
- * The options of a multiplayer game: the host at seat 0, the guests at seats 1 to N as human seats (`OpponentOptions.human`), then
- * the AIs, if any (at most four seats in all; the lobby keeps to that). The board draws the host's and the AI's cards from their stored pictures; a guest's cards, whose record carries no
- * pictures, are drawn by name.
+ * The options of a multiplayer game: the host at seat 0, then the others in the turn order the host chose, the guests as human
+ * seats (`OpponentOptions.human`) and the AIs as AI seats. The board draws the host's and the AIs' cards from their stored
+ * pictures; a guest's cards, whose record carries no pictures, are drawn by name.
  */
 export function multiplayerOptions(request: MultiplayerRequest): NewGameOptions {
-  const { host, ais } = request;
-  const opponents: OpponentOptions[] = request.guests.map((g) => ({
-    deck: g.replay.name,
-    cards: g.deck,
-    human: { name: g.name },
-  }));
-  for (const ai of ais) {
-    opponents.push({ deck: ai.info.id, cards: ai.deck, preconName: ai.info.name });
-  }
-  const guestLists = request.guests.map((g) => g.replay.decklist ?? '');
-  setGamePrintings([host.info.decklist, ...guestLists, ...ais.map((ai) => ai.info.decklist)]);
-  setGameImages([host.images, ...request.guests.map(() => []), ...ais.map((ai) => ai.images)]);
+  const { host, others } = request;
+  const opponents: OpponentOptions[] = others.map((o) =>
+    o.kind === 'guest'
+      ? { deck: o.replay.name, cards: o.deck, human: { name: o.name } }
+      : { deck: o.deck.info.id, cards: o.deck.deck, preconName: o.deck.info.name },
+  );
+  setGamePrintings([
+    host.info.decklist,
+    ...others.map((o) => (o.kind === 'guest' ? (o.replay.decklist ?? '') : o.deck.info.decklist)),
+  ]);
+  setGameImages([host.images, ...others.map((o) => (o.kind === 'guest' ? [] : o.deck.images))]);
   setGamePrintingArt([
     host.printingArt,
-    ...request.guests.map(() => ({})),
-    ...ais.map((ai) => ai.printingArt),
+    ...others.map((o) => (o.kind === 'guest' ? {} : o.deck.printingArt)),
   ]);
   return {
     seed: request.seed,
@@ -102,8 +103,7 @@ export function multiplayerOptions(request: MultiplayerRequest): NewGameOptions 
     opponents,
     replayDecks: [
       host.replay,
-      ...request.guests.map((g) => g.replay),
-      ...ais.map((ai) => ai.replay),
+      ...others.map((o) => (o.kind === 'guest' ? o.replay : o.deck.replay)),
     ],
     hostName: request.hostName,
     seatLabels: request.seatLabels,

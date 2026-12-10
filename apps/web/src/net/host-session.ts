@@ -1,18 +1,31 @@
 /**
- * The host's end of a multiplayer table (SPEC 4.5, issue 753 step 2), framework-free: the guests' connections, from the first
- * `hello` to the game. Before the game a guest says hello (versions checked) and sends its deck, which the host prepares and checks
- * with the import pipeline (`validateDeck` and full support, as every deck). Once the game starts each seated guest gets a
- * `SeatLink` of the game host (`GameHost.connect`, step 1) through a `SeatConnector`: its actions go to the link, which refuses an
- * action for another seat and answers a repeated `seq` without applying it again; its snapshots go back over the connection.
+ * The host's end of a multiplayer table (SPEC 4.5, issue 753 steps 2 and 3), framework-free: the guests' connections, from the
+ * first `hello` to the game and back. Before the game a guest says hello (versions checked) and sends its deck, which the host
+ * prepares and checks with the import pipeline (`validateDeck` and full support, as every deck). Once the game starts each seated
+ * guest gets a `SeatLink` of the game host (`GameHost.connect`, step 1) through a `SeatConnector`: its actions go to the link,
+ * which refuses an action for another seat and answers a repeated `seq` without applying it again; its snapshots go back over the
+ * connection.
  *
- * A guest whose connection drops is away (step 1 waits on them); when the same peer connects again and says hello, it gets a new
- * link and the whole game again (`started`).
+ * A guest whose connection drops is away and tries again by itself; when the same peer connects again and says hello, it gets a
+ * new link and the whole game again (`started`). The table's socket tells when a guest's page is there at all (`socketJoined`,
+ * `socketLeft`): a guest is "connecting" from its socket to its first hello, and "left" once its page is closed or it said
+ * `leave`. Between games the host may remove a guest, whose peer is then refused for the rest of the table; after a game
+ * `backToLobby` makes the table a lobby again with everyone still connected.
  */
 import type { ReplayDeck } from '@commander-arena/cards';
 import type { DeckConfig, SeatId } from '@commander-arena/engine';
 import type { SeatLink, Snapshot } from '../game/protocol';
 import type { Link } from './link';
-import { parseGuestMessage, type TableSeat, type Versions, versionMismatch } from './wire';
+import {
+  type LinkPath,
+  type LobbyInfo,
+  parseGuestMessage,
+  type RefusalCode,
+  type SeatState,
+  type TableSeat,
+  type Versions,
+  versionMismatch,
+} from './wire';
 
 /** The host's game as the table needs it: a link for a guest's seat. The page's is the game Worker (`GameClient.connectSeat`). */
 export interface SeatConnector {
@@ -26,7 +39,10 @@ export type PreparedDeck =
 /** A guest as the host's lobby shows it. */
 export interface GuestInfo {
   readonly peer: string;
-  readonly name: string;
+  /** The guest's seat name in the lobby (`g1`, `g2`, …): what other pages see instead of the peer id. */
+  readonly key: string;
+  /** The name the guest gave, or null before its first hello. */
+  readonly name: string | null;
   /** The name of the guest's deck once it was accepted, else null. */
   readonly deck: string | null;
   /** Why the guest's deck was refused, if it was. */
@@ -34,12 +50,17 @@ export interface GuestInfo {
   /** The guest pressed Ready (with an accepted deck, on this connection). The game starts only when every connected guest is. */
   readonly ready: boolean;
   readonly connected: boolean;
+  readonly state: SeatState;
+  readonly path: LinkPath | null;
+  /** The last round trip the guest measured, in milliseconds. */
+  readonly ping: number | null;
   readonly seat: SeatId | null;
 }
 
 /** A guest ready to play: greeted and with an accepted deck. */
 export interface ReadyGuest {
   readonly peer: string;
+  readonly key: string;
   readonly name: string;
   readonly replay: ReplayDeck;
   readonly deck: DeckConfig;
@@ -57,8 +78,18 @@ export interface HostSessionOptions {
 
 interface Guest {
   readonly peer: string;
-  name: string;
+  readonly key: string;
+  /** Null until the first hello. */
+  name: string | null;
   link: Link | null;
+  /** The page's socket to the table is open. */
+  socket: boolean;
+  /** A channel was open once: a guest without one is away, not still joining. */
+  linkedBefore: boolean;
+  /** The page is closed, or the player left. */
+  left: boolean;
+  path: LinkPath | null;
+  ping: number | null;
   /** Counts the guest's connections, so the events of a replaced one are ignored. */
   generation: number;
   greeted: boolean;
@@ -73,48 +104,136 @@ interface Guest {
 /** How long a refused page has to read the refusal before the host closes the channel (the guest closes it at once itself). */
 export const REFUSAL_CLOSE_MS = 3000;
 
-function refuse(link: Link, reason: string): void {
-  link.send({ type: 'refused', reason });
+function refuse(link: Link, reason: string, code: RefusalCode): void {
+  link.send({ type: 'refused', reason, code });
   setTimeout(() => link.close(), REFUSAL_CLOSE_MS);
+}
+
+/** Guests who left are kept in the lobby's list until a game starts; past this many entries the oldest who left go. */
+const MAX_ENTRIES = 8;
+
+export function stateOf(guest: {
+  readonly link: unknown;
+  readonly greeted: boolean;
+  readonly left: boolean;
+  readonly linkedBefore: boolean;
+}): SeatState {
+  if (guest.link !== null && guest.greeted) return 'connected';
+  if (guest.left) return 'left';
+  if (guest.linkedBefore && guest.link === null) return 'away';
+  return 'connecting';
 }
 
 export class HostSession {
   private readonly guestsByPeer = new Map<string, Guest>();
+  /** Peers the host removed: refused for the rest of the table. */
+  private readonly banned = new Set<string>();
+  private nextKey = 1;
+  /** What each guest was last sent as the lobby, to send it only when it changed. */
+  private readonly sentLobby = new Map<string, string>();
   private game: { readonly connector: SeatConnector; readonly seats: readonly TableSeat[] } | null =
     null;
 
   constructor(private readonly options: HostSessionOptions) {}
 
-  /** A connection from a guest's page is open. The same peer coming back replaces its old connection. */
-  attach(peer: string, link: Link): void {
+  private newGuest(peer: string): Guest {
+    const guest: Guest = {
+      peer,
+      key: `g${this.nextKey}`,
+      name: null,
+      link: null,
+      socket: false,
+      linkedBefore: false,
+      left: false,
+      path: null,
+      ping: null,
+      generation: 0,
+      greeted: false,
+      replay: null,
+      deck: null,
+      deckProblem: null,
+      ready: false,
+      seat: null,
+      seatLink: null,
+    };
+    this.nextKey += 1;
+    this.guestsByPeer.set(peer, guest);
+    this.prune();
+    return guest;
+  }
+
+  /** Forgets the oldest guests who left, past `MAX_ENTRIES`. */
+  private prune(): void {
+    for (const guest of [...this.guestsByPeer.values()]) {
+      if (this.guestsByPeer.size <= MAX_ENTRIES) return;
+      if (guest.left && guest.link === null) this.guestsByPeer.delete(guest.peer);
+    }
+  }
+
+  /** Guests other than `peer` who hold a place: everyone not gone. */
+  private othersAtTable(peer: string): number {
+    let count = 0;
+    for (const g of this.guestsByPeer.values()) {
+      if (g.peer !== peer && !g.left && (g.linkedBefore || g.link !== null || g.socket)) count += 1;
+    }
+    return count;
+  }
+
+  /** The table's socket says a guest's page is there: it shows as connecting until its channel opens. */
+  socketJoined(peer: string): void {
+    if (this.banned.has(peer)) return;
     let guest = this.guestsByPeer.get(peer);
     if (guest === undefined) {
-      const refusal =
+      // A latecomer to a game in progress is refused when its channel opens; it gets no place in the list.
+      if (this.game !== null) return;
+      guest = this.newGuest(peer);
+    }
+    guest.socket = true;
+    guest.left = false;
+    this.changed();
+  }
+
+  /** The table's socket of a guest's page closed: the page is gone (closed or reloading). */
+  socketLeft(peer: string): void {
+    const guest = this.guestsByPeer.get(peer);
+    if (guest === undefined) return;
+    guest.socket = false;
+    if (guest.link === null) {
+      // Gone before it ever connected: nothing to show. Gone after: it left.
+      if (!guest.linkedBefore && this.game === null) this.guestsByPeer.delete(peer);
+      else guest.left = true;
+    }
+    this.changed();
+  }
+
+  /** A connection from a guest's page is open. The same peer coming back replaces its old connection. */
+  attach(peer: string, link: Link): void {
+    if (this.banned.has(peer)) {
+      refuse(link, 'The host removed you from this table.', 'removed');
+      return;
+    }
+    let guest = this.guestsByPeer.get(peer);
+    const placeholder = guest !== undefined && !guest.linkedBefore && guest.link === null;
+    if (guest === undefined || placeholder) {
+      const refusal: [string, RefusalCode] | null =
         this.game !== null
-          ? 'This game has already started.'
-          : this.guestsByPeer.size >= this.options.maxGuests
-            ? 'The table is full.'
+          ? ['This game has already started.', 'started']
+          : this.othersAtTable(peer) >= this.options.maxGuests
+            ? ['The table is full.', 'full']
             : null;
       if (refusal !== null) {
-        refuse(link, refusal);
+        if (guest !== undefined) this.guestsByPeer.delete(peer);
+        refuse(link, ...refusal);
+        this.changed();
         return;
       }
-      guest = {
-        peer,
-        name: 'Guest',
-        link: null,
-        generation: 0,
-        greeted: false,
-        replay: null,
-        deck: null,
-        deckProblem: null,
-        ready: false,
-        seat: null,
-        seatLink: null,
-      };
-      this.guestsByPeer.set(peer, guest);
+      guest ??= this.newGuest(peer);
     }
     const old = guest.link;
+    guest.linkedBefore = true;
+    guest.left = false;
+    guest.socket = true;
+    guest.path = null;
     guest.generation += 1;
     guest.greeted = false;
     // A new connection starts not ready: the player presses Ready again.
@@ -134,13 +253,75 @@ export class HostSession {
   guests(): GuestInfo[] {
     return [...this.guestsByPeer.values()].map((g) => ({
       peer: g.peer,
+      key: g.key,
       name: g.name,
       deck: g.replay?.name ?? null,
       deckProblem: g.deckProblem,
       ready: g.ready,
-      connected: g.link !== null,
+      connected: g.link !== null && g.greeted,
+      state: stateOf(g),
+      path: g.path,
+      ping: g.ping,
       seat: g.seat,
     }));
+  }
+
+  /** The route the guest's connection took, once the browser knows it. */
+  setPath(peer: string, path: LinkPath | null): void {
+    const guest = this.guestsByPeer.get(peer);
+    if (guest === undefined || guest.link === null || guest.path === path) return;
+    guest.path = path;
+    this.changed();
+  }
+
+  /**
+   * Removes a guest between games: their page is told and their connection closed, and their peer is refused from then on.
+   * False during a game (the seat is theirs until the game ends) or for a guest not at the table.
+   */
+  remove(key: string): boolean {
+    if (this.game !== null) return false;
+    const guest = [...this.guestsByPeer.values()].find((g) => g.key === key);
+    if (guest === undefined) return false;
+    this.banned.add(guest.peer);
+    this.guestsByPeer.delete(guest.peer);
+    this.sentLobby.delete(guest.peer);
+    guest.generation += 1;
+    if (guest.link !== null) refuse(guest.link, 'The host removed you from this table.', 'removed');
+    this.changed();
+    return true;
+  }
+
+  /**
+   * Sends every connected guest the lobby as `lobbyFor` makes it for them (their own seat marked), when it changed since the
+   * last time they were sent it.
+   */
+  sendLobby(lobbyFor: (key: string) => LobbyInfo): void {
+    for (const g of this.guestsByPeer.values()) {
+      if (g.link === null || !g.greeted) continue;
+      const lobby = lobbyFor(g.key);
+      const text = JSON.stringify(lobby);
+      if (this.sentLobby.get(g.peer) === text) continue;
+      this.sentLobby.set(g.peer, text);
+      g.link.send({ type: 'lobby', lobby });
+    }
+  }
+
+  /**
+   * The game is over (or the host ended it): the table is a lobby again. Every guest keeps their place and deck, loses their
+   * seat's link and must press Ready again; the connected ones are told.
+   */
+  backToLobby(): void {
+    if (this.game === null) return;
+    this.game = null;
+    for (const g of this.guestsByPeer.values()) {
+      g.seatLink?.close();
+      g.seatLink = null;
+      g.seat = null;
+      g.ready = false;
+      if (g.link !== null && g.greeted) g.link.send({ type: 'back-to-lobby' });
+    }
+    this.sentLobby.clear();
+    this.changed();
   }
 
   /** The guests who pressed Ready: connected, greeted, with an accepted deck. */
@@ -148,7 +329,13 @@ export class HostSession {
     const out: ReadyGuest[] = [];
     for (const g of this.guestsByPeer.values()) {
       if (g.link !== null && g.greeted && g.ready && g.replay !== null && g.deck !== null) {
-        out.push({ peer: g.peer, name: g.name, replay: g.replay, deck: g.deck });
+        out.push({
+          peer: g.peer,
+          key: g.key,
+          name: g.name ?? 'Guest',
+          replay: g.replay,
+          deck: g.deck,
+        });
       }
     }
     return out;
@@ -172,7 +359,7 @@ export class HostSession {
     for (const guest of [...this.guestsByPeer.values()]) {
       const seat = seatOf.get(guest.peer);
       if (seat === undefined) {
-        if (guest.link !== null) refuse(guest.link, 'The game started without you.');
+        if (guest.link !== null) refuse(guest.link, 'The game started without you.', 'started');
         this.guestsByPeer.delete(guest.peer);
         continue;
       }
@@ -191,6 +378,7 @@ export class HostSession {
       guest.link?.close();
     }
     this.guestsByPeer.clear();
+    this.sentLobby.clear();
   }
 
   private async handle(guest: Guest, generation: number, raw: unknown): Promise<void> {
@@ -200,22 +388,51 @@ export class HostSession {
     if (message === null) return;
     if (message.type === 'ping') {
       link.send({ type: 'pong', at: message.at });
+      if (message.rtt !== undefined && message.rtt !== guest.ping) {
+        guest.ping = message.rtt;
+        this.changed();
+      }
       return;
     }
     if (message.type === 'hello') {
       const problem = versionMismatch(this.options.versions, message.versions);
       if (problem !== null) {
-        refuse(link, problem);
+        // Turned away for good: the page shows why and does not come back, so it gets no place in the list.
+        guest.generation += 1;
+        if (guest.seat === null) this.guestsByPeer.delete(guest.peer);
+        else guest.link = null;
+        refuse(link, problem, 'version');
+        this.changed();
         return;
       }
       guest.greeted = true;
-      if (this.game === null || guest.seat === null) guest.name = message.name;
-      link.send({ type: 'welcome', hostName: this.options.hostName });
+      if (this.game === null || guest.seat === null || guest.name === null)
+        guest.name = message.name;
+      this.sentLobby.delete(guest.peer);
+      link.send({
+        type: 'welcome',
+        hostName: this.options.hostName,
+        inGame: this.game !== null && guest.seat !== null,
+      });
       this.changed();
       if (this.game !== null && guest.seat !== null) await this.reseat(guest, generation);
       return;
     }
     if (!guest.greeted) return;
+    if (message.type === 'leave') {
+      // The player left on purpose: their place shows as left, and the seat of a game in progress waits as for any drop.
+      guest.generation += 1;
+      guest.link = null;
+      guest.greeted = false;
+      guest.left = true;
+      guest.ready = false;
+      guest.seatLink?.close();
+      guest.seatLink = null;
+      this.sentLobby.delete(guest.peer);
+      link.close();
+      this.changed();
+      return;
+    }
     if (message.type === 'ready') {
       if (this.game !== null) return;
       // Only a guest with an accepted deck can be ready.
@@ -289,8 +506,11 @@ export class HostSession {
     guest.greeted = false;
     guest.seatLink?.close();
     guest.seatLink = null;
-    // Before the game a guest who leaves frees the seat; once seated, the seat waits for them.
-    if (this.game === null) this.guestsByPeer.delete(guest.peer);
+    guest.ready = false;
+    guest.path = null;
+    this.sentLobby.delete(guest.peer);
+    // A dropped page tries again by itself (away); a page whose socket is gone too was closed (left).
+    if (!guest.socket) guest.left = true;
     this.changed();
   }
 

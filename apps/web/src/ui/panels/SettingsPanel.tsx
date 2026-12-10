@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { STOP_STEPS } from '../../policy/should-stop';
 import { STEP_LABELS } from '../format';
+import { useTableRole } from '../multiplayer-context';
 import { useActions, useApp } from '../store-context';
 import {
   type AnimationSpeed,
@@ -19,6 +20,11 @@ import { setTurnSound, useTurnSound } from './turn-sound';
 import './panels.css';
 
 const LEAVE_PROMPT = 'Leave this game and return to the menu? The game in progress is lost.';
+/** At a multiplayer table (issue 753): leaving goes back to the table's lobby. */
+const LEAVE_PROMPT_HOST =
+  'Leave this game and go back to the lobby? The game ends for everyone at the table.';
+const LEAVE_PROMPT_GUEST =
+  'Leave this game? You concede, and the others play on. You can play the next game from the lobby.';
 
 /** Concede (CR 104.3a) behind a confirm step: the game is lost at once and cannot be taken back. */
 export function ConcedeControl({
@@ -78,8 +84,15 @@ export function SettingsPanel({ startOpen = false }: { startOpen?: boolean }) {
   const once =
     settings.thisTurn !== null && settings.thisTurn.turn === turn ? settings.thisTurn : null;
 
+  const tableRole = useTableRole();
   const leave = () => {
-    if (window.confirm(LEAVE_PROMPT)) backToMenu();
+    const prompt =
+      tableRole === 'host'
+        ? LEAVE_PROMPT_HOST
+        : tableRole === 'guest' && !over
+          ? LEAVE_PROMPT_GUEST
+          : LEAVE_PROMPT;
+    if (window.confirm(prompt)) backToMenu();
   };
 
   return (
