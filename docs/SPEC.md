@@ -58,7 +58,7 @@ Defaults are listed in section 17.7; deviations need the owner's approval.
 - Two routes produce the AST: the Oracle parser, and the engine's real-card fixtures (`packages/engine/src/cards/fixtures/`, hand-written ASTs of real cards, used as tests and as the hand-written route). There are no per-card override files and no community definitions (D-167). Card-specific data lives only in fixtures, never in engine code, and fixtures go through engine primitives.
 - AI hints stay out of the AST: the AI reads the AST and the view, never card names.
 
-### 4.4 Accounts and deck sync (optional; A36, awaiting the owner's approval)
+### 4.4 Accounts and deck sync (optional; A36)
 
 - **Optional.** The game runs with no server and no account, exactly as before. Signing in adds one thing: the player's saved decks and edited precons follow them to their other devices. Where accounts do not work (a preview version, the dev server, a deploy without the database) the start screen shows no sign-in.
 - **Sign-in.** Google (scope `openid profile`), Discord (`identify`), GitHub (no scope: the public profile) or Reddit (`identity`), with the authorization-code flow and `state`, plus PKCE (S256) where the provider documents it (all but Reddit), run by the Worker. No password and no e-mail address is asked for or stored. Sign-in works only on the production origin (`AUTH_ORIGIN`), because the providers accept only registered redirect addresses. One sign-in method per account: sign-ins with two providers are two accounts.
@@ -322,7 +322,7 @@ Together with the code, these are the project's long-term memory: a future sessi
 
 ## 17. Amendments index
 
-Thirty-five amendments (A1 to A35) were approved by the owner between 2026-10-20 and 2026-11-22; A36 awaits approval. Their text is not kept: each line says what the amendment decided and where it now lives, or which decision removed or superseded it. Where an amendment disagreed with an earlier section, the amendment won; the sections above already include the result. The reasoning is in the removed log under the D-number shown (`AGENTS.md`, "Documentation duties", says how to read it).
+Thirty-six amendments (A1 to A36) were approved by the owner between 2026-10-20 and 2026-12-10. Their text is not kept: each line says what the amendment decided and where it now lives, or which decision removed or superseded it. Where an amendment disagreed with an earlier section, the amendment won; the sections above already include the result. The reasoning is in the removed log under the D-number shown (`AGENTS.md`, "Documentation duties", says how to read it).
 
 ### 17.1 Engine architecture
 
@@ -348,7 +348,7 @@ Thirty-five amendments (A1 to A35) were approved by the owner between 2026-10-20
 
 ### 17.4 Smaller amendments
 
-- **A36** (**awaiting the owner's approval**): optional accounts, signed in with Google, Discord, GitHub or Reddit, that sync the saved decks. Now in 2 and 4.4.
+- **A36**: optional accounts, signed in with Google, Discord, GitHub or Reddit, that sync the saved decks. Now in 2 and 4.4.
 - **A35**: the companion is the one exception to "no sideboards" (CR 702.139d). Now in 2, 5.1, 5.8 and 6.1.
 - **A14** (D-014): game end for any seat count. Now in 5.6.
 - **A15** (D-015): cite rules by number and title. Now in 5.
