@@ -1333,6 +1333,17 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
           checkFlashbackCost(s.cost, `${path}.cost`, out);
         }
       }
+      // CR 601.2b, 118.8 (Dragon Man): the cards discarded as an additional cost: a whole number of 1 or more, and not with `using` (a blitz cost says its own discard).
+      if (
+        s.discard !== undefined &&
+        (!Number.isSafeInteger(s.discard) || s.discard < 1 || s.using !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.discard`,
+          'the discard of castFromGraveyard is a whole number of 1 or more, and does not go with using',
+        );
+      }
       break;
     case 'grantAbility':
       // D-149: a group of the cost increase may name a keyword ("creatures you control with flying"): it gives no keyword, so it cannot change what it reads (CR 613.8).

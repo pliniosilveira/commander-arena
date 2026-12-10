@@ -831,6 +831,8 @@ export type IrAmount =
       readonly how: 'greatest' | 'total';
       readonly stat: 'power' | 'toughness' | 'manaValue' | 'counters';
       readonly of: IrNoun;
+      /** "the greatest mana value among noncreature permanents you control and noncreature cards in your graveyard" (Dragon Man, CR 202.3): the second group, of cards in another zone. */
+      readonly also?: IrNoun;
       /** "... as you cast this spell" (stage P32, D-147, CR 601.2d): read once, as the spell is cast, not as it resolves. */
       readonly asCast?: true;
       readonly span: Span;
@@ -2771,6 +2773,8 @@ export type IrStaticEffect =
       readonly cost?: readonly string[];
       /** "... using its blitz ability" (CR 702.152a): the permission is for the blitz cost only. */
       readonly using?: 'blitz';
+      /** "... by discarding a card in addition to paying its other costs" (Dragon Man, CR 601.2b): the cards of the hand discarded as an additional cost. */
+      readonly discard?: number;
     }
   /** "can't be blocked by Walls", "can't be blocked by creatures with power 2 or less" (stage P31, CR 509.1b): the blockers excluded. */
   | { readonly kind: 'cantBeBlockedBy'; readonly blockers: IrFilter }

@@ -970,7 +970,15 @@ export type StaticPtAmount =
    * copy has no mana cost, so 0, CR 202.1b), so it follows the board and reads nothing of layer 7 (a mana value is no layer 7 characteristic, CR 613.8). No object matched is 0. `filter`
    * names no zone but the battlefield, and reads no power, toughness, keyword, combat or source power (as a `countOf` here). Plain (+X/+X) only.
    */
-  | { readonly kind: 'greatestManaValueAmong'; readonly filter: ObjectFilter }
+  | {
+      readonly kind: 'greatestManaValueAmong';
+      readonly filter: ObjectFilter;
+      /**
+       * "... and noncreature cards in your graveyard" (Dragon Man; CR 202.3, 604.3): the cards `also` matches in the zone it names (a zone other than the battlefield and the stack) count
+       * as well, "you" being the controller of the source (the owner outside the battlefield), and their mana value is the printed one of the card.
+       */
+      readonly also?: ObjectFilter
+    }
   /**
    * "Each creature you control gets +1/+0 for each time it has attacked this turn" (D-187, CR 508.1): how many times the creature this static ability
    * affects was declared as an attacker this turn (a creature that attacks in two combat phases counts twice), read from the turn log (`TurnLog.attacked`).
@@ -1038,6 +1046,8 @@ export type DefinedPtAmount =
   | Extract<Amount, { readonly kind: 'devotion' }>
   /** "~'s power is equal to the number of creatures in your party" (CR 700.8, 604.3): the party size of the controller of the object, read through layers 1 and 4. */
   | { readonly kind: 'partySize' }
+  /** "~'s power is equal to the greatest mana value among noncreature permanents you control and noncreature cards in your graveyard" (Dragon Man, CR 202.3, 604.3): see `StaticPtAmount`. */
+  | Extract<StaticPtAmount, { readonly kind: 'greatestManaValueAmong' }>
   /**
    * "~'s power and toughness are each equal to your life total" (issue 145, CR 604.3, 119.1): the life total of the controller of the object (its owner outside the battlefield
    * and the stack), read each time the characteristics are worked out. Only `you`; a life total below 0 is 0 (CR 208.1: a negative power or toughness is 0 for state-based
@@ -12211,6 +12221,11 @@ export type StaticEffect =
        * kind, which the face must list; the permission is not one to cast it for its mana cost (it is not "cast from your graveyard" for `mayCastFromGraveyard`). Not with `cost`.
        */
       readonly using?: 'blitz';
+      /**
+       * "You may cast this card from your graveyard by discarding a card in addition to paying its other costs." (Dragon Man; CR 601.2b, 601.2f-h, 118.8): the cards of the hand discarded
+       * as an additional cost when the card is cast from the graveyard through this ability (a whole number of 1 or more). A cast of the card another way is not changed by it. Not with `using`.
+       */
+      readonly discard?: number;
     }
   /**
    * "+N/+N" to the subject, in layer 7c (CR 613.4c). Negative numbers are allowed. The amounts may

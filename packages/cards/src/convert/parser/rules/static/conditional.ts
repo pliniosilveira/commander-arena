@@ -326,6 +326,15 @@ const CAST_FROM_GRAVEYARD_UNIT: Parser<StaticUnit> = (ctx, pos) => {
     ? paying
     : pattern(/\s+using its blitz ability(?![\p{L}\p{N}])/iu)(ctx, r.pos);
   const using = !paying.ok && blitz.ok ? ('blitz' as const) : undefined;
+  // Dragon Man (CR 601.2b, 118.8): "... by discarding a card in addition to paying its other costs": one card of the hand discarded as an additional cost.
+  const discarding =
+    !paying.ok && !blitz.ok
+      ? pattern(/\s+by discarding a card in addition to paying its other costs(?![\p{L}\p{N}])/iu)(
+          ctx,
+          r.pos,
+        )
+      : null;
+  const discard = discarding?.ok ? 1 : undefined;
   const span = { start: pos, end: pos + 'you may cast this card'.length };
   return {
     ok: true,
@@ -345,10 +354,17 @@ const CAST_FROM_GRAVEYARD_UNIT: Parser<StaticUnit> = (ctx, pos) => {
           kind: 'castFromGraveyard',
           ...(symbols === undefined ? {} : { cost: symbols }),
           ...(using === undefined ? {} : { using }),
+          ...(discard === undefined ? {} : { discard }),
         },
       ],
     },
-    pos: paying.ok ? paying.pos : using === 'blitz' && blitz.ok ? blitz.pos : r.pos,
+    pos: paying.ok
+      ? paying.pos
+      : using === 'blitz' && blitz.ok
+        ? blitz.pos
+        : discarding?.ok
+          ? discarding.pos
+          : r.pos,
   };
 };
 
@@ -762,6 +778,8 @@ export const STATIC_CAST_FROM_GRAVEYARD = defineRule<IrStatic>({
   examples: [
     'You may cast this card from your graveyard.',
     'You may cast this card from your graveyard using its blitz ability.',
+    // Dragon Man (CR 601.2b, 118.8): one card of the hand discarded as an additional cost.
+    'You may cast this card from your graveyard by discarding a card in addition to paying its other costs.',
   ],
   rejects: [
     'You may cast this card from your graveyard',
@@ -774,6 +792,10 @@ export const STATIC_CAST_FROM_GRAVEYARD = defineRule<IrStatic>({
     'You may cast target creature card from your graveyard.',
     'You may cast this card from your graveyard, then exile it.',
     'You may cast this card from a graveyard.',
+    'You may cast this card from your graveyard by discarding a card in addition to paying its other costs',
+    'You may cast this card from your graveyard by discarding two cards in addition to paying its other costs.',
+    'You may cast this card from your graveyard by discarding a card.',
+    'You may cast this card from your graveyard by discarding a card in addition to paying its other costs and paying {1}.',
   ],
   parse: (ctx, pos) => {
     const read = sequence(CAST_FROM_GRAVEYARD_UNIT, PERIOD)(ctx, pos);

@@ -284,6 +284,12 @@ export const STATIC_DEFINES_PT = defineRule<IrStatic>({
       count.value.kind !== 'greatestNoted' &&
       // Toph, the Blind Bandit (CR 122.1, 604.3): "the number of +1/+1 counters on lands you control".
       count.value.kind !== 'countersOnGroup' &&
+      // Dragon Man (CR 202.3, 604.3): "the greatest mana value among noncreature permanents you control and noncreature cards in your graveyard".
+      !(
+        count.value.kind === 'aggregate' &&
+        count.value.how === 'greatest' &&
+        count.value.stat === 'manaValue'
+      ) &&
       // CR 205.2a (Polygoyf): the card types among cards in all graveyards, with the toughness stated as that number plus a whole number.
       !(count.value.kind === 'cardTypesAmong' && plus?.ok) &&
       !lifeTotal

@@ -4499,14 +4499,32 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
   }
   // CR 202.3, 613.4c (Glint Raker): "the greatest mana value among artifacts you control": plain (+X/+X) only, of permanents on the battlefield.
   if (amount?.kind === 'greatestManaValueAmong') {
-    if (!plain) {
-      issue(
-        out,
-        path,
-        'a characteristic-defining ability counts objects, not a greatest mana value',
-      );
-    }
     checkCountOnly(amount, path, out, 'greatestManaValueAmong', false);
+    // CR 202.3, 604.3 (Dragon Man): "and noncreature cards in your graveyard": the cards of a zone besides the battlefield and the stack, matched by what they are (never a power, a keyword
+    // or the combat, as every filter of a count here).
+    const also = (amount as { also?: ObjectFilter }).also;
+    if (also !== undefined) {
+      checkFilter(also, `${path}.also`, out);
+      if (
+        filterSome(
+          also,
+          (f) =>
+            f.zone === undefined ||
+            f.zone === 'battlefield' ||
+            f.zone === 'stack' ||
+            readsCombatOrSource(f) ||
+            readsKeywords(f) ||
+            f.power !== undefined ||
+            f.toughness !== undefined,
+        )
+      ) {
+        issue(
+          out,
+          `${path}.also`,
+          'the cards of also are in a zone besides the battlefield and the stack, and are matched by what they are (no power, keyword or combat)',
+        );
+      }
+    }
     return;
   }
   // CR 613.4c: "the greatest power among creature cards in your graveyard": plain (+X/+X) only, of cards outside the battlefield.

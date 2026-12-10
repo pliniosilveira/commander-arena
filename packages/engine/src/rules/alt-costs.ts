@@ -144,6 +144,23 @@ export function graveyardCostOf(face: CardFace | null): readonly Cost[] | null {
 }
 
 /**
+ * "You may cast this card from your graveyard by discarding a card in addition to paying its other costs." (Dragon Man, CR 601.2b, 118.8): the cards of the hand discarded as an additional cost
+ * when the card is cast from the graveyard through its own ability, 0 when the face has no such ability.
+ */
+export function graveyardDiscardOf(face: CardFace | null): number {
+  for (const a of face?.abilities ?? []) {
+    if (
+      a.kind === 'static' &&
+      a.static.kind === 'castFromGraveyard' &&
+      a.static.discard !== undefined
+    ) {
+      return a.static.discard;
+    }
+  }
+  return 0;
+}
+
+/**
  * CR 702.152a, 601.2a ("You may cast this card from your graveyard using its blitz ability."): whether the face has that permission and lists a blitz cost to use it with. It is a
  * permission to cast the card for its blitz cost only, never for its mana cost (`mayCastFromGraveyard` does not read it).
  */

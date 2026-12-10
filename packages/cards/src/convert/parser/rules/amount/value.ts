@@ -268,6 +268,28 @@ const AGGREGATE = (rule: string): Parser<IrAmount> => {
     }
     const of = group(ctx, head.pos);
     if (!of.ok) return of;
+    // Dragon Man (CR 202.3): "the greatest mana value among noncreature permanents you control and noncreature cards in your graveyard": a second group, of cards in another zone.
+    const also =
+      how === 'greatest' && stat === 'mana value'
+        ? optional(
+            map(sequence(literal(' and '), group), ([, g]) => g),
+            null,
+          )(ctx, of.pos)
+        : null;
+    if (also?.ok && also.value !== null) {
+      return {
+        ok: true,
+        value: {
+          kind: 'aggregate',
+          how,
+          stat: 'manaValue',
+          of: of.value,
+          also: also.value,
+          span: { start: pos, end: also.pos },
+        },
+        pos: also.pos,
+      };
+    }
     // " as you cast ~" (stage P32, D-147, CR 601.2d): the total of a divided damage is read once, as the spell is cast.
     const cast = optional(quiet(literal(' as you cast ~')), null)(ctx, of.pos);
     if (!cast.ok) return cast;

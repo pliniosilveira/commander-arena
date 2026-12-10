@@ -1,7 +1,7 @@
 // The Fantastic Four deck, group B: "the number of colors among permanents you control and spells you've cast this turn" (CR 105.2 colors, 601.2i spells cast).
 // The REAL Oracle text of First Family (golden corpus) goes through the grammar with no override and is played through applyAction.
 import { readFileSync } from 'node:fs';
-import { type CardDefinition, validateCard } from '@commander-arena/engine';
+import { type CardDefinition, getView, validateCard } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { fromGoldenCard, importCard, parseGolden } from '../src/index';
@@ -243,6 +243,78 @@ describe('Willie Lumpkin: the damaged player may draw, and if they do they can n
     g.advanceTo('declareAttackers', { turn: 'next', attack: false });
     g.expect.step('declareAttackers', { active: 1 });
     g.expect.legal(1, { declareAttackers: [{ attacker: 'b1', target: { player: 0 } }] });
+  });
+});
+
+describe('Dragon Man: power from the greatest mana value among noncreature permanents and graveyard cards, castable from the graveyard by discarding a card', () => {
+  const dragon = real('Dragon Man, Reformed Robot');
+  const board = (build: (b: ReturnType<typeof scenario>) => void = () => {}) => {
+    const b = scenario()
+      .define(dragon)
+      .seat(0)
+      .library(...LIBRARY)
+      .pool('WUWU');
+    build(b);
+    return b
+      .seat(1)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0 })
+      .build();
+  };
+  const powerOf = (g: ScenarioGame) =>
+    getView(g.state, 0).battlefield.find((v) => v.name === dragon.name)?.power;
+
+  test('the card is valid', () => {
+    expect(validateCard(dragon)).toEqual([]);
+  });
+
+  test('on the battlefield it reads noncreature permanents you control and noncreature cards in your graveyard, and nothing of creatures or of other players', () => {
+    const g = board((b) =>
+      b
+        .battlefield(dragon.name, { label: 'dragon' })
+        .battlefield('Sol Ring')
+        .battlefield('Grizzly Bears')
+        .graveyard('Grizzly Bears')
+        .graveyard('Divination'),
+    );
+    // Sol Ring 1, Divination 3 in the graveyard; the creatures (mana value 2) are not read.
+    expect(powerOf(g)).toBe(3);
+    const lower = board((b) =>
+      b
+        .battlefield(dragon.name, { label: 'dragon' })
+        .battlefield('Sol Ring')
+        .battlefield('Grizzly Bears')
+        .graveyard('Grizzly Bears'),
+    );
+    expect(powerOf(lower)).toBe(1);
+    // A noncreature card in another player's graveyard is not read.
+    const theirs = board((b) =>
+      b.battlefield(dragon.name, { label: 'dragon' }).seat(1).graveyard('Divination').seat(0),
+    );
+    expect(powerOf(theirs)).toBe(0);
+  });
+
+  test('it may be cast from the graveyard by discarding a card, and by no other way', () => {
+    const g = board((b) => b.graveyard(dragon.name).hand('Grizzly Bears', 'Island'));
+    g.act(0).cast(dragon.name, { pay: true });
+    expect(g.state.pending).toMatchObject({
+      kind: 'chooseCards',
+      purpose: 'discard',
+      zone: 'hand',
+      min: 1,
+      max: 1,
+      forCost: true,
+    });
+    g.act(0).chooseCards({ name: 'Grizzly Bears', zone: 'hand', seat: 0 });
+    g.expect.zone('Grizzly Bears', 'graveyard', { seat: 0 });
+    g.passAll();
+    g.expect.zone(dragon.name, 'battlefield', { seat: 0 });
+    g.expect.invariants();
+  });
+
+  test('with no card in hand to discard it cannot be cast from the graveyard (CR 118.3)', () => {
+    const g = board((b) => b.graveyard(dragon.name));
+    g.expect.illegal(0, { cast: { name: dragon.name, zone: 'graveyard' } });
   });
 });
 
