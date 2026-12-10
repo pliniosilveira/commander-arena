@@ -6,7 +6,7 @@ import { type CardDefinition, validateCard } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { fromGoldenCard, importCard, parseGolden } from '../src/index';
-import { NO_OVERRIDES } from './convert-grammar-helpers';
+import { NO_OVERRIDES, parsed } from './convert-grammar-helpers';
 
 const GOLDEN = parseGolden(
   readFileSync(new URL('./fixtures/corpus/golden.jsonl', import.meta.url), 'utf8'),
@@ -240,6 +240,89 @@ describe('Rose, Cutthroat Raider: "At end of combat on your turn, if you attacke
     g.advanceTo('endOfCombat');
     g.passAll();
     expect(junk(g)).toBe(0);
+    g.expect.invariants();
+  });
+});
+
+describe("Legate Lanius, Caesar's Ace: \"each opponent sacrifices a tenth of the creatures they control of their choice, rounded up\" (CR 107.1a, 701.21a, 101.4)", () => {
+  const lanius = real("Legate Lanius, Caesar's Ace");
+  const BEARS = 'Grizzly Bears';
+
+  const bears = (n: number) => Array.from({ length: n }, () => BEARS);
+
+  const board = (counts: readonly [number, number, number]) => {
+    const b = scenario({ seats: 4 })
+      .define(lanius)
+      .seat(0)
+      .hand(lanius.name)
+      .battlefield('Swamp', 'Swamp', 'Mountain', 'Mountain');
+    counts.forEach((n, i) => {
+      const seat = b.seat((i + 1) as 1 | 2 | 3);
+      for (const name of bears(n)) seat.battlefield(name);
+    });
+    const g = b.at('precombatMain', { active: 0, turn: 3 }).build();
+    g.act(0).cast(lanius.name, { pay: true });
+    g.passAll();
+    return g;
+  };
+
+  const alive = (g: ReturnType<typeof board>, seat: 1 | 2 | 3) =>
+    g.find({ name: BEARS, zone: 'battlefield', seat }).length;
+
+  test('the card is valid', () => {
+    expect(validateCard(lanius)).toEqual([]);
+  });
+
+  test('each opponent sacrifices their own tenth, rounded up: 11 creatures lose two, 10 lose one, 1 loses one', () => {
+    const g = board([11, 10, 1]);
+    g.expect.pending('choosePermanent');
+    const first = g.find({ name: BEARS, zone: 'battlefield', seat: 1 });
+    g.act(1).choosePermanents(first[0]?.id ?? '', first[1]?.id ?? '');
+    const second = g.find({ name: BEARS, zone: 'battlefield', seat: 2 });
+    g.act(2).choosePermanents(second[0]?.id ?? '');
+    g.passAll();
+    expect(alive(g, 1)).toBe(9);
+    expect(alive(g, 2)).toBe(9);
+    expect(alive(g, 3)).toBe(0);
+    g.expect.invariants();
+  });
+
+  test('rounded down (SYNTHETIC "half ... rounded down"): five creatures lose two, one loses none', () => {
+    const half = parsed(
+      'SYNTHETIC Halver',
+      'Creature — Test',
+      'When ~ enters, each opponent sacrifices half the creatures they control, rounded down.',
+      { manaCost: '{B}', power: '1', toughness: '1' },
+    );
+    const g = scenario({ seats: 3 })
+      .define(half)
+      .seat(0)
+      .hand(half.name)
+      .battlefield('Swamp')
+      .seat(1)
+      .battlefield(BEARS, BEARS, BEARS, BEARS, BEARS)
+      .seat(2)
+      .battlefield(BEARS)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0).cast(half.name, { pay: true });
+    g.passAll();
+    const mine = g.find({ name: BEARS, zone: 'battlefield', seat: 1 });
+    g.act(1).choosePermanents(mine[0]?.id ?? '', mine[1]?.id ?? '');
+    g.passAll();
+    expect(g.find({ name: BEARS, zone: 'battlefield', seat: 1 })).toHaveLength(3);
+    expect(g.find({ name: BEARS, zone: 'battlefield', seat: 2 })).toHaveLength(1);
+    g.expect.invariants();
+  });
+
+  test('whenever an opponent sacrifices a creature it gets a +1/+1 counter, once for each', () => {
+    const g = board([11, 10, 1]);
+    const first = g.find({ name: BEARS, zone: 'battlefield', seat: 1 });
+    g.act(1).choosePermanents(first[0]?.id ?? '', first[1]?.id ?? '');
+    const second = g.find({ name: BEARS, zone: 'battlefield', seat: 2 });
+    g.act(2).choosePermanents(second[0]?.id ?? '');
+    g.passAll();
+    g.expect.counters(lanius.name, { '+1/+1': 4 });
     g.expect.invariants();
   });
 });

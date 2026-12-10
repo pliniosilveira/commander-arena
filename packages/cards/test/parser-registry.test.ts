@@ -883,6 +883,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.leaves-to': whenever,
   'noun.any-number-permanents': spell((e) => `Sacrifice ${e}.`),
   'noun.a-greatest-permanent': spell((e) => `Target opponent sacrifices ${e}.`),
+  'noun.a-fraction-of-permanents-they-control': spell((e) => `Each opponent sacrifices ${e}.`),
   'amount.that-many': spell(
     (e) => `Sacrifice any number of other permanents, then draw ${e} cards.`,
   ),

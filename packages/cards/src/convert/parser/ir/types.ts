@@ -256,6 +256,11 @@ export interface IrNoun extends IrNode {
    * to the controller of the ability (the engine's `ChooseSelector.dealtCombatDamageToYou`).
    */
   readonly dealtCombatDamageToYou?: true;
+  /**
+   * "a tenth of the creatures they control of their choice, rounded up" (Legate Lanius, CR 107.1a, 701.21a): the number of permanents the player chooses is this fraction of the
+   * permanents of the filter they control (the engine's `ChooseSelector.fractionOfOwn`).
+   */
+  readonly fractionOfOwn?: { readonly divisor: number; readonly round: 'up' | 'down' };
   /** "target player's graveyard" has `of` = target player. */
   readonly of?: IrNoun;
   /** `det` `playersWithTurnCount`: what is counted this turn, cards drawn or lands that entered under the player's control, and the least number that counts (CR 121.1, 400.7). */

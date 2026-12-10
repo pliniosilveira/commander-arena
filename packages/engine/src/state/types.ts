@@ -1679,6 +1679,8 @@ export type Instruction =
       readonly fromTriggerSources?: true;
       /** "That dealt combat damage to you this turn" (`ChooseSelector.dealtCombatDamageToYou`): only the permanents that dealt combat damage to the controller of the ability this turn. */
       readonly dealtCombatDamageToYou?: true;
+      /** "A tenth of the creatures they control, rounded up" (`ChooseSelector.fractionOfOwn`): the number to sacrifice is worked out for the player who chooses; `count` is 0. */
+      readonly fractionOfOwn?: { readonly divisor: number; readonly round: 'up' | 'down' };
       /**
        * `keepOrSacrifice` (Slaughter the Strong, CR 608.2d, 701.21a): the player chooses which of the permanents that match to keep, with total power at most this number
        * (a `choosePermanent` decision of purpose 'keep'), and the others (not the ones that can't be sacrificed) are sacrificed; `chosen` is then the ones to sacrifice. `count` is 0.

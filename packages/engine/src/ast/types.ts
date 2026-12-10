@@ -3419,6 +3419,12 @@ export interface ChooseSelector {
    * permanent on the battlefield. Only for `sacrifice`.
    */
   readonly dealtCombatDamageToYou?: true;
+  /**
+   * "Each opponent sacrifices a tenth of the creatures they control of their choice, rounded up." (Legate Lanius, CR 107.1a, 701.21a, 608.2d): the number each player sacrifices is the
+   * number of permanents the filter matches that THEY control, divided by `divisor` and rounded as `round` says, worked out for each player as their choice is made (the players differ).
+   * A player who controls none sacrifices nothing. Only for `sacrifice`, in place of `count` (never with it, nor with `anyNumber`, `greatest` or `least`); `divisor` is a whole number of 2 or more.
+   */
+  readonly fractionOfOwn?: { readonly divisor: number; readonly round: 'up' | 'down' };
 }
 
 /**

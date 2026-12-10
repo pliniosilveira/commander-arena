@@ -6344,6 +6344,7 @@ function checkChooseTap(sel: ChooseSelector, path: string, scope: Scope, out: Ou
     sel.greatest !== undefined ||
     sel.least !== undefined ||
     sel.dealtCombatDamageToYou !== undefined ||
+    sel.fractionOfOwn !== undefined ||
     sel.optional !== undefined
   ) {
     issue(out, path, 'greatest, least and optional do not belong to a tap choice');
@@ -6428,6 +6429,7 @@ function checkChooseUntap(sel: ChooseSelector, path: string, scope: Scope, out: 
     sel.greatest !== undefined ||
     sel.least !== undefined ||
     sel.dealtCombatDamageToYou !== undefined ||
+    sel.fractionOfOwn !== undefined ||
     sel.optional !== undefined
   ) {
     issue(
@@ -6503,6 +6505,8 @@ function checkChooseMove(
     (!perPlayer && sel.players === undefined && sel.greatest !== undefined) ||
     (!perPlayer && sel.least !== undefined) ||
     sel.dealtCombatDamageToYou !== undefined ||
+    sel.fractionOfOwn !== undefined ||
+    sel.fractionOfOwn !== undefined ||
     // Glorious Protector (CR 608.2d, 610.3): "exile any number of ... creatures you control until ~ leaves the battlefield" is the one other place an `anyNumber` choice goes, among
     // the permanents on the battlefield (`moveToZone.until`, checked with the move).
     // Xenagos, the Reveler (CR 608.2d): "put any number of creature and/or land cards from among them onto the battlefield": among the cards the effect before it moved (`fromMoved`).
@@ -11958,6 +11962,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           choose.greatest !== undefined ||
           choose.least !== undefined ||
           choose.dealtCombatDamageToYou !== undefined ||
+          choose.fractionOfOwn !== undefined ||
           choose.optional !== undefined
         ) {
           issue(

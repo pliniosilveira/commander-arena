@@ -1717,6 +1717,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chooseFromTriggerSources',
     // CR 510.2 (Witch-king of Angmar): `ChooseSelector.dealtCombatDamageToYou`.
     'chooseDealtCombatDamageToYou',
+    // CR 107.1a (Legate Lanius): `ChooseSelector.fractionOfOwn`, "a tenth of the creatures they control, rounded up".
+    'chooseFractionOfOwn',
     // D-262: "up to two basic land cards that share a land type" (`search.sharedLandType`).
     'sharedLandType',
     // "Search your graveyard, hand, and/or library for a card named X" (CR 701.23a, 701.23b; `search.zones`).
@@ -3435,6 +3437,8 @@ export const SELECTOR_KINDS = [
   'chooseFromTriggerSources',
   /** "A creature that dealt combat damage to you this turn" (CR 510.2, 701.21a, Witch-king of Angmar): the engine's `ChooseSelector.dealtCombatDamageToYou`. */
   'chooseDealtCombatDamageToYou',
+  /** "A tenth of the creatures they control, rounded up" (CR 107.1a, 701.21a, Legate Lanius): the engine's `ChooseSelector.fractionOfOwn`. */
+  'chooseFractionOfOwn',
   /** "Up to two basic land cards that share a land type" (CR 205.3i, 701.23, D-262): the engine's `search.sharedLandType`. */
   'sharedLandType',
   /** "Search your graveyard, hand, and/or library for a card named X" (CR 701.23a, 701.23b): the engine's `search.zones`. */

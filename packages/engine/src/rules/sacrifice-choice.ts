@@ -49,6 +49,14 @@ export function greatestAmong(
   return valued.filter((v) => v.value === top).map((v) => v.id);
 }
 
+/** CR 107.1a: `of` divided by `divisor`, rounded as the text says (a fraction is never left). */
+function fractionOf(
+  of: number,
+  fraction: { readonly divisor: number; readonly round: 'up' | 'down' },
+): number {
+  return fraction.round === 'up' ? Math.ceil(of / fraction.divisor) : Math.floor(of / fraction.divisor);
+}
+
 /**
  * CR 608.2d: "sacrifice a <filter>". With no more candidates than needed the engine chooses (and
  * says so); with none nothing happens; otherwise the controller chooses among the legal ones.
@@ -195,6 +203,16 @@ export function runChooseSacrifice(
         ? greatestAmong(state, named, instruction.least, 'least')
         : named;
   if (legal.length === 0) return proceed([], [], true);
+  // CR 107.1a, 701.21a, 608.2d (Legate Lanius): "a tenth of the creatures they control, rounded up": the number is a fraction of what THIS player controls that matches, so it
+  // differs from player to player; a player is made to sacrifice that many, or all they can when fewer can be.
+  const count =
+    instruction.fractionOfOwn === undefined
+      ? instruction.count
+      : fractionOf(
+          controlledCandidates(state, seat, res.source, instruction.filter).length,
+          instruction.fractionOfOwn,
+        );
+  if (count <= 0 && instruction.anyNumber !== true) return proceed([], []);
   // D-135: "any number": the player chooses none, some or all of the candidates, even when there is only one.
   // D-187: "one or more": at least one of them.
   if (instruction.anyNumber === true) {
@@ -213,7 +231,7 @@ export function runChooseSacrifice(
       },
     };
   }
-  if (legal.length <= instruction.count) {
+  if (legal.length <= count) {
     return proceed(legal, [chosenEvent(legal, true)]);
   }
   return {
@@ -225,8 +243,8 @@ export function runChooseSacrifice(
       seat,
       source: res.object,
       purpose: 'sacrifice',
-      min: instruction.count,
-      max: instruction.count,
+      min: count,
+      max: count,
       legal,
     },
   };
