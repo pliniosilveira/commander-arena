@@ -1,5 +1,5 @@
-// A player leaves a game of four seats (issue 753, step 5). Combat damage aimed at a player who has left the game (CR 800.4e): "If combat damage would be assigned to a player who has left the game, that damage
-// isn't assigned." A creature attacking that player stays in combat (it is not removed, CR 506.4 does not list it) but assigns nothing, so nothing that
+// A player leaves a game of four seats (issue 753, step 5). Combat damage aimed at a player who has left the game (CR 800.4e) is
+// not assigned at all. A creature attacking that player stays in combat (it is not removed, CR 506.4 does not list it) but assigns nothing, so nothing that
 // reads combat damage dealt happens: no life gained by lifelink (CR 702.15b), no "deals combat damage to a player" trigger (CR 603.2). The creatures of
 // the same attack aimed at a player still in the game deal their damage as usual. And the turn of a player who has left doesn't begin (CR 800.4k): the
 // next player in turn order who is still in the game takes it. The cards are real fixtures, or SYNTHETIC ones defined here.
