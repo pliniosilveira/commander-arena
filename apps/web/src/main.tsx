@@ -3,6 +3,8 @@ import 'mana-font/css/mana.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { createAccountApi } from './account/api';
+import { type AccountNotice, AccountSync } from './account/sync';
 import { autostartAi } from './game/autostart';
 import { ClaudeSession, fakeModeFrom, withClaudeAdvisor } from './game/claude/session';
 import { createWorkerClient } from './game/client';
@@ -21,6 +23,7 @@ import {
   startTableOptionsFor,
 } from './precons';
 import { createAppStore } from './store';
+import { AccountProvider } from './ui/account-context';
 import { ClaudeProvider } from './ui/claude-context';
 import { HistoryProvider } from './ui/history-context';
 import { ImportProvider } from './ui/import/import-context';
@@ -62,6 +65,30 @@ const store = createAppStore({
 // The Worker tells the page which AI seat decides while it plays, for "Waiting for Opponent 2…" in the bar.
 void worker.setDecidingListener?.(proxy((seat: number) => store.getState().noteDeciding(seat)));
 const importEnvironment = createImportEnvironment();
+
+// Optional accounts (SPEC 4.4): one `GET /api/me`; signed in, the saved decks sync. The sign-in comes back with `?account=<outcome>`,
+// which is read once and taken out of the address.
+const account = new AccountSync({
+  api: createAccountApi((url, init) => fetch(url, init)),
+  decks: importEnvironment.decks,
+  now: () => Date.now(),
+  navigate: (url) => window.location.assign(url),
+});
+const ACCOUNT_NOTICES: readonly string[] = ['signed-in', 'cancelled', 'failed'];
+const accountParam = params.get('account');
+if (accountParam !== null) {
+  const clean = new URL(window.location.href);
+  clean.searchParams.delete('account');
+  window.history.replaceState(null, '', clean);
+}
+void account.start(
+  accountParam !== null && ACCOUNT_NOTICES.includes(accountParam)
+    ? (accountParam as AccountNotice)
+    : null,
+);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') account.syncIfStale();
+});
 
 // The precons also know the player's saved decks and edited precons (D-215).
 const precons = createPrecons(SHIPPED.snapshots, (client) => importEnvironment.serviceFor(client), {
@@ -122,7 +149,9 @@ createRoot(container).render(
         <PreconsProvider precons={precons} challenges={challenges}>
           <HistoryProvider history={history}>
             <ClaudeProvider session={claude}>
-              <App />
+              <AccountProvider account={account}>
+                <App />
+              </AccountProvider>
             </ClaudeProvider>
           </HistoryProvider>
         </PreconsProvider>
