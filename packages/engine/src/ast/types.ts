@@ -4268,6 +4268,19 @@ export type Effect =
       readonly duration: 'untilEndOfTurn';
     }
   /**
+   * "Target creature card in your graveyard that's an artifact or that has mana value 3 or less gains escape until end of turn. The escape cost is equal to its mana cost plus exile two other
+   * cards from your graveyard." (Desdemona, Freedom's Edge; CR 702.138a, 611.2a, 611.2c, 118.9): the card the target names, if it is in the graveyard of the controller as the effect resolves,
+   * has escape until the end of the turn, with the mana cost of the card as the cost and `exile` other cards of the graveyard exiled besides. A card with no mana cost gets nothing (CR 118.6).
+   * A card cast that way is cast as one with a printed escape is (`CastAlternative` `escape`). `objects` is a target. `duration` is `untilEndOfTurn`.
+   */
+  | {
+      readonly kind: 'gainEscapeFromManaCost';
+      readonly objects: ObjectSelector;
+      /** How many OTHER cards of the graveyard are exiled as part of the cost: at least 1. */
+      readonly exile: number;
+      readonly duration: 'untilEndOfTurn';
+    }
+  /**
    * "Exile the top card of your library", "Exile the top two cards of your library", "Exile the top X cards of your library, where X is the
    * number of creatures you control with power 4 or greater" (CR 701.13 Exile, 401, D-151): the controller exiles the top `count` cards of their
    * library one after the other (fewer when it holds fewer; 0 or less does nothing). They are face up, and are what `moved` names afterwards

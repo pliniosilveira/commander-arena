@@ -134,7 +134,7 @@ import { runEnterAttacking } from './enter-attacking';
 import { runEnterBlocking } from './enter-blocking';
 import { auraTokenCanEnterAttached, runEnterToken } from './enter-token';
 import { runGrantEntersWithCounters } from './enters-group';
-import { runGainEscape } from './escape-grant';
+import { runGainEscape, runGainEscapeFromManaCost } from './escape-grant';
 import { runExchangeLifeWithPt } from './exchange-life';
 import { runExileAnyNumber } from './exile-any-number';
 import { markExileOnResolve } from './exile-on-resolve';
@@ -4022,6 +4022,9 @@ function runEffect(
     case 'gainEscape':
       // CR 702.138a, 611.2c: "Until end of turn, each creature card in your graveyard gains escape" (rules/escape-grant.ts).
       return runGainEscape(state, res, effect);
+    case 'gainEscapeFromManaCost':
+      // CR 702.138a, 611.2c (Desdemona, Freedom's Edge): "target creature card in your graveyard gains escape until end of turn. The escape cost is equal to its mana cost plus exile two other cards" (rules/escape-grant.ts).
+      return runGainEscapeFromManaCost(state, res, effect, ctx, targets);
     case 'mayCastOneMilled':
       // CR 601.2, 611.2a (Locke, Treasure Hunter): "you may cast a spell from among those cards" (rules/may-effects.ts).
       return runMayCastOneMilled(state, res);

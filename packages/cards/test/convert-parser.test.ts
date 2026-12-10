@@ -1084,6 +1084,7 @@ describe('unmatched abilities', () => {
       'effect.group-enters-tapped',
       'effect.gain-flashback-from-mana-cost',
       'effect.gain-jump-start',
+      'effect.gain-escape-from-mana-cost',
       'effect.repeat-process',
       'effect.exile-one-of-them',
       'effect.put-one-per-graveyard',

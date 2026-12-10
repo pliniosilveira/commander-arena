@@ -4,7 +4,7 @@
  */
 import type { Ability, ObjectFilter } from '@commander-arena/engine';
 import type { IrAbility, IrClause, IrNoun, IrStaticEffect } from '../ir/types';
-import { type Effects, eachObject, failure, operand } from './clauses';
+import { arg, type Effects, eachObject, failure, operand } from './clauses';
 import { type FeatureRef, missingFeatures } from './features';
 import { lowerFilter } from './nouns';
 import type { LowerFailure, Lowering, LowerResult } from './types';
@@ -105,7 +105,30 @@ const GAIN_JUMP_START: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Target creature card in your graveyard that's an artifact or that has mana value 3 or less gains escape until end of turn. The escape cost is equal to its mana cost plus exile two other
+ * cards from your graveyard." (Desdemona, Freedom's Edge; CR 702.138a, 611.2a): the engine's `gainEscapeFromManaCost` on the target card.
+ */
+const GAIN_ESCAPE_FROM_MANA_COST: Lowering<IrClause, Effects> = {
+  head: 'gainEscapeFromManaCost',
+  id: 'lower.gain-escape-from-mana-cost',
+  needs: ['effect:gainEscapeFromManaCost', 'selector:target', 'duration:untilEndOfTurn'],
+  lower(clause, ctx) {
+    const objects = operand(clause, 'objects');
+    const exile = arg(clause, 'exile');
+    if (objects?.kind !== 'noun' || objects.det !== 'target') return failure(clause);
+    if (exile?.kind !== 'number') return failure(clause);
+    return eachObject(clause, ctx, (selected) => ({
+      kind: 'gainEscapeFromManaCost',
+      objects: selected,
+      exile: exile.value,
+      duration: 'untilEndOfTurn',
+    }));
+  },
+};
+
 export const JESKAI_FLASHBACK_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   GAIN_FLASHBACK_FROM_MANA_COST,
   GAIN_JUMP_START,
+  GAIN_ESCAPE_FROM_MANA_COST,
 ];

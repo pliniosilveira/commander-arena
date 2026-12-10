@@ -1174,6 +1174,15 @@ const THEN_THAT_PLAYER_BOTTOM_RANDOM =
 const GAINS_FLASHBACK =
   /^each [^.,]* cards? in your graveyard gains flashback until end of turn\.$/i;
 const FLASHBACK_COST_IS_MANA_COST = /^the flashback cost is equal to its mana cost\.$/i;
+/**
+ * "Target creature card in your graveyard that's an artifact or that has mana value 3 or less gains escape until end of turn. The escape cost is equal to its mana cost plus exile two other
+ * cards from your graveyard." (Desdemona, Freedom's Edge, CR 702.138a, 118.9): the second sentence says what the escape the first gives costs, so the two are one instruction
+ * (`effect.gain-escape-from-mana-cost`).
+ */
+const GAINS_ESCAPE_TARGET =
+  /^target [^.,]* cards? in your graveyard that['’]s an artifact or that has mana value \d+ or less gains escape until end of turn\.$/i;
+const ESCAPE_COST_IS_MANA_COST_PLUS =
+  /^the escape cost is equal to its mana cost plus exile \w+ other cards? from your graveyard\.$/i;
 
 /**
  * "Reveal the top five cards of your library. An opponent separates those cards into two piles. Put one pile into your hand and the other into your graveyard." (D-303, CR 700.3):
@@ -2357,7 +2366,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, MAY_CAST_IN_A_GRAVEYARD) && said(b, WHEN_CAST_IT_GAINS_ABILITIES)) ||
         (said(a, EACH_PLAYER_CHOOSES_CREATURES) && said(b, EXILE_THEM_UNTIL_LEAVES)) ||
         (said(a, GAINS_ABILITIES_OF_TARGET) && said(b, SPEND_BLUE_AS_ANY_COLOR)) ||
-        (said(a, GAINS_FLASHBACK) && said(b, FLASHBACK_COST_IS_MANA_COST)))
+        (said(a, GAINS_FLASHBACK) && said(b, FLASHBACK_COST_IS_MANA_COST)) ||
+        (said(a, GAINS_ESCAPE_TARGET) && said(b, ESCAPE_COST_IS_MANA_COST_PLUS)))
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;

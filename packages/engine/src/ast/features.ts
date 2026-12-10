@@ -764,6 +764,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'gainJumpStart',
     // Ahoy Mateys deck: "until end of turn, each creature card in your graveyard gains escape" (CR 702.138a).
     'gainEscape',
+    // Desdemona, Freedom's Edge: "target creature card in your graveyard gains escape until end of turn. The escape cost is equal to its mana cost plus exile two other cards" (CR 702.138a).
+    'gainEscapeFromManaCost',
     // D-139: "look at the top six cards of your library. You may reveal an artifact card from among them and put it into your hand".
     'lookAtTop',
     // D-139: "you may reselect which player or permanent target attacking creature is attacking" (CR 508.7).
@@ -4988,6 +4990,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   gainFlashbackFromManaCost: true,
   gainJumpStart: true,
   gainEscape: true,
+  gainEscapeFromManaCost: true,
   lookAtTop: true,
   revealUntil: true,
   dealDividedDamage: true,

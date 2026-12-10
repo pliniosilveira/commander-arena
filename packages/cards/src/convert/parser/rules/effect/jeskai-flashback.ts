@@ -4,9 +4,10 @@
  * (`rules/flashback-grant.ts`); what can be lowered is the lowering's business (`lower/jeskai-flashback.ts`).
  */
 import { fail, literal, type Parser, pattern, satisfy, sequence } from '../../combinators';
-import type { IrFilter, IrNoun } from '../../ir/types';
+import type { IrAmount, IrFilter, IrNoun } from '../../ir/types';
+import { quantity } from '../amount/index';
 import { BOUNDARY, CARD_TYPES, typeChoice } from '../noun/phrases';
-import { defineRule, family, quietly } from '../registry';
+import { defineRule, family, quietly, spanned } from '../registry';
 import { type Clauses, single } from './operands';
 
 /**
@@ -138,8 +139,84 @@ export const EFFECT_GAIN_JUMP_START = defineRule<Clauses>({
   ),
 });
 
+const ESCAPE_RULE = 'effect.gain-escape-from-mana-cost';
+
+/**
+ * `effect.gain-escape-from-mana-cost`: "target creature card in your graveyard that's an artifact or that has mana value 3 or less gains escape until end of turn. The escape cost is equal to its
+ * mana cost plus exile two other cards from your graveyard." (Desdemona, Freedom's Edge; CR 702.138a: escape, cast from the graveyard for its cost, exiling other cards of it; CR 118.9;
+ * CR 611.2a: until end of turn). The two sentences are one instruction (the segmenter joins them). The target is a card of one type of the controller's graveyard that is an artifact or has a
+ * mana value of at most a number; the engine's `gainEscapeFromManaCost`. Not read: another graveyard, another duration, another cost, another quality of the card, "each", no cards exiled.
+ */
+export const EFFECT_GAIN_ESCAPE_FROM_MANA_COST = defineRule<Clauses>({
+  id: ESCAPE_RULE,
+  family: 'effect',
+  leading: ['target'],
+  cites: [
+    'CR 702.138a (Escape)',
+    'CR 118.9 (Alternative Costs)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 115.1 (Targets)',
+  ],
+  examples: [
+    "target creature card in your graveyard that's an artifact or that has mana value 3 or less gains escape until end of turn. The escape cost is equal to its mana cost plus exile two other cards from your graveyard",
+    "target creature card in your graveyard that's an artifact or that has mana value 2 or less gains escape until end of turn. The escape cost is equal to its mana cost plus exile three other cards from your graveyard",
+  ],
+  rejects: [
+    "target creature card in your graveyard that's an artifact or that has mana value 3 or less gains escape until end of turn.",
+    "target creature card in your graveyard that's an artifact or that has mana value 3 or less gains escape until end of turn. The escape cost is equal to its mana cost plus exile two other cards from your graveyard. Draw a card.",
+    "target creature card in your graveyard that's an artifact or that has mana value 3 or less gains escape until end of turn. The escape cost is equal to its mana cost plus exile two other cards from a graveyard",
+    "target creature card in your graveyard that's an artifact or that has mana value 3 or less gains escape until your next turn. The escape cost is equal to its mana cost plus exile two other cards from your graveyard",
+    "target creature card in your graveyard that's an artifact or that has mana value 3 or less gains escape until end of turn. The escape cost is equal to its mana cost plus exile zero other cards from your graveyard",
+    "target creature card in your graveyard that's an artifact gains escape until end of turn. The escape cost is equal to its mana cost plus exile two other cards from your graveyard",
+    "target creature card in a graveyard that's an artifact or that has mana value 3 or less gains escape until end of turn. The escape cost is equal to its mana cost plus exile two other cards from your graveyard.",
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      satisfy(
+        family<IrNoun>('noun', { only: ['noun.target-cards-in-your-graveyard'] }),
+        (n) => !n.plural && !n.upTo,
+      ),
+      pattern(/ that['’]s an artifact or that has mana value /iu),
+      spanned(satisfy(quantity, (n) => n >= 0)),
+      pattern(
+        / or less gains escape until end of turn\. the escape cost is equal to its mana cost plus exile /iu,
+      ),
+      spanned(satisfy(quantity, (n) => n >= 1 && n <= 100)),
+      pattern(
+        new RegExp(` other cards? from your graveyard${BOUNDARY}(?!,| and\\b| then\\b)`, 'iu'),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [noun, , mv, , exile] = r.value;
+    const span = { start: pos, end: r.pos };
+    const filter: IrFilter = {
+      ...noun.filter,
+      anyOf: [
+        { types: ['artifact'], raw: 'artifact' },
+        { manaValue: { cmp: 'atMost', value: mv.value }, raw: 'mana value' },
+      ],
+    };
+    const count: IrAmount = { kind: 'number', value: exile.value, span: exile.span };
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'clause',
+          verb: 'gainEscapeFromManaCost',
+          args: { objects: { ...noun, filter }, exile: count },
+          optional: false,
+          span,
+          rule: ESCAPE_RULE,
+        },
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 /** Quiet: it starts like "each ...", and must leave the diagnostics of the lines it does not read where they were. */
 export const JESKAI_FLASHBACK_EFFECT_RULES = [
   quietly(EFFECT_GAIN_FLASHBACK_FROM_MANA_COST),
   EFFECT_GAIN_JUMP_START,
+  quietly(EFFECT_GAIN_ESCAPE_FROM_MANA_COST),
 ];

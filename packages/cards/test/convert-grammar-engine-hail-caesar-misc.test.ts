@@ -2,7 +2,12 @@
 // Survivor's Med Kit, Caesar, Legion's Emperor and Desdemona, Freedom's Edge (the corpus's golden.jsonl, taken from the issue) goes through the grammar as a card with no override,
 // is defined in an engine scenario and played through applyAction.
 import { readFileSync } from 'node:fs';
-import { type CardDefinition, validateCard } from '@commander-arena/engine';
+import {
+  type Action,
+  type CardDefinition,
+  getLegalActions,
+  validateCard,
+} from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { fromGoldenCard, importCard, parseGolden } from '../src/index';
@@ -386,5 +391,91 @@ describe("Caesar, Legion's Emperor: \"Whenever you attack, you may sacrifice ano
     g.passAll();
     expect(g.find({ name: 'Soldier', zone: 'battlefield', seat: 0 }).length).toBeGreaterThan(0);
     g.expect.invariants();
+  });
+});
+
+describe("Desdemona, Freedom's Edge: \"target creature card in your graveyard that's an artifact or that has mana value 3 or less gains escape until end of turn\" (CR 702.138a, 611.2a, 118.9)", () => {
+  const desdemona = real("Desdemona, Freedom's Edge");
+  const BIG = parsed('Big Beast', 'Creature — Beast', '', {
+    manaCost: '{4}{G}',
+    power: '5',
+    toughness: '5',
+  });
+  const GOLEM = parsed('Big Golem', 'Artifact Creature — Golem', '', {
+    manaCost: '{5}',
+    power: '5',
+    toughness: '5',
+  });
+  const FILLER = ['Plains', 'Plains'];
+
+  const escapeOptions = (state: Parameters<typeof getLegalActions>[0]): Action[] =>
+    getLegalActions(state, 0).filter((a) => a.kind === 'castSpell' && a.alternative === 'escape');
+
+  const attacked = (graveyard: readonly string[]) => {
+    const g = scenario()
+      .define(desdemona)
+      .define(BIG)
+      .define(GOLEM)
+      .seat(0)
+      .battlefield(desdemona.name)
+      .battlefield('Forest', { count: 7 })
+      .graveyard(...graveyard)
+      .seat(1)
+      .battlefield('Forest')
+      .at('precombatMain')
+      .build();
+    g.advanceTo('declareAttackers');
+    g.act(0).attack(desdemona.name);
+    return g;
+  };
+
+  test('the card is valid', () => {
+    expect(validateCard(desdemona)).toEqual([]);
+  });
+
+  test('a card with mana value 3 or less is cast for its mana cost and two other cards', () => {
+    const g = attacked(['Grizzly Bears', ...FILLER]);
+    g.passAll();
+    expect(escapeOptions(g.state)).toEqual([]);
+    g.advanceTo('postcombatMain');
+    const options = escapeOptions(g.state);
+    expect(options).toHaveLength(1);
+    g.act(0).cast('Grizzly Bears', { alternative: 'escape', pay: true });
+    g.passAll();
+    g.expect.zone('Grizzly Bears', 'battlefield', { seat: 0 });
+    g.expect.invariants();
+  });
+
+  test('an artifact card of higher mana value is cast for its mana cost too', () => {
+    const g = attacked([GOLEM.name, ...FILLER]);
+    g.passAll();
+    g.advanceTo('postcombatMain');
+    expect(escapeOptions(g.state)).toHaveLength(1);
+    g.act(0).cast(GOLEM.name, { alternative: 'escape', pay: true });
+    g.passAll();
+    g.expect.zone(GOLEM.name, 'battlefield', { seat: 0 });
+  });
+
+  test('a non-artifact card of mana value 5 gets nothing', () => {
+    const g = attacked([BIG.name, ...FILLER]);
+    g.passAll();
+    g.advanceTo('postcombatMain');
+    expect(escapeOptions(g.state)).toEqual([]);
+  });
+
+  test('with fewer than two other cards in the graveyard it cannot be cast', () => {
+    const g = attacked(['Grizzly Bears', 'Plains']);
+    g.passAll();
+    g.advanceTo('postcombatMain');
+    expect(escapeOptions(g.state)).toEqual([]);
+  });
+
+  test('the permission ends with the turn', () => {
+    const g = attacked(['Grizzly Bears', ...FILLER]);
+    g.passAll();
+    g.advanceTo('postcombatMain');
+    expect(escapeOptions(g.state)).toHaveLength(1);
+    g.advanceTo('upkeep', { turn: 3 });
+    expect(escapeOptions(g.state)).toEqual([]);
   });
 });

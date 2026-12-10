@@ -13540,6 +13540,20 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.duration`, 'the escape is gained until end of turn');
       }
       break;
+    case 'gainEscapeFromManaCost':
+      // CR 702.138a, 611.2a (Desdemona, Freedom's Edge): a target card of the graveyard gains escape, for its mana cost and `exile` other cards, until end of turn.
+      if (kindOf(e.objects) !== 'target') {
+        issue(out, `${path}.objects`, 'escape is given to a target card');
+      } else {
+        checkRef(e.objects as ObjectRef, 'object', `${path}.objects`, scope, out);
+      }
+      if (!Number.isInteger(e.exile) || e.exile < 1) {
+        issue(out, `${path}.exile`, 'escape exiles at least one other card');
+      }
+      if (e.duration !== 'untilEndOfTurn') {
+        issue(out, `${path}.duration`, 'the escape is gained until end of turn');
+      }
+      break;
     case 'gainJumpStart':
       // CR 702.133a, 611.2a (Filigree Racer): "target instant or sorcery card in your graveyard gains jump-start until end of turn": a target card, for the rest of the turn.
       if (kindOf(e.objects) !== 'target') {
