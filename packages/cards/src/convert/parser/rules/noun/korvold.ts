@@ -115,19 +115,23 @@ export const NOUN_PLAYER_OR_PLANESWALKER = defineRule<IrNoun>({
 });
 
 /**
- * `noun.permanent-or-opponent`: "target permanent or opponent", "up to one target permanent or opponent" (Mutated Cultist, issue 115; CR 115.1, 115.4: a target may be a permanent
+ * `noun.permanent-or-opponent`: "target permanent or opponent", "up to one target permanent or opponent", "target permanent or player" (Mutated Cultist, issue 115, Skyship Plunderer, issue 171; CR 115.1, 115.4: a target may be a permanent
  * or a player): read as a target opponent with the words "permanent or" kept in the filter (`orPermanent`), which the engine's target `playerOrObject` reads with an empty object
- * filter (any permanent). Not read: "player" for "opponent", a kind of permanent ("target creature or opponent"), a plural, more than one.
+ * filter (any permanent); "player" takes any player. Not read: a kind of permanent ("target creature or opponent"), a plural, more than one.
  */
 export const NOUN_PERMANENT_OR_OPPONENT = defineRule<IrNoun>({
   id: 'noun.permanent-or-opponent',
   family: 'noun',
   leading: ['target', 'up'],
   cites: ['CR 115.1 (Targets)', 'CR 115.4 (Targets)'],
-  examples: ['target permanent or opponent', 'up to one target permanent or opponent'],
+  examples: [
+    'target permanent or opponent',
+    'up to one target permanent or opponent',
+    'target permanent or player',
+  ],
   rejects: [
     'target permanent',
-    'target permanent or player',
+    'target permanent or players',
     'target creature or opponent',
     'target permanents or opponents',
     'up to two target permanents or opponents',
@@ -136,11 +140,17 @@ export const NOUN_PERMANENT_OR_OPPONENT = defineRule<IrNoun>({
   ],
   parse: node<RegExpExecArray, IrNoun>(
     'noun.permanent-or-opponent',
-    pattern(new RegExp(`(up to one )?target permanent or opponent(?! or)${BOUNDARY}`, 'iu')),
+    pattern(
+      new RegExp(`(up to one )?target permanent or (opponent|player)(?! or)${BOUNDARY}`, 'iu'),
+    ),
     (m): Bare => ({
       kind: 'noun',
       det: 'target',
-      filter: { player: 'opponent', orPermanent: true, raw: m[0] },
+      filter: {
+        player: (m[2] ?? '').toLowerCase() === 'player' ? 'any' : 'opponent',
+        orPermanent: true,
+        raw: m[0],
+      },
       upTo: m[1] !== undefined,
       plural: false,
       other: false,

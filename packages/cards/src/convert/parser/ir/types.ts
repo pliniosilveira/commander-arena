@@ -719,6 +719,8 @@ export type IrAmount =
     }
   // "for each creature type among creatures you control" (Valiant Changeling, CR 205.3m): the creature types the permanents of the group have between them, each once
   | { readonly kind: 'creatureTypesAmong'; readonly of: IrNoun; readonly span: Span }
+  // "the number of different kinds of counters among permanents you control" (Perrie, the Pulverizer, CR 122.1): the kinds of counter the permanents of the group have between them, each once
+  | { readonly kind: 'counterKindsAmong'; readonly of: IrNoun; readonly span: Span }
   | { readonly kind: 'greatestSharedCreatureType'; readonly of: IrNoun; readonly span: Span }
   // "for each different mana value among instant and sorcery cards in your graveyard" (Eris, issue 121, CR 202.3): the distinct mana values the cards of the group have, each once
   | { readonly kind: 'differentManaValuesAmong'; readonly of: IrNoun; readonly span: Span }
@@ -1955,6 +1957,11 @@ export interface IrToken extends IrNode {
     readonly keywords: readonly string[];
   };
   readonly copyStartingLoyalty?: number;
+  /**
+   * "..., except it enters with an additional +1/+1 counter on it" (Littjara Mirrorlake, CR 707.9b, 614.1c, 122.6): with `copyOf`, the counters the token enters with besides its own
+   * (the engine's `copyOf.entersWithCounters`).
+   */
+  readonly copyEntersWithCounters?: { readonly counter: string; readonly count: number };
   /**
    * "..., except its name is ~'s Warform and it's a 4/4 Construct artifact creature in addition to its other types" (Mishra, Eminent One, CR 707.9a, 707.9b): with `copyOf`, the name the
    * copy has instead of the name of the original, as written, `~` for the card's own name (the engine's `copyOf.setName`, the tilde written back from the short name the text gave).
@@ -3418,6 +3425,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'colorsOf',
   'cardTypesAmong',
   'creatureTypesAmong',
+  'counterKindsAmong',
   'greatestSharedCreatureType',
   'differentNamesAmong',
   'differentPowersAmong',
@@ -3510,6 +3518,7 @@ export function nounsOfAmount(amount: IrAmount): IrNoun[] {
     case 'aggregate':
     case 'colorsAmong':
     case 'creatureTypesAmong':
+    case 'counterKindsAmong':
     case 'greatestSharedCreatureType':
     case 'differentPowersAmong':
       return [amount.of];

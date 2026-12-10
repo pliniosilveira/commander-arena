@@ -751,6 +751,8 @@ export function targetsPossible(
   bestowed = obj.stack?.alt === 'bestow',
   /** CR 702.140a: the spell would be cast for its mutate cost (it needs a non-Human creature with the same owner to target). */
   mutating = obj.stack?.alt === 'mutate',
+  /** CR 702.113b: the spell would be cast for its awaken cost (it needs a land its caster controls to target). */
+  awakened = obj.stack?.alt === 'awaken',
 ): boolean {
   // CR 702.96b: an overloaded spell needs no target (the "each" of its text affects what matches).
   if (overloaded) return true;
@@ -765,7 +767,16 @@ export function targetsPossible(
       ? [false, true]
       : [obj.stack?.giftTo !== undefined];
   return giftBranches.some((giftPromised) => {
-    const specs = targetSpecsOf(state, obj, false, kicked, giftPromised, bestowed, mutating);
+    const specs = targetSpecsOf(
+      state,
+      obj,
+      false,
+      kicked,
+      giftPromised,
+      bestowed,
+      mutating,
+      awakened,
+    );
     // D-408: a spell with nothing it must target cannot meet "if it targets a commander".
     const restricted = only === null ? -1 : flashSlotOf(specs);
     if (only !== null && restricted < 0) return false;
@@ -1047,6 +1058,7 @@ export function canCast(
         timing.onlyTargets,
         alternative === 'bestow',
         alternative === 'mutate',
+        alternative === 'awaken',
       ),
   );
 }

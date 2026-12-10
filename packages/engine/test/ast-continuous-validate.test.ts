@@ -426,3 +426,46 @@ describe('grantKeyword until your next turn (CR 611.2a, 500.1)', () => {
     expectIssue(structure(instant({ effect })), 'not given with a protection');
   });
 });
+
+describe('setPt and grantKeyword for as long as the creature has a counter (CR 611.2b, 122.1, 613.4b)', () => {
+  const setPt = (patch: Partial<Extract<Effect, { kind: 'setPt' }>> = {}): Effect => ({
+    kind: 'setPt',
+    objects: T1,
+    power: 3,
+    toughness: 1,
+    whileHasCounter: 'feather',
+    duration: 'permanent',
+    ...patch,
+  });
+  const flying = (patch: Partial<Extract<Effect, { kind: 'grantKeyword' }>> = {}): Effect => ({
+    kind: 'grantKeyword',
+    objects: T1,
+    keyword: { kind: 'flying' },
+    whileHasCounter: 'feather',
+    duration: 'permanent',
+    ...patch,
+  });
+
+  test('a fixed base power and toughness and a keyword without parameters are read and supported', () => {
+    expect(structure(on(setPt()))).toEqual([]);
+    expect(full(on(setPt()))).toEqual([]);
+    expect(structure(on(flying()))).toEqual([]);
+    expect(full(on(flying()))).toEqual([]);
+  });
+
+  test('both need the duration permanent and a named kind of counter', () => {
+    expectIssue(structure(on(setPt({ duration: END }))), 'goes with the duration permanent');
+    expectIssue(structure(on(flying({ duration: END }))), 'goes with the duration permanent');
+    expectIssue(structure(on(setPt({ whileHasCounter: '' }))), 'names a kind of counter');
+    expectIssue(structure(on(flying({ whileHasCounter: '' }))), 'names a kind of counter');
+  });
+
+  test('the base power and toughness are fixed numbers, the keyword has no parameters and no turn limit', () => {
+    expectIssue(structure(on(setPt({ power: { kind: 'powerOf', of: T1 } }))), 'fixed numbers');
+    expectIssue(
+      structure(on(flying({ keyword: { kind: 'protection', from: 'color', colors: ['R'] } }))),
+      'without parameters',
+    );
+    expectIssue(structure(on(flying({ duringYourTurn: true }))), 'without parameters');
+  });
+});

@@ -179,6 +179,7 @@ export function isNamedAlternative(
     alternative === 'payLife' ||
     alternative === 'payMana' ||
     alternative === 'impending' ||
+    alternative === 'awaken' ||
     alternative === 'blitz'
   );
 }

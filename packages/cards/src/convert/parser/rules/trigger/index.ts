@@ -200,7 +200,7 @@ const EVENT_WORDS: Readonly<Record<EventName, Parser<EventName>>> = {
   ),
   // CR 120.2a, 510.2: "deals combat damage to a player" (the engine's `dealsCombatDamage` to a player), one event of an "or" list.
   dealsCombatDamageToPlayer: map(
-    pattern(/ deals combat damage to a player(?![\p{L}\p{N}])(?! or)/iu),
+    pattern(/ deals combat damage to a player(?![\p{L}\p{N}])(?! or(?! dies(?![\p{L}\p{N}])))/iu),
     (): EventName => 'dealsCombatDamageToPlayer',
   ),
   // CR 603.2, 601.2c: "becomes the target of a spell" (a spell, not an ability: the engine's `becomesTarget` with `spellOnly`).
@@ -794,6 +794,8 @@ export const TRIGGER_OR = defineRule<IrTrigger>({
     // CR 510.2, 603.2c: Misfortune Teller.
     '~ enters or deals combat damage to a player',
     '~ attacks or deals combat damage to a player',
+    // Park Heights Maverick: the damage event first, "dies" after it.
+    '~ deals combat damage to a player or dies',
     // Wand of Orcus (CR 301.5a, 508.1, 509.1, 603.2c): the creature an Equipment is attached to, as in a trigger of one event.
     'equipped creature attacks or blocks',
     'enchanted creature attacks or blocks',
@@ -803,6 +805,7 @@ export const TRIGGER_OR = defineRule<IrTrigger>({
     'equipped creature enters or attacks',
     'equipped creatures attacks or blocks',
     '~ deals combat damage to a player or enters',
+    '~ deals combat damage to a player or planeswalker or dies',
     '~ enters or deals combat damage to a player or planeswalker',
     '~ enters or deals combat damage to a creature',
     '~ becomes monstrous or becomes monstrous',

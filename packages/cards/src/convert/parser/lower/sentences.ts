@@ -1339,6 +1339,8 @@ const MAY_KINDS: ReadonlySet<string> = new Set([
   'tap',
   // Workshop Elders (CR 608.2c, 613.1d): "you may have target noncreature artifact you control become a 0/0 artifact creature. If you do, ...": a permanent made to be such a creature is something done.
   'setTypes',
+  // Aven Mimeomancer (CR 122.1, 608.2c): "you may put a feather counter on target creature. If you do, ...": done when a counter was put (the engine's `may` of `addCounters` counts them).
+  'addCounters',
 ]);
 
 /**
