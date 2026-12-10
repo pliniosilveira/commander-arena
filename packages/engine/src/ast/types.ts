@@ -3718,6 +3718,11 @@ export type Effect =
        * that can be cast (in the order they choose), and each question needs a card while one can be cast. Left out, casting is optional ("you may cast").
        */
       readonly mandatory?: true;
+      /**
+       * "If two or more cards are exiled this way, choose one of them at random and copy it. You may cast the copy without paying its mana cost." (Mysterious Stranger, CR 707.12,
+       * 608.2d): of the cards `objects` names that are in exile, the game's seeded generator picks one (nobody is asked, nothing is targeted) and only that card is copied. Not with `times`.
+       */
+      readonly atRandom?: true;
     }
   /**
    * "You may cast a copy of it from exile without paying its mana cost" for a card that is named by its card, not by an object (Paradigm, `rules/paradigm.ts`; CR 707.12, 608.2g, 704.5e):
@@ -10573,6 +10578,11 @@ export type Condition =
    * that is no longer there counts 0; with no card the total is 0. Only in a `conditional` effect that follows a moving effect in its sequence.
    */
   | { readonly kind: 'movedTotalManaValue'; readonly compare: NumberComparison }
+  /**
+   * "If two or more cards are exiled this way" (Mysterious Stranger, CR 608.2c): the cards the instruction before it moved (`moved`) number at least `count`. Only in a `conditional`
+   * effect after an effect that moves cards.
+   */
+  | { readonly kind: 'movedAtLeast'; readonly count: number }
   /**
    * "If two cards that share all their card types were milled this way" (CR 205.2a, 608.2c, Demonic Covenant): among the cards the earlier effects of this resolution moved (`moved`:
    * the cards a `mill` put into a graveyard), at least two have the same card types, no more and no fewer (supertypes and subtypes are not card types: a creature and a legendary

@@ -1798,6 +1798,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chooseObjectsAtRandom',
     // CR 701.38a, 701.38b (Vault 11: Voter's Dilemma): `voteFor.upToOne`, "each player secretly votes for up to one creature".
     'voteUpToOne',
+    // Mysterious Stranger (CR 707.12, 608.2d): "choose one of them at random and copy it".
+    'copyCardAtRandom',
     // D-110: "defending player" (CR 508.5) and "it" for the card the source became (CR 400.7, Persist).
     'defendingPlayer',
     // "The player to your right" (Hithlain Rope): `PlayerSelector` `playerToYourRight`.
@@ -2100,6 +2102,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'didPrevious',
     // D-661: "if the total mana value of the cards exiled this way is 13 or less" (`movedTotalManaValue`).
     'movedTotalManaValue',
+    // Mysterious Stranger (CR 608.2c): "If two or more cards are exiled this way".
+    'movedAtLeast',
     // CR 205.2a: "If two cards that share all their card types were milled this way" (`movedShareAllCardTypes`).
     'movedShareAllCardTypes',
     // CR 202.3, 608.2c: "If that card's mana value is less than or equal to the number of experience counters you have" (`manaValueAtMostAmount`).
@@ -3557,6 +3561,8 @@ export const SELECTOR_KINDS = [
   'chooseObjectsAtRandom',
   /** "Each player secretly votes for up to one creature" (CR 701.38a, Vault 11: Voter's Dilemma): the engine's `voteFor.upToOne`, a voter may vote for none. */
   'voteUpToOne',
+  /** "Choose one of them at random and copy it" (Mysterious Stranger, CR 707.12, 608.2d): `copyCardAndCast` with `atRandom`. */
+  'copyCardAtRandom',
   /** "Defending player" (CR 508.5, Annihilator): the engine's `PlayerSelector` `defendingPlayer`. */
   'defendingPlayer',
   /** "The player to your right" (Hithlain Rope): the engine's `PlayerSelector` `playerToYourRight`. */
@@ -3898,6 +3904,8 @@ export const CONDITION_KINDS = [
   'didPrevious',
   /** "If the total mana value of the cards exiled this way is 13 or less" (CR 202.3, 608.2c, D-661): the engine's `movedTotalManaValue`. */
   'movedTotalManaValue',
+  /** "If two or more cards are exiled this way" (Mysterious Stranger, CR 608.2c): the engine's `movedAtLeast`. */
+  'movedAtLeast',
   /** "If two cards that share all their card types were milled this way" (CR 205.2a, 608.2c): the engine's `movedShareAllCardTypes`. */
   'movedShareAllCardTypes',
   /** "If that card's mana value is less than or equal to the number of experience counters you have" (CR 202.3, 608.2c): the engine's `manaValueAtMostAmount`. */

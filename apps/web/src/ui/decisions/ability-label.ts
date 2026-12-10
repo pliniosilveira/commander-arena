@@ -1817,7 +1817,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     }
     case 'copyCardAndCast':
       // D-654 (CR 707.12, 608.2g): the card the instruction before exiled, copied, and the copy cast for free.
-      return 'Copy the exiled card. You may cast the copy without paying its mana cost';
+      return effect.atRandom === true
+        ? 'Choose one of the exiled cards at random and copy it. You may cast the copy without paying its mana cost'
+        : 'Copy the exiled card. You may cast the copy without paying its mana cost';
     case 'grantPlayerHexproof':
       // CR 702.11b (Hylda group 3): "You gain hexproof until end of turn".
       return `${playerVerb(effect.player, ability, 'gain')} hexproof until end of turn`;

@@ -211,6 +211,7 @@ import { GRAVECAST_EFFECT_RULES } from './gravecast';
 import { GRAVEYARD_CAST_EFFECT_RULES } from './graveyard-cast';
 import { GRAVEYARD_CHOICE_RULES } from './graveyard-choice';
 import { GRAVEYARD_COPY_EFFECT_RULES } from './graveyard-copy';
+import { GRAVEYARDS_EXILE_COPY_RANDOM_EFFECT_RULES } from './graveyards-exile-copy-random';
 import { GRELL_EFFECT_RULES } from './grell';
 import { GROUP_BASE_PT_RULES } from './group-base-pt';
 import { GROUP_BASE_PT_SOURCE_RULES } from './group-base-pt-source';
@@ -1991,6 +1992,8 @@ export const EFFECT_RULES = [
   // Vault 11: "Each player secretly votes for up to one creature, ..." starts like `effect.secret-vote`, and is tried first.
   ...VOTE_CREATURE_OR_DRAW_EFFECT_RULES,
   ...ROLL_DICE_COUNT_EFFECT_RULES,
+  // Mysterious Stranger: "For each graveyard with an instant or sorcery card in it, exile target ..." starts like the for-each rules.
+  ...GRAVEYARDS_EXILE_COPY_RANDOM_EFFECT_RULES,
   // Mr. House: the roll plus a die per Treasure mana, and the token that is joined by a Treasure on a high roll; both start like the plain roll and create rules.
   ...ROLL_DIE_PER_TREASURE_MANA_EFFECT_RULES,
   ...TOKEN_INSTEAD_WITH_TREASURE_EFFECT_RULES,

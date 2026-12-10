@@ -1030,6 +1030,7 @@ describe('unmatched abilities', () => {
       'effect.random-creature-takeover',
       'effect.vote-creature-or-draw',
       'effect.roll-dice-treasure-per-even-win',
+      'effect.each-graveyard-exile-copy-one-at-random',
       'effect.roll-die-plus-die-per-treasure-mana',
       'effect.create-token-instead-with-treasure-on-roll',
       'effect.choose-equal-toughness-destroy',

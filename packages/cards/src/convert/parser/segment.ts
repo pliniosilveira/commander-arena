@@ -775,6 +775,16 @@ const IF_ROLLED_EXACTLY_TIMES_WIN = /^if you rolled \d+ exactly [a-z]+ times, yo
 const CREATE_A_TOKEN_SENTENCE = /^create (?:a|an|\d+) [^.]+ tokens?\.$/i;
 const IF_ROLLED_INSTEAD_TOKEN_AND_TREASURE =
   /^if you rolled \d+ or higher, instead create that token and a treasure token\.$/i;
+/**
+ * "For each graveyard with an instant or sorcery card in it, exile target instant or sorcery card from that graveyard. If two or more cards are exiled this way, choose one of them at random and
+ * copy it. You may cast the copy without paying its mana cost." (Mysterious Stranger, CR 707.12, 608.2d): three sentences, one instruction
+ * (`effect.each-graveyard-exile-copy-one-at-random`).
+ */
+const FOR_EACH_GRAVEYARD_EXILE_TARGET_FROM_THAT_GRAVEYARD =
+  /^for each graveyard with an instant or sorcery card in it, exile target instant or sorcery card from that graveyard\.$/i;
+const IF_TWO_OR_MORE_EXILED_CHOOSE_AT_RANDOM_AND_COPY =
+  /^if two or more cards are exiled this way, choose one of them at random and copy it\.$/i;
+const YOU_MAY_CAST_THE_COPY_FREE = /^you may cast the copy without paying its mana cost\.$/i;
 const COPY_THOSE_CARDS = /^copy those cards\.$/i;
 const CAST_THE_COPIES_IF_ABLE = /^cast the copies if able without paying their mana costs\.$/i;
 /**
@@ -1711,6 +1721,18 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(a, SECRET_VOTE_UP_TO_ONE_CREATURE) &&
       said(b, IF_NO_CREATURE_GOT_VOTES_EACH_PLAYER_DRAWS) &&
       said(c, OTHERWISE_DESTROY_MOST_VOTED)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+      continue;
+    }
+    // Mysterious Stranger: the exile of a card from each graveyard, the copy of one picked at random and the free cast.
+    if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, FOR_EACH_GRAVEYARD_EXILE_TARGET_FROM_THAT_GRAVEYARD) &&
+      said(b, IF_TWO_OR_MORE_EXILED_CHOOSE_AT_RANDOM_AND_COPY) &&
+      said(c, YOU_MAY_CAST_THE_COPY_FREE)
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;

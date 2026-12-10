@@ -5529,6 +5529,7 @@ export function checkCondition(
     case 'didPrevious':
     case 'thisWayAtLeast':
     case 'movedTotalManaValue':
+    case 'movedAtLeast':
     case 'movedShareAllCardTypes':
     case 'manaValueAtMostAmount':
     case 'manaValueAtLeastAmount':
@@ -7719,6 +7720,13 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
           `${path}.filter`,
           'returnedAsCostMatches describes the permanent (type, subtype, ...): no zone, controller, owner or stackKind',
         );
+      }
+      break;
+    case 'movedAtLeast':
+      // CR 608.2c (Mysterious Stranger): the cards an earlier moving effect of the sequence moved, counted.
+      checkRef({ kind: 'moved' }, 'object', `${path}`, scope, out);
+      if (!isCount(c.count) || c.count < 1) {
+        issue(out, `${path}.count`, 'count is a whole number from 1');
       }
       break;
     case 'movedTotalManaValue':
@@ -11747,6 +11755,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       if (e.mandatory !== undefined && e.mandatory !== true) {
         issue(out, `${path}.mandatory`, 'mandatory is true when present');
+      }
+      // CR 608.2d (Mysterious Stranger): "choose one of them at random": one card, so one copy.
+      if (e.atRandom !== undefined && (e.atRandom !== true || e.times !== undefined)) {
+        issue(out, `${path}.atRandom`, 'atRandom is true and goes without times');
       }
       // Blue Mage's Cane (CR 118.9, 601.2f): "by paying {3} rather than paying its mana cost": mana only, at least one symbol.
       if (e.cost !== undefined) {

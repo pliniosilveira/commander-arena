@@ -2742,9 +2742,13 @@ function runEffect(
         return card === undefined || card.zone !== 'exile' || card.card === null ? [] : [card];
       });
       if (exiled.length === 0) return done(state);
+      // CR 608.2d (Mysterious Stranger): "choose one of them at random": the game's seeded generator picks the card to copy.
+      const [shuffled, rng] =
+        effect.atRandom === true ? shuffle(exiled, state.rng) : [exiled, state.rng];
+      const copied = effect.atRandom === true ? shuffled.slice(0, 1) : shuffled;
       return copyCardsAndCast(
-        state,
-        exiled.flatMap((card) => (card.card === null ? [] : [card.card])),
+        { ...state, rng },
+        copied.flatMap((card) => (card.card === null ? [] : [card.card])),
         effect.times ?? 1,
         effect.cost,
         res.controller,
