@@ -217,6 +217,8 @@ function classify(raw: string): Pronoun | null {
       exiled: true,
     };
   }
+  // Identity Thief (CR 608.2c): "return the exiled card to the battlefield ...": the target an exile instruction of the same text named.
+  if (word === 'the exiled card') return { kind: 'single', type: null, exiled: true };
   // "the creature you control" (stage P32, D-147): the most recent object of the text that says it is "you control".
   const controlled = /^the (\w+) you control$/.exec(word);
   if (controlled?.[1] !== undefined) {
