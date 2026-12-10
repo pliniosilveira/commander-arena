@@ -35,6 +35,7 @@ import { AHOY_G3_EFFECT_RULES } from './ahoy-g3';
 import { AHOY_G7_EFFECT_RULES } from './ahoy-g7';
 import { AHOY_G8_EFFECT_RULES } from './ahoy-g8';
 import { AHOY_G10_EFFECT_RULES } from './ahoy-g10';
+import { ALEXANDER_EFFECT_RULES } from './alexander';
 import { ALL_CREATURE_TYPES_RULES } from './all-creature-types';
 import { ANGEL_EFFECT_RULES, UNTIL_SOURCE_LEAVES } from './angels';
 import { ANIMATE_FOR_GOOD_EFFECT_RULES } from './animate-for-good';
@@ -117,6 +118,7 @@ import { COUNTER_KINDS_EFFECT_RULES } from './counter-kinds';
 import { COUNTER_TRIGGER_EFFECT_RULES } from './counter-trigger';
 import { COUNTER_RULES } from './counters';
 import { COUNTERS_END_STEP_EFFECT_RULES } from './counters-end-step';
+import { CREATURES_SHARE_KEYWORDS_EFFECT_RULES } from './creatures-share-keywords';
 import { CROSS_ZONE_EFFECT_RULES } from './cross-zone';
 import { DACK_EFFECT_RULES } from './dack';
 import { DAMAGE_BACK_TO_SELF_EFFECT_RULES } from './damage-back-to-self';
@@ -159,6 +161,7 @@ import { ELVEN_COUNCIL_EFFECT_RULES } from './elven-council';
 import { ELVEN_COUNCIL_REVEAL_EFFECT_RULES } from './elven-council-reveal';
 import { ENCHANT_ONLY_RIDER_EFFECT_RULES } from './enchant-only-rider';
 import { ENCHANTED_PLAYER_EFFECT_RULES } from './enchanted-player';
+import { END_COMBAT_PHASE_EFFECT_RULES } from './end-combat-phase';
 import { ENDURING_EFFECT_RULES } from './enduring';
 import { ENDURING_SAGAS_EFFECT_RULES } from './enduring-sagas';
 import { ENTERS_WITH_ADDITIONAL_EFFECT_RULES } from './enters-with-additional';
@@ -217,6 +220,7 @@ import { GRAVEYARD_CHOICE_RULES } from './graveyard-choice';
 import { GRAVEYARD_COPY_EFFECT_RULES } from './graveyard-copy';
 import { GRAVEYARDS_EXILE_COPY_RANDOM_EFFECT_RULES } from './graveyards-exile-copy-random';
 import { GRELL_EFFECT_RULES } from './grell';
+import { GRILKA_EFFECT_RULES } from './grilka';
 import { GROUP_BASE_PT_RULES } from './group-base-pt';
 import { GROUP_BASE_PT_SOURCE_RULES } from './group-base-pt-source';
 import { GROUP_BECOMES_COPY_EFFECT_RULES } from './group-becomes-copy';
@@ -456,6 +460,8 @@ import { YOU_MAY_HAVE_EFFECT_RULES } from './you-may-have';
 
 /** What "tap" and "untap" act on: a permanent, `~`, or "it" (stage P15). */
 const TAP_OPERANDS = [
+  // Issue 77 (Own the Day, CR 508.1): "untap all creatures that attacked this turn", before the plain "all creatures".
+  'noun.all-attacked-this-turn',
   ...SELF_OR_PERMANENT_OPERANDS,
   'noun.it',
   // Stage P31 (D-140): "tap enchanted creature" (the permanent the Aura is attached to).
@@ -1902,6 +1908,7 @@ function tapRule(verb: 'tap' | 'untap'): ReturnType<typeof defineRule<Clauses>> 
             'untap another target artifact',
             'untap target Forest',
             'untap that land',
+            'untap all creatures that attacked this turn',
           ],
     rejects:
       verb === 'tap'
@@ -2027,6 +2034,8 @@ export const EFFECT_RULES = [
   // Neheb, Dreadhorde Champion: "add that much {R}" (the number an earlier instruction counted).
   ...THAT_MUCH_MANA_EFFECT_RULES,
   // Odric, Lunarch Marshal: "creatures you control gain first strike until end of turn if a creature you control has first strike. The same is true for ...".
+  // Concerted Effort reads before Odric's rule: a list with a landwalk is its.
+  ...CREATURES_SHARE_KEYWORDS_EFFECT_RULES,
   ...SHARE_KEYWORDS_EFFECT_RULES,
   ...CHOOSE_NEW_TARGETS_EFFECT_RULES,
   ...MNEMONIC_DELUGE_EFFECT_RULES,
@@ -2409,6 +2418,9 @@ export const EFFECT_RULES = [
   ...WITHERBLOOM_A_EFFECT_RULES,
   // Federation Fleet deck, group B: "each player reveals the top card of their library, then draws a card. For each nonland card revealed this way, put a +1/+1 counter on ~."
   ...PARLEY_EFFECT_RULES,
+  ...ALEXANDER_EFFECT_RULES,
+  ...END_COMBAT_PHASE_EFFECT_RULES,
+  ...GRILKA_EFFECT_RULES,
   // Raining Cats and Dogs deck, group 5: Warp World.
   ...CATS_DOGS_G5_EFFECT_RULES,
   ...BECOMES_PERMANENTLY_EFFECT_RULES,

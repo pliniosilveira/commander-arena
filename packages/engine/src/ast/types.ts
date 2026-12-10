@@ -859,7 +859,9 @@ export type ThisWayKind =
   | 'chosenStillOnBattlefield'
   // Havoc Eater (CR 701.15a, 701.15d, 608.2c): "the total power of creatures goaded this way": the power, as each was goaded, of the creatures the `goad` effects of this resolution goaded
   // (one the same player had goaded already is not goaded again, so it is not counted).
-  | 'goadedPower';
+  | 'goadedPower'
+  // Alexander, Ship's Fool (CR 701.20a, 202.3, 608.2c): "the greatest mana value among cards revealed this way": the greatest mana value of the cards `revealTopCard` effects of this resolution revealed.
+  | 'revealedGreatest';
 
 /**
  * A designation a player can have (CR 725.1, D-131): the monarch (one player at most, `GameState.monarch`) and the city's blessing (CR 702.131c, D-264:
@@ -1323,6 +1325,12 @@ export interface ObjectFilter {
    * against the game (a target slot, an `each` selector, the subject of a trigger); refused in a static ability, as `enteredThisTurn` is, and for a zone other than the battlefield.
    */
   readonly turnedFaceUpThisTurn?: true;
+  /**
+   * "Creatures that attacked this turn" (Own the Day, World at War; CR 508.1, 508.4): the permanent was declared as an attacker in any combat phase this turn and is still the same object
+   * (one put onto the battlefield attacking was never declared, so it does not match). Read from `TurnLog.attackedWith` where the filter is matched against the game (a target slot, an `each`
+   * selector); refused in a static ability, as `enteredThisTurn` is, and for a zone other than the battlefield.
+   */
+  readonly attackedThisTurn?: true;
   /**
    * "Destroy target creature that dealt damage to you this turn" (Otherworldly Escort, CR 120.3, 400.7): the permanent dealt damage this turn (combat or not, damage that was prevented
    * excluded) to the controller of the ability or spell the filter is read for, and is still the same object as it dealt it. Read from the turn log where the filter is matched against
@@ -3927,6 +3935,11 @@ export type Effect =
        * recipient that is not a creature, the whole amount goes to the recipient. Only with `from`, and a recipient that is an object.
        */
       readonly trampleExcess?: true;
+      /**
+       * "~ deals X damage to a random opponent" (Alexander, Ship's Fool, CR 101.4, 120.3): the one recipient is one opponent of the controller still in the game, picked by the game's seeded
+       * generator as the effect runs (no damage when there is none). Only with `to` `eachOpponent`, and not with `from` or `trampleExcess`.
+       */
+      readonly randomOpponent?: true;
     }
   /**
    * The damage a spell divided as it was cast (CR 601.2d, 120.3, D-145): each target of the slot `to` names, if it is still legal as the
@@ -4659,6 +4672,12 @@ export type Effect =
        */
       readonly thenMain?: true;
       /**
+       * "After the second main phase this turn, there's an additional combat phase followed by an additional main phase." (World at War, CR 500.8, 505.1a): the added phases follow the turn's
+       * own postcombat main phase, whichever phase before it the sorcery resolves in (a rebound cast in the upkeep, CR 702.88a, or the precombat main phase), and follow the phase going on
+       * when that is the postcombat main phase. Nothing is added once that phase is over. Only in the text of a sorcery.
+       */
+      readonly afterSecondMain?: true;
+      /**
        * "Each of those creatures attacks that combat if able. They can't attack you or planeswalkers you control that combat." (Illusionist's Gambit, CR 508.1c, 508.1d, 506.1): the
        * permanents `objects` names as the effect resolves (the set is fixed then, CR 611.2c) get, for the added combat phase only, the requirement to attack if able
        * (`attackIfAble`) and the restriction that they can't attack the controller of the effect or the planeswalkers that player controls (`cantAttackYou`). Both are put in
@@ -4802,6 +4821,24 @@ export type Effect =
    * in the order of the players (Gandalf, Westward Voyager: "each opponent reveals the top card of their library. If any of those cards shares a card type with that spell").
    */
   | { readonly kind: 'revealTopCard'; readonly player: PlayerSelector }
+  /**
+   * "You may end the combat phase." (Merciful Mandate, CR 724.2): in a combat phase, the triggers waiting to go on the stack cease to exist, every object on the stack is exiled (the
+   * resolving spell too), and once the resolution is over the combat phase ends with the end of combat step skipped, going straight to the next phase. At any time that is not a
+   * combat phase it does nothing (CR 724.2g).
+   */
+  | { readonly kind: 'endCombatPhase' }
+  /**
+   * "Creatures you control gain flying until end of turn if a creature you control has flying. The same is true for fear, first strike, ..." (Concerted Effort, CR 702.9, 702.14,
+   * 702.16, 611.2a, 611.2c, 613.1f): every creature `objects` names (as the effect resolves) gains, until end of turn, each instance of the keywords of `keywords` that one of those
+   * creatures has: flying if one has flying, swampwalk if one has swampwalk (landwalks of different land types are different abilities, CR 702.14e), protection from red if one has it.
+   * Only `flying`, `fear`, `firstStrike`, `doubleStrike`, `landwalk`, `protection`, `trample` and `vigilance`; a protection that depends on a choice or a player of the permanent that has it
+   * (`chosenColor`, `chosenCardType`, `chosenPlayer`, `colorsNotInCommanderIdentity`) is not shared.
+   */
+  | {
+      readonly kind: 'shareKeywords';
+      readonly objects: ObjectSelector;
+      readonly keywords: readonly Keyword['kind'][];
+    }
   /**
    * "It loses \"enchant creature card in a graveyard\" and gains \"enchant creature put onto the battlefield with this Aura.\"" (CR 702.5a, 613.1f, 611.2a, 303.4c; Animate Dead): the
    * Aura `objects` names (`this`) stops having the enchant ability `loses` and has the enchant ability `gains` instead, for as long as it stays on the battlefield (a layer 6 continuous
@@ -7018,6 +7055,12 @@ export type Effect =
        * (`validateCard`), and not with `forever`.
        */
       readonly whileSourceRemains?: true;
+      /**
+       * "... are goaded for as long as you control ~" (Kang, CR 701.15a, 611.2b): the goad ends, for good, as the permanent with the ability leaves the battlefield or stops being
+       * controlled by the controller of the effect; when that is so already as the effect resolves, nothing is goaded. Only in an ability of a permanent (`validateCard`), and not
+       * with `forever` or `whileSourceRemains`.
+       */
+      readonly whileYouControlSource?: true;
     }
   /**
    * "Suspect target creature" (CR 701.60a-d): each creature `objects` names that is on the battlefield becomes suspected: it has the designation (`GameObject.suspected`) until it

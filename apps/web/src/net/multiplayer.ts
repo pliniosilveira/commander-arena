@@ -6,7 +6,15 @@
  */
 import type { ReplayDeck } from '@commander-arena/cards';
 import type { SeatId } from '@commander-arena/engine';
-import type { GameClient, GameStarted, NewGameOptions, SeatLink, Snapshot } from '../game/protocol';
+import type {
+  GameClient,
+  GameStarted,
+  NewGameOptions,
+  ResumedGame,
+  SeatLink,
+  Snapshot,
+} from '../game/protocol';
+import type { SavedTableGame, TableMeta, TableSaveStore } from '../game/table-save';
 import { type GuestGame, GuestGameClient, type GuestStatus, LEAVE_CLOSE_MS } from './guest-client';
 import { GuestTable } from './guest-table';
 import {
@@ -16,7 +24,13 @@ import {
   type ReadyGuest,
   type SeatConnector,
 } from './host-session';
-import { createTable, HostTable, type HostTableStatus, inviteUrl } from './host-table';
+import {
+  closeTableAt,
+  createTable,
+  HostTable,
+  type HostTableStatus,
+  inviteUrl,
+} from './host-table';
 import { IceServers } from './ice';
 import { type LobbyAi, lobbyOf, moveKey, seatKeys, shuffledKeys } from './lobby';
 import { type ClosedCode, checkTable, newPeerId, type TableCheck } from './signaling';
@@ -34,16 +48,21 @@ import {
  */
 export class NewGameHook {
   private next: ((started: GameStarted) => Promise<void>) | null = null;
+  private table: TableMeta | null = null;
 
-  once(job: (started: GameStarted) => Promise<void>): void {
+  /** `table`: the multiplayer table the next game is played at, saved with it so the host's page can resume it (step 4). */
+  once(job: (started: GameStarted) => Promise<void>, table: TableMeta | null = null): void {
     this.next = job;
+    this.table = table;
   }
 
   wrap(client: GameClient): GameClient {
     return {
       ...client,
       newGame: async (options: NewGameOptions) => {
-        const started = await client.newGame(options);
+        const table = this.table;
+        this.table = null;
+        const started = await client.newGame(table === null ? options : { ...options, table });
         const job = this.next;
         this.next = null;
         if (job !== null) await job(started);
@@ -52,9 +71,26 @@ export class NewGameHook {
       act: (action) => client.act(action),
       undo: () => client.undo(),
       gameRecord: () => client.gameRecord(),
+      ...(client.resumeGame === undefined
+        ? {}
+        : { resumeGame: () => client.resumeGame?.() ?? Promise.resolve(null) }),
     };
   }
 }
+
+/**
+ * A saved game of a table found when the host's page opened (issue 753 step 4): the menu offers to resume it while its table is
+ * still there; once the table is gone (or the page is of another version), the game is over and the menu says so.
+ */
+export type SavedOffer =
+  | { readonly kind: 'offer'; readonly table: TableMeta }
+  | { readonly kind: 'resuming'; readonly table: TableMeta }
+  | {
+      readonly kind: 'ended';
+      readonly table: TableMeta;
+      /** Why: the table closed (`gone`), the app was updated (`version`), or the save could not be replayed (`broken`). */
+      readonly reason: 'gone' | 'version' | 'broken';
+    };
 
 export interface HostView {
   readonly tableId: string | null;
@@ -71,6 +107,8 @@ export interface HostView {
   readonly lobby: LobbyInfo;
   /** A game of this table is on. */
   readonly inGame: boolean;
+  /** A saved game of an earlier visit of this page, to resume or that ended (step 4); null when there is none. */
+  readonly saved: SavedOffer | null;
 }
 
 export interface HostDeps {
@@ -89,6 +127,10 @@ export interface HostDeps {
     readonly pathname: string;
   };
   readonly now: () => number;
+  /** The saved game of a table (step 4), read when the page opens; the game Worker writes it. */
+  readonly save?: Pick<TableSaveStore, 'loadTable' | 'load'>;
+  /** A saved game that can no longer be resumed: the page keeps its record like any finished game's. */
+  readonly onEnded?: (saved: SavedTableGame) => void;
 }
 
 /** How many guests a table seats: the engine plays at most four seats, and the host is one. */
@@ -144,6 +186,7 @@ export class HostMultiplayer {
       session,
       ice: new IceServers(created.id, this.deps.fetch, this.deps.now),
       location,
+      now: this.deps.now,
       onStatus: (status, reason) =>
         this.set({ status, ...(reason === undefined ? {} : { problem: reason }) }),
     });
@@ -197,27 +240,155 @@ export class HostMultiplayer {
   async start(plan: StartPlan, startGame: () => Promise<void>): Promise<void> {
     const session = this.session;
     if (session === null) return;
+    const connector = this.connector();
+    const guests = session.guests();
+    const table: TableMeta | null =
+      this.view.tableId === null
+        ? null
+        : {
+            tableId: this.view.tableId,
+            hostName: this.hostName,
+            versions: this.deps.versions,
+            guests: [...plan.seatOf].flatMap(([peer, seat]) => {
+              const guest = guests.find((g) => g.peer === peer);
+              return guest === undefined
+                ? []
+                : [{ peer, key: guest.key, name: guest.name ?? 'Guest', seat }];
+            }),
+            seats: plan.seats,
+            hostDeck: this.view.hostDeck,
+            ais: this.view.ais,
+            order: this.view.order,
+          };
+    this.deps.hook.once(() => session.seatGuests(connector, plan.seatOf, plan.seats), table);
+    this.set({ inGame: true });
+    await startGame();
+  }
+
+  private connector(): SeatConnector {
     const { worker, proxify } = this.deps;
-    const connector: SeatConnector = {
+    return {
       connectSeat: (seat: SeatId, push: (snapshot: Snapshot) => void): Promise<SeatLink> => {
         if (worker.connectSeat === undefined) throw new Error('This game cannot seat guests.');
         return worker.connectSeat(seat, proxify(push));
       },
     };
-    this.deps.hook.once(() => session.seatGuests(connector, plan.seatOf, plan.seats));
-    this.set({ inGame: true });
-    await startGame();
+  }
+
+  /**
+   * Looks for the saved game of a table when the page opens (step 4): offered to resume while its table is still there; recorded
+   * and forgotten once it is not.
+   */
+  async checkSaved(): Promise<void> {
+    const table = await this.deps.save?.loadTable();
+    if (table === undefined || table === null || this.session !== null) return;
+    const { versions } = this.deps;
+    if (
+      table.versions.build !== versions.build ||
+      table.versions.engine !== versions.engine ||
+      table.versions.parser !== versions.parser
+    ) {
+      await this.endSaved(table, 'version');
+      return;
+    }
+    const check = await checkTable(this.deps.fetch, table.tableId, newPeerId());
+    if (this.session !== null) return;
+    // A server that cannot be reached says nothing: the offer stands, and resuming tells.
+    if (check.kind === 'gone') await this.endSaved(table, 'gone');
+    else this.set({ saved: { kind: 'offer', table } });
+  }
+
+  /** The saved game cannot be resumed: its record is kept like any finished game's, and the save is forgotten. */
+  private async endSaved(table: TableMeta, reason: 'gone' | 'version' | 'broken'): Promise<void> {
+    const saved = await this.deps.save?.load();
+    if (saved !== undefined && saved !== null) this.deps.onEnded?.(saved);
+    await this.deps.worker.discardSave?.();
+    this.set({ saved: { kind: 'ended', table, reason } });
+  }
+
+  /** The host does not want the saved game: it is forgotten. */
+  async declineSaved(): Promise<void> {
+    const saved = this.view.saved;
+    if (saved === null || saved.kind === 'resuming') return;
+    this.set({ saved: null });
+    if (saved.kind !== 'offer') return;
+    closeTableAt(this.deps.location, saved.table.tableId);
+    await this.deps.worker.discardSave?.();
+  }
+
+  /**
+   * Resumes the saved game with the friends (step 4): `resumeGame` replays it on the page (the store, through the game Worker); then
+   * the guests get their seats back and the page opens the same table again, where their pages find it by themselves. False when
+   * the game could not be resumed (then the menu says the game ended).
+   */
+  async resume(resumeGame: () => Promise<ResumedGame | null>): Promise<boolean> {
+    const offer = this.view.saved;
+    if (offer?.kind !== 'offer' || this.session !== null) return false;
+    const table = offer.table;
+    this.set({ saved: { kind: 'resuming', table } });
+    const resumed = await resumeGame();
+    if (resumed === null) {
+      await this.endSaved(table, 'broken');
+      return false;
+    }
+    this.hostName = table.hostName;
+    const session = new HostSession({
+      versions: this.deps.versions,
+      hostName: table.hostName,
+      maxGuests: MAX_TABLE_GUESTS,
+      prepareDeck: this.deps.prepareDeck,
+      onChange: () => this.set({ guests: session.guests() }),
+    });
+    this.session = session;
+    const opponents = resumed.options.opponents ?? [];
+    session.restore(
+      table.guests.map((g) => ({
+        ...g,
+        replay: resumed.options.replayDecks?.[g.seat] ?? null,
+        deck: opponents[g.seat - 1]?.cards ?? null,
+      })),
+      this.connector(),
+      table.seats,
+    );
+    for (const ai of table.ais) {
+      const number = Number(ai.key.slice(1));
+      if (Number.isSafeInteger(number) && number >= this.nextAi) this.nextAi = number + 1;
+    }
+    const { location } = this.deps;
+    this.table = new HostTable({
+      tableId: table.tableId,
+      session,
+      ice: new IceServers(table.tableId, this.deps.fetch, this.deps.now),
+      location,
+      now: this.deps.now,
+      onStatus: (status, reason) =>
+        this.set({ status, ...(reason === undefined ? {} : { problem: reason }) }),
+    });
+    this.set({
+      saved: null,
+      tableId: table.tableId,
+      invite: inviteUrl(location.origin, location.pathname, table.tableId),
+      hostDeck: table.hostDeck,
+      ais: table.ais,
+      order: table.order,
+      guests: session.guests(),
+      inGame: true,
+    });
+    return true;
   }
 
   /** The game is over or the host left it: the table is a lobby again, with the same friends connected, for the next game. */
   backToLobby(): void {
     if (!this.view.inGame) return;
+    // The game is over or left: nothing to resume any more.
+    void this.deps.worker.discardSave?.();
     this.session?.backToLobby();
     this.set({ inGame: false });
   }
 
   /** Ends the table for everyone. */
   close(): void {
+    if (this.view.inGame) void this.deps.worker.discardSave?.();
     this.table?.close();
     this.table = null;
     this.session = null;
@@ -252,6 +423,7 @@ const EMPTY_HOST: HostView = {
   order: [],
   lobby: { seats: [], others: [] },
   inGame: false,
+  saved: null,
 };
 
 /** What went wrong for a guest's page, for the join page to explain (`join-model.ts`). */
@@ -264,8 +436,11 @@ export type GuestProblem =
   | { readonly kind: 'full' }
   /** The host turned this page away for good. */
   | { readonly kind: 'refused'; readonly code: RefusalCode | null; readonly reason: string }
-  /** The connection gave up even through the relay (or with no relay to be had). */
-  | { readonly kind: 'failed'; readonly relay: boolean };
+  /**
+   * The connection gave up even through the relay (or with no relay to be had); `inGame`: during a game, after the page had no
+   * connection for `GIVE_UP_MS`.
+   */
+  | { readonly kind: 'failed'; readonly relay: boolean; readonly inGame?: boolean };
 
 export interface GuestView {
   readonly status:
@@ -385,7 +560,8 @@ export class GuestMultiplayer {
         if (full) this.set({ problem: { kind: 'full' } });
         else if (this.view.problem?.kind === 'full') this.set({ problem: null });
       },
-      onFailed: (relay) => this.set({ problem: { kind: 'failed', relay } }),
+      onFailed: (relay) =>
+        this.set({ problem: { kind: 'failed', relay, inGame: this.client.inGame } }),
     });
   }
 

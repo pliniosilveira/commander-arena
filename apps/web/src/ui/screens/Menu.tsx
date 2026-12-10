@@ -32,6 +32,7 @@ import {
   readStoredOpponentCount,
   storeOpponentCount,
 } from './opponent-count';
+import { ResumeCard } from './ResumeCard';
 import { SupportBox } from './SupportBox';
 import './screens.css';
 
@@ -161,6 +162,8 @@ export function Menu() {
           browser.
         </p>
       </header>
+
+      <ResumeCard />
 
       <section className="scr-card" aria-labelledby="scr-play-h">
         <h2 id="scr-play-h">Play a game</h2>

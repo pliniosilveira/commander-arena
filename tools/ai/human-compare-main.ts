@@ -46,9 +46,11 @@ function gameLine(n: number, game: HistoryGame): string {
   const end =
     game.result.kind === 'draw'
       ? 'a draw'
-      : game.result.winner === HISTORY_HUMAN_SEAT
-        ? 'won by the human'
-        : `won by seat ${game.result.winner}`;
+      : game.result.kind === 'unfinished'
+        ? 'unfinished'
+        : game.result.winner === HISTORY_HUMAN_SEAT
+          ? 'won by the human'
+          : `won by seat ${game.result.winner}`;
   return `Game ${n} (seed ${game.seed}, ${decks}, ${game.turns} ${game.turns === 1 ? 'turn' : 'turns'}, ${end}, build ${game.app})`;
 }
 

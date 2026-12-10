@@ -68,6 +68,7 @@ import {
   type OpponentOptions,
   type PlayerSeat,
   RECONNECT_GRACE_MS,
+  type ResumedGame,
   type SeatLink,
   type SeatRequest,
   type Snapshot,
@@ -76,6 +77,7 @@ import {
 import { revealedCards } from './revealed-cards';
 import { HumanSeat, SerialQueue, stepsForSeat } from './seats';
 import { staticNotes } from './static-notes';
+import type { JournalEntry, SavedTableGame, TableSaveStore } from './table-save';
 import { roundOf } from './turn-label';
 import { typeChangeNotes } from './type-changes';
 
@@ -102,7 +104,19 @@ export interface HostOptions {
   readonly playOuts?: PlayOutPool;
   /** Test seam: a hard cap on AI answers per human action, so a stuck agent cannot hang the Worker. */
   readonly maxAiSteps?: number;
+  /**
+   * Where the game of a multiplayer table is saved (`table-save.ts`, issue 753 step 4), so the host's page can resume it after a
+   * reload. Only a game whose options name its table (`NewGameOptions.table`) is saved.
+   */
+  readonly tableSave?: TableSaveStore;
 }
+
+/**
+ * How far a resumed host's snapshot revisions jump past the saved one. A guest's page drops a snapshot whose revision is not above
+ * the one it shows, and the pages may have seen a few snapshots made after the last save (the pushes of the job the page crashed
+ * in): a job makes one per human seat, so this gap is far more than any job makes.
+ */
+export const RESUME_REVISION_GAP = 1000;
 
 /**
  * Undo (D-050). Only these actions may be taken back: they change nothing the opponent has seen
@@ -320,6 +334,13 @@ export class GameHost implements GameClient {
   private aiFallbacks = new Map<number, number>();
   private undoStack: UndoPoint[] = [];
   private started: { options: NewGameOptions; opponents: readonly OpponentOptions[] } | null = null;
+  private readonly tableSave: TableSaveStore | undefined;
+  /** The changes not saved yet, of a game that is saved (`NewGameOptions.table`); null when this game is not saved. */
+  private journal: JournalEntry[] | null = null;
+  /** The guests' last `seq`s as last saved, to save them again only when one changed. */
+  private savedSeqs = '';
+  /** True while a saved game is replayed: nothing is journaled again. */
+  private replaying = false;
 
   constructor(options: HostOptions) {
     this.clock = options.clock;
@@ -329,13 +350,50 @@ export class GameHost implements GameClient {
     this.makeAgent = options.makeAgent ?? createAgent;
     this.advisorTimeoutMs = options.advisorTimeoutMs ?? ADVISOR_TIMEOUT_MS;
     this.maxAiSteps = options.maxAiSteps ?? DEFAULT_MAX_AI_STEPS;
+    this.tableSave = options.tableSave;
+  }
+
+  /** Runs a job of the queue, then saves what it changed (a saved game only), before its answer goes out. */
+  private job<T>(work: () => Promise<T>): Promise<T> {
+    return this.queue.run(async () => {
+      try {
+        return await work();
+      } finally {
+        await this.flushSave();
+      }
+    });
   }
 
   async newGame(options: NewGameOptions): Promise<GameStarted> {
-    return this.queue.run(() => this.startGame(options));
+    return this.job(() => this.startGame(options));
   }
 
   private async startGame(options: NewGameOptions): Promise<GameStarted> {
+    const created = await this.setUp(options, true);
+    // A game of a multiplayer table is saved from its first change on; any other game stops the saving of an earlier one.
+    this.journal = null;
+    if (options.table !== undefined && this.tableSave !== undefined) {
+      const { table, ...rest } = options;
+      await this.tableSave.begin(table, rest);
+      this.journal = [];
+      this.savedSeqs = '';
+    }
+    this.logFor(created.state, created.state, created.events);
+    this.addStep({ seat: HOST_SEAT, action: { kind: 'pass' }, events: created.events });
+    // The opening decision may belong to the AI; settle it before the first snapshot.
+    await this.runAi();
+    this.noteWaits();
+    return { snapshot: this.snapshot(HOST_SEAT, null), summary: this.summary };
+  }
+
+  /**
+   * Makes the game of `options` and everything around it (the seats, the agents, the summary), without letting the AI act.
+   * `prepare`: the AI seats start thinking about their first mulligan (not for a replay, where that is long decided).
+   */
+  private async setUp(
+    options: NewGameOptions,
+    prepare: boolean,
+  ): Promise<ReturnType<typeof createGame>> {
     const opponents = opponentsOf(options);
     this.started = { options, opponents };
     const decks: DeckConfig[] = [options.humanCards ?? (await hiddenDeck(options.humanDeck))];
@@ -399,7 +457,7 @@ export class GameHost implements GameClient {
     // The AI seats' first mulligan decisions start now, in parallel, while the player looks at the opening hand:
     // their hands are dealt and nothing the player does changes them (a later mulligan is asked in turn as usual).
     for (const [seat, agent] of this.agents) {
-      if (agent.prepare === undefined) continue;
+      if (!prepare || agent.prepare === undefined) continue;
       const decision = mulliganDecisionOf(created.state, seat);
       const view = getView({ ...created.state, pending: decision }, seat);
       agent.prepare(view, decision, this.decideContext(created.state, seat));
@@ -407,17 +465,121 @@ export class GameHost implements GameClient {
     // The play-out workers load their code while the player looks at the opening hand.
     if (kind === 'normal' || kind === 'claude') this.playOuts?.warm?.();
     this.state = created.state;
-    this.logFor(created.state, created.state, created.events);
-    this.addStep({ seat: HOST_SEAT, action: { kind: 'pass' }, events: created.events });
     this.summary = honestySummary(config);
-    // The opening decision may belong to the AI; settle it before the first snapshot.
-    await this.runAi();
-    this.noteWaits();
-    return { snapshot: this.snapshot(HOST_SEAT, null), summary: this.summary };
+    return created;
   }
 
   async act(action: Action): Promise<Snapshot> {
-    return this.queue.run(() => this.submit(HOST_SEAT, action));
+    return this.job(() => this.submit(HOST_SEAT, action));
+  }
+
+  /**
+   * The saved game of a multiplayer table, replayed (issue 753 step 4): the host's page reloaded and resumes it. Every guest is
+   * away until their page connects again; each guest's last `seq` is kept, so a request they send again is not applied twice.
+   * Null when nothing is saved, or the save cannot be replayed (then it is left as it is, for the page to record and discard).
+   */
+  async resumeGame(): Promise<ResumedGame | null> {
+    return this.job(async () => {
+      const saved = await this.tableSave?.load();
+      if (saved === undefined || saved === null) return null;
+      try {
+        const started = await this.replay(saved);
+        return { started, options: { ...saved.options, table: saved.table }, table: saved.table };
+      } catch {
+        this.state = null;
+        this.journal = null;
+        return null;
+      }
+    });
+  }
+
+  /** Forgets the saved game of the table (the game ended, or the host left it or declined to resume it). */
+  async discardSave(): Promise<void> {
+    return this.queue.run(async () => {
+      this.journal = null;
+      await this.tableSave?.clear();
+    });
+  }
+
+  /** Rebuilds the saved game through the same code that played it, so the state and every seat's log come out the same. */
+  private async replay(saved: SavedTableGame): Promise<GameStarted> {
+    this.journal = null;
+    const created = await this.setUp({ ...saved.options, table: saved.table }, false);
+    this.logFor(created.state, created.state, created.events);
+    this.replaying = true;
+    try {
+      for (const entry of saved.entries) this.replayEntry(entry);
+    } finally {
+      this.replaying = false;
+    }
+    for (const [seat, seq] of Object.entries(saved.progress.lastSeq)) {
+      const box = this.outboxes.get(Number(seat));
+      if (box !== undefined && seat !== String(HOST_SEAT)) box.lastSeq = seq;
+    }
+    this.revision = Math.max(this.revision, saved.progress.revision) + RESUME_REVISION_GAP;
+    // What the replay wrote is not news to anyone: every page gets the whole log instead.
+    for (const box of this.outboxes.values()) box.take();
+    this.journal = [];
+    this.savedSeqs = JSON.stringify(this.guestSeqs());
+    // The page may have closed while the AI was answering: it goes on from where the save stopped.
+    await this.runAi();
+    this.noteWaits();
+    const host = this.hostOutbox();
+    return { snapshot: this.snapshot(HOST_SEAT, null, [...host.logAll]), summary: this.summary };
+  }
+
+  /** One saved change, applied again as the host first applied it. */
+  private replayEntry(entry: JournalEntry): void {
+    const state = this.requireState();
+    if (entry.kind === 'line') {
+      this.gameLine(state, entry.seat, entry.text, entry.level);
+      return;
+    }
+    if (entry.kind === 'ai-seat') {
+      this.takeOver(state, entry.seat);
+      return;
+    }
+    const applied = applyAction(state, entry.seat, entry.action);
+    if (!applied.ok) throw new Error(`The saved game does not replay: ${applied.error}`);
+    this.state = applied.state;
+    this.actions.push({ seat: entry.seat, action: entry.action });
+    this.addStep({ seat: entry.seat, action: entry.action, events: applied.events });
+    const at = { index: this.actions.length - 1, seat: entry.seat };
+    this.logFor(state, applied.state, applied.events, entry.action, at);
+  }
+
+  /** The highest `seq` handled for each guest's seat. */
+  private guestSeqs(): Record<number, number> {
+    const out: Record<number, number> = {};
+    for (const [seat, box] of this.outboxes) if (seat !== HOST_SEAT) out[seat] = box.lastSeq;
+    return out;
+  }
+
+  /** Notes a change of a saved game, to be saved at the end of the job. */
+  private record(entry: JournalEntry): void {
+    if (this.journal !== null && !this.replaying) this.journal.push(entry);
+  }
+
+  /**
+   * Saves the changes of the job that just ran (a saved game only), before its answer goes out: a request whose answer a page saw
+   * is in the save. A game that ended is not kept: there is nothing to resume.
+   */
+  private async flushSave(): Promise<void> {
+    const save = this.tableSave;
+    const journal = this.journal;
+    const state = this.state;
+    if (save === undefined || journal === null || state === null) return;
+    if (state.result !== null) {
+      this.journal = null;
+      await save.clear();
+      return;
+    }
+    const lastSeq = this.guestSeqs();
+    const seqs = JSON.stringify(lastSeq);
+    if (journal.length === 0 && seqs === this.savedSeqs) return;
+    this.journal = [];
+    this.savedSeqs = seqs;
+    await save.append(journal, { lastSeq, revision: this.revision, turn: state.turn.number });
   }
 
   /**
@@ -454,7 +616,7 @@ export class GameHost implements GameClient {
           return { snapshot, summary: this.summary };
         }),
       act: (request: SeatRequest) =>
-        this.queue.run(async () => {
+        this.job(async () => {
           if (!live()) throw closed();
           // The transport cannot be trusted to say whose action it is: a page acts only for its own seat.
           if (request.seat !== seat)
@@ -486,7 +648,7 @@ export class GameHost implements GameClient {
   }
 
   async resolveAbsent(seat: SeatId, outcome: AbsentOutcome): Promise<Snapshot> {
-    return this.queue.run(async () => {
+    return this.job(async () => {
       const state = this.requireState();
       const box = this.outboxes.get(seat);
       if (box === undefined || seat === HOST_SEAT) {
@@ -506,22 +668,13 @@ export class GameHost implements GameClient {
         if (!applied.ok) return this.snapshot(HOST_SEAT, applied.error);
         this.state = applied.state;
         this.actions.push({ seat, action });
+        this.record({ kind: 'action', seat, action });
         const at = { index: this.actions.length - 1, seat };
         this.logFor(state, applied.state, applied.events, action, at);
         this.addStep({ seat, action, events: applied.events });
       } else {
-        // The seat is an AI's from now on: no outbox, no name among the players, a link of it is dead.
-        box.generation += 1;
-        box.push = null;
-        this.outboxes.delete(seat);
-        this.players = this.players.filter((p) => p.seat !== seat);
-        const agent = this.makeAgent(
-          agentSeed(this.started?.options.seed ?? 0, seat),
-          this.agentKind,
-          this.agentExtras,
-        );
-        this.agents.set(seat, agent);
-        this.gameLine(state, seat, 'The built-in AI plays this seat from now on.', 'major');
+        this.takeOver(state, seat);
+        this.record({ kind: 'ai-seat', seat });
       }
       await this.runAi();
       this.noteWaits();
@@ -529,6 +682,24 @@ export class GameHost implements GameClient {
       this.pushOthers(HOST_SEAT);
       return answer;
     });
+  }
+
+  /** The seat is an AI's from now on: no outbox, no name among the players, a link of it is dead. */
+  private takeOver(state: GameState, seat: SeatId): void {
+    const box = this.outboxes.get(seat);
+    if (box !== undefined) {
+      box.generation += 1;
+      box.push = null;
+    }
+    this.outboxes.delete(seat);
+    this.players = this.players.filter((p) => p.seat !== seat);
+    const agent = this.makeAgent(
+      agentSeed(this.started?.options.seed ?? 0, seat),
+      this.agentKind,
+      this.agentExtras,
+    );
+    this.agents.set(seat, agent);
+    this.writeLine(state, seat, 'The built-in AI plays this seat from now on.', 'major');
   }
 
   /** Starts or stops the grace clock of each guest: it runs while the game waits on a guest who is away. */
@@ -557,6 +728,7 @@ export class GameHost implements GameClient {
     };
     this.state = applied.state;
     this.actions.push({ seat, action });
+    this.record({ kind: 'action', seat, action });
     this.logFor(state, applied.state, applied.events, action, {
       index: this.actions.length - 1,
       seat,
@@ -796,6 +968,7 @@ export class GameHost implements GameClient {
       }
       this.state = applied.state;
       this.actions.push({ seat, action });
+      this.record({ kind: 'action', seat, action });
       steps += 1;
       this.addStep({ seat, action, events: applied.events });
       const at = { index: this.actions.length - 1, seat };
@@ -823,8 +996,13 @@ export class GameHost implements GameClient {
     }
   }
 
-  /** A line of the log written by the host itself (not by an event): the same words for every human seat. */
+  /** A line of the log written by the host itself (not by an event), saved with the game: the same words for every human seat. */
   private gameLine(state: GameState, seat: number, text: string, level: LogEntry['level']): void {
+    this.record({ kind: 'line', seat, text, level });
+    this.writeLine(state, seat, text, level);
+  }
+
+  private writeLine(state: GameState, seat: number, text: string, level: LogEntry['level']): void {
     for (const box of this.outboxes.values()) {
       box.add([
         {
