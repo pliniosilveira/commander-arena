@@ -10671,6 +10671,20 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);
       break;
     case 'moveToZone':
+      // CR 701.13 (Negative Zone Portal): "at random" picks one of the objects a plain selector names.
+      if (
+        e.atRandom !== undefined &&
+        (e.atRandom !== true ||
+          e.objects.kind === 'choose' ||
+          e.random !== undefined ||
+          e.player !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.atRandom`,
+          'atRandom is true, with no choose selector, no random and no player',
+        );
+      }
       // D-655 (CR 401.4): "in a random order" is for several cards put at the bottom of a library at once.
       if (
         e.random !== undefined &&

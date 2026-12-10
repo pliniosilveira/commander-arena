@@ -1393,6 +1393,7 @@ describe('unmatched abilities', () => {
       'effect.that-player-adds-any-color',
       'effect.return-up-to-one-of-each-kind',
       'effect.pump-targets',
+      'effect.return-exiled-with-at-random',
       'effect.may-play-while-exiled',
       'effect.put-them-owners-graveyard',
       'effect.return-those-cards-owners-control',

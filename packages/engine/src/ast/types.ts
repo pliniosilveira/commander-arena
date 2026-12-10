@@ -5596,6 +5596,11 @@ export type Effect =
   | {
       readonly kind: 'moveToZone';
       /**
+       * "Return a card exiled with ~ at random to its owner's hand" (Negative Zone Portal; CR 701.13, 400.3, 607.2a): of the objects `objects` names, one is moved, picked by the game's seeded
+       * generator (nobody chooses); with one or none there is nothing to pick. Not with a `choose` selector, `random` or `player`.
+       */
+      readonly atRandom?: true;
+      /**
        * What moves: references and `each` as for any effect, or `choose` ("return a land you control
        * to its owner's hand"): the controller picks among the permanents they control that match,
        * with a `choosePermanent` decision (purpose `effect`) unless no more qualify than are needed

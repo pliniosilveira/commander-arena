@@ -449,7 +449,9 @@ function cards(plural: boolean, are = false): Parser<IrFilter> {
     return { ok: true, value: { zone, controller: { noun } }, pos: r.pos };
   };
   const where = choice<{
-    zone: 'hand' | 'graveyard' | 'library';
+    zone: 'hand' | 'graveyard' | 'library' | 'exile';
+    /** "exiled with ~" (Negative Zone Portal, CR 607.2a): the cards the permanent exiled with its linked ability. */
+    exiledWithSelf?: true;
     controller?:
       | 'you'
       | 'opponent'
@@ -457,6 +459,11 @@ function cards(plural: boolean, are = false): Parser<IrFilter> {
       | { readonly noun: IrNoun; readonly orPlaneswalkerController?: true };
   }>(
     map(literal(' in your hand'), () => ({ zone: 'hand' as const, controller: 'you' as const })),
+    // Negative Zone Portal (CR 607.2a): "four or more creature cards exiled with ~", the cards in exile the source's linked ability exiled.
+    map(pattern(new RegExp(` exiled with ~${BOUNDARY}`, 'iu')), () => ({
+      zone: 'exile' as const,
+      exiledWithSelf: true as const,
+    })),
     map(literal(' in your graveyard'), () => ({
       zone: 'graveyard' as const,
       controller: 'you' as const,
@@ -527,6 +534,8 @@ function cards(plural: boolean, are = false): Parser<IrFilter> {
     )(ctx, pos);
     if (!r.ok) return r;
     const [kinds, , , place] = r.value;
+    // "exiled with ~" is read for one card noun only (`single`): a union of types would drop the link to the source.
+    if (place.exiledWithSelf === true) return fail(ctx, pos);
     const raw = ctx.text.slice(pos, r.pos);
     const simpleController =
       typeof place.controller === 'object' || place.controller === 'chosenPlayer'
@@ -621,6 +630,7 @@ function cards(plural: boolean, are = false): Parser<IrFilter> {
           ? {}
           : { controller: place.controller }),
         ...(subtypes.length > 0 ? { subtypes } : {}),
+        ...(place.exiledWithSelf === true ? { exiledWithSelf: true as const } : {}),
         ...(putThere ? { putFromBattlefieldThisTurn: true as const } : {}),
         card: true,
       },

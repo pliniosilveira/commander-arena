@@ -2145,6 +2145,12 @@ function runEffect(
       );
       // D-655 (CR 401.4): "put the rest on the bottom of your library in a random order": the order is the seeded generator's, one after the other.
       let shuffledState = state;
+      // CR 701.13 (Negative Zone Portal): "return a card exiled with ~ at random": one of the objects named, picked by the seeded generator.
+      if (effect.atRandom === true && ids.length > 1) {
+        const [one, rng] = pickRandom(ids, state.rng);
+        ids = [one];
+        shuffledState = { ...state, rng };
+      }
       if (effect.random === true && ids.length > 1) {
         const [order, rng] = shuffle(ids, state.rng);
         ids = order;

@@ -173,3 +173,63 @@ describe('Annie Joins Up: a triggered ability of a legendary creature you contro
     ).toMatch(/nonlegendary/);
   });
 });
+
+describe('Negative Zone Portal: exile cards, then at four creature cards flip a coin at your upkeep (CR 607.2a, 705, 701.13)', () => {
+  const portal = real('Negative Zone Portal');
+  const BEAR = 'Grizzly Bears';
+  const board = (seed: number) =>
+    scenario()
+      .seed(seed)
+      .define(portal)
+      .seat(0)
+      .library(...Array.from({ length: 30 }, () => 'Island'))
+      .battlefield(portal.name)
+      .battlefield('Mountain', { count: 2 })
+      .seat(1)
+      .library(...Array.from({ length: 30 }, () => 'Island'))
+      .graveyard(BEAR, BEAR, BEAR, BEAR)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('the card is valid', () => {
+    expect(validateCard(portal)).toEqual([]);
+  });
+
+  test('with four exiled creature cards the upkeep flip keeps it or sacrifices it and returns one card at random', () => {
+    const outcomes = new Set<string>();
+    for (let seed = 1; seed <= 10; seed += 1) {
+      const g = board(seed);
+      const portalId = g.id(portal.name);
+      for (let n = 0; n < 4; n += 1) {
+        g.act(0)
+          .activate(portal.name, {
+            ability: 0,
+            targets: [{ name: BEAR, seat: 1, zone: 'graveyard', nth: 0 }],
+          })
+          .pay();
+        g.passAll();
+        if (n < 3) {
+          g.advanceTo('precombatMain', { turn: 'next' });
+          g.advanceTo('precombatMain', { turn: 'next' });
+        }
+      }
+      g.expect.zone(BEAR, 'exile', { count: 4 });
+      g.advanceTo('upkeep', { turn: 'next' });
+      g.advanceTo('upkeep', { turn: 'next' });
+      // The upkeep trigger asks for the call, then the flip decides.
+      g.passAll();
+      const d = g.state.pending;
+      if (d?.kind === 'chooseOption') g.act(0).chooseOption('Heads');
+      g.passAll();
+      const alive = g.state.objects[portalId]?.zone === 'battlefield';
+      const exiled = Object.values(g.state.objects).filter((o) => o.zone === 'exile').length;
+      if (!alive) {
+        // The card returned went to its owner's hand (CR 400.3), not to a graveyard.
+        g.expect.zone(BEAR, 'hand', { count: 1 });
+      }
+      outcomes.add(alive ? 'kept' : `sacrificed:${exiled}`);
+      g.expect.invariants();
+    }
+    expect([...outcomes].sort()).toEqual(['kept', 'sacrificed:3']);
+  });
+});
