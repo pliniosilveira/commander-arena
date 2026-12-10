@@ -389,3 +389,78 @@ describe('Parnesse, the Subtle Brush (CR 707.10, 707.10c, 603.2): its second abi
     expect(g.state.stack.filter((id) => g.state.objects[id]?.kind === 'triggered')).toEqual([]);
   });
 });
+
+describe('Flawless Forgery (CR 707.12, 608.2g, 118.9, 702.153a)', () => {
+  const forgery = real('Flawless Forgery');
+  const DIVINATION = 'Divination';
+  const TARGET = { name: DIVINATION, zone: 'graveyard', seat: 1 } as const;
+
+  test('the card is valid and starts with Casualty 3', () => {
+    expect(validateCard(forgery)).toEqual([]);
+    expect(forgery.faces[0]?.abilities[0]).toEqual({
+      kind: 'keyword',
+      keyword: { kind: 'casualty', count: 3 },
+    });
+  });
+
+  const board = () =>
+    scenario()
+      .define(forgery)
+      .seat(0)
+      .life(20)
+      .library(...ISLANDS)
+      .hand(forgery.name)
+      .pool('UUUUUUUUUU')
+      .battlefield(SPIDER)
+      .seat(1)
+      .life(20)
+      .library(...ISLANDS)
+      .graveyard(DIVINATION, 'Lightning Bolt')
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('the card of an opponent graveyard is exiled, copied and the copy cast for free', () => {
+    const g = board();
+    g.act(0).cast(forgery.name, { pay: true, targets: [TARGET] });
+    // Casualty 3 asks for nothing: the Giant Spider has power 2.
+    expect(g.state.pending?.kind).toBe('priority');
+    g.passAll();
+    g.expect.zone(DIVINATION, 'exile', { seat: 1 });
+    const d = g.state.pending;
+    if (d?.kind !== 'chooseCards') throw new Error(`expected chooseCards, got ${d?.kind}`);
+    expect(d).toMatchObject({ seat: 0, purpose: 'cast', zone: 'exile' });
+    g.act(0).chooseCards(d.legal[0] as string);
+    g.passAll();
+    // The copy of Divination drew two cards for me and was not a card: it is gone.
+    expect(g.state.seats[0]?.hand).toHaveLength(2);
+    expect(
+      Object.values(g.state.objects).filter((o) => o.cardCopy === true && o.zone !== 'stack'),
+    ).toHaveLength(0);
+    // The card itself stays exiled.
+    g.expect.zone(DIVINATION, 'exile', { seat: 1 });
+    g.expect.invariants();
+  });
+
+  test('only an instant or sorcery card of an opponent graveyard can be the target', () => {
+    const g = scenario()
+      .define(forgery)
+      .seat(0)
+      .life(20)
+      .library(...ISLANDS)
+      .hand(forgery.name)
+      .pool('UUUUUUUUUU')
+      .graveyard(DIVINATION)
+      .seat(1)
+      .life(20)
+      .library(...ISLANDS)
+      .graveyard(BEARS)
+      .at('precombatMain', { active: 0 })
+      .build();
+    expect(() =>
+      g.act(0).cast(forgery.name, {
+        pay: true,
+        targets: [{ name: DIVINATION, zone: 'graveyard', seat: 0 }],
+      }),
+    ).toThrow();
+  });
+});
