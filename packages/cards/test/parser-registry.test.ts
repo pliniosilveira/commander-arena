@@ -2139,6 +2139,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.put-into-any-graveyard': whenever,
   'trigger.put-into-any-graveyard-batch': whenever,
   'trigger.this-exploits': whenever,
+  'trigger.creature-you-control-exploits': whenever,
   'trigger.gain-control-of-this-from-another-player': whenever,
   'condition.this-suspended': permanent(
     (e) =>

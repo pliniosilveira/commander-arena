@@ -665,6 +665,9 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
     case 'roomFullyUnlocked':
       // CR 709.5i (Room): any Room whose second half the controller unlocks.
       return 'Whenever you fully unlock a Room';
+    case 'creatureExploits':
+      // CR 702.110b (Exploit): any creature of the controller.
+      return 'Whenever a creature you control exploits a creature';
     case 'exploits':
       // CR 702.110b (Exploit): the creature with the ability.
       return 'When this creature exploits a creature';

@@ -943,6 +943,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'roomFullyUnlocked',
     // CR 702.110b: "When this creature exploits a creature" (Exploit).
     'exploits',
+    // CR 702.110b: "Whenever a creature you control exploits a creature" (Colonel Autumn).
+    'creatureExploits',
     // CR 613.1b: "When you gain control of this permanent from another player" (Risky Move).
     'gainsControlOfThis',
     'becomesTarget',
@@ -2786,6 +2788,8 @@ export const GRANTABLE_KEYWORDS: readonly Keyword['kind'][] = [
   'melee',
   // CR 702.149a, 702.149b (Training): given to a creature by a static ability ("Creature tokens you control have training"); each instance is its own triggered ability.
   'training',
+  // CR 702.110a (Exploit): "Other legendary creatures you control have exploit"; `derive` gives the creature the enters trigger the keyword stands for, and each instance is its own triggered ability.
+  'exploit',
   // D-473: landwalk (CR 702.14): the land type is part of the keyword, and one kind twice is redundant (CR 702.14e).
   'landwalk',
   // CR 702.93a (Undying): "it and other creatures you control ... gain undying until end of turn"; `derive` gives the creature the triggered ability the keyword stands for (once, like decayed's).
@@ -5088,6 +5092,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   doorUnlocked: true,
   roomFullyUnlocked: true,
   exploits: true,
+  creatureExploits: true,
   gainsControlOfThis: true,
   becomesTarget: true,
   chapter: true,

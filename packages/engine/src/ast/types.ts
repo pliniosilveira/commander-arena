@@ -8826,6 +8826,12 @@ export type Trigger =
    */
   | { readonly kind: 'exploits' }
   /**
+   * "Whenever a creature you control exploits a creature" (CR 702.110b, Exploit; Colonel Autumn): any creature whose exploit ability resolved with the controller of this ability sacrificing a
+   * creature as it did (the creature with this ability too). `who` is the controller of the exploit ability, which must be the controller of this ability. `triggerSubject` is the exploiting
+   * creature, looked at as it was on the battlefield (CR 603.10a) when it sacrificed itself.
+   */
+  | { readonly kind: 'creatureExploits'; readonly who: 'you' }
+  /**
    * "When you gain control of this enchantment from another player" (Risky Move; CR 613.1b, 110.2, 603.2, D-189): the permanent with the ability changed controller (the event
    * `controlChanged`) and the player it passed to is the controller of this ability, who is not the one it passed from. The trigger of the permanent itself only, whether a
    * control-changing effect or the end of one changed it. `triggerSubject` is the permanent.

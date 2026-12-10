@@ -716,6 +716,9 @@ function occurrences(
     case 'exploits':
       // CR 702.110b (Exploit): the creature whose exploit ability had its controller sacrifice a creature; the creature itself is the subject.
       return event.kind === 'exploited' ? [{ subject: event.creature, seat: event.seat }] : [];
+    case 'creatureExploits':
+      // CR 702.110b: any creature whose exploit ability had its controller sacrifice a creature; the creature is the subject, its controller the seat.
+      return event.kind === 'exploited' ? [{ subject: event.creature, seat: event.seat }] : [];
     case 'gainsControlOfThis':
       // CR 613.1b, 110.2 (Risky Move): the permanent that changed controller and the player it went to; one that did not change hands is no event.
       return event.kind === 'controlChanged' && event.from !== event.to
@@ -1299,6 +1302,9 @@ function matches(
     case 'exploits':
       // CR 702.110b: "When this creature exploits a creature": only the creature with the ability, which the controller of the ability controls.
       return subject?.id === candidate.id;
+    case 'creatureExploits':
+      // CR 702.110b: "Whenever a creature you control exploits a creature": the controller of the exploit ability (the seat of the event) is the controller of this ability.
+      return occ.seat === candidate.controller;
     case 'doorUnlocked':
       // CR 709.5h: "you unlock this door": the player is the controller of the ability and the Room is its source; whether the half is the ability's own is checked by the caller.
       return occ.seat === candidate.controller && subject?.id === candidate.id;
