@@ -1101,6 +1101,11 @@ export function lowerCondition(
         ? failure(c, blocked)
         : ok({ kind: 'attackedHasMoreLifeThanOtherOpponent' });
     }
+    case 'attackedHasMoreLifeThanYou': {
+      // CR 603.2, 119.1 (Namor): a condition of the `attacks` event, read once as the attack is declared.
+      const blocked = missingFeatures(['condition:attackedHasMoreLifeThanYou']);
+      return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'attackedHasMoreLifeThanYou' });
+    }
     case 'attackedPlayerPoisoned': {
       // CR 508.1b, 603.4 (Norn's Decree): read from the declaration of the `attackBatch` trigger the ability belongs to, as its intervening "if"; `validateCard` refuses it anywhere else.
       const blocked = missingFeatures(['condition:attackedPlayerPoisoned']);
@@ -1580,6 +1585,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:attackersAtYouAtLeast',
   'condition:attackedHasMoreLifeThanOtherOpponent',
   'condition:attackedPlayerPoisoned',
+  'condition:attackedHasMoreLifeThanYou',
   'condition:spellCouldTarget',
   'condition:sameNameAtLeast',
   'condition:attackingMostLife',

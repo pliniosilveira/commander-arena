@@ -10508,6 +10508,12 @@ export type Condition =
    */
   | { readonly kind: 'attackedPlayerPoisoned' }
   /**
+   * "Whenever ~ attacks a player who has more life than you" (Namor, Atlantean King; CR 603.2, 508.1b, 119.1): the player the attack was declared at has a greater life total than the
+   * controller of this ability, read once as the attack is declared (a condition of the event, not an intervening "if"). Only the `triggerCondition` of an `attacks` trigger with `at: 'opponent'` or `'player'`
+   * (`validateCard`).
+   */
+  | { readonly kind: 'attackedHasMoreLifeThanYou' }
+  /**
    * "If this is the second time this ability has resolved this turn" (Galadriel group 1, Elrond, Lord of Rivendell; CR 608.2c, 603.4): the triggered ability this
    * effect belongs to, counted with every other time it has begun to resolve this turn for the same permanent (a resolution is counted as it begins, so this one is
    * included: the second resolution reads 2; a countered ability never resolves and is not counted), has resolved exactly `times` times. Two abilities of one

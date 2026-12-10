@@ -5447,6 +5447,7 @@ export function checkCondition(
       }
       break;
     case 'attackedPlayerPoisoned':
+    case 'attackedHasMoreLifeThanYou':
     case 'attackedHasMoreLifeThanOtherOpponent':
       // D-648: no parameters; where it may stand (the intervening "if" of a playerAttacksOpponent trigger) is checked with the trigger (validate.ts).
       break;

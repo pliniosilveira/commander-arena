@@ -557,6 +557,7 @@ describe('supported feature gate', () => {
       'castNth',
       // Issue 100: "whenever you cast your first instant or sorcery spell each turn".
       'castFirstOfKind',
+      'castNthOfKind',
       'castDuringOpponentTurn',
       'castDuringYourTurn',
       // Issue 102: "enters from a graveyard" and "leaves your graveyard during your turn".

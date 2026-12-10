@@ -2089,6 +2089,7 @@ describe('unmatched abilities', () => {
       'noun.target-creature-attacking-you',
       'noun.target-creature-attacking-you-plain',
       'noun.target-creature-attacking-that-player',
+      'noun.other-creatures-you-control-attacking-that-player',
       'noun.target-creature-dealt-damage-to-you',
       'noun.target-creature-token',
       'noun.target-permanent-controller-dealt-damage-by',

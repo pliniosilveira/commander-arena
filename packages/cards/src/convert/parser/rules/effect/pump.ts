@@ -222,7 +222,7 @@ export const PLURAL_STARTS = [
 export const EFFECT_PUMP_ALL = defineRule<Clauses>({
   id: 'effect.pump-all',
   family: 'effect',
-  leading: ['~', ...PLURAL_STARTS],
+  leading: ['~', 'other', ...PLURAL_STARTS],
   cites: [
     'CR 611.2a (Continuous Effects)',
     'CR 611.2c (Continuous Effects)',
@@ -230,6 +230,8 @@ export const EFFECT_PUMP_ALL = defineRule<Clauses>({
   ],
   examples: [
     'creatures you control get +1/+1 until end of turn',
+    // Namor (CR 508.6, 611.2c): the other attackers of the player the trigger is about.
+    'other creatures you control attacking that player get +2/+0 until end of turn',
     // Issue 128 (Alandra, Sky Dreamer): the permanent itself and a group, each of them.
     '~ and Drakes you control each get +1/+1 until end of turn',
     'creatures you control get +2/+0 until end of turn',
@@ -259,6 +261,8 @@ export const EFFECT_PUMP_ALL = defineRule<Clauses>({
           'noun.group-of-target-player',
           // Issue 128 (Alandra, Sky Dreamer): "~ and Drakes you control each get +X/+X until end of turn".
           'noun.self-and-group',
+          // Namor: "other creatures you control attacking that player get +2/+0 until end of turn".
+          'noun.other-creatures-you-control-attacking-that-player',
         ],
       }),
       choice(literal(' each get '), literal(' get ')),

@@ -3204,11 +3204,13 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         ...(hasTargetCount(a.trigger) ? { triggerTargetCount: true } : {}),
         ...(a.trigger?.kind === 'attackBatch' ||
         a.trigger?.kind === 'playerAttacksOpponent' ||
-        (a.trigger?.kind === 'attacks' && a.trigger.at === 'opponent')
+        (a.trigger?.kind === 'attacks' &&
+          (a.trigger.at === 'opponent' || a.trigger.at === 'player'))
           ? { triggerAttacked: true }
           : {}),
         ...(a.trigger?.kind === 'playerAttacksOpponent' ||
-        (a.trigger?.kind === 'attacks' && a.trigger.at === 'opponent') ||
+        (a.trigger?.kind === 'attacks' &&
+          (a.trigger.at === 'opponent' || a.trigger.at === 'player')) ||
         (a.trigger?.kind === 'attackBatch' &&
           (a.trigger.eachAttackedPlayer === true ||
             a.trigger.eachAttackedOpponent === true ||
@@ -3403,6 +3405,20 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
             out,
             `${path}.interveningIf`,
             'attackedHasMoreLifeThanOtherOpponent reads the player a playerAttacksOpponent trigger is about: it is only valid in the intervening "if" of one',
+          );
+        }
+        // CR 603.2 (Namor): "attacks a player who has more life than you" reads the player an attack at an opponent was declared at.
+        if (
+          conditionHas(a.triggerCondition, 'attackedHasMoreLifeThanYou') &&
+          !(
+            a.trigger?.kind === 'attacks' &&
+            (a.trigger.at === 'opponent' || a.trigger.at === 'player')
+          )
+        ) {
+          issue(
+            out,
+            `${path}.triggerCondition`,
+            'attackedHasMoreLifeThanYou reads the player an attacks trigger with at "opponent" or "player" is about: it is only valid in the triggerCondition of one',
           );
         }
         // CR 603.4, 707.10e (Exterminator Magmarch): `spellCouldTarget` reads the spell a castSpell trigger is about, as it is on the stack.

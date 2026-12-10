@@ -299,6 +299,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.target-creature-attacking-that-player': permanent(
     (e) => `Whenever you attack a player, choose ${e}.`,
   ),
+  'noun.other-creatures-you-control-attacking-that-player': permanent(
+    (e) => `Whenever ~ attacks a player, ${e} get +2/+0 until end of turn.`,
+  ),
   'token.copy-except-pt': permanent((e) => `At the beginning of your upkeep, create ${e}.`),
   // Nightmare Shepherd: a copy with a set power and toughness and one more creature type.
   'token.copy-except-pt-subtype': permanent(

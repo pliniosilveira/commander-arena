@@ -2345,6 +2345,7 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
               source: id,
               ...(occ.subject === null ? {} : { triggerSubject: occ.subject }),
               ...(occ.player === undefined ? {} : { triggerPlayer: occ.player }),
+              ...(occ.attacked === undefined ? {} : { triggerAttacked: occ.attacked }),
             })
           ) {
             continue;

@@ -262,3 +262,51 @@ describe("Lockjaw: a counter, then it and up to one other creature can't be bloc
     g.expect.counters('jaw', {});
   });
 });
+
+describe('Namor: other attackers of a player with more life than you get +2/+0 (3 seats)', () => {
+  const namor = real('Namor, Atlantean King');
+
+  const board = () =>
+    scenario({ seats: 3 })
+      .define(namor)
+      .seat(0)
+      .life(30)
+      .library(...LIBRARY)
+      .battlefield(namor.name, { label: 'namor' })
+      .battlefield(BEARS, { label: 'withNamor' })
+      .battlefield(BEARS, { label: 'elsewhere' })
+      .seat(1)
+      .life(40)
+      .library(...LIBRARY)
+      .seat(2)
+      .life(20)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('Namor attacks the player with more life: only the creatures attacking that player get +2/+0 (CR 508.6, 611.2c)', () => {
+    const g = board();
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).declareAttackers([
+      { attacker: 'namor', target: { player: 1 } },
+      { attacker: 'withNamor', target: { player: 1 } },
+      { attacker: 'elsewhere', target: { player: 2 } },
+    ]);
+    g.passAll();
+    g.expect.pt('withNamor', 4, 2);
+    g.expect.pt('elsewhere', 2, 2);
+    g.expect.pt('namor', 2, 2);
+    g.expect.invariants();
+  });
+
+  test('Namor attacks a player with less life than you: nothing happens', () => {
+    const g = board();
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).declareAttackers([
+      { attacker: 'namor', target: { player: 2 } },
+      { attacker: 'withNamor', target: { player: 2 } },
+    ]);
+    g.passAll();
+    g.expect.pt('withNamor', 2, 2);
+  });
+});
