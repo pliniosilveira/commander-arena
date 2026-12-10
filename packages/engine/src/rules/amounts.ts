@@ -59,6 +59,7 @@ type StateAmount = Extract<
       | 'opponentCount'
       | 'opponentsPoisonCounters'
       | 'opponentsAttackedThisCombat'
+      | 'enlistedPower'
       | 'movedCount'
       | 'cardsStillExiled'
       | 'cardsDrawnThisTurn'
@@ -142,6 +143,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'opponentCount' ||
     amount.kind === 'opponentsPoisonCounters' ||
     amount.kind === 'opponentsAttackedThisCombat' ||
+    amount.kind === 'enlistedPower' ||
     amount.kind === 'movedCount' ||
     amount.kind === 'cardsStillExiled' ||
     amount.kind === 'cardsDrawnThisTurn' ||
@@ -814,6 +816,15 @@ export function stateAmountOf(
         (sum, seat) => sum + getSeat(state, seat).poison,
         0,
       );
+    case 'enlistedPower': {
+      // CR 702.154a: "where X is the tapped creature's power": the creature the source enlisted this combat, as it is now or as it last was (CR 113.7a).
+      const enlisted = (state.combat?.attackers ?? []).find(
+        (a) => a.object === ctx.source,
+      )?.enlisted;
+      if (enlisted === undefined) return 0;
+      const creature = objectOrLki(state, enlisted);
+      return creature === null ? 0 : (derive(state, creature).power ?? 0);
+    }
     case 'opponentsAttackedThisCombat': {
       // CR 702.121a (Melee), 508.6: the opponents of the controller that creatures of the controller were declared attacking, in the combat phase in progress, each once.
       const record = state.combatAttacks;

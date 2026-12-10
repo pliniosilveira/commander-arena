@@ -887,6 +887,16 @@ export type GameEvent =
    */
   | { readonly kind: 'exerted'; readonly seat: SeatId; readonly object: ObjectId }
   /**
+   * A creature enlisted a creature as it attacked (CR 702.154a, 702.154c, 508.1g): `seat`, its controller, tapped `enlisted` as the cost of the enlist ability of the attacking creature
+   * `object`. The "When you do" ability of the keyword (CR 607.2h) triggers. It comes with the `attackersDeclared` event of the declaration, and the `tapped` event of the creature.
+   */
+  | {
+      readonly kind: 'enlisted';
+      readonly seat: SeatId;
+      readonly object: ObjectId;
+      readonly enlisted: ObjectId;
+    }
+  /**
    * A card with madness was discarded and exiled instead of going to the graveyard (CR 702.35a, D-128). `object` is
    * the card in exile (public: exile is a public zone); the `discarded` event before it has the id the card had in
    * the hand. Its madness ability triggers.

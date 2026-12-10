@@ -20,6 +20,9 @@ export const CONDITION_THAT_OBJECT_POWER = defineRule<IrCondition>({
     'that creature has power 7 or greater',
     'that creature has power 3 or less',
     'that permanent has power 4 or greater',
+    // Aradesh, the Founder (CR 208.1, 608.2c): the same test said with a possessive, of the creature the attack trigger is about.
+    "that creature's power is 4 or greater",
+    'that creature’s power is 3 or less',
     // Limit Break deck, group 1 (Cloud, Ex-SOLDIER, CR 208.1): the permanent with the ability, as it is now.
     '~ has power 7 or greater',
     '~ has power 3 or less',
@@ -79,7 +82,7 @@ export const CONDITION_THAT_OBJECT_POWER = defineRule<IrCondition>({
       };
     }
     const r = pattern(
-      /(?:that (creature|permanent)|it) has power (\d+) or (greater|less)(?![\p{L}\p{N}])/iu,
+      /(?:that (creature|permanent)(?:['’]s power is| has power)|it has power) (\d+) or (greater|less)(?![\p{L}\p{N}])/iu,
     )(ctx, pos);
     if (!r.ok) return r;
     const value = Number(r.value[2]);

@@ -150,6 +150,14 @@ const LABELS: Readonly<Record<string, readonly [short: string, full: string]>> =
     'Mel',
     'Melee (Whenever this creature attacks, it gets +1/+1 until end of turn for each opponent you attacked this combat.)',
   ],
+  training: [
+    'Trn',
+    'Training (Whenever this creature and at least one other creature with greater power attack, put a +1/+1 counter on this creature.)',
+  ],
+  enlist: [
+    'Enl',
+    "Enlist (As this creature attacks, you may tap up to one untapped creature you control that you didn't choose to attack with and that either has haste or has been under your control continuously since this turn began. When you do, this creature gets +X/+0 until end of turn, where X is the tapped creature's power.)",
+  ],
   myriad: ['Myr', `Myriad (${MYRIAD_REMINDER})`],
   // Gisa deck group 5 (D-478): the reminder text (CR 702.147a) rides in the tooltip.
   decayed: ['Dec', `Decayed (${DECAYED_REMINDER})`],

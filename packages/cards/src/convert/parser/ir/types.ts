@@ -1418,6 +1418,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'attackersAttackedYou' }
     // Firkraag (CR 508.1d, 701.15b): "that creature had to attack this combat", the intervening "if" of a trigger about a creature
     | { readonly kind: 'subjectHadToAttack' }
+    // Aradesh (CR 702.154c): "if it enlisted a creature this combat", about the creature the trigger is about
+    | { readonly kind: 'subjectEnlisted' }
     // D-643 (CR 508.1b): "if two or more of those creatures are attacking you and/or planeswalkers you control": at least that many of the attackers that triggered the ability were
     // declared attacking its controller or a planeswalker its controller controlled
     | { readonly kind: 'attackersAtYou'; readonly atLeast: number }

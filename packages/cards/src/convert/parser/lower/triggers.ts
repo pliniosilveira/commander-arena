@@ -677,6 +677,13 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const blocked = missingFeatures(['trigger:exploits']);
       return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'exploits' });
     }
+    case 'creatureExploits': {
+      // "Whenever a creature you control exploits a creature" (CR 702.110b): any creature of the controller, as the engine's Exploit abilities make it exploit what is sacrificed.
+      const blocked = missingFeatures(['trigger:creatureExploits']);
+      return blocked.length > 0
+        ? failure(t, blocked)
+        : ok({ kind: 'creatureExploits', who: 'you' });
+    }
     case 'gainsControlOfThis': {
       // "When you gain control of ~ from another player" (Risky Move, CR 613.1b): the permanent with the ability changed hands to its controller.
       const blocked = missingFeatures(['trigger:gainsControlOfThis']);
@@ -3096,6 +3103,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:doorUnlocked',
   'trigger:roomFullyUnlocked',
   'trigger:exploits',
+  'trigger:creatureExploits',
   'trigger:gainsControlOfThis',
   'static:exertOnAttack',
   'trigger:tappedForMana',

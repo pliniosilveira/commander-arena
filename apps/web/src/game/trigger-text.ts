@@ -665,6 +665,9 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
     case 'roomFullyUnlocked':
       // CR 709.5i (Room): any Room whose second half the controller unlocks.
       return 'Whenever you fully unlock a Room';
+    case 'creatureExploits':
+      // CR 702.110b (Exploit): any creature of the controller.
+      return 'Whenever a creature you control exploits a creature';
     case 'exploits':
       // CR 702.110b (Exploit): the creature with the ability.
       return 'When this creature exploits a creature';
@@ -845,6 +848,9 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
     case 'exerted':
       // CR 701.43d, 607.2h: "You may exert ~ as it attacks. When you do, ...": the creature was exerted.
       return 'When you exert this creature as it attacks';
+    case 'enlists':
+      // CR 702.154a: the creature enlisted another creature as it attacked.
+      return 'When this creature enlists a creature';
     case 'expend':
       // CR 700.14: the mana you spent to cast spells this turn reaches this amount.
       return `Whenever you expend ${trigger.amount}`;

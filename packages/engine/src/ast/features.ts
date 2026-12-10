@@ -945,6 +945,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'roomFullyUnlocked',
     // CR 702.110b: "When this creature exploits a creature" (Exploit).
     'exploits',
+    // CR 702.110b: "Whenever a creature you control exploits a creature" (Colonel Autumn).
+    'creatureExploits',
+    // CR 702.154a: "When you do" after Enlist's cost.
+    'enlists',
     // CR 613.1b: "When you gain control of this permanent from another player" (Risky Move).
     'gainsControlOfThis',
     'becomesTarget',
@@ -1305,6 +1309,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'myriad',
     // Melee (CR 702.121): the keyword of Tifa, Martial Artist.
     'melee',
+    // CR 702.149 (Training).
+    'training',
+    // CR 702.154 (Enlist).
+    'enlist',
     // D-478: Decayed (CR 702.147).
     'decayed',
   ],
@@ -2031,6 +2039,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'subjectControlledByYou',
     // Firkraag: "if that creature had to attack this combat".
     'subjectHadToAttack',
+    // CR 702.154c: "if it enlisted a creature this combat" (Aradesh, the Founder).
+    'subjectEnlisted',
     // Endless Evil: "if that creature was a Horror".
     'subjectMatches',
     'subjectStat',
@@ -2597,6 +2607,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 120.3 (Grothama, All-Devouring): "the amount of damage dealt to this creature this turn by sources they controlled".
     'damageToThisThisTurn',
     'opponentsAttackedThisCombat',
+    // CR 702.154a: "where X is the tapped creature's power" (Enlist).
+    'enlistedPower',
     // CR 608.2c (Valakut Exploration): "that much" after cards were put somewhere.
     'movedCount',
     'opponentsWithMore',
@@ -2790,6 +2802,10 @@ export const GRANTABLE_KEYWORDS: readonly Keyword['kind'][] = [
   'myriad',
   // CR 702.121a, 702.121b (Melee): given to a creature by a static ability ("Each artifact creature you control has melee"); each instance is its own triggered ability.
   'melee',
+  // CR 702.149a, 702.149b (Training): given to a creature by a static ability ("Creature tokens you control have training"); each instance is its own triggered ability.
+  'training',
+  // CR 702.110a (Exploit): "Other legendary creatures you control have exploit"; `derive` gives the creature the enters trigger the keyword stands for, and each instance is its own triggered ability.
+  'exploit',
   // D-473: landwalk (CR 702.14): the land type is part of the keyword, and one kind twice is redundant (CR 702.14e).
   'landwalk',
   // CR 702.93a (Undying): "it and other creatures you control ... gain undying until end of turn"; `derive` gives the creature the triggered ability the keyword stands for (once, like decayed's).
@@ -3808,6 +3824,8 @@ export const CONDITION_KINDS = [
   'subjectControlledByYou',
   /** "If that creature had to attack this combat" (CR 508.1d, 701.15b, Firkraag): the engine's `subjectHadToAttack`. */
   'subjectHadToAttack',
+  /** "If it enlisted a creature this combat" (CR 702.154c, Aradesh): the engine's `subjectEnlisted`. */
+  'subjectEnlisted',
   /** "If that creature was a Horror" (CR 603.4, 603.10a, 113.7a): the engine's `subjectMatches`. */
   'subjectMatches',
   /** "If its toughness was less than 1" (CR 603.10a, 113.7a): the engine's `subjectStat`. */
@@ -4446,6 +4464,8 @@ export const AMOUNT_KINDS = [
   'damageToThisThisTurn',
   /** "Each opponent you attacked this combat" (CR 702.121a, Melee): the engine's `opponentsAttackedThisCombat`. */
   'opponentsAttackedThisCombat',
+  /** "The tapped creature's power" (CR 702.154a, Enlist): the engine's `enlistedPower`. */
+  'enlistedPower',
   /** "That much" after cards were put somewhere (CR 608.2c, Valakut Exploration): the engine's `movedCount`. */
   'movedCount',
   /** "For each creature sacrificed / destroyed this way", "for each opponent who drew a card this way" (D-131): the engine's `thisWay`. */
@@ -5099,6 +5119,8 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   doorUnlocked: true,
   roomFullyUnlocked: true,
   exploits: true,
+  creatureExploits: true,
+  enlists: true,
   gainsControlOfThis: true,
   becomesTarget: true,
   chapter: true,
@@ -5317,6 +5339,8 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   readAhead: true,
   dethrone: true,
   melee: true,
+  training: true,
+  enlist: true,
   myriad: true,
   decayed: true,
 };

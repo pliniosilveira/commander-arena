@@ -62,6 +62,8 @@ export type SimpleKeyword = Extract<
   | 'readAhead'
   | 'dethrone'
   | 'melee'
+  | 'training'
+  | 'enlist'
   | 'myriad'
   | 'decayed'
   | 'riot'
@@ -133,7 +135,7 @@ export const SIMPLE_KEYWORDS: readonly (readonly [string, SimpleKeyword])[] = [
   ['flanking', 'flanking'],
   ['evolve', 'evolve'],
   ['extort', 'extort'],
-  // CR 702.110 (Exploit): a printed ability with no parameter, never granted; the engine expands it into "When this creature enters, you may sacrifice a creature".
+  // CR 702.110 (Exploit): a printed ability with no parameter and, as a static ability's grant ("Other legendary creatures you control have exploit"), a given one (the engine lists it in its GRANTABLE_KEYWORDS); the engine expands it into "When this creature enters, you may sacrifice a creature".
   ['exploit', 'exploit'],
   // CR 702.156a (Ravenous): a printed ability with no parameter, never granted; the engine enters the permanent with X +1/+1 counters and expands the draw trigger.
   ['ravenous', 'ravenous'],
@@ -167,6 +169,9 @@ export const SIMPLE_KEYWORDS: readonly (readonly [string, SimpleKeyword])[] = [
   ['dethrone', 'dethrone'],
   // Limit Break deck, group 4 (CR 702.121a, Tifa, Martial Artist): a printed ability, never granted (the engine's `GRANTABLE_KEYWORDS` does not list it).
   ['melee', 'melee'],
+  // CR 702.149a (Training): a printed ability and, as a static ability's grant to a group, "Creature tokens you control have training" (the engine lists it in its GRANTABLE_KEYWORDS).
+  ['training', 'training'],
+  ['enlist', 'enlist'],
   ['myriad', 'myriad'],
   // D-478 (CR 702.147a): Decayed is a printed ability ("Decayed" on a card with the reminder text), the keyword of a token ("with decayed"), a keyword counter and a grant.
   ['decayed', 'decayed'],

@@ -152,3 +152,37 @@ export const NOUN_EACH_OF_THEM = defineRule<IrNoun>({
     }),
   ),
 });
+
+/**
+ * `noun.the-creature-that-attacked`: "the creature that attacked" (Aradesh, the Founder; CR 508.1, 603.2, 109.1): the creature the attack trigger of the text is about, said as "that creature"
+ * is (its `raw` is "that creature"), and bound by the same pass. Only a gain reads it (`GAIN_SUBJECTS`). Not read: "the creature that blocked", "the creatures that attacked", "a creature that
+ * attacked", "the creature that attacked this turn".
+ */
+export const NOUN_THE_CREATURE_THAT_ATTACKED = defineRule<IrNoun>({
+  id: 'noun.the-creature-that-attacked',
+  family: 'noun',
+  leading: ['the'],
+  cites: ['CR 508.1 (Declare Attackers Step)', 'CR 109.1 (Objects)'],
+  examples: ['the creature that attacked', 'The creature that attacked'],
+  rejects: [
+    'the creature',
+    'the creature that blocked',
+    'the creatures that attacked',
+    'a creature that attacked',
+    'the creature that attacked this turn',
+    'the creature that attacks',
+    'that creature',
+  ],
+  parse: node<RegExpExecArray, IrNoun>(
+    'noun.the-creature-that-attacked',
+    pattern(new RegExp(`the creature that attacked${BOUNDARY}(?!['’])(?! this)`, 'iu')),
+    () => ({
+      kind: 'noun',
+      det: 'anaphor',
+      filter: { raw: 'that creature' },
+      upTo: false,
+      plural: false,
+      other: false,
+    }),
+  ),
+});

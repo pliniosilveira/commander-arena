@@ -131,6 +131,7 @@ describe('the dimensions', () => {
       // Auntie Ool, Massacre Girl, Lasting Tarfire.
       'subjectControlledByYou',
       'subjectHadToAttack',
+      'subjectEnlisted',
       'subjectMatches',
       'subjectStat',
       'subjectGreaterThanEach',

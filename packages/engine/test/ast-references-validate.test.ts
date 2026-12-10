@@ -159,6 +159,7 @@ describe('amounts that read an object', () => {
       'damageToThisThisTurn',
       // Limit Break deck (Melee): the opponents attacked this combat.
       'opponentsAttackedThisCombat',
+      'enlistedPower',
       'movedCount',
       'opponentsWithMore',
       // Slithermuse: "the difference" between the chosen player's hand and yours.

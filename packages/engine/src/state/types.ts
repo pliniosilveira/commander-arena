@@ -3190,6 +3190,8 @@ export interface AttackerState {
    * and it was able to attack. Read by "if that creature had to attack this combat".
    */
   readonly hadToAttack?: true;
+  /** The creature this attacker enlisted as it was declared (CR 702.154a, 702.154c): the creature its controller tapped for its enlist ability. Read by "if it enlisted a creature this combat" and by Enlist's "+X/+0". */
+  readonly enlisted?: ObjectId;
   /** The attacked planeswalker or battle was removed from combat (CR 506.4): the creature attacks no player, planeswalker or battle any more (CR 506.4c). */
   readonly targetGone?: true;
 }

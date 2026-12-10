@@ -41,6 +41,7 @@ import { choosePayOptionsAnswer } from './casual-pay-options';
 import {
   chooseBlightCreature,
   chooseCreaturesToKeep,
+  chooseEnlistCreature,
   chooseLegendToKeep,
   choosePermanentToReturn,
   choosePermanentToSacrifice,
@@ -174,24 +175,26 @@ export function createCasualHandlers(
                                     ? chooseSparedPermanent(view, d) // D-231: the permanents Tragic Arrogance keeps
                                     : d.purpose === 'effect'
                                       ? choosePermanentToReturn(view, d)
-                                      : d.purpose === 'tap'
-                                        ? choosePermanentToTap(view, d) // D-133: the permanents tapped for a cost
-                                        : d.purpose === 'blight'
-                                          ? chooseBlightCreature(view, d) // D-407: the creature that gets the -1/-1 counters of a blight cost
-                                          : d.purpose === 'removeCountersCost' ||
-                                              d.purpose === 'exileCost'
-                                            ? choosePermanentToSacrifice(view, d) // CR 118.3, 122.1: the counter comes off the permanent the agent values least; Primordial Mist: the permanent it gives up for the cost is the one it values least
-                                            : d.purpose === 'proliferate'
-                                              ? chooseProliferate(view, d) // CR 701.34a, D-149: the permanents and players that get another counter
-                                              : d.purpose === 'auraHost'
-                                                ? chooseAuraHost(view, d) // CR 303.4f, D-149: what an Aura that enters by an effect enchants
-                                                : d.purpose === 'soulbond'
-                                                  ? chooseSoulbondPartner(view, d) // CR 702.95a, D-286: always pair, with the strongest creature
-                                                  : d.purpose === 'keep'
-                                                    ? chooseCreaturesToKeep(view, d) // CR 608.2d, Slaughter the Strong: the creatures it keeps within the total power
-                                                    : d.min === 0
-                                                      ? chooseAnyNumberToSacrifice(view, d) // D-135: "sacrifice any number of other permanents"
-                                                      : choosePermanentToSacrifice(view, d),
+                                      : d.purpose === 'enlist'
+                                        ? chooseEnlistCreature(view, d) // CR 702.154a: the creature tapped for the attacker's +X/+0
+                                        : d.purpose === 'tap'
+                                          ? choosePermanentToTap(view, d) // D-133: the permanents tapped for a cost
+                                          : d.purpose === 'blight'
+                                            ? chooseBlightCreature(view, d) // D-407: the creature that gets the -1/-1 counters of a blight cost
+                                            : d.purpose === 'removeCountersCost' ||
+                                                d.purpose === 'exileCost'
+                                              ? choosePermanentToSacrifice(view, d) // CR 118.3, 122.1: the counter comes off the permanent the agent values least; Primordial Mist: the permanent it gives up for the cost is the one it values least
+                                              : d.purpose === 'proliferate'
+                                                ? chooseProliferate(view, d) // CR 701.34a, D-149: the permanents and players that get another counter
+                                                : d.purpose === 'auraHost'
+                                                  ? chooseAuraHost(view, d) // CR 303.4f, D-149: what an Aura that enters by an effect enchants
+                                                  : d.purpose === 'soulbond'
+                                                    ? chooseSoulbondPartner(view, d) // CR 702.95a, D-286: always pair, with the strongest creature
+                                                    : d.purpose === 'keep'
+                                                      ? chooseCreaturesToKeep(view, d) // CR 608.2d, Slaughter the Strong: the creatures it keeps within the total power
+                                                      : d.min === 0
+                                                        ? chooseAnyNumberToSacrifice(view, d) // D-135: "sacrifice any number of other permanents"
+                                                        : choosePermanentToSacrifice(view, d),
     chooseCards: (d) => chooseCardsFromZone(view, d),
     arrangeCards: (d) => chooseArrangement(view, d),
     orderTriggers: (d) => orderTriggersAsListed(d),
