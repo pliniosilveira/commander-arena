@@ -5,10 +5,10 @@
  * `chooseObjects` with `perChoice`, `eachPlayerWhoChose` (`lower/player-choices.ts`). A choice is not a vote (CR 701.38c); the votes are `effect.vote`.
  */
 import { fail, pattern, sequence } from '../../combinators';
-import type { IrChoiceArg, IrNameArg, Span } from '../../ir/types';
-import { defineRule, spanned } from '../registry';
+import type { IrArg, IrChoiceArg, IrNameArg, IrToken, Span } from '../../ir/types';
+import { defineRule, family, spanned } from '../registry';
 import { NOT_AN_OPTION, VOTE_OPTION } from '../vote-words';
-import { type Clauses, single } from './operands';
+import { type Clauses, makeClause, single } from './operands';
 
 const WORD_END = '(?![\\p{L}\\p{N}-])';
 
@@ -240,6 +240,72 @@ export const EFFECT_PER_CHOOSER_DRAW_TREASURE = defineRule<Clauses>({
   },
 });
 
+const BOTH_ID = 'effect.per-chooser-you-and-that-player-each';
+
+/**
+ * `effect.per-chooser-you-and-that-player-each`: "for each player who chose money, you and that player each create a Treasure token" (Master of Ceremonies; CR 101.4, 608.2c, 608.2d, 111.2,
+ * 121.1): once for each player who chose the word, you and that player each create the token, or each draw a card. The engine's `repeat` of the number of players who chose it for you, and
+ * a `forEachPlayer` of those players, each doing it as "you" (`runsAs: 'each'`). Not read: another instruction than a token or one card, "may", "each other", more words after it.
+ */
+export const EFFECT_PER_CHOOSER_YOU_AND_THAT_PLAYER_EACH = defineRule<Clauses>({
+  id: BOTH_ID,
+  family: 'effect',
+  leading: ['for'],
+  cites: [
+    'CR 101.4 (The Magic Golden Rules)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 111.2 (Tokens)',
+    'CR 121.1 (Drawing a Card)',
+  ],
+  examples: [
+    'for each player who chose money, you and that player each create a Treasure token',
+    'for each player who chose friends, you and that player each create a 1/1 green and white Citizen creature token',
+    'for each player who chose secrets, you and that player each draw a card',
+  ],
+  rejects: [
+    'for each player who chose secrets, you and that player each draw two cards',
+    'for each player who chose secrets, you and that player each draw a card and',
+    'for each player who chose secrets, you and that player each may draw a card',
+    'for each player who chose secrets, you and each other player each draw a card',
+    'for each player who chose, you and that player each draw a card',
+    'for each player who chose money, you and that player each create',
+    'for each player who chose money, you and that player each create a Treasure token and',
+    'for each player who chose money, you and that player each discard a card',
+  ],
+  parse: (ctx, pos) => {
+    const head = pattern(
+      new RegExp(`[Ff]or each player who chose (${VOTE_OPTION}), you and that player each `, 'u'),
+    )(ctx, pos);
+    if (!head.ok) return head;
+    const option = head.value[1] ?? '';
+    if (NOT_AN_OPTION.has(option.toLowerCase())) return fail(ctx, pos);
+    const args: Record<string, IrArg> = {
+      option: nameArg(option, { start: pos, end: head.pos }, BOTH_ID),
+    };
+    let end: number;
+    const draw = pattern(new RegExp(`draw a card${WORD_END}`, 'u'))(ctx, head.pos);
+    if (draw.ok) {
+      end = draw.pos;
+    } else {
+      const create = pattern(/create /u)(ctx, head.pos);
+      if (!create.ok) return fail(ctx, pos);
+      const token = family<IrToken>('token', { only: ['token.predefined', 'token.custom'] })(
+        ctx,
+        create.pos,
+      );
+      if (!token.ok) return token;
+      args.token = token.value;
+      end = token.pos;
+    }
+    if (/^(?:,| and\b| then\b)/iu.test(ctx.text.slice(end))) return fail(ctx, pos);
+    return {
+      ok: true,
+      value: [makeClause(BOTH_ID, 'perChooserYouAndThatPlayerEach', args, { start: pos, end })],
+      pos: end,
+    };
+  },
+});
+
 /** The five colors (CR 105.1), as the words of a choice: what `notColorlessNorOnlyChosenColor` of the engine reads back. */
 const COLOR_WORDS = ['white', 'blue', 'black', 'red', 'green'] as const;
 
@@ -304,4 +370,5 @@ export const PLAYER_CHOICES_EFFECT_RULES = [
   EFFECT_GAIN_CONTROL_PER_CHOOSER,
   EFFECT_UNTAP_CHOSEN_GAIN_HASTE,
   EFFECT_PER_CHOOSER_DRAW_TREASURE,
+  EFFECT_PER_CHOOSER_YOU_AND_THAT_PLAYER_EACH,
 ];
