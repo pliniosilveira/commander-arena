@@ -20,7 +20,7 @@ function real(name: string): CardDefinition {
   return imported.definition;
 }
 
-const NAMES = ['ED-E, Lonesome Eyebot'];
+const NAMES = ['ED-E, Lonesome Eyebot', 'Butch DeLoria, Tunnel Snake'];
 
 describe('the cards of the group read as supported and valid', () => {
   for (const name of NAMES) {
@@ -66,5 +66,45 @@ describe('ED-E: "Whenever you attack, if the number of attacking creatures is gr
     const g = attack(2, [ede.name, 'Grizzly Bears', 'Typhoid Rats']);
     g.expect.counters(ede.name, { quest: 3 });
     g.expect.invariants();
+  });
+});
+
+describe('Butch DeLoria: "{1}{B}: Put a menace counter on another target creature. It becomes a Rogue in addition to its other types."', () => {
+  const butch = real('Butch DeLoria, Tunnel Snake');
+
+  const build = () =>
+    scenario()
+      .define(butch)
+      .seat(0)
+      .battlefield(butch.name)
+      .battlefield('Swamp', 'Swamp')
+      .battlefield('Grizzly Bears')
+      .seat(1)
+      .battlefield('Typhoid Rats')
+      .at('precombatMain')
+      .build();
+
+  test('the target gets a menace counter (CR 122.1b) and the Rogue type with no end (CR 205.3d, 611.2a)', () => {
+    const g = build();
+    g.act(0).activate(butch.name, { ability: 2, targets: ['Typhoid Rats'], pay: true });
+    g.passAll();
+    g.expect.counters('Typhoid Rats', { menace: 1 });
+    g.expect.derived('Typhoid Rats', {
+      subtypes: ['Rat', 'Rogue'],
+      keywords: ['deathtouch', 'menace'],
+    });
+    g.advanceTo('end');
+    g.expect.derived('Typhoid Rats', {
+      subtypes: ['Rat', 'Rogue'],
+      keywords: ['deathtouch', 'menace'],
+    });
+    g.expect.invariants();
+  });
+
+  test('"another" target creature: Butch cannot target itself', () => {
+    const g = build();
+    expect(() =>
+      g.act(0).activate(butch.name, { ability: 2, targets: [butch.name], pay: true }),
+    ).toThrow();
   });
 });
