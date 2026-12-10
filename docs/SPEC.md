@@ -12,10 +12,11 @@ Commander Arena is an unofficial, free, in-browser game of Magic: The Gathering 
 
 ## 2. Scope
 
-- Commander, 1v1: one human against one AI. It runs entirely in the browser and deploys as a static site. The server code is a Cloudflare Worker: a route that reads public Archidekt decks for import (issue 308) and the optional accounts of 4.4. The game never needs it.
+- Commander, 1v1: one human against one AI. It runs entirely in the browser and deploys as a static site. The server code is a Cloudflare Worker: a route that reads public Archidekt decks for import (issue 308) and the optional accounts of 4.4. A game against AIs never needs it; human multiplayer uses it only to connect the browsers (4.5).
 - Deck import from pasted text (Arena, MTGO, Moxfield, Archidekt formats) or an Archidekt deck or player link, with card data from the Scryfall API, and built-in precons with card-data snapshots for a quick start. Every card gets a support status; the import screen shows a coverage report.
 - **v2 (designed for, not built):** free-for-all Commander (CR 806) with 2 to 6 seats. Nothing in v1 may assume exactly two players: seats are an ordered array, and "opponent" is always resolved through the rules (each opponent, target opponent, defending player), never as `players[1]`.
-- **Out of scope** (no stubs left for them): online play between humans (the engine stays pure and serializable, but there is no networking; 4.5 proposes to change this, awaiting the owner's approval), other formats, sideboarding (except the companion, CR 702.139d), ante, subgames, Un-cards, Conspiracies, Attractions and monetization. Accounts exist only as the optional deck sync of 4.4. Cards that need these are flagged unsupported.
+- **Human multiplayer (A37):** humans and AIs at one table, the host's browser running the game and the others joining browser to browser (4.5). Built in steps (issue 753).
+- **Out of scope** (no stubs left for them): other formats, sideboarding (except the companion, CR 702.139d), ante, subgames, Un-cards, Conspiracies, Attractions and monetization. Accounts exist only as the optional deck sync of 4.4. Cards that need these are flagged unsupported.
 - **Removed from the product** (D-165 to D-168): player-facing save, load, resume, replay export and import; the support-request pipeline; community card definitions and per-card override files; the Easy AI level.
 
 ## 3. Priorities for trade-offs (in order)
@@ -67,7 +68,7 @@ Defaults are listed in section 17.7; deviations need the owner's approval.
 - **Sync rule.** The newest version of each deck wins (`updatedAt`; a tie goes to the deletion, then to the larger content, so every device ends alike). A deleted deck stays as a tombstone, so the other devices delete it too. A sync runs at sign-in, at page load when signed in, after each deck change and when the page comes back into view. A deck over the size limit stays on its device. Signing out keeps the decks on the device.
 - **Deleting.** "Delete my account" removes the user, the sign-in method, every session and the server's decks at once; the decks on the device stay. A plain-language privacy page (`privacy.html`) says what is stored, why, and how to delete it.
 
-### 4.5 Human multiplayer (proposed in issue 753; awaiting the owner's approval)
+### 4.5 Human multiplayer (A37; issue 753)
 
 - **The host runs the game.** The browser of the player who builds the table runs the only game, in its Worker, with the AIs. Every other human plays from a thin page that sends `Action`s and receives `Snapshot`s of its own seat (`getView`), and holds no game state. The host applies the actions of every page one at a time, refuses an action for any seat but the sender's, writes each seat's log in that seat's words ("you" is the reader) and turns undo off.
 - **Joining.** Only the host signs in (4.4). A signed-in host creates a table and gets a short invite link; a guest opens it and joins with no account. The two browsers swap their connection offer and answer through the site's Worker, not by copy and paste. These messages carry each browser's network addresses (IP addresses, public and local), so the link should go only to the friends who play.
@@ -216,7 +217,7 @@ The player-facing request phrases were removed with the pipeline. The owner asks
 
 ## 10. UI and UX (layout inspired by Arena, original visuals)
 
-- **Board.** Opponent at the top, human at the bottom, rows for lands, creatures and other permanents. At a table of several humans (4.5; awaiting the owner's approval) each page shows the board from its own seat, and the waiting line names the human the game waits on ("Waiting for Ana"). Each player has a command zone showing commanders, tax and commander damage taken; life totals; hand, library, graveyard and exile counts. Two side columns: the card preview and the log on the left; the stack, the action dock and Settings on the right.
+- **Board.** Opponent at the top, human at the bottom, rows for lands, creatures and other permanents. At a table of several humans (4.5) each page shows the board from its own seat, and the waiting line names the human the game waits on ("Waiting for Ana"). Each player has a command zone showing commanders, tax and commander damage taken; life totals; hand, library, graveyard and exile counts. Two side columns: the card preview and the log on the left; the stack, the action dock and Settings on the right.
 - **Cards.** Scryfall images; the battlefield may use `art_crop` tiles with a name and power/toughness frame. Overlays show current power and toughness (highlighted when modified), counters, damage, keyword icons, summoning sickness, tapped, attacking or blocking, and the unsupported badge. Playable cards glow, from `getLegalActions`.
 - **Readability and dense boards (A19).** Hovering a card for about 150 ms shows it full size in a fixed preview panel, never a cursor-following tooltip, as it is now (current power and toughness with a "modified" marker, counters, damage, granted and lost abilities, both faces, attachments); right-click pins it, Esc unpins; the panel also serves the log, the stack and zone viewers. The hand fans at a size legible at 1366 by 768. A tile, and a card in a zone viewer, is the printed card cut under its type line, with current power and toughness, counters and state marks on it; a drawn frame otherwise. Tapped permanents tilt, with a mark. A row groups equal permanents (the same view; never a commander) into one tile with a count badge, three or more always and two before its tiles would shrink, then shrinks, then scrolls. The land row is one line; equal basic lands (same name, counters, chosen color or type and control effect; a land with an Aura stands alone) overlap sideways, the first in front, and nonbasic lands are tiles of their own, ordered Plains, Island, Swamp, Mountain, Forest, Wastes, then nonbasic lands by name; tapping never moves a card (A33). Once blocks are declared, the creatures in blocks stand first in their rows in the order of their attackers, with an arrow from each blocker to the attacker it blocks (also while the player picks); nothing moves while the player is still picking (A34).
 - **Stack panel** with arrows from each object to its targets. When nothing is pinned or hovered the preview panel shows the object on top of the stack, flagged "Top of the stack"; an object that lands on top takes the panel even while the pointer rests on a card, and a pin stays. An announced X is written into the words of the stack item and the rules text of the preview ("Deals X (3) damage"), and the log says what resolved (A32). **Action bar:** one context-sensitive button (Pass, Resolve, To Combat, Attack, No Blocks, Next, End Turn), Pass Turn, Full Control, per-step stops, Undo of small actions; declaring attackers offers "Attack with all" and "Declare attackers (N)" on one line (A34). While the AI decides, the page shows an "opponent is thinking" status in the dock (D-174).
@@ -331,7 +332,7 @@ Together with the code, these are the project's long-term memory: a future sessi
 
 ## 17. Amendments index
 
-Thirty-six amendments (A1 to A36) were approved by the owner between 2026-10-20 and 2026-12-10. Their text is not kept: each line says what the amendment decided and where it now lives, or which decision removed or superseded it. Where an amendment disagreed with an earlier section, the amendment won; the sections above already include the result. The reasoning is in the removed log under the D-number shown (`AGENTS.md`, "Documentation duties", says how to read it).
+Thirty-seven amendments (A1 to A37) were approved by the owner between 2026-10-20 and 2026-12-10. Their text is not kept: each line says what the amendment decided and where it now lives, or which decision removed or superseded it. Where an amendment disagreed with an earlier section, the amendment won; the sections above already include the result. The reasoning is in the removed log under the D-number shown (`AGENTS.md`, "Documentation duties", says how to read it).
 
 ### 17.1 Engine architecture
 
@@ -357,6 +358,7 @@ Thirty-six amendments (A1 to A36) were approved by the owner between 2026-10-20 
 
 ### 17.4 Smaller amendments
 
+- **A37**: human multiplayer: the host's browser runs the game, guests join from an invite link with no account, signaling through the Worker (a Durable Object per table), a TURN relay as backup, short drops survived. Now in 2, 4.5 and 10.
 - **A36**: optional accounts, signed in with Google, Discord or GitHub, that sync the saved decks. Now in 2 and 4.4.
 - **A35**: the companion is the one exception to "no sideboards" (CR 702.139d). Now in 2, 5.1, 5.8 and 6.1.
 - **A14** (D-014): game end for any seat count. Now in 5.6.
