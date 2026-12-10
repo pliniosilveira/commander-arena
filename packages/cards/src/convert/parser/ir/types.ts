@@ -2143,6 +2143,8 @@ export interface IrSentence extends IrNode {
       | 'creatureBlocks'
       | 'combatDamageUntilNextTurn'
       | 'combatDamageThatCreatureTurn'
+      // Human Torch (CR 603.7, 603.7c, 510.2, 514.2): "Until end of turn, whenever ~ deals combat damage to an opponent, ": the creature with the ability, for the rest of the turn.
+      | 'combatDamageSelfOpponentTurn'
       | 'combatDamageThoseAttackers';
     /**
      * `combatDamageUntilNextTurn` (Tamiyo, Field Researcher; CR 603.7, 603.7c, 510.2, 500.1): "Until your next turn, whenever either of those creatures deals combat damage, you draw a

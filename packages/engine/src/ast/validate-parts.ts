@@ -9924,6 +9924,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'delayedCombatDamage':
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      if (e.to !== undefined && !isOneOf(e.to, ['any', 'playerOrPlaneswalker', 'opponent'])) {
+        issue(out, `${path}.to`, "to is 'any', 'playerOrPlaneswalker' or 'opponent' when present");
+      }
       // The delayed ability triggers when the permanent deals combat damage: its `triggerSubject` is that permanent (the one the effect says "it" of).
       // CR 510.2 (Hunter's Insight): with `to` `playerOrPlaneswalker` the ability reads the combat damage it triggered for ("draw that many cards", `triggerDamage`).
       checkEffect(
@@ -9934,6 +9937,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           targets: new Map(),
           triggerSubject: 'permanent',
           ...(e.to === 'playerOrPlaneswalker' ? { triggerDamage: true } : {}),
+          // Human Torch (CR 510.2): damage to an opponent names that player and the damage, for "each other opponent" and "that much".
+          ...(e.to === 'opponent' ? { triggerDamage: true, triggerPlayer: true } : {}),
         },
         out,
       );

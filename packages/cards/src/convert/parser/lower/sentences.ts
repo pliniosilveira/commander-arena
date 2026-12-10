@@ -788,6 +788,62 @@ function lowerChooseTokenPair(
 }
 
 /**
+ * "Until end of turn, whenever he deals combat damage to an opponent, he deals that much damage to each other opponent." (Human Torch; CR 603.7, 603.7c, 510.2, 514.2): what a delayed
+ * triggered ability does, for the creature with the ability (the engine's `delayedCombatDamage` of `this`, `to` `opponent`, until the end of the turn). "That much" is the combat damage the
+ * creature dealt (`triggerDamage`) and "each other opponent" the opponents but the one it damaged. A triggered ability only (the creature is the one whose ability it is); the sentence names no
+ * target of its own, and a "you may" or a "where X" in it is not read inside it.
+ */
+function lowerCombatDamageSelfOpponentTurn(
+  next: IrSentence,
+  ctx: LowerContext,
+): LowerResult<Effects> {
+  const blocked = missingFeatures(['effect:delayedCombatDamage', 'selector:eachOtherOpponent']);
+  if (blocked.length > 0) return { ...refuse(next), needs: blocked };
+  if (
+    !ctx.triggeredBody ||
+    next.where !== undefined ||
+    next.reflexive === true ||
+    next.instead === true ||
+    next.clauses.some((c) => c.optional || c.condition !== undefined)
+  ) {
+    return refuse(next);
+  }
+  const damage = (amount: IrAmount): IrAmount =>
+    amount.kind === 'thisWay' && amount.thatMany === true
+      ? { kind: 'triggerDamage', span: amount.span }
+      : amount;
+  const clauses = next.clauses.map((clause, n) =>
+    n > 0
+      ? clause
+      : {
+          ...clause,
+          args: Object.fromEntries(
+            Object.entries(clause.args).map(([key, a]) => [key, isIrAmount(a) ? damage(a) : a]),
+          ),
+        },
+  );
+  if (clauses.some((c) => thisWaysOf(c).length > 0)) return refuse(next);
+  const before = ctx.targets.length;
+  const inner = lowerClauses(clauses, ctx);
+  if (!inner.ok) return inner;
+  // What the ability does reads nothing the ability chose (CR 603.7c): no target of its own.
+  if (ctx.targets.length !== before) return refuse(next);
+  return {
+    ok: true,
+    value: [
+      {
+        kind: 'delayedCombatDamage',
+        objects: { kind: 'this' },
+        to: 'opponent',
+        until: 'endOfTurn',
+        effect: oneEffect(inner.value),
+      },
+    ],
+    rule: next.clauses[0]?.rule ?? 'sentence.delayed',
+  };
+}
+
+/**
  * "You may pay {4}. If you do, untap ~." (CR 118.3, 608.2c, stage P21): the offer and the sentence after it
  * are one engine `mayPay`, the question asked as the ability resolves and the effect run only when the cost was
  * paid. The offer is one `pay` clause that "you may" made optional, followed by a sentence whose condition is
@@ -895,7 +951,16 @@ function lowerMayPay(
       rule: clause.rule,
     };
   }
-  const inner = lowerClauses([...next.clauses, ...tail.flatMap((t) => t.clauses)], ctx);
+  // Human Torch (CR 603.7, 510.2, 514.2): "If you do, until end of turn, whenever he deals combat damage to an opponent, he deals that much damage to each other opponent.": what the
+  // payment buys is a delayed ability of the creature with the ability, for the rest of the turn.
+  const delayedBody =
+    next.delayed?.step === 'combatDamageSelfOpponentTurn' && tail.length === 0
+      ? lowerCombatDamageSelfOpponentTurn(next, ctx)
+      : null;
+  if (delayedBody !== null && !delayedBody.ok) return delayedBody;
+  if (next.delayed !== undefined && delayedBody === null) return refuse(next);
+  const inner =
+    delayedBody ?? lowerClauses([...next.clauses, ...tail.flatMap((t) => t.clauses)], ctx);
   if (!inner.ok) return inner;
   if (!lossReadsAreOrdered(inner.value)) return refuse(next);
   return {
@@ -4627,6 +4692,8 @@ function lowerStep(
         ctx,
       );
     }
+    // Human Torch: only what a payment bought (`lowerMayPay`) is read; on its own the sentence is not.
+    if (step === 'combatDamageSelfOpponentTurn') return stop(refuse(sentence));
     const blocked = missingFeatures(['effect:delayedTrigger']);
     if (blocked.length > 0) return stop({ ...refuse(sentence), needs: blocked });
     // Power Pack (CR 603.7c, 608.2g, 614.1a): "At the beginning of your next upkeep, you may cast that card without paying its mana cost. If that spell would be put into your graveyard,

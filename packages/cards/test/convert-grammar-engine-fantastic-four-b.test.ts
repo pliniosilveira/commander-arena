@@ -510,3 +510,54 @@ describe('Power Pack: exile an instant or sorcery card of your graveyard at rand
     g.expect.invariants();
   });
 });
+
+describe('Human Torch: pay {R}{G}{W}{U} when it attacks, and its combat damage to an opponent is dealt to each other opponent too (3 seats)', () => {
+  const torch = real('Human Torch');
+  const board = () =>
+    scenario({ seats: 3 })
+      .define(torch)
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(torch.name)
+      .battlefield('Mountain', 'Forest', 'Plains', 'Island')
+      .seat(1)
+      .library(...LIBRARY)
+      .seat(2)
+      .library(...LIBRARY)
+      .seat(0)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  const attack = (g: ScenarioGame, pay: boolean) => {
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).declareAttackers([{ attacker: torch.name, target: { player: 1 } }]);
+    g.passAll();
+    if (pay) {
+      g.act(0).accept();
+      g.act(0).payAuto();
+    } else g.act(0).decline();
+    g.advanceTo('combatDamage');
+    g.passAll();
+  };
+
+  test('the card is valid', () => {
+    expect(validateCard(torch)).toEqual([]);
+  });
+
+  test('paid: the damaged opponent takes 3 and the other opponent takes 3 too, the controller nothing', () => {
+    const g = board();
+    attack(g, true);
+    g.expect.life(1, 37);
+    g.expect.life(2, 37);
+    g.expect.life(0, 40);
+    g.expect.invariants();
+  });
+
+  test('not paid: only the damaged opponent takes damage', () => {
+    const g = board();
+    attack(g, false);
+    g.expect.life(1, 37);
+    g.expect.life(2, 40);
+    g.expect.invariants();
+  });
+});

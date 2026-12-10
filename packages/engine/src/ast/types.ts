@@ -3744,7 +3744,11 @@ export type Effect =
       readonly kind: 'delayedCombatDamage';
       readonly objects: ObjectSelector;
       readonly effect: Effect;
-      readonly to?: 'any' | 'playerOrPlaneswalker';
+      /**
+       * `opponent` (Human Torch, CR 510.2, 603.7c, 514.2: "Until end of turn, whenever he deals combat damage to an opponent, he deals that much damage to each other opponent"): triggers
+       * only for damage to a player the controller of the ability does not control; `triggerPlayer` is that player and `triggerDamage` the damage.
+       */
+      readonly to?: 'any' | 'playerOrPlaneswalker' | 'opponent';
       readonly until?: 'yourNextTurn' | 'endOfTurn';
     }
   | { readonly kind: 'sequence'; readonly effects: readonly Effect[] }
