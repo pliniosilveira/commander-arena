@@ -494,6 +494,7 @@ function effectOf(
               : { cost: [{ kind: 'mana' as const, symbols: [...effect.cost] }] }),
             ...(effect.using === undefined ? {} : { using: effect.using }),
             ...(effect.discard === undefined ? {} : { discard: effect.discard }),
+            ...(effect.orExile === true ? { orExile: true as const } : {}),
           })
         : failure(at);
     case 'chosenType':

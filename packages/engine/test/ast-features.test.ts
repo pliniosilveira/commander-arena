@@ -107,6 +107,7 @@ describe('the dimensions', () => {
       // D-517: "doesn't untap during its controller's next untap step".
       'untilNextUntapStep',
       'thisCombat',
+      'untilItsControllersNextCombat',
     ]);
     // Only what the interpreter runs: replacement and `conditional` conditions, and "was kicked".
     expect(SUPPORTED_FEATURES.conditionKinds).toEqual([
@@ -121,6 +122,7 @@ describe('the dimensions', () => {
       // Issue 233: "If X is 5 or more".
       'xAtLeast',
       'replicated',
+      'casualtyPaid',
       // CR 118.8, 701.68a: "if this spell's additional cost was paid" (the optional blight).
       'additionalCostPaid',
       'sacrificedAsCost',

@@ -153,6 +153,7 @@ export interface IrNoun extends IrNode {
     | 'discardedThisWay' // "each player who discarded a card this way" (stage P52, D-210): the players of the discard before it
     | 'sacrificedThisWay' // "each player who sacrificed a creature this way" (CR 701.21a): the players the sacrifice before it took a permanent from
     | 'couldntSacrificeThisWay' // "each player who can't" after a sacrifice (CR 701.21a): the players the sacrifice before it found nothing for
+    | 'triggerAttackedPlayers' // "those players" (Zurzoth, CR 508.6, 603.2c): the players the creatures an attack batch trigger counted attack
     | 'triggerDamagedPlayers' // "each of those opponents" (CR 603.2c): the opponents a damage batch trigger to your opponents hurt
     | 'attackedPlayers' // "each player ~ attacked this turn" (D-269, CR 508.6): the players this permanent was declared attacking
     | 'combatDamagedByNamed' // "each opponent dealt combat damage this game by a creature named ~" (CR 120.2a): the opponents a creature of the permanent's name hurt in combat
@@ -230,6 +231,8 @@ export interface IrNoun extends IrNode {
   readonly anyNumber?: true;
   /** "any number of target tapped creatures with different controllers" (Hylda group 3, CR 115.1, 601.2c): with `anyNumber` on a target, no two of them have the same controller. */
   readonly differentControllers?: true;
+  /** "up to two target cards from a single graveyard" (Waste Management, CR 115.1, 404.1): every card of the slot is in the graveyard of one player. */
+  readonly singleGraveyard?: true;
   /** "For each player, choose target nonland permanent that player controls" (Guff Rewrites History, CR 115.1, 601.2c): with `differentControllers`, a target for each player who has a legal one. */
   readonly everyController?: true;
   /** "one or more Treasures" (stage P41, D-188, CR 701.21): with `anyNumber`, the player chooses at least one of them. */
@@ -773,6 +776,8 @@ export type IrAmount =
   | { readonly kind: 'cardsDiscardedThisTurn'; readonly span: Span }
   // "for each creature that attacked this turn" (Rowdy Research, CR 508.1): the different creatures declared as attackers this turn
   | { readonly kind: 'creaturesAttackedThisTurn'; readonly span: Span }
+  // "for each creature you controlled that dealt combat damage to a player this turn" (Excess, CR 510.2): the different creatures the controller controlled as they dealt it
+  | { readonly kind: 'creaturesDealtCombatDamageThisTurn'; readonly span: Span }
   // "the number of opponents you attacked this turn" (Korok, Liberated Rage, CR 508.1b, 508.6): the different opponents attacked as players this turn
   | { readonly kind: 'opponentsAttackedThisTurn'; readonly span: Span }
   // "for each {E} you've paid or lost this turn" (Blaster Hulk, CR 107.14): the energy the controller paid or lost this turn
@@ -1064,7 +1069,9 @@ export interface IrDuration extends IrNode {
     | 'asLongAs'
     | 'thisTurn'
     // "attacks this combat if able" (issue 144, CR 506.1, 508.1d, 611.2a): the requirement ends with the combat phase
-    | 'thisCombat';
+    | 'thisCombat'
+    // "that creature attacks during its controller's next combat phase if able" (Sizzling Soloist, CR 508.1d, 611.2a): the requirement lasts until the next combat of the creature's controller ends
+    | 'untilItsControllersNextCombat';
   /** "for as long as you control a Dragon" */
   readonly condition?: IrCondition;
 }
@@ -1474,7 +1481,7 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'movedTotalManaValue'; readonly atMost: number }
     // Death Toll deck, group B (CR 205.2a, 608.2c): "two cards that share all their card types were milled this way": the cards the instruction before it milled; lowered only after a mill.
     | { readonly kind: 'movedShareAllCardTypes' }
-    | { readonly kind: 'cardLeftYourGraveyard' }
+    | { readonly kind: 'cardLeftYourGraveyard'; readonly types?: readonly string[] }
     // Ahoy Mateys deck, group 5: "you descended this turn".
     | { readonly kind: 'descendedThisTurn' }
     // Mind Flayarrrs deck (River of Tears): "you played a land this turn" (CR 305.1).
@@ -2134,6 +2141,8 @@ export interface IrSentence extends IrNode {
       | 'endStep'
       // Vanish into Memory (CR 603.7, 603.7c): "At the beginning of your next upkeep, ": the controller's next upkeep.
       | 'upkeep'
+      // Vivien's Stampede (CR 603.7, 603.7a, 500.1): "At the beginning of the next main phase this turn, ": the first main phase of this turn that has not begun.
+      | 'nextMainThisTurn'
       | 'thatCombat'
       | 'nextCast'
       | 'combatDamageToThatPlayer'
@@ -2141,6 +2150,7 @@ export interface IrSentence extends IrNode {
       | 'creatureDies'
       | 'permanentEnters'
       | 'creatureBlocks'
+      | 'creatureAttacks'
       | 'combatDamageUntilNextTurn'
       | 'combatDamageThatCreatureTurn'
       // Human Torch (CR 603.7, 603.7c, 510.2, 514.2): "Until end of turn, whenever ~ deals combat damage to an opponent, ": the creature with the ability, for the rest of the turn.
@@ -2320,7 +2330,13 @@ export interface IrTrigger extends IrNode {
    * 'attacks' at someone (stage P29, D-133, CR 508.1b): "attacks you" (`you`) or "attacks you or a planeswalker you control"
    * (`youOrPlaneswalkers`); left out, an attack at anyone. `defendingYou`: "..., if you're the defending player" (CR 508.5). `yourOpponents`: "attacks one of your opponents" (CR 508.5).
    */
-  readonly at?: 'you' | 'youOrPlaneswalkers' | 'defendingYou' | 'opponent' | 'player';
+  readonly at?:
+    | 'you'
+    | 'youOrPlaneswalkers'
+    | 'defendingYou'
+    | 'opponent'
+    | 'opponentOrPlaneswalkers'
+    | 'player';
   /** 'dealtDamage': "is dealt combat damage" rather than "is dealt damage" (stage P29, D-133). */
   readonly combat?: true;
   /** 'dealtDamage': "is dealt noncombat damage" (CR 120.2b, 603.2). */
@@ -2449,6 +2465,8 @@ export interface IrTrigger extends IrNode {
   readonly eachAttackedPlayer?: true;
   /** 'attackBatch' "Whenever one or more Dragons you control attack an opponent" (Firkraag, CR 508.1b, 508.6): once for each opponent attacked, "that player" being that opponent. */
   readonly eachAttackedOpponent?: true;
+  /** 'attackBatch' "Whenever one or more Devils you control attack one or more players" (Zurzoth, Chaos Rider, CR 508.1b, 508.6): once for the declaration, counting the creatures that attack a player; "those players" are the players attacked. */
+  readonly attackedPlayers?: true;
   /** 'attackBatch' "Whenever you attack with creatures with total power 6 or greater" (Ugin's Mastery, CR 508.1, 208.1): the creatures declared must have this much power together. */
   readonly totalPowerAtLeast?: number;
 }
@@ -2777,6 +2795,8 @@ export type IrStaticEffect =
       readonly using?: 'blitz';
       /** "... by discarding a card in addition to paying its other costs" (Dragon Man, CR 601.2b): the cards of the hand discarded as an additional cost. */
       readonly discard?: number;
+      /** "... from your graveyard or from exile" (Squee, the Immortal): the permission works in exile too. */
+      readonly orExile?: true;
     }
   /** "can't be blocked by Walls", "can't be blocked by creatures with power 2 or less" (stage P31, CR 509.1b): the blockers excluded. */
   | { readonly kind: 'cantBeBlockedBy'; readonly blockers: IrFilter }
@@ -2876,7 +2896,15 @@ export type IrStaticEffect =
    */
   | {
       readonly kind: 'spellKeyword';
-      readonly keyword: 'demonstrate' | 'convoke' | 'improvise' | 'cascade' | 'replicateAtManaCost';
+      readonly keyword:
+        | 'demonstrate'
+        | 'convoke'
+        | 'improvise'
+        | 'cascade'
+        | 'replicateAtManaCost'
+        | 'casualty';
+      /** "The first instant or sorcery spell you cast each turn has casualty 2." (Anhelo, CR 702.153a): the number after the keyword, a positive whole number; only with `casualty`. */
+      readonly count?: number;
       /** "Cascade, cascade." (Zhulodok, CR 702.85a): the keyword is given this many times (2), each an instance that triggers by itself; left out, once. */
       readonly times?: number;
     }
@@ -3201,6 +3229,8 @@ export type IrStaticEffect =
       readonly sacrifice?: IrFilter;
       /** "from among cards in your graveyard that were put there from anywhere other than the battlefield this turn" (Banon, CR 404.1): the engine's `putElsewhereThisTurn`. */
       readonly putElsewhereThisTurn?: true;
+      /** "If a spell cast this way would be put into your graveyard, exile it instead." (Kess, Dissident Mage, CR 614.1a): the engine's `exileInstead`. */
+      readonly exileInstead?: true;
     }
   /**
    * "During your turn, as long as you've sacrificed a nontoken permanent this turn, you may play cards exiled with ~." (Evendo Brushrazer, CR 607.2a, 601.2a, 305.1): the controller may
@@ -3463,6 +3493,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'cardsDrawnThisTurn',
   'cardsDiscardedThisTurn',
   'creaturesAttackedThisTurn',
+  'creaturesDealtCombatDamageThisTurn',
   'opponentsAttackedThisTurn',
   'energyPaidOrLostThisTurn',
   'experienceCounters',

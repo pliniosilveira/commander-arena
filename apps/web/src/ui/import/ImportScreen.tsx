@@ -69,6 +69,8 @@ export function ImportScreen() {
   useEffect(() => {
     refreshDecks();
   }, [refreshDecks]);
+  // The account sync wrote decks saved on another device.
+  useEffect(() => env.decks.subscribe?.(refreshDecks), [env, refreshDecks]);
 
   const report = flow.report;
   const dialogCard =

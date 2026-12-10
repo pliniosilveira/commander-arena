@@ -100,6 +100,10 @@ const DELAYED_COMBAT_BATCH_LEAD =
   /^whenever one or more creatures you control deal combat damage to one or more players this turn, /i;
 /** "Whenever a nontoken creature an opponent controls enters this turn, " (Theoretical Duplication, CR 603.7): the lead of a spell's sentence that creates a delayed triggered ability for the turn. */
 const DELAYED_ENTERS_LEAD = /^whenever an? [^,.]+ enters this turn, /i;
+/** "Whenever a creature you control attacks this turn, " (Indulge, CR 603.7, 508.1): the lead of a spell's sentence that creates a delayed triggered ability for the turn. */
+const DELAYED_ATTACKS_LEAD = /^whenever an? [^,.]+ attacks this turn, /i;
+/** "At the beginning of the next main phase this turn, " (Vivien's Stampede, CR 603.7, 603.7a): the lead of a spell's sentence that creates a delayed triggered ability for the turn. */
+const DELAYED_MAIN_LEAD = /^at the beginning of the next main phase this turn, /i;
 /** A line that starts a modal spell or ability: "Choose one —", "Choose one. If you control ...". */
 /** "Tiered" (D-433, CR 702.183a) is the lead line of a modal text whose modes have costs, as "Choose one —" is of the others. */
 const MODAL_HEADER =
@@ -168,6 +172,13 @@ const SPELL_LEAVE_EXILE_RIDER =
 /** "choose an instant or sorcery card in your graveyard. You may cast it this turn. If that spell would be put into your graveyard, exile it instead." (Mission Briefing): the permission with its rider. */
 const CHOSEN_CAST_RIDER =
   /(?:^|, then )choose an? [^.:]+ card in your graveyard\. you may cast it this turn\. if that spell would be put into your graveyard, exile it instead\./i;
+
+/**
+ * "Once during each of your turns, you may cast an instant or sorcery spell from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead." (Kess,
+ * Dissident Mage, CR 601.2a, 614.1a): the rider belongs to the permission the first sentence gives (`static.graveyard-play-once-each-turn`), not to a replacement effect of the permanent.
+ */
+const GRAVEYARD_PLAY_RIDER =
+  /^once during each of your turns, you may cast [^.,:]+ spell from your graveyard\. if a spell cast this way would be put into your graveyard, exile it instead\.$/i;
 
 function isOpenQuote(c: string): boolean {
   return c === '"' || c === '“';
@@ -650,7 +661,7 @@ const SPLIT_THE_TOP =
  * sentence says what is done with the cards the first one looks at, so the two are read as one instruction (`effect.look-take-bottom`).
  */
 const PUT_HAND_REST_BOTTOM =
-  /^put \w+ of them into your hand and the rest on the bottom of your library in any order\.$/i;
+  /^put \w+ of them into your hand and the rest on the bottom of your library in (?:any|a random) order\.$/i;
 const PUT_HAND_REST_TOP =
   /^put one of them into your hand and the rest on top of your library in any order\.$/i;
 const PUT_HAND_OTHER_BOTTOM =
@@ -1187,6 +1198,15 @@ const FLASHBACK_COST_IS_MANA_COST = /^the flashback cost is equal to its mana co
 const REVEAL_THE_TOP = /^reveal the top [^.]* cards of your library\.$/i;
 const SEPARATES_INTO_PILES = /^an opponent separates those cards into two piles\.$/i;
 /**
+ * "Each opponent separates the creatures they control into two piles. For each opponent, you choose one of their piles. Each opponent sacrifices the creatures in their chosen pile."
+ * (Make an Example, CR 700.3, 701.21): three sentences that are one instruction (who separates what, who chooses and what happens to the pile chosen), kept together so
+ * `effect.opponents-separate-creatures-sacrifice` reads them as one. Only all three in a row.
+ */
+const OPPONENTS_SEPARATE_CREATURES =
+  /^each opponent separates the creatures they control into two piles\.$/i;
+const YOU_CHOOSE_ONE_OF_THEIR_PILES = /^for each opponent, you choose one of their piles\.$/i;
+const SACRIFICE_CHOSEN_PILE = /^each opponent sacrifices the creatures in their chosen pile\.$/i;
+/**
  * "Reveal the top X cards of your library. Put all land cards from among them onto the battlefield tapped and the rest on the bottom of your library in a random order." (Quandrix
  * Unlimited deck, group D2, Animist's Awakening, CR 701.20): the second sentence says what is done with the cards the first one reveals, so the two are one instruction
  * (`effect.reveal-put-all`).
@@ -1211,7 +1231,7 @@ const PUT_ALL_REVEALED_HAND =
  * (`effect.look-take-one-graveyard`).
  */
 const PUT_HAND_REST_GRAVEYARD =
-  /^put one of (?:them into your hand and the rest|those cards into your hand and the other) into your graveyard\.$/i;
+  /^put one of (?:(?:them|those cards) into your hand and the rest|those cards into your hand and the other) into your graveyard\.$/i;
 /**
  * "When this creature enters, reveal the top two cards of your library. Put one of them into your hand and the other into your graveyard." (Chrome Courier, CR 701.20a, 608.2c): the
  * second sentence says what is done with the two cards the first one reveals, so the two are one instruction (`effect.reveal-take-one-graveyard`).
@@ -2061,6 +2081,15 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(a, REVEAL_THE_TOP) &&
       said(b, SEPARATES_INTO_PILES) &&
       said(c, PUT_ONE_PILE)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, OPPONENTS_SEPARATE_CREATURES) &&
+      said(b, YOU_CHOOSE_ONE_OF_THEIR_PILES) &&
+      said(c, SACRIFICE_CHOSEN_PILE)
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;
@@ -2929,7 +2958,9 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
     TRIGGER_WORD.test(text) &&
     !DELAYED_CAST_LEAD.test(text) &&
     !DELAYED_COMBAT_BATCH_LEAD.test(text) &&
-    !DELAYED_ENTERS_LEAD.test(text)
+    !DELAYED_ENTERS_LEAD.test(text) &&
+    !DELAYED_ATTACKS_LEAD.test(text) &&
+    !DELAYED_MAIN_LEAD.test(text)
   ) {
     const word = /^\S+/.exec(text) ?? [''];
     const wordSpan = { start: 0, end: word[0].length };
@@ -3013,6 +3044,10 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
   // Mission Briefing (CR 608.2d, 614.1a): "..., then choose an instant or sorcery card in your graveyard. You may cast it this turn. If that spell would be put into your graveyard, exile it
   // instead.": the rider belongs to the permission the sentence before it gives, so the text is a spell and not a replacement effect of a permanent.
   if (CHOSEN_CAST_RIDER.test(text) && costColon(text) <= 0) {
+    return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
+  }
+
+  if (GRAVEYARD_PLAY_RIDER.test(text)) {
     return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
   }
 

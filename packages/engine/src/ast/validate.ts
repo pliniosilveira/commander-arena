@@ -93,6 +93,7 @@ import {
   issue,
   loyaltyOffPlaneswalkerIssues,
   readsCombatOrSource,
+  readsCombatOrSourceBesidesBaseValues,
   readsCombatOrSourceBesidesCommander,
   readsKeywords,
   type Scope,
@@ -751,13 +752,18 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         s.keyword?.kind !== 'cascade' &&
         s.keyword?.kind !== 'offspring' &&
         s.keyword?.kind !== 'replicate' &&
+        s.keyword?.kind !== 'casualty' &&
         s.keyword?.kind !== 'replicateAtManaCost'
       ) {
         issue(
           out,
           `${path}.keyword`,
-          'only demonstrate and convoke (and improvise, cascade, offspring, replicate, replicateAtManaCost) can be given to spells',
+          'only demonstrate and convoke (and improvise, cascade, offspring, replicate, casualty, replicateAtManaCost) can be given to spells',
         );
+      }
+      // CR 702.153a: the power a casualty given to spells asks for is a positive whole number.
+      if (s.keyword?.kind === 'casualty' && (!isCount(s.keyword.count) || s.keyword.count < 1)) {
+        issue(out, `${path}.keyword.count`, 'casualty needs a positive integer');
       }
       // CR 702.175a: the cost of an offspring given to spells is checked as the keyword's own is (mana, no {X}).
       if (s.keyword?.kind === 'offspring' || s.keyword?.kind === 'replicate')
@@ -1320,6 +1326,12 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
           'castFromGraveyard using is "blitz" and has no cost of its own',
         );
       }
+      if (
+        s.orExile !== undefined &&
+        (s.orExile !== true || s.using !== undefined || s.cost !== undefined)
+      ) {
+        issue(out, `${path}.orExile`, 'castFromGraveyard orExile is true and has no using or cost');
+      }
       if (s.cost !== undefined) {
         if (!Array.isArray(s.cost) || s.cost.length === 0) {
           issue(
@@ -1638,7 +1650,16 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
   if (at !== undefined) {
     if (t?.kind !== 'attacks') {
       issue(out, `${path}.at`, 'at (whom it attacks) belongs to an attacks trigger');
-    } else if (!isOneOf(at, ['you', 'youOrPlaneswalkers', 'defendingYou', 'opponent', 'player'])) {
+    } else if (
+      !isOneOf(at, [
+        'you',
+        'youOrPlaneswalkers',
+        'defendingYou',
+        'opponent',
+        'opponentOrPlaneswalkers',
+        'player',
+      ])
+    ) {
       issue(out, `${path}.at`, `unknown attack target ${JSON.stringify(at)}`);
     }
   }
@@ -2107,7 +2128,8 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
             f.zone !== undefined ||
             f.owner !== undefined ||
             f.stackKind !== undefined ||
-            readsCombatOrSource(f),
+            // CR 208.4b (Bess, Soul Nourisher): the base power and toughness of a permanent that entered are derived as it enters, so they may be read.
+            readsCombatOrSourceBesidesBaseValues(f),
         )
       ) {
         issue(
@@ -3119,6 +3141,17 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           "casting this card needs a triggered ability with functionsIn: 'graveyard'",
         );
       }
+      // CR 113.6b (Skyclave Shade): "you may cast it from your graveyard this turn" names the card in the graveyard its ability works from.
+      if (
+        a.functionsIn !== 'graveyard' &&
+        JSON.stringify(a.effect ?? null).includes('"kind":"mayCast","objects":{"kind":"this"}')
+      ) {
+        issue(
+          out,
+          `${path}.functionsIn`,
+          "a permission to cast this card needs a triggered ability with functionsIn: 'graveyard'",
+        );
+      }
       const targets = declareTargets(
         a.targets,
         `${path}.targets`,
@@ -3203,6 +3236,9 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         // CR 701.38a (Erestor of the Council): the ability reads who voted for what in the vote that finished.
         ...(a.trigger.kind === 'votingFinished' ? { voteTrigger: true } : {}),
         ...(a.trigger.kind === 'attackBatch' ? { triggerAttackerCount: true } : {}),
+        ...(a.trigger.kind === 'attackBatch' && a.trigger.attackedPlayers === true
+          ? { triggerAttackedPlayers: true }
+          : {}),
         // CR 509.1h (She-Hulk, Wallbreaker): "each creature blocking it" counts the blockers of the attacker the trigger is about.
         ...(a.trigger.kind === 'becomesBlocked' || a.trigger.kind === 'becomesBlockedBy'
           ? { blockedTriggerSubject: true }

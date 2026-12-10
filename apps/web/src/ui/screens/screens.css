@@ -532,3 +532,21 @@
   min-width: 180px;
   box-sizing: border-box;
 }
+
+/* The account card (AccountCard.tsx). */
+.scr-btn-danger {
+  border-color: var(--bad);
+  color: var(--bad);
+  font-weight: 700;
+}
+.scr-account-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--bad);
+  border-radius: 6px;
+}
+.scr-account a.scr-help {
+  color: var(--focus);
+}

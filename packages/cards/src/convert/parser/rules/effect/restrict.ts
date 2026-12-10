@@ -468,6 +468,62 @@ export const EFFECT_RESTRICT_COMBAT = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.restrict-next-combat`: "That creature attacks during its controller's next combat phase if able." (Sizzling Soloist, CR 508.1d, 506.1, 611.2a, 611.2c): the requirement of the next
+ * combat phase of the creature's controller for the creature the sentence before it named ("that creature"): the engine's `restrict` of `attacksEachCombat` with the duration
+ * `untilItsControllersNextCombat`. One creature. Not read: another subject, "this turn", "each combat", "its owner's", a plural.
+ */
+export const EFFECT_RESTRICT_NEXT_COMBAT = defineRule<Clauses>({
+  id: `${RULE}-next-combat`,
+  family: 'effect',
+  leading: ['that'],
+  cites: [
+    'CR 508.1d (Declare Attackers Step)',
+    'CR 506.1 (General)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 611.2c (Continuous Effects)',
+  ],
+  examples: [
+    "That creature attacks during its controller's next combat phase if able",
+    'that creature attacks during its controller’s next combat phase if able',
+    "that permanent attacks during its controller's next combat phase if able",
+  ],
+  rejects: [
+    "That creature attacks during its controller's next combat phase",
+    "That creature attack during its controller's next combat phase if able",
+    "That creature attacks during its owner's next combat phase if able",
+    "That creature attacks during its controller's next turn if able",
+    'That creature attacks during your next combat phase if able',
+    "That creature attacks during its controller's next combat phase if able and draws a card",
+    "That token attacks during its controller's next combat phase if able",
+    "Those creatures attack during their controller's next combat phase if able",
+  ],
+  parse: single(
+    `${RULE}-next-combat`,
+    sequence(
+      family<IrNoun>('noun', { only: ['noun.that-object'] }),
+      spanned(
+        pattern(/\sattacks during its controller['’]s next combat phase if able(?![\p{L}\p{N}])/iu),
+      ),
+    ),
+    ([objects, { span }]) => {
+      const kind: IrArg = {
+        kind: 'restrictionKind',
+        restriction: 'attacksEachCombat',
+        span,
+        rule: `${RULE}-next-combat`,
+      };
+      const duration: IrDuration = {
+        kind: 'duration',
+        scope: 'untilItsControllersNextCombat',
+        span,
+        rule: `${RULE}-next-combat`,
+      };
+      return { verb: 'restrict', args: { objects, restriction: kind }, duration };
+    },
+  ),
+});
+
 /** `effect.restrict-those`: "They block this turn if able" binds to the plural creature group the prior instruction named. */
 export const EFFECT_RESTRICT_THOSE = defineRule<Clauses>({
   id: `${RULE}-those`,
@@ -716,5 +772,6 @@ export const RESTRICT_RULES = [
   EFFECT_RESTRICT_SELF_AND_TARGET,
   EFFECT_RESTRICT_THOSE,
   EFFECT_RESTRICT_COMBAT,
+  EFFECT_RESTRICT_NEXT_COMBAT,
   EFFECT_RESTRICT_WHILE_CONTROLLING,
 ];

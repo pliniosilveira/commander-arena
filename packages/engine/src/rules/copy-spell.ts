@@ -40,6 +40,7 @@ import {
 import type { GameObject, GameState, ResolutionContext } from '../state/types';
 import { becameTargetEvents } from './becomes-target';
 import { type CopyCandidateQuery, copyCandidates } from './copy-candidates';
+import { extraCopiesFor } from './copy-extra';
 import { type CopySpellInstruction, copiedSpell } from './copy-source';
 import { modalOfAbility, modalOfSpellText, specModes } from './modes';
 import { canPayUnless } from './pay-unless';
@@ -56,7 +57,33 @@ export function runCopySpell(
 ): StepOutcome {
   if (ins.stage === 'each') return expandEach(state, res, ins);
   if (ins.stage === 'choose') return chooseAndPay(state, res, ins);
-  return ins.stage === 'make' ? makeCopy(state, res, ins) : askTargets(state, res, ins);
+  if (ins.stage === 'make') return replacedMake(state, res, ins) ?? makeCopy(state, res, ins);
+  return askTargets(state, res, ins);
+}
+
+/**
+ * CR 707.10, 614.1a, 614.5 (Twinning Staff): "If you would copy a spell one or more times, instead copy it that many times plus an additional time. You may choose new targets for the
+ * additional copy." The copying of a spell by the player the copies belong to, when it first comes up (`replaced` is not set), becomes the same copies and, after them, one more with
+ * new targets for each such effect the player has. A copy of an ability on the stack is not a copy of a spell, and a copy made for one permanent the spell could target (D-438, Feather)
+ * is not replaced (docs/ROADMAP.md). Null when nothing replaces it.
+ */
+function replacedMake(
+  state: GameState,
+  res: ResolutionContext,
+  ins: CopySpellInstruction,
+): StepOutcome | null {
+  if (ins.replaced === true || ins.count <= 0 || ins.retarget !== undefined) return null;
+  const original = copiedSpell(state, ins.spell);
+  if (original === null || original.stack?.kind !== 'spell') return null;
+  const extra = extraCopiesFor(state, ins.controller ?? res.controller);
+  if (extra === 0) return null;
+  const more: CopySpellInstruction[] = Array.from({ length: extra }, () => ({
+    ...ins,
+    count: 1,
+    newTargets: 'may' as const,
+    replaced: true as const,
+  }));
+  return done(state, [], [{ ...ins, replaced: true as const }, ...more]);
 }
 
 /** What names the permanents a copy could be aimed at, read from the resolution and the instruction. */

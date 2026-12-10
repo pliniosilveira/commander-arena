@@ -9,11 +9,13 @@ import { restrictionWords, riderWords } from '../../game/angels-text';
 import { companionId, companionState } from '../../game/companion';
 import {
   customSeatName,
+  ownSeatLabel,
   seatNamesVersion,
   setSeatName,
   startPossessiveOf,
   subscribeSeatNames,
 } from '../../game/seat-name';
+import { useAccountName } from '../account-context';
 import { shownCost } from '../decisions/cast-cost';
 import { useDraggable, useDropZone } from '../dnd/DragProvider';
 import { useInteraction } from '../interaction';
@@ -359,6 +361,9 @@ export function PlayerStrip({
   const [renaming, setRenaming] = useState(false);
   const canRename = !mine;
   const who = customSeatName(seat.id) ?? label ?? seatLabel(view, seat.id);
+  // The signed-in player's own strip also shows the account's name (SPEC 4.4).
+  const accountName = useAccountName();
+  const shown = mine ? ownSeatLabel(who, accountName) : who;
   const classes = [
     'board-strip',
     mine ? 'board-strip-me' : 'board-strip-opp',
@@ -405,7 +410,7 @@ export function PlayerStrip({
               }
             : {})}
         >
-          {who}
+          {shown}
         </span>
         <span className="board-life-total">{seat.life}</span>
         <span className="board-seat-flags">

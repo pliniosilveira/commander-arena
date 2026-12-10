@@ -3,7 +3,7 @@
  * cast a spell this turn, you may cast that card. If you do, you can't cast additional spells this turn." The first sentence is `effect.choose-graveyard-cards`, the conditions
  * are `condition.no-spell-cast-this-turn` and `condition.if-you-do`; the lowerings are in `lower/graveyard-cast.ts` and `lower/sentences.ts`.
  */
-import { literal, optional, pattern, satisfy, sequence } from '../../combinators';
+import { choice, literal, optional, pattern, satisfy, sequence } from '../../combinators';
 import type { IrNoun } from '../../ir/types';
 import { BOUNDARY } from '../noun/phrases';
 import { defineRule, family, quietly, spanned } from '../registry';
@@ -78,7 +78,12 @@ export const EFFECT_MAY_CAST_THIS_FROM_GRAVEYARD = defineRule<Clauses>({
     'CR 608.2g (Resolving Spells and Abilities)',
     'CR 601.2 (Casting Spells)',
   ],
-  examples: ['you may cast ~ from your graveyard', 'cast ~ from your graveyard'],
+  examples: [
+    'you may cast ~ from your graveyard',
+    'cast ~ from your graveyard',
+    // Syrix, Carrier of the Flame: the card says "this card".
+    'you may cast this card from your graveyard',
+  ],
   rejects: [
     'cast ~',
     'you may cast ~',
@@ -95,7 +100,7 @@ export const EFFECT_MAY_CAST_THIS_FROM_GRAVEYARD = defineRule<Clauses>({
     CAST_THIS_FROM_GRAVEYARD,
     sequence(
       optional(spanned(literal('you may ')), null),
-      literal('cast ~ from your graveyard'),
+      choice(literal('cast ~ from your graveyard'), literal('cast this card from your graveyard')),
       // Nothing joined to the clause: a join says a second instruction, which is not read.
       pattern(/(?=\.|$)/u),
     ),
@@ -151,6 +156,47 @@ export const EFFECT_MAY_CAST_IT_AS_ADVENTURE = defineRule<Clauses>({
       pattern(/(?=\.|$)/u),
     ),
     ([, , objects]) => ({ verb: 'mayCastAdventure', args: { objects } }),
+  ),
+});
+
+const CAST_IT_THIS_TURN = 'effect.may-cast-it-from-graveyard-this-turn';
+
+/**
+ * `effect.may-cast-it-from-graveyard-this-turn`: "you may cast it from your graveyard this turn" (Skyclave Shade; CR 113.6b, 601.2, 611.2a: an ability that works from the graveyard gives
+ * its card the permission to be cast from there for the rest of the turn, at the timing of its type and for its ordinary cost). "It" is the card with the ability, which the lowering
+ * checks (the ability's own intervening "if this card is in your graveyard"); the engine's `mayCast` of that card, which is the permission, so "you may" is no question of its own. Not
+ * read: another zone or owner, another duration, another card, a second instruction joined to it.
+ */
+export const EFFECT_MAY_CAST_IT_FROM_GRAVEYARD_THIS_TURN = defineRule<Clauses>({
+  id: CAST_IT_THIS_TURN,
+  family: 'effect',
+  leading: ['you', 'cast'],
+  cites: ['CR 113.6b (Abilities)', 'CR 601.2 (Casting Spells)', 'CR 611.2a (Continuous Effects)'],
+  examples: [
+    'you may cast it from your graveyard this turn',
+    'cast it from your graveyard this turn',
+  ],
+  rejects: [
+    'you may cast it from your graveyard',
+    'you may cast it from a graveyard this turn',
+    'you may cast it from exile this turn',
+    'you may cast it from your graveyard until end of turn',
+    'you may cast it from your graveyard until the end of your next turn',
+    'you may cast that card from your graveyard this turn',
+    'you may cast it from your graveyard this turn and draw a card',
+    'you may cast it from your graveyard this turn without paying its mana cost',
+  ],
+  parse: single(
+    CAST_IT_THIS_TURN,
+    sequence(
+      optional(literal('you may '), null),
+      literal('cast '),
+      operands(['noun.it'], CAST_IT_THIS_TURN),
+      literal(' from your graveyard this turn'),
+      // Nothing joined to the clause: a join says a second instruction, which is not read.
+      pattern(/(?=\.|$)/u),
+    ),
+    ([, , objects]) => ({ verb: 'mayCastItThisTurn', args: { objects } }),
   ),
 });
 
@@ -228,5 +274,6 @@ export const GRAVEYARD_CAST_EFFECT_RULES = [
   EFFECT_MAY_CAST_THAT_CARD,
   EFFECT_MAY_CAST_THIS_FROM_GRAVEYARD,
   EFFECT_MAY_CAST_IT_AS_ADVENTURE,
+  EFFECT_MAY_CAST_IT_FROM_GRAVEYARD_THIS_TURN,
   EFFECT_CANT_CAST_ADDITIONAL_SPELLS,
 ].map(quietly);

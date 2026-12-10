@@ -30,6 +30,7 @@ import { lowerEnchantOnlyRider } from './enchant-only-rider';
 import { noteExiledOwnGraveyards } from './exile-own-graveyards';
 import { type FeatureRef, missingFeatures } from './features';
 import { lowerMayPlayRider } from './flint-riders';
+import { linkImprintExiles } from './maestros-g3';
 import { lowerFilter, playerSelectorOf } from './nouns';
 import { lowerThoseRestriction } from './riders-b';
 import type { LowerContext, LowerFailure, LowerResult } from './types';
@@ -3333,6 +3334,77 @@ function lowerAmassReflexive(
 }
 
 /**
+ * "You may cast the exiled card without paying its mana cost. If you do, return ~ to its owner's hand." (Smuggler's Buggy, CR 608.2c, 608.2g, 118.9): the engine's `castFree` of the card a
+ * linked ability exiled (which asks the question itself and counts the spell cast as done, `performed`), then a `conditional` on `didPrevious` of the instructions of the sentence after it. Null
+ * when the sentence is not one offered free cast followed by "If you do"; any other shape of either sentence is refused, never guessed.
+ */
+function lowerCastFreeThenIfDo(
+  sentence: IrSentence,
+  sentences: readonly IrSentence[],
+  i: number,
+  ctx: LowerContext,
+): LowerResult<Effects> | null {
+  const [cast, ...more] = sentence.clauses;
+  const next = sentences[i + 1];
+  if (cast?.verb !== 'castFree' || !cast.optional || next?.condition?.test.kind !== 'didPrevious') {
+    return null;
+  }
+  if (next.reflexive === true) return null;
+  if (
+    more.length > 0 ||
+    sentence.condition !== undefined ||
+    sentence.instead === true ||
+    sentence.where !== undefined ||
+    sentence.delayed !== undefined ||
+    sentence.reflexive === true ||
+    sentence.otherwise === true ||
+    cast.condition !== undefined ||
+    next.instead === true ||
+    next.where !== undefined ||
+    next.delayed !== undefined ||
+    next.otherwise === true ||
+    next.clauses.some((c) => c.optional || c.condition !== undefined)
+  ) {
+    return refuse(sentence);
+  }
+  const blocked = missingFeatures([
+    'effect:castFree',
+    'condition:didPrevious',
+    'effect:conditional',
+  ]);
+  if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+  // The trigger's "you may" is the offer the engine's `castFree` asks itself, as `lowerLoneMay` reads it.
+  const offered = lowerClauses(
+    [
+      {
+        ...cast,
+        optional: false,
+        args: {
+          ...cast.args,
+          mayWritten: { kind: 'flag', value: true, span: cast.span, rule: cast.rule },
+        },
+      },
+    ],
+    ctx,
+  );
+  if (!offered.ok) return offered;
+  const [only, ...extra] = offered.value;
+  if (only?.kind !== 'castFree' || only.objects.kind !== 'linkedExile' || extra.length > 0) {
+    return refuse(sentence);
+  }
+  const after = lowerClauses(next.clauses, ctx);
+  if (!after.ok) return after;
+  return {
+    ok: true,
+    value: [
+      only,
+      { kind: 'conditional', condition: { kind: 'didPrevious' }, effect: oneEffect(after.value) },
+    ],
+    rule: cast.rule,
+  };
+}
+
+/**
  * "If you cast a spell this way, put a +1/+1 counter on ~." (Helmut Zemo, Mastermind, CR 608.2c, 608.2g): the sentence after the engine's `castCard` (the offer to cast the target card, which asks
  * the question itself and counts the cast as done when it is accepted), a `conditional` on `didPrevious` of its instructions. Only right after exactly one `castCard`; null when the sentence is
  * not that condition, and any other shape of it is refused, never guessed.
@@ -4117,6 +4189,55 @@ function lowerCreatureBlocks(
   return { last: i };
 }
 
+/** What "Whenever a creature attacks this turn, ..." needs of the engine (Indulge). */
+export const CREATURE_ATTACKS_NEEDS: readonly FeatureRef[] = ['effect:delayedAttacksTurn'];
+
+/**
+ * "Whenever a creature you control attacks this turn, create a ... token that's tapped and attacking." (Indulge, CR 603.7, 603.7c, 508.1, 514.2): the sentence is what a delayed triggered ability
+ * does, for the turn, which the engine's `delayedAttacksTurn` creates as the instructions before it have been done; the creature that attacks is `triggerSubject`. The sentence names no
+ * target of its own, and a test, a "you may" or a "where X" in it is not read inside it.
+ */
+function lowerCreatureAttacks(
+  sentence: IrSentence,
+  i: number,
+  steps: Step[],
+  ctx: LowerContext,
+): StepResult {
+  const stop = (failed: LowerFailure): StepResult => ({ stopped: failed });
+  const blocked = missingFeatures(CREATURE_ATTACKS_NEEDS);
+  if (blocked.length > 0) return stop({ ...refuse(sentence), needs: blocked });
+  const subject = sentence.delayed?.spell;
+  if (
+    subject === undefined ||
+    sentence.condition !== undefined ||
+    sentence.where !== undefined ||
+    sentence.reflexive === true ||
+    sentence.instead === true ||
+    sentence.clauses.some((c) => c.optional || c.condition !== undefined)
+  ) {
+    return stop(refuse(sentence));
+  }
+  const filter = lowerFilter(subject);
+  if (!filter.ok) return stop(filter);
+  const before = ctx.targets.length;
+  // A token "tapped and attacking" enters the combat the creature attacks in (`enterAttacking`, CR 508.4).
+  const savedFlag = ctx.delayedAttackTrigger;
+  ctx.delayedAttackTrigger = true;
+  const inner = lowerClauses(sentence.clauses, ctx);
+  ctx.delayedAttackTrigger = savedFlag;
+  if (!inner.ok) return stop(inner);
+  // What the ability does reads nothing the spell chose (CR 603.7c): no target of its own.
+  if (ctx.targets.length !== before) return stop(refuse(sentence));
+  const { zone: _zone, ...battlefield } = filter.value;
+  const effect: Effect = {
+    kind: 'delayedAttacksTurn',
+    filter: battlefield,
+    effect: oneEffect(inner.value),
+  };
+  steps.push({ effects: [effect], replaceable: false });
+  return { last: i };
+}
+
 /** What "Until your next turn, whenever either of those creatures deals combat damage, ..." needs of the engine (Tamiyo, Field Researcher). */
 export const COMBAT_DAMAGE_UNTIL_NEXT_TURN_NEEDS: readonly FeatureRef[] = [
   'effect:delayedCombatDamage',
@@ -4677,6 +4798,7 @@ function lowerStep(
     if (step === 'creatureDies') return lowerCreatureDies(sentence, i, steps, ctx);
     if (step === 'permanentEnters') return lowerPermanentEnters(sentence, i, steps, ctx);
     if (step === 'creatureBlocks') return lowerCreatureBlocks(sentence, i, steps, ctx);
+    if (step === 'creatureAttacks') return lowerCreatureAttacks(sentence, i, steps, ctx);
     if (step === 'combatDamageThoseAttackers') {
       return lowerCombatDamageThoseAttackers(sentence, i, steps, ctx);
     }
@@ -4869,6 +4991,13 @@ function lowerStep(
     return { last: i + 1 };
   }
   // "If you haven't cast a spell this turn, you may cast that card. If you do, you can't cast additional spells this turn." (Conduit of Worlds, CR 608.2c, 608.2g).
+  // "You may cast the exiled card without paying its mana cost. If you do, return ~ to its owner's hand." (Smuggler's Buggy, CR 608.2c).
+  const castFreeThen = lowerCastFreeThenIfDo(sentence, sentences, i, ctx);
+  if (castFreeThen !== null) {
+    if (!castFreeThen.ok) return stop(castFreeThen);
+    steps.push({ effects: castFreeThen.value, replaceable: false });
+    return { last: i + 1 };
+  }
   const castThen = lowerCastThenIfDo(sentence, sentences, i, ctx);
   if (castThen !== null) {
     if (!castThen.ok) return stop(castThen);
@@ -5689,7 +5818,7 @@ export function lowerSentences(
   const flat = steps.flatMap((s) => s.effects);
   const last = sentences[sentences.length - 1];
   // Issue 233 (Martial Coup): "destroy all other creatures" in a spell leaves out the tokens an instruction before it created, not the spell.
-  const effects = ctx.owner === 'spell' ? otherThanCreated(flat) : flat;
+  const effects = ctx.owner === 'spell' ? otherThanCreated(flat) : linkImprintExiles(flat);
   if (last !== undefined && (effects === null || !lossReadsAreOrdered(effects))) {
     return refuse(last);
   }

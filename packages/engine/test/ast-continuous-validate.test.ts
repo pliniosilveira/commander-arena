@@ -127,6 +127,7 @@ describe('the continuous-effect nodes that are valid and supported', () => {
       'untilNextUntapStep',
       // Issue 144: "attacks this combat if able", the duration of a `restrict` of `attacksEachCombat` only.
       'thisCombat',
+      'untilItsControllersNextCombat',
     ]);
     // loseAllAbilities with no end is read now (a Treasure that stays one); a non-additive color change still has no end that runs.
     const forever: Effect = {

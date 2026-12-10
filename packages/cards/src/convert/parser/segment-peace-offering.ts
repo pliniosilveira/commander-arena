@@ -24,10 +24,25 @@ export const PEACE_OFFERING_PAIR_JOINS: readonly (readonly [RegExp, RegExp])[] =
     /^(?:then )?each opponent may draw [^.]*\.$/i,
     /^for each opponent who does, you draw [^.]*\.$/i,
   ],
+  [
+    /^up to one target opponent may also copy that spell\.$/i,
+    /^they may choose new targets for that copy\.?$/i,
+  ],
+  // Xander's Pact (`effect.may-cast-spells-among-pay-life`).
+  [
+    /^you may cast spells from among those cards this turn\.$/i,
+    /^if you cast a spell this way, pay life equal to that spell['’]s mana value rather than pay its mana cost\.$/i,
+  ],
 ];
 
 /** Three sentences that are one instruction. */
 export const PEACE_OFFERING_TRIPLE_JOINS: readonly (readonly [RegExp, RegExp, RegExp])[] = [
+  // Audacious Swap (`effect.owner-shuffles-exiles-top-land-else-cast`).
+  [
+    /^the owner of [^.]* shuffles it into their library, then exiles the top card of their library\.$/i,
+    /^if it['’]s a land card, they put it onto the battlefield\.$/i,
+    /^otherwise, they may cast it without paying its mana cost\.$/i,
+  ],
   [
     /^each opponent may search their library for [^.]*\.$/i,
     /^for each opponent who searches a library this way, search your library for [^.]*\.$/i,

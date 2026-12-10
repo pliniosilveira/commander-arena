@@ -126,6 +126,8 @@ export const EFFECT_LOOK_TAKE_ONE_GRAVEYARD = defineRule<Clauses>({
     'look at the top five cards of your library. put one of them into your hand and the rest into your graveyard',
     // Nymris, Oona's Trickster (issue 138): two cards, one taken and "the other" into the graveyard.
     'look at the top two cards of your library. put one of those cards into your hand and the other into your graveyard',
+    // Maestros Charm (CR 401.2, 701.20a): "those cards" and "the rest".
+    'look at the top five cards of your library. put one of those cards into your hand and the rest into your graveyard',
   ],
   rejects: [
     'look at the top three cards of your library. put one of them into your hand',
@@ -146,6 +148,14 @@ export const EFFECT_LOOK_TAKE_ONE_GRAVEYARD = defineRule<Clauses>({
         satisfy(NUMBER, (a) => a.kind === 'number' && a.value >= 2),
         literal(
           ' cards of your library. put one of them into your hand and the rest into your graveyard',
+        ),
+      ),
+      // Maestros Charm: "one of those cards" and "the rest", any count of two or more.
+      sequence(
+        literal('look at the top '),
+        satisfy(NUMBER, (a) => a.kind === 'number' && a.value >= 2),
+        literal(
+          ' cards of your library. put one of those cards into your hand and the rest into your graveyard',
         ),
       ),
       // "the other" says two cards: only a count of two reads it (Nymris, Oona's Trickster).

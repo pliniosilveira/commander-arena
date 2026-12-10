@@ -34,6 +34,7 @@ export const TRIGGER_ATTACK_ONE_OR_MORE = defineRule<IrTrigger>({
     'one or more Dragons you control attack an opponent',
     'one or more tokens you control attack a player',
     'one or more creature tokens you control attack',
+    'one or more Devils you control attack one or more players',
   ],
   rejects: [
     'one or more creatures attack you',
@@ -57,6 +58,11 @@ export const TRIGGER_ATTACK_ONE_OR_MORE = defineRule<IrTrigger>({
     'one or more creatures attack an opponent',
     'one or more tokens attack',
     'one or more tokens you control attack a player and',
+    'one or more Devils attack one or more players',
+    'one or more Devils you control attack one or more players and',
+    'one or more Devils you control attack one or more players or',
+    'one or more Devils you control attack one or more player',
+    'one or more Devils you control attack two or more players',
   ],
   parse: (ctx, pos) => {
     const id = 'trigger.attack-one-or-more';
@@ -77,6 +83,10 @@ export const TRIGGER_ATTACK_ONE_OR_MORE = defineRule<IrTrigger>({
       ctx,
       verb.pos,
     );
+    // Zurzoth, Chaos Rider (CR 508.1b, 508.6, 603.2c): "attack one or more players": one occurrence for the declaration, said only of the creatures of "you control".
+    const players = pattern(
+      / one or more players(?![\p{L}\p{N}'’])(?!\s+(?:and|or)(?![\p{L}\p{N}]))/iu,
+    )(ctx, verb.pos);
     // Firkraag (CR 508.1b, 508.6): "attack an opponent": once for each opponent attacked, said only of the creatures of "you control".
     const opponent = pattern(/ an opponent(?![\p{L}\p{N}])(?!\s+(?:and|or)(?![\p{L}\p{N}]))/iu)(
       ctx,
@@ -97,11 +107,20 @@ export const TRIGGER_ATTACK_ONE_OR_MORE = defineRule<IrTrigger>({
     // "One or more artifact creatures attack" with nobody named would be any player's: the engine's batch is the attackers of one player at a time, so only
     // "creatures" alone is said of every player; a kind of creature is said of "you control".
     if (!yours && !bare) return fail(ctx, pos);
-    if ((player.ok || opponent.ok) && !yours) return fail(ctx, pos);
+    if ((player.ok || opponent.ok || players.ok) && !yours) return fail(ctx, pos);
     // " a player" followed by more words (" a players") is not read.
     if (!player.ok && /^ a player/iu.test(ctx.text.slice(verb.pos))) return fail(ctx, pos);
     if (!opponent.ok && /^ an opponent/iu.test(ctx.text.slice(verb.pos))) return fail(ctx, pos);
-    const end = player.ok ? player.pos : opponent.ok ? opponent.pos : verb.pos;
+    if (!players.ok && /^ one or more players/iu.test(ctx.text.slice(verb.pos))) {
+      return fail(ctx, pos);
+    }
+    const end = player.ok
+      ? player.pos
+      : opponent.ok
+        ? opponent.pos
+        : players.ok
+          ? players.pos
+          : verb.pos;
     const actor: IrNoun = yours
       ? makeNoun(id, { start: pos, end: pos }, 'you', { raw: '' })
       : makeNoun(id, { start: pos, end: pos }, 'eachPlayer', { raw: '' });
@@ -116,6 +135,7 @@ export const TRIGGER_ATTACK_ONE_OR_MORE = defineRule<IrTrigger>({
         ...(bare ? {} : { subject }),
         ...(player.ok ? { eachAttackedPlayer: true as const } : {}),
         ...(opponent.ok ? { eachAttackedOpponent: true as const } : {}),
+        ...(players.ok ? { attackedPlayers: true as const } : {}),
         args: {},
         span: { start: pos, end: end },
         rule: id,
@@ -355,10 +375,51 @@ export const TRIGGER_ENCHANTED_BY_YOU_ATTACK = defineRule<IrTrigger>({
   },
 });
 
+/**
+ * `trigger.you-copy-a-spell`: "you copy a spell" (Parnesse, the Subtle Brush; CR 707.10, 603.2): the controller of the ability copies a spell, whatever put the copy on the stack. The engine's
+ * `castSpell` with `copiedOnly`, about the spell that was copied. Not read: "cast or copy" (`trigger.cast-or-copy`), another player, a kind of spell, a copy of anything but a spell.
+ */
+export const TRIGGER_YOU_COPY_A_SPELL = defineRule<IrTrigger>({
+  id: 'trigger.you-copy-a-spell',
+  family: 'trigger',
+  leading: ['you'],
+  cites: ['CR 707.10 (Copying Objects)', 'CR 603.2 (Handling Triggered Abilities)'],
+  examples: ['you copy a spell'],
+  rejects: [
+    'you copy a spell or',
+    'you copy an instant or sorcery spell',
+    'you cast or copy a spell',
+    'an opponent copies a spell',
+    'you copy spells',
+    'you copy ~',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'trigger.you-copy-a-spell';
+    const r = sequence(youNoun(id), spanned(pattern(/ copy a spell(?![\p{L}\p{N}])/iu)))(ctx, pos);
+    if (!r.ok) return r;
+    const [actor, spell] = r.value;
+    const subject = makeNoun(id, spell.span, 'a', { raw: 'spell', types: [] });
+    return {
+      ok: true,
+      value: {
+        kind: 'trigger',
+        event: 'copy',
+        subject,
+        actor,
+        args: {},
+        span: { start: pos, end: r.pos },
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const EDHREC_TRIGGER_RULES = [
   TRIGGER_ATTACK_ONE_OR_MORE,
   TRIGGER_ENCHANTED_BY_YOU_ATTACK,
   TRIGGER_YOU_ATTACK_WITH_ONE_OR_MORE,
   TRIGGER_ENTERS_ONE_OR_MORE,
   TRIGGER_CAST_OR_COPY,
+  TRIGGER_YOU_COPY_A_SPELL,
 ].map(quietly);

@@ -444,11 +444,13 @@ export const MYRIAD_REMINDER =
  * Null for a step the words do not say with "next" (the combat steps).
  */
 export function delayedWords(at: {
-  readonly step: TriggerStep | 'nextMain';
+  readonly step: TriggerStep | 'nextMain' | 'nextMainThisTurn';
   readonly whose: 'you' | 'each' | 'owner';
 }): string | null {
   // D-217: "At the beginning of your next main phase".
   if (at.step === 'nextMain') return 'At the beginning of your next main phase';
+  // CR 603.7 (Vivien's Stampede): the first main phase this turn that has not begun, whoever's turn it is.
+  if (at.step === 'nextMainThisTurn') return 'At the beginning of the next main phase this turn';
   if (at.step === 'beginCombat' || at.step === 'combatEnd') return null;
   // CR 603.7: whose 'owner' is the end step of the exiled card's owner ("at the beginning of its owner's next end step").
   const words = triggerWording(

@@ -95,6 +95,10 @@ export const GRAVEYARD_OPERANDS = [
   'noun.up-to-graveyard-cards',
   // Power Pack (CR 115.1, 603.3d): "target ... card from your graveyard chosen at random", before the plain rule stops at "chosen".
   'noun.target-graveyard-card-at-random',
+  // Rekindling Phoenix (CR 201.2): "target card named ~ from your graveyard".
+  'noun.target-card-named-self',
+  // Waste Management (CR 115.1, 404.1): "up to two target cards from a single graveyard".
+  'noun.target-cards-single-graveyard',
   'noun.target-graveyard-card',
   'noun.all-graveyard-cards',
 ] as const;

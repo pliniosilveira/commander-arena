@@ -136,6 +136,20 @@ const GRAVEYARD_SPELL: Parser<IrFilter> = (ctx, pos) => {
   return { ok: true, value: withComparison(base, compared), pos: r.pos };
 };
 
+/** Kess, Dissident Mage (CR 205.2a): "an instant or sorcery spell", a spell of either type; the permission only reads a spell the graveyard can hold. */
+const INSTANT_OR_SORCERY_SPELL: Parser<IrFilter> = (ctx, pos) => {
+  const r = pattern(/an instant or sorcery spell(?![\p{L}\p{N}])/iu)(ctx, pos);
+  if (!r.ok) return r;
+  return {
+    ok: true,
+    value: {
+      anyOf: ['instant', 'sorcery'].map((t): IrFilter => ({ types: [t], raw: t })),
+      raw: r.value[0],
+    },
+    pos: r.pos,
+  };
+};
+
 /**
  * `static.graveyard-play-once-each-turn`: "Once during each of your turns, you may play a land from your graveyard or cast a permanent spell with mana value 3 or less from
  * your graveyard. If you do, it gains "When this permanent is put into a graveyard from the battlefield, exile it and you gain 2 life."" (Serra Paragon) and "Once during each
@@ -171,8 +185,14 @@ export const STATIC_GRAVEYARD_PLAY = defineRule<IrStatic>({
     'Once during each of your turns, you may cast a permanent spell from your graveyard by sacrificing a land in addition to paying its other costs.',
     // Issue 97 (Banon, the Returners' Leader): only the cards put there this turn from anywhere but the battlefield.
     'Once during each of your turns, you may cast a creature spell from among cards in your graveyard that were put there from anywhere other than the battlefield this turn.',
+    // Kess, Dissident Mage: an instant or sorcery, exiled instead of going to the graveyard.
+    'Once during each of your turns, you may cast an instant or sorcery spell from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead.',
   ],
   rejects: [
+    'Once during each of your turns, you may play a land from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead.',
+    'Once during each of your turns, you may cast an instant or sorcery spell from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead',
+    'Once during each of your turns, you may cast an instant or sorcery spell from your graveyard. If a spell cast this way would be put into a graveyard, exile it instead.',
+    'Once during each of your turns, you may cast an instant or sorcery spell from your hand.',
     'Once during each of your turns, you may cast a creature spell from among cards in your graveyard that were put there from the battlefield this turn.',
     'Once during each of your turns, you may cast a creature spell from among cards in your graveyard that were put there from anywhere other than the battlefield this turn',
     'Once during each of your turns, you may play a land from among cards in your graveyard that were put there from anywhere other than the battlefield this turn.',
@@ -234,7 +254,7 @@ export const STATIC_GRAVEYARD_PLAY = defineRule<IrStatic>({
     } else {
       const verb = literal('cast ')(ctx, at);
       if (!verb.ok) return verb;
-      const spell = GRAVEYARD_SPELL(ctx, verb.pos);
+      const spell = choice(INSTANT_OR_SORCERY_SPELL, GRAVEYARD_SPELL)(ctx, verb.pos);
       if (!spell.ok) return spell;
       cast = spell.value;
       // CR 404.1 (Banon): "from among cards in your graveyard that were put there from anywhere other than the battlefield this turn".
@@ -265,9 +285,19 @@ export const STATIC_GRAVEYARD_PLAY = defineRule<IrStatic>({
     at = stop.pos;
     let entersTapped = false;
     let gains: IrQuotedAbility | undefined;
+    // Kess, Dissident Mage (CR 614.1a): "If a spell cast this way would be put into your graveyard, exile it instead."
+    const exile = literal(
+      ' If a spell cast this way would be put into your graveyard, exile it instead.',
+    )(ctx, at);
+    let exileInstead = false;
     const tapped = literal(' If you cast a spell this way, that artifact enters tapped.')(ctx, at);
     const gain = literal(' If you do, it gains ')(ctx, at);
-    if (tapped.ok) {
+    if (exile.ok) {
+      // The rider is of a spell cast from the graveyard: a land played this way is no spell.
+      if (hasLand || cast === undefined) return fail(ctx, at);
+      exileInstead = true;
+      at = exile.pos;
+    } else if (tapped.ok) {
       // "that artifact" says the spells are artifacts and nothing else is played this way.
       const onlyArtifacts =
         !hasLand &&
@@ -312,6 +342,7 @@ export const STATIC_GRAVEYARD_PLAY = defineRule<IrStatic>({
             ...(exileOthers === undefined ? {} : { exileOthers }),
             ...(sacrifice === undefined ? {} : { sacrifice }),
             ...(putElsewhere ? { putElsewhereThisTurn: true as const } : {}),
+            ...(exileInstead ? { exileInstead: true as const } : {}),
           },
         ],
         span: { start: pos, end: at },

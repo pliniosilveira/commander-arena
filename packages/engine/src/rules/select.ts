@@ -198,6 +198,10 @@ function describeObject(state: GameState, obj: GameObject): FilterSubject {
         get manaCost() {
           return c.manaCost;
         },
+        // CR 603.10a, 708.2 (Cryptic Pursuit: "a face-down creature you control dies"): a look-back trigger reads whether the permanent was face down as it last was.
+        get isFaceDown() {
+          return isFaceDown(lki.object);
+        },
       };
     }
   }
@@ -1079,7 +1083,9 @@ function legalTargetsOf(state: GameState, spec: TargetSpec, ctx: SelectContext):
         continue;
       }
       out.push(
-        spec.onePerOpponent === true || spec.differentControllers === true
+        spec.onePerOpponent === true ||
+          spec.differentControllers === true ||
+          spec.singleGraveyard === true
           ? {
               kind: 'object',
               id,
@@ -1537,6 +1543,12 @@ export function resolvePlayers(
         ? [attacker]
         : [];
     }
+    case 'triggerAttackedPlayers':
+      // CR 508.6, 603.2c (Zurzoth): "those players", the players the counted creatures attack, each once, those still in the game.
+      return apnapOrder(
+        state,
+        [...new Set(ctx.triggerAttacked ?? [])].filter((seat) => !getSeat(state, seat).hasLost),
+      );
     case 'triggerDamagedPlayers':
       // CR 603.2c, 120.2: "each of those opponents": the opponents the batch of sources damaged, those still in the game, in the order of CR 101.4.
       return apnapOrder(

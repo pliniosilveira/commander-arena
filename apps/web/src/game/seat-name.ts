@@ -97,6 +97,16 @@ export function seatNameOf(seat: SeatId, viewer: SeatId, seatCount = 2): string 
   return `Opponent ${seat - (seat > viewer ? 1 : 0) + 1}`;
 }
 
+/**
+ * The name on the player's own strip: "You", and the account's name after it when signed in ("You (Ada)"), cut to 24 characters
+ * like a seat's name. Sentences keep saying "You" (`seatNameOf`).
+ */
+export function ownSeatLabel(label: string, accountName: string | null): string {
+  const name = accountName?.trim() ?? '';
+  if (name === '') return label;
+  return `${label} (${name.length > 24 ? `${name.slice(0, 23)}…` : name})`;
+}
+
 /** "Your", "Opponent's" or "Opponent N's". */
 export function possessiveOf(seat: SeatId, viewer: SeatId, seatCount = 2): string {
   return seat === viewer ? 'Your' : `${seatNameOf(seat, viewer, seatCount)}'s`;

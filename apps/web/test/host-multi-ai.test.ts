@@ -41,7 +41,7 @@ async function run(host: GameHost, opts: Parameters<GameHost['newGame']>[0], act
   const log: string[] = [];
   for (let i = 0; i < acts && snap.view.result === null; i++) {
     snap = await host.act(answer(snap.view.pending));
-    log.push(...snap.steps.map((s) => `${s.seat}:${s.action.kind}`));
+    log.push(...snap.steps.map((s) => `${s.seat}:${s.action?.kind}`));
   }
   return { snap, log };
 }

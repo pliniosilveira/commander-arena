@@ -273,6 +273,7 @@ export function targetChoiceSpecs(
         ? { onePerGroup: true as const }
         : {}),
       ...(spec.differentControllers === true ? { eachController: true as const } : {}),
+      ...(spec.singleGraveyard === true ? { sameGroup: true as const } : {}),
       ...(spec.differentFrom === undefined ? {} : { differentFrom: spec.differentFrom }),
       ...(spec.sameControllerAs === undefined ? {} : { sameControllerAs: spec.sameControllerAs }),
       ...(spec.totalPowerAtMost === undefined ? {} : { totalPowerAtMost: spec.totalPowerAtMost }),
@@ -354,6 +355,16 @@ export function targetAnswerError(
       const others = chosen.filter((t) => spec.differentFromAll?.includes(t.specId));
       if (picks.some((t) => others.some((o) => sameTargetOf(o, t)))) {
         return 'Each mode must have different targets';
+      }
+    }
+    // CR 115.1, 404.1 (Waste Management): "from a single graveyard": every card is in the graveyard of one player (the group of the legal list).
+    if (spec.sameGroup === true) {
+      const owners = picks.map((t) => {
+        const found = spec.legal.find((l) => sameTarget(l, t));
+        return found?.kind === 'object' ? found.group : undefined;
+      });
+      if (owners.some((g) => g === undefined || g !== owners[0])) {
+        return 'Choose cards from a single graveyard';
       }
     }
     // D-149: at most one target for each opponent: two targets of one player's are refused (the group is read from the legal list).

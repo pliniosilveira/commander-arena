@@ -1038,6 +1038,10 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         const blocked = missingFeatures(['trigger:attackBatchExactly']);
         if (blocked.length > 0) return failure(t, blocked);
       }
+      if (t.attackedPlayers === true) {
+        const blocked = missingFeatures(['trigger:attackBatchAttackedPlayers']);
+        if (blocked.length > 0) return failure(t, blocked);
+      }
       return ok({
         kind: 'attackBatch',
         who,
@@ -1059,6 +1063,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         ...(t.attackedOtherOpponent === true ? { attackedOtherOpponent: true as const } : {}),
         ...(t.eachAttackedPlayer === true ? { eachAttackedPlayer: true as const } : {}),
         ...(t.eachAttackedOpponent === true ? { eachAttackedOpponent: true as const } : {}),
+        ...(t.attackedPlayers === true ? { attackedPlayers: true as const } : {}),
         ...(t.includesSource === true ? { includesSource: true as const } : {}),
         ...(t.includesEquipped === true ? { includesEquipped: true as const } : {}),
         ...(t.attackingYourOpponents === true ? { attackingYourOpponents: true as const } : {}),
@@ -1088,6 +1093,11 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const filter = lowerFilter(t.subject);
       if (!filter.ok) return filter;
       return ok({ kind: 'castSpell', filter: filter.value, by: 'you', orCopy: true });
+    }
+    case 'copy': {
+      // "Whenever you copy a spell" (Parnesse, CR 707.10): the controller's copy of a spell, the cast trigger of the copy only, about the spell that was copied.
+      if (t.actor?.det !== 'you') return failure(t);
+      return ok({ kind: 'castSpell', filter: { stackKind: 'spell' }, by: 'you', copiedOnly: true });
     }
     case 'cast': {
       // CR 601.2i: "you cast" is the controller of this ability, "an opponent casts" a player it does not
@@ -1293,7 +1303,7 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
     return { selector: { kind: 'triggerPlayer' }, needs: ['selector:triggerPlayer'] };
   }
   if (more.length > 0) return null;
-  if (only.event === 'cast' || only.event === 'castOrCopy') {
+  if (only.event === 'cast' || only.event === 'castOrCopy' || only.event === 'copy') {
     return {
       selector: { kind: 'controllerOf', of: { kind: 'triggerSubject' } },
       needs: ['selector:controllerOf', 'selector:triggerSubject'],
@@ -2440,6 +2450,11 @@ function lowerTriggeredAbility(
     events.length === 1 &&
     events[0]?.event === 'blockedBy' &&
     triggers[0]?.kind === 'becomesBlockedBy';
+  ctx.attackedPlayersTrigger =
+    triggers.length === 1 &&
+    triggers[0]?.kind === 'attackBatch' &&
+    triggers[0].who === 'you' &&
+    triggers[0].attackedPlayers === true;
   ctx.attackBatchThose =
     triggers.length > 0 &&
     triggers.every(
@@ -2449,6 +2464,7 @@ function lowerTriggeredAbility(
         t.attackedEnchantedPlayer !== true &&
         t.eachAttackedPlayer !== true &&
         t.eachAttackedOpponent !== true &&
+        t.attackedPlayers !== true &&
         (t.what === undefined ||
           JSON.stringify(t.what) === JSON.stringify({ types: ['creature'] })),
     );
@@ -2494,7 +2510,10 @@ function lowerTriggeredAbility(
     clauses.some((c) =>
       nounsOfClause(c).some(
         // Issue 133: "that spell or ability" of `effect.counter-that-unless` is the spell or ability itself, which the lowering of that clause reads as `triggerSubject`.
-        (n) => n.det === 'triggerSubject' && n.rule !== 'effect.counter-that-unless',
+        (n) =>
+          n.det === 'triggerSubject' &&
+          n.rule !== 'effect.counter-that-unless' &&
+          n.rule !== 'effect.counter-that-unless-life',
       ),
     )
   ) {
@@ -2759,6 +2778,7 @@ function lowerTriggeredAbility(
   // "return this card from your graveyard to your hand" (stage P34, D-152, CR 113.6b): the ability works while its card is in the graveyard.
   ctx.graveyardSource = true;
   ctx.exileSource = JSON.stringify(interveningIf ?? null).includes('"thisExiled"');
+  ctx.graveyardIt = JSON.stringify(interveningIf ?? null).includes('"thisInYourGraveyard"');
   const lowered = lowerSentences(
     sentences.map((s, i) => ({
       ...s,
@@ -2777,6 +2797,7 @@ function lowerTriggeredAbility(
   );
   ctx.graveyardSource = false;
   ctx.exileSource = false;
+  ctx.graveyardIt = false;
   if (!lowered.ok) return lowered;
   let effects: readonly Effect[] = lowered.value;
   if (mayFirst) {

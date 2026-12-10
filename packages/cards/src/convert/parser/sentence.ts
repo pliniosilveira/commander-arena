@@ -415,6 +415,8 @@ const TRAILING_CONDITIONS = [
   'condition.it-was-attacking',
   // Deathbringer Liege: "you may destroy target creature if it's tapped" (CR 608.2c); `trailingTapped` below turns it into a test of the object "it" names.
   'condition.this-tapped',
+  // Cryptic Pursuit: "exile it if it's an instant or sorcery card" (CR 608.2c): the test of the object "it" names, as `trailingTapped` makes the tapped test.
+  'condition.it-matches',
   // Selvala, Heart of the Wilds: "its controller may draw a card if its power is greater than each other creature's power" (CR 608.2c).
   'condition.its-stat-greater-than-each-other',
   // Shelinda, Yevon Acolyte: "put a +1/+1 counter on that creature if its power is less than ~'s power" (CR 608.2c).
@@ -643,6 +645,20 @@ const BLOCKS_THIS_TURN_LEAD: Parser<NonNullable<IrSentence['delayed']>> = map(
   }),
 );
 
+/** "Whenever a creature you control attacks this turn, " (Indulge, CR 603.7, 508.1): the creature that attacks is the subject (`triggerSubject`) of what the sentence does. */
+const ATTACKS_THIS_TURN_LEAD: Parser<NonNullable<IrSentence['delayed']>> = map(
+  sequence(
+    literal('whenever '),
+    triggerSubject('sentence.delayed-attacks'),
+    literal(' attacks this turn, '),
+  ),
+  ([, subject]) => ({
+    step: 'creatureAttacks' as const,
+    whose: 'you' as const,
+    spell: subject,
+  }),
+);
+
 /** "Until end of turn, whenever a nontoken creature you control dies, " (Infested Thrinax): the permanent that dies is the subject (`triggerSubject`) of what the sentence does. */
 const DIES_UNTIL_END_OF_TURN_LEAD: Parser<NonNullable<IrSentence['delayed']>> = map(
   sequence(
@@ -666,6 +682,11 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
     })),
     map(literal('at the beginning of the next end step, '), () => ({
       step: 'endStep' as const,
+      whose: 'each' as const,
+    })),
+    // Vivien's Stampede (CR 603.7, 603.7a, 500.1): the next main phase of this turn, whoever's turn it is.
+    map(literal('at the beginning of the next main phase this turn, '), () => ({
+      step: 'nextMainThisTurn' as const,
       whose: 'each' as const,
     })),
     // Vanish into Memory (CR 603.7, 603.7c): the controller's next upkeep.
@@ -769,6 +790,8 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
     ENTERS_THIS_TURN_LEAD,
     // Noxious Assault (CR 603.7, 509.1g): "Whenever a creature blocks this turn, ": the creatures declared as blockers, for the rest of the turn; the blocker is the subject of what the sentence does.
     BLOCKS_THIS_TURN_LEAD,
+    // Indulge (CR 603.7, 508.1): "Whenever a creature you control attacks this turn, ": the creatures declared as attackers, for the rest of the turn.
+    ATTACKS_THIS_TURN_LEAD,
     // D-336 (CR 603.7, 603.7a): "When you next cast an instant or sorcery spell this turn, ": the next spell of that kind its controller casts.
     NEXT_CAST_LEAD,
     EACH_CAST_LEAD,

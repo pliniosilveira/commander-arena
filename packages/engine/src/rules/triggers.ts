@@ -370,6 +370,19 @@ function occurrences(
         ...(a.target.kind === 'player' ? { attacked: [a.target.seat] } : {}),
       }));
     case 'castSpell':
+      // CR 707.10, 603.2 (Parnesse, the Subtle Brush): "Whenever you copy a spell": a copy of a spell put onto the stack, not a spell that was cast; the spell it is a copy of is the subject.
+      if (trigger.copiedOnly === true) {
+        return event.kind === 'spellCopied' && state.objects[event.copy]?.stack?.kind === 'spell'
+          ? [
+              {
+                subject: event.original,
+                seat: event.seat,
+                player: event.seat,
+                targetCount: state.objects[event.copy]?.stack?.chosenTargets.length ?? 0,
+              },
+            ]
+          : [];
+      }
       // D-218 (CR 707.10): a copy put onto the stack is not cast, but "cast or copy" counts it, under the control of the player who has it.
       // A copy of an ability (`spellCopied` of an ability, Unbound Flourishing) is no spell: "cast or copy a spell" does not see it.
       if (
@@ -1221,7 +1234,14 @@ function matchesWhat(
  */
 function attacksAt(
   state: GameState,
-  at: 'you' | 'youOrPlaneswalkers' | 'defendingYou' | 'opponent' | 'player' | undefined,
+  at:
+    | 'you'
+    | 'youOrPlaneswalkers'
+    | 'defendingYou'
+    | 'opponent'
+    | 'opponentOrPlaneswalkers'
+    | 'player'
+    | undefined,
   target: AttackTarget | undefined,
   you: SeatId,
 ): boolean {
@@ -1229,6 +1249,17 @@ function attacksAt(
   if (target === undefined) return false;
   // CR 508.1b, 508.6: "attacks one of your opponents": a player other than the controller, as a player.
   if (at === 'opponent') return target.kind === 'player' && target.seat !== you;
+  // CR 508.1b, 508.6 (Gahiji, Honored One): "attacks one of your opponents or a planeswalker an opponent controls": an opponent of the controller as a player, or a
+  // planeswalker an opponent controls (not a battle).
+  if (at === 'opponentOrPlaneswalkers') {
+    if (target.kind === 'player') return target.seat !== you;
+    const walker = objectOrLki(state, target.object);
+    return (
+      walker !== null &&
+      controllerOf(state, walker) !== you &&
+      derive(state, walker).types.includes('planeswalker')
+    );
+  }
   // CR 508.1b (Shredder, Shadow Master): "attacks a player": declared as attacking a player, not a planeswalker or a battle.
   if (at === 'player') return target.kind === 'player';
   if (target.kind === 'player') return target.seat === you;
@@ -1992,6 +2023,11 @@ function attackBatchMembers(
       const at = occ.attackersAtPlayer?.[i];
       if (at === undefined || at === null || at === controller || at === occ.seat) return false;
     }
+    // CR 508.1b, 508.6 (Zurzoth, Chaos Rider): "attack one or more players": the creatures counted are those declared as attacking a player, not a planeswalker or a battle.
+    if (trigger.attackedPlayers === true) {
+      const at = occ.attackersAtPlayer?.[i];
+      if (at === undefined || at === null) return false;
+    }
     if (trigger.attackingYourOpponents === true) {
       const at = occ.attackersAt?.[i];
       if (at === undefined || at === null || !opponents.includes(at)) return false;
@@ -2393,9 +2429,26 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
             ability.trigger.attackedEnchantedPlayer === true &&
             candidate.attachedToPlayer !== undefined
               ? { attacked: [candidate.attachedToPlayer] }
-              : occ.attacked === undefined
-                ? {}
-                : { attacked: occ.attacked }),
+              : ability.trigger.kind === 'attackBatch' &&
+                  ability.trigger.attackedPlayers === true &&
+                  occ.attackers !== undefined
+                ? {
+                    // CR 508.6, 603.2c (Zurzoth): "those players" are the players the counted creatures attack, each once.
+                    attacked: [
+                      ...new Set(
+                        attackBatchMembers(state, ability.trigger, occ, candidate.controller, id, {
+                          controller: candidate.controller,
+                          source: id,
+                        }).flatMap((member) => {
+                          const at = occ.attackersAtPlayer?.[occ.attackers?.indexOf(member) ?? -1];
+                          return at === undefined || at === null ? [] : [at];
+                        }),
+                      ),
+                    ],
+                  }
+                : occ.attacked === undefined
+                  ? {}
+                  : { attacked: occ.attacked }),
             // CR 603.2c: "those creatures" of a batch that counts only the creatures attacking an opponent are those, not every creature declared.
             ...(occ.attackers === undefined || ability.trigger.kind !== 'attackBatch'
               ? {}

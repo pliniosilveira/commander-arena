@@ -407,8 +407,12 @@ export function checkDragonsEffect(
       if (!Number.isInteger(e.amount) || e.amount < 1) {
         issue(out, `${path}.amount`, 'a whole number of generic mana, at least 1');
       }
-      if (e.duration !== 'untilYourNextTurn') {
-        issue(out, `${path}.duration`, 'this lasts until the next turn of the controller');
+      if (e.duration !== 'untilYourNextTurn' && e.duration !== 'endOfTurn') {
+        issue(
+          out,
+          `${path}.duration`,
+          'this lasts until the next turn of the controller, or until end of turn',
+        );
       }
       return true;
     }

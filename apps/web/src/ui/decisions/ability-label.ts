@@ -603,6 +603,9 @@ function recipientText(
     case 'opponentsAttackingTriggerPlayer':
       // Issue 159 (CR 508.6).
       return 'each opponent attacking that player';
+    case 'triggerAttackedPlayers':
+      // CR 508.6, 603.2c (Zurzoth): the players the creatures of an attack batch trigger attack.
+      return 'those players';
     case 'triggerDamagedPlayers':
       // CR 603.2c: the opponents a batch of sources damaged.
       return 'each of those opponents';
@@ -859,6 +862,8 @@ function payerWords(player: PlayerSelector): { readonly who: string; readonly th
       return { who: 'that opponent', third: true };
     case 'opponentsAttackingTriggerPlayer':
       return { who: 'they', third: false };
+    case 'triggerAttackedPlayers':
+      return { who: 'those players', third: true };
     case 'triggerDamagedPlayers':
       return { who: 'each of those opponents', third: true };
     case 'triggerSourceControllers':
@@ -1779,6 +1784,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'exilePiles':
       // CR 700.3, 406.3 (D-664).
       return `Exile the top ${effect.count} cards of your library in a face-down pile, then exile the top ${effect.count} cards of your library in a face-up pile. An opponent chooses one of those piles. Put that pile into your graveyard. Look at the cards in the other pile`;
+    case 'opponentsSacrificePile':
+      // CR 700.3, 701.21 (Make an Example).
+      return 'Each opponent separates the creatures they control into two piles. For each opponent, you choose one of their piles. Each opponent sacrifices the creatures in their chosen pile';
     case 'exileTopAnyNumber':
       // CR 701.13, 608.2d (D-662).
       return 'As many times as you choose, you may exile the top card of your library';

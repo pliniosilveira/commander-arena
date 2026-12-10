@@ -261,9 +261,9 @@ function payOptionalSacrifice(state: GameState, events: GameEvent[], finish: Fin
   const casting = state.casting;
   if (!casting) return fail('No cast in progress');
   const any = casting.extra?.sacrificeAny ?? null;
-  if (any === null || casting.extra === undefined) return payDiscard(state, events, finish);
+  if (any === null || casting.extra === undefined) return payCasualty(state, events, finish);
   const legal = sacrificeCandidates(state, casting.seat, casting.object, any);
-  if (legal.length === 0) return payDiscard(state, events, finish);
+  if (legal.length === 0) return payCasualty(state, events, finish);
   return pause(
     {
       ...state,
@@ -323,7 +323,80 @@ function optionalSacrificeChosen(
   const settled = next.casting;
   if (settled?.extra === undefined) return fail('No cast in progress');
   const { sacrificeAnyAsked: _asked, ...extra } = settled.extra;
-  return payDiscard({ ...next, casting: { ...settled, extra } }, events, finish);
+  return payCasualty({ ...next, casting: { ...settled, extra } }, events, finish);
+}
+
+/**
+ * CR 702.153a, 702.153b, 118.8, 601.2b, 601.2h, 701.21a (Casualty): "As you cast this spell, you may sacrifice a creature with power N or greater." One question for each instance of
+ * casualty the spell has, in order: the caster may choose one creature (the ones already sacrificed for an earlier instance are gone) or none, once the mana is paid; with no creature
+ * of that power nothing is asked. The spell remembers how many were sacrificed (`StackData.casualty`), which the trigger that copies it reads. `cancel` rewinds the cast (CR 733).
+ */
+function payCasualty(state: GameState, events: GameEvent[], finish: Finish): Result {
+  const casting = state.casting;
+  if (!casting) return fail('No cast in progress');
+  const left = casting.extra?.casualty ?? [];
+  const [power, ...rest] = left;
+  if (power === undefined || casting.extra === undefined) return payDiscard(state, events, finish);
+  const legal = sacrificeCandidates(state, casting.seat, casting.object, {
+    types: ['creature'],
+    power: { cmp: 'atLeast', value: power },
+  });
+  const extra = { ...casting.extra, casualty: rest };
+  if (legal.length === 0) {
+    return payCasualty({ ...state, casting: { ...casting, extra } }, events, finish);
+  }
+  return pause(
+    {
+      ...state,
+      casting: { ...casting, stage: 'sacrifice', extra: { ...extra, casualtyAsked: true } },
+    },
+    events,
+    {
+      kind: 'choosePermanent',
+      seat: casting.seat,
+      source: casting.object,
+      purpose: 'sacrifice',
+      min: 0,
+      max: 1,
+      legal,
+      forCost: true,
+    },
+  );
+}
+
+/** Pays the creature the caster chose for an instance of casualty (or none), remembers it on the spell, and asks about the next instance. */
+function casualtyChosen(state: GameState, chosen: readonly ObjectId[], finish: Finish): Result {
+  const casting = state.casting;
+  if (!casting) return fail('No cast in progress');
+  const events: GameEvent[] = [];
+  let next: GameState = state;
+  if (chosen.length > 0) {
+    events.push({
+      kind: 'permanentsChosen',
+      seat: casting.seat,
+      source: casting.object,
+      objects: chosen,
+      purpose: 'sacrifice',
+      automatic: false,
+    });
+    next = recordObjectsTogether(next, chosen);
+    for (const id of chosen) {
+      const done = sacrificePermanent(next, id, casting.seat, false);
+      if (done === null) return fail('That permanent cannot be sacrificed');
+      next = done.state;
+      events.push(...done.events);
+    }
+    const stack = next.objects[casting.object]?.stack;
+    if (stack !== undefined && stack !== null) {
+      next = patchObject(next, casting.object, {
+        stack: { ...stack, casualty: (stack.casualty ?? 0) + chosen.length },
+      });
+    }
+  }
+  const settled = next.casting;
+  if (settled?.extra === undefined) return fail('No cast in progress');
+  const { casualtyAsked: _asked, ...extra } = settled.extra;
+  return payCasualty({ ...next, casting: { ...settled, extra } }, events, finish);
 }
 
 /** The answer to the sacrifice question of a spell's cost; the caller checked it against the decision. */
@@ -334,6 +407,10 @@ export function answerSacrifice(
 ): Result {
   if (state.casting?.stage !== 'sacrifice' || state.casting.activation !== null) {
     return fail('No sacrifice is being chosen for a spell');
+  }
+  // CR 702.153a (Casualty): the question of an instance of casualty has its own answer.
+  if (state.casting.extra?.casualtyAsked === true) {
+    return casualtyChosen({ ...state, pending: null }, chosen, finish);
   }
   // D-491: the question of "you may sacrifice one or more creatures" has its own answer.
   if (state.casting.extra?.sacrificeAnyAsked === true) {

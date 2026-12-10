@@ -624,6 +624,7 @@ function lowerNumbered(
     | 'hideaway'
     | 'vanishing'
     | 'devour'
+    | 'casualty'
     | 'backup',
 ): LowerResult<readonly Ability[]> {
   const [count, ...more] = ability.params;
@@ -885,6 +886,7 @@ export function lowerKeyword(
     ability.name === 'hideaway' ||
     ability.name === 'vanishing' ||
     ability.name === 'devour' ||
+    ability.name === 'casualty' ||
     ability.name === 'backup'
   ) {
     return lowerNumbered(ability, ability.name);
@@ -1194,6 +1196,14 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     const blocked = gate(ability, ['ability:replacement', 'replacement:rollDiceExtraIgnoreLowest']);
     if (blocked !== null) return blocked;
     return built({ kind: 'rollDiceExtraIgnoreLowest' });
+  }
+  if (event.verb === 'copySpellExtra') {
+    // CR 614.1a, 707.10 (Twinning Staff): every copying of a spell by the controller is one copy more, with new targets for it.
+    if (event.condition !== undefined || Object.keys(event.args).length > 0)
+      return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:copySpellExtra']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'copySpellExtra' });
   }
   if (event.verb === 'skipDraw') {
     // CR 614.11, 121.6 (issue 25, D-332): every draw of the controller is skipped, or only while the plain condition holds.
@@ -2092,6 +2102,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:typecycling',
   'keyword:toxic',
   'keyword:annihilator',
+  'keyword:casualty',
   'keyword:firebending',
   'keyword:afflict',
   'keyword:dredge',

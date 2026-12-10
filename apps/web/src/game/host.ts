@@ -1,7 +1,18 @@
 /**
- * The game host: owns the real `GameState`, applies the human's actions, then lets the AI answer
- * until the human is asked something or the game ends. Framework-free, so the Worker wraps it and
+ * The game host: owns the real `GameState`, applies the humans' actions, then lets the AI answer
+ * until a human is asked something or the game ends. Framework-free, so the Worker wraps it and
  * tests drive it in process (SPEC 4.1, 10, 17.6 A28).
+ *
+ * Several human seats (issue 753): the host's own page plays `HOST_SEAT` through `act`; a player on another page
+ * plays a seat through the `SeatLink` that `connect` makes. Their actions run one at a time in the order they came
+ * (`SerialQueue`), each seat may act only for itself, and each gets its own view and its own log, in which "you" is
+ * that seat. A seat's snapshot holds what happened since its last one; the seats that did not ask are sent theirs
+ * (`push`). Undo is off at such a table: another player has already seen the action.
+ *
+ * Short drops: a guest whose link closes is away. The game goes on until it needs their decision, then waits; after
+ * `RECONNECT_GRACE_MS` of waiting the host may concede for them or hand the seat to the AI (`resolveAbsent`), and until
+ * it does the game keeps waiting. A guest that comes back gets a new link and its whole snapshot again (`start`), and
+ * a request it sends twice (the same `seq`) is applied once.
  */
 import {
   type AdvisorStatus,
@@ -45,19 +56,25 @@ import { isUnlessPurpose } from './describe-ward';
 import { gameRecordOf } from './game-record';
 import { lookedCards } from './looked-cards';
 import {
+  type AbsentOutcome,
   type AiKind,
   type AppliedStep,
   type GameClient,
   type GameStarted,
+  HOST_SEAT,
   type HonestySummary,
-  HUMAN,
   type LogEntry,
   type NewGameOptions,
   type OpponentOptions,
+  type PlayerSeat,
+  RECONNECT_GRACE_MS,
+  type SeatLink,
+  type SeatRequest,
   type Snapshot,
   type UnsupportedCard,
 } from './protocol';
 import { revealedCards } from './revealed-cards';
+import { HumanSeat, SerialQueue, stepsForSeat } from './seats';
 import { staticNotes } from './static-notes';
 import { roundOf } from './turn-label';
 import { typeChangeNotes } from './type-changes';
@@ -233,19 +250,19 @@ function opponentsOf(options: NewGameOptions): readonly OpponentOptions[] {
   ];
 }
 
-/** True once the human has lost: the session ends then, even if two or more AIs are still alive. */
-function humanEliminated(state: GameState): boolean {
-  return state.seats[HUMAN]?.hasLost === true;
+/** True once `seat` has lost: its player's session ends then, even if two or more other seats are still alive. */
+function hasLost(state: GameState, seat: SeatId): boolean {
+  return state.seats[seat]?.hasLost === true;
 }
 
 /**
- * When the human has lost while the engine's game goes on, the page sees the game as over (the owner's
- * decision, as in a two-player game): a loss for the human, with the first seat still alive as the
+ * When a human has lost while the engine's game goes on, their page sees the game as over (the owner's
+ * decision, as in a two-player game): a loss for them, with the first seat still alive as the
  * winner the result type needs. The engine's own state is untouched.
  */
-function endedForHuman(state: GameState, view: GameView): GameView {
-  if (state.result !== null || !humanEliminated(state)) return view;
-  const winner = state.seats.find((s) => s.id !== HUMAN && !s.hasLost)?.id;
+function endedFor(state: GameState, view: GameView, seat: SeatId): GameView {
+  if (state.result !== null || !hasLost(state, seat)) return view;
+  const winner = state.seats.find((s) => s.id !== seat && !s.hasLost)?.id;
   if (winner === undefined) return view;
   return { ...view, result: { kind: 'win', winner }, pending: null, decidingSeat: null };
 }
@@ -282,13 +299,25 @@ export class GameHost implements GameClient {
   /** The page's listener of `setDecidingListener`, or null. */
   private decidingListener: ((seat: SeatId) => void) | null = null;
 
+  /** The page's listener of `setSnapshotListener`, or null. */
+  private hostListener: ((snapshot: Snapshot) => void) | null = null;
+  /** The actions of every page, applied one at a time. */
+  private readonly queue = new SerialQueue();
+
   private state: GameState | null = null;
   private agents = new Map<number, Agent>();
+  /** One outbox per human seat, the host's first; a seat with none is an AI's. */
+  private outboxes = new Map<SeatId, HumanSeat>([[HOST_SEAT, new HumanSeat(true)]]);
+  /** The human seats and their names; empty at a table of one human. */
+  private players: readonly PlayerSeat[] = [];
+  private summary: HonestySummary = { unsupported: [] };
+  /** How this game's agents are made, for a seat the AI takes over (`resolveAbsent`). */
+  private agentKind: AiKind = 'casual';
+  private agentExtras: AgentExtras = {};
   private actions: { seat: number; action: Action }[] = [];
   private revision = 0;
   private logId = 0;
   private aiFallbacks = new Map<number, number>();
-  private logAll: LogEntry[] = [];
   private undoStack: UndoPoint[] = [];
   private started: { options: NewGameOptions; opponents: readonly OpponentOptions[] } | null = null;
 
@@ -303,6 +332,10 @@ export class GameHost implements GameClient {
   }
 
   async newGame(options: NewGameOptions): Promise<GameStarted> {
+    return this.queue.run(() => this.startGame(options));
+  }
+
+  private async startGame(options: NewGameOptions): Promise<GameStarted> {
     const opponents = opponentsOf(options);
     this.started = { options, opponents };
     const decks: DeckConfig[] = [options.humanCards ?? (await hiddenDeck(options.humanDeck))];
@@ -320,8 +353,26 @@ export class GameHost implements GameClient {
     };
     this.actions = [];
     this.aiFallbacks = new Map();
-    this.logAll = [];
     this.undoStack = [];
+    // The host's seat, then each seat a human plays from another page. A link of the previous game is closed by this.
+    const guests = opponents.flatMap((o, i) => (o.human === undefined ? [] : [i + 1]));
+    this.outboxes = new Map([
+      [HOST_SEAT, new HumanSeat(true)],
+      ...guests.map((seat): [SeatId, HumanSeat] => [seat, new HumanSeat(false)]),
+    ]);
+    this.players =
+      guests.length === 0
+        ? []
+        : [
+            {
+              seat: HOST_SEAT,
+              ...(options.hostName === undefined ? {} : { name: options.hostName }),
+            },
+            ...guests.map((seat) => {
+              const name = opponents[seat - 1]?.human?.name;
+              return { seat, ...(name === undefined ? {} : { name }) };
+            }),
+          ];
     // Seat 1 keeps the seed of the two-player game, so a 1v1 game plays as it always did; the other
     // seats derive theirs from the seat.
     this.agents = new Map();
@@ -339,7 +390,10 @@ export class GameHost implements GameClient {
             mulliganRules: { freeFirst: firstMulliganFree(created.state) },
           }
         : {};
+    this.agentKind = kind;
+    this.agentExtras = extras;
     for (let seat = 1; seat <= opponents.length; seat++) {
+      if (this.outboxes.has(seat)) continue;
       this.agents.set(seat, this.makeAgent(agentSeed(options.seed, seat), kind, extras));
     }
     // The AI seats' first mulligan decisions start now, in parallel, while the player looks at the opening hand:
@@ -353,40 +407,209 @@ export class GameHost implements GameClient {
     // The play-out workers load their code while the player looks at the opening hand.
     if (kind === 'normal' || kind === 'claude') this.playOuts?.warm?.();
     this.state = created.state;
-    const log = this.logFor(created.state, created.state, created.events);
+    this.logFor(created.state, created.state, created.events);
+    this.addStep({ seat: HOST_SEAT, action: { kind: 'pass' }, events: created.events });
+    this.summary = honestySummary(config);
     // The opening decision may belong to the AI; settle it before the first snapshot.
-    const ai = await this.runAi();
-    const opening: AppliedStep = { seat: HUMAN, action: { kind: 'pass' }, events: created.events };
-    return {
-      snapshot: this.snapshot([opening, ...ai.steps], [...log, ...ai.log], null),
-      summary: honestySummary(config),
-    };
+    await this.runAi();
+    this.noteWaits();
+    return { snapshot: this.snapshot(HOST_SEAT, null), summary: this.summary };
   }
 
   async act(action: Action): Promise<Snapshot> {
-    const state = this.requireState();
-    if (state.result !== null || humanEliminated(state)) {
-      return this.snapshot([], [], 'The game is over.');
+    return this.queue.run(() => this.submit(HOST_SEAT, action));
+  }
+
+  /**
+   * The line of a guest's seat (issue 753): its actions join the same queue as everyone's, and the snapshots it did
+   * not ask for go to `push`. A new link for the seat replaces the old one, which can then no longer act; so does a new
+   * game. Throws for the host's seat or an AI's.
+   */
+  connect(seat: SeatId, push: (snapshot: Snapshot) => void): SeatLink {
+    const box = this.outboxes.get(seat);
+    if (box === undefined || seat === HOST_SEAT) {
+      throw new Error(`Seat ${seat} is not a seat a guest plays.`);
     }
-    if (state.pending?.seat !== HUMAN) return this.snapshot([], [], 'It is not your decision.');
-    const applied = applyAction(state, HUMAN, action);
-    if (!applied.ok) return this.snapshot([], [], applied.error);
+    box.generation += 1;
+    box.push = push;
+    const generation = box.generation;
+    const live = () => this.outboxes.get(seat) === box && box.generation === generation;
+    const closed = () => new Error('This link to the game is closed.');
+    // Back (or here for the first time): the others' pages stop saying "reconnecting".
+    void this.queue.run(async () => {
+      if (!live() || box.connected) return;
+      box.connected = true;
+      this.noteWaits();
+      this.pushOthers(seat, true);
+    });
+    return {
+      seat,
+      start: () =>
+        this.queue.run(async () => {
+          if (!live()) throw closed();
+          box.connected = true;
+          this.noteWaits();
+          // The whole log, so a page that comes back replaces what it held.
+          const snapshot = this.snapshot(seat, null, [...box.logAll]);
+          return { snapshot, summary: this.summary };
+        }),
+      act: (request: SeatRequest) =>
+        this.queue.run(async () => {
+          if (!live()) throw closed();
+          // The transport cannot be trusted to say whose action it is: a page acts only for its own seat.
+          if (request.seat !== seat)
+            return this.snapshot(seat, 'You can act only for your own seat.');
+          // A request seen before (its answer was lost with the connection) is answered, never applied again.
+          if (!Number.isSafeInteger(request.seq) || request.seq <= box.lastSeq) {
+            return this.snapshot(seat, null);
+          }
+          box.lastSeq = request.seq;
+          return this.submit(seat, request.action);
+        }),
+      close: () => {
+        if (!live()) return;
+        box.generation += 1;
+        box.push = null;
+        void this.queue.run(async () => {
+          // A newer link may have come in meanwhile: then the seat is not away.
+          if (box.push !== null || this.outboxes.get(seat) !== box) return;
+          box.connected = false;
+          this.noteWaits();
+          this.pushOthers(seat, true);
+        });
+      },
+    };
+  }
+
+  async resolveAbsent(seat: SeatId, outcome: AbsentOutcome): Promise<Snapshot> {
+    return this.queue.run(async () => {
+      const state = this.requireState();
+      const box = this.outboxes.get(seat);
+      if (box === undefined || seat === HOST_SEAT) {
+        return this.snapshot(HOST_SEAT, `Seat ${seat} is not a guest's seat.`);
+      }
+      if (box.connected) return this.snapshot(HOST_SEAT, 'That player is connected.');
+      if (box.waitSince === null || state.pending?.seat !== seat) {
+        return this.snapshot(HOST_SEAT, 'The game is not waiting for that player.');
+      }
+      if (this.clock() - box.waitSince < RECONNECT_GRACE_MS) {
+        return this.snapshot(HOST_SEAT, 'That player may still come back: the wait is not over.');
+      }
+      if (outcome === 'concede') {
+        // CR 104.3a: a player may concede at any time; the host does it for the absent one, as an ordinary action.
+        const action: Action = { kind: 'concede' };
+        const applied = applyAction(state, seat, action);
+        if (!applied.ok) return this.snapshot(HOST_SEAT, applied.error);
+        this.state = applied.state;
+        this.actions.push({ seat, action });
+        const at = { index: this.actions.length - 1, seat };
+        this.logFor(state, applied.state, applied.events, action, at);
+        this.addStep({ seat, action, events: applied.events });
+      } else {
+        // The seat is an AI's from now on: no outbox, no name among the players, a link of it is dead.
+        box.generation += 1;
+        box.push = null;
+        this.outboxes.delete(seat);
+        this.players = this.players.filter((p) => p.seat !== seat);
+        const agent = this.makeAgent(
+          agentSeed(this.started?.options.seed ?? 0, seat),
+          this.agentKind,
+          this.agentExtras,
+        );
+        this.agents.set(seat, agent);
+        this.gameLine(state, seat, 'The built-in AI plays this seat from now on.', 'major');
+      }
+      await this.runAi();
+      this.noteWaits();
+      const answer = this.snapshot(HOST_SEAT, null);
+      this.pushOthers(HOST_SEAT);
+      return answer;
+    });
+  }
+
+  /** Starts or stops the grace clock of each guest: it runs while the game waits on a guest who is away. */
+  private noteWaits(): void {
+    const deciding = this.state?.pending?.seat;
+    for (const [seat, box] of this.outboxes) {
+      if (seat === HOST_SEAT) continue;
+      box.waitSince = !box.connected && seat === deciding ? (box.waitSince ?? this.clock()) : null;
+    }
+  }
+
+  /** Applies `seat`'s action, lets the AIs answer, answers `seat` and sends the other human seats theirs. */
+  private async submit(seat: SeatId, action: Action): Promise<Snapshot> {
+    const state = this.requireState();
+    if (state.result !== null || hasLost(state, seat)) {
+      return this.snapshot(seat, 'The game is over.');
+    }
+    if (state.pending?.seat !== seat) return this.snapshot(seat, 'It is not your decision.');
+    const applied = applyAction(state, seat, action);
+    if (!applied.ok) return this.snapshot(seat, applied.error);
     const point: UndoPoint = {
       state,
       actions: this.actions.length,
-      log: this.logAll.length,
+      log: this.hostOutbox().logAll.length,
       castStart: action.kind === 'castSpell' || action.kind === 'activate',
     };
     this.state = applied.state;
-    this.actions.push({ seat: HUMAN, action });
-    const humanLog = this.logFor(state, applied.state, applied.events, action, {
+    this.actions.push({ seat, action });
+    this.logFor(state, applied.state, applied.events, action, {
       index: this.actions.length - 1,
-      seat: HUMAN,
+      seat,
     });
-    const humanStep: AppliedStep = { seat: HUMAN, action, events: applied.events };
-    const ai = await this.runAi();
-    this.recordUndo(action, applied.events, ai.steps.length, point, state.pending);
-    return this.snapshot([humanStep, ...ai.steps], [...humanLog, ...ai.log], null);
+    this.addStep({ seat, action, events: applied.events });
+    const aiSteps = await this.runAi();
+    this.recordUndo(action, applied.events, aiSteps, point, state.pending);
+    this.noteWaits();
+    const answer = this.snapshot(seat, null);
+    this.pushOthers(seat);
+    return answer;
+  }
+
+  /**
+   * Sends each other human seat with something new its snapshot, if its page listens (else it waits in the outbox).
+   * `always`: also when nothing happened, because who is away changed.
+   */
+  private pushOthers(from: SeatId, always = false): void {
+    for (const [seat, box] of this.outboxes) {
+      if (seat === from || !(always || box.waiting)) continue;
+      const push = seat === HOST_SEAT ? this.hostListener : box.push;
+      if (push === null) continue;
+      const snapshot = this.snapshot(seat, null);
+      try {
+        // Through Comlink or a data channel the call may return a promise; nothing waits on it.
+        void Promise.resolve(push(snapshot)).catch(() => undefined);
+      } catch {
+        // A listener that throws loses only its own snapshot.
+      }
+    }
+  }
+
+  /** The human seats with who is away and whose grace period is over, as of now. */
+  private playersNow(): PlayerSeat[] {
+    return this.players.map((player) => {
+      const box = this.outboxes.get(player.seat);
+      if (box === undefined || box.connected) return player;
+      const over = box.waitSince !== null && this.clock() - box.waitSince >= RECONNECT_GRACE_MS;
+      return { ...player, away: true, ...(over ? { graceOver: true } : {}) };
+    });
+  }
+
+  /** Every human seat is told of a step: each gets it in its outbox. */
+  private addStep(step: AppliedStep): void {
+    for (const box of this.outboxes.values()) box.steps.push(step);
+  }
+
+  /** True once every human seat has lost: nobody is left to play against the AIs. */
+  private humansOut(state: GameState): boolean {
+    for (const seat of this.outboxes.keys()) if (!hasLost(state, seat)) return false;
+    return true;
+  }
+
+  private hostOutbox(): HumanSeat {
+    const box = this.outboxes.get(HOST_SEAT);
+    if (box === undefined) throw new Error('The host seat has no outbox');
+    return box;
   }
 
   async gameRecord(): Promise<GameRecord | null> {
@@ -410,6 +633,10 @@ export class GameHost implements GameClient {
     this.decidingListener = listener;
   }
 
+  async setSnapshotListener(listener: ((snapshot: Snapshot) => void) | null): Promise<void> {
+    this.hostListener = listener;
+  }
+
   /** Tells the page which seat decides now. A notice only: a listener that throws or rejects changes nothing here. */
   private noteDeciding(seat: SeatId): void {
     const listener = this.decidingListener;
@@ -423,13 +650,19 @@ export class GameHost implements GameClient {
   }
 
   async undo(): Promise<Snapshot> {
-    this.requireState();
-    const point = this.undoStack.pop();
-    if (point === undefined) return this.snapshot([], [], 'Nothing to undo.');
-    this.state = point.state;
-    this.actions.length = point.actions;
-    this.logAll.length = point.log;
-    return this.snapshot([], [], null, [...this.logAll]);
+    return this.queue.run(async () => {
+      this.requireState();
+      if (this.players.length > 0) {
+        return this.snapshot(HOST_SEAT, 'Undo is off when several people play.');
+      }
+      const point = this.undoStack.pop();
+      if (point === undefined) return this.snapshot(HOST_SEAT, 'Nothing to undo.');
+      const log = this.hostOutbox().logAll;
+      this.state = point.state;
+      this.actions.length = point.actions;
+      log.length = point.log;
+      return this.snapshot(HOST_SEAT, null, [...log]);
+    });
   }
 
   /** Keeps `point` for undo when the action just applied is small and left no trace (D-050). */
@@ -440,6 +673,8 @@ export class GameHost implements GameClient {
     point: UndoPoint,
     asked: GameState['pending'],
   ): void {
+    // Another player has seen the action: nothing is taken back at a table of several humans.
+    if (this.players.length > 0) return;
     if (answersUnlessPays(action, asked)) {
       this.undoStack = [];
       return;
@@ -503,17 +738,16 @@ export class GameHost implements GameClient {
     };
   }
 
-  /** Lets the AI answer while it is the one being asked. */
-  private async runAi(): Promise<{ steps: AppliedStep[]; log: LogEntry[] }> {
-    const steps: AppliedStep[] = [];
-    const log: LogEntry[] = [];
+  /** Lets the AI answer while it is the one being asked; the number of AI actions applied. */
+  private async runAi(): Promise<number> {
+    let steps = 0;
     let guard = 0;
     while (
       this.state !== null &&
       this.state.result === null &&
-      !humanEliminated(this.state) &&
+      !this.humansOut(this.state) &&
       this.state.pending !== null &&
-      this.state.pending.seat !== HUMAN &&
+      !this.outboxes.has(this.state.pending.seat) &&
       guard < this.maxAiSteps
     ) {
       const seat = this.state.pending.seat;
@@ -554,63 +788,54 @@ export class GameHost implements GameClient {
         applied = fallback.value;
       }
       if (agent instanceof PlannedAgent) {
-        log.push(...this.claudeNotes(agent, seat, before, action === planned));
+        this.claudeNotes(agent, seat, before, action === planned);
       }
       this.state = applied.state;
       this.actions.push({ seat, action });
-      steps.push({ seat, action, events: applied.events });
+      steps += 1;
+      this.addStep({ seat, action, events: applied.events });
       const at = { index: this.actions.length - 1, seat };
-      log.push(...this.logFor(before, applied.state, applied.events, action, at));
+      this.logFor(before, applied.state, applied.events, action, at);
     }
-    return { steps, log };
+    return steps;
   }
 
   /**
-   * The game-log lines of what a Claude opponent did with its advisor in the decision just answered, its status
-   * switches and shadow disagreements for the game's record. A disagreement is kept only when the host applied the
-   * plan's action (`kept`), which is then the next action of the log.
+   * Writes the game-log lines of what a Claude opponent did with its advisor in the decision just answered, and keeps
+   * its status switches and shadow disagreements for the game's record. A disagreement is kept only when the host
+   * applied the plan's action (`kept`), which is then the next action of the log.
    */
-  private claudeNotes(
-    agent: PlannedAgent,
-    seat: number,
-    state: GameState,
-    kept: boolean,
-  ): LogEntry[] {
+  private claudeNotes(agent: PlannedAgent, seat: number, state: GameState, kept: boolean): void {
     const index = this.actions.length;
-    const out: LogEntry[] = [];
     for (const note of agent.drainNotes()) {
       this.claudeLog.status(note, seat, state.turn.number, index);
       this.claudeLog.note(note, seat, index);
       const line = noteLine(note);
       if (line === null) continue;
-      out.push(this.gameLine(state, seat, line.text, line.major ? 'major' : 'detail'));
+      this.gameLine(state, seat, line.text, line.major ? 'major' : 'detail');
     }
     for (const entry of agent.drainShadow()) {
       if (kept) this.claudeLog.disagreement(entry, index);
     }
-    return out;
   }
 
-  /** A line of the log written by the host itself (not by an event). */
-  private gameLine(
-    state: GameState,
-    seat: number,
-    text: string,
-    level: LogEntry['level'],
-  ): LogEntry {
-    const entry: LogEntry = {
-      id: this.logId++,
-      turn: state.turn.number,
-      activeSeat: state.turn.activeSeat,
-      round: roundOf(state.turn.number, state.seats.length, state.extraTurnsTaken),
-      seat,
-      level,
-      text,
-      objects: [],
-      rule: null,
-    };
-    this.logAll.push(entry);
-    return entry;
+  /** A line of the log written by the host itself (not by an event): the same words for every human seat. */
+  private gameLine(state: GameState, seat: number, text: string, level: LogEntry['level']): void {
+    for (const box of this.outboxes.values()) {
+      box.add([
+        {
+          id: this.logId++,
+          turn: state.turn.number,
+          activeSeat: state.turn.activeSeat,
+          round: roundOf(state.turn.number, state.seats.length, state.extraTurnsTaken),
+          seat,
+          level,
+          text,
+          objects: [],
+          rule: null,
+        },
+      ]);
+    }
   }
 
   /** Who decides for each Claude seat (the badge), or null when the game is not against Claude. */
@@ -627,41 +852,45 @@ export class GameHost implements GameClient {
     this.aiFallbacks.set(seat, (this.aiFallbacks.get(seat) ?? 0) + 1);
   }
 
+  /** Writes the log lines of `events` for each human seat, in its own words: "you" is that seat. */
   private logFor(
     before: GameState,
     after: GameState,
     events: readonly GameEvent[],
     action?: Action,
     actionAt?: LogEntry['action'],
-  ): LogEntry[] {
-    const out: LogEntry[] = [];
-    for (const described of describeEvents(events, before, after, HUMAN, action)) {
-      out.push({
-        id: this.logId++,
-        turn: after.turn.number,
-        activeSeat: after.turn.activeSeat,
-        round: roundOf(after.turn.number, after.seats.length, after.extraTurnsTaken),
-        ...described,
-        ...(actionAt === undefined ? {} : { action: actionAt }),
-      });
+  ): void {
+    for (const [seat, box] of this.outboxes) {
+      box.add(
+        describeEvents(events, before, after, seat, action).map((described) => ({
+          id: this.logId++,
+          turn: after.turn.number,
+          activeSeat: after.turn.activeSeat,
+          round: roundOf(after.turn.number, after.seats.length, after.extraTurnsTaken),
+          ...described,
+          ...(actionAt === undefined ? {} : { action: actionAt }),
+        })),
+      );
     }
-    this.logAll.push(...out);
-    return out;
   }
 
+  /** `seat`'s snapshot: its view, and what its outbox held, which is now sent. */
   private snapshot(
-    steps: readonly AppliedStep[],
-    log: readonly LogEntry[],
+    seat: SeatId,
     error: string | null,
     logReset: readonly LogEntry[] | null = null,
   ): Snapshot {
     const state = this.requireState();
+    const box = this.outboxes.get(seat);
+    if (box === undefined) throw new Error(`Seat ${seat} is not a human seat`);
+    const { steps, log } = box.take();
+    const shared = this.players.length > 0;
     this.revision += 1;
-    const view = endedForHuman(state, getView(state, HUMAN));
+    const view = endedFor(state, getView(state, seat), seat);
     const definedPt = definedPtNotes(state, view);
     const statics = staticNotes(state, view);
     const typeChanges = typeChangeNotes(state, view);
-    const looked = lookedCards(state, HUMAN);
+    const looked = lookedCards(state, seat);
     const claude = this.claudeStatus();
     const revealed = revealedCards(
       state,
@@ -675,7 +904,7 @@ export class GameHost implements GameClient {
       ...(Object.keys(typeChanges).length === 0 ? {} : { typeChanges }),
       ...(looked.length === 0 ? {} : { lookedCards: looked }),
       ...(revealed.length === 0 ? {} : { revealed }),
-      steps,
+      steps: shared ? stepsForSeat(steps, seat) : steps,
       log,
       actionCount: this.actions.length,
       aiFallbacks: [...this.aiFallbacks.values()].reduce((a, b) => a + b, 0),
@@ -685,6 +914,7 @@ export class GameHost implements GameClient {
       error,
       ...(claude === null ? {} : { claudeStatus: claude }),
       undoDepth: this.undoStack.length,
+      ...(shared ? { players: this.playersNow() } : {}),
       logReset,
     };
   }
