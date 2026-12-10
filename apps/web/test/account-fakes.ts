@@ -167,10 +167,6 @@ export function fakeProviders(profiles: Partial<Record<Provider, Record<string, 
       return ok({ access_token: 'gh-access' });
     if (url === 'https://api.github.com/user')
       return ok(profiles.github ?? { id: 583231, login: 'ada-l', name: null });
-    if (url === 'https://www.reddit.com/api/v1/access_token')
-      return ok({ access_token: 'r-access' });
-    if (url === 'https://oauth.reddit.com/api/v1/me')
-      return ok(profiles.reddit ?? { id: 'k2x9', name: 'ada_reddit' });
     return new Response('not found', { status: 404 });
   };
   return { calls, fetch };
@@ -190,8 +186,6 @@ export function testConfig(
       DISCORD_CLIENT_SECRET: 'discord-secret',
       GITHUB_CLIENT_ID: 'github-client',
       GITHUB_CLIENT_SECRET: 'github-secret',
-      REDDIT_CLIENT_ID: 'reddit-client',
-      REDDIT_CLIENT_SECRET: 'reddit-secret',
     },
     fetch,
     now,

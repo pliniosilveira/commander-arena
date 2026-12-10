@@ -2,9 +2,9 @@
  * Sign-in: `GET /api/auth/<provider>/start` sends the browser to the provider, `GET /api/auth/<provider>/callback` takes it back.
  *
  * Start makes a random `state` and a PKCE verifier, keeps both in the short `__Host-ca_login` cookie and sends the browser to the
- * provider with the state and, where it supports PKCE, the verifier's hash. The callback accepts the answer only when its `state` equals the cookie's (a
- * page of another site cannot start a sign-in that ends in this browser) and trades the code with the client secret and, where the
- * provider supports PKCE, the verifier (a stolen code is useless without it). Then it finds or creates the user, makes a session
+ * provider with the state and the verifier's hash. The callback accepts the answer only when its `state` equals the cookie's (a
+ * page of another site cannot start a sign-in that ends in this browser) and trades the code with the client secret and the
+ * verifier (a stolen code is useless without it). Then it finds or creates the user, makes a session
  * token, stores only its SHA-256 and sets the session cookie. Every outcome sends the browser back to the start screen with
  * `?account=signed-in`, `cancelled` or `failed`. Nothing here logs: the query holds the code, and the provider's answers hold tokens.
  */
@@ -32,7 +32,7 @@ export async function startLogin(config: AccountsConfig, provider: Provider): Pr
     credentials,
     callbackUrl(config, provider),
     state,
-    settings.pkce ? await pkceChallenge(verifier) : null,
+    await pkceChallenge(verifier),
   );
   return redirect(location, [
     setCookie(LOGIN_COOKIE, `${provider}.${state}.${verifier}`, LOGIN_SECONDS),

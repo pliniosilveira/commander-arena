@@ -61,7 +61,7 @@ Defaults are listed in section 17.7; deviations need the owner's approval.
 ### 4.4 Accounts and deck sync (optional; A36)
 
 - **Optional.** The game runs with no server and no account, exactly as before. Signing in adds one thing: the player's saved decks and edited precons follow them to their other devices. Where accounts do not work (a preview version, the dev server, a deploy without the database) the start screen shows no sign-in.
-- **Sign-in.** Google (scope `openid profile`), Discord (`identify`), GitHub (no scope: the public profile) or Reddit (`identity`), with the authorization-code flow and `state`, plus PKCE (S256) where the provider documents it (all but Reddit), run by the Worker. No password and no e-mail address is asked for or stored. Sign-in works only on the production origin (`AUTH_ORIGIN`), because the providers accept only registered redirect addresses. One sign-in method per account: sign-ins with two providers are two accounts.
+- **Sign-in.** Google (scope `openid profile`), Discord (`identify`) or GitHub (no scope: the public profile), with the authorization-code flow, `state` and PKCE (S256), run by the Worker. No password and no e-mail address is asked for or stored. Sign-in works only on the production origin (`AUTH_ORIGIN`), because the providers accept only registered redirect addresses. One sign-in method per account: sign-ins with two providers are two accounts.
 - **What is stored** (Cloudflare D1): the provider and the user id it gives, the display name it gives, the decks (id, name, list, precon id, time, deleted flag) and one session per signed-in browser. A session is a random token in an `HttpOnly; Secure; SameSite=Lax` cookie; only its SHA-256 is stored, and it ends after 30 days or at sign-out. The provider's access token is used once, to read the profile, and is never kept. Game history and the Claude API key stay in the browser.
 - **Trust.** The server trusts only its own session cookie. A request that changes data must carry the site's own `Origin`; no route sends CORS headers. Uploads are checked (at most 32,768 characters per list and 250 decks per account), and nothing about a request is logged.
 - **Sync rule.** The newest version of each deck wins (`updatedAt`; a tie goes to the deletion, then to the larger content, so every device ends alike). A deleted deck stays as a tombstone, so the other devices delete it too. A sync runs at sign-in, at page load when signed in, after each deck change and when the page comes back into view. A deck over the size limit stays on its device. Signing out keeps the decks on the device.
@@ -348,7 +348,7 @@ Thirty-six amendments (A1 to A36) were approved by the owner between 2026-10-20 
 
 ### 17.4 Smaller amendments
 
-- **A36**: optional accounts, signed in with Google, Discord, GitHub or Reddit, that sync the saved decks. Now in 2 and 4.4.
+- **A36**: optional accounts, signed in with Google, Discord or GitHub, that sync the saved decks. Now in 2 and 4.4.
 - **A35**: the companion is the one exception to "no sideboards" (CR 702.139d). Now in 2, 5.1, 5.8 and 6.1.
 - **A14** (D-014): game end for any seat count. Now in 5.6.
 - **A15** (D-015): cite rules by number and title. Now in 5.
