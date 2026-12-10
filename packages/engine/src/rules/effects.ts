@@ -78,6 +78,7 @@ import {
   runRedirectOpponentTokens,
   runRequireAttack,
   runRequireAttackSource,
+  runRequireObjectsAttackPlayer,
   runRequireObjectsAttackSource,
   runRestrictGroup,
 } from './continuous';
@@ -6490,6 +6491,10 @@ function runEffect(
     case 'requireObjectsAttackSource':
       // CR 508.1d, 611.2c: the creatures named attack this permanent if able, during their controller's next turn.
       return runRequireObjectsAttackSource(state, effect, ctx, targets);
+
+    case 'requireObjectsAttackPlayer':
+      // CR 508.1d, 611.2a: the creatures named attack that player in every combat through the end of the controller's next turn.
+      return runRequireObjectsAttackPlayer(state, effect, ctx, targets);
 
     case 'doubleTokens':
       // CR 614.1a, 614.5 (issue 101): "until end of turn, if one or more tokens would be created under your control, twice that many are created instead".

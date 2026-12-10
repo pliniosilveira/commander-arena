@@ -751,6 +751,44 @@ export function runRequireObjectsAttackSource(
 }
 
 /**
+ * "Until the end of your next turn, target creature attacks that player each combat if able" (Silver Surfer, CR 508.1d, 611.2a, 611.2c): for each creature the effect names, one
+ * continuous effect `mustAttackPlayer` that ends with the cleanup step of the controller's next turn (`turnEnd`, the one after this moment, so a turn that has begun is not counted).
+ * Nothing happens when the effect names no player (the damaged player has left the game).
+ */
+export function runRequireObjectsAttackPlayer(
+  state: GameState,
+  node: Extract<Effect, { kind: 'requireObjectsAttackPlayer' }>,
+  ctx: SelectContext,
+  targets: readonly ChosenTarget[],
+): StepOutcome {
+  const [player] = resolvePlayers(state, node.player, ctx, targets);
+  if (player === undefined || state.seats[player]?.hasLost === true) return done(state);
+  let next = state;
+  const made: ContinuousEffect[] = [];
+  for (const id of resolveObjects(state, node.objects, ctx, targets)) {
+    const creature = state.objects[id];
+    if (creature?.zone !== 'battlefield' || !derive(state, creature).types.includes('creature')) {
+      continue;
+    }
+    const [timestamp, stamped] = allocateTimestamp(next);
+    next = stamped;
+    made.push({
+      id: `ce${timestamp}`,
+      timestamp,
+      objects: [id],
+      until: {
+        kind: 'turnEnd',
+        seat: ctx.controller,
+        turnsTaken: (next.seats[ctx.controller]?.turnsTaken ?? 0) + 1,
+      },
+      change: { kind: 'mustAttackPlayer', seat: player },
+    });
+  }
+  if (made.length === 0) return done(state);
+  return done({ ...next, continuousEffects: [...next.continuousEffects, ...made] });
+}
+
+/**
  * "Until your next turn, creatures your opponents control enter tapped" (D-519, CR 614.1c, 614.12, 611.2a): one continuous effect with no set of objects, read where a
  * permanent enters the battlefield (`enteredTappedByEffect`), for the permanents its filter matches then. `until` as for `runRequireAttack`.
  */

@@ -1400,6 +1400,7 @@ describe('unmatched abilities', () => {
       'effect.exile-them-again',
       'effect.no-max-hand-size-game',
       'effect.no-max-hand-size-until-next-turn',
+      'effect.require-creature-attacks-that-player',
       'effect.require-attack-source',
       'effect.require-attack-player',
       'effect.require-creature-attacks-source',

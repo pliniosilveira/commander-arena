@@ -9140,6 +9140,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.duration`, "this lasts through the end of its controller's next turn");
       }
       break;
+    case 'requireObjectsAttackPlayer':
+      // CR 508.1d, 611.2a: each creature named attacks the player named in every combat through the end of the next turn of the controller of the effect.
+      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      if (e.duration !== 'untilEndOfYourNextTurn') {
+        issue(out, `${path}.duration`, 'this lasts through the end of your next turn');
+      }
+      break;
     case 'requireAttackSource':
       // CR 508.1d: creatures of the named player (a target player, an opponent) attack the permanent with the ability, during that player's next turn.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);

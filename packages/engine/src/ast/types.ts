@@ -6795,6 +6795,17 @@ export type Effect =
       readonly duration: 'untilEndOfTheirNextTurn';
     }
   /**
+   * "Until the end of your next turn, target creature attacks that player each combat if able." (Silver Surfer, Galactus's Herald; CR 508.1d, 611.2a, 611.2c): a requirement on each
+   * creature `objects` names (fixed as the effect resolves), not on the other creatures of its controller: in every combat through the end of the next turn of the controller of the
+   * effect (the turn it resolves in not counted) it attacks the first player `player` names, if able (the engine's `mustAttackPlayer`).
+   */
+  | {
+      readonly kind: 'requireObjectsAttackPlayer';
+      readonly objects: ObjectSelector;
+      readonly player: PlayerSelector;
+      readonly duration: 'untilEndOfYourNextTurn';
+    }
+  /**
    * "Goad target creature" (D-639, CR 701.15a-d): each creature `objects` names is goaded by the controller of the effect until their next turn begins (CR 500.1, the
    * turn it resolves in not counted): it attacks each combat if able and attacks a player other than that controller if able (CR 701.15b). The set is fixed
    * when the effect resolves (CR 611.2c); a creature already goaded by the same player is not goaded again and the first goad keeps its end (CR 701.15d).

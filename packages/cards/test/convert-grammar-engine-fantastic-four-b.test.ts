@@ -77,3 +77,47 @@ describe('the wording is read only as the Oracle text has it', () => {
     expect(dropped(text).text).toBe(text);
   });
 });
+
+describe('Silver Surfer: a creature attacks the damaged player each combat until the end of your next turn (3 seats)', () => {
+  const surfer = real("Silver Surfer, Galactus's Herald");
+  const board = () =>
+    scenario({ seats: 3 })
+      .define(surfer)
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(surfer.name, 'Plains')
+      .seat(1)
+      .library(...LIBRARY)
+      .battlefield('Plains')
+      .seat(2)
+      .library(...LIBRARY)
+      .battlefield('Grizzly Bears', 'Plains')
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('the card is valid', () => {
+    expect(validateCard(surfer)).toEqual([]);
+  });
+
+  test('the creature of another player must attack the damaged player, not the controller (CR 508.1d)', () => {
+    const g = board();
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).declareAttackers([{ attacker: surfer.name, target: { player: 1 } }]);
+    g.advanceTo('combatDamage');
+    g.act(0).chooseTargets('Grizzly Bears');
+    g.passAll();
+    g.advanceTo('declareAttackers', { turn: 'next', attack: false });
+    g.advanceTo('declareAttackers', { turn: 'next', attack: false });
+    const d = g.state.pending;
+    if (d?.kind !== 'declareAttackers')
+      throw new Error(`expected declareAttackers, got ${d?.kind}`);
+    expect(d.mustAttack).toEqual([g.id('Grizzly Bears')]);
+    expect(g.act(2).try.declareAttackers([]).ok).toBe(false);
+    expect(
+      g.act(2).try.declareAttackers([{ attacker: 'Grizzly Bears', target: { player: 0 } }]).ok,
+    ).toBe(false);
+    expect(
+      g.act(2).try.declareAttackers([{ attacker: 'Grizzly Bears', target: { player: 1 } }]).ok,
+    ).toBe(true);
+  });
+});
