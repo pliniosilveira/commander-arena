@@ -2707,6 +2707,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.may-exile-top-play-until-another': permanent(
     (e) => `Whenever you cast a spell with mana value 4 or greater, ${e}.`,
   ),
+  // Sizzling Soloist (CR 508.1d): "that creature" is the target of the instruction before it.
+  'effect.restrict-next-combat': spell(
+    (e) => `Target creature an opponent controls can't block this turn. ${cap(e)}.`,
+  ),
   'effect.if-type-enters-with-additional-counters': spell(
     (e) => `Return target creature card from your graveyard to the battlefield. ${cap(e)}.`,
   ),

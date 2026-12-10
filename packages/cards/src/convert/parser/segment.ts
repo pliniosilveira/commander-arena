@@ -102,6 +102,8 @@ const DELAYED_COMBAT_BATCH_LEAD =
 const DELAYED_ENTERS_LEAD = /^whenever an? [^,.]+ enters this turn, /i;
 /** "Whenever a creature you control attacks this turn, " (Indulge, CR 603.7, 508.1): the lead of a spell's sentence that creates a delayed triggered ability for the turn. */
 const DELAYED_ATTACKS_LEAD = /^whenever an? [^,.]+ attacks this turn, /i;
+/** "At the beginning of the next main phase this turn, " (Vivien's Stampede, CR 603.7, 603.7a): the lead of a spell's sentence that creates a delayed triggered ability for the turn. */
+const DELAYED_MAIN_LEAD = /^at the beginning of the next main phase this turn, /i;
 /** A line that starts a modal spell or ability: "Choose one —", "Choose one. If you control ...". */
 /** "Tiered" (D-433, CR 702.183a) is the lead line of a modal text whose modes have costs, as "Choose one —" is of the others. */
 const MODAL_HEADER =
@@ -2926,7 +2928,8 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
     !DELAYED_CAST_LEAD.test(text) &&
     !DELAYED_COMBAT_BATCH_LEAD.test(text) &&
     !DELAYED_ENTERS_LEAD.test(text) &&
-    !DELAYED_ATTACKS_LEAD.test(text)
+    !DELAYED_ATTACKS_LEAD.test(text) &&
+    !DELAYED_MAIN_LEAD.test(text)
   ) {
     const word = /^\S+/.exec(text) ?? [''];
     const wordSpan = { start: 0, end: word[0].length };

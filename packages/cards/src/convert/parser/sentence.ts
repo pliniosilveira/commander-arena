@@ -682,6 +682,11 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
       step: 'endStep' as const,
       whose: 'each' as const,
     })),
+    // Vivien's Stampede (CR 603.7, 603.7a, 500.1): the next main phase of this turn, whoever's turn it is.
+    map(literal('at the beginning of the next main phase this turn, '), () => ({
+      step: 'nextMainThisTurn' as const,
+      whose: 'each' as const,
+    })),
     // Vanish into Memory (CR 603.7, 603.7c): the controller's next upkeep.
     map(literal('at the beginning of your next upkeep, '), () => ({
       step: 'upkeep' as const,

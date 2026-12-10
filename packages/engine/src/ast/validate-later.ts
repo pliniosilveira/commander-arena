@@ -26,7 +26,7 @@ export function checkDelayedTrigger(
   thisWayAvailable = false,
   graveyardCardTrigger = false,
 ): void {
-  if (!isOneOf(e.at?.step, [...TRIGGER_STEPS, 'nextMain'])) {
+  if (!isOneOf(e.at?.step, [...TRIGGER_STEPS, 'nextMain', 'nextMainThisTurn'])) {
     issue(out, `${path}.at.step`, `unknown step ${JSON.stringify(e.at?.step)}`);
   }
   if (!isOneOf(e.at?.whose, ['you', 'each', 'owner'])) {
@@ -430,6 +430,15 @@ export function checkDelayedTrigger(
 /** A delayed effect's amount (D-151): a number of at least 1, or (after an exile effect) a multiple of `exiledStillThere`. */
 function delayedAmountOk(a: Amount, exiledAvailable: boolean): boolean {
   if (isCount(a)) return a >= 1;
+  // CR 603.7, 120.2a (Vivien's Stampede): "draw a card for each player who was dealt combat damage this turn", counted as the delayed ability resolves, read from the turn's log.
+  if (
+    typeof a === 'object' &&
+    a !== null &&
+    a.kind === 'playerCount' &&
+    (a.of?.kind === 'combatDamagedThisTurn' || a.of?.kind === 'lostLifeThisTurn')
+  ) {
+    return true;
+  }
   if (!exiledAvailable || typeof a !== 'object' || a === null) return false;
   if (a.kind === 'exiledStillThere') return true;
   return (
