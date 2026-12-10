@@ -108,7 +108,7 @@ describe('noncreature spells this turn, as a static condition', () => {
   });
 
   test.each([
-    "As long as you've cast a noncreature spell this turn, ~ has double strike.",
+    "As long as you've cast a noncreature spell this game, ~ has double strike.",
     "As long as you've cast two or more instant spells this turn, ~ has double strike.",
     'As long as an opponent has cast two or more noncreature spells this turn, ~ has double strike.',
   ])('"%s" is not read', (text) => {
