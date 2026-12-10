@@ -200,9 +200,13 @@ export function votePrompt(
   // CR 701.38b: a vote for players or permanents has no words to list; CR 701.38a ("secretly"): nobody sees the votes until all are cast.
   // CR 101.4, 701.38c ("Each opponent chooses fame or fortune"): a choice every player makes in turn, not a vote.
   const choice = vote?.choice === true;
+  // CR 101.4 (Zndrsplt's Judgment): "For each player, choose friend or foe": the controller answers for each player in turn.
+  const forSeat = vote?.forSeat;
   const question =
     vote?.choices === undefined
-      ? `${choice ? 'Choose' : 'Vote for'} ${optionList(options)}.`
+      ? forSeat === undefined
+        ? `${choice ? 'Choose' : 'Vote for'} ${optionList(options)}.`
+        : `Choose ${optionList(options)} for ${forSeat === seat ? 'yourself' : 'Opponent'}.`
       : vote.choices.some((c) => c.kind === 'object')
         ? 'Vote for a creature.'
         : 'Vote for a player.';
@@ -211,6 +215,7 @@ export function votePrompt(
   if (secret !== '') return `${question}${secret}`;
   if (cast.length === 0) return question;
   const who = (voter: number) => (voter === seat ? 'You' : 'Opponent');
+  if (forSeat !== undefined) return `${question} ${cast.map((c) => `${who(c.seat)}: ${c.option}.`).join(' ')}`;
   return `${question} ${cast.map((c) => `${who(c.seat)} ${choice ? 'chose' : 'voted for'} ${c.option}.`).join(' ')}`;
 }
 

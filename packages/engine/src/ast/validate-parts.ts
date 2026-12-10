@@ -8111,6 +8111,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         }
       }
       // CR 101.4, 608.2d (Seize the Spotlight): "for each player who chose fame, gain control of a creature that player controls": the controller chooses among the permanents of each player who chose.
+      if (e.byChoosingPlayer !== undefined && (e.byChoosingPlayer !== true || e.perChoice === undefined)) {
+        issue(out, `${path}.byChoosingPlayer`, 'byChoosingPlayer is true, and goes with perChoice');
+      }
       if (e.perChoice !== undefined) {
         if (e.chooser !== undefined || e.perVote !== undefined) {
           issue(out, `${path}.perChoice`, 'perChoice has no chooser and no perVote');
@@ -8634,6 +8637,16 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       if (e.tapped !== undefined && e.tapped !== true) {
         issue(out, `${path}.tapped`, 'tapped must be true when present');
+      }
+      if (
+        e.eachUnderOriginalController !== undefined &&
+        (e.eachUnderOriginalController !== true || e.attackingOtherOpponents === true)
+      ) {
+        issue(
+          out,
+          `${path}.eachUnderOriginalController`,
+          'eachUnderOriginalController is true, and not with attackingOtherOpponents',
+        );
       }
       if (
         e.removeSupertypes !== undefined &&
@@ -12961,6 +12974,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       const options = Array.isArray(e.options) ? e.options : [];
       if (!Array.isArray(e.options) || options.length < 2 || options.length > 8) {
         issue(out, `${path}.options`, 'a choice offers two to eight options');
+      }
+      if (e.controllerChooses !== undefined && (e.controllerChooses !== true || e.secret === true)) {
+        issue(out, `${path}.controllerChooses`, 'controllerChooses is true, and not with secret');
       }
       const seen = new Set<string>();
       options.forEach((option, i) => {

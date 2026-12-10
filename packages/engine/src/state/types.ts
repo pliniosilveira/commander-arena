@@ -2693,6 +2693,8 @@ export type Instruction =
       readonly other?: true;
       /** `eachPlayerChooses` (CR 101.4): not a vote (CR 701.38c), asked of exactly these players, in this order (the active player first), and nothing is revealed at the end. */
       readonly voters?: readonly SeatId[];
+      /** `eachPlayerChooses.controllerChooses`: the controller of the effect answers for each of `voters` (`VoteQuestion.forSeat`). */
+      readonly byController?: true;
     }
   /**
    * CR 702.94a (Miracle, D-274): the player who drew a card with miracle as the first card of their turn is asked whether to reveal it (`confirmOptional`,

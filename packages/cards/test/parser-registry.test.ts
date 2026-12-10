@@ -630,6 +630,14 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `At the beginning of your upkeep, return ${e} to the battlefield.`,
   ),
   'effect.copy-each-plain': spell((e) => `${cap(e)}.`),
+  'token.copy-card-exiled-with-self': permanent((e) => `{3}, {T}: Create ${e}.`),
+  'effect.counter-that-unless-life': permanent(
+    (e) =>
+      `Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls, ${e}.`,
+  ),
+  'effect.return-other-exiled-with-self-to-graveyard': permanent(
+    (e) => `Whenever a nontoken creature dies, you may exile that card. If you do, ${e}.`,
+  ),
   // Group 8 of the Hashaton deck (D-362): the same cards said with "in", the chosen cards, the discard condition and the rider of the cast permission.
   'noun.target-cards-in-your-graveyard': spell((e) => `Choose ${e}.`),
   'noun.the-chosen-cards': spell(

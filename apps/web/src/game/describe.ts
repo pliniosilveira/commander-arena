@@ -1287,6 +1287,17 @@ export function describeEvent(
           'CR 701.49a',
         );
       }
+      // CR 101.4 (Zndrsplt's Judgment): "You choose foe for Opponent (Zndrsplt's Judgment)."
+      if (event.forSeat !== undefined) {
+        const subject = event.forSeat === viewer ? 'yourself' : who(event.forSeat);
+        return line(
+          'major',
+          `${who(event.seat)} ${verb(event.seat, 'choose', 'chooses')} ${event.option} for ${subject} (${label(event.source)}).`,
+          event.seat,
+          [],
+          'CR 101.4',
+        );
+      }
       // CR 701.38a (D-194): "You vote for profit (Emissary Green)."/ "Opponent votes for security (Emissary Green)." A vote is public.
       if (event.purpose === 'vote') {
         return line(

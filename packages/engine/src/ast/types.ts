@@ -3477,6 +3477,12 @@ export type Effect =
        */
       readonly perChoice?: string;
       /**
+       * "Each friend creates a token that's a copy of a creature they control" (Zndrsplt's Judgment; CR 101.4, 608.2d): with `perChoice`, each player who chose the option makes their own choice
+       * (a `choosePermanent` decision of theirs) among the permanents the filter matches that they control, in the order of the choices, each seeing the choices before; the controller of the
+       * ability chooses nothing. Only with `perChoice`.
+       */
+      readonly byChoosingPlayer?: true;
+      /**
        * "Starting with the next opponent in turn order, each player chooses a creature you don't control" (Sadistic Shell Game; CR 101.4, 608.2d): each player still in the game chooses `count`
        * permanents the filter matches, one player after the other, in turn order starting with the next opponent of the controller and ending with the controller, each seeing the choices before
        * theirs. The filter is read for the controller of the ability ("you don't control"), whoever chooses; all the choices are remembered under `id` (a permanent chosen by several players
@@ -3983,6 +3989,12 @@ export type Effect =
       readonly kind: 'eachPlayerChooses';
       readonly players: PlayerSelector;
       readonly options: readonly string[];
+      /**
+       * "For each player, choose friend or foe" (Zndrsplt's Judgment; CR 101.4, 608.2d): the controller of the effect makes every choice, one for each player `players` names, in the order of
+       * CR 101.4 (the active player first); what a player "chose" is what the controller chose for them, which `eachPlayerWhoChose` and `chooseObjects.perChoice` read. Each question is a
+       * `chooseOption` decision (`purpose` 'vote', the question marked `choice` and naming the player it is for, `VoteQuestion.forSeat`) of the controller. Not with `secret`.
+       */
+      readonly controllerChooses?: true;
       /**
        * "Each opponent secretly chooses silence or snitch, then the choices are revealed" (CR 701.38a read for a choice, Prisoner's Dilemma): no player sees the choices of the players before
        * them, nothing is logged until every player has chosen, then one `votesRevealed` event (marked `choice`: not a vote, CR 701.38c, so no "players finish voting" trigger) shows them all.
@@ -5883,6 +5895,11 @@ export type Effect =
   | {
       readonly kind: 'createCopies';
       readonly objects: ObjectSelector;
+      /**
+       * "Each friend creates a token that's a copy of a creature they control" (Zndrsplt's Judgment; CR 111.2, 707.2): each token is created under the control of the controller of the permanent
+       * it copies, as the effect begins (last-known information for one that left), not under the control of the controller of the effect. The players create their tokens in the order of CR 101.4.
+       */
+      readonly eachUnderOriginalController?: true;
       readonly abilities?: readonly Ability[];
       /**
        * "..., create a tapped and attacking token that's a copy of that token" (Prismari deck, group 1, D-639, CR 110.5b, 508.4): the tokens enter the battlefield tapped, as

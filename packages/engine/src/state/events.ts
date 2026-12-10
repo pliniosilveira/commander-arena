@@ -822,6 +822,8 @@ export type GameEvent =
   | {
       readonly kind: 'optionChosen';
       readonly seat: SeatId;
+      /** "For each player, choose friend or foe" (CR 101.4): the player `seat` chose `option` for. */
+      readonly forSeat?: SeatId;
       readonly source: ObjectId;
       readonly purpose:
         | 'creatureType'
