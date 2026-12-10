@@ -1,8 +1,8 @@
 /**
  * The Cloudflare Worker of the site (`wrangler.jsonc`). The static build is served by Cloudflare's assets before this code runs; a path
  * that is not a file comes here. It adds three things: the Archidekt route (`archidekt-proxy.ts`), the optional accounts
- * (`accounts/routes.ts`, SPEC 4.4) and the multiplayer tables (`tables/routes.ts`, SPEC 4.5), whose Durable Object class is exported
- * here. Every other path is answered by the assets, exactly as before.
+ * (`accounts/routes.ts`, SPEC 4.4) and the multiplayer tables (`tables/routes.ts`, SPEC 4.5), whose Durable Object class is in
+ * the tables Worker (`tables/worker.ts`). Every other path is answered by the assets, exactly as before.
  */
 import {
   type AccountsEnv,
@@ -15,12 +15,10 @@ import { handleTables, isTablesPath, type TableNamespace } from './tables/routes
 import { turnKeyOf } from './tables/turn';
 import { D1UsageDb } from './tables/usage';
 
-export { TableObject } from './tables/table-object';
-
 interface Env extends AccountsEnv {
   /** The static build (`assets.binding` in `wrangler.jsonc`). */
   readonly ASSETS: { fetch(request: Request): Promise<Response> };
-  /** The tables' Durable Objects (`durable_objects` in `wrangler.jsonc`). */
+  /** The tables' Durable Objects, in the tables Worker (`durable_objects` in `wrangler.jsonc`). */
   readonly TABLES?: TableNamespace;
   /** The TURN key of Cloudflare Realtime (`wrangler secret put`); without both there is no relay. */
   readonly TURN_KEY_ID?: string;

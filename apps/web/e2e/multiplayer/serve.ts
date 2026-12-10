@@ -1,6 +1,7 @@
 /**
  * The server of the multiplayer browser test (`table.mp.ts`, `playwright.multiplayer.config.ts`): the real Worker under
- * `wrangler dev`, with its Durable Objects and D1 database in a fresh local folder, and one signed-in host.
+ * `wrangler dev`, beside the tables Worker that holds its Durable Objects, with the D1 database in a fresh local folder, and one
+ * signed-in host.
  *
  * It applies the D1 migrations, then adds a SYNTHETIC user ("Bea") and a session whose cookie value is `HOST_SESSION_TOKEN`
  * (the test sets that cookie on the host's page), then serves on `MP_PORT` (default 8789) with `AUTH_ORIGIN` set to that origin,
@@ -17,6 +18,8 @@ export const HOST_SESSION_TOKEN = 'synthetic-multiplayer-e2e-session-token-0001'
 export const MP_PORT = process.env.MP_PORT ?? '8789';
 
 const CONFIG = path.resolve(import.meta.dirname, '../../../../wrangler.jsonc');
+/** The tables Worker, which holds the Durable Object class; `wrangler dev` runs it beside the site's Worker. */
+const TABLES_CONFIG = path.resolve(import.meta.dirname, '../../../../wrangler.tables.jsonc');
 
 function wrangler(args: readonly string[]): void {
   const result = spawnSync('pnpm', ['exec', 'wrangler', ...args], {
@@ -49,6 +52,8 @@ function main(): void {
       'dev',
       '--config',
       CONFIG,
+      '--config',
+      TABLES_CONFIG,
       '--persist-to',
       state,
       '--port',

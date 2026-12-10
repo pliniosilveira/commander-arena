@@ -1,0 +1,14 @@
+{
+  // The multiplayer tables' Worker (SPEC 4.5): only the Durable Object class `TableObject`, one object per table, which passes the
+  // WebRTC connection setup between a host and its guests (apps/web/worker/tables). The site's Worker (`wrangler.jsonc`) binds to it
+  // by `script_name`. It is a Worker of its own because Cloudflare makes no preview URL for a Worker that implements a Durable
+  // Object. Deploy it before the site's Worker: `npx wrangler deploy -c wrangler.tables.jsonc`.
+  "name": "commander-arena-tables",
+  "compatibility_date": "2026-10-01",
+  "main": "./apps/web/worker/tables/worker.ts",
+  // No public address: only the site's Worker reaches it, through its binding.
+  "workers_dev": false,
+  "preview_urls": false,
+  // SQLite-backed, the only kind the Workers Free plan offers.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["TableObject"] }]
+}
