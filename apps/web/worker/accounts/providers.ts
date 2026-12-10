@@ -4,7 +4,9 @@
  * GitHub no scope at all (the public profile), Reddit `identity`. The access token is used once, to read the user id and display
  * name, and is never stored or logged.
  */
-import type { Provider } from './store';
+import type { Provider } from './provider-names';
+
+export { isProvider, PROVIDER_IDS } from './provider-names';
 
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 
@@ -105,13 +107,6 @@ export const PROVIDERS: Readonly<Record<Provider, ProviderConfig>> = {
     },
   },
 };
-
-/** The providers in the order the start screen offers them. */
-export const PROVIDER_IDS: readonly Provider[] = ['google', 'discord', 'github', 'reddit'];
-
-export function isProvider(value: string): value is Provider {
-  return (PROVIDER_IDS as readonly string[]).includes(value);
-}
 
 /** GitHub's and Reddit's APIs refuse a request without a `User-Agent`. */
 const USER_AGENT = 'web:commander-arena:1.0';

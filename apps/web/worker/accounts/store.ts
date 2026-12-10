@@ -1,14 +1,13 @@
 /**
  * The accounts' database behind a small interface (`AccountDb`), so the routes run the same over Cloudflare D1 (`D1AccountDb`, the
- * Worker) and over memory (the tests). The tables are `migrations/0001_accounts.sql`.
+ * Worker) and over memory (the tests). The tables are in `migrations/`.
  *
  * The D1 types below are the few members this file calls, written out so the Worker needs no type package.
  */
 import type { SyncDeck } from './deck-rules';
-import { isProvider } from './providers';
+import { isProvider, type Provider } from './provider-names';
 
-/** The sign-in providers (`providers.ts`). The database keeps any name: a new provider needs no migration. */
-export type Provider = 'google' | 'discord' | 'github' | 'reddit';
+export type { Provider };
 
 export interface AccountUser {
   readonly id: string;

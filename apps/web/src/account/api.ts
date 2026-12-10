@@ -1,7 +1,6 @@
 /** The page's side of the accounts API (`worker/accounts/routes.ts`): plain `fetch` to the site's own `/api/...` addresses. */
 import { readSyncDeck, type SyncDeck } from '../../worker/accounts/deck-rules';
-import { PROVIDER_IDS } from '../../worker/accounts/providers';
-import type { Provider } from '../../worker/accounts/store';
+import { PROVIDER_IDS, type Provider } from '../../worker/accounts/provider-names';
 
 export type { Provider };
 
