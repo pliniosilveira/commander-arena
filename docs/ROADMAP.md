@@ -142,6 +142,7 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 
 One line per known limit, at most 40 words; delete the line in the change that fixes it. Behaviour follows the Comprehensive Rules; a disagreeing ruling is a bug to report.
 
+- Craig Boone, Novac Guard: when quest counters are added in a multiple of two at once (Doubling Season), the reflexive damage ability triggers once, not once per two counters added.
 - "For each other opponent, create a token that's a copy of ~ tapped and attacking that player" (Shredder): makes no tokens if ~ left combat before it resolves; a token attacks the player, never a planeswalker or battle.
 - Tomik, Orzhov Lawmage: the planeswalker attack limit is read as one static ability of the creature, not an ability given to each planeswalker, so a planeswalker that loses its abilities is still limited.
 - `forEachCounterKind` (Skyship Plunderer, Exotic Pets): player counters are only poison, energy and experience; "either of those tokens" reads the objects the previous instruction moved.

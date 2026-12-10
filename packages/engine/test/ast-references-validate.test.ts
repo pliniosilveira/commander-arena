@@ -221,6 +221,8 @@ describe('amounts that read an object', () => {
       'aurasAttachedToTriggerSubject',
       'dieResult',
       'otherDieResult',
+      'diceResultCount',
+      'manaSpentOnAbility',
       'coinFlipsMade',
       'coinFlipsWon',
       'coinFlipsHeads',
