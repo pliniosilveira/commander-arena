@@ -7,9 +7,11 @@ import { spellPhrase, withoutZone } from '../noun/phrases';
 import { defineRule, quietly, spanned } from '../registry';
 import { makeNoun } from './subjects';
 
+const ORDINALS: Readonly<Record<string, number>> = { first: 1, second: 2, third: 3, fourth: 4 };
+
 /**
  * `trigger.cast-first-of-kind`: "you cast your first instant or sorcery spell each turn" (CR 601.2i, 603.2: the ability triggers as the controller casts the first spell of
- * those card types this turn, whatever else they cast before it). The engine's `castSpell` with `firstOfKind`. Not read: a plain "spell" (`trigger.cast-nth`), another ordinal, another
+ * those card types this turn, whatever else they cast before it). The engine's `castSpell` with `firstOfKind`. Not read: a plain "spell" (`trigger.cast-nth`), an ordinal above fourth, another
  * player, a subtype or another kind of word, a missing "each turn", digits.
  */
 export const TRIGGER_CAST_FIRST_OF_KIND = defineRule<IrTrigger>({
@@ -23,6 +25,9 @@ export const TRIGGER_CAST_FIRST_OF_KIND = defineRule<IrTrigger>({
   ],
   examples: [
     'you cast your first instant or sorcery spell each turn',
+    // The Fantasticar: the nth spell of a kind.
+    'you cast your fourth noncreature spell each turn',
+    'an opponent casts their second creature spell each turn',
     // Doom Prevails (The Frightful Four): each opponent's own first spell of that kind in the turn.
     'an opponent casts their first noncreature spell each turn',
     'a player casts their first instant or sorcery spell each turn',
@@ -34,9 +39,10 @@ export const TRIGGER_CAST_FIRST_OF_KIND = defineRule<IrTrigger>({
   ],
   rejects: [
     'you cast your first spell each turn',
-    'you cast your second instant or sorcery spell each turn',
+    'you cast your first fourth noncreature spell each turn',
+    'you cast your fifth noncreature spell each turn',
+    'you cast your fourth spell each turn',
     'an opponent casts your first noncreature spell each turn',
-    'an opponent casts their second noncreature spell each turn',
     'an opponent casts their first spell each turn',
     'you cast their first noncreature spell each turn',
     'you cast your first instant or sorcery spell',
@@ -54,16 +60,19 @@ export const TRIGGER_CAST_FIRST_OF_KIND = defineRule<IrTrigger>({
     const r = sequence(
       spanned(
         choice(
-          literal('you cast your first '),
-          literal('an opponent casts their first '),
-          literal('a player casts their first '),
+          literal('you cast your '),
+          literal('an opponent casts their '),
+          literal('a player casts their '),
         ),
       ),
+      pattern(/(first|second|third|fourth) /iu),
       spanned(map(spellPhrase(), withoutZone)),
       pattern(/ each turn(?![\p{L}\p{N}])(?!\s+and)/iu),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [lead, spell] = r.value;
+    const [lead, ordinal, spell] = r.value;
+    const n = ORDINALS[(ordinal[1] ?? '').toLowerCase()];
+    if (n === undefined) return fail(ctx, pos);
     const filter: IrFilter = spell.value;
     // A kind of spell by card type only ("instant or sorcery", "creature", "noncreature"): a plain spell is `trigger.cast-nth`'s, a subtype or another condition is not read.
     const kinded =
@@ -104,7 +113,7 @@ export const TRIGGER_CAST_FIRST_OF_KIND = defineRule<IrTrigger>({
         event: 'cast',
         subject: makeNoun(id, spell.span, 'a', filter),
         actor,
-        firstOfKind: true,
+        ...(n === 1 ? { firstOfKind: true as const } : { nthOfKind: n }),
         args: {},
         span: { start: pos, end: r.pos },
         rule: id,

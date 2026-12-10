@@ -63,11 +63,14 @@ export function withoutBannedTargets(
     if (!matchesFilter(state, obj, { ...e.change.filter, zone: 'battlefield' }, ctx)) continue;
     const protectedSeat = e.change.controller;
     const walkers = e.change.planeswalkers === true;
+    const everything = e.change.permanents === true;
     allowed = allowed.filter((t) => {
       if (t.kind === 'player') return t.seat !== protectedSeat;
       // CR 508.1a, 506.3 (Orzhov Advokist): "can't attack you or planeswalkers you control" bars their planeswalkers too.
-      if (!walkers) return true;
+      if (!walkers && !everything) return true;
       const attacked = getObject(state, t.object);
+      // CR 506.3, 508.1a (Willie Lumpkin): "permanents you control" is every permanent that can be attacked, a planeswalker or a battle.
+      if (everything) return controllerOf(state, attacked) !== protectedSeat;
       return !(
         derive(state, attacked).types.includes('planeswalker') &&
         controllerOf(state, attacked) === protectedSeat

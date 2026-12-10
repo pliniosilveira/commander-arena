@@ -338,6 +338,7 @@ const RESTRICTIONS: Readonly<Record<Restriction, readonly [short: string, full: 
   cantBeBlockedExceptByThreeOrMore: ['Unbl3', "Can't be blocked except by three or more creatures"],
   cantBeBlockedByMoreThanOne: ['Blk≤1', "Can't be blocked by more than one creature"],
   attacksEachCombat: ['Atk!', 'Attacks each combat'],
+  attacksOpponentWithMostLife: ['Atk!', 'Attacks the opponent with the most life'],
   mustBeBlocked: ['Blk!', 'Must be blocked if able'],
   mustBeBlockedByExactlyOne: ['Blk=1', 'Must be blocked by exactly one creature if able'],
   mustBlock: ['Blk!', 'Must block this turn if able'],

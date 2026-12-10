@@ -78,6 +78,7 @@ import {
   runRedirectOpponentTokens,
   runRequireAttack,
   runRequireAttackSource,
+  runRequireObjectsAttackPlayer,
   runRequireObjectsAttackSource,
   runRestrictGroup,
 } from './continuous';
@@ -2148,6 +2149,12 @@ function runEffect(
       );
       // D-655 (CR 401.4): "put the rest on the bottom of your library in a random order": the order is the seeded generator's, one after the other.
       let shuffledState = state;
+      // CR 701.13 (Negative Zone Portal): "return a card exiled with ~ at random": one of the objects named, picked by the seeded generator.
+      if (effect.atRandom === true && ids.length > 1) {
+        const [one, rng] = pickRandom(ids, state.rng);
+        ids = [one];
+        shuffledState = { ...state, rng };
+      }
       if (effect.random === true && ids.length > 1) {
         const [order, rng] = shuffle(ids, state.rng);
         ids = order;
@@ -3389,6 +3396,12 @@ function runEffect(
       } else if (inner.kind === 'addManaCombination') {
         // CR 603.7c (Plasm Capture): "that spell's mana value" is what the spell was as this resolves, fixed now.
         baked = { ...inner, amount: amountOf(state, inner.amount, ctx, targets) };
+      } else if (inner.kind === 'castFree' && inner.objects.kind === 'moved') {
+        // CR 603.7c, 400.7, 608.2g (Power Pack): "At the beginning of your next upkeep, you may cast that card without paying its mana cost": the card the effect before it exiled, bound
+        // as it is now (`boundObjects` in exile: a card that left exile since is a new object and is not found). With none in exile there is nothing to wait for.
+        const ids = (res.lastMoved ?? []).filter((id) => state.objects[id]?.zone === 'exile');
+        if (ids.length === 0) return done(state);
+        baked = { ...inner, objects: { kind: 'boundObjects', ids, zone: 'exile' } };
       } else if (inner.kind === 'draw' && inner.player.kind !== 'you') {
         player = resolvePlayers(state, inner.player, ctx, targets)[0];
         if (player === undefined) return done(state);
@@ -6530,6 +6543,10 @@ function runEffect(
     case 'requireObjectsAttackSource':
       // CR 508.1d, 611.2c: the creatures named attack this permanent if able, during their controller's next turn.
       return runRequireObjectsAttackSource(state, effect, ctx, targets);
+
+    case 'requireObjectsAttackPlayer':
+      // CR 508.1d, 611.2a: the creatures named attack that player in every combat through the end of the controller's next turn.
+      return runRequireObjectsAttackPlayer(state, effect, ctx, targets);
 
     case 'doubleTokens':
       // CR 614.1a, 614.5 (issue 101): "until end of turn, if one or more tokens would be created under your control, twice that many are created instead".

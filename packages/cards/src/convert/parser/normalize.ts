@@ -135,7 +135,7 @@ export function stripFlavorWord(line: string): string {
   const rest = line.slice(m[0].length);
   // What follows is an ability, which starts a sentence ("Whenever ...", "Equip {4}", "{T}: ...", "+1/+1 counters ..." is not one): a lower case word after the dash
   // means the dash is inside a sentence and the words before it are not a label.
-  return /^[\p{Lu}{]/u.test(rest) ? rest : line;
+  return /^[\p{Lu}{~]/u.test(rest) ? rest : line;
 }
 
 const SELF_NOUNS =

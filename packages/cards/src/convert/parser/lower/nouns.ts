@@ -1598,6 +1598,14 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         // The X is read by the spell: the face announces it (`SpellText.x`).
         ctx.usesX = true;
       }
+      // Power Pack (CR 115.1, 603.3d): "target ... card from your graveyard chosen at random": the engine picks the one target as the ability goes on the stack.
+      if (noun.randomTarget === true) {
+        const blocked = missingFeatures(['selector:targetRandom']);
+        if (blocked.length > 0) return failure(noun, blocked);
+        if (!ctx.triggeredBody || countX || anyNumberTarget || noun.perOpponent === true) {
+          return failure(noun, []);
+        }
+      }
       spec = countX
         ? {
             id,
@@ -1640,6 +1648,7 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
                       id,
                       what: { kind: 'object', filter: filter.value },
                       ...boundsOf(noun),
+                      ...(noun.randomTarget === true ? { random: true as const } : {}),
                       ...(noun.differentControllers === true
                         ? { differentControllers: true as const }
                         : {}),

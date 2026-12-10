@@ -1345,6 +1345,17 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
           checkFlashbackCost(s.cost, `${path}.cost`, out);
         }
       }
+      // CR 601.2b, 118.8 (Dragon Man): the cards discarded as an additional cost: a whole number of 1 or more, and not with `using` (a blitz cost says its own discard).
+      if (
+        s.discard !== undefined &&
+        (!Number.isSafeInteger(s.discard) || s.discard < 1 || s.using !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.discard`,
+          'the discard of castFromGraveyard is a whole number of 1 or more, and does not go with using',
+        );
+      }
       break;
     case 'grantAbility':
       // D-149: a group of the cost increase may name a keyword ("creatures you control with flying"): it gives no keyword, so it cannot change what it reads (CR 613.8).
@@ -1784,14 +1795,26 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
         if (t.self !== undefined) issue(out, `${path}.nth`, 'a self cast trigger has no count');
       }
       // CR 601.2i: "your first instant or sorcery spell each turn": the first spell of the card types the filter names; not with `self` or `nth`.
-      if (t.firstOfKind !== undefined) {
+      if (t.nthOfKind !== undefined) {
+        if (!isCount(t.nthOfKind) || t.nthOfKind < 2)
+          issue(out, `${path}.nthOfKind`, 'nthOfKind must be an integer of 2 or more');
+        if (t.self !== undefined || t.nth !== undefined || t.firstOfKind !== undefined) {
+          issue(
+            out,
+            `${path}.nthOfKind`,
+            'nthOfKind is not for a self trigger or with nth or firstOfKind',
+          );
+        }
+      }
+      if (t.firstOfKind !== undefined || t.nthOfKind !== undefined) {
         const typed =
           (t.filter?.types?.length ?? 0) > 0 ||
           (t.filter?.notTypes?.length ?? 0) > 0 ||
           t.filter?.outlaw === true ||
           (t.filter?.anyOf?.some((m) => (m.types?.length ?? 0) > 0) ?? false) ||
           (t.filter?.anyOf?.some((m) => (m.subtypes?.length ?? 0) > 0) ?? false);
-        if (t.firstOfKind !== true) issue(out, `${path}.firstOfKind`, 'firstOfKind must be true');
+        if (t.firstOfKind !== undefined && t.firstOfKind !== true)
+          issue(out, `${path}.firstOfKind`, 'firstOfKind must be true');
         if (t.self !== undefined || t.nth !== undefined) {
           issue(out, `${path}.firstOfKind`, 'firstOfKind is not for a self trigger or with nth');
         }
@@ -3147,7 +3170,8 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         a.trigger?.kind === 'becomesMonstrous' && kindOf(a.trigger.what) === 'this',
         // CR 603.3d (Bladegriff Prototype): the player the event is about may choose the target.
         triggerHasPlayer(a.trigger) && a.modes === undefined && a.chooseModes === undefined,
-        false,
+        // CR 115.1, 603.3d (Power Pack): "target ... card ... chosen at random" is picked by the generator as the ability goes on the stack.
+        a.modes === undefined && a.chooseModes === undefined ? 'object' : false,
         // CR 603.3d (Karplusan Minotaur): an opponent of the controller may choose the target.
         a.modes === undefined && a.chooseModes === undefined,
       );
@@ -3228,11 +3252,13 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         ...(hasTargetCount(a.trigger) ? { triggerTargetCount: true } : {}),
         ...(a.trigger?.kind === 'attackBatch' ||
         a.trigger?.kind === 'playerAttacksOpponent' ||
-        (a.trigger?.kind === 'attacks' && a.trigger.at === 'opponent')
+        (a.trigger?.kind === 'attacks' &&
+          (a.trigger.at === 'opponent' || a.trigger.at === 'player'))
           ? { triggerAttacked: true }
           : {}),
         ...(a.trigger?.kind === 'playerAttacksOpponent' ||
-        (a.trigger?.kind === 'attacks' && a.trigger.at === 'opponent') ||
+        (a.trigger?.kind === 'attacks' &&
+          (a.trigger.at === 'opponent' || a.trigger.at === 'player')) ||
         (a.trigger?.kind === 'attackBatch' &&
           (a.trigger.eachAttackedPlayer === true ||
             a.trigger.eachAttackedOpponent === true ||
@@ -3427,6 +3453,20 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
             out,
             `${path}.interveningIf`,
             'attackedHasMoreLifeThanOtherOpponent reads the player a playerAttacksOpponent trigger is about: it is only valid in the intervening "if" of one',
+          );
+        }
+        // CR 603.2 (Namor): "attacks a player who has more life than you" reads the player an attack at an opponent was declared at.
+        if (
+          conditionHas(a.triggerCondition, 'attackedHasMoreLifeThanYou') &&
+          !(
+            a.trigger?.kind === 'attacks' &&
+            (a.trigger.at === 'opponent' || a.trigger.at === 'player')
+          )
+        ) {
+          issue(
+            out,
+            `${path}.triggerCondition`,
+            'attackedHasMoreLifeThanYou reads the player an attacks trigger with at "opponent" or "player" is about: it is only valid in the triggerCondition of one',
           );
         }
         // CR 603.4, 707.10e (Exterminator Magmarch): `spellCouldTarget` reads the spell a castSpell trigger is about, as it is on the stack.

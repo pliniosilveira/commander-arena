@@ -100,6 +100,10 @@ const RESTRICTION_WORDS: Readonly<Record<Restriction, { one: string; many: strin
     many: "can't be blocked by more than one creature",
   },
   attacksEachCombat: { one: 'attacks each combat if able', many: 'attack each combat if able' },
+  attacksOpponentWithMostLife: {
+    one: 'attacks an opponent with the most life each combat if able',
+    many: 'attack an opponent with the most life each combat if able',
+  },
   mustBeBlocked: { one: 'must be blocked if able', many: 'must be blocked if able' },
   mustBeBlockedByExactlyOne: {
     one: 'must be blocked by exactly one creature if able',

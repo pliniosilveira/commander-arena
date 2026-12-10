@@ -469,6 +469,8 @@ export const TRIGGER_ATTACKS_YOU = defineRule<IrTrigger>({
     'a creature attacks one of your opponents or a planeswalker an opponent controls',
     '~ attacks a player',
     'a creature you control attacks a player',
+    // Namor: the player attacked has more life than you.
+    '~ attacks a player who has more life than you',
   ],
   rejects: [
     '~ attacks a player and',
@@ -487,6 +489,9 @@ export const TRIGGER_ATTACKS_YOU = defineRule<IrTrigger>({
     'a creature attacks you and',
     'a creature attacks target player',
     'you attack you',
+    '~ attacks a player who has more life than you and',
+    '~ attacks a player who has more life than another player',
+    '~ attacks a player who has less life than you',
   ],
   parse: (ctx, pos) => {
     const r = sequence(
@@ -498,6 +503,11 @@ export const TRIGGER_ATTACKS_YOU = defineRule<IrTrigger>({
         ),
         map(pattern(/ attacks you(?![\p{L}\p{N}]| or )/iu), () => 'you' as const),
         // CR 508.1b, 508.6, 603.2 (Shredder, Shadow Master): a creature declared as attacking a player, not a planeswalker or a battle.
+        // Namor (CR 603.2, 119.1): "attacks a player who has more life than you", a condition of the event itself.
+        map(
+          pattern(/ attacks a player who has more life than you(?![\p{L}\p{N}'’])/iu),
+          () => 'playerMoreLife' as const,
+        ),
         map(
           pattern(/ attacks a player(?![\p{L}\p{N}'’]| (?:and|or)(?![\p{L}\p{N}]))/iu),
           () => 'player' as const,
@@ -523,7 +533,17 @@ export const TRIGGER_ATTACKS_YOU = defineRule<IrTrigger>({
         ...trigger('trigger.attacks-you', { start: pos, end: r.pos }, 'attacks', {
           subject: r.value[0],
         }),
-        at: r.value[1],
+        at: r.value[1] === 'playerMoreLife' ? 'player' : r.value[1],
+        ...(r.value[1] === 'playerMoreLife'
+          ? {
+              whileCondition: {
+                kind: 'condition' as const,
+                test: { kind: 'attackedHasMoreLifeThanYou' as const },
+                span: { start: pos, end: r.pos },
+                rule: 'trigger.attacks-you',
+              },
+            }
+          : {}),
       },
       pos: r.pos,
     };

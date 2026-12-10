@@ -1563,7 +1563,8 @@ export function checkDragonsFace(face: CardFace, path: string, out: AstIssue[]):
   const aboutOneAttacked = (a: Ability | undefined): boolean =>
     a?.kind === 'triggered' &&
     (a.trigger?.kind === 'playerAttacksOpponent' ||
-      (a.trigger?.kind === 'attacks' && a.trigger.at === 'opponent') ||
+      (a.trigger?.kind === 'attacks' &&
+        (a.trigger.at === 'opponent' || a.trigger.at === 'player')) ||
       (a.trigger?.kind === 'attackBatch' &&
         (a.trigger.eachAttackedPlayer === true || a.trigger.eachAttackedOpponent === true)));
   const attackedPlayerAt = (a: Ability | undefined, at: string): void => {

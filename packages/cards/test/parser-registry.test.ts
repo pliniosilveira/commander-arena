@@ -300,6 +300,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.target-creature-attacking-that-player': permanent(
     (e) => `Whenever you attack a player, choose ${e}.`,
   ),
+  'noun.other-creatures-you-control-attacking-that-player': permanent(
+    (e) => `Whenever ~ attacks a player, ${e} get +2/+0 until end of turn.`,
+  ),
   'token.copy-except-pt': permanent((e) => `At the beginning of your upkeep, create ${e}.`),
   // Nightmare Shepherd: a copy with a set power and toughness and one more creature type.
   'token.copy-except-pt-subtype': permanent(
@@ -633,6 +636,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.player': spell((e) => `~ deals 1 damage to ${e}.`),
   'noun.target-spell': spell((e) => `Counter ${e}.`),
   'noun.target-graveyard-card': spell((e) => `Exile ${e}.`),
+  // Power Pack: the one card a trigger picks at random.
+  'noun.target-graveyard-card-at-random': permanent((e) => `Whenever ~ attacks, exile ${e}.`),
   // Maestros Massacre deck, group 3 (issue 173).
   'noun.target-card-named-self': permanent(
     (e) => `At the beginning of your upkeep, return ${e} to the battlefield.`,
@@ -846,6 +851,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.conditional-prefix': asIs,
   'static.conditional-suffix': asIs,
   'static.self-isnt-creature-unless': asIs,
+  'static.attacks-most-life-opponent-unless': asIs,
   'static.cast-from-graveyard': asIs,
   'replacement.would-die': asIs,
   'replacement.exile-instead-of-opponent-graveyard': asIs,
@@ -1216,6 +1222,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Stage P70 (D-278): the meld ability, "if you both own and control ~ and a creature named X, exile them, then meld them into Y".
   'condition.own-and-control-named': permanent(
+    (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
+  ),
+  'condition.control-named': permanent(
     (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
   ),
   'effect.meld': permanent(
@@ -2739,6 +2748,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'effect.may-exile-top-play-until-another': permanent(
     (e) => `Whenever you cast a spell with mana value 4 or greater, ${e}.`,
+  ),
+  // Power Pack: the rider of the free cast at the next upkeep.
+  'effect.that-spell-exile-instead': permanent(
+    (e) =>
+      `Whenever ~ deals combat damage to a player, exile target instant or sorcery card from your graveyard chosen at random. At the beginning of your next upkeep, you may cast that card without paying its mana cost. ${cap(e)}.`,
   ),
   // Sizzling Soloist (CR 508.1d): "that creature" is the target of the instruction before it.
   'effect.restrict-next-combat': spell(

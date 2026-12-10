@@ -674,6 +674,14 @@ export function evaluateCondition(
         (ctx.triggerAttackedAt ?? []).filter((seat) => seat === ctx.controller).length >=
         condition.count
       );
+    case 'attackedHasMoreLifeThanYou': {
+      // CR 603.2, 119.1 (Namor): the player the declaration attacked has a greater life total than the controller, read as the attack happens.
+      const attacked = ctx.triggerAttacked?.[0];
+      return (
+        attacked !== undefined &&
+        getSeat(state, attacked).life > getSeat(state, ctx.controller).life
+      );
+    }
     case 'attackedPlayerPoisoned':
       // CR 508.1b, 603.4 (Norn's Decree): a player poisoned has one or more poison counters; read from the declaration of the attack event this trigger came from.
       return (ctx.triggerAttacked ?? []).some((seat) => getSeat(state, seat).poison > 0);

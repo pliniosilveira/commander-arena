@@ -204,6 +204,9 @@ export function castFreeText(effect: Extract<Effect, { kind: 'castFree' }>): str
       from = ' from your hand';
       break;
     }
+    // Power Pack: only a delayed ability the engine makes names its card this way, never a card's own text.
+    default:
+      return null;
   }
   return `You may ${verb} ${what}${from} without paying its mana cost`;
 }

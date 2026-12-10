@@ -498,6 +498,33 @@ const PLAYERS_WHO_DID_CANT_ATTACK_YOU: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "If they do, that player can't attack you or permanents you control during their next turn." (Willie Lumpkin, CR 508.1a, 506.3, 608.2c): the engine's `creaturesCantAttackYou` of the
+ * creatures of each opponent who drew a card to the offer before it (`actedThisWay` `drew` of `eachOpponent`: the controller is no opponent, and no other opponent drew in this
+ * resolution), barring them from the controller and every permanent they control until the end of that opponent's next turn. Only right after an offer to draw.
+ */
+const THEY_DID_CANT_ATTACK_YOU_OR_PERMANENTS: Lowering<IrClause, Effects> = {
+  head: 'theyDidCantAttackYouOrPermanents',
+  id: 'lower.they-did-cant-attack-you-or-permanents',
+  needs: ['effect:creaturesCantAttackYou', 'selector:actedThisWay'],
+  lower(clause, ctx) {
+    if (!ctx.lastWasDrawOffer) return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'creaturesCantAttackYou',
+          creatures: { types: ['creature'] },
+          duration: 'duringTheirNextTurn',
+          players: { kind: 'actedThisWay', act: 'drew', of: { kind: 'eachOpponent' } },
+          permanents: true,
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "For as long as that creature has a duty counter on it, it is goaded, can't attack you or a permanent you control, and can't block creatures you control." (Immortal Obligation, CR
  * 611.2b, 701.15a, 508.1a, 509.1a): the engine's `heldByCounter` of the creature the instruction before it put onto the battlefield (the engine's `moved`). Only right after a
  * `moveToZone` to the battlefield that puts a counter of that kind on it: "that creature" names nothing else the engine tracks.
@@ -1447,8 +1474,9 @@ const PUT_LIBRARY: Lowering<IrClause, Effects> = {
       };
     }
     // CR 401.7, 608.2n (Approach of the Second Sun): "put ~ into its owner's library seventh from the top" in the text of an instant or sorcery: the spell moves itself from the stack as it resolves
-    // (it is no longer on the stack to go to the graveyard at the end), a number from the top only.
-    const spellPutsItself = ctx.owner === 'spell' && typeof position === 'number';
+    // (it is no longer on the stack to go to the graveyard at the end), a number from the top or the bottom (Ultimate Nullification: "Put ~ on the bottom of its owner's library").
+    const spellPutsItself =
+      ctx.owner === 'spell' && (typeof position === 'number' || position === 'bottom');
     const refused = spellPutsItself ? null : selfRefusal(clause, ctx);
     if (refused !== null) return refused;
     // "Put all creatures on the bottom of their owners' libraries" (CR 401.4, 108.3): the engine's `moveToZone` with `ownersArrange`: each owner orders the cards that reach
@@ -4088,6 +4116,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   END_GOAD,
   GOAD_COUNTERED,
   PLAYERS_WHO_DID_CANT_ATTACK_YOU,
+  THEY_DID_CANT_ATTACK_YOU_OR_PERMANENTS,
   HELD_BY_COUNTER,
   REMOVE_FROM_COMBAT,
   ATTACK_RANDOM_OPPONENT,
@@ -4573,6 +4602,7 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
         kind === 'loyaltyActivatedThisTurn' ||
         kind === 'coinFlipLost' ||
         kind === 'selfOnBattlefield' ||
+        kind === 'controlsNamed' ||
         kind === 'castThisWay'
         ? []
         : missingFeatures([`condition:${kind}`]),

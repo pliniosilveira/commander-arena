@@ -150,7 +150,13 @@ export function checkPlainCondition(c: Condition, path: string, out: AstIssue[])
 
 /** Why a filter cannot be read by `derive` without the layers it is part of (D-111, D-120, D-131, D-133). */
 function filterProblem(f: ObjectFilter): string | null {
-  if (filterSome(f, readsCombatOrSource)) return 'the combat or the power of the source';
+  // CR 201.2, 613.8 (Galactus): "a creature named X": the name is no characteristic a layer 3 to 7 effect changes (only a copy effect, layer 1, does), so the condition may read it.
+  const besidesName = (m: ObjectFilter): boolean => {
+    const { named: _named, ...rest } = m;
+    void _named;
+    return readsCombatOrSource(rest);
+  };
+  if (filterSome(f, besidesName)) return 'the combat or the power of the source';
   if (filterSome(f, readsKeywords)) return 'a keyword';
   if (filterSome(f, (m) => m.power !== undefined || m.toughness !== undefined)) {
     return 'a power or a toughness';

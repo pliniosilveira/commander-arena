@@ -31,6 +31,8 @@ const STATIC_CONDITIONS = [
   'condition.control-none',
   'condition.control-land-type',
   'condition.control-commander',
+  // Galactus (CR 201.2): "you control a creature named X".
+  'condition.control-named',
   'condition.control-your-commander',
   'condition.life-total',
   // Blame Game deck, counting group (Anya, Merciless Angel).
@@ -328,7 +330,16 @@ const CAST_FROM_GRAVEYARD_UNIT: Parser<StaticUnit> = (ctx, pos) => {
     ? paying
     : pattern(/\s+using its blitz ability(?![\p{L}\p{N}])/iu)(ctx, r.pos);
   const using = !paying.ok && blitz.ok ? ('blitz' as const) : undefined;
-  if (orExile && (paying.ok || blitz.ok)) return fail(ctx, pos);
+  // Dragon Man (CR 601.2b, 118.8): "... by discarding a card in addition to paying its other costs": one card of the hand discarded as an additional cost.
+  const discarding =
+    !paying.ok && !blitz.ok
+      ? pattern(/\s+by discarding a card in addition to paying its other costs(?![\p{L}\p{N}])/iu)(
+          ctx,
+          r.pos,
+        )
+      : null;
+  const discard = discarding?.ok ? 1 : undefined;
+  if (orExile && (paying.ok || blitz.ok || discard !== undefined)) return fail(ctx, pos);
   const span = { start: pos, end: pos + 'you may cast this card'.length };
   return {
     ok: true,
@@ -348,11 +359,18 @@ const CAST_FROM_GRAVEYARD_UNIT: Parser<StaticUnit> = (ctx, pos) => {
           kind: 'castFromGraveyard',
           ...(symbols === undefined ? {} : { cost: symbols }),
           ...(using === undefined ? {} : { using }),
+          ...(discard === undefined ? {} : { discard }),
           ...(orExile ? { orExile: true as const } : {}),
         },
       ],
     },
-    pos: paying.ok ? paying.pos : using === 'blitz' && blitz.ok ? blitz.pos : r.pos,
+    pos: paying.ok
+      ? paying.pos
+      : using === 'blitz' && blitz.ok
+        ? blitz.pos
+        : discarding?.ok
+          ? discarding.pos
+          : r.pos,
   };
 };
 
@@ -702,6 +720,55 @@ export const STATIC_SELF_ISNT_CREATURE_UNLESS = defineRule<IrStatic>({
 });
 
 /**
+ * `static.attacks-most-life-opponent-unless`: "~ attacks an opponent with the most life among your opponents each combat if able unless you control a creature named X." (Galactus, Elder of
+ * Universes; CR 508.1d, 611.3a): the engine's `attacksOpponentWithMostLife` restriction of the permanent itself, in force while the condition after "unless" does not hold. Not read: another
+ * subject, no "unless", another player choice ("an opponent"), two conditions.
+ */
+export const STATIC_ATTACKS_MOST_LIFE_OPPONENT_UNLESS = defineRule<IrStatic>({
+  id: 'static.attacks-most-life-opponent-unless',
+  family: 'static',
+  leading: ['~'],
+  cites: [
+    'CR 508.1d (Declare Attackers Step)',
+    'CR 611.3a (Continuous Effects)',
+    'CR 603.4 (Triggered Abilities)',
+  ],
+  examples: [
+    '~ attacks an opponent with the most life among your opponents each combat if able unless you control a Zombie.',
+  ],
+  rejects: [
+    '~ attacks an opponent with the most life among your opponents each combat if able unless you control a Zombie',
+    '~ attacks an opponent with the most life among your opponents each combat if able.',
+    '~ attacks an opponent with the most life among your opponents each combat if able unless you control a banana.',
+    '~ attacks an opponent each combat if able unless you control a Zombie.',
+    'Enchanted creature attacks an opponent with the most life among your opponents each combat if able unless you control a Zombie.',
+  ],
+  parse: (ctx, pos) => {
+    const read = sequence(
+      family<IrNoun>('noun', { only: ['noun.self'] }),
+      literal(
+        ' attacks an opponent with the most life among your opponents each combat if able unless ',
+      ),
+      STATIC_CONDITION,
+    )(ctx, pos);
+    if (!read.ok) return read;
+    const [noun, , condition] = read.value;
+    const end = PERIOD(ctx, read.pos);
+    if (!end.ok) return end;
+    const negated: IrCondition = {
+      kind: 'condition',
+      test: { kind: 'not', term: condition },
+      span: condition.span,
+      rule: 'static.attacks-most-life-opponent-unless',
+    };
+    const value = build('static.attacks-most-life-opponent-unless', pos, end.pos, negated, [
+      { noun, effects: [{ kind: 'restriction', restriction: 'attacksOpponentWithMostLife' }] },
+    ]);
+    return value === null ? fail(ctx, pos) : { ok: true, value, pos: end.pos };
+  },
+});
+
+/**
  * `static.cast-from-graveyard`: "You may cast this card from your graveyard." (stage P29, D-133, CR 113.6b, 601.2a): the
  * permission of the card itself while it is in its owner's graveyard, at the timing its type allows and for its ordinary
  * cost. With "as long as ..." it is `static.conditional-suffix`.
@@ -717,6 +784,8 @@ export const STATIC_CAST_FROM_GRAVEYARD = defineRule<IrStatic>({
   examples: [
     'You may cast this card from your graveyard.',
     'You may cast this card from your graveyard using its blitz ability.',
+    // Dragon Man (CR 601.2b, 118.8): one card of the hand discarded as an additional cost.
+    'You may cast this card from your graveyard by discarding a card in addition to paying its other costs.',
     // Squee, the Immortal: the permission works in exile too.
     'You may cast this card from your graveyard or from exile.',
   ],
@@ -733,6 +802,10 @@ export const STATIC_CAST_FROM_GRAVEYARD = defineRule<IrStatic>({
     'You may cast target creature card from your graveyard.',
     'You may cast this card from your graveyard, then exile it.',
     'You may cast this card from a graveyard.',
+    'You may cast this card from your graveyard by discarding a card in addition to paying its other costs',
+    'You may cast this card from your graveyard by discarding two cards in addition to paying its other costs.',
+    'You may cast this card from your graveyard by discarding a card.',
+    'You may cast this card from your graveyard by discarding a card in addition to paying its other costs and paying {1}.',
   ],
   parse: (ctx, pos) => {
     const read = sequence(CAST_FROM_GRAVEYARD_UNIT, PERIOD)(ctx, pos);
@@ -756,5 +829,6 @@ export const CONDITIONAL_STATIC_RULES = [
   STATIC_CONDITIONAL_PREFIX,
   STATIC_CONDITIONAL_SUFFIX,
   STATIC_SELF_ISNT_CREATURE_UNLESS,
+  STATIC_ATTACKS_MOST_LIFE_OPPONENT_UNLESS,
   STATIC_CAST_FROM_GRAVEYARD,
 ];

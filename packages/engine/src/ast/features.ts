@@ -575,6 +575,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'requireAttackSource',
     // Gideon, Battle-Forged: "Up to one target creature an opponent controls attacks ~ during its controller's next turn if able" (CR 508.1d).
     'requireObjectsAttackSource',
+    'requireObjectsAttackPlayer',
     // "Until your next turn, creatures can't attack you." (CR 508.1a, 611.2a, Chronomantic Escape).
     'creaturesCantAttackYou',
     'attackOnlyNearestOpponent',
@@ -1065,6 +1066,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'castNth',
     // Issue 100: "whenever you cast your first instant or sorcery spell each turn" (`castSpell` with `firstOfKind`).
     'castFirstOfKind',
+    // The Fantasticar: "your fourth noncreature spell each turn" (`castSpell` with `nthOfKind`).
+    'castNthOfKind',
     // D-565: "your first spell during each opponent's turn" (`castSpell` with `duringTurn`).
     'castDuringOpponentTurn',
     // CR 603.2: "an opponent casts a spell during your turn" (`castSpell` with `duringTurn: 'you'`).
@@ -2175,6 +2178,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attackedHasMoreLifeThanOtherOpponent',
     // CR 508.1b (Norn's Decree): "if one or more players being attacked are poisoned".
     'attackedPlayerPoisoned',
+    // Namor: "attacks a player who has more life than you" (`attackedHasMoreLifeThanYou`).
+    'attackedHasMoreLifeThanYou',
     // Galadriel group 1: "if this is the second time this ability has resolved this turn", "if you chose a creature other than ~ as your Ring-bearer".
     'abilityResolvedTimes',
     'ringBearerChosen',
@@ -2850,6 +2855,8 @@ export const RESTRICTIONS: readonly Restriction[] = [
   'mayAssignDamageAsUnblocked',
   'cantBeBlockedByMoreThanOne',
   'attacksEachCombat',
+  // CR 508.1d, 119.1 (Galactus, Devourer of Worlds): "attacks an opponent with the most life among your opponents each combat if able".
+  'attacksOpponentWithMostLife',
   'mustBeBlocked',
   // CR 509.1c (Nacatl War-Pride): "This creature must be blocked by exactly one creature if able."
   'mustBeBlockedByExactlyOne',
@@ -3246,6 +3253,8 @@ export const TRIGGER_FEATURES = [
   'castNth',
   /** "Whenever you cast your first instant or sorcery spell each turn" (CR 601.2i): the engine's `castSpell` with `firstOfKind`. */
   'castFirstOfKind',
+  /** "Whenever you cast your fourth noncreature spell each turn" (CR 601.2i): the engine's `castSpell` with `nthOfKind`. */
+  'castNthOfKind',
   /** "Whenever you cast your first spell during each opponent's turn" (D-565): `castSpell` with `duringTurn`. */
   'castDuringOpponentTurn',
   /** "Whenever an opponent casts a spell during your turn" (CR 603.2): `castSpell` with `duringTurn: 'you'`. */
@@ -3963,6 +3972,8 @@ export const CONDITION_KINDS = [
   'attackedHasMoreLifeThanOtherOpponent',
   /** "If one or more players being attacked are poisoned" (CR 508.1b, 603.4; Norn's Decree): the engine's `attackedPlayerPoisoned`. */
   'attackedPlayerPoisoned',
+  /** "Whenever ~ attacks a player who has more life than you" (CR 603.2; Namor): the engine's `attackedHasMoreLifeThanYou`. */
+  'attackedHasMoreLifeThanYou',
   /** "If this is the second time this ability has resolved this turn" (CR 608.2c, Galadriel group 1): the engine's `abilityResolvedTimes`. */
   'abilityResolvedTimes',
   /** "If you chose a creature other than ~ as your Ring-bearer" (CR 701.54a, Galadriel group 1): the engine's `ringBearerChosen`. */
@@ -4912,6 +4923,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   attackRandomOpponent: true,
   requireAttackSource: true,
   requireObjectsAttackSource: true,
+  requireObjectsAttackPlayer: true,
   creaturesCantAttackYou: true,
   attackOnlyNearestOpponent: true,
   restrictGroup: true,
@@ -5187,6 +5199,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   becomesTargetOrYou: true,
   castNth: true,
   castFirstOfKind: true,
+  castNthOfKind: true,
   castDuringOpponentTurn: true,
   castDuringYourTurn: true,
   leftGraveyardDuringYourTurn: true,

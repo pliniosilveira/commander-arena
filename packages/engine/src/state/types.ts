@@ -2271,7 +2271,7 @@ export type Instruction =
       readonly kindAt?: number;
       readonly picked?: readonly ObjectId[];
       /** The remaining cards are left, ordered or randomized as the effect says. */
-      readonly rest: 'bottomRandom' | 'graveyard' | 'top' | 'bottomChosen' | 'topChosen';
+      readonly rest: 'bottomRandom' | 'graveyard' | 'top' | 'bottomChosen' | 'topChosen' | 'hand';
       readonly chosen: readonly ObjectId[] | null;
       readonly left?: readonly ObjectId[];
     }
@@ -3518,6 +3518,8 @@ export type ContinuousChange =
       readonly of?: SeatId;
       /** "can't attack you or planeswalkers you control": the planeswalkers `controller` controls are barred too (CR 508.1a, 506.3). */
       readonly planeswalkers?: true;
+      /** "can't attack you or permanents you control": every attackable permanent `controller` controls is barred too (CR 508.1a, 506.3). */
+      readonly permanents?: true;
     }
   /**
    * "Until your next turn, creatures can't attack you unless their controller pays {2} for each of those creatures" (`creaturesCantAttackYou` with `tax`, CR 508.1d, 508.1h, 611.2c): no
@@ -4108,6 +4110,8 @@ export interface TurnLog {
     readonly subtypes?: readonly string[];
     /** The subtypes of the sources that made the mana spent on the spell (Rain of Riches, CR 601.2h: "the first spell you cast each turn that mana from a Treasure was spent to cast"). */
     readonly manaSubtypes?: readonly string[];
+    /** The colors the spell had as it was cast (CR 105.2, 601.2i): "the number of colors among permanents you control and spells you've cast this turn". Absent for a colorless spell. */
+    readonly colors?: readonly Color[];
   }[];
   /**
    * The permanents whose "once each turn" alternative cost (`grantEnergyAlternative` with `oncePerTurn`, Tlincalli Hunter) or "once during each of your turns" cast permission

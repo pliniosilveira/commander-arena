@@ -129,7 +129,7 @@ type Read<T> =
   | { readonly ok: false; readonly failure: ParseFailure };
 
 const AND_PLAYER_MAY =
-  / and (?=(?:each (?:other )?(?:player|opponent)|target (?:player|opponent)) may )/u;
+  / and (?=(?:each (?:other )?(?:player|opponent)|target (?:player|opponent)|that player) may )/u;
 
 /**
  * A sentence that goes on with " and target opponent may ..." cut in two of the same length: the first ends in a period where the space before "and" was, the second starts at the

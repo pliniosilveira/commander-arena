@@ -1729,7 +1729,7 @@ function matches(
         (trigger.legendary !== true || derive(state, subject).supertypes.includes('legendary')) &&
         derive(state, subject).types.length >= (trigger.minCardTypes ?? 1)
       );
-    case 'castSpell':
+    case 'castSpell': {
       if (subject === null) return false;
       // CR 702.85a (D-120): "When you cast this spell" is the spell's own ability, for that spell only.
       if (trigger.self === true && subject.id !== candidate.id) return false;
@@ -1747,8 +1747,9 @@ function matches(
       }
       // D-229: "their second spell each turn": the caster's nth spell of the turn.
       if (trigger.nth !== undefined && occ.nth !== trigger.nth) return false;
-      // CR 601.2i, 603.2: "your first instant or sorcery spell each turn": no other spell of those card types was cast by the caster before it this turn (this one is in the log).
-      if (trigger.firstOfKind === true) {
+      // CR 601.2i, 603.2: "your first instant or sorcery spell each turn" (or "fourth noncreature"): no other spell of those card types was cast by the caster before it this turn (this one is in the log).
+      const ofKindCount = trigger.firstOfKind === true ? 1 : trigger.nthOfKind;
+      if (ofKindCount !== undefined) {
         const wanted = [
           ...(trigger.filter.types ?? []),
           ...(trigger.filter.anyOf ?? []).flatMap((m) => m.types ?? []),
@@ -1770,7 +1771,7 @@ function matches(
               (s.subtypes ?? []).some((t) => wantedSubtypes.includes(t))) &&
             !s.types.some((t) => unwanted.includes(t)),
         );
-        if (same.length !== 1) return false;
+        if (same.length !== ofKindCount) return false;
       }
       // D-565: "during each opponent's turn" is relative to the controller of this ability.
       if (trigger.duringTurn === 'opponent' && state.turn.activeSeat === candidate.controller)
@@ -1779,6 +1780,7 @@ function matches(
       if (trigger.duringTurn === 'you' && state.turn.activeSeat !== candidate.controller)
         return false;
       return matchesFilter(state, subject, trigger.filter, ctx);
+    }
     case 'step':
       // CR 503 to 514: whose turn it is, relative to the controller of the ability.
       if (trigger.whose === 'you') return occ.seat === candidate.controller;
@@ -2379,6 +2381,7 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
               source: id,
               ...(occ.subject === null ? {} : { triggerSubject: occ.subject }),
               ...(occ.player === undefined ? {} : { triggerPlayer: occ.player }),
+              ...(occ.attacked === undefined ? {} : { triggerAttacked: occ.attacked }),
             })
           ) {
             continue;

@@ -159,7 +159,59 @@ export const EFFECT_REQUIRE_CREATURE_ATTACKS_SOURCE = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.require-creature-attacks-that-player`: "until the end of your next turn, target creature attacks that player each combat if able" (Silver Surfer, Galactus's Herald;
+ * CR 508.1d, 611.2a, 611.2c, 500.1): a requirement on the creature chosen, in every combat through the end of the next turn of the controller of the ability. "That player" is the
+ * player the trigger is about (the one the creature dealt combat damage to). The engine's `requireObjectsAttackPlayer`. Not read: a group, "attack" for "attacks", another player,
+ * a missing "each combat", another duration ("this turn", "your next turn"), a second instruction.
+ */
+export const EFFECT_REQUIRE_CREATURE_ATTACKS_THAT_PLAYER = defineRule<Clauses>({
+  id: 'effect.require-creature-attacks-that-player',
+  family: 'effect',
+  leading: ['until'],
+  cites: [
+    'CR 508.1d (Declare Attackers Step)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 611.2c (Continuous Effects)',
+    'CR 500.1 (Beginning Phase)',
+  ],
+  examples: [
+    'until the end of your next turn, target creature attacks that player each combat if able',
+    'Until the end of your next turn, target creature attacks that player each combat if able',
+  ],
+  rejects: [
+    'until the end of your next turn, target creature attacks that player each combat',
+    'until the end of your next turn, target creature attacks that player if able',
+    'until the end of your next turn, target creatures attack that player each combat if able',
+    'until the end of your next turn, target creature attacks you each combat if able',
+    'until the end of your next turn, target creature attacks that player each combat if able and draw a card',
+    'until the end of turn, target creature attacks that player each combat if able',
+    'until your next turn, target creature attacks that player each combat if able',
+    'target creature attacks that player each combat if able until the end of your next turn',
+  ],
+  parse: single(
+    'effect.require-creature-attacks-that-player',
+    (ctx, pos) => {
+      const head = pattern(/until the end of your next turn, /iu)(ctx, pos);
+      if (!head.ok) return head;
+      const subject = operands(
+        ['noun.target-permanent'],
+        'effect.require-creature-attacks-that-player',
+      )(ctx, head.pos);
+      if (!subject.ok) return subject;
+      if (subject.value.kind !== 'noun' || subject.value.plural) return fail(ctx, pos);
+      const words = pattern(
+        / attacks that player each combat if able(?![\p{L}\p{N}])(?!\s+(?:and|then)(?![\p{L}\p{N}]))/iu,
+      )(ctx, subject.pos);
+      if (!words.ok) return words;
+      return { ok: true, value: subject.value, pos: words.pos };
+    },
+    (objects) => ({ verb: 'requireObjectsAttackPlayer', args: { objects } }),
+  ),
+});
+
 export const GIDEON_EFFECT_RULES = [
+  EFFECT_REQUIRE_CREATURE_ATTACKS_THAT_PLAYER,
   EFFECT_REQUIRE_ATTACK_SOURCE,
   EFFECT_REQUIRE_ATTACK_PLAYER,
   EFFECT_REQUIRE_CREATURE_ATTACKS_SOURCE,

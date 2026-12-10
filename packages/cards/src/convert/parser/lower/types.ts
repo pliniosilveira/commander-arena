@@ -534,6 +534,8 @@ export interface LowerContext {
    * and "those cards" only after an instruction that exiled cards, and "the rest" only after the spells were cast from among them. Null before the first.
    */
   lastEffectKind: string | null;
+  /** The last instruction lowered was an offer to a player to draw cards (`playersMay` of a `draw`, Willie Lumpkin): "If they do" then names the players who drew (`actedThisWay`). */
+  lastWasDrawOffer: boolean;
   /** The last instruction lowered was a `lookAtTop` whose `moved` names only the cards its rest put into the graveyard (`movedIsRest`, Dihada). */
   lastLookRestMoved: boolean;
   /**
@@ -715,6 +717,7 @@ export function newContext(
     exiledAll: false,
     damagedRef: null,
     lastEffectKind: null,
+    lastWasDrawOffer: false,
     lastLookRestMoved: false,
     lastCastRemembered: false,
     lastCounteredGroup: null,

@@ -221,13 +221,15 @@ export function runLookTake(state: GameState, res: ResolutionContext, ins: LookT
       }; the rest ${
         ins.rest === 'graveyard'
           ? 'go into your graveyard'
-          : ins.rest === 'top'
-            ? 'stay on top of your library'
-            : ins.rest === 'bottomChosen'
-              ? 'go on the bottom of your library in an order you choose'
-              : ins.rest === 'topChosen'
-                ? 'go on top of your library in an order you choose'
-                : 'go on the bottom of your library in a random order'
+          : ins.rest === 'hand'
+            ? 'go into your hand'
+            : ins.rest === 'top'
+              ? 'stay on top of your library'
+              : ins.rest === 'bottomChosen'
+                ? 'go on the bottom of your library in an order you choose'
+                : ins.rest === 'topChosen'
+                  ? 'go on top of your library in an order you choose'
+                  : 'go on the bottom of your library in a random order'
       }`,
     };
     return { state, events: [], front: [], needs: decision };
@@ -342,6 +344,8 @@ function putRest(state: GameState, ins: LookTake): StepOutcome {
       ),
     );
   }
+  // Genesis Ultimatum (CR 401.2, 701.20): "and the rest into your hand": the cards looked at and not taken go into the hand of the player who looked, unrevealed.
+  if (ins.rest === 'hand') return done(state, [], moveInstructions(left, 'hand'));
   // CR 401.4: cards put on top at the same time are arranged by their owner.
   if (ins.rest === 'topChosen') {
     return done(

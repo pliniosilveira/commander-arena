@@ -51,9 +51,9 @@ const STEPS: readonly Line[] = [
   },
   {
     kind: 'enchantment',
-    text: "At the beginning of each player's draw step, that player may draw an additional card.",
-    expect: no('may draw an additional card.', 'effect.player'),
-    note: 'replay: 5 cards; "that player" is read since stage P29; the extra card of the draw step is read since the Federation Fleet deck (Howling Mine), so the wording kept here is the optional one, which no rule reads',
+    text: "At the beginning of each player's draw step, that player may draw an additional card if they control a creature.",
+    expect: no('if they control a creature.', 'effect.draw'),
+    note: 'replay: 5 cards; "that player" is read since stage P29; the extra card of the draw step is read since the Federation Fleet deck (Howling Mine) and its optional wording since the Fantastic Four deck, so the wording kept here adds a condition on the drawing player, which no rule reads',
   },
   {
     kind: 'creature',
@@ -348,12 +348,12 @@ const UNLESS: readonly Line[] = [
   },
   {
     kind: 'enchantment',
-    text: "Whenever an opponent casts their second noncreature spell each turn, draw a card unless that player pays {X}, where X is ~'s power.",
+    text: "Whenever an opponent casts their fifth noncreature spell each turn, draw a card unless that player pays {X}, where X is ~'s power.",
     expect: no(
-      "their second noncreature spell each turn, draw a card unless that player pays {X}, where X is ~'s power.",
+      "their fifth noncreature spell each turn, draw a card unless that player pays {X}, where X is ~'s power.",
       'trigger.cast',
     ),
-    note: 'replay: 1 card; "second ... each turn" is not an event the engine reads (the first is, since The Frightful Four), and {X} has no value here',
+    note: 'replay: 1 card; "fifth ... each turn" is not an event the engine reads (the first to fourth are, since The Frightful Four and The Fantasticar), and {X} has no value here',
   },
   {
     kind: 'enchantment',

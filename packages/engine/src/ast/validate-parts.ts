@@ -1409,8 +1409,8 @@ export function declareTargets(
   upToMonstrousX = false,
   /** Bladegriff Prototype (CR 603.3d): only the one target slot of a triggered ability with no modes whose event is about a player can be chosen by that player. */
   chosenByAllowed = false,
-  /** Explosion of Riches (CR 115.1, 603.3d): only the one player slot of a reflexive ability can be filled at random as the ability goes on the stack. */
-  randomAllowed = false,
+  /** Explosion of Riches (CR 115.1, 603.3d): only the one player slot of a reflexive ability can be filled at random as the ability goes on the stack; `'object'` (Power Pack): the one object slot of a triggered ability with no modes. */
+  randomAllowed: boolean | 'object' = false,
   /** Karplusan Minotaur (CR 603.3d): the one target slot of a triggered ability with no modes can be chosen by an opponent of the controller. */
   chosenByOpponentAllowed = false,
   /** Mogg Assassin (CR 602.2b): only the slot of an activated ability can be chosen by the controller of an earlier slot's target. */
@@ -1425,8 +1425,9 @@ export function declareTargets(
         spec.random !== true ||
         !randomAllowed ||
         specs.length !== 1 ||
-        spec.what?.kind !== 'player' ||
-        spec.what.filter !== 'opponent' ||
+        (randomAllowed === 'object'
+          ? spec.what?.kind !== 'object'
+          : spec.what?.kind !== 'player' || spec.what.filter !== 'opponent') ||
         spec.min !== undefined ||
         spec.max !== undefined ||
         spec.chosenBy !== undefined
@@ -1434,7 +1435,7 @@ export function declareTargets(
         issue(
           out,
           `${p}.random`,
-          'random is true, for the one "target opponent" slot of a reflexive ability, with no min or max',
+          'random is true, for the one "target opponent" slot of a reflexive ability or the one object slot of a triggered ability, with no min or max',
         );
       }
     }
@@ -4557,14 +4558,32 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
   }
   // CR 202.3, 613.4c (Glint Raker): "the greatest mana value among artifacts you control": plain (+X/+X) only, of permanents on the battlefield.
   if (amount?.kind === 'greatestManaValueAmong') {
-    if (!plain) {
-      issue(
-        out,
-        path,
-        'a characteristic-defining ability counts objects, not a greatest mana value',
-      );
-    }
     checkCountOnly(amount, path, out, 'greatestManaValueAmong', false);
+    // CR 202.3, 604.3 (Dragon Man): "and noncreature cards in your graveyard": the cards of a zone besides the battlefield and the stack, matched by what they are (never a power, a keyword
+    // or the combat, as every filter of a count here).
+    const also = (amount as { also?: ObjectFilter }).also;
+    if (also !== undefined) {
+      checkFilter(also, `${path}.also`, out);
+      if (
+        filterSome(
+          also,
+          (f) =>
+            f.zone === undefined ||
+            f.zone === 'battlefield' ||
+            f.zone === 'stack' ||
+            readsCombatOrSource(f) ||
+            readsKeywords(f) ||
+            f.power !== undefined ||
+            f.toughness !== undefined,
+        )
+      ) {
+        issue(
+          out,
+          `${path}.also`,
+          'the cards of also are in a zone besides the battlefield and the stack, and are matched by what they are (no power, keyword or combat)',
+        );
+      }
+    }
     return;
   }
   // CR 613.4c: "the greatest power among creature cards in your graveyard": plain (+X/+X) only, of cards outside the battlefield.
@@ -5506,6 +5525,7 @@ export function checkCondition(
       }
       break;
     case 'attackedPlayerPoisoned':
+    case 'attackedHasMoreLifeThanYou':
     case 'attackedHasMoreLifeThanOtherOpponent':
       // D-648: no parameters; where it may stand (the intervening "if" of a playerAttacksOpponent trigger) is checked with the trigger (validate.ts).
       break;
@@ -9221,6 +9241,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.duration`, "this lasts through the end of its controller's next turn");
       }
       break;
+    case 'requireObjectsAttackPlayer':
+      // CR 508.1d, 611.2a: each creature named attacks the player named in every combat through the end of the next turn of the controller of the effect.
+      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      if (e.duration !== 'untilEndOfYourNextTurn') {
+        issue(out, `${path}.duration`, 'this lasts through the end of your next turn');
+      }
+      break;
     case 'requireAttackSource':
       // CR 508.1d: creatures of the named player (a target player, an opponent) attack the permanent with the ability, during that player's next turn.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
@@ -9988,6 +10016,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'delayedCombatDamage':
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      if (e.to !== undefined && !isOneOf(e.to, ['any', 'playerOrPlaneswalker', 'opponent'])) {
+        issue(out, `${path}.to`, "to is 'any', 'playerOrPlaneswalker' or 'opponent' when present");
+      }
       // The delayed ability triggers when the permanent deals combat damage: its `triggerSubject` is that permanent (the one the effect says "it" of).
       // CR 510.2 (Hunter's Insight): with `to` `playerOrPlaneswalker` the ability reads the combat damage it triggered for ("draw that many cards", `triggerDamage`).
       checkEffect(
@@ -9998,6 +10029,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           targets: new Map(),
           triggerSubject: 'permanent',
           ...(e.to === 'playerOrPlaneswalker' ? { triggerDamage: true } : {}),
+          // Human Torch (CR 510.2): damage to an opponent names that player and the damage, for "each other opponent" and "that much".
+          ...(e.to === 'opponent' ? { triggerDamage: true, triggerPlayer: true } : {}),
         },
         out,
       );
@@ -10754,6 +10787,20 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);
       break;
     case 'moveToZone':
+      // CR 701.13 (Negative Zone Portal): "at random" picks one of the objects a plain selector names.
+      if (
+        e.atRandom !== undefined &&
+        (e.atRandom !== true ||
+          e.objects.kind === 'choose' ||
+          e.random !== undefined ||
+          e.player !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.atRandom`,
+          'atRandom is true, with no choose selector, no random and no player',
+        );
+      }
       // D-655 (CR 401.4): "in a random order" is for several cards put at the bottom of a library at once.
       if (
         e.random !== undefined &&
@@ -11617,7 +11664,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (
         e.take?.any !== undefined &&
         (e.take.any !== true ||
-          e.revealAll !== true ||
+          (e.revealAll !== true && e.rest !== 'hand') ||
           (e.take.to !== 'battlefield' && e.take.to !== 'hand') ||
           e.take.max !== 1 ||
           e.take.all !== undefined ||
@@ -11629,7 +11676,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(
           out,
           `${path}.take.any`,
-          'any is true, and only for a reveal of the top (revealAll) whose cards go onto the battlefield or into the hand, with max 1 and no all, min, totalManaValue, hidden or elseAnyToHand',
+          'any is true, and only for a reveal of the top (revealAll), or a look whose rest goes into the hand, whose cards go onto the battlefield or into the hand, with max 1 and no all, min, totalManaValue, hidden or elseAnyToHand',
         );
       }
       // Dihada (CR 608.2c): `moved` names the cards put into the graveyard, so there is a rest and it goes there.
@@ -11671,7 +11718,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           'revealAll is true, and not with cards taken unrevealed (take.hidden) or exiled face down',
         );
       }
-      if (!isOneOf(e.rest, ['bottomRandom', 'graveyard', 'top', 'bottomChosen', 'topChosen'])) {
+      if (
+        !isOneOf(e.rest, ['bottomRandom', 'graveyard', 'top', 'bottomChosen', 'topChosen', 'hand'])
+      ) {
         issue(out, `${path}.rest`, `unknown place for the rest ${JSON.stringify(e.rest)}`);
       }
       // CR 701.20, 608.2c: "Put all land cards from among them onto the battlefield" and "Put all land cards revealed this way into your hand": every matching card goes, in a reveal of the top.
@@ -13002,8 +13051,29 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           'a restriction names creatures by type, color, controller and the like (the battlefield, as they are when attackers are declared): no zone, owner, stackKind, combat or trigger player',
         );
       }
-      if (e.duration !== 'untilYourNextTurn' && e.duration !== 'thisCombat') {
-        issue(out, `${path}.duration`, 'the restriction lasts until your next turn or this combat');
+      if (
+        e.duration !== 'untilYourNextTurn' &&
+        e.duration !== 'thisCombat' &&
+        e.duration !== 'duringTheirNextTurn'
+      ) {
+        issue(
+          out,
+          `${path}.duration`,
+          'the restriction lasts until your next turn, this combat or during their next turn',
+        );
+      }
+      if (
+        e.duration === 'duringTheirNextTurn' &&
+        (e.players === undefined || e.tax !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.duration`,
+          'during their next turn goes with players, and not with tax',
+        );
+      }
+      if (e.permanents !== undefined && (e.permanents !== true || e.tax !== undefined)) {
+        issue(out, `${path}.permanents`, 'permanents is true, and does not go with tax');
       }
       if (e.player !== undefined) {
         checkPlayerSelector(e.player, `${path}.player`, scope, out);

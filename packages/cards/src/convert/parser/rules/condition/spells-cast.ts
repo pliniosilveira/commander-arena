@@ -50,6 +50,9 @@ export const CONDITION_SPELLS_CAST_THIS_TURN = defineRule<IrCondition>({
     "you've cast a creature spell this turn",
     "you've cast an artifact spell this turn",
     "you've cast a creature or planeswalker spell this turn",
+    // Mister Fantastic deck: one noncreature spell.
+    "you've cast a noncreature spell this turn",
+    'you have cast a noncreature spell this turn',
   ],
   rejects: [
     "you've cast three or more spells",
@@ -72,7 +75,9 @@ export const CONDITION_SPELLS_CAST_THIS_TURN = defineRule<IrCondition>({
     "you've cast an instant or sorcery spell this game",
     "you've cast an instant or sorcery spell this turn and",
     "you've cast an instant or instant spell this turn",
-    "you've cast a noncreature spell this turn",
+    "you've cast an noncreature spell this turn",
+    "you've cast a noncreature spell this game",
+    "you've cast a noncreature spell this turn.",
     "you've cast two or more noncreature spell this turn",
     "you've cast two noncreature spells this turn",
     "you've cast two or fewer noncreature spells this turn",
@@ -88,6 +93,23 @@ export const CONDITION_SPELLS_CAST_THIS_TURN = defineRule<IrCondition>({
     const head = pattern(/you(?:'ve|’ve| have) cast /iu)(ctx, pos);
     if (!head.ok) return head;
     const span = (end: number) => ({ start: pos, end });
+    // "a noncreature spell this turn": one spell with no creature type (CR 205.2a, 601.2i).
+    const noncreatureOne = pattern(new RegExp(`a noncreature spell this turn${BOUNDARY}`, 'iu'))(
+      ctx,
+      head.pos,
+    );
+    if (noncreatureOne.ok) {
+      return {
+        ok: true,
+        value: {
+          kind: 'condition',
+          test: { kind: 'spellsCastThisTurn', atLeast: 1, notOfTypes: ['creature'] },
+          span: span(noncreatureOne.pos),
+          rule: 'condition.spells-cast-this-turn',
+        },
+        pos: noncreatureOne.pos,
+      };
+    }
     // D-444: "an instant or sorcery spell this turn": one spell with one of the types.
     const kind = sequence(
       pattern(/(an?) /iu),
