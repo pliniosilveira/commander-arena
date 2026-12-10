@@ -1520,6 +1520,7 @@ describe('unmatched abilities', () => {
       'effect.cast-own-graveyard-card',
       'effect.choose-card-in-opponent-graveyard-from-library',
       'effect.cast-opponent-graveyard-card-free',
+      'effect.cast-that-players-graveyard-card-free',
       'effect.extra-beginning-phase',
       'effect.amass',
       'effect.bolster',

@@ -1143,6 +1143,13 @@ const EXILE_THAT_SPELL_INSTEAD_THEIR =
   /^if that spell would be put into their graveyard, exile it instead\.$/i;
 
 /**
+ * "Whenever ~ deals combat damage to a player, you may cast target instant or sorcery card from that player's graveyard without paying its mana cost. If that spell would be put into a
+ * graveyard, exile it instead." (Wrexial, the Risen Deep, CR 614.1a): the second sentence is a rider of the cast the first allows (`effect.cast-that-players-graveyard-card-free`).
+ */
+const CAST_FROM_THAT_PLAYERS_GRAVEYARD_FREE =
+  /(?:^|, )you may cast target [^.,]* cards? from that player['’]s graveyard without paying its mana cost\.$/i;
+
+/**
  * "For each opponent, you may cast up to one target instant or sorcery card from that player's graveyard without paying its mana cost. If a spell cast this way would be put into a
  * graveyard, exile it instead." (First Flight deck, CR 614.1a): "a spell cast this way" is each spell the first sentence cast, so the second sentence is a rider of the first and the
  * two are read as one instruction (`effect.cast-per-opponent-graveyard-free`; the first may follow the comma of a trigger).
@@ -2493,6 +2500,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, CAST_TARGET_FROM_GRAVEYARD) && said(b, EXILE_THAT_SPELL_INSTEAD)) ||
         (said(a, CAST_PER_OPPONENT_FREE) && said(b, EXILE_A_SPELL_CAST_THIS_WAY_INSTEAD)) ||
         (said(a, CAST_FROM_OPPONENT_GRAVEYARD_FREE) && said(b, EXILE_THAT_SPELL_INSTEAD_THEIR)) ||
+        (said(a, CAST_FROM_THAT_PLAYERS_GRAVEYARD_FREE) && said(b, EXILE_THAT_SPELL_INSTEAD)) ||
         (said(a, MAY_CAST_FROM_YOUR_GRAVEYARD) && said(b, EXILE_THAT_SPELL_INSTEAD_YOUR)) ||
         (said(a, CAST_FROM_YOUR_GRAVEYARD_FREE) && said(b, EXILE_THAT_SPELL_INSTEAD_YOUR)) ||
         (said(a, CAST_FROM_YOUR_GRAVEYARD_PAID) && said(b, EXILE_THAT_SPELL_INSTEAD_YOUR)) ||

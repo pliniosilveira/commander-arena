@@ -1557,6 +1557,8 @@ export function graveyardPhrase(
     | 'inAny'
     | 'inOpponents'
     | 'fromThatPlayer'
+    // Wrexial, the Risen Deep: "target instant or sorcery card from that player's graveyard" in a trigger about a player: the player the event is about.
+    | 'fromTriggerPlayer'
     // Mysterious Stranger: "for each graveyard ..., exile target instant or sorcery card from that graveyard": any graveyard, the slot takes one for each.
     | 'fromThatGraveyard'
     | 'fromTheirs'
@@ -1575,7 +1577,7 @@ export function graveyardPhrase(
   // Mirko, Obsessive Theorist (CR 208.1, 603.4): "target creature card with power less than ~'s from your graveyard", read only where the caller asks for it.
   allowPowerLessThanSource = false,
 ): Parser<IrFilter> {
-  const owner: Parser<'you' | 'opponent' | 'defendingPlayer' | undefined> =
+  const owner: Parser<'you' | 'opponent' | 'defendingPlayer' | 'triggerPlayer' | undefined> =
     preposition === 'single'
       ? // Waste Management (CR 115.1, 404.1): "up to two target cards from a single graveyard": any one graveyard, so no owner; the noun says it is one.
         map(literal(' from a single graveyard'), () => undefined)
@@ -1595,7 +1597,9 @@ export function graveyardPhrase(
               )
             : preposition === 'fromThatGraveyard'
               ? map(literal(' from that graveyard'), () => undefined)
-              : preposition === 'fromThatPlayer'
+              : preposition === 'fromTriggerPlayer'
+                ? map(pattern(/ from that player['’]s graveyard/i), () => 'triggerPlayer' as const)
+                : preposition === 'fromThatPlayer'
                 ? // "for each opponent, ... target instant or sorcery card from that player's graveyard" (the Diluvian Primordial group): the graveyard of the opponent the slot is for.
                   map(pattern(/ from that player['’]s graveyard/i), () => 'opponent' as const)
                 : preposition === 'inAny'
