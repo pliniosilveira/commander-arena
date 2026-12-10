@@ -217,8 +217,8 @@ describe('the log', () => {
 
 test('piles of creatures (Make an Example, CR 700.3, 701.21): the title and the prompt say the pile chosen is sacrificed', () => {
   const piles = {
-    first: ['o1'],
-    second: ['o2'],
+    first: ['o1'] as const,
+    second: ['o2'] as const,
     chosenTo: 'graveyard' as const,
     otherTo: 'graveyard' as const,
     separator: 1,
