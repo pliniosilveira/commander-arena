@@ -17,7 +17,11 @@ export const EFFECT_EXILE_ALL_AND_GRAVEYARDS = defineRule<Clauses>({
   id: RULE,
   family: 'effect',
   leading: ['exile'],
-  cites: ['CR 701.13 (Exile)', 'CR 404.1 (Graveyard)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  cites: [
+    'CR 701.13 (Exile)',
+    'CR 404.1 (Graveyard)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+  ],
   examples: ['exile all creatures and graveyards', 'exile all nonland permanents and graveyards'],
   rejects: [
     'exile all creatures and graveyard',
