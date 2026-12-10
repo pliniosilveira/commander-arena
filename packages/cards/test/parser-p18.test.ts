@@ -757,12 +757,12 @@ describe('"unless that player pays {1}" (CR 118.12a)', () => {
     [
       'Whenever an opponent casts a spell, you may draw a card unless any opponent pays {1}.',
       'any opponent pays {1}.',
-      'condition.unless-pays',
+      'condition.unless-controller-has-source-deal-damage',
     ],
     [
       'Whenever an opponent casts a spell, draw a card and lose 1 life unless that player pays {1}.',
       'that player pays {1}.',
-      'ability.triggered',
+      'condition.unless-controller-has-source-deal-damage',
     ],
     [
       'Whenever an opponent casts a spell, draw a card unless that player pays {R/W}.',

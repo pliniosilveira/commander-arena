@@ -142,7 +142,7 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 
 One line per known limit, at most 40 words; delete the line in the change that fixes it. Behaviour follows the Comprehensive Rules; a disagreeing ruling is a bug to report.
 
-- Craig Boone, Novac Guard: when quest counters are added in a multiple of two at once (Doubling Season), the reflexive damage ability triggers once, not once per two counters added.
+- Craig Boone, Novac Guard: doubled quest counters trigger the damage once, not per two counters.
 - "For each other opponent, create a token that's a copy of ~ tapped and attacking that player" (Shredder): makes no tokens if ~ left combat before it resolves; a token attacks the player, never a planeswalker or battle.
 - Tomik, Orzhov Lawmage: the planeswalker attack limit is read as one static ability of the creature, not an ability given to each planeswalker, so a planeswalker that loses its abilities is still limited.
 - `forEachCounterKind` (Skyship Plunderer, Exotic Pets): player counters are only poison, energy and experience; "either of those tokens" reads the objects the previous instruction moved.
@@ -226,7 +226,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Printings are kept by card name for the game on the table: on a card both decks name, a basic land above all, the player's printing is drawn for the opponent's copies too.
 - A "you may" on the first of several sentences is a `may` of that instruction only for `addCounters`; for any other first instruction it stays unread. `loseKeyword` takes keywords without parameters only.
 - A replicate cost that taps a permanent is refused with convoke, improvise, delve or a tapping alternative cost, and with mana in the same cost.
-- Squad: only a mana cost without {X} is read, and a second squad ability on one face is refused (the engine asks one count). The rules text was not available (rule number unverified).
+- Squad: a cost with {X}, or a second squad ability on one face, is not read.
 - "Tap X untapped tokens you control: Add X mana in any combination of colors" (Hazel of the Rootbloom) is never part of automatic payment and has no control in the web's payment prompt: activate it at priority, then cast.
 - Exploit: the rules text was not available; a creature already gone as its exploit ability resolves does not trigger its exploit abilities (unverified).
 - "That was dealt damage this turn" is read only in "costs {3} less to cast if it targets a creature that was dealt damage this turn"; as a target or group wording elsewhere it stays unread.
