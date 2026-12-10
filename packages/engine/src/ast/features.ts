@@ -1113,6 +1113,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attackBatchTotalPower',
     // Love on the Battlefield: "Whenever you attack with exactly two creatures" (`attackBatch` with `exactly`).
     'attackBatchExactly',
+    // Zurzoth, Chaos Rider: "Whenever one or more Devils you control attack one or more players" (`attackBatch` with `attackedPlayers`).
+    'attackBatchAttackedPlayers',
     // "Whenever a creature is dealt noncombat damage" (`dealtDamage` with `noncombat`).
     'dealtDamageNoncombat',
     // Fall of Cair Andros: "Whenever a creature an opponent controls is dealt excess noncombat damage" (`dealtDamage` with `excess`).
@@ -1610,6 +1612,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'combatDamagedThisTurn',
     // D-648: "that opponent" of a `playerAttacksOpponent` trigger.
     'triggerAttackedPlayer',
+    'triggerAttackedPlayers',
     'triggerDamagedPlayers',
     // CR 603.2c (Nelly Borca): "the controller of those creatures" of a `combatDamageBatch` trigger (`PlayerSelector` `triggerSourceControllers`).
     'triggerSourceControllers',
@@ -3271,6 +3274,8 @@ export const TRIGGER_FEATURES = [
   'attackBatchTotalPower',
   /** "Whenever you attack with exactly two creatures" (CR 508.1, 603.2c): the engine's `attackBatch` with `exactly`. */
   'attackBatchExactly',
+  /** "Whenever one or more Devils you control attack one or more players" (CR 508.1b, 508.6, 603.2c): the engine's `attackBatch` with `attackedPlayers`. */
+  'attackBatchAttackedPlayers',
   /** "Whenever a creature is dealt noncombat damage" (CR 120.2b, 603.2): the engine's `dealtDamage` with `noncombat`. */
   'dealtDamageNoncombat',
   /** "Whenever a creature is dealt excess damage" (CR 120.10, 603.2): the engine's `dealtDamage` with `excess`; `triggerDamage` is then the excess. */
@@ -3326,6 +3331,8 @@ export const SELECTOR_KINDS = [
   'combatDamagedThisTurn',
   /** "That opponent" of a `playerAttacksOpponent` trigger (CR 508.6, D-648): the engine's `triggerAttackedPlayer`. */
   'triggerAttackedPlayer',
+  /** "Those players" of an `attackBatch` trigger with `attackedPlayers` (Zurzoth, CR 508.6, 603.2c): the engine's `triggerAttackedPlayers`. */
+  'triggerAttackedPlayers',
   /** "Each of those opponents" of a `damageBatch` trigger to your opponents (CR 603.2c): the engine's `triggerDamagedPlayers`. */
   'triggerDamagedPlayers',
   /** "The controller of those creatures" of a `combatDamageBatch` trigger (CR 603.2c): the engine's `triggerSourceControllers`. */
@@ -5160,6 +5167,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   attackBatchEnchantedPlayer: true,
   attackBatchTotalPower: true,
   attackBatchExactly: true,
+  attackBatchAttackedPlayers: true,
   dealtDamageNoncombat: true,
   dealtDamageExcess: true,
   dealtDamageFirstTime: true,

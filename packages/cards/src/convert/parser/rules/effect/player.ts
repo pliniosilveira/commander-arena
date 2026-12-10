@@ -732,6 +732,8 @@ export const PLAYER_SUBJECTS = [
   // Feed the Infection (corrupted): "each opponent who has three or more poison counters loses 3 life".
   'noun.each-player-with-poison',
   'noun.you-and-player',
+  // Zurzoth, Chaos Rider: "you and those players each draw a card, then discard a card at random".
+  'noun.you-and-those-players',
   // D-486: "any number of target players each lose 2 life and sacrifice a creature of their choice".
   'noun.any-number-target-players',
   // Will of the Abzan: "any number of target opponents each sacrifice a creature with the greatest power among creatures that player controls and lose 3 life".

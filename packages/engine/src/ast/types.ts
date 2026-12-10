@@ -2106,6 +2106,11 @@ export type PlayerSelector =
    */
   | { readonly kind: 'triggerDamagedPlayers' }
   /**
+   * "Those players" in an `attackBatch` trigger with `attackedPlayers` (Zurzoth, Chaos Rider; CR 508.6, 603.2c): the players the creatures the trigger counted were declared as attacking
+   * (as players), each once, in the order of CR 101.4, those still in the game. Valid only in the effect of such a trigger.
+   */
+  | { readonly kind: 'triggerAttackedPlayers' }
+  /**
    * "The controller of those creatures" in a `combatDamageBatch` trigger (Nelly Borca, Impulsive Accuser; CR 603.2c, 510.2, 608.2h): the controller of each permanent that dealt the combat
    * damage that triggered the ability (`triggerSources`), each player once, in the order of CR 101.4, those still in the game. A source that has left the battlefield by now is read as
    * it last was (its controller as it dealt the damage), so a creature that died in the same damage step still counts. Valid only in the effect of such a trigger.
@@ -8046,9 +8051,16 @@ export type Trigger =
        * `defendingYou` ("..., if you're the defending player", CR 508.5): the controller of this ability is the defending player of the creature as it was declared:
        * the player it attacks, the controller of the planeswalker or the protector of the battle it attacks.
        * `yourOpponents` ("attacks one of your opponents", CR 508.5): the defending player of the creature as it was declared (read as for `defendingYou`) is an opponent of the controller of this ability.
+       * `opponentOrPlaneswalkers` ("attacks one of your opponents or a planeswalker an opponent controls", Gahiji, CR 508.1b, 508.6): an opponent of the controller of this ability as a player, or a planeswalker an opponent controls.
        * `player` ("attacks a player", Shredder, Shadow Master; CR 508.1b): declared as attacking a player, whoever, and not a planeswalker or a battle.
        */
-      readonly at?: 'you' | 'youOrPlaneswalkers' | 'defendingYou' | 'opponent' | 'player';
+      readonly at?:
+        | 'you'
+        | 'youOrPlaneswalkers'
+        | 'defendingYou'
+        | 'opponent'
+        | 'opponentOrPlaneswalkers'
+        | 'player';
     }
   /**
    * "Whenever you cast a spell", "whenever an opponent casts a spell" (CR 601.2i, 603.2): `by` is the
@@ -8983,6 +8995,13 @@ export type Trigger =
        * each player attacked with `atLeast` or more creatures `what` names, whoever declares them. `triggerAttacked` is that player alone. Not with `attackedEnchantedPlayer`.
        */
       readonly eachAttackedPlayer?: true;
+      /**
+       * "Whenever one or more Devils you control attack one or more players" (Zurzoth, Chaos Rider, CR 508.1b, 508.6, 603.2c): once for the whole declaration, counting only the
+       * creatures `what` names that were declared as attacking a player (an attack on a planeswalker or a battle is not an attack on a player). `triggerAttackedPlayers` ("those
+       * players") is the players those creatures attack, each once. Only with `who` `you`; not with `eachAttackedPlayer`, `eachAttackedOpponent`, `attackedEnchantedPlayer`,
+       * `attackingYourOpponents`, `attackedYou`, `attackedOtherOpponent`, `attackedPlaneswalkers`, `attackedYouOrPlaneswalkers` or `attackedInitiativeHolder`.
+       */
+      readonly attackedPlayers?: true;
       /**
        * "Whenever one or more Dragons you control attack an opponent" (Firkraag, CR 508.1b, 508.6, 603.2c): as `eachAttackedPlayer`, but only for the players who are opponents of the
        * controller of this ability, and `triggerPlayer` ("that player") is the opponent attacked, not the attacking player (`triggerAttackedPlayer` is the same player). Only with `who` `you`;
