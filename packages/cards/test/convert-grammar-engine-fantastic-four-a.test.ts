@@ -168,3 +168,39 @@ describe('your fourth noncreature spell each turn (CR 601.2i, 603.2)', () => {
     g.expect.invariants();
   });
 });
+
+describe('The Fantasticar: you may have it become an artifact creature when you cast a noncreature spell', () => {
+  const car = real('The Fantasticar');
+  const board = () =>
+    scenario()
+      .define(car)
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(BOLT, BEARS)
+      .battlefield(car.name, { label: 'car' })
+      .battlefield('Mountain', { count: 3 })
+      .battlefield('Forest')
+      .seat(1)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('a noncreature spell: it becomes a creature when you say yes (CR 603.5, 613.1d)', () => {
+    const g = board();
+    g.expect.derived('car', { types: ['artifact'] });
+    g.act(0)
+      .cast(BOLT, { targets: [{ player: 1 }] })
+      .pay();
+    g.passAll();
+    g.act(0).accept();
+    g.expect.derived('car', { types: ['artifact', 'creature'] });
+    g.expect.invariants();
+  });
+
+  test('a creature spell does not trigger it', () => {
+    const g = board();
+    g.act(0).cast(BEARS).pay();
+    g.passAll();
+    g.expect.derived('car', { types: ['artifact'] });
+  });
+});

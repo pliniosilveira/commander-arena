@@ -1878,6 +1878,7 @@ describe('unmatched abilities', () => {
       'effect.lead-becomes',
       'effect.lead-becomes-target',
       'effect.have-base-pt',
+      'effect.have-becomes',
       'effect.becomes-while-counter',
       'effect.becomes-land-type-while-counter',
       'effect.has-base-pt-and-keyword-while-counter',
