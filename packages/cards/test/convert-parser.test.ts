@@ -1858,6 +1858,7 @@ describe('unmatched abilities', () => {
       'effect.restrict-self',
       'effect.restrict-those',
       'effect.restrict-combat',
+      'effect.restrict-next-combat',
       'effect.restrict-while-controlling',
       'effect.loses-abilities',
       'effect.becomes',

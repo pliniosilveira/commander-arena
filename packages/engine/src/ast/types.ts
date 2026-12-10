@@ -5268,9 +5268,12 @@ export type Effect =
        * `step` `nextMain` (D-217, CR 603.7a, 500.1): "at the beginning of your next main phase": the first main phase of the controller's turns that begins
        * after the ability is created, found as it is created (this turn's postcombat main phase when it is created before it, otherwise the precombat main phase of
        * the controller's next turn); `whose` is then `you`.
+       * `step` `nextMainThisTurn` (Vivien's Stampede, CR 603.7a, 500.1): "at the beginning of the next main phase this turn", of whichever player's turn it is: the first main phase of this
+       * turn that has not begun when the ability is created (the precombat one before it, the postcombat one after it); `whose` is then `each`. If both main phases have begun it never
+       * triggers: it ends, unused, in the cleanup step of this turn (CR 514.2, `DelayedTrigger.untilEndOfTurn`).
        */
       readonly at: {
-        readonly step: TriggerStep | 'nextMain';
+        readonly step: TriggerStep | 'nextMain' | 'nextMainThisTurn';
         /**
          * `owner` (CR 603.7, 603.7c, The Eternal Wanderer: "Return that card to the battlefield under its owner's control at the beginning of that player's next end step"): only with a
          * `moveToZone` of `moved` onto the battlefield at the `endStep`; one delayed ability for each card the exile before it moved, waiting for the end step of that card's owner
@@ -6322,6 +6325,12 @@ export type Effect =
         | 'forAsLongAsThisRemainsTapped'
         | 'untilNextUntapStep'
         | 'thisCombat'
+        /**
+         * "That creature attacks during its controller's next combat phase if able" (Sizzling Soloist; CR 508.1d, 506.1, 611.2a, 500.1): only with `attacksEachCombat`. Each object the effect
+         * names (CR 611.2c) is required for the next combat phase of its own controller as it is now (`controllerOf`): this turn's combat when that player's turn has not reached
+         * the declare attackers step, otherwise the combat of that player's next turn. It ends as the end of combat step of that combat ends (`expireEndOfCombatEffects`), or with that turn.
+         */
+        | 'untilItsControllersNextCombat'
         /**
          * "Until your next turn, those creatures can't block" (CR 611.2a, 500.1; Taunt from the Rampart) and "Until your next turn, target creature can't be blocked" (Sly Instigator): only with `cantBlock` or `cantBeBlocked`; the objects named as the effect resolves (CR 611.2c) can't block until the next turn
          * of the controller of the effect begins, the turn it resolves in not counted (as `grantKeyword` does).

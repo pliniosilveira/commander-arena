@@ -181,7 +181,7 @@ import { becomeMonarch } from './monarch';
 import { cardCandidates, fixedLimit, isCardZoneChoice, runChooseMove } from './move-choice';
 import { runMoveCounters } from './move-counters';
 import { runMyriad } from './myriad';
-import { nextMainStep } from './next-main';
+import { nextMainStep, nextMainStepThisTurn } from './next-main';
 import { runNextSpellModifier } from './next-spell';
 import { runNextSpellPayLife } from './next-spell-life';
 import { runOwnerLibraryChoice } from './owner-library-choice';
@@ -3004,7 +3004,11 @@ function runEffect(
       // like any triggered ability (rules/triggers.ts, `findDelayedTriggers`).
       // D-217 (CR 603.7a, 500.1): "at the beginning of your next main phase" is the first main phase of the controller's that begins after this.
       const step =
-        effect.at.step === 'nextMain' ? nextMainStep(state, res.controller) : effect.at.step;
+        effect.at.step === 'nextMain'
+          ? nextMainStep(state, res.controller)
+          : effect.at.step === 'nextMainThisTurn'
+            ? nextMainStepThisTurn(state)
+            : effect.at.step;
       const trigger = {
         kind: 'step',
         step,
@@ -3374,6 +3378,8 @@ function runEffect(
             controller: res.controller,
             ability,
             ...(player === undefined ? {} : { player }),
+            // CR 514.2: "the next main phase this turn" ends with the turn if no main phase of it is left.
+            ...(effect.at.step === 'nextMainThisTurn' ? { untilEndOfTurn: true as const } : {}),
           },
         ],
       });

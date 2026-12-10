@@ -84,6 +84,35 @@ export function playersWho(heads: readonly PlayersWhoHead[]): Parser<IrNoun> {
         };
       }
       const verb = head.plural ? 'were' : 'was';
+      // Vivien's Stampede (CR 120.2a, 510.2): "for each player who was dealt combat damage this turn": by any source, so the kind of source names nothing (`by` is empty).
+      const anySource = pattern(
+        new RegExp(` who ${verb} dealt combat damage this turn${BOUNDARY}`, 'iu'),
+      )(ctx, lead.pos);
+      if (anySource.ok) {
+        const span = { start: pos, end: anySource.pos };
+        return {
+          ok: true,
+          value: {
+            kind: 'noun',
+            det: 'combatDamagedThisTurn',
+            filter: { raw: ctx.text.slice(pos, anySource.pos) },
+            ...base,
+            damageSource: {
+              kind: 'noun',
+              det: 'a',
+              filter: { raw: '' },
+              upTo: false,
+              plural: false,
+              other: false,
+              span,
+              rule: 'noun.each-player-who-dealt-combat-damage',
+            },
+            span,
+            rule: 'noun.each-player-who-dealt-combat-damage',
+          },
+          pos: anySource.pos,
+        };
+      }
       const damaged = sequence(
         pattern(new RegExp(` who ${verb} dealt combat damage by `, 'iu')),
         DAMAGE_SOURCE,

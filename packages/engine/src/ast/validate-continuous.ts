@@ -435,6 +435,15 @@ export function checkContinuousEffect(
     if (e.restriction !== 'attacksEachCombat') {
       issue(out, `${path}.duration`, '"this combat" is the duration of attacksEachCombat only');
     }
+  } else if (e.kind === 'restrict' && e.duration === 'untilItsControllersNextCombat') {
+    // CR 508.1d, 611.2a (Sizzling Soloist): the one duration of "attacks during its controller's next combat phase if able".
+    if (e.restriction !== 'attacksEachCombat') {
+      issue(
+        out,
+        `${path}.duration`,
+        '"during its controller\'s next combat phase" is the duration of attacksEachCombat only',
+      );
+    }
   } else if (e.kind === 'restrict' && e.duration === 'untilYourNextTurn') {
     // CR 611.2a, 500.1 (Taunt from the Rampart, Sly Instigator, Twisted Caverns): "until your next turn" is the duration of cantBlock, cantBeBlocked and cantAttack only here (`runContinuous` ends it as the next turn of the controller begins).
     if (

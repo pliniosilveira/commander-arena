@@ -158,6 +158,8 @@ export const RESTRICT: Lowering<IrClause, Effects> = {
     const whileRemains = scope === 'whileSelfRemains';
     // "attacks this combat if able" (issue 144, CR 506.1, 508.1d): the requirement of one combat, the engine's `thisCombat`.
     const thisCombat = scope === 'thisCombat';
+    // "attacks during its controller's next combat phase if able" (Sizzling Soloist, CR 508.1d, 611.2a): the engine's `untilItsControllersNextCombat`.
+    const controllersCombat = scope === 'untilItsControllersNextCombat';
     // "for as long as ~ remains tapped" (Immovable Rod, CR 611.2b): "can't attack or block" while the permanent with the ability stays tapped.
     const whileTapped = scope === 'whileSelfTapped';
     // "Until your next turn, target creature can't be blocked" (Sly Instigator, CR 611.2a, 500.1): the engine's `untilYourNextTurn`, with `cantBeBlocked` only.
@@ -168,10 +170,17 @@ export const RESTRICT: Lowering<IrClause, Effects> = {
       !whileControlling &&
       !whileRemains &&
       !thisCombat &&
+      !controllersCombat &&
       !nextTurn &&
       !whileTapped
     ) {
       return failure(clause);
+    }
+    if (controllersCombat) {
+      if (given.restriction !== 'attacksEachCombat') return failure(clause);
+      const blocked = missingFeatures(['duration:untilItsControllersNextCombat']);
+      if (blocked.length > 0)
+        return { ok: false, needs: blocked, at: clause.span, rule: clause.rule };
     }
     if (whileTapped) {
       if (given.restriction !== 'cantAttack' && given.restriction !== 'cantBlock') {
@@ -286,9 +295,11 @@ export const RESTRICT: Lowering<IrClause, Effects> = {
               ? 'forAsLongAsThisRemainsTapped'
               : thisCombat
                 ? 'thisCombat'
-                : nextTurn
-                  ? 'untilYourNextTurn'
-                  : END,
+                : controllersCombat
+                  ? 'untilItsControllersNextCombat'
+                  : nextTurn
+                    ? 'untilYourNextTurn'
+                    : END,
       }),
       'objects',
       // "That token attacks this combat if able": the token the sentence before made (the noun is bound by the earlier instruction).

@@ -1054,7 +1054,9 @@ export interface IrDuration extends IrNode {
     | 'asLongAs'
     | 'thisTurn'
     // "attacks this combat if able" (issue 144, CR 506.1, 508.1d, 611.2a): the requirement ends with the combat phase
-    | 'thisCombat';
+    | 'thisCombat'
+    // "that creature attacks during its controller's next combat phase if able" (Sizzling Soloist, CR 508.1d, 611.2a): the requirement lasts until the next combat of the creature's controller ends
+    | 'untilItsControllersNextCombat';
   /** "for as long as you control a Dragon" */
   readonly condition?: IrCondition;
 }
@@ -2115,6 +2117,8 @@ export interface IrSentence extends IrNode {
       | 'endStep'
       // Vanish into Memory (CR 603.7, 603.7c): "At the beginning of your next upkeep, ": the controller's next upkeep.
       | 'upkeep'
+      // Vivien's Stampede (CR 603.7, 603.7a, 500.1): "At the beginning of the next main phase this turn, ": the first main phase of this turn that has not begun.
+      | 'nextMainThisTurn'
       | 'thatCombat'
       | 'nextCast'
       | 'combatDamageToThatPlayer'
