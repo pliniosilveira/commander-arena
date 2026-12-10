@@ -1529,6 +1529,8 @@ export type Instruction =
       readonly fromMoved?: true;
       /** `chooseObjects.damageSource` (CR 609.7a): the candidates are the permanents and the spells on the stack the filter matches. */
       readonly damageSource?: true;
+      /** `chooseObjects.atRandom` (CR 701.13): the game's seeded generator picks the permanents, nobody is asked. */
+      readonly atRandom?: true;
       readonly chosen: readonly ObjectId[] | null;
     }
   /**

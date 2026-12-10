@@ -462,6 +462,14 @@ export function runInstruction(
             controllerOf(state, getObject(state, id)) === instruction.ofPlayer.seat),
       );
     if (candidates.length === 0) return { ...done(state), front: [{ ...instruction, chosen: [] }] };
+    // CR 701.13 (The Nipton Lottery): "choose a creature at random": the game's seeded generator picks, nobody is asked and nothing is targeted.
+    if (instruction.atRandom === true) {
+      const [shuffled, rng] = shuffle(candidates, state.rng);
+      return {
+        ...done({ ...state, rng }),
+        front: [{ ...instruction, chosen: shuffled.slice(0, instruction.count) }],
+      };
+    }
     const max =
       instruction.anyNumber === true
         ? candidates.length
@@ -1413,6 +1421,7 @@ function runEffect(
             ...(effect.fromMoved === true ? { fromMoved: true as const } : {}),
             ...(effect.damageSource === true ? { damageSource: true as const } : {}),
             ...(effect.fromChosen === undefined ? {} : { fromChosen: effect.fromChosen }),
+            ...(effect.atRandom === true ? { atRandom: true as const } : {}),
             chosen: null,
           },
         ],

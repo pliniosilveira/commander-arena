@@ -269,6 +269,7 @@ import { QUANDRIX_G_LOWERINGS } from './quandrix-g';
 import { QUICK_DRAW_LOWERINGS } from './quick-draw';
 import { RAMP_LANDS_LOWERINGS } from './ramp-lands';
 import { RANDOM_OPPONENT_LOWERINGS } from './random-opponent';
+import { RANDOM_TAKEOVER_LOWERINGS } from './random-takeover';
 import { RETURN_CONTROL_LOWERINGS } from './return-control';
 import { RETURNED_LAND_LOWERINGS } from './returned-land';
 import { REVEAL_CHOSEN_TYPE_LOWERINGS } from './reveal-chosen-type';
@@ -4187,6 +4188,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...EXILECAST1_LOWERINGS,
   ...DANITHA_G1B_LOWERINGS,
   ...DEATH_TOLL_B_LOWERINGS,
+  ...RANDOM_TAKEOVER_LOWERINGS,
   ...VAMPIRIC_BLOODLINE_F_LOWERINGS,
   // D-411: "you may put a land card from among them into your hand" after a mill.
   ...DANITHA_G2_LOWERINGS,

@@ -741,6 +741,16 @@ const EXILE_TWO_CARDS_FROM_GRAVEYARDS =
 /** "Choose any number of target creatures with equal toughness. Destroy the chosen creatures." (V.A.T.S., CR 115.1, 701.8): two sentences, one instruction (`effect.choose-equal-toughness-destroy`). */
 const CHOOSE_EQUAL_TOUGHNESS_TARGETS =
   /^choose any number of target [^.]* with equal toughness\.$/i;
+/**
+ * "Choose a creature at random. You gain control of that creature until end of turn. Untap it. It gains haste until end of turn. Then destroy all other creatures." (The Nipton Lottery,
+ * CR 701.13): five sentences, one instruction (`effect.random-creature-takeover`).
+ */
+const CHOOSE_CREATURE_AT_RANDOM = /^choose a creature at random\.$/i;
+const GAIN_CONTROL_OF_THAT_CREATURE_UNTIL_EOT =
+  /^you gain control of that creature until end of turn\.$/i;
+const UNTAP_IT = /^untap it\.$/i;
+const IT_GAINS_HASTE_UNTIL_EOT = /^it gains haste until end of turn\.$/i;
+const THEN_DESTROY_ALL_OTHER_CREATURES = /^then destroy all other creatures\.$/i;
 const COPY_THOSE_CARDS = /^copy those cards\.$/i;
 const CAST_THE_COPIES_IF_ABLE = /^cast the copies if able without paying their mana costs\.$/i;
 /**
@@ -1670,6 +1680,20 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     const said = (span: Span | undefined, re: RegExp) =>
       span !== undefined && re.test(text.slice(span.start, span.end));
     const e = spans[i + 4];
+    // The Nipton Lottery: the random choice, the control, the untap, the haste and the destruction of the others.
+    if (
+      a !== undefined &&
+      e !== undefined &&
+      said(a, CHOOSE_CREATURE_AT_RANDOM) &&
+      said(b, GAIN_CONTROL_OF_THAT_CREATURE_UNTIL_EOT) &&
+      said(c, UNTAP_IT) &&
+      said(d, IT_GAINS_HASTE_UNTIL_EOT) &&
+      said(e, THEN_DESTROY_ALL_OTHER_CREATURES)
+    ) {
+      out.push({ start: a.start, end: e.end });
+      i += 4;
+      continue;
+    }
     // Durnan of the Yawning Portal: the look, the offer of a creature card, the rest, the permission and undaunted.
     if (
       a !== undefined &&

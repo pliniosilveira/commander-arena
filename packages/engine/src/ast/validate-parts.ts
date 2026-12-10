@@ -8038,6 +8038,28 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'chooseObjects':
       if (typeof e.id !== 'string' || e.id.length === 0)
         issue(out, `${path}.id`, 'chooseObjects needs an id');
+      // CR 701.13 (The Nipton Lottery): "choose a creature at random".
+      if (e.atRandom !== undefined) {
+        if (
+          e.atRandom !== true ||
+          e.chooser !== undefined ||
+          e.perVote !== undefined ||
+          e.perChoice !== undefined ||
+          e.perPlayer !== undefined ||
+          e.perOpponent !== undefined ||
+          e.anyNumber !== undefined ||
+          e.differentNames !== undefined ||
+          e.fromMoved !== undefined ||
+          e.fromChosen !== undefined ||
+          e.damageSource !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.atRandom`,
+            'atRandom is true, with no chooser, perVote, perChoice, perPlayer, perOpponent, anyNumber, differentNames, fromMoved, fromChosen or damageSource',
+          );
+        }
+      }
       if (!Number.isInteger(e.count) || e.count < 1)
         issue(out, `${path}.count`, 'chooseObjects count must be positive');
       if (e.exactly !== undefined && e.exactly !== true)

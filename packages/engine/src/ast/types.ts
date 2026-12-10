@@ -3575,6 +3575,12 @@ export type Effect =
        * an ability on the stack and a face-up object in the command zone are not offered. With `count` 1 and `exactly`, the controller must choose when there is a candidate.
        */
       readonly damageSource?: true;
+      /**
+       * "Choose a creature at random" (The Nipton Lottery; CR 608.2d, 701.13): nobody chooses. `count` of the permanents the filter matches (all of them when fewer), whoever controls them,
+       * are picked by the seeded generator of the game and remembered under `id` as a choice is; the pick is not a target, so a creature with shroud or hexproof can be picked. With no
+       * candidate nothing is remembered. Not with `chooser`, `perVote`, `perChoice`, `perPlayer`, `perOpponent`, `anyNumber`, `differentNames`, `fromMoved`, `fromChosen` or `damageSource`.
+       */
+      readonly atRandom?: true;
     }
   /**
    * "Choose a color" as the effect resolves (CR 105.1, 608.2d; Oona, Queen of the Fae): the controller chooses one of the five colors, a `chooseOption` decision of purpose

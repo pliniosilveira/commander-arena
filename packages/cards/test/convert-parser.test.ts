@@ -1026,6 +1026,7 @@ describe('unmatched abilities', () => {
       'effect.cant-be-blocked-by-that-players-creatures',
       'effect.copies-of-self-attacking-each-other-opponent',
       'effect.sacrifice-those-tokens-at-end-of-combat',
+      'effect.random-creature-takeover',
       'effect.choose-equal-toughness-destroy',
       'effect.made-tokens-gain-keywords',
       'effect.end-step-made-tokens',
