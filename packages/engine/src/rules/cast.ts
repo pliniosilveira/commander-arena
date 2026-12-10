@@ -2467,6 +2467,10 @@ function finishCast(state: GameState, events: GameEvent[]): Result {
             ...(obj.stack.castFrom === 'graveyard' ? { fromGraveyard: true as const } : {}),
             // Wild-Magic Sorcerer: "the first spell you cast from exile each turn".
             ...(obj.stack.castFrom === 'exile' ? { fromExile: true as const } : {}),
+            // CR 105.2, 601.2i (First Family): the colors the spell has as it is cast.
+            ...(derive(next, getObject(next, casting.object)).colors.length > 0
+              ? { colors: [...derive(next, getObject(next, casting.object)).colors] }
+              : {}),
             // Rain of Riches (CR 601.2h): the subtypes of the sources whose mana paid for the spell.
             ...(obj.stack.manaSpent?.fromSubtypes === undefined
               ? {}

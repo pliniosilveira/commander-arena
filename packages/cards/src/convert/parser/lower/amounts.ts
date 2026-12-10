@@ -1237,7 +1237,15 @@ export function lowerAmount(
       }
       const filter = countFilter(amount.of);
       if (!filter.ok) return filter;
-      return { ok: true, value: { kind: 'colorsAmong', filter: filter.value }, rule };
+      return {
+        ok: true,
+        value: {
+          kind: 'colorsAmong',
+          filter: filter.value,
+          ...(amount.andSpellsCast === true ? { andSpellsCast: true as const } : {}),
+        },
+        rule,
+      };
     }
   }
 }
@@ -1390,7 +1398,7 @@ export function lowerStaticPtStep(
   if (count.kind === 'colorsAmong') {
     const missing = missingFeatures(['amount:colorsAmong']);
     if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
-    if (step !== 1 || staticCannotRead(count.of.filter)) {
+    if (step !== 1 || count.andSpellsCast === true || staticCannotRead(count.of.filter)) {
       return { ok: false, needs: [], at: count.span, rule };
     }
     const { zone, ...rest } = count.of.filter;

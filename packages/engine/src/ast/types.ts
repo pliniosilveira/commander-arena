@@ -368,7 +368,12 @@ export type Amount =
    * however many have it, colorless being no color (CR 105.2c). Read as the instruction runs, through the layers like a count. The filter names the battlefield (or leaves it out) and
    * reads no combat, source power, power or toughness. The same node, read as the board changes, is a static ability's "+1/+1 for each color among ..." (`StaticPtAmount`).
    */
-  | { readonly kind: 'colorsAmong'; readonly filter: ObjectFilter }
+  | {
+      readonly kind: 'colorsAmong';
+      readonly filter: ObjectFilter;
+      /** "... and spells you've cast this turn" (CR 601.2i, First Family): the colors of the spells the controller cast this turn, as cast, count too. Only as an effect's amount. */
+      readonly andSpellsCast?: true;
+    }
   /**
    * "Your devotion to black", "your devotion to white and blue" (CR 700.5, D-131): the number of mana symbols that
    * are one of the `colors` (a hybrid symbol counts for each of its colors, once; a symbol that is generic or
