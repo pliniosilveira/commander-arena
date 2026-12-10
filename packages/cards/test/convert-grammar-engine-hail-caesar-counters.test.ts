@@ -26,6 +26,8 @@ const NAMES = [
   'Butch DeLoria, Tunnel Snake',
   'Diamond City',
   'Overseer of Vault 76',
+  'Yes Man, Personal Securitron',
+  'Craig Boone, Novac Guard',
 ];
 
 describe('the cards of the group read as supported and valid', () => {
@@ -280,5 +282,89 @@ describe('Yes Man, Personal Securitron: "{T}: Target opponent gains control of Y
     g.act(0).cast('Murder', { targets: [yesMan.name], pay: true });
     g.passAll();
     expect(g.find({ name: 'Soldier' }).length).toBe(2);
+  });
+});
+
+describe('Craig Boone, Novac Guard: "Whenever you attack with two or more creatures, put two quest counters on ~. When you do, ~ deals damage equal to the number of quest counters on it to up to one target creature unless that creature\'s controller has ~ deal that much damage to them."', () => {
+  const boone = real('Craig Boone, Novac Guard');
+
+  const build = (seats: 2 | 3 = 2) => {
+    const b = scenario(seats === 3 ? { seats: 3 } : {})
+      .define(boone)
+      .seat(0)
+      .battlefield(boone.name)
+      .battlefield('Grizzly Bears')
+      .battlefield('Typhoid Rats')
+      .seat(1)
+      .battlefield('Llanowar Elves');
+    return (seats === 3 ? b.seat(2).battlefield('Serra Angel') : b).at('precombatMain').build();
+  };
+
+  const attackTwo = (g: ScenarioGame) => {
+    g.advanceTo('declareAttackers');
+    g.act(0).attack(['Grizzly Bears', 'Typhoid Rats'], { player: 1 });
+    g.passAll();
+  };
+
+  test('two quest counters, then damage equal to the counters on it to the target creature when its controller declines (CR 603.12, 120.3)', () => {
+    const g = build();
+    attackTwo(g);
+    g.expect.counters(boone.name, { quest: 2 });
+    g.act(0).chooseTargets('Llanowar Elves');
+    g.passAll();
+    g.act(1).decline();
+    g.expect.life(1, 40);
+    g.expect.invariants();
+    expect(getView(g.state, 0).battlefield.some((o) => o.name === 'Llanowar Elves')).toBe(false);
+  });
+
+  test('its controller may have Boone deal that damage to them instead: the creature survives', () => {
+    const g = build();
+    attackTwo(g);
+    g.act(0).chooseTargets('Llanowar Elves');
+    g.passAll();
+    g.act(1).accept();
+    g.expect.life(1, 38);
+    expect(getView(g.state, 0).battlefield.some((o) => o.name === 'Llanowar Elves')).toBe(true);
+    g.expect.invariants();
+  });
+
+  test('the damage grows with the counters already on it', () => {
+    const g = scenario()
+      .define(boone)
+      .seat(0)
+      .battlefield(boone.name, { counters: { quest: 3 } })
+      .battlefield('Grizzly Bears')
+      .battlefield('Typhoid Rats')
+      .seat(1)
+      .battlefield('Llanowar Elves')
+      .at('precombatMain')
+      .build();
+    attackTwo(g);
+    g.expect.counters(boone.name, { quest: 5 });
+    g.act(0).chooseTargets('Llanowar Elves');
+    g.passAll();
+    g.act(1).accept();
+    g.expect.life(1, 35);
+  });
+
+  test('one attacker does not trigger it', () => {
+    const g = build();
+    g.advanceTo('declareAttackers');
+    g.act(0).attack(['Grizzly Bears']);
+    g.passAll();
+    g.expect.counters(boone.name, {});
+  });
+
+  test('three seats: the controller of the target, whichever opponent, is the one asked', () => {
+    const g = build(3);
+    attackTwo(g);
+    g.act(0).chooseTargets('Serra Angel');
+    g.passAll();
+    g.expect.pending('confirmOptional', 2);
+    g.act(2).accept();
+    g.expect.life(2, 38);
+    g.expect.life(1, 40);
+    g.expect.invariants();
   });
 });

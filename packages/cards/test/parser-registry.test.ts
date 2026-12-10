@@ -591,6 +591,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.unless-pays-repeat': permanent(
     (e) => `{1}, {T}: Destroy target creature you control ${e}.`,
   ),
+  // Craig Boone: the damage of a reflexive ability that its target's controller may take themselves.
+  'condition.unless-controller-has-source-deal-damage': permanent(
+    (e) =>
+      `Whenever you attack with two or more creatures, put two quest counters on ~. When you do, ~ deals 2 damage to up to one target creature ${e}.`,
+  ),
   'condition.unless-pays': permanent(
     (e) => `Whenever an opponent casts a spell, you may draw a card ${e}.`,
   ),

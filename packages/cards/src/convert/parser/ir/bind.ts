@@ -1069,6 +1069,7 @@ class Binder {
     const condition =
       clause.condition !== undefined &&
       (test?.kind === 'unlessPays' ||
+        test?.kind === 'unlessDealsDamage' ||
         test?.kind === 'diesThisWay' ||
         test?.kind === 'objectMatches' ||
         test?.kind === 'controlsThat' ||

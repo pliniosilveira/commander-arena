@@ -1107,6 +1107,8 @@ export interface IrCondition extends IrNode {
         /** "... or pays 3 life" (Indulgent Tormentor, CR 118.12a): the other cost the player may pay instead of `cost`. */
         readonly orCost?: readonly IrCost[];
       }
+    // Craig Boone (CR 608.2d): "unless that creature's controller has ~ deal that much damage to them"; `who` is the player asked
+    | { readonly kind: 'unlessDealsDamage'; readonly who: IrNoun }
     // D-258 (the Bruna deck, CR 118.12a): "unless you return an untapped Plains you control to its owner's hand": the `return` clause of one permanent the controller chooses
     | { readonly kind: 'unlessReturn'; readonly clause: IrClause }
     // "you have two or more opponents" (CR 102.1: the players you play against)
@@ -3561,5 +3563,6 @@ export function nounsOfClause(clause: IrClause): IrNoun[] {
   }
   // "unless that player pays {1}": the player who pays.
   if (clause.condition?.test.kind === 'unlessPays') visit(clause.condition.test.who);
+  if (clause.condition?.test.kind === 'unlessDealsDamage') visit(clause.condition.test.who);
   return out.sort((a, b) => a.span.start - b.span.start);
 }

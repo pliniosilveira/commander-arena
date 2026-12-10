@@ -1438,6 +1438,9 @@ export function lowerCondition(
     case 'didPrevious':
     case 'unlessPays':
       return failure(c, missingFeatures([`condition:${test.kind}`]));
+    case 'unlessDealsDamage':
+      // Only lowered by `lowerUnlessDealsDamage` (sentences.ts), which reads the clause it follows.
+      return failure(c, []);
     case 'discardedThisWay': {
       // "If a creature card was discarded this way" (stage P52, D-210, CR 608.2c): what a discard before it in the same text did.
       const blocked = missingFeatures(['condition:thisWayAtLeast']);

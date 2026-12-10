@@ -679,6 +679,7 @@ describe('unmatched abilities', () => {
       'condition.and',
       'condition.prime-number-of',
       'condition.number-greater-than-number',
+      'condition.unless-controller-has-source-deal-damage',
       'condition.and-list',
       'condition.colors-among',
       'condition.life-total-starting',
