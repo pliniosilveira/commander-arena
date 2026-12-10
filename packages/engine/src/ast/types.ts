@@ -2867,6 +2867,8 @@ export type NamedAlternativeKind =
   | 'payMana'
   | 'impending'
   | 'blitz'
+  // CR 702.113a (Awaken): the `cost` (mana only, no X) is paid instead of the mana cost of an instant or a sorcery, which then also has a target of its own: a land its caster controls.
+  | 'awaken'
   // CR 702.140a (Mutate): the `cost` (mana, hybrid symbols allowed) is paid instead of the mana cost of a creature spell, which then targets a non-Human creature with the same owner.
   | 'mutate';
 
@@ -2968,6 +2970,9 @@ export type PermanentAlternativeKind =
  *   was paid, and a delayed triggered ability created as the spell resolves sacrifices it at the beginning of the next end step (the engine adds all three: `GameObject.alt`,
  *   `GameState.delayedTriggers`, `rules/derive-alt.ts`). A copy of the permanent (not of the spell) has none of it. It is cast from the hand, and from the graveyard when the card
  *   has the `castFromGraveyard` static ability with `using: 'blitz'`.
+ * - `awaken` (CR 702.113a, 702.113b, Planar Outburst): the `cost` (mana only, no X) is paid instead of the mana cost of an instant or a sorcery, which then has one more target slot, first: a land
+ *   its caster controls (chosen only because the awaken cost was paid), and as the rest of its text has been done it puts `counters` +1/+1 counters on that land and the land becomes a 0/0
+ *   Elemental creature with haste for good, still a land. The engine adds the slot and the effect (`rules/awaken.ts`), so the card lists the cost and the number.
  * The `castSpell` action chooses one with `alternative`; the card is cast from the zones it could be
  * cast from anyway. Additional costs, commander tax and cost reductions still apply to it (CR
  * 118.9d, 601.2f, 903.8). `condition` is read for the player casting, with the card as the source;
@@ -2987,6 +2992,7 @@ export type AlternativeCost =
         | 'sacrificePermanents'
         | 'payLife'
         | 'impending'
+        | 'awaken'
         | 'blitz'
       >;
       /**
@@ -3015,9 +3021,9 @@ export type AlternativeCost =
       readonly condition?: Condition;
     }
   | {
-      readonly kind: 'impending';
+      readonly kind: 'impending' | 'awaken';
       readonly cost: readonly Cost[];
-      /** The time counters the permanent enters with: at least 1. */
+      /** `impending`: the time counters the permanent enters with. `awaken`: the +1/+1 counters put on the land. At least 1. */
       readonly counters: number;
       readonly condition?: Condition;
     }
@@ -3093,6 +3099,8 @@ export interface TokenDefinition extends Characteristics {
   readonly prepareOf?: CardId;
   /** Set by the engine on a token that is a copy (CR 707.2): the view marks the permanent as a copy. */
   readonly copy?: true;
+  /** The counters the token enters with besides its own abilities' (`copyOf.entersWithCounters`, CR 614.1c): read as it is made, never stored on the token. */
+  readonly entryCounters?: Readonly<Record<string, number>>;
 }
 
 /** Predefined tokens (CR 111.10) the engine knows by name. See `cards/tokens.ts`. */
@@ -3188,6 +3196,11 @@ export type TokenSpec =
        * does nothing to it.
        */
       readonly startingLoyalty?: number;
+      /**
+       * "..., except it enters with an additional +1/+1 counter on it" (Littjara Mirrorlake, CR 707.9b, 614.1c, 122.6): the token enters with `count` counters of the kind `counter` besides
+       * the counters its own abilities give it. A replacement effect of its entry, so no copy of the token has it (it is not a copiable value). `count` is at least 1.
+       */
+      readonly entersWithCounters?: { readonly counter: string; readonly count: number };
       /** "... and it has \"When this token leaves the battlefield, return the exiled card to its owner's graveyard\"" (D-230, CR 707.9b): the abilities the token has besides the ones it copies. */
       readonly abilities?: readonly Ability[];
       /**

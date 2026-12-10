@@ -467,6 +467,55 @@ export const KEYWORD_IMPENDING = defineRule<readonly IrKeyword[]>({
 });
 
 /**
+ * `keyword.awaken`: "Awaken 4—{5}{W}{W}{W}" (CR 702.113a: "You may pay [cost] rather than pay this spell's mana cost as you cast this spell" and "If this spell's awaken cost was paid, put N +1/+1
+ * counters on target land you control. That land becomes a 0/0 Elemental creature with haste. It's still a land."). The engine owns the target (chosen only when the cost was paid, CR 702.113b)
+ * and the spell ability (`rules/awaken.ts`); the line has the number of counters (one to nine) and a plain mana cost, on an instant or a sorcery (`validateCard`).
+ */
+export const KEYWORD_AWAKEN = defineRule<readonly IrKeyword[]>({
+  id: 'keyword.awaken',
+  family: 'keyword',
+  leading: ['awaken'],
+  cites: ['CR 702.113a (Awaken)', 'CR 702.113b (Awaken)', 'CR 118.9 (Alternative Costs)'],
+  examples: ['Awaken 4—{5}{W}{W}{W}', 'Awaken 3—{4}{U}', 'awaken 1—{G}', 'Awaken 9—{B}'],
+  rejects: [
+    'Awaken',
+    'Awaken {5}{W}{W}{W}',
+    'Awaken 4 {5}{W}{W}{W}',
+    'Awaken 4—',
+    'Awaken 0—{W}',
+    'Awaken 10—{W}',
+    'Awaken X—{W}',
+    'Awaken 4—{X}{W}',
+    'Awaken 4—{W/U}',
+    'Awaken 4—{5}{W}{W}{W}.',
+    'Awaken 4—Pay 3 life.',
+    'Awaken 4—{5}{W}{W}{W}, awaken 3—{1}',
+    'Awakens 4—{5}{W}{W}{W}',
+  ],
+  parse: map(
+    node<{ count: { value: number; span: Span }; cost: IrCost }, IrKeyword>(
+      'keyword.awaken',
+      map(
+        sequence(
+          literal('awaken '),
+          spanned(map(pattern(/[1-9](?![\p{L}\p{N}])/u), (m): number => Number(m[0]))),
+          literal('—'),
+          MANA_COST,
+        ),
+        ([, count, , cost]) => ({ count, cost }),
+      ),
+      ({ count, cost }) => ({
+        kind: 'keyword',
+        name: 'awaken',
+        params: [{ kind: 'number', value: count.value, span: count.span }],
+        cost: [cost],
+      }),
+    ),
+    (keyword): readonly IrKeyword[] => [keyword],
+  ),
+});
+
+/**
  * `keyword.blitz`: "Blitz {2}{B}" (CR 702.152a, rules text not available to check: "You may cast this card by paying [cost] rather than its mana cost. If its blitz cost was paid, it gains haste
  * and 'When this creature dies, draw a card.' Sacrifice it at the beginning of the next end step"). The engine owns the haste, the dies trigger and the delayed sacrifice
  * (`rules/derive-alt.ts`); the line is a plain mana cost, on a creature card (`validateCard`). The form with a discard is `keyword.blitz-discard`.
@@ -658,6 +707,7 @@ export const ALT_COST_KEYWORD_RULES = [
   KEYWORD_EMBALM,
   KEYWORD_ESCAPE,
   KEYWORD_IMPENDING,
+  KEYWORD_AWAKEN,
   KEYWORD_BLITZ,
   KEYWORD_BLITZ_DISCARD,
   KEYWORD_MAYHEM,

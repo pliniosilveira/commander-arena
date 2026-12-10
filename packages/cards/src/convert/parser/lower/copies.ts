@@ -133,6 +133,12 @@ export function lowerCopyToken(
         : { startingLoyalty: token.copyStartingLoyalty }),
     };
   }
+  // "..., except it enters with an additional +1/+1 counter on it" (Littjara Mirrorlake, CR 707.9b, 614.1c, 122.6): the counters the token enters with.
+  if (token.copyEntersWithCounters !== undefined) {
+    const missing = missingFeatures(['token:copyExceptions']);
+    if (missing.length > 0) return { ok: false, needs: missing, ...at };
+    exceptions = { ...exceptions, entersWithCounters: { ...token.copyEntersWithCounters } };
+  }
   // "..., except it isn't legendary, it's an Illusion artifact in addition to its other types, and it has haste" (Reg Barclay, CR 707.9b, 205.4a): types and keywords besides the copied ones.
   if (token.copyAddsTypes !== undefined) {
     const missing = missingFeatures(['token:copyExceptions']);
