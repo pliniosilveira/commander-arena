@@ -56,6 +56,7 @@ import { runBottomRevealed } from './bottom-revealed';
 import { copyCardsAndCast } from './card-copy';
 import { changeTargetInstructions } from './change-source';
 import { runOpponentChoosesCard, startOpponentChoosesCard } from './choose-aside';
+import { bakeChosenKind, runChooseCounterKind } from './choose-counter-kind';
 import { runChooseEach } from './choose-each';
 import { runChooseNumber } from './choose-number';
 import { runChooseOne } from './choose-one';
@@ -395,6 +396,10 @@ export function runInstruction(
         sourceOracleText: info?.oracleText ?? '',
       },
     };
+  }
+  if (instruction.kind === 'chooseCounterKind') {
+    // CR 122.1, 608.2d (Aven Courier, Contractual Safeguard, Crystalline Giant): the kind of counter is chosen as the effect resolves (rules/choose-counter-kind.ts).
+    return runChooseCounterKind(state, res, instruction, contextOf(state, res), targets);
   }
   if (instruction.kind === 'chooseCreatureType') {
     if (instruction.chosen !== null) return done(state);
@@ -1297,6 +1302,12 @@ function runEffect(
   const events: GameEvent[] = [];
   let next = state;
 
+  // CR 122.1, 608.2c (Aven Courier, Contractual Safeguard, Crystalline Giant): "put a counter of that kind" puts the kind a `chooseCounterKind` chose earlier in this resolution.
+  if (effect.kind === 'addCounters' && effect.counterKind?.kind === 'chosen') {
+    const baked = bakeChosenKind(state, res, effect, ctx, targets);
+    return baked === null ? done(state) : runEffect(state, res, baked, targets, flow);
+  }
+
   switch (effect.kind) {
     case 'chooseObjects': {
       // CR 701.38a, 608.2d (Elrond of the White Council): "for each fellowship vote, the voter chooses a creature they control": one choice for each vote for the option, by the player who cast it,
@@ -1409,6 +1420,19 @@ function runEffect(
     }
     case 'chooseColor':
       return done(state, [], [{ kind: 'chooseColor', chosen: null }]);
+    case 'chooseCounterKind':
+      return done(
+        state,
+        [],
+        [
+          {
+            kind: 'chooseCounterKind',
+            from: effect.from,
+            random: effect.random === true,
+            chosen: null,
+          },
+        ],
+      );
     case 'chooseCommanderValue':
       return done(state, [], [{ kind: 'chooseCommanderValue', zones: effect.zones, chosen: null }]);
     case 'chooseCreatureType':

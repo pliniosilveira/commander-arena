@@ -110,6 +110,7 @@ import { COUNTER_EXILE_CAST_WHILE_EXILED_EFFECT_RULES } from './counter-exile-ca
 import { COUNTER_GROUP_A_EFFECT_RULES } from './counter-group-a';
 import { COUNTER_INTELLIGENCE_G2_EFFECT_RULES } from './counter-intelligence-g2';
 import { COUNTER_INTELLIGENCE_G3_EFFECT_RULES } from './counter-intelligence-g3';
+import { COUNTER_KIND_CHOICE_EFFECT_RULES } from './counter-kind-choice';
 import { COUNTER_KINDS_EFFECT_RULES } from './counter-kinds';
 import { COUNTER_TRIGGER_EFFECT_RULES } from './counter-trigger';
 import { COUNTER_RULES } from './counters';
@@ -285,6 +286,7 @@ import { MISC1_EFFECT_RULES } from './misc1';
 import { MISHRA_E2_EFFECT_RULES } from './mishra-e2';
 import { MNEMONIC_DELUGE_EFFECT_RULES } from './mnemonic-deluge';
 import { MOVE_COUNTERS_EFFECT_RULES } from './move-counters';
+import { MOVE_COUNTERS_ONTO_THAT_EFFECT_RULES } from './move-counters-onto-that';
 import { NEXT_COMBAT_DAMAGE_EFFECT_RULES } from './next-combat-damage';
 import { NEXT_SPELL_EFFECT_RULES } from './next-spell';
 import { NILS_EFFECT_RULES } from './nils';
@@ -2265,6 +2267,9 @@ export const EFFECT_RULES = [
   ...ASSIMILATE_EFFECT_RULES,
   // Issue 171 (Bedecked Brokers, group 1): "for each kind of counter ...".
   ...COUNTER_KINDS_EFFECT_RULES,
+  // Issue 171 (Bedecked Brokers, group 2): "choose a kind of counter ...", "put a counter of that kind on ...".
+  ...COUNTER_KIND_CHOICE_EFFECT_RULES,
+  ...MOVE_COUNTERS_ONTO_THAT_EFFECT_RULES,
   ...SAME_COUNTERS_EFFECT_RULES,
   // Issue 160 (D-627): "Populate".
   ...POPULATE_EFFECT_RULES,

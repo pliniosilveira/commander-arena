@@ -73,6 +73,19 @@ export function counterKindScope(
     const objects = permanentsMatching(state, source.filter, ctx);
     return { kinds: counterKindsOf(state, objects), objects, player: null, targetId: null };
   }
+  if (source.kind === 'listed') {
+    // Crystalline Giant: the kinds listed that none of the objects has a counter of, in the order the card lists them.
+    const objects = resolveObjects(state, source.missingOn, ctx, targets).filter(
+      (id) => state.objects[id]?.zone === 'battlefield',
+    );
+    const has = new Set(counterKindsOf(state, objects));
+    return {
+      kinds: source.kinds.filter((k) => !has.has(k)),
+      objects,
+      player: null,
+      targetId: null,
+    };
+  }
   if (source.kind === 'on') {
     const objects = resolveObjects(state, source.objects, ctx, targets).filter(
       (id) => state.objects[id]?.zone === 'battlefield',
