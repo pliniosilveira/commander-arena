@@ -386,7 +386,9 @@ describe('Parnesse, the Subtle Brush (CR 707.10, 707.10c, 603.2): its second abi
     g.passAll();
     g.act(1).decline();
     expect(copiesOf(g).map((c) => c.controller)).toEqual([0]);
-    expect(g.state.stack.filter((id) => g.state.objects[id]?.stack?.kind === 'ability')).toEqual([]);
+    expect(g.state.stack.filter((id) => g.state.objects[id]?.stack?.kind === 'ability')).toEqual(
+      [],
+    );
   });
 });
 
@@ -489,7 +491,14 @@ describe('Audacious Swap (CR 701.24, 701.13, 108.3, 608.2g, 118.9, 702.153a)', (
       .life(20)
       .library(...theirLibrary)
       .battlefield('Island');
-    return (seats === 3 ? b.seat(2).life(20).library(...ISLANDS) : b)
+    return (
+      seats === 3
+        ? b
+            .seat(2)
+            .life(20)
+            .library(...ISLANDS)
+        : b
+    )
       .at('precombatMain', { active: 0 })
       .build();
   };
@@ -530,5 +539,87 @@ describe('Audacious Swap (CR 701.24, 701.13, 108.3, 608.2g, 118.9, 702.153a)', (
     expect(g.state.seats[2]?.library).toHaveLength(ISLANDS.length);
     expect(g.state.seats[0]?.library).toHaveLength(ISLANDS.length);
     g.expect.invariants();
+  });
+});
+
+describe("Xander's Pact (CR 701.13, 101.4, 118.9, 119.4, 601.2, 611.2a, 702.153a)", () => {
+  const pact = real("Xander's Pact");
+  const BOLT = 'Lightning Bolt';
+  const DIVINATION = 'Divination';
+  const exiled = (name: string, seat: number) => ({ name, zone: 'exile' as const, seat });
+
+  test('the card is valid and starts with Casualty 2', () => {
+    expect(validateCard(pact)).toEqual([]);
+    expect(pact.faces[0]?.abilities[0]).toEqual({
+      kind: 'keyword',
+      keyword: { kind: 'casualty', count: 2 },
+    });
+    expect(pact.faces[0]?.spell?.effect).toMatchObject({
+      kind: 'sequence',
+      effects: [
+        { kind: 'exileTop', from: { kind: 'eachOpponent' } },
+        { kind: 'mayPlay', castOnly: true, lifeForMana: true, lasts: 'endOfTurn' },
+      ],
+    });
+  });
+
+  const board = () =>
+    scenario({ seats: 3 })
+      .define(pact)
+      .seat(0)
+      .life(20)
+      .library(...ISLANDS)
+      .hand(pact.name, BOLT)
+      .pool('BBBBBB')
+      .seat(1)
+      .life(20)
+      .library(BOLT, ...ISLANDS)
+      .seat(2)
+      .life(20)
+      .library(DIVINATION, ...ISLANDS)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('every opponent exiles the top card of their own library, and mine is untouched', () => {
+    const g = board();
+    g.act(0).cast(pact.name, { pay: true });
+    g.passAll();
+    g.expect.zone(BOLT, 'exile', { seat: 1 });
+    g.expect.zone(DIVINATION, 'exile', { seat: 2 });
+    expect(g.state.seats[0]?.library).toHaveLength(ISLANDS.length);
+    g.expect.invariants();
+  });
+
+  test('I may cast any of those spells this turn, paying life equal to its mana value and no mana', () => {
+    const g = board();
+    g.act(0).cast(pact.name, { pay: true });
+    g.passAll();
+    const life = g.state.seats[0]?.life ?? 0;
+    g.act(0).cast(exiled(DIVINATION, 2), { alternative: 'lifeForMana', pay: true });
+    g.passAll();
+    // Divination has mana value 3: three life, and two cards drawn.
+    expect(g.state.seats[0]?.life).toBe(life - 3);
+    expect(g.state.seats[0]?.hand).toHaveLength(3);
+    // And the other exiled card too: the permission is for every one of them.
+    g.act(0).cast(exiled(BOLT, 1), {
+      alternative: 'lifeForMana',
+      targets: [{ player: 2 }],
+      pay: true,
+    });
+    g.passAll();
+    expect(g.state.seats[0]?.life).toBe(life - 4);
+    expect(g.state.seats[2]?.life).toBe(17);
+    g.expect.invariants();
+  });
+
+  test('the permission is for this turn only', () => {
+    const g = board();
+    g.act(0).cast(pact.name, { pay: true });
+    g.passAll();
+    const permissions = () =>
+      g.state.continuousEffects.filter((e) => e.change.kind === 'playPermission');
+    expect(permissions().length).toBeGreaterThan(0);
+    g.advanceTo('precombatMain', { turn: 'next' });
+    expect(permissions()).toHaveLength(0);
   });
 });

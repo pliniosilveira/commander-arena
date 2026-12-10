@@ -307,6 +307,7 @@ import { OPPONENT_REVEALS_PUT_EFFECT_RULES } from './opponent-reveals-put';
 import { OPPONENTS_MAY_DRAW_EFFECT_RULES } from './opponents-may-draw';
 import { OWN_GRAVEYARD_CAST_EFFECT_RULES } from './own-graveyard-cast';
 import { OWNER_LIBRARY_EFFECT_RULES } from './owner-library';
+import { OWNER_SHUFFLE_EXILE_EFFECT_RULES } from './owner-shuffle-exile';
 import { PARLEY_EFFECT_RULES } from './parley';
 import { PARTY_EFFECT_RULES } from './party';
 import { PARTY_TIME_LIBRARY_EFFECT_RULES } from './party-time-library';
@@ -429,11 +430,11 @@ import { VOTE_EFFECT_RULES } from './vote';
 import { VOTE_PERMANENTS_EFFECT_RULES } from './vote-permanents';
 import { VRASKA_EFFECT_RULES } from './vraska';
 import { WILD_RICOCHET_EFFECT_RULES } from './wild-ricochet';
-import { OWNER_SHUFFLE_EXILE_EFFECT_RULES } from './owner-shuffle-exile';
 import { WILDFIRE_DEVILS_EFFECT_RULES } from './wildfire-devils';
 import { WIN_GAME_EFFECT_RULES } from './win-game';
 import { WITHERBLOOM_A_EFFECT_RULES } from './witherbloom-a';
 import { WITHERBLOOM_C_EARLY_EFFECT_RULES, WITHERBLOOM_C_EFFECT_RULES } from './witherbloom-c';
+import { XANDERS_PACT_EFFECT_RULES } from './xanders-pact';
 import { YOU_MAY_HAVE_EFFECT_RULES } from './you-may-have';
 
 /** What "tap" and "untap" act on: a permanent, `~`, or "it" (stage P15). */
@@ -2540,6 +2541,7 @@ export const EFFECT_RULES = [
   // Wildfire Devils: a player chosen at random exiles an instant or sorcery card from their graveyard; a copy of it may be cast.
   ...WILDFIRE_DEVILS_EFFECT_RULES,
   ...OWNER_SHUFFLE_EXILE_EFFECT_RULES,
+  ...XANDERS_PACT_EFFECT_RULES,
   // Florian, Voldaren Scion: the look at the top cards by the life the opponents lost, one exiled and played this turn.
   ...FLORIAN_EFFECT_RULES,
   // Sadistic Shell Game: each player chooses a creature the controller doesn't control, then those creatures are destroyed.

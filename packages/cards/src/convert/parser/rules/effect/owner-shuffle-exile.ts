@@ -33,7 +33,7 @@ export const EFFECT_OWNER_SHUFFLES_EXILES_TOP_LAND_ELSE_CAST = defineRule<Clause
   ],
   examples: [
     "The owner of target nonenchantment permanent shuffles it into their library, then exiles the top card of their library. If it's a land card, they put it onto the battlefield. Otherwise, they may cast it without paying its mana cost",
-    "the owner of target permanent shuffles it into their library, then exiles the top card of their library. if it’s a land card, they put it onto the battlefield. otherwise, they may cast it without paying its mana cost",
+    'the owner of target permanent shuffles it into their library, then exiles the top card of their library. if it’s a land card, they put it onto the battlefield. otherwise, they may cast it without paying its mana cost',
   ],
   rejects: [
     "the owner of target permanent shuffles it into their library, then exiles the top card of their library. if it's a land card, they put it onto the battlefield",
@@ -76,4 +76,6 @@ export const EFFECT_OWNER_SHUFFLES_EXILES_TOP_LAND_ELSE_CAST = defineRule<Clause
 });
 
 /** Quiet: it starts like the rules of the other "the owner of" sentences and must leave those where they were. */
-export const OWNER_SHUFFLE_EXILE_EFFECT_RULES = [quietly(EFFECT_OWNER_SHUFFLES_EXILES_TOP_LAND_ELSE_CAST)];
+export const OWNER_SHUFFLE_EXILE_EFFECT_RULES = [
+  quietly(EFFECT_OWNER_SHUFFLES_EXILES_TOP_LAND_ELSE_CAST),
+];

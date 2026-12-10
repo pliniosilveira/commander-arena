@@ -28,6 +28,11 @@ export const PEACE_OFFERING_PAIR_JOINS: readonly (readonly [RegExp, RegExp])[] =
     /^up to one target opponent may also copy that spell\.$/i,
     /^they may choose new targets for that copy\.?$/i,
   ],
+  // Xander's Pact (`effect.may-cast-spells-among-pay-life`).
+  [
+    /^you may cast spells from among those cards this turn\.$/i,
+    /^if you cast a spell this way, pay life equal to that spell['’]s mana value rather than pay its mana cost\.$/i,
+  ],
 ];
 
 /** Three sentences that are one instruction. */

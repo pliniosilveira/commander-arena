@@ -233,6 +233,7 @@ import {
   recipientOf,
 } from './nouns';
 import { OPPONENT_REVEALS_PUT_LOWERINGS } from './opponent-reveals-put';
+import { OWNER_SHUFFLE_EXILE_LOWERINGS } from './owner-shuffle-exile';
 import {
   EACH_PLAYER_REVEALS_INVESTIGATES_DRAWS,
   EACH_PLAYER_REVEALS_THEN_DRAWS,
@@ -308,7 +309,6 @@ import { VOTE_PERMANENTS_LOWERINGS } from './vote-permanents';
 import { VRASKA_LOWERINGS } from './vraska';
 import { VRONOS_LOWERINGS } from './vronos';
 import { WILD_RICOCHET_LOWERINGS } from './wild-ricochet';
-import { OWNER_SHUFFLE_EXILE_LOWERINGS } from './owner-shuffle-exile';
 import { WILDFIRE_DEVILS_LOWERINGS } from './wildfire-devils';
 import { WIN_GAME_LOWERINGS } from './win-game';
 import { revealTopBranchesLowering, WITHERBLOOM_A_LOWERINGS } from './witherbloom-a';
