@@ -228,6 +228,7 @@ describe('joining', () => {
     expect(statuses.at(-1)).toEqual({
       kind: 'refused',
       reason: expect.stringMatching(/different version.*reload the page/),
+      code: 'version',
     });
     expect(client.wantsConnection).toBe(false);
     await until(() => host.guests().length === 0, 'the guest to leave');
@@ -314,7 +315,11 @@ describe('joining', () => {
     host.attach('peer-two-00000000001', b.host);
     second.client.attach(b.guest);
     await until(() => second.statuses.some((s) => s.kind === 'refused'), 'the refusal');
-    expect(second.statuses.at(-1)).toEqual({ kind: 'refused', reason: 'The table is full.' });
+    expect(second.statuses.at(-1)).toEqual({
+      kind: 'refused',
+      reason: 'The table is full.',
+      code: 'full',
+    });
   });
 });
 
@@ -425,6 +430,7 @@ describe('playing over the channel', () => {
     expect(late.statuses.at(-1)).toEqual({
       kind: 'refused',
       reason: 'This game has already started.',
+      code: 'started',
     });
   });
 });

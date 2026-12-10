@@ -97,6 +97,19 @@ const store = createAppStore({
     void history.save(historyGameOf(record, VERSION_INFO, result, turns)).catch(() => undefined);
   },
   ...(guest === null ? {} : { initialScreen: 'join' as const }),
+  // At a multiplayer table, leaving the game leads back to its lobby (issue 753 step 3): a guest concedes a game still going on;
+  // the host ends the game for everyone and gets the lobby back with the same friends connected.
+  leaveGame: () => {
+    if (guest !== null) {
+      guest.leaveGame(store.getState().snapshot?.view.result != null);
+      return 'join';
+    }
+    if (host?.snapshot().inGame === true) {
+      host.backToLobby();
+      return 'lobby';
+    }
+    return null;
+  },
 });
 // The Worker tells the page which AI seat decides while it plays, for "Waiting for Opponent 2…" in the bar.
 void worker?.setDecidingListener?.(proxy((seat: number) => store.getState().noteDeciding(seat)));
@@ -107,6 +120,15 @@ void worker?.setSnapshotListener?.(
 if (guest !== null) {
   void guest.client.setSnapshotListener((snapshot) => store.getState().receive(snapshot));
   guest.client.onGame((game) => void store.getState().startGame(guestOptions(game)));
+  // Whether the game on screen is over: when the host goes back to the lobby before that, the guest's page follows at once.
+  store.subscribe((state) => guest.noteGameOver(state.snapshot?.view.result != null));
+  guest.client.subscribe((status) => {
+    const { screen, snapshot } = store.getState();
+    const onGame = screen === 'playing' || screen === 'table' || screen === 'loading';
+    if (status.kind === 'lobby' && onGame && snapshot?.view.result == null) {
+      store.getState().backToMenu();
+    }
+  });
 }
 const importEnvironment = createImportEnvironment();
 const host =

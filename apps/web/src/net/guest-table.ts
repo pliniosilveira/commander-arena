@@ -3,12 +3,24 @@
  * WebRTC connection to the host whenever the host is there and no connection is open, and hands each data channel that opens to
  * the `GuestGameClient`. When the channel drops, or an attempt fails or takes too long, it tries again with a new connection: the
  * host then sends the whole game again (step 1's rejoin).
+ *
+ * Before a game it gives up after `MAX_RELAY_FAILURES` attempts through the relay failed (or with no relay to be had), and says
+ * so (`onFailed`); `retry` starts again. During a game it never gives up. When its socket to the table cannot open, it asks the
+ * server about the table (`check`): a table that is gone ends the page's attempts, a full one is reported (the page joins by itself
+ * if a place frees up).
  */
 import type { GuestGameClient } from './guest-client';
 import { type IceServers, STUN_ONLY } from './ice';
 import { framedLink, rtcChannel } from './link';
 import { OfferingPeer, parseSignal } from './rtc';
-import { newPeerId, SignalingSocket, type TableEvent, tableSocketUrl } from './signaling';
+import {
+  type ClosedCode,
+  newPeerId,
+  SignalingSocket,
+  type TableCheck,
+  type TableEvent,
+  tableSocketUrl,
+} from './signaling';
 import { MAX_HOST_MESSAGE_CHARS } from './wire';
 
 /** An attempt that has not opened a channel by then is given up and tried again. */
@@ -17,6 +29,8 @@ export const ATTEMPT_MS = 20_000;
 export const RETRY_MS = 1500;
 /** How often the guest pings the host while connected. */
 export const PING_MS = 5000;
+/** Attempts through the relay that may fail before a page that is not in a game gives up and asks the player. */
+export const MAX_RELAY_FAILURES = 2;
 
 export interface GuestTableOptions {
   readonly tableId: string;
@@ -26,10 +40,16 @@ export interface GuestTableOptions {
   readonly ice: IceServers;
   readonly location: { readonly protocol: string; readonly host: string };
   readonly now: () => number;
-  /** The table ended (the host closed it, or it timed out). */
-  readonly onClosed?: (reason: string) => void;
+  /** The table ended (the host closed it, or it timed out), or it is not there any more (`gone`). */
+  readonly onClosed?: (reason: string, code: ClosedCode | 'gone') => void;
   /** The host's socket is there or not: a guest can connect only while it is. */
   readonly onHost?: (online: boolean) => void;
+  /** Asks the server about the table, when the socket cannot open. */
+  readonly check?: () => Promise<TableCheck>;
+  /** The table has no room for this page right now (its socket was refused). */
+  readonly onFull?: (full: boolean) => void;
+  /** The connection gave up: the last attempts failed through the relay (`relay` true) or with no relay to be had. */
+  readonly onFailed?: (relay: boolean) => void;
 }
 
 export class GuestTable {
@@ -40,27 +60,62 @@ export class GuestTable {
   private ended = false;
   /** A direct attempt failed: from then on this page's attempts use the TURN relay (SPEC 4.5: credentials only when needed). */
   private needsRelay = false;
+  /** Attempts through the relay (or meant to be) that failed in a row. */
+  private relayFailures = 0;
+  /** Gave up until `retry`. */
+  private stopped = false;
   private attemptTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The running attempt was meant to use the relay. */
+  private attemptRelay = false;
   private readonly pinger: ReturnType<typeof setInterval>;
 
   constructor(private readonly options: GuestTableOptions) {
     this.signaling = new SignalingSocket({
       url: tableSocketUrl(options.location, options.tableId, 'guest', options.peer),
       onEvent: (event) => this.onEvent(event),
+      onOpen: (open) => {
+        if (open) options.onFull?.(false);
+        else void this.checkTable();
+      },
     });
     this.pinger = setInterval(() => {
       if (this.connected) options.client.ping(options.now());
     }, PING_MS);
   }
 
-  close(): void {
+  /** Ends this page's attempts and its socket; `closeClient` false leaves the client alone (it closed itself, or is reused). */
+  close(closeClient = true): void {
     this.ended = true;
     clearInterval(this.pinger);
     if (this.attemptTimer !== null) clearTimeout(this.attemptTimer);
     this.peer?.close();
     this.peer = null;
     this.signaling.close();
-    this.options.client.close();
+    if (closeClient) this.options.client.close();
+  }
+
+  /** After giving up: tries again from a direct attempt. */
+  retry(): void {
+    this.stopped = false;
+    this.relayFailures = 0;
+    this.needsRelay = false;
+    this.connect();
+  }
+
+  /** The socket closed or could not open: is the table still there, and is there room? */
+  private async checkTable(): Promise<void> {
+    if (this.ended || this.options.check === undefined) return;
+    const answer = await this.options.check();
+    if (this.ended) return;
+    if (answer.kind === 'gone') {
+      this.ended = true;
+      this.signaling.close();
+      this.peer?.close();
+      this.peer = null;
+      this.options.onClosed?.('the table is not there any more', 'gone');
+    } else if (answer.kind === 'open') {
+      this.options.onFull?.(answer.full);
+    }
   }
 
   private onEvent(event: TableEvent): void {
@@ -81,7 +136,9 @@ export class GuestTable {
       }
       case 'closed':
         this.ended = true;
-        this.options.onClosed?.(event.reason);
+        this.peer?.close();
+        this.peer = null;
+        this.options.onClosed?.(event.reason, event.code ?? 'host-closed');
         return;
       default:
         return;
@@ -96,7 +153,9 @@ export class GuestTable {
 
   /** Starts an attempt unless one is running, a channel is open, or there is no host to connect to. */
   private connect(): void {
-    if (this.ended || this.connected || this.peer !== null || !this.hostOnline) return;
+    if (this.ended || this.stopped || this.connected || this.peer !== null || !this.hostOnline) {
+      return;
+    }
     if (!this.options.client.wantsConnection) return;
     this.options.client.noteReconnecting();
     const cid = newPeerId();
@@ -115,6 +174,7 @@ export class GuestTable {
             if (this.peer !== peer) return;
             this.clearAttempt();
             this.connected = true;
+            this.relayFailures = 0;
             const link = framedLink(rtcChannel(channel), MAX_HOST_MESSAGE_CHARS);
             this.options.client.attach(link);
             const onclose = link.onclose;
@@ -128,6 +188,7 @@ export class GuestTable {
         relay,
       );
       this.peer = peer;
+      this.attemptRelay = relay;
       this.attemptTimer = setTimeout(() => {
         if (this.peer === peer && !this.connected) this.lost(peer);
       }, ATTEMPT_MS);
@@ -137,12 +198,21 @@ export class GuestTable {
   /** The connection of `peer` is gone: a new attempt follows shortly, through the relay if this one never opened. */
   private lost(peer: OfferingPeer): void {
     if (this.peer !== peer) return;
-    if (!this.connected) this.needsRelay = true;
+    if (!this.connected) {
+      this.needsRelay = true;
+      if (this.attemptRelay) this.relayFailures += 1;
+    }
     this.clearAttempt();
     peer.close();
     this.peer = null;
     this.connected = false;
     if (this.ended) return;
+    // Before a game, a page that cannot get through even with the relay stops and tells the player what to try.
+    if (this.relayFailures >= MAX_RELAY_FAILURES && !this.options.client.inGame) {
+      this.stopped = true;
+      this.options.onFailed?.(this.options.ice.relay);
+      return;
+    }
     setTimeout(() => this.connect(), RETRY_MS);
   }
 

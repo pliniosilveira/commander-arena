@@ -1,0 +1,233 @@
+/* The lobby of a multiplayer table and a guest's join page (issue 753). Tokens only (styles.css); class prefix lobby-. */
+
+.lobby {
+  width: min(760px, 100%);
+}
+.lobby-card {
+  align-items: stretch;
+}
+.lobby-card h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.lobby-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lobby-small-btn {
+  padding: 4px 10px;
+  font-size: 13px;
+}
+.lobby-order-help {
+  margin: 0;
+}
+.lobby-sub {
+  margin: 6px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+
+/* The invite link */
+.lobby-invite {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.lobby-invite-link {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.lobby-invite-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* The seats */
+.lobby-seats {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lobby-seat {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-sunken);
+}
+.lobby-seat[data-state="left"] {
+  opacity: 0.6;
+}
+.lobby-seat-num {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--bg-raised);
+  border: 1px solid var(--line);
+  font-weight: 700;
+  font-size: 13px;
+}
+.lobby-seat-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.lobby-seat-name {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lobby-you {
+  font-weight: 400;
+  color: var(--text-dim);
+}
+.lobby-seat-deck {
+  color: var(--text-dim);
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lobby-seat-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.lobby-seat-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-dim);
+}
+.lobby-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-dim);
+}
+.lobby-seat[data-state="connected"] .lobby-dot {
+  background: var(--good);
+}
+.lobby-seat[data-state="connecting"] .lobby-dot,
+.lobby-seat[data-state="away"] .lobby-dot {
+  background: var(--accent);
+  animation: lobby-pulse 1.2s ease-in-out infinite;
+}
+.lobby-seat[data-state="left"] .lobby-dot {
+  background: var(--bad);
+}
+.lobby-seat-ready {
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--text-dim);
+}
+.lobby-seat-ready[data-ready="true"] {
+  border-color: var(--good);
+  color: var(--good);
+  font-weight: 700;
+}
+.lobby-seat-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+.lobby-icon-btn {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg-raised);
+  color: var(--text);
+  cursor: pointer;
+}
+.lobby-icon-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.lobby-remove {
+  color: var(--bad);
+}
+.lobby-add {
+  margin: 0;
+}
+
+/* Fields of the join page */
+.lobby-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 600;
+}
+.lobby-field .scr-input {
+  width: min(320px, 100%);
+}
+.lobby-deck-line {
+  font-weight: 400;
+}
+
+.lobby-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.lobby-problem {
+  border-color: var(--accent);
+}
+.lobby-problem p {
+  margin: 0;
+  line-height: 1.45;
+}
+.lobby-waiting-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.lobby-spinner {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  vertical-align: -2px;
+  animation: lobby-spin 0.9s linear infinite;
+}
+
+@keyframes lobby-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes lobby-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lobby-spinner,
+  .lobby-seat .lobby-dot {
+    animation: none;
+  }
+}

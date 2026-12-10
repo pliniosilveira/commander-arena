@@ -18,7 +18,37 @@ export type TableEvent =
   | { readonly type: 'host-offline' }
   | { readonly type: 'signal'; readonly from: string; readonly data: unknown }
   | { readonly type: 'error'; readonly message: string }
-  | { readonly type: 'closed'; readonly reason: string };
+  | { readonly type: 'closed'; readonly reason: string; readonly code?: ClosedCode };
+
+/** Why a table ended (`closed`): the host closed it, its time ran out, or its host was gone too long. */
+export type ClosedCode = 'host-closed' | 'expired' | 'host-gone';
+
+/** What the server says about a table (`POST /api/tables/<id>/status`): open (with or without its host, room or not), gone, or no answer. */
+export type TableCheck =
+  | { readonly kind: 'open'; readonly hostOnline: boolean; readonly full: boolean }
+  | { readonly kind: 'gone' }
+  | { readonly kind: 'unknown' };
+
+/** Asks the server about a table: `peer` is this page's, whose own socket does not count against the room. */
+export async function checkTable(
+  fetchFn: (url: string, init: RequestInit) => Promise<Response>,
+  tableId: string,
+  peer: string,
+): Promise<TableCheck> {
+  try {
+    const query = new URLSearchParams({ peer });
+    const response = await fetchFn(`/api/tables/${encodeURIComponent(tableId)}/status?${query}`, {
+      method: 'POST',
+      credentials: 'same-origin',
+    });
+    if (response.status === 404) return { kind: 'gone' };
+    if (!response.ok) return { kind: 'unknown' };
+    const body = (await response.json()) as { hostOnline?: unknown; full?: unknown };
+    return { kind: 'open', hostOnline: body.hostOnline === true, full: body.full === true };
+  } catch {
+    return { kind: 'unknown' };
+  }
+}
 
 /** The members of the browser's `WebSocket` used here, so a test can pass a fake. */
 export interface SocketLike {

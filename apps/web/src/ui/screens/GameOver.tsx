@@ -1,11 +1,14 @@
 /** The game-over overlay: result, reason, back to the menu, and the request for support. */
 import { useEffect, useRef, useState } from 'react';
+import { useTableRole } from '../multiplayer-context';
 import { useActions, useApp } from '../store-context';
 import { eliminationNote, lossReason, OUTCOME_TITLE, outcomeFor } from './game-over-model';
 import { SupportLine } from './SupportBox';
 import './screens.css';
 
 export function GameOver() {
+  // At a multiplayer table the game ends back in the table's lobby (issue 753).
+  const atTable = useTableRole() !== null;
   const result = useApp((s) => s.snapshot?.view.result ?? null);
   const seatCount = useApp((s) => s.snapshot?.view.seats.length ?? 2);
   const viewer = useApp((s) => s.snapshot?.view.viewer ?? 0);
@@ -56,7 +59,7 @@ export function GameOver() {
             ref={primary}
             onClick={backToMenu}
           >
-            Back to menu
+            {atTable ? 'Back to the lobby' : 'Back to menu'}
           </button>
           <button type="button" className="scr-btn" onClick={() => setDismissed(true)}>
             Keep looking at the board

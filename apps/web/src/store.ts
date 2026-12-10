@@ -238,6 +238,11 @@ export interface StoreOptions {
   readonly onGameEnd?: (record: GameRecord, result: GameResult, turns: number) => void;
   /** The first screen: the menu, or a guest's join page when the page was opened from an invite link. */
   readonly initialScreen?: Screen;
+  /**
+   * Where "Back to menu" leads instead of the menu, or null for the menu: at a multiplayer table (issue 753), the table's lobby
+   * (the host's, or a guest's page). Called as the player leaves, so it may end the table's game first.
+   */
+  readonly leaveGame?: () => Screen | null;
 }
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -623,10 +628,11 @@ export function createAppStore(options: StoreOptions): AppStore {
       },
 
       backToMenu() {
+        const screen = options.leaveGame?.() ?? 'menu';
         generation += 1;
         gate?.release();
         set({
-          screen: 'menu',
+          screen,
           table: null,
           snapshot: null,
           log: [],

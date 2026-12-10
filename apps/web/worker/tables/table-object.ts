@@ -4,8 +4,9 @@
  * open while the object sleeps, and wakes it for each message. Each socket carries its `PeerTag` as its attachment, which
  * survives the sleep.
  *
- * The Worker (`routes.ts`) calls it with three internal paths: `/init` (create, with the host's user id), `/ws` (a page's
- * WebSocket, already checked for its `Origin` and, for the host, its session) and `/grant` (count one TURN credential).
+ * The Worker (`routes.ts`) calls it with four internal paths: `/init` (create, with the host's user id), `/ws` (a page's
+ * WebSocket, already checked for its `Origin` and, for the host, its session), `/grant` (count one TURN credential) and `/status`
+ * (whether the host is here and there is room, for a guest's page).
  *
  * The runtime types below are the few members this file uses, written out so the Worker needs no type package (as `store.ts` does
  * for D1). A plain class with `constructor(state, env)` is the Durable Object form that needs no import from `cloudflare:workers`.
@@ -101,6 +102,18 @@ export class TableObject {
       return verdict.ok
         ? new Response(JSON.stringify({ hostUserId: verdict.hostUserId }), { status: 200 })
         : text(verdict.status, verdict.message);
+    }
+    if (url.pathname === '/status') {
+      const status = await this.relay.status(url.searchParams.get('peer'));
+      return status === null
+        ? text(404, 'no such table')
+        : new Response(JSON.stringify(status), {
+            status: 200,
+            headers: {
+              'content-type': 'application/json; charset=utf-8',
+              'cache-control': 'no-store',
+            },
+          });
     }
     if (url.pathname === '/ws') {
       if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket') {

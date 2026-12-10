@@ -6,12 +6,22 @@
  * Framework-free: `attach` gives it each new connection to the host (the first and every one after a drop); `guest-table.ts` makes
  * them. On every connection it says hello with its versions, sends its deck until the game has started, and once the game is on
  * sends again the actions the host has not answered (the host applies a `seq` only once).
+ *
+ * Between games (issue 753 step 3) it holds the lobby the host sends, and the round trip of its pings; after a game the host goes
+ * back to the lobby and the next `started` is a new game (`onGame` is called for each).
  */
 import type { ReplayDeck } from '@commander-arena/cards';
 import type { Action, SeatId } from '@commander-arena/engine';
 import type { GameClient, GameStarted, NewGameOptions, Snapshot } from '../game/protocol';
 import type { Link } from './link';
-import { parseHostMessage, type TableSeat, type Versions } from './wire';
+import {
+  type LobbyInfo,
+  MAX_RTT_MS,
+  parseHostMessage,
+  type RefusalCode,
+  type TableSeat,
+  type Versions,
+} from './wire';
 
 export type GuestStatus =
   | { readonly kind: 'connecting' }
@@ -26,8 +36,8 @@ export type GuestStatus =
   | { readonly kind: 'deck-refused'; readonly reason: string }
   | { readonly kind: 'playing' }
   | { readonly kind: 'reconnecting' }
-  /** The host refused this page for good (versions, a full table, a game that started without it). */
-  | { readonly kind: 'refused'; readonly reason: string };
+  /** The host refused this page for good (versions, a full table, a game that started without it, removed). */
+  | { readonly kind: 'refused'; readonly reason: string; readonly code: RefusalCode | null };
 
 /** The game as the host started it for this page: the seat, who sits where, and the first snapshot. */
 export interface GuestGame {
@@ -49,9 +59,14 @@ export interface GuestClientOptions {
    * or the host would take its next actions for repeats.
    */
   readonly seqStore?: { load(): number; save(seq: number): void };
+  /** The clock of the pings' round trip; without it no round trip is measured. */
+  readonly now?: () => number;
 }
 
 const UNDO_OFF = 'Undo is off at a table of several players.';
+const GAME_OVER = 'That game is over.';
+/** How long a leaving page keeps its channel open after saying `leave`. */
+export const LEAVE_CLOSE_MS = 300;
 
 export class GuestGameClient implements GameClient {
   private link: Link | null = null;
@@ -70,8 +85,12 @@ export class GuestGameClient implements GameClient {
   private status: GuestStatus = { kind: 'connecting' };
   private refused = false;
   private player: { readonly name: string; readonly deck: ReplayDeck } | null;
+  private hostName = '';
+  private lobbyInfo: LobbyInfo | null = null;
+  private lastRtt: number | null = null;
   private readonly statusListeners = new Set<(status: GuestStatus) => void>();
   private readonly gameListeners = new Set<(game: GuestGame) => void>();
+  private readonly lobbyListeners = new Set<() => void>();
 
   constructor(private readonly options: GuestClientOptions) {
     this.player =
@@ -92,14 +111,36 @@ export class GuestGameClient implements GameClient {
     return () => this.statusListeners.delete(listener);
   }
 
-  /** Calls `listener` once the game starts (at once when it has). */
-  onGame(listener: (game: GuestGame) => void): void {
+  /** Calls `listener` when a game starts (at once when one is on), and for every game after it; returns the unsubscribe. */
+  onGame(listener: (game: GuestGame) => void): () => void {
     if (this.game !== null) listener(this.game);
-    else this.gameListeners.add(listener);
+    this.gameListeners.add(listener);
+    return () => this.gameListeners.delete(listener);
+  }
+
+  /** Calls `listener` when the lobby the host sent or the measured round trip changes; returns the unsubscribe. */
+  onLobby(listener: () => void): () => void {
+    this.lobbyListeners.add(listener);
+    return () => this.lobbyListeners.delete(listener);
   }
 
   get currentStatus(): GuestStatus {
     return this.status;
+  }
+
+  /** The table as the host last sent it (null before the first). */
+  get lobby(): LobbyInfo | null {
+    return this.lobbyInfo;
+  }
+
+  /** The last round trip to the host, in milliseconds. */
+  get rtt(): number | null {
+    return this.lastRtt;
+  }
+
+  /** A game is on for this page. */
+  get inGame(): boolean {
+    return this.game !== null;
   }
 
   /** False once the host refused this page for good: then no reconnect is tried. */
@@ -136,6 +177,9 @@ export class GuestGameClient implements GameClient {
     if (message === null) return;
     switch (message.type) {
       case 'welcome':
+        this.hostName = message.hostName;
+        // The host has no game for this page any more: the one it held ended while it was away.
+        if (this.game !== null && message.inGame === false) this.endGame();
         if (this.game === null) {
           this.setStatus({
             kind: 'lobby',
@@ -148,7 +192,7 @@ export class GuestGameClient implements GameClient {
         return;
       case 'refused':
         this.refused = true;
-        this.setStatus({ kind: 'refused', reason: message.reason });
+        this.setStatus({ kind: 'refused', reason: message.reason, code: message.code ?? null });
         link.close();
         return;
       case 'deck-ok':
@@ -170,7 +214,6 @@ export class GuestGameClient implements GameClient {
           this.last = message.started.snapshot;
           this.options.onGame?.(this.game);
           for (const listener of this.gameListeners) listener(this.game);
-          this.gameListeners.clear();
           for (const waiter of this.gameWaiters.splice(0)) waiter(this.game);
         } else {
           // Back after a drop: the whole game again, whose `logReset` replaces the page's log.
@@ -193,9 +236,46 @@ export class GuestGameClient implements GameClient {
         entry.resolve(message.snapshot);
         return;
       }
-      case 'pong':
+      case 'pong': {
+        const now = this.options.now;
+        if (now === undefined) return;
+        const rtt = Math.min(Math.max(0, Math.round(now() - message.at)), MAX_RTT_MS);
+        if (rtt !== this.lastRtt) {
+          this.lastRtt = rtt;
+          this.lobbyChanged();
+        }
+        return;
+      }
+      case 'lobby':
+        this.lobbyInfo = message.lobby;
+        this.lobbyChanged();
+        return;
+      case 'back-to-lobby':
+        this.endGame();
         return;
     }
+  }
+
+  /**
+   * The game this page played is over at the host: the table is a lobby again. The host kept the deck; the player presses Ready
+   * for the next game. Actions still waiting get the last view back with a note.
+   */
+  private endGame(): void {
+    if (this.game === null) return;
+    this.game = null;
+    const last = this.last;
+    for (const entry of this.pending.values()) {
+      if (last !== null) {
+        entry.resolve({ ...last, steps: [], log: [], logReset: null, error: GAME_OVER });
+      }
+    }
+    this.pending.clear();
+    this.early = [];
+    this.setStatus({ kind: 'lobby', hostName: this.hostName, deck: 'ok', ready: false });
+  }
+
+  private lobbyChanged(): void {
+    for (const listener of this.lobbyListeners) listener();
   }
 
   private deliver(snapshot: Snapshot): void {
@@ -255,14 +335,46 @@ export class GuestGameClient implements GameClient {
     if (listener !== null) for (const snapshot of this.early.splice(0)) listener(snapshot);
   }
 
-  /** Sends a ping; the host answers with a pong. */
+  /** Sends a ping, with the round trip of the last one; the host answers with a pong. */
   ping(at: number): void {
-    this.link?.send({ type: 'ping', at });
+    this.link?.send(
+      this.lastRtt === null ? { type: 'ping', at } : { type: 'ping', at, rtt: this.lastRtt },
+    );
+  }
+
+  /** A new deck, chosen in the lobby: the host checks it again, and the player presses Ready again. */
+  changeDeck(deck: ReplayDeck): void {
+    if (this.player === null) return;
+    this.player = { name: this.player.name, deck };
+    if (this.game !== null) return;
+    if (this.status.kind === 'lobby' || this.status.kind === 'deck-refused') {
+      this.setStatus({ kind: 'lobby', hostName: this.hostName, deck: 'checking', ready: false });
+    }
+    this.link?.send({ type: 'deck', deck });
+  }
+
+  /** The player leaves the table: the host is told, then the connection closes and no reconnect is tried. */
+  leave(): void {
+    const link = this.link;
+    this.refused = true;
+    this.link = null;
+    if (link === null) return;
+    link.send({ type: 'leave' });
+    // A moment for the message to go out before the channel closes.
+    setTimeout(() => link.close(), LEAVE_CLOSE_MS);
+  }
+
+  /** After leaving, or after the connection gave up: this page may connect again. */
+  reopen(): void {
+    this.refused = false;
+    this.lobbyInfo = null;
+    this.setStatus({ kind: this.game === null ? 'connecting' : 'reconnecting' });
   }
 
   close(): void {
     this.refused = true;
-    this.link?.close();
+    const link = this.link;
     this.link = null;
+    link?.close();
   }
 }
