@@ -458,10 +458,9 @@ describe('seatTone', () => {
     const view = { viewer: 0, seats: seats() };
     expect([0, 1, 2, 3].map((s) => seatTone(view, s))).toEqual(['me', 'opp1', 'opp2', 'opp3']);
   });
-  test('an opponent who lost leaves the table: the others take the colours of the mats left', () => {
+  test('an opponent who lost keeps their mat and colour, and the others keep theirs', () => {
     const view = { viewer: 0, seats: seats([1]) };
-    expect([2, 3].map((s) => seatTone(view, s))).toEqual(['opp1', 'opp2']);
-    expect(seatTone(view, 1)).toBe('opp1');
+    expect([1, 2, 3].map((s) => seatTone(view, s))).toEqual(['opp1', 'opp2', 'opp3']);
   });
 });
 

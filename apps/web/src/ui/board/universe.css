@@ -54,14 +54,10 @@
   grid-template-columns: repeat(2, minmax(calc((var(--u-view-w, 1000px) - 10px) / 2), max-content));
 }
 
-/* Every player's cards lean toward the middle of the table: sideways to the inner edge of the
-   mat, up or down to the edge that faces the other row. */
-.u-col-1 {
-  --u-justify: flex-end;
-}
-.u-col-2 {
-  --u-justify: flex-start;
-}
+/* The cards of each line are centred on it, sideways. Up or down they lean toward the edge that faces
+   the other row of mats, so the creatures of the rows above and below meet in the middle of the table. */
+.u-col-1,
+.u-col-2,
 .u-col-single {
   --u-justify: center;
 }

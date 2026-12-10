@@ -165,16 +165,3 @@
 :root .tbl-mat .board-seat-name {
   color: var(--mat-tone);
 }
-
-/* The zones of the strip line up with the zones of the battlefield: the same room to the sides of the
-   mat and to its outer edge as the battlefield's padding (`.u-mat .board-field`). The battlefield's own
-   padding parts the two. */
-:root .u-mat .board-strip {
-  padding-inline: 36px;
-}
-:root .u-mat.u-row-1 .board-strip {
-  padding-block: 24px 0;
-}
-:root .u-mat.u-row-2 .board-strip {
-  padding-block: 0 24px;
-}

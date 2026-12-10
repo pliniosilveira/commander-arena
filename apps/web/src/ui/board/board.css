@@ -2609,20 +2609,6 @@ button.board-pile:focus-visible {
   border: 1.5px dashed color-mix(in srgb, var(--text-dim) 30%, transparent);
 }
 
-/* A mat on the right of the table has the strip of a mat on the left mirrored: the life at the outer
-   edge, the zones at the edge closer to the middle of the table, in the reverse order (exile innermost),
-   so the two sides of the table are symmetrical. */
-.u-col-2 .board-strip,
-.u-col-2 .board-piles,
-.u-col-2 .board-command.board-zone {
-  flex-direction: row-reverse;
-}
-
-.u-col-2 .board-command.board-zone {
-  margin-left: 0;
-  margin-right: auto;
-}
-
 /*
  * On a tile drawn as the whole printed card, the current power and toughness
  * replace the printed ones inside the box printed on the card. The card's own frame of the box stays;

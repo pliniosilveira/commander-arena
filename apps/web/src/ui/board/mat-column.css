@@ -1,0 +1,168 @@
+/*
+ * The info column of a mat (`PlayerStrip.tsx`): the player's name, life, counts, cards, commander and
+ * piles stand in a column at the outer edge of the mat, the side of the screen its column of mats is on
+ * (left for the left column, right for the right one, left for a single column), and the battlefield
+ * takes the rest. The two zones of the commander and the three piles make a grid of two columns of
+ * small cards. The column is the same on every mat, yours and the opponents'.
+ *
+ * The rules start with `:root` so they win over the plain rules of board.css whatever the order the
+ * style sheets load in.
+ */
+
+:root .u-mat {
+  --col-pile-w: calc(64px * var(--text-scale, 1));
+  --col-w: calc(var(--col-pile-w) * 2 + 6px + 20px);
+  flex-direction: row;
+}
+
+:root .u-mat .board-field {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+:root .u-mat .board-strip {
+  order: -1;
+  flex: none;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(2, var(--col-pile-w));
+  justify-content: space-between;
+  align-content: start;
+  gap: 8px 6px;
+  width: var(--col-w);
+  min-height: 0;
+  padding: 10px;
+  overflow-x: clip;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  border-width: 0;
+  /* The same ground on every mat, the active one included (no tint for the active player). */
+  background: color-mix(in srgb, var(--bg-sunken) 55%, transparent);
+}
+:root .u-mat.u-col-2 .board-strip {
+  order: 2;
+}
+:root .u-mat:not(.u-col-2) .board-strip {
+  border-right: 1px solid color-mix(in srgb, var(--mat-tone, var(--line)) 45%, transparent);
+}
+:root .u-mat.u-col-2 .board-strip {
+  border-left: 1px solid color-mix(in srgb, var(--mat-tone, var(--line)) 45%, transparent);
+}
+
+/* Everything but the command zone and the piles takes the whole width of the column. */
+:root .u-mat .board-strip > :not(.board-command, .board-piles) {
+  grid-column: 1 / -1;
+}
+
+/* The cards of the column are smaller than the ones of the battlefield: two side by side. */
+:root .u-mat .board-strip > *,
+:root .u-mat .board-strip .board-piles > * {
+  --pile-w: var(--col-pile-w);
+  --pile-h: calc(var(--col-pile-w) * 680 / 488);
+}
+
+/* Life: the whole width, the name over the total, the flags beside it. */
+:root .u-mat .board-life {
+  width: 100%;
+  min-width: 0;
+  padding: 4px 8px;
+}
+:root .u-mat .board-life-total {
+  font-size: calc(32px * var(--text-scale, 1));
+}
+:root .u-mat .board-seat-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:root .u-mat .board-seat-flags {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+/* Counts (hand, pool, land plays), one under the other. */
+:root .u-mat .board-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+:root .u-mat .board-backs {
+  display: none;
+}
+
+/* Commander damage, counters, designations and emblems: cards two across. */
+:root .u-mat .board-pcards {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+:root .u-mat .board-pcards-group {
+  flex-wrap: wrap;
+}
+
+/* The command zone and the piles lie in one grid of two columns, without outlines: the name of a zone
+   stays over it. */
+:root .u-mat .board-piles {
+  display: contents;
+}
+:root .u-mat .board-command.board-zone,
+:root .u-mat .board-pile-zone {
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  align-self: start;
+  gap: 3px;
+  width: var(--col-pile-w);
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+:root .u-mat .board-command.board-zone,
+:root .u-mat .board-pile-zone,
+:root .u-mat .board-strip .board-zone-name {
+  margin-inline: 0;
+}
+:root .u-mat .board-strip .board-zone-name {
+  padding: 0;
+  text-align: center;
+  font-size: calc(9px * var(--text-scale, 1));
+  letter-spacing: 0.06em;
+}
+:root .u-mat .board-cmdr-list {
+  flex-direction: column;
+}
+:root .u-mat .board-cmdr {
+  max-width: none;
+}
+:root .u-mat .board-cmdr-side {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  align-self: auto;
+  gap: 4px;
+  max-width: none;
+  width: 100%;
+}
+:root .u-mat .board-companion {
+  max-width: 100%;
+}
+
+/* The count of a pile is big enough to read at a glance. */
+:root .u-mat .board-pile-count {
+  right: 2px;
+  bottom: 2px;
+  min-width: 0;
+  padding: 0 6px;
+  font-size: calc(18px * var(--text-scale, 1));
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+/* The floor of an empty zone (board.css, issue 786) leaves the column its room: a mat is as wide as it was
+   before the column, so the table is no wider than it was. */
+:root .u-mat .board-zone.board-zone-creatures,
+:root .u-mat .board-zone.board-back-others,
+:root .u-mat .board-zone.board-back-lands {
+  min-width: calc(600px * var(--text-scale, 1) - var(--col-w));
+}

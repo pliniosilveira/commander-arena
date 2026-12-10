@@ -117,14 +117,14 @@ describe('Board', () => {
     for (const id of drawn) expect(knownToViewer.has(id)).toBe(true);
   });
 
-  test('the strips show life, the command zone and the library; an empty graveyard or exile is not shown', async () => {
+  test('the strips show life, the command zone and the three piles; an empty graveyard and exile keep their places', async () => {
     const store = await gameAfter(0);
     const html = render(store, <Board />);
     expect(html).toContain('board-life-total');
     expect(html.match(/aria-label="Library, \d+ cards"/g)).toHaveLength(2);
-    // Nothing is in a graveyard or in exile yet: those zones are not shown.
-    expect(html).not.toContain('data-zone-name="Graveyard"');
-    expect(html).not.toContain('Open You exile');
+    // Nothing is in a graveyard or in exile yet: their places stay, empty, so the column does not move.
+    expect(html.match(/data-zone-name="Graveyard"/g)).toHaveLength(2);
+    expect(html).toContain('Open You exile, 0 cards');
     // The command zone: its button, each commander's card, and beside it the cast count and cost now.
     expect(html).toContain('Open You command zone');
     expect(html.match(/data-cmdr-casts="0"/g)).toHaveLength(2);
