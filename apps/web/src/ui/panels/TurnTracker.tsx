@@ -68,6 +68,15 @@ export function TurnTracker() {
             view.extraTurnsTaken,
           )}
         </span>
+        {view.noActivePlayer === true && (
+          <span
+            className="pnl-chip"
+            title="The player whose turn this is has left the game. The turn goes on to its end without an active player (CR 800.4j)."
+            data-no-active-player
+          >
+            No active player
+          </span>
+        )}
         {view.extraTurn === true && (
           <span
             className="pnl-chip"

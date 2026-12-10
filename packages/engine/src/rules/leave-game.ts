@@ -7,6 +7,7 @@
  * 2. every object a leaving player owns leaves the game, from every zone (a spell, an ability and a token with them), with no zone change and so no
  *    "leaves the battlefield" trigger: an object that leaves the game is not an object that moved;
  * 3. what a leaving player still controls but does not own (a permanent put under their control, a spell cast from another player's zone) is exiled.
+ * 4. CR 800.4c: a permanent whose default controller left earlier, held by a leaving player's control effect that has just ended, is exiled too.
  * A trigger of theirs that is waiting is not put on the stack and a delayed trigger of theirs is gone (CR 800.4d); `putTriggersOnStack` drops the ones
  * that trigger afterwards. Nothing goes under the control of a leaving player (CR 800.4b).
  *
@@ -22,6 +23,7 @@ import type { GameState } from '../state/types';
 import { removeFromCombat } from './combat-removal';
 import { controllerOf } from './control';
 import { dropEffects } from './control-effects';
+import { exileHeldByLeftPlayers } from './left-controller';
 import { moveObject, recordLastKnown } from './zones';
 
 export function leaveGame(
@@ -68,6 +70,11 @@ export function leaveGame(
       events.push(...moved.events);
     }
   }
+
+  // CR 800.4c: a permanent another player had taken from one who left earlier goes to nobody as the effect of a leaving player ends: it is exiled.
+  const orphaned = exileHeldByLeftPlayers(state);
+  state = orphaned.state;
+  events.push(...orphaned.events);
 
   // CR 800.4d: no trigger of theirs goes on the stack.
   state = {
