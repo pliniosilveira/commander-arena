@@ -74,6 +74,8 @@ export function lowerTokenAbility(
   const late = lateLowerers();
   if (late === null) return failure(quoted);
   const own = newContext('ability', types, subtypes, ctx.cardName);
+  // Rekindling Phoenix (CR 201.2): a "named ~" inside the quotes is still the card's whole name when the text of the card says so.
+  own.namedWholeName = ctx.namedWholeName;
   const lowered =
     bound.ability.kind === 'triggered'
       ? late.triggered(bound.ability, own)

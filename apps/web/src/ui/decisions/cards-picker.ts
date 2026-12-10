@@ -757,6 +757,9 @@ export function discardTitle(decision: ChooseCardsDecision, index: Index): strin
     return `${MOVE_TITLE[moveDestination(decision)]} for ${nameOf(index, decision.source)}`;
   }
   // D-303 (CR 700.3): the cards revealed by Fact or Fiction and its kind.
+  if (decision.purpose === 'separate' && decision.zone === 'battlefield') {
+    return `Separate the creatures you control into two piles (${stackName(index, decision.source)})`;
+  }
   if (decision.purpose === 'separate') {
     return `Separate the revealed cards into two piles (${stackName(index, decision.source)})`;
   }

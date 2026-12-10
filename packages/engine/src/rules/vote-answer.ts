@@ -16,7 +16,10 @@ export function answerResolutionVote(state: GameState, option: string): ResolveO
     return null;
   }
   if (!d.options.includes(option)) return null;
-  const updated: Instruction = { ...head, cast: [...head.cast, { seat: d.seat, option }] };
+  const updated: Instruction = {
+    ...head,
+    cast: [...head.cast, { seat: d.vote?.forSeat ?? d.seat, option }],
+  };
   const events: GameEvent[] =
     head.secret === true
       ? []
@@ -24,6 +27,7 @@ export function answerResolutionVote(state: GameState, option: string): ResolveO
           {
             kind: 'optionChosen',
             seat: d.seat,
+            ...(d.vote?.forSeat === undefined ? {} : { forSeat: d.vote.forSeat }),
             source: d.source,
             // CR 701.38c: a choice made by "each opponent chooses" is not a vote.
             purpose: head.voters === undefined ? 'vote' : 'option',

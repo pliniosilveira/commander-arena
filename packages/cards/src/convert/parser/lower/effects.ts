@@ -155,6 +155,7 @@ import { FLASH_PERMISSION_LOWERINGS } from './flash-permission';
 import { FLEET_E_LOWERINGS } from './fleet-e';
 import { FLORIAN_LOWERINGS } from './florian';
 import { FOOD_D_LOWERINGS } from './food-d';
+import { FRIEND_OR_FOE_LOWERINGS } from './friend-or-foe';
 import { GAIN_KEYWORD_CHOICE_LOWERINGS } from './gain-keyword-choice';
 import { GALADRIEL_G1_LOWERINGS } from './galadriel-g1';
 import { GALADRIEL_G3_LOWERINGS } from './galadriel-g3';
@@ -209,6 +210,7 @@ import { LOCKE_LOWERINGS } from './locke';
 import { LOOK_ELSE_LOWERINGS } from './look-else';
 import { LOREHOLD_G1_LOWERINGS } from './lorehold-g1';
 import { LOREHOLD_G2_LOWERINGS } from './lorehold-g2';
+import { MAESTROS_G3_LOWERINGS } from './maestros-g3';
 import { MANIFEST_COUNTERS_LOWERINGS } from './manifest-counters';
 import { MANIFEST_DREAD_LOWERINGS } from './manifest-dread';
 import { MARDU_SURGE_LOWERINGS } from './mardu-surge';
@@ -728,7 +730,8 @@ const COUNTER_UNLESS: Lowering<IrClause, Effects> = {
     if (objects.det === 'triggerSubject') {
       const wanted = /^that spell or ability$/iu.test(objects.filter.raw.trim()) ? 'both' : 'spell';
       if (
-        objects.rule !== 'effect.counter-that-unless' ||
+        (objects.rule !== 'effect.counter-that-unless' &&
+          objects.rule !== 'effect.counter-that-unless-life') ||
         ctx.becomesTargetOf === null ||
         (wanted === 'spell' && ctx.becomesTargetOf !== 'spell')
       ) {
@@ -4238,6 +4241,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...COPY_CHOSEN_TOKEN_LOWERINGS,
   ...ENDURING_SAGAS_LOWERINGS,
   ...COPY_EACH_CHOSEN_LOWERINGS,
+  ...MAESTROS_G3_LOWERINGS,
   // Painbow deck, group 1 (Jared Carthalion): "For each of them, put a number of +1/+1 counters on it equal to the number of colors it is."
   ...COLOR_COUNTERS_LOWERINGS,
   ...FLEET_E_LOWERINGS,
@@ -4282,6 +4286,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...SECRET_PLAYER_LOWERINGS,
   ...VOTE_PERMANENTS_LOWERINGS,
   ...PLAYER_CHOICES_LOWERINGS,
+  ...FRIEND_OR_FOE_LOWERINGS,
   ...CHOOSE_PER_OPPONENT_COPY_LOWERINGS,
   // Valakut Exploration: "put them into their owner's graveyard, then ~ deals that much damage to each opponent" after "if there are cards exiled with ~".
   ...EXILED_WITH_LOWERINGS,

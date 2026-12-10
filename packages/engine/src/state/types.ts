@@ -2121,6 +2121,23 @@ export type Instruction =
       readonly pick?: 1 | 2;
     }
   /**
+   * "Each opponent separates the creatures they control into two piles. For each opponent, you choose one of their piles. Each opponent sacrifices the creatures in their chosen pile." (`opponentsSacrificePile`,
+   * Make an Example, CR 700.3, 701.21): `seats` are the opponents, in turn order; `separated` the piles made so far (one entry per opponent, in that order), `picks` the piles chosen so far (the
+   * same order). `chosen` is the answer of the opponent now separating (null until it is answered), `pick` the answer of the controller now choosing. See rules/creature-piles.ts.
+   */
+  | {
+      readonly kind: 'creaturePiles';
+      readonly seats: readonly SeatId[];
+      readonly separated: readonly {
+        readonly seat: SeatId;
+        readonly first: readonly ObjectId[];
+        readonly second: readonly ObjectId[];
+      }[];
+      readonly picks: readonly (1 | 2)[];
+      readonly chosen: readonly ObjectId[] | null;
+      readonly pick?: 1 | 2;
+    }
+  /**
    * "Target opponent chooses X cards from their hand" (`handCards`, Extract Brain, CR 608.2d, 402.3): `seat` chooses `count` of the `cards` of their hand, a `chooseCards` decision of
    * purpose `handChoice`; `chosen` is null until it is answered. The cards chosen stay in the hand and are what `moved` names afterwards. See rules/hand-cards.ts.
    */
@@ -2711,6 +2728,8 @@ export type Instruction =
       readonly other?: true;
       /** `eachPlayerChooses` (CR 101.4): not a vote (CR 701.38c), asked of exactly these players, in this order (the active player first), and nothing is revealed at the end. */
       readonly voters?: readonly SeatId[];
+      /** `eachPlayerChooses.controllerChooses`: the controller of the effect answers for each of `voters` (`VoteQuestion.forSeat`). */
+      readonly byController?: true;
     }
   /**
    * CR 702.94a (Miracle, D-274): the player who drew a card with miracle as the first card of their turn is asked whether to reveal it (`confirmOptional`,

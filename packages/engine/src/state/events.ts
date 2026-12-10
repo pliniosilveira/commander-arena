@@ -766,6 +766,8 @@ export type GameEvent =
   | {
       readonly kind: 'pilesSeparated';
       readonly seat: SeatId;
+      /** Make an Example (CR 700.3): the piles are of the creatures `seat` controls, on the battlefield, not revealed cards of a library. */
+      readonly creatures?: true;
       readonly first: readonly string[];
       readonly second: readonly string[];
     }
@@ -822,6 +824,8 @@ export type GameEvent =
   | {
       readonly kind: 'optionChosen';
       readonly seat: SeatId;
+      /** "For each player, choose friend or foe" (CR 101.4): the player `seat` chose `option` for. */
+      readonly forSeat?: SeatId;
       readonly source: ObjectId;
       readonly purpose:
         | 'creatureType'

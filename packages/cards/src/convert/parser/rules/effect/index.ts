@@ -187,6 +187,7 @@ import { FLICKER_RULES } from './flicker';
 import { FLINT_RIDER_EFFECT_RULES } from './flint-riders';
 import { FLORIAN_EFFECT_RULES } from './florian';
 import { FOOD_D_EFFECT_RULES } from './food-d';
+import { FRIEND_OR_FOE_EFFECT_RULES } from './friend-or-foe';
 import { GAIN_RULES } from './gain';
 import { GAIN_KEYWORD_ABILITY_EFFECT_RULES } from './gain-keyword-ability';
 import { GAIN_KEYWORD_CHOICE_EFFECT_RULES } from './gain-keyword-choice';
@@ -263,6 +264,7 @@ import { LOOK_ELSE_EFFECT_RULES } from './look-else';
 import { LOREHOLD_G1_EFFECT_RULES } from './lorehold-g1';
 import { LOREHOLD_G2_EFFECT_RULES } from './lorehold-g2';
 import { LOSE_KEYWORDS_EFFECT_RULES } from './lose-keywords';
+import { MAESTROS_G3_EFFECT_RULES } from './maestros-g3';
 import {
   EFFECT_ADD_ADDITIONAL_MANA,
   EFFECT_ADD_MANA,
@@ -2168,6 +2170,8 @@ export const EFFECT_RULES = [
   ...BITE_RULES,
   // Stage P32 (D-147): fights, doubling, the excess damage of trample, revealing until, casting for free, a token for each, divided damage.
   ...COUNCIL_EFFECT_RULES,
+  // Maestros Massacre deck, group 3 (issue 173): copies, piles, friend or foe; before `effect.for-each-create`, whose token phrase would stop at "that creature".
+  ...MAESTROS_G3_EFFECT_RULES,
   ...DINOSAUR_EFFECT_RULES,
   // Troyan deck, group 4 (issue 337): "Exile the top eight cards of your library. You may put a land card ..." starts like the plain exile of the top cards, and is tried first.
   ...TROYAN_G4_EFFECT_RULES,
@@ -2315,6 +2319,8 @@ export const EFFECT_RULES = [
   ...VOTE_PERMANENTS_EFFECT_RULES,
   // Seize the Spotlight: each opponent chooses a word, then a reward for each player who chose it.
   ...PLAYER_CHOICES_EFFECT_RULES,
+  // Zndrsplt's Judgment: you choose friend or foe for each player; friends copy a creature, foes return one.
+  ...FRIEND_OR_FOE_EFFECT_RULES,
   // Issue 115 (Benthic Anomaly): "for each opponent, choose a creature that player controls. Create a token that's a copy of one of those creatures, except ...".
   ...CHOOSE_PER_OPPONENT_COPY_EFFECT_RULES,
   // Stage P45 (D-197): "The Ring tempts you."

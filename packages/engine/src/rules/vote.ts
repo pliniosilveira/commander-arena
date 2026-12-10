@@ -131,7 +131,8 @@ export function runVote(
     front: [],
     needs: {
       kind: 'chooseOption',
-      seat: next,
+      // "For each player, choose friend or foe" (CR 101.4): the controller of the effect answers for the player `next`.
+      seat: instruction.byController === true ? res.controller : next,
       purpose: 'vote',
       options,
       source: res.object,
@@ -142,6 +143,7 @@ export function runVote(
         // CR 701.38a ("secretly"): a later voter is not told what the earlier ones chose.
         cast: instruction.secret === true ? [] : instruction.cast,
         ...(instruction.voters === undefined ? {} : { choice: true as const }),
+        ...(instruction.byController === true ? { forSeat: next } : {}),
         ...(instruction.secret === true ? { secret: true as const } : {}),
         ...(labels === undefined ? {} : { choices: labels }),
       },

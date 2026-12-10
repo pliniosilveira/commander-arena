@@ -808,6 +808,11 @@ export const EFFECT_FOR_EACH_CREATE = defineRule<Clauses>({
     'for each land you control, create a Treasure token. The tokens enter tapped and attacking',
   ],
   parse: (ctx, pos) => {
+    // Clone Legion (issue 173): "for each creature target player controls, create a token that's a copy of that creature" is `effect.copy-each-plain`'s, which reads the group.
+    const plain = pattern(
+      /for each [a-z]+ target (?:player|opponent) controls, create a token that['’]s a copy of that [a-z]+(?:\.|$)/iu,
+    )(ctx, pos);
+    if (plain.ok) return fail(ctx, pos);
     const r = sequence(
       // Quiet: "For each 1 damage prevented this way, create ..." stops where the older rules stop (at "For each").
       quiet(family<IrAmount>('amount', { only: FOR_EACH_AMOUNTS })),

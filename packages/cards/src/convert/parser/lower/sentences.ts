@@ -30,6 +30,7 @@ import { lowerEnchantOnlyRider } from './enchant-only-rider';
 import { noteExiledOwnGraveyards } from './exile-own-graveyards';
 import { type FeatureRef, missingFeatures } from './features';
 import { lowerMayPlayRider } from './flint-riders';
+import { linkImprintExiles } from './maestros-g3';
 import { lowerFilter, playerSelectorOf } from './nouns';
 import { lowerThoseRestriction } from './riders-b';
 import type { LowerContext, LowerFailure, LowerResult } from './types';
@@ -5628,7 +5629,7 @@ export function lowerSentences(
   const flat = steps.flatMap((s) => s.effects);
   const last = sentences[sentences.length - 1];
   // Issue 233 (Martial Coup): "destroy all other creatures" in a spell leaves out the tokens an instruction before it created, not the spell.
-  const effects = ctx.owner === 'spell' ? otherThanCreated(flat) : flat;
+  const effects = ctx.owner === 'spell' ? otherThanCreated(flat) : linkImprintExiles(flat);
   if (last !== undefined && (effects === null || !lossReadsAreOrdered(effects))) {
     return refuse(last);
   }

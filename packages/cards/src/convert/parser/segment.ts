@@ -1189,6 +1189,15 @@ const FLASHBACK_COST_IS_MANA_COST = /^the flashback cost is equal to its mana co
 const REVEAL_THE_TOP = /^reveal the top [^.]* cards of your library\.$/i;
 const SEPARATES_INTO_PILES = /^an opponent separates those cards into two piles\.$/i;
 /**
+ * "Each opponent separates the creatures they control into two piles. For each opponent, you choose one of their piles. Each opponent sacrifices the creatures in their chosen pile."
+ * (Make an Example, CR 700.3, 701.21): three sentences that are one instruction (who separates what, who chooses and what happens to the pile chosen), kept together so
+ * `effect.opponents-separate-creatures-sacrifice` reads them as one. Only all three in a row.
+ */
+const OPPONENTS_SEPARATE_CREATURES =
+  /^each opponent separates the creatures they control into two piles\.$/i;
+const YOU_CHOOSE_ONE_OF_THEIR_PILES = /^for each opponent, you choose one of their piles\.$/i;
+const SACRIFICE_CHOSEN_PILE = /^each opponent sacrifices the creatures in their chosen pile\.$/i;
+/**
  * "Reveal the top X cards of your library. Put all land cards from among them onto the battlefield tapped and the rest on the bottom of your library in a random order." (Quandrix
  * Unlimited deck, group D2, Animist's Awakening, CR 701.20): the second sentence says what is done with the cards the first one reveals, so the two are one instruction
  * (`effect.reveal-put-all`).
@@ -2063,6 +2072,15 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(a, REVEAL_THE_TOP) &&
       said(b, SEPARATES_INTO_PILES) &&
       said(c, PUT_ONE_PILE)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, OPPONENTS_SEPARATE_CREATURES) &&
+      said(b, YOU_CHOOSE_ONE_OF_THEIR_PILES) &&
+      said(c, SACRIFICE_CHOSEN_PILE)
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;
