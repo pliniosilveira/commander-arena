@@ -201,6 +201,7 @@ describe('amounts that read an object', () => {
       // Issue 102: the cards put into your graveyard from your hand or library this turn.
       'cardsToGraveyardThisTurn',
       'sacrificedAsCost',
+      'casualtyPaid',
       // D-575: the cards selected for a spell's optional hand-exile cost.
       'exiledAsCost',
       // CR 608.2h: the card a spell's additional cost revealed from the hand.
