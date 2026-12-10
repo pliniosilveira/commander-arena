@@ -233,6 +233,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.reconfigure': asIs,
   'keyword.escape': asIs,
   'keyword.impending': asIs,
+  // Awaken (CR 702.113a): the keyword line stands alone.
+  'keyword.awaken': asIs,
   'keyword.blitz': asIs,
   'keyword.blitz-discard': asIs,
   'keyword.mayhem': asIs,
@@ -275,6 +277,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'token.copy': spell((e) => `Create ${e}.`),
   // Tempestra (CR 707.9b): a token copy of a creature, except it isn't legendary.
   'token.copy-it-not-legendary': spell((e) => `Create ${e}.`),
+  // Littjara Mirrorlake (CR 707.9b, 614.1c): a token copy that enters with an additional +1/+1 counter.
+  'token.copy-enters-counter': spell((e) => `Create ${e}.`),
   'token.copy-that-creature': permanent((e) => `Whenever another creature enters, create ${e}.`),
   // Mishra deck, group C (Mirrorworks, Mishra, Eminent One).
   'token.copy-that-artifact': permanent((e) => `Whenever another artifact enters, create ${e}.`),

@@ -17,6 +17,7 @@ import { getObject, getSeat, patchObject } from '../state/ops';
 import type { ChosenValues, GameState, Instruction, ResolutionContext } from '../state/types';
 import { recordActionTaken, recordResolution } from './action-taken';
 import { attachEntered, attachEnteredToPlayer, auraTargetSpec, ENCHANT_TARGET_ID } from './attach';
+import { awakenCountersOf, awakenEffect } from './awaken';
 import { runCascade } from './cascade';
 import { runCastCard } from './cast-card';
 import { runCastExiled } from './cast-exiled';
@@ -181,12 +182,25 @@ export function resolveTop(input: GameState): ResolveOutcome {
   const spellText =
     obj.stack?.alt === 'overload' && ability === null ? overloadedText(printedText) : printedText;
   const modal = modalOfObject(obj, spellText);
-  const effect =
+  const printedEffect =
     modal !== null
       ? chosenEffect(modal, obj.stack?.chosenModes ?? [])
       : ability
         ? ability.effect
         : spellText?.effect;
+  // CR 702.113a (Awaken): a spell cast for its awaken cost also puts the counters on the land and animates it, after the rest of its text.
+  const awakenCounters =
+    obj.stack?.alt === 'awaken' && ability === null ? awakenCountersOf(faceOf(input, obj)) : null;
+  const effect: typeof printedEffect =
+    awakenCounters === null
+      ? printedEffect
+      : {
+          kind: 'sequence',
+          effects: [
+            ...(printedEffect === undefined ? [] : [printedEffect]),
+            awakenEffect(awakenCounters),
+          ],
+        };
   // CR 702.174b, 702.174j (D-135): "If this spell's gift cost was paid, the chosen player draws a card", before every other
   // effect of an instant or sorcery. A permanent has the same effect as an enters trigger instead (`derive-keywords.ts`).
   const giftFirst = ability === null ? giftEffectOf(input, obj) : null;

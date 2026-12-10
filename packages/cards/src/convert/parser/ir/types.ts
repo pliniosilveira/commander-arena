@@ -1956,6 +1956,11 @@ export interface IrToken extends IrNode {
   };
   readonly copyStartingLoyalty?: number;
   /**
+   * "..., except it enters with an additional +1/+1 counter on it" (Littjara Mirrorlake, CR 707.9b, 614.1c, 122.6): with `copyOf`, the counters the token enters with besides its own
+   * (the engine's `copyOf.entersWithCounters`).
+   */
+  readonly copyEntersWithCounters?: { readonly counter: string; readonly count: number };
+  /**
    * "..., except its name is ~'s Warform and it's a 4/4 Construct artifact creature in addition to its other types" (Mishra, Eminent One, CR 707.9a, 707.9b): with `copyOf`, the name the
    * copy has instead of the name of the original, as written, `~` for the card's own name (the engine's `copyOf.setName`, the tilde written back from the short name the text gave).
    */

@@ -272,6 +272,13 @@ export function checkCastFace(
   if (alternatives.some((a) => a?.kind === 'impending') && !face.types.includes('creature')) {
     issue(out, `${path}.alternativeCosts`, 'impending is on a creature card (CR 702.176a)');
   }
+  // CR 702.113a: awaken appears on instants and sorceries (its spell ability follows the rest of the text and targets a land).
+  if (
+    alternatives.some((a) => a?.kind === 'awaken') &&
+    !face.types.some((t) => t === 'instant' || t === 'sorcery')
+  ) {
+    issue(out, `${path}.alternativeCosts`, 'awaken is on an instant or a sorcery (CR 702.113a)');
+  }
   // CR 702.152a: blitz gives haste and sacrifices a creature, so it is on a creature card.
   if (alternatives.some((a) => a?.kind === 'blitz') && !face.types.includes('creature')) {
     issue(out, `${path}.alternativeCosts`, 'blitz is on a creature card (CR 702.152a)');

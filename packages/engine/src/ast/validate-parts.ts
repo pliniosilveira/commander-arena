@@ -6995,6 +6995,17 @@ function checkCopyExceptions(
   if (spec.startingLoyalty !== undefined && !isCount(spec.startingLoyalty)) {
     issue(out, `${path}.startingLoyalty`, 'startingLoyalty is a whole number from 0');
   }
+  // CR 614.1c, 122.6 (Littjara Mirrorlake): "except it enters with an additional +1/+1 counter on it".
+  if (spec.entersWithCounters !== undefined) {
+    const { counter, count } = spec.entersWithCounters;
+    if (typeof counter !== 'string' || counter === '' || !isCount(count) || count < 1) {
+      issue(
+        out,
+        `${path}.entersWithCounters`,
+        'entersWithCounters is a counter kind and a count of at least 1',
+      );
+    }
+  }
   // CR 707.9a, 707.9b (Mishra, Eminent One): "except its name is ...".
   if (spec.setName !== undefined && (typeof spec.setName !== 'string' || spec.setName === '')) {
     issue(out, `${path}.setName`, 'setName is a non-empty name');
