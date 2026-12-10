@@ -684,6 +684,15 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     // CR 118.9, 119.4 (Bismuth Mindrender: "by paying life equal to the spell's mana value rather than paying its mana cost"): the life of a free cast's alternative cost.
     lifeOf(payInstead ?? []) +
     perX.life * x;
+  // CR 702.157a, 601.2f-h (Squad—{1}, Discard a card. / Squad—Exile four cards from your graveyard.): each time the squad cost is paid, its discard and its exile are paid again.
+  if (squad !== null) {
+    for (const c of squad) {
+      if (c.kind === 'discard') discard += c.count * squads;
+      else if (c.kind === 'exileFromGraveyard' && squads > 0) {
+        exileGraveyard = { filter: c.filter, count: c.count * squads };
+      }
+    }
+  }
   // D-386 (CR 107.3a, 601.2f): "discard X cards" is X cards of the hand in the total cost.
   discard += (perX.discard ?? 0) * x;
   // CR 118.9, 601.2b (The Infamous Cruelclaw: "You may cast that card by discarding a card rather than paying its mana cost"): the cards of the hand a free cast's alternative cost discards.

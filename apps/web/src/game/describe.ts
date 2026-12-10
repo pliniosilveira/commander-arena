@@ -236,6 +236,8 @@ export function describeEvent(
   const who = (seat: SeatId) => seatName(seat, viewer, seatCount);
   /** What a vote was for (CR 701.38b): the word of the card, a player ("seat:1": "you", "Opponent") or a permanent ("object:o5": its name). */
   const voteChoiceText = (option: string): string => {
+    // `voteFor.upToOne` (Vault 11: Voter's Dilemma): a vote for no creature.
+    if (option === 'noVote') return 'no creature';
     const seatMatch = /^seat:(\d+)$/u.exec(option);
     if (seatMatch !== null) return who(Number(seatMatch[1]));
     const objectMatch = /^object:(o\d+)$/u.exec(option);
@@ -816,6 +818,20 @@ export function describeEvent(
         event.seat,
         [],
         'CR 122.1',
+      );
+    }
+    case 'radChanged': {
+      // CR 122.1i, 728.1: "You get 3 rad counters (3 in all)."; the counters the inherent ability or an effect removes read as the new total.
+      const change = event.to - event.from;
+      const counters = `${Math.abs(change)} rad counter${Math.abs(change) === 1 ? '' : 's'}`;
+      return line(
+        'major',
+        change > 0
+          ? `${who(event.seat)} ${verb(event.seat, 'get', 'gets')} ${counters} (${event.to} in all).`
+          : `${possessive(event.seat, viewer, seatCount)} rad counters: ${event.from} to ${event.to}.`,
+        event.seat,
+        [],
+        'CR 728.1',
       );
     }
     case 'poisonChanged': {
@@ -2018,6 +2034,15 @@ export function describeEvent(
         event.seat,
         [event.object],
         'CR 701.43a',
+      );
+    case 'enlisted':
+      // CR 702.154a (Enlist): the tapped creature adds its power to the attacker.
+      return line(
+        'major',
+        `${who(event.seat)} ${verb(event.seat, 'enlist', 'enlists')} ${name(event.enlisted)} with ${name(event.object)}.`,
+        event.seat,
+        [event.object, event.enlisted],
+        'CR 702.154a',
       );
     case 'meldFailed':
       // CR 701.42b, 701.42c (D-277): what could not be melded stays where it is.

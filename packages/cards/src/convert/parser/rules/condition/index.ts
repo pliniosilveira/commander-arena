@@ -24,6 +24,7 @@ import { defineRule, spanned } from '../registry';
 import { CONDITION_ADDITIONAL_COST_PAID } from './additional-cost-paid';
 import { AHOY_G8_CONDITION_RULES } from './ahoy-g8';
 import { AHOY_G10_CONDITION_RULES } from './ahoy-g10';
+import { AMOUNT_GREATER_CONDITION_RULES } from './amount-greater';
 import { ANGEL_CONDITION_RULES } from './angels';
 import { ARDEN_CONDITION_RULES } from './arden';
 import { ARTIFACT_CONDITION_RULES } from './artifacts';
@@ -112,6 +113,7 @@ import { SELF_STATE_CONDITION_RULES } from './self-state';
 import { SPELLS_CAST_CONDITION_RULES } from './spells-cast';
 import { SUBJECT_GREATER_CONDITION_RULES } from './subject-greater';
 import { SUBJECT_NAME_CONDITION_RULES } from './subject-name';
+import { SUBTYPE_DIED_CONDITION_RULES } from './subtype-died';
 import { SUSPECT_CONDITION_RULES } from './suspect';
 import {
   CONDITION_THAT_OBJECT_GREATER_POWER_THAN_SELF,
@@ -126,6 +128,7 @@ import { THAT_PLAYER_ATTACKED_YOU_LAST_TURN_CONDITION_RULES } from './they-attac
 import { UNBOUND_B_CONDITION_RULES } from './unbound-b';
 import { UNBOUND_I_CONDITION_RULES } from './unbound-i';
 import { CONDITION_UNLESS_PAYS, CONDITION_UNLESS_PAYS_REPEAT } from './unless';
+import { UNLESS_DEALS_DAMAGE_CONDITION_RULES } from './unless-deals-damage';
 import { VELOCI_B_CONDITION_RULES } from './veloci-b';
 import { VIRTUE_AURA_CONDITION_RULES } from './virtue-auras';
 import { VOTE_RESULT_CONDITION_RULES } from './vote-results';
@@ -651,6 +654,8 @@ export const CONDITION_RULES = [
   ...HAND_SIZE_CONDITION_RULES,
   // Quandrix Unlimited deck, group G: two conditions joined by "and", and "you control a prime number of lands", before the single conditions they start with.
   ...QUANDRIX_G_CONDITION_RULES,
+  ...AMOUNT_GREATER_CONDITION_RULES,
+  ...UNLESS_DEALS_DAMAGE_CONDITION_RULES,
   // Happily Ever After: three conditions in a list, the colors among permanents, a life total against the starting one.
   ...HAPPILY_EVER_AFTER_CONDITION_RULES,
   // The Urza's lands: "you control an Urza's Power-Plant and an Urza's Tower", before the single conditions it starts with.
@@ -805,6 +810,8 @@ export const CONDITION_RULES = [
   ...PUT_WITH_THIS_ABILITY_CONDITION_RULES,
   // Rapid Augmenter: "it wasn't cast".
   ...NOT_CAST_CONDITION_RULES,
+  // White Glove Gourmand: "another Human died under your control this turn".
+  ...SUBTYPE_DIED_CONDITION_RULES,
   // Quandrix Unlimited deck, group I: "if that spell's mana cost or that ability's activation cost contains {X}".
   ...UNBOUND_I_CONDITION_RULES,
   // Ashnod the Uncaring: "if one or more permanents were sacrificed to activate it".

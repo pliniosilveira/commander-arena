@@ -58,6 +58,7 @@ import { ESPERS_NOUN_RULES } from './espers';
 import { ETERNAL_MIGHT_NOUN_RULES } from './eternal-might';
 import { FAE_DOMINION_NOUN_RULES } from './fae-dominion';
 import { FEDERATION_F_NOUN_RULES } from './federation-f';
+import { FRACTION_OF_OWN_NOUN_RULES } from './fraction-of-own';
 import { GALADRIEL_G3_NOUN_RULES } from './galadriel-g3';
 import { GISA_G2_NOUN_RULES } from './gisa-g2';
 import { GISA_G3_NOUN_RULES } from './gisa-g3';
@@ -103,7 +104,14 @@ import { PLAYERS_WHO_CONTROL_NOUN_RULES } from './players-who-control';
 import { PLAYERS_WITH_POISON_NOUN_RULES } from './players-with-poison';
 import { POWER_ABOVE_TARGET_NOUN_RULES } from './power-above-target';
 import { PRISMARI_G2_NOUN_RULES } from './prismari-g2';
-import { NOUN_EACH_OF_THEM, NOUN_HE, NOUN_IT, NOUN_THAT_TOKEN, NOUN_THE_TOKEN } from './pronoun';
+import {
+  NOUN_EACH_OF_THEM,
+  NOUN_HE,
+  NOUN_IT,
+  NOUN_THAT_TOKEN,
+  NOUN_THE_CREATURE_THAT_ATTACKED,
+  NOUN_THE_TOKEN,
+} from './pronoun';
 import { QUANDRIX_NOUN_RULES } from './quandrix';
 import { QUANDRIX_D1_NOUN_RULES } from './quandrix-d1';
 import { QUANDRIX_G_NOUN_RULES, QUANDRIX_G_TARGET_NOUN_RULES } from './quandrix-g';
@@ -118,6 +126,7 @@ import { withSubtypeClause } from './subtype-clause';
 import { TARGET_ISNT_SUBTYPE_NOUN_RULES } from './target-isnt-subtype';
 import { UNBOUND_B_NOUN_RULES } from './unbound-b';
 import { VAMPIRIC_BLOODLINE_F_NOUN_RULES } from './vampiric-bloodline-f';
+import { VATS_NOUN_RULES } from './vats';
 import { VIRTUE_AURA_NOUN_RULES } from './virtue-auras';
 import { VRASKA_EARLY_NOUN_RULES, VRASKA_NOUN_RULES } from './vraska';
 
@@ -1572,12 +1581,16 @@ export const NOUN_RULES = [
   ...STACK_ABILITY_NOUN_RULES,
   // Hylda deck, group 3 (issue 42): "any number of target tapped creatures with different controllers", before `noun.any-number-targets`, which would stop at "creatures".
   ...HYLDA_G3_NOUN_RULES,
+  // V.A.T.S.: "any number of target creatures with equal toughness", before `noun.any-number-targets`, which would stop at "creatures".
+  ...VATS_NOUN_RULES,
   // Stage P32 (D-147): "target commander" before `noun.target-permanent`, whose phrase would stop at "commander".
   ...DINOSAUR_NOUN_RULES,
   // Prismari deck, group 2 (D-656, D-657): "creatures named ~" before `noun.plain-permanents`, and "any number of targets" after `noun.any-number-targets`.
   ...PRISMARI_G2_NOUN_RULES,
   // Blame Game deck (Rite of the Raging Storm): "creatures named Lightning Rager", before `noun.plain-permanents`.
   ...CREATURES_NAMED_NOUN_RULES,
+  // Legate Lanius: "a tenth of the creatures they control of their choice, rounded up".
+  ...FRACTION_OF_OWN_NOUN_RULES,
   // Stage P34 (D-152): "each other opponent" and "each of up to two other targets".
   ...DRAGON_NOUN_RULES,
   // Special Move: "any other target", the second target of a bite.
@@ -1700,6 +1713,7 @@ export const NOUN_RULES = [
   NOUN_EACH_OF_THEM,
   NOUN_THAT_TOKEN,
   NOUN_THE_TOKEN,
+  NOUN_THE_CREATURE_THAT_ATTACKED,
   // Stage P50 (D-207): "target triggered ability or colorless spell".
   ...VRASKA_NOUN_RULES,
   // Stage P33 (D-150): "that nonland permanent card", "this card".

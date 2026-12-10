@@ -23,12 +23,12 @@ function hasCounter(counters: Readonly<Record<string, number>>): boolean {
   return Object.values(counters).some((n) => n > 0);
 }
 
-/** Whether a player has a counter of any kind: poison, energy or experience counters (CR 122.1, 701.34a). */
+/** Whether a player has a counter of any kind: poison, energy, experience or rad counters (CR 122.1, 701.34a). */
 function hasPlayerCounter(s: SeatState): boolean {
-  return s.poison > 0 || (s.energy ?? 0) > 0 || (s.experience ?? 0) > 0;
+  return s.poison > 0 || (s.energy ?? 0) > 0 || (s.experience ?? 0) > 0 || (s.rad ?? 0) > 0;
 }
 
-/** The permanents on the battlefield that have a counter, oldest first, and the players who have a counter (poison, energy or experience). */
+/** The permanents on the battlefield that have a counter, oldest first, and the players who have a counter (poison, energy, experience or rad). */
 export function proliferateCandidates(state: GameState): {
   readonly permanents: readonly ObjectId[];
   readonly players: readonly SeatId[];
@@ -112,6 +112,12 @@ export function runProliferate(
       const had = s.experience ?? 0;
       next = patchSeat(next, seat, { experience: had + 1 });
       events.push({ kind: 'experienceChanged', seat, from: had, to: had + 1 });
+    }
+    if ((s.rad ?? 0) > 0) {
+      // CR 122.1i, 701.34a: one more rad counter.
+      const had = s.rad ?? 0;
+      next = patchSeat(next, seat, { rad: had + 1 });
+      events.push({ kind: 'radChanged', seat, from: had, to: had + 1 });
     }
     poisoned.push(seat);
   }

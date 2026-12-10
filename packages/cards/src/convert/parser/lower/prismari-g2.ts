@@ -32,8 +32,29 @@ const EXILE_SELF_TIME_COUNTERS: Lowering<IrClause, Effects> = {
 const COPY_CARD_AND_CAST: Lowering<IrClause, Effects> = {
   head: 'copyCardAndCast',
   id: 'lower.copy-card-and-cast',
-  needs: ['effect:copyCardAndCast', 'selector:moved'],
+  needs: [
+    'effect:copyCardAndCast',
+    'selector:moved',
+    'effect:conditional',
+    'condition:movedAtLeast',
+    'selector:copyCardAtRandom',
+  ],
   lower(clause, ctx) {
+    // Mysterious Stranger (CR 608.2d, 707.12): "If two or more cards are exiled this way, choose one of them at random and copy it": one card, picked by the game, when at least two were exiled.
+    if (arg(clause, 'atRandom')?.kind === 'flag' && arg(clause, 'ifAtLeastTwo')?.kind === 'flag') {
+      if (ctx.exiledRef === null) return failure(clause);
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'conditional',
+            condition: { kind: 'movedAtLeast', count: 2 },
+            effect: { kind: 'copyCardAndCast', objects: { kind: 'moved' }, atRandom: true },
+          },
+        ],
+        rule: clause.rule,
+      };
+    }
     // The card the exile before it put into exile (`moved`), the exile of a target the text chose: read by the engine as it is in exile.
     if (ctx.exiledRef === null) return failure(clause);
     // "Copy that card three times" (Mnemonic Deluge): the number of copies of each card.

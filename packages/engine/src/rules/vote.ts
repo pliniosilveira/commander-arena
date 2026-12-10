@@ -16,7 +16,7 @@ import { controllerOf } from './control';
 import { matchesFilter } from './select';
 import { sourceInfo } from './source-info';
 import { done, type StepOutcome } from './step-outcome';
-import { objectOption, seatOption, tallyCast } from './vote-options';
+import { NO_VOTE_OPTION, objectOption, seatOption, tallyCast } from './vote-options';
 
 type VoteInstruction = Extract<Instruction, { kind: 'vote' }>;
 
@@ -78,8 +78,12 @@ function choicesOf(
     };
   }
   const ids = candidatePermanents(state, res, choices.filter);
+  // CR 701.38a, 701.38b ("up to one"): a voter with a permanent to choose among may also vote for none; one with none is not asked.
   return {
-    options: ids.map(objectOption),
+    options: [
+      ...ids.map(objectOption),
+      ...(instruction.upToOne === true && ids.length > 0 ? [NO_VOTE_OPTION] : []),
+    ],
     labels: ids.map((object) => ({
       kind: 'object' as const,
       object,

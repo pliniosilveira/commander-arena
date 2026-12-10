@@ -25,7 +25,7 @@ export interface CommanderDamageCard {
   readonly from: SeatId | null;
 }
 
-export type CounterKind = 'poison' | 'energy' | 'experience';
+export type CounterKind = 'poison' | 'energy' | 'experience' | 'rad';
 
 /** Counters a player has (CR 122.1). */
 export interface CounterCard {
@@ -76,6 +76,7 @@ export const COUNTER_NAMES: Readonly<Record<CounterKind, string>> = {
   poison: 'Poison',
   energy: 'Energy',
   experience: 'Experience',
+  rad: 'Rad',
 };
 
 /** The commander damage cards of a player, in the engine's order; none for a commander that dealt nothing. */
@@ -92,7 +93,7 @@ export function commanderDamageCards(view: GameView, seat: SeatId): CommanderDam
     }));
 }
 
-/** The counter cards of a player: poison, energy, experience, each only when there is at least one. */
+/** The counter cards of a player: poison, energy, experience, rad, each only when there is at least one. */
 export function counterCards(view: GameView, seat: SeatId): CounterCard[] {
   const s = view.seats.find((x) => x.id === seat);
   if (s === undefined) return [];
@@ -100,6 +101,7 @@ export function counterCards(view: GameView, seat: SeatId): CounterCard[] {
     ['poison', s.poison],
     ['energy', s.energy ?? 0],
     ['experience', s.experience ?? 0],
+    ['rad', s.rad ?? 0],
   ];
   return amounts
     .filter(([, amount]) => amount > 0)

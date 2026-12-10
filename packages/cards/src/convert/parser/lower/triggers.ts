@@ -375,6 +375,16 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const blocked = missingFeatures(['trigger:rollsHighest']);
       return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'rollsHighest', who });
     }
+    case 'rollsAtLeast': {
+      // "Whenever you roll a 4 or higher" (Mr. House, CR 706.2): the player is relative to the controller of the ability; the number is the least result of a die.
+      const who = whoOf(t.actor);
+      const min = t.args.min;
+      if (who === null || min?.kind !== 'number') return failure(t);
+      const blocked = missingFeatures(['trigger:rollsAtLeast']);
+      return blocked.length > 0
+        ? failure(t, blocked)
+        : ok({ kind: 'rollsAtLeast', who, min: min.value });
+    }
     case 'rollsDice': {
       // "Whenever you roll one or more dice" (Vrondiss, Barbarian Class, CR 706.1, 603.2): the player is relative to the controller of the ability.
       const who = whoOf(t.actor);
@@ -676,6 +686,13 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       // "When ~ exploits a creature" (CR 702.110b): the creature with the ability, which the engine's Exploit ability makes exploit what its controller sacrifices.
       const blocked = missingFeatures(['trigger:exploits']);
       return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'exploits' });
+    }
+    case 'creatureExploits': {
+      // "Whenever a creature you control exploits a creature" (CR 702.110b): any creature of the controller, as the engine's Exploit abilities make it exploit what is sacrificed.
+      const blocked = missingFeatures(['trigger:creatureExploits']);
+      return blocked.length > 0
+        ? failure(t, blocked)
+        : ok({ kind: 'creatureExploits', who: 'you' });
     }
     case 'gainsControlOfThis': {
       // "When you gain control of ~ from another player" (Risky Move, CR 613.1b): the permanent with the ability changed hands to its controller.
@@ -1393,6 +1410,7 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
       'surveils',
       'milled',
       'rollsHighest',
+      'rollsAtLeast',
       'rollsDice',
       'winsCoinFlip',
       'winsClash',
@@ -1559,7 +1577,14 @@ function lowerSacrificeModalTriggered(
   if (blocked.length > 0) return failure(ability, blocked);
   const offer = lowerOfferSentence(sentence, ctx);
   if (!offer.ok) return offer;
+  // CR 603.12, 508.4 (Caesar, Legion's Emperor): the modes of the reflexive ability resolve on their own, after the attack declaration's trigger is gone, so they have no "player the declaration
+  // attacked": a token "tapped and attacking" there enters attacking the first opponent and its controller chooses what it attacks (`controllerChooses`), among every player, planeswalker or battle
+  // it could attack.
+  const outerBatch = ctx.attackBatchPlayer;
+  if (outerBatch !== null)
+    ctx.attackBatchPlayer = { selector: { kind: 'eachOpponent' }, needs: [] };
   const lowered = lowerModes(modal, ctx);
+  ctx.attackBatchPlayer = outerBatch;
   if (!lowered.ok) return lowered;
   if (lowered.value.usesX) return failure(ability);
   const { modes, chooseModes } = lowered.value;
@@ -3126,6 +3151,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:doorUnlocked',
   'trigger:roomFullyUnlocked',
   'trigger:exploits',
+  'trigger:creatureExploits',
   'trigger:gainsControlOfThis',
   'static:exertOnAttack',
   'trigger:tappedForMana',
@@ -3164,6 +3190,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:surveilsFirstEachTurn',
   'trigger:removesCounterWhileExiled',
   'trigger:rollsHighest',
+  'trigger:rollsAtLeast',
   'trigger:rollsDice',
   'trigger:winsCoinFlip',
   'trigger:winsClash',

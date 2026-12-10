@@ -59,7 +59,7 @@ const TOKENS: readonly Line[] = [
   {
     kind: 'sorcery',
     text: 'Create a 1/1 white Soldier creature token with flash.',
-    expect: no('with flash.', 'token.custom'),
+    expect: no('with flash.', 'effect.create-token-instead-with-treasure-on-roll'),
     note: 'SYNTHETIC; a token is never made without its ability; the grammar reads only the words the engine can grant (D-110) and changeling (issue 104), which flash is not',
   },
   {

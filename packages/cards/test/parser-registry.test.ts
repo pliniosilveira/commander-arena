@@ -413,6 +413,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Flint deck (issue 685): the count of the spell's own cost reduction.
   'amount.for-each-opponents-life-lost': spell((e) => `~ costs {1} less to cast ${e}.`),
   'amount.for-each-creature-attacked': spell((e) => `~ costs {1} less to cast ${e}.`),
+  'amount.for-each-opponent-you-attacked': spell((e) => `Create a Junk token ${e}.`),
   'amount.for-each-creature-dealt-combat-damage': spell((e) => `Draw a card ${e}.`),
   'amount.for-each-opponent-attacked': spell((e) => `~ costs {1} less to cast ${e}.`),
   // Issue 114 (Blaster Hulk, CR 107.14).
@@ -595,6 +596,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Crooked Scales: only an activated ability's sentence reads the repeating payment.
   'condition.unless-pays-repeat': permanent(
     (e) => `{1}, {T}: Destroy target creature you control ${e}.`,
+  ),
+  // Craig Boone: the damage of a reflexive ability that its target's controller may take themselves.
+  'condition.unless-controller-has-source-deal-damage': permanent(
+    (e) =>
+      `Whenever you attack with two or more creatures, put two quest counters on ~. When you do, ~ deals 2 damage to up to one target creature ${e}.`,
   ),
   'condition.unless-pays': permanent(
     (e) => `Whenever an opponent casts a spell, you may draw a card ${e}.`,
@@ -906,7 +912,12 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.enters-state': whenever,
   'trigger.leaves-to': whenever,
   'noun.any-number-permanents': spell((e) => `Sacrifice ${e}.`),
+  // V.A.T.S. (CR 115.1): "any number of target creatures with equal toughness" is the target of a destroy of the chosen creatures.
+  'noun.any-number-targets-equal-toughness': spell(
+    (e) => `Choose ${e}. Destroy the chosen creatures.`,
+  ),
   'noun.a-greatest-permanent': spell((e) => `Target opponent sacrifices ${e}.`),
+  'noun.a-fraction-of-permanents-they-control': spell((e) => `Each opponent sacrifices ${e}.`),
   'amount.that-many': spell(
     (e) => `Sacrifice any number of other permanents, then draw ${e} cards.`,
   ),
@@ -1019,6 +1030,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.opponents-cant-gain-life': asIs,
   'static.opponents-skip-extra-turns': asIs,
   'static.players-skip-extra-turns': asIs,
+  'static.skip-your-draw-step': asIs,
   // Everlasting Torment: each line stands alone.
   'static.players-cant-gain-life': asIs,
   'static.damage-cant-be-prevented': asIs,
@@ -1097,6 +1109,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'condition.that-creature-had-to-attack': permanent(
     (e) => `Whenever a creature an opponent controls dies, if ${e}, draw a card.`,
+  ),
+  'condition.it-enlisted-a-creature-this-combat': permanent(
+    (e) => `Whenever a creature you control attacks, if ${e}, draw a card.`,
   ),
   'condition.its-stat-was': permanent(
     (e) => `Whenever a creature an opponent controls dies, if ${e}, draw a card.`,
@@ -1590,6 +1605,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.roll-highest': whenever,
   // Vrondiss, Barbarian Class (CR 706.1): "you roll one or more dice" follows "Whenever".
   'trigger.roll-dice': whenever,
+  // Mr. House (CR 706.2): "you roll a 4 or higher" follows "Whenever".
+  'trigger.roll-at-least': whenever,
   // Setzer, Wandering Gambler (CR 705.2): "you win a coin flip" follows "Whenever"; "flip a coin" is an instruction of a spell.
   'trigger.win-coin-flip': whenever,
   // Marvo, Deep Operative (CR 701.30d): "you win a clash" follows "Whenever".
@@ -2175,6 +2192,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.put-into-any-graveyard': whenever,
   'trigger.put-into-any-graveyard-batch': whenever,
   'trigger.this-exploits': whenever,
+  'trigger.creature-you-control-exploits': whenever,
   'trigger.gain-control-of-this-from-another-player': whenever,
   'condition.this-suspended': permanent(
     (e) =>
@@ -2409,6 +2427,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.no-creature-died-this-turn': permanent(
     (e) => `At the beginning of each player's end step, if ${e}, ~ deals 4 damage to that player.`,
   ),
+  'condition.another-subtype-died': permanent(
+    (e) => `At the beginning of your end step, if ${e}, create a Food token.`,
+  ),
   'condition.modified-creature-died': permanent(
     (e) =>
       `At the beginning of each end step, if ${e}, create a 2/1 white and black Inkling creature token with flying.`,
@@ -2523,6 +2544,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.prime-number-of': permanent(
     (e) => `At the beginning of your end step, if ${e}, draw a card.`,
   ),
+  'condition.number-greater-than-number': permanent(
+    (e) => `At the beginning of your end step, if ${e}, draw a card.`,
+  ),
   'noun.target-creature-token': spell((e) => `${cap(e)} can't be blocked this turn.`),
   'noun.commander-creatures-you-own': permanent((e) => `${cap(e)} have hexproof.`),
   'noun.commanders-you-control': permanent((e) => `${cap(e)} have hexproof.`),
@@ -2532,6 +2556,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
       `Create a 3/3 blue Robot Warrior artifact creature token. Put two +1/+1 counters on ${e}.`,
   ),
   // Ashling, the Limitless: "The token gains haste until end of turn."
+  // Aradesh, the Founder: "The creature that attacked gains double strike until end of turn."
+  'noun.the-creature-that-attacked': permanent(
+    (e) => `Whenever a creature you control attacks, ${e} gains double strike until end of turn.`,
+  ),
   'noun.the-token': spell(
     (e) =>
       `Create a 3/3 blue Robot Warrior artifact creature token. ${cap(e)} gains haste until end of turn.`,

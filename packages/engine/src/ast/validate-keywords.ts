@@ -254,15 +254,43 @@ export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): bo
       }
       return true;
     case 'squad':
-      // CR 702.157a: an additional cost paid any number of times as the spell is cast: mana, no X.
+      // CR 702.157a: an additional cost paid any number of times as the spell is cast: mana (no X), discarding cards ("Squad—{1}, Discard a card.") and exiling cards from the graveyard
+      // ("Squad—Exile four cards from your graveyard."), one of each at most; each is paid once for each time the caster chose.
       checkCosts(k.cost, `${path}.cost`, out);
       if (Array.isArray(k.cost)) {
         if (k.cost.length === 0) issue(out, `${path}.cost`, 'squad needs a cost to pay');
+        const seen = new Set<string>();
         k.cost.forEach((c, i) => {
-          if (c?.kind !== 'mana') {
-            issue(out, `${path}.cost[${i}]`, 'a squad cost may be mana only in this engine');
-          } else if (c.symbols?.includes('X')) {
-            issue(out, `${path}.cost[${i}]`, 'X in a squad cost is not supported');
+          if (c?.kind === 'mana') {
+            if (c.symbols?.includes('X')) {
+              issue(out, `${path}.cost[${i}]`, 'X in a squad cost is not supported');
+            }
+          } else if (c?.kind === 'discard') {
+            if (
+              c.named !== undefined ||
+              c.hand !== undefined ||
+              c.countX !== undefined ||
+              c.manaValueOfTarget !== undefined ||
+              c.filter !== undefined
+            ) {
+              issue(out, `${path}.cost[${i}]`, 'a squad cost discards any cards of the hand');
+            }
+          } else if (c?.kind === 'exileFromGraveyard') {
+            if (c.countX === true || c.linked === true) {
+              issue(out, `${path}.cost[${i}]`, 'a squad cost exiles a fixed number of cards');
+            }
+          } else {
+            issue(
+              out,
+              `${path}.cost[${i}]`,
+              'a squad cost may be mana, a discard or an exile from the graveyard in this engine',
+            );
+          }
+          if (c?.kind !== undefined) {
+            if (seen.has(c.kind)) {
+              issue(out, `${path}.cost[${i}]`, `a squad cost has one ${c.kind} cost at most`);
+            }
+            seen.add(c.kind);
           }
         });
       }
@@ -324,6 +352,8 @@ export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): bo
       return true;
     case 'dethrone':
     case 'melee':
+    case 'training':
+    case 'enlist':
     case 'myriad':
     case 'decayed':
       // CR 702.105a, 702.116a (D-151): no parameter.

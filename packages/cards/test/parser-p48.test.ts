@@ -34,6 +34,8 @@ describe('flavor words (CR 207.2d): taken off only when the line does not read a
     ],
     ["Who's Next? — Draw a card.", 'Draw a card.'],
     ["Mog-Mog's Bane — Draw a card.", 'Draw a card.'],
+    // A flavor word that starts with the card's own short name, which the normalization wrote as "~" (ED-E My Love).
+    ['~ My Love — Draw a card.', 'Draw a card.'],
     // Galactus: the ability after the label starts with the card itself.
     ['Insatiable Hunger — ~ attacks each combat if able.', '~ attacks each combat if able.'],
   ])('%s', (line, rest) => {

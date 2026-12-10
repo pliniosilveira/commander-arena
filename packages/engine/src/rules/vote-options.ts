@@ -10,6 +10,12 @@ export const seatOption = (seat: number): string => `seat:${seat}`;
 /** The option a vote for a permanent is: "object:o57". */
 export const objectOption = (id: ObjectId): string => `object:${id}`;
 
+/**
+ * The option of a vote for permanents that says "up to one" and votes for none (`voteFor.upToOne`, Vault 11: Voter's Dilemma): the voter has voted (CR 701.38a), for no permanent.
+ * It is in the record of the votes and in what is revealed, and in no tally.
+ */
+export const NO_VOTE_OPTION = 'noVote';
+
 /** The player an option of a vote for players names, or null for any other option. */
 export function seatOfOption(option: string): number | null {
   const m = /^seat:(\d+)$/u.exec(option);
@@ -27,6 +33,8 @@ export function tallyCast(
   cast: readonly { readonly option: string }[],
 ): Readonly<Record<string, number>> {
   const tally: Record<string, number> = {};
-  for (const c of cast) tally[c.option] = (tally[c.option] ?? 0) + 1;
+  for (const c of cast) {
+    if (c.option !== NO_VOTE_OPTION) tally[c.option] = (tally[c.option] ?? 0) + 1;
+  }
   return tally;
 }

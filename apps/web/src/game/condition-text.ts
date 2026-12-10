@@ -302,6 +302,9 @@ function wordsOf(condition: Condition, negate: boolean, ctx: AmountContext): str
       return opponentControlsWords(condition, negate);
     case 'objectMatches':
       return matchesWords(condition, negate, ctx);
+    case 'movedAtLeast':
+      // CR 608.2c (Mysterious Stranger): "if two or more cards are exiled this way".
+      return `${condition.count === 1 ? 'a card is' : `${condition.count} or more cards are`} exiled this way`;
     case 'movedTotalManaValue':
       // CR 202.3, 608.2c (D-662): "the total mana value of the cards exiled this way is 13 or less".
       return `the total mana value of the cards exiled this way is ${condition.compare.value} or ${condition.compare.cmp === 'atMost' ? 'less' : 'more'}`;

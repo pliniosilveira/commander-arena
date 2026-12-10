@@ -1926,10 +1926,15 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
     case 'scries':
     case 'surveils':
     case 'rollsHighest':
+    case 'rollsAtLeast':
     case 'rollsDice':
     case 'winsCoinFlip':
     case 'winsClash':
     case 'losesGame':
+      // CR 706.2 (Mr. House): the least result a die must show is a number a die can show.
+      if (t.kind === 'rollsAtLeast' && (!isCount(t.min) || t.min < 2)) {
+        issue(out, `${path}.min`, 'min is a whole number from 2');
+      }
       // D-464, D-465, D-513: the player who commits the crime, creates the token or scries, relative to the controller of this ability.
       if (!isOneOf(t.who, ['you', 'opponent', 'any'])) {
         issue(out, `${path}.who`, `unknown player ${String(t.who)}`);
@@ -1961,6 +1966,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
     case 'cycled':
       // D-179: "when you cycle this card" has no parameters; the face is checked for Cycling or typecycling with its abilities.
       break;
+    case 'enlists':
     case 'exerted':
       // CR 701.43d: "When you do" has no parameters; the face is checked for the exert static ability it is linked to.
       break;
@@ -2173,6 +2179,9 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
           }
         }
       }
+      break;
+    case 'creatureExploits':
+      if (!isOneOf(t.who, ['you'])) issue(out, `${path}.who`, `unknown player ${String(t.who)}`);
       break;
     case 'exploits':
     case 'gainsControlOfThis': // CR 613.1b (Risky Move): no parameters; the permanent with the ability.
@@ -2539,7 +2548,9 @@ function hasDamage(t: Trigger): boolean {
     t?.kind === 'countersAdded' ||
     // D-513: the cards looked at while scrying are "that many".
     t?.kind === 'scries' ||
-    t?.kind === 'surveils'
+    t?.kind === 'surveils' ||
+    // CR 706.2 (Mr. House): the die's result is "that much".
+    t?.kind === 'rollsAtLeast'
   );
 }
 
@@ -2624,6 +2635,7 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
     case 'lastCounterRemoved':
     case 'countersRemoved':
     case 'tapsForMana':
+    case 'enlists':
     case 'exerted':
       return 'permanent';
     case 'castSpell':
@@ -2642,6 +2654,7 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
     case 'doorUnlocked':
     case 'roomFullyUnlocked':
     case 'exploits':
+    case 'creatureExploits':
     case 'gainsControlOfThis':
       return 'permanent';
     default:
@@ -3430,6 +3443,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         for (const kind of [
           'subjectControlledByYou',
           'subjectHadToAttack',
+          'subjectEnlisted',
           'subjectMatches',
           'subjectStat',
           'subjectGreaterThanEach',
@@ -3622,6 +3636,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         for (const kind of [
           'subjectControlledByYou',
           'subjectHadToAttack',
+          'subjectEnlisted',
           'subjectMatches',
           'subjectStat',
           'subjectGreaterThanEach',

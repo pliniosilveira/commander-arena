@@ -1025,6 +1025,11 @@ export interface SeatState {
    */
   readonly experience?: number;
   /**
+   * The rad counters the player has (CR 122.1i, 728.1): a kind of counter a player can have, kept until an effect removes them or the inherent triggered ability of CR 728.1
+   * (`rules/rad.ts`) does, at the beginning of that player's precombat main phase. Absent until the first time (a player has none). Public.
+   */
+  readonly rad?: number;
+  /**
    * "You have no maximum hand size for the rest of the game" (CR 402.2, 514.1): set by the `noMaxHandSizeForGame` effect; the player discards nothing in a cleanup step
    * from then on, as with a permanent that says it (`hasNoMaximumHandSize`). Absent until the first time. Public.
    */
@@ -1222,6 +1227,8 @@ export type InherentAbility =
   | 'ringBlocked'
   | 'ringDamage'
   | 'speedUp'
+  // CR 728.1: the inherent triggered ability of rad counters (`rules/rad.ts`).
+  | 'radiation'
   // CR 726.2: the three inherent abilities of the initiative (the upkeep, the steal, the venture when it is taken), and the room abilities of the dungeons (CR 309.4c).
   | 'initiativeUpkeep'
   | 'initiativeSteal'
@@ -1542,6 +1549,8 @@ export type Instruction =
       readonly fromMoved?: true;
       /** `chooseObjects.damageSource` (CR 609.7a): the candidates are the permanents and the spells on the stack the filter matches. */
       readonly damageSource?: true;
+      /** `chooseObjects.atRandom` (CR 701.13): the game's seeded generator picks the permanents, nobody is asked. */
+      readonly atRandom?: true;
       readonly chosen: readonly ObjectId[] | null;
     }
   /**
@@ -1692,6 +1701,8 @@ export type Instruction =
       readonly fromTriggerSources?: true;
       /** "That dealt combat damage to you this turn" (`ChooseSelector.dealtCombatDamageToYou`): only the permanents that dealt combat damage to the controller of the ability this turn. */
       readonly dealtCombatDamageToYou?: true;
+      /** "A tenth of the creatures they control, rounded up" (`ChooseSelector.fractionOfOwn`): the number to sacrifice is worked out for the player who chooses; `count` is 0. */
+      readonly fractionOfOwn?: { readonly divisor: number; readonly round: 'up' | 'down' };
       /**
        * `keepOrSacrifice` (Slaughter the Strong, CR 608.2d, 701.21a): the player chooses which of the permanents that match to keep, with total power at most this number
        * (a `choosePermanent` decision of purpose 'keep'), and the others (not the ones that can't be sacrificed) are sacrificed; `chosen` is then the ones to sacrifice. `count` is 0.
@@ -2737,6 +2748,8 @@ export type Instruction =
       readonly secret?: true;
       /** `voteFor.other`: a voter's own seat is not among their choices. */
       readonly other?: true;
+      /** `voteFor.upToOne`: a voter may vote for none of the permanents (`NO_VOTE_OPTION`). */
+      readonly upToOne?: true;
       /** `eachPlayerChooses` (CR 101.4): not a vote (CR 701.38c), asked of exactly these players, in this order (the active player first), and nothing is revealed at the end. */
       readonly voters?: readonly SeatId[];
       /** `eachPlayerChooses.controllerChooses`: the controller of the effect answers for each of `voters` (`VoteQuestion.forSeat`). */
@@ -3060,6 +3073,8 @@ export interface ResolutionContext {
   readonly dieResult?: number;
   /** The result of the two dice of the latest `rollDie` of two dice that the controller did not choose (CR 706.3, Reckless Endeavor), which the amount `otherDieResult` reads. */
   readonly otherDieResult?: number;
+  /** The results of the dice of the latest `rollDie` with `dice` of this resolution (CR 706.1), which the amount and the condition `diceResultCount` count. Absent until such a roll. */
+  readonly diceResults?: readonly number[];
   /** Whether the controller won the latest `clash` of this resolution (CR 701.30d), which the condition `clashWon` reads. Absent until a clash happens. */
   readonly clashWon?: boolean;
   /** Whether the controller won the latest `coinFlip` of this resolution (CR 705.2), which the condition `coinFlipWon` reads. Absent until a coin is flipped. */
@@ -3225,6 +3240,8 @@ export interface AttackerState {
    * and it was able to attack. Read by "if that creature had to attack this combat".
    */
   readonly hadToAttack?: true;
+  /** The creature this attacker enlisted as it was declared (CR 702.154a, 702.154c): the creature its controller tapped for its enlist ability. Read by "if it enlisted a creature this combat" and by Enlist's "+X/+0". */
+  readonly enlisted?: ObjectId;
   /** The attacked planeswalker or battle was removed from combat (CR 506.4): the creature attacks no player, planeswalker or battle any more (CR 506.4c). */
   readonly targetGone?: true;
 }
@@ -4051,6 +4068,8 @@ export interface TurnLog {
     readonly token: boolean;
     /** CR 700.9, 603.10a: whether the permanent was modified as it left the battlefield (a counter, an Equipment, or an Aura its controller controlled). */
     readonly modified: boolean;
+    /** CR 700.4, 205.3: the subtypes it had as it left ("another Human died under your control this turn"). */
+    readonly subtypes: readonly string[];
   }[];
   /**
    * Each time a card left a graveyard this turn (D-206, CR 400.7), by the seat that owns the card, in order: "if a card left your graveyard this turn".

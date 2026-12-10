@@ -136,7 +136,7 @@ import { runEnterAttacking } from './enter-attacking';
 import { runEnterBlocking } from './enter-blocking';
 import { auraTokenCanEnterAttached, runEnterToken } from './enter-token';
 import { runGrantEntersWithCounters } from './enters-group';
-import { runGainEscape } from './escape-grant';
+import { runGainEscape, runGainEscapeFromManaCost } from './escape-grant';
 import { runExchangeLifeWithPt } from './exchange-life';
 import { runExileAnyNumber } from './exile-any-number';
 import { markExileOnResolve } from './exile-on-resolve';
@@ -215,6 +215,7 @@ import {
   runProtectionCardType,
   runProtectionColor,
 } from './protection-choice';
+import { gainRadCounters, loseRadCounters, radiate, radOf } from './rad';
 import { runRedirectDamageTo } from './redirect-effect';
 import { runRegenerate } from './regenerate';
 import { runRemoveFromCombat } from './remove-from-combat';
@@ -465,6 +466,14 @@ export function runInstruction(
             controllerOf(state, getObject(state, id)) === instruction.ofPlayer.seat),
       );
     if (candidates.length === 0) return { ...done(state), front: [{ ...instruction, chosen: [] }] };
+    // CR 701.13 (The Nipton Lottery): "choose a creature at random": the game's seeded generator picks, nobody is asked and nothing is targeted.
+    if (instruction.atRandom === true) {
+      const [shuffled, rng] = shuffle(candidates, state.rng);
+      return {
+        ...done({ ...state, rng }),
+        front: [{ ...instruction, chosen: shuffled.slice(0, instruction.count) }],
+      };
+    }
     const max =
       instruction.anyNumber === true
         ? candidates.length
@@ -1221,6 +1230,7 @@ function contextOf(state: GameState, res: ResolutionContext): SelectContext {
     // CR 107.3a: the X announced for the spell or ability that is resolving.
     // CR 107.3a, 601.2b: an ability that has no X of its own ("When you cast this spell, you gain half X life") reads the X of the spell it belongs to, as it is on the stack or as it last was.
     x: abilityXOf(state, res),
+    thisObject: res.object,
     ...(res.lastMoved === undefined ? {} : { moved: res.lastMoved }),
     ...(res.exiledThisResolution === undefined ? {} : { exiled: res.exiledThisResolution }),
     ...(res.triggerSubject === undefined ? {} : { triggerSubject: res.triggerSubject }),
@@ -1250,6 +1260,7 @@ function contextOf(state: GameState, res: ResolutionContext): SelectContext {
     ...(res.votes === undefined ? {} : { votes: res.votes }),
     ...(res.voteCast === undefined ? {} : { voteCast: res.voteCast }),
     ...(res.dieResult === undefined ? {} : { dieResult: res.dieResult }),
+    ...(res.diceResults === undefined ? {} : { diceResults: res.diceResults }),
     ...(res.coinTally === undefined ? {} : { coinTally: res.coinTally }),
     ...(res.otherDieResult === undefined ? {} : { otherDieResult: res.otherDieResult }),
   };
@@ -1419,6 +1430,7 @@ function runEffect(
             ...(effect.fromMoved === true ? { fromMoved: true as const } : {}),
             ...(effect.damageSource === true ? { damageSource: true as const } : {}),
             ...(effect.fromChosen === undefined ? {} : { fromChosen: effect.fromChosen }),
+            ...(effect.atRandom === true ? { atRandom: true as const } : {}),
             chosen: null,
           },
         ],
@@ -1725,8 +1737,12 @@ function runEffect(
         if (effect.player !== undefined && sacrificers.length === 0) return done(state);
         // D-131: the number may be an amount ("each player sacrifices X creatures"), read as the effect runs.
         // D-135: "any number" is no number at all: the player chooses none to all of the candidates.
-        const count = what.anyNumber === true ? 0 : amountOf(state, what.count ?? 1, ctx, targets);
-        if (count <= 0 && what.anyNumber !== true) return done(state);
+        const fraction = what.fractionOfOwn;
+        const count =
+          what.anyNumber === true || fraction !== undefined
+            ? 0
+            : amountOf(state, what.count ?? 1, ctx, targets);
+        if (count <= 0 && what.anyNumber !== true && fraction === undefined) return done(state);
         const first = sacrificers[0];
         const later = sacrificers.flatMap((seat) => (seat === undefined ? [] : [seat])).slice(1);
         return done(
@@ -1748,6 +1764,7 @@ function runEffect(
               ...(what.dealtCombatDamageToYou === true
                 ? { dealtCombatDamageToYou: true as const }
                 : {}),
+              ...(fraction === undefined ? {} : { fractionOfOwn: fraction }),
               ...(first === undefined ? {} : { seat: first }),
               // CR 101.4: with several players, they all choose (active player first) before any sacrifice happens.
               ...(later.length === 0 ? {} : { together: { later, held: [] } }),
@@ -2743,9 +2760,13 @@ function runEffect(
         return card === undefined || card.zone !== 'exile' || card.card === null ? [] : [card];
       });
       if (exiled.length === 0) return done(state);
+      // CR 608.2d (Mysterious Stranger): "choose one of them at random": the game's seeded generator picks the card to copy.
+      const [shuffled, rng] =
+        effect.atRandom === true ? shuffle(exiled, state.rng) : [exiled, state.rng];
+      const copied = effect.atRandom === true ? shuffled.slice(0, 1) : shuffled;
       return copyCardsAndCast(
-        state,
-        exiled.flatMap((card) => (card.card === null ? [] : [card.card])),
+        { ...state, rng },
+        copied.flatMap((card) => (card.card === null ? [] : [card.card])),
         effect.times ?? 1,
         effect.cost,
         res.controller,
@@ -3935,6 +3956,7 @@ function runEffect(
             choices: effect.choices,
             ...(effect.secret === true ? { secret: true as const } : {}),
             ...(effect.other === true ? { other: true as const } : {}),
+            ...(effect.upToOne === true ? { upToOne: true as const } : {}),
           },
         ],
       );
@@ -4046,6 +4068,9 @@ function runEffect(
     case 'gainEscape':
       // CR 702.138a, 611.2c: "Until end of turn, each creature card in your graveyard gains escape" (rules/escape-grant.ts).
       return runGainEscape(state, res, effect);
+    case 'gainEscapeFromManaCost':
+      // CR 702.138a, 611.2c (Desdemona, Freedom's Edge): "target creature card in your graveyard gains escape until end of turn. The escape cost is equal to its mana cost plus exile two other cards" (rules/escape-grant.ts).
+      return runGainEscapeFromManaCost(state, res, effect, ctx, targets);
     case 'mayCastOneMilled':
       // CR 601.2, 611.2a (Locke, Treasure Hunter): "you may cast a spell from among those cards" (rules/may-effects.ts).
       return runMayCastOneMilled(state, res);
@@ -4931,6 +4956,12 @@ function runEffect(
         const rolled = rollDice(next, res.controller, effect.sides, 2, 0, 1);
         return { ...done(rolled.state, rolled.events), dieResult: rolled.results[0] ?? 0 };
       }
+      // CR 706.1, 706.2 (Luck Bobblehead): "Roll X six-sided dice": the amount is read as the roll starts; each die shows a result, kept for the counts that follow.
+      if (effect.dice !== undefined) {
+        const n = Math.max(0, amountOf(next, effect.dice, ctx, targets));
+        const rolled = rollDice(next, res.controller, effect.sides, n);
+        return { ...done(rolled.state, rolled.events), diceResults: rolled.results };
+      }
       // CR 706.2 (Danse Macabre): the modifier is read as the die is rolled; the result is the natural one plus it.
       const modifier = effect.plus === undefined ? 0 : amountOf(next, effect.plus, ctx, targets);
       const rolled = rollDie(next, res.controller, effect.sides, modifier);
@@ -5081,6 +5112,43 @@ function runEffect(
       return done(next, events);
     }
 
+    case 'gainRad': {
+      // CR 122.1i, 728.1: "You get three rad counters": the player puts that many rad counters on themselves.
+      const amount = amountOf(state, effect.amount, ctx, targets);
+      if (amount <= 0) return done(state);
+      for (const seat of resolvePlayers(state, effect.player, ctx, targets)) {
+        const got = gainRadCounters(next, seat, amount);
+        next = got.state;
+        events.push(...got.events);
+      }
+      return done(next, events);
+    }
+
+    case 'removeAllRadCounters': {
+      // CR 122.1i, 728.1 (Survivor's Med Kit): "Target player loses all rad counters": every rad counter of each player named comes off.
+      let total = 0;
+      for (const seat of resolvePlayers(state, effect.player, ctx, targets)) {
+        const lost = loseRadCounters(next, seat, radOf(next, seat));
+        next = lost.state;
+        events.push(...lost.events);
+        total += lost.removed;
+      }
+      return {
+        ...done(next, events),
+        ...(total > 0 ? { thisWay: { countersRemoved: total } } : {}),
+      };
+    }
+
+    case 'resolveRadiation': {
+      // CR 728.1: the inherent triggered ability of rad counters.
+      for (const seat of resolvePlayers(state, effect.player, ctx, targets)) {
+        const r = radiate(next, seat);
+        next = r.state;
+        events.push(...r.events);
+      }
+      return done(next, events);
+    }
+
     case 'doublePlayerCounters': {
       // CR 701.10, 122.1 (issue 105, Aetheric Amplifier): each player named puts as many counters of each kind as they have of it: poison, energy and experience. The
       // energy is gotten, so the replacement effects of `rules/energy.ts` apply to it.
@@ -5088,17 +5156,20 @@ function runEffect(
         const have = getSeat(next, seat);
         const poison = have.poison;
         const experience = have.experience ?? 0;
+        const rad = have.rad ?? 0;
         const got = gainEnergy(next, seat, have.energy ?? 0, flow, res.source);
         if (got.kind === 'asked') return { state, events: [], front: [], needs: got.decision };
         next = patchSeat(got.state, seat, {
           ...(poison > 0 ? { poison: poison * 2 } : {}),
           ...(experience > 0 ? { experience: experience * 2 } : {}),
+          ...(rad > 0 ? { rad: rad * 2 } : {}),
         });
         if (poison > 0) events.push({ kind: 'poisonChanged', seat, from: poison, to: poison * 2 });
         events.push(...got.events);
         if (experience > 0) {
           events.push({ kind: 'experienceChanged', seat, from: experience, to: experience * 2 });
         }
+        if (rad > 0) events.push({ kind: 'radChanged', seat, from: rad, to: rad * 2 });
       }
       return done(next, events);
     }
@@ -6048,8 +6119,19 @@ function runEffect(
       );
     }
 
-    case 'removeChosenCounters':
+    case 'removeChosenCounters': {
       // CR 122.1, 608.2d: the controller takes counters off the permanents the selector names, one at a time (rules/counter-pick.ts).
+      const from = resolveObjects(state, effect.objects, ctx, targets);
+      // "Remove three quest counters from among permanents you control" (Overseer of Vault 76): exactly that many, or none when the permanents have fewer between them.
+      if (
+        effect.exactly === true &&
+        from.reduce(
+          (sum, id) => sum + (state.objects[id]?.counters[effect.counter ?? ''] ?? 0),
+          0,
+        ) < (effect.upTo ?? 0)
+      ) {
+        return done(next);
+      }
       return done(
         next,
         [],
@@ -6057,24 +6139,27 @@ function runEffect(
           {
             kind: 'counterPick',
             mode: 'remove',
-            objects: resolveObjects(state, effect.objects, ctx, targets),
+            objects: from,
             to: null,
             left: effect.upTo ?? null,
             removed: 0,
             chosen: null,
             ...(effect.counter === undefined ? {} : { counterKind: effect.counter }),
-            ...(effect.required === true ? { required: true as const } : {}),
+            ...(effect.required === true || effect.exactly === true
+              ? { required: true as const }
+              : {}),
           },
         ],
       );
+    }
 
     case 'removeAllPlayerCounters': {
       const removed: GameEvent[] = [];
-      // Mutated Cultist (issue 115, CR 122.1, 608.2c): "for each counter removed this way" counts a player's counters too: poison, energy and experience.
+      // Mutated Cultist (issue 115, CR 122.1, 608.2c): "for each counter removed this way" counts a player's counters too: poison, energy, experience and rad.
       let total = 0;
       for (const id of resolvePlayers(state, effect.player, ctx, targets)) {
         const seat = getSeat(next, id);
-        total += seat.poison + (seat.energy ?? 0) + (seat.experience ?? 0);
+        total += seat.poison + (seat.energy ?? 0) + (seat.experience ?? 0) + (seat.rad ?? 0);
         if (seat.poison > 0) {
           removed.push({ kind: 'poisonChanged', seat: id, from: seat.poison, to: 0 });
         }
@@ -6089,7 +6174,9 @@ function runEffect(
             to: 0,
           });
         }
-        next = patchSeat(lost.state, id, { poison: 0, experience: 0 });
+        const radLost = loseRadCounters(lost.state, id, seat.rad ?? 0);
+        removed.push(...radLost.events);
+        next = patchSeat(radLost.state, id, { poison: 0, experience: 0 });
       }
       return {
         ...done(next, removed),
@@ -6222,6 +6309,7 @@ function runEffect(
         ...(res.performed === undefined ? {} : { performed: res.performed }),
         // D-271: "If the result is 1": the die the earlier instruction rolled.
         ...(res.dieResult === undefined ? {} : { dieResult: res.dieResult }),
+        ...(res.diceResults === undefined ? {} : { diceResults: res.diceResults }),
         ...(res.clashWon === undefined ? {} : { clashWon: res.clashWon }),
         ...(res.coinFlipWon === undefined ? {} : { coinFlipWon: res.coinFlipWon }),
         ...(res.coinTally === undefined ? {} : { coinTally: res.coinTally }),

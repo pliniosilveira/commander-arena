@@ -113,7 +113,12 @@ export function planFor(effect: Effect, id: string): SlotPlan | null {
       return isTarget(effect.player, id) ? harm() : null;
     case 'gainLife':
     case 'draw':
+    // CR 122.1i, 728.1 (Survivor's Med Kit): losing every rad counter is for the player who has them, which the agent aims at itself.
+    case 'removeAllRadCounters':
       return isTarget(effect.player, id) ? help() : null;
+    // Rad counters mill a player and cost them life, so they are given to an opponent.
+    case 'gainRad':
+      return isTarget(effect.player, id) ? harm() : null;
     case 'untap':
       return isTarget(effect.objects, id) ? help(true) : null;
     case 'restrict':

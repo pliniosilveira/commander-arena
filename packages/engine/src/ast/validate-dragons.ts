@@ -1533,11 +1533,12 @@ export function checkDragonsFace(face: CardFace, path: string, out: AstIssue[]):
           'notRepeatedBySource is true when present',
         );
       }
-      if (!triggered) {
+      // CR 700.2 (Survivor's Med Kit): an activated ability may say it too; a spell has no source that lives on.
+      if (!triggered && a?.kind !== 'activated') {
         issue(
           out,
           `${p}.chooseModes`,
-          'only a triggered ability can choose modes that were not chosen by its source',
+          'only a triggered or an activated ability can choose modes that were not chosen by its source',
         );
       }
     }

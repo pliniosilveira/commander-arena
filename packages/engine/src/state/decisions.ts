@@ -229,6 +229,8 @@ export interface TargetChoiceSpec {
   readonly sameGroup?: true;
   /** "Any number of target creature cards with total power 10 or less" (`TargetSpec.totalPowerAtMost`, CR 208.1): the targets of this slot have total power of at most this; each `legal` target says its `power`. */
   readonly totalPowerAtMost?: number;
+  /** "Any number of target creatures with equal toughness" (`TargetSpec.equalToughness`, V.A.T.S.): the targets of this slot all have the same toughness; each `legal` target says its `toughness`. */
+  readonly equalToughness?: true;
   /** "Up to three target cards from their graveyard" (`TargetSpec.ownedByTarget`): every target of this slot is a card of the graveyard of the player chosen for the slot with this id (its `group`). */
   readonly ownedBy?: string;
   /** "Each of up to two other targets" (`TargetSpec.differentFrom`, D-151): no target of this slot is a target chosen for the slot with this id. */
@@ -355,6 +357,8 @@ export interface PayManaDecision extends DecisionBase {
     readonly target: AttackTarget;
     /** The attacker was exerted as it attacks (CR 701.43a, 508.1g): kept for the declaration that follows the payment. */
     readonly exert?: true;
+    /** The creature the attacker enlisted (CR 702.154a, 508.1g): kept for the declaration that follows the payment. */
+    readonly enlist?: ObjectId;
   }[];
   /**
    * For `'blockTax'` (CR 509.1d, D-149): the cost of blocking with the creatures in `blocks` ("Creatures can't block unless their controller
@@ -551,6 +555,8 @@ export interface ChoosePermanentDecision extends DecisionBase {
     | 'blight'
     | 'untapCost'
     | 'removeCountersCost'
+    // CR 702.154a, 508.1g: the creature an attacker with enlist taps as the optional cost of attacking (`enlistAttacks`); `min` 0, `max` 1, `source` the attacker asked about.
+    | 'enlist'
     | 'keep';
   /**
    * For `'fight'` (D-145, CR 701.14: "Each of those tokens fights a different one of those creatures"): `seat` (the controller of the effect)
@@ -623,6 +629,19 @@ export interface ChoosePermanentDecision extends DecisionBase {
    * permanent tapped lets the reflexive ability take from that player. Absent otherwise.
    */
   readonly forPlayer?: SeatId;
+  /**
+   * For `'enlist'` (CR 702.154a, 702.154b, 508.1g; the optional cost of attacking "Enlist"): `seat` is the attacking player, `source` the attacker being asked about, `legal` the
+   * creatures it may tap for the cost (untapped, not declared as attackers, with haste or under the player's control since the turn began, and not already chosen for another
+   * attacker), `min` 0 and `max` 1. `enlistAttacks` is the whole declaration with the answers so far (`enlist` an object once chosen, `null` once declined, absent while not asked).
+   * After the last question the cost of attacking is paid, if there is one (CR 508.1h), the creatures chosen are tapped and the attackers are declared. `cancel` takes the declaration
+   * back and asks the `declareAttackers` question again (CR 733).
+   */
+  readonly enlistAttacks?: readonly {
+    readonly attacker: ObjectId;
+    readonly target: AttackTarget;
+    readonly exert?: boolean;
+    readonly enlist?: ObjectId | null;
+  }[];
   readonly min: number;
   readonly max: number;
   readonly legal: readonly ObjectId[];

@@ -55,6 +55,7 @@ import { findInitiativeTriggers } from './initiative';
 import { findLaterTriggers } from './later-triggers';
 import { isLoyaltyAbility } from './loyalty';
 import { findMonarchTriggers } from './monarch';
+import { findRadTriggers } from './rad';
 import { findRingTriggers } from './ring';
 import { chaptersReached, loreChange, readAheadBlocks } from './saga';
 import { matchesFilter, type SelectContext } from './select';
@@ -423,6 +424,11 @@ function occurrences(
             },
           ]
         : [];
+    case 'enlists':
+      // CR 702.154a, 607.2h, 603.12: the creature that enlisted a creature as it attacked, with the ability linked to its enlist ability.
+      return event.kind === 'enlisted'
+        ? [{ subject: event.object, seat: event.seat, player: event.seat }]
+        : [];
     case 'exerted':
       // CR 701.43d, 603.12: the creature that was exerted as it attacked, with the ability linked to its exert ability.
       return event.kind === 'exerted'
@@ -651,6 +657,11 @@ function occurrences(
       return event.kind === 'dieRolled' && event.result === event.sides
         ? [{ subject: null, seat: event.seat, player: event.seat }]
         : [];
+    case 'rollsAtLeast':
+      // CR 706.1, 706.2 (Mr. House): a die rolled whose natural result is at least the number; the result is what "that much" reads.
+      return event.kind === 'dieRolled' && event.result >= trigger.min
+        ? [{ subject: null, seat: event.seat, player: event.seat, damage: event.result }]
+        : [];
     case 'rollsDice':
       // CR 706.1, 603.2 (Vrondiss): one occurrence for a roll of one or more dice, whatever the number of dice (`diceRolled`; ignored dice, CR 706.6, are not in it).
       return event.kind === 'diceRolled'
@@ -728,6 +739,9 @@ function occurrences(
         : [];
     case 'exploits':
       // CR 702.110b (Exploit): the creature whose exploit ability had its controller sacrifice a creature; the creature itself is the subject.
+      return event.kind === 'exploited' ? [{ subject: event.creature, seat: event.seat }] : [];
+    case 'creatureExploits':
+      // CR 702.110b: any creature whose exploit ability had its controller sacrifice a creature; the creature is the subject, its controller the seat.
       return event.kind === 'exploited' ? [{ subject: event.creature, seat: event.seat }] : [];
     case 'gainsControlOfThis':
       // CR 613.1b, 110.2 (Risky Move): the permanent that changed controller and the player it went to; one that did not change hands is no event.
@@ -1330,6 +1344,9 @@ function matches(
     case 'exploits':
       // CR 702.110b: "When this creature exploits a creature": only the creature with the ability, which the controller of the ability controls.
       return subject?.id === candidate.id;
+    case 'creatureExploits':
+      // CR 702.110b: "Whenever a creature you control exploits a creature": the controller of the exploit ability (the seat of the event) is the controller of this ability.
+      return occ.seat === candidate.controller;
     case 'doorUnlocked':
       // CR 709.5h: "you unlock this door": the player is the controller of the ability and the Room is its source; whether the half is the ability's own is checked by the caller.
       return occ.seat === candidate.controller && subject?.id === candidate.id;
@@ -1419,6 +1436,7 @@ function matches(
     case 'scries':
     case 'surveils':
     case 'rollsHighest':
+    case 'rollsAtLeast':
     case 'rollsDice':
     case 'winsCoinFlip':
     case 'winsClash':
@@ -1693,6 +1711,9 @@ function matches(
     case 'cycled':
       // CR 702.29c: "when you cycle this card": the card with the ability is the one that was cycled.
       return subject !== null && subject.id === candidate.id;
+    case 'enlists':
+      // CR 607.2h: the ability is linked to the enlist ability of the creature itself: only that creature's enlist triggers it.
+      return subject !== null && subject.id === candidate.id;
     case 'exerted':
       // CR 607.2h: the ability is linked to the exert ability of the creature itself: only that creature's exert triggers it.
       return subject !== null && subject.id === candidate.id;
@@ -1951,6 +1972,7 @@ function isRelevant(event: GameEvent): boolean {
     case 'landPlayed': // CR 305.1: "whenever you play a card"
     case 'spellCopied': // D-218: "whenever you cast or copy"
     case 'exerted': // CR 701.43d
+    case 'enlisted': // CR 702.154a
     case 'cycled':
     case 'discarded':
     case 'tapped':
@@ -2922,6 +2944,8 @@ export function collectTriggers(recorded: GameState, events: readonly GameEvent[
     // CR 726.2 (the initiative) and CR 309.4c (the room abilities of a dungeon): inherent abilities too.
     ...findInitiativeTriggers(state, events),
     ...findDungeonTriggers(state, events),
+    // CR 728.1, 122.1i: the inherent ability of rad counters, at the beginning of the precombat main phase of a player who has some.
+    ...findRadTriggers(state, events),
   ];
   // CR 701.54c (D-196): the abilities of the Ring, which belong to no object either.
   const ring = findRingTriggers(state, events);

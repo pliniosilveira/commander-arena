@@ -42,11 +42,18 @@ export function slotStatuses(
         const found = spec.legal.find((l) => sameTarget(l, p));
         return sum + (found?.kind === 'object' ? (found.power ?? 0) : 0);
       }, 0) <= spec.totalPowerAtMost;
+    // CR 115.1 (V.A.T.S., `TargetSpec.equalToughness`): the targets of the slot all have the same toughness.
+    const toughnesses = here.map((p) => {
+      const found = spec.legal.find((l) => sameTarget(l, p));
+      return found?.kind === 'object' ? found.toughness : undefined;
+    });
+    const equalToughness =
+      spec.equalToughness !== true || toughnesses.every((n) => n === toughnesses[0]);
     return {
       spec,
       count,
       full: count >= spec.max,
-      ok: count >= spec.min && count <= spec.max && withinPower,
+      ok: count >= spec.min && count <= spec.max && withinPower && equalToughness,
     };
   });
 }

@@ -217,6 +217,38 @@ const DETHRONE_ABILITY: Ability = {
 };
 
 /**
+ * CR 702.149a (Training): "Whenever this creature and at least one other creature with power greater than this creature's power attack, put a +1/+1 counter on this creature." The
+ * creatures that attack are part of the event, so the condition is read as they are declared (as `triggerCondition`) and not again as the ability resolves; this creature's own power
+ * and the others' are read at that moment (`powerGreaterThanSource`).
+ */
+const TRAINING_ABILITY: Ability = {
+  kind: 'triggered',
+  trigger: { kind: 'attacks', what: { kind: 'this' } },
+  triggerCondition: {
+    kind: 'controlsAtLeast',
+    filter: { types: ['creature'], attacking: true, other: true, powerGreaterThanSource: true },
+    count: 1,
+  },
+  effect: { kind: 'addCounters', objects: { kind: 'this' }, counter: '+1/+1', count: 1 },
+};
+
+/**
+ * CR 702.154a (Enlist), the triggered half: "When you do, this creature gets +X/+0 until end of turn, where X is the tapped creature's power." The static half, the optional cost of
+ * attacking, is asked as the attackers are declared (`rules/enlist.ts`); this ability is linked to it (CR 702.154b) and triggers on its `enlisted` event.
+ */
+const ENLIST_ABILITY: Ability = {
+  kind: 'triggered',
+  trigger: { kind: 'enlists' },
+  effect: {
+    kind: 'modifyPt',
+    objects: { kind: 'this' },
+    power: { kind: 'enlistedPower' },
+    toughness: 0,
+    duration: 'untilEndOfTurn',
+  },
+};
+
+/**
  * CR 702.121a (Melee): "Whenever this creature attacks, it gets +1/+1 until end of turn for each opponent you attacked this combat." The attack that triggers it is recorded
  * before the ability is put on the stack, and the number is counted as the ability resolves.
  */
@@ -1287,6 +1319,10 @@ export function expansionOf(ability: Ability): Ability[] {
       return [DETHRONE_ABILITY];
     case 'melee':
       return [MELEE_ABILITY];
+    case 'training':
+      return [TRAINING_ABILITY];
+    case 'enlist':
+      return [ENLIST_ABILITY];
     case 'decayed':
       return [DECAYED_ABILITY];
     case 'myriad':

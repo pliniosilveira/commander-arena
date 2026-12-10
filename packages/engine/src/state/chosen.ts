@@ -15,6 +15,8 @@ export type ChosenTarget =
       readonly group?: SeatId;
       /** For a target of a slot with a total power limit (`TargetSpec.totalPowerAtMost`): the power the object has as the targets are chosen, which the answer's total is read from. */
       readonly power?: number;
+      /** For a target of a slot of equal toughness (`TargetSpec.equalToughness`): the toughness the object has as the targets are chosen, which the answer is checked against. */
+      readonly toughness?: number;
     }
   | {
       readonly kind: 'player';

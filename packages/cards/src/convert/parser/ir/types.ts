@@ -231,6 +231,8 @@ export interface IrNoun extends IrNode {
   readonly anyNumber?: true;
   /** "any number of target tapped creatures with different controllers" (Hylda group 3, CR 115.1, 601.2c): with `anyNumber` on a target, no two of them have the same controller. */
   readonly differentControllers?: true;
+  /** "any number of target creatures with equal toughness" (V.A.T.S., CR 115.1, 601.2c): with `anyNumber` on a target, all of them have the same toughness. */
+  readonly equalToughness?: true;
   /** "up to two target cards from a single graveyard" (Waste Management, CR 115.1, 404.1): every card of the slot is in the graveyard of one player. */
   readonly singleGraveyard?: true;
   /** "For each player, choose target nonland permanent that player controls" (Guff Rewrites History, CR 115.1, 601.2c): with `differentControllers`, a target for each player who has a legal one. */
@@ -259,6 +261,11 @@ export interface IrNoun extends IrNode {
    * to the controller of the ability (the engine's `ChooseSelector.dealtCombatDamageToYou`).
    */
   readonly dealtCombatDamageToYou?: true;
+  /**
+   * "a tenth of the creatures they control of their choice, rounded up" (Legate Lanius, CR 107.1a, 701.21a): the number of permanents the player chooses is this fraction of the
+   * permanents of the filter they control (the engine's `ChooseSelector.fractionOfOwn`).
+   */
+  readonly fractionOfOwn?: { readonly divisor: number; readonly round: 'up' | 'down' };
   /** "target player's graveyard" has `of` = target player. */
   readonly of?: IrNoun;
   /** `det` `playersWithTurnCount`: what is counted this turn, cards drawn or lands that entered under the player's control, and the least number that counts (CR 121.1, 400.7). */
@@ -766,6 +773,8 @@ export type IrAmount =
       readonly controller: 'you' | 'any';
       /** "A modified creature died under your control this turn" (CR 700.9): only the permanents that were modified as they died. */
       readonly modified?: true;
+      /** "Another Human died under your control this turn" (CR 700.4, 205.3): only the permanents that had this subtype as they died. */
+      readonly subtype?: string;
       /** "A permanent left the battlefield under your control this turn" (Revolt, CR 207.2c): every permanent that left it, for any zone. */
       readonly leftBattlefield?: true;
       readonly span: Span;
@@ -1122,6 +1131,8 @@ export interface IrCondition extends IrNode {
         /** "... or pays 3 life" (Indulgent Tormentor, CR 118.12a): the other cost the player may pay instead of `cost`. */
         readonly orCost?: readonly IrCost[];
       }
+    // Craig Boone (CR 608.2d): "unless that creature's controller has ~ deal that much damage to them"; `who` is the player asked
+    | { readonly kind: 'unlessDealsDamage'; readonly who: IrNoun }
     // D-258 (the Bruna deck, CR 118.12a): "unless you return an untapped Plains you control to its owner's hand": the `return` clause of one permanent the controller chooses
     | { readonly kind: 'unlessReturn'; readonly clause: IrClause }
     // "you have two or more opponents" (CR 102.1: the players you play against)
@@ -1368,6 +1379,8 @@ export interface IrCondition extends IrNode {
       }
     /** "you control a prime number of lands" (Zimone, All-Questioning): the engine's `amountIsPrime`. */
     | { readonly kind: 'amountIsPrime'; readonly amount: IrAmount }
+    /** "the number of attacking creatures is greater than the number of quest counters on ~" (ED-E, Lonesome Eyebot): the engine's `amountGreaterThan`. */
+    | { readonly kind: 'amountGreaterThan'; readonly amount: IrAmount; readonly than: IrAmount }
     // "if you're the monarch", "if an opponent is the monarch" (CR 725.1: a designation); `not` for the negative
     | {
         readonly kind: 'designation';
@@ -1424,6 +1437,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'attackersAttackedYou' }
     // Firkraag (CR 508.1d, 701.15b): "that creature had to attack this combat", the intervening "if" of a trigger about a creature
     | { readonly kind: 'subjectHadToAttack' }
+    // Aradesh (CR 702.154c): "if it enlisted a creature this combat", about the creature the trigger is about
+    | { readonly kind: 'subjectEnlisted' }
     // D-643 (CR 508.1b): "if two or more of those creatures are attacking you and/or planeswalkers you control": at least that many of the attackers that triggered the ability were
     // declared attacking its controller or a planeswalker its controller controlled
     | { readonly kind: 'attackersAtYou'; readonly atLeast: number }
@@ -2200,6 +2215,11 @@ export interface IrSentence extends IrNode {
    * when the player did what it offered. Read only in the body of a triggered ability.
    */
   readonly reflexive?: true;
+  /**
+   * "When they do, ..." (Yes Man, Personal Securitron, CR 603.12): `reflexive`, said of the player an instruction acted on ("Target opponent gains control of ~.") instead of "you". The lowering
+   * reads it only after an instruction whose player is that one (a gain of control), and refuses it anywhere else.
+   */
+  readonly reflexiveBy?: 'they';
   /**
    * "When you discard a nonland card this way, ..." (Federation Fleet deck, group D, CR 603.12, 608.2c): a reflexive triggered ability created when the discards of the instructions before it
    * in the same text discarded a card of the kind. Not `reflexive` ("When you do" asks whether a "you may" offer was taken): the lowering reads it alone, and refuses it where no discard came before.
@@ -3030,6 +3050,8 @@ export type IrStaticEffect =
   | { readonly kind: 'opponentsSkipExtraTurns' }
   /** "If a player would begin an extra turn, that player skips that turn instead." (Gerrard's Hourglass Pendant, CR 614.10, 500.7). The subject is `you`, the controller of the permanent. */
   | { readonly kind: 'playersSkipExtraTurns' }
+  /** "Skip your draw step." (Wild Wasteland, CR 614.10, 504.1). The subject is `you`, the controller of the permanent. */
+  | { readonly kind: 'skipsDrawStep' }
   /**
    * "You have protection from the chosen card type." (Hashaton deck group 6, D-377, CR 702.16a, 702.16b, 702.16e): the controller of the permanent has
    * protection from the card type it chose as it entered. The subject is `you`; the statement's `also` gives the same to "creatures you control".
@@ -3605,5 +3627,6 @@ export function nounsOfClause(clause: IrClause): IrNoun[] {
   }
   // "unless that player pays {1}": the player who pays.
   if (clause.condition?.test.kind === 'unlessPays') visit(clause.condition.test.who);
+  if (clause.condition?.test.kind === 'unlessDealsDamage') visit(clause.condition.test.who);
   return out.sort((a, b) => a.span.start - b.span.start);
 }

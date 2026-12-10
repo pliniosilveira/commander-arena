@@ -754,6 +754,53 @@ const MAY_CAST_THE_COPIES = /^you may cast the copies without paying their mana 
  */
 const EXILE_TWO_CARDS_FROM_GRAVEYARDS =
   /^exile target [^.]* from your graveyard and target [^.]* from an opponent['’]s graveyard\.$/i;
+/** "Choose any number of target creatures with equal toughness. Destroy the chosen creatures." (V.A.T.S., CR 115.1, 701.8): two sentences, one instruction (`effect.choose-equal-toughness-destroy`). */
+const CHOOSE_EQUAL_TOUGHNESS_TARGETS =
+  /^choose any number of target [^.]* with equal toughness\.$/i;
+/**
+ * "Choose a creature at random. You gain control of that creature until end of turn. Untap it. It gains haste until end of turn. Then destroy all other creatures." (The Nipton Lottery,
+ * CR 701.13): five sentences, one instruction (`effect.random-creature-takeover`).
+ */
+const CHOOSE_CREATURE_AT_RANDOM = /^choose a creature at random\.$/i;
+const GAIN_CONTROL_OF_THAT_CREATURE_UNTIL_EOT =
+  /^you gain control of that creature until end of turn\.$/i;
+const UNTAP_IT = /^untap it\.$/i;
+const IT_GAINS_HASTE_UNTIL_EOT = /^it gains haste until end of turn\.$/i;
+const THEN_DESTROY_ALL_OTHER_CREATURES = /^then destroy all other creatures\.$/i;
+/**
+ * "Each player secretly votes for up to one creature, then those votes are revealed. If no creature got votes, each player draws a card. Otherwise, destroy each creature with the most votes
+ * or tied for most votes." (Vault 11: Voter's Dilemma, CR 701.38a): three sentences, one instruction (`effect.vote-creature-or-draw`).
+ */
+const SECRET_VOTE_UP_TO_ONE_CREATURE =
+  /^each player secretly votes for up to one creature, then those votes are revealed\.$/i;
+const IF_NO_CREATURE_GOT_VOTES_EACH_PLAYER_DRAWS =
+  /^if no creature got votes, each player draws a card\.$/i;
+const OTHERWISE_DESTROY_MOST_VOTED =
+  /^otherwise, destroy each creature with the most votes or tied for most votes\.$/i;
+/**
+ * "Roll X six-sided dice, where X is the number of Bobbleheads you control. Create a tapped Treasure token for each even result. If you rolled 6 exactly seven times, you win the game."
+ * (Luck Bobblehead, CR 706.1, 706.2): three sentences, one instruction (`effect.roll-dice-treasure-per-even-win`).
+ */
+const ROLL_X_DICE_WHERE_X = /^roll x [a-z]+-sided dice, where x is .+\.$/i;
+const TAPPED_TREASURE_PER_EVEN_RESULT = /^create a tapped treasure token for each even result\.$/i;
+const IF_ROLLED_EXACTLY_TIMES_WIN = /^if you rolled \d+ exactly [a-z]+ times, you win the game\.$/i;
+/**
+ * "Create a 3/3 colorless Robot artifact creature token. If you rolled 6 or higher, instead create that token and a Treasure token." (Mr. House, CR 706.2, 608.2c): the second sentence
+ * replaces what the first does, so the two are one instruction (`effect.create-token-instead-with-treasure-on-roll`).
+ */
+const CREATE_A_TOKEN_SENTENCE = /^create (?:a|an|\d+) [^.]+ tokens?\.$/i;
+const IF_ROLLED_INSTEAD_TOKEN_AND_TREASURE =
+  /^if you rolled \d+ or higher, instead create that token and a treasure token\.$/i;
+/**
+ * "For each graveyard with an instant or sorcery card in it, exile target instant or sorcery card from that graveyard. If two or more cards are exiled this way, choose one of them at random and
+ * copy it. You may cast the copy without paying its mana cost." (Mysterious Stranger, CR 707.12, 608.2d): three sentences, one instruction
+ * (`effect.each-graveyard-exile-copy-one-at-random`).
+ */
+const FOR_EACH_GRAVEYARD_EXILE_TARGET_FROM_THAT_GRAVEYARD =
+  /^for each graveyard with an instant or sorcery card in it, exile target instant or sorcery card from that graveyard\.$/i;
+const IF_TWO_OR_MORE_EXILED_CHOOSE_AT_RANDOM_AND_COPY =
+  /^if two or more cards are exiled this way, choose one of them at random and copy it\.$/i;
+const YOU_MAY_CAST_THE_COPY_FREE = /^you may cast the copy without paying its mana cost\.$/i;
 const COPY_THOSE_CARDS = /^copy those cards\.$/i;
 const CAST_THE_COPIES_IF_ABLE = /^cast the copies if able without paying their mana costs\.$/i;
 /**
@@ -1190,6 +1237,15 @@ const THEN_THAT_PLAYER_BOTTOM_RANDOM =
 const GAINS_FLASHBACK =
   /^each [^.,]* cards? in your graveyard gains flashback until end of turn\.$/i;
 const FLASHBACK_COST_IS_MANA_COST = /^the flashback cost is equal to its mana cost\.$/i;
+/**
+ * "Target creature card in your graveyard that's an artifact or that has mana value 3 or less gains escape until end of turn. The escape cost is equal to its mana cost plus exile two other
+ * cards from your graveyard." (Desdemona, Freedom's Edge, CR 702.138a, 118.9): the second sentence says what the escape the first gives costs, so the two are one instruction
+ * (`effect.gain-escape-from-mana-cost`).
+ */
+const GAINS_ESCAPE_TARGET =
+  /^target [^.,]* cards? in your graveyard that['’]s an artifact or that has mana value \d+ or less gains escape until end of turn\.$/i;
+const ESCAPE_COST_IS_MANA_COST_PLUS =
+  /^the escape cost is equal to its mana cost plus exile \w+ other cards? from your graveyard\.$/i;
 
 /**
  * "Reveal the top five cards of your library. An opponent separates those cards into two piles. Put one pile into your hand and the other into your graveyard." (D-303, CR 700.3):
@@ -1692,6 +1748,67 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     const said = (span: Span | undefined, re: RegExp) =>
       span !== undefined && re.test(text.slice(span.start, span.end));
     const e = spans[i + 4];
+    // Vault 11: Voter's Dilemma: the vote for up to one creature, the draw if nobody was voted for and the destruction otherwise.
+    if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, SECRET_VOTE_UP_TO_ONE_CREATURE) &&
+      said(b, IF_NO_CREATURE_GOT_VOTES_EACH_PLAYER_DRAWS) &&
+      said(c, OTHERWISE_DESTROY_MOST_VOTED)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+      continue;
+    }
+    // Mysterious Stranger: the exile of a card from each graveyard, the copy of one picked at random and the free cast.
+    if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, FOR_EACH_GRAVEYARD_EXILE_TARGET_FROM_THAT_GRAVEYARD) &&
+      said(b, IF_TWO_OR_MORE_EXILED_CHOOSE_AT_RANDOM_AND_COPY) &&
+      said(c, YOU_MAY_CAST_THE_COPY_FREE)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+      continue;
+    }
+    // Mr. House: the token, and the same token with a Treasure when the roll was high.
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, CREATE_A_TOKEN_SENTENCE) &&
+      said(b, IF_ROLLED_INSTEAD_TOKEN_AND_TREASURE)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+      continue;
+    }
+    // Luck Bobblehead: the roll of X dice, a tapped Treasure for each even result and the win for a count of one result.
+    if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, ROLL_X_DICE_WHERE_X) &&
+      said(b, TAPPED_TREASURE_PER_EVEN_RESULT) &&
+      said(c, IF_ROLLED_EXACTLY_TIMES_WIN)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+      continue;
+    }
+    // The Nipton Lottery: the random choice, the control, the untap, the haste and the destruction of the others.
+    if (
+      a !== undefined &&
+      e !== undefined &&
+      said(a, CHOOSE_CREATURE_AT_RANDOM) &&
+      said(b, GAIN_CONTROL_OF_THAT_CREATURE_UNTIL_EOT) &&
+      said(c, UNTAP_IT) &&
+      said(d, IT_GAINS_HASTE_UNTIL_EOT) &&
+      said(e, THEN_DESTROY_ALL_OTHER_CREATURES)
+    ) {
+      out.push({ start: a.start, end: e.end });
+      i += 4;
+      continue;
+    }
     // Durnan of the Yawning Portal: the look, the offer of a creature card, the rest, the permission and undaunted.
     if (
       a !== undefined &&
@@ -1737,6 +1854,17 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       b !== undefined &&
       said(a, THAT_PLAYER_ADDS_PRODUCED_TYPE) &&
       said(b, THEN_THAT_LAND_DEALS_DAMAGE)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+      continue;
+    }
+    // V.A.T.S.: the choice of the targets of equal toughness and the destruction of the creatures chosen.
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, CHOOSE_EQUAL_TOUGHNESS_TARGETS) &&
+      said(b, DESTROY_THE_CHOSEN_CREATURES)
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;
@@ -2403,7 +2531,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, EACH_PLAYER_CHOOSES_CREATURES) && said(b, EXILE_THEM_UNTIL_LEAVES)) ||
         (said(a, GAINS_ABILITIES_OF_TARGET) && said(b, SPEND_BLUE_AS_ANY_COLOR)) ||
         (said(a, LOOK_AT_TOP) && said(b, PUT_ANY_REST_HAND)) ||
-        (said(a, GAINS_FLASHBACK) && said(b, FLASHBACK_COST_IS_MANA_COST)))
+        (said(a, GAINS_FLASHBACK) && said(b, FLASHBACK_COST_IS_MANA_COST)) ||
+        (said(a, GAINS_ESCAPE_TARGET) && said(b, ESCAPE_COST_IS_MANA_COST_PLUS)))
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;
