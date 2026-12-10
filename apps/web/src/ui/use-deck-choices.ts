@@ -37,6 +37,8 @@ export function useDeckChoices(): DeckChoices {
   }>({ overrides: [], saved: [] });
   const [tick, setTick] = useState(0);
   const refresh = useCallback(() => setTick((n) => n + 1), []);
+  // The account sync wrote decks saved on another device: read the store again.
+  useEffect(() => env?.decks.subscribe?.(refresh), [env, refresh]);
 
   // `tick` re-reads the store on `refresh`; the lint rule cannot see that it is a trigger.
   // biome-ignore lint/correctness/useExhaustiveDependencies: tick is the refresh trigger

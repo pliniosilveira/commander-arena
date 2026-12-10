@@ -146,6 +146,11 @@ export interface DeckStoreApi {
    * text no longer names. Nothing happens when the record is gone.
    */
   addPrintingArt(id: string, art: PrintingArtMap): Promise<void>;
+  /**
+   * Calls `listener` when decks changed here from elsewhere (the account sync wrote what another device saved), so a list reads the
+   * store again. Returns the unsubscribe. Absent on a store that never changes on its own.
+   */
+  subscribe?(listener: () => void): () => void;
 }
 
 export interface ImportService {
