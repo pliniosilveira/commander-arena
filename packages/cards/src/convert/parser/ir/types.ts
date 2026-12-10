@@ -2179,6 +2179,11 @@ export interface IrSentence extends IrNode {
    */
   readonly reflexive?: true;
   /**
+   * "When they do, ..." (Yes Man, Personal Securitron, CR 603.12): `reflexive`, said of the player an instruction acted on ("Target opponent gains control of ~.") instead of "you". The lowering
+   * reads it only after an instruction whose player is that one (a gain of control), and refuses it anywhere else.
+   */
+  readonly reflexiveBy?: 'they';
+  /**
    * "When you discard a nonland card this way, ..." (Federation Fleet deck, group D, CR 603.12, 608.2c): a reflexive triggered ability created when the discards of the instructions before it
    * in the same text discarded a card of the kind. Not `reflexive` ("When you do" asks whether a "you may" offer was taken): the lowering reads it alone, and refuses it where no discard came before.
    */

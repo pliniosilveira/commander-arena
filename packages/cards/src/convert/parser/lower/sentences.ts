@@ -1341,6 +1341,8 @@ const MAY_KINDS: ReadonlySet<string> = new Set([
   'setTypes',
   // Aven Mimeomancer (CR 122.1, 608.2c): "you may put a feather counter on target creature. If you do, ...": done when a counter was put (the engine's `may` of `addCounters` counts them).
   'addCounters',
+  // Yes Man, Personal Securitron (CR 603.12, 613.1b): "Target opponent gains control of ~. When they do, ...": done when a permanent really changed hands.
+  'gainControl',
 ]);
 
 /**
@@ -2943,6 +2945,8 @@ function lowerDoneReflexive(
   if (more.length > 0 || clause.condition !== undefined || clause.duration !== undefined) {
     return refuse(sentence);
   }
+  // "Target opponent gains control of ~. When they do, ..." (Yes Man): the player who gains control is the one the instruction named, and only a gain of control is "they do".
+  if (next.reflexiveBy === 'they' && clause.args.player === undefined) return refuse(next);
   if (
     sentence.condition !== undefined ||
     sentence.where !== undefined ||
@@ -4424,6 +4428,9 @@ function lowerStep(
   const [first] = sentence.clauses;
   if (first === undefined) return { stopped: refuse(sentence) };
   const stop = (failed: LowerFailure): StepResult => ({ stopped: failed });
+  // "When they do, ..." (Yes Man, Personal Securitron, CR 603.12): the reflexive ability of a gain of control by the player the instruction named, which `lowerDoneReflexive` reads and nothing else.
+  const theyDo = sentences[i + 1];
+  if (theyDo?.reflexiveBy === 'they' && first.verb !== 'gainControl') return stop(refuse(theyDo));
   // "When you discard a nonland card this way, ..." (Federation Fleet deck, group D, CR 603.12): the reflexive ability of the discards before it.
   if (sentence.afterDiscard !== undefined)
     return lowerAfterDiscard(sentence, sentences, i, steps, ctx);

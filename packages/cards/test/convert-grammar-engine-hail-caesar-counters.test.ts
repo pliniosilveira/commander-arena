@@ -1,11 +1,12 @@
 // Hail, Caesar - Fallout deck, group "counters": the REAL Oracle text of ED-E, Craig Boone, Overseer of Vault 76, Yes Man, Diamond City and Butch DeLoria (the corpus's golden.jsonl, taken from
 // the issue) goes through the grammar as a card with no override, is defined in an engine scenario and played through applyAction.
 import { readFileSync } from 'node:fs';
-import { type CardDefinition, validateCard } from '@commander-arena/engine';
-import { scenario } from '@commander-arena/engine/testing';
+import { type CardDefinition, getView, validateCard } from '@commander-arena/engine';
+import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { fromGoldenCard, importCard, parseGolden } from '../src/index';
-import { NO_OVERRIDES } from './convert-grammar-helpers';
+import { NO_OVERRIDES, parseOnly } from './convert-grammar-helpers';
+import { syntheticCard } from './convert-helpers';
 
 const GOLDEN = parseGolden(
   readFileSync(new URL('./fixtures/corpus/golden.jsonl', import.meta.url), 'utf8'),
@@ -205,5 +206,79 @@ describe('Overseer of Vault 76: "you may remove three quest counters from among 
     g.expect.counters('Grizzly Bears', { quest: 1 });
     g.expect.derived('Grizzly Bears', { keywords: [] });
     g.expect.invariants();
+  });
+});
+
+describe('Yes Man, Personal Securitron: "{T}: Target opponent gains control of Yes Man. When they do, you draw two cards and put a quest counter on Yes Man. Activate only during your turn."', () => {
+  const yesMan = real('Yes Man, Personal Securitron');
+
+  const controllerOfYesMan = (g: ScenarioGame): number =>
+    getView(g.state, 0).battlefield.find((o) => o.id === g.id(yesMan.name))?.controller ?? -1;
+
+  const build = (seats: 2 | 3 = 2) => {
+    const b = scenario(seats === 3 ? { seats: 3 } : {})
+      .define(yesMan)
+      .seat(0)
+      .battlefield(yesMan.name)
+      .library('Forest', 'Forest', 'Forest')
+      .seat(1)
+      .battlefield('Typhoid Rats');
+    return (seats === 3 ? b.seat(2).battlefield('Grizzly Bears') : b).at('precombatMain').build();
+  };
+
+  test('the target opponent gains control (layer 2, CR 613.1b); then you draw two cards and it gets a quest counter (CR 603.12)', () => {
+    const g = build();
+    g.act(0).activate(yesMan.name, { ability: 0, targets: [{ player: 1 }], pay: true });
+    g.passAll();
+    expect(controllerOfYesMan(g)).toBe(1);
+    g.expect.handSize(0, 2);
+    g.expect.counters(yesMan.name, { quest: 1 });
+    g.expect.invariants();
+  });
+
+  test('only during your turn (CR 602.5b): its new controller may use it in their own turn, not in mine', () => {
+    const g = build();
+    g.act(0).activate(yesMan.name, { ability: 0, targets: [{ player: 1 }], pay: true });
+    g.passAll();
+    // Seat 1 now controls it, but it is seat 0's turn.
+    expect(g.act(1).try.activate(yesMan.name, { ability: 0 }).ok).toBe(false);
+  });
+
+  test('with three seats the chosen opponent is the one who gets it', () => {
+    const g = build(3);
+    g.act(0).activate(yesMan.name, { ability: 0, targets: [{ player: 2 }], pay: true });
+    g.passAll();
+    expect(controllerOfYesMan(g)).toBe(2);
+    g.expect.handSize(0, 2);
+    g.expect.counters(yesMan.name, { quest: 1 });
+    g.expect.invariants();
+  });
+
+  test('"When they do" is read only after a gain of control: after another instruction the text stays unsupported', () => {
+    const imported = parseOnly(
+      syntheticCard({
+        name: 'Synthetic They Do',
+        typeLine: 'Sorcery',
+        oracleText: 'Target opponent sacrifices a creature. When they do, you draw a card.',
+        manaCost: '{1}{B}',
+      }),
+    );
+    expect(imported.support.status).toBe('unsupported');
+  });
+
+  test('Wild Card: when it leaves the battlefield, its owner creates a tapped Soldier for each quest counter on it (CR 603.10a)', () => {
+    const g = scenario()
+      .define(yesMan)
+      .seat(0)
+      .battlefield(yesMan.name, { counters: { quest: 2 } })
+      .battlefield('Swamp', 'Swamp', 'Swamp')
+      .hand('Murder')
+      .seat(1)
+      .battlefield('Typhoid Rats')
+      .at('precombatMain')
+      .build();
+    g.act(0).cast('Murder', { targets: [yesMan.name], pay: true });
+    g.passAll();
+    expect(g.find({ name: 'Soldier' }).length).toBe(2);
   });
 });
