@@ -2464,11 +2464,17 @@ button.board-pile:focus-visible {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: repeating-linear-gradient(
-    135deg,
-    var(--card-b) 0 4px,
-    color-mix(in srgb, var(--card-b) 55%, var(--bg-sunken)) 4px 8px
-  );
+  /* The Magic card back, fetched by the page at run time like every card image (nothing of it is in the
+     repository). Scryfall's generic back; UNVERIFIED from the cloud session, which cannot reach Scryfall.
+     The stripes under it show while it loads and when it can't be had (offline). */
+  background:
+    url("https://backs.scryfall.io/normal/2/2/222b7a3b-2321-4d4c-af19-19338b134971.jpg") center /
+    100% 100% no-repeat,
+    repeating-linear-gradient(
+      135deg,
+      var(--card-b) 0 4px,
+      color-mix(in srgb, var(--card-b) 55%, var(--bg-sunken)) 4px 8px
+    );
 }
 
 /* The name shows until the picture has loaded, and if it cannot. */
