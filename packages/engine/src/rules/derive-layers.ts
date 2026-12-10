@@ -256,6 +256,8 @@ const INSTANCE_KEYWORDS: readonly (string | null)[] = [
   'extort',
   // CR 702.121b: if a creature has multiple instances of melee, each triggers separately.
   'melee',
+  // CR 702.149b: if a creature has multiple instances of training, each triggers separately.
+  'training',
   'demonstrate',
   'storm',
   'cascade',

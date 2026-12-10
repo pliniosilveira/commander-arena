@@ -10007,6 +10007,12 @@ export type Keyword =
    */
   | { readonly kind: 'melee' }
   /**
+   * CR 702.149a (Training): "Whenever this creature and at least one other creature with power greater than this creature's power attack, put a +1/+1 counter on this creature." A
+   * triggered ability that `derive` writes (`rules/derive-keywords.ts`): an `attacks` trigger of the creature whose `triggerCondition` is that another attacking creature has greater
+   * power, read as the creatures are declared and never again (the ruling: a later change of power does not matter). Grantable; each instance triggers separately (CR 702.149b).
+   */
+  | { readonly kind: 'training' }
+  /**
    * CR 702.147a (Decayed, D-478): "This creature can't block" and "When this creature attacks, sacrifice it at end of combat." `derive` expands it into a static
    * `restriction` `cantBlock` of the creature and a triggered ability (`rules/derive-keywords.ts`). Grantable, and a decayed counter gives it (CR 122.1b).
    */

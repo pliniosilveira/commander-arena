@@ -62,6 +62,7 @@ export type SimpleKeyword = Extract<
   | 'readAhead'
   | 'dethrone'
   | 'melee'
+  | 'training'
   | 'myriad'
   | 'decayed'
   | 'riot'
@@ -167,6 +168,8 @@ export const SIMPLE_KEYWORDS: readonly (readonly [string, SimpleKeyword])[] = [
   ['dethrone', 'dethrone'],
   // Limit Break deck, group 4 (CR 702.121a, Tifa, Martial Artist): a printed ability, never granted (the engine's `GRANTABLE_KEYWORDS` does not list it).
   ['melee', 'melee'],
+  // CR 702.149a (Training): a printed ability and, as a static ability's grant to a group, "Creature tokens you control have training" (the engine lists it in its GRANTABLE_KEYWORDS).
+  ['training', 'training'],
   ['myriad', 'myriad'],
   // D-478 (CR 702.147a): Decayed is a printed ability ("Decayed" on a card with the reminder text), the keyword of a token ("with decayed"), a keyword counter and a grant.
   ['decayed', 'decayed'],

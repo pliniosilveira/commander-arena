@@ -1303,6 +1303,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'myriad',
     // Melee (CR 702.121): the keyword of Tifa, Martial Artist.
     'melee',
+    // CR 702.149 (Training).
+    'training',
     // D-478: Decayed (CR 702.147).
     'decayed',
   ],
@@ -2782,6 +2784,8 @@ export const GRANTABLE_KEYWORDS: readonly Keyword['kind'][] = [
   'myriad',
   // CR 702.121a, 702.121b (Melee): given to a creature by a static ability ("Each artifact creature you control has melee"); each instance is its own triggered ability.
   'melee',
+  // CR 702.149a, 702.149b (Training): given to a creature by a static ability ("Creature tokens you control have training"); each instance is its own triggered ability.
+  'training',
   // D-473: landwalk (CR 702.14): the land type is part of the keyword, and one kind twice is redundant (CR 702.14e).
   'landwalk',
   // CR 702.93a (Undying): "it and other creatures you control ... gain undying until end of turn"; `derive` gives the creature the triggered ability the keyword stands for (once, like decayed's).
@@ -5302,6 +5306,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   readAhead: true,
   dethrone: true,
   melee: true,
+  training: true,
   myriad: true,
   decayed: true,
 };
