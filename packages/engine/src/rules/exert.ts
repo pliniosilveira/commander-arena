@@ -19,6 +19,8 @@ export interface ExertAttack {
   readonly attacker: ObjectId;
   readonly target: AttackTarget;
   readonly exert?: boolean;
+  /** The creature the attacker enlisted (CR 702.154a): `undefined` until asked, `null` for none (`rules/enlist.ts`). */
+  readonly enlist?: ObjectId | null;
 }
 
 /** Whether `seat` may be asked to exert `attacker` as it attacks: a creature on the battlefield they control with the ability (CR 701.43c, 701.43d). */

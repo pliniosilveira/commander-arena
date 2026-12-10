@@ -3069,6 +3069,7 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'statGapToMost':
     case 'opponentCount':
     case 'opponentsAttackedThisCombat':
+    case 'enlistedPower':
     case 'creaturesAttackedThisTurn':
     case 'opponentsAttackedThisTurn':
     case 'energyPaidOrLostThisTurn':
@@ -3856,6 +3857,7 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
     case 'opponentCount':
     case 'opponentsPoisonCounters':
     case 'opponentsAttackedThisCombat':
+    case 'enlistedPower':
     case 'creaturesAttackedThisTurn':
     case 'opponentsAttackedThisTurn':
     case 'energyPaidOrLostThisTurn':
@@ -5660,6 +5662,7 @@ export function checkCondition(
       break;
     case 'subjectControlledByYou':
     case 'subjectHadToAttack':
+    case 'subjectEnlisted':
       // Where it may stand (the intervening "if" of a trigger about a permanent, or a conditional effect of one) is checked with the trigger (validate.ts, `checkEffectCondition`).
       break;
     case 'subjectStat':
@@ -7707,6 +7710,7 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
       break;
     case 'subjectControlledByYou':
     case 'subjectHadToAttack':
+    case 'subjectEnlisted':
     case 'subjectMatches':
     case 'subjectStat':
     case 'subjectPowerLessThanThis':

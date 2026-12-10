@@ -24,6 +24,7 @@ export function readsTriggerSubject(ability: Ability): boolean {
   if (
     effects.includes('"subjectControlledByYou"') ||
     effects.includes('"subjectHadToAttack"') ||
+    effects.includes('"subjectEnlisted"') ||
     effects.includes('"subjectMatches"') ||
     effects.includes('"subjectStat"') ||
     // Selvala: "if its power is greater than each other creature's power" reads the creature that entered as the ability resolves.
@@ -56,6 +57,8 @@ export function readsTriggerSubject(ability: Ability): boolean {
     condition.includes('"subjectStat"') ||
     condition.includes('"subjectControlledByYou"') ||
     condition.includes('"subjectHadToAttack"') ||
+    // Aradesh, the Founder: the creature that attacked enlisted a creature this combat, read again as the ability resolves.
+    condition.includes('"subjectEnlisted"') ||
     // Endless Evil: the type the creature that died had, read again as the ability resolves.
     condition.includes('"subjectMatches"') ||
     // Guardian Project: the name of the creature that entered, read again as the ability resolves.

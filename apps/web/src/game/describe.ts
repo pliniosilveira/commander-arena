@@ -2008,6 +2008,15 @@ export function describeEvent(
         [event.object],
         'CR 701.43a',
       );
+    case 'enlisted':
+      // CR 702.154a (Enlist): the tapped creature adds its power to the attacker.
+      return line(
+        'major',
+        `${who(event.seat)} ${verb(event.seat, 'enlist', 'enlists')} ${name(event.enlisted)} with ${name(event.object)}.`,
+        event.seat,
+        [event.object, event.enlisted],
+        'CR 702.154a',
+      );
     case 'meldFailed':
       // CR 701.42b, 701.42c (D-277): what could not be melded stays where it is.
       return line(

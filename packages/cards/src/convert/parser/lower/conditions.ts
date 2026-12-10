@@ -505,6 +505,13 @@ export function lowerCondition(
       if (ctx?.interveningCondition !== true) return failure(c, []);
       return ok({ kind: 'subjectHadToAttack' });
     }
+    case 'subjectEnlisted': {
+      // CR 702.154c (Aradesh): "if it enlisted a creature this combat" is the intervening "if" of a trigger about an attacking creature.
+      const blocked = missingFeatures(['condition:subjectEnlisted']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (ctx?.interveningCondition !== true) return failure(c, []);
+      return ok({ kind: 'subjectEnlisted' });
+    }
     case 'subjectGreaterThanEach': {
       // CR 603.10a, 208.1, 608.2c (Selvala, Heart of the Wilds): "its power is greater than each other creature's power" is read as the instruction comes up (a conditional effect, not the
       // intervening "if"), of the permanent the trigger is about.
@@ -1544,6 +1551,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:subjectMatches',
   'condition:subjectStat',
   'condition:subjectHadToAttack',
+  'condition:subjectEnlisted',
   'condition:subjectGreaterThanEach',
   'condition:putCountersThisTurn',
   'condition:counterPutOnThisThisTurn',

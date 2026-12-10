@@ -243,6 +243,7 @@ const SAMPLES: Record<Trigger['kind'], Trigger> = {
   landfall: { kind: 'landfall' },
   cycled: { kind: 'cycled' },
   exerted: { kind: 'exerted' },
+  enlists: { kind: 'enlists' },
   leftGraveyard: { kind: 'leftGraveyard', who: 'you' },
   exiledFromLibraryOrGraveyard: { kind: 'exiledFromLibraryOrGraveyard', who: 'you' },
   putIntoGraveyard: { kind: 'putIntoGraveyard', who: 'you', from: 'anywhere' },

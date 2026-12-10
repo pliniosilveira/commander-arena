@@ -63,6 +63,7 @@ export type SimpleKeyword = Extract<
   | 'dethrone'
   | 'melee'
   | 'training'
+  | 'enlist'
   | 'myriad'
   | 'decayed'
   | 'riot'
@@ -170,6 +171,7 @@ export const SIMPLE_KEYWORDS: readonly (readonly [string, SimpleKeyword])[] = [
   ['melee', 'melee'],
   // CR 702.149a (Training): a printed ability and, as a static ability's grant to a group, "Creature tokens you control have training" (the engine lists it in its GRANTABLE_KEYWORDS).
   ['training', 'training'],
+  ['enlist', 'enlist'],
   ['myriad', 'myriad'],
   // D-478 (CR 702.147a): Decayed is a printed ability ("Decayed" on a card with the reminder text), the keyword of a token ("with decayed"), a keyword counter and a grant.
   ['decayed', 'decayed'],

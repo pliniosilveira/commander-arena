@@ -352,6 +352,7 @@ export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): bo
     case 'dethrone':
     case 'melee':
     case 'training':
+    case 'enlist':
     case 'myriad':
     case 'decayed':
       // CR 702.105a, 702.116a (D-151): no parameter.

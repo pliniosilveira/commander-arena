@@ -153,6 +153,20 @@ export function chooseBlightCreature(
 }
 
 /**
+ * "As this creature attacks, you may tap up to one untapped creature you control" (a `choosePermanent` with `purpose: 'enlist'`, CR 702.154a): the attacker gets +X/+0, where
+ * X is the tapped creature's power, so the agent enlists its strongest legal creature (one that cannot attack anyway, being summoning sick or a non-haste, is not offered).
+ */
+export function chooseEnlistCreature(view: GameView, d: ChoosePermanentDecision): Action {
+  let best: { id: (typeof d.legal)[number]; power: number } | undefined;
+  for (const id of d.legal) {
+    const o = findObject(view, id);
+    const power = o === undefined ? 0 : powerOf(o);
+    if (best === undefined || power > best.power) best = { id, power };
+  }
+  return { kind: 'choosePermanents', objects: best === undefined || d.max < 1 ? [] : [best.id] };
+}
+
+/**
  * "Tap three untapped Zombies you control" as a cost (a `choosePermanent` with `purpose: 'tap'`, D-133): nothing is
  * lost, but a tapped creature cannot attack or block, so the agent taps first the ones that cannot attack anyway (summoning
  * sick), then the ones it wants least (`permanentValue`), then the first in the engine's order.

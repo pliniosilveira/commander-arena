@@ -848,6 +848,9 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
     case 'exerted':
       // CR 701.43d, 607.2h: "You may exert ~ as it attacks. When you do, ...": the creature was exerted.
       return 'When you exert this creature as it attacks';
+    case 'enlists':
+      // CR 702.154a: the creature enlisted another creature as it attacked.
+      return 'When this creature enlists a creature';
     case 'expend':
       // CR 700.14: the mana you spent to cast spells this turn reaches this amount.
       return `Whenever you expend ${trigger.amount}`;

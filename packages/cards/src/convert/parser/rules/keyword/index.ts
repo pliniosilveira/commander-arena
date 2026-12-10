@@ -197,6 +197,10 @@ export const KEYWORD_LINE = defineRule<readonly IrKeyword[]>({
     'Training',
     'training',
     'Flying, training',
+    // CR 702.154a: Enlist, alone and in a list (the reminder text is stripped before the line is read).
+    'Enlist',
+    'enlist',
+    'Flying, enlist',
     // CR 702.98a: Unleash (the reminder text is stripped before the line is read).
     'Unleash',
     'unleash',

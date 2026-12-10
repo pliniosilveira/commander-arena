@@ -1071,6 +1071,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.that-creature-had-to-attack': permanent(
     (e) => `Whenever a creature an opponent controls dies, if ${e}, draw a card.`,
   ),
+  'condition.it-enlisted-a-creature-this-combat': permanent(
+    (e) => `Whenever a creature you control attacks, if ${e}, draw a card.`,
+  ),
   'condition.its-stat-was': permanent(
     (e) => `Whenever a creature an opponent controls dies, if ${e}, draw a card.`,
   ),
@@ -2497,6 +2500,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
       `Create a 3/3 blue Robot Warrior artifact creature token. Put two +1/+1 counters on ${e}.`,
   ),
   // Ashling, the Limitless: "The token gains haste until end of turn."
+  // Aradesh, the Founder: "The creature that attacked gains double strike until end of turn."
+  'noun.the-creature-that-attacked': permanent(
+    (e) => `Whenever a creature you control attacks, ${e} gains double strike until end of turn.`,
+  ),
   'noun.the-token': spell(
     (e) =>
       `Create a 3/3 blue Robot Warrior artifact creature token. ${cap(e)} gains haste until end of turn.`,

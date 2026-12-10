@@ -1010,6 +1010,13 @@ export function evaluateCondition(
         playerStatOf(state, ctx.controller, condition.stat)
       );
     }
+    case 'subjectEnlisted': {
+      // CR 702.154a, 702.154c (Aradesh): the creature the event is about tapped a creature for its enlist ability as this combat's attackers were declared.
+      if (ctx.triggerSubject === undefined) return false;
+      return (state.combat?.attackers ?? []).some(
+        (a) => a.object === ctx.triggerSubject && a.enlisted !== undefined,
+      );
+    }
     case 'subjectHadToAttack': {
       // CR 508.1d, 701.15b (Firkraag): the creature the event is about was required to attack as this combat's attackers were declared.
       if (ctx.triggerSubject === undefined) return false;

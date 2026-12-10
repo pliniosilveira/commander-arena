@@ -1917,6 +1917,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
     case 'cycled':
       // D-179: "when you cycle this card" has no parameters; the face is checked for Cycling or typecycling with its abilities.
       break;
+    case 'enlists':
     case 'exerted':
       // CR 701.43d: "When you do" has no parameters; the face is checked for the exert static ability it is linked to.
       break;
@@ -2582,6 +2583,7 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
     case 'lastCounterRemoved':
     case 'countersRemoved':
     case 'tapsForMana':
+    case 'enlists':
     case 'exerted':
       return 'permanent';
     case 'castSpell':
@@ -3372,6 +3374,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         for (const kind of [
           'subjectControlledByYou',
           'subjectHadToAttack',
+          'subjectEnlisted',
           'subjectMatches',
           'subjectStat',
           'subjectGreaterThanEach',
@@ -3550,6 +3553,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         for (const kind of [
           'subjectControlledByYou',
           'subjectHadToAttack',
+          'subjectEnlisted',
           'subjectMatches',
           'subjectStat',
           'subjectGreaterThanEach',

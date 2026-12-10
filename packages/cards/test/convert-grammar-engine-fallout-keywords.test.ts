@@ -304,3 +304,98 @@ describe('Thrill-Kill Disciple: "Squad—{1}, Discard a card."', () => {
     expect(g.find({ name: 'Junk', zone: 'battlefield', seat: 0 })).toHaveLength(1);
   });
 });
+
+const ARADESH = parsed(
+  'Aradesh, the Founder',
+  'Legendary Creature — Human Soldier',
+  "Enlist (As this creature attacks, you may tap a nonattacking creature you control without summoning sickness. When you do, add its power to this creature's until end of turn.)\nWhenever a creature you control attacks, if it enlisted a creature this combat, the creature that attacked gains double strike until end of turn. If that creature's power is 4 or greater, draw a card.",
+  { manaCost: '{2}{W}', colors: ['W'], power: '1', toughness: '4' },
+);
+const ANGEL = 'Serra Angel'; // 4/4
+
+describe('Aradesh, the Founder: Enlist and "if it enlisted a creature this combat"', () => {
+  test('is valid', () => {
+    expect(validateCard(ARADESH)).toEqual([]);
+  });
+
+  const play = (seats: 2 | 3 = 2) => {
+    const b = scenario({ seats })
+      .define(ARADESH)
+      .seat(0)
+      .battlefield(ARADESH.name, BEARS, ANGEL)
+      .library(...FILLER)
+      .seat(1)
+      .library(...FILLER);
+    if (seats === 3) b.seat(2).library(...FILLER);
+    const g = b.at('precombatMain', { active: 0 }).build();
+    g.advanceTo('declareAttackers', { attack: false });
+    return g;
+  };
+  const legalOf = (g: ReturnType<typeof play>) => {
+    const d = g.state.pending;
+    return d?.kind === 'choosePermanent' && d.purpose === 'enlist' ? d.legal : null;
+  };
+
+  // Both abilities trigger as the attack is declared (the linked "when you do" of Enlist and Aradesh's own): Aradesh's goes on the stack first, so Enlist's +X/+0 resolves first
+  // and the power it reads for "4 or greater" includes it (CR 603.3b).
+  const resolveTriggers = (g: ReturnType<typeof play>) => {
+    const d = g.state.pending;
+    if (d?.kind === 'orderTriggers') {
+      const own = d.triggers.findIndex((t) => t.abilityIndex === 1);
+      g.act(0).orderTriggers(own, own === 0 ? 1 : 0);
+    }
+    g.passAll();
+    g.passAll();
+  };
+
+  test('attacking asks which creature to enlist: only untapped creatures not attacking are offered (CR 702.154a)', () => {
+    const g = play();
+    g.act(0).attack([ARADESH.name, BEARS]);
+    g.expect.pending('choosePermanent', 0);
+    expect(legalOf(g)).toEqual([g.id(ANGEL)]);
+    g.expect.combat(null);
+  });
+
+  test('enlisting the Angel: it is tapped, Aradesh gets +4/+0 and double strike, and its controller draws (power 5)', () => {
+    const g = play();
+    g.act(0).attack(ARADESH.name);
+    expect(legalOf(g)).toEqual(expect.arrayContaining([g.id(BEARS), g.id(ANGEL)]));
+    g.act(0).choosePermanents(ANGEL);
+    g.expect.tapped(ANGEL, true);
+    resolveTriggers(g);
+    g.expect.pt(ARADESH.name, 5, 4);
+    g.expect.derived(ARADESH.name, { keywords: ['enlist', 'doubleStrike'] });
+    g.expect.handSize(0, 1);
+    g.expect.invariants();
+  });
+
+  test('enlisting the Bears: +2/+0 and double strike, but power 3 draws nothing', () => {
+    const g = play();
+    g.act(0).attack(ARADESH.name);
+    g.act(0).choosePermanents(BEARS);
+    resolveTriggers(g);
+    g.expect.pt(ARADESH.name, 3, 4);
+    g.expect.derived(ARADESH.name, { keywords: ['enlist', 'doubleStrike'] });
+    g.expect.handSize(0, 0);
+  });
+
+  test('choosing none attacks as usual: no enlist, no double strike, no card', () => {
+    const g = play();
+    g.act(0).attack(ARADESH.name);
+    g.act(0).choosePermanents();
+    g.passAll();
+    g.expect.pt(ARADESH.name, 1, 4);
+    g.expect.derived(ARADESH.name, { keywords: ['enlist'] });
+    g.expect.handSize(0, 0);
+    g.expect.noEvent({ kind: 'enlisted' });
+  });
+
+  test('another attacker that did not enlist does not make Aradesh trigger (CR 603.4)', () => {
+    const g = play(3);
+    g.act(0).attack([ARADESH.name, BEARS], { player: 1 });
+    g.act(0).choosePermanents();
+    g.passAll();
+    g.expect.derived(BEARS, { keywords: [] });
+    g.expect.handSize(0, 0);
+  });
+});

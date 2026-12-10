@@ -410,6 +410,11 @@ function occurrences(
             },
           ]
         : [];
+    case 'enlists':
+      // CR 702.154a, 607.2h, 603.12: the creature that enlisted a creature as it attacked, with the ability linked to its enlist ability.
+      return event.kind === 'enlisted'
+        ? [{ subject: event.object, seat: event.seat, player: event.seat }]
+        : [];
     case 'exerted':
       // CR 701.43d, 603.12: the creature that was exerted as it attacked, with the ability linked to its exert ability.
       return event.kind === 'exerted'
@@ -1668,6 +1673,9 @@ function matches(
     case 'cycled':
       // CR 702.29c: "when you cycle this card": the card with the ability is the one that was cycled.
       return subject !== null && subject.id === candidate.id;
+    case 'enlists':
+      // CR 607.2h: the ability is linked to the enlist ability of the creature itself: only that creature's enlist triggers it.
+      return subject !== null && subject.id === candidate.id;
     case 'exerted':
       // CR 607.2h: the ability is linked to the exert ability of the creature itself: only that creature's exert triggers it.
       return subject !== null && subject.id === candidate.id;
@@ -1924,6 +1932,7 @@ function isRelevant(event: GameEvent): boolean {
     case 'landPlayed': // CR 305.1: "whenever you play a card"
     case 'spellCopied': // D-218: "whenever you cast or copy"
     case 'exerted': // CR 701.43d
+    case 'enlisted': // CR 702.154a
     case 'cycled':
     case 'discarded':
     case 'tapped':

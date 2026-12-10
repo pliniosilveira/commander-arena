@@ -233,6 +233,22 @@ const TRAINING_ABILITY: Ability = {
 };
 
 /**
+ * CR 702.154a (Enlist), the triggered half: "When you do, this creature gets +X/+0 until end of turn, where X is the tapped creature's power." The static half, the optional cost of
+ * attacking, is asked as the attackers are declared (`rules/enlist.ts`); this ability is linked to it (CR 702.154b) and triggers on its `enlisted` event.
+ */
+const ENLIST_ABILITY: Ability = {
+  kind: 'triggered',
+  trigger: { kind: 'enlists' },
+  effect: {
+    kind: 'modifyPt',
+    objects: { kind: 'this' },
+    power: { kind: 'enlistedPower' },
+    toughness: 0,
+    duration: 'untilEndOfTurn',
+  },
+};
+
+/**
  * CR 702.121a (Melee): "Whenever this creature attacks, it gets +1/+1 until end of turn for each opponent you attacked this combat." The attack that triggers it is recorded
  * before the ability is put on the stack, and the number is counted as the ability resolves.
  */
@@ -1286,6 +1302,8 @@ export function expansionOf(ability: Ability): Ability[] {
       return [MELEE_ABILITY];
     case 'training':
       return [TRAINING_ABILITY];
+    case 'enlist':
+      return [ENLIST_ABILITY];
     case 'decayed':
       return [DECAYED_ABILITY];
     case 'myriad':

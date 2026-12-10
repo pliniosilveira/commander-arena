@@ -577,6 +577,11 @@ export type Amount =
    */
   | { readonly kind: 'opponentsAttackedThisCombat' }
   /**
+   * "Where X is the tapped creature's power" (CR 702.154a, Enlist): the power of the creature the source (an attacking creature) enlisted this combat, as it is now or as it last was
+   * if it has left the battlefield (CR 113.7a). 0 when the source enlisted nothing. Only in the ability the engine writes for the keyword.
+   */
+  | { readonly kind: 'enlistedPower' }
+  /**
    * "That much" after cards were put somewhere (Valakut Exploration, CR 608.2c): the number of objects `moved` names, the cards the instruction before it moved
    * (`moveToZone`, `exile`, `exileTop`), counted as the amount is read. 0 when it moved nothing. Not for a static ability.
    */
@@ -8832,6 +8837,12 @@ export type Trigger =
    */
   | { readonly kind: 'creatureExploits'; readonly who: 'you' }
   /**
+   * "When you do" after Enlist's optional cost (CR 702.154a, 702.154b, 607.2h, 603.12): this creature enlisted a creature as it attacked, that is, its controller tapped another creature for its enlist
+   * ability. The ability is linked to the creature's `enlist` keyword, which the same face must have (`validateCard`); the event is the engine's, made with the attack declaration.
+   * `triggerSubject` is the creature that enlisted.
+   */
+  | { readonly kind: 'enlists' }
+  /**
    * "When you gain control of this enchantment from another player" (Risky Move; CR 613.1b, 110.2, 603.2, D-189): the permanent with the ability changed controller (the event
    * `controlChanged`) and the player it passed to is the controller of this ability, who is not the one it passed from. The trigger of the permanent itself only, whether a
    * control-changing effect or the end of one changed it. `triggerSubject` is the permanent.
@@ -10019,6 +10030,13 @@ export type Keyword =
    */
   | { readonly kind: 'training' }
   /**
+   * CR 702.154a (Enlist): "As this creature attacks, you may tap up to one untapped creature you control that you didn't choose to attack with and that either has haste or has been
+   * under your control continuously since this turn began. When you do, this creature gets +X/+0 until end of turn, where X is the tapped creature's power." A static ability, the
+   * optional cost of attacking (CR 702.154b, 508.1g; the engine asks as the attackers are declared, `rules/enlist.ts`), and a triggered ability that `derive` writes
+   * (`rules/derive-keywords.ts`) on the `enlists` trigger. Not grantable; one instance per face.
+   */
+  | { readonly kind: 'enlist' }
+  /**
    * CR 702.147a (Decayed, D-478): "This creature can't block" and "When this creature attacks, sacrifice it at end of combat." `derive` expands it into a static
    * `restriction` `cantBlock` of the creature and a triggered ability (`rules/derive-keywords.ts`). Grantable, and a decayed counter gives it (CR 122.1b).
    */
@@ -10247,6 +10265,12 @@ export type Condition =
    * a trigger about a permanent, or in a conditional effect of one.
    */
   | { readonly kind: 'subjectHadToAttack' }
+  /**
+   * "If it enlisted a creature this combat" (Aradesh, the Founder; CR 702.154c, 603.4): the creature the trigger is about (an attacker) enlisted a creature, that is, tapped one for its
+   * enlist ability, as the attackers of the combat in progress were declared. False when it did not, when it is not in the combat, and outside combat. Valid as the intervening "if" of a
+   * trigger about a permanent (`attacks`), or in a conditional effect of one.
+   */
+  | { readonly kind: 'subjectEnlisted' }
   /**
    * "When enchanted creature dies, if that creature was a Horror, ..." (Endless Evil; CR 603.4, 603.10a, 113.7a): the permanent whose event caused the trigger matches `filter`, as it
    * is now or as it last was once it has left (a creature that died is read with the types it had on the battlefield). The filter describes the object: it names no zone, controller or
