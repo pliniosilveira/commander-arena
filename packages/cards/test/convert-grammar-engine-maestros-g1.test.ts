@@ -321,9 +321,8 @@ describe('Parnesse, the Subtle Brush (CR 707.10, 707.10c, 603.2): its second abi
     { power: '4', toughness: '4' },
   );
 
-  test('the real card reads this ability and leaves only the first one unread', () => {
-    expect(imported.support.unparsed).toHaveLength(1);
-    expect(JSON.stringify(imported.support.unparsed[0])).toMatch(/becomes the target/u);
+  test('the real card reads both abilities (the first one is group 3 of the same deck)', () => {
+    expect(imported.support.unparsed).toEqual([]);
   });
 
   test('what the grammar writes: a trigger on my copies of a spell, then the chosen opponent may copy it', () => {
