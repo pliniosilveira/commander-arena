@@ -259,3 +259,19 @@ test('TURN credentials: at most MAX_TURN_GRANTS_PER_TABLE for one table, none fo
   }
   expect(await t.relay.grant()).toMatchObject({ ok: false, status: 429 });
 });
+
+describe('what a guest page asks before joining', () => {
+  test('whether the table is there, its host is here and there is room (its own socket not counted)', async () => {
+    const t = setup();
+    expect(await t.relay.status(peer(1))).toBeNull();
+    await t.relay.init(HOST_USER);
+    expect(await t.relay.status(peer(1))).toEqual({ hostOnline: false, full: false });
+    await socketOf(await t.connect('host', peer(50), HOST_USER));
+    for (let n = 1; n <= MAX_GUESTS; n++) await socketOf(await t.connect('guest', peer(n)));
+    expect(await t.relay.status(peer(9))).toEqual({ hostOnline: true, full: true });
+    // A page already at the table (a reload keeps its peer id) still has its place.
+    expect(await t.relay.status(peer(1))).toEqual({ hostOnline: true, full: false });
+    t.advance(MAX_LIFETIME_MS);
+    expect(await t.relay.status(peer(9))).toBeNull();
+  });
+});

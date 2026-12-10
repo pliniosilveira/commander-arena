@@ -343,9 +343,11 @@ export class GuestMultiplayer {
     this.client.onLobby(() => this.set({ lobby: this.client.lobby, ping: this.client.rtt }));
     // Before the player picks a deck: is the table there, and is there room?
     void checkTable(deps.fetch, deps.tableId, this.peer).then((check) => {
+      const early: GuestProblem | null =
+        this.table !== null ? null : check.kind === 'gone' ? { kind: 'gone' } : null;
       this.set({
         check,
-        ...(check.kind === 'gone' && this.table === null ? { problem: { kind: 'gone' } } : {}),
+        ...(early === null ? {} : { problem: early }),
         ...(check.kind === 'open' ? { hostOnline: check.hostOnline } : {}),
       });
     });
@@ -410,7 +412,9 @@ export class GuestMultiplayer {
     const table = this.table;
     this.table = null;
     this.client.leave();
-    setTimeout(() => table?.close(), LEAVE_CLOSE_MS);
+    // The client closes its own channel once `leave` went out; the table's socket and peer go after it. A quick "Join again"
+    // reuses the client, so this close must not touch it.
+    setTimeout(() => table?.close(false), LEAVE_CLOSE_MS);
     this.set({ status: { kind: 'left' }, lobby: null, problem: null });
   }
 

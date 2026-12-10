@@ -35,10 +35,8 @@ const NO_SUBSCRIBE = () => () => undefined;
  */
 export function useTableRole(): 'host' | 'guest' | null {
   const { host, guest } = useMultiplayer();
-  const hostInGame = useSyncExternalStore(
-    host?.subscribe ?? NO_SUBSCRIBE,
-    () => host?.snapshot().inGame ?? false,
-  );
+  const inGame = () => host?.snapshot().inGame ?? false;
+  const hostInGame = useSyncExternalStore(host?.subscribe ?? NO_SUBSCRIBE, inGame, inGame);
   if (guest !== null) return 'guest';
   return hostInGame ? 'host' : null;
 }

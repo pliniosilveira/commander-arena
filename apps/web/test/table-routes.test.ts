@@ -233,6 +233,25 @@ describe('TURN credentials', () => {
   });
 });
 
+describe('a table’s status', () => {
+  test('a POST from the site: 404 for no table, else whether the host is here and there is room', async () => {
+    const t = await setup();
+    const id = await t.create();
+    expect((await t.call(`/api/tables/${id}/status`)).status).toBe(405);
+    expect(
+      (await t.call(`/api/tables/${id}/status`, { method: 'POST', origin: null })).status,
+    ).toBe(403);
+    expect((await t.call('/api/tables/AAAAAAAAAAAAAAAA/status', { method: 'POST' })).status).toBe(
+      404,
+    );
+    const answer = await t.call(`/api/tables/${id}/status?peer=peer-000000000001`, {
+      method: 'POST',
+    });
+    expect(answer.status).toBe(200);
+    expect(await answer.json()).toEqual({ hostOnline: false, full: false });
+  });
+});
+
 test('the daily caps in D1: counted per user, kind and day, refused at the cap, deleted with the account', async () => {
   const d1 = d1Over(new DatabaseSync(':memory:'));
   const accounts = new D1AccountDb(d1);

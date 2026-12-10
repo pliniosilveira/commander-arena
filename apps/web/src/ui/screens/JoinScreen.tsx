@@ -120,6 +120,12 @@ function Join({ guest }: { guest: GuestMultiplayer }) {
       <Problem view={view} guest={guest} />
       {!final && !joined && status.kind !== 'left' && (
         <section className="scr-card lobby-card" aria-label="Your seat">
+          {view.check?.kind === 'open' && view.check.full && (
+            <p className="scr-note" data-testid="join-full">
+              The table is full right now (4 players at most). Join anyway: you get in by yourself
+              as soon as a place frees up.
+            </p>
+          )}
           {view.check?.kind === 'open' && !view.check.hostOnline && (
             <p className="scr-help" data-testid="join-host-away">
               The host is not at the table right now. You can get ready anyway: you connect as soon

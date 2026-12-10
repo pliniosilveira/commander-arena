@@ -83,14 +83,15 @@ export class GuestTable {
     }, PING_MS);
   }
 
-  close(): void {
+  /** Ends this page's attempts and its socket; `closeClient` false leaves the client alone (it closed itself, or is reused). */
+  close(closeClient = true): void {
     this.ended = true;
     clearInterval(this.pinger);
     if (this.attemptTimer !== null) clearTimeout(this.attemptTimer);
     this.peer?.close();
     this.peer = null;
     this.signaling.close();
-    this.options.client.close();
+    if (closeClient) this.options.client.close();
   }
 
   /** After giving up: tries again from a direct attempt. */
