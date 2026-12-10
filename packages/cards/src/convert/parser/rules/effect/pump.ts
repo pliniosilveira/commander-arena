@@ -70,6 +70,8 @@ export const GAIN_SUBJECTS: readonly string[] = [
   'noun.that-object',
   // Stage P49 (D-206): "That token gains haste until end of turn".
   'noun.that-token',
+  // Aradesh, the Founder: "The creature that attacked gains double strike until end of turn", the creature the attack trigger is about.
+  'noun.the-creature-that-attacked',
   // Hercules (CR 109.1): "He gains indestructible until end of turn" after an instruction that named the creature.
   'noun.he',
   // Kitt Kanto, Mayhem Diva (issue 147): "target creature that player controls gets +2/+2 and gains trample until end of turn", the player the trigger is about.
@@ -351,8 +353,11 @@ export const EFFECT_PUMP_EACH = defineRule<Clauses>({
     "each other creature that's attacking one of your opponents gets +1/+1 until end of turn",
     'All creatures get -1/-1 until end of turn for each Swamp you control',
     'Each creature gets +1/+1 until end of turn for each artifact you control',
+    'each creature you control named ~ gets +1/+0 until end of turn',
   ],
   rejects: [
+    'each creature you control named ~ gets +1/+0',
+    'each creature you control named Bob gets +1/+0 until end of turn',
     'All creatures get -X/-X',
     'All creatures gets -X/-X until end of turn',
     'Each creature get -X/-X until end of turn',
@@ -372,7 +377,12 @@ export const EFFECT_PUMP_EACH = defineRule<Clauses>({
           sequence(
             // D-650: "each other creature that's attacking one of your opponents gets +1/+1" (Martial Impetus).
             family<IrNoun>('noun', {
-              only: ['noun.each-permanent', 'noun.each-other-attacking-opponent'],
+              only: [
+                'noun.each-permanent',
+                'noun.each-other-attacking-opponent',
+                // Gary Clone (CR 201.2): "each creature you control named ~ gets +1/+0 until end of turn".
+                'noun.each-creature-you-control-named-self',
+              ],
             }),
             literal(' gets '),
           ),

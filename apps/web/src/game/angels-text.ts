@@ -145,6 +145,9 @@ export function angelsStaticWording(effect: StaticEffect, noun: string): string 
     case 'playersSkipExtraTurns':
       // CR 614.10: every player skips the extra turns they would begin.
       return 'If a player would begin an extra turn, that player skips that turn instead';
+    case 'skipsDrawStep':
+      // CR 614.10, 504.1: the controller skips the draw step.
+      return 'Skip your draw step';
     case 'playerProtection':
       // D-376 (CR 702.16): the card type the permanent chose, or the types the effect names.
       return effect.from === 'chosenCardType'

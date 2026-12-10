@@ -53,7 +53,7 @@ export function checkModes(
   } else if (list.length > MAX_MODES) {
     issue(out, `${path}.modes`, `at most ${MAX_MODES} modes are supported`);
   }
-  checkChoice(choose, list.length, path, out, triggered);
+  checkChoice(choose, list.length, path, out, triggered, spell);
   const seen = new Set<string>();
   list.forEach((mode, i) => {
     const p = `${path}.modes[${i}]`;
@@ -126,6 +126,7 @@ function checkChoice(
   path: string,
   out: AstIssue[],
   triggered: boolean,
+  spell = false,
 ): void {
   const p = `${path}.chooseModes`;
   if (choose === undefined) {
@@ -247,12 +248,12 @@ function checkChoice(
   }
   if (
     choose.notRepeatedBySource !== undefined &&
-    (!triggered || choose.notRepeatedBySource !== true)
+    ((!triggered && spell) || choose.notRepeatedBySource !== true)
   ) {
     issue(
       out,
       `${p}.notRepeatedBySource`,
-      'notRepeatedBySource is true only for a triggered ability',
+      'notRepeatedBySource is true only for a triggered or an activated ability, not a spell',
     );
   }
   if (choose.notRepeatedBySource === true && choose.notRepeatedThisTurn === true) {

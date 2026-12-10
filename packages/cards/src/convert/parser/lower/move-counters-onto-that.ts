@@ -24,9 +24,18 @@ export const MOVE_COUNTERS_ONTO_THAT: Lowering<IrClause, Effects> = {
     if (from === undefined) {
       // "move a counter from ~ onto that creature": one counter of a kind the controller chooses, from the permanent with the ability.
       if (ctx.owner === 'spell') return failure(clause);
+      // "move a shield counter from ~ onto target creature" (Diamond City): the kind is named.
+      const counter = arg(clause, 'counter');
       return {
         ok: true,
-        value: [{ kind: 'moveCounter', from: { kind: 'this' }, to: destination.value }],
+        value: [
+          {
+            kind: 'moveCounter',
+            from: { kind: 'this' },
+            to: destination.value,
+            ...(counter?.kind === 'counterSpec' ? { counter: counter.name } : {}),
+          },
+        ],
         rule: clause.rule,
       };
     }

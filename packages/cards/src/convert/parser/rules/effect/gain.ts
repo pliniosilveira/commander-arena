@@ -238,7 +238,7 @@ export function gainParser(
 export const EFFECT_GAIN_KEYWORD = defineRule<Clauses>({
   id: 'effect.gain-keyword',
   family: 'effect',
-  leading: ['~', 'target', 'another', 'it', 'he', 'she', 'enchanted', 'equipped', 'that'],
+  leading: ['~', 'target', 'another', 'it', 'he', 'she', 'enchanted', 'equipped', 'that', 'the'],
   cites: [
     'CR 611.2a (Continuous Effects)',
     'CR 613.1f (Interaction of Continuous Effects)',
@@ -268,6 +268,8 @@ export const EFFECT_GAIN_KEYWORD = defineRule<Clauses>({
     'equipped creature gains flying until end of turn',
     'that creature gains trample until end of turn',
     'that creature also gains trample until end of turn',
+    // Aradesh, the Founder: the creature the attack trigger is about.
+    'the creature that attacked gains double strike until end of turn',
     'target creature also gains trample until end of turn',
     // Issue 101 (Legion Warboss, CR 508.1d): the requirement of one combat.
     'that token gains haste until end of turn and attacks this combat if able',

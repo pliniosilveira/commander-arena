@@ -59,6 +59,7 @@ type StateAmount = Extract<
       | 'opponentCount'
       | 'opponentsPoisonCounters'
       | 'opponentsAttackedThisCombat'
+      | 'enlistedPower'
       | 'movedCount'
       | 'cardsStillExiled'
       | 'cardsDrawnThisTurn'
@@ -93,6 +94,11 @@ type StateAmount = Extract<
 
 const CREATURE_TYPE_SET: ReadonlySet<string> = new Set(CREATURE_TYPES);
 
+/** The subtypes a record of `TurnLog.died` holds (the records of `entered` and `left` hold none). */
+function subtypesOf(e: object): readonly string[] {
+  return 'subtypes' in e && Array.isArray(e.subtypes) ? e.subtypes : [];
+}
+
 /** History uses the event's controller and types, never the object's current zone or characteristics. */
 export function historyCount(
   state: GameState,
@@ -108,9 +114,12 @@ export function historyCount(
       : amount.leftBattlefield === true
         ? (state.turnLog.left ?? [])
         : state.turnLog.died.filter((e) => !onlyModified || e.modified);
+  // CR 205.3: "another Human died": the deaths record the subtypes the permanent had as it left.
+  const subtype = amount.kind === 'diedThisTurn' ? amount.subtype : undefined;
   return entries.filter(
     (e) =>
       (amount.controller === 'any' || e.controller === controller) &&
+      (subtype === undefined || subtypesOf(e).includes(subtype)) &&
       (amount.types === undefined || amount.types.every((t) => e.types.includes(t))) &&
       (amount.token === undefined || amount.token === e.token),
   ).length;
@@ -136,6 +145,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'opponentCount' ||
     amount.kind === 'opponentsPoisonCounters' ||
     amount.kind === 'opponentsAttackedThisCombat' ||
+    amount.kind === 'enlistedPower' ||
     amount.kind === 'movedCount' ||
     amount.kind === 'cardsStillExiled' ||
     amount.kind === 'cardsDrawnThisTurn' ||
@@ -514,6 +524,19 @@ export function amountOf(
   }
   // CR 706.2 (Galadriel group 3): "where X is the result": the natural result of the die rolled earlier in this resolution (0 when none was: `validateCard` forbids that).
   if (amount.kind === 'dieResult') return ctx.dieResult ?? 0;
+  // CR 601.2h, 602.2b (Mr. House): the mana spent to activate the ability that is resolving.
+  if (amount.kind === 'manaSpentOnAbility') {
+    return manaSpentOf(
+      ctx.thisObject === undefined ? null : (state.objects[ctx.thisObject] ?? null),
+      amount.fromType,
+    );
+  }
+  // CR 706.1, 706.2 (Luck Bobblehead): "for each even result": the dice rolled together by this resolution whose result matches.
+  if (amount.kind === 'diceResultCount') {
+    const m = amount.match;
+    return (ctx.diceResults ?? []).filter((r) => ('even' in m ? r % 2 === 0 : r === m.equals))
+      .length;
+  }
   // CR 705.2 (Yusri, Squee's Revenge, Ral Zarek): the coins flipped by this resolution so far.
   if (amount.kind === 'coinFlipsMade') return ctx.coinTally?.made ?? 0;
   if (amount.kind === 'coinFlipsWon') return ctx.coinTally?.won ?? 0;
@@ -822,6 +845,15 @@ export function stateAmountOf(
         (sum, seat) => sum + getSeat(state, seat).poison,
         0,
       );
+    case 'enlistedPower': {
+      // CR 702.154a: "where X is the tapped creature's power": the creature the source enlisted this combat, as it is now or as it last was (CR 113.7a).
+      const enlisted = (state.combat?.attackers ?? []).find(
+        (a) => a.object === ctx.source,
+      )?.enlisted;
+      if (enlisted === undefined) return 0;
+      const creature = objectOrLki(state, enlisted);
+      return creature === null ? 0 : (derive(state, creature).power ?? 0);
+    }
     case 'opponentsAttackedThisCombat': {
       // CR 702.121a (Melee), 508.6: the opponents of the controller that creatures of the controller were declared attacking, in the combat phase in progress, each once.
       const record = state.combatAttacks;

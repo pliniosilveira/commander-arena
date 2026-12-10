@@ -420,6 +420,10 @@ export function choosePermanentPrompt(
   index: Index,
 ): string {
   if (isFight(decision)) return fightPrompt(decision, index);
+  // Enlist (CR 702.154a, 508.1g): an optional cost of the attack, up to one creature; the confirm with none chosen declines it.
+  if (decision.purpose === 'enlist') {
+    return `Enlist: tap up to one creature you control to give ${nameOf(index, decision.source)} +X/+0 (X is its power), or confirm with none.`;
+  }
   // Slaughter the Strong (CR 608.2d, 701.21a): the creatures clicked are kept, the others sacrificed.
   if (isKeep(decision) && decision.maxTotalPower === undefined) {
     return `Choose up to ${plural(decision.max, 'creature')} you control to keep. Your other creatures are sacrificed (${nameOf(index, decision.source)}).`;

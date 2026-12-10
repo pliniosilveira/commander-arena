@@ -39,6 +39,8 @@ export interface ScenarioBuilder {
   energy(counters: number): ScenarioBuilder;
   /** Experience counters the seat starts with (CR 122.1). */
   experience(counters: number): ScenarioBuilder;
+  /** Rad counters the seat starts with (CR 122.1i, 728). */
+  rad(counters: number): ScenarioBuilder;
   /** Mana already in the seat's pool. */
   pool(mana: ManaSpec): ScenarioBuilder;
   mulligans(count: number): ScenarioBuilder;
@@ -163,6 +165,10 @@ export function scenario(options: ScenarioOptions = {}): ScenarioBuilder {
     },
     experience(counters) {
       seatSpec('experience').experience = counters;
+      return builder;
+    },
+    rad(counters) {
+      seatSpec('rad').rad = counters;
       return builder;
     },
     poison(counters) {

@@ -114,6 +114,8 @@ export const FOR_EACH_AMOUNTS = [
   'amount.for-each-creature-blocking-it',
   // Scions & Spellcraft deck, group A: the players who lost life, or were dealt combat damage by a source, this turn.
   'amount.for-each-player-who',
+  // Rose, Cutthroat Raider (CR 508.6): the opponents the controller attacked this turn.
+  'amount.for-each-opponent-you-attacked',
   // Arterial Alchemy (CR 102.2): "for each opponent you have", the opponents still in the game.
   'amount.for-each-opponent-you-have',
   // Counter Blitz deck, group C: the opponents who control a permanent of a kind.

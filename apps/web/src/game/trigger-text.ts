@@ -562,6 +562,9 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
     case 'rollsDice':
       // CR 706.1, 603.2 (Vrondiss, Barbarian Class): once for each roll of one or more dice by the player.
       return `Whenever ${trigger.who === 'you' ? 'you roll' : `${BY_WORDS[trigger.who]} rolls`} one or more dice`;
+    case 'rollsAtLeast':
+      // CR 706.2 (Mr. House): once for each die the player rolls whose natural result is at least the number.
+      return `Whenever ${trigger.who === 'you' ? 'you roll' : `${BY_WORDS[trigger.who]} rolls`} a ${trigger.min} or higher`;
     case 'rollsHighest':
       // CR 706.1a, 706.2 (Galadriel group 3): once for each die the player rolls whose natural result is the most it can show.
       return `Whenever ${trigger.who === 'you' ? 'you roll' : `${BY_WORDS[trigger.who]} rolls`} a die's highest natural result`;
@@ -668,6 +671,9 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
     case 'roomFullyUnlocked':
       // CR 709.5i (Room): any Room whose second half the controller unlocks.
       return 'Whenever you fully unlock a Room';
+    case 'creatureExploits':
+      // CR 702.110b (Exploit): any creature of the controller.
+      return 'Whenever a creature you control exploits a creature';
     case 'exploits':
       // CR 702.110b (Exploit): the creature with the ability.
       return 'When this creature exploits a creature';
@@ -848,6 +854,9 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
     case 'exerted':
       // CR 701.43d, 607.2h: "You may exert ~ as it attacks. When you do, ...": the creature was exerted.
       return 'When you exert this creature as it attacks';
+    case 'enlists':
+      // CR 702.154a: the creature enlisted another creature as it attacked.
+      return 'When this creature enlists a creature';
     case 'expend':
       // CR 700.14: the mana you spent to cast spells this turn reaches this amount.
       return `Whenever you expend ${trigger.amount}`;

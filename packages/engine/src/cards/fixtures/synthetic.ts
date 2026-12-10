@@ -214,6 +214,7 @@ import { SYNTHETIC_PRISMARI_G2_LIST } from './synthetic-prismari-g2';
 import { SYNTHETIC_PRISMARI_G3_LIST } from './synthetic-prismari-g3';
 import { SYNTHETIC_PT_LIST } from './synthetic-pt';
 import { SYNTHETIC_QUICK_DRAW_LIST } from './synthetic-quick-draw';
+import { SYNTHETIC_RAD_LIST } from './synthetic-rad';
 import { SYNTHETIC_RANDOM_MODE_LIST } from './synthetic-random-mode';
 import { SYNTHETIC_RANDOM_SPLIT_LIST } from './synthetic-random-split';
 import { SYNTHETIC_RECURSION_LIST } from './synthetic-recursion';
@@ -681,6 +682,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_HULK_SEARCH_LIST,
   ...SYNTHETIC_LIVING_DEATH_LIST,
   ...SYNTHETIC_EXPERIENCE_LIST,
+  ...SYNTHETIC_RAD_LIST,
   ...SYNTHETIC_EXPEND_LIST,
   ...SYNTHETIC_PLANESWALKER_LIST,
   ...SYNTHETIC_PRIDE_WALKER_LIST,

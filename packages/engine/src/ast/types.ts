@@ -69,6 +69,20 @@ export type Amount =
    */
   | { readonly kind: 'dieResult' }
   /**
+   * "Create a tapped Treasure token for each even result" (Luck Bobblehead, CR 706.1, 706.2): how many of the dice of the latest `rollDie` with `dice` of this resolution show a result that
+   * is `even`, or exactly `equals`. Valid only after such a roll in the same sequence (`validateCard` checks it).
+   */
+  | {
+      readonly kind: 'diceResultCount';
+      readonly match: { readonly even: true } | { readonly equals: number };
+    }
+  /**
+   * "Roll a six-sided die plus an additional six-sided die for each mana from Treasures spent to activate this ability" (Mr. House, CR 601.2h, 602.2b): how much mana was spent to pay
+   * the cost of the activated ability that is resolving, in all or (with `fromType`) from sources that have that card type or subtype ("Treasure"). Read in the effect of an ability;
+   * a triggered ability has no mana spent, so it is 0.
+   */
+  | { readonly kind: 'manaSpentOnAbility'; readonly fromType?: string }
+  /**
    * "The number of coins flipped this way", "the flips you won", "each coin that comes up heads" (Yusri, Squee's Revenge, Ral Zarek; CR 705.2, 608.2c): the tally of the coin flips of this
    * resolution, read as the amount is. `coinFlipsMade` counts every flip, `coinFlipsWon` the flips the controller won (a flip with no call is neither won nor lost), `coinFlipsHeads` the
    * flips that came up heads. 0 where none was flipped.
@@ -238,6 +252,12 @@ export type Amount =
        * it, an Equipment attached, or an Aura its controller controlled attached), read from the game as they left, not from the card in the graveyard.
        */
       readonly modified?: true;
+      /**
+       * "Another Human died under your control this turn" (CR 700.4, 205.3, 603.4): only the permanents that had this subtype as they left the battlefield. Not with `leftBattlefield`
+       * (that count reads `TurnLog.left`, which records no subtypes). The permanent the ability belongs to is never counted when it is still there to ask (CR 400.7: a permanent that
+       * died is a new object if it returns), which is what "another" says.
+       */
+      readonly subtype?: string;
       /**
        * "A permanent left the battlefield under your control this turn" (Revolt, an ability word: CR 207.2c; CR 400.7): counts the permanents that left the battlefield for any
        * zone, a token included (the Revolt rulings), read from `TurnLog.left`, not only those put into a graveyard. Not with `modified`.
@@ -581,6 +601,11 @@ export type Amount =
    * each opponent once however many creatures attacked them. 0 outside a combat phase of the controller. Not for a static ability's power or toughness.
    */
   | { readonly kind: 'opponentsAttackedThisCombat' }
+  /**
+   * "Where X is the tapped creature's power" (CR 702.154a, Enlist): the power of the creature the source (an attacking creature) enlisted this combat, as it is now or as it last was
+   * if it has left the battlefield (CR 113.7a). 0 when the source enlisted nothing. Only in the ability the engine writes for the keyword.
+   */
+  | { readonly kind: 'enlistedPower' }
   /**
    * "That much" after cards were put somewhere (Valakut Exploration, CR 608.2c): the number of objects `moved` names, the cards the instruction before it moved
    * (`moveToZone`, `exile`, `exileTop`), counted as the amount is read. 0 when it moved nothing. Not for a static ability.
@@ -2421,6 +2446,13 @@ export interface TargetSpec {
    */
   readonly totalPowerAtMost?: number;
   /**
+   * "Choose any number of target creatures with equal toughness" (V.A.T.S.; CR 115.1, 601.2c, 608.2b): every target of this slot has the same toughness as each other, read as the
+   * targets are chosen (a slot of one target is always equal). As the spell or ability resolves the toughness is read again: if the targets still legal no longer all have the same one,
+   * the whole selection of this slot is illegal and none of them is affected (CR 608.2b). `what` is an `object` filter of permanents; goes with `anyNumber` and not with `divide`,
+   * `countX`, `onePerOpponent`, `differentControllers`, `totalPowerAtMost` or `upToThatMany`.
+   */
+  readonly equalToughness?: true;
+  /**
    * "Target player shuffles up to three target cards from their graveyard into their library" (CR 115.1, 608.2b): the slot's targets are cards in the graveyard of
    * the player chosen for the earlier player slot this id names (`what` is an `object` filter of `zone` `graveyard`). A target of another player's graveyard is not
    * legal; as the spell or ability resolves, the cards are legal only while they are still in that player's graveyard.
@@ -3451,6 +3483,12 @@ export interface ChooseSelector {
    * permanent on the battlefield. Only for `sacrifice`.
    */
   readonly dealtCombatDamageToYou?: true;
+  /**
+   * "Each opponent sacrifices a tenth of the creatures they control of their choice, rounded up." (Legate Lanius, CR 107.1a, 701.21a, 608.2d): the number each player sacrifices is the
+   * number of permanents the filter matches that THEY control, divided by `divisor` and rounded as `round` says, worked out for each player as their choice is made (the players differ).
+   * A player who controls none sacrifices nothing. Only for `sacrifice`, in place of `count` (never with it, nor with `anyNumber`, `greatest` or `least`); `divisor` is a whole number of 2 or more.
+   */
+  readonly fractionOfOwn?: { readonly divisor: number; readonly round: 'up' | 'down' };
 }
 
 /**
@@ -3612,6 +3650,12 @@ export type Effect =
        * an ability on the stack and a face-up object in the command zone are not offered. With `count` 1 and `exactly`, the controller must choose when there is a candidate.
        */
       readonly damageSource?: true;
+      /**
+       * "Choose a creature at random" (The Nipton Lottery; CR 608.2d, 701.13): nobody chooses. `count` of the permanents the filter matches (all of them when fewer), whoever controls them,
+       * are picked by the seeded generator of the game and remembered under `id` as a choice is; the pick is not a target, so a creature with shroud or hexproof can be picked. With no
+       * candidate nothing is remembered. Not with `chooser`, `perVote`, `perChoice`, `perPlayer`, `perOpponent`, `anyNumber`, `differentNames`, `fromMoved`, `fromChosen` or `damageSource`.
+       */
+      readonly atRandom?: true;
     }
   /**
    * "Choose a color" as the effect resolves (CR 105.1, 608.2d; Oona, Queen of the Fae): the controller chooses one of the five colors, a `chooseOption` decision of purpose
@@ -3735,6 +3779,11 @@ export type Effect =
        * that can be cast (in the order they choose), and each question needs a card while one can be cast. Left out, casting is optional ("you may cast").
        */
       readonly mandatory?: true;
+      /**
+       * "If two or more cards are exiled this way, choose one of them at random and copy it. You may cast the copy without paying its mana cost." (Mysterious Stranger, CR 707.12,
+       * 608.2d): of the cards `objects` names that are in exile, the game's seeded generator picks one (nobody is asked, nothing is targeted) and only that card is copied. Not with `times`.
+       */
+      readonly atRandom?: true;
     }
   /**
    * "You may cast a copy of it from exile without paying its mana cost" for a card that is named by its card, not by an object (Paradigm, `rules/paradigm.ts`; CR 707.12, 608.2g, 704.5e):
@@ -4110,6 +4159,12 @@ export type Effect =
       readonly secret?: true;
       /** "Each player votes for another player" (CR 701.38b, Mob Verdict): a voter may not vote for themselves (`players` only); a voter with nobody to vote for does not vote. */
       readonly other?: true;
+      /**
+       * "Each player secretly votes for up to one creature" (Vault 11: Voter's Dilemma, CR 701.38a, 701.38b): a voter may also vote for none of the choices. Their abstention is a vote
+       * cast for no permanent: it is revealed with the others, gives no votes to anything and counts for nothing. Only for permanents (`objects`); a voter with no permanent to
+       * choose among is not asked, as ever.
+       */
+      readonly upToOne?: true;
     }
   /**
    * A reflexive triggered ability (CR 603.12, D-135): "When you do, [effect]" after a `may` effect of the same
@@ -4307,6 +4362,19 @@ export type Effect =
       readonly kind: 'gainEscape';
       readonly what: ObjectFilter;
       readonly cost: readonly Cost[];
+      /** How many OTHER cards of the graveyard are exiled as part of the cost: at least 1. */
+      readonly exile: number;
+      readonly duration: 'untilEndOfTurn';
+    }
+  /**
+   * "Target creature card in your graveyard that's an artifact or that has mana value 3 or less gains escape until end of turn. The escape cost is equal to its mana cost plus exile two other
+   * cards from your graveyard." (Desdemona, Freedom's Edge; CR 702.138a, 611.2a, 611.2c, 118.9): the card the target names, if it is in the graveyard of the controller as the effect resolves,
+   * has escape until the end of the turn, with the mana cost of the card as the cost and `exile` other cards of the graveyard exiled besides. A card with no mana cost gets nothing (CR 118.6).
+   * A card cast that way is cast as one with a printed escape is (`CastAlternative` `escape`). `objects` is a target. `duration` is `untilEndOfTurn`.
+   */
+  | {
+      readonly kind: 'gainEscapeFromManaCost';
+      readonly objects: ObjectSelector;
       /** How many OTHER cards of the graveyard are exiled as part of the cost: at least 1. */
       readonly exile: number;
       readonly duration: 'untilEndOfTurn';
@@ -6060,6 +6128,11 @@ export type Effect =
    */
   | { readonly kind: 'removeAllPlayerCounters'; readonly player: PlayerSelector }
   /**
+   * "Target player loses all rad counters" (CR 122.1i, 728.1, Survivor's Med Kit): every rad counter of each player the selector names comes off, one `radChanged` event for each
+   * player who had any; the number removed is what `thisWay` `countersRemoved` reads afterwards.
+   */
+  | { readonly kind: 'removeAllRadCounters'; readonly player: PlayerSelector }
+  /**
    * "Move all counters from target nonland permanent you control onto another target nonland permanent you control" (CR 122.1, 122.6): every counter of every kind on the
    * permanent `from` names is removed from it and put on the permanent `to` names, one `counterRemoved` and one `counterAdded` event for each kind. A kind of counter the
    * second permanent can't have (CR 122.6) stays where it is. Nothing is moved when either is no longer on the battlefield as the effect runs, or when they are the same permanent.
@@ -6109,6 +6182,12 @@ export type Effect =
        * choice to stop (the question lists no "Done"). An offer in the text ("you may") is the `optional` of the ability or a `may` around this, not the last option of the question.
        */
       readonly required?: true;
+      /**
+       * "You may remove three quest counters from among permanents you control" (Overseer of Vault 76, CR 122.1, 608.2d): exactly `upTo` counters of the kind `counter` are removed, the
+       * controller choosing each, or none at all when the permanents have fewer than that between them (the ruling: the choice is to remove exactly that many, so a smaller number is not
+       * removed and the effect did nothing). Needs `upTo` and `counter`; the question lists no "Done", as for `required`.
+       */
+      readonly exactly?: true;
     }
   /**
    * "Each player may discard their hand and draw seven cards" and "target opponent may have you draw three cards. If the player doesn't, ..." (D-210, CR 608.2d,
@@ -6158,6 +6237,17 @@ export type Effect =
    * for the rest of the game), one `experienceChanged` event. Nothing for an amount of 0 or less.
    */
   | { readonly kind: 'gainExperience'; readonly player: PlayerSelector; readonly amount: Amount }
+  /**
+   * "You get three rad counters" (CR 122.1i, 728.1): each player the selector names gets `amount` rad counters (a player's own counters; the inherent triggered ability of CR 728.1
+   * works on them at the beginning of that player's precombat main phase), one `radChanged` event. Nothing for an amount of 0 or less.
+   */
+  | { readonly kind: 'gainRad'; readonly player: PlayerSelector; readonly amount: Amount }
+  /**
+   * The effect of the inherent triggered ability of rad counters (CR 728.1), which has no source and is controlled by the active player: "that player mills a number of cards equal
+   * to the number of rad counters they have. For each nonland card milled this way, that player loses 1 life and removes one rad counter from themselves." The cards are milled all
+   * at once (one `milled` event); a player with no rad counters as it resolves mills nothing. Only the engine's own inherent ability (`rules/rad.ts`) carries it.
+   */
+  | { readonly kind: 'resolveRadiation'; readonly player: PlayerSelector }
   /**
    * "Double the number of each kind of counter you have" (issue 105, Aetheric Amplifier; CR 701.10, 122.1, 122.6): each player the selector names gets as many more counters of each kind
    * they have as they have of it as the effect resolves (poison, energy and experience, the counters the engine keeps on players), each kind its own count, one event for each kind
@@ -7178,6 +7268,11 @@ export type Effect =
        * have happened (no event, nothing triggers); `dieResult` is the one roll that is kept (alike dice that tie keep one result either way). Not with `plus` or `count`.
        */
       readonly ignoreLowest?: true;
+      /**
+       * "Roll X six-sided dice" (Luck Bobblehead, CR 706.1, 706.2): the controller rolls as many dice of `sides` sides as the amount says (read as the roll starts) as one roll; each shows
+       * a result (`dieRolled`), and the condition and the amount `diceResultCount` of later instructions count the results. `dieResult` is not set. Not with `plus`, `count` or `ignoreLowest`.
+       */
+      readonly dice?: Amount;
     }
   /**
    * What the engine itself puts in the choice of one of two dice (`rollDie` with `count` 2): the result chosen is the higher or the lower of `results`, the other one is the other result.
@@ -8766,6 +8861,11 @@ export type Trigger =
    */
   | { readonly kind: 'rollsHighest'; readonly who: 'you' | 'opponent' | 'any' }
   /**
+   * "Whenever you roll a 4 or higher" (CR 706.1, 706.2, 603.2; Mr. House): once for each die the player `who` names (relative to the controller of this ability) rolls whose natural result
+   * is `min` or more. Every die of a roll counts apart. The result is "that much" (`triggerDamage`, and the condition `rolledAtLeast`) in the effect.
+   */
+  | { readonly kind: 'rollsAtLeast'; readonly who: 'you' | 'opponent' | 'any'; readonly min: number }
+  /**
    * "Whenever you roll one or more dice" (CR 706.1, 706.6, 603.2; Vrondiss, Barbarian Class): once each time the player `who` names (relative to the controller of this ability)
    * rolls dice, however many: a roll of two dice is one occurrence (the event `diceRolled`), and a die ignored by a replacement of the roll (`rollDiceExtraIgnoreLowest`) was never
    * rolled and does not count. A roll-off is one roll for each player.
@@ -8957,6 +9057,18 @@ export type Trigger =
    * creature sacrificed itself (it is looked at as it was on the battlefield, CR 603.10a).
    */
   | { readonly kind: 'exploits' }
+  /**
+   * "Whenever a creature you control exploits a creature" (CR 702.110b, Exploit; Colonel Autumn): any creature whose exploit ability resolved with the controller of this ability sacrificing a
+   * creature as it did (the creature with this ability too). `who` is the controller of the exploit ability, which must be the controller of this ability. `triggerSubject` is the exploiting
+   * creature, looked at as it was on the battlefield (CR 603.10a) when it sacrificed itself.
+   */
+  | { readonly kind: 'creatureExploits'; readonly who: 'you' }
+  /**
+   * "When you do" after Enlist's optional cost (CR 702.154a, 702.154b, 607.2h, 603.12): this creature enlisted a creature as it attacked, that is, its controller tapped another creature for its enlist
+   * ability. The ability is linked to the creature's `enlist` keyword, which the same face must have (`validateCard`); the event is the engine's, made with the attack declaration.
+   * `triggerSubject` is the creature that enlisted.
+   */
+  | { readonly kind: 'enlists' }
   /**
    * "When you gain control of this enchantment from another player" (Risky Move; CR 613.1b, 110.2, 603.2, D-189): the permanent with the ability changed controller (the event
    * `controlChanged`) and the player it passed to is the controller of this ability, who is not the one it passed from. The trigger of the permanent itself only, whether a
@@ -10156,6 +10268,19 @@ export type Keyword =
    */
   | { readonly kind: 'melee' }
   /**
+   * CR 702.149a (Training): "Whenever this creature and at least one other creature with power greater than this creature's power attack, put a +1/+1 counter on this creature." A
+   * triggered ability that `derive` writes (`rules/derive-keywords.ts`): an `attacks` trigger of the creature whose `triggerCondition` is that another attacking creature has greater
+   * power, read as the creatures are declared and never again (the ruling: a later change of power does not matter). Grantable; each instance triggers separately (CR 702.149b).
+   */
+  | { readonly kind: 'training' }
+  /**
+   * CR 702.154a (Enlist): "As this creature attacks, you may tap up to one untapped creature you control that you didn't choose to attack with and that either has haste or has been
+   * under your control continuously since this turn began. When you do, this creature gets +X/+0 until end of turn, where X is the tapped creature's power." A static ability, the
+   * optional cost of attacking (CR 702.154b, 508.1g; the engine asks as the attackers are declared, `rules/enlist.ts`), and a triggered ability that `derive` writes
+   * (`rules/derive-keywords.ts`) on the `enlists` trigger. Not grantable; one instance per face.
+   */
+  | { readonly kind: 'enlist' }
+  /**
    * CR 702.147a (Decayed, D-478): "This creature can't block" and "When this creature attacks, sacrifice it at end of combat." `derive` expands it into a static
    * `restriction` `cantBlock` of the creature and a triggered ability (`rules/derive-keywords.ts`). Grantable, and a decayed counter gives it (CR 122.1b).
    */
@@ -10390,6 +10515,12 @@ export type Condition =
    */
   | { readonly kind: 'subjectHadToAttack' }
   /**
+   * "If it enlisted a creature this combat" (Aradesh, the Founder; CR 702.154c, 603.4): the creature the trigger is about (an attacker) enlisted a creature, that is, tapped one for its
+   * enlist ability, as the attackers of the combat in progress were declared. False when it did not, when it is not in the combat, and outside combat. Valid as the intervening "if" of a
+   * trigger about a permanent (`attacks`), or in a conditional effect of one.
+   */
+  | { readonly kind: 'subjectEnlisted' }
+  /**
    * "When enchanted creature dies, if that creature was a Horror, ..." (Endless Evil; CR 603.4, 603.10a, 113.7a): the permanent whose event caused the trigger matches `filter`, as it
    * is now or as it last was once it has left (a creature that died is read with the types it had on the battlefield). The filter describes the object: it names no zone, controller or
    * owner. Read as the ability triggers and again as it resolves, in the intervening "if" or a conditional effect of a trigger about a permanent; false where there is none.
@@ -10544,6 +10675,11 @@ export type Condition =
    */
   | { readonly kind: 'amountIsPrime'; readonly amount: Amount }
   /**
+   * "If the number of attacking creatures is greater than the number of quest counters on this creature" (ED-E, Lonesome Eyebot; CR 603.4, 608.2c): one state-reading amount (as for `amountIs`)
+   * is strictly greater than another, both as they are when the condition is read (as the ability triggers and again as it resolves, for an intervening "if").
+   */
+  | { readonly kind: 'amountGreaterThan'; readonly amount: Amount; readonly than: Amount }
+  /**
    * "If you're the monarch", "if an opponent is the monarch" (CR 725, D-131): the holder of the designation is one of
    * the players `player` names (relative to the controller of the thing that asks: `you`, `eachOpponent`, ...). A
    * designation is something a player has, not a permanent or an emblem (CR 725.1: "the monarch is a designation");
@@ -10690,6 +10826,11 @@ export type Condition =
    * that is no longer there counts 0; with no card the total is 0. Only in a `conditional` effect that follows a moving effect in its sequence.
    */
   | { readonly kind: 'movedTotalManaValue'; readonly compare: NumberComparison }
+  /**
+   * "If two or more cards are exiled this way" (Mysterious Stranger, CR 608.2c): the cards the instruction before it moved (`moved`) number at least `count`. Only in a `conditional`
+   * effect after an effect that moves cards.
+   */
+  | { readonly kind: 'movedAtLeast'; readonly count: number }
   /**
    * "If two cards that share all their card types were milled this way" (CR 205.2a, 608.2c, Demonic Covenant): among the cards the earlier effects of this resolution moved (`moved`:
    * the cards a `mill` put into a graveyard), at least two have the same card types, no more and no fewer (supertypes and subtypes are not card types: a creature and a legendary
@@ -11060,6 +11201,19 @@ export type Condition =
    */
   | { readonly kind: 'dieResult'; readonly compare: NumberComparison }
   /**
+   * "If you rolled 6 or higher" (Mr. House, CR 706.2): the die whose roll caused the trigger showed `value` or more. Only in a triggered ability whose trigger is `rollsAtLeast`.
+   */
+  | { readonly kind: 'rolledAtLeast'; readonly value: number }
+  /**
+   * "If you rolled 6 exactly seven times" (Luck Bobblehead, CR 706.2): the number of dice of the latest `rollDie` with `dice` of this resolution whose result is `match` (even, or exactly a
+   * number) against a whole number. Only in a `conditional` after such a roll of the same sequence (`validateCard` checks it); false if no dice were rolled.
+   */
+  | {
+      readonly kind: 'diceResultCount';
+      readonly match: { readonly even: true } | { readonly equals: number };
+      readonly compare: NumberComparison;
+    }
+  /**
    * "If the result is greater than the damage dealt" (Sword of Hours, CR 706.2, 706.3b): the result of the latest `rollDie` of this resolution is strictly more than the amount `than`
    * (an amount read as the condition is: `triggerDamage` in a trigger about damage dealt, or a number). Only in a `conditional` after a `rollDie` of the same sequence (`validateCard`
    * checks it); false if no die was rolled.
@@ -11090,6 +11244,11 @@ export type Condition =
    * `ResolutionContext.votes`). Only in a `conditional` after a `vote` of the same sequence that offers `option` (`validateCard` checks it); false if nobody voted for it.
    */
   | { readonly kind: 'voteMost'; readonly option: string }
+  /**
+   * "If no creature got votes" (CR 701.38a, 701.38b, Vault 11: Voter's Dilemma): no permanent got a vote in the latest `voteFor` of permanents of this resolution (every voter abstained, or
+   * none had a permanent to vote for). Only in a `conditional` after a `voteFor` of permanents of the same sequence (`validateCard` checks it).
+   */
+  | { readonly kind: 'noObjectVotes' }
   /**
    * "If the vote is tied" (CR 701.38a, Plea for Power): more than one option got the most votes of the latest `vote` of this resolution, so with several options two others
    * may trail behind (a tie is only between the options that lead). Only in a `conditional` after a `vote` of the same sequence (`validateCard` checks it).
@@ -12855,6 +13014,12 @@ export type StaticEffect =
    * any player, the controller of the permanent included. Read from the abilities of the permanents on the battlefield after the layers (`rules/skip-turns.ts`).
    */
   | { readonly kind: 'playersSkipExtraTurns' }
+  /**
+   * "Skip your draw step." (CR 614.10, 504.1; Wild Wasteland): while the permanent has the ability, its controller skips the draw step of their turns: the step does not begin (no
+   * `stepBegan` event, nothing triggers at its beginning, no one gets priority, no card is drawn), and the turn goes on with the step after it (CR 614.10a). A step that has begun can no
+   * longer be skipped (CR 614.10). Read from the abilities of the permanents on the battlefield after the layers (`rules/skip-turns.ts`); a permanent that lost its abilities skips nothing.
+   */
+  | { readonly kind: 'skipsDrawStep' }
   /**
    * "Each opponent can't draw more than one card each turn." (CR 121.2b, 604.1; Narset, Parter of Veils): while the permanent has the ability, no player `who` names (the opponents of its
    * controller, or every player) draws more than `max` cards in a turn. It applies to individual card draws, so an instruction to draw several cards draws up to the limit and the

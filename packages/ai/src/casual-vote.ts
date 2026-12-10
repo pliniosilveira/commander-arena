@@ -42,6 +42,15 @@ export function chooseColorWord(view: GameView, d: ChooseOptionDecision): Action
 export function chooseVote(d: ChooseOptionDecision): Action {
   const first = d.options[0];
   if (first === undefined) throw new Error('a vote with no options');
+  // `voteFor.upToOne` (Vault 11: Voter's Dilemma, "votes for up to one creature"): the last option, `noVote`, votes for none. A vote for a creature is a vote to lose it, so the agent
+  // votes for a creature of another player (the first listed) and, with none, for no creature at all.
+  if (d.options.includes('noVote')) {
+    const theirs = d.vote?.choices?.findIndex(
+      (c) => c.kind === 'object' && c.controller !== d.seat,
+    );
+    const pick = theirs === undefined || theirs < 0 ? undefined : d.options[theirs];
+    return { kind: 'chooseOption', option: pick ?? 'noVote' };
+  }
   const cast = d.vote?.cast ?? [];
   if (d.vote?.forSeat !== undefined) {
     const last = d.options[d.options.length - 1] ?? first;

@@ -304,6 +304,12 @@ class Binder {
       }
       return;
     }
+    // "Whenever you attack, if the number of attacking creatures is greater than the number of quest counters on ~, put a quest counter on it." (ED-E, CR 603.4): the same.
+    const own = test?.kind === 'amountGreaterThan' ? selfCountersOf(test.than) : undefined;
+    if (own !== undefined) {
+      this.antecedents.push({ noun: { ...own, ref: 'self' }, kind: 'object' });
+      return;
+    }
     // "Whenever a land you control enters, if ~ is exiled, you may put a voyage counter on it." (Cosima, CR 603.4, 113.6b): the card the intervening "if" says is exiled is what "it" of the body
     // means, not the land that entered (the ability works from exile, so the card is the one it is about).
     if (condition !== undefined && test?.kind === 'thisExiled') {
@@ -336,6 +342,11 @@ class Binder {
     // "At the beginning of the end step, if three or more cards have been exiled with ~, sacrifice it." (Colfenor's Urn, CR 603.4, 607.2a): the permanent whose linked exile the "if" counts.
     if (condition !== undefined && test?.kind === 'cardsExiledWithSelf') {
       this.seed(selfNoun(condition), 'triggerSubject', true);
+      return;
+    }
+    const own = test?.kind === 'amountGreaterThan' ? selfCountersOf(test.than) : undefined;
+    if (own !== undefined) {
+      this.seed(own, 'triggerSubject', true);
       return;
     }
     if (test?.kind !== 'amountIs') return;
@@ -1060,6 +1071,7 @@ class Binder {
     const condition =
       clause.condition !== undefined &&
       (test?.kind === 'unlessPays' ||
+        test?.kind === 'unlessDealsDamage' ||
         test?.kind === 'diesThisWay' ||
         test?.kind === 'objectMatches' ||
         test?.kind === 'controlsThat' ||
@@ -1408,6 +1420,11 @@ function aboutSelf(trigger: IrTrigger): boolean {
 }
 
 /** The `~` that a cost such as "Remove a counter from ~" names. */
+/** The `~` an amount counts the counters of ("the number of quest counters on ~"), if it is that. */
+function selfCountersOf(amount: IrAmount): IrNoun | undefined {
+  return amount.kind === 'countersOn' && amount.of.det === 'self' ? amount.of : undefined;
+}
+
 function selfNoun(cost: { readonly span: Span; readonly rule: string }): IrNoun {
   return {
     kind: 'noun',

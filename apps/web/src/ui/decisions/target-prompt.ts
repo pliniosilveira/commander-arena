@@ -58,6 +58,8 @@ export function targetsWord(spec: TargetChoiceSpec): string {
   if (spec.totalPowerAtMost !== undefined) {
     return `any number of targets with total power ${spec.totalPowerAtMost} or less`;
   }
+  // V.A.T.S. (CR 115.1): "any number of target creatures with equal toughness".
+  if (spec.equalToughness === true) return 'any number of targets with equal toughness';
   // D-151 (CR 115.3): "each of up to two other targets": the slot that has to differ from an earlier one says "other".
   if (spec.differentFrom !== undefined) {
     if (spec.max === 1) return spec.min === 0 ? 'up to one other target' : 'another target';

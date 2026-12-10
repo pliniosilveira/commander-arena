@@ -393,6 +393,7 @@ export function assemble(
       poison: s.poison,
       ...(s.energy > 0 ? { energy: s.energy } : {}),
       ...(s.experience > 0 ? { experience: s.experience } : {}),
+      ...(s.rad > 0 ? { rad: s.rad } : {}),
       library: zones.library[id] ?? [],
       hand: zones.hand[id] ?? [],
       graveyard: zones.graveyard[id] ?? [],

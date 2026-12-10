@@ -55,7 +55,7 @@ import { hasOptionalUntap, hasRestriction } from './restrictions';
 import { addLoreCounters } from './saga';
 import { setPending } from './set-pending';
 import { settle } from './settle';
-import { extraTurnIsSkipped } from './skip-turns';
+import { drawStepIsSkipped, extraTurnIsSkipped } from './skip-turns';
 import { resolveTop } from './stack';
 import { keepsDamage, maximumHandSizeOf } from './statics';
 import { collectTriggers } from './triggers';
@@ -198,6 +198,11 @@ export function startTurn(
 /** Starts a step: its turn-based actions, then priority if the step gives it (CR 500.2). */
 export function beginStep(input: GameState, step: StepId): Outcome {
   const active = input.turn.activeSeat;
+  // CR 614.10, 614.10a, 504.1 (Wild Wasteland): a skipped draw step does not begin; nothing is scheduled for it, and the turn goes on as if it had ended (an added phase that follows the
+  // beginning phase begins, CR 500.8).
+  if (step === 'draw' && drawStepIsSkipped(input, active)) {
+    return endStep({ ...input, turn: { ...input.turn, step, phase: PHASE_OF[step] } });
+  }
   // D-379 (CR 504.1): the draws made in the step that ends are not the draws of the one that begins.
   const { drewInDrawStep: _drewInDrawStep, ...turnBefore } = input.turn;
   let state: GameState = {

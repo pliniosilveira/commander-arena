@@ -496,6 +496,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'moveCounter',
     'removeChosenCounters',
     'removeAllPlayerCounters',
+    // CR 122.1i, 728.1: "Target player loses all rad counters" (`removeAllRadCounters`), "You get three rad counters" (`gainRad`) and the effect of the inherent rad ability.
+    'removeAllRadCounters',
+    'gainRad',
+    'resolveRadiation',
     // Galadriel group 3: "Remove a number of loyalty counters equal to that card's mana value from ~" (CR 122.1).
     'removeCounters',
     // D-209: "You get {E}{E}" (`gainEnergy`) and "connives" (`connive`).
@@ -770,6 +774,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'gainJumpStart',
     // Ahoy Mateys deck: "until end of turn, each creature card in your graveyard gains escape" (CR 702.138a).
     'gainEscape',
+    // Desdemona, Freedom's Edge: "target creature card in your graveyard gains escape until end of turn. The escape cost is equal to its mana cost plus exile two other cards" (CR 702.138a).
+    'gainEscapeFromManaCost',
     // D-139: "look at the top six cards of your library. You may reveal an artifact card from among them and put it into your hand".
     'lookAtTop',
     // D-139: "you may reselect which player or permanent target attacking creature is attacking" (CR 508.7).
@@ -949,6 +955,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'roomFullyUnlocked',
     // CR 702.110b: "When this creature exploits a creature" (Exploit).
     'exploits',
+    // CR 702.110b: "Whenever a creature you control exploits a creature" (Colonel Autumn).
+    'creatureExploits',
+    // CR 702.154a: "When you do" after Enlist's cost.
+    'enlists',
     // CR 613.1b: "When you gain control of this permanent from another player" (Risky Move).
     'gainsControlOfThis',
     'becomesTarget',
@@ -1031,6 +1041,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'milled',
     // Galadriel group 3: "Whenever you roll a die's highest natural result" (CR 706.1a, 706.2).
     'rollsHighest',
+    // Mr. House: "Whenever you roll a 4 or higher" (CR 706.2).
+    'rollsAtLeast',
     // Vrondiss, Barbarian Class: "Whenever you roll one or more dice" (CR 706.1, 603.2).
     'rollsDice',
     // CR 705.2 (Setzer): "Whenever you win a coin flip".
@@ -1315,6 +1327,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'myriad',
     // Melee (CR 702.121): the keyword of Tifa, Martial Artist.
     'melee',
+    // CR 702.149 (Training).
+    'training',
+    // CR 702.154 (Enlist).
+    'enlist',
     // D-478: Decayed (CR 702.147).
     'decayed',
   ],
@@ -1732,6 +1748,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chooseFromTriggerSources',
     // CR 510.2 (Witch-king of Angmar): `ChooseSelector.dealtCombatDamageToYou`.
     'chooseDealtCombatDamageToYou',
+    // CR 107.1a (Legate Lanius): `ChooseSelector.fractionOfOwn`, "a tenth of the creatures they control, rounded up".
+    'chooseFractionOfOwn',
     // D-262: "up to two basic land cards that share a land type" (`search.sharedLandType`).
     'sharedLandType',
     // "Search your graveyard, hand, and/or library for a card named X" (CR 701.23a, 701.23b; `search.zones`).
@@ -1807,6 +1825,12 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chooseObjectsChooser',
     // CR 201.2, 608.2d (Battle for Bretagard): `chooseObjects.differentNames`, "any number of ... with different names".
     'chooseObjectsDifferentNames',
+    // CR 701.13, 608.2d (The Nipton Lottery): `chooseObjects.atRandom`, "choose a creature at random".
+    'chooseObjectsAtRandom',
+    // CR 701.38a, 701.38b (Vault 11: Voter's Dilemma): `voteFor.upToOne`, "each player secretly votes for up to one creature".
+    'voteUpToOne',
+    // Mysterious Stranger (CR 707.12, 608.2d): "choose one of them at random and copy it".
+    'copyCardAtRandom',
     // D-110: "defending player" (CR 508.5) and "it" for the card the source became (CR 400.7, Persist).
     'defendingPlayer',
     // "The player to your right" (Hithlain Rope): `PlayerSelector` `playerToYourRight`.
@@ -1947,6 +1971,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'everyController',
     // Reunion of the House (CR 115.1, 208.1): "any number of target creature cards with total power 10 or less" (`TargetSpec.totalPowerAtMost`).
     'totalPowerAtMost',
+    // V.A.T.S. (CR 115.1, 601.2c, 608.2b): "any number of target creatures with equal toughness" (`TargetSpec.equalToughness`).
+    'equalToughness',
     // CR 115.1, 608.2b: "up to three target cards from their graveyard" after "target player" (`TargetSpec.ownedByTarget`).
     'ownedByTarget',
     // CR 115.1, 109.4: "another target creature that player controls" (`TargetSpec.sameControllerAs`).
@@ -2046,6 +2072,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'subjectControlledByYou',
     // Firkraag: "if that creature had to attack this combat".
     'subjectHadToAttack',
+    // CR 702.154c: "if it enlisted a creature this combat" (Aradesh, the Founder).
+    'subjectEnlisted',
     // Endless Evil: "if that creature was a Horror".
     'subjectMatches',
     'subjectStat',
@@ -2093,6 +2121,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'amountIs',
     // Quandrix Unlimited deck, group G: "you control a prime number of lands".
     'amountIsPrime',
+    // CR 603.4: "if the number of attacking creatures is greater than the number of quest counters on ~".
+    'amountGreaterThan',
     // D-131: "if you're the monarch" (CR 725): a player has a designation.
     'playerHasDesignation',
     // CR 702.179e, 702.178a: "Max speed -- [ability]", "if you have max speed".
@@ -2111,6 +2141,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'didPrevious',
     // D-661: "if the total mana value of the cards exiled this way is 13 or less" (`movedTotalManaValue`).
     'movedTotalManaValue',
+    // Mysterious Stranger (CR 608.2c): "If two or more cards are exiled this way".
+    'movedAtLeast',
     // CR 205.2a: "If two cards that share all their card types were milled this way" (`movedShareAllCardTypes`).
     'movedShareAllCardTypes',
     // CR 202.3, 608.2c: "If that card's mana value is less than or equal to the number of experience counters you have" (`manaValueAtMostAmount`).
@@ -2219,6 +2251,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'dieResult',
     // Sword of Hours (CR 706.2): "if the result is greater than the damage dealt".
     'dieResultAbove',
+    // Luck Bobblehead (CR 706.2): "If you rolled 6 exactly seven times".
+    'diceResultCount',
+    // Mr. House (CR 706.2): "If you rolled 6 or higher".
+    'rolledAtLeast',
     // CR 701.30d: "If you win" after a clash.
     'clashWon',
     // CR 705.2: "If you win the flip" after "flip a coin".
@@ -2230,6 +2266,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 701.38a: "If time gets more votes", "if the vote is tied" after a vote.
     'voteMost',
     'voteTied',
+    // CR 701.38a, 701.38b: "If no creature got votes" after a vote for permanents (Vault 11: Voter's Dilemma).
+    'noObjectVotes',
     // CR 101.4: "If each opponent chose silence" after an `eachPlayerChooses`.
     'allChose',
     // "If X is 10 or more" (CR 107.3, 608.2c).
@@ -2395,6 +2433,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'opponentsSkipExtraTurns',
     // CR 614.10, 500.7 (Gerrard's Hourglass Pendant): "If a player would begin an extra turn, that player skips that turn instead."
     'playersSkipExtraTurns',
+    // CR 614.10, 504.1 (Wild Wasteland): "Skip your draw step."
+    'skipsDrawStep',
     // Planeswalker Party deck (CR 121.2b): "Each opponent can't draw more than one card each turn."
     'drawLimit',
     // Silent Arbiter (CR 508.1c, 509.1b): "No more than one creature can attack each combat."
@@ -2612,6 +2652,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 120.3 (Grothama, All-Devouring): "the amount of damage dealt to this creature this turn by sources they controlled".
     'damageToThisThisTurn',
     'opponentsAttackedThisCombat',
+    // CR 702.154a: "where X is the tapped creature's power" (Enlist).
+    'enlistedPower',
     // CR 608.2c (Valakut Exploration): "that much" after cards were put somewhere.
     'movedCount',
     'opponentsWithMore',
@@ -2690,6 +2732,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'dieResult',
     // Reckless Endeavor (CR 706.3): "the other result" of two dice rolled, one result chosen.
     'otherDieResult',
+    // Luck Bobblehead (CR 706.2): "for each even result" of the dice rolled together.
+    'diceResultCount',
+    // Mr. House (CR 602.2b): "for each mana from Treasures spent to activate this ability".
+    'manaSpentOnAbility',
     // "Flip that many coins. For each flip you win, draw a card" (Yusri, CR 705.2, 608.2d): the coins flipped and won, the heads, the number chosen.
     'coinFlipsMade',
     'coinFlipsWon',
@@ -2808,6 +2854,10 @@ export const GRANTABLE_KEYWORDS: readonly Keyword['kind'][] = [
   'myriad',
   // CR 702.121a, 702.121b (Melee): given to a creature by a static ability ("Each artifact creature you control has melee"); each instance is its own triggered ability.
   'melee',
+  // CR 702.149a, 702.149b (Training): given to a creature by a static ability ("Creature tokens you control have training"); each instance is its own triggered ability.
+  'training',
+  // CR 702.110a (Exploit): "Other legendary creatures you control have exploit"; `derive` gives the creature the enters trigger the keyword stands for, and each instance is its own triggered ability.
+  'exploit',
   // D-473: landwalk (CR 702.14): the land type is part of the keyword, and one kind twice is redundant (CR 702.14e).
   'landwalk',
   // CR 702.93a (Undying): "it and other creatures you control ... gain undying until end of turn"; `derive` gives the creature the triggered ability the keyword stands for (once, like decayed's).
@@ -3469,6 +3519,8 @@ export const SELECTOR_KINDS = [
   'chooseFromTriggerSources',
   /** "A creature that dealt combat damage to you this turn" (CR 510.2, 701.21a, Witch-king of Angmar): the engine's `ChooseSelector.dealtCombatDamageToYou`. */
   'chooseDealtCombatDamageToYou',
+  /** "A tenth of the creatures they control, rounded up" (CR 107.1a, 701.21a, Legate Lanius): the engine's `ChooseSelector.fractionOfOwn`. */
+  'chooseFractionOfOwn',
   /** "Up to two basic land cards that share a land type" (CR 205.3i, 701.23, D-262): the engine's `search.sharedLandType`. */
   'sharedLandType',
   /** "Search your graveyard, hand, and/or library for a card named X" (CR 701.23a, 701.23b): the engine's `search.zones`. */
@@ -3571,6 +3623,12 @@ export const SELECTOR_KINDS = [
   'chooseObjectsChooser',
   /** "Choose any number of artifact tokens and/or creature tokens you control with different names" (CR 201.2, 608.2d, Battle for Bretagard): the engine's `chooseObjects.differentNames`. */
   'chooseObjectsDifferentNames',
+  /** "Choose a creature at random" (CR 701.13, 608.2d, The Nipton Lottery): the engine's `chooseObjects.atRandom`. */
+  'chooseObjectsAtRandom',
+  /** "Each player secretly votes for up to one creature" (CR 701.38a, Vault 11: Voter's Dilemma): the engine's `voteFor.upToOne`, a voter may vote for none. */
+  'voteUpToOne',
+  /** "Choose one of them at random and copy it" (Mysterious Stranger, CR 707.12, 608.2d): `copyCardAndCast` with `atRandom`. */
+  'copyCardAtRandom',
   /** "Defending player" (CR 508.5, Annihilator): the engine's `PlayerSelector` `defendingPlayer`. */
   'defendingPlayer',
   /** "The player to your right" (Hithlain Rope): the engine's `PlayerSelector` `playerToYourRight`. */
@@ -3726,6 +3784,8 @@ export const SELECTOR_KINDS = [
   'everyController',
   /** "Any number of target creature cards with total power 10 or less" (CR 115.1, 208.1, Reunion of the House): the engine's `TargetSpec.totalPowerAtMost`. */
   'totalPowerAtMost',
+  /** "Any number of target creatures with equal toughness" (CR 115.1, 601.2c, 608.2b, V.A.T.S.): the engine's `TargetSpec.equalToughness`. */
+  'equalToughness',
   /** "Target player shuffles up to three target cards from their graveyard into their library" (CR 115.1, 608.2b): the engine's `TargetSpec.ownedByTarget`. */
   'ownedByTarget',
   /** "Another target creature that player controls" (CR 115.1, 109.4, Breaking of the Fellowship): the engine's `TargetSpec.sameControllerAs`. */
@@ -3838,6 +3898,8 @@ export const CONDITION_KINDS = [
   'subjectControlledByYou',
   /** "If that creature had to attack this combat" (CR 508.1d, 701.15b, Firkraag): the engine's `subjectHadToAttack`. */
   'subjectHadToAttack',
+  /** "If it enlisted a creature this combat" (CR 702.154c, Aradesh): the engine's `subjectEnlisted`. */
+  'subjectEnlisted',
   /** "If that creature was a Horror" (CR 603.4, 603.10a, 113.7a): the engine's `subjectMatches`. */
   'subjectMatches',
   /** "If its toughness was less than 1" (CR 603.10a, 113.7a): the engine's `subjectStat`. */
@@ -3878,6 +3940,8 @@ export const CONDITION_KINDS = [
   'amountIs',
   /** "If you control a prime number of lands" (Zimone, All-Questioning): the engine's `amountIsPrime`. */
   'amountIsPrime',
+  /** "If the number of attacking creatures is greater than the number of quest counters on ~" (ED-E, CR 603.4): the engine's `amountGreaterThan`. */
+  'amountGreaterThan',
   /** "If you're the monarch", "if an opponent is the monarch" (CR 725, D-131): the engine's `playerHasDesignation`. */
   'playerHasDesignation',
   /** "Max speed -- [ability]" (CR 702.178a, 702.179e): the engine's `maxSpeed`. */
@@ -3914,6 +3978,8 @@ export const CONDITION_KINDS = [
   'didPrevious',
   /** "If the total mana value of the cards exiled this way is 13 or less" (CR 202.3, 608.2c, D-661): the engine's `movedTotalManaValue`. */
   'movedTotalManaValue',
+  /** "If two or more cards are exiled this way" (Mysterious Stranger, CR 608.2c): the engine's `movedAtLeast`. */
+  'movedAtLeast',
   /** "If two cards that share all their card types were milled this way" (CR 205.2a, 608.2c): the engine's `movedShareAllCardTypes`. */
   'movedShareAllCardTypes',
   /** "If that card's mana value is less than or equal to the number of experience counters you have" (CR 202.3, 608.2c): the engine's `manaValueAtMostAmount`. */
@@ -4018,6 +4084,10 @@ export const CONDITION_KINDS = [
   'dieResult',
   /** "If the result is greater than the damage dealt" (Sword of Hours, CR 706.2): the engine's `dieResultAbove`. */
   'dieResultAbove',
+  /** "If you rolled 6 exactly seven times" (Luck Bobblehead, CR 706.2): the engine's `diceResultCount` condition. */
+  'diceResultCount',
+  /** "If you rolled 6 or higher" (Mr. House, CR 706.2): the engine's `rolledAtLeast` condition. */
+  'rolledAtLeast',
   /** "If you win" after a clash (CR 701.30d): the engine's `clashWon`. */
   'clashWon',
   /** "If you win the flip" after "flip a coin" (CR 705.2): the engine's `coinFlipWon`. */
@@ -4030,6 +4100,8 @@ export const CONDITION_KINDS = [
   'voteMost',
   /** "If the vote is tied" after a vote (CR 701.38a): the engine's `voteTied`. */
   'voteTied',
+  /** "If no creature got votes" after a vote for permanents (CR 701.38a, Vault 11: Voter's Dilemma): the engine's `noObjectVotes`. */
+  'noObjectVotes',
   /** "If each opponent chose silence" after a choice (CR 101.4, Prisoner's Dilemma): the engine's `allChose`. */
   'allChose',
   /** "If this card is in your graveyard" (CR 113.6b, D-271): the engine's `thisInYourGraveyard`. */
@@ -4224,6 +4296,8 @@ export const STATIC_KINDS = [
   'opponentsSkipExtraTurns',
   /** "If a player would begin an extra turn, that player skips that turn instead" (CR 614.10, 500.7): the engine's `playersSkipExtraTurns`. */
   'playersSkipExtraTurns',
+  /** "Skip your draw step" (CR 614.10, 504.1): the engine's `skipsDrawStep`. */
+  'skipsDrawStep',
   /** "Each opponent can't draw more than one card each turn" (CR 121.2b): the engine's `drawLimit`. */
   'drawLimit',
   /** "No more than one creature can attack (or block) each combat" (CR 508.1c, 509.1b): the engine's `combatCreatureLimit`. */
@@ -4476,6 +4550,8 @@ export const AMOUNT_KINDS = [
   'damageToThisThisTurn',
   /** "Each opponent you attacked this combat" (CR 702.121a, Melee): the engine's `opponentsAttackedThisCombat`. */
   'opponentsAttackedThisCombat',
+  /** "The tapped creature's power" (CR 702.154a, Enlist): the engine's `enlistedPower`. */
+  'enlistedPower',
   /** "That much" after cards were put somewhere (CR 608.2c, Valakut Exploration): the engine's `movedCount`. */
   'movedCount',
   /** "For each creature sacrificed / destroyed this way", "for each opponent who drew a card this way" (D-131): the engine's `thisWay`. */
@@ -4562,6 +4638,10 @@ export const AMOUNT_KINDS = [
   'dieResult',
   /** "The other result" of two dice rolled and one result chosen (Reckless Endeavor, CR 706.3): the engine's `otherDieResult` amount. */
   'otherDieResult',
+  /** "For each even result" of dice rolled together (Luck Bobblehead, CR 706.2): the engine's `diceResultCount` amount. */
+  'diceResultCount',
+  /** "For each mana from Treasures spent to activate this ability" (Mr. House, CR 602.2b): the engine's `manaSpentOnAbility` amount. */
+  'manaSpentOnAbility',
   'coinFlipsMade',
   'coinFlipsWon',
   'coinFlipsHeads',
@@ -4887,6 +4967,9 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   removeChosenCounters: true,
   removeCounters: true,
   removeAllPlayerCounters: true,
+  removeAllRadCounters: true,
+  gainRad: true,
+  resolveRadiation: true,
   gainEnergy: true,
   gainExperience: true,
   doublePlayerCounters: true,
@@ -5032,6 +5115,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   gainFlashbackFromManaCost: true,
   gainJumpStart: true,
   gainEscape: true,
+  gainEscapeFromManaCost: true,
   lookAtTop: true,
   revealUntil: true,
   dealDividedDamage: true,
@@ -5136,6 +5220,8 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   doorUnlocked: true,
   roomFullyUnlocked: true,
   exploits: true,
+  creatureExploits: true,
+  enlists: true,
   gainsControlOfThis: true,
   becomesTarget: true,
   chapter: true,
@@ -5182,6 +5268,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   surveils: true,
   milled: true,
   rollsHighest: true,
+  rollsAtLeast: true,
   rollsDice: true,
   winsCoinFlip: true,
   removesCounterWhileExiled: true,
@@ -5357,6 +5444,8 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   readAhead: true,
   dethrone: true,
   melee: true,
+  training: true,
+  enlist: true,
   myriad: true,
   decayed: true,
 };

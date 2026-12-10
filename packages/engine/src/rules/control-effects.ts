@@ -194,7 +194,12 @@ export function runGainControl(
   };
   const changed = controlChanges(next, before);
   // CR 400.7j, 608.2c (Call for Aid): the permanents that were taken are "those creatures" of the instructions after it (`moved`).
-  return { ...done(changed.state, changed.events), lastMoved: affected };
+  // CR 603.12 (Yes Man, Personal Securitron): "Target opponent gains control of ~. When they do, ...": gaining control is something done when a permanent really changed hands.
+  return {
+    ...done(changed.state, changed.events),
+    lastMoved: affected,
+    performed: changed.events.some((e) => e.kind === 'controlChanged') ? 1 : 0,
+  };
 }
 
 /**

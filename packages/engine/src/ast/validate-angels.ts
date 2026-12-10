@@ -731,6 +731,7 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
     case 'opponentsCantWin':
     case 'opponentsSkipExtraTurns': // CR 614.10: no field
     case 'playersSkipExtraTurns': // CR 614.10: no field
+    case 'skipsDrawStep': // CR 614.10, 504.1: no field
       return true;
     case 'playerProtection':
       // CR 702.16 (D-376): the chosen card type (the card must ask the question, `validate-chosen.ts`) or card types it names.

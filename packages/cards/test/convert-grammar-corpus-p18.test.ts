@@ -358,7 +358,7 @@ const UNLESS: readonly Line[] = [
   {
     kind: 'enchantment',
     text: 'Whenever an opponent casts a spell, you may draw a card unless any opponent pays {1}.',
-    expect: no('any opponent pays {1}.', 'condition.unless-pays'),
+    expect: no('any opponent pays {1}.', 'condition.unless-controller-has-source-deal-damage'),
     note: 'SYNTHETIC; "any opponent may pay" is not built',
   },
   {
