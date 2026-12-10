@@ -1,16 +1,21 @@
 // The account card of the start screen (src/ui/screens/AccountCard.tsx): hidden where accounts do not work, the sign-in buttons of
-// the providers set up, the player's name with the sync status once signed in. SYNTHETIC names.
+// the providers set up, the player's name with the sync status once signed in; the account's name on the player's own strip.
+// SYNTHETIC names.
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test } from 'vitest';
 import { type AccountApi, type AccountStatus, NO_ACCOUNTS } from '../src/account/api';
 import { AccountSync } from '../src/account/sync';
 import { DeletionLog, SyncedDeckStore } from '../src/account/synced-decks';
+import { ownSeatLabel } from '../src/game/seat-name';
 import { MemoryDeckStore } from '../src/import';
-import { AccountProvider } from '../src/ui/account-context';
+import { AccountProvider, useAccountName } from '../src/ui/account-context';
 import { AccountCard } from '../src/ui/screens/AccountCard';
 import { syncText } from '../src/ui/screens/account-words';
 
-async function cardFor(status: AccountStatus, notice: 'signed-in' | null = null): Promise<string> {
+async function accountFor(
+  status: AccountStatus,
+  notice: 'signed-in' | null = null,
+): Promise<AccountSync> {
   const api: AccountApi = {
     me: async () => status,
     getDecks: async () => [],
@@ -25,8 +30,12 @@ async function cardFor(status: AccountStatus, notice: 'signed-in' | null = null)
     navigate: () => undefined,
   });
   await account.start(notice);
+  return account;
+}
+
+async function cardFor(status: AccountStatus, notice: 'signed-in' | null = null): Promise<string> {
   return renderToStaticMarkup(
-    <AccountProvider account={account}>
+    <AccountProvider account={await accountFor(status, notice)}>
       <AccountCard />
     </AccountProvider>,
   );
@@ -66,4 +75,36 @@ test('the sync status in words', () => {
   expect(syncText({ kind: 'failed', message: 'the server could not be reached' }, now)).toContain(
     'Could not sync your decks: the server could not be reached.',
   );
+});
+
+test('the own seat shows the account name after "You"; signed out or without accounts it is "You" alone', async () => {
+  expect(ownSeatLabel('You', 'Ada')).toBe('You (Ada)');
+  expect(ownSeatLabel('You', null)).toBe('You');
+  expect(ownSeatLabel('You', '  ')).toBe('You');
+  expect(ownSeatLabel('You', 'A'.repeat(40))).toBe(`You (${'A'.repeat(23)}…)`);
+
+  function Name() {
+    return <span>{useAccountName() ?? 'none'}</span>;
+  }
+  expect(renderToStaticMarkup(<Name />)).toBe('<span>none</span>');
+  const signedIn = await accountFor({
+    available: true,
+    providers: ['google'],
+    user: { name: 'Ada', provider: 'google' },
+  });
+  expect(
+    renderToStaticMarkup(
+      <AccountProvider account={signedIn}>
+        <Name />
+      </AccountProvider>,
+    ),
+  ).toBe('<span>Ada</span>');
+  const signedOut = await accountFor({ available: true, providers: ['google'], user: null });
+  expect(
+    renderToStaticMarkup(
+      <AccountProvider account={signedOut}>
+        <Name />
+      </AccountProvider>,
+    ),
+  ).toBe('<span>none</span>');
 });
