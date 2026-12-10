@@ -1,8 +1,8 @@
 // The Fantastic Four deck, group A: "At the beginning of combat on your turn, if you've cast a noncreature spell this turn, ..." (CR 603.4 intervening "if", 601.2i spells cast,
 // 205.2a card types). The REAL Oracle text of The Thing (golden corpus) goes through the grammar with no override and is played through applyAction.
 import { readFileSync } from 'node:fs';
-import { type CardDefinition, validateCard } from '@commander-arena/engine';
-import { scenario } from '@commander-arena/engine/testing';
+import { applyAction, type CardDefinition, validateCard } from '@commander-arena/engine';
+import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { fromGoldenCard, importCard, parseGolden } from '../src/index';
 import { NO_OVERRIDES, parsed } from './convert-grammar-helpers';
@@ -202,5 +202,63 @@ describe('The Fantasticar: you may have it become an artifact creature when you 
     g.act(0).cast(BEARS).pay();
     g.passAll();
     g.expect.derived('car', { types: ['artifact'] });
+  });
+});
+
+describe("Lockjaw: a counter, then it and up to one other creature can't be blocked this turn", () => {
+  const lockjaw = real('Lockjaw, Slobbering Teleporter');
+
+  /** Whether seat 1 may declare `blocker` blocking `attacker` at the declare blockers decision (CR 509.1b). */
+  const canBlock = (g: ScenarioGame, blocker: string, attacker: string): boolean =>
+    applyAction(g.state, 1, {
+      kind: 'declareBlockers',
+      blocks: [{ blocker: g.id(blocker), attacker: g.id(attacker) }],
+    }).ok;
+
+  const board = (cast: boolean) =>
+    scenario()
+      .define(lockjaw)
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(...(cast ? [BOLT] : []))
+      .battlefield(lockjaw.name, { label: 'jaw' })
+      .battlefield(BEARS, { label: 'bear' })
+      .battlefield(BEARS, { label: 'giant' })
+      .battlefield('Mountain')
+      .seat(1)
+      .library(...LIBRARY)
+      .battlefield(BEARS, { label: 'blocker' })
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('the card is valid', () => {
+    expect(validateCard(lockjaw)).toEqual([]);
+  });
+
+  test('after a noncreature spell: a counter on it, and it and the chosen creature cannot be blocked', () => {
+    const g = board(true);
+    g.act(0)
+      .cast(BOLT, { targets: [{ player: 1 }] })
+      .pay();
+    g.passAll();
+    g.advanceTo('beginningOfCombat');
+    g.passAll();
+    g.expect.counters('jaw', { '+1/+1': 1 });
+    g.act(0).chooseTargets('bear');
+    g.passAll();
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).attack(['jaw', 'bear', 'giant'], { player: 1 });
+    g.advanceTo('declareBlockers');
+    expect(canBlock(g, 'blocker', 'jaw')).toBe(false);
+    expect(canBlock(g, 'blocker', 'bear')).toBe(false);
+    // The creature that was not chosen can still be blocked (CR 115.1: only the targets are affected).
+    expect(canBlock(g, 'blocker', 'giant')).toBe(true);
+    g.expect.invariants();
+  });
+
+  test('no noncreature spell cast: no counter and no restriction', () => {
+    const g = board(false);
+    g.advanceTo('beginningOfCombat');
+    g.expect.counters('jaw', {});
   });
 });

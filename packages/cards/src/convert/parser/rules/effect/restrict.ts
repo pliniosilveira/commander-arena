@@ -10,7 +10,7 @@
  * exception ("except by creatures with flying") and a quality of the target the noun rules do not read ("with
  * flying") are other lines and stay unread; "with power 3 or less" is read since stage P18 (D-111).
  */
-import { chain, map, pattern, refuseAt, sequence } from '../../combinators';
+import { chain, fail, literal, map, pattern, refuseAt, sequence } from '../../combinators';
 import type { IrArg, IrClause, IrDuration, IrNoun, IrRestrictionKind, Span } from '../../ir/types';
 import { defineRule, family, spanned } from '../registry';
 import { EXCEPT_BY_KIND } from '../static/restriction-words';
@@ -634,6 +634,77 @@ export const EFFECT_RESTRICT_ATTACK_BLOCK = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.restrict-self-and-target`: "~ and up to one other target creature you control can't be blocked this turn" (Lockjaw, CR 509.1b, 611.2a, 115.1): the permanent itself and the
+ * creatures of one target slot can't be blocked for the turn, as two instructions of the same text, `effect.restrict` for each. Only "can't be blocked", the source first, and a slot that
+ * leaves the source out ("other"). Not read: another restriction, "and" with a second source word, a slot with no "other", a missing "this turn".
+ */
+export const EFFECT_RESTRICT_SELF_AND_TARGET = defineRule<Clauses>({
+  id: `${RULE}-self-and-target`,
+  family: 'effect',
+  leading: ['~'],
+  cites: [
+    'CR 509.1b (Declare Blockers Step)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 115.1 (Targets)',
+    'CR 514.2 (Cleanup Step)',
+  ],
+  examples: [
+    "~ and up to one other target creature you control can't be blocked this turn",
+    "~ and another target creature you control can't be blocked this turn",
+    '~ and up to one other target creature you control can’t be blocked this turn',
+  ],
+  rejects: [
+    "~ and up to one other target creature you control can't block this turn",
+    "~ and up to one target creature you control can't be blocked this turn",
+    "~ and up to one other target creature you control can't be blocked",
+    "~ and up to one other target creature you control can't be blocked this turn and draw a card",
+    "~ can't be blocked this turn",
+    "up to one other target creature you control and ~ can't be blocked this turn",
+    "~ and creatures you control can't be blocked this turn",
+  ],
+  parse: (ctx, pos) => {
+    const rule = `${RULE}-self-and-target`;
+    const r = sequence(
+      spanned(literal('~')),
+      literal(' and '),
+      targetCreatures,
+      spanned(pattern(/ can['’]t be blocked this turn(?![\p{L}\p{N}])/iu)),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [self, , target, tail] = r.value;
+    // The target slot names the other creature: "other" or "another" (the permanent itself is the first subject).
+    if (!target.other && target.otherTarget !== true) return fail(ctx, pos);
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'self',
+      filter: { raw: '~' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: self.span,
+      rule,
+    };
+    const kind: IrArg = {
+      kind: 'restrictionKind',
+      restriction: 'cantBeBlocked',
+      span: tail.span,
+      rule,
+    };
+    const duration: IrDuration = { kind: 'duration', scope: 'thisTurn', span: tail.span, rule };
+    const first = makeClause(rule, 'restrict', { objects: subject, restriction: kind }, self.span);
+    const second = makeClause(rule, 'restrict', { objects: target, restriction: kind }, tail.span);
+    return {
+      ok: true,
+      value: [
+        { ...first, duration, connector: 'and' },
+        { ...second, duration },
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const RESTRICT_RULES = [
   // Before `effect.restrict`, whose words are a prefix of these.
   EFFECT_RESTRICT_EXCEPT,
@@ -642,6 +713,7 @@ export const RESTRICT_RULES = [
   EFFECT_RESTRICT,
   EFFECT_RESTRICT_ALL,
   EFFECT_RESTRICT_SELF,
+  EFFECT_RESTRICT_SELF_AND_TARGET,
   EFFECT_RESTRICT_THOSE,
   EFFECT_RESTRICT_COMBAT,
   EFFECT_RESTRICT_WHILE_CONTROLLING,
