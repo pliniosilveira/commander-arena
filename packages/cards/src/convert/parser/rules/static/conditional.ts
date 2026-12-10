@@ -310,8 +310,12 @@ function hostWordOf(condition: IrCondition | undefined): 'enchanted' | 'equipped
 
 /** "You may cast this card from your graveyard": the permission of the card itself (CR 113.6b), a unit with no period. */
 const CAST_FROM_GRAVEYARD_UNIT: Parser<StaticUnit> = (ctx, pos) => {
-  const r = pattern(/you may cast this card from your graveyard(?![\p{L}\p{N}])/iu)(ctx, pos);
+  const r = pattern(
+    /you may cast this card from your graveyard( or from exile)?(?![\p{L}\p{N}])/iu,
+  )(ctx, pos);
   if (!r.ok) return r;
+  // Squee, the Immortal (CR 113.6b): "... from your graveyard or from exile": the permission works in exile too, at the ordinary cost only.
+  const orExile = r.value[1] !== undefined;
   // D-656 (Raffine's Guidance, CR 118.9): "... by paying {2}{W} rather than paying its mana cost": an alternative cost of the ability, mana only.
   const paying = pattern(
     /\s+by paying ((?:\{[^{}\s]+\})+) rather than paying its mana cost(?![\p{L}\p{N}])/iu,
@@ -324,6 +328,7 @@ const CAST_FROM_GRAVEYARD_UNIT: Parser<StaticUnit> = (ctx, pos) => {
     ? paying
     : pattern(/\s+using its blitz ability(?![\p{L}\p{N}])/iu)(ctx, r.pos);
   const using = !paying.ok && blitz.ok ? ('blitz' as const) : undefined;
+  if (orExile && (paying.ok || blitz.ok)) return fail(ctx, pos);
   const span = { start: pos, end: pos + 'you may cast this card'.length };
   return {
     ok: true,
@@ -343,6 +348,7 @@ const CAST_FROM_GRAVEYARD_UNIT: Parser<StaticUnit> = (ctx, pos) => {
           kind: 'castFromGraveyard',
           ...(symbols === undefined ? {} : { cost: symbols }),
           ...(using === undefined ? {} : { using }),
+          ...(orExile ? { orExile: true as const } : {}),
         },
       ],
     },
@@ -711,8 +717,12 @@ export const STATIC_CAST_FROM_GRAVEYARD = defineRule<IrStatic>({
   examples: [
     'You may cast this card from your graveyard.',
     'You may cast this card from your graveyard using its blitz ability.',
+    // Squee, the Immortal: the permission works in exile too.
+    'You may cast this card from your graveyard or from exile.',
   ],
   rejects: [
+    'You may cast this card from your graveyard or from exile using its blitz ability.',
+    'You may cast this card from your graveyard or from your hand.',
     'You may cast this card from your graveyard',
     'You may cast this card from your graveyard using its blitz ability',
     'You may cast this card from your graveyard using its flashback ability.',

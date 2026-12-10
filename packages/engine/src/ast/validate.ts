@@ -1312,6 +1312,12 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
           'castFromGraveyard using is "blitz" and has no cost of its own',
         );
       }
+      if (
+        s.orExile !== undefined &&
+        (s.orExile !== true || s.using !== undefined || s.cost !== undefined)
+      ) {
+        issue(out, `${path}.orExile`, 'castFromGraveyard orExile is true and has no using or cost');
+      }
       if (s.cost !== undefined) {
         if (!Array.isArray(s.cost) || s.cost.length === 0) {
           issue(
@@ -3086,6 +3092,17 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           out,
           `${path}.functionsIn`,
           "casting this card needs a triggered ability with functionsIn: 'graveyard'",
+        );
+      }
+      // CR 113.6b (Skyclave Shade): "you may cast it from your graveyard this turn" names the card in the graveyard its ability works from.
+      if (
+        a.functionsIn !== 'graveyard' &&
+        JSON.stringify(a.effect ?? null).includes('"kind":"mayCast","objects":{"kind":"this"}')
+      ) {
+        issue(
+          out,
+          `${path}.functionsIn`,
+          "a permission to cast this card needs a triggered ability with functionsIn: 'graveyard'",
         );
       }
       const targets = declareTargets(

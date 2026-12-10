@@ -198,6 +198,10 @@ function describeObject(state: GameState, obj: GameObject): FilterSubject {
         get manaCost() {
           return c.manaCost;
         },
+        // CR 603.10a, 708.2 (Cryptic Pursuit: "a face-down creature you control dies"): a look-back trigger reads whether the permanent was face down as it last was.
+        get isFaceDown() {
+          return isFaceDown(lki.object);
+        },
       };
     }
   }

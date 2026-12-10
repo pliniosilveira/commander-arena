@@ -264,6 +264,8 @@ export function riderOf(
     ...(source.gains === undefined ? {} : { gains: source.gains }),
     ...(source.exileOthers === undefined || asLand ? {} : { exileOthers: source.exileOthers }),
     ...(source.sacrifice === undefined || asLand ? {} : { sacrifice: source.sacrifice }),
+    // Kess, Dissident Mage (CR 614.1a): "If a spell cast this way would be put into your graveyard, exile it instead."
+    ...(source.exileInstead === true && !asLand ? { exileInstead: true as const } : {}),
   };
 }
 

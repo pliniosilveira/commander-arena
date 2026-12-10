@@ -169,6 +169,13 @@ const SPELL_LEAVE_EXILE_RIDER =
 const CHOSEN_CAST_RIDER =
   /(?:^|, then )choose an? [^.:]+ card in your graveyard\. you may cast it this turn\. if that spell would be put into your graveyard, exile it instead\./i;
 
+/**
+ * "Once during each of your turns, you may cast an instant or sorcery spell from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead." (Kess,
+ * Dissident Mage, CR 601.2a, 614.1a): the rider belongs to the permission the first sentence gives (`static.graveyard-play-once-each-turn`), not to a replacement effect of the permanent.
+ */
+const GRAVEYARD_PLAY_RIDER =
+  /^once during each of your turns, you may cast [^.,:]+ spell from your graveyard\. if a spell cast this way would be put into your graveyard, exile it instead\.$/i;
+
 function isOpenQuote(c: string): boolean {
   return c === '"' || c === '“';
 }
@@ -3007,6 +3014,10 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
   // Mission Briefing (CR 608.2d, 614.1a): "..., then choose an instant or sorcery card in your graveyard. You may cast it this turn. If that spell would be put into your graveyard, exile it
   // instead.": the rider belongs to the permission the sentence before it gives, so the text is a spell and not a replacement effect of a permanent.
   if (CHOSEN_CAST_RIDER.test(text) && costColon(text) <= 0) {
+    return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
+  }
+
+  if (GRAVEYARD_PLAY_RIDER.test(text)) {
     return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
   }
 

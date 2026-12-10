@@ -77,15 +77,22 @@ export const CONDITION_DIE_RESULT = defineRule<IrCondition>({
  * is in its owner's graveyard, read from the card itself as the event happens and again as the ability resolves. The engine's `thisInYourGraveyard`,
  * which the lowering of a triggered ability accepts as its intervening "if" when the ability works from the graveyard (it returns the card). Not read:
  * another zone ("in your hand", "on the battlefield"), another graveyard ("in a graveyard", "in an opponent's graveyard"), another card ("target card"),
- * a negation, or more words after it.
+ * a negation, or more words after it. Skyclave Shade: "this card is in your graveyard and it's your turn" adds the test of the engine's `yourTurn` (both must hold).
  */
 export const CONDITION_THIS_IN_YOUR_GRAVEYARD = defineRule<IrCondition>({
   id: 'condition.this-in-your-graveyard',
   family: 'condition',
   leading: ['~', 'this'],
   cites: ['CR 113.6b (Abilities)', 'CR 603.4 (Handling Triggered Abilities)', 'CR 400.7 (General)'],
-  examples: ['~ is in your graveyard', 'this card is in your graveyard'],
+  examples: [
+    '~ is in your graveyard',
+    'this card is in your graveyard',
+    "this card is in your graveyard and it's your turn",
+  ],
   rejects: [
+    "this card is in your graveyard and it's not your turn",
+    "this card is in your graveyard and it's your turn and you control a Mountain",
+    "this card is in your graveyard or it's your turn",
     '~ is in a graveyard',
     "~ is in an opponent's graveyard",
     '~ is in your hand',
@@ -103,6 +110,40 @@ export const CONDITION_THIS_IN_YOUR_GRAVEYARD = defineRule<IrCondition>({
     "it's in your graveyard",
   ],
   parse: (ctx, pos) => {
+    const turn = spanned(
+      pattern(
+        /(?:~|this card) is in your graveyard and it['’]s your turn(?![\p{L}\p{N}])(?! and )(?! or )/iu,
+      ),
+    )(ctx, pos);
+    if (turn.ok) {
+      const span = turn.value.span;
+      return {
+        ok: true,
+        value: {
+          kind: 'condition',
+          test: {
+            kind: 'and',
+            terms: [
+              {
+                kind: 'condition',
+                test: { kind: 'thisInYourGraveyard' },
+                span,
+                rule: 'condition.this-in-your-graveyard',
+              },
+              {
+                kind: 'condition',
+                test: { kind: 'yourTurn' },
+                span,
+                rule: 'condition.this-in-your-graveyard',
+              },
+            ],
+          },
+          span,
+          rule: 'condition.this-in-your-graveyard',
+        },
+        pos: turn.pos,
+      };
+    }
     const r = spanned(
       pattern(/(?:~|this card) is in your graveyard(?![\p{L}\p{N}])(?! or )(?! and )/iu),
     )(ctx, pos);

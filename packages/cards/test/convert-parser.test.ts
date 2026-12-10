@@ -1467,6 +1467,7 @@ describe('unmatched abilities', () => {
       'effect.may-cast-that-card',
       'effect.may-cast-this-from-graveyard',
       'effect.may-cast-it-as-adventure',
+      'effect.may-cast-it-from-graveyard-this-turn',
       'effect.cant-cast-additional-spells',
       'effect.cast-per-opponent-graveyard-free',
       'effect.put-per-opponent-graveyard',

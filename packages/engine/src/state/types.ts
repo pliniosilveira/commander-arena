@@ -747,6 +747,8 @@ export interface StackData {
     readonly exileOthers?: number;
     /** Exploration Broodship: the permanent sacrificed as an additional cost of this spell (CR 601.2b). */
     readonly sacrifice?: ObjectFilter;
+    /** Kess, Dissident Mage (CR 614.1a): the spell is exiled instead of going to a graveyard (read like `StackData.exileInstead`). */
+    readonly exileInstead?: true;
   };
   /**
    * The named alternative cost the spell was cast for (D-121): `overload` (CR 702.96a: its text has
@@ -4002,6 +4004,14 @@ export interface TurnLog {
    * A card that goes from one graveyard to another is not here (it stays in a graveyard: no zone change of that kind is made).
    */
   readonly leftGraveyard: readonly SeatId[];
+  /**
+   * The same cards with their card types as they were in the graveyard they left (CR 400.7), for "if a creature card left your graveyard this turn" (Syrix, Carrier of the Flame).
+   * Absent until a card leaves a graveyard.
+   */
+  readonly leftGraveyardCards?: readonly {
+    readonly seat: SeatId;
+    readonly types: readonly CardType[];
+  }[];
   /**
    * Each card put into a graveyard this turn from anywhere (CR 603.2, 400.7), in order: the seat that owns it and its card types in the graveyard. A token is not a card and is
    * not here. "For the first time each turn" of a trigger about cards put into your graveyard reads it.

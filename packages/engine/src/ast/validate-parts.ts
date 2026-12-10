@@ -7510,13 +7510,19 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
         ofKind !== 'target' &&
         ofKind !== 'moved' &&
         ofKind !== 'triggerSubject' &&
+        ofKind !== 'triggerCard' &&
         ofKind !== 'attached'
       ) {
         issue(
           out,
           `${path}.of`,
-          'objectMatches reads a target, the object that was moved, the object that caused the trigger or the permanent this Aura or Equipment is attached to',
+          'objectMatches reads a target, the object that was moved, the object that caused the trigger, the card a dying permanent became or the permanent this Aura or Equipment is attached to',
         );
+      } else if (ofKind === 'triggerCard') {
+        // Cryptic Pursuit (CR 603.10a, 400.7): "if it's an instant or sorcery card" of the card a permanent that died became, in a trigger about a permanent.
+        if (scope.triggerSubject !== 'permanent') {
+          issue(out, `${path}.of`, "'triggerCard' needs a trigger about a permanent");
+        }
       } else if (ofKind === 'triggerSubject') {
         // D-149: "If that land is a Plains": the permanent whose event caused the trigger.
         // D-646 (CR 202.3, 608.2h): or the spell that was cast ("If that spell's mana value is 5 or greater"), read from the spell on the stack or from its last-known information.
@@ -13169,6 +13175,24 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       } else if (e.adventure === true && kindOf(e.objects) === 'triggerCard') {
         if (scope.triggerSubject !== 'permanent') {
           issue(out, `${path}.objects`, "'triggerCard' needs a trigger about a permanent");
+        }
+      } else if (kindOf(e.objects) === 'this') {
+        // Skyclave Shade (CR 113.6b, 611.2a): "you may cast it from your graveyard this turn": the card with the ability, in the graveyard its triggered ability works from (`validateCard`
+        // checks `functionsIn`), for the rest of this turn.
+        if (scope.owner !== 'ability') {
+          issue(out, `${path}.objects`, "'this' is only valid in abilities");
+        }
+        if (
+          e.adventure !== undefined ||
+          e.from !== undefined ||
+          e.anyGraveyard !== undefined ||
+          e.whenCast !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.objects`,
+            'a permission to cast this card has no adventure, from, anyGraveyard or whenCast',
+          );
         }
       } else if (kindOf(e.objects) === 'choose') {
         // Mission Briefing (CR 608.2d): "choose an instant or sorcery card in your graveyard. You may cast it this turn": one card of the controller's graveyard, chosen as the effect resolves.
