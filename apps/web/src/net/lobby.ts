@@ -14,7 +14,7 @@
 import type { GuestInfo } from './host-session';
 import type { LobbyInfo, LobbySeat } from './wire';
 
-/** The engine plays two to four seats. */
+/** The engine plays two to six seats; the web table offers four until its layout takes more (M11). */
 export const MAX_SEATS = 4;
 
 export interface SeatCount {

@@ -88,10 +88,10 @@ describe('playTable', () => {
     );
   }, 60_000);
 
-  test('refuses a game count that is not a multiple of the seats, and a table of one or five', async () => {
+  test('refuses a game count that is not a multiple of the seats, and a table of one or seven', async () => {
     await expect(playTable(options(three, 4))).rejects.toThrow(/multiple of 3/);
-    await expect(playTable(options([AGENT_FACTORIES.random], 1))).rejects.toThrow(/two to four/);
-    const five = Array.from({ length: 5 }, () => AGENT_FACTORIES.random);
-    await expect(playTable(options(five, 5))).rejects.toThrow(/two to four/);
+    await expect(playTable(options([AGENT_FACTORIES.random], 1))).rejects.toThrow(/two to six/);
+    const seven = Array.from({ length: 7 }, () => AGENT_FACTORIES.random);
+    await expect(playTable(options(seven, 7))).rejects.toThrow(/two to six/);
   });
 });

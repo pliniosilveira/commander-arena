@@ -1,4 +1,4 @@
-// N-seat harness (issue 362): createGame with two to four seats, and a scenario with 3 seats.
+// N-seat harness (issue 362): createGame with two to six seats, and a scenario with 3 seats.
 import { describe, expect, test } from 'vitest';
 import { createGame, type DeckConfig, fixtureCard } from '../src/index';
 import { ScenarioError, scenario } from './dsl-helpers';
@@ -12,14 +12,14 @@ function deck(): DeckConfig {
 }
 
 describe('createGame seat count', () => {
-  test('refuses one deck and five decks', () => {
-    for (const n of [1, 5]) {
+  test('refuses one deck and seven decks', () => {
+    for (const n of [1, 7]) {
       const decks = Array.from({ length: n }, deck);
-      expect(() => createGame({ seed: 1, decks })).toThrow(/two to four seats/);
+      expect(() => createGame({ seed: 1, decks })).toThrow(/two to six seats/);
     }
   });
 
-  test.each([3, 4])('builds a legal %i-seat game', (n) => {
+  test.each([3, 4, 5, 6])('builds a legal %i-seat game', (n) => {
     const { state } = createGame({
       seed: 3,
       decks: Array.from({ length: n }, deck),
@@ -94,6 +94,6 @@ describe('a scenario with three seats', () => {
     expect(() => scenario({ seats: 3 }).seat(3)).toThrow(
       /Seat 3 does not exist: this scenario has 3 seats/,
     );
-    expect(() => scenario({ seats: 5 })).toThrow(/2 to 4 seats/);
+    expect(() => scenario({ seats: 7 })).toThrow(/2 to 6 seats/);
   });
 });

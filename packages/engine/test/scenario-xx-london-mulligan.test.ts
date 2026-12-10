@@ -244,4 +244,23 @@ describe('CR 103.5c (Starting the Game): the free first mulligan house rule', ()
     g.act(seat).mulligan();
     expect(g.state.pending).toMatchObject({ bottomCount: 1 });
   });
+  test.each([3, 6])(
+    'off, with %i players: the first mulligan is free anyway (CR 103.5c: a multiplayer game)',
+    (players) => {
+      const commanders = ['Isamaru, Hound of Konda', 'Yargle, Glutton of Urborg'];
+      const g = startGame({
+        seed: 1,
+        decks: Array.from({ length: players }, (_, i) =>
+          deck(commanders[i % 2] ?? 'Isamaru, Hound of Konda', i % 2 === 0 ? 'Plains' : 'Swamp'),
+        ),
+        settings: { freeFirstMulligan: false },
+      });
+      const seat = starter(g);
+      g.act(seat).mulligan();
+      expect(g.state.pending).toMatchObject({ kind: 'mulligan', bottomCount: 0 });
+      g.act(seat).keep();
+      expect(hand(g, seat)).toHaveLength(7);
+      g.expect.pending('mulligan', (seat + 1) % players);
+    },
+  );
 });
