@@ -1,5 +1,5 @@
 {
-  "parserVersion": 285,
+  "parserVersion": 286,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -2415,6 +2415,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "57da1f4e"
+    },
+    "1943cbb0-2b12-4450-90af-060b8c8627c3": {
+      "name": "Atarka's Command",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "2f254636"
     },
     "195107ad-879d-4b02-a44a-a3ba70fedf88": {
       "name": "Desert",
@@ -22211,6 +22219,14 @@
       "reasons": [],
       "ast": "8040ffc8"
     },
+    "dcbcbf42-4654-487a-acad-21f2606d229b": {
+      "name": "Druid Class",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "b1a066d5"
+    },
     "dcc323d6-ddae-4fd9-9c9e-466b07895d73": {
       "name": "Voracious Bibliophile",
       "group": "acceptance",
@@ -23218,6 +23234,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "f27efc79"
+    },
+    "e83236f8-1c45-4d31-8937-1c76db549955": {
+      "name": "Nissa's Pilgrimage",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "33d2961e"
     },
     "e83a629e-2d74-48e2-ad4d-f390067cc51a": {
       "name": "Transcendent Dragon",
@@ -25675,8 +25699,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2929,
-      "total": 2942
+      "supported": 2932,
+      "total": 2945
     }
   }
 }
