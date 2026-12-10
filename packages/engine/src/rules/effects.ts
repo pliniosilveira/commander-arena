@@ -198,6 +198,7 @@ import { runGrantPlayerHexproof } from './player-hexproof';
 import {
   runNoMaxHandSizeUntilNextTurn,
   runPlayerCantCast,
+  runPlayerCantGainLife,
   runPlayerLock,
   runPlayerProtectionFromChosen,
   runPlayerProtectionFromChosenColor,
@@ -6448,6 +6449,10 @@ function runEffect(
     case 'grantPlayerProtectionFromChosenColor':
       // CR 702.16, 608.2d (Seht's Tiger): protection from the color a `chooseColor` of this resolution chose (`rules/player-lock.ts`).
       return runPlayerProtectionFromChosenColor(state, effect, ctx, targets);
+
+    case 'playerCantGainLife':
+      // CR 119.7, 611.2a: the players can't gain life until end of turn (`rules/player-lock.ts`).
+      return runPlayerCantGainLife(state, effect, ctx, targets);
 
     case 'playerCantCastSpells':
       // CR 101.2, 611.2a: the players can't cast spells until end of turn (`rules/player-lock.ts`).

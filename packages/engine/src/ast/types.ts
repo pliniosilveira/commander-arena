@@ -6609,6 +6609,16 @@ export type Effect =
        */
       readonly duration: 'untilEndOfTurn' | 'untilYourNextTurn';
     }
+  /**
+   * "Your opponents can't gain life this turn" (Atarka's Command, CR 119.7, 611.2a): until end of turn the players `player` names (as the effect resolves) can't gain life, by any means
+   * (`rules/life-gain.ts` reads it through `cannotGainLife`): no change to the life total, no `lifeGained` event, and no replacement effect does anything. Life they lose is not affected.
+   * `duration` is `untilEndOfTurn`.
+   */
+  | {
+      readonly kind: 'playerCantGainLife';
+      readonly player: PlayerSelector;
+      readonly duration: 'untilEndOfTurn';
+    }
   /** "Target player's life total can't change until their next turn" (D-607): blocks every life-total increase and decrease. */
   | {
       readonly kind: 'preventPlayerLifeTotalChange';

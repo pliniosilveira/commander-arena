@@ -63,6 +63,7 @@ import { BOLSTER_EFFECT_RULES } from './bolster';
 import { BOTTOM_GRAVEYARD_EFFECT_RULES } from './bottom-graveyard';
 import { BRAINSTEALER_G9_EFFECT_RULES } from './brainstealer-g9';
 import { BRUNA_EFFECT_RULES } from './bruna';
+import { CANT_GAIN_LIFE_EFFECT_RULES } from './cant-gain-life';
 import { CASE_EFFECT_RULES } from './case-solved';
 import { CAST_AMONG_EXILED_EFFECT_RULES } from './cast-among-exiled';
 import { CAST_COMMANDER_FREE_EFFECT_RULES } from './cast-commander-free';
@@ -2258,6 +2259,7 @@ export const EFFECT_RULES = [
   // Dance of the Elements deck: "You may play target Elemental card from your graveyard without paying its mana cost".
   ...GRAVECAST_EFFECT_RULES,
   ...GRAVEYARD_CAST_EFFECT_RULES,
+  ...CANT_GAIN_LIFE_EFFECT_RULES,
   // First Flight deck: "for each opponent, you may cast up to one target instant or sorcery card from that player's graveyard without paying its mana cost".
   ...PRIMORDIAL_EFFECT_RULES,
   // Revival Trance deck (issue 97): "starting with the next opponent in turn order, each opponent chooses a creature card in your graveyard that hasn't been chosen".

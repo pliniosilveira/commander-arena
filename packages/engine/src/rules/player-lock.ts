@@ -56,6 +56,27 @@ export function runPlayerCantCast(
   return done({ ...stamped, continuousEffects: [...stamped.continuousEffects, made] });
 }
 
+/** "Your opponents can't gain life this turn" (CR 119.7, 611.2a): the players named can't gain life until the end of the turn. */
+export function runPlayerCantGainLife(
+  state: GameState,
+  node: Extract<Effect, { kind: 'playerCantGainLife' }>,
+  ctx: SelectContext,
+  targets: readonly ChosenTarget[],
+): StepOutcome {
+  const players = resolvePlayers(state, node.player, ctx, targets);
+  if (players.length === 0) return done(state);
+  const [timestamp, stamped] = allocateTimestamp(state);
+  const made: ContinuousEffect = {
+    id: `ce${timestamp}`,
+    timestamp,
+    objects: [],
+    players: [...players],
+    until: 'endOfTurn',
+    change: { kind: 'playerCantGainLife' },
+  };
+  return done({ ...stamped, continuousEffects: [...stamped.continuousEffects, made] });
+}
+
 /**
  * "You have no maximum hand size until your next turn" (CR 402.2, 514.1, 611.2a, 500.1): a continuous effect on the controller that ends as their next turn begins (the turn it resolves in is
  * not counted). `maximumHandSizeOf` reads it, ordered by its timestamp with the other effects that set a maximum hand size (CR 613.7, 613.11).

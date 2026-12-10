@@ -9223,6 +9223,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         );
       }
       break;
+    case 'playerCantGainLife':
+      // CR 119.7: the players named can't gain life for the rest of the turn.
+      checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      if (e.duration !== 'untilEndOfTurn') {
+        issue(out, `${path}.duration`, 'this player effect lasts until end of turn');
+      }
+      break;
     case 'playerCantCastSpells':
       // CR 101.2, 601.2: the players named can't cast spells for the rest of the turn.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
