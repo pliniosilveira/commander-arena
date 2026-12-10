@@ -246,6 +246,10 @@ export class GuestGameClient implements GameClient {
         }
         return;
       }
+      case 'ping':
+        // The host's heartbeat: answered from here, not from a timer, so a background tab answers in time too.
+        link.send({ type: 'pong', at: message.at });
+        return;
       case 'lobby':
         this.lobbyInfo = message.lobby;
         this.lobbyChanged();

@@ -14,6 +14,8 @@ import { overrideFromParams } from './game/play-out-pool';
 import type { GameClient, Snapshot } from './game/protocol';
 import { loadStoredSeatNames } from './game/seat-name';
 import { autostartAiDelay, fakeClaudeDelay, withSlowOpponent } from './game/slow-opponent';
+import { createIdbTableSave } from './game/table-save-idb';
+import { unfinishedGameOf } from './game/unfinished-game';
 import { createImportEnvironment } from './import';
 import { GuestMultiplayer, guestOptions, HostMultiplayer, NewGameHook } from './net/multiplayer';
 import { animationGate } from './policy/animation-gate';
@@ -146,7 +148,15 @@ const host =
         fetch: (url, init) => fetch(url, init),
         location: window.location,
         now: () => Date.now(),
+        // The game of a table is saved by the game Worker; the page reads it to offer resuming it after a reload (issue 753 step 4),
+        // and keeps the record of one that can no longer be resumed like any finished game's.
+        save: createIdbTableSave(),
+        onEnded: (saved) => {
+          const game = unfinishedGameOf(saved);
+          if (game !== null) void history.save(game).catch(() => undefined);
+        },
       });
+void host?.checkSaved();
 
 // Optional accounts (SPEC 4.4): one `GET /api/me`; signed in, the saved decks sync. The sign-in comes back with `?account=<outcome>`,
 // which is read once and taken out of the address.
