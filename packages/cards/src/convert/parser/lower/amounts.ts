@@ -718,6 +718,17 @@ export function lowerAmount(
       if (!filter.ok) return filter;
       return { ok: true, value: { kind: 'cardTypesAmong', filter: filter.value }, rule };
     }
+    case 'counterKindsAmong': {
+      // "The number of different kinds of counters among permanents you control" (Perrie, the Pulverizer, CR 122.1): the engine's `counterKindsAmong`, of permanents on the battlefield.
+      const blocked = needs('counterKindsAmong');
+      if (blocked !== null) return blocked;
+      if (amount.of.filter.zone !== undefined && amount.of.filter.zone !== 'battlefield') {
+        return { ok: false, needs: [], at: amount.span, rule };
+      }
+      const filter = countFilter(amount.of);
+      if (!filter.ok) return filter;
+      return { ok: true, value: { kind: 'counterKindsAmong', filter: filter.value }, rule };
+    }
     case 'creatureTypesAmong': {
       // "For each creature type among creatures you control" (Valiant Changeling, CR 205.3m): the engine's `creatureTypesAmong`, of permanents on the battlefield.
       const blocked = needs('creatureTypesAmong');
@@ -1679,6 +1690,8 @@ export const AMOUNT_NEEDS = [
   'amount:greatestManaValueAmong',
   'amount:cardTypesAmong',
   'amount:creatureTypesAmong',
+  'amount:counterKindsAmong',
+  'amount:eachKindCount',
   'amount:greatestSharedCreatureType',
   'amount:differentManaValuesAmong',
   'amount:differentNamesAmong',

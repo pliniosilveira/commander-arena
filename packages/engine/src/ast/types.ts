@@ -345,6 +345,17 @@ export type Amount =
    */
   | { readonly kind: 'creatureTypesAmong'; readonly filter: ObjectFilter }
   /**
+   * "Target creature gets +X/+X, where X is the number of different kinds of counters among permanents you control" (Perrie, the Pulverizer), "copy it for each kind of counter among
+   * permanents you control" (Storm of Forms; CR 122.1, 608.2c): how many distinct kinds of counter the battlefield permanents `filter` matches have between them, each counted once however
+   * many permanents or counters have it, read as the effect resolves. The filter names the battlefield (or leaves it out) and reads no power, toughness, combat or source power.
+   */
+  | { readonly kind: 'counterKindsAmong'; readonly filter: ObjectFilter }
+  /**
+   * "Put the same number of each kind of counter on that creature" (Denry Klin; CR 122.1, 608.2c): in the body of a `forEachCounterKind` only, the number of counters of the kind the
+   * body is run for that the objects the source of the loop names have (added together). It is worked out as the loop starts each pass, so the body reads a plain number.
+   */
+  | { readonly kind: 'eachKindCount' }
+  /**
    * "where X is the greatest number of creatures you control that have a creature type in common" (Skemfar Shadowsage, CR 205.3m, 608.2c): over the battlefield permanents `filter`
    * matches, the most of them that share one creature type, as they have them now (layers 1 and 4: a creature with every creature type, CR 702.73a, shares each). A group of
    * creatures with a creature type in common is the creatures with that type, so this is the largest such group; no creature with a creature type is 0. The filter names the
@@ -3443,6 +3454,21 @@ export type PreventScope = 'all' | 'combat' | 'noncombat';
  */
 export type PreventRecipient = { readonly kind: 'any' } | PlayerSelector | ObjectSelector;
 
+/**
+ * A kind of counter that is not written in the card but found as the effect resolves (CR 122.1: a counter's kind is its name). `iterated`: the kind a `forEachCounterKind` is doing its effect for.
+ * The one place the engine reads a kind of counter as a value, so that a later effect that chooses a kind can add its own member here.
+ */
+export type CounterKindRef = { readonly kind: 'iterated' };
+
+/** Whose counters a `forEachCounterKind` goes through the kinds of (CR 122.1). */
+export type CounterKindSource =
+  /** The battlefield permanents `filter` matches ("among permanents you control"): every kind any of them has. */
+  | { readonly kind: 'among'; readonly filter: ObjectFilter }
+  /** The objects the selector names ("on this creature", "on that creature"): every kind any of them has. */
+  | { readonly kind: 'on'; readonly objects: ObjectSelector }
+  /** The permanent or the player a target slot of a `playerOrObject` target names ("on target permanent or player"). */
+  | { readonly kind: 'onTarget'; readonly id: string };
+
 /** One of the instructions a `chooseOne` offers: the words shown to the player and what it does (D-175). */
 export interface InlineChoice {
   readonly label: string;
@@ -6071,6 +6097,11 @@ export type Effect =
        */
       readonly counterOfTrigger?: true;
       /**
+       * "Put a counter of that kind on ..." (Exotic Pets, Bribe Taker, Skyship Plunderer; CR 122.1, 608.2c): the kind is the one the `forEachCounterKind` around this effect is going through
+       * (`iterated`), written into the effect each time the loop runs it. `counter` is then the empty string. Only in the body of a `forEachCounterKind`.
+       */
+      readonly counterKind?: CounterKindRef;
+      /**
        * "Each player creates a 0/0 ... token and puts a number of +1/+1 counters on it equal to the total power of creatures they controlled that were exiled this way" (Oversimplify,
        * CR 122.6, 608.2c, 608.2h): `count` is read once for each object, for the player who controls that object, so the `thisWay` count `exiledPowerOwn` is that player's own total.
        * The only amount that reads the player this way is `exiledPowerOwn` (`validateCard` refuses it elsewhere).
@@ -6081,6 +6112,17 @@ export type Effect =
        * each object `objects` names, with the object `eachObject` reading that very object. A creature that gets no counters (an amount of 0) is skipped. Not with `perController`.
        */
       readonly perObject?: true;
+    }
+  /**
+   * "For each kind of counter on target permanent or player, give that permanent or player another counter of that kind", "for each kind of counter among creatures you control, put a counter of that
+   * kind on ..." (Skyship Plunderer, Exotic Pets, Bribe Taker, Denry Klin; CR 122.1, 608.2c): the kinds of counter `from` names as the effect resolves, each once, in the alphabetical order of
+   * their names (a player's kinds are poison, energy and experience), and `effect` is done once for each, one after the other, with the kind written into it (`addCounters` with `counterKind`
+   * `iterated`; the amount `eachKindCount`). With `from` a player, the `addCounters` of the body gives that player a counter of that kind. No kind, nothing happens.
+   */
+  | {
+      readonly kind: 'forEachCounterKind';
+      readonly from: CounterKindSource;
+      readonly effect: Effect;
     }
   /**
    * "Double the number of +1/+1 counters on target creature you control" (CR 701.10 Double, CR 122.6): each object `objects` names that has
@@ -10995,7 +11037,15 @@ export type Replacement =
    */
   | {
       readonly kind: 'entersWithCounters';
+      /**
+       * `counter` is empty with `ofChosenOption`.
+       */
       readonly counter: string;
+      /**
+       * "This creature enters with your choice of a +1/+1, first strike, or vigilance counter on it." (Denry Klin, CR 614.1c, 614.12a, 122.6): the kind of counter is the name the controller chose
+       * in the `asEntersChoose` of `what` `option` on the same face, which lists the kinds (`options`). `counter` is then the empty string and `count` a whole number of 1 or more.
+       */
+      readonly ofChosenOption?: true;
       /**
        * `timesKicked` (D-254, CR 702.33c, 614.1c): "enters with a charge counter on it for each time it was kicked", the kicks of the spell the permanent came from.
        * `x` with `times` (an integer of 2 or more): "enters with twice X +1/+1 counters on it" (CR 107.3m, 122.6), X multiplied by `times`.

@@ -91,6 +91,7 @@ import { valuesToCopy } from './copiable';
 import { runCopyFromCards, startCopyFromCards } from './copy-card';
 import { copiedSpell, copyInstructions } from './copy-source';
 import { counterBonuses, counterCountOn } from './counter-bonus';
+import { bakeCounterKind, counterKindScope } from './counter-kinds';
 import { counterRemovalLocked } from './counter-lock';
 import { runCounterPick } from './counter-pick';
 import { blocks, counterBlocked, counterBlockers } from './counter-prevention';
@@ -2669,6 +2670,19 @@ function runEffect(
           .flatMap((id) =>
             body.map((each) => ({ kind: 'effect' as const, effect: each, moved: [id] })),
           ),
+      );
+    }
+    case 'forEachCounterKind': {
+      // CR 122.1, 608.2c (Skyship Plunderer, Bribe Taker, Exotic Pets, Denry Klin): the kinds of counter are read as this instruction comes up, then the effect is done once for each kind,
+      // alphabetically, one after the other, with the kind written into a copy of it (`bakeCounterKind`).
+      const scope = counterKindScope(state, effect.from, ctx, targets);
+      return done(
+        state,
+        [],
+        scope.kinds.map((kind) => ({
+          kind: 'effect' as const,
+          effect: bakeCounterKind(state, effect.effect, scope, kind),
+        })),
       );
     }
     case 'repeat': {

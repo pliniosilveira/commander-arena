@@ -142,6 +142,8 @@ export function entersWithCounters(
   removed = 0,
   /** The total of the dice the permanent rolled as it entered (Neverwinter Hydra, `asEntersRollDice`): what `diceTotalAsEntered` reads. 0 for one that rolled none. */
   rolled = 0,
+  /** The option the permanent chose as it entered (`asEntersChoose` of `what` `option`): the kind of counter an `entersWithCounters` with `ofChosenOption` puts on it (Denry Klin). */
+  chosenOption: string | null = null,
 ): Record<string, number> {
   let counters: Record<string, number> = { ...base };
   // CR 702.63a (Vanishing): "This permanent enters with N time counters on it"; each instance works separately (CR 702.63c).
@@ -188,7 +190,11 @@ export function entersWithCounters(
                   : r.count.kind === 'diceTotalAsEntered'
                     ? rolled
                     : x * (r.count.times ?? 1);
-      if (count > 0) counters = { ...counters, [r.counter]: (counters[r.counter] ?? 0) + count };
+      // CR 614.12a (Denry Klin): "your choice of a +1/+1, first strike, or vigilance counter": the kind the controller chose as it entered.
+      const kind = r.ofChosenOption === true ? chosenOption : r.counter;
+      if (kind !== null && count > 0) {
+        counters = { ...counters, [kind]: (counters[kind] ?? 0) + count };
+      }
     }
   }
   return counters;

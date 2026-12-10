@@ -160,6 +160,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.line': asIs,
   'replacement.enters-tapped': asIs,
   'replacement.enters-with-counters': asIs,
+  'replacement.enters-with-counter-choice': asIs,
   // Issue 245 (Vivid Grove).
   'replacement.enters-tapped-with-counters': asIs,
   'replacement.enters-tapped-unless': asIs,
@@ -1426,6 +1427,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Target creature gets +1/+1 until end of turn ${e}.`,
   ),
   // Valiant Changeling (CR 205.3m): the distinct creature types among the permanents of a group.
+  // Storm of Forms (issue 171, CR 122.1): the count of the kinds of counter among permanents.
+  'amount.for-each-counter-kind-among': spell(
+    (e) =>
+      `When you cast this spell, copy it ${e}. You may choose new targets for the copies.\nReturn target nonland permanent to its owner's hand.`,
+  ),
   'amount.for-each-creature-type': spell(
     (e) => `Target creature gets +1/+1 until end of turn ${e}.`,
   ),

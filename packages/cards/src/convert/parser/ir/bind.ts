@@ -811,6 +811,7 @@ class Binder {
       case 'colorsAmong':
       case 'differentPowersAmong':
       case 'greatestSharedCreatureType':
+      case 'counterKindsAmong':
         return { ...amount, of: this.noun(amount.of) };
       case 'cardTypesAmong':
         return {

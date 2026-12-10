@@ -719,6 +719,8 @@ export type IrAmount =
     }
   // "for each creature type among creatures you control" (Valiant Changeling, CR 205.3m): the creature types the permanents of the group have between them, each once
   | { readonly kind: 'creatureTypesAmong'; readonly of: IrNoun; readonly span: Span }
+  // "the number of different kinds of counters among permanents you control" (Perrie, the Pulverizer, CR 122.1): the kinds of counter the permanents of the group have between them, each once
+  | { readonly kind: 'counterKindsAmong'; readonly of: IrNoun; readonly span: Span }
   | { readonly kind: 'greatestSharedCreatureType'; readonly of: IrNoun; readonly span: Span }
   // "for each different mana value among instant and sorcery cards in your graveyard" (Eris, issue 121, CR 202.3): the distinct mana values the cards of the group have, each once
   | { readonly kind: 'differentManaValuesAmong'; readonly of: IrNoun; readonly span: Span }
@@ -3418,6 +3420,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'colorsOf',
   'cardTypesAmong',
   'creatureTypesAmong',
+  'counterKindsAmong',
   'greatestSharedCreatureType',
   'differentNamesAmong',
   'differentPowersAmong',
@@ -3510,6 +3513,7 @@ export function nounsOfAmount(amount: IrAmount): IrNoun[] {
     case 'aggregate':
     case 'colorsAmong':
     case 'creatureTypesAmong':
+    case 'counterKindsAmong':
     case 'greatestSharedCreatureType':
     case 'differentPowersAmong':
       return [amount.of];

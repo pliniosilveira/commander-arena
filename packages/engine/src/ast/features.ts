@@ -729,6 +729,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'repeat',
     // CR 608.2c, 400.7j: "For each of those tokens, ..." (the effect done for each token the effects before it made).
     'forEachCreatedToken',
+    // CR 122.1, 608.2c: "for each kind of counter on ..." (`forEachCounterKind`).
+    'forEachCounterKind',
     // D-336: "when you next cast an instant or sorcery spell this turn, copy that spell" (CR 603.7).
     'delayedCast',
     // Jaya's Phoenix, Leori, Repeated Reverberation: "copy the next loyalty ability you activate this turn" (`delayedCopy`, CR 603.7, 707.10).
@@ -2547,6 +2549,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'differentPowersAmong',
     // CR 205.3m: "for each creature type among creatures you control" (Valiant Changeling).
     'creatureTypesAmong',
+    // CR 122.1: "the number of different kinds of counters among permanents you control" (Perrie, the Pulverizer; `counterKindsAmong`).
+    'counterKindsAmong',
+    // CR 122.1: "the same number of each kind of counter" in the body of a `forEachCounterKind` (Denry Klin).
+    'eachKindCount',
     // CR 205.3m (Skemfar Shadowsage): "the greatest number of creatures you control that have a creature type in common".
     'greatestSharedCreatureType',
     // D-187: "for each time it has attacked this turn" (a static ability's +N/+N).
@@ -4376,6 +4382,10 @@ export const AMOUNT_KINDS = [
   'differentPowersAmong',
   /** "For each creature type among creatures you control" (CR 205.3m): the engine's `creatureTypesAmong`. */
   'creatureTypesAmong',
+  /** "The number of different kinds of counters among permanents you control" (CR 122.1, Perrie, the Pulverizer): the engine's `counterKindsAmong`. */
+  'counterKindsAmong',
+  /** "The same number of each kind of counter" (CR 122.1, Denry Klin): the engine's `eachKindCount`, in the body of a `forEachCounterKind`. */
+  'eachKindCount',
   /** "The greatest number of creatures you control that have a creature type in common" (CR 205.3m, Skemfar Shadowsage): the engine's `greatestSharedCreatureType`. */
   'greatestSharedCreatureType',
   /** "For each time it has attacked this turn" (CR 508.1, D-187): the engine's `timesAttacked`, a static ability's +N/+N. */
@@ -4946,6 +4956,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   forEachPlayer: true,
   repeat: true,
   forEachCreatedToken: true,
+  forEachCounterKind: true,
   delayedCast: true,
   delayedCopy: true,
   delayedAttackerPump: true,
