@@ -161,6 +161,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.enters-tapped': asIs,
   'replacement.enters-with-counters': asIs,
   'replacement.enters-with-counter-choice': asIs,
+  'replacement.enters-with-counter-list': asIs,
   // Issue 245 (Vivid Grove).
   'replacement.enters-tapped-with-counters': asIs,
   'replacement.enters-tapped-unless': asIs,

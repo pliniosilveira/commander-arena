@@ -3471,7 +3471,10 @@ export type PreventRecipient = { readonly kind: 'any' } | PlayerSelector | Objec
  * A kind of counter that is not written in the card but found as the effect resolves (CR 122.1: a counter's kind is its name). `iterated`: the kind a `forEachCounterKind` is doing its effect for.
  * The one place the engine reads a kind of counter as a value, so that a later effect that chooses a kind can add its own member here.
  */
-export type CounterKindRef = { readonly kind: 'iterated' };
+export type CounterKindRef =
+  | { readonly kind: 'iterated' }
+  /** The kind a `chooseCounterKind` earlier in the same resolution chose, by the controller's answer or at random (Aven Courier, Contractual Safeguard, Crystalline Giant). */
+  | { readonly kind: 'chosen' };
 
 /** Whose counters a `forEachCounterKind` goes through the kinds of (CR 122.1). */
 export type CounterKindSource =
@@ -3480,7 +3483,16 @@ export type CounterKindSource =
   /** The objects the selector names ("on this creature", "on that creature"): every kind any of them has. */
   | { readonly kind: 'on'; readonly objects: ObjectSelector }
   /** The permanent or the player a target slot of a `playerOrObject` target names ("on target permanent or player"). */
-  | { readonly kind: 'onTarget'; readonly id: string };
+  | { readonly kind: 'onTarget'; readonly id: string }
+  /**
+   * The kinds `kinds` lists, in that order, that no object `missingOn` names has a counter of ("a kind of counter that this creature doesn't have on it from among flying, first
+   * strike, ..." Crystalline Giant). Only for a `chooseCounterKind`.
+   */
+  | {
+      readonly kind: 'listed';
+      readonly kinds: readonly string[];
+      readonly missingOn: ObjectSelector;
+    };
 
 /** One of the instructions a `chooseOne` offers: the words shown to the player and what it does (D-175). */
 export interface InlineChoice {
@@ -6115,6 +6127,11 @@ export type Effect =
        */
       readonly counterKind?: CounterKindRef;
       /**
+       * "Put a counter of that kind on target permanent you control if it doesn't have a counter of that kind on it" (Aven Courier; CR 122.1): an object that already has a counter of
+       * the kind gets none. Only with `counterKind` `chosen`.
+       */
+      readonly ifLacking?: true;
+      /**
        * "Each player creates a 0/0 ... token and puts a number of +1/+1 counters on it equal to the total power of creatures they controlled that were exiled this way" (Oversimplify,
        * CR 122.6, 608.2c, 608.2h): `count` is read once for each object, for the player who controls that object, so the `thisWay` count `exiledPowerOwn` is that player's own total.
        * The only amount that reads the player this way is `exiledPowerOwn` (`validateCard` refuses it elsewhere).
@@ -6136,6 +6153,17 @@ export type Effect =
       readonly kind: 'forEachCounterKind';
       readonly from: CounterKindSource;
       readonly effect: Effect;
+    }
+  /**
+   * "Choose a counter on a permanent you control", "choose a kind of counter on that creature", "choose a kind of counter at random that this creature doesn't have on it from among ..."
+   * (Aven Courier, Contractual Safeguard, Crystalline Giant; CR 122.1, 608.2d): the controller chooses one of the kinds of counter `from` names as the effect resolves (a `chooseOption`
+   * decision of purpose `resolvingCounterKind`, not asked when only one kind is there), or with `random` the game's seeded generator picks one. The kind is what an `addCounters` with
+   * `counterKind` `chosen` puts after it in the same resolution. With no kind to choose, nothing is chosen and that effect puts nothing.
+   */
+  | {
+      readonly kind: 'chooseCounterKind';
+      readonly from: CounterKindSource;
+      readonly random?: true;
     }
   /**
    * "Double the number of +1/+1 counters on target creature you control" (CR 701.10 Double, CR 122.6): each object `objects` names that has

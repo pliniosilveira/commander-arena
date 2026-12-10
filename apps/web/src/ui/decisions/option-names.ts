@@ -87,6 +87,11 @@ export function isResolvingValueChoice(d: Asked): boolean {
   return d.purpose === 'resolvingValue';
 }
 
+/** True for "Choose a kind of counter ..." as an effect resolves (CR 122.1, 608.2d; Aven Courier, Contractual Safeguard): the options are the kinds of counter. */
+export function isResolvingCounterKindChoice(d: Asked): boolean {
+  return d.purpose === 'resolvingCounterKind';
+}
+
 /** True for "gains protection from the color of your choice" (CR 702.16, 608.2d, D-451): the options are the five color letters, chosen as the effect resolves. */
 export function isProtectionColorChoice(d: Asked): boolean {
   return d.purpose === 'protectionColor';
@@ -174,6 +179,8 @@ export function namedOptionPrompt(
   if (isResolvingColorChoice(d)) return `Choose a color for ${d.sourceName}.`;
   // CR 903.3, 608.2d (Stinging Study): asked as the spell resolves.
   if (isResolvingValueChoice(d)) return `Choose the mana value of a commander for ${d.sourceName}.`;
+  // CR 122.1, 608.2d (Aven Courier): asked as the ability resolves.
+  if (isResolvingCounterKindChoice(d)) return `Choose a kind of counter for ${d.sourceName}.`;
   // D-451 (CR 702.16, 608.2d): asked as the spell resolves, so there is no "enters".
   if (isProtectionColorChoice(d)) {
     return `Choose a color for ${d.sourceName}: protection from it until end of turn.`;

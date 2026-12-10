@@ -731,6 +731,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'forEachCreatedToken',
     // CR 122.1, 608.2c: "for each kind of counter on ..." (`forEachCounterKind`).
     'forEachCounterKind',
+    // CR 122.1, 608.2d (Aven Courier, Contractual Safeguard, Crystalline Giant): "choose a kind of counter ..." (`chooseCounterKind`).
+    'chooseCounterKind',
     // D-336: "when you next cast an instant or sorcery spell this turn, copy that spell" (CR 603.7).
     'delayedCast',
     // Jaya's Phoenix, Leori, Repeated Reverberation: "copy the next loyalty ability you activate this turn" (`delayedCopy`, CR 603.7, 707.10).
@@ -4960,6 +4962,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   repeat: true,
   forEachCreatedToken: true,
   forEachCounterKind: true,
+  chooseCounterKind: true,
   delayedCast: true,
   delayedCopy: true,
   delayedAttackerPump: true,

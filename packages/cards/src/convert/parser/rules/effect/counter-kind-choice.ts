@@ -1,0 +1,170 @@
+/**
+ * Effect rules of the Bedecked Brokers deck (issue 171, group 2): the choice of a kind of counter. "Choose a counter on a permanent you control" (Aven Courier), "choose a kind of counter on a
+ * creature you control" (Contractual Safeguard), "choose a kind of counter at random that ~ doesn't have on it from among flying, first strike, ..." (Crystalline Giant), and the sentence after
+ * it, "put a counter of that kind on ~" (CR 122.1, 608.2d). The engine's `chooseCounterKind` and an `addCounters` with `counterKind` `chosen` (`rules/choose-counter-kind.ts`).
+ */
+import { choice, literal, map, pattern, sequence } from '../../combinators';
+import type { IrNameArg, IrNoun } from '../../ir/types';
+import { defineRule, spanned } from '../registry';
+import { type Clauses, makeClause, operands, SELF_OR_PERMANENT_OPERANDS } from './operands';
+
+const CHOOSE_ID = 'effect.choose-counter-kind';
+const PUT_ID = 'effect.put-counter-of-chosen-kind';
+
+/** What may follow the instruction on the same clause: a join says a second instruction, which is not read. */
+const CLAUSE_END = pattern(/(?=\.|$)/u);
+
+const nameArg = (name: string, rule: string, span: { start: number; end: number }): IrNameArg => ({
+  kind: 'name',
+  name,
+  span,
+  rule,
+});
+
+type Form =
+  | { form: 'counterOnPermanent' | 'kindOnCreature' }
+  | { form: 'random'; self: IrNoun; kinds: string };
+
+/**
+ * `effect.choose-counter-kind`: "choose a counter on a permanent you control" (Aven Courier), "choose a kind of counter on a creature you control" (Contractual Safeguard) and "choose a kind of
+ * counter at random that ~ doesn't have on it from among flying, first strike, ..., and +1/+1" (Crystalline Giant; CR 122.1, 608.2d). The kind is what the sentence after it names with "of that
+ * kind". Not read: another group than "a permanent" or "a creature" you control, "a kind of counter" with no place, "at random" with another subject than `~` or no list, a trailing clause.
+ */
+export const EFFECT_CHOOSE_COUNTER_KIND = defineRule<Clauses>({
+  id: CHOOSE_ID,
+  family: 'effect',
+  leading: ['choose'],
+  cites: [
+    'CR 122.1 (Counters)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+  ],
+  examples: [
+    'choose a counter on a permanent you control',
+    'choose a kind of counter on a creature you control',
+    "choose a kind of counter at random that ~ doesn't have on it from among flying, first strike, deathtouch, hexproof, lifelink, menace, reach, trample, vigilance, and +1/+1",
+    "choose a kind of counter at random that ~ doesn't have on it from among flying and vigilance",
+  ],
+  rejects: [
+    'choose a counter on a creature you control',
+    'choose a kind of counter on a permanent you control',
+    'choose a counter on a permanent an opponent controls',
+    'choose a kind of counter',
+    'choose a counter on a permanent you control and draw a card',
+    "choose a kind of counter at random that target creature doesn't have on it from among flying and vigilance",
+    "choose a kind of counter at random that ~ doesn't have on it",
+    'choose a kind of counter at random that ~ has on it from among flying and vigilance',
+  ],
+  parse: (ctx, pos) => {
+    const random = map(
+      sequence(
+        literal('a kind of counter at random that '),
+        operands(['noun.self'], CHOOSE_ID),
+        pattern(/ doesn['’]t have on it from among /iu),
+        pattern(
+          /[a-z+/0-9]+(?: [a-z+/0-9]+)*(?:, [a-z+/0-9]+(?: [a-z+/0-9]+)*)*(?:,? and [a-z+/0-9]+(?: [a-z+/0-9]+)*)?(?=\.|$)/iu,
+        ),
+      ),
+      ([, self, , list]): Form => ({
+        form: 'random',
+        self: self as IrNoun,
+        kinds: list[0].replace(/,? and /i, ', '),
+      }),
+    );
+    const r = spanned(
+      sequence(
+        literal('choose '),
+        choice<Form>(
+          map(literal('a counter on a permanent you control'), () => ({
+            form: 'counterOnPermanent' as const,
+          })),
+          map(literal('a kind of counter on a creature you control'), () => ({
+            form: 'kindOnCreature' as const,
+          })),
+          random,
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const end = CLAUSE_END(ctx, r.pos);
+    if (!end.ok) return end;
+    const [, picked] = r.value.value;
+    const span = r.value.span;
+    const args: Record<string, IrNameArg | IrNoun> = {
+      form: nameArg(picked.form, CHOOSE_ID, span),
+    };
+    if (picked.form === 'random') {
+      args.kinds = nameArg(picked.kinds, CHOOSE_ID, span);
+      args.self = picked.self;
+    }
+    return {
+      ok: true,
+      value: [makeClause(CHOOSE_ID, 'chooseCounterKind', args, span)],
+      pos: r.pos,
+    };
+  },
+});
+
+/**
+ * `effect.put-counter-of-chosen-kind`: "put a counter of that kind on target permanent you control if it doesn't have a counter of that kind on it" (Aven Courier), "put a counter of that kind on each
+ * other creature you control" (Contractual Safeguard) and "put a counter of that kind on ~" (Crystalline Giant): the kind the sentence before chose (CR 122.1, 608.2c). The engine refuses a
+ * card where nothing before it chooses a kind. Not read: a number of counters, "the same number", a trailing clause.
+ */
+export const EFFECT_PUT_COUNTER_OF_CHOSEN_KIND = defineRule<Clauses>({
+  id: PUT_ID,
+  family: 'effect',
+  leading: ['put'],
+  cites: [
+    'CR 122.1 (Counters)',
+    'CR 122.6 (Counters)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+  ],
+  examples: [
+    'put a counter of that kind on ~',
+    "put a counter of that kind on target permanent you control if it doesn't have a counter of that kind on it",
+    'put a counter of that kind on each other creature you control',
+    'put a counter of that kind on target creature',
+  ],
+  rejects: [
+    'put two counters of that kind on ~',
+    'put a counter of that kind on',
+    'put a counter of that kind on ~ and draw a card',
+    'put a counter of that kind on ~ if it has a counter of that kind on it',
+    "put a counter of that kind on ~ if it doesn't have a +1/+1 counter on it",
+    'put a +1/+1 counter on ~',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      sequence(
+        literal('put a counter of that kind on '),
+        operands(SELF_OR_PERMANENT_OPERANDS, PUT_ID),
+        choice(
+          map(pattern(/ if it doesn['’]t have a counter of that kind on it/iu), () => true),
+          map(pattern(/(?=\.|$)/u), () => false),
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const end = CLAUSE_END(ctx, r.pos);
+    if (!end.ok) return end;
+    const [, objects, lacking] = r.value.value;
+    const span = r.value.span;
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          PUT_ID,
+          'putCounterOfChosenKind',
+          lacking ? { objects, ifLacking: nameArg('yes', PUT_ID, span) } : { objects },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
+export const COUNTER_KIND_CHOICE_EFFECT_RULES = [
+  EFFECT_CHOOSE_COUNTER_KIND,
+  EFFECT_PUT_COUNTER_OF_CHOSEN_KIND,
+];

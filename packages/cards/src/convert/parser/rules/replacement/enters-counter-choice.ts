@@ -69,6 +69,59 @@ export const REPLACEMENT_ENTERS_WITH_COUNTER_CHOICE = defineRule<IrAbility>({
   },
 });
 
-export const ENTERS_COUNTER_CHOICE_REPLACEMENT_RULES = [REPLACEMENT_ENTERS_WITH_COUNTER_CHOICE].map(
-  quietly,
-);
+const LIST_ID = 'replacement.enters-with-counter-list';
+const LIST = new RegExp(` with (?:an? ${NAME} counter, )+and an? ${NAME} counter on it\\.`, 'iu');
+
+/**
+ * `replacement.enters-with-counter-list`: "~ enters with a +1/+1 counter, a flying counter, a deathtouch counter, and a shield counter on it." (Agent's Toolkit; CR 614.1c, 122.6): it enters with one
+ * counter of each kind listed. The engine's `entersWithCounters` once for each kind. Not read: a number of counters other than "a" or "an", only two kinds (no comma: "a +1/+1 counter and a flying
+ * counter"), a kind twice, another place than "on it", a condition, more after the sentence.
+ */
+export const REPLACEMENT_ENTERS_WITH_COUNTER_LIST = defineRule<IrAbility>({
+  id: LIST_ID,
+  family: 'replacement',
+  leading: ['~'],
+  cites: ['CR 614.1c (Replacement Effects)', 'CR 122.6 (Counters)'],
+  examples: [
+    '~ enters with a +1/+1 counter, a flying counter, a deathtouch counter, and a shield counter on it.',
+    '~ enters the battlefield with a +1/+1 counter, a flying counter, and a shield counter on it.',
+  ],
+  rejects: [
+    '~ enters with a +1/+1 counter and a flying counter on it.',
+    '~ enters with a +1/+1 counter, a +1/+1 counter, and a shield counter on it.',
+    '~ enters with two +1/+1 counters, a flying counter, and a shield counter on it.',
+    '~ enters with a +1/+1 counter, a flying counter, and a shield counter on it',
+    '~ enters with a +1/+1 counter, a flying counter, and a shield counter on target creature.',
+    '~ enters with a +1/+1 counter, a flying counter, and a shield counter on it and draw a card.',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(ENTERS, pattern(LIST))(ctx, pos);
+    if (!r.ok) return r;
+    const names = [
+      ...(r.value[1][0] ?? '').matchAll(new RegExp(`an? (${NAME}) counter`, 'giu')),
+    ].map((m) => (m[1] ?? '').toLowerCase());
+    if (names.length < 3 || new Set(names).size !== names.length) return fail(ctx, pos);
+    const span = { start: pos, end: r.pos };
+    const what: IrChoiceArg = {
+      kind: 'choiceKind',
+      what: 'option',
+      options: names,
+      span,
+      rule: LIST_ID,
+    };
+    const event: IrClause = {
+      kind: 'clause',
+      verb: 'entersWithCounterList',
+      args: { what },
+      optional: false,
+      span,
+      rule: LIST_ID,
+    };
+    return { ok: true, value: replacement(LIST_ID, span, event), pos: r.pos };
+  },
+});
+
+export const ENTERS_COUNTER_CHOICE_REPLACEMENT_RULES = [
+  REPLACEMENT_ENTERS_WITH_COUNTER_CHOICE,
+  REPLACEMENT_ENTERS_WITH_COUNTER_LIST,
+].map(quietly);

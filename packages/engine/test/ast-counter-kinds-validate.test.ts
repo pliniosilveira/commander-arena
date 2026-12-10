@@ -130,3 +130,92 @@ describe('counterKindsAmong and entersWithCounters.ofChosenOption', () => {
     expect(messages(card).length).toBeGreaterThan(0);
   });
 });
+
+// Group G2 (Aven Courier, Contractual Safeguard, Crystalline Giant): `chooseCounterKind` and the chosen kind `addCounters.counterKind`.
+describe('chooseCounterKind', () => {
+  const choose: Effect = { kind: 'chooseCounterKind', from: FROM };
+  const putChosen: Effect = {
+    kind: 'addCounters',
+    objects: SELF,
+    counter: '',
+    counterKind: { kind: 'chosen' },
+    count: 1,
+  };
+  const seq = (...effects: Effect[]): Effect => ({ kind: 'sequence', effects });
+
+  test('a kind chosen, then put: valid, from a group, from a creature or from a list at random', () => {
+    expect(validateCard(creature(etb(seq(choose, putChosen))))).toEqual([]);
+    expect(
+      validateCard(
+        creature(
+          etb(
+            seq(
+              {
+                kind: 'chooseCounterKind',
+                random: true,
+                from: { kind: 'listed', kinds: ['flying', '+1/+1'], missingOn: SELF },
+              },
+              putChosen,
+            ),
+          ),
+        ),
+      ),
+    ).toEqual([]);
+    expect(
+      validateCard(
+        creature(
+          etb(
+            seq(
+              { kind: 'chooseCounterKind', from: { kind: 'on', objects: SELF } },
+              { ...putChosen, ifLacking: true },
+            ),
+          ),
+        ),
+      ),
+    ).toEqual([]);
+  });
+
+  test('the chosen kind is only read after a chooseCounterKind in the same sequence', () => {
+    expect(messages(creature(etb(putChosen))).length).toBeGreaterThan(0);
+    expect(messages(creature(etb(seq(putChosen, choose)))).length).toBeGreaterThan(0);
+  });
+
+  test('ifLacking goes with the chosen kind, a list names kinds, and the loop does not read a list', () => {
+    expect(
+      messages(
+        creature(
+          etb(
+            seq(choose, {
+              kind: 'addCounters',
+              objects: SELF,
+              counter: '+1/+1',
+              count: 1,
+              ifLacking: true,
+            }),
+          ),
+        ),
+      ).length,
+    ).toBeGreaterThan(0);
+    expect(
+      messages(
+        creature(
+          etb({
+            kind: 'chooseCounterKind',
+            from: { kind: 'listed', kinds: [], missingOn: SELF },
+          }),
+        ),
+      ).length,
+    ).toBeGreaterThan(0);
+    expect(
+      messages(
+        creature(
+          etb({
+            kind: 'forEachCounterKind',
+            from: { kind: 'listed', kinds: ['flying'], missingOn: SELF },
+            effect: putKind,
+          }),
+        ),
+      ).length,
+    ).toBeGreaterThan(0);
+  });
+});

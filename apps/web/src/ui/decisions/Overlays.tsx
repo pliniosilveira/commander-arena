@@ -301,6 +301,7 @@ export function ModalOverlay(props: OverlayProps): ReactNode {
         d.purpose === 'resolvingColor' ||
         d.purpose === 'manaColor' ||
         d.purpose === 'resolvingValue' ||
+        d.purpose === 'resolvingCounterKind' ||
         d.purpose === 'protectionCardType' ||
         d.purpose === 'counterPick' ||
         d.purpose === 'drawRevealKind' ||

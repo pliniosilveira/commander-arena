@@ -132,6 +132,7 @@ import {
   answerResolutionColor,
   answerResolutionCommanderChoice,
   answerResolutionCommanderValue,
+  answerResolutionCounterKind,
   answerResolutionCounterPick,
   answerResolutionCreatureType,
   answerResolutionDevour,
@@ -706,6 +707,11 @@ function answerChooseOption(
     // CR 105.1, 608.2d (Oona): the color the controller chose for "Choose a color".
     if (!d.options.includes(option)) return fail('That is not one of the options');
     return finishResolutionAnswer(answerResolutionColor(state, option));
+  }
+  if (d.purpose === 'resolvingCounterKind') {
+    // CR 122.1, 608.2d (Aven Courier): the kind of counter the controller chose for "Choose a kind of counter ...".
+    if (!d.options.includes(option)) return fail('That is not one of the options');
+    return finishResolutionAnswer(answerResolutionCounterKind(state, option));
   }
   if (d.purpose === 'resolvingValue') {
     // CR 903.3, 608.2d (Stinging Study): the commander mana value the controller chose.
