@@ -18,11 +18,12 @@
   // Multiplayer tables (SPEC 4.5): one Durable Object per table passes the WebRTC connection setup between the host and its guests
   // (apps/web/worker/tables). The class lives in the Worker `commander-arena-tables` (`wrangler.tables.jsonc`), deployed first:
   // Cloudflare makes no preview URL for a Worker that implements a Durable Object, and this one only binds to it. Migration v1 made
-  // the class here; v2 removes it from this Worker (its tables last hours, so none is carried over).
+  // the class here; v2 removes it from this Worker (its tables last hours, so none is carried over). The binding names the class
+  // `TableRoom`, its name in the tables Worker: with the name `TableObject` Cloudflare refuses that deletion.
   // The TURN relay's key is not here: `npx wrangler secret put TURN_KEY_ID` and `TURN_KEY_API_TOKEN`. Without them there is no relay.
   "durable_objects": {
     "bindings": [
-      { "name": "TABLES", "class_name": "TableObject", "script_name": "commander-arena-tables" }
+      { "name": "TABLES", "class_name": "TableRoom", "script_name": "commander-arena-tables" }
     ]
   },
   "migrations": [
