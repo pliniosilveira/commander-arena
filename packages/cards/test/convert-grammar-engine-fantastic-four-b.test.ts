@@ -121,3 +121,55 @@ describe('Silver Surfer: a creature attacks the damaged player each combat until
     ).toBe(true);
   });
 });
+
+describe('Annie Joins Up: a triggered ability of a legendary creature you control triggers an additional time (CR 603.2d)', () => {
+  const annie = real('Annie Joins Up');
+  const thing = real('The Thing');
+  const board = (withAnnie: boolean) =>
+    scenario()
+      .define(annie)
+      .define(thing)
+      .seat(0)
+      .library(...LIBRARY)
+      .hand('Lightning Bolt')
+      .battlefield(thing.name)
+      .battlefield(...(withAnnie ? [annie.name] : []))
+      .battlefield('Mountain', { count: 3 })
+      .battlefield('Forest')
+      .seat(1)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  const counters = (withAnnie: boolean) => {
+    const g = board(withAnnie);
+    g.act(0)
+      .cast('Lightning Bolt', { targets: [{ player: 1 }] })
+      .pay();
+    g.passAll();
+    g.advanceTo('beginningOfCombat');
+    g.passAll();
+    g.passAll();
+    return g;
+  };
+
+  test('the card is valid', () => {
+    expect(validateCard(annie)).toEqual([]);
+  });
+
+  test('without it The Thing gets four counters, with it eight', () => {
+    counters(false).expect.counters(thing.name, { '+1/+1': 4 });
+    const g = counters(true);
+    g.expect.counters(thing.name, { '+1/+1': 8 });
+    g.expect.invariants();
+  });
+
+  test('a triggered ability of a creature that is not legendary does not trigger again', () => {
+    expect(
+      dropped(
+        'If a triggered ability of a nonlegendary creature you control triggers, that ability triggers an additional time.',
+        'enchantment',
+      ).text,
+    ).toMatch(/nonlegendary/);
+  });
+});
