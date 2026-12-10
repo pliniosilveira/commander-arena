@@ -625,6 +625,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.player': spell((e) => `~ deals 1 damage to ${e}.`),
   'noun.target-spell': spell((e) => `Counter ${e}.`),
   'noun.target-graveyard-card': spell((e) => `Exile ${e}.`),
+  // Maestros Massacre deck, group 3 (issue 173).
+  'noun.target-card-named-self': permanent(
+    (e) => `At the beginning of your upkeep, return ${e} to the battlefield.`,
+  ),
+  'effect.copy-each-plain': spell((e) => `${cap(e)}.`),
   // Group 8 of the Hashaton deck (D-362): the same cards said with "in", the chosen cards, the discard condition and the rider of the cast permission.
   'noun.target-cards-in-your-graveyard': spell((e) => `Choose ${e}.`),
   'noun.the-chosen-cards': spell(

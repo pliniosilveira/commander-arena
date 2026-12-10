@@ -93,6 +93,8 @@ export const GRAVEYARD_OPERANDS = [
   // Reunion of the House (CR 208.1): "any number of target creature cards with total power 10 or less from your graveyard".
   'noun.any-number-target-graveyard-cards-total-power',
   'noun.up-to-graveyard-cards',
+  // Rekindling Phoenix (CR 201.2): "target card named ~ from your graveyard".
+  'noun.target-card-named-self',
   'noun.target-graveyard-card',
   'noun.all-graveyard-cards',
 ] as const;

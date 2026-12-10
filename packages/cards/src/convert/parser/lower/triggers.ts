@@ -2478,7 +2478,10 @@ function lowerTriggeredAbility(
     clauses.some((c) =>
       nounsOfClause(c).some(
         // Issue 133: "that spell or ability" of `effect.counter-that-unless` is the spell or ability itself, which the lowering of that clause reads as `triggerSubject`.
-        (n) => n.det === 'triggerSubject' && n.rule !== 'effect.counter-that-unless',
+        (n) =>
+          n.det === 'triggerSubject' &&
+          n.rule !== 'effect.counter-that-unless' &&
+          n.rule !== 'effect.counter-that-unless-life',
       ),
     )
   ) {

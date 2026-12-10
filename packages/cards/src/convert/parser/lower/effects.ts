@@ -209,6 +209,7 @@ import { LOCKE_LOWERINGS } from './locke';
 import { LOOK_ELSE_LOWERINGS } from './look-else';
 import { LOREHOLD_G1_LOWERINGS } from './lorehold-g1';
 import { LOREHOLD_G2_LOWERINGS } from './lorehold-g2';
+import { MAESTROS_G3_LOWERINGS } from './maestros-g3';
 import { MANIFEST_COUNTERS_LOWERINGS } from './manifest-counters';
 import { MANIFEST_DREAD_LOWERINGS } from './manifest-dread';
 import { MARDU_SURGE_LOWERINGS } from './mardu-surge';
@@ -727,7 +728,8 @@ const COUNTER_UNLESS: Lowering<IrClause, Effects> = {
     if (objects.det === 'triggerSubject') {
       const wanted = /^that spell or ability$/iu.test(objects.filter.raw.trim()) ? 'both' : 'spell';
       if (
-        objects.rule !== 'effect.counter-that-unless' ||
+        (objects.rule !== 'effect.counter-that-unless' &&
+          objects.rule !== 'effect.counter-that-unless-life') ||
         ctx.becomesTargetOf === null ||
         (wanted === 'spell' && ctx.becomesTargetOf !== 'spell')
       ) {
@@ -4237,6 +4239,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...COPY_CHOSEN_TOKEN_LOWERINGS,
   ...ENDURING_SAGAS_LOWERINGS,
   ...COPY_EACH_CHOSEN_LOWERINGS,
+  ...MAESTROS_G3_LOWERINGS,
   // Painbow deck, group 1 (Jared Carthalion): "For each of them, put a number of +1/+1 counters on it equal to the number of colors it is."
   ...COLOR_COUNTERS_LOWERINGS,
   ...FLEET_E_LOWERINGS,

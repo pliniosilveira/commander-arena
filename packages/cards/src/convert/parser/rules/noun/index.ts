@@ -82,6 +82,7 @@ import { NOUN_LIBRARY_CARD_MANA_VALUE_X } from './library-mv-x';
 import { LIMIT_BREAK_G4_EARLY_NOUN_RULES } from './limit-break-g4';
 import { LOREHOLD_G1_NOUN_RULES } from './lorehold-g1';
 import { LOREHOLD_G2_NOUN_RULES } from './lorehold-g2';
+import { MAESTROS_G3_NOUN_RULES } from './maestros-g3';
 import { ONE_OR_TWO_NOUN_RULES } from './one-or-two';
 import { NOUN_OTHER_SUBTYPE_PAIR } from './other-subtype-pair';
 import { PAIR_NOUN_RULES } from './pair';
@@ -1516,6 +1517,8 @@ export const NOUN_RULES = [
   ...KORVOLD_NOUN_RULES,
   // D-270: "up to three other target creatures from the battlefield and/or creature cards from graveyards".
   ...CROSS_ZONE_NOUN_RULES,
+  // Maestros Massacre deck, group 3 (issue 173): "target card named ~ from your graveyard".
+  ...MAESTROS_G3_NOUN_RULES,
   NOUN_TARGET_GRAVEYARD_CARD,
   NOUN_UP_TO_GRAVEYARD_CARDS,
   NOUN_UP_TO_ONE_PERMANENT,

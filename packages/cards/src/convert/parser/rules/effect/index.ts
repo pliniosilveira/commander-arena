@@ -263,6 +263,7 @@ import { LOOK_ELSE_EFFECT_RULES } from './look-else';
 import { LOREHOLD_G1_EFFECT_RULES } from './lorehold-g1';
 import { LOREHOLD_G2_EFFECT_RULES } from './lorehold-g2';
 import { LOSE_KEYWORDS_EFFECT_RULES } from './lose-keywords';
+import { MAESTROS_G3_EFFECT_RULES } from './maestros-g3';
 import {
   EFFECT_ADD_ADDITIONAL_MANA,
   EFFECT_ADD_MANA,
@@ -2166,6 +2167,8 @@ export const EFFECT_RULES = [
   ...BITE_RULES,
   // Stage P32 (D-147): fights, doubling, the excess damage of trample, revealing until, casting for free, a token for each, divided damage.
   ...COUNCIL_EFFECT_RULES,
+  // Maestros Massacre deck, group 3 (issue 173): copies, piles, friend or foe; before `effect.for-each-create`, whose token phrase would stop at "that creature".
+  ...MAESTROS_G3_EFFECT_RULES,
   ...DINOSAUR_EFFECT_RULES,
   // Troyan deck, group 4 (issue 337): "Exile the top eight cards of your library. You may put a land card ..." starts like the plain exile of the top cards, and is tried first.
   ...TROYAN_G4_EFFECT_RULES,

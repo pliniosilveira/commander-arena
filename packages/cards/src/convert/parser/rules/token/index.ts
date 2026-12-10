@@ -54,6 +54,7 @@ import { TOKEN_COPY_EXILED_CARD } from './copy-exiled-card';
 import { COPY_IT_NOT_LEGENDARY_TOKEN_RULES } from './copy-it-not-legendary';
 import { FAMILY_MATTERS_C_TOKEN_RULES } from './family-matters-c';
 import { GALADRIEL_G3_TOKEN_RULES } from './galadriel-g3';
+import { MAESTROS_G3_TOKEN_RULES } from './maestros-g3';
 import { TOKEN_COPIES_X } from './prismari-g1';
 import { SEEK_OUT_TOKEN_RULES } from './seek-out';
 
@@ -1260,4 +1261,6 @@ export const TOKEN_RULES = [
   TOKEN_COPY_THAT_CREATURE,
   // Osgir, the Reconstructor: "two tokens that are copies of the exiled card", the card the cost exiled from the graveyard.
   TOKEN_COPY_EXILED_CARD,
+  // Maestros Massacre deck, group 3 (Mimic Vat): "a token that's a copy of a card exiled with ~".
+  ...MAESTROS_G3_TOKEN_RULES,
 ];

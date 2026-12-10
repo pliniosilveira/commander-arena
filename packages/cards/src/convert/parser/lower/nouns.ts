@@ -1052,6 +1052,12 @@ export function declareDividedTarget(
 function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
   const id = noun.ref;
   if (id === undefined) return failure(noun, []);
+  // Rekindling Phoenix (CR 201.2): "target card named ~ from your graveyard", the tilde the card's whole name (a text that may name a shorter one is refused).
+  if (noun.filter.namedSelf === true && noun.det === 'target') {
+    if (!ctx.namedWholeName || ctx.cardName === '') return failure(noun, []);
+    const { namedSelf: _named, ...rest } = noun.filter;
+    return declareTarget({ ...noun, filter: { ...rest, named: ctx.cardName } }, ctx);
+  }
   // CR 508.6 (Echoing Assault): "attacking that player" is the one player a trigger with an occurrence for each player attacked is about; anywhere else the words name no player.
   if (noun.filter.attackingOpponents === 'triggerAttacked' && ctx.eachAttackedPlayer === null) {
     return failure(noun, []);
