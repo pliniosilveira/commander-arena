@@ -1157,7 +1157,12 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
         kind: 'sentence',
         clauses,
         ...(condition === undefined ? {} : { condition }),
-        ...(instead || trailingIf?.instead === true ? { instead: true } : {}),
+        // Nissa's Pilgrimage (issue 895): "... search your library for up to three basic Forest cards instead of two." says its own "instead" (`effect.search-instead`).
+        ...(instead ||
+        trailingIf?.instead === true ||
+        (condition !== undefined && clauses.length === 1 && clauses[0]?.verb === 'searchInstead')
+          ? { instead: true }
+          : {}),
         ...(otherwise ? { otherwise: true as const } : {}),
         ...(where === null ? {} : { where }),
         ...(reflexive &&

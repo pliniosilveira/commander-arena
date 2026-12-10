@@ -18,7 +18,7 @@ const real = (name: string) => {
 const LIB = Array.from({ length: 14 }, () => 'Forest');
 
 describe('the real cards, whole', () => {
-  test.each(["Atarka's Command"])('%s is supported', (name) => {
+  test.each(["Atarka's Command", "Nissa's Pilgrimage"])('%s is supported', (name) => {
     const imported = real(name);
     expect(imported.support.unparsed).toEqual([]);
     expect(imported.support.reasons).toEqual([]);
@@ -65,5 +65,56 @@ describe("Atarka's Command: opponents can't gain life this turn, 3 damage to eac
     g.act(1).cast(MEND, { pay: true });
     g.passAll();
     g.expect.life(1, 20);
+  });
+});
+
+describe("Nissa's Pilgrimage: two basic Forests, three with spell mastery", () => {
+  const PILGRIMAGE = real("Nissa's Pilgrimage").definition;
+  const SPELL = 'SYNTHETIC Mend'; // an instant card for the graveyard
+
+  const build = (instants: number) =>
+    scenario()
+      .seat(0)
+      .library(...LIB)
+      .define(PILGRIMAGE)
+      .hand(PILGRIMAGE.name)
+      .battlefield('Forest', 'Forest', 'Forest')
+      .graveyard(...Array.from({ length: instants }, () => SPELL))
+      .seat(1)
+      .library(...LIB)
+      .at('precombatMain')
+      .build();
+
+  const threeOffered = (g: ReturnType<typeof build>) =>
+    g.legalActions(0).some((a) => a.kind === 'chooseCards' && a.objects.length === 3);
+
+  const forestsIn = (g: ReturnType<typeof build>, zone: 'hand' | 'battlefield') =>
+    zone === 'hand'
+      ? (g.view(0).seats[0]?.hand ?? []).filter((o) => o.name === 'Forest').length
+      : g.view(0).battlefield.filter((o) => o.name === 'Forest').length;
+
+  test('with fewer than two instants and sorceries it finds two: one tapped onto the battlefield, one to the hand', () => {
+    const g = build(1);
+    g.act(0).cast(PILGRIMAGE.name, { pay: true });
+    g.passAll();
+    // CR 701.23d: up to two cards, so no choice of three is offered.
+    expect(threeOffered(g)).toBe(false);
+    g.act(0).chooseCards('Forest[1]', 'Forest[2]');
+    expect(forestsIn(g, 'hand')).toBe(1);
+    // three Forests were on the battlefield, one more tapped
+    expect(forestsIn(g, 'battlefield')).toBe(4);
+    expect(
+      g.view(0).battlefield.filter((o) => o.name === 'Forest' && o.tapped).length,
+    ).toBeGreaterThanOrEqual(1);
+  });
+
+  test('with two instants or sorceries in the graveyard it finds up to three: one onto the battlefield, the rest to the hand', () => {
+    const g = build(2);
+    g.act(0).cast(PILGRIMAGE.name, { pay: true });
+    g.passAll();
+    expect(threeOffered(g)).toBe(true);
+    g.act(0).chooseCards('Forest[1]', 'Forest[2]', 'Forest[3]');
+    expect(forestsIn(g, 'hand')).toBe(2);
+    expect(forestsIn(g, 'battlefield')).toBe(4);
   });
 });

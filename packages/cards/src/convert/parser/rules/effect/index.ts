@@ -394,6 +394,7 @@ import { SACRIFICE_RULES } from './sacrifice';
 import { SAME_COUNTERS_EFFECT_RULES } from './same-counters';
 import { SCYTHE_SPECTER_EFFECT_RULES } from './scythe-specter';
 import { SEARCH_RULES } from './search';
+import { SEARCH_INSTEAD_EFFECT_RULES } from './search-instead';
 import { SEARCH_PAIR_RULES } from './search-pair';
 import { SECRET_CHOICES_EFFECT_RULES } from './secret-choices';
 import { SECRET_PLAYER_EFFECT_RULES } from './secret-player';
@@ -2260,6 +2261,7 @@ export const EFFECT_RULES = [
   ...GRAVECAST_EFFECT_RULES,
   ...GRAVEYARD_CAST_EFFECT_RULES,
   ...CANT_GAIN_LIFE_EFFECT_RULES,
+  ...SEARCH_INSTEAD_EFFECT_RULES,
   // First Flight deck: "for each opponent, you may cast up to one target instant or sorcery card from that player's graveyard without paying its mana cost".
   ...PRIMORDIAL_EFFECT_RULES,
   // Revival Trance deck (issue 97): "starting with the next opponent in turn order, each opponent chooses a creature card in your graveyard that hasn't been chosen".
