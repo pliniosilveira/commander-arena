@@ -122,6 +122,50 @@ describe('Silver Surfer: a creature attacks the damaged player each combat until
   });
 });
 
+describe('Galactus: attacks the opponent with the most life each combat unless you control Silver Surfer (3 seats)', () => {
+  const galactus = real('Galactus, Devourer of Worlds');
+  const surfer = real("Silver Surfer, Galactus's Herald");
+  const board = (withSurfer: boolean) => {
+    const b = scenario({ seats: 3 })
+      .define(galactus)
+      .define(surfer)
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(galactus.name, ...(withSurfer ? [surfer.name] : []))
+      .seat(1)
+      .library(...LIBRARY)
+      .life(30)
+      .seat(2)
+      .library(...LIBRARY)
+      .life(35)
+      .seat(0)
+      .at('precombatMain', { active: 0 });
+    return b.build();
+  };
+
+  test('the card is valid', () => {
+    expect(validateCard(galactus)).toEqual([]);
+  });
+
+  test('it must attack the opponent with the most life, and nobody else (CR 508.1d)', () => {
+    const g = board(false);
+    g.advanceTo('declareAttackers', { attack: false });
+    expect(g.act(0).try.declareAttackers([]).ok).toBe(false);
+    expect(
+      g.act(0).try.declareAttackers([{ attacker: galactus.name, target: { player: 1 } }]).ok,
+    ).toBe(false);
+    expect(
+      g.act(0).try.declareAttackers([{ attacker: galactus.name, target: { player: 2 } }]).ok,
+    ).toBe(true);
+  });
+
+  test('with the named creature it is not forced to attack', () => {
+    const g = board(true);
+    g.advanceTo('declareAttackers', { attack: false });
+    expect(g.act(0).try.declareAttackers([]).ok).toBe(true);
+  });
+});
+
 describe('Annie Joins Up: a triggered ability of a legendary creature you control triggers an additional time (CR 603.2d)', () => {
   const annie = real('Annie Joins Up');
   const thing = real('The Thing');

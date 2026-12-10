@@ -716,6 +716,7 @@ const RESTRICTION_EFFECT: Readonly<Record<Restriction, string>> = {
   cantBeBlockedExceptByThreeOrMore: "can't be blocked except by three or more creatures",
   cantBeBlockedByMoreThanOne: "can't be blocked by more than one creature",
   attacksEachCombat: 'attacks if able',
+  attacksOpponentWithMostLife: 'attacks the opponent with the most life if able',
   mustBeBlocked: 'must be blocked if able',
   mustBeBlockedByExactlyOne: 'must be blocked by exactly one creature if able',
   mustBlock: 'must block this turn if able',

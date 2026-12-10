@@ -2834,6 +2834,8 @@ export const RESTRICTIONS: readonly Restriction[] = [
   'mayAssignDamageAsUnblocked',
   'cantBeBlockedByMoreThanOne',
   'attacksEachCombat',
+  // CR 508.1d, 119.1 (Galactus, Devourer of Worlds): "attacks an opponent with the most life among your opponents each combat if able".
+  'attacksOpponentWithMostLife',
   'mustBeBlocked',
   // CR 509.1c (Nacatl War-Pride): "This creature must be blocked by exactly one creature if able."
   'mustBeBlockedByExactlyOne',

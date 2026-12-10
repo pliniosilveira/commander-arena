@@ -355,6 +355,23 @@ export function lowerCondition(
       ctx.meldPartner = test.name;
       return ok({ kind: 'ownsAndControlsNamed', name: test.name, type: test.type as CardType });
     }
+    case 'controlsNamed': {
+      // CR 201.2, 109.4 (Galactus): "you control a creature named X" is the engine's `controlsAtLeast` of one permanent of the type with that name. A "~" in the name is the
+      // card's own short name; without one the name cannot be written back.
+      const blocked = missingFeatures(['condition:controlsAtLeast']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (!(CARD_TYPES as readonly string[]).includes(test.type)) return failure(c, []);
+      let name = test.name;
+      if (name.includes('~')) {
+        if (ctx === undefined || ctx.selfName === '') return failure(c, []);
+        name = name.split('~').join(ctx.selfName);
+      }
+      return ok({
+        kind: 'controlsAtLeast',
+        filter: { types: [test.type as CardType], controller: 'you', named: name },
+        count: 1,
+      });
+    }
     case 'differentManaValuesExiledWithSelf': {
       // CR 202.3, 607.2a (Azor's Gateway): "cards with five or more different mana values are exiled with ~": the distinct mana values of the cards the permanent exiled with its linked
       // ability, read as the ability resolves.

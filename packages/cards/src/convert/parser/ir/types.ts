@@ -1249,6 +1249,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'differentManaValuesExiledWithSelf'; readonly atLeast: number }
     // D-278 (CR 701.42a, 712.4a): "you both own and control ~ and a creature named Bruna, the Fading Light": the card itself and a permanent of the type with that name
     | { readonly kind: 'ownsAndControlsNamed'; readonly name: string; readonly type: string }
+    // "you control a creature named X" (Galactus, CR 201.2)
+    | { readonly kind: 'controlsNamed'; readonly name: string; readonly type: string }
     // "there are fewer than eight cards in your graveyard" (stage P68, D-229, CR 404.1): the cards in the graveyard of the controller
     | {
         readonly kind: 'cardsInGraveyard';
@@ -2480,6 +2482,8 @@ export type IrRestrictionKind =
   | 'cantAttack'
   | 'cantBeBlocked'
   | 'attacksEachCombat'
+  // "~ attacks an opponent with the most life among your opponents each combat if able" (Galactus, CR 508.1d): only of `~` itself, behind "unless".
+  | 'attacksOpponentWithMostLife'
   | 'doesntUntap'
   | 'cantBeCountered'
   // "can't be blocked by more than one creature" (stage P29, D-133, CR 509.1b)

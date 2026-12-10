@@ -9223,6 +9223,8 @@ export type Trigger =
  * - `mustBeBlockedByExactlyOne`: it must be blocked by exactly one creature if able (CR 509.1c, Nacatl War-Pride: a requirement on the defending player, obeyed when exactly one creature
  *   blocks it; when no declaration can give it exactly one blocker, any number of blockers, or none, is legal);
  * - `mustBlock`: it must block this turn if able (CR 509.1b, a requirement on its controller);
+ * - `attacksOpponentWithMostLife`: it attacks each combat if able, and the player it attacks is an opponent of its controller with the most life among their opponents (CR 508.1d, 119.1;
+ *   Galactus, Devourer of Worlds), as the attack is declared; only a static ability gives it;
  * - `doesntUntap`: it doesn't untap during its controller's untap step (CR 502.3);
  * - `cantBeCountered`: a spell that can't be countered (CR 101.2, 701.6, 113.6g);
  * - `cantActivateAbilities`: its activated abilities, mana abilities and loyalty abilities included, can't be activated (CR 602.5, 605.1a; Galadriel group 3:
@@ -9247,6 +9249,7 @@ export type Restriction =
   | 'mustBeBlockedByExactlyOne'
   | 'mustBlock'
   | 'attacksEachCombat'
+  | 'attacksOpponentWithMostLife'
   | 'doesntUntap'
   | 'cantBeCountered'
   | 'cantActivateAbilities';

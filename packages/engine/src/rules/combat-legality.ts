@@ -12,7 +12,7 @@
  */
 import type { ObjectId, SeatId } from '../ids';
 import type { AttackTarget } from '../state/combat-types';
-import { getObject } from '../state/ops';
+import { getObject, getSeat, opponentsOf } from '../state/ops';
 import type { ContinuousEffect, GameObject, GameState } from '../state/types';
 import { withoutBannedTargets } from './attack-bans';
 import { attackTargets } from './attack-targets';
@@ -132,6 +132,17 @@ function narrowedTargets(
     const wanted = targets.filter((t) => t.kind === 'player' && forced.includes(t.seat));
     if (wanted.length > 0) return wanted;
   }
+  // CR 508.1d, 119.1 (Galactus, Devourer of Worlds): "attacks an opponent with the most life among your opponents each combat if able": a creature that can attack one of those
+  // opponents attacks one of them; the most life is read among the opponents of its controller still in the game, as the attack is declared.
+  if (hasRestriction(state, getObject(state, attacker), 'attacksOpponentWithMostLife')) {
+    const opponents = opponentsOf(state, controllerOf(state, getObject(state, attacker)));
+    const most = Math.max(...opponents.map((o) => getSeat(state, o).life));
+    const wanted = targets.filter(
+      (t) =>
+        t.kind === 'player' && opponents.includes(t.seat) && getSeat(state, t.seat).life === most,
+    );
+    if (wanted.length > 0) return wanted;
+  }
   // CR 508.1d (Gideon Jura): "creatures that player controls attack this planeswalker if able": a creature that can attack that permanent attacks it (with several
   // such permanents it attacks one of them: a creature obeys as many requirements as it can, and attacks one thing).
   const wantedPermanents = permanentsToAttack(state, attacker);
@@ -200,6 +211,7 @@ export function requiredAttackers(
     .filter(
       (c) =>
         hasRestriction(state, getObject(state, c.attacker), 'attacksEachCombat') ||
+        hasRestriction(state, getObject(state, c.attacker), 'attacksOpponentWithMostLife') ||
         playersToAttack(state, c.attacker).length > 0 ||
         // CR 508.1d: a creature that can attack the permanent it is required to attack must; one that cannot is not required.
         permanentsToAttack(state, c.attacker).some((p) =>

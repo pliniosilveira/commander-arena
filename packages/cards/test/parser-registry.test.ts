@@ -828,6 +828,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.conditional-prefix': asIs,
   'static.conditional-suffix': asIs,
   'static.self-isnt-creature-unless': asIs,
+  'static.attacks-most-life-opponent-unless': asIs,
   'static.cast-from-graveyard': asIs,
   'replacement.would-die': asIs,
   'replacement.exile-instead-of-opponent-graveyard': asIs,
@@ -1198,6 +1199,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Stage P70 (D-278): the meld ability, "if you both own and control ~ and a creature named X, exile them, then meld them into Y".
   'condition.own-and-control-named': permanent(
+    (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
+  ),
+  'condition.control-named': permanent(
     (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
   ),
   'effect.meld': permanent(

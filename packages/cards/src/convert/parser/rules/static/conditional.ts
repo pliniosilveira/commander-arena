@@ -31,6 +31,8 @@ const STATIC_CONDITIONS = [
   'condition.control-none',
   'condition.control-land-type',
   'condition.control-commander',
+  // Galactus (CR 201.2): "you control a creature named X".
+  'condition.control-named',
   'condition.control-your-commander',
   'condition.life-total',
   // Blame Game deck, counting group (Anya, Merciless Angel).
@@ -696,6 +698,55 @@ export const STATIC_SELF_ISNT_CREATURE_UNLESS = defineRule<IrStatic>({
 });
 
 /**
+ * `static.attacks-most-life-opponent-unless`: "~ attacks an opponent with the most life among your opponents each combat if able unless you control a creature named X." (Galactus, Elder of
+ * Universes; CR 508.1d, 611.3a): the engine's `attacksOpponentWithMostLife` restriction of the permanent itself, in force while the condition after "unless" does not hold. Not read: another
+ * subject, no "unless", another player choice ("an opponent"), two conditions.
+ */
+export const STATIC_ATTACKS_MOST_LIFE_OPPONENT_UNLESS = defineRule<IrStatic>({
+  id: 'static.attacks-most-life-opponent-unless',
+  family: 'static',
+  leading: ['~'],
+  cites: [
+    'CR 508.1d (Declare Attackers Step)',
+    'CR 611.3a (Continuous Effects)',
+    'CR 603.4 (Triggered Abilities)',
+  ],
+  examples: [
+    '~ attacks an opponent with the most life among your opponents each combat if able unless you control a Zombie.',
+  ],
+  rejects: [
+    '~ attacks an opponent with the most life among your opponents each combat if able unless you control a Zombie',
+    '~ attacks an opponent with the most life among your opponents each combat if able.',
+    '~ attacks an opponent with the most life among your opponents each combat if able unless you control a banana.',
+    '~ attacks an opponent each combat if able unless you control a Zombie.',
+    'Enchanted creature attacks an opponent with the most life among your opponents each combat if able unless you control a Zombie.',
+  ],
+  parse: (ctx, pos) => {
+    const read = sequence(
+      family<IrNoun>('noun', { only: ['noun.self'] }),
+      literal(
+        ' attacks an opponent with the most life among your opponents each combat if able unless ',
+      ),
+      STATIC_CONDITION,
+    )(ctx, pos);
+    if (!read.ok) return read;
+    const [noun, , condition] = read.value;
+    const end = PERIOD(ctx, read.pos);
+    if (!end.ok) return end;
+    const negated: IrCondition = {
+      kind: 'condition',
+      test: { kind: 'not', term: condition },
+      span: condition.span,
+      rule: 'static.attacks-most-life-opponent-unless',
+    };
+    const value = build('static.attacks-most-life-opponent-unless', pos, end.pos, negated, [
+      { noun, effects: [{ kind: 'restriction', restriction: 'attacksOpponentWithMostLife' }] },
+    ]);
+    return value === null ? fail(ctx, pos) : { ok: true, value, pos: end.pos };
+  },
+});
+
+/**
  * `static.cast-from-graveyard`: "You may cast this card from your graveyard." (stage P29, D-133, CR 113.6b, 601.2a): the
  * permission of the card itself while it is in its owner's graveyard, at the timing its type allows and for its ordinary
  * cost. With "as long as ..." it is `static.conditional-suffix`.
@@ -746,5 +797,6 @@ export const CONDITIONAL_STATIC_RULES = [
   STATIC_CONDITIONAL_PREFIX,
   STATIC_CONDITIONAL_SUFFIX,
   STATIC_SELF_ISNT_CREATURE_UNLESS,
+  STATIC_ATTACKS_MOST_LIFE_OPPONENT_UNLESS,
   STATIC_CAST_FROM_GRAVEYARD,
 ];
