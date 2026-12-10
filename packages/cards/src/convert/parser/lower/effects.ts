@@ -2863,6 +2863,31 @@ const LOOK_TAKE_BOTTOM: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "Look at the top seven cards. Put two of them into your hand and the rest on the bottom of your library in a random order." (Drawn from Dreams, CR 401.2, 401.4, 701.24): `lookAtTop`, `taken` cards into the hand unrevealed, the rest to the bottom in a random order. */
+const LOOK_TAKE_BOTTOM_RANDOM: Lowering<IrClause, Effects> = {
+  head: 'lookTakeBottomRandom',
+  id: 'lower.look-take-bottom-random',
+  needs: ['effect:lookAtTop'],
+  lower(clause, ctx) {
+    const count = amountArg(clause, 'count', ctx);
+    const taken = arg(clause, 'taken');
+    if (!count.ok) return count;
+    if (taken?.kind !== 'number') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'lookAtTop',
+          count: count.value,
+          take: { filter: {}, max: taken.value, min: taken.value, hidden: true },
+          rest: 'bottomRandom',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 /** One chosen card goes to the hand without reveal; the remaining cards are ordered on top (CR 401.4). */
 const LOOK_TAKE_ONE_TOP: Lowering<IrClause, Effects> = {
   head: 'lookTakeOneTop',
@@ -4109,6 +4134,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   },
   LOOK_TAKE,
   LOOK_TAKE_BOTTOM,
+  LOOK_TAKE_BOTTOM_RANDOM,
   LOOK_TAKE_ONE_TOP,
   LOOK_TAKE_ONE_BOTTOM,
   PUMP,

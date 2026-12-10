@@ -1083,7 +1083,9 @@ function legalTargetsOf(state: GameState, spec: TargetSpec, ctx: SelectContext):
         continue;
       }
       out.push(
-        spec.onePerOpponent === true || spec.differentControllers === true
+        spec.onePerOpponent === true ||
+          spec.differentControllers === true ||
+          spec.singleGraveyard === true
           ? {
               kind: 'object',
               id,

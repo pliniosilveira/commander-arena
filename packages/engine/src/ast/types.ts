@@ -2363,6 +2363,12 @@ export interface TargetSpec {
    */
   readonly differentControllers?: true;
   /**
+   * "Exile up to two target cards from a single graveyard" (CR 115.1, 601.2c, 404.1, Waste Management): every target of this slot is a card in the graveyard of one player, the same one
+   * for all of them (the opposite of `differentControllers`). `what` is an `object` filter on graveyard cards; with `onePerOpponent`, `differentControllers`, `ownedByTarget`, `divide`,
+   * `countX` or `totalPowerAtMost` it is refused. A card of a graveyard is its owner's (CR 404.1, 108.3).
+   */
+  readonly singleGraveyard?: true;
+  /**
    * "For each player, choose target nonenchantment, nonland permanent that player controls" (CR 115.1, 601.2c, 603.3d, Guff Rewrites History): with `differentControllers`, the slot must take
    * a target for each player who controls a legal one, not just any number of them (so exactly one for every player who has a choice, and none for a player who has none). The spell or
    * ability is still put on the stack when no player has a legal target. Only with `differentControllers` and `anyNumber`.
@@ -4870,14 +4876,15 @@ export type Effect =
   /**
    * "Until your next turn, instant, sorcery, and planeswalker spells that player casts cost {2} less to cast." (CR 601.2f, 118.7a, 611.2a, 500.1; Will Kenrith): each player `player` names
    * (fixed as the effect resolves, CR 611.2c) casts the spells `spells` describes (a spell being cast, as `costReduction`'s filter does: no zone) for `amount` generic mana less, never below
-   * zero, until the next turn of the controller of the effect begins (the turn it resolves in not counted). It applies to every spell that matches, not once. `duration` is `untilYourNextTurn`.
+   * zero, until the next turn of the controller of the effect begins (the turn it resolves in not counted). It applies to every spell that matches, not once. `duration` is `untilYourNextTurn`,
+   * or `endOfTurn` for "Instant and sorcery spells you cast this turn cost {1} less to cast" (Spellbinding Soprano, CR 601.2f, 611.2a, 514.2): the rest of this turn.
    */
   | {
       readonly kind: 'playerSpellsCostLess';
       readonly player: PlayerSelector;
       readonly spells: ObjectFilter;
       readonly amount: number;
-      readonly duration: 'untilYourNextTurn';
+      readonly duration: 'untilYourNextTurn' | 'endOfTurn';
     }
   /**
    * "Rather than pay the mana cost of the next spell you cast this turn, you may pay life equal to that spell's mana value" (`nextSpellPayLife`, Marshland Bloodcaster, CR 118.9, 601.2b,

@@ -639,6 +639,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.return-other-exiled-with-self-to-graveyard': permanent(
     (e) => `Whenever a nontoken creature dies, you may exile that card. If you do, ${e}.`,
   ),
+  // Waste Management (CR 115.1, 404.1): up to two cards of one graveyard.
+  'noun.target-cards-single-graveyard': spell((e) => `Exile ${e}.`),
   // Group 8 of the Hashaton deck (D-362): the same cards said with "in", the chosen cards, the discard condition and the rider of the cast permission.
   'noun.target-cards-in-your-graveyard': spell((e) => `Choose ${e}.`),
   'noun.the-chosen-cards': spell(

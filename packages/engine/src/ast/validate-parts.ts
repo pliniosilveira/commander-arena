@@ -1915,6 +1915,29 @@ export function declareTargets(
         );
       }
     }
+    if (spec.singleGraveyard !== undefined) {
+      // CR 115.1, 404.1 (Waste Management): "up to two target cards from a single graveyard".
+      if (spec.singleGraveyard !== true) {
+        issue(out, `${p}.singleGraveyard`, 'singleGraveyard must be true when present');
+      }
+      if (what?.kind !== 'object' || what.filter.zone !== 'graveyard') {
+        issue(out, `${p}.what`, 'targets from a single graveyard are cards in graveyards');
+      }
+      if (
+        spec.onePerOpponent !== undefined ||
+        spec.differentControllers !== undefined ||
+        spec.ownedByTarget !== undefined ||
+        spec.divide !== undefined ||
+        spec.countX !== undefined ||
+        spec.totalPowerAtMost !== undefined
+      ) {
+        issue(
+          out,
+          p,
+          'targets from a single graveyard have no onePerOpponent, differentControllers, ownedByTarget, divide, countX or totalPowerAtMost',
+        );
+      }
+    }
     if (spec.everyController !== undefined) {
       // CR 115.1, 601.2c (Guff Rewrites History): "for each player, choose target ... that player controls".
       if (spec.everyController !== true) {
@@ -2896,6 +2919,12 @@ const THIS_WAY_KINDS = Object.keys(THIS_WAY_SOURCES);
 function thisWayProduced(e: Effect): ThisWayKind[] {
   if (e?.kind === 'sequence')
     return Array.isArray(e.effects) ? e.effects.flatMap(thisWayProduced) : [];
+  // Waste Management (CR 608.2c): "If this spell was kicked, instead exile target player's graveyard" then "for each creature card exiled this way": whichever branch runs, both do the
+  // same kind of thing, so what both produce is always produced.
+  if (e?.kind === 'conditional' && e.else !== undefined) {
+    const other = new Set(thisWayProduced(e.else));
+    return thisWayProduced(e.effect).filter((k) => other.has(k));
+  }
   if (e?.kind === 'sacrifice') return ['sacrificed', 'sacrificedOwn', 'landCardsToGraveyard'];
   if (e?.kind === 'destroy')
     return [

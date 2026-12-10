@@ -652,7 +652,7 @@ const SPLIT_THE_TOP =
  * sentence says what is done with the cards the first one looks at, so the two are read as one instruction (`effect.look-take-bottom`).
  */
 const PUT_HAND_REST_BOTTOM =
-  /^put \w+ of them into your hand and the rest on the bottom of your library in any order\.$/i;
+  /^put \w+ of them into your hand and the rest on the bottom of your library in (?:any|a random) order\.$/i;
 const PUT_HAND_REST_TOP =
   /^put one of them into your hand and the rest on top of your library in any order\.$/i;
 const PUT_HAND_OTHER_BOTTOM =
@@ -1222,7 +1222,7 @@ const PUT_ALL_REVEALED_HAND =
  * (`effect.look-take-one-graveyard`).
  */
 const PUT_HAND_REST_GRAVEYARD =
-  /^put one of (?:them into your hand and the rest|those cards into your hand and the other) into your graveyard\.$/i;
+  /^put one of (?:(?:them|those cards) into your hand and the rest|those cards into your hand and the other) into your graveyard\.$/i;
 /**
  * "When this creature enters, reveal the top two cards of your library. Put one of them into your hand and the other into your graveyard." (Chrome Courier, CR 701.20a, 608.2c): the
  * second sentence says what is done with the two cards the first one reveals, so the two are one instruction (`effect.reveal-take-one-graveyard`).

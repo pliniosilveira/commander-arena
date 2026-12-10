@@ -1078,6 +1078,8 @@ const RETURN_TO_HAND = map(
         'noun.target-permanent-of-that-player',
         // Run Away Together (issue 138): "choose two target creatures ... return those creatures to their owners' hands".
         'noun.those-creatures',
+        // River's Rebuke (CR 608.2c): "return all nonland permanents target player controls to their owner's hand".
+        'noun.all-permanents-of-target-player',
         // "return target spell you don't control to its owner's hand" (Hullbreaker Horror, CR 405.1, 108.3): a spell on the stack goes to its owner's hand.
         'noun.target-spell',
       ],
@@ -1568,6 +1570,7 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     "return ~ to its owner's hand",
     "return target creature that player controls to its owner's hand",
     "return those creatures to their owners' hands",
+    "return all nonland permanents target player controls to their owner's hand",
     "return target spell you don't control to its owner's hand",
     // Stage P35 (D-176): "it", the card a permanent became when it went to its owner's graveyard.
     "return it to its owner's hand",

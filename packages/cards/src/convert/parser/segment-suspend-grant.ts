@@ -17,6 +17,13 @@ export const SUSPEND_GRANT_TRIPLE_JOINS: readonly (readonly [RegExp, RegExp, Reg
     /^put (?:a|an|one|two|three|four|five|\d+) time counters? on that card\.$/i,
     IF_NO_SUSPEND_GAINS,
   ],
+  // Sinister Concierge (CR 122.1, 702.62a, 608.2c): "..., you may exile it and put three time counters on it. If you do, exile up to one target creature and put three time counters on it.
+  // Each card exiled this way that doesn't have suspend gains suspend." (`effect.may-exile-it-and-target-time-counters-suspend`)
+  [
+    /(?:^|, )(?:you may )?exile it and put (?:a|an|one|two|three|four|five|\d+) time counters? on it\.$/i,
+    /^if you do, exile up to one target [^.,]+ and put (?:a|an|one|two|three|four|five|\d+) time counters? on it\.$/i,
+    /^each card exiled this way that doesn['’]t have suspend gains suspend\.$/i,
+  ],
 ];
 
 /** Two sentences that are one instruction. */

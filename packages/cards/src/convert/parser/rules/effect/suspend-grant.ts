@@ -127,7 +127,80 @@ export const EFFECT_EXILE_WITH_TIME_COUNTERS_SUSPEND = defineRule<Clauses>({
   },
 });
 
+const C_ID = 'effect.may-exile-it-and-target-time-counters-suspend';
+
+/**
+ * `effect.may-exile-it-and-target-time-counters-suspend`: "You may exile it and put three time counters on it. If you do, exile up to one target creature and put three time counters on it.
+ * Each card exiled this way that doesn't have suspend gains suspend." (CR 122.1, 702.62a, 702.62b, 603.10a, 608.2c): in a trigger about the permanent itself dying or leaving, the controller may
+ * exile that card with the counters; when they do, the target creature is exiled with the counters too, and both cards gain suspend. Three sentences that `splitSentences` keeps together
+ * (`segment-suspend-grant.ts`). The first count and the second are whole numbers; the target is the creature noun of the exile rule ("up to one" is the only count read). Not read: counters
+ * of another kind, a count said without "time", no sentence about suspend, "that doesn't have" changed, a card other than "it" in the first sentence, anything after it.
+ */
+export const EFFECT_MAY_EXILE_IT_AND_TARGET_TIME_COUNTERS_SUSPEND = defineRule<Clauses>({
+  id: C_ID,
+  family: 'effect',
+  leading: ['exile'],
+  cites: [
+    'CR 122.1 (Counters)',
+    'CR 702.62a (Suspend)',
+    'CR 702.62b (Suspend)',
+    'CR 603.10a (Handling Triggered Abilities)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+  ],
+  examples: [
+    "exile it and put three time counters on it. if you do, exile up to one target creature and put three time counters on it. each card exiled this way that doesn't have suspend gains suspend",
+    "exile it and put two time counters on it. if you do, exile up to one target creature and put four time counters on it. each card exiled this way that doesn't have suspend gains suspend",
+  ],
+  rejects: [
+    'exile it and put three time counters on it. if you do, exile up to one target creature and put three time counters on it',
+    "exile it and put three charge counters on it. if you do, exile up to one target creature and put three time counters on it. each card exiled this way that doesn't have suspend gains suspend",
+    "exile it and put three time counters on it. if you do, exile up to one target creature and put three charge counters on it. each card exiled this way that doesn't have suspend gains suspend",
+    "exile it and put three time counters on it. if you do, exile target creature and put three time counters on it. each card exiled this way that doesn't have suspend gains suspend",
+    "exile it and put three time counters on it. if you do, exile up to two target creatures and put three time counters on it. each card exiled this way that doesn't have suspend gains suspend",
+    "exile it and put three time counters on it. if you do, exile up to one target creature and put three time counters on it. each card exiled this way that doesn't have flying gains flying",
+    "exile it and put three time counters on it. if you do, exile up to one target creature and put three time counters on it. each card exiled this way that doesn't have suspend gains suspend. draw a card",
+    "exile that card and put three time counters on it. if you do, exile up to one target creature and put three time counters on it. each card exiled this way that doesn't have suspend gains suspend",
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      literal('exile it and put '),
+      spanned(positiveCount),
+      literal(' time counters on it. if you do, exile up to one '),
+      family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
+      literal(' and put '),
+      spanned(positiveCount),
+      pattern(
+        new RegExp(
+          ` time counters? on it\\. each card exiled this way that doesn['’]t have suspend gains suspend${BOUNDARY}`,
+          'iu',
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, own, , target, , other] = r.value;
+    // "up to one target ...": the noun was read after "up to one ", so it names one creature, which the rule makes optional.
+    if (target.det !== 'target' || target.plural || target.count !== undefined) {
+      return fail(ctx, pos);
+    }
+    const ownAmount: IrAmount = { kind: 'number', value: own.value, span: own.span };
+    const otherAmount: IrAmount = { kind: 'number', value: other.value, span: other.span };
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          C_ID,
+          'mayExileItAndTargetTimeSuspend',
+          { own: ownAmount, count: otherAmount, target: { ...target, upTo: true } },
+          { start: pos, end: r.pos },
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const SUSPEND_GRANT_EFFECT_RULES = [
+  EFFECT_MAY_EXILE_IT_AND_TARGET_TIME_COUNTERS_SUSPEND,
   EFFECT_EXILE_WITH_TIME_COUNTERS_SUSPEND,
   EFFECT_EXILE_TOP_UNTIL_TIME_COUNTERS_SUSPEND,
 ];

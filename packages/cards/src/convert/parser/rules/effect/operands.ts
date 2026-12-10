@@ -95,6 +95,8 @@ export const GRAVEYARD_OPERANDS = [
   'noun.up-to-graveyard-cards',
   // Rekindling Phoenix (CR 201.2): "target card named ~ from your graveyard".
   'noun.target-card-named-self',
+  // Waste Management (CR 115.1, 404.1): "up to two target cards from a single graveyard".
+  'noun.target-cards-single-graveyard',
   'noun.target-graveyard-card',
   'noun.all-graveyard-cards',
 ] as const;

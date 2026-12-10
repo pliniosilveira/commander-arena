@@ -92,6 +92,16 @@ const GENERIC = spanned(pattern(/\{([1-9]\d*)\}/));
 /** One card type word of a list of spells. */
 const SPELL_WORD = '(?:artifact|creature|enchantment|instant|sorcery|planeswalker)';
 
+/** The first words of a list of spells: a card type word. */
+const SPELL_TYPE_WORDS = [
+  'artifact',
+  'creature',
+  'enchantment',
+  'instant',
+  'sorcery',
+  'planeswalker',
+];
+
 /**
  * `effect.lead-spells-cost-less`: "Until your next turn, instant, sorcery, and planeswalker spells that player casts cost {2} less to cast" (CR 601.2f, 118.7a, 611.2a, 500.1; Will Kenrith):
  * the duration first, a list of card types of the spells, and the player they are cast by, "that player" (the player an instruction before it named; the binding pass points it at them).
@@ -177,7 +187,87 @@ export const EFFECT_LEAD_SPELLS_COST_LESS = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.spells-you-cast-this-turn-cost-less`: "Instant and sorcery spells you cast this turn cost {1} less to cast" (CR 601.2f, 118.7a, 611.2a, 514.2; Spellbinding Soprano): every spell
+ * of the card types listed that the controller of the ability casts for the rest of the turn costs the generic mana less, not just the next one. The engine's `playerSpellsCostLess` for
+ * the controller, until end of turn. Not read: "the next" (`nextSpellModifier`), another player than "you", a duration other than "this turn", a cost reduction of colored or X mana,
+ * "more", "to cast" left out, a list that mixes "or" and "and", an instruction after it in the same sentence.
+ */
+export const EFFECT_SPELLS_YOU_CAST_THIS_TURN_COST_LESS = defineRule<Clauses>({
+  id: 'effect.spells-you-cast-this-turn-cost-less',
+  family: 'effect',
+  leading: SPELL_TYPE_WORDS,
+  cites: [
+    'CR 601.2f (Casting Spells)',
+    'CR 118.7a (Costs)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 514.2 (Cleanup Step)',
+  ],
+  examples: [
+    'Instant and sorcery spells you cast this turn cost {1} less to cast',
+    'instant and sorcery spells you cast this turn cost {1} less to cast',
+    'Creature spells you cast this turn cost {2} less to cast',
+    'Instant, sorcery, and planeswalker spells you cast this turn cost {1} less to cast',
+  ],
+  rejects: [
+    'The next instant or sorcery spell you cast this turn costs {1} less to cast',
+    'Instant and sorcery spells you cast cost {1} less to cast',
+    'Instant and sorcery spells an opponent casts this turn cost {1} less to cast',
+    'Instant and sorcery spells you cast this turn cost {R} less to cast',
+    'Instant and sorcery spells you cast this turn cost {X} less to cast',
+    'Instant and sorcery spells you cast this turn cost {1} more to cast',
+    'Instant and sorcery spells you cast this turn cost {1} less',
+    'Instant or sorcery spells you cast this turn cost {1} less to cast',
+    'Spells you cast this turn cost {1} less to cast',
+    'Instant and land spells you cast this turn cost {1} less to cast',
+    'Instant and sorcery spells you cast this turn cost {1} less to cast and draw a card',
+    'Instant and sorcery spell you cast this turn costs {1} less to cast',
+  ],
+  parse: (ctx, pos) => {
+    const rule = 'effect.spells-you-cast-this-turn-cost-less';
+    const head = sequence(
+      spanned(
+        pattern(
+          new RegExp(
+            `(${SPELL_WORD}(?:, ${SPELL_WORD})*,? and ${SPELL_WORD}|${SPELL_WORD}) spells${BOUNDARY}`,
+            'iu',
+          ),
+        ),
+      ),
+      literal(' you cast this turn cost '),
+      GENERIC,
+      spanned(pattern(new RegExp(` less to cast${NOT_CONTINUED}`, 'iu'))),
+    )(ctx, pos);
+    if (!head.ok) return head;
+    const [spells, , generic, tail] = head.value;
+    const cardTypes = (spells.value[1] ?? '')
+      .toLowerCase()
+      .split(/,\s*(?:and\s+)?|\s+and\s+/u)
+      .filter((word) => word !== '');
+    const typeList: IrTypeList = {
+      kind: 'typeList',
+      subtypes: [],
+      cardTypes,
+      span: spells.span,
+      rule,
+    };
+    const amount: IrAmount = {
+      kind: 'number',
+      value: Number(generic.value[1]),
+      span: generic.span,
+    };
+    const clause = makeClause(
+      rule,
+      'spellsYouCastCostLessThisTurn',
+      { spells: typeList, amount },
+      { start: pos, end: tail.span.end },
+    );
+    return { ok: true, value: [clause], pos: head.pos };
+  },
+});
+
 export const KENRITH_EFFECT_RULES = [
   EFFECT_LEAD_TARGETS_HAVE_BASE_PT_LOSE_ABILITIES,
   EFFECT_LEAD_SPELLS_COST_LESS,
+  EFFECT_SPELLS_YOU_CAST_THIS_TURN_COST_LESS,
 ];
