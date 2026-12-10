@@ -103,6 +103,8 @@ export const FOR_EACH_AMOUNTS = [
   'amount.for-each-card-drawn',
   // Living Laser (CR 701.9a): the cards the controller has discarded this turn.
   'amount.for-each-card-discarded',
+  // Excess (CR 510.2): the creatures the controller controlled as they dealt combat damage to a player this turn.
+  'amount.for-each-creature-dealt-combat-damage',
   // Issue 145 (Aetherflux Reservoir): the spells the controller has cast this turn.
   'amount.for-each-spell-cast',
   'amount.for-each-spell-color',

@@ -460,7 +460,10 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
           ? ' you'
           : trigger.at === 'youOrPlaneswalkers'
             ? ' you or a planeswalker you control'
-            : '';
+            : // Gahiji, Honored One (CR 508.1b, 508.6): an opponent, or a planeswalker an opponent controls.
+              trigger.at === 'opponentOrPlaneswalkers'
+              ? ' one of your opponents or a planeswalker an opponent controls'
+              : '';
       // D-151 (CR 500.8): "attacks for the first time each turn", not again in an additional combat phase.
       const first = trigger.firstTimeEachTurn === true ? ' for the first time each turn' : '';
       // CR 508.5: "..., if you're the defending player".
@@ -949,6 +952,12 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
         return trigger.what === undefined
           ? 'Whenever you attack a player'
           : `Whenever one or more ${things} you control attack a player`;
+      }
+      // Zurzoth, Chaos Rider (CR 508.1b, 508.6, 603.2c): "Whenever one or more Devils you control attack one or more players", once for the declaration.
+      if (trigger.attackedPlayers === true) {
+        return trigger.who === 'you' && trigger.atLeast === 1 && trigger.what !== undefined
+          ? `Whenever one or more ${things} you control attack one or more players`
+          : null;
       }
       // CR 508.1b (Lulu, Stern Guardian; Mirkwood Trapper): "Whenever an opponent attacks you", "Whenever a player attacks you".
       if (trigger.attackedYou === true) {

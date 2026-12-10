@@ -183,7 +183,7 @@ import { becomeMonarch } from './monarch';
 import { cardCandidates, fixedLimit, isCardZoneChoice, runChooseMove } from './move-choice';
 import { runMoveCounters } from './move-counters';
 import { runMyriad } from './myriad';
-import { nextMainStep } from './next-main';
+import { nextMainStep, nextMainStepThisTurn } from './next-main';
 import { runNextSpellModifier } from './next-spell';
 import { runNextSpellPayLife } from './next-spell-life';
 import { runOwnerLibraryChoice } from './owner-library-choice';
@@ -2963,9 +2963,10 @@ function runEffect(
           },
         ],
       });
+    case 'delayedAttacksTurn':
     case 'delayedBlocksTurn':
-      // CR 603.7, 603.7c, 509.1g, 514.2 (Noxious Assault): "Whenever a creature blocks this turn, ...": a delayed ability of the controller, made as the effect resolves, that triggers
-      // each time a creature the filter names is declared as a blocker until the end of the turn, once for each one; the blocker is its `triggerSubject`.
+      // CR 603.7, 603.7c, 509.1g, 508.1, 514.2 (Noxious Assault, Indulge): "Whenever a creature blocks (attacks) this turn, ...": a delayed ability of the controller, made as the effect
+      // resolves, that triggers each time a creature the filter names is declared as a blocker (attacker) until the end of the turn, once for each one; it is its `triggerSubject`.
       return done({
         ...state,
         delayedTriggers: [
@@ -2977,7 +2978,10 @@ function runEffect(
             untilEndOfTurn: true as const,
             ability: {
               kind: 'triggered' as const,
-              trigger: { kind: 'blocks' as const, what: effect.filter },
+              trigger:
+                effect.kind === 'delayedAttacksTurn'
+                  ? { kind: 'attacks' as const, what: effect.filter }
+                  : { kind: 'blocks' as const, what: effect.filter },
               effect: effect.effect,
             },
           },
@@ -3062,7 +3066,11 @@ function runEffect(
       // like any triggered ability (rules/triggers.ts, `findDelayedTriggers`).
       // D-217 (CR 603.7a, 500.1): "at the beginning of your next main phase" is the first main phase of the controller's that begins after this.
       const step =
-        effect.at.step === 'nextMain' ? nextMainStep(state, res.controller) : effect.at.step;
+        effect.at.step === 'nextMain'
+          ? nextMainStep(state, res.controller)
+          : effect.at.step === 'nextMainThisTurn'
+            ? nextMainStepThisTurn(state)
+            : effect.at.step;
       const trigger = {
         kind: 'step',
         step,
@@ -3432,6 +3440,8 @@ function runEffect(
             controller: res.controller,
             ability,
             ...(player === undefined ? {} : { player }),
+            // CR 514.2: "the next main phase this turn" ends with the turn if no main phase of it is left.
+            ...(effect.at.step === 'nextMainThisTurn' ? { untilEndOfTurn: true as const } : {}),
           },
         ],
       });

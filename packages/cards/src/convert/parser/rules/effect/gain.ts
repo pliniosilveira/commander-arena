@@ -342,8 +342,13 @@ export const EFFECT_GAIN_KEYWORD_ALL = defineRule<Clauses>({
     'creatures you control gain flying and protection from red and from blue until end of turn',
     // Borg Incursion (CR 702.16a, 608.2d): one color chosen as the effect resolves, for the whole group.
     'artifact creatures you control gain protection from the color of your choice until end of turn',
+    // Cabaretti Confluence (CR 115.1, 702.7): the creatures of a player the text targets.
+    'creatures target player controls get +1/+1 and gain first strike until end of turn',
+    'creatures target player controls gain first strike until end of turn',
   ],
   rejects: [
+    'creatures target player controls gain first strike',
+    'all creatures target player controls gain first strike until end of turn',
     'creatures you control gain lifelink, indestructible, and protection from each color',
     'creatures you control gain lifelink, indestructible and protection from each color until end of turn',
     "creatures you control gain protection from each color that's not in your commander's color identity until end of turn",
@@ -371,6 +376,8 @@ export const EFFECT_GAIN_KEYWORD_ALL = defineRule<Clauses>({
       'noun.token-permanents',
       // CR 205.3m: "Goblins and Orcs you control gain double strike and haste until end of turn" (Assault on Osgiliath).
       'noun.subtype-pair',
+      // CR 115.1, 702.7: "creatures target player controls get +1/+1 and gain first strike until end of turn" (Cabaretti Confluence).
+      'noun.group-of-target-player',
     ],
     true,
     undefined,

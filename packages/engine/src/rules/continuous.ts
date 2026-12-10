@@ -26,6 +26,7 @@ import type {
   GameObject,
   GameState,
   StackAbility,
+  StepId,
 } from '../state/types';
 import { manaSymbolsOf } from './alt-costs';
 import { controllerOf } from './control';
@@ -177,6 +178,15 @@ function givesExileOnlyAbilities(node: ContinuousNode): boolean {
   );
 }
 
+/** The steps of a turn before the declare attackers step of its combat phase (CR 500.1, 508.1d). */
+const BEFORE_ATTACKERS: readonly StepId[] = [
+  'untap',
+  'upkeep',
+  'draw',
+  'precombatMain',
+  'beginningOfCombat',
+];
+
 /** Runs a continuous-effect node: records an effect for the permanents the selector names right now. */
 export function runContinuous(
   state: GameState,
@@ -200,6 +210,29 @@ export function runContinuous(
     );
   });
   if (affected.length === 0) return done(state);
+  // CR 508.1d, 611.2a, 611.2c (Sizzling Soloist): "that creature attacks during its controller's next combat phase if able": one requirement for each creature, ending with the next combat
+  // phase of its own controller as it is now: this turn's when that player is the active player and the declare attackers step has not begun, else that of their next turn.
+  if (node.kind === 'restrict' && node.duration === 'untilItsControllersNextCombat') {
+    let next = state;
+    const made: ContinuousEffect[] = [];
+    for (const id of affected) {
+      const obj = state.objects[id];
+      if (obj === undefined) continue;
+      const seat = controllerOf(state, obj);
+      const taken = state.seats[seat]?.turnsTaken ?? 0;
+      const thisTurn = state.turn.activeSeat === seat && BEFORE_ATTACKERS.includes(state.turn.step);
+      const [timestamp, stamped] = allocateTimestamp(next);
+      next = stamped;
+      made.push({
+        id: `ce${timestamp}`,
+        timestamp,
+        objects: [id],
+        until: { kind: 'combatEnd', seat, turnsTaken: thisTurn ? taken : taken + 1 },
+        change: changeOf(state, node, ctx, targets),
+      });
+    }
+    return done({ ...next, continuousEffects: [...next.continuousEffects, ...made] });
+  }
   // CR 611.2b (D-196): "for as long as you control this" does nothing when the duration is over before the effect would begin.
   const until =
     node.duration === 'forAsLongAsYouControlThis' ||
@@ -898,7 +931,7 @@ export function expireEndOfTurnEffects(state: GameState): {
     (e) =>
       e.until === 'endOfTurn' ||
       (typeof e.until === 'object' &&
-        e.until.kind === 'turnEnd' &&
+        (e.until.kind === 'turnEnd' || e.until.kind === 'combatEnd') &&
         e.until.seat === active &&
         e.until.turnsTaken <= taken),
   );
@@ -909,7 +942,18 @@ export function expireEndOfCombatEffects(state: GameState): {
   state: GameState;
   events: GameEvent[];
 } {
-  return dropEffects(state, (e) => e.until === 'endOfCombat');
+  // CR 508.1d, 611.2a (Sizzling Soloist): "during its controller's next combat phase" ends with the combat of a turn of that player.
+  const active = state.turn.activeSeat;
+  const taken = state.seats[active]?.turnsTaken ?? 0;
+  return dropEffects(
+    state,
+    (e) =>
+      e.until === 'endOfCombat' ||
+      (typeof e.until === 'object' &&
+        e.until.kind === 'combatEnd' &&
+        e.until.seat === active &&
+        e.until.turnsTaken <= taken),
+  );
 }
 
 /**

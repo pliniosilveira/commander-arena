@@ -410,6 +410,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.for-each-opponents-life-lost': spell((e) => `~ costs {1} less to cast ${e}.`),
   'amount.for-each-creature-attacked': spell((e) => `~ costs {1} less to cast ${e}.`),
   'amount.for-each-opponent-you-attacked': spell((e) => `Create a Junk token ${e}.`),
+  'amount.for-each-creature-dealt-combat-damage': spell((e) => `Draw a card ${e}.`),
   'amount.for-each-opponent-attacked': spell((e) => `~ costs {1} less to cast ${e}.`),
   // Issue 114 (Blaster Hulk, CR 107.14).
   'amount.for-each-energy-paid-or-lost': spell((e) => `~ costs {1} less to cast ${e}.`),
@@ -761,6 +762,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
       `When ~ enters, choose an opponent. If that player has more cards in hand than you, draw cards ${e}.`,
   ),
   'noun.you-and-player': spell((e) => `${cap(e)} draw a card.`),
+  // Zurzoth, Chaos Rider: the players of an "attack one or more players" trigger.
+  'noun.you-and-those-players': permanent(
+    (e) => `Whenever one or more Devils you control attack one or more players, ${e} draw a card.`,
+  ),
   'noun.each-other-player': spell((e) => `${cap(e)} draws a card.`),
   'noun.each-of-your-opponents': spell((e) => `${cap(e)} draws a card.`),
   'noun.defending-player': spell((e) => `${cap(e)} draws a card.`),
@@ -1595,6 +1600,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.gain-control-per-chooser': spell((e) => `${cap(e)}.`),
   'effect.untap-chosen-gain-haste': spell((e) => `${cap(e)}.`),
   'effect.per-chooser-draw-treasure': spell((e) => `${cap(e)}.`),
+  'effect.per-chooser-you-and-that-player-each': spell((e) => `${cap(e)}.`),
   // Issue 115 (Benthic Anomaly): two sentences read as one instruction.
   'effect.choose-per-opponent-copy-total': permanent((e) => `When ~ enters, ${e}.`),
   'effect.voter-chooses-per-vote': spell((e) => `${cap(e)}.`),
@@ -2740,6 +2746,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'effect.may-exile-top-play-until-another': permanent(
     (e) => `Whenever you cast a spell with mana value 4 or greater, ${e}.`,
+  ),
+  // Sizzling Soloist (CR 508.1d): "that creature" is the target of the instruction before it.
+  'effect.restrict-next-combat': spell(
+    (e) => `Target creature an opponent controls can't block this turn. ${cap(e)}.`,
   ),
   'effect.if-type-enters-with-additional-counters': spell(
     (e) => `Return target creature card from your graveyard to the battlefield. ${cap(e)}.`,

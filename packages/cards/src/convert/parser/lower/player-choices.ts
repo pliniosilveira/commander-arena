@@ -6,7 +6,7 @@ import type { Effect } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
 import { arg, type Effects, failure } from './clauses';
 import type { FeatureRef } from './features';
-import type { Lowering } from './types';
+import type { LowerContext, Lowering, LowerResult } from './types';
 
 const YOU = { kind: 'you' } as const;
 
@@ -117,6 +117,49 @@ export const PER_CHOOSER_DRAW_TREASURE: Lowering<IrClause, Effects> = {
     return { ok: true, value: [effect], rule: clause.rule };
   },
 };
+
+/**
+ * "For each player who chose money, you and that player each create a Treasure token." / "... each draw a card." (Master of Ceremonies, CR 101.4, 608.2c, 608.2d, 111.2, 121.1): once for each
+ * player who chose the word you do it, and each of those players does it as "you" (`runsAs: 'each'`): the engine's `repeat` of the players who chose it, then a `forEachPlayer` of them.
+ */
+export function perChooserYouAndThatPlayerEachLowering(
+  lowerToken: (clause: IrClause, ctx: LowerContext) => LowerResult<Effects>,
+): Lowering<IrClause, Effects> {
+  return {
+    head: 'perChooserYouAndThatPlayerEach',
+    id: 'lower.per-chooser-you-and-that-player-each',
+    needs: [
+      'effect:repeat',
+      'effect:forEachPlayer',
+      'effect:draw',
+      'effect:createToken',
+      'amount:playerCount',
+      'selector:eachPlayerWhoChose',
+    ],
+    lower(clause, ctx) {
+      const option = arg(clause, 'option');
+      if (option?.kind !== 'name') return failure(clause);
+      const token = arg(clause, 'token');
+      let each: Effect;
+      if (token === undefined) {
+        each = { kind: 'draw', player: YOU, count: 1 };
+      } else {
+        if (token.kind !== 'token') return failure(clause);
+        const made = lowerToken({ ...clause, verb: 'createToken', args: { token } }, ctx);
+        if (!made.ok) return made;
+        const [only, ...rest] = made.value;
+        if (only === undefined || rest.length > 0) return failure(clause);
+        each = only;
+      }
+      const chosen = { kind: 'eachPlayerWhoChose', option: option.name } as const;
+      const effects: Effect[] = [
+        { kind: 'repeat', times: { kind: 'playerCount', of: chosen }, effect: each },
+        { kind: 'forEachPlayer', players: chosen, runsAs: 'each', effect: each },
+      ];
+      return { ok: true, value: effects, rule: clause.rule };
+    },
+  };
+}
 
 export const PLAYER_CHOICES_NEEDS: readonly FeatureRef[] = [
   'effect:eachPlayerChooses',

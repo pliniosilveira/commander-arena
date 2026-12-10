@@ -101,6 +101,9 @@ export const AMOUNT_FOR_EACH_PLAYER_WHO = defineRule<IrAmount>({
     'for each player who lost life this turn',
     'for each opponent who lost life this turn',
     'for each opponent who was dealt combat damage by ~ this turn',
+    // Vivien's Stampede (CR 120.2a): by any source.
+    'for each player who was dealt combat damage this turn',
+    'for each opponent who was dealt combat damage this turn',
   ],
   rejects: [
     'for each player',
@@ -109,6 +112,9 @@ export const AMOUNT_FOR_EACH_PLAYER_WHO = defineRule<IrAmount>({
     'for each player who gained life this turn',
     'for each players who lost life this turn',
     'for each opponent who was dealt damage by ~ this turn',
+    'for each player who was dealt damage this turn',
+    'for each player who were dealt combat damage this turn',
+    'for each player who was dealt combat damage',
     'each player who lost life this turn',
   ],
   parse: playerCount([

@@ -143,7 +143,7 @@ export const STATIC_GROUP_ENTERS_UNTAPPED = defineRule<IrStatic>({
   },
 });
 
-/** "Creatures your opponents control enter tapped." */
+/** "Creatures your opponents control enter tapped." and, with no controller named, "Creatures enter tapped." (every creature, whoever controls it). */
 export const STATIC_GROUP_ENTERS_TAPPED = defineRule<IrStatic>({
   id: 'static.group-enters-tapped',
   family: 'static',
@@ -156,10 +156,11 @@ export const STATIC_GROUP_ENTERS_TAPPED = defineRule<IrStatic>({
   examples: [
     'Creatures your opponents control enter tapped.',
     'Artifacts your opponents control enter tapped.',
+    'Creatures enter tapped.',
   ],
   rejects: [
     'Creatures your opponents control enter tapped',
-    'Creatures enter tapped.',
+    'Creatures enter tapped',
     'Creatures you control enter tapped.',
     'Other creatures your opponents control enter tapped.',
     'Creatures your opponents control enter untapped.',
@@ -169,7 +170,12 @@ export const STATIC_GROUP_ENTERS_TAPPED = defineRule<IrStatic>({
   ],
   parse: (ctx, pos) => {
     const subject = quiet(family<IrNoun>('noun', { only: ['noun.plain-permanents'] }))(ctx, pos);
-    if (!subject.ok || subject.value.filter.controller !== 'opponent' || subject.value.other) {
+    const controller = subject.ok ? subject.value.filter.controller : undefined;
+    if (
+      !subject.ok ||
+      (controller !== 'opponent' && controller !== undefined) ||
+      subject.value.other
+    ) {
       return fail(ctx, pos);
     }
     const words = literal(' enter tapped.')(ctx, subject.pos);

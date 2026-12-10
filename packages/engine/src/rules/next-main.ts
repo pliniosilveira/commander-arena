@@ -24,3 +24,11 @@ export function nextMainStep(state: GameState, controller: number): 'main1' | 'm
       return 'main1';
   }
 }
+
+/**
+ * "At the beginning of the next main phase this turn" (CR 603.7a, 500.1): the main phase of the current turn that has not begun yet, whoever's turn it is: the precombat main phase before
+ * it, the postcombat one from it through the end of combat. After the postcombat main phase has begun there is none, and the delayed ability (it ends with the turn) never triggers.
+ */
+export function nextMainStepThisTurn(state: GameState): 'main1' | 'main2' {
+  return nextMainStep(state, state.turn.activeSeat);
+}

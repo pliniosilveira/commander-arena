@@ -12,10 +12,10 @@ Commander Arena is an unofficial, free, in-browser game of Magic: The Gathering 
 
 ## 2. Scope
 
-- Commander, 1v1: one human against one AI. It runs entirely in the browser and deploys as a static site. The one server code is a Cloudflare Worker route that reads public Archidekt decks for import (issue 308); the game never needs it.
+- Commander, 1v1: one human against one AI. It runs entirely in the browser and deploys as a static site. The server code is a Cloudflare Worker: a route that reads public Archidekt decks for import (issue 308) and the optional accounts of 4.4. The game never needs it.
 - Deck import from pasted text (Arena, MTGO, Moxfield, Archidekt formats) or an Archidekt deck or player link, with card data from the Scryfall API, and built-in precons with card-data snapshots for a quick start. Every card gets a support status; the import screen shows a coverage report.
 - **v2 (designed for, not built):** free-for-all Commander (CR 806) with 2 to 6 seats. Nothing in v1 may assume exactly two players: seats are an ordered array, and "opponent" is always resolved through the rules (each opponent, target opponent, defending player), never as `players[1]`.
-- **Out of scope** (no stubs left for them): online play between humans (the engine stays pure and serializable, but there is no networking), other formats, sideboarding (except the companion, CR 702.139d), ante, subgames, Un-cards, Conspiracies, Attractions, accounts and monetization. Cards that need these are flagged unsupported.
+- **Out of scope** (no stubs left for them): online play between humans (the engine stays pure and serializable, but there is no networking), other formats, sideboarding (except the companion, CR 702.139d), ante, subgames, Un-cards, Conspiracies, Attractions and monetization. Accounts exist only as the optional deck sync of 4.4. Cards that need these are flagged unsupported.
 - **Removed from the product** (D-165 to D-168): player-facing save, load, resume, replay export and import; the support-request pipeline; community card definitions and per-card override files; the Easy AI level.
 
 ## 3. Priorities for trade-offs (in order)
@@ -57,6 +57,15 @@ Defaults are listed in section 17.7; deviations need the owner's approval.
 - Card behavior is data: a typed ability AST covering spell effects and activated, triggered, static, mana, loyalty and replacement abilities, built from a library of effect primitives combined with selectors, conditions, costs and durations. One interpreter executes the AST.
 - Two routes produce the AST: the Oracle parser, and the engine's real-card fixtures (`packages/engine/src/cards/fixtures/`, hand-written ASTs of real cards, used as tests and as the hand-written route). There are no per-card override files and no community definitions (D-167). Card-specific data lives only in fixtures, never in engine code, and fixtures go through engine primitives.
 - AI hints stay out of the AST: the AI reads the AST and the view, never card names.
+
+### 4.4 Accounts and deck sync (optional; A36)
+
+- **Optional.** The game runs with no server and no account, exactly as before. Signing in adds one thing: the player's saved decks and edited precons follow them to their other devices. Where accounts do not work (a preview version, the dev server, a deploy without the database) the start screen shows no sign-in.
+- **Sign-in.** Google (scope `openid profile`), Discord (`identify`) or GitHub (no scope: the public profile), with the authorization-code flow, `state` and PKCE (S256), run by the Worker. No password and no e-mail address is asked for or stored. Sign-in works only on the production origin (`AUTH_ORIGIN`), because the providers accept only registered redirect addresses. One sign-in method per account: sign-ins with two providers are two accounts.
+- **What is stored** (Cloudflare D1): the provider and the user id it gives, the display name it gives, the decks (id, name, list, precon id, time, deleted flag) and one session per signed-in browser. A session is a random token in an `HttpOnly; Secure; SameSite=Lax` cookie; only its SHA-256 is stored, and it ends after 30 days or at sign-out. The provider's access token is used once, to read the profile, and is never kept. Game history and the Claude API key stay in the browser.
+- **Trust.** The server trusts only its own session cookie. A request that changes data must carry the site's own `Origin`; no route sends CORS headers. Uploads are checked (at most 32,768 characters per list and 250 decks per account), and nothing about a request is logged.
+- **Sync rule.** The newest version of each deck wins (`updatedAt`; a tie goes to the deletion, then to the larger content, so every device ends alike). A deleted deck stays as a tombstone, so the other devices delete it too. A sync runs at sign-in, at page load when signed in, after each deck change and when the page comes back into view. A deck over the size limit stays on its device. Signing out keeps the decks on the device.
+- **Deleting.** "Delete my account" removes the user, the sign-in method, every session and the server's decks at once; the decks on the device stay. A plain-language privacy page (`privacy.html`) says what is stored, why, and how to delete it.
 
 ## 5. Rules engine requirements
 
@@ -313,7 +322,7 @@ Together with the code, these are the project's long-term memory: a future sessi
 
 ## 17. Amendments index
 
-Thirty-five amendments (A1 to A35) were approved by the owner between 2026-10-20 and 2026-11-22. Their text is not kept: each line says what the amendment decided and where it now lives, or which decision removed or superseded it. Where an amendment disagreed with an earlier section, the amendment won; the sections above already include the result. The reasoning is in the removed log under the D-number shown (`AGENTS.md`, "Documentation duties", says how to read it).
+Thirty-six amendments (A1 to A36) were approved by the owner between 2026-10-20 and 2026-12-10. Their text is not kept: each line says what the amendment decided and where it now lives, or which decision removed or superseded it. Where an amendment disagreed with an earlier section, the amendment won; the sections above already include the result. The reasoning is in the removed log under the D-number shown (`AGENTS.md`, "Documentation duties", says how to read it).
 
 ### 17.1 Engine architecture
 
@@ -339,6 +348,7 @@ Thirty-five amendments (A1 to A35) were approved by the owner between 2026-10-20
 
 ### 17.4 Smaller amendments
 
+- **A36**: optional accounts, signed in with Google, Discord or GitHub, that sync the saved decks. Now in 2 and 4.4.
 - **A35**: the companion is the one exception to "no sideboards" (CR 702.139d). Now in 2, 5.1, 5.8 and 6.1.
 - **A14** (D-014): game end for any seat count. Now in 5.6.
 - **A15** (D-015): cite rules by number and title. Now in 5.
