@@ -3384,6 +3384,12 @@ function runEffect(
       } else if (inner.kind === 'addManaCombination') {
         // CR 603.7c (Plasm Capture): "that spell's mana value" is what the spell was as this resolves, fixed now.
         baked = { ...inner, amount: amountOf(state, inner.amount, ctx, targets) };
+      } else if (inner.kind === 'castFree' && inner.objects.kind === 'moved') {
+        // CR 603.7c, 400.7, 608.2g (Power Pack): "At the beginning of your next upkeep, you may cast that card without paying its mana cost": the card the effect before it exiled, bound
+        // as it is now (`boundObjects` in exile: a card that left exile since is a new object and is not found). With none in exile there is nothing to wait for.
+        const ids = (res.lastMoved ?? []).filter((id) => state.objects[id]?.zone === 'exile');
+        if (ids.length === 0) return done(state);
+        baked = { ...inner, objects: { kind: 'boundObjects', ids, zone: 'exile' } };
       } else if (inner.kind === 'draw' && inner.player.kind !== 'you') {
         player = resolvePlayers(state, inner.player, ctx, targets)[0];
         if (player === undefined) return done(state);

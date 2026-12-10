@@ -634,6 +634,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.player': spell((e) => `~ deals 1 damage to ${e}.`),
   'noun.target-spell': spell((e) => `Counter ${e}.`),
   'noun.target-graveyard-card': spell((e) => `Exile ${e}.`),
+  // Power Pack: the one card a trigger picks at random.
+  'noun.target-graveyard-card-at-random': permanent((e) => `Whenever ~ attacks, exile ${e}.`),
   // Group 8 of the Hashaton deck (D-362): the same cards said with "in", the chosen cards, the discard condition and the rider of the cast permission.
   'noun.target-cards-in-your-graveyard': spell((e) => `Choose ${e}.`),
   'noun.the-chosen-cards': spell(
@@ -2719,6 +2721,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'effect.may-exile-top-play-until-another': permanent(
     (e) => `Whenever you cast a spell with mana value 4 or greater, ${e}.`,
+  ),
+  // Power Pack: the rider of the free cast at the next upkeep.
+  'effect.that-spell-exile-instead': permanent(
+    (e) =>
+      `Whenever ~ deals combat damage to a player, exile target instant or sorcery card from your graveyard chosen at random. At the beginning of your next upkeep, you may cast that card without paying its mana cost. ${cap(e)}.`,
   ),
   'effect.if-type-enters-with-additional-counters': spell(
     (e) => `Return target creature card from your graveyard to the battlefield. ${cap(e)}.`,

@@ -2274,6 +2274,59 @@ function lowerDelayedIfYouDo(
 }
 
 /**
+ * "At the beginning of your next upkeep, you may cast that card without paying its mana cost." (Power Pack, CR 603.7, 603.7c, 608.2g): a delayed ability at the controller's upkeep whose
+ * effect is the free cast of the card the instruction before it exiled (`moved`, bound as the ability is made), with the rider "If that spell would be put into your graveyard, exile it
+ * instead." of the sentence after it as `exileInstead`. Null when the sentence is not such an offer; one of another shape is refused, never guessed.
+ */
+function lowerDelayedCastFree(
+  sentence: IrSentence,
+  next: IrSentence | undefined,
+  step: string,
+  whose: string,
+): (LowerResult<Effects> & { rider?: boolean }) | null {
+  const [clause, ...more] = sentence.clauses;
+  if (clause?.verb !== 'castMovedFree' || !clause.optional) return null;
+  const rider = next?.clauses.length === 1 && next.clauses[0]?.verb === 'castExileInstead';
+  if (
+    more.length > 0 ||
+    step !== 'upkeep' ||
+    whose !== 'you' ||
+    sentence.condition !== undefined ||
+    sentence.where !== undefined ||
+    sentence.reflexive === true ||
+    sentence.instead === true ||
+    sentence.mayBy !== undefined ||
+    (rider &&
+      (next.condition !== undefined ||
+        next.delayed !== undefined ||
+        next.where !== undefined ||
+        next.reflexive === true ||
+        next.instead === true ||
+        next.mayBy !== undefined))
+  ) {
+    return refuse(sentence);
+  }
+  const blocked = missingFeatures(['effect:delayedTrigger', 'effect:castFree', 'selector:moved']);
+  if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+  return {
+    ok: true,
+    rider,
+    value: [
+      {
+        kind: 'delayedTrigger',
+        at: { step: 'upkeep', whose: 'you' },
+        effect: {
+          kind: 'castFree',
+          objects: { kind: 'moved' },
+          ...(rider ? { exileInstead: true as const } : {}),
+        },
+      },
+    ],
+    rule: clause.rule,
+  };
+}
+
+/**
  * "Exile another target creature you control. You may return that card to the battlefield under its owner's control. If you don't, at the beginning of the next end step, return that card
  * to the battlefield under its owner's control with a vigilance counter and a lifelink counter on it." (Gilraen, Dúnedain Protector; CR 608.2c, 608.2d, 603.7c, 400.7, 122.6): the offer
  * is the engine's `may` of the return of the card the exile before it moved; the sentence after it, for the player who did not (declined, or the card could not come back), is a
@@ -4576,6 +4629,14 @@ function lowerStep(
     }
     const blocked = missingFeatures(['effect:delayedTrigger']);
     if (blocked.length > 0) return stop({ ...refuse(sentence), needs: blocked });
+    // Power Pack (CR 603.7c, 608.2g, 614.1a): "At the beginning of your next upkeep, you may cast that card without paying its mana cost. If that spell would be put into your graveyard,
+    // exile it instead.": the offer is the engine's `castFree` of the card the instruction before it exiled, made as a delayed ability; the rider after it is its `exileInstead`.
+    const castOffer = lowerDelayedCastFree(sentence, sentences[i + 1], step, whose);
+    if (castOffer !== null) {
+      if (!castOffer.ok) return stop(castOffer);
+      steps.push({ effects: castOffer.value, replaceable: false });
+      return { last: castOffer.rider ? i + 1 : i };
+    }
     // A test or a "you may" of the sentence is not read inside what a delayed ability does.
     if (
       sentence.condition !== undefined ||

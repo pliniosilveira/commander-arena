@@ -429,3 +429,84 @@ describe('Negative Zone Portal: exile cards, then at four creature cards flip a 
     expect([...outcomes].sort()).toEqual(['kept', 'sacrificed:3']);
   }, 30_000);
 });
+
+describe('Power Pack: exile an instant or sorcery card of your graveyard at random, cast it free next upkeep, exile it afterwards (3 seats)', () => {
+  const pack = real('Power Pack');
+  const BOLT = 'Lightning Bolt';
+  const board = (seed: number, graveyard: readonly string[] = [BOLT, 'Grizzly Bears']) =>
+    scenario({ seats: 3 })
+      .seed(seed)
+      .define(pack)
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(pack.name)
+      .graveyard(...graveyard)
+      .seat(1)
+      .library(...LIBRARY)
+      .graveyard(BOLT)
+      .seat(2)
+      .library(...LIBRARY)
+      .seat(0)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  const hit = (g: ScenarioGame) => {
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).declareAttackers([{ attacker: pack.name, target: { player: 1 } }]);
+    g.advanceTo('combatDamage');
+    g.passAll();
+  };
+
+  test('the card is valid', () => {
+    expect(validateCard(pack)).toEqual([]);
+  });
+
+  test('only an instant or sorcery card of your own graveyard is exiled', () => {
+    const g = board(1);
+    hit(g);
+    g.expect.zone(BOLT, 'exile', { count: 1 });
+    g.expect.zone('Grizzly Bears', 'graveyard', { count: 1 });
+    expect(g.state.seats[1]?.graveyard.length).toBe(1);
+    g.expect.invariants();
+  });
+
+  test('one of two eligible cards is picked by the seeded generator, both are reachable', () => {
+    const picked = new Set<string>();
+    for (let seed = 1; seed <= 12; seed += 1) {
+      const g = board(seed, [BOLT, 'Counterspell']);
+      hit(g);
+      expect(g.state.seats[0]?.graveyard.length).toBe(1);
+      for (const name of [BOLT, 'Counterspell']) {
+        if (g.find({ name, zone: 'exile' }).length === 1) picked.add(name);
+      }
+    }
+    expect(picked.has(BOLT)).toBe(true);
+    expect(picked.has('Counterspell')).toBe(true);
+  });
+
+  test('at your next upkeep you may cast it free, and it is exiled afterwards, not put into the graveyard', () => {
+    const g = board(1);
+    hit(g);
+    for (let turns = 0; turns < 3; turns += 1) g.advanceTo('upkeep', { turn: 'next' });
+    g.passAll();
+    g.act(0).chooseCards(BOLT);
+    g.act(0).chooseTargets({ player: 2 });
+    g.passAll();
+    g.expect.life(2, 37);
+    g.expect.zone(BOLT, 'exile', { count: 1 });
+    expect(g.state.seats[0]?.graveyard.length).toBe(1);
+    g.expect.invariants();
+  });
+
+  test('declining the offer casts nothing', () => {
+    const g = board(1);
+    hit(g);
+    for (let turns = 0; turns < 3; turns += 1) g.advanceTo('upkeep', { turn: 'next' });
+    g.passAll();
+    g.act(0).chooseCards();
+    g.passAll();
+    g.expect.life(2, 40);
+    g.expect.zone(BOLT, 'exile', { count: 1 });
+    g.expect.invariants();
+  });
+});

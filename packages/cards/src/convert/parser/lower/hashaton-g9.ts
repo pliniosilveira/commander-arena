@@ -138,9 +138,23 @@ const PUT_REST_BOTTOM: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "If that spell would be put into your graveyard, exile it instead." (Power Pack, CR 614.1a): the rider of a free cast, folded into it by `lowerDelayedCastFree`; on its own it is no
+ * instruction the engine runs, so it is refused.
+ */
+const CAST_EXILE_INSTEAD: Lowering<IrClause, Effects> = {
+  head: 'castExileInstead',
+  id: 'lower.cast-exile-instead',
+  needs: [],
+  lower(clause) {
+    return failure(clause);
+  },
+};
+
 export const HASHATON_G9_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   EXILE_RANDOM_FROM_HAND,
   PUT_MOVED_ONTO_BATTLEFIELD,
   CAST_MOVED_FREE,
+  CAST_EXILE_INSTEAD,
   PUT_REST_BOTTOM,
 ];

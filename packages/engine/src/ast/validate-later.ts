@@ -84,6 +84,24 @@ export function checkDelayedTrigger(
     checkDelayedTrigger({ ...e, effect: conditional.effect }, path, out, exiledAvailable);
     return;
   }
+  // CR 603.7c, 608.2g (Power Pack): "At the beginning of your next upkeep, you may cast that card without paying its mana cost", about the card an earlier effect of the same sequence exiled
+  // (`moved`, bound as the ability is created); "If that spell would be put into your graveyard, exile it instead" is `exileInstead`. Nothing else of a cast is carried over.
+  if (kind === 'castFree') {
+    const cast = inner as Extract<Effect, { kind: 'castFree' }>;
+    if (
+      !exiledAvailable ||
+      kindOf(cast.objects) !== 'moved' ||
+      (cast.exileInstead !== undefined && cast.exileInstead !== true) ||
+      Object.keys(cast).some((k) => !['kind', 'objects', 'exileInstead'].includes(k))
+    ) {
+      issue(
+        out,
+        `${path}.effect`,
+        "a delayed cast names the card an effect before it exiled ('moved'), with exileInstead only",
+      );
+    }
+    return;
+  }
   if (kind === 'exile') {
     const exile = inner as Extract<Effect, { kind: 'exile' }>;
     if (!exiledAvailable || kindOf(exile.objects) !== 'moved') {

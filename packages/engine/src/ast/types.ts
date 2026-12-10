@@ -7384,7 +7384,7 @@ export type Effect =
       readonly objects:
         | Extract<
             ObjectRef,
-            { readonly kind: 'moved' | 'linkedExile' | 'target' | 'triggerSubject' }
+            { readonly kind: 'moved' | 'linkedExile' | 'target' | 'triggerSubject' | 'boundObjects' }
           >
         | ChooseSelector;
       readonly play?: true;
