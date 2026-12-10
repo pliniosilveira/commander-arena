@@ -1,6 +1,5 @@
 /** The game-over overlay: result, reason, back to the menu, and the request for support. */
 import { useEffect, useRef, useState } from 'react';
-import { HUMAN } from '../../game/protocol';
 import { useActions, useApp } from '../store-context';
 import { eliminationNote, lossReason, OUTCOME_TITLE, outcomeFor } from './game-over-model';
 import { SupportLine } from './SupportBox';
@@ -9,6 +8,7 @@ import './screens.css';
 export function GameOver() {
   const result = useApp((s) => s.snapshot?.view.result ?? null);
   const seatCount = useApp((s) => s.snapshot?.view.seats.length ?? 2);
+  const viewer = useApp((s) => s.snapshot?.view.viewer ?? 0);
   const log = useApp((s) => s.log);
   const { backToMenu } = useActions();
   const [dismissed, setDismissed] = useState(false);
@@ -20,8 +20,8 @@ export function GameOver() {
   }, [open]);
 
   if (result === null) return null;
-  const outcome = outcomeFor(result, HUMAN);
-  const reason = lossReason(log, result, HUMAN, seatCount);
+  const outcome = outcomeFor(result, viewer);
+  const reason = lossReason(log, result, viewer, seatCount);
   const note = eliminationNote(outcome, seatCount);
 
   if (dismissed) {
