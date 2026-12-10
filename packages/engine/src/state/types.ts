@@ -3481,6 +3481,8 @@ export type ContinuousChange =
       readonly of?: SeatId;
       /** "can't attack you or planeswalkers you control": the planeswalkers `controller` controls are barred too (CR 508.1a, 506.3). */
       readonly planeswalkers?: true;
+      /** "can't attack you or permanents you control": every attackable permanent `controller` controls is barred too (CR 508.1a, 506.3). */
+      readonly permanents?: true;
     }
   /**
    * "Until your next turn, creatures can't attack you unless their controller pays {2} for each of those creatures" (`creaturesCantAttackYou` with `tax`, CR 508.1d, 508.1h, 611.2c): no

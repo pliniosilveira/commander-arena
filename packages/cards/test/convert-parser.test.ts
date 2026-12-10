@@ -1260,6 +1260,7 @@ describe('unmatched abilities', () => {
       'effect.restrict-unblockable-until-next-turn',
       'effect.goad-countered',
       'effect.players-who-did-cant-attack-you',
+      'effect.they-did-cant-attack-you-or-permanents',
       'effect.held-by-counter',
       'effect.returned-is-named-land',
       'effect.returned-gains-mana-ability',

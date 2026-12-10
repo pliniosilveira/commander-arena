@@ -1275,9 +1275,17 @@ class Binder {
               ? this.countersPronoun(s.condition)
               : s.condition;
         // "Target opponent may have you draw three cards" (stage P52, D-210): the player asked is named before the clauses, and later sentences may say "that player".
+        // Willie Lumpkin (CR 608.2d): "you draw a card and that player may draw a card": the player asked is the player of the trigger, never the "you" of the sentence before it.
+        const wasAsked = this.playerAsked;
+        if (
+          s.mayBy !== undefined &&
+          /^that (?:player|opponent)$/iu.test(s.mayBy.who.filter.raw.trim())
+        ) {
+          this.playerAsked = true;
+        }
         const mayBy =
           s.mayBy === undefined ? undefined : { ...s.mayBy, who: this.noun(s.mayBy.who) };
-        if (mayBy !== undefined) this.playerAsked = true;
+        this.playerAsked = mayBy !== undefined ? true : wasAsked;
         // "When you next cast an instant or sorcery spell this turn, copy that spell" (D-336): the spell the delayed trigger waits for is what "that spell" and "it" say.
         const seeded =
           s.delayed?.spell === undefined ? undefined : this.seed(s.delayed.spell, 'triggerSubject');

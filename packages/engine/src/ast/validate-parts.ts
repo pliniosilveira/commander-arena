@@ -12933,8 +12933,29 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           'a restriction names creatures by type, color, controller and the like (the battlefield, as they are when attackers are declared): no zone, owner, stackKind, combat or trigger player',
         );
       }
-      if (e.duration !== 'untilYourNextTurn' && e.duration !== 'thisCombat') {
-        issue(out, `${path}.duration`, 'the restriction lasts until your next turn or this combat');
+      if (
+        e.duration !== 'untilYourNextTurn' &&
+        e.duration !== 'thisCombat' &&
+        e.duration !== 'duringTheirNextTurn'
+      ) {
+        issue(
+          out,
+          `${path}.duration`,
+          'the restriction lasts until your next turn, this combat or during their next turn',
+        );
+      }
+      if (
+        e.duration === 'duringTheirNextTurn' &&
+        (e.players === undefined || e.tax !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.duration`,
+          'during their next turn goes with players, and not with tax',
+        );
+      }
+      if (e.permanents !== undefined && (e.permanents !== true || e.tax !== undefined)) {
+        issue(out, `${path}.permanents`, 'permanents is true, and does not go with tax');
       }
       if (e.player !== undefined) {
         checkPlayerSelector(e.player, `${path}.player`, scope, out);

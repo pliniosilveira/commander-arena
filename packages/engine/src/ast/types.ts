@@ -6710,7 +6710,7 @@ export type Effect =
       /**
        * `thisCombat` (Champions of Minas Tirith: "they can't attack you this combat", CR 508.1a, 511.3): it ends as the end of combat step ends (`expireEndOfCombatEffects`), not at the end of the turn.
        */
-      readonly duration: 'untilYourNextTurn' | 'thisCombat';
+      readonly duration: 'untilYourNextTurn' | 'thisCombat' | 'duringTheirNextTurn';
       /**
        * "That opponent can't attack you this combat" (CR 508.1a, 603.7c): only the creatures this one player controls are barred (the first player the selector names as the effect runs, fixed
        * then; `creatures` still narrows them, as it does without this). Nobody is named once that player has left the game: nothing is barred.
@@ -6727,6 +6727,12 @@ export type Effect =
        * Not with `tax`.
        */
       readonly planeswalkers?: true;
+      /**
+       * "... can't attack you or permanents you control during their next turn" (Willie Lumpkin; CR 508.1a, 506.3, 611.2a): every permanent the controller controls that can be attacked (a
+       * planeswalker or a battle) is barred too. `duringTheirNextTurn` (only with `players`): the restriction of each player named lasts until the end of that player's next turn, the turn that
+       * comes after this moment. Not with `tax`.
+       */
+      readonly permanents?: true;
       /**
        * "Until your next turn, creatures can't attack you unless their controller pays {2} for each of those creatures." (CR 508.1d, 508.1h, 611.2c; Summon: Yojimbo): the creatures are not barred
        * but taxed: each creature `creatures` matches that is declared attacking the controller of the effect as a player costs `tax` (mana only, no {X}) to its own controller, as an `attackTax`

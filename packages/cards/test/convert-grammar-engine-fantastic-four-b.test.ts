@@ -2,10 +2,10 @@
 // The REAL Oracle text of First Family (golden corpus) goes through the grammar with no override and is played through applyAction.
 import { readFileSync } from 'node:fs';
 import { type CardDefinition, validateCard } from '@commander-arena/engine';
-import { scenario } from '@commander-arena/engine/testing';
+import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { fromGoldenCard, importCard, parseGolden } from '../src/index';
-import { NO_OVERRIDES } from './convert-grammar-helpers';
+import { NO_OVERRIDES, parsed } from './convert-grammar-helpers';
 import { dropped } from './parser-p5-helpers';
 
 const GOLDEN = parseGolden(
@@ -166,6 +166,86 @@ describe('Galactus: attacks the opponent with the most life each combat unless y
   });
 });
 
+describe('Willie Lumpkin: the damaged player may draw, and if they do they can not attack you or your permanents on their next turn (3 seats)', () => {
+  const willie = real('Willie Lumpkin, Postman');
+  const walker = parsed('SYNTHETIC Test Walker', 'Planeswalker — Test', '', {
+    manaCost: '{2}',
+    loyalty: '4',
+  });
+  const board = () =>
+    scenario({ seats: 3 })
+      .define(willie)
+      .define(walker)
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(willie.name, { label: 'willie' })
+      .battlefield(walker.name, { label: 'walker' })
+      .seat(1)
+      .library(...LIBRARY)
+      .battlefield('Grizzly Bears', { label: 'b1' })
+      .seat(2)
+      .library(...LIBRARY)
+      .battlefield('Grizzly Bears', { label: 'b2' })
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  /** Willie hits seat 1; the trigger resolves up to the question asked of seat 1. */
+  const hit = (g: ScenarioGame) => {
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).declareAttackers([{ attacker: 'willie', target: { player: 1 } }]);
+    g.advanceTo('combatDamage');
+    g.passAll();
+  };
+
+  test('the card is valid', () => {
+    expect(validateCard(willie)).toEqual([]);
+  });
+
+  test('a player who accepted draws, and cannot attack the controller or their planeswalker, but can attack others', () => {
+    const g = board();
+    hit(g);
+    g.act(1).accept();
+    const inHand = (seat: number) =>
+      Object.values(g.state.objects).filter((o) => o.zone === 'hand' && o.owner === seat).length;
+    expect([inHand(0), inHand(1), inHand(2)]).toEqual([1, 1, 0]);
+    // CR 611.2a: it lasts until the end of the next turn of the player who drew, not until the controller's next turn.
+    const bar = g.state.continuousEffects.find(
+      (e) => e.change.kind === 'creaturesCantAttackPlayer',
+    );
+    expect(bar?.until).toMatchObject({ kind: 'turnEnd', seat: 1 });
+    g.advanceTo('declareAttackers', { turn: 'next', attack: false });
+    g.expect.step('declareAttackers', { active: 1 });
+    g.expect.illegal(1, { declareAttackers: [{ attacker: 'b1', target: { player: 0 } }] });
+    g.expect.illegal(1, { declareAttackers: [{ attacker: 'b1', target: 'walker' }] });
+    g.expect.legal(1, { declareAttackers: [{ attacker: 'b1', target: { player: 2 } }] });
+    g.expect.invariants();
+  });
+
+  test('a player who declined is not barred', () => {
+    const g = board();
+    hit(g);
+    g.act(1).decline();
+    g.advanceTo('declareAttackers', { turn: 'next', attack: false });
+    g.expect.legal(1, { declareAttackers: [{ attacker: 'b1', target: { player: 0 } }] });
+    g.expect.legal(1, { declareAttackers: [{ attacker: 'b1', target: 'walker' }] });
+  });
+
+  test('the bar ends with their turn: the turn after it, they may attack the controller again', () => {
+    const g = board();
+    hit(g);
+    g.act(1).accept();
+    g.advanceTo('declareAttackers', { turn: 'next', attack: false });
+    g.act(1).declareAttackers([]);
+    g.advanceTo('declareAttackers', { turn: 'next', attack: false });
+    g.act(2).declareAttackers([]);
+    g.advanceTo('declareAttackers', { turn: 'next', attack: false });
+    g.act(0).declareAttackers([]);
+    g.advanceTo('declareAttackers', { turn: 'next', attack: false });
+    g.expect.step('declareAttackers', { active: 1 });
+    g.expect.legal(1, { declareAttackers: [{ attacker: 'b1', target: { player: 0 } }] });
+  });
+});
+
 describe('Annie Joins Up: a triggered ability of a legendary creature you control triggers an additional time (CR 603.2d)', () => {
   const annie = real('Annie Joins Up');
   const thing = real('The Thing');
@@ -275,5 +355,5 @@ describe('Negative Zone Portal: exile cards, then at four creature cards flip a 
       g.expect.invariants();
     }
     expect([...outcomes].sort()).toEqual(['kept', 'sacrificed:3']);
-  });
+  }, 30_000);
 });

@@ -265,6 +265,12 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
         ? damaged.to
         : null;
     ctx.lastEffectKind = lowered.value[lowered.value.length - 1]?.kind ?? ctx.lastEffectKind;
+    {
+      const last = lowered.value[lowered.value.length - 1];
+      if (last !== undefined) {
+        ctx.lastWasDrawOffer = last.kind === 'playersMay' && last.effect.kind === 'draw';
+      }
+    }
     // CR 701.21a, 608.2c (Danse Macabre): "the creature you sacrificed this way" names what the last clause that sacrificed sacrificed, until another clause destroys, exiles or moves something.
     if (lowered.value.some((e) => e.kind === 'sacrifice')) ctx.sacrificedEarlier = true;
     else if (
@@ -4714,6 +4720,9 @@ function lowerStep(
   if (asking !== null) {
     if (!asking.result.ok) return stop(asking.result);
     steps.push({ effects: asking.result.value, replaceable: false });
+    // Willie Lumpkin: the offer to draw that "If they do" asks about.
+    const offered = asking.result.value[asking.result.value.length - 1];
+    ctx.lastWasDrawOffer = offered?.kind === 'playersMay' && offered.effect.kind === 'draw';
     return { last: asking.last };
   }
   if (sentence.condition?.test.kind === 'declined') return stop(refuse(sentence));

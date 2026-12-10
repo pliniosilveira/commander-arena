@@ -541,7 +541,10 @@ export function runCreaturesCantAttackYou(
       until:
         node.duration === 'thisCombat'
           ? 'endOfCombat'
-          : { kind: 'turnStart', seat: ctx.controller, turnsTaken: taken + 1 },
+          : node.duration === 'duringTheirNextTurn' && only !== undefined
+            ? // CR 611.2a, 500.1 (Willie Lumpkin): "during their next turn" ends as the next turn of that player ends (the turn after this moment).
+              { kind: 'turnEnd', seat: only, turnsTaken: (next.seats[only]?.turnsTaken ?? 0) + 1 }
+            : { kind: 'turnStart', seat: ctx.controller, turnsTaken: taken + 1 },
       change:
         node.tax === undefined
           ? {
@@ -550,6 +553,7 @@ export function runCreaturesCantAttackYou(
               controller: ctx.controller,
               ...(only === undefined ? {} : { of: only }),
               ...(node.planeswalkers === true ? { planeswalkers: true as const } : {}),
+              ...(node.permanents === true ? { permanents: true as const } : {}),
             }
           : {
               // CR 508.1d, 508.1h (Summon: Yojimbo): a tax on attacking, not a ban.

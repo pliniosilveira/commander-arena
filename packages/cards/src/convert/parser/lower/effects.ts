@@ -495,6 +495,33 @@ const PLAYERS_WHO_DID_CANT_ATTACK_YOU: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "If they do, that player can't attack you or permanents you control during their next turn." (Willie Lumpkin, CR 508.1a, 506.3, 608.2c): the engine's `creaturesCantAttackYou` of the
+ * creatures of each opponent who drew a card to the offer before it (`actedThisWay` `drew` of `eachOpponent`: the controller is no opponent, and no other opponent drew in this
+ * resolution), barring them from the controller and every permanent they control until the end of that opponent's next turn. Only right after an offer to draw.
+ */
+const THEY_DID_CANT_ATTACK_YOU_OR_PERMANENTS: Lowering<IrClause, Effects> = {
+  head: 'theyDidCantAttackYouOrPermanents',
+  id: 'lower.they-did-cant-attack-you-or-permanents',
+  needs: ['effect:creaturesCantAttackYou', 'selector:actedThisWay'],
+  lower(clause, ctx) {
+    if (!ctx.lastWasDrawOffer) return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'creaturesCantAttackYou',
+          creatures: { types: ['creature'] },
+          duration: 'duringTheirNextTurn',
+          players: { kind: 'actedThisWay', act: 'drew', of: { kind: 'eachOpponent' } },
+          permanents: true,
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "For as long as that creature has a duty counter on it, it is goaded, can't attack you or a permanent you control, and can't block creatures you control." (Immortal Obligation, CR
  * 611.2b, 701.15a, 508.1a, 509.1a): the engine's `heldByCounter` of the creature the instruction before it put onto the battlefield (the engine's `moved`). Only right after a
  * `moveToZone` to the battlefield that puts a counter of that kind on it: "that creature" names nothing else the engine tracks.
@@ -4060,6 +4087,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   END_GOAD,
   GOAD_COUNTERED,
   PLAYERS_WHO_DID_CANT_ATTACK_YOU,
+  THEY_DID_CANT_ATTACK_YOU_OR_PERMANENTS,
   HELD_BY_COUNTER,
   REMOVE_FROM_COMBAT,
   ATTACK_RANDOM_OPPONENT,
