@@ -1089,6 +1089,11 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       if (!filter.ok) return filter;
       return ok({ kind: 'castSpell', filter: filter.value, by: 'you', orCopy: true });
     }
+    case 'copy': {
+      // "Whenever you copy a spell" (Parnesse, CR 707.10): the controller's copy of a spell, the cast trigger of the copy only, about the spell that was copied.
+      if (t.actor?.det !== 'you') return failure(t);
+      return ok({ kind: 'castSpell', filter: { stackKind: 'spell' }, by: 'you', copiedOnly: true });
+    }
     case 'cast': {
       // CR 601.2i: "you cast" is the controller of this ability, "an opponent casts" a player it does not
       // control (D-111), "a player casts" any player.
@@ -1277,7 +1282,7 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
     return { selector: { kind: 'triggerPlayer' }, needs: ['selector:triggerPlayer'] };
   }
   if (more.length > 0) return null;
-  if (only.event === 'cast' || only.event === 'castOrCopy') {
+  if (only.event === 'cast' || only.event === 'castOrCopy' || only.event === 'copy') {
     return {
       selector: { kind: 'controllerOf', of: { kind: 'triggerSubject' } },
       needs: ['selector:controllerOf', 'selector:triggerSubject'],

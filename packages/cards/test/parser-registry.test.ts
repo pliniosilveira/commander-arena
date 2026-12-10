@@ -1881,6 +1881,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.enters-one-or-more': whenever,
   'trigger.lands-enter-opponent-not-played': whenever,
   'trigger.cast-or-copy': whenever,
+  'trigger.you-copy-a-spell': whenever,
   // D-650: "each other creature that's attacking one of your opponents".
   'noun.each-other-attacking-opponent': permanent(
     (e) => `When ~ enters, ${e} gets +1/+0 until end of turn.`,

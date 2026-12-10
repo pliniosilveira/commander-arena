@@ -7,7 +7,7 @@ import { type CardDefinition, type GameObject, validateCard } from '@commander-a
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { fromGoldenCard, importCard, parseGolden } from '../src/index';
-import { NO_OVERRIDES } from './convert-grammar-helpers';
+import { NO_OVERRIDES, parsed } from './convert-grammar-helpers';
 
 const GOLDEN = parseGolden(
   readFileSync(new URL('./fixtures/corpus/golden.jsonl', import.meta.url), 'utf8'),
@@ -210,5 +210,182 @@ describe('Anhelo, the Painter (CR 702.153a, 601.2i, 613.1f)', () => {
     g.pass();
     g.pass();
     expect(copiesOf(g)).toHaveLength(1);
+  });
+});
+
+describe('Twinning Staff (CR 614.1a, 614.5, 707.10)', () => {
+  const staff = real('Twinning Staff');
+  const chat = real('A Little Chat');
+  const BOLT = 'Lightning Bolt';
+  const MOUNTAINS = Array.from({ length: 8 }, () => 'Mountain');
+
+  test('the card is valid and what the grammar writes is a copy replacement and an activated copy', () => {
+    expect(validateCard(staff)).toEqual([]);
+    expect(staff.faces[0]?.abilities).toMatchObject([
+      { kind: 'replacement', replacement: { kind: 'copySpellExtra' } },
+      { kind: 'activated' },
+    ]);
+  });
+
+  test('a casualty copy becomes two copies with the Staff in play, one without', () => {
+    const play = (withStaff: boolean) => {
+      const g = scenario()
+        .define(chat)
+        .define(staff)
+        .seat(0)
+        .life(20)
+        .library(...ISLANDS)
+        .hand(chat.name)
+        .battlefield('Island', 'Island', 'Island', BEARS, ...(withStaff ? [staff.name] : []))
+        .seat(1)
+        .life(20)
+        .library(...ISLANDS)
+        .at('precombatMain', { active: 0 })
+        .build();
+      g.act(0).cast(chat.name, { pay: true });
+      g.act(0).choosePermanents(BEARS);
+      g.pass();
+      g.pass();
+      return g;
+    };
+    expect(copiesOf(play(false))).toHaveLength(1);
+    const g = play(true);
+    expect(copiesOf(g)).toHaveLength(2);
+    expect(copiesOf(g).map((c) => c.controller)).toEqual([0, 0]);
+    // A copy is not cast, the extra one neither.
+    expect(g.state.seats[0]?.spellsCastThisTurn).toBe(1);
+    g.expect.invariants();
+  });
+
+  test('copying a spell with its own ability gives one more copy, and I choose the new targets of the extra one too', () => {
+    const g = scenario()
+      .define(staff)
+      .seat(0)
+      .life(20)
+      .library(...ISLANDS)
+      .hand(BOLT)
+      .battlefield('Mountain', ...ISLANDS.slice(0, 7), 'Mountain', staff.name)
+      .seat(1)
+      .life(20)
+      .library(...ISLANDS)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(BOLT, { targets: [{ player: 1 }], pay: true });
+    g.act(0).activate(staff.name, { targets: [{ name: BOLT, zone: 'stack' }], pay: true });
+    g.pass();
+    g.pass();
+    g.expect.pending('targets', 0);
+    g.act(0).chooseTargets({ player: 0 });
+    g.expect.pending('targets', 0);
+    g.act(0).chooseTargets({ player: 1 });
+    expect(copiesOf(g)).toHaveLength(2);
+    g.expect.invariants();
+  });
+
+  test('another player copying a spell is not replaced: the Staff is mine only', () => {
+    const g = scenario()
+      .define(chat)
+      .define(staff)
+      .seat(0)
+      .life(20)
+      .library(...ISLANDS)
+      .hand(chat.name)
+      .battlefield('Island', 'Island', 'Island', BEARS)
+      .seat(1)
+      .life(20)
+      .library(...ISLANDS)
+      .battlefield(staff.name)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(chat.name, { pay: true });
+    g.act(0).choosePermanents(BEARS);
+    g.pass();
+    g.pass();
+    expect(copiesOf(g)).toHaveLength(1);
+    void MOUNTAINS;
+  });
+});
+
+describe('Parnesse, the Subtle Brush (CR 707.10, 707.10c, 603.2): its second ability', () => {
+  const chat = real('A Little Chat');
+  const imported = importCard(
+    fromGoldenCard(GOLDEN.find((c) => c.name === 'Parnesse, the Subtle Brush') as never),
+    undefined,
+    NO_OVERRIDES,
+  );
+  // SYNTHETIC: Parnesse's second ability alone, so it can be played before the first one is supported.
+  const brush = parsed(
+    'Test Brush',
+    'Creature — Vampire Wizard',
+    'Whenever you copy a spell, up to one target opponent may also copy that spell. They may choose new targets for that copy.',
+    { power: '4', toughness: '4' },
+  );
+
+  test('the real card reads this ability and leaves only the first one unread', () => {
+    expect(imported.support.unparsed).toHaveLength(1);
+    expect(JSON.stringify(imported.support.unparsed[0])).toMatch(/becomes the target/u);
+  });
+
+  test('what the grammar writes: a trigger on my copies of a spell, then the chosen opponent may copy it', () => {
+    expect(validateCard(brush)).toEqual([]);
+    expect(brush.faces[0]?.abilities).toMatchObject([
+      {
+        kind: 'triggered',
+        trigger: { kind: 'castSpell', by: 'you', copiedOnly: true, filter: { stackKind: 'spell' } },
+        effect: {
+          kind: 'playersMay',
+          players: { kind: 'target' },
+          runsAs: 'chooser',
+          effect: { kind: 'copySpell', newTargets: 'may', copier: 'chooser' },
+        },
+      },
+    ]);
+  });
+
+  const board = () => {
+    const g = scenario({ seats: 3 })
+      .define(chat)
+      .define(brush)
+      .seat(0)
+      .life(20)
+      .library(...ISLANDS)
+      .hand(chat.name)
+      .battlefield('Island', 'Island', 'Island', BEARS, brush.name)
+      .seat(1)
+      .life(20)
+      .library(...ISLANDS)
+      .seat(2)
+      .life(20)
+      .library(...ISLANDS)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(chat.name, { pay: true });
+    g.act(0).choosePermanents(BEARS);
+    g.passAll();
+    return g;
+  };
+
+  test('my copy triggers it; the opponent I chose may copy the spell too and it is theirs', () => {
+    const g = board();
+    g.expect.pending('targets', 0);
+    g.act(0).chooseTargets({ player: 2 });
+    g.passAll();
+    g.expect.pending('confirmOptional', 2);
+    g.act(2).accept();
+    expect(
+      copiesOf(g)
+        .map((c) => c.controller)
+        .sort(),
+    ).toEqual([0, 2]);
+    g.expect.invariants();
+  });
+
+  test('the opponent may decline, and a copy made for them does not trigger it again', () => {
+    const g = board();
+    g.act(0).chooseTargets({ player: 1 });
+    g.passAll();
+    g.act(1).decline();
+    expect(copiesOf(g).map((c) => c.controller)).toEqual([0]);
+    expect(g.state.stack.filter((id) => g.state.objects[id]?.kind === 'triggered')).toEqual([]);
   });
 });
