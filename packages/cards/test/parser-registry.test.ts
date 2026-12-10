@@ -151,6 +151,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.energy-gain-double': asIs,
   'replacement.energy-gain-bonus': asIs,
   'replacement.roll-dice-extra-ignore-lowest': asIs,
+  'replacement.copy-spell-extra': asIs,
   // Counter Intelligence deck, group 2 (Tekuthal).
   'replacement.proliferate-twice': asIs,
   'replacement.flip-two-coins-ignore-one': asIs,
@@ -1607,6 +1608,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.first-spell-from-exile-has-cascade': asIs,
   'static.first-spell-with-treasure-mana-has-cascade': asIs,
   'static.first-spell-has-cascade': asIs,
+  'static.first-spell-has-casualty': asIs,
   'static.each-spell-you-cast-has-replicate': asIs,
   'static.permanent-spells-from-hand-gain-evoke': asIs,
   'static.colorless-spells-from-hand-have-double-cascade': asIs,

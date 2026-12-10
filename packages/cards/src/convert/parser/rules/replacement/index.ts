@@ -13,6 +13,7 @@ import { COPY_EXCEPT_REPLACEMENT_RULES } from './copy-except';
 import { COPY_EXCEPT_QUOTED_REPLACEMENT_RULES } from './copy-except-quoted';
 import { COPY_EXCEPT_TYPES_MANA_REPLACEMENT_RULES } from './copy-except-types-mana';
 import { COPY_PLAIN_REPLACEMENT_RULES } from './copy-plain';
+import { COPY_SPELL_REPLACEMENT_RULES } from './copy-spell';
 import { COUNTER_BLITZ_G_REPLACEMENT_RULES } from './counter-blitz-g';
 import { COUNTER_INTELLIGENCE_G2_REPLACEMENT_RULES } from './counter-intelligence-g2';
 import { COUNTERS_PLUS_REPLACEMENT_RULES } from './counters-plus';
@@ -499,6 +500,8 @@ export const REPLACEMENT_RULES = [
   ...ENERGY_GAIN_REPLACEMENT_RULES,
   // Barbarian Class: "If you would roll one or more dice, instead roll that many dice plus one and ignore the lowest roll."
   ...ROLL_DICE_REPLACEMENT_RULES,
+  // Twinning Staff: "If you would copy a spell one or more times, instead copy it that many times plus an additional time."
+  ...COPY_SPELL_REPLACEMENT_RULES,
   ...COUNTER_INTELLIGENCE_G2_REPLACEMENT_RULES,
   // Mana Reflection: "If you tap a permanent for mana, it produces twice as much of that mana instead."
   ...MANA_DOUBLE_REPLACEMENT_RULES,

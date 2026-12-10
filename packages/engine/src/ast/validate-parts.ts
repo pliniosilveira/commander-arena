@@ -611,7 +611,11 @@ export function checkFilter(
     );
   }
   // CR 601.2i: "the first artifact spell you cast each turn" is the first of the card types the filter names.
-  if (f.firstOfTypeThisTurn === true && (f.types?.length ?? 0) === 0) {
+  if (
+    f.firstOfTypeThisTurn === true &&
+    (f.types?.length ?? 0) === 0 &&
+    !(f.anyOf ?? []).some((member) => (member.types?.length ?? 0) > 0)
+  ) {
     issue(out, `${path}.firstOfTypeThisTurn`, 'firstOfTypeThisTurn needs types');
   }
   // CR 208.4b: "with base power 0" is a whole number of power.
@@ -3742,6 +3746,9 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.stat`, "revealedCard reads the 'manaValue' or the 'power'");
       }
       break;
+    case 'casualtyPaid':
+      // CR 702.153a (Casualty): the creatures sacrificed for the casualty of the spell; the keyword expands to the ability that reads it.
+      break;
     case 'sacrificedAsCost':
       // D-491 (CR 118.8): what the spell sacrificed for its additional cost; the face is checked as a whole (`checkSacrificedAsCost`: only a spell's own cast trigger and text).
       break;
@@ -5933,6 +5940,7 @@ export function checkCondition(
     case 'sacrificedAsCost': // D-491: the face must list a cost that sacrifices any number of permanents (`checkSacrificedAsCost`)
     case 'additionalCostPaid': // CR 118.8, 701.68a: the face must list an optional blight additional cost (`checkAdditionalCostPaid`)
     case 'replicated': // D-129: the face must list a replicate cost (`checkCastFace`)
+    case 'casualtyPaid': // CR 702.153a: the one the keyword expands to
     case 'cameUnderControlSinceLastUpkeep': // D-127: where it may stand is checked with the trigger (validate.ts)
     case 'escaped': // D-124: the face must list an escape cost (`checkCastFace`)
     case 'foretold': // CR 702.143a: the face must list a foretell cost (`checkCastFace`)
