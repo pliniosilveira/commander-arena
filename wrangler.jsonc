@@ -15,6 +15,11 @@
   // two for DISCORD_ and GITHUB_). A provider without both is not offered.
   "vars": { "AUTH_ORIGIN": "https://commander-arena.plinio89s.workers.dev" },
   // The accounts' database (`npx wrangler d1 create commander-arena`). The id names it; access needs the Cloudflare account.
+  // Multiplayer tables (SPEC 4.5): one Durable Object per table passes the WebRTC connection setup between the host and its guests
+  // (apps/web/worker/tables). SQLite-backed, the only kind the Workers Free plan offers. The migration runs on the next deploy.
+  // The TURN relay's key is not here: `npx wrangler secret put TURN_KEY_ID` and `TURN_KEY_API_TOKEN`. Without them there is no relay.
+  "durable_objects": { "bindings": [{ "name": "TABLES", "class_name": "TableObject" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["TableObject"] }],
   "d1_databases": [
     {
       "binding": "DB",

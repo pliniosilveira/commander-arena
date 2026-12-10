@@ -131,6 +131,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @commander-arena/web exec playwright install --with-deps chromium
       - run: pnpm e2e
+      # Two browsers at one table of the real Worker under `wrangler dev` (issue 753).
+      - run: pnpm e2e:multiplayer
 
   check:
     name: check

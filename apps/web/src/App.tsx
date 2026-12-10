@@ -13,6 +13,8 @@ import { TurnTracker } from './ui/panels/TurnTracker';
 import { ClaudeScreen } from './ui/screens/ClaudeScreen';
 import { GameOver } from './ui/screens/GameOver';
 import { HonestyBanner } from './ui/screens/HonestyBanner';
+import { JoinScreen } from './ui/screens/JoinScreen';
+import { LobbyScreen } from './ui/screens/LobbyScreen';
 import { Menu } from './ui/screens/Menu';
 import { useApp } from './ui/store-context';
 import { VERSION_INFO, versionLine } from './version';
@@ -97,6 +99,10 @@ export function App() {
         </Suspense>
       ) : screen === 'claude' ? (
         <ClaudeScreen />
+      ) : screen === 'lobby' ? (
+        <LobbyScreen />
+      ) : screen === 'join' ? (
+        <JoinScreen />
       ) : screen === 'loading' ? (
         <p className="loading">Shuffling…</p>
       ) : screen === 'table' ? (

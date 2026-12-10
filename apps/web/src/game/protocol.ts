@@ -125,6 +125,11 @@ export interface NewGameOptions {
   readonly replayDecks?: readonly ReplayDeck[];
   /** The name of the host's own player, for the other humans' pages (issue 753). Unused at a table of one human. */
   readonly hostName?: string;
+  /**
+   * What the page calls each seat, in seat order, at a multiplayer table (issue 753): a player by their name, an AI by its deck with
+   * "(AI)" after it (`seatLabelOf`). Absent, a seat is called after its deck. Read by the page only.
+   */
+  readonly seatLabels?: readonly string[];
 }
 
 export type LogLevel = 'major' | 'detail';
@@ -318,4 +323,10 @@ export interface GameClient {
    * concede for them, or let the AI play the seat from now on. Refused before that; the default is to keep waiting.
    */
   resolveAbsent?(seat: SeatId, outcome: AbsentOutcome): Promise<Snapshot>;
+  /**
+   * A guest's `SeatLink` (`GameHost.connect`), for the transport of issue 753 step 2: the page holds the guest's data channel and
+   * the Worker holds the game, so the link crosses the Worker boundary (the Worker returns it as a Comlink proxy, and `push` is a
+   * proxy of the page's function).
+   */
+  connectSeat?(seat: SeatId, push: (snapshot: Snapshot) => void): Promise<SeatLink>;
 }

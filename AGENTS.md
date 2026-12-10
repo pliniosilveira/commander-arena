@@ -35,6 +35,7 @@ Needs Node 22 (`.nvmrc`) and the pnpm version pinned in `packageManager` in `pac
 | `pnpm test:focus -- <test-path> [<test-path> ...]` | Run exactly the supplied test paths without PR exclusions, so focused tests retain their full behavior. Focused selection is assistance, not proof: follow with affected integration checks and use the broader PR tier for unknown/shared changes. |
 | `pnpm test:soak` | The AI soak tests with 100 games each. The manual `Soak` workflow plays 500 on demand (D-132). |
 | `pnpm e2e` | The Playwright browser tests of `apps/web` (needs Chromium: `pnpm --filter @commander-arena/web exec playwright install chromium`; a cloud session uses its preinstalled browser by itself). The nightly `Full` workflow runs them (D-250). |
+| `pnpm e2e:multiplayer` | Two browser contexts, a host and a guest, at one table of the real Worker under `wrangler dev` (`apps/web/e2e/multiplayer/`), with an AI as third seat and a dropped connection that comes back. Needs Chromium like `pnpm e2e`; the nightly `Full` workflow runs it. |
 | `pnpm build` | Build packages and apps. Packages are consumed from source, so today only `apps/web` really builds. |
 | `pnpm format` | `biome check --write .`: format and apply safe fixes. |
 | `pnpm rule <number>` | Print a CR rule and its subrules from `docs/rules/comprehensive-rules.txt`. The file is Wizards' text and is not committed (D-246): fetch it with `pnpm rules:fetch`, or use a copy elsewhere with `pnpm rule --file <path>` or `COMMANDER_ARENA_CR_FILE`. |

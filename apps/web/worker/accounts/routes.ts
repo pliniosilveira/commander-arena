@@ -70,7 +70,7 @@ export function accountsConfig(
 const UNAVAILABLE = { available: false, providers: [], user: null };
 
 /** The signed-in user's id and the hash of their token, or null (no cookie, unknown or ended session). An ended session is removed. */
-async function sessionOf(
+export async function sessionOf(
   config: AccountsConfig,
   request: Request,
 ): Promise<{ readonly userId: string; readonly tokenHash: string } | null> {
@@ -86,7 +86,7 @@ async function sessionOf(
   return { userId: session.userId, tokenHash };
 }
 
-function sameOrigin(request: Request): boolean {
+export function sameOrigin(request: Request): boolean {
   return request.headers.get('origin') === new URL(request.url).origin;
 }
 

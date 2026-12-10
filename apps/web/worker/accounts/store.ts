@@ -193,6 +193,7 @@ export class D1AccountDb implements AccountDb {
     // One batch is one transaction: the user is gone with all of theirs, or nothing changed. Not left to the foreign keys' cascade.
     await this.db.batch([
       this.db.prepare('DELETE FROM decks WHERE user_id = ?').bind(userId),
+      this.db.prepare('DELETE FROM usage WHERE user_id = ?').bind(userId),
       this.db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(userId),
       this.db.prepare('DELETE FROM identities WHERE user_id = ?').bind(userId),
       this.db.prepare('DELETE FROM users WHERE id = ?').bind(userId),
