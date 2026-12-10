@@ -1,8 +1,9 @@
 /**
  * THROWAWAY SPIKE, issue 753 step 0: never merged. Two browsers open a WebRTC data channel with copy-paste signaling (an invite
  * link whose `#fragment` holds the host's compressed offer, and a reply code with the guest's compressed answer), then measure the
- * code sizes, the ICE gathering time, the chosen candidate pair and the round-trip time. Free public STUN only, no TURN, no
- * trickle ICE: each side waits for gathering to finish so that one pasted message carries every candidate.
+ * code sizes, the ICE gathering time, the chosen candidate pair and the round-trip time. Free public STUN, plus an optional TURN
+ * relay whose short-lived settings the tester pastes in (never stored in the repository). No trickle ICE: each side waits for
+ * gathering to finish so that one pasted message carries every candidate.
  */
 import { gzipBase64url } from '../import/deck-issue';
 
@@ -12,6 +13,8 @@ const ICE_SERVERS: RTCIceServer[] = [
 ];
 /** Longest wait for ICE gathering; an unreachable STUN server can hold it open. */
 const GATHER_TIMEOUT_MS = 15000;
+/** Gathering also stops once the public (or relay) address is in and no new address came for this long (iOS on 5G never completes). */
+const GATHER_QUIET_MS = 2000;
 const PING_EVERY_MS = 1000;
 const OFFER_PREFIX = '#o=';
 
@@ -20,9 +23,26 @@ type Role = 'host' | 'guest';
 interface Gathered {
   sdp: string;
   ms: number;
-  timedOut: boolean;
+  /** 'complete', 'quiet' (stopped early) or 'timeout'. */
+  end: 'complete' | 'quiet' | 'timeout';
   firstSrflxMs: number | null;
+  firstRelayMs: number | null;
   types: Record<string, number>;
+}
+
+/** The relay settings of this connection: pasted by the host, or carried in the invite. */
+interface Relay {
+  servers: RTCIceServer[];
+  only: boolean;
+}
+
+const NO_RELAY: Relay = { servers: [], only: false };
+
+/** The invite when it carries relay settings; otherwise the invite is the bare SDP. */
+interface InvitePayload {
+  s: string;
+  r: RTCIceServer[];
+  p: boolean;
 }
 
 interface Pair {
@@ -62,6 +82,47 @@ function essentialSdp(sdp: string): string {
       /^a=(ice-ufrag|ice-pwd|fingerprint|setup|candidate|sctp-port|max-message-size)/.test(l),
     )
     .join('\n');
+}
+
+/**
+ * The TURN servers of pasted relay settings: Cloudflare's answer (`{"iceServers": [...]}` or `{"iceServers": {...}}`), an array of
+ * servers, or one server. Only the `turn:`/`turns:` addresses are kept; STUN is already configured.
+ */
+function parseRelay(text: string): RTCIceServer[] {
+  const raw: unknown = JSON.parse(text);
+  const list: unknown[] = Array.isArray(raw)
+    ? raw
+    : typeof raw === 'object' && raw !== null && 'iceServers' in raw
+      ? [raw.iceServers].flat()
+      : [raw];
+  const servers: RTCIceServer[] = [];
+  for (const item of list) {
+    if (typeof item !== 'object' || item === null || !('urls' in item)) continue;
+    const entry = item as { urls: unknown; username?: unknown; credential?: unknown };
+    const urls = [entry.urls]
+      .flat()
+      .filter((u): u is string => typeof u === 'string' && /^turns?:/.test(u));
+    if (urls.length === 0) continue;
+    servers.push({
+      urls,
+      ...(typeof entry.username === 'string' ? { username: entry.username } : {}),
+      ...(typeof entry.credential === 'string' ? { credential: entry.credential } : {}),
+    });
+  }
+  if (servers.length === 0) throw new Error('no turn: or turns: address in the pasted text');
+  return servers;
+}
+
+function describeRelay(relay: Relay, sentInLink: boolean | null): string {
+  if (relay.servers.length === 0) return 'none';
+  const urls = relay.servers.reduce((n, s) => n + [s.urls].flat().length, 0);
+  const parts = [
+    `${urls} TURN addresses`,
+    relay.only ? 'relay ONLY' : 'direct first, relay as backup',
+  ];
+  if (sentInLink !== null)
+    parts.push(sentInLink ? 'sent to the guest in the link' : 'not sent to the guest');
+  return parts.join(', ');
 }
 
 // ---------------------------------------------------------------- DOM helpers
@@ -188,8 +249,21 @@ function addressKind(address: string | null): string {
   return address.includes(':') ? '(IPv6)' : '(IPv4)';
 }
 
-function newPeer(): RTCPeerConnection {
-  const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+function newPeer(relay: Relay): RTCPeerConnection {
+  const pc = new RTCPeerConnection({
+    iceServers: [...ICE_SERVERS, ...relay.servers],
+    iceTransportPolicy: relay.only ? 'relay' : 'all',
+  });
+  pc.addEventListener('icecandidateerror', (e) => {
+    // A wrong or expired relay login shows here (401). The URL is the server's, never the player's address.
+    const msg = `${e.url}: ${e.errorCode} ${e.errorText}`;
+    log(`address error: ${msg}`);
+    if (/^turns?:/.test(e.url)) {
+      const seen = new Set((results['relay errors'] ?? '').split(' | ').filter(Boolean));
+      seen.add(msg);
+      setResult('relay errors', [...seen].join(' | '));
+    }
+  });
   pc.onconnectionstatechange = () => {
     log(`connection: ${pc.connectionState}`);
     const kind =
@@ -228,38 +302,63 @@ function newPeer(): RTCPeerConnection {
   return pc;
 }
 
-/** Waits until ICE gathering completes (or the timeout), counting the candidates by type. */
-function gather(pc: RTCPeerConnection, startedAt: number): Promise<Gathered> {
+/**
+ * Waits until ICE gathering completes, or until the public address (and the relay address, when a relay is set) is in and no new
+ * address came for `GATHER_QUIET_MS`, or the timeout. Counts the candidates by type.
+ */
+function gather(pc: RTCPeerConnection, startedAt: number, relay: Relay): Promise<Gathered> {
   return new Promise((resolve) => {
     const types: Record<string, number> = {};
     let firstSrflxMs: number | null = null;
+    let firstRelayMs: number | null = null;
     let done = false;
-    const finish = (timedOut: boolean) => {
+    let quiet: ReturnType<typeof setTimeout> | undefined;
+    const finish = (end: Gathered['end']) => {
       if (done) return;
       done = true;
       clearTimeout(timer);
+      clearTimeout(quiet);
       resolve({
         sdp: pc.localDescription?.sdp ?? '',
         ms: Math.round(performance.now() - startedAt),
-        timedOut,
+        end,
         firstSrflxMs,
+        firstRelayMs,
         types,
       });
     };
-    const timer = setTimeout(() => finish(true), GATHER_TIMEOUT_MS);
+    const timer = setTimeout(() => finish('timeout'), GATHER_TIMEOUT_MS);
+    // Enough to stop early: a public or relay address. A broken relay must not hold the page for 15 s, so with a relay set but
+    // not answered yet the quiet wait is longer instead of endless.
+    const enough = () => firstSrflxMs !== null || firstRelayMs !== null;
+    const quietMs = () =>
+      relay.servers.length > 0 && firstRelayMs === null ? 2 * GATHER_QUIET_MS : GATHER_QUIET_MS;
     pc.addEventListener('icecandidate', (e) => {
-      if (e.candidate === null) return finish(false);
+      if (e.candidate === null) return finish('complete');
       if (e.candidate.candidate === '') return;
       const type = e.candidate.type ?? 'unknown';
       types[type] = (types[type] ?? 0) + 1;
-      if (type === 'srflx' && firstSrflxMs === null)
-        firstSrflxMs = Math.round(performance.now() - startedAt);
+      const now = Math.round(performance.now() - startedAt);
+      if (type === 'srflx' && firstSrflxMs === null) firstSrflxMs = now;
+      if (type === 'relay' && firstRelayMs === null) firstRelayMs = now;
       log(`candidate: ${type} ${e.candidate.protocol ?? ''} ${addressKind(e.candidate.address)}`);
+      clearTimeout(quiet);
+      if (enough()) quiet = setTimeout(() => finish('quiet'), quietMs());
     });
     pc.addEventListener('icegatheringstatechange', () => {
-      if (pc.iceGatheringState === 'complete') finish(false);
+      if (pc.iceGatheringState === 'complete') finish('complete');
     });
   });
+}
+
+/** In relay-only mode, no relay address means the relay settings are wrong or expired: say so instead of waiting forever. */
+function relayGaveNothing(relay: Relay, g: Gathered): boolean {
+  if (!relay.only || g.firstRelayMs !== null) return false;
+  setState(
+    'the relay gave no address: the relay settings are wrong or expired (see "relay errors")',
+    'bad',
+  );
+  return true;
 }
 
 async function recordGathering(side: 'offer' | 'answer', g: Gathered, code: string): Promise<void> {
@@ -267,12 +366,16 @@ async function recordGathering(side: 'offer' | 'answer', g: Gathered, code: stri
     Object.entries(g.types)
       .map(([t, n]) => `${t} ×${n}`)
       .join(', ') || 'none';
-  setResult(
-    `${side}: gathering time`,
-    `${g.ms} ms${g.timedOut ? ' (TIMED OUT, sent what it had)' : ''}`,
-  );
+  const endNote =
+    g.end === 'timeout'
+      ? ' (TIMED OUT, sent what it had)'
+      : g.end === 'quiet'
+        ? ' (stopped early: no new address for a few seconds)'
+        : '';
+  setResult(`${side}: gathering time`, `${g.ms} ms${endNote}`);
   if (g.firstSrflxMs !== null)
     setResult(`${side}: first public-address (srflx) candidate`, `${g.firstSrflxMs} ms`);
+  if (g.firstRelayMs !== null) setResult(`${side}: first relay candidate`, `${g.firstRelayMs} ms`);
   setResult(`${side}: candidates`, typeList);
   const essential = essentialSdp(g.sdp);
   const essentialCode = await encode(essential);
@@ -408,6 +511,20 @@ function commonPanels(role: Role): Node[] {
 }
 
 function hostPage(): void {
+  const relayBox = el('textarea', {
+    placeholder: 'Optional: paste the relay settings here (the text the relay command printed)',
+  });
+  const relayOnly = el('input', { type: 'checkbox' });
+  const relayInLink = el('input', { type: 'checkbox', checked: true });
+  const relayStep = el(
+    'details',
+    {},
+    el('summary', { textContent: 'Relay (TURN) settings, optional' }),
+    relayBox,
+    el('label', {}, relayOnly, ' Use only the relay (to prove it works, even on the same Wi-Fi)'),
+    el('br'),
+    el('label', {}, relayInLink, ' Put the relay settings in the invite link too (test only)'),
+  );
   const start = el('button', { textContent: '1. Create an invite link' });
   const linkBox = el('textarea', { readOnly: true });
   const linkStep = el(
@@ -425,18 +542,32 @@ function hostPage(): void {
     replyBox,
     connect,
   );
-  app.append(start, linkStep, replyStep, ...commonPanels('host'));
+  app.append(relayStep, start, linkStep, replyStep, ...commonPanels('host'));
 
   start.onclick = async () => {
+    let relay = NO_RELAY;
+    if (relayBox.value.trim() !== '') {
+      try {
+        relay = { servers: parseRelay(relayBox.value), only: relayOnly.checked };
+      } catch (err) {
+        setState(`those relay settings did not work: ${String(err)}`, 'bad');
+        return;
+      }
+    }
+    const sendRelay = relay.servers.length > 0 && relayInLink.checked;
+    setResult('relay', describeRelay(relay, relay.servers.length > 0 ? sendRelay : null));
     start.disabled = true;
+    relayStep.open = false;
     setState('collecting addresses…');
-    const pc = newPeer();
+    const pc = newPeer(relay);
     const dc = pc.createDataChannel('game');
     wireChannel(dc, pc);
     const t0 = performance.now();
     await pc.setLocalDescription(await pc.createOffer());
-    const g = await gather(pc, t0);
-    const code = await encode(g.sdp);
+    const g = await gather(pc, t0, relay);
+    if (relayGaveNothing(relay, g)) return;
+    const payload: InvitePayload = { s: g.sdp, r: relay.servers, p: relay.only };
+    const code = await encode(sendRelay ? JSON.stringify(payload) : g.sdp);
     const link = `${location.origin}${location.pathname}${OFFER_PREFIX}${code}`;
     await recordGathering('offer', g, code);
     setResult('invite link length', `${link.length} chars`);
@@ -482,14 +613,23 @@ async function guestPage(code: string): Promise<void> {
   setResult('invite link length', `${location.href.length} chars`);
   setState('reading the invite…');
   try {
-    const offer = await decode(code);
+    const text = await decode(code);
+    let offer = text;
+    let relay = NO_RELAY;
+    if (text.startsWith('{')) {
+      const payload = JSON.parse(text) as InvitePayload;
+      offer = payload.s;
+      relay = { servers: payload.r, only: payload.p };
+    }
+    setResult('relay', describeRelay(relay, null));
     setResult('invite: candidates (what the host sent)', describeCandidates(offer));
-    const pc = newPeer();
+    const pc = newPeer(relay);
     pc.ondatachannel = (e) => wireChannel(e.channel, pc);
     await pc.setRemoteDescription({ type: 'offer', sdp: offer });
     const t0 = performance.now();
     await pc.setLocalDescription(await pc.createAnswer());
-    const g = await gather(pc, t0);
+    const g = await gather(pc, t0, relay);
+    if (relayGaveNothing(relay, g)) return;
     const reply = await encode(g.sdp);
     await recordGathering('answer', g, reply);
     replyBox.value = reply;
