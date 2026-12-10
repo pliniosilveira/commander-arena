@@ -1,6 +1,6 @@
 /**
  * The invite link of a multiplayer table (SPEC 4.5, issue 753 step 3): the link to read, a button that copies it, and on browsers
- * that can share (most phones) a button that opens the system's share sheet (Web Share API), to send it by any chat app.
+ * that can share a button that opens the system's share sheet (Web Share API), to send it by any chat app.
  */
 import { useEffect, useRef, useState } from 'react';
 

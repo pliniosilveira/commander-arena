@@ -1,11 +1,5 @@
-/* The lobby of a multiplayer table and a guest's join page (issue 753). Tokens only (styles.css); class prefix lobby-.
-   A guest often opens the link on a phone: below 640px every row stacks and the buttons grow to a thumb's size. */
+/* The lobby of a multiplayer table and a guest's join page (issue 753). Tokens only (styles.css); class prefix lobby-. */
 
-/* The app keeps 720px for the board (styles.css); the lobby and the join page fit a phone. */
-.app[data-screen="lobby"],
-.app[data-screen="join"] {
-  min-width: 0;
-}
 .lobby {
   width: min(760px, 100%);
 }
@@ -235,53 +229,5 @@
   .lobby-spinner,
   .lobby-seat .lobby-dot {
     animation: none;
-  }
-}
-
-/* Phones */
-@media (max-width: 640px) {
-  .lobby.scr-menu {
-    padding: 14px 12px 10px;
-    gap: 10px;
-  }
-  .lobby .scr-menu-head h1 {
-    font-size: 24px;
-  }
-  .lobby .scr-tagline {
-    font-size: 14px;
-  }
-  .lobby-card.scr-card {
-    padding: 14px;
-  }
-  /* 16px text in fields: iOS zooms the page into any smaller one. */
-  .lobby .scr-input {
-    font-size: 16px;
-  }
-  .lobby-field .scr-input {
-    width: 100%;
-  }
-  .lobby-invite-link {
-    flex-basis: 100%;
-  }
-  .lobby-invite-actions,
-  .lobby-actions {
-    width: 100%;
-  }
-  .lobby-invite-actions .scr-btn,
-  .lobby-actions .scr-btn {
-    flex: 1 1 0;
-    min-height: 44px;
-  }
-  .lobby-seat {
-    grid-template-columns: 28px minmax(0, 1fr) auto;
-  }
-  .lobby-seat-tools {
-    grid-column: 2 / -1;
-    flex-wrap: wrap;
-    gap: 12px;
-  }
-  .lobby-icon-btn {
-    width: 40px;
-    height: 36px;
   }
 }

@@ -84,8 +84,8 @@ export function problemText(problem: GuestProblem): ProblemText {
       return {
         title: 'Could not connect to the host',
         body: problem.relay
-          ? 'Neither a direct connection nor our relay server got through. Try another network (switch between Wi-Fi and mobile data) or turn off a VPN, on your side or the host’s. Then press Try again.'
-          : 'A direct connection did not get through, and our relay server is not available right now. Try another network (switch between Wi-Fi and mobile data) or turn off a VPN, then press Try again.',
+          ? 'Neither a direct connection nor our relay server got through. Try another network or turn off a VPN, on your side or the host’s. Then press Try again.'
+          : 'A direct connection did not get through, and our relay server is not available right now. Try another network or turn off a VPN, then press Try again.',
         action: 'retry',
       };
   }
