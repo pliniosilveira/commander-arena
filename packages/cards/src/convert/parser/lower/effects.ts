@@ -308,6 +308,7 @@ import { VOTE_PERMANENTS_LOWERINGS } from './vote-permanents';
 import { VRASKA_LOWERINGS } from './vraska';
 import { VRONOS_LOWERINGS } from './vronos';
 import { WILD_RICOCHET_LOWERINGS } from './wild-ricochet';
+import { OWNER_SHUFFLE_EXILE_LOWERINGS } from './owner-shuffle-exile';
 import { WILDFIRE_DEVILS_LOWERINGS } from './wildfire-devils';
 import { WIN_GAME_LOWERINGS } from './win-game';
 import { revealTopBranchesLowering, WITHERBLOOM_A_LOWERINGS } from './witherbloom-a';
@@ -4346,6 +4347,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...CONTROLLER_DAMAGE_LOWERINGS,
   ...RANDOM_OPPONENT_LOWERINGS,
   ...WILDFIRE_DEVILS_LOWERINGS,
+  ...OWNER_SHUFFLE_EXILE_LOWERINGS,
   ...FLORIAN_LOWERINGS,
   ...BECOMES_PERMANENTLY_LOWERINGS,
   ...REVEAL_TOP_MAY_PUT_LOWERINGS,

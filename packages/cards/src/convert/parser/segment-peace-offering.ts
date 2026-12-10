@@ -32,6 +32,12 @@ export const PEACE_OFFERING_PAIR_JOINS: readonly (readonly [RegExp, RegExp])[] =
 
 /** Three sentences that are one instruction. */
 export const PEACE_OFFERING_TRIPLE_JOINS: readonly (readonly [RegExp, RegExp, RegExp])[] = [
+  // Audacious Swap (`effect.owner-shuffles-exiles-top-land-else-cast`).
+  [
+    /^the owner of [^.]* shuffles it into their library, then exiles the top card of their library\.$/i,
+    /^if it['’]s a land card, they put it onto the battlefield\.$/i,
+    /^otherwise, they may cast it without paying its mana cost\.$/i,
+  ],
   [
     /^each opponent may search their library for [^.]*\.$/i,
     /^for each opponent who searches a library this way, search your library for [^.]*\.$/i,

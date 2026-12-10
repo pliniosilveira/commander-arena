@@ -386,7 +386,7 @@ describe('Parnesse, the Subtle Brush (CR 707.10, 707.10c, 603.2): its second abi
     g.passAll();
     g.act(1).decline();
     expect(copiesOf(g).map((c) => c.controller)).toEqual([0]);
-    expect(g.state.stack.filter((id) => g.state.objects[id]?.kind === 'triggered')).toEqual([]);
+    expect(g.state.stack.filter((id) => g.state.objects[id]?.stack?.kind === 'ability')).toEqual([]);
   });
 });
 
@@ -462,5 +462,73 @@ describe('Flawless Forgery (CR 707.12, 608.2g, 118.9, 702.153a)', () => {
         targets: [{ name: DIVINATION, zone: 'graveyard', seat: 0 }],
       }),
     ).toThrow();
+  });
+});
+
+describe('Audacious Swap (CR 701.24, 701.13, 108.3, 608.2g, 118.9, 702.153a)', () => {
+  const swap = real('Audacious Swap');
+  const BOLT = 'Lightning Bolt';
+
+  test('the card is valid and starts with Casualty 2', () => {
+    expect(validateCard(swap)).toEqual([]);
+    expect(swap.faces[0]?.abilities[0]).toEqual({
+      kind: 'keyword',
+      keyword: { kind: 'casualty', count: 2 },
+    });
+  });
+
+  const board = (theirLibrary: readonly string[], seats: 2 | 3 = 2) => {
+    const b = scenario({ seats })
+      .define(swap)
+      .seat(0)
+      .life(20)
+      .library(...ISLANDS)
+      .hand(swap.name)
+      .pool('RRRRRR')
+      .seat(1)
+      .life(20)
+      .library(...theirLibrary)
+      .battlefield('Island');
+    return (seats === 3 ? b.seat(2).life(20).library(...ISLANDS) : b)
+      .at('precombatMain', { active: 0 })
+      .build();
+  };
+  const onBattlefield = (g: ScenarioGame, seat: number) =>
+    Object.values(g.state.objects).filter((o) => o.zone === 'battlefield' && o.controller === seat);
+  const ISLAND_AT_1 = { name: 'Island', zone: 'battlefield', seat: 1 } as const;
+
+  test('the owner shuffles the permanent in; a land card on top comes onto the battlefield under the owner', () => {
+    const g = board(ISLANDS);
+    g.act(0).cast(swap.name, { pay: true, targets: [ISLAND_AT_1] });
+    g.passAll();
+    expect(g.state.pending?.kind).toBe('priority');
+    // The shuffled-in Island and the top Island are both lands: one of them is on the battlefield of the owner, and no card is in exile.
+    expect(onBattlefield(g, 1)).toHaveLength(1);
+    expect(g.state.seats[1]?.library).toHaveLength(ISLANDS.length);
+    expect(g.state.exile).toHaveLength(0);
+    g.expect.invariants();
+  });
+
+  test('a nonland card on top: the owner, not me, may cast it without paying, or decline', () => {
+    const g = board(Array.from({ length: 10 }, () => BOLT));
+    g.act(0).cast(swap.name, { pay: true, targets: [ISLAND_AT_1] });
+    g.passAll();
+    const d = g.state.pending;
+    if (d?.kind === 'priority') throw new Error('seed put the Island on top');
+    if (d?.kind !== 'chooseCards') throw new Error(`expected chooseCards, got ${d?.kind}`);
+    // The cast is the owner's (CR 608.2g).
+    expect(d).toMatchObject({ seat: 1, purpose: 'cast', zone: 'exile' });
+    g.act(1).chooseCards();
+    expect(g.state.pending?.kind).toBe('priority');
+    g.expect.invariants();
+  });
+
+  test('with three seats the owner of the permanent is the one who shuffles, whoever I am', () => {
+    const g = board(ISLANDS, 3);
+    g.act(0).cast(swap.name, { pay: true, targets: [ISLAND_AT_1] });
+    g.passAll();
+    expect(g.state.seats[2]?.library).toHaveLength(ISLANDS.length);
+    expect(g.state.seats[0]?.library).toHaveLength(ISLANDS.length);
+    g.expect.invariants();
   });
 });
