@@ -1,5 +1,5 @@
 {
-  "parserVersion": 281,
+  "parserVersion": 282,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -1615,6 +1615,14 @@
       "reasons": [],
       "ast": "6b4c7fe0"
     },
+    "110d5d45-7174-4d1b-9e9c-e1ccd950ee3b": {
+      "name": "Gahiji, Honored One",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "0e9c924e"
+    },
     "11284767-7095-4e0e-bc60-c69d58098348": {
       "name": "Wakestone Gargoyle",
       "group": "acceptance",
@@ -2327,6 +2335,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "26ae361a"
+    },
+    "18ed0c8a-db8f-4247-87c4-544b833f01bd": {
+      "name": "Master of Ceremonies",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "c273953a"
     },
     "18f0cd0b-3e4f-4637-a62e-75dd1b2f3fce": {
       "name": "Claim Jumper",
@@ -14838,6 +14854,14 @@
       "reasons": [],
       "ast": "7acd4bf1"
     },
+    "99c32f20-da98-477d-9eb2-9c0b189d8d88": {
+      "name": "Cabaretti Confluence",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "9acec0d9"
+    },
     "99deac41-584b-43f2-804e-c56ae0fef047": {
       "name": "Communal Brewing",
       "group": "acceptance",
@@ -16303,6 +16327,14 @@
       "reasons": [],
       "ast": "9e50c7de"
     },
+    "a7da9ec5-f82f-4a6d-9737-06a1556e2dd6": {
+      "name": "Zurzoth, Chaos Rider",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "57f6a5af"
+    },
     "a800bec4-bacc-43f9-a773-dd795959935b": {
       "name": "Locke, Treasure Hunter",
       "group": "acceptance",
@@ -16646,6 +16678,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "87b253a7"
+    },
+    "abcb5b99-bf5e-402f-97a2-abb1ab39dd72": {
+      "name": "Indulge // Excess",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "78269d5d"
     },
     "abd9ed47-e3ef-40f3-9c18-769228e68792": {
       "name": "Titan Hunter",
@@ -17208,6 +17248,14 @@
       "reasons": [],
       "ast": "8a54de12"
     },
+    "b0700c79-f948-4235-ad87-f8c6079a368a": {
+      "name": "Vivien's Stampede",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "121ceafe"
+    },
     "b081352b-d17b-4031-bbcc-c5c02cbfa6b6": {
       "name": "Otharri, Suns' Glory",
       "group": "acceptance",
@@ -17410,6 +17458,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "386c40d3"
+    },
+    "b2d1f87b-a11f-43eb-8b89-b48945320d73": {
+      "name": "Life of the Party",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "359e2413"
     },
     "b3122a15-c7ab-40f1-9632-f5fbc4484c59": {
       "name": "Karplusan Minotaur",
@@ -19474,6 +19530,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "4d91bf62"
+    },
+    "c930b1f3-9bc3-4708-8d05-02295483c9d8": {
+      "name": "Scepter of Celebration",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "0743eb2c"
     },
     "c97361b5-af16-4a7b-af85-a429dbaf4ad2": {
       "name": "Mind Stone",
@@ -21739,6 +21803,14 @@
       "reasons": [],
       "ast": "abf2e6df"
     },
+    "df13dafb-f82e-42ac-b6dc-efe82af5db58": {
+      "name": "Magus of the Wheel",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "a131c1b4"
+    },
     "df1a8846-b4da-4e9b-8cf3-ee687e4c606b": {
       "name": "Servant of the Conduit",
       "group": "acceptance",
@@ -21746,6 +21818,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "8f01b94e"
+    },
+    "df72b5d6-6f9e-4d6b-acf6-7dec4ff35468": {
+      "name": "Bess, Soul Nourisher",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "3e69384c"
     },
     "df81ecf2-b49e-4be2-8757-ee2050784c9e": {
       "name": "Winter Soldier, Reborn Avenger",
@@ -22346,6 +22426,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "32ad9deb"
+    },
+    "e77e8768-3ea8-44f9-aba6-1e023e006946": {
+      "name": "Artifact Mutation",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "3af1f9ac"
     },
     "e77e97d7-58ff-4454-ba49-66182e550f12": {
       "name": "Gorbag of Minas Morgul",
@@ -23911,6 +23999,14 @@
       "reasons": [],
       "ast": "65b04af3"
     },
+    "f6828a87-eebe-48dd-873e-251624107e38": {
+      "name": "False Floor",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "27e34db4"
+    },
     "f69d65e0-4d8a-4e27-b4dd-dd8c50acb8eb": {
       "name": "Summary Dismissal",
       "group": "acceptance",
@@ -24142,6 +24238,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "4124b863"
+    },
+    "f8975d81-d373-49b1-be00-9513b92877d9": {
+      "name": "Sizzling Soloist",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "bfa526bf"
     },
     "f8b12c43-d83a-4e5b-a525-5ee1ae850817": {
       "name": "Dusk Legion Sergeant",
@@ -24835,8 +24939,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2824,
-      "total": 2837
+      "supported": 2837,
+      "total": 2850
     }
   }
 }

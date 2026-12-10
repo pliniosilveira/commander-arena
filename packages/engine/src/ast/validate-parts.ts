@@ -206,6 +206,8 @@ export interface Scope {
   readonly triggerDamagedPlayerCount?: boolean;
   /** True in the effect of a `damageBatch` trigger to opponents: `triggerDamagedPlayers` names the opponents dealt damage (CR 603.2c). */
   readonly triggerDamagedPlayers?: boolean;
+  /** True in the effect of an `attackBatch` trigger with `attackedPlayers`: `triggerAttackedPlayers` names the players the counted creatures attack (CR 508.6, Zurzoth). */
+  readonly triggerAttackedPlayers?: boolean;
   /** True in the effect of a `dealsCombatDamage` trigger to a creature: `damagedExcessThisTurn` reads the creature damaged (CR 120.10). */
   readonly triggerDamagedObject?: boolean;
   /** True in the effect of a cast trigger that requires targets (`triggerTargetCount`, D-574). */
@@ -1276,6 +1278,12 @@ export const readsCombatOrSource = (f: ObjectFilter): boolean =>
  */
 export const readsCombatOrSourceBesidesBasePt = (f: ObjectFilter): boolean => {
   const { basePowerOrToughnessIs: _base, basePowerIs: _basePower, ...rest } = f;
+  return readsCombatOrSource(rest);
+};
+
+/** `readsCombatOrSource` without the base power and toughness tests (`basePowerIs`, `baseToughnessIs`, `basePowerOrToughnessIs`), which `derive` reads for a permanent that entered (Bess, Soul Nourisher). */
+export const readsCombatOrSourceBesidesBaseValues = (f: ObjectFilter): boolean => {
+  const { basePowerIs: _p, baseToughnessIs: _t, basePowerOrToughnessIs: _o, ...rest } = f;
   return readsCombatOrSource(rest);
 };
 
@@ -2370,6 +2378,7 @@ export function selectsSeveralPlayers(sel: PlayerSelector | undefined): boolean 
     case 'eachPlayerWithFewerThanMost':
     case 'attackedPlayers':
     case 'triggerDamagedPlayers':
+    case 'triggerAttackedPlayers':
     case 'triggerSourceControllers':
     case 'combatDamagedByNamed':
     case 'lostLifeThisTurn':
@@ -2478,6 +2487,16 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
           out,
           path,
           "'opponentsAttackingTriggerPlayer' needs the effect of a trigger about an attacked player (attackBatch)",
+        );
+      }
+      break;
+    case 'triggerAttackedPlayers':
+      // CR 508.6, 603.2c (Zurzoth): "those players": the players the creatures an attack batch trigger counted attack.
+      if (scope.triggerAttackedPlayers !== true) {
+        issue(
+          out,
+          path,
+          "'triggerAttackedPlayers' needs the effect of an attackBatch trigger with attackedPlayers ('attack one or more players')",
         );
       }
       break;
@@ -2780,6 +2799,7 @@ export const PLAYER_ONLY = [
   'triggerPlayer',
   'declinedPlayer',
   'triggerDamagedPlayers',
+  'triggerAttackedPlayers',
   'triggerSourceControllers',
   'attackedPlayers',
   'combatDamagedByNamed',
@@ -3070,6 +3090,7 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'opponentCount':
     case 'opponentsAttackedThisCombat':
     case 'creaturesAttackedThisTurn':
+    case 'creaturesDealtCombatDamageThisTurn':
     case 'opponentsAttackedThisTurn':
     case 'energyPaidOrLostThisTurn':
     case 'lifeGainedThisTurn':
@@ -3857,6 +3878,7 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
     case 'opponentsPoisonCounters':
     case 'opponentsAttackedThisCombat':
     case 'creaturesAttackedThisTurn':
+    case 'creaturesDealtCombatDamageThisTurn':
     case 'opponentsAttackedThisTurn':
     case 'energyPaidOrLostThisTurn':
       break;
@@ -5246,6 +5268,7 @@ function namesSeveralPlayers(player: PlayerSelector | undefined): boolean {
     player?.kind === 'eachPlayerExcept' ||
     player?.kind === 'attackedPlayers' ||
     player?.kind === 'triggerDamagedPlayers' ||
+    player?.kind === 'triggerAttackedPlayers' ||
     player?.kind === 'triggerSourceControllers' ||
     player?.kind === 'combatDamagedByNamed' ||
     player?.kind === 'all'
@@ -9808,21 +9831,28 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       );
       break;
     }
+    case 'delayedAttacksTurn':
     case 'delayedBlocksTurn': {
-      // CR 603.7c, 509.1g (Noxious Assault): the blockers are named by a filter of the battlefield, relative to the controller; what the ability does may name the creature that
+      // CR 603.7c, 509.1g, 508.1 (Noxious Assault, Indulge): the blockers or attackers are named by a filter of the battlefield, relative to the controller; what the ability does may name the creature that
       // blocked (`triggerSubject`) and no target.
       checkFilter(e.filter, `${path}.filter`, out);
       if (e.filter?.zone !== undefined) {
         issue(
           out,
           `${path}.filter`,
-          'the creatures that block are read as they are on the battlefield: no zone',
+          'the creatures that block or attack are read as they are on the battlefield: no zone',
         );
       }
       checkEffect(
         e.effect,
         `${path}.effect`,
-        { ...scope, targets: new Map(), triggerSubject: 'permanent' },
+        {
+          ...scope,
+          targets: new Map(),
+          triggerSubject: 'permanent',
+          // Indulge: a token created tapped and attacking enters the combat the attacker is in (CR 508.4).
+          ...(e.kind === 'delayedAttacksTurn' ? { attackTrigger: true } : {}),
+        },
         out,
       );
       break;

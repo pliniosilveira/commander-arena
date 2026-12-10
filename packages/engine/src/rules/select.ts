@@ -1537,6 +1537,12 @@ export function resolvePlayers(
         ? [attacker]
         : [];
     }
+    case 'triggerAttackedPlayers':
+      // CR 508.6, 603.2c (Zurzoth): "those players", the players the counted creatures attack, each once, those still in the game.
+      return apnapOrder(
+        state,
+        [...new Set(ctx.triggerAttacked ?? [])].filter((seat) => !getSeat(state, seat).hasLost),
+      );
     case 'triggerDamagedPlayers':
       // CR 603.2c, 120.2: "each of those opponents": the opponents the batch of sources damaged, those still in the game, in the order of CR 101.4.
       return apnapOrder(

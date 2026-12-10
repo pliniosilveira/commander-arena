@@ -7,7 +7,7 @@ import type { IrCondition } from '../../ir/types';
 import { defineRule, spanned } from '../registry';
 
 /**
- * `condition.that-players-turn`: "it's that player's turn", "it isn't that player's turn", "it's not that player's turn". The player is the one the event of the trigger is about (the
+ * `condition.that-players-turn`: "it's that player's turn", "it isn't that player's turn", "it's not that player's turn", and "it's not their turn" (Zurzoth, Chaos Rider: "their" is that player). The player is the one the event of the trigger is about (the
  * lowering reads it only in a trigger about a player, and refuses it anywhere else). Not read: "your turn" (`yourTurn`), "an opponent's turn", "that player's next turn", "that
  * player's turns", a missing "it".
  */
@@ -23,6 +23,9 @@ export const CONDITION_THAT_PLAYERS_TURN = defineRule<IrCondition>({
     'it isn’t that player’s turn',
     "it's not that player's turn",
     'it is not that player’s turn',
+    "it's not their turn",
+    "it isn't their turn",
+    "it's their turn",
   ],
   rejects: [
     "it's that player's turn.",
@@ -34,11 +37,14 @@ export const CONDITION_THAT_PLAYERS_TURN = defineRule<IrCondition>({
     "that's that player's turn",
     "it isn't that players turn",
     "it's not not that player's turn",
+    "it's not their turns",
+    "it's not their next turn",
+    "it's not theirs turn",
   ],
   parse: (ctx, pos) => {
     const r = spanned(
       pattern(
-        /it(?: is not| isn['’]t| is|['’]s not|['’]s) that player['’]s turn(?![\p{L}\p{N}'’])/iu,
+        /it(?: is not| isn['’]t| is|['’]s not|['’]s) (?:that player['’]s|their) turn(?![\p{L}\p{N}'’])/iu,
       ),
     )(ctx, pos);
     if (!r.ok) return r;

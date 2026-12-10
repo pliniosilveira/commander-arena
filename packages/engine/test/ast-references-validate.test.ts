@@ -187,6 +187,7 @@ describe('amounts that read an object', () => {
       'cardsDrawnThisTurn',
       'cardsDiscardedThisTurn',
       'creaturesAttackedThisTurn',
+      'creaturesDealtCombatDamageThisTurn',
       'opponentsAttackedThisTurn',
       // CR 107.14 (Blaster Hulk): the energy paid or lost this turn.
       'energyPaidOrLostThisTurn',

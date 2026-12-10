@@ -3731,7 +3731,8 @@ export type EffectEnd =
    */
   | 'nextUntapStep'
   | {
-      readonly kind: 'turnEnd' | 'endStep' | 'turnStart';
+      /** `combatEnd` (Sizzling Soloist, CR 508.1d, 611.2a): as the end of combat step of a turn of `seat` ends, once `turnsTaken` of that player's turns have begun, or with that turn. */
+      readonly kind: 'turnEnd' | 'endStep' | 'turnStart' | 'combatEnd';
       readonly seat: SeatId;
       readonly turnsTaken: number;
     }

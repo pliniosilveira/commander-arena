@@ -721,6 +721,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'delayedEntersTurn',
     // Noxious Assault: "whenever a creature blocks this turn, ..." (CR 603.7, 509.1g).
     'delayedBlocksTurn',
+    // Indulge: "whenever a creature you control attacks this turn, ..." (CR 603.7, 508.1).
+    'delayedAttacksTurn',
     'delayedCombatDamage',
     // Together Forever (CR 603.7, 603.7c): "When that creature dies this turn, return that card to its owner's hand."
     'delayedDies',
@@ -1117,6 +1119,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attackBatchTotalPower',
     // Love on the Battlefield: "Whenever you attack with exactly two creatures" (`attackBatch` with `exactly`).
     'attackBatchExactly',
+    // Zurzoth, Chaos Rider: "Whenever one or more Devils you control attack one or more players" (`attackBatch` with `attackedPlayers`).
+    'attackBatchAttackedPlayers',
     // "Whenever a creature is dealt noncombat damage" (`dealtDamage` with `noncombat`).
     'dealtDamageNoncombat',
     // Fall of Cair Andros: "Whenever a creature an opponent controls is dealt excess noncombat damage" (`dealtDamage` with `excess`).
@@ -1614,6 +1618,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'combatDamagedThisTurn',
     // D-648: "that opponent" of a `playerAttacksOpponent` trigger.
     'triggerAttackedPlayer',
+    'triggerAttackedPlayers',
     'triggerDamagedPlayers',
     // CR 603.2c (Nelly Borca): "the controller of those creatures" of a `combatDamageBatch` trigger (`PlayerSelector` `triggerSourceControllers`).
     'triggerSourceControllers',
@@ -2256,6 +2261,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'forAsLongAsThisRemainsTapped',
     'untilNextUntapStep',
     'thisCombat',
+    // CR 508.1d, 611.2a (Sizzling Soloist): "attacks during its controller's next combat phase if able".
+    'untilItsControllersNextCombat',
   ],
   // CR 611.3, 613.1f, 613.4c: "+N/+N" in layer 7c and keyword grants in layer 6, from `derive`.
   // D-094: `restriction` ("can't block", "can't be blocked", "attacks each combat if able",
@@ -2623,6 +2630,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 701.9a (Living Laser): "for each card you've discarded this turn".
     'cardsDiscardedThisTurn',
     'creaturesAttackedThisTurn',
+    'creaturesDealtCombatDamageThisTurn',
     'opponentsAttackedThisTurn',
     // CR 107.14: "for each {E} you've paid or lost this turn" (Blaster Hulk).
     'energyPaidOrLostThisTurn',
@@ -3281,6 +3289,8 @@ export const TRIGGER_FEATURES = [
   'attackBatchTotalPower',
   /** "Whenever you attack with exactly two creatures" (CR 508.1, 603.2c): the engine's `attackBatch` with `exactly`. */
   'attackBatchExactly',
+  /** "Whenever one or more Devils you control attack one or more players" (CR 508.1b, 508.6, 603.2c): the engine's `attackBatch` with `attackedPlayers`. */
+  'attackBatchAttackedPlayers',
   /** "Whenever a creature is dealt noncombat damage" (CR 120.2b, 603.2): the engine's `dealtDamage` with `noncombat`. */
   'dealtDamageNoncombat',
   /** "Whenever a creature is dealt excess damage" (CR 120.10, 603.2): the engine's `dealtDamage` with `excess`; `triggerDamage` is then the excess. */
@@ -3336,6 +3346,8 @@ export const SELECTOR_KINDS = [
   'combatDamagedThisTurn',
   /** "That opponent" of a `playerAttacksOpponent` trigger (CR 508.6, D-648): the engine's `triggerAttackedPlayer`. */
   'triggerAttackedPlayer',
+  /** "Those players" of an `attackBatch` trigger with `attackedPlayers` (Zurzoth, CR 508.6, 603.2c): the engine's `triggerAttackedPlayers`. */
+  'triggerAttackedPlayers',
   /** "Each of those opponents" of a `damageBatch` trigger to your opponents (CR 603.2c): the engine's `triggerDamagedPlayers`. */
   'triggerDamagedPlayers',
   /** "The controller of those creatures" of a `combatDamageBatch` trigger (CR 603.2c): the engine's `triggerSourceControllers`. */
@@ -4053,6 +4065,8 @@ export const DURATION_KINDS = [
   'untilNextUntapStep',
   /** "Attacks this combat if able" (CR 506.1, 508.1d, 611.2a): the duration of a `restrict` of `attacksEachCombat` that ends with the combat. */
   'thisCombat',
+  /** "Attacks during its controller's next combat phase if able" (CR 508.1d, 611.2a, Sizzling Soloist): the duration of a `restrict` of `attacksEachCombat`. */
+  'untilItsControllersNextCombat',
 ] as const;
 export type DurationKind = (typeof DURATION_KINDS)[number];
 
@@ -4472,6 +4486,8 @@ export const AMOUNT_KINDS = [
   'cardsDiscardedThisTurn',
   /** "For each creature that attacked this turn" (CR 508.1, Rowdy Research): the engine's `creaturesAttackedThisTurn`. */
   'creaturesAttackedThisTurn',
+  /** "For each creature you controlled that dealt combat damage to a player this turn" (CR 510.2, Excess): the engine's `creaturesDealtCombatDamageThisTurn`. */
+  'creaturesDealtCombatDamageThisTurn',
   /** "The number of opponents you attacked this turn" (CR 508.1b, 508.6, Korok, Liberated Rage): the engine's `opponentsAttackedThisTurn`. */
   'opponentsAttackedThisTurn',
   /** "For each {E} you've paid or lost this turn" (CR 107.14, Blaster Hulk): the engine's `energyPaidOrLostThisTurn`. */
@@ -4956,6 +4972,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   delayedDiesTurn: true,
   delayedEntersTurn: true,
   delayedBlocksTurn: true,
+  delayedAttacksTurn: true,
   delayedCombatDamage: true,
   delayedDies: true,
   forEachPlayer: true,
@@ -5177,6 +5194,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   attackBatchEnchantedPlayer: true,
   attackBatchTotalPower: true,
   attackBatchExactly: true,
+  attackBatchAttackedPlayers: true,
   dealtDamageNoncombat: true,
   dealtDamageExcess: true,
   dealtDamageFirstTime: true,

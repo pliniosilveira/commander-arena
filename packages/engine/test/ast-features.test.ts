@@ -107,6 +107,7 @@ describe('the dimensions', () => {
       // D-517: "doesn't untap during its controller's next untap step".
       'untilNextUntapStep',
       'thisCombat',
+      'untilItsControllersNextCombat',
     ]);
     // Only what the interpreter runs: replacement and `conditional` conditions, and "was kicked".
     expect(SUPPORTED_FEATURES.conditionKinds).toEqual([

@@ -635,6 +635,13 @@ export type Amount =
    */
   | { readonly kind: 'creaturesAttackedThisTurn' }
   /**
+   * "For each creature you controlled that dealt combat damage to a player this turn" (Excess; CR 510.2, 120.2a, 113.7a): the number of different creatures the controller of the ability
+   * controlled as they dealt combat damage to a player this turn, in any combat damage step, from `TurnLog.combatDamaged` (a creature that dealt damage to several players, or in several
+   * steps, counts once; one that has since left the battlefield or changed controller still counts as it was; damage that was entirely prevented is not there). Read as the amount is
+   * evaluated. Not for a static ability's power or toughness.
+   */
+  | { readonly kind: 'creaturesDealtCombatDamageThisTurn' }
+  /**
    * "The number of opponents you attacked this turn" (Korok, Liberated Rage's battlefront; CR 508.1b, 508.6, 506.2): the different opponents of the controller that creatures the controller
    * declared as attackers this turn attacked as players, in any combat phase, each once however many creatures attacked them. An attack on a planeswalker or a battle an opponent controls or
    * protects does not count the opponent (only an attack on the player does); an opponent that has since left the game still counts. Read from `TurnLog.attackedPlayers`. Not for a static
@@ -2116,6 +2123,11 @@ export type PlayerSelector =
    * damage to in the one event, in the order of CR 101.4, those still in the game. Valid only in the effect of such a trigger.
    */
   | { readonly kind: 'triggerDamagedPlayers' }
+  /**
+   * "Those players" in an `attackBatch` trigger with `attackedPlayers` (Zurzoth, Chaos Rider; CR 508.6, 603.2c): the players the creatures the trigger counted were declared as attacking
+   * (as players), each once, in the order of CR 101.4, those still in the game. Valid only in the effect of such a trigger.
+   */
+  | { readonly kind: 'triggerAttackedPlayers' }
   /**
    * "The controller of those creatures" in a `combatDamageBatch` trigger (Nelly Borca, Impulsive Accuser; CR 603.2c, 510.2, 608.2h): the controller of each permanent that dealt the combat
    * damage that triggered the ability (`triggerSources`), each player once, in the order of CR 101.4, those still in the game. A source that has left the battlefield by now is read as
@@ -5089,6 +5101,18 @@ export type Effect =
       readonly effect: Effect;
     }
   /**
+   * "Whenever a creature you control attacks this turn, create a 1/1 ... token that's tapped and attacking." (CR 603.7, 603.7c, 508.1, 514.2, Indulge): a delayed triggered ability of the
+   * controller of the spell or ability, created as it resolves (a creature that attacks before, while the spell is still on the stack, does not trigger it), that triggers as the `attacks`
+   * trigger does, once for each creature a filter names (read as it is on the battlefield, relative to the controller of the ability) that is declared as an attacker until the end of the
+   * turn, and ends with the turn (CR 514.2). Its source is the source of the spell that made it, which may be gone. `effect` runs each time, with the controller of the spell as "you"; the
+   * creature that attacked is its `triggerSubject` and it names no target.
+   */
+  | {
+      readonly kind: 'delayedAttacksTurn';
+      readonly filter: ObjectFilter;
+      readonly effect: Effect;
+    }
+  /**
    * "Choose target opponent. Whenever a creature you control deals combat damage to that player this turn, create a tapped Treasure token." (CR 603.7, 603.7c, 510.3a, 514.2, issue 144,
    * Great Train Heist): a delayed triggered ability of the controller of the spell or ability, created as it resolves, that triggers each time a source `filter` names (a creature the
    * controller controls, as it is when the damage is dealt) deals combat damage to the one player `player` names, until the end of the turn (CR 514.2), once for each such creature
@@ -5319,9 +5343,12 @@ export type Effect =
        * `step` `nextMain` (D-217, CR 603.7a, 500.1): "at the beginning of your next main phase": the first main phase of the controller's turns that begins
        * after the ability is created, found as it is created (this turn's postcombat main phase when it is created before it, otherwise the precombat main phase of
        * the controller's next turn); `whose` is then `you`.
+       * `step` `nextMainThisTurn` (Vivien's Stampede, CR 603.7a, 500.1): "at the beginning of the next main phase this turn", of whichever player's turn it is: the first main phase of this
+       * turn that has not begun when the ability is created (the precombat one before it, the postcombat one after it); `whose` is then `each`. If both main phases have begun it never
+       * triggers: it ends, unused, in the cleanup step of this turn (CR 514.2, `DelayedTrigger.untilEndOfTurn`).
        */
       readonly at: {
-        readonly step: TriggerStep | 'nextMain';
+        readonly step: TriggerStep | 'nextMain' | 'nextMainThisTurn';
         /**
          * `owner` (CR 603.7, 603.7c, The Eternal Wanderer: "Return that card to the battlefield under its owner's control at the beginning of that player's next end step"): only with a
          * `moveToZone` of `moved` onto the battlefield at the `endStep`; one delayed ability for each card the exile before it moved, waiting for the end step of that card's owner
@@ -6417,6 +6444,12 @@ export type Effect =
         | 'forAsLongAsThisRemainsTapped'
         | 'untilNextUntapStep'
         | 'thisCombat'
+        /**
+         * "That creature attacks during its controller's next combat phase if able" (Sizzling Soloist; CR 508.1d, 506.1, 611.2a, 500.1): only with `attacksEachCombat`. Each object the effect
+         * names (CR 611.2c) is required for the next combat phase of its own controller as it is now (`controllerOf`): this turn's combat when that player's turn has not reached
+         * the declare attackers step, otherwise the combat of that player's next turn. It ends as the end of combat step of that combat ends (`expireEndOfCombatEffects`), or with that turn.
+         */
+        | 'untilItsControllersNextCombat'
         /**
          * "Until your next turn, those creatures can't block" (CR 611.2a, 500.1; Taunt from the Rampart) and "Until your next turn, target creature can't be blocked" (Sly Instigator): only with `cantBlock` or `cantBeBlocked`; the objects named as the effect resolves (CR 611.2c) can't block until the next turn
          * of the controller of the effect begins, the turn it resolves in not counted (as `grantKeyword` does).
@@ -8141,9 +8174,16 @@ export type Trigger =
        * `defendingYou` ("..., if you're the defending player", CR 508.5): the controller of this ability is the defending player of the creature as it was declared:
        * the player it attacks, the controller of the planeswalker or the protector of the battle it attacks.
        * `yourOpponents` ("attacks one of your opponents", CR 508.5): the defending player of the creature as it was declared (read as for `defendingYou`) is an opponent of the controller of this ability.
+       * `opponentOrPlaneswalkers` ("attacks one of your opponents or a planeswalker an opponent controls", Gahiji, CR 508.1b, 508.6): an opponent of the controller of this ability as a player, or a planeswalker an opponent controls.
        * `player` ("attacks a player", Shredder, Shadow Master; CR 508.1b): declared as attacking a player, whoever, and not a planeswalker or a battle.
        */
-      readonly at?: 'you' | 'youOrPlaneswalkers' | 'defendingYou' | 'opponent' | 'player';
+      readonly at?:
+        | 'you'
+        | 'youOrPlaneswalkers'
+        | 'defendingYou'
+        | 'opponent'
+        | 'opponentOrPlaneswalkers'
+        | 'player';
     }
   /**
    * "Whenever you cast a spell", "whenever an opponent casts a spell" (CR 601.2i, 603.2): `by` is the
@@ -9078,6 +9118,13 @@ export type Trigger =
        * each player attacked with `atLeast` or more creatures `what` names, whoever declares them. `triggerAttacked` is that player alone. Not with `attackedEnchantedPlayer`.
        */
       readonly eachAttackedPlayer?: true;
+      /**
+       * "Whenever one or more Devils you control attack one or more players" (Zurzoth, Chaos Rider, CR 508.1b, 508.6, 603.2c): once for the whole declaration, counting only the
+       * creatures `what` names that were declared as attacking a player (an attack on a planeswalker or a battle is not an attack on a player). `triggerAttackedPlayers` ("those
+       * players") is the players those creatures attack, each once. Only with `who` `you`; not with `eachAttackedPlayer`, `eachAttackedOpponent`, `attackedEnchantedPlayer`,
+       * `attackingYourOpponents`, `attackedYou`, `attackedOtherOpponent`, `attackedPlaneswalkers`, `attackedYouOrPlaneswalkers` or `attackedInitiativeHolder`.
+       */
+      readonly attackedPlayers?: true;
       /**
        * "Whenever one or more Dragons you control attack an opponent" (Firkraag, CR 508.1b, 508.6, 603.2c): as `eachAttackedPlayer`, but only for the players who are opponents of the
        * controller of this ability, and `triggerPlayer` ("that player") is the opponent attacked, not the attacking player (`triggerAttackedPlayer` is the same player). Only with `who` `you`;

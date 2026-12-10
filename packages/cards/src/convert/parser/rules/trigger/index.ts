@@ -466,6 +466,7 @@ export const TRIGGER_ATTACKS_YOU = defineRule<IrTrigger>({
     'a creature with flying attacks you or a planeswalker you control',
     'a nontoken creature attacks you',
     'a creature attacks one of your opponents',
+    'a creature attacks one of your opponents or a planeswalker an opponent controls',
     '~ attacks a player',
     'a creature you control attacks a player',
   ],
@@ -474,6 +475,8 @@ export const TRIGGER_ATTACKS_YOU = defineRule<IrTrigger>({
     '~ attacks a players',
     '~ attacks a player or',
     'a creature attacks one of your opponent',
+    'a creature attacks one of your opponents or a planeswalker an opponent controls and',
+    'a creature attacks one of your opponents or a planeswalker an opponent control',
     'a creature attacks one of your opponents and',
     'a creature attacks',
     'a creature attacks you or',
@@ -498,6 +501,13 @@ export const TRIGGER_ATTACKS_YOU = defineRule<IrTrigger>({
         map(
           pattern(/ attacks a player(?![\p{L}\p{N}'’]| (?:and|or)(?![\p{L}\p{N}]))/iu),
           () => 'player' as const,
+        ),
+        // CR 508.1b, 508.6, 603.2 (Gahiji, Honored One): an opponent as a player, or a planeswalker an opponent controls.
+        map(
+          pattern(
+            / attacks one of your opponents or a planeswalker an opponent controls(?![\p{L}\p{N}'’]| (?:and|or)(?![\p{L}\p{N}]))/iu,
+          ),
+          () => 'opponentOrPlaneswalkers' as const,
         ),
         // CR 508.1b, 508.6, 603.2 (Calculating Lich): a creature declared as attacking one of the controller's opponents as a player.
         map(
