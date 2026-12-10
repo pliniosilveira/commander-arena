@@ -308,5 +308,16 @@ export function withClaudeAdvisor(
     undo: () => client.undo(),
     gameRecord: () => client.gameRecord(),
     setAdvisor: (advisor) => client.setAdvisor?.(advisor) ?? Promise.resolve(),
+    // A resumed game of a table (issue 753 step 4) may be against Claude: the advisor is set whenever a key is saved, and a
+    // game against the built-in AI never asks it.
+    ...(client.resumeGame === undefined
+      ? {}
+      : {
+          async resumeGame() {
+            const advisor = session.advisorForGame();
+            await client.setAdvisor?.(advisor === null ? null : wrapForWorker(advisor));
+            return (await client.resumeGame?.()) ?? null;
+          },
+        }),
   };
 }

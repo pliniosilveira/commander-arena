@@ -68,14 +68,14 @@ Defaults are listed in section 17.7; deviations need the owner's approval.
 - **Sync rule.** The newest version of each deck wins (`updatedAt`; a tie goes to the deletion, then to the larger content, so every device ends alike). A deleted deck stays as a tombstone, so the other devices delete it too. A sync runs at sign-in, at page load when signed in, after each deck change and when the page comes back into view. A deck over the size limit stays on its device. Signing out keeps the decks on the device.
 - **Deleting.** "Delete my account" removes the user, the sign-in method, every session and the server's decks at once; the decks on the device stay. A plain-language privacy page (`privacy.html`) says what is stored, why, and how to delete it.
 
-### 4.5 Human multiplayer (A37; issue 753)
+### 4.5 Human multiplayer (A37, A38; issue 753)
 
 - **The host runs the game.** The browser of the player who builds the table runs the only game, in its Worker, with the AIs. Every other human plays from a thin page that sends `Action`s and receives `Snapshot`s of its own seat (`getView`), and holds no game state. The host applies the actions of every page one at a time, refuses an action for any seat but the sender's, writes each seat's log in that seat's words ("you" is the reader) and turns undo off.
 - **Joining.** Only the host signs in (4.4). A signed-in host creates a table and gets a short invite link; a guest opens it and joins with no account. The two browsers swap their connection offer and answer through the site's Worker, not by copy and paste. These messages carry each browser's network addresses (IP addresses, public and local), so the link should go only to the friends who play.
 - **Browser to browser.** The game's traffic goes peer to peer over a WebRTC data channel, in a star: every guest to the host. A direct connection is tried first. When the networks block it (a phone on mobile data, a strict router), a TURN relay carries the traffic; its credentials come from the Worker, issued per table created by a signed-in host, and only when needed. There is no game server.
 - **Technical direction for the connection step.** Accounts stay in D1. Each table's connection setup runs through a Durable Object with WebSockets, so a guest who drops reconnects fast.
 - **Trust.** Games among friends. A guest cannot cheat: every action goes through the host's engine, and a guest's page receives only its own view. The host is trusted: its browser holds the whole state, so its developer tools could show hidden cards. A cheat-proof design is out of scope.
-- **Short drops.** A guest whose connection drops is away. The game goes on until it needs their decision, then waits, and the other pages say "Waiting for Ana (reconnecting)". A guest who comes back gets the whole snapshot again; every action carries a sequence number, so an action sent twice is applied once. After a grace period of 2 minutes of waiting the game still waits, and the host may concede for the absent player or let the built-in AI take the seat. If the host's own page closes, the game ends; resuming it is later work.
+- **Short drops.** A guest whose connection drops is away. The game goes on until it needs their decision, then waits, and the other pages say "Waiting for Ana (reconnecting)". A guest who comes back gets the whole snapshot again; every action carries a sequence number, so an action sent twice is applied once. After a grace period of 2 minutes of waiting the game still waits, and the host may concede for the absent player or let the built-in AI take the seat. If the host's own page closes (a reload, a crash), it has saved the game after every change and offers to resume it while the table waits for the host (10 minutes); the other pages say "The host is reconnecting…" and reconnect by themselves, and an action is still applied once. After that the game ends, and its record is kept like any finished game. A guest's page shows its own drops too; heartbeats notice a dead connection within seconds. There is no turn timer.
 
 ## 5. Rules engine requirements
 
@@ -332,7 +332,7 @@ Together with the code, these are the project's long-term memory: a future sessi
 
 ## 17. Amendments index
 
-Thirty-seven amendments (A1 to A37) were approved by the owner between 2026-10-20 and 2026-12-10. Their text is not kept: each line says what the amendment decided and where it now lives, or which decision removed or superseded it. Where an amendment disagreed with an earlier section, the amendment won; the sections above already include the result. The reasoning is in the removed log under the D-number shown (`AGENTS.md`, "Documentation duties", says how to read it).
+Thirty-eight amendments (A1 to A38) were approved by the owner between 2026-10-20 and 2026-12-10. Their text is not kept: each line says what the amendment decided and where it now lives, or which decision removed or superseded it. Where an amendment disagreed with an earlier section, the amendment won; the sections above already include the result. The reasoning is in the removed log under the D-number shown (`AGENTS.md`, "Documentation duties", says how to read it).
 
 ### 17.1 Engine architecture
 
@@ -358,6 +358,7 @@ Thirty-seven amendments (A1 to A37) were approved by the owner between 2026-10-2
 
 ### 17.4 Smaller amendments
 
+- **A38** (PR #899): a table game survives a reload or crash of the host's page: the host saves the game after every change and resumes it within the table's 10 minutes; heartbeats notice dead connections; no turn timer. Now in 4.5.
 - **A37**: human multiplayer: the host's browser runs the game, guests join from an invite link with no account, signaling through the Worker (a Durable Object per table), a TURN relay as backup, short drops survived. Now in 2, 4.5 and 10.
 - **A36**: optional accounts, signed in with Google, Discord or GitHub, that sync the saved decks. Now in 2 and 4.4.
 - **A35**: the companion is the one exception to "no sideboards" (CR 702.139d). Now in 2, 5.1, 5.8 and 6.1.

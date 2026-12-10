@@ -130,6 +130,48 @@ export interface NewGameOptions {
    * "(AI)" after it (`seatLabelOf`). Absent, a seat is called after its deck. Read by the page only.
    */
   readonly seatLabels?: readonly string[];
+  /**
+   * The multiplayer table this game is played at (issue 753 step 4): set, the host saves the game after every change, so the host's
+   * page can resume it after a reload (`table-save.ts`). The host keeps it as it is.
+   */
+  readonly table?: TableMeta;
+}
+
+/** A guest of the table and the seat they play. */
+export interface SavedGuest {
+  readonly peer: string;
+  /** The guest's opaque seat name in the lobby (`g1`). */
+  readonly key: string;
+  readonly name: string;
+  readonly seat: SeatId;
+}
+
+/**
+ * The page's table, saved with its game so the host's page can open it again (issue 753 step 4, `table-save.ts`): the game host
+ * keeps it as it is. `seats` and `ais`
+ * have the shapes of `TableSeat` and `LobbyAi` of the net code.
+ */
+export interface TableMeta {
+  readonly tableId: string;
+  readonly hostName: string;
+  /** The build, engine and parser of the page that played: a page of another version cannot replay the game. */
+  readonly versions: { readonly build: string; readonly engine: number; readonly parser: number };
+  readonly guests: readonly SavedGuest[];
+  readonly seats: readonly {
+    readonly name: string;
+    readonly deck: string;
+    readonly human: boolean;
+  }[];
+  readonly hostDeck: { readonly id: string; readonly name: string } | null;
+  readonly ais: readonly { readonly key: string; readonly id: string; readonly name: string }[];
+  readonly order: readonly string[];
+}
+
+/** A saved game of a multiplayer table, replayed by the host (`GameClient.resumeGame`): the game, its options and its table. */
+export interface ResumedGame {
+  readonly started: GameStarted;
+  readonly options: NewGameOptions;
+  readonly table: TableMeta;
 }
 
 export type LogLevel = 'major' | 'detail';
@@ -329,4 +371,11 @@ export interface GameClient {
    * proxy of the page's function).
    */
   connectSeat?(seat: SeatId, push: (snapshot: Snapshot) => void): Promise<SeatLink>;
+  /**
+   * Replays the saved game of a multiplayer table (issue 753 step 4: the host's page reloaded), or null when there is none or it
+   * cannot be replayed.
+   */
+  resumeGame?(): Promise<ResumedGame | null>;
+  /** Forgets the saved game of a multiplayer table: it ended, the host left it, or the host declined to resume it. */
+  discardSave?(): Promise<void>;
 }

@@ -30,6 +30,20 @@ const FOR_EACH_TAIL_ENDING: Parser<IrAmount> = (ctx, pos) => {
   return /^(?:$|\.|,| and | then )/i.test(ctx.text.slice(r.pos)) ? r : fail(ctx, pos);
 };
 
+/**
+ * " equal to the number of opponents you attacked this turn" when it ends the instruction (The Beacon of Kahless, CR 508.1b, 605.3b): the count of an "an amount of mana of that color".
+ */
+const EQUAL_TO_OPPONENTS_ATTACKED: Parser<IrAmount> = (ctx, pos) => {
+  const lead = literal(' equal to ')(ctx, pos);
+  if (!lead.ok) return lead;
+  const amount = family<IrAmount>('amount', { only: ['amount.number-of-opponents-attacked'] })(
+    ctx,
+    lead.pos,
+  );
+  if (!amount.ok) return amount;
+  return /^(?:$|\.|,)/.test(ctx.text.slice(amount.pos)) ? amount : fail(ctx, pos);
+};
+
 /** Mana symbols written in a row, as the letters they name ({G}{G} is two G). */
 const MANA_SYMBOLS = map(pattern(/(?:\{[WUBRGC]\})+/i), (m): string[] =>
   [...m[0].matchAll(/\{([WUBRGC])\}/gi)].map((s) => (s[1] ?? '').toUpperCase()),
@@ -239,6 +253,7 @@ export const EFFECT_ADD_MANA = defineRule<Clauses>({
     'add x mana in any combination of {b} and/or {r}',
     'add x mana in any combination of {w}, {u}, and/or {g}',
     'add one mana of that color for each charge counter on ~',
+    'add an amount of mana of that color equal to the number of opponents you attacked this turn',
     // Issue 144 (Throne of Eldraine): a count of mana of the chosen color.
     'add four mana of the chosen color',
     'add two mana of the chosen color',
@@ -294,6 +309,8 @@ export const EFFECT_ADD_MANA = defineRule<Clauses>({
     'add two mana of any one color for each creature you control',
     'add {R} for each',
     'add an amount of mana of that color',
+    'add an amount of mana of that color equal to the number of opponents',
+    'add an amount of mana of that color equal to the number of opponents you attacked this turn and draw a card',
     'add an amount of mana of that color equal to your devotion to white',
     'add an amount of mana of that color equal to your devotion to that colors',
     'add an amount of mana of any color equal to your devotion to that color',
@@ -406,6 +423,10 @@ export const EFFECT_ADD_MANA = defineRule<Clauses>({
             map(pattern(/one mana of that color(?![\p{L}\p{N}])/iu), () => ({
               kind: 'thatColor' as const,
             })),
+            // The Beacon of Kahless (CR 605.3b, 106.1b): after "Choose a color.", "an amount of mana of that color" and the count after "equal to"; lowered only after that sentence.
+            map(pattern(/an amount of mana of that color(?= equal to )/iu), () => ({
+              kind: 'thatColor' as const,
+            })),
             // Stage P34 (D-152, CR 106.1b, 605.3b): "two mana in any combination of colors", each of a color chosen on its own; issue 115 (Cascading Cataracts): up to eight.
             map(
               pattern(
@@ -431,7 +452,7 @@ export const EFFECT_ADD_MANA = defineRule<Clauses>({
           ),
         ),
         // "Add {R} for each tapped land your opponents control" (stage P34, D-152): fixed mana, once for each of a count.
-        optional(quiet(FOR_EACH_TAIL_ENDING), null),
+        optional(quiet(choice(FOR_EACH_TAIL_ENDING, EQUAL_TO_OPPONENTS_ATTACKED)), null),
       ),
       // Fixed mana is added once for each, and "{R} or {G} for each" is a color chosen for each. Issue 114 (Coalition Relic): "one mana of any color for each" is one mana
       // for each, each of a color chosen on its own (the card's ruling: "you may add a different color of mana for each one"). "Two mana of any one color for each" is not read.

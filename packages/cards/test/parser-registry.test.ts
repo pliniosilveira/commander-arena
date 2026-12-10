@@ -413,6 +413,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Flint deck (issue 685): the count of the spell's own cost reduction.
   'amount.for-each-opponents-life-lost': spell((e) => `~ costs {1} less to cast ${e}.`),
   'amount.for-each-creature-attacked': spell((e) => `~ costs {1} less to cast ${e}.`),
+  'amount.number-of-opponents-attacked': permanent(
+    (e) => `{T}: Choose a color. Add an amount of mana of that color equal to ${e}.`,
+  ),
   'amount.for-each-opponent-you-attacked': spell((e) => `Create a Junk token ${e}.`),
   'amount.for-each-creature-dealt-combat-damage': spell((e) => `Draw a card ${e}.`),
   'amount.for-each-opponent-attacked': spell((e) => `~ costs {1} less to cast ${e}.`),
@@ -1435,6 +1438,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'modal.spree': spell((e) => `${e}\n• {1} — Draw a card.\n• {2} — You gain 1 life.`),
   // Issue 144: a test of the turn before an instruction, and the doubling of the other creatures of the chosen type.
   'condition.your-combat-phase': spell((e) => `If ${e}, draw a card.`),
+  'condition.a-combat-phase': spell((e) => `If ${e}, draw a card.`),
   'static.triggers-additional-time-another': asIs,
   // Stage P37 (D-180): the Korvold deck's triggers and small statics. The statics are lines of their own; the trigger follows "When"; the
   // conditions follow "As long as" or "If"; the nouns are operands of damage; the amount follows "gets +1/+1".
@@ -2371,6 +2375,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Hylda deck, group 2 (D-517, D-518, D-520, D-521, D-523): the group of a target player, the group "those creatures" says, a target of the player of the event, the card types of
   // a graveyard, the state of the permanent an Aura enchants and the cost of an ability that depends on the turn.
   'noun.all-permanents-of-target-player': spell((e) => `Tap ${e}.`),
+  'noun.all-attacked-this-turn': spell((e) => `Untap ${e}.`),
   'noun.all-with-power-above-target': spell((e) => `Destroy ${e}.`),
   // Abzan Armor, group C (Expel the Interlopers, Reunion of the House, Will of the Abzan).
   'noun.all-with-power-at-least-chosen-number': spell(

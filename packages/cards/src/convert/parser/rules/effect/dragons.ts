@@ -328,6 +328,53 @@ export const EFFECT_EXTRA_COMBAT_THEN_MAIN = defineRule<Clauses>({
 });
 
 /**
+ * `effect.extra-combat-after-second-main`: "After the second main phase this turn, there's an additional combat phase followed by an additional main phase." (World at War; CR 500.8,
+ * 505.1a: the added phases follow the turn's own postcombat main phase, whichever phase of the turn the sorcery resolves in). Said in the text of a sorcery (`validateCard`). Not read:
+ * "this main phase", another phase ("the first main phase"), "there is" for "there's", no added main phase, or more than one.
+ */
+export const EFFECT_EXTRA_COMBAT_AFTER_SECOND_MAIN = defineRule<Clauses>({
+  id: 'effect.extra-combat-after-second-main',
+  family: 'effect',
+  leading: ['after'],
+  cites: ['CR 500.8 (General)', 'CR 505.1a (Main Phase)'],
+  examples: [
+    "after the second main phase this turn, there's an additional combat phase followed by an additional main phase",
+    'after the second main phase this turn, there is an additional combat phase followed by an additional main phase',
+  ],
+  rejects: [
+    'after this main phase, there is an additional combat phase followed by an additional main phase',
+    'after the first main phase this turn, there is an additional combat phase followed by an additional main phase',
+    'after the second main phase this turn, there is an additional combat phase',
+    'after the second main phase, there is an additional combat phase followed by an additional main phase',
+    'after the second main phase this turn, there are two additional combat phases followed by an additional main phase',
+    'after the second main phase this turn, there is an additional combat phase followed by an additional main phase and draw a card',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        new RegExp(
+          `after the second main phase this turn, there(?: is|['’]s) an additional combat phase followed by an additional main phase${BOUNDARY}`,
+          'iu',
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.extra-combat-after-second-main',
+          'extraCombatAfterSecondMain',
+          {},
+          r.value.span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `effect.discover`: "Discover 10." (CR 701.57a: exile cards from the top of your library until you exile a nonland card with mana value N or
  * less; cast it without paying its mana cost or put it into your hand; put the rest on the bottom in a random order). The number is the most
  * the card's mana value may be.
@@ -470,6 +517,7 @@ export const DRAGON_EFFECT_RULES = [
   EFFECT_MAY_PLAY,
   EFFECT_EXTRA_COMBAT,
   EFFECT_EXTRA_COMBAT_THEN_MAIN,
+  EFFECT_EXTRA_COMBAT_AFTER_SECOND_MAIN,
   EFFECT_DISCOVER,
   EFFECT_DISCOVER_TOKENS,
   EFFECT_EXILE_UNTIL_CAST,

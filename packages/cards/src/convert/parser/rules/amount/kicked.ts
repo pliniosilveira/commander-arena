@@ -87,6 +87,8 @@ export const FOR_EACH_AMOUNTS = [
   'amount.for-each-experience-counter',
   'amount.for-each-counter-kind',
   'amount.for-each-opponent',
+  // Rite of Ascension, Own the Day (CR 508.1b, 508.6): the opponents the controller attacked this turn.
+  'amount.for-each-opponent-attacked',
   'amount.for-each-this-way',
   'amount.times-kicked',
   // Stage P34 (D-152): the cards an earlier instruction exiled that are still exiled.

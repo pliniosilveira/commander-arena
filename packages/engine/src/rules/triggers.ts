@@ -1239,6 +1239,9 @@ function matchesWhat(
     source: candidate.id,
     // CR 701.40b (Kaust): "a creature you control that was turned face up this turn" reads the turn log.
     ...(what.turnedFaceUpThisTurn === true ? { turnedUp: state.turnLog.turnedUp ?? [] } : {}),
+    ...(what.attackedThisTurn === true
+      ? { attackedObjects: state.turnLog.attackedWith.map((a) => a.object) }
+      : {}),
   });
 }
 

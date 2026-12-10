@@ -3,7 +3,8 @@
  * plain structured data, written as JSON. A guest says `hello` with its versions (a mismatch is refused in plain words), sends its
  * deck as a `ReplayDeck` with the card data the host may not have, then plays with `act`; the host answers each `act` and sends
  * every snapshot of the guest's seat, and the whole game again (`started`) after a reconnect. `ping` measures and keeps the
- * channel alive; each ping carries the round trip the guest measured last, which the lobby shows.
+ * channel alive; each ping carries the round trip the guest measured last, which the lobby shows. The host pings too, and each
+ * side answers the other's ping at once: a side that hears nothing for a few seconds closes the channel (`heartbeat.ts`).
  *
  * The lobby (issue 753 step 3): the host sends each guest the table as it stands (`lobby`: every seat in turn order, with its
  * state, deck and readiness) whenever it changes. A guest may `leave`; the host may remove a guest (`refused` with code
@@ -68,7 +69,7 @@ export interface LobbyInfo {
 }
 
 /** Why the host turned a page away for good: the guest's page explains each in its own words. */
-export type RefusalCode = 'version' | 'full' | 'started' | 'removed';
+export type RefusalCode = 'version' | 'full' | 'started' | 'removed' | 'replaced';
 
 export type GuestMessage =
   | { readonly type: 'hello'; readonly versions: Versions; readonly name: string }
@@ -78,6 +79,8 @@ export type GuestMessage =
   | { readonly type: 'act'; readonly seat: SeatId; readonly seq: number; readonly action: Action }
   /** `rtt`: the round trip of the guest's previous ping, in milliseconds, for the lobby. */
   | { readonly type: 'ping'; readonly at: number; readonly rtt?: number }
+  /** The answer to the host's heartbeat `ping` (`heartbeat.ts`). */
+  | { readonly type: 'pong'; readonly at: number }
   /** The guest leaves the table (before a game, or after conceding one). */
   | { readonly type: 'leave' };
 
@@ -98,6 +101,8 @@ export type HostMessage =
   | { readonly type: 'snapshot'; readonly snapshot: Snapshot }
   | { readonly type: 'answer'; readonly seq: number; readonly snapshot: Snapshot }
   | { readonly type: 'pong'; readonly at: number }
+  /** The host's heartbeat (`heartbeat.ts`): the guest answers with a `pong` at once. */
+  | { readonly type: 'ping'; readonly at: number }
   | { readonly type: 'lobby'; readonly lobby: LobbyInfo }
   /** The game is over (or the host ended it): the table is a lobby again, for the next game. */
   | { readonly type: 'back-to-lobby' };
@@ -173,6 +178,8 @@ export function parseGuestMessage(value: unknown): GuestMessage | null {
       return typeof value.rtt === 'number' && Number.isFinite(value.rtt) && value.rtt >= 0
         ? { type: 'ping', at: value.at, rtt: Math.min(Math.round(value.rtt), MAX_RTT_MS) }
         : { type: 'ping', at: value.at };
+    case 'pong':
+      return typeof value.at === 'number' ? { type: 'pong', at: value.at } : null;
     case 'leave':
       return { type: 'leave' };
     default:
@@ -205,6 +212,8 @@ export function parseHostMessage(value: unknown): HostMessage | null {
         : null;
     case 'pong':
       return typeof value.at === 'number' ? { type: 'pong', at: value.at } : null;
+    case 'ping':
+      return typeof value.at === 'number' ? { type: 'ping', at: value.at } : null;
     case 'lobby':
       return isRecord(value.lobby) &&
         Array.isArray(value.lobby.seats) &&

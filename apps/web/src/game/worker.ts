@@ -8,6 +8,7 @@ import { expose, proxy } from 'comlink';
 import { GameHost } from './host';
 import { overrideFromName, type PoolWorker, poolSizeFor, WorkerPlayOutPool } from './play-out-pool';
 import type { GameClient, SeatLink, Snapshot } from './protocol';
+import { createIdbTableSave } from './table-save-idb';
 
 const size = poolSizeFor(navigator.hardwareConcurrency, overrideFromName(self.name));
 const playOuts =
@@ -30,6 +31,8 @@ class WorkerHost extends GameHost {
 
 const host: GameClient = new WorkerHost({
   clock: () => performance.now(),
+  // The game of a multiplayer table is saved here, so the host's page can resume it after a reload (issue 753 step 4).
+  tableSave: createIdbTableSave(),
   ...(playOuts === undefined ? {} : { playOuts }),
 });
 expose(host);

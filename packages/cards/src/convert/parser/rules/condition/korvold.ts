@@ -243,10 +243,47 @@ export const CONDITION_YOUR_COMBAT_PHASE = defineRule<IrCondition>({
   },
 });
 
+/**
+ * `condition.a-combat-phase`: "it's a combat phase" (Merciful Mandate, CR 506.1, 500.1: true in the combat phase of any turn, an added one included). The engine's `yourCombatPhase`
+ * with `anyTurn`, read as the instruction runs. Not read: "your" (`condition.your-combat-phase`), "an opponent's", "the first", "not", another phase, a step.
+ */
+export const CONDITION_A_COMBAT_PHASE = defineRule<IrCondition>({
+  id: 'condition.a-combat-phase',
+  family: 'condition',
+  leading: ["it's", 'it’s', 'it'],
+  cites: ['CR 506.1 (Combat Phase)', 'CR 500.1 (General)'],
+  examples: ["it's a combat phase", 'it’s a combat phase', 'it is a combat phase'],
+  rejects: [
+    "it's a combat phase.",
+    "it's your combat phase",
+    "it's not a combat phase",
+    "it's the first combat phase",
+    "it's an opponent's combat phase",
+    "it's a main phase",
+    "it's a combat phase or",
+    "that's a combat phase",
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(pattern(/it(?:['’]s| is) a combat phase(?![\p{L}\p{N}])/iu))(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'yourCombatPhase', anyTurn: true },
+        span: { start: pos, end: r.pos },
+        rule: 'condition.a-combat-phase',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const KORVOLD_CONDITION_RULES = [
   CONDITION_PUT_THIS_WAY,
   CONDITION_MILLED_THIS_WAY,
   CONDITION_YOUR_MAIN_PHASE,
   CONDITION_YOUR_COMBAT_PHASE,
+  CONDITION_A_COMBAT_PHASE,
   CONDITION_RING_BEARER,
 ];

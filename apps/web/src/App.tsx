@@ -11,6 +11,7 @@ import { SettingsDock } from './ui/panels/SettingsDock';
 import { StackPanel } from './ui/panels/StackPanel';
 import { TurnTracker } from './ui/panels/TurnTracker';
 import { ClaudeScreen } from './ui/screens/ClaudeScreen';
+import { ConnectionBanner } from './ui/screens/ConnectionBanner';
 import { GameOver } from './ui/screens/GameOver';
 import { HonestyBanner } from './ui/screens/HonestyBanner';
 import { JoinScreen } from './ui/screens/JoinScreen';
@@ -76,6 +77,7 @@ function Game() {
       <ReportDock />
       <HonestyBanner />
       <GameOver />
+      <ConnectionBanner />
       <CombatEffects />
     </div>
   );

@@ -573,6 +573,7 @@ export function checkFilter(
     'dealtDamageThisTurn',
     'dealtDamageBySourceThisTurn',
     'turnedFaceUpThisTurn',
+    'attackedThisTurn',
     'dealtDamageToYouThisTurn',
     'exiledWithSource',
     'exiledThisWay',
@@ -938,6 +939,13 @@ export function checkFilter(
       out,
       `${path}.turnedFaceUpThisTurn`,
       'only a permanent on the battlefield was turned face up this turn',
+    );
+  }
+  if (f.attackedThisTurn === true && f.zone !== undefined && f.zone !== 'battlefield') {
+    issue(
+      out,
+      `${path}.attackedThisTurn`,
+      'only a permanent on the battlefield attacked this turn',
     );
   }
   if (f.dealtDamageToYouThisTurn === true && f.zone !== undefined && f.zone !== 'battlefield') {
@@ -1324,6 +1332,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.dealtDamageThisTurn !== undefined ||
   f.dealtDamageBySourceThisTurn !== undefined ||
   f.turnedFaceUpThisTurn !== undefined ||
+  f.attackedThisTurn !== undefined ||
   f.dealtDamageToYouThisTurn !== undefined ||
   f.exiledWithSource !== undefined ||
   f.exiledThisWay !== undefined ||
@@ -2972,6 +2981,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   discardedTypeCount: 'a discard effect',
   chosenStillOnBattlefield: 'a controllersMayExile effect',
   goadedPower: 'a goad effect',
+  revealedGreatest: 'a revealTopCard effect',
 };
 
 /** Every `thisWay` count, one source of truth for the validator (the conditions and the amounts both read them from `ThisWayCounts`, D-131, D-210, D-358). */
@@ -3048,6 +3058,8 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
   if (e?.kind === 'controllersMayExile') return ['chosenStillOnBattlefield'];
   // Havoc Eater (CR 701.15a): "the total power of creatures goaded this way".
   if (e?.kind === 'goad') return ['goadedPower'];
+  // Alexander, Ship's Fool (CR 701.20a): "the greatest mana value among cards revealed this way".
+  if (e?.kind === 'revealTopCard') return ['revealedGreatest'];
   // D-210: what the players asked do is counted whether or not anyone accepts (the counts are 0 then).
   // "Discard a card or sacrifice a permanent" (Eumidian Wastewaker): what the declined (otherwise) effect does is counted too.
   if (e?.kind === 'playersMay') {
@@ -7719,6 +7731,8 @@ export const MAY_EFFECT_KINDS = [
   'gainControl',
   // Multiple Choice (CR 608.2d, 102.1): "you may choose a player. They return a creature they control ...": the player is what "they" reads; no "if you do" is read after it (it counts nothing done).
   'choosePlayer',
+  // Merciful Mandate (CR 724.2, 608.2d): "you may end the combat phase": a phase that was ended is something done (`performed`).
+  'endCombatPhase',
 ];
 
 /**
@@ -8718,6 +8732,21 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       checkDamageRecipient(e.to, `${path}.to`, scope, out);
       if (e.from !== undefined) checkDamageSource(e.from, `${path}.from`, scope, out);
+      if (e.randomOpponent !== undefined) {
+        if (e.randomOpponent !== true)
+          issue(out, `${path}.randomOpponent`, 'randomOpponent must be true when present');
+        if (
+          kindOf(e.to) !== 'eachOpponent' ||
+          e.from !== undefined ||
+          e.trampleExcess !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.randomOpponent`,
+            'randomOpponent picks one of the opponents: it needs to eachOpponent, and no from or trampleExcess',
+          );
+        }
+      }
       // D-145: "if it has trample, excess damage is dealt to that creature's controller instead": a creature deals the damage to creatures.
       if (e.trampleExcess !== undefined) {
         if (e.trampleExcess !== true)
@@ -9688,6 +9717,26 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             `${path}.whileSourceRemains`,
             'a goad has one end: forever or while the source remains',
           );
+        }
+      }
+      // CR 611.2b (Kang): "for as long as you control ~", an ability of a permanent, and the one end of the goad.
+      if (e.whileYouControlSource !== undefined) {
+        if (e.whileYouControlSource !== true) {
+          issue(
+            out,
+            `${path}.whileYouControlSource`,
+            'whileYouControlSource must be true when present',
+          );
+        }
+        if (scope.owner !== 'ability') {
+          issue(
+            out,
+            `${path}.whileYouControlSource`,
+            '"for as long as you control this" is the effect of an ability of a permanent',
+          );
+        }
+        if (e.forever === true || e.whileSourceRemains === true) {
+          issue(out, `${path}.whileYouControlSource`, 'a goad has one end');
         }
       }
       break;

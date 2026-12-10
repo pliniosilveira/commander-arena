@@ -29,9 +29,14 @@ export const HISTORY_FILE_NAME = 'commander-arena-games.json.gz';
 /** The seat the human played in every kept game. */
 export const HISTORY_HUMAN_SEAT = 0;
 
+/**
+ * How a kept game ended: a winner, a draw, or no result (`unfinished`: a game of a multiplayer table whose host's page was away
+ * until the table ended, issue 753 step 4).
+ */
 export type HistoryResult =
   | { readonly kind: 'win'; readonly winner: number }
-  | { readonly kind: 'draw' };
+  | { readonly kind: 'draw' }
+  | { readonly kind: 'unfinished' };
 
 export interface HistoryGame extends GameRecord {
   readonly format: typeof HISTORY_GAME_FORMAT;
@@ -54,6 +59,7 @@ export interface HistoryFile {
 const resultSchema = z.union([
   z.strictObject({ kind: z.literal('win'), winner: seatSchema }),
   z.strictObject({ kind: z.literal('draw') }),
+  z.strictObject({ kind: z.literal('unfinished') }),
 ]);
 
 const gameSchema = z.strictObject({
