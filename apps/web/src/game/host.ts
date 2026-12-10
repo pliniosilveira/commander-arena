@@ -481,6 +481,10 @@ export class GameHost implements GameClient {
     };
   }
 
+  async connectSeat(seat: SeatId, push: (snapshot: Snapshot) => void): Promise<SeatLink> {
+    return this.connect(seat, push);
+  }
+
   async resolveAbsent(seat: SeatId, outcome: AbsentOutcome): Promise<Snapshot> {
     return this.queue.run(async () => {
       const state = this.requireState();

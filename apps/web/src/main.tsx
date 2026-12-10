@@ -11,9 +11,11 @@ import { createWorkerClient } from './game/client';
 import { GameHistory, historyGameOf } from './game/game-history';
 import { createIdbHistoryBackend } from './game/history-idb';
 import { overrideFromParams } from './game/play-out-pool';
+import type { GameClient, Snapshot } from './game/protocol';
 import { loadStoredSeatNames } from './game/seat-name';
 import { autostartAiDelay, fakeClaudeDelay, withSlowOpponent } from './game/slow-opponent';
 import { createImportEnvironment } from './import';
+import { GuestMultiplayer, guestOptions, HostMultiplayer, NewGameHook } from './net/multiplayer';
 import { animationGate } from './policy/animation-gate';
 import {
   CHALLENGES,
@@ -22,11 +24,13 @@ import {
   startOptionsFor,
   startTableOptionsFor,
 } from './precons';
+import { prepareGuestDeck } from './precons/multiplayer';
 import { createAppStore } from './store';
 import { AccountProvider } from './ui/account-context';
 import { ClaudeProvider } from './ui/claude-context';
 import { HistoryProvider } from './ui/history-context';
 import { ImportProvider } from './ui/import/import-context';
+import { MultiplayerProvider } from './ui/multiplayer-context';
 import { applyStoredCombatAnimations } from './ui/panels/animations';
 import { applyStoredTextSize } from './ui/panels/text-size';
 import { PreconsProvider } from './ui/precons-context';
@@ -42,7 +46,33 @@ if (!container) throw new Error('Missing #root element');
 // `&aidelay=<ms>` (with `?autostart`, test seam of D-174) holds back the answers in which the AI acted.
 const params = new URLSearchParams(window.location.search);
 const aiDelay = params.get('autostart') === null ? null : autostartAiDelay(params);
-const worker = createWorkerClient(overrideFromParams(params));
+// A guest's page (issue 753): opened from an invite link `?join=<table id>`. The game runs on the host's page; this page only
+// shows its seat, so it starts no game Worker.
+const joinParam = params.get('join');
+const joinId = joinParam !== null && /^[A-Za-z0-9_-]{16}$/.test(joinParam) ? joinParam : null;
+const versions = {
+  build: VERSION_INFO.commit,
+  engine: VERSION_INFO.engine,
+  parser: VERSION_INFO.parser,
+};
+const guest =
+  joinId === null
+    ? null
+    : new GuestMultiplayer({
+        tableId: joinId,
+        versions,
+        fetch: (url, init) => fetch(url, init),
+        location: window.location,
+        now: () => Date.now(),
+        storage: (() => {
+          try {
+            return window.sessionStorage;
+          } catch {
+            return null;
+          }
+        })(),
+      });
+const worker = guest === null ? createWorkerClient(overrideFromParams(params)) : null;
 // The Claude opponent (issue 624): the page holds the key and calls Claude; the Worker gets a Comlink proxy of the
 // advisor. `?fakeclaude=ok|fail` (a test seam) answers without the network.
 const fakeDelay = fakeClaudeDelay(params);
@@ -50,8 +80,13 @@ const claude = new ClaudeSession({
   fake: fakeModeFrom(params),
   ...(fakeDelay === null ? {} : { fakeDelayMs: fakeDelay }),
 });
-const withClaude = withClaudeAdvisor(worker, claude, (advisor) => proxy(advisor));
-const client = aiDelay === null ? withClaude : withSlowOpponent(withClaude, aiDelay);
+// The host seats its guests right after a multiplayer game starts (issue 753).
+const newGameHook = new NewGameHook();
+function hostClient(gameWorker: GameClient): GameClient {
+  const withClaude = withClaudeAdvisor(gameWorker, claude, (advisor) => proxy(advisor));
+  return newGameHook.wrap(aiDelay === null ? withClaude : withSlowOpponent(withClaude, aiDelay));
+}
+const client: GameClient = worker === null ? (guest?.client as GameClient) : hostClient(worker);
 // Every finished game is kept on this device (IndexedDB), for "Share my games" in the menu.
 const history = new GameHistory(createIdbHistoryBackend());
 const store = createAppStore({
@@ -61,10 +96,35 @@ const store = createAppStore({
   onGameEnd: (record, result, turns) => {
     void history.save(historyGameOf(record, VERSION_INFO, result, turns)).catch(() => undefined);
   },
+  ...(guest === null ? {} : { initialScreen: 'join' as const }),
 });
 // The Worker tells the page which AI seat decides while it plays, for "Waiting for Opponent 2…" in the bar.
-void worker.setDecidingListener?.(proxy((seat: number) => store.getState().noteDeciding(seat)));
+void worker?.setDecidingListener?.(proxy((seat: number) => store.getState().noteDeciding(seat)));
+// At a table of several humans the game moves on when another player acts: those snapshots come here (issue 753).
+void worker?.setSnapshotListener?.(
+  proxy((snapshot: Snapshot) => store.getState().receive(snapshot)),
+);
+if (guest !== null) {
+  void guest.client.setSnapshotListener((snapshot) => store.getState().receive(snapshot));
+  guest.client.onGame((game) => void store.getState().startGame(guestOptions(game)));
+}
 const importEnvironment = createImportEnvironment();
+const host =
+  worker === null
+    ? null
+    : new HostMultiplayer({
+        worker,
+        proxify: (fn) => proxy(fn),
+        hook: newGameHook,
+        versions,
+        prepareDeck: (deck) =>
+          prepareGuestDeck(deck, SHIPPED.snapshots, (scryfall) =>
+            importEnvironment.serviceFor(scryfall),
+          ),
+        fetch: (url, init) => fetch(url, init),
+        location: window.location,
+        now: () => Date.now(),
+      });
 
 // Optional accounts (SPEC 4.4): one `GET /api/me`; signed in, the saved decks sync. The sign-in comes back with `?account=<outcome>`,
 // which is read once and taken out of the address.
@@ -150,7 +210,9 @@ createRoot(container).render(
           <HistoryProvider history={history}>
             <ClaudeProvider session={claude}>
               <AccountProvider account={account}>
-                <App />
+                <MultiplayerProvider value={{ host, guest }}>
+                  <App />
+                </MultiplayerProvider>
               </AccountProvider>
             </ClaudeProvider>
           </HistoryProvider>

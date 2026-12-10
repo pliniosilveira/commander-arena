@@ -44,6 +44,7 @@ export {
   type ReplayEmblem,
   type ReplayStep,
   replayCard,
+  replayDeckSchema,
   reportComment,
 } from './replay/ai-report';
 export {

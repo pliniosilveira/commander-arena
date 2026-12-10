@@ -55,8 +55,8 @@ export function DeckDialog({
   /** Goes back one step; left out on the first step. */
   onBack?: () => void;
   onCancel: () => void;
-  /** Opens the page that imports a deck. */
-  onImport: () => void;
+  /** Opens the page that imports a deck; left out where the page cannot leave (a guest's join page), the link is not shown. */
+  onImport?: () => void;
   /** The tab shown first; "My Decks" when left out. */
   initialTab?: DeckTab;
   /** Decks already chosen for this game: the Random buttons never pick them. */
@@ -169,9 +169,11 @@ export function DeckDialog({
           {inTab.length === 0 && tab === 'saved' && (
             <p className="scr-note" role="note">
               No deck saved in this browser yet.{' '}
-              <button type="button" className="scr-link" onClick={onImport}>
-                Import a deck
-              </button>
+              {onImport !== undefined && (
+                <button type="button" className="scr-link" onClick={onImport}>
+                  Import a deck
+                </button>
+              )}
             </p>
           )}
           {inTab.length === 0 && tab === 'precon' && (
