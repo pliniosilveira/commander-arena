@@ -1501,6 +1501,7 @@ describe('unmatched abilities', () => {
       'effect.choose-counter-kind',
       'effect.put-counter-of-chosen-kind',
       'effect.move-counters-onto-that',
+      'effect.move-kind-counter-onto-target',
       'effect.put-same-counters',
       'effect.put-same-counters-you',
       'effect.populate',

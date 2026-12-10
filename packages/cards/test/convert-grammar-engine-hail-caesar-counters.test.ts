@@ -20,7 +20,7 @@ function real(name: string): CardDefinition {
   return imported.definition;
 }
 
-const NAMES = ['ED-E, Lonesome Eyebot', 'Butch DeLoria, Tunnel Snake'];
+const NAMES = ['ED-E, Lonesome Eyebot', 'Butch DeLoria, Tunnel Snake', 'Diamond City'];
 
 describe('the cards of the group read as supported and valid', () => {
   for (const name of NAMES) {
@@ -106,5 +106,42 @@ describe('Butch DeLoria: "{1}{B}: Put a menace counter on another target creatur
     expect(() =>
       g.act(0).activate(butch.name, { ability: 2, targets: [butch.name], pay: true }),
     ).toThrow();
+  });
+});
+
+describe('Diamond City: "{T}: Move a shield counter from Diamond City onto target creature. Activate only if two or more creatures entered the battlefield under your control this turn."', () => {
+  const city = real('Diamond City');
+
+  const build = () =>
+    scenario()
+      .define(city)
+      .seat(0)
+      .battlefield(city.name, { counters: { shield: 1 } })
+      .battlefield('Forest', 'Swamp')
+      .hand('Llanowar Elves', 'Typhoid Rats')
+      .seat(1)
+      .battlefield('Grizzly Bears')
+      .at('precombatMain')
+      .build();
+
+  test('refused until two creatures have entered under your control this turn (CR 602.5b)', () => {
+    const g = build();
+    expect(g.act(0).try.activate(city.name, { ability: 2 }).ok).toBe(false);
+    g.act(0).cast('Llanowar Elves', { pay: true });
+    g.passAll();
+    expect(g.act(0).try.activate(city.name, { ability: 2 }).ok).toBe(false);
+  });
+
+  test('with two creatures entered, the shield counter moves onto the target creature, whoever controls it (CR 122.5)', () => {
+    const g = build();
+    g.act(0).cast('Llanowar Elves', { pay: true });
+    g.passAll();
+    g.act(0).cast('Typhoid Rats', { pay: true });
+    g.passAll();
+    g.act(0).activate(city.name, { ability: 2, targets: ['Grizzly Bears'], pay: true });
+    g.passAll();
+    g.expect.counters('Grizzly Bears', { shield: 1 });
+    g.expect.counters(city.name, {});
+    g.expect.invariants();
   });
 });
