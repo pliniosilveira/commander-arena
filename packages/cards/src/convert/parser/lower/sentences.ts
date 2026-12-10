@@ -20,6 +20,7 @@ import {
 } from '../ir/types';
 import { CREATURE_TYPES } from '../rules/noun/creature-types';
 import { isCostSacrificeCount, lowerAmount, lowerPtTerm } from './amounts';
+import { withoutZone } from './attachments';
 import { lowerAuraPerToken } from './aura-per-token';
 import { lowerChooseColorMana } from './chosen-color-mana';
 import { amountArg, arg, type Effects, failure } from './clauses';
@@ -563,6 +564,11 @@ function lowerUnlessReturn(sentence: IrSentence, ctx: LowerContext): LowerResult
 /** "it deals 4 damage": a damage clause that names no recipient (`effect.damage-it`). */
 function isRecipientless(clause: IrClause): boolean {
   return clause.verb === 'dealDamage' && clause.args.to === undefined;
+}
+
+/** "search your library for up to three basic Forest cards instead of two": a search that says only the new number (`effect.search-instead`). */
+function isSearchInstead(clause: IrClause): boolean {
+  return clause.verb === 'searchInstead';
 }
 
 /** "exile the top three cards instead": an exile of the top cards that names no library (`effect.exile-top-instead`). */
@@ -3713,6 +3719,45 @@ function ellipticalExileTop(
   return { ok: true, value: [{ ...base, count: count.value }], rule: clause.rule };
 }
 
+/**
+ * The sentence "If there are two or more instant and/or sorcery cards in your graveyard, search your library for up to three basic Forest cards instead of two.": the earlier search of the
+ * controller's library with a new number of cards. Only after one sentence that is one such search (CR 701.23), of the same cards, for the number the new one replaces, with a place
+ * for every card found beyond it (the `rest` of its destinations: "put one onto the battlefield tapped and the rest into your hand"), which says what is done with the cards found.
+ */
+function ellipticalSearch(
+  sentence: IrSentence,
+  clause: IrClause,
+  previous: Step,
+): LowerResult<Effects> {
+  const [base] = previous.effects;
+  const cards = arg(clause, 'cards');
+  const instead = arg(clause, 'instead');
+  if (previous.effects.length !== 1 || base?.kind !== 'search') return refuse(sentence);
+  if (cards?.kind !== 'noun' || cards.count?.kind !== 'number') return refuse(sentence);
+  if (instead === undefined || !isIrAmount(instead) || instead.kind !== 'number') {
+    return refuse(sentence);
+  }
+  if (base.player.kind !== 'you' || base.zones !== undefined || base.maxAmount !== undefined) {
+    return refuse(sentence);
+  }
+  if (!base.destinations.some((d) => d.count === 'rest')) return refuse(sentence);
+  if (base.max !== instead.value || cards.count.value <= base.max) return refuse(sentence);
+  const { sharedLandType, anyNumberTotalManaValue, anyNumber, manaValueAtMostX, ...single } =
+    cards.filter;
+  if (
+    sharedLandType !== undefined ||
+    anyNumberTotalManaValue !== undefined ||
+    anyNumber !== undefined ||
+    manaValueAtMostX !== undefined
+  ) {
+    return refuse(sentence);
+  }
+  const filter = lowerFilter({ ...cards, filter: withoutZone(single) });
+  if (!filter.ok) return filter;
+  if (JSON.stringify(filter.value) !== JSON.stringify(base.filter)) return refuse(sentence);
+  return { ok: true, value: [{ ...base, max: cards.count.value }], rule: clause.rule };
+}
+
 /** The `thisWay` amounts a clause reads, wherever in its amounts they are (a token's count, a draw's count, ...). */
 function thisWaysOf(clause: IrClause): Extract<IrAmount, { kind: 'thisWay' }>[] {
   const out: Extract<IrAmount, { kind: 'thisWay' }>[] = [];
@@ -5357,7 +5402,9 @@ function lowerStep(
       ? ellipticalDamage(sentence, first, previous, ctx)
       : sentence.clauses.length === 1 && isLibraryless(first)
         ? ellipticalExileTop(sentence, first, previous, ctx)
-        : lowerClauses(sentence.clauses, ctx);
+        : sentence.clauses.length === 1 && isSearchInstead(first)
+          ? ellipticalSearch(sentence, first, previous)
+          : lowerClauses(sentence.clauses, ctx);
   if (!replacement.ok) return stop(replacement);
   // "If this spell was kicked, exile target nonland permanent instead.": the slots of each way (CR 702.33g, 601.2c).
   if (

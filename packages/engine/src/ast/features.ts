@@ -571,6 +571,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'preventPlayerLifeTotalChange',
     // CR 101.2: "You can't cast additional spells this turn."
     'playerCantCastSpells',
+    // CR 119.7: "Your opponents can't gain life this turn."
+    'playerCantGainLife',
     // D-179: "Until your next turn, creatures your opponents control attack each combat if able and attack a player other than you if able".
     'requireAttack',
     // CR 508.1d, 701.26a: "choose an opponent at random that this creature didn't attack during your last combat ... attacks that player this combat if able".
@@ -4920,6 +4922,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   grantPlayerProtectionFromChosenColor: true,
   preventPlayerLifeTotalChange: true,
   playerCantCastSpells: true,
+  playerCantGainLife: true,
   mill: true,
   manifest: true,
   turnFaceUp: true,

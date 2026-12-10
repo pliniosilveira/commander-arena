@@ -129,6 +129,15 @@ function tailFor(cards: IrNoun, yours = true, newSentence = false): Parser<Tail>
     sequence(literal('one '), where, literal(' and the other '), where),
     ([, a, , b]): IrZoneSpec[] => [zone(a.place, a.span, 1), zone(b.place, b.span, 1)],
   );
+  // Nissa's Pilgrimage (CR 701.23, 608.2c): "put one onto the battlefield tapped and the rest into your hand", for a search for up to two or more cards: one goes to the first place
+  // and however many are left to the second.
+  const splitRest = map(
+    sequence(literal('one '), where, literal(' and the rest '), where),
+    ([, a, , b]): IrZoneSpec[] => [
+      zone(a.place, a.span, 1),
+      { ...zone(b.place, b.span, 1), rest: true },
+    ],
+  );
   // Boreas Charger (CR 701.23): "put one of them onto the battlefield tapped and the rest into your hand", for a search for a number of cards (`count` x).
   const oneAndRest = map(
     sequence(literal('one of them '), where, literal(' and the rest '), where),
@@ -138,8 +147,10 @@ function tailFor(cards: IrNoun, yours = true, newSentence = false): Parser<Tail>
     ],
   );
   const put =
-    plural && max === 2
-      ? choice(split, all)
+    plural && max >= 2 && cards.count?.kind === 'number'
+      ? max === 2
+        ? choice(split, splitRest, all)
+        : choice(splitRest, all)
       : plural && cards.count?.kind === 'x'
         ? choice(oneAndRest, all)
         : all;
@@ -244,7 +255,11 @@ function tailFor(cards: IrNoun, yours = true, newSentence = false): Parser<Tail>
       span: placed.value.span,
       rule: RULE,
     };
-    const shuffled = spanned(pattern(/, then shuffle(?: your library)?/i))(ctx, placed.pos);
+    // Nissa's Pilgrimage: the shuffle is a sentence of its own that the segmenter keeps with the search ("... into your hand. Then shuffle.").
+    const shuffled = spanned(pattern(/(?:, then|\. then) shuffle(?: your library)?/i))(
+      ctx,
+      placed.pos,
+    );
     const shuffle = shuffled.ok
       ? flag(true, shuffled.value.span)
       : flag(false, { start: placed.pos, end: placed.pos });
