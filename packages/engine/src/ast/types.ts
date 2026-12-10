@@ -8170,6 +8170,11 @@ export type Trigger =
        */
       readonly firstOfKind?: true;
       /**
+       * "Whenever you cast your fourth noncreature spell each turn" (CR 601.2i, 603.2; The Fantasticar): only the `nthOfKind`th spell (2 or more) of the card types `filter` names (or must not have,
+       * `notTypes`) that the caster casts this turn: exactly `nthOfKind` spells of that kind, this one included, are in the turn's log. Not with `nth`, `firstOfKind` or `self`.
+       */
+      readonly nthOfKind?: number;
+      /**
        * Whose turn the spell is cast in, relative to the controller of this ability (CR 603.2: the ability triggers only for an event that fits its words): `opponent` for "during
        * each opponent's turn", only while the active player is an opponent; `you` for "an opponent casts a spell during your turn", only while the active player is the controller.
        */

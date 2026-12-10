@@ -5,7 +5,7 @@ import { type CardDefinition, validateCard } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { fromGoldenCard, importCard, parseGolden } from '../src/index';
-import { NO_OVERRIDES } from './convert-grammar-helpers';
+import { NO_OVERRIDES, parsed } from './convert-grammar-helpers';
 import { dropped } from './parser-p5-helpers';
 
 const GOLDEN = parseGolden(
@@ -114,5 +114,57 @@ describe('the wording is read only as the Oracle text has it', () => {
     "At the beginning of combat on your turn, if you've cast a noncreature spell this game, draw a card.",
   ])('"%s" is not read', (text) => {
     expect(dropped(text, 'creature').text).toBe(text);
+  });
+});
+
+describe('your fourth noncreature spell each turn (CR 601.2i, 603.2)', () => {
+  const car = parsed(
+    'SYNTHETIC Fourth Spell Car',
+    'Legendary Artifact — Vehicle',
+    'Whenever you cast your fourth noncreature spell each turn, you may sacrifice ~. If you do, create four 4/4 colorless Construct artifact creature tokens with flying and haste.',
+    { manaCost: '{4}', colors: [] },
+  );
+  const board = () =>
+    scenario()
+      .define(car)
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(BOLT, BOLT, BOLT, BOLT, BEARS)
+      .battlefield(car.name)
+      .battlefield('Mountain', { count: 5 })
+      .battlefield('Forest')
+      .seat(1)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('three noncreature spells and a creature spell do not trigger it', () => {
+    const g = board();
+    for (let i = 0; i < 3; i++) {
+      g.act(0)
+        .cast({ name: BOLT, nth: 0 }, { targets: [{ player: 1 }] })
+        .pay();
+      g.passAll();
+    }
+    g.act(0).cast(BEARS).pay();
+    g.passAll();
+    g.expect.zone(car.name, 'battlefield', { seat: 0, count: 1 });
+    g.expect.invariants();
+  });
+
+  test('the fourth noncreature spell triggers it, and the creature spell did not count', () => {
+    const g = board();
+    g.act(0).cast(BEARS).pay();
+    g.passAll();
+    for (let i = 0; i < 4; i++) {
+      g.act(0)
+        .cast({ name: BOLT, nth: 0 }, { targets: [{ player: 1 }] })
+        .pay();
+      g.passAll();
+      if (i < 3) g.expect.zone(car.name, 'battlefield', { seat: 0, count: 1 });
+    }
+    g.act(0).accept();
+    g.expect.zone(car.name, 'battlefield', { seat: 0, count: 0 });
+    g.expect.invariants();
   });
 });

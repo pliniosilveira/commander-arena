@@ -1060,6 +1060,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'castNth',
     // Issue 100: "whenever you cast your first instant or sorcery spell each turn" (`castSpell` with `firstOfKind`).
     'castFirstOfKind',
+    // The Fantasticar: "your fourth noncreature spell each turn" (`castSpell` with `nthOfKind`).
+    'castNthOfKind',
     // D-565: "your first spell during each opponent's turn" (`castSpell` with `duringTurn`).
     'castDuringOpponentTurn',
     // CR 603.2: "an opponent casts a spell during your turn" (`castSpell` with `duringTurn: 'you'`).
@@ -3223,6 +3225,8 @@ export const TRIGGER_FEATURES = [
   'castNth',
   /** "Whenever you cast your first instant or sorcery spell each turn" (CR 601.2i): the engine's `castSpell` with `firstOfKind`. */
   'castFirstOfKind',
+  /** "Whenever you cast your fourth noncreature spell each turn" (CR 601.2i): the engine's `castSpell` with `nthOfKind`. */
+  'castNthOfKind',
   /** "Whenever you cast your first spell during each opponent's turn" (D-565): `castSpell` with `duringTurn`. */
   'castDuringOpponentTurn',
   /** "Whenever an opponent casts a spell during your turn" (CR 603.2): `castSpell` with `duringTurn: 'you'`. */
@@ -5147,6 +5151,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   becomesTargetOrYou: true,
   castNth: true,
   castFirstOfKind: true,
+  castNthOfKind: true,
   castDuringOpponentTurn: true,
   castDuringYourTurn: true,
   leftGraveyardDuringYourTurn: true,

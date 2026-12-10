@@ -1100,7 +1100,12 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       if (!filter.ok) return filter;
       // CR 603.2, 607.2d (Sewer Nemesis): "the chosen player casts a spell" is the plain cast trigger of the player the permanent chose as it entered.
       if (by === 'chosenPlayer') {
-        if (t.nth !== undefined || t.firstOfKind === true || t.duringTurn !== undefined) {
+        if (
+          t.nth !== undefined ||
+          t.nthOfKind !== undefined ||
+          t.firstOfKind === true ||
+          t.duringTurn !== undefined
+        ) {
           return failure(t);
         }
         const missing = missingFeatures(['selector:castByChosenPlayer']);
@@ -1109,7 +1114,12 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       }
       // CR 303.4m, 603.2 (Maddening Hex): "enchanted player casts a noncreature spell" is the plain cast trigger of the player the Aura is attached to.
       if (by === 'enchantedPlayer') {
-        if (t.nth !== undefined || t.firstOfKind === true || t.duringTurn !== undefined) {
+        if (
+          t.nth !== undefined ||
+          t.nthOfKind !== undefined ||
+          t.firstOfKind === true ||
+          t.duringTurn !== undefined
+        ) {
           return failure(t);
         }
         const missing = missingFeatures(['trigger:castEnchantedPlayer']);
@@ -1137,6 +1147,12 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         const missing = missingFeatures(['trigger:castFirstOfKind']);
         if (missing.length > 0) return failure(t, missing);
         return ok({ kind: 'castSpell', filter: filter.value, by, firstOfKind: true });
+      }
+      // "Whenever you cast your fourth noncreature spell each turn" (CR 601.2i): the caster's nth spell of the kind.
+      if (t.nthOfKind !== undefined) {
+        const missing = missingFeatures(['trigger:castNthOfKind']);
+        if (missing.length > 0) return failure(t, missing);
+        return ok({ kind: 'castSpell', filter: filter.value, by, nthOfKind: t.nthOfKind });
       }
       // "Whenever an opponent casts a spell during your turn" (CR 603.2): the active player is the controller of this ability.
       if (t.duringTurn === 'you') {

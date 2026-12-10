@@ -1763,14 +1763,26 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
         if (t.self !== undefined) issue(out, `${path}.nth`, 'a self cast trigger has no count');
       }
       // CR 601.2i: "your first instant or sorcery spell each turn": the first spell of the card types the filter names; not with `self` or `nth`.
-      if (t.firstOfKind !== undefined) {
+      if (t.nthOfKind !== undefined) {
+        if (!isCount(t.nthOfKind) || t.nthOfKind < 2)
+          issue(out, `${path}.nthOfKind`, 'nthOfKind must be an integer of 2 or more');
+        if (t.self !== undefined || t.nth !== undefined || t.firstOfKind !== undefined) {
+          issue(
+            out,
+            `${path}.nthOfKind`,
+            'nthOfKind is not for a self trigger or with nth or firstOfKind',
+          );
+        }
+      }
+      if (t.firstOfKind !== undefined || t.nthOfKind !== undefined) {
         const typed =
           (t.filter?.types?.length ?? 0) > 0 ||
           (t.filter?.notTypes?.length ?? 0) > 0 ||
           t.filter?.outlaw === true ||
           (t.filter?.anyOf?.some((m) => (m.types?.length ?? 0) > 0) ?? false) ||
           (t.filter?.anyOf?.some((m) => (m.subtypes?.length ?? 0) > 0) ?? false);
-        if (t.firstOfKind !== true) issue(out, `${path}.firstOfKind`, 'firstOfKind must be true');
+        if (t.firstOfKind !== undefined && t.firstOfKind !== true)
+          issue(out, `${path}.firstOfKind`, 'firstOfKind must be true');
         if (t.self !== undefined || t.nth !== undefined) {
           issue(out, `${path}.firstOfKind`, 'firstOfKind is not for a self trigger or with nth');
         }

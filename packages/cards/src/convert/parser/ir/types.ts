@@ -2254,6 +2254,8 @@ export interface IrTrigger extends IrNode {
   readonly exceptFirstInDrawStep?: true;
   /** 'cast': only the first spell of the kind the subject names that the actor casts each turn ("your first instant or sorcery spell each turn", CR 601.2i). */
   readonly firstOfKind?: true;
+  /** 'cast': only the nth (2 or more) spell of the kind the subject names that the actor casts each turn ("your fourth noncreature spell each turn", CR 601.2i). */
+  readonly nthOfKind?: number;
   /** 'expend': the N of "you expend N" (CR 700.14). */
   readonly expend?: number;
   /** 'classLevel': the level a Class became (CR 716.2). */
