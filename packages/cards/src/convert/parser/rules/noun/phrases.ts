@@ -1576,6 +1576,8 @@ export function graveyardPhrase(
   andList = false,
   // Mirko, Obsessive Theorist (CR 208.1, 603.4): "target creature card with power less than ~'s from your graveyard", read only where the caller asks for it.
   allowPowerLessThanSource = false,
+  // Jailbreak (CR 202.3, 603.12): "permanent card with equal or lesser mana value from your graveyard", compared with the permanent an instruction before it put onto the battlefield; read only where the caller asks for it.
+  allowEqualOrLesser = false,
 ): Parser<IrFilter> {
   const owner: Parser<'you' | 'opponent' | 'defendingPlayer' | 'triggerPlayer' | undefined> =
     preposition === 'single'
@@ -1955,6 +1957,7 @@ export function graveyardPhrase(
       optional(allowTotalPower ? quiet(TOTAL_POWER_OR_LESS) : fail, undefined),
       // Mirko (CR 208.1): "creature card with power less than ~'s from your graveyard": less than the power of the permanent with the ability (the engine's `powerLessThanSource`).
       optional(allowPowerLessThanSource ? quiet(POWER_LESS_THAN_SOURCE) : fail, false),
+      optional(allowEqualOrLesser ? quiet(literal(' with equal or lesser mana value')) : fail, null),
       optional(
         quiet(
           amountLimit === undefined
@@ -2010,6 +2013,7 @@ export function graveyardPhrase(
       equalsX,
       totalPower,
       lessThanSource,
+      equalOrLesser,
       limitAmount,
       byOpponent,
       controller,
@@ -2072,6 +2076,7 @@ export function graveyardPhrase(
           ...(lesser ? { lesserThanTriggerSubject: true as const } : {}),
           ...(totalPower === undefined ? {} : { totalPowerAtMost: totalPower }),
           ...(lessThanSource ? { powerLessThanSource: true as const } : {}),
+          ...(equalOrLesser === null ? {} : { manaValueAtMostMoved: true as const }),
           ...(limitAmount === undefined
             ? {}
             : {

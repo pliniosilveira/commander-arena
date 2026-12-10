@@ -758,6 +758,8 @@ export function checkFilter(
       a?.kind === 'x' ||
       // CR 603.3d: "with mana value less than or equal to that spell's mana value" (a cast trigger; `validateCard` checks the trigger).
       (a?.kind === 'manaValueOf' && a.of?.kind === 'triggerSubject') ||
+      // CR 603.12, 202.3 (Jailbreak): "with equal or lesser mana value" than the permanent the effect before a reflexive ability moved (`reflexive.carriesMoved` checks it).
+      (a?.kind === 'manaValueOf' && a.of?.kind === 'moved') ||
       a?.kind === 'lifeGainedThisTurn' ||
       a?.kind === 'controllerLifeLostThisTurn' ||
       // CR 107.3m: "with mana value X or less" in the enters trigger of the permanent itself: the X of the spell it came from (`validateCard` checks the trigger and the cost).
@@ -13609,7 +13611,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (
         e.carriesMoved !== true &&
         (JSON.stringify(e.targets ?? null).includes('"exiledThisWay":true') ||
-          JSON.stringify(e.targets ?? null).includes('"powerAtMostMoved":true'))
+          JSON.stringify(e.targets ?? null).includes('"powerAtMostMoved":true') ||
+          JSON.stringify(e.targets ?? null).includes(
+            '"manaValueAtMost":{"kind":"manaValueOf","of":{"kind":"moved"}',
+          ))
       ) {
         issue(
           out,

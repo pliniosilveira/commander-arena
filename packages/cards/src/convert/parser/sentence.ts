@@ -557,6 +557,11 @@ interface SentenceOptions {
    */
   readonly afterExile?: boolean;
   /**
+   * "When that permanent enters, ..." may start the sentence (Jailbreak, CR 603.12): the reflexive ability of the permanent the sentence before it put onto the battlefield. The text of a spell
+   * asks for it.
+   */
+  readonly afterEnters?: boolean;
+  /**
    * "When you reveal a creature card this way, ..." may start the sentence (Yuna's Whistle, CR 603.12): the reflexive ability the "reveal cards until" before it creates. The text of a spell asks for it.
    */
   readonly afterReveal?: boolean;
@@ -948,6 +953,7 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
     let reflexiveThey = false;
     let afterDiscard: IrSentence['afterDiscard'];
     let afterExile = false;
+    let afterEnters = false;
     let afterReveal: string | undefined;
     let afterDraw = false;
     let afterCounters: IrSentence['afterCounters'];
@@ -996,6 +1002,14 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
         // The sentence is read as a reflexive one (no test of its own, no "you may"), and says which discards make it.
         reflexive = true;
         afterDiscard = lead.value;
+        at = lead.pos;
+      }
+    }
+    if (options.afterEnters === true && !reflexive) {
+      const lead = literal('when that permanent enters, ')(ctx, start);
+      if (lead.ok) {
+        reflexive = true;
+        afterEnters = true;
         at = lead.pos;
       }
     }
@@ -1193,6 +1207,7 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
         ...(reflexive &&
         afterDiscard === undefined &&
         !afterExile &&
+        !afterEnters &&
         afterReveal === undefined &&
         !afterDraw &&
         afterCounters === undefined
@@ -1202,6 +1217,7 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
         ...(afterDraw ? { afterDraw: true as const } : {}),
         ...(afterCounters === undefined ? {} : { afterCounters }),
         ...(afterExile ? { afterExile: true as const } : {}),
+        ...(afterEnters ? { afterEnters: true as const } : {}),
         ...(afterDiscard === undefined ? {} : { afterDiscard }),
         ...(delayed === undefined ? {} : { delayed }),
         ...(mayBy === undefined ? {} : { mayBy }),
@@ -1234,6 +1250,8 @@ export const SPELL_SENTENCE: Parser<IrSentence> = sentenceParser({
   afterReveal: true,
   // Explosion of Riches: "Whenever a card is drawn this way, ~ deals 5 damage to target opponent chosen at random from among your opponents."
   afterDraw: true,
+  // Jailbreak: "When that permanent enters, return up to one target permanent card with equal or lesser mana value from your graveyard to the battlefield."
+  afterEnters: true,
 });
 
 /**

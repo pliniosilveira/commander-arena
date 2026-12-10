@@ -315,6 +315,7 @@ import {
   single,
   UNDER_CONTROL,
 } from './operands';
+import { OBSCURA_G3_EFFECT_RULES } from './obscura-g3';
 import { OPPONENT_GRAVEYARD_CAST_EFFECT_RULES } from './opponent-graveyard-cast';
 import { OPPONENT_REVEALS_PUT_EFFECT_RULES } from './opponent-reveals-put';
 import { OPPONENTS_MAY_DRAW_EFFECT_RULES } from './opponents-may-draw';
@@ -2304,6 +2305,8 @@ export const EFFECT_RULES = [
   ...OWN_GRAVEYARD_CAST_EFFECT_RULES,
   ...CHOOSE_OPPONENT_LIBRARY_CARD_EFFECT_RULES,
   ...OPPONENT_GRAVEYARD_CAST_EFFECT_RULES,
+  // Obscura Operation deck, group 3 (Jailbreak).
+  ...OBSCURA_G3_EFFECT_RULES,
   ...HASHATON_G7_EFFECT_RULES,
   // D-367: "amass Zombies 1".
   ...HASHATON_GROUP_4_EFFECT_RULES,

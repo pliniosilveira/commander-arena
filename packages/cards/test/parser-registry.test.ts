@@ -2281,6 +2281,12 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.cast-that-players-graveyard-card-free': permanent(
     (e) => `Whenever ~ deals combat damage to a player, ${e}.`,
   ),
+  // Jailbreak: the card returned, and the reflexive ability of the permanent that entered.
+  'effect.return-card-in-opponent-graveyard-under-their-control': spell((e) => `${cap(e)}.`),
+  'effect.return-card-with-equal-or-lesser-mana-value': spell(
+    (e) =>
+      `Return target permanent card in an opponent's graveyard to the battlefield under their control. When that permanent enters, ${e}.`,
+  ),
   'effect.cast-per-opponent-graveyard-free': permanent((e) => `When ~ enters, ${e}.`),
   // Issue 144 (Goblin Dark-Dwellers, Glimpse the Impossible, Conspicuous Snoop).
   'effect.cast-own-graveyard-card-free': permanent((e) => `When ~ enters, ${e}.`),

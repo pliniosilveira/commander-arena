@@ -1521,6 +1521,8 @@ describe('unmatched abilities', () => {
       'effect.choose-card-in-opponent-graveyard-from-library',
       'effect.cast-opponent-graveyard-card-free',
       'effect.cast-that-players-graveyard-card-free',
+      'effect.return-card-in-opponent-graveyard-under-their-control',
+      'effect.return-card-with-equal-or-lesser-mana-value',
       'effect.extra-beginning-phase',
       'effect.amass',
       'effect.bolster',

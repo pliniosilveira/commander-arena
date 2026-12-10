@@ -428,6 +428,11 @@ export interface IrFilter {
    * value is less than the one that permanent had on the battlefield (its last-known information, once it has left). Read in the target of the effect of a dies trigger only.
    */
   readonly lesserThanTriggerSubject?: true;
+  /**
+   * "target permanent card with equal or lesser mana value from your graveyard" (Jailbreak, CR 202.3, 603.12): the card's mana value is at most that of the permanent the instruction before
+   * the reflexive ability put onto the battlefield (the engine's `manaValueAtMost` of the `moved` object). Read in the target of that reflexive ability only.
+   */
+  readonly manaValueAtMostMoved?: true;
   /** A target's mana value is at most an amount read as the spell resolves (Drown in the Loch, CR 202.3). */
   readonly manaValueAtMostAmount?: IrAmount;
   /** "with mana value equal to that spell's mana value" (Krile Baldesion, CR 202.3): with `manaValueAtMostAmount`, the mana value is exactly the amount (the engine's `manaValueExact`). */
@@ -2232,6 +2237,11 @@ export interface IrSentence extends IrNode {
    * exiled a card. Not `reflexive` ("When you do" asks whether a "you may" offer was taken): the lowering reads it alone, and refuses it where no exile of the top card came before.
    */
   readonly afterExile?: true;
+  /**
+   * "When that permanent enters, ..." (Jailbreak, CR 603.12, 400.7): a reflexive triggered ability created when the permanent put onto the battlefield by the instruction before it in the same
+   * text entered, carrying it. Not `reflexive`: the lowering reads it alone, and refuses it where no such instruction came before.
+   */
+  readonly afterEnters?: true;
   /**
    * "When you reveal a creature card this way, ..." (Yuna's Whistle, CR 603.12, 701.20): a reflexive triggered ability created when the "reveal cards until" instruction before it found a card of
    * the card type the words name (kept here in lower case). Not `reflexive`: the lowering reads it alone, and refuses it where no such reveal came before.
