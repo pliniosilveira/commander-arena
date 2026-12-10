@@ -93,10 +93,10 @@ function emptySeat(id: SeatId): SeatState {
 
 /** Creates a game and stops at the first mulligan decision (CR 103.5). */
 export function createGame(config: GameConfig): Outcome {
-  // Two to four seats (SPEC section 2: nothing may assume exactly two players). The app plays two
-  // today; leaving the game (CR 800.4a) and the multiplayer rules are in `leaveGame` and the rules.
-  if (config.decks.length < 2 || config.decks.length > 4) {
-    throw new Error('The engine supports two to four seats');
+  // Two to six seats (SPEC section 2: free-for-all Commander with 2 to 6 seats; nothing may assume exactly two
+  // players). Leaving the game (CR 800.4a) and the multiplayer rules are in `leaveGame` and the rules.
+  if (config.decks.length < 2 || config.decks.length > 6) {
+    throw new Error('The engine supports two to six seats');
   }
   const settings: GameSettings = { ...DEFAULT_SETTINGS, ...config.settings };
   const definitions: CardDefinition[] = [];

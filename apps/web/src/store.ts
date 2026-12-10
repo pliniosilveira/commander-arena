@@ -20,6 +20,7 @@ import {
   type HonestySummary,
   type LogEntry,
   type NewGameOptions,
+  type ResumedGame,
   type Snapshot,
 } from './game/protocol';
 import type { RevealedCard } from './game/revealed-cards';
@@ -150,6 +151,11 @@ export interface AppState {
 
 export interface AppActions {
   startGame(options: NewGameOptions): Promise<void>;
+  /**
+   * Shows the saved game of a multiplayer table, replayed by the host (issue 753 step 4: the host's page reloaded). Resolves once
+   * the game is on screen, with what the host resumed, or null (and the menu again) when there was nothing to resume.
+   */
+  resumeGame(): Promise<ResumedGame | null>;
   /** Opens the empty board of a game with several opponents (no game is played yet). */
   /** An explicit player action (a click). */
   act(action: Action): Promise<void>;
@@ -416,6 +422,85 @@ export function createAppStore(options: StoreOptions): AppStore {
     }
 
     /** Runs the autopilot, and whatever way it stops, no yield outlives it. */
+    /** The page's state for a game of `opts` about to start: the seat names, the loading screen, nothing of the last game. */
+    function prepareFor(opts: NewGameOptions): void {
+      const opponents = opts.opponents ?? [];
+      // A hidden test deck has no real name: its seat keeps "Opponent".
+      const deckNameOf = (seat: number, fallback: string | undefined) => {
+        const replay = opts.replayDecks?.[seat];
+        return replay === undefined || replay.hidden !== undefined ? fallback : replay.name;
+      };
+      setDeckSeatNames(
+        opts.seatLabels ?? [
+          deckNameOf(HOST_SEAT, opts.humanPreconName),
+          ...(opponents.length > 0
+            ? opponents.map((o, i) => deckNameOf(i + 1, o.preconName))
+            : [deckNameOf(1, opts.aiPreconName)]),
+        ],
+      );
+      set({
+        screen: 'loading',
+        table:
+          opponents.length > 1
+            ? { humanDeck: opts.humanDeck, opponentDecks: opponents.map((o) => o.deck) }
+            : null,
+        options: opts,
+        snapshot: null,
+        log: [],
+        error: null,
+        stats: { humanActions: 0, autoPasses: 0 },
+        passing: false,
+        yieldTurn: null,
+        manaTaps: [],
+      });
+    }
+
+    /**
+     * Puts a game on screen and drives it: a new one (`known` are its options), or a resumed one, whose options come with it
+     * (issue 753 step 4). `shown` is called once its first snapshot is on screen, or when `start` found no game.
+     */
+    async function begin(
+      known: NewGameOptions | null,
+      start: () => Promise<{
+        readonly started: GameStarted;
+        readonly options: NewGameOptions;
+      } | null>,
+      shown: () => void = () => undefined,
+    ): Promise<void> {
+      generation += 1;
+      early.length = 0;
+      gate?.release();
+      const gen = generation;
+      seized = false;
+      if (known !== null) prepareFor(known);
+      else set({ screen: 'loading', snapshot: null, log: [], error: null });
+      const begun = await start();
+      if (begun === null || gen !== generation) {
+        shown();
+        return;
+      }
+      if (known === null) prepareFor(begun.options);
+      const started = begun.started;
+      // A game of three or more seats has a screen of its own, with the board for several opponents.
+      set({
+        screen: started.snapshot.view.seats.length > 2 ? 'table' : 'playing',
+        summary: started.summary,
+      });
+      apply(started.snapshot);
+      // What another player's page did while this one was starting (issue 753), in order.
+      for (const pushed of early.splice(0)) {
+        if (pushed.revision > (get().snapshot?.revision ?? 0)) apply(pushed);
+      }
+      shown();
+      setBusy(true);
+      try {
+        await driveAndEnd(gen);
+      } finally {
+        setBusy(false);
+        flushQueued();
+      }
+    }
+
     async function driveAndEnd(gen: number): Promise<void> {
       try {
         await drive(gen);
@@ -496,59 +581,31 @@ export function createAppStore(options: StoreOptions): AppStore {
       stats: { humanActions: 0, autoPasses: 0 },
 
       async startGame(opts) {
-        generation += 1;
-        early.length = 0;
-        gate?.release();
-        const gen = generation;
-        seized = false;
-        const opponents = opts.opponents ?? [];
-        // A hidden test deck has no real name: its seat keeps "Opponent".
-        const deckNameOf = (seat: number, fallback: string | undefined) => {
-          const replay = opts.replayDecks?.[seat];
-          return replay === undefined || replay.hidden !== undefined ? fallback : replay.name;
-        };
-        setDeckSeatNames(
-          opts.seatLabels ?? [
-            deckNameOf(HOST_SEAT, opts.humanPreconName),
-            ...(opponents.length > 0
-              ? opponents.map((o, i) => deckNameOf(i + 1, o.preconName))
-              : [deckNameOf(1, opts.aiPreconName)]),
-          ],
+        await begin(opts, async () => ({ started: await client.newGame(opts), options: opts }));
+      },
+
+      async resumeGame() {
+        if (client.resumeGame === undefined) return null;
+        let resumed: ResumedGame | null = null;
+        let shown: () => void = () => undefined;
+        const onScreen = new Promise<void>((resolve) => {
+          shown = resolve;
+        });
+        const run = begin(
+          null,
+          async () => {
+            resumed = (await client.resumeGame?.()) ?? null;
+            if (resumed === null) set({ screen: 'menu', options: null });
+            return resumed;
+          },
+          shown,
         );
-        set({
-          screen: 'loading',
-          table:
-            opponents.length > 1
-              ? { humanDeck: opts.humanDeck, opponentDecks: opponents.map((o) => o.deck) }
-              : null,
-          options: opts,
-          snapshot: null,
-          log: [],
-          error: null,
-          stats: { humanActions: 0, autoPasses: 0 },
-          passing: false,
-          yieldTurn: null,
-          manaTaps: [],
+        void run.catch(() => {
+          set({ screen: 'menu', options: null });
+          shown();
         });
-        const started: GameStarted = await client.newGame(opts);
-        if (gen !== generation) return;
-        // A game of three or more seats has a screen of its own, with the board for several opponents.
-        set({
-          screen: started.snapshot.view.seats.length > 2 ? 'table' : 'playing',
-          summary: started.summary,
-        });
-        apply(started.snapshot);
-        // What another player's page did while this one was starting (issue 753), in order.
-        for (const pushed of early.splice(0)) {
-          if (pushed.revision > (get().snapshot?.revision ?? 0)) apply(pushed);
-        }
-        setBusy(true);
-        try {
-          await driveAndEnd(gen);
-        } finally {
-          setBusy(false);
-          flushQueued();
-        }
+        await onScreen;
+        return resumed;
       },
 
       async act(action) {

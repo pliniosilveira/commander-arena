@@ -34,6 +34,7 @@ import {
   PREVENT_REFLECT_TRIPLE_JOINS,
 } from './segment-prevent-reflect';
 import { REVEAL_UNTIL_TRIPLE_JOINS } from './segment-reveal-until';
+import { SEARCH_SPLIT_REST_JOIN } from './segment-search-rest';
 import { SUSPEND_GRANT_PAIR_JOINS, SUSPEND_GRANT_TRIPLE_JOINS } from './segment-suspend-grant';
 
 export type FaceKind = 'spell' | 'permanent';
@@ -2050,6 +2051,17 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;
+      continue;
+    }
+    // Issue 895 (Nissa's Pilgrimage): the search that splits its cards between two places, and the shuffle after it, are one instruction (`effect.search`).
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, SEARCH_SPLIT_REST_JOIN[0]) &&
+      said(b, SEARCH_SPLIT_REST_JOIN[1])
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
       continue;
     }
     // Counter Blitz deck, group E (Scholar of New Horizons): the four sentences of a search that may put its card onto the battlefield (`effect.search-reveal-may-put-else-hand`).

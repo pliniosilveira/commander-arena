@@ -3,76 +3,86 @@ Commander
 
 Mainboard
 1x Abrade
-1x Aftermath Analyst
+1x Atarka's Command
+1x Augur of Autumn
 1x Avenger of Zendikar
 1x Beast Within
+1x Big Score
 1x Blasphemous Act
 1x Blighted Woodland
+1x Broken Bond
+1x Brokers Hideout
 1x Cabaretti Courtyard
 1x Chaos Warp
 1x Cinder Glade
+1x Collective Resistance
 1x Command Tower
-1x Conduit of Worlds
-1x Crop Rotation
+1x Courser of Kruphix
 1x Cultivate
-1x Cycle of Renewal
-1x Decimate
+1x Druid Class
 1x Entish Restoration
+1x Escape to the Wilds
 1x Escape Tunnel
+1x Eumidian Terrabotanist
 1x Evolving Wilds
 1x Explore
 1x Fabled Passage
 1x Farseek
-16x Forest
+1x Fog
+9x Forest
 1x Game Trail
-1x Geode Rager
 1x Goblin Anarchomancer
-1x Gruul Turf
-1x Harrow
+1x Harmonize
+1x Heritage Reclamation
+1x Highland Forest
+1x Hobbit Hole
 1x Horizon Explorer
+1x Hull Breach
+1x Karplusan Forest
 1x Keen Sense
-1x Khalni Heart Expedition
 1x Kodama's Reach
 1x Koth, the Geomancer
-1x Larval Scoutlander
-1x Lotus Cobra
-1x Mechanized Warfare
+1x Loot, Exuberant Explorer
+1x Maestros Theater
+1x Magmatic Insight
 1x Mina and Denn, Wildborn
-11x Mountain
+1x Mole Man, Moloid Master
+8x Mountain
 1x Myriad Landscape
-1x Nahiri's Lithoforming
+1x Nature's Claim
 1x Nature's Lore
+1x Nissa's Pilgrimage
 1x Omnath, Locus of Rage
-1x Oracle of Mul Daya
-1x Planar Engineering
+1x Origin of Metalbending
+1x Raging Ravine
 1x Rampaging Baloths
 1x Rampant Growth
 1x Ramunap Excavator
+1x Reliquary Tower
+1x Retreat to Kazandu
 1x Riveteers Overlook
-1x Roiling Regrowth
+1x Rockfall Vale
 1x Rootbound Crag
-1x Rydia, Summoner of Mist
 1x Sabotender
 1x Sakura-Tribe Elder
 1x Sapling Nursery
-1x Scute Swarm
-1x Seedship Impact
-1x Skyshroud Claim
+1x Seize the Spoils
+1x Shared Roots
+1x Simulacrum Shaper
 1x Snake Umbra
-1x Sol Ring
 1x Spelunking
 1x Spitfire Lagac
-1x Splendid Reclamation
-1x Springbloom Druid
+1x Tamiyo's Safekeeping
 1x Terramorphic Expanse
+1x Three Visits
 1x Through the Forest Gate
 1x Tireless Provisioner
-1x Tireless Tracker
-1x Titania, Protector of Argoth
 1x Torbran, Thane of Red Fell
 1x Tunneling Geopede
+1x Tyvar's Stand
+1x Untimely Malfunction
 1x Valakut Exploration
 1x Verdant Kraken
 1x Vibrant Cityscape
-1x Worldsoul's Rage
-1x Zell Dincht
+1x Wayward Swordtooth
+1x Wood Elves

@@ -26,6 +26,8 @@ export const STATIC_DURING_YOUR_TURN = defineRule<IrStatic>({
     // CR 510.1a, 609.4 (Baldin, Century Herdmaster): each creature, whoever controls it, while it is your turn.
     'During your turn, each creature assigns combat damage equal to its toughness rather than its power.',
     'During your turn, each creature you control gets +1/+0.',
+    // K'Vort-Class Raider (CR 611.3a, 613.4c): the permanent itself and a group.
+    'During your turn, ~ and creatures you control have hexproof.',
     // Flint deck (issue 685, At Knifepoint): a group of permanents, while it is your turn.
     'During your turn, creatures you control have flying.',
     'During your turn, outlaws you control have first strike.',
@@ -43,6 +45,7 @@ export const STATIC_DURING_YOUR_TURN = defineRule<IrStatic>({
     'During your turn, each creature assigns combat damage equal to its toughness rather than its power',
     'During your turn, each creature assign combat damage equal to its toughness rather than its power.',
     'During your turn, ~ has banana.',
+    'During your turn, ~ and creatures have hexproof.',
     'During your turn, draw a card.',
     'During your turn, equipped creature has banana.',
     'During your turn, each artifact you control is a 4/4 Elemental creature.',
@@ -52,8 +55,12 @@ export const STATIC_DURING_YOUR_TURN = defineRule<IrStatic>({
     if (!lead.ok) return lead;
     // Issue 345 (Radha, Heart of Keld, CR 611.3a): "During your turn, ~ has first strike.": the permanent itself, what it gets or has.
     const own = statement('static.during-your-turn', ['noun.self'], 'selfGrant')(ctx, lead.pos);
-    const inner = own.ok
+    // CR 611.3a, 613.4c (K'Vort-Class Raider): "During your turn, ~ and creatures you control have hexproof.": the permanent itself and a group it controls.
+    const selfAndGroup = own.ok
       ? own
+      : statement('static.during-your-turn', ['noun.self-and-group'], 'plural')(ctx, lead.pos);
+    const inner = selfAndGroup.ok
+      ? selfAndGroup
       : family<IrStatic>('static', {
           only: [
             'static.attached',

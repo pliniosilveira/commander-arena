@@ -53,20 +53,32 @@ export const GAIN_STATIC_ABILITY: Lowering<IrClause, Effects> = {
     if (!bound.ok || bound.ability.kind !== 'static') return failure(clause);
     const own = newContext('ability', [], [], ctx.cardName);
     // The permanent itself may be given a characteristic-defining ability (issue 345), which the general static lowering reads.
-    const general = itself ? lateLowerers() : null;
-    if (itself && general === null) return failure(clause);
-    const lowered =
+    const general = lateLowerers();
+    let ownContext = own;
+    let viaGeneral = itself;
+    let lowered =
       itself && general !== null
         ? general.static(bound.ability, own)
         : lowerAngelStatic(bound.ability, own);
+    if (itself && general === null) return failure(clause);
+    // Issue 895 (Druid Class): so may a target ("target land you control becomes a creature with ... \"~'s power and toughness are each equal to ...\""), the `~` of the quotation being
+    // that object, which holds only while the card does not name itself inside the quotation.
+    if (!lowered.ok && !itself && !ctx.namedInQuotes && general !== null) {
+      ownContext = newContext('ability', [], [], ctx.cardName);
+      const alternative = general.static(bound.ability, ownContext);
+      if (alternative.ok) {
+        lowered = alternative;
+        viaGeneral = true;
+      }
+    }
     if (!lowered.ok) return failure(clause, lowered.needs);
-    if (own.usesX || lowered.value.length === 0) return failure(clause);
+    if (ownContext.usesX || lowered.value.length === 0) return failure(clause);
     const abilities: Ability[] = [];
     for (const ability of lowered.value) {
       if (
         ability.kind !== 'static' ||
         ability.condition !== undefined ||
-        !(itself ? GRANTED_TO_SELF : GRANTED).includes(ability.static.kind)
+        !(viaGeneral ? GRANTED_TO_SELF : GRANTED).includes(ability.static.kind)
       ) {
         return failure(clause);
       }

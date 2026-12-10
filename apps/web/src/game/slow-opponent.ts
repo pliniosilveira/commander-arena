@@ -42,6 +42,9 @@ export function withSlowOpponent(
     undo: () => client.undo(),
     gameRecord: () => client.gameRecord(),
     setAdvisor: (advisor) => client.setAdvisor?.(advisor) ?? Promise.resolve(),
+    ...(client.resumeGame === undefined
+      ? {}
+      : { resumeGame: async () => (await client.resumeGame?.()) ?? null }),
     async act(action: Action): Promise<Snapshot> {
       const reply = await client.act(action);
       const humans = humanSeatsOf(reply);

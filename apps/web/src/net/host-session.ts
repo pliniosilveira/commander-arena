@@ -57,6 +57,17 @@ export interface GuestInfo {
   readonly seat: SeatId | null;
 }
 
+/** A guest of a saved game, given back their place when the host's page resumes it (issue 753 step 4). */
+export interface RestoredGuest {
+  readonly peer: string;
+  readonly key: string;
+  readonly name: string;
+  readonly seat: SeatId;
+  /** The guest's deck as the game has it, so they can be ready for the next game without sending it again. */
+  readonly replay: ReplayDeck | null;
+  readonly deck: DeckConfig | null;
+}
+
 /** A guest ready to play: greeted and with an accepted deck. */
 export interface ReadyGuest {
   readonly peer: string;
@@ -370,6 +381,47 @@ export class HostSession {
     this.changed();
   }
 
+  /** The host's heartbeat (`heartbeat.ts`): a ping to every open connection, which the guest answers at once. */
+  pingAll(at: number): void {
+    for (const guest of this.guestsByPeer.values()) guest.link?.send({ type: 'ping', at });
+  }
+
+  /**
+   * The host's page reloaded during a game and resumes it (issue 753 step 4): the guests of the saved game get their places and
+   * seats back, away until their pages connect again; each gets the whole game again when it says hello.
+   */
+  restore(
+    guests: readonly RestoredGuest[],
+    connector: SeatConnector,
+    seats: readonly TableSeat[],
+  ): void {
+    this.game = { connector, seats };
+    for (const g of guests) {
+      this.guestsByPeer.set(g.peer, {
+        peer: g.peer,
+        key: g.key,
+        name: g.name,
+        link: null,
+        socket: false,
+        linkedBefore: true,
+        left: false,
+        path: null,
+        ping: null,
+        generation: 0,
+        greeted: false,
+        replay: g.replay,
+        deck: g.deck,
+        deckProblem: null,
+        ready: false,
+        seat: g.seat,
+        seatLink: null,
+      });
+      const number = Number(g.key.slice(1));
+      if (Number.isSafeInteger(number) && number >= this.nextKey) this.nextKey = number + 1;
+    }
+    this.changed();
+  }
+
   /** Every connection closes; the game's links too. */
   close(): void {
     for (const guest of this.guestsByPeer.values()) {
@@ -394,6 +446,8 @@ export class HostSession {
       }
       return;
     }
+    // The answer to the host's heartbeat: hearing it was the point (`framedLink` counts every frame).
+    if (message.type === 'pong') return;
     if (message.type === 'hello') {
       const problem = versionMismatch(this.options.versions, message.versions);
       if (problem !== null) {
@@ -486,9 +540,22 @@ export class HostSession {
     if (game === null || seat === null) return;
     guest.seatLink?.close();
     guest.seatLink = null;
-    const link = await game.connector.connectSeat(seat, (snapshot) => {
-      if (generation === guest.generation) guest.link?.send({ type: 'snapshot', snapshot });
-    });
+    let link: SeatLink;
+    try {
+      link = await game.connector.connectSeat(seat, (snapshot) => {
+        if (generation === guest.generation) guest.link?.send({ type: 'snapshot', snapshot });
+      });
+    } catch {
+      // The seat is not a guest's any more: the host handed it to the AI while the guest was away.
+      if (generation === guest.generation && guest.link !== null) {
+        guest.generation += 1;
+        refuse(guest.link, 'The host handed your seat to the AI while you were away.', 'replaced');
+        guest.link = null;
+        guest.left = true;
+        this.changed();
+      }
+      return;
+    }
     if (generation !== guest.generation) {
       link.close();
       return;

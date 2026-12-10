@@ -10,6 +10,7 @@
  * if a place frees up).
  */
 import type { GuestGameClient } from './guest-client';
+import { HEARTBEAT_MS } from './heartbeat';
 import { type IceServers, STUN_ONLY } from './ice';
 import { framedLink, rtcChannel } from './link';
 import { OfferingPeer, parseSignal } from './rtc';
@@ -27,10 +28,13 @@ import { MAX_HOST_MESSAGE_CHARS } from './wire';
 export const ATTEMPT_MS = 20_000;
 /** The pause between two attempts. */
 export const RETRY_MS = 1500;
-/** How often the guest pings the host while connected. */
-export const PING_MS = 5000;
 /** Attempts through the relay that may fail before a page that is not in a game gives up and asks the player. */
 export const MAX_RELAY_FAILURES = 2;
+/**
+ * During a game, how long a page may have no connection to the host before it stops and says so (issue 753 step 4). Longer than
+ * the table's own wait for its host (10 minutes), so a host who is gone ends the table first, with the clearer reason.
+ */
+export const GIVE_UP_MS = 11 * 60_000;
 
 export interface GuestTableOptions {
   readonly tableId: string;
@@ -68,6 +72,8 @@ export class GuestTable {
   /** The running attempt was meant to use the relay. */
   private attemptRelay = false;
   private readonly pinger: ReturnType<typeof setInterval>;
+  /** Since when (the page's clock) a page in a game has had no connection; null while it has one. */
+  private downSince: number | null = null;
 
   constructor(private readonly options: GuestTableOptions) {
     this.signaling = new SignalingSocket({
@@ -80,7 +86,8 @@ export class GuestTable {
     });
     this.pinger = setInterval(() => {
       if (this.connected) options.client.ping(options.now());
-    }, PING_MS);
+      else this.checkGiveUp();
+    }, HEARTBEAT_MS);
   }
 
   /** Ends this page's attempts and its socket; `closeClient` false leaves the client alone (it closed itself, or is reused). */
@@ -94,8 +101,25 @@ export class GuestTable {
     if (closeClient) this.options.client.close();
   }
 
+  /** During a game, a page with no connection for `GIVE_UP_MS` stops trying and tells the player (`onFailed`). */
+  private checkGiveUp(): void {
+    if (this.connected || this.ended || this.stopped || !this.options.client.inGame) {
+      this.downSince = null;
+      return;
+    }
+    const now = this.options.now();
+    this.downSince ??= now;
+    if (now - this.downSince < GIVE_UP_MS) return;
+    this.stopped = true;
+    this.clearAttempt();
+    this.peer?.close();
+    this.peer = null;
+    this.options.onFailed?.(this.options.ice.relay);
+  }
+
   /** After giving up: tries again from a direct attempt. */
   retry(): void {
+    this.downSince = null;
     this.stopped = false;
     this.relayFailures = 0;
     this.needsRelay = false;
@@ -174,8 +198,12 @@ export class GuestTable {
             if (this.peer !== peer) return;
             this.clearAttempt();
             this.connected = true;
+            this.downSince = null;
             this.relayFailures = 0;
-            const link = framedLink(rtcChannel(channel), MAX_HOST_MESSAGE_CHARS);
+            // A connection that goes silent is closed after a few seconds (`heartbeat.ts`), and a new attempt follows.
+            const link = framedLink(rtcChannel(channel), MAX_HOST_MESSAGE_CHARS, {
+              now: this.options.now,
+            });
             this.options.client.attach(link);
             const onclose = link.onclose;
             link.onclose = () => {

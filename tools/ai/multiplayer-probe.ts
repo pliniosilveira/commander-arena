@@ -3,7 +3,7 @@
 //
 //   node tools/ai/multiplayer-probe.ts --players 3 --games 20 --agent random [--seed 1] [--verbose]
 //
-// --players  3 | 4
+// --players  3 to 6
 // --agent    random | casual | greedy | heuristic (the AI still reasons about one opponent, so this probes
 //            the engine, not the quality of play)
 // --games    how many games (default 10); game i uses seed S + i
@@ -41,7 +41,7 @@ const players = Number(values.players);
 const games = Number(values.games);
 const baseSeed = Number(values.seed);
 const kind = KINDS.find((k) => k === values.agent);
-if (players !== 3 && players !== 4) fail('--players must be 3 or 4');
+if (!Number.isInteger(players) || players < 3 || players > 6) fail('--players must be 3 to 6');
 if (!Number.isInteger(games) || games < 1 || !Number.isInteger(baseSeed)) {
   fail('--games must be a positive whole number and --seed a whole number');
 }

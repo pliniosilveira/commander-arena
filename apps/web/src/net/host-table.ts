@@ -3,6 +3,7 @@
  * its socket to the table's Durable Object, answers each guest's WebRTC offer, and hands every data channel that opens to the
  * `HostSession`, which runs the lobby and the guests' seats. A guest's new offer (a reconnect) replaces its old connection.
  */
+import { HEARTBEAT_MS } from './heartbeat';
 import type { HostSession } from './host-session';
 import { type IceServers, STUN_ONLY } from './ice';
 import { framedLink, rtcChannel } from './link';
@@ -17,6 +18,8 @@ export interface HostTableOptions {
   readonly session: HostSession;
   readonly ice: IceServers;
   readonly location: { readonly protocol: string; readonly host: string };
+  /** The page's clock, for the heartbeat of the guests' connections. */
+  readonly now: () => number;
   readonly onStatus?: (status: HostTableStatus, reason?: string) => void;
 }
 
@@ -41,15 +44,38 @@ export function inviteUrl(origin: string, path: string, tableId: string): string
   return `${origin}${path}?join=${encodeURIComponent(tableId)}`;
 }
 
+/**
+ * Ends a table the page no longer holds (issue 753 step 4: the host declined to resume its saved game): opens the host's socket
+ * once and says `close`, so the friends' pages learn at once instead of after the table's 10-minute wait.
+ */
+export function closeTableAt(
+  location: { readonly protocol: string; readonly host: string },
+  tableId: string,
+): void {
+  const socket: SignalingSocket = new SignalingSocket({
+    url: tableSocketUrl(location, tableId, 'host', newPeerId()),
+    onEvent: () => undefined,
+    onOpen: (open) => {
+      if (!open) return;
+      socket.send({ type: 'close' });
+      socket.close();
+    },
+  });
+  // A table that is not there refuses the socket: stop trying after a while.
+  setTimeout(() => socket.close(), 15_000);
+}
+
 export class HostTable {
   private readonly peers = new Map<string, AnsweringPeer>();
   /** The signals of each guest are handled one after another: a candidate waits for the answer to its offer. */
   private readonly chains = new Map<string, Promise<void>>();
   private readonly signaling: SignalingSocket;
   private ended = false;
+  private readonly pinger: ReturnType<typeof setInterval>;
 
   constructor(private readonly options: HostTableOptions) {
     options.onStatus?.('connecting');
+    this.pinger = setInterval(() => options.session.pingAll(options.now()), HEARTBEAT_MS);
     this.signaling = new SignalingSocket({
       url: tableSocketUrl(options.location, options.tableId, 'host', newPeerId()),
       onEvent: (event) => this.onEvent(event),
@@ -67,6 +93,7 @@ export class HostTable {
   close(): void {
     if (this.ended) return;
     this.ended = true;
+    clearInterval(this.pinger);
     this.signaling.send({ type: 'close' });
     this.signaling.close();
     for (const peer of this.peers.values()) peer.close();
@@ -78,6 +105,7 @@ export class HostTable {
   private onEvent(event: TableEvent): void {
     if (event.type === 'closed') {
       this.ended = true;
+      clearInterval(this.pinger);
       this.options.onStatus?.('closed', event.reason);
       return;
     }
@@ -109,7 +137,7 @@ export class HostTable {
             // When the connection dies the channel closes, and with it the link: the session marks the guest away.
             this.options.session.attach(
               from,
-              framedLink(rtcChannel(channel), MAX_GUEST_MESSAGE_CHARS),
+              framedLink(rtcChannel(channel), MAX_GUEST_MESSAGE_CHARS, { now: this.options.now }),
             );
             // Direct or through the relay, for the lobby: the browser knows once the pair is chosen, which it is by now.
             void peer.path().then((path) => {

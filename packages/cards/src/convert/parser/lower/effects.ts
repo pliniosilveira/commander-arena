@@ -28,8 +28,10 @@ import { AHOY_G3_LOWERINGS } from './ahoy-g3';
 import { AHOY_G7_LOWERINGS } from './ahoy-g7';
 import { AHOY_G8_LOWERINGS } from './ahoy-g8';
 import { AHOY_G10_LOWERINGS, revealEachTokenLowering } from './ahoy-g10';
+import { ALEXANDER_LOWERINGS } from './alexander';
 import { lowerAmount } from './amounts';
 import { ANGEL_LOWERINGS } from './angels';
+import { ANIMATE_FOR_GOOD_LOWERINGS } from './animate-for-good';
 import { ARCANUM_LOWERINGS } from './arcanum';
 import { ARDEN_LOWERINGS } from './arden';
 import { ASSIMILATE_LOWERINGS } from './assimilate';
@@ -44,6 +46,7 @@ import { BERSERKER_LOWERINGS } from './berserker';
 import { BLIGHT_LOWERINGS } from './blight';
 import { BOLSTER_LOWERINGS } from './bolster';
 import { BOTTOM_GRAVEYARD_LOWERINGS } from './bottom-graveyard';
+import { CANT_GAIN_LIFE_LOWERINGS } from './cant-gain-life';
 import { CASE_LOWERINGS } from './case-solved';
 import { CATS_DOGS_G5_LOWERINGS } from './cats-dogs-g5';
 import { CHANGE_TARGET } from './change-target';
@@ -108,6 +111,7 @@ import { COUNTER_INTELLIGENCE_G2_LOWERINGS } from './counter-intelligence-g2';
 import { COUNTER_INTELLIGENCE_G3_LOWERINGS } from './counter-intelligence-g3';
 import { COUNTER_KIND_CHOICE_LOWERINGS } from './counter-kind-choice';
 import { COUNTER_KINDS_LOWERINGS } from './counter-kinds';
+import { CREATURES_SHARE_KEYWORDS } from './creatures-share-keywords';
 import { DACK_LOWERINGS } from './dack';
 import { DAMAGE_BATCH_LOWERINGS } from './damage-batch';
 import { DAMAGE_UNPREVENTABLE_LOWERINGS } from './damage-unpreventable';
@@ -135,6 +139,7 @@ import { ELDRAZI_INCURSION_D_LOWERINGS } from './eldrazi-incursion-d';
 import { ELVEN_COUNCIL_LOWERINGS } from './elven-council';
 import { ELVEN_COUNCIL_REVEAL_LOWERINGS } from './elven-council-reveal';
 import { ENCHANTED_PLAYER_LOWERINGS } from './enchanted-player';
+import { END_COMBAT_PHASE } from './end-combat-phase';
 import { ENDURING_LOWERINGS } from './enduring';
 import { ENDURING_SAGAS_LOWERINGS } from './enduring-sagas';
 import { EXILE_COUNTERS_LOWERINGS } from './exile-counters';
@@ -414,9 +419,21 @@ const GOAD: Lowering<IrClause, Effects> = {
     const forever = arg(clause, 'forever');
     // "As long as ~ remains on the battlefield, that creature is also goaded" (Hot Pursuit, CR 611.2b): only in the ability of a permanent (`validateCard` checks it).
     const whileSource = arg(clause, 'whileSourceRemains');
+    // "~ and that creature are goaded for as long as you control ~" (Kang, CR 611.2b): the permanent with the ability is goaded too, with the same end.
+    const whileControl = arg(clause, 'whileYouControlSource');
+    const control = whileControl?.kind === 'flag' && whileControl.value;
     return {
       ok: true,
       value: [
+        ...(control
+          ? [
+              {
+                kind: 'goad' as const,
+                objects: { kind: 'this' as const },
+                whileYouControlSource: true as const,
+              },
+            ]
+          : []),
         {
           kind: 'goad',
           objects: object.value,
@@ -424,6 +441,7 @@ const GOAD: Lowering<IrClause, Effects> = {
           ...(whileSource?.kind === 'flag' && whileSource.value
             ? { whileSourceRemains: true as const }
             : {}),
+          ...(control ? { whileYouControlSource: true as const } : {}),
         },
       ],
       rule: clause.rule,
@@ -4286,6 +4304,9 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   // Federation Fleet deck, group B (Ambassador K'Ehleyr): every player reveals the top card of their library and draws a card, a counter for each nonland card revealed.
   EACH_PLAYER_REVEALS_THEN_DRAWS,
   EACH_PLAYER_REVEALS_INVESTIGATES_DRAWS,
+  ...ALEXANDER_LOWERINGS,
+  END_COMBAT_PHASE,
+  CREATURES_SHARE_KEYWORDS,
   // Witherbloom Witchcraft (issue 190): one reveal and a branch for each kind of card, a token among them.
   revealTopBranchesLowering(lowerCreateToken),
   ...JESKAI_CASTFREE_LOWERINGS,
@@ -4511,6 +4532,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...REVIVAL_TRANCE_LOWERINGS,
   ...GRAVECAST_LOWERINGS,
   ...GRAVEYARD_CAST_LOWERINGS,
+  ...CANT_GAIN_LIFE_LOWERINGS,
+  ...ANIMATE_FOR_GOOD_LOWERINGS,
   ...HASHATON_G7_LOWERINGS,
   ...HASHATON_GROUP_4_LOWERINGS,
   ...BOLSTER_LOWERINGS,

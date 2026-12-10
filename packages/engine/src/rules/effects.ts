@@ -35,6 +35,7 @@ import type {
   ChosenTarget,
   GameState,
   Instruction,
+  PhaseId,
   ResolutionContext,
   ThisWayCounts,
   TriggeredAbility,
@@ -131,6 +132,7 @@ import {
 import { createEmblem, rememberInEmblems } from './emblem';
 import { runEmpowerJace } from './empower';
 import { requireAttackingPlayer } from './encore';
+import { beginEndingCombat } from './end-combat-phase';
 import { gainEnergy, loseEnergy } from './energy';
 import { runEnterAttacking } from './enter-attacking';
 import { runEnterBlocking } from './enter-blocking';
@@ -198,6 +200,7 @@ import { runGrantPlayerHexproof } from './player-hexproof';
 import {
   runNoMaxHandSizeUntilNextTurn,
   runPlayerCantCast,
+  runPlayerCantGainLife,
   runPlayerLock,
   runPlayerProtectionFromChosen,
   runPlayerProtectionFromChosenColor,
@@ -245,6 +248,7 @@ import {
   resolvePlayers,
   type SelectContext,
 } from './select';
+import { runShareKeywords } from './share-keywords';
 import { runWarpReveal, startShuffleOwned } from './shuffle-owned';
 import { recordTogether } from './simultaneous';
 import { runPair } from './soulbond';
@@ -3967,17 +3971,23 @@ function runEffect(
     case 'exileTop':
       // D-151: "Exile the top card of your library" (rules/impulse.ts).
       return runExileTop(state, res, effect, ctx, targets);
-    case 'extraCombat':
+    case 'extraCombat': {
       // CR 500.8 (D-151, D-187): one more combat phase directly after the phase that is going on (or after the one of the turn's own sequence an added
       // phase follows); the most recently created one occurs first.
       // Seize the Day (CR 505.1a): "followed by an additional main phase": a postcombat main phase after that combat, only when the phase going on is a main phase.
       if (
         effect.thenMain === true &&
+        effect.afterSecondMain !== true &&
         state.turn.phase !== 'precombatMain' &&
         state.turn.phase !== 'postcombatMain'
       ) {
         return done(state);
       }
+      // World at War (CR 500.8, 505.1a): "After the second main phase this turn": the turn's own postcombat main phase, unless it is the phase going on (or the one an added phase
+      // follows); nothing is added once the turn is past it.
+      const followed = state.turn.addedAfter ?? state.turn.phase;
+      if (effect.afterSecondMain === true && followed === 'ending') return done(state);
+      const after: PhaseId = effect.afterSecondMain === true ? 'postcombatMain' : followed;
       return done({
         ...state,
         turn: {
@@ -3985,7 +3995,7 @@ function runEffect(
           addedPhases: [
             {
               phase: 'combat',
-              after: state.turn.addedAfter ?? state.turn.phase,
+              after,
               ...(effect.atBeginning === undefined
                 ? {}
                 : {
@@ -4011,13 +4021,12 @@ function runEffect(
                     },
                   }),
             },
-            ...(effect.thenMain === true
-              ? [{ phase: 'main' as const, after: state.turn.addedAfter ?? state.turn.phase }]
-              : []),
+            ...(effect.thenMain === true ? [{ phase: 'main' as const, after }] : []),
             ...(state.turn.addedPhases ?? []),
           ],
         },
       });
+    }
     case 'extraBeginningPhase':
       // CR 500.8 (D-356): a whole beginning phase directly after the phase that is going on; the most recently created one occurs first, so a second
       // one added in the same step goes before the first (both happen before the end step they were added in front of).
@@ -6373,6 +6382,20 @@ function runEffect(
       // CR 701.20a, 400.7j: reveal the top card; it is `moved` for the effects after it (rules/reveal-top-card.ts).
       return runRevealTopCard(state, effect, ctx, targets);
 
+    case 'endCombatPhase': {
+      // CR 724.2 (Merciful Mandate): rules/end-combat-phase.ts.
+      const ending = beginEndingCombat(state, ctx.controller, ctx.source);
+      if (ending === null) return done(state);
+      return {
+        ...done(ending.state, [], moveInstructions(ending.stackToExile, 'exile')),
+        performed: 1,
+      };
+    }
+
+    case 'shareKeywords':
+      // CR 702.9, 611.2a: each creature gains the keywords one of them has (rules/share-keywords.ts).
+      return runShareKeywords(state, effect, ctx, targets);
+
     case 'revealTopDuel':
       // CR 701.20a, 119.3: two players reveal, lose life equal to the other's card, and take their card (rules/reveal-top-duel.ts).
       return runRevealTopDuel(state, res, effect, ctx, targets);
@@ -6536,6 +6559,10 @@ function runEffect(
     case 'grantPlayerProtectionFromChosenColor':
       // CR 702.16, 608.2d (Seht's Tiger): protection from the color a `chooseColor` of this resolution chose (`rules/player-lock.ts`).
       return runPlayerProtectionFromChosenColor(state, effect, ctx, targets);
+
+    case 'playerCantGainLife':
+      // CR 119.7, 611.2a: the players can't gain life until end of turn (`rules/player-lock.ts`).
+      return runPlayerCantGainLife(state, effect, ctx, targets);
 
     case 'playerCantCastSpells':
       // CR 101.2, 611.2a: the players can't cast spells until end of turn (`rules/player-lock.ts`).

@@ -46,6 +46,7 @@ import {
 } from './draw-reveal';
 import { performDredge } from './dredge';
 import { drawCard } from './effect-support';
+import { performStateBasedActionsOnly } from './end-combat-sba';
 import { discardOne } from './madness';
 import { emptyManaPools } from './mana-engine';
 import { miracleOffer, miracleQuestion, noteMiracleReveal, revealMiracleEvents } from './miracle';
@@ -556,7 +557,12 @@ export function endStep(input: GameState): Outcome {
   // one added, or else by the phase of the turn's own sequence that comes after the one the added phases follow.
   if (PHASE_LAST_STEP.includes(step)) {
     const added = state.turn.addedPhases ?? [];
-    const [next, ...rest] = added;
+    // An added phase follows the phase it was added after (World at War, "after the second main phase this turn", is added in the first main phase and waits for it): the first
+    // one added after the phase that is ending now (this one, or the phase of the turn's own sequence an added phase follows).
+    const ending = state.turn.addedAfter ?? PHASE_OF[step];
+    const dueAt = added.findIndex((a) => a.after === ending);
+    const next = dueAt < 0 ? undefined : added[dueAt];
+    const rest = added.filter((_, i) => i !== dueAt);
     if (next !== undefined) {
       const { addedPhases: _taken, ...turn } = state.turn;
       state = {
@@ -736,11 +742,25 @@ export function passPriority(input: GameState, seat: SeatId): Outcome {
 
 /** After a resolution the active player receives priority (CR 117.3b). */
 export function afterResolution(state: GameState, prior: readonly GameEvent[] = []): Outcome {
+  // CR 724.2c to 724.2f: an effect ended the combat phase: state-based actions with no priority, then the next phase.
+  if (state.turn.endingCombat === true) return endCombatPhaseNow(state, prior);
   const cleared: GameState = {
     ...state,
     turn: { ...state.turn, passedInSuccession: [] },
   };
   return grantPriority(cleared, cleared.turn.activeSeat, prior);
+}
+
+/** CR 724.2c to 724.2f: ends the combat phase an effect ended, skipping the end of combat step; what triggered since waits for the next phase. */
+function endCombatPhaseNow(input: GameState, prior: readonly GameEvent[]): Outcome {
+  const { endingCombat: _done, ...turn } = input.turn;
+  const sba = performStateBasedActionsOnly({ ...input, turn, pending: null });
+  if (sba.state.result) return { state: sba.state, events: [...prior, ...sba.events] };
+  const skipped: GameState = {
+    ...sba.state,
+    turn: { ...sba.state.turn, step: 'endOfCombat', prioritySeat: null, passedInSuccession: [] },
+  };
+  return join({ state: skipped, events: [...prior, ...sba.events] }, endStep(skipped));
 }
 
 /** CR 514.1: the chosen cards are discarded, then cleanup continues. */

@@ -80,11 +80,24 @@ const CLAUSES: Parser<{ items: ClauseGroup[]; joins: string[] }> = listWithJoins
 export const THEN_YOU_MAY = ', then you may ';
 
 /**
+ * The joins of "..., and you may ..." and "... and you may ..." (Sword of Light and Shadow: "you gain 3 life and you may return up to one target creature card ..."; CR 608.2d, 603.5):
+ * the instruction after it is an offer, and what is before it is not.
+ */
+const AND_YOU_MAY = ' and you may ';
+const COMMA_AND_YOU_MAY = ', and you may ';
+const isOfferJoin = (join: string | undefined): boolean =>
+  join === THEN_YOU_MAY || join === AND_YOU_MAY || join === COMMA_AND_YOU_MAY;
+
+/**
  * "Create a Food token, then you may exile three cards from your graveyard." (Squirreled Away deck, group 4, CR 608.2d): the join of an offer that follows an instruction in the same
  * sentence. Only where the plain ", then" with what follows does not read (a text the grammar read before keeps its reading), so a "you may" the clause rules already know is theirs.
  */
 const THEN_MAY_JOIN: Parser<string> = (ctx, pos) => {
-  const join = literal(THEN_YOU_MAY)(ctx, pos);
+  const join = choice(
+    literal(THEN_YOU_MAY),
+    literal(AND_YOU_MAY),
+    literal(COMMA_AND_YOU_MAY),
+  )(ctx, pos);
   if (!join.ok) return join;
   const plain = CLAUSE_JOIN(ctx, pos);
   if (plain.ok && CLAUSE_ITEM(ctx, plain.pos).ok) return fail(ctx, pos);
@@ -200,6 +213,8 @@ const TURN_CONDITIONS = [
   'condition.no-spell-cast-this-turn',
   // Issue 144 (Great Train Heist): "If it's your combat phase, there is an additional combat phase after this phase." (CR 506.1, 500.8).
   'condition.your-combat-phase',
+  // Merciful Mandate: "If it's a combat phase, you may end the combat phase." (CR 506.1, 724.2).
+  'condition.a-combat-phase',
   // Limit Break deck, group 4 (Tifa, Martial Artist): "If it's the first combat phase of your turn, there is an additional combat phase after this phase."
   'condition.first-combat-phase',
   // Food and Fellowship deck, group B (Motivated Pony): "If a Food entered the battlefield under your control this turn, untap those creatures ..." (CR 400.7: the turn log).
@@ -1053,8 +1068,9 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
                   const ahead = pattern(
                     // Issue 244 (Return to Dust): "you may exile up to one other target ..." after a test of how the spell was cast.
                     // Urge to Feed (CR 701.26a, 608.2d): "You may tap any number of untapped Vampire creatures you control. If you do, ...".
+                    // Merciful Mandate (CR 724.2): "If it's a combat phase, you may end the combat phase."
                     // Jolted Awake (issue 114): "Then you may pay an amount of {E} equal to that card's mana value.", the offer of energy as a sentence of its own.
-                    /(?=you may (?:sacrifice |discard |mill |shuffle\.|put it onto the battlefield|put (?:an? [+-]\d+\/[+-]\d+ counter|two [+-]\d+\/[+-]\d+ counters) on a creature(?: you control)?\.|exile up to one other target |pay an amount of \{E\} |tap (?:X|any number of) untapped ))/iu,
+                    /(?=you may (?:sacrifice |discard |mill |shuffle\.|put it onto the battlefield|put (?:an? [+-]\d+\/[+-]\d+ counter|two [+-]\d+\/[+-]\d+ counters) on a creature(?: you control)?\.|exile up to one other target |pay an amount of \{E\} |tap (?:X|any number of) untapped |end the combat phase))/iu,
                   )(c, p);
                   return ahead.ok ? literal('you may ')(c, p) : ahead;
                 },
@@ -1143,14 +1159,14 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
     }
     const optionalClauses = prefix.value === 'you';
     // "..., then you may ...": the offer is the last group only (the "you may" covers what follows it, and nothing is read between two offers).
-    if (joins.some((j, i) => j === THEN_YOU_MAY && (i !== joins.length - 1 || optionalClauses))) {
+    if (joins.some((j, i) => isOfferJoin(j) && (i !== joins.length - 1 || optionalClauses))) {
       return fail(ctx, prefix.pos);
     }
     // "Each player may discard a card.", "Target opponent may have you draw three cards." (stage P52, D-210): the question is the sentence's, not each clause's.
     const mayBy = prefix.value === null || prefix.value === 'you' ? undefined : prefix.value;
     const clauses = items.flatMap((group, i) => {
       const join = joins[i];
-      const offered = optionalClauses || (i > 0 && joins[i - 1] === THEN_YOU_MAY);
+      const offered = optionalClauses || (i > 0 && isOfferJoin(joins[i - 1]));
       const marked = (offered ? group.map((c) => ({ ...c, optional: true })) : group).map((c) =>
         unlessPays === null ? c : { ...c, condition: unlessPays },
       );
@@ -1166,7 +1182,12 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
         kind: 'sentence',
         clauses,
         ...(condition === undefined ? {} : { condition }),
-        ...(instead || trailingIf?.instead === true ? { instead: true } : {}),
+        // Nissa's Pilgrimage (issue 895): "... search your library for up to three basic Forest cards instead of two." says its own "instead" (`effect.search-instead`).
+        ...(instead ||
+        trailingIf?.instead === true ||
+        (condition !== undefined && clauses.length === 1 && clauses[0]?.verb === 'searchInstead')
+          ? { instead: true }
+          : {}),
         ...(otherwise ? { otherwise: true as const } : {}),
         ...(where === null ? {} : { where }),
         ...(reflexive &&

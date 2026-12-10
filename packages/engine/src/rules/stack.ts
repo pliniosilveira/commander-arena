@@ -483,6 +483,16 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                   : {
                       goadedPower: (res.thisWay?.goadedPower ?? 0) + (out.thisWay.goadedPower ?? 0),
                     }),
+                // Alexander, Ship's Fool: the greatest mana value among cards revealed, not a sum; left out until a card is revealed.
+                ...(res.thisWay?.revealedGreatest === undefined &&
+                out.thisWay.revealedGreatest === undefined
+                  ? {}
+                  : {
+                      revealedGreatest: Math.max(
+                        res.thisWay?.revealedGreatest ?? 0,
+                        out.thisWay.revealedGreatest ?? 0,
+                      ),
+                    }),
                 // Disorienting Choice: the permanents a `controllersMayExile` named; left out until there are some.
                 ...(res.thisWay?.chosenPermanents === undefined &&
                 out.thisWay.chosenPermanents === undefined

@@ -1077,6 +1077,11 @@ export interface TurnState {
    */
   readonly addedPhases?: readonly AddedPhase[];
   /**
+   * Present, and `true`, from the moment an effect ends the combat phase (CR 724.2, Merciful Mandate) until the resolution that began it is over: the flow then performs
+   * state-based actions with no priority and skips to the next phase (`rules/end-combat-phase.ts`, `afterResolution`).
+   */
+  readonly endingCombat?: true;
+  /**
    * Present while an added phase is going on (D-187): the phase of the turn's own sequence it follows. When the added phases end the turn goes on with
    * the phase after that one, and an effect that adds a phase "after this phase" in the added one adds it after the added one.
    */
@@ -3222,6 +3227,8 @@ export interface ThisWayCounts {
   readonly exiledPowerOwn?: number;
   /** The total power, as each was goaded, of the creatures `goad` effects goaded (Havoc Eater: "the total power of creatures goaded this way", CR 701.15a); left out until some are goaded. */
   readonly goadedPower?: number;
+  /** The greatest mana value among the cards `revealTopCard` effects revealed (Alexander, Ship's Fool: "the greatest mana value among cards revealed this way", CR 701.20a, 202.3); left out until a card is revealed. */
+  readonly revealedGreatest?: number;
 }
 
 /** An attacking creature (CR 508.1k). `blocked` stays true even if its blockers leave (CR 509.1h). */
@@ -3501,6 +3508,8 @@ export type ContinuousChange =
   | { readonly kind: 'playerCantChangeLifeTotal' }
   /** The players of the effect can't cast spells until the effect ends (`playerCantCastSpells`, CR 101.2): read wherever the engine decides whether a spell can be cast (`rules/cast-restrictions.ts`). */
   | { readonly kind: 'playerCantCastSpells' }
+  /** The players of the effect can't gain life until the effect ends (`playerCantGainLife`, CR 119.7): read by `cannotGainLife`. */
+  | { readonly kind: 'playerCantGainLife' }
   /** The players of the effect have no maximum hand size until the effect ends (`noMaxHandSizeUntilYourNextTurn`, CR 402.2, 514.1): read by `maximumHandSizeOf`, ordered by the effect's timestamp (CR 613.11). */
   | { readonly kind: 'playerNoMaxHandSize' }
   /**

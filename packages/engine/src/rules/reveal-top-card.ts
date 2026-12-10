@@ -10,6 +10,7 @@ import type { GameEvent } from '../state/events';
 import { getSeat } from '../state/ops';
 import type { ChosenTarget, GameState } from '../state/types';
 import { derive } from './derive';
+import { manaValueOfCost } from './mana-value';
 import { resolvePlayers, type SelectContext } from './select';
 import { done, type StepOutcome } from './step-outcome';
 
@@ -23,6 +24,7 @@ export function runRevealTopCard(
 ): StepOutcome {
   const events: GameEvent[] = [];
   let revealed: readonly ObjectId[] = [];
+  let greatest = 0;
   const seats: SeatId[] = resolvePlayers(state, effect.player, ctx, targets);
   for (const seat of seats) {
     const top = getSeat(state, seat).library[0];
@@ -36,6 +38,13 @@ export function runRevealTopCard(
       from: 'library',
     });
     revealed = [...revealed, top];
+    // CR 202.3: the mana value as the card was revealed (an {X} in a cost counts 0 outside the stack).
+    greatest = Math.max(greatest, manaValueOfCost(derive(state, card).manaCost, card));
   }
-  return { ...done(state, events), lastMoved: revealed };
+  // Alexander, Ship's Fool (CR 608.2c): "the greatest mana value among cards revealed this way"; left out until a card is revealed.
+  return {
+    ...done(state, events),
+    lastMoved: revealed,
+    ...(revealed.length === 0 ? {} : { thisWay: { revealedGreatest: greatest } }),
+  };
 }
