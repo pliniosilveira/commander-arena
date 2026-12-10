@@ -1537,7 +1537,8 @@ function lowerSacrificeModalTriggered(
   // attacked": a token "tapped and attacking" there enters attacking the first opponent and its controller chooses what it attacks (`controllerChooses`), among every player, planeswalker or battle
   // it could attack.
   const outerBatch = ctx.attackBatchPlayer;
-  if (outerBatch !== null) ctx.attackBatchPlayer = { selector: { kind: 'eachOpponent' }, needs: [] };
+  if (outerBatch !== null)
+    ctx.attackBatchPlayer = { selector: { kind: 'eachOpponent' }, needs: [] };
   const lowered = lowerModes(modal, ctx);
   ctx.attackBatchPlayer = outerBatch;
   if (!lowered.ok) return lowered;

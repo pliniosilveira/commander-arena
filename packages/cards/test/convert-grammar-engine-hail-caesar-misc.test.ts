@@ -249,7 +249,7 @@ describe('Rose, Cutthroat Raider: "At end of combat on your turn, if you attacke
   });
 });
 
-describe("Legate Lanius, Caesar's Ace: \"each opponent sacrifices a tenth of the creatures they control of their choice, rounded up\" (CR 107.1a, 701.21a, 101.4)", () => {
+describe('Legate Lanius, Caesar\'s Ace: "each opponent sacrifices a tenth of the creatures they control of their choice, rounded up" (CR 107.1a, 701.21a, 101.4)', () => {
   const lanius = real("Legate Lanius, Caesar's Ace");
   const BEARS = 'Grizzly Bears';
 
@@ -332,7 +332,7 @@ describe("Legate Lanius, Caesar's Ace: \"each opponent sacrifices a tenth of the
   });
 });
 
-describe("Caesar, Legion's Emperor: \"Whenever you attack, you may sacrifice another creature. When you do, choose two\" (CR 603.12, 700.2, 508.4)", () => {
+describe('Caesar, Legion\'s Emperor: "Whenever you attack, you may sacrifice another creature. When you do, choose two" (CR 603.12, 700.2, 508.4)', () => {
   const caesar = real("Caesar, Legion's Emperor");
   const BEARS = 'Grizzly Bears';
 
@@ -394,7 +394,7 @@ describe("Caesar, Legion's Emperor: \"Whenever you attack, you may sacrifice ano
   });
 });
 
-describe("Desdemona, Freedom's Edge: \"target creature card in your graveyard that's an artifact or that has mana value 3 or less gains escape until end of turn\" (CR 702.138a, 611.2a, 118.9)", () => {
+describe('Desdemona, Freedom\'s Edge: "target creature card in your graveyard that\'s an artifact or that has mana value 3 or less gains escape until end of turn" (CR 702.138a, 611.2a, 118.9)', () => {
   const desdemona = real("Desdemona, Freedom's Edge");
   const BIG = parsed('Big Beast', 'Creature — Beast', '', {
     manaCost: '{4}{G}',

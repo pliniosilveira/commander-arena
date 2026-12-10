@@ -96,7 +96,6 @@ import { MIND_FLAYARRRS_G8_CONDITION_RULES } from './mind-flayarrrs-g8';
 import { NIV_CONDITION_RULES } from './niv';
 import { NO_COUNTERS_CONDITION_RULES } from './no-counters';
 import { NOT_CAST_CONDITION_RULES } from './not-cast';
-import { SUBTYPE_DIED_CONDITION_RULES } from './subtype-died';
 import { PARTY_CONDITION_RULES } from './party';
 import { PLAYED_LAND_CONDITION_RULES } from './played-land';
 import { PRISMARI_G2_CONDITION_RULES } from './prismari-g2';
@@ -113,6 +112,7 @@ import { SELF_STATE_CONDITION_RULES } from './self-state';
 import { SPELLS_CAST_CONDITION_RULES } from './spells-cast';
 import { SUBJECT_GREATER_CONDITION_RULES } from './subject-greater';
 import { SUBJECT_NAME_CONDITION_RULES } from './subject-name';
+import { SUBTYPE_DIED_CONDITION_RULES } from './subtype-died';
 import { SUSPECT_CONDITION_RULES } from './suspect';
 import {
   CONDITION_THAT_OBJECT_GREATER_POWER_THAN_SELF,

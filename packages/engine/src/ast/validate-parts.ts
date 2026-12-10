@@ -3769,7 +3769,11 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
         if (typeof a.subtype !== 'string' || a.subtype === '') {
           issue(out, `${path}.subtype`, 'history subtype filter is a subtype name');
         } else if (a.leftBattlefield !== undefined) {
-          issue(out, `${path}.subtype`, 'a permanent that left the battlefield records no subtypes');
+          issue(
+            out,
+            `${path}.subtype`,
+            'a permanent that left the battlefield records no subtypes',
+          );
         }
       }
       for (const key of Object.keys(a)) {

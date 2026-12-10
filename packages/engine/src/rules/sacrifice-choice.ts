@@ -54,7 +54,9 @@ function fractionOf(
   of: number,
   fraction: { readonly divisor: number; readonly round: 'up' | 'down' },
 ): number {
-  return fraction.round === 'up' ? Math.ceil(of / fraction.divisor) : Math.floor(of / fraction.divisor);
+  return fraction.round === 'up'
+    ? Math.ceil(of / fraction.divisor)
+    : Math.floor(of / fraction.divisor);
 }
 
 /**
