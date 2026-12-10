@@ -10890,6 +10890,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     case 'removeAllPlayerCounters':
+    case 'removeAllRadCounters':
+    case 'resolveRadiation':
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
       break;
     case 'moveCounter':
@@ -12843,6 +12845,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'loseLife':
     case 'gainEnergy':
     case 'gainExperience':
+    case 'gainRad':
     case 'givePoison':
     case 'increaseSpeed':
       checkPlayerSelector(e.player, `${path}.player`, scope, out);

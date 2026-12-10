@@ -428,6 +428,43 @@ const experienceAction: Action = (subject, you, rule) =>
   );
 
 /**
+ * "get three rad counters", "gets a rad counter" (CR 122.1i, 728.1: the player puts that many rad counters on themselves): the engine's `gainRad`. Not read: an amount that is not a
+ * number ("that many"), a singular noun after a number, another kind of counter.
+ */
+const radAction: Action = (subject, you, rule) =>
+  map(
+    spanned(
+      sequence(
+        verbWord('get', you),
+        choice(
+          map(pattern(/a rad counter(?![\p{L}\p{N}])/iu), () => 1),
+          map(
+            sequence(
+              satisfy(quantity, (n) => n >= 2),
+              pattern(/ rad counters(?![\p{L}\p{N}])/iu),
+            ),
+            ([n]) => n,
+          ),
+        ),
+      ),
+    ),
+    ({ value, span }) =>
+      actionClause(
+        rule,
+        'gainRad',
+        { player: subject, amount: { kind: 'number', value: value[1], span } },
+        span,
+      ),
+  );
+
+/** "loses all rad counters" (CR 122.1i, 728.1, Survivor's Med Kit): the engine's `removeAllRadCounters`. Not read: some of them, one kind of counter that is not rad, a missing "all". */
+const radLoseAllAction: Action = (subject, you, rule) =>
+  map(
+    spanned(sequence(verbWord('lose', you), pattern(/all rad counters(?![\p{L}\p{N}])/iu))),
+    ({ span }) => actionClause(rule, 'removeAllRadCounters', { player: subject }, span),
+  );
+
+/**
  * "gets two poison counters", "get a poison counter" (CR 122.1, 704.5c: the player puts that many poison counters on themselves; Bloodroot Apothecary): the engine's `givePoison`. A
  * player with ten or more is out of the game as a state-based action. Not read: an amount that is not a number ("that many"), another kind of counter.
  */
@@ -941,6 +978,11 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'you get an experience counter',
     'you get two experience counters',
     'target player gets an experience counter',
+    // CR 122.1i, 728.1: rad counters.
+    'you get three rad counters',
+    'target player gets a rad counter',
+    'target player loses all rad counters',
+    'each opponent loses all rad counters',
     // Bloodroot Apothecary (CR 122.1, 704.5c): poison counters.
     'that player gets two poison counters',
     'target opponent gets a poison counter',
@@ -985,6 +1027,14 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'each player ~ attacked loses the game',
     'each opponent loses the game and you win the game',
     'you get an experience counters',
+    'you get three rad counter',
+    'you get 1 rad counters',
+    'you get rad counters',
+    'you get an rad counter',
+    'target player loses all rad counter',
+    'target player loses rad counters',
+    'target player loses two rad counters',
+    'target player loses all poison counters',
     'you get 1 experience counters',
     'you get an experience',
     'you get a experience counter',
@@ -1121,6 +1171,9 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
         // Issue 105: ", then you may pay eight {E}".
         alone('effect.player.energy-offer', energyOfferAction),
         part('effect.player.experience', experienceAction),
+        // CR 122.1i, 728.1: rad counters.
+        part('effect.player.rad', radAction),
+        part('effect.player.rad-lose-all', radLoseAllAction),
         // Bloodroot Apothecary (CR 122.1): "that player gets two poison counters".
         part('effect.player.poison', poisonAction),
         part('effect.player.sacrifice', sacrificeAction),

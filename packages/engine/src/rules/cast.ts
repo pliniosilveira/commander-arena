@@ -47,6 +47,7 @@ import {
   afterManaPaid,
   payCosts,
   reduceForChosenTargets,
+  rememberActivationModes,
   setChosenModes,
   setX,
   toActivationTargets,
@@ -133,7 +134,14 @@ import { linkedExileTurnUse, markLinkedExileTurnUse } from './linked-exile-play'
 import { applyPaymentPlan, payableSources } from './mana-engine';
 import { manaValueOfCost } from './mana-value';
 import { mayCastHandFree } from './may-effects';
-import { legalModeSets, modalOfSpellText, modesDecision, printedOrder, specModes } from './modes';
+import {
+  legalModeSets,
+  modalOfAbility,
+  modalOfSpellText,
+  modesDecision,
+  printedOrder,
+  specModes,
+} from './modes';
 import { applyNextSpellEffects } from './next-spell';
 import { useUpNextSpellLife } from './next-spell-life';
 import { offeringCandidates, offeringOf, offeringRequired } from './offering';
@@ -606,7 +614,13 @@ export function answerModes(state: GameState, modes: readonly number[]): Result 
   const casting = state.casting;
   if (casting?.stage !== 'modes') return fail('No modes are being chosen');
   const chosen = printedOrder(modes);
-  const next = setChosenModes({ ...state, pending: null }, casting.object, chosen);
+  const chosenState = setChosenModes({ ...state, pending: null }, casting.object, chosen);
+  const modal = casting.activation === null ? null : modalOfAbility(casting.activation.ability);
+  // CR 700.2d: an activated ability that says "that hasn't been chosen" remembers its modes for its source.
+  const next =
+    casting.activation === null || modal === null
+      ? chosenState
+      : rememberActivationModes(chosenState, casting.activation.source, modal, chosen);
   const events: GameEvent[] = [
     {
       kind: 'modesChosen',

@@ -1741,6 +1741,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       return `Move all counters from ${object(effect.from)} onto ${object(effect.to)}`;
     case 'removeAllPlayerCounters':
       return `${playerVerb(effect.player, ability, 'lose')} all counters`;
+    case 'removeAllRadCounters':
+      // CR 122.1i, 728.1 (Survivor's Med Kit): "Target player loses all rad counters".
+      return `${playerVerb(effect.player, ability, 'lose')} all rad counters`;
     case 'createCopies': {
       // D-385: "For each token you control of the chosen type that entered this turn, create a token that's a copy of it".
       // D-639: "For each creature token you control that entered this turn, create a tapped token that's a copy of that token".

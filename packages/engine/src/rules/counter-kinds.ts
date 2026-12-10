@@ -20,13 +20,14 @@ export function counterKindsOf(state: GameState, ids: readonly ObjectId[]): read
   return [...kinds].sort();
 }
 
-/** The kinds of counter a player has: poison, energy and experience counters are the ones the engine keeps on a player (CR 122.1). */
+/** The kinds of counter a player has: poison, energy, experience and rad counters are the ones the engine keeps on a player (CR 122.1). */
 export function playerCounterKinds(state: GameState, seat: SeatId): readonly string[] {
   const s = getSeat(state, seat);
   return [
     ...((s.energy ?? 0) > 0 ? ['energy'] : []),
     ...((s.experience ?? 0) > 0 ? ['experience'] : []),
     ...(s.poison > 0 ? ['poison'] : []),
+    ...((s.rad ?? 0) > 0 ? ['rad'] : []),
   ];
 }
 
@@ -110,7 +111,9 @@ export function counterKindScope(
 function countOfKind(state: GameState, scope: CounterKindScope, kind: string): number {
   if (scope.player !== null) {
     const s = getSeat(state, scope.player);
-    return kind === 'poison' ? s.poison : kind === 'energy' ? (s.energy ?? 0) : (s.experience ?? 0);
+    if (kind === 'poison') return s.poison;
+    if (kind === 'energy') return s.energy ?? 0;
+    return kind === 'rad' ? (s.rad ?? 0) : (s.experience ?? 0);
   }
   return scope.objects.reduce((n, id) => n + (state.objects[id]?.counters[kind] ?? 0), 0);
 }
@@ -120,7 +123,7 @@ type Plain = unknown;
 /**
  * A copy of `body` for one kind (CR 122.1, 608.2c): an `addCounters` with `counterKind` `iterated` names `kind`, the amount `eachKindCount` is the number of counters of the kind the scope
  * has, and a label that ends "that kind" says which. With a player as the source (Skyship Plunderer, "give that permanent or player another counter of that kind") the `addCounters` that names
- * the target slot gives that player the counter: poison, energy or experience.
+ * the target slot gives that player the counter: poison, energy, experience or rad.
  */
 export function bakeCounterKind(
   state: GameState,
@@ -145,6 +148,7 @@ export function bakeCounterKind(
         const player = { kind: 'target', id: objects.id };
         if (kind === 'poison') return { kind: 'givePoison', player, amount };
         if (kind === 'energy') return { kind: 'gainEnergy', player, amount };
+        if (kind === 'rad') return { kind: 'gainRad', player, amount };
         return { kind: 'gainExperience', player, amount };
       }
       return { ...(walk(rest) as object), counter: kind };

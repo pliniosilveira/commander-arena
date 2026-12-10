@@ -2321,6 +2321,7 @@ function playerVerb(
     | 'loseLife'
     | 'gainEnergy'
     | 'gainExperience'
+    | 'gainRad'
     | 'shuffle'
     | 'mill',
 ): Lowering<IrClause, Effects> {
@@ -4202,6 +4203,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   playerVerb('gainLife'),
   playerVerb('gainEnergy'),
   playerVerb('gainExperience'),
+  playerVerb('gainRad'),
   DOUBLE_PLAYER_COUNTERS,
   playerVerb('loseLife'),
   PLAYER_LOCK,

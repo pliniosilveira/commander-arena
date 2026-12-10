@@ -1025,6 +1025,11 @@ export interface SeatState {
    */
   readonly experience?: number;
   /**
+   * The rad counters the player has (CR 122.1i, 728.1): a kind of counter a player can have, kept until an effect removes them or the inherent triggered ability of CR 728.1
+   * (`rules/rad.ts`) does, at the beginning of that player's precombat main phase. Absent until the first time (a player has none). Public.
+   */
+  readonly rad?: number;
+  /**
    * "You have no maximum hand size for the rest of the game" (CR 402.2, 514.1): set by the `noMaxHandSizeForGame` effect; the player discards nothing in a cleanup step
    * from then on, as with a permanent that says it (`hasNoMaximumHandSize`). Absent until the first time. Public.
    */
@@ -1222,6 +1227,8 @@ export type InherentAbility =
   | 'ringBlocked'
   | 'ringDamage'
   | 'speedUp'
+  // CR 728.1: the inherent triggered ability of rad counters (`rules/rad.ts`).
+  | 'radiation'
   // CR 726.2: the three inherent abilities of the initiative (the upkeep, the steal, the venture when it is taken), and the room abilities of the dungeons (CR 309.4c).
   | 'initiativeUpkeep'
   | 'initiativeSteal'

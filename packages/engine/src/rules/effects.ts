@@ -214,6 +214,7 @@ import {
   runProtectionCardType,
   runProtectionColor,
 } from './protection-choice';
+import { gainRadCounters, loseRadCounters, radiate, radOf } from './rad';
 import { runRedirectDamageTo } from './redirect-effect';
 import { runRegenerate } from './regenerate';
 import { runRemoveFromCombat } from './remove-from-combat';
@@ -5110,6 +5111,43 @@ function runEffect(
       return done(next, events);
     }
 
+    case 'gainRad': {
+      // CR 122.1i, 728.1: "You get three rad counters": the player puts that many rad counters on themselves.
+      const amount = amountOf(state, effect.amount, ctx, targets);
+      if (amount <= 0) return done(state);
+      for (const seat of resolvePlayers(state, effect.player, ctx, targets)) {
+        const got = gainRadCounters(next, seat, amount);
+        next = got.state;
+        events.push(...got.events);
+      }
+      return done(next, events);
+    }
+
+    case 'removeAllRadCounters': {
+      // CR 122.1i, 728.1 (Survivor's Med Kit): "Target player loses all rad counters": every rad counter of each player named comes off.
+      let total = 0;
+      for (const seat of resolvePlayers(state, effect.player, ctx, targets)) {
+        const lost = loseRadCounters(next, seat, radOf(next, seat));
+        next = lost.state;
+        events.push(...lost.events);
+        total += lost.removed;
+      }
+      return {
+        ...done(next, events),
+        ...(total > 0 ? { thisWay: { countersRemoved: total } } : {}),
+      };
+    }
+
+    case 'resolveRadiation': {
+      // CR 728.1: the inherent triggered ability of rad counters.
+      for (const seat of resolvePlayers(state, effect.player, ctx, targets)) {
+        const r = radiate(next, seat);
+        next = r.state;
+        events.push(...r.events);
+      }
+      return done(next, events);
+    }
+
     case 'doublePlayerCounters': {
       // CR 701.10, 122.1 (issue 105, Aetheric Amplifier): each player named puts as many counters of each kind as they have of it: poison, energy and experience. The
       // energy is gotten, so the replacement effects of `rules/energy.ts` apply to it.
@@ -5117,17 +5155,20 @@ function runEffect(
         const have = getSeat(next, seat);
         const poison = have.poison;
         const experience = have.experience ?? 0;
+        const rad = have.rad ?? 0;
         const got = gainEnergy(next, seat, have.energy ?? 0, flow, res.source);
         if (got.kind === 'asked') return { state, events: [], front: [], needs: got.decision };
         next = patchSeat(got.state, seat, {
           ...(poison > 0 ? { poison: poison * 2 } : {}),
           ...(experience > 0 ? { experience: experience * 2 } : {}),
+          ...(rad > 0 ? { rad: rad * 2 } : {}),
         });
         if (poison > 0) events.push({ kind: 'poisonChanged', seat, from: poison, to: poison * 2 });
         events.push(...got.events);
         if (experience > 0) {
           events.push({ kind: 'experienceChanged', seat, from: experience, to: experience * 2 });
         }
+        if (rad > 0) events.push({ kind: 'radChanged', seat, from: rad, to: rad * 2 });
       }
       return done(next, events);
     }
@@ -6113,11 +6154,11 @@ function runEffect(
 
     case 'removeAllPlayerCounters': {
       const removed: GameEvent[] = [];
-      // Mutated Cultist (issue 115, CR 122.1, 608.2c): "for each counter removed this way" counts a player's counters too: poison, energy and experience.
+      // Mutated Cultist (issue 115, CR 122.1, 608.2c): "for each counter removed this way" counts a player's counters too: poison, energy, experience and rad.
       let total = 0;
       for (const id of resolvePlayers(state, effect.player, ctx, targets)) {
         const seat = getSeat(next, id);
-        total += seat.poison + (seat.energy ?? 0) + (seat.experience ?? 0);
+        total += seat.poison + (seat.energy ?? 0) + (seat.experience ?? 0) + (seat.rad ?? 0);
         if (seat.poison > 0) {
           removed.push({ kind: 'poisonChanged', seat: id, from: seat.poison, to: 0 });
         }
@@ -6132,7 +6173,9 @@ function runEffect(
             to: 0,
           });
         }
-        next = patchSeat(lost.state, id, { poison: 0, experience: 0 });
+        const radLost = loseRadCounters(lost.state, id, seat.rad ?? 0);
+        removed.push(...radLost.events);
+        next = patchSeat(radLost.state, id, { poison: 0, experience: 0 });
       }
       return {
         ...done(next, removed),

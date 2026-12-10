@@ -55,6 +55,7 @@ import { findInitiativeTriggers } from './initiative';
 import { findLaterTriggers } from './later-triggers';
 import { isLoyaltyAbility } from './loyalty';
 import { findMonarchTriggers } from './monarch';
+import { findRadTriggers } from './rad';
 import { findRingTriggers } from './ring';
 import { chaptersReached, loreChange, readAheadBlocks } from './saga';
 import { matchesFilter, type SelectContext } from './select';
@@ -2943,6 +2944,8 @@ export function collectTriggers(recorded: GameState, events: readonly GameEvent[
     // CR 726.2 (the initiative) and CR 309.4c (the room abilities of a dungeon): inherent abilities too.
     ...findInitiativeTriggers(state, events),
     ...findDungeonTriggers(state, events),
+    // CR 728.1, 122.1i: the inherent ability of rad counters, at the beginning of the precombat main phase of a player who has some.
+    ...findRadTriggers(state, events),
   ];
   // CR 701.54c (D-196): the abilities of the Ring, which belong to no object either.
   const ring = findRingTriggers(state, events);

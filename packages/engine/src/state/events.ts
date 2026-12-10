@@ -493,6 +493,13 @@ export type GameEvent =
       readonly from: number;
       readonly to: number;
     }
+  /** `seat` had `from` rad counters and has `to` (CR 122.1i, 728.1): gained, removed by an effect or by the inherent triggered ability of rad counters, or proliferated. */
+  | {
+      readonly kind: 'radChanged';
+      readonly seat: SeatId;
+      readonly from: number;
+      readonly to: number;
+    }
   /** CR 722.3a, 722.3c (D-214): `object` became prepared and the copy of its prepare spell was made in exile. */
   | { readonly kind: 'prepared'; readonly object: ObjectId; readonly copy: ObjectId }
   | {

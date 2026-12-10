@@ -415,6 +415,7 @@ const EVENT_CARD_FIELDS: Readonly<Record<GameEvent['kind'], readonly string[]>> 
   damageRedirected: [],
   energyChanged: [],
   experienceChanged: [],
+  radChanged: [],
   prepared: [],
   lifeChanged: [],
   lifeGained: [],

@@ -65,7 +65,14 @@ import { discardCandidates, discardCostDecision, discardObjects } from './discar
 import { targetSpecsOf } from './legality';
 import { isLoyaltyAbility } from './loyalty';
 import { payableSources } from './mana-engine';
-import { legalModeSets, modalOfAbility, modesDecision, specModes } from './modes';
+import {
+  legalModeSets,
+  type ModalText,
+  modalOfAbility,
+  modesDecision,
+  specModes,
+  withModesChosen,
+} from './modes';
 import { grantPriority } from './priority';
 import { fail, ok, type Result } from './result';
 import { sacrificeCandidates, sacrificePermanent, tapCandidates } from './sacrifice';
@@ -144,7 +151,13 @@ function toActivationModes(state: GameState, events: GameEvent[]): Result {
   const only = sets[0];
   if (only === undefined) return fail('That ability has no legal choice of modes');
   if (sets.length === 1) {
-    const chosen = setChosenModes(state, casting.object, only);
+    // CR 700.2 (Survivor's Med Kit): "Choose one that hasn't been chosen" remembers the modes this source chose, as activated.
+    const chosen = rememberActivationModes(
+      setChosenModes(state, casting.object, only),
+      activation.source,
+      modal,
+      only,
+    );
     events.push({
       kind: 'modesChosen',
       seat: casting.seat,
@@ -170,6 +183,21 @@ function toActivationModes(state: GameState, events: GameEvent[]): Result {
     ),
     events,
   );
+}
+
+/**
+ * CR 700.2d: the modes an activated ability with `notRepeatedBySource` chose are remembered for its source ("Choose one that hasn't been chosen"), so the next activation of the
+ * same permanent cannot choose them again. Any other modal ability remembers nothing.
+ */
+export function rememberActivationModes(
+  state: GameState,
+  source: ObjectId,
+  modal: ModalText,
+  modes: readonly number[],
+): GameState {
+  return modal.choose.notRepeatedBySource === true
+    ? withModesChosen(state, source, modes, true)
+    : state;
 }
 
 /** Keeps the chosen modes on the spell or ability on the stack (CR 700.2, D-114). */

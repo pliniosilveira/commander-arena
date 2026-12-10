@@ -583,6 +583,8 @@ export interface SeatView {
   readonly energy?: number;
   /** The experience counters this player has (CR 122.1). Public. Absent until the first time. */
   readonly experience?: number;
+  /** The rad counters this player has (CR 122.1i, 728.1). Public. Absent until the first time. */
+  readonly rad?: number;
 }
 
 export interface CombatView {
@@ -1178,6 +1180,7 @@ export function getView(state: GameState, viewer: SeatId): GameView {
       ...(s.speed === undefined ? {} : { speed: s.speed }),
       ...(s.energy === undefined ? {} : { energy: s.energy }),
       ...(s.experience === undefined ? {} : { experience: s.experience }),
+      ...(s.rad === undefined ? {} : { rad: s.rad }),
     };
   });
   const pending = state.pending;

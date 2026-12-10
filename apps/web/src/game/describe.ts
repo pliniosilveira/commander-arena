@@ -820,6 +820,20 @@ export function describeEvent(
         'CR 122.1',
       );
     }
+    case 'radChanged': {
+      // CR 122.1i, 728.1: "You get 3 rad counters (3 in all)."; the counters the inherent ability or an effect removes read as the new total.
+      const change = event.to - event.from;
+      const counters = `${Math.abs(change)} rad counter${Math.abs(change) === 1 ? '' : 's'}`;
+      return line(
+        'major',
+        change > 0
+          ? `${who(event.seat)} ${verb(event.seat, 'get', 'gets')} ${counters} (${event.to} in all).`
+          : `${possessive(event.seat, viewer, seatCount)} rad counters: ${event.from} to ${event.to}.`,
+        event.seat,
+        [],
+        'CR 728.1',
+      );
+    }
     case 'poisonChanged': {
       // CR 120.3b (infect), 120.3g (toxic), 122.1: "You get 2 poison counters (3 of 10)." Ten or
       // more loses the game at the next state-based action check (CR 704.5c), which has its own line.

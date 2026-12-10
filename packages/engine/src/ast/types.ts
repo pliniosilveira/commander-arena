@@ -6128,6 +6128,11 @@ export type Effect =
    */
   | { readonly kind: 'removeAllPlayerCounters'; readonly player: PlayerSelector }
   /**
+   * "Target player loses all rad counters" (CR 122.1i, 728.1, Survivor's Med Kit): every rad counter of each player the selector names comes off, one `radChanged` event for each
+   * player who had any; the number removed is what `thisWay` `countersRemoved` reads afterwards.
+   */
+  | { readonly kind: 'removeAllRadCounters'; readonly player: PlayerSelector }
+  /**
    * "Move all counters from target nonland permanent you control onto another target nonland permanent you control" (CR 122.1, 122.6): every counter of every kind on the
    * permanent `from` names is removed from it and put on the permanent `to` names, one `counterRemoved` and one `counterAdded` event for each kind. A kind of counter the
    * second permanent can't have (CR 122.6) stays where it is. Nothing is moved when either is no longer on the battlefield as the effect runs, or when they are the same permanent.
@@ -6232,6 +6237,17 @@ export type Effect =
    * for the rest of the game), one `experienceChanged` event. Nothing for an amount of 0 or less.
    */
   | { readonly kind: 'gainExperience'; readonly player: PlayerSelector; readonly amount: Amount }
+  /**
+   * "You get three rad counters" (CR 122.1i, 728.1): each player the selector names gets `amount` rad counters (a player's own counters; the inherent triggered ability of CR 728.1
+   * works on them at the beginning of that player's precombat main phase), one `radChanged` event. Nothing for an amount of 0 or less.
+   */
+  | { readonly kind: 'gainRad'; readonly player: PlayerSelector; readonly amount: Amount }
+  /**
+   * The effect of the inherent triggered ability of rad counters (CR 728.1), which has no source and is controlled by the active player: "that player mills a number of cards equal
+   * to the number of rad counters they have. For each nonland card milled this way, that player loses 1 life and removes one rad counter from themselves." The cards are milled all
+   * at once (one `milled` event); a player with no rad counters as it resolves mills nothing. Only the engine's own inherent ability (`rules/rad.ts`) carries it.
+   */
+  | { readonly kind: 'resolveRadiation'; readonly player: PlayerSelector }
   /**
    * "Double the number of each kind of counter you have" (issue 105, Aetheric Amplifier; CR 701.10, 122.1, 122.6): each player the selector names gets as many more counters of each kind
    * they have as they have of it as the effect resolves (poison, energy and experience, the counters the engine keeps on players), each kind its own count, one event for each kind

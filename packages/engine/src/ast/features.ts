@@ -496,6 +496,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'moveCounter',
     'removeChosenCounters',
     'removeAllPlayerCounters',
+    // CR 122.1i, 728.1: "Target player loses all rad counters" (`removeAllRadCounters`), "You get three rad counters" (`gainRad`) and the effect of the inherent rad ability.
+    'removeAllRadCounters',
+    'gainRad',
+    'resolveRadiation',
     // Galadriel group 3: "Remove a number of loyalty counters equal to that card's mana value from ~" (CR 122.1).
     'removeCounters',
     // D-209: "You get {E}{E}" (`gainEnergy`) and "connives" (`connive`).
@@ -4963,6 +4967,9 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   removeChosenCounters: true,
   removeCounters: true,
   removeAllPlayerCounters: true,
+  removeAllRadCounters: true,
+  gainRad: true,
+  resolveRadiation: true,
   gainEnergy: true,
   gainExperience: true,
   doublePlayerCounters: true,
