@@ -244,6 +244,75 @@ describe('attacks that opponent this turn if able (CR 508.1d)', () => {
   });
 });
 
+describe('four seats: a token for each opponent, each bound to its own (CR 702.141a, 508.1d)', () => {
+  const fourSeats = () =>
+    scenario({ seats: 4 })
+      .seat(0)
+      .graveyard(PILFERER)
+      .battlefield('Mountain', { count: 4 })
+      .seat(1)
+      .seat(2)
+      .seat(3)
+      .build();
+
+  const attack = (g: Game, targets: readonly number[]) => {
+    const ids = tokens(g).map((t) => t.id);
+    return applyAction(g.state, 0, {
+      kind: 'declareAttackers',
+      attacks: ids.map((attacker, i) => ({
+        attacker,
+        target: { kind: 'player' as const, seat: targets[i] ?? 1 },
+      })),
+    });
+  };
+
+  test('three opponents, three tokens', () => {
+    const g = fourSeats();
+    g.act(0).activate(PILFERER, { pay: true });
+    g.passAll();
+    expect(tokens(g)).toHaveLength(3);
+  });
+
+  test('all three at one opponent obeys one requirement of three, so it is refused; the legal declarations send one token at each opponent', () => {
+    const g = fourSeats();
+    g.act(0).activate(PILFERER, { pay: true });
+    g.passAll();
+    g.advanceTo('declareAttackers', { attack: false });
+    expect(attack(g, [1, 1, 1]).ok).toBe(false);
+    const orders = [
+      [1, 2, 3],
+      [1, 3, 2],
+      [2, 1, 3],
+      [2, 3, 1],
+      [3, 1, 2],
+      [3, 2, 1],
+    ];
+    expect(orders.filter((o) => attack(g, o).ok)).toHaveLength(1);
+    const legal = getLegalActions(g.state, 0).filter((a) => a.kind === 'declareAttackers');
+    expect(legal.length).toBeGreaterThan(0);
+    for (const a of legal) {
+      if (a.kind !== 'declareAttackers') continue;
+      const seats = a.attacks.map((x) => (x.target.kind === 'player' ? x.target.seat : -1));
+      expect([...seats].sort()).toEqual([1, 2, 3]);
+    }
+  });
+
+  test('each token hits the opponent it was made for', () => {
+    const g = fourSeats();
+    g.act(0).activate(PILFERER, { pay: true });
+    g.passAll();
+    g.advanceTo('declareAttackers', { attack: false });
+    const legal = getLegalActions(g.state, 0).find((a) => a.kind === 'declareAttackers');
+    if (legal === undefined) throw new Error('expected a declaration');
+    g.act(0).choose(legal);
+    g.advanceTo('postcombatMain', { block: false });
+    g.expect.life(1, 38);
+    g.expect.life(2, 38);
+    g.expect.life(3, 38);
+    g.expect.invariants();
+  });
+});
+
 describe('sacrifice at the beginning of the next end step (CR 702.141a, 603.7)', () => {
   test('a delayed triggered ability goes on the stack at the end step and sacrifices the token', () => {
     const g = encoreGame();

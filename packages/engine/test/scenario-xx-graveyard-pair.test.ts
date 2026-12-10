@@ -162,6 +162,54 @@ describe('the choices: who chooses, and among which cards', () => {
   });
 });
 
+describe('three seats: the creature cards of every opponent graveyard, and "that player" is the owner of the card chosen', () => {
+  const three = (lost = false) => {
+    const g = scenario({ seats: 3 })
+      .seat(0)
+      .battlefield(RECLAIMER)
+      .graveyard(SPIDER, KNIGHT)
+      .library(...LIBRARY)
+      .seat(1)
+      .graveyard(BEARS)
+      .library(...LIBRARY)
+      .seat(2)
+      .graveyard(ANGEL)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, turn: 1, priority: lost ? 2 : 0 })
+      .build();
+    if (lost) g.act(2).concede();
+    return g;
+  };
+
+  test('the first choice offers both opponents’ creature cards; choosing seat 2’s card makes seat 2 choose in mine, and it returns to seat 2', () => {
+    const g = three();
+    atEndStep(g);
+    const first = chooseCardsDecision(g);
+    expect(first.seat).toBe(0);
+    expect(first.legal.map((id) => nameOf(g, id)).sort()).toEqual([ANGEL, BEARS].sort());
+    g.act(0).chooseCards({ name: ANGEL, seat: 2 });
+    const second = chooseCardsDecision(g);
+    expect(second.seat).toBe(2);
+    g.act(2).chooseCards({ name: KNIGHT, seat: 0 });
+    g.act(0).accept();
+    g.expect.zone(ANGEL, 'battlefield', { seat: 2 });
+    g.expect.zone(KNIGHT, 'battlefield', { seat: 0 });
+    g.expect.zone(BEARS, 'graveyard', { seat: 1 });
+    g.expect.invariants();
+  });
+
+  test('an opponent who has left the game is not one: only seat 1’s card is left, so it is chosen without a question', () => {
+    const g = three(true);
+    g.expect.hasLost(2);
+    atEndStep(g);
+    g.expect.pending('chooseCards', 1);
+    g.act(1).chooseCards({ name: SPIDER, seat: 0 });
+    g.act(0).accept();
+    g.expect.zone(BEARS, 'battlefield', { seat: 1 });
+    g.expect.zone(SPIDER, 'battlefield', { seat: 0 });
+  });
+});
+
 describe('a choice with one candidate is made by the engine and says so; a choice with none is not made (CR 608.2d)', () => {
   test('one card on each side: no question but the may, and the choices are logged as automatic', () => {
     const g = atEndStep(game([SPIDER], [ANGEL]));

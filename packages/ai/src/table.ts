@@ -1,5 +1,5 @@
 /**
- * The table harness (issue 482): the match harness of `arena.ts` for three or four seats. One agent factory for each seat of the first game; every seed is played once for each
+ * The table harness (issue 482): the match harness of `arena.ts` for three to six seats. One agent factory for each seat of the first game; every seed is played once for each
  * rotation of the agents, so each agent sits in every seat on the same shuffles (the two-seat harness swaps; a table rotates). With the same deck in every seat (a mirror), the
  * rotation balances seats and deals, as the swap does. Deterministic as `playMatch` is: the game seed of seed `i` is `baseSeed + i`, the deck is `decks[i % decks.length]` and the
  * agent seed of each seat is derived from the game seed and the seat, whichever agent sits there, so copies of one agent play the same game in every rotation (common random numbers, as in
@@ -16,7 +16,7 @@ import { type TableEvent, TableObserver } from './table-events';
 export type TableDeck = DeckConfig | readonly DeckConfig[];
 
 export interface TableOptions {
-  /** One factory for each seat of the first game: two to four. */
+  /** One factory for each seat of the first game: two to six. */
   readonly agents: readonly AgentFactory[];
   /**
    * Decks, cycled by seed. A `DeckConfig` is played by every seat (a mirror); an array gives each seat its own, in seat order, and stays with the SEAT when the agents rotate. At least one.
@@ -88,7 +88,7 @@ const recordsOf = (agent: Agent): readonly ReasonRecord[] =>
 
 export async function playTable(options: TableOptions): Promise<TableResult> {
   const seats = options.agents.length;
-  if (seats < 2 || seats > 4) throw new Error(`playTable seats two to four agents, got ${seats}`);
+  if (seats < 2 || seats > 6) throw new Error(`playTable seats two to six agents, got ${seats}`);
   if (options.decks.length === 0) throw new Error('playTable needs at least one deck');
   if (!Number.isInteger(options.games) || options.games < seats || options.games % seats !== 0) {
     throw new Error(

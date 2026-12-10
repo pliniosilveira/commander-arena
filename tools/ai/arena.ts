@@ -4,24 +4,24 @@
 //   node tools/ai/arena.ts --a casual --b greedy --games 200 --seed 1
 //
 // --a, --b   random | casual | greedy | heuristic (default casual and greedy)
-// --seats    2 (default) | 3 | 4. With 3 or 4 seats `--agents` lists one agent for each seat of the first game
+// --seats    2 (default) to 6. With 3 to 6 seats `--agents` lists one agent for each seat of the first game
 //            (default: `--a` and `--b` cycled), every seed is played once for each rotation of the agents so each
 //            agent sits in every seat, and `--games` is a multiple of the number of seats (issue 482). `--pairing`
 //            is for two seats.
-// --agents   with --seats 3 or 4: a comma-separated list, e.g. casual,greedy,heuristic
+// --agents   with --seats 3 to 6: a comma-separated list, e.g. casual,greedy,heuristic
 // --games    total games, an even number: each seed is played twice (default 200)
 // --seed     the first game seed (default 1)
 // --precons  play on the real precons of apps/web/src/precons/snapshots instead of the arena decks (D-164). With
-//            --seats 3|4 every seat gets its own precon (set i gives seat k the precon i + k), and the decks stay with
+//            --seats 3 to 6 every seat gets its own precon (set i gives seat k the precon i + k), and the decks stay with
 //            the seat when the agents rotate (issue 527)
 // --pairing  with --precons: `mirror` (default) gives both seats the same precon, one per pair index;
 //            `cross` gives seat 0 one precon and seat 1 another, every ordered pair of two different
 //            precons once per cycle. The decks stay with the seat when the agents swap seats.
 // --max-turns, --max-actions  the limits of one game (defaults: MATCH_LIMITS; the precon games are longer)
 // --log-slow <ms>  print one line per decision that took longer than this (agent, turn, decision kind, time)
-// --report   with --seats 3|4: after the table, the measuring report of the run: place, elimination, all-in attacks,
+// --report   with --seats 3 to 6: after the table, the measuring report of the run: place, elimination, all-in attacks,
 //            blocks (damage through and avoidable) and removal targets of each agent (table-report.ts)
-// --events <file>  with --seats 3|4: write the events of every game to <file>, one JSON line per game
+// --events <file>  with --seats 3 to 6: write the events of every game to <file>, one JSON line per game
 // --real-clock  hand the agents a real clock (performance.now) so their time budget is live; the default is
 //            the logical clock of the runner, which keeps a result independent of the machine's speed
 //
@@ -85,17 +85,17 @@ if (!isKind(values.a) || !isKind(values.b)) {
   process.exit(2);
 }
 const seats = Number(values.seats);
-if (seats !== 2 && seats !== 3 && seats !== 4) {
-  process.stderr.write('--seats must be 2, 3 or 4\n');
+if (!Number.isInteger(seats) || seats < 2 || seats > 6) {
+  process.stderr.write('--seats must be a whole number from 2 to 6\n');
   process.exit(2);
 }
 if (seats === 2 && values.agents !== undefined) {
-  process.stderr.write('--agents is for --seats 3 or 4; use --a and --b for two seats\n');
+  process.stderr.write('--agents is for --seats 3 to 6; use --a and --b for two seats\n');
   process.exit(2);
 }
 if (seats > 2 && values.pairing !== 'mirror') {
   process.stderr.write(
-    '--pairing is for two seats; with --seats 3|4 --precons every seat gets its own precon\n',
+    '--pairing is for two seats; with --seats 3 to 6 --precons every seat gets its own precon\n',
   );
   process.exit(2);
 }

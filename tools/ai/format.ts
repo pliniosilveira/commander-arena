@@ -148,7 +148,7 @@ export function formatSearches(label: string, searches: readonly SearchWork[]): 
   ].join('; ');
 }
 
-/** The report of a table of three or four seats: each agent once in every seat of every seed (`playTable`). */
+/** The report of a table of three to six seats: each agent once in every seat of every seed (`playTable`). */
 export function formatTable(r: TableResult, context: { seed: number; command: string }): string {
   const w = [14, 16, ...r.winsBySeat.map(() => 10)];
   const lines = [

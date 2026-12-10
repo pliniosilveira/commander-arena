@@ -179,6 +179,7 @@ function eligible(state: GameState, obj: GameObject, step: DamageStep): boolean 
 }
 
 function recipientOf(state: GameState, target: AttackTarget): DamageRecipient | null {
+  // CR 800.4e (Multiplayer rules): combat damage that would be assigned to a player who has left the game isn't assigned.
   if (target.kind === 'player') {
     return state.seats[target.seat]?.hasLost ? null : { kind: 'player', seat: target.seat };
   }

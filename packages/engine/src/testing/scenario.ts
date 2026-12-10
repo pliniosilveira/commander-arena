@@ -105,14 +105,14 @@ function entries<O extends PlaceOptions>(args: ZoneArgs<O>): { name: string; opt
 }
 
 export interface ScenarioOptions {
-  /** How many seats the game has, 2 to 4. Default 2. */
+  /** How many seats the game has, 2 to 6. Default 2. */
   readonly seats?: number;
 }
 
 export function scenario(options: ScenarioOptions = {}): ScenarioBuilder {
   const seatCount = options.seats ?? 2;
-  if (!Number.isInteger(seatCount) || seatCount < 2 || seatCount > 4) {
-    throw new ScenarioError(`A scenario has 2 to 4 seats, not ${seatCount}`);
+  if (!Number.isInteger(seatCount) || seatCount < 2 || seatCount > 6) {
+    throw new ScenarioError(`A scenario has 2 to 6 seats, not ${seatCount}`);
   }
   const spec: ScenarioSpec = {
     seed: 1,
