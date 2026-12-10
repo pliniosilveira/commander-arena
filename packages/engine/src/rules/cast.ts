@@ -1373,6 +1373,7 @@ function toPayment(state: GameState, events: GameEvent[]): Result {
         sacrifice: cost.sacrifice,
         ...(cost.sacrificeCount === undefined ? {} : { sacrificeCount: cost.sacrificeCount }),
         ...(cost.sacrificeAny === undefined ? {} : { sacrificeAny: cost.sacrificeAny }),
+        ...(cost.casualty === undefined ? {} : { casualty: cost.casualty }),
         discard: cost.discard,
         ...(cost.discardFilter === undefined ? {} : { discardFilter: cost.discardFilter }),
         behold: cost.behold,

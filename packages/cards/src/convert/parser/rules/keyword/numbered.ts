@@ -37,6 +37,8 @@ export const NUMBERED_KEYWORDS = [
   'bloodthirst',
   // Stage P68 (D-230, CR 702.165): "Backup 1".
   'backup',
+  // CR 702.153a: "Casualty 2" (the reminder text in parentheses is dropped before the line is read).
+  'casualty',
 ] as const;
 
 /**

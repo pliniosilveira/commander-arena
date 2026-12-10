@@ -315,7 +315,8 @@ interface SpellGrantSource {
             | 'improvise'
             | 'cascade'
             | 'offspring'
-            | 'replicate';
+            | 'replicate'
+            | 'casualty';
         }
       >
     | { readonly kind: 'replicateAtManaCost' };

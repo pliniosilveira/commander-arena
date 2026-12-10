@@ -590,6 +590,11 @@ export interface StackData {
    * made for the spell are copied), which makes no difference to it: only casting triggers Replicate.
    */
   readonly replicated?: number;
+  /**
+   * How many creatures were sacrificed for the casualty cost of the spell (CR 702.153a, 702.153b: one for each instance paid), at least 1 when present. Absent for a spell with no
+   * casualty and for one whose caster sacrificed none. A copy of the spell has it too (CR 707.10), which makes no difference to it: only casting triggers Casualty.
+   */
+  readonly casualty?: number;
   /** How many times the squad cost was paid (CR 702.157a), at least 1 when present; the permanent the spell becomes remembers it (`GameObject.squads`). */
   readonly squads?: number;
   /**
@@ -1435,6 +1440,12 @@ export interface CastingContext {
      */
     readonly sacrificeAny?: ObjectFilter | null;
     readonly sacrificeAnyAsked?: true;
+    /**
+     * CR 702.153a, 702.153b (Casualty): the power each instance of casualty of the spell asks for, in the order they are asked, one question each ("you may sacrifice a creature with
+     * power N or greater"); the ones left to ask. `casualtyAsked` is set once the question is being asked (the answer goes to it and not to the sacrifice).
+     */
+    readonly casualty?: readonly number[];
+    readonly casualtyAsked?: true;
     readonly discard: number;
     /** D-667 (CR 702.81a): the cards discarded are only those this filter matches ("a land card"); absent for any card. */
     readonly discardFilter?: ObjectFilter;
@@ -2593,6 +2604,11 @@ export type Instruction =
       readonly retarget?: ObjectId;
       /** Nalfeshnee (CR 707.10f, 613.1f): what the permanent the copy becomes has (`copySpell.permanentGains`). */
       readonly gains?: readonly Ability[];
+      /**
+       * Twinning Staff (CR 707.10, 614.1a, 614.5): set once the replacement effects "If you would copy a spell one or more times, instead copy it that many times plus an additional time"
+       * have been applied to this copying (`rules/copy-spell.ts`), so that the instruction made of them, and the copies that follow it, are not replaced again.
+       */
+      readonly replaced?: true;
     }
   /**
    * CR 115.7a, 115.7b (D-181): "Change the target of target spell or ability with a single target." The target of `object`, a spell or ability on

@@ -45,8 +45,8 @@ const COPY_CHOSEN_PLAYERS_CARD: Lowering<IrClause, Effects> = {
   id: 'lower.copy-chosen-players-card',
   needs: ['effect:copyCardAndCast', 'selector:moved'],
   lower(clause, ctx) {
-    // "That card" is the card the exile before it moved.
-    if (ctx.exiledRef !== CHOSEN_PLAYER_EXILE) return failure(clause);
+    // "That card" is the card the exile before it moved: the card a chosen player exiled (Wildfire Devils), or the target the text exiled (Flawless Forgery, CR 707.12).
+    if (ctx.exiledRef === null || ctx.exiledRef === 'self') return failure(clause);
     const effect: Effect = { kind: 'copyCardAndCast', objects: { kind: 'moved' } };
     return { ok: true, value: [effect], rule: clause.rule };
   },

@@ -147,6 +147,7 @@ export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): bo
     case 'afterlife':
     case 'dredge':
     case 'annihilator':
+    case 'casualty':
     case 'firebending':
     case 'backup':
     case 'bushido':

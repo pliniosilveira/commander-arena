@@ -704,6 +704,11 @@ export type Amount =
    * of permanents (`Cost` `sacrifice` with `anyNumber` and `atLeastOne`).
    */
   | { readonly kind: 'sacrificedAsCost' }
+  /**
+   * CR 702.153a (Casualty): the number of creatures sacrificed for the casualty cost of the spell the effect belongs to (one for each instance that was paid), read from the spell on the
+   * stack or from its last-known information once it has left (CR 113.7a). 0 when none was. Only in the abilities of a spell that name `castSpell` with `self`.
+   */
+  | { readonly kind: 'casualtyPaid' }
   /** "For each card exiled this way" as an additional spell cost: the chosen cards for the cast, read at CR 601.2f. */
   | { readonly kind: 'exiledAsCost' }
   /**
@@ -1227,7 +1232,7 @@ export interface ObjectFilter {
   /**
    * "The first artifact spell you cast each turn" (Artifact Class, CR 601.2f, 601.2i, 604.2): the spell is the first spell of a type in `types` its caster casts this turn, that is, none
    * of the other spells that caster cast before it (`TurnLog.castSpells`, with the card types each had as it was cast; a copy is not cast, CR 707.10, and the spell itself is left out
-   * of the count whether or not it is logged yet) has one of those types. Needs `types`. Read from the turn log, so it is read as the cost is determined (a cost reduction, where the
+   * of the count whether or not it is logged yet) has one of those types (the `types` of the members of `anyOf` too: "the first instant or sorcery spell you cast each turn", Anhelo, the Painter). Needs `types` or members of `anyOf` that have them. Read from the turn log, so it is read as the cost is determined (a cost reduction, where the
    * spell is not yet logged); refused in a static ability that nothing refreshes (a layer effect).
    */
   readonly firstOfTypeThisTurn?: true;
@@ -8091,6 +8096,12 @@ export type Trigger =
        * control of the player `by` names, which is not cast. The copy is the subject (`triggerSubject`). Not with `self`.
        */
       readonly orCopy?: true;
+      /**
+       * "Whenever you copy a spell" (Parnesse, the Subtle Brush, CR 707.10, 603.2): only a copy of a spell put onto the stack under the control of the player `by` names triggers it; a
+       * spell that is cast does not. The spell the copy is of is the subject (`triggerSubject`, from last-known information once it has left the stack, CR 113.7a). Not with `self`,
+       * `orCopy`, `nth` or `firstOfKind`; a copy of an ability on the stack is no copy of a spell.
+       */
+      readonly copiedOnly?: true;
     }
   /**
    * "Whenever one or more [tokens you control] enter" (D-218, CR 603.2c, 603.6a): a batch trigger. Every permanent `what` names that enters in one batch of
@@ -9494,6 +9505,13 @@ export type Keyword =
    */
   | { readonly kind: 'annihilator'; readonly count: number }
   /**
+   * CR 702.153a (Casualty): "Casualty N" means "As you cast this spell, you may sacrifice a creature with power N or greater. When you do, copy this spell and you may choose new
+   * targets for the copy." The sacrifice is an optional additional cost, asked once the mana is paid (`rules/cast-additional.ts`), one question for each instance (CR 702.153b: each
+   * instance is paid separately); `count` is N, a positive integer. The spell remembers how many were paid (`StackData.casualty`) and the engine expands the keyword
+   * (`rules/derive-keywords.ts`) into the one "When you cast this spell" trigger that copies it once for each. Of a spell: printed, or given to it as it is cast (`grantKeywordToSpells`).
+   */
+  | { readonly kind: 'casualty'; readonly count: number }
+  /**
    * CR 702.189a (Firebending): "Firebending N" means "Whenever this creature attacks, add N {R}. Until end of combat, you don't lose this mana as steps and phases end." A triggered
    * ability the engine writes when it derives the object's abilities (`rules/derive-keywords.ts`); each instance triggers separately. `count` is N, a positive integer. Grantable:
    * "Target creature you control gains firebending 4 until end of turn."
@@ -10026,6 +10044,11 @@ export type Condition =
    * Needs a replicate ability on the card.
    */
   | { readonly kind: 'replicated' }
+  /**
+   * CR 702.153a (Casualty): "if a casualty cost was paid for it": a creature was sacrificed for the casualty of the spell as it was cast (`StackData.casualty` is at least 1). Read from
+   * the spell, or from its last-known information once it has left (CR 113.7a). Needs a casualty ability on the card.
+   */
+  | { readonly kind: 'casualtyPaid' }
   /**
    * "If the {1}{B} cost was paid" (Baleful Mastery, CR 118.9, 601.2b, 608.2c): the spell that is resolving was cast for the alternative cost `alternative` names (`payMana`: the face's
    * "You may pay {1}{B} rather than pay this spell's mana cost"). Read from the spell, or from its last-known information once it has left (CR 113.7a); a copy of the spell was cast the
@@ -11416,6 +11439,14 @@ export type Replacement =
    */
   | { readonly kind: 'rollDiceExtraIgnoreLowest' }
   /**
+   * "If you would copy a spell one or more times, instead copy it that many times plus an additional time. You may choose new targets for the additional copy." (Twinning Staff; CR 707.10,
+   * 614.1a, 614.5, 616.1): a replacement effect of a permanent on the battlefield for every copying of a spell by its controller (a spell's Storm, Replicate or Casualty, an effect that copies
+   * a spell, a trigger of another permanent): one more copy is made, and its controller may choose new targets for that one (CR 707.10c). The copies of a spell made for each permanent it could target (Feather, Radiant Arbiter) are not
+   * replaced (docs/ROADMAP.md). Each such effect applies once to one copying (CR 614.5), so two of them make two more copies. It is the ability of the permanent (lost with
+   * "loses all abilities") and applies to its controller only; a copy of an ability on the stack is not a copy of a spell.
+   */
+  | { readonly kind: 'copySpellExtra' }
+  /**
    * "If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead." (CR 614.1a, 122.6,
    * 616.1): a replacement effect of a permanent on the battlefield for every putting of counters of the kind `counter` on a permanent that `what` matches
    * (`controller: 'you'` is the controller of the permanent with the ability, `other` leaves that permanent out; what is read is the permanent as it is, or as it would
@@ -11742,7 +11773,8 @@ export type StaticEffect =
                 | 'improvise'
                 | 'cascade'
                 | 'offspring'
-                | 'replicate';
+                | 'replicate'
+                | 'casualty';
             }
           >
         | { readonly kind: 'replicateAtManaCost' };

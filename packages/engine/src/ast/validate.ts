@@ -743,13 +743,18 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         s.keyword?.kind !== 'cascade' &&
         s.keyword?.kind !== 'offspring' &&
         s.keyword?.kind !== 'replicate' &&
+        s.keyword?.kind !== 'casualty' &&
         s.keyword?.kind !== 'replicateAtManaCost'
       ) {
         issue(
           out,
           `${path}.keyword`,
-          'only demonstrate and convoke (and improvise, cascade, offspring, replicate, replicateAtManaCost) can be given to spells',
+          'only demonstrate and convoke (and improvise, cascade, offspring, replicate, casualty, replicateAtManaCost) can be given to spells',
         );
+      }
+      // CR 702.153a: the power a casualty given to spells asks for is a positive whole number.
+      if (s.keyword?.kind === 'casualty' && (!isCount(s.keyword.count) || s.keyword.count < 1)) {
+        issue(out, `${path}.keyword.count`, 'casualty needs a positive integer');
       }
       // CR 702.175a: the cost of an offspring given to spells is checked as the keyword's own is (mana, no {X}).
       if (s.keyword?.kind === 'offspring' || s.keyword?.kind === 'replicate')

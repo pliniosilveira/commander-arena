@@ -28,6 +28,7 @@ import { BOAST_COST_REDUCTION_STATIC_RULES } from './boast-cost-reduction';
 import { CANT_BE_SACRIFICED_STATIC_RULES } from './cant-be-sacrificed';
 import { STATIC_CAST_FROM_HAND_FREE, STATIC_CAST_ONCE_EACH_TURN } from './cast-once';
 import { CAST_ONLY_DURING_STATIC_RULES } from './cast-only-during';
+import { CASUALTY_SPELL_GRANT_STATIC_RULES } from './casualty-spell-grant';
 import { CONDITIONAL_STATIC_RULES } from './conditional';
 import { COST_STATIC_RULES } from './cost';
 import { DANITHA_G3_STATIC_RULES } from './danitha-g3';
@@ -290,6 +291,8 @@ export const STATIC_RULES = [
   ...EXILE_SPELL_GRANT_STATIC_RULES,
   // Most Wanted deck, group 2 (Rain of Riches): "The first spell you cast each turn that mana from a Treasure was spent to cast has cascade."
   ...TREASURE_SPELL_GRANT_STATIC_RULES,
+  // Maestros Massacre deck (Anhelo, the Painter): "The first instant or sorcery spell you cast each turn has casualty 2."
+  ...CASUALTY_SPELL_GRANT_STATIC_RULES,
   // Issue 133 (the Sliver Swarm deck, group B): the legend rule that does not apply, a chosen type for groups, Encore for the cards of a graveyard.
   ...SLIVER_LORDS_STATIC_RULES,
   // Everyone's Invited deck (issue 142), group 1: "Creatures you control are the chosen type in addition to their other types."

@@ -525,6 +525,7 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'replacement:energyGainDouble',
   'replacement:energyGainBonus',
   'replacement:rollDiceExtraIgnoreLowest',
+  'replacement:copySpellExtra',
   'replacement:proliferateDouble',
   'replacement:coinFlipTwice',
   'replacement:manaDouble',

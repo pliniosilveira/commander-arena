@@ -233,6 +233,7 @@ import {
   recipientOf,
 } from './nouns';
 import { OPPONENT_REVEALS_PUT_LOWERINGS } from './opponent-reveals-put';
+import { OWNER_SHUFFLE_EXILE_LOWERINGS } from './owner-shuffle-exile';
 import {
   EACH_PLAYER_REVEALS_INVESTIGATES_DRAWS,
   EACH_PLAYER_REVEALS_THEN_DRAWS,
@@ -4346,6 +4347,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...CONTROLLER_DAMAGE_LOWERINGS,
   ...RANDOM_OPPONENT_LOWERINGS,
   ...WILDFIRE_DEVILS_LOWERINGS,
+  ...OWNER_SHUFFLE_EXILE_LOWERINGS,
   ...FLORIAN_LOWERINGS,
   ...BECOMES_PERMANENTLY_LOWERINGS,
   ...REVEAL_TOP_MAY_PUT_LOWERINGS,
