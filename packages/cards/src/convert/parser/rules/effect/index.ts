@@ -426,6 +426,7 @@ import { UP_TO_THAT_MANY_EFFECT_RULES } from './up-to-that-many';
 import { VALIGARMANDA_EFFECT_RULES } from './valigarmanda';
 import { VALKI_EFFECT_RULES } from './valki';
 import { VAMPIRIC_BLOODLINE_F_EFFECT_RULES } from './vampiric-bloodline-f';
+import { VATS_EFFECT_RULES } from './vats';
 import { VELOCI_B_EFFECT_RULES } from './veloci-b';
 import { EFFECT_VENTURE } from './venture';
 import { VOTE_EFFECT_RULES } from './vote';
@@ -1980,6 +1981,8 @@ export const EFFECT_RULES = [
   // choose and gain rules, and are tried first.
   // Shredder, Shadow Master: "sacrifice those tokens at end of combat", of which the plain "sacrifice those tokens" of the Prismari rules is a prefix.
   ...SHREDDER_EFFECT_RULES,
+  // V.A.T.S.: "Choose any number of target creatures with equal toughness. Destroy the chosen creatures." starts like `effect.choose-any-number-target`, and is tried first.
+  ...VATS_EFFECT_RULES,
   ...PRISMARI_G1_EFFECT_RULES,
   ...HATE_MIRAGE_EFFECT_RULES,
   ...WILD_RICOCHET_EFFECT_RULES,

@@ -56,7 +56,8 @@ export function chooseNewTargets(view: GameView, d: TargetsDecision): Action | n
       spec.sameControllerAs === undefined &&
       spec.ownedBy === undefined &&
       spec.onePerGroup !== true &&
-      spec.totalPowerAtMost === undefined;
+      spec.totalPowerAtMost === undefined &&
+      spec.equalToughness !== true;
     if (!free) {
       targets.push(...own);
       continue;

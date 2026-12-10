@@ -865,6 +865,11 @@ function powerOfObject(state: GameState, id: ObjectId): number | null {
   return live === undefined ? (state.lki[id]?.power ?? null) : derive(state, live).power;
 }
 
+function toughnessOfObject(state: GameState, id: ObjectId): number | null {
+  const live = state.objects[id];
+  return live === undefined ? (state.lki[id]?.toughness ?? null) : derive(state, live).toughness;
+}
+
 /**
  * The `countOf` amount (D-095): how many objects in the filter's zone match it, now. The zone is the
  * battlefield unless the filter says otherwise (or names a stack kind), as everywhere.
@@ -925,9 +930,16 @@ export function legalTargets(
   ctx: SelectContext,
 ): ChosenTarget[] {
   const targets = legalTargetsOf(state, spec, ctx);
-  if (spec.totalPowerAtMost === undefined) return targets;
+  // CR 115.1, 601.2c (V.A.T.S.): the toughness each object has now, for the slot of targets of equal toughness.
+  const withToughness =
+    spec.equalToughness === true
+      ? targets.map((t) =>
+          t.kind === 'object' ? { ...t, toughness: toughnessOfObject(state, t.id) ?? 0 } : t,
+        )
+      : targets;
+  if (spec.totalPowerAtMost === undefined) return withToughness;
   // CR 208.1 (Reunion of the House): the power each object has now, for the total of the targets chosen.
-  return targets.map((t) =>
+  return withToughness.map((t) =>
     t.kind === 'object' ? { ...t, power: powerOfObject(state, t.id) ?? 0 } : t,
   );
 }
@@ -1134,7 +1146,15 @@ export function stillLegalTargets(
   );
   // CR 608.2b, 208.1 (Reunion of the House): the total power of the targets of a slot is read again now; if it is more than the limit the whole selection is illegal.
   return legal.filter((t) => {
-    const limit = specs.find((s) => s.id === t.specId)?.totalPowerAtMost;
+    const slot = specs.find((s) => s.id === t.specId);
+    // CR 608.2b (V.A.T.S.): "equal toughness" is read again now; the targets still legal that no longer all have the same toughness are all illegal (a lone target always is equal).
+    if (slot?.equalToughness === true) {
+      const toughnesses = legal
+        .filter((o) => o.specId === t.specId)
+        .map((o) => (o.kind === 'object' ? toughnessOfObject(state, o.id) : null));
+      if (toughnesses.some((n) => n !== toughnesses[0])) return false;
+    }
+    const limit = slot?.totalPowerAtMost;
     if (limit === undefined) return true;
     const total = legal
       .filter((o) => o.specId === t.specId)

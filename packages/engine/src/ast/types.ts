@@ -2383,6 +2383,13 @@ export interface TargetSpec {
    */
   readonly totalPowerAtMost?: number;
   /**
+   * "Choose any number of target creatures with equal toughness" (V.A.T.S.; CR 115.1, 601.2c, 608.2b): every target of this slot has the same toughness as each other, read as the
+   * targets are chosen (a slot of one target is always equal). As the spell or ability resolves the toughness is read again: if the targets still legal no longer all have the same one,
+   * the whole selection of this slot is illegal and none of them is affected (CR 608.2b). `what` is an `object` filter of permanents; goes with `anyNumber` and not with `divide`,
+   * `countX`, `onePerOpponent`, `differentControllers`, `totalPowerAtMost` or `upToThatMany`.
+   */
+  readonly equalToughness?: true;
+  /**
    * "Target player shuffles up to three target cards from their graveyard into their library" (CR 115.1, 608.2b): the slot's targets are cards in the graveyard of
    * the player chosen for the earlier player slot this id names (`what` is an `object` filter of `zone` `graveyard`). A target of another player's graveyard is not
    * legal; as the spell or ability resolves, the cards are legal only while they are still in that player's graveyard.

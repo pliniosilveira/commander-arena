@@ -256,7 +256,15 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
                   // CR 208.1: "with total power 10 or less".
                   (spec.totalPowerAtMost === undefined ||
                     picks.reduce((sum, t) => sum + (t.kind === 'object' ? (t.power ?? 0) : 0), 0) <=
-                      spec.totalPowerAtMost),
+                      spec.totalPowerAtMost) &&
+                  // CR 115.1: "with equal toughness".
+                  (spec.equalToughness !== true ||
+                    picks.every(
+                      (t) =>
+                        t.kind === 'object' &&
+                        picks[0]?.kind === 'object' &&
+                        t.toughness === picks[0].toughness,
+                    )),
               ),
             );
           }

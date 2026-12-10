@@ -1880,6 +1880,34 @@ export function declareTargets(
         );
       }
     }
+    if (spec.equalToughness !== undefined) {
+      // V.A.T.S. (CR 115.1, 601.2c, 608.2b): "any number of target creatures with equal toughness".
+      if (spec.equalToughness !== true) {
+        issue(out, `${p}.equalToughness`, 'equalToughness must be true when present');
+      }
+      if (what?.kind !== 'object') {
+        issue(
+          out,
+          `${p}.what`,
+          'a slot of equal toughness names objects (permanents), not players',
+        );
+      }
+      if (
+        spec.anyNumber !== true ||
+        spec.divide !== undefined ||
+        spec.countX !== undefined ||
+        spec.onePerOpponent !== undefined ||
+        spec.differentControllers !== undefined ||
+        spec.totalPowerAtMost !== undefined ||
+        spec.upToThatMany !== undefined
+      ) {
+        issue(
+          out,
+          `${p}.equalToughness`,
+          'equal toughness goes with any number of targets, and not with divide, countX, onePerOpponent, differentControllers, totalPowerAtMost or upToThatMany',
+        );
+      }
+    }
     if (spec.differentControllers !== undefined) {
       // Hylda group 3 (CR 115.1, 601.2c): "any number of target tapped creatures with different controllers".
       if (spec.differentControllers !== true) {

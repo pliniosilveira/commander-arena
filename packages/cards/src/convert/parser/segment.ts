@@ -738,6 +738,9 @@ const MAY_CAST_THE_COPIES = /^you may cast the copies without paying their mana 
  */
 const EXILE_TWO_CARDS_FROM_GRAVEYARDS =
   /^exile target [^.]* from your graveyard and target [^.]* from an opponent['’]s graveyard\.$/i;
+/** "Choose any number of target creatures with equal toughness. Destroy the chosen creatures." (V.A.T.S., CR 115.1, 701.8): two sentences, one instruction (`effect.choose-equal-toughness-destroy`). */
+const CHOOSE_EQUAL_TOUGHNESS_TARGETS =
+  /^choose any number of target [^.]* with equal toughness\.$/i;
 const COPY_THOSE_CARDS = /^copy those cards\.$/i;
 const CAST_THE_COPIES_IF_ABLE = /^cast the copies if able without paying their mana costs\.$/i;
 /**
@@ -1712,6 +1715,17 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       b !== undefined &&
       said(a, THAT_PLAYER_ADDS_PRODUCED_TYPE) &&
       said(b, THEN_THAT_LAND_DEALS_DAMAGE)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+      continue;
+    }
+    // V.A.T.S.: the choice of the targets of equal toughness and the destruction of the creatures chosen.
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, CHOOSE_EQUAL_TOUGHNESS_TARGETS) &&
+      said(b, DESTROY_THE_CHOSEN_CREATURES)
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;
