@@ -707,6 +707,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'handCards',
     // D-663: "exile the top four cards in a face-down pile, then ... in a face-up pile. An opponent chooses one of those piles" (CR 700.3).
     'exilePiles',
+    'opponentsSacrificePile',
     // D-661: "as many times as you choose, you may exile the top card of your library".
     'exileTopAnyNumber',
     // D-662: "whenever a creature you control deals combat damage to a player this turn, ..." (CR 603.7).
@@ -4934,6 +4935,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   opponentChoosesCard: true,
   handCards: true,
   exilePiles: true,
+  opponentsSacrificePile: true,
   exileTopAnyNumber: true,
   delayedCombatDamageTurn: true,
   delayedCombatDamageToPlayer: true,

@@ -215,7 +215,8 @@ export function votePrompt(
   if (secret !== '') return `${question}${secret}`;
   if (cast.length === 0) return question;
   const who = (voter: number) => (voter === seat ? 'You' : 'Opponent');
-  if (forSeat !== undefined) return `${question} ${cast.map((c) => `${who(c.seat)}: ${c.option}.`).join(' ')}`;
+  if (forSeat !== undefined)
+    return `${question} ${cast.map((c) => `${who(c.seat)}: ${c.option}.`).join(' ')}`;
   return `${question} ${cast.map((c) => `${who(c.seat)} ${choice ? 'chose' : 'voted for'} ${c.option}.`).join(' ')}`;
 }
 

@@ -1599,7 +1599,7 @@ export function describeEvent(
       // CR 700.3 (D-303): the piles are public (the cards were revealed and are still in the library).
       return line(
         'major',
-        `${who(event.seat)} ${verb(event.seat, 'separate', 'separates')} the revealed cards into two piles: ${pileText(event.first)} and ${pileText(event.second)}.`,
+        `${who(event.seat)} ${verb(event.seat, 'separate', 'separates')} ${event.creatures === true ? 'the creatures they control' : 'the revealed cards'} into two piles: ${pileText(event.first)} and ${pileText(event.second)}.`,
         event.seat,
         [],
         'CR 700.3',

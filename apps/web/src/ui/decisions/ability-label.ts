@@ -1778,6 +1778,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'exilePiles':
       // CR 700.3, 406.3 (D-664).
       return `Exile the top ${effect.count} cards of your library in a face-down pile, then exile the top ${effect.count} cards of your library in a face-up pile. An opponent chooses one of those piles. Put that pile into your graveyard. Look at the cards in the other pile`;
+    case 'opponentsSacrificePile':
+      // CR 700.3, 701.21 (Make an Example).
+      return 'Each opponent separates the creatures they control into two piles. For each opponent, you choose one of their piles. Each opponent sacrifices the creatures in their chosen pile';
     case 'exileTopAnyNumber':
       // CR 701.13, 608.2d (D-662).
       return 'As many times as you choose, you may exile the top card of your library';

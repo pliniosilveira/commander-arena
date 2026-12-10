@@ -8111,7 +8111,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         }
       }
       // CR 101.4, 608.2d (Seize the Spotlight): "for each player who chose fame, gain control of a creature that player controls": the controller chooses among the permanents of each player who chose.
-      if (e.byChoosingPlayer !== undefined && (e.byChoosingPlayer !== true || e.perChoice === undefined)) {
+      if (
+        e.byChoosingPlayer !== undefined &&
+        (e.byChoosingPlayer !== true || e.perChoice === undefined)
+      ) {
         issue(out, `${path}.byChoosingPlayer`, 'byChoosingPlayer is true, and goes with perChoice');
       }
       if (e.perChoice !== undefined) {
@@ -9641,6 +9644,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.chosenTo !== 'graveyard') {
         issue(out, `${path}.chosenTo`, 'the chosen pile is put into the graveyard');
       }
+      break;
+    case 'opponentsSacrificePile':
+      // CR 700.3, 701.21 (Make an Example): no parameter; the opponents separate, the controller chooses.
       break;
     case 'exileTopAnyNumber':
       // D-661 (CR 701.13, 608.2d): no parameter; the player decides how many times.
@@ -12975,7 +12981,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (!Array.isArray(e.options) || options.length < 2 || options.length > 8) {
         issue(out, `${path}.options`, 'a choice offers two to eight options');
       }
-      if (e.controllerChooses !== undefined && (e.controllerChooses !== true || e.secret === true)) {
+      if (
+        e.controllerChooses !== undefined &&
+        (e.controllerChooses !== true || e.secret === true)
+      ) {
         issue(out, `${path}.controllerChooses`, 'controllerChooses is true, and not with secret');
       }
       const seen = new Set<string>();

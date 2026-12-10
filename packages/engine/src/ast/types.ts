@@ -4985,6 +4985,14 @@ export type Effect =
       readonly chosenTo: 'graveyard';
     }
   /**
+   * "Each opponent separates the creatures they control into two piles. For each opponent, you choose one of their piles. Each opponent sacrifices the creatures in their chosen pile."
+   * (CR 700.3, 701.21, 101.4, Make an Example): each opponent still in the game, in turn order, makes pile 1 of the creatures they control (a `chooseCards` decision of purpose `separate`
+   * with `zone` 'battlefield'; the creatures not chosen are pile 2, either pile may be empty, CR 700.3a, 700.3d); then, for each opponent in the same order, the controller chooses a
+   * pile (a `chooseOption` decision of purpose `pile`, `piles.zone` 'battlefield', asked even when a pile is empty, since which pile is sacrificed is a real choice); then each
+   * opponent sacrifices the creatures of the chosen pile that are still theirs. The creatures stay on the battlefield while they are grouped (CR 700.3c). Only this whole instruction.
+   */
+  | { readonly kind: 'opponentsSacrificePile' }
+  /**
    * "As many times as you choose, you may exile the top card of your library." (CR 701.13, 608.2d, D-661, Dance with Calamity): the controller is asked whether to exile the
    * top card of their library, and again after each card, until they decline or their library is empty (nothing is asked of an empty library). The cards are exiled face up, one
    * at a time, and the player sees each before choosing again. Every card exiled is what `moved` names afterwards ("the cards exiled this way"). Only this whole instruction.

@@ -20,11 +20,18 @@ function place(
 
 /** "Pick a pile to put into your hand", "Pick a pile to put into their graveyard". */
 export function pileTitle(d: Pick<ChooseOptionDecision, 'seat'> & { piles: Piles }): string {
+  // CR 700.3, 701.21 (Make an Example): the piles are the creatures of a player, and the pile chosen is sacrificed.
+  if (d.piles.zone === 'battlefield') {
+    return `Pick a pile of ${d.piles.separator === d.seat ? 'your' : 'their'} creatures to be sacrificed`;
+  }
   return `Pick a pile to put into ${place(d.piles, d.seat, d.piles.chosenTo)}`;
 }
 
 /** The line under the title: where the other pile goes, and that the cards are still in the library. */
 export function pilePrompt(d: Pick<ChooseOptionDecision, 'seat'> & { piles: Piles }): string {
+  if (d.piles.zone === 'battlefield') {
+    return 'The creatures stay on the battlefield. The player who made the piles sacrifices the creatures of the pile you choose.';
+  }
   // D-664 (CR 700.3c): piles of exiled cards stay in exile while they are chosen between; the controller may then cast a spell from the other pile.
   if (d.piles.zone === 'exile') {
     return 'The cards are exiled. The pile you choose goes into the graveyard; its owner looks at the other pile, may cast a spell from it for free and puts the rest into their hand.';

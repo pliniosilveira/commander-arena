@@ -1767,6 +1767,7 @@ describe('unmatched abilities', () => {
       'effect.gain-protection',
       'effect.lead-double-pt',
       'effect.reveal-separate-piles',
+      'effect.opponents-separate-creatures-sacrifice',
       'effect.reveal-take',
       'effect.reveal-take-two',
       'effect.look-take-else-hand',

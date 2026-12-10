@@ -16,7 +16,10 @@ export function answerResolutionVote(state: GameState, option: string): ResolveO
     return null;
   }
   if (!d.options.includes(option)) return null;
-  const updated: Instruction = { ...head, cast: [...head.cast, { seat: d.vote?.forSeat ?? d.seat, option }] };
+  const updated: Instruction = {
+    ...head,
+    cast: [...head.cast, { seat: d.vote?.forSeat ?? d.seat, option }],
+  };
   const events: GameEvent[] =
     head.secret === true
       ? []

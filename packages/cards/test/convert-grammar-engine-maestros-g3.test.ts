@@ -330,3 +330,43 @@ describe("Zndrsplt's Judgment: friend or foe for each player", () => {
     expect(g.find({ name: BEARS, zone: 'hand', seat: 1 })).toHaveLength(1);
   });
 });
+
+describe('Make an Example: each opponent separates their creatures into two piles', () => {
+  const example = real('Make an Example');
+  const E = example.name;
+  test('the card is valid', () => expect(validateCard(example)).toEqual([]));
+
+  test('three seats: every opponent separates, the caster picks a pile for each, each sacrifices it (CR 700.3, 701.21)', () => {
+    let b = scenario({ seats: 3 }).define(example);
+    b = b
+      .seat(0)
+      .hand(E)
+      .battlefield('Swamp', { count: 4 })
+      .battlefield(ELVES)
+      .library(...FILLER);
+    b = b
+      .seat(1)
+      .battlefield(BEARS)
+      .battlefield('Serra Angel')
+      .library(...FILLER);
+    b = b
+      .seat(2)
+      .battlefield('Giant Spider')
+      .library(...FILLER);
+    const g = b.at('precombatMain', { active: 0, turn: 3 }).build();
+    g.act(0).cast(E, { pay: true });
+    g.passAll();
+    g.expect.pending('chooseCards', 1);
+    g.act(1).chooseCards({ name: BEARS, seat: 1 });
+    g.expect.pending('chooseCards', 2);
+    g.act(2).chooseCards(); // all of seat 2's creatures in pile 2, pile 1 empty
+    g.expect.pending('chooseOption', 0);
+    g.act(0).chooseOption('pile2'); // seat 1: Serra Angel
+    g.expect.pending('chooseOption', 0);
+    g.act(0).chooseOption('pile2'); // seat 2: Giant Spider
+    expect(g.find({ name: BEARS, zone: 'battlefield', seat: 1 })).toHaveLength(1);
+    expect(g.find({ name: 'Serra Angel', zone: 'battlefield', seat: 1 })).toHaveLength(0);
+    expect(g.find({ name: 'Giant Spider', zone: 'battlefield', seat: 2 })).toHaveLength(0);
+    expect(g.find({ name: ELVES, zone: 'battlefield', seat: 0 })).toHaveLength(1);
+  });
+});

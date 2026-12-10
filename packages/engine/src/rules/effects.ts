@@ -95,6 +95,7 @@ import { counterRemovalLocked } from './counter-lock';
 import { runCounterPick } from './counter-pick';
 import { blocks, counterBlocked, counterBlockers } from './counter-prevention';
 import { putCountersOn } from './counter-put';
+import { runCreaturePiles, startCreaturePiles } from './creature-piles';
 import {
   asking,
   runDealDamage,
@@ -568,6 +569,7 @@ export function runInstruction(
   if (instruction.kind === 'lookSplit') return runLookSplit(state, res, instruction);
   if (instruction.kind === 'pileSeparate') return runPileSeparate(state, res, instruction);
   if (instruction.kind === 'exilePiles') return runExilePiles(state, res, instruction);
+  if (instruction.kind === 'creaturePiles') return runCreaturePiles(state, res, instruction);
   if (instruction.kind === 'exileAnyNumber') return runExileAnyNumber(state, res, instruction);
   if (instruction.kind === 'opponentChoosesCard') {
     return runOpponentChoosesCard(state, res, instruction);
@@ -1355,9 +1357,7 @@ function runEffect(
             count: effect.count,
             ...(effect.exactly === true ? { exactly: true as const } : {}),
             // Zndrsplt's Judgment (CR 101.4): "each friend ... a creature they control": the player who chose makes the choice, the filter read for them as "you".
-            ...(effect.byChoosingPlayer === true
-              ? { seat: c.seat, asChooser: true as const }
-              : {}),
+            ...(effect.byChoosingPlayer === true ? { seat: c.seat, asChooser: true as const } : {}),
             ofPlayer: { seat: c.seat, first: i === 0 },
             chosen: null,
           })),
@@ -5765,6 +5765,10 @@ function runEffect(
     case 'exilePiles':
       // CR 700.3, 406.3 (D-663): a face-down pile and a face-up pile of exiled cards; an opponent chooses one (rules/exile-piles.ts).
       return startExilePiles(state, res, effect, ctx);
+
+    case 'opponentsSacrificePile':
+      // CR 700.3, 701.21 (Make an Example): each opponent separates their creatures into two piles, you choose one of each, each sacrifices the chosen pile (rules/creature-piles.ts).
+      return startCreaturePiles(state, res);
 
     case 'exileTopAnyNumber':
       // CR 701.13, 608.2d (D-661): "As many times as you choose, you may exile the top card of your library" (rules/exile-any-number.ts).
