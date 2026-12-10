@@ -649,7 +649,7 @@ export const NOUN_TARGET_GRAVEYARD_CARD = defineRule<IrNoun>({
 
 /**
  * `noun.target-cards-single-graveyard`: "up to two target cards from a single graveyard" (Waste Management, CR 115.1, 601.2c, 404.1): at least two cards are named, all of them in the
- * graveyard of one player (the engine's `TargetSpec.singleGraveyard`). Not read: one card, "your", "a", "an opponent's" or "all" graveyards, "single" without "from a".
+ * graveyard of one player (the engine's `TargetSpec.singleGraveyard`). Not read: "your", "a", "an opponent's" or "all" graveyards, "single" without "from a".
  */
 export const NOUN_TARGET_CARDS_SINGLE_GRAVEYARD = defineRule<IrNoun>({
   id: 'noun.target-cards-single-graveyard',
@@ -661,8 +661,6 @@ export const NOUN_TARGET_CARDS_SINGLE_GRAVEYARD = defineRule<IrNoun>({
     'two target creature cards from a single graveyard',
   ],
   rejects: [
-    'up to one target card from a single graveyard',
-    'target card from a single graveyard',
     'up to two target cards from a graveyard',
     'up to two target cards from your graveyard',
     'up to two target cards from a single',

@@ -982,7 +982,9 @@ export const EFFECT_LOOK_TAKE_BOTTOM_RANDOM = defineRule<Clauses>({
         AT_LEAST(2),
         literal(' cards of your library. put '),
         AT_LEAST(1),
-        literal(' of them into your hand and the rest on the bottom of your library in a random order'),
+        literal(
+          ' of them into your hand and the rest on the bottom of your library in a random order',
+        ),
       ),
       ([, count, , taken]) => numberOf(taken) < numberOf(count),
     ),

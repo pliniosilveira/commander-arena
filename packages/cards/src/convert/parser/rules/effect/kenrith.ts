@@ -93,7 +93,14 @@ const GENERIC = spanned(pattern(/\{([1-9]\d*)\}/));
 const SPELL_WORD = '(?:artifact|creature|enchantment|instant|sorcery|planeswalker)';
 
 /** The first words of a list of spells: a card type word. */
-const SPELL_TYPE_WORDS = ['artifact', 'creature', 'enchantment', 'instant', 'sorcery', 'planeswalker'];
+const SPELL_TYPE_WORDS = [
+  'artifact',
+  'creature',
+  'enchantment',
+  'instant',
+  'sorcery',
+  'planeswalker',
+];
 
 /**
  * `effect.lead-spells-cost-less`: "Until your next turn, instant, sorcery, and planeswalker spells that player casts cost {2} less to cast" (CR 601.2f, 118.7a, 611.2a, 500.1; Will Kenrith):

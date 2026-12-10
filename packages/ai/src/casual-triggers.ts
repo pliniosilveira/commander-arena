@@ -236,7 +236,11 @@ export function chooseSlot(
     const first = ranked[0];
     const group = first?.t.kind === 'object' ? first.t.group : undefined;
     const same = ranked.filter((r) => r.t.kind === 'object' && r.t.group === group);
-    const n = Math.min(slot.max, same.length, Math.max(slot.min, same.filter((r) => r.score >= 0).length));
+    const n = Math.min(
+      slot.max,
+      same.length,
+      Math.max(slot.min, same.filter((r) => r.score >= 0).length),
+    );
     return same.slice(0, n).map((r) => r.t);
   }
   const wanted = pool.filter((r) => r.score >= 0).length;

@@ -176,7 +176,11 @@ describe('Waste Management', () => {
 
   test('kicked: exiles the whole graveyard of the target player, a Rogue for each creature card', () => {
     const g = build();
-    g.act(0).cast(waste.name).kicker(true).targets([{ player: 1 }]).pay();
+    g.act(0)
+      .cast(waste.name)
+      .kicker(true)
+      .targets([{ player: 1 }])
+      .pay();
     g.passAll();
     g.expect.zone('Lightning Bolt', 'exile', { seat: 1 });
     g.expect.zone('Giant Spider', 'exile', { seat: 1 });
@@ -267,5 +271,49 @@ describe('Spellbinding Soprano', () => {
     g.advanceTo('upkeep', { turn: 'next' });
     g.advanceTo('precombatMain');
     expect(g.state.continuousEffects.some((e) => e.change.kind === 'spellsCostLess')).toBe(false);
+  });
+});
+
+const concierge = real('Sinister Concierge');
+
+describe('Sinister Concierge', () => {
+  const build = () =>
+    scenario()
+      .define(concierge)
+      .seat(0)
+      .library(...LIB)
+      .hand('Lightning Bolt')
+      .battlefield(concierge.name)
+      .battlefield('Mountain')
+      .seat(1)
+      .library(...LIB)
+      .battlefield(BEARS)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('dies: exiles itself and the target creature with three time counters and suspend (CR 702.62a)', () => {
+    const g = build();
+    g.act(0).cast('Lightning Bolt', { targets: [{ name: concierge.name, seat: 0 }], pay: true });
+    g.passAll();
+    g.act(0).chooseTargets({ name: BEARS, seat: 1 });
+    g.passAll();
+    g.act(0).accept();
+    g.expect.zone(concierge.name, 'exile', { seat: 0 });
+    g.expect.zone(BEARS, 'exile', { seat: 1 });
+    g.expect.counters({ name: concierge.name, seat: 0 }, { time: 3 });
+    g.expect.counters({ name: BEARS, seat: 1 }, { time: 3 });
+    g.expect.invariants();
+  });
+
+  test('declining the offer exiles nothing', () => {
+    const g = build();
+    g.act(0).cast('Lightning Bolt', { targets: [{ name: concierge.name, seat: 0 }], pay: true });
+    g.passAll();
+    g.act(0).chooseTargets({ name: BEARS, seat: 1 });
+    g.passAll();
+    g.act(0).decline();
+    g.expect.zone(concierge.name, 'graveyard', { seat: 0 });
+    g.expect.zone(BEARS, 'battlefield', { seat: 1 });
+    g.expect.invariants();
   });
 });
