@@ -183,3 +183,63 @@ describe('White Glove Gourmand: "At the beginning of your end step, if another H
     g.expect.invariants();
   });
 });
+
+describe('Rose, Cutthroat Raider: "At end of combat on your turn, if you attacked this turn, create a Junk token for each opponent you attacked." (CR 508.6, 603.4)', () => {
+  const rose = real('Rose, Cutthroat Raider');
+
+  const board = () =>
+    scenario({ seats: 4 })
+      .define(rose)
+      .seat(0)
+      .battlefield(rose.name)
+      .battlefield('Grizzly Bears')
+      .battlefield('Grizzly Bears')
+      .seat(1)
+      .battlefield('Forest')
+      .seat(2)
+      .battlefield('Forest')
+      .seat(3)
+      .battlefield('Forest')
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+
+  const junk = (g: ReturnType<typeof board>) =>
+    g.find({ name: 'Junk', zone: 'battlefield', seat: 0 }).length;
+
+  const fight = (targets: readonly (1 | 2 | 3)[]) => {
+    const g = board();
+    g.advanceTo('declareAttackers');
+    g.act(0).declareAttackers(
+      targets.map((seat, i) => ({ attacker: `Grizzly Bears[${i}]`, target: { player: seat } })),
+    );
+    g.advanceTo('endOfCombat');
+    g.passAll();
+    return g;
+  };
+
+  test('the card is valid', () => {
+    expect(validateCard(rose)).toEqual([]);
+  });
+
+  test('two creatures attacking the same opponent make one Junk', () => {
+    const g = fight([1, 1]);
+    expect(junk(g)).toBe(1);
+    g.expect.invariants();
+  });
+
+  test('one Junk for each different opponent attacked, in a game of four', () => {
+    const g = fight([1, 3]);
+    expect(junk(g)).toBe(2);
+    g.expect.invariants();
+  });
+
+  test('no attack, no Junk', () => {
+    const g = board();
+    g.advanceTo('declareAttackers');
+    g.act(0).noAttackers();
+    g.advanceTo('endOfCombat');
+    g.passAll();
+    expect(junk(g)).toBe(0);
+    g.expect.invariants();
+  });
+});
