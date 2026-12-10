@@ -10,6 +10,7 @@ import { ThemeToggle } from '../panels/ThemeToggle';
 import { useChallenges, usePrecons } from '../precons-context';
 import { useActions } from '../store-context';
 import { useDeckChoices } from '../use-deck-choices';
+import { AccountCard } from './AccountCard';
 import { ChallengeDialog } from './ChallengeDialog';
 import { ClaudeEntry, OpponentChoice, useClaudeChoice } from './ClaudeEntry';
 import { DeckDialog } from './DeckDialog';
@@ -222,6 +223,8 @@ export function Menu() {
           </button>
         </div>
       </section>
+
+      <AccountCard />
 
       <section className="scr-card" aria-labelledby="scr-challenges-h">
         <h2 id="scr-challenges-h">Challenges</h2>

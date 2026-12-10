@@ -10,6 +10,12 @@ import {
   type ScryfallClient,
   type ScryfallFetch,
 } from '@commander-arena/cards';
+import {
+  DeletionLog,
+  type LogStorage,
+  pageStorage,
+  SyncedDeckStore,
+} from '../account/synced-decks';
 import { AppDatabase, defaultFactory, IdbCardCache, IdbDeckStore, IdbSupportCache } from './idb';
 import { createImportService } from './service';
 import type { ImportEnvironment, ImportService } from './types';
@@ -22,12 +28,16 @@ export interface ImportEnvironmentOptions {
   readonly sleep?: (ms: number) => Promise<void>;
   /** The IndexedDB factory; `null` forces the in-memory fallback. Default the page's. */
   readonly idb?: IDBFactory | null;
+  /** Where the deletion log of the deck sync lives; `null` keeps it in memory. Default the page's localStorage. */
+  readonly storage?: LogStorage | null;
 }
 
 /** The environment of the page: also makes import services that read cards from another source. */
 export interface BrowserImportEnvironment extends ImportEnvironment {
   /** The Scryfall client of the page (with its IndexedDB card cache): the library of decks reads from it (D-215). */
   readonly client: ScryfallClient;
+  /** The deck store with what the account sync needs (`src/account/synced-decks.ts`). */
+  readonly decks: SyncedDeckStore;
   /**
    * An import service like `service`, with the same support cache, overrides (the engine's
    * fixtures) and parser version, resolving names through `client`. The precons use it with a
@@ -60,7 +70,11 @@ export function createImportEnvironment(
       overrides: DEFAULT_OVERRIDES,
     });
   const service = serviceFor(client);
-  const decks = new IdbDeckStore(database, now);
+  const decks = new SyncedDeckStore(
+    new IdbDeckStore(database, now),
+    new DeletionLog(options.storage === undefined ? pageStorage() : options.storage),
+    now,
+  );
 
   return {
     service,
