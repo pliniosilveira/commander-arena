@@ -2679,6 +2679,8 @@ export type IrStaticEffect =
       /** "protection from the chosen color" (Flickering Ward, D-652, CR 702.16a): the color the source chose as it entered; `exceptSource`: "This effect doesn't remove ~." */
       readonly chosenColor?: true;
       readonly exceptSource?: true;
+      /** "protection from everything" (Vexilus Praetor, CR 702.16j): protection from each object. */
+      readonly everything?: true;
     }
   /** `has "{T}: Add {G}."` (stage P14): a quoted mana ability, read as an activated ability. */
   | { readonly kind: 'grantAbility'; readonly ability: IrQuotedAbility }
@@ -3468,6 +3470,8 @@ export interface IrKeyword extends IrNode {
   readonly colors?: readonly string[];
   /** "Protection from creatures" (Teysa, Envoy of Ghosts, CR 702.16a, 205.2a): the card types of a printed protection, as the engine's card type words. */
   readonly cardTypes?: readonly string[];
+  /** "Protection from Robots" (Cybernetica Datasmith, CR 702.16a, 205.3m): the creature types of a printed protection, singular, as the engine's creature type words. */
+  readonly subtypes?: readonly string[];
   /** "Protection from mana value 3 or greater" (Mistmeadow Skulk, CR 702.16a, 202.3): the comparison and the number of the quality. */
   readonly manaValue?: { readonly cmp: 'atLeast' | 'atMost' | 'equal'; readonly value: number };
   /** "Equip {2}. This ability costs {2} less to activate if you have one or fewer cards in hand." (Ahoy Mateys group 10, CR 601.2f, 602.2b): the reduction of the equip ability, as that of `IrRestriction.costReduction`. */

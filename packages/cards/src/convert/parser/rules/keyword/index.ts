@@ -260,8 +260,17 @@ export const KEYWORD_LINE = defineRule<readonly IrKeyword[]>({
     'Protection from creatures',
     'Vigilance, protection from creatures',
     'Protection from artifacts and from enchantments',
+    // CR 702.16a, 205.3m (Cybernetica Datasmith): protection from a creature type, in the plural.
+    'Protection from Robots',
+    'Protection from Dogs and from Wolves',
+    // CR 702.16j: protection from each object.
+    'Protection from everything',
+    'Vigilance, protection from everything',
   ],
   rejects: [
+    'Protection from Robot',
+    'Protection from Robots.',
+    'Protection from everythingx',
     'Ward {2}',
     'Protection from monocolored',
     'Protection from mana value',
@@ -269,7 +278,6 @@ export const KEYWORD_LINE = defineRule<readonly IrKeyword[]>({
     'Protection from multicolored and from red',
     'Protection from multicoloredx',
     'Protection from artifact',
-    'Protection from everything',
     'Protection from nonblack creatures',
     'Protection from red and blue',
     'Protection from red and from red',

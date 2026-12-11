@@ -97,7 +97,7 @@ describe('a static ability that gives protection from colors (CR 702.16, 903.4)'
   });
 
   test.each([
-    'Equipped creature has protection from everything.\nEquip {2}',
+    'Equipped creature has protection from monocolored.\nEquip {2}',
     "Equipped creature has protection from each color that's in your commander's color identity.\nEquip {2}",
     'Equipped creature has protection from red and blue.\nEquip {2}',
   ])('"%s" is not read (SYNTHETIC)', (text) => {

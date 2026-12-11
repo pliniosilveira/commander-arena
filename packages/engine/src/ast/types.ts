@@ -9877,6 +9877,12 @@ export type Keyword =
    */
   | { readonly kind: 'protection'; readonly from: 'multicolored' }
   /**
+   * "Protection from everything" (CR 702.16j; Vexilus Praetor: "Commanders you control have protection from everything"): protection from every object, whatever its characteristics,
+   * and from a damage source the engine knows nothing about. Read where protection is read (`rules/protection.ts`): nothing can target, block, enchant or equip it, and all
+   * damage to it is prevented. Only a printed keyword or a static `grantKeyword` may carry it.
+   */
+  | { readonly kind: 'protection'; readonly from: 'everything' }
+  /**
    * "Protection from mana value 3 or greater" (CR 702.16a, 202.3; Mistmeadow Skulk): protection from every source whose mana value compares as stated: `atLeast` ("N or
    * greater"), `atMost` ("N or less") or `equal` ("mana value N"). The mana value of a source is read as it is, or as it last was (CR 113.7a, 608.2h): a spell on the stack
    * counts the X it was cast with (CR 202.3e), a token or a land has 0. Read where protection is read (`rules/protection.ts`). Only a printed keyword or a static

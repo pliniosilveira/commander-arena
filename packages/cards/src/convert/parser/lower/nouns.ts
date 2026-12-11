@@ -1264,14 +1264,39 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         if (blocked.length > 0) return failure(noun, blocked);
         if (anyNumberTarget || noun.filter.player !== 'opponent') return failure(noun, []);
       }
-      spec = anyNumberTarget
-        ? { id, what: { kind: 'player', filter: noun.filter.player }, anyNumber: true }
-        : {
+      // Cybernetica Datasmith (CR 115.1, 115.3): "Target player draws a card. Another target player creates a token.": the word "another" makes the second player a
+      // different one from the player target before it (the engine's `differentFrom`); a trigger about a player (The Lord of Pain) has no earlier slot, so keeps its meaning.
+      const earlier = ctx.targets[ctx.targets.length - 1];
+      const anotherPlayer =
+        noun.filter.player === 'otherThanTriggerPlayer' &&
+        earlier?.what.kind === 'player' &&
+        !anyNumberTarget &&
+        noun.randomTarget !== true
+          ? earlier.id
+          : undefined;
+      // Outside a trigger about a player, "another target player" with no player target before it names nothing to be different from.
+      if (
+        noun.filter.player === 'otherThanTriggerPlayer' &&
+        anotherPlayer === undefined &&
+        !ctx.triggeredBody
+      ) {
+        return failure(noun, []);
+      }
+      spec = anotherPlayer
+        ? {
             id,
-            what: { kind: 'player', filter: noun.filter.player },
+            what: { kind: 'player', filter: 'any' },
             ...boundsOf(noun),
-            ...(noun.randomTarget === true ? { random: true as const } : {}),
-          };
+            differentFrom: anotherPlayer,
+          }
+        : anyNumberTarget
+          ? { id, what: { kind: 'player', filter: noun.filter.player }, anyNumber: true }
+          : {
+              id,
+              what: { kind: 'player', filter: noun.filter.player },
+              ...boundsOf(noun),
+              ...(noun.randomTarget === true ? { random: true as const } : {}),
+            };
     } else if (noun.orSpell !== undefined) {
       // "target spell or creature" (issue 81, Fatehold Charm, CR 115.1): the engine's slot of a permanent or a spell; one target, nothing else about the noun.
       if (
