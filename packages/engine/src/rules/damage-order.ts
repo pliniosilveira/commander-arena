@@ -50,6 +50,7 @@ import {
   shieldApplies,
   staticPreventions,
 } from './prevention';
+import { hasProtectionFrom } from './protection';
 import { sourceInfo } from './source-info';
 
 /** The stable key of a modifier: the answer to the question asks for it, so it must not change between a question and its replay. */
@@ -293,12 +294,25 @@ export function applyModifier(current: Settling, modifier: DamageModifier): Sett
   if (origin.kind === 'redirect') {
     // CR 614.9: the same damage is dealt to the creature instead, by the same source; CR 614.5: this redirection is used for the event.
     const to: DamageRecipient = { kind: 'object', id: origin.redirect.object };
+    // CR 702.16e, 616.2: the new recipient's protection from the source applies to the damage it would now be dealt, and prevents all of it (CR 615.12: unless damage
+    // can't be prevented). Protection costs the player nothing, so it is applied at once, as `dealDamageAsking` does for the first recipient.
+    const receiver = current.state.objects[origin.redirect.object];
+    const shielded =
+      receiver !== undefined &&
+      !damageCantBePrevented(current.state) &&
+      hasProtectionFrom(current.state, receiver, current.event.source);
     return {
       ...current,
       to,
       applied: current.applied + 1,
       used: [...current.used, modifier.key],
-      lane: { applied: 0, prevented: 0 },
+      ...(shielded
+        ? {
+            amount: 0,
+            prevented: current.prevented + current.amount,
+            lane: { applied: 1, prevented: current.amount },
+          }
+        : { lane: { applied: 0, prevented: 0 } }),
       events: [
         ...current.events,
         ...laneEvents(current),

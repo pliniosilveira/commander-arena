@@ -166,12 +166,17 @@ export function checkStateBasedActions(input: GameState): SbaResult {
 
   // 1. Find everything against the unchanged state (CR 704.3).
   const losses = lossReasons(state);
-  const toGraveyard: GameObject[] = []; // CR 704.5f, not a destruction
+  // CR 704.5f, 704.5i, 704.5w, not a destruction. CR 704.3: one permanent can meet two of these in one check (a creature planeswalker with toughness 0 and 0 loyalty);
+  // it is put into the graveyard once, so each is listed once.
+  const toGraveyard: GameObject[] = [];
+  const toGraveyardOnce = (obj: GameObject) => {
+    if (!toGraveyard.includes(obj)) toGraveyard.push(obj);
+  };
   const destroyed: GameObject[] = []; // CR 704.5g, 704.5h
   const cease: GameObject[] = []; // CR 704.5d
   const annihilate: GameObject[] = []; // CR 704.5q
   const illegal = illegalAuras(state); // CR 704.5m
-  // CR 303.7, 704.5y: a Role that is not the newest of its controller on a permanent goes to the graveyard like an Aura attached wrongly.
+  // CR 303.7, 704.5z: a Role that is not the newest of its controller on a permanent goes to the graveyard like an Aura attached wrongly.
   const fallenAuras = [...illegal, ...duplicateRoles(state).filter((o) => !illegal.includes(o))];
   const unattached = illegalAttachments(state); // CR 704.5n, 704.5p
   const legendary: LegendCandidate[] = []; // CR 704.5j
@@ -193,7 +198,7 @@ export function checkStateBasedActions(input: GameState): SbaResult {
       legendary.push({ object: obj, name: d.name });
     }
     if (d.types.includes('creature') && d.toughness !== null) {
-      if (d.toughness <= 0) toGraveyard.push(obj);
+      if (d.toughness <= 0) toGraveyardOnce(obj);
       else if (
         // CR 704.5g, 704.5h: lethal damage, or any damage from a deathtouch source. Damage from a
         // source with wither or infect is not marked (CR 120.3d) but is still damage dealt, so the flag
@@ -207,15 +212,14 @@ export function checkStateBasedActions(input: GameState): SbaResult {
     if (sagaIsDone(state, obj, d)) finishedSagas.push(obj);
     if ((obj.counters['+1/+1'] ?? 0) > 0 && (obj.counters['-1/-1'] ?? 0) > 0) annihilate.push(obj);
     // CR 704.5i: a planeswalker with loyalty 0 is put into its owner's graveyard.
-    if (d.types.includes('planeswalker') && (obj.counters.loyalty ?? 0) === 0)
-      toGraveyard.push(obj);
+    if (d.types.includes('planeswalker') && (obj.counters.loyalty ?? 0) === 0) toGraveyardOnce(obj);
     // CR 704.5w: a non-Siege battle with defense 0 is put into its owner's graveyard.
     if (
       d.types.includes('battle') &&
       !d.subtypes.includes('Siege') &&
       (obj.counters.defense ?? 0) === 0
     ) {
-      toGraveyard.push(obj);
+      toGraveyardOnce(obj);
     }
     // CR 704.5y: a battle whose protector can't be its protector (left the game, or became its controller): its controller chooses another among their opponents; with none to
     // choose, the battle is put into its owner's graveyard; with more than one the question is asked below, when nothing else was performed.
@@ -223,10 +227,19 @@ export function checkStateBasedActions(input: GameState): SbaResult {
     if (protectors !== null) {
       const only = protectors[0];
       if (protectors.length === 0) {
-        if (!toGraveyard.includes(obj)) toGraveyard.push(obj);
+        toGraveyardOnce(obj);
       } else if (protectors.length === 1 && only !== undefined) {
         reprotected.push({ object: obj, seat: only });
       }
+    }
+  }
+
+  // CR 704.5h: deathtouch damage counts only until state-based actions are next checked. This check has read it, so a creature it did not destroy (an indestructible one)
+  // no longer carries it; one it destroys keeps it, so that a destruction waiting for a replacement choice is found again by the next check.
+  for (const id of state.battlefield) {
+    const obj = state.objects[id];
+    if (obj?.damagedByDeathtouch === true && !destroyed.includes(obj)) {
+      state = patchObject(state, id, { damagedByDeathtouch: false });
     }
   }
 
@@ -266,7 +279,11 @@ export function checkStateBasedActions(input: GameState): SbaResult {
   const destroyedOnce = destroyed.filter((o) => !inGraveyardBatch.has(o.id));
   // CR 800.4a: an object of a seat that lost in this check left the game with it, so it has no zone change to perform.
   const stillInGame = (o: GameObject) => state.objects[o.id] !== undefined;
-  const batch = [...toGraveyard, ...fallenAuras, ...destroyedOnce].filter(stillInGame);
+  const batch = [
+    ...toGraveyard,
+    ...fallenAuras.filter((o) => !toGraveyard.includes(o)),
+    ...destroyedOnce,
+  ].filter(stillInGame);
   if (batch.length > 1) {
     const departedTogether = batch.map((obj) => obj.id);
     for (const obj of batch) state = recordLastKnown(state, obj, departedTogether);

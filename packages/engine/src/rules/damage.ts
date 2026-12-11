@@ -7,7 +7,7 @@
  * with wither or infect, gets that many -1/-1 counters (CR 120.3d, 120.3e, 702.80a, 702.90c). Combat
  * damage dealt to a player by a creature with toxic also gives that player poison counters (CR 120.3g,
  * 702.164c). Damage from a source with lifelink also gains its controller that much life (CR 120.3f,
- * 702.15b). Combat damage a commander deals to a player is tracked for the 21-damage rule
+ * 702.15b): one life gain event for each source of a batch dealt at the same time (CR 702.15e, `LifelinkTally`). Combat damage a commander deals to a player is tracked for the 21-damage rule
  * (CR 903.10a, 704.6c). Deathtouch is remembered on the creature for CR 704.5h. The prevention effects (CR 615) and the redirection
  * effects (CR 614.9) take their part first, in the order of `damage-order.ts` (CR 616.1): the damage is then dealt to the recipient they leave.
  */
@@ -186,7 +186,10 @@ export function dealDamageWithExcess(
   target: GameObject,
   amount: number,
   flow: OrderFlow,
+  tally?: LifelinkTally,
 ): Dealt | Asked {
+  // CR 702.15b, 702.15e: the two events are dealt at the same time by one source, so lifelink gains the total once (unless the caller holds a wider batch).
+  const held = tally ?? lifelinkTally();
   const deathtouch = sourceInfo(input, source)?.deathtouch === true;
   const lethal = lethalDamageTo(input, target, deathtouch);
   const toCreature = Math.min(amount, lethal);
@@ -197,6 +200,7 @@ export function dealDamageWithExcess(
     toCreature,
     false,
     flow,
+    held,
   );
   if (first.kind === 'asked') return first;
   const second = dealDamageAsking(
@@ -206,9 +210,43 @@ export function dealDamageWithExcess(
     amount - lethal,
     false,
     flow,
+    held,
   );
   if (second.kind === 'asked') return second;
-  return { kind: 'dealt', state: second.state, events: [...first.events, ...second.events] };
+  const events = [...first.events, ...second.events];
+  if (tally !== undefined) return { kind: 'dealt', state: second.state, events };
+  const gained = gainTalliedLife(second.state, held, flow);
+  if (gained.kind === 'asked') return gained;
+  return { kind: 'dealt', state: gained.state, events: [...events, ...gained.events] };
+}
+
+/**
+ * The life that lifelink damage gains (CR 702.15b, 120.3f), held while damage dealt at the same time is dealt: the damage one source deals to several players or
+ * permanents at once is one life gain event, of the total; each source is an event of its own (CR 702.15e, 119.9). One entry for each source, in the order the
+ * sources first dealt damage, with the player it gains life for (its controller as it dealt the damage).
+ */
+export interface LifelinkTally {
+  readonly gains: { readonly source: ObjectId; readonly controller: SeatId; amount: number }[];
+}
+
+/** An empty tally, for a batch of damage dealt at the same time. */
+export const lifelinkTally = (): LifelinkTally => ({ gains: [] });
+
+/** The life gain events of a batch once all its damage is dealt (CR 702.15b, 702.15e): one for each source in the tally, through `gainLife`, which may ask (CR 616.1). */
+export function gainTalliedLife(
+  input: GameState,
+  tally: LifelinkTally,
+  flow: OrderFlow,
+): Dealt | Asked {
+  let state = input;
+  const events: GameEvent[] = [];
+  for (const gain of tally.gains) {
+    const gained = gainLife(state, gain.controller, gain.amount, flow, gain.source);
+    if (gained.kind === 'asked') return { kind: 'asked', decision: gained.decision };
+    state = gained.state;
+    events.push(...gained.events);
+  }
+  return { kind: 'dealt', state, events };
 }
 
 /** One damage event, with the default order of the prevention effects and no question (the rider of a mana ability, a test). */
@@ -237,6 +275,7 @@ export function dealDamageAsking(
   wouldDeal: number,
   combat: boolean,
   flow: OrderFlow,
+  tally?: LifelinkTally,
 ): Dealt | Asked {
   if (wouldDeal <= 0) return { kind: 'dealt', state: input, events: [] };
   // CR 702.16e (D-229): damage that would be dealt to a permanent with protection from a color (D-376: or a card type) of the source is prevented. It is applied before the
@@ -547,7 +586,12 @@ export function dealDamageAsking(
     }
   }
 
-  if (info?.lifelink) {
+  if (info?.lifelink && tally !== undefined) {
+    // CR 702.15b, 702.15e: damage dealt at the same time as other damage of the batch: the gain waits for the rest of it, and adds to what the same source gains.
+    const entry = tally.gains.find((g) => g.source === source && g.controller === info.controller);
+    if (entry === undefined) tally.gains.push({ source, controller: info.controller, amount });
+    else entry.amount += amount;
+  } else if (info?.lifelink) {
     // CR 120.3f, 702.15b: the source's controller gains that much life.
     const gained = gainLife(state, info.controller, amount, flow, source);
     if (gained.kind === 'asked') return { kind: 'asked', decision: gained.decision };

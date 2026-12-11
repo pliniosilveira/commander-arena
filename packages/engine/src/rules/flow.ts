@@ -647,6 +647,13 @@ export function afterDiscard(input: GameState, prior: readonly GameEvent[] = [])
       state = patchObject(state, id, { damage: 0, damagedByDeathtouch: false });
     }
   }
+  // CR 514.2: phased-out permanents included. CR 702.26b: a phased-out permanent's own abilities do nothing meanwhile, so none of them keeps its damage.
+  for (const id of state.phased ?? []) {
+    const obj = getObject(state, id);
+    if (obj.damage !== 0 || obj.damagedByDeathtouch) {
+      state = patchObject(state, id, { damage: 0, damagedByDeathtouch: false });
+    }
+  }
   const expired = expireEndOfTurnEffects(state);
   state = expired.state;
   // CR 514.2, 603.7 (D-336): a delayed triggered ability of "this turn" ("when you next cast an instant or sorcery spell this turn") ends with the turn.

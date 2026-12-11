@@ -411,7 +411,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Protection from a card type is read only as "You and creatures you control have protection from the chosen card type."; "protection from artifacts" or "protection from the chosen card type" as a keyword line has no grammar rule.
 - Protection of a player from a color, from a player or from everything is not modelled.
 - An Aura that enchants a player (Curses) can't be modelled: the engine's Auras enchant permanents only.
-- Damage that a redirection effect makes land on a protected permanent or player is not prevented: protection is checked for the original recipient, before the replacement effects.
+- CR 615.7: the choice of the damage a shield prevents reads the amounts before increases; when doubling makes the shields fall short, nothing is asked and the batch order decides.
 - "Choose a card type": the AI picks the type most of the opponents' permanents have; it ignores its own Auras and Equipment that would fall off, the opponent's graveyard and the types shown in their hand.
 - "Choose a card type": the web shows no preview of what the choice protects from.
 - Copy exceptions that retain the copier's own values (CR 707.9c) and exceptions to the supertypes, loyalty or defense of a copy are not built.
