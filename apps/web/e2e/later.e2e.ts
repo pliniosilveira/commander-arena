@@ -293,14 +293,18 @@ test('Foretell, the other side: a face-down card, and nothing on the page names 
   page.on('pageerror', (e) => errors.push(e.message));
   const giant = 'SYNTHETIC Foretell Giant';
   await start(page, 'swamp-forest', 'synthetic-foretell', 1);
-  const chip = exileStrip(page).locator('.board-exile-chip.is-opponent');
-  await playUntil(page, async () => (await noDialog(page)) && (await chip.count()) > 0);
+  const pile = page.getByRole('button', { name: /^Open Opponent exile/ });
+  await playUntil(
+    page,
+    async () =>
+      (await noDialog(page)) && (await logText(page).innerText()).includes('foretold a card'),
+  );
 
-  // The strip, the log, the exile viewer and the preview: a card back, the opponent's, no name.
-  await expect(chip.first()).toHaveAttribute('aria-label', /^Face-down card \(face down\)/);
+  // The log, the exile viewer and the preview: a card back, the opponent's, no name; the strip has no chip for it.
+  await expect(exileStrip(page).locator('.board-exile-chip.is-opponent')).toHaveCount(0);
   await expect(logText(page)).toContainText('Opponent foretold a card.');
   await expect(page.locator('body')).not.toContainText(giant);
-  await page.getByRole('button', { name: /^Open Opponent exile/ }).click();
+  await pile.click();
   const viewer = page.getByRole('dialog', { name: /exile$/ });
   const back = viewer.getByRole('button', { name: 'Face-down card (face down)' });
   await expect(back).toHaveCount(1);

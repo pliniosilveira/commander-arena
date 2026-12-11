@@ -44,14 +44,10 @@ test("issue 59: the opponent's face-down card sits inside its place in the exile
   page.on('pageerror', (e) => errors.push(e.message));
   await page.setViewportSize({ width: 1366, height: 700 });
   await page.goto('/?autostart=swamp-forest,synthetic-dinosaurs&seed=4');
-  const chip = page.locator('.board-exile-chip.is-opponent');
-  await playUntil(page, async () => (await chip.count()) > 0);
-
-  // The strip of face-down cards is a plain row of chips: no bullet, inside the board's column.
-  const strip = page.locator('.board-exile-strip');
-  expect(
-    await strip.evaluate((el) => getComputedStyle(el.firstElementChild ?? el).listStyleType),
-  ).toBe('none');
+  const pile = page.getByRole('button', { name: /^Open Opponent exile, [1-9]/ });
+  await playUntil(page, async () => (await pile.count()) > 0);
+  // The hidden card has no chip above the hand: the pile and the viewer are where it is read.
+  await expect(page.locator('.board-exile-chip.is-opponent')).toHaveCount(0);
 
   await page.getByRole('button', { name: /^Open Opponent exile/ }).click();
   const viewer = page.getByRole('dialog', { name: /exile$/ });
