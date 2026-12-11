@@ -101,7 +101,8 @@ describe('Menu', () => {
     expect(out).not.toContain('Import a deck');
     expect(out).not.toContain('role="dialog"');
     expect(out).not.toContain(snapshot.name);
-    expect(out).toContain('How to play this build');
+    expect(out).not.toContain('How to play this build');
+    expect(out).toContain('data-testid="joke-box"');
     expect(out).not.toContain('<details open');
     // The support box opens the sponsors page in a new tab and says the game is free for everyone.
     expect(out).toContain(`href="${SPONSOR_URL}" target="_blank" rel="noopener noreferrer"`);
