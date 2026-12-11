@@ -2999,16 +2999,6 @@ function costSpans(text: string, end: number): Span[] {
   return spans;
 }
 
-/** "• Plain, Simple Garak — ": the flavor name some modal cards put before a mode, an ability word with no rules meaning (CR 207.2c, unverified here: no CR text in this checkout). */
-const MODE_LABEL = /^•\s*\p{Lu}[^.:;—•\n]*? — (?=\S)/u;
-
-/** The characters of a mode's flavor label ("Plain, Simple Garak — ") to skip, when every mode of the text has one (a lone " — " inside an effect is never a label). */
-function modeLabelLength(bullet: string, labelled: boolean): number {
-  if (!labelled) return 0;
-  const match = MODE_LABEL.exec(bullet);
-  return match === null ? 0 : match[0].length - (/^•\s*/.exec(bullet)?.[0].length ?? 0);
-}
-
 /**
  * The lead line and the bullets of a modal text that starts at `from` (stage P19, CR 700.2): a line
  * that starts with "Choose" followed by one or more bullet lines ("• ..."), as `splitAbilities` joins
@@ -3023,9 +3013,8 @@ function modalBody(text: string, from: number): { header: Span; modes: Span[] } 
   if (bullets.length === 0 || !bullets.every((line) => line.startsWith('•'))) return null;
   const modes: Span[] = [];
   let at = from + first.length + 1;
-  const labelled = bullets.every((line) => MODE_LABEL.test(line));
   for (const bullet of bullets) {
-    const start = at + (/^•\s*/.exec(bullet)?.[0].length ?? 0) + modeLabelLength(bullet, labelled);
+    const start = at + (/^•\s*/.exec(bullet)?.[0].length ?? 0);
     modes.push(trimmed(text, start, at + bullet.length));
     at += bullet.length + 1;
   }
@@ -3115,9 +3104,8 @@ function restrictedModalBody(
   const restrictionStart = headerEnd + 2;
   const modes: Span[] = [];
   let at = from + first.length + 1;
-  const labelled = bullets.every((line) => MODE_LABEL.test(line));
   for (const bullet of bullets) {
-    const start = at + (/^•\s*/.exec(bullet)?.[0].length ?? 0) + modeLabelLength(bullet, labelled);
+    const start = at + (/^•\s*/.exec(bullet)?.[0].length ?? 0);
     modes.push(trimmed(text, start, at + bullet.length));
     at += bullet.length + 1;
   }
