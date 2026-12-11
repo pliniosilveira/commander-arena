@@ -462,6 +462,11 @@ export interface LowerContext {
    * (`tk1`), which the engine's `moved` names for the instructions that follow, until another instruction moves or makes objects. Null before one token and after.
    */
   madeToken: string | null;
+  /**
+   * What "that creature" means in an amount after "you may return another creature you control to its owner's hand, then put ... counters equal to that creature's power" (First Responder,
+   * CR 608.2h, 113.7a, 400.7): the reference the binding pass gave the permanent the return chose, which the engine's `movedFrom` names (the object as it last was where it was). Null otherwise.
+   */
+  movedFromRef: string | null;
   /** The mention of the last "tap any number of untapped ..." lowered (Urge to Feed, CR 608.2c): "each of those Vampires" of that mention names the permanents the tap tapped (the engine's `tappedThisWay`). Null before one. */
   tappedRef: string | null;
   /**
@@ -702,6 +707,7 @@ export function newContext(
     sacrificedRef: null,
     eachRef: null,
     madeToken: null,
+    movedFromRef: null,
     tappedRef: null,
     chosenExiled: false,
     milled: false,

@@ -38,10 +38,19 @@ function statSource(
 ): LowerResult<
   Extract<
     ObjectRef,
-    { kind: 'this' | 'target' | 'triggerSubject' | 'sacrificedCost' | 'sacrificed' | 'eachObject' }
+    {
+      kind:
+        | 'this'
+        | 'target'
+        | 'triggerSubject'
+        | 'sacrificedCost'
+        | 'sacrificed'
+        | 'movedFrom'
+        | 'eachObject';
+    }
   >
 > {
-  const ref = objectRefOf(of, ctx, { triggerSubject: true, sacrificed: true });
+  const ref = objectRefOf(of, ctx, { triggerSubject: true, sacrificed: true, movedFrom: true });
   if (!ref.ok) return ref;
   // Lothlórien Blade (CR 603.2, 113.7a): in "Whenever equipped creature attacks, ...", "its power" is that of the creature whose attack it was, the trigger's subject.
   if (ref.value.kind === 'attached' && ctx.attachedTrigger) {
@@ -64,6 +73,7 @@ function statSource(
     ref.value.kind === 'triggerSubject' ||
     ref.value.kind === 'sacrificedCost' ||
     ref.value.kind === 'sacrificed' ||
+    ref.value.kind === 'movedFrom' ||
     ref.value.kind === 'eachObject'
   ) {
     return { ok: true, value: ref.value, rule };

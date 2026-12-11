@@ -2229,6 +2229,14 @@ export function checkRef(
         "'triggerSubject' is only valid as the object of counterUnlessPays or as the source of a copy",
       );
       break;
+    case 'movedFrom':
+      // CR 608.2h, 113.7a: objects that are gone, so only a value of them (an amount's object, `checkAmountObject`) can be read, never an effect's object.
+      issue(
+        out,
+        path,
+        "'movedFrom' is only valid as the object of an amount (a power, a toughness)",
+      );
+      break;
     case 'thisCard':
       // Read only where a node says so: the object of a moveToZone in an ability (Persist's "return it").
       issue(out, path, "'thisCard' is only valid as the object of moveToZone in an ability");
@@ -3115,7 +3123,16 @@ function checkAmountObject(
     }
   } else if (kindOf(ref) === 'sacrificedCost') checkSacrificedCost(path, scope, out);
   else if (kindOf(ref) === 'sacrificed') checkSacrificedEarlier(path, scope, out);
-  else checkRef(ref, 'object', path, scope, out);
+  else if (kindOf(ref) === 'movedFrom') {
+    // CR 608.2h, 113.7a (First Responder): the objects an effect before it moved, as they last were where they were.
+    if (scope.movedAvailable !== true) {
+      issue(
+        out,
+        path,
+        "'movedFrom' needs an exile, destroy or moveToZone effect before it in the sequence (and is read only in an amount)",
+      );
+    }
+  } else checkRef(ref, 'object', path, scope, out);
 }
 
 /** "That creature", the permanent an earlier sacrifice of the same resolution sacrificed (D-177): read in an amount, after the `sacrifice` or in the reflexive ability after it. */

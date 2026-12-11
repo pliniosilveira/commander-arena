@@ -1891,6 +1891,60 @@ function lowerAndMay(sentence: IrSentence, ctx: LowerContext): LowerResult<Effec
 }
 
 /**
+ * "You may return another creature you control to its owner's hand, then put a number of +1/+1 counters equal to that creature's power on ~." (First Responder, CR 608.2d, 608.2h,
+ * 113.7a, 400.7): the engine's `may` of the choosing return, then the counters, whose amount reads the returned creature as it last was on the battlefield (`movedFrom`; a declined
+ * offer returns nothing, so the amount is 0). The "you may" of the trigger covers both clauses as the text is read; the second is not a question of its own. Only as the first
+ * instruction of the body, where nothing before it can have moved something the amount would read; null when the sentence is not such an offer, any other reading is refused.
+ */
+function lowerMayReturnThen(sentence: IrSentence, ctx: LowerContext): LowerResult<Effects> | null {
+  const [offer, then, ...more] = sentence.clauses;
+  if (
+    offer?.verb !== 'return' ||
+    then?.verb !== 'addCounters' ||
+    more.length > 0 ||
+    !offer.optional ||
+    !then.optional ||
+    offer.connector !== 'then'
+  ) {
+    return null;
+  }
+  const objects = offer.args.objects;
+  if (
+    sentence.condition !== undefined ||
+    sentence.instead === true ||
+    sentence.otherwise === true ||
+    sentence.where !== undefined ||
+    sentence.reflexive === true ||
+    sentence.delayed !== undefined ||
+    sentence.mayBy !== undefined ||
+    offer.condition !== undefined ||
+    offer.duration !== undefined ||
+    then.condition !== undefined ||
+    then.duration !== undefined ||
+    ctx.lowered > 0 ||
+    objects?.kind !== 'noun' ||
+    objects.ref === undefined
+  ) {
+    return refuse(sentence);
+  }
+  const blocked = missingFeatures(['effect:may', 'selector:movedFrom']);
+  if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+  const returned = lowerClauses([{ ...offer, optional: false }], ctx);
+  if (!returned.ok) return returned;
+  const [only, ...rest] = returned.value;
+  if (only?.kind !== 'moveToZone' || only.objects.kind !== 'choose' || rest.length > 0) {
+    return refuse(sentence);
+  }
+  ctx.movedFromRef = objects.ref;
+  const counters = lowerClauses([{ ...then, optional: false }], ctx);
+  ctx.movedFromRef = null;
+  if (!counters.ok) return counters;
+  const [put, ...others] = counters.value;
+  if (put?.kind !== 'addCounters' || others.length > 0) return refuse(sentence);
+  return { ok: true, value: [{ kind: 'may', effect: only }, put], rule: offer.rule };
+}
+
+/**
  * "You may shuffle." (Ponder, stage P63, D-216, CR 608.2d, 701.24): a sentence of one optional instruction, with no "if you do" after it, is the engine's `may`
  * of that instruction, asked as it comes up. Only the instructions of `LONE_MAY_KINDS`; null when the sentence is not such an offer.
  */
@@ -5256,6 +5310,13 @@ function lowerStep(
         ? { whereRead: true as const }
         : {}),
     };
+  }
+  // "You may return another creature you control to its owner's hand, then put ... counters equal to that creature's power on ~." (First Responder, CR 608.2h, 113.7a).
+  const returnThen = lowerMayReturnThen(sentence, ctx);
+  if (returnThen !== null) {
+    if (!returnThen.ok) return stop(returnThen);
+    steps.push({ effects: returnThen.value, replaceable: false });
+    return { last: i };
   }
   // "You may shuffle." (stage P63, D-216, CR 608.2d): an offer nothing follows, so nothing asks whether it was done.
   const lone = lowerLoneMay(sentence, ctx, sentences[i + 1]);

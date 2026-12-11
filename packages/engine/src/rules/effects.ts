@@ -893,6 +893,14 @@ export function runInstruction(
       instruction.notMoved === true
         ? (res.lastMoved ?? [])
         : [...(res.lastMoved ?? []), ...movedObjects];
+    // CR 608.2h, 113.7a, 400.7: the id the object had before it moved, whose last-known information "that creature's power" reads (a token that ceased to exist has none in `lastMoved`).
+    // Only an object that really left that id counts: one a replacement effect kept where it was moved nowhere.
+    const lastMovedFrom =
+      instruction.notMoved === true
+        ? (res.lastMovedFrom ?? [])
+        : result.newObject !== null || result.state.objects[subject.id] === undefined
+          ? [...(res.lastMovedFrom ?? []), subject.id]
+          : (res.lastMovedFrom ?? []);
     // CR 702.84a, 603.7 (D-124): unearth also creates the delayed triggered ability that exiles the permanent it
     // returned at the beginning of the next end step; it belongs to the controller of the ability (CR 603.7d) and
     // names that permanent (CR 603.7c).
@@ -1003,6 +1011,7 @@ export function runInstruction(
           },
         ]),
         lastMoved,
+        lastMovedFrom,
         performed: 1,
       };
     }
@@ -1039,6 +1048,7 @@ export function runInstruction(
     return {
       ...done(hidden, moveEvents),
       lastMoved,
+      lastMovedFrom,
       performed: 1,
       ...(countedNonland ||
       countedReturned ||
@@ -1236,6 +1246,7 @@ function contextOf(state: GameState, res: ResolutionContext): SelectContext {
     x: abilityXOf(state, res),
     thisObject: res.object,
     ...(res.lastMoved === undefined ? {} : { moved: res.lastMoved }),
+    ...(res.lastMovedFrom === undefined ? {} : { movedFrom: res.lastMovedFrom }),
     ...(res.exiledThisResolution === undefined ? {} : { exiled: res.exiledThisResolution }),
     ...(res.triggerSubject === undefined ? {} : { triggerSubject: res.triggerSubject }),
     ...(res.costSacrificed === undefined ? {} : { costSacrificed: res.costSacrificed }),
