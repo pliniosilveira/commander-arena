@@ -2097,6 +2097,11 @@ export type Instruction =
        * attachment where that is not possible); an Aura then enters attached to it, with no question.
        */
       readonly attachTo?: ObjectId;
+      /**
+       * The cards were to enter attached to an object (`moveToZone.attachTo`) that was gone as the effect resolved (CR 301.5e, 303.4i): an Aura is not a candidate (it would stay where
+       * it is), and any other card enters unattached. Absent when the object is there (`attachTo`) or the effect names none.
+       */
+      readonly attachGone?: true;
       /** Moving a card chosen from the hand or the graveyard onto the battlefield (D-139): how it enters. */
       readonly tapped?: boolean;
       readonly controller?: 'owner' | 'you';

@@ -199,12 +199,13 @@ export function runAuraEntry(
 
 /**
  * The instructions `moves` (to the battlefield) for cards that enter attached to the permanent `host` under `seat`'s control, by `entryAttachment`: a card that can be attached enters
- * attached to it, one that stays where it is is left out, any other enters as it would anyway (CR 303.4f, 303.4g).
+ * attached to it, one that stays where it is is left out, any other enters as it would anyway (CR 303.4f, 303.4g). A `host` that is gone (undefined, or no longer on the
+ * battlefield) leaves every Aura where it is and lets any other card enter unattached (CR 301.5e, 303.4i).
  */
 export function withNamedHost(
   state: GameState,
   moves: readonly Instruction[],
-  host: GameObject,
+  host: GameObject | undefined,
   seat: SeatId,
 ): Instruction[] {
   return moves.flatMap((m): Instruction[] => {
@@ -212,7 +213,8 @@ export function withNamedHost(
     const card = state.objects[m.object];
     if (card === undefined) return [m];
     const how = entryAttachment(state, card, host, m.controller === 'owner' ? card.owner : seat);
-    return how === 'stay' ? [] : how === 'attach' ? [{ ...m, attachTo: host.id }] : [m];
+    if (how === 'stay') return [];
+    return how === 'attach' && host !== undefined ? [{ ...m, attachTo: host.id }] : [m];
   });
 }
 
