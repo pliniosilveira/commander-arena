@@ -50,6 +50,12 @@ export type GameEvent =
       readonly component?: true;
     }
   /**
+   * CR 603.6c, 800.4a: a phased-in permanent left the game because its owner (`owner`) left the game. It moved to no zone and became no new object, but a leaves-the-battlefield
+   * ability that names no destination triggers on it, looking back at the permanent as it last existed (its last-known information, CR 603.10a). It names no card: a face-down
+   * permanent stays hidden (CR 708).
+   */
+  | { readonly kind: 'permanentLeftGame'; readonly object: ObjectId; readonly owner: SeatId }
+  /**
    * D-277 (CR 701.42a): two cards were exiled and melded: `permanent` is the one object that entered the battlefield, `cards` the two cards that
    * represent it (the first card's object entered, the second card is its `meldedWith`), `from` the two exile objects they were.
    */
