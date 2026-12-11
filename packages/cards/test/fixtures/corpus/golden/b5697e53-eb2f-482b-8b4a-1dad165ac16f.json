@@ -1,0 +1,24 @@
+{
+  "name": "Gagh Slinger",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Klingon spells and Warrior spells you cast cost {1} less to cast.",
+      "reason": "unrecognised",
+      "closestRule": "none"
+    },
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "Whenever another Klingon or Warrior you control enters, ~ deals 1 damage to each opponent.",
+      "reason": "unrecognised",
+      "slot": "trigger",
+      "closestRule": "trigger.or"
+    }
+  ],
+  "reasons": [],
+  "ast": "1199f96a"
+}
