@@ -48,7 +48,10 @@
 }
 
 .u-cols-1 {
-  grid-template-columns: minmax(calc(var(--u-view-w, 1000px) - 8px), max-content);
+  grid-template-columns: minmax(
+      max(calc(var(--u-view-w, 1000px) - 8px), calc(var(--u-col-min, 0px) - 8px)),
+      max-content
+    );
 }
 
 .u-cols-2 {
