@@ -17,7 +17,13 @@ import type { GameEvent } from '../state/events';
 import { getObject, patchObject } from '../state/ops';
 import type { AttackerState, CombatState, GameObject, GameState } from '../state/types';
 import { recordAttacks } from './attack-random-opponent';
-import { type Dealt, dealDamageAsking, lethalDamageTo } from './damage';
+import {
+  type Dealt,
+  dealDamageAsking,
+  gainTalliedLife,
+  lethalDamageTo,
+  lifelinkTally,
+} from './damage';
 import type { Asked, OrderFlow } from './damage-order';
 import { attackedTarget, defenderRecord } from './defending';
 import { derive } from './derive';
@@ -347,16 +353,20 @@ export function dealCombatDamage(
 ): Dealt | Asked {
   let state = input;
   const events: GameEvent[] = [];
+  // CR 702.15b, 702.15e: a creature with lifelink that deals damage to several recipients at once (a trampler, a creature blocked by two) gains its controller life once.
+  const tally = lifelinkTally();
   for (const a of assignments) {
     if (a.amount <= 0) continue;
     // D-191: an event whose prevention effects can be applied in an order that matters asks first; nothing of the batch has been dealt
     // then (the caller deals it all again with the answer), so the batch stays simultaneous and no trigger is collected in the middle of it.
-    const r = dealDamageAsking(state, a.source, a.to, a.amount, true, flow);
+    const r = dealDamageAsking(state, a.source, a.to, a.amount, true, flow, tally);
     if (r.kind === 'asked') return r;
     state = r.state;
     events.push(...r.events);
   }
-  return { kind: 'dealt', state, events };
+  const gained = gainTalliedLife(state, tally, flow);
+  if (gained.kind === 'asked') return gained;
+  return { kind: 'dealt', state: gained.state, events: [...events, ...gained.events] };
 }
 
 /** The combat phase ends: everything is removed from combat (CR 511.3). */

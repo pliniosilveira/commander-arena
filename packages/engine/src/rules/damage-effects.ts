@@ -20,6 +20,8 @@ import {
   dealDamageAsking,
   dealDamageWithExcess,
   excessDamageTo,
+  gainTalliedLife,
+  lifelinkTally,
   sourceHasDeathtouch,
 } from './damage';
 import type { Asked, OrderFlow } from './damage-order';
@@ -101,10 +103,20 @@ export function runDealDamage(
     : resolveObjects(state, effect.to as ObjectSelector, ctx, targets);
   let next = rolled;
   const events: GameEvent[] = [];
+  // CR 702.15b, 702.15e, 608.2: the damage of the instruction is dealt at the same time by one source, so lifelink gains the total in one event, after all of it.
+  const tally = lifelinkTally();
   for (const seat of seats) {
     const dealt = perHand ? (next.seats[seat]?.hand.length ?? 0) : amount;
     if (dealt <= 0) continue;
-    const r = dealDamageAsking(next, damageSource, { kind: 'player', seat }, dealt, false, flow);
+    const r = dealDamageAsking(
+      next,
+      damageSource,
+      { kind: 'player', seat },
+      dealt,
+      false,
+      flow,
+      tally,
+    );
     if (r.kind === 'asked') return asking(state, r);
     next = r.state;
     events.push(...r.events);
@@ -126,8 +138,8 @@ export function runDealDamage(
       recipient !== undefined && derive(next, recipient).types.includes('creature');
     const r =
       tramples && recipient !== undefined && isCreature
-        ? dealDamageWithExcess(next, damageSource, recipient, amount, flow)
-        : dealDamageAsking(next, damageSource, { kind: 'object', id }, amount, false, flow);
+        ? dealDamageWithExcess(next, damageSource, recipient, amount, flow, tally)
+        : dealDamageAsking(next, damageSource, { kind: 'object', id }, amount, false, flow, tally);
     if (r.kind === 'asked') return asking(state, r);
     // CR 120.10 (issue 144): what was dealt to the permanent beyond lethal damage (beyond the loyalty of a planeswalker), as it stood before the damage.
     if (recipient !== undefined) {
@@ -141,6 +153,10 @@ export function runDealDamage(
     next = r.state;
     events.push(...r.events);
   }
+  const gained = gainTalliedLife(next, tally, flow);
+  if (gained.kind === 'asked') return asking(state, gained);
+  next = gained.state;
+  events.push(...gained.events);
   // Issue 159: "you gain life equal to the damage dealt this way" reads the damage that was dealt, after prevention (CR 615.6).
   const dealt = events.reduce((n, e) => (e.kind === 'damageDealt' ? n + e.amount : n), 0);
   // CR 120.3, 608.2c (Chandra, Fire of Kaladesh): "each player dealt damage this way": the players the damage was really dealt to, after prevention.
@@ -225,19 +241,23 @@ export function runDealDamageFromEach(
   const recipients = resolveObjects(state, effect.to, ctx, targets);
   let next = state;
   const events: GameEvent[] = [];
+  // CR 702.15b, 702.15e: each source with lifelink gains its controller life once, for all it deals to the recipients at the same time.
+  const tally = lifelinkTally();
   for (const source of sources) {
     // CR 608.2h, 120.8 (The Bears of Littjara): "equal to its power" is read for every source before any damage is dealt; a source with power 0 or less deals none.
     const amount = effect.amount === 'power' ? powerOf(state, source) : effect.amount;
     if (amount <= 0) continue;
     for (const id of recipients) {
       if (next.objects[id]?.zone !== 'battlefield') continue;
-      const r = dealDamageAsking(next, source, { kind: 'object', id }, amount, false, flow);
+      const r = dealDamageAsking(next, source, { kind: 'object', id }, amount, false, flow, tally);
       if (r.kind === 'asked') return asking(state, r);
       next = r.state;
       events.push(...r.events);
     }
   }
-  return done(next, events);
+  const gained = gainTalliedLife(next, tally, flow);
+  if (gained.kind === 'asked') return asking(state, gained);
+  return done(gained.state, [...events, ...gained.events]);
 }
 
 /**
@@ -280,6 +300,8 @@ export function runDealDividedDamage(
   // A target that became illegal gets nothing, and its share goes to nobody else.
   let after = state;
   const events: GameEvent[] = [];
+  // CR 702.15b, 702.15e: the shares are dealt at the same time by the one spell, so lifelink gains their total in one event.
+  const tally = lifelinkTally();
   for (const t of targets) {
     if (t.specId !== effect.to.id || t.share === undefined) continue;
     const r = dealDamageAsking(
@@ -289,10 +311,13 @@ export function runDealDividedDamage(
       t.share,
       false,
       flow,
+      tally,
     );
     if (r.kind === 'asked') return asking(state, r);
     after = r.state;
     events.push(...r.events);
   }
-  return done(after, events);
+  const gained = gainTalliedLife(after, tally, flow);
+  if (gained.kind === 'asked') return asking(state, gained);
+  return done(gained.state, [...events, ...gained.events]);
 }
