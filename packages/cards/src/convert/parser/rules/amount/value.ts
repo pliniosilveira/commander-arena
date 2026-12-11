@@ -44,6 +44,7 @@ import {
 } from './card-types';
 import { countAmount, counted } from './count';
 import { DESTROYED_VALUE_AMOUNT } from './death-toll-d';
+import { DIFFERENT_NAMES_COUNT } from './different-names';
 import { ENERGY_YOU_HAVE } from './energy-paid';
 import { EXPERIENCE_YOU_HAVE } from './experience';
 import { GOADED_POWER_AMOUNT } from './goaded-power';
@@ -816,6 +817,8 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     COUNTERS_AMONG(rule),
     // Mana Cannons (CR 105.2): "the number of colors that spell is", before the count of objects.
     SPELL_COLORS_AMOUNT,
+    // Strange new worlds (CR 201.2): "the number of differently named lands you control", before the count of objects.
+    DIFFERENT_NAMES_COUNT,
     NUMBER_OF(rule),
     GREATEST_SHARED_CREATURE_TYPE(rule),
     GREATEST_COUNT_OF_AN_OPPONENT(rule),

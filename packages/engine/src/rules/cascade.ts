@@ -162,9 +162,17 @@ function revealTopCard(
   const events: GameEvent[] = [
     { kind: 'cardsRevealed', seat, cards: [card.card], names: [d.name], from: 'library' },
   ];
+  // Commander Spock (CR 608.2d, 110.2a): a land card is offered to be put onto the battlefield tapped, not cast.
+  if (d.types.includes('land') && limit.landTapped === true) {
+    return {
+      ...done(state, events, [{ ...ins, stage: 'ask', found: top, exiled: [] }]),
+      lastMoved: [],
+    };
+  }
   const castable =
     !d.types.includes('land') &&
     (limit.below === undefined || manaValueOfCost(d.manaCost, card) < limit.below) &&
+    (limit.atMost === undefined || manaValueOfCost(d.manaCost, card) <= limit.atMost) &&
     (limit.matches === undefined ||
       matchesFilter(
         state,
@@ -198,6 +206,15 @@ function bottomExiled(
     state.objects[ins.found]?.zone === (variant.revealTop === undefined ? 'exile' : 'library')
       ? [ins.found]
       : [];
+  // Commander Spock (CR 121.1, 608.2c): "If that card is still on top of your library, draw a card": the card is not moved, the controller draws.
+  if (variant?.revealTop?.draw === true) {
+    const stillOnTop = ins.found !== null && getSeat(state, seat).library[0] === ins.found;
+    return done(
+      state,
+      [],
+      stillOnTop ? [{ kind: 'draw' as const, seat, count: 1, commanderChoice: null }] : [],
+    );
+  }
   // Descendants' Path: "If you don't cast it, put it on the bottom of your library."
   const toHand =
     variant?.revealTop?.bottom === true

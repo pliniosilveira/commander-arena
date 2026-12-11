@@ -5,7 +5,7 @@
 import { pattern, satisfy, sequence } from '../../combinators';
 import type { IrAmount, IrFlag } from '../../ir/types';
 import { quantity } from '../amount/index';
-import { defineRule, quietly, spanned } from '../registry';
+import { defineRule, family, quietly, spanned } from '../registry';
 import { TAKEN_CARD } from './library';
 import { type Clauses, makeClause } from './operands';
 
@@ -176,8 +176,67 @@ export const EFFECT_REVEAL_TOP_CAST_SHARED_TYPE = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.reveal-top-cast-at-most-land-draw`: "reveal the top card of your library. You may cast that card without paying its mana cost if that spell's mana value is equal to or less
+ * than the number of differently named lands you control. If it's a land card, you may put it onto the battlefield tapped. If that card is still on top of your library, draw a card."
+ * (Commander Spock; CR 701.20a: the card is revealed and stays on top; CR 608.2g, 118.9: a spell is cast as the effect resolves; CR 202.3e: an {X} counts as 0; CR 608.2d, 110.2a: a land
+ * is put onto the battlefield under the controller's control; CR 121.1: the draw is a draw). The four sentences are one instruction, kept together by the segmenter. The engine's
+ * `revealTopCast` with `manaValueAtMost`, `landEntersTapped` and `otherwiseTo` `draw`. Not read: another limit, another count, another library, another fate for a land or for the card.
+ */
+export const EFFECT_REVEAL_TOP_CAST_AT_MOST_LAND_DRAW = defineRule<Clauses>({
+  id: 'effect.reveal-top-cast-at-most-land-draw',
+  family: 'effect',
+  leading: ['reveal'],
+  cites: [
+    'CR 701.20a (Reveal)',
+    'CR 608.2g (Resolving Spells and Abilities)',
+    'CR 202.3e (Mana Value)',
+    'CR 110.2a (Permanents)',
+    'CR 121.1 (Drawing a Card)',
+  ],
+  examples: [
+    "reveal the top card of your library. you may cast that card without paying its mana cost if that spell's mana value is equal to or less than the number of differently named lands you control. if it's a land card, you may put it onto the battlefield tapped. if that card is still on top of your library, draw a card",
+    'reveal the top card of your library. you may cast that card without paying its mana cost if that spell’s mana value is equal to or less than the number of differently named lands you control. if it’s a land card, you may put it onto the battlefield tapped. if that card is still on top of your library, draw a card',
+  ],
+  rejects: [
+    "reveal the top card of your library. you may cast that card without paying its mana cost if that spell's mana value is equal to or less than the number of differently named lands you control. if it's a land card, you may put it onto the battlefield tapped",
+    "reveal the top card of your library. you may cast that card without paying its mana cost if that spell's mana value is less than the number of differently named lands you control. if it's a land card, you may put it onto the battlefield tapped. if that card is still on top of your library, draw a card",
+    "reveal the top card of your library. you may cast that card without paying its mana cost if that spell's mana value is equal to or less than the number of lands you control. if it's a land card, you may put it onto the battlefield tapped. if that card is still on top of your library, draw a card",
+    "reveal the top card of your library. you may cast that card without paying its mana cost if that spell's mana value is equal to or less than the number of differently named lands you control. if it's a land card, you may put it into your hand. if that card is still on top of your library, draw a card",
+    "reveal the top card of your library. you may cast that card without paying its mana cost if that spell's mana value is equal to or less than the number of differently named lands you control. if it's a land card, you may put it onto the battlefield tapped. if that card is still on top of your library, put it into your hand",
+    "reveal the top card of target player's library. you may cast that card without paying its mana cost if that spell's mana value is equal to or less than the number of differently named lands you control. if it's a land card, you may put it onto the battlefield tapped. if that card is still on top of your library, draw a card",
+    "reveal the top card of your library. you may cast that card without paying its mana cost if that spell's mana value is equal to or less than the number of differently named lands you control. if it's a land card, you may put it onto the battlefield tapped. if that card is still on top of your library, draw a card and gain 1 life",
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      pattern(
+        /reveal the top card of your library\. you may cast that card without paying its mana cost if that spell['’]s mana value is equal to or less than /iu,
+      ),
+      family<IrAmount>('amount', { only: ['amount.number-of-different-names'] }),
+      pattern(
+        /\. if it['’]s a land card, you may put it onto the battlefield tapped\. if that card is still on top of your library, draw a card(?![\p{L}\p{N}])(?!\s+(?:and|then)(?![\p{L}\p{N}]))/iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.reveal-top-cast-at-most-land-draw',
+          'revealTopCastAtMostLandDraw',
+          { limit: r.value[1] },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const TROYAN_G4_EFFECT_RULES = [
   quietly(EFFECT_REVEAL_TOP_CAST),
   quietly(EFFECT_REVEAL_TOP_CAST_SHARED_TYPE),
+  quietly(EFFECT_REVEAL_TOP_CAST_AT_MOST_LAND_DRAW),
   quietly(EFFECT_EXILE_TOP_PUT_CAST_EACH_TYPE),
 ];

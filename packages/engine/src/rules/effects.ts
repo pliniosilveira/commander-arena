@@ -6,7 +6,9 @@
  * path: a card using any other kind is rejected by validateCard before it can be supported.
  */
 import type {
+  CountersAmount,
   Effect,
+  EntryCounter,
   ManaAbility,
   ObjectFilter,
   ObjectRef,
@@ -1978,11 +1980,22 @@ function runEffect(
       // enters with that many counters, none for 0.
       if (effect.withCountersAmount !== undefined) {
         const { withCountersAmount: entering, ...rest } = effect;
-        const count = amountOf(state, entering.amount, ctx, targets);
+        // Chief Montgomery Scott (CR 122.6, 614.1c): one amount of counters for each kind, each limited to the card type or subtype it names as the permanent enters.
+        const entries: EntryCounter[] = [];
+        for (const each of Array.isArray(entering) ? entering : [entering as CountersAmount]) {
+          const count = amountOf(state, each.amount, ctx, targets);
+          if (count <= 0) continue;
+          entries.push({
+            counter: each.counter,
+            count,
+            ...(each.ifType === undefined ? {} : { ifType: each.ifType }),
+            ...(each.ifSubtype === undefined ? {} : { ifSubtype: each.ifSubtype }),
+          });
+        }
         return runEffect(
           state,
           res,
-          count > 0 ? { ...rest, withCounters: { counter: entering.counter, count } } : rest,
+          entries.length > 0 ? { ...rest, withCounters: entries } : rest,
           targets,
           flow,
         );
@@ -6557,6 +6570,11 @@ function runEffect(
                   : { below: amountOf(state, effect.manaValueBelow, ctx, targets) }),
                 ...(effect.ifMatches === undefined ? {} : { matches: effect.ifMatches }),
                 ...(effect.otherwiseTo === 'bottom' ? { bottom: true as const } : {}),
+                ...(effect.otherwiseTo === 'draw' ? { draw: true as const } : {}),
+                ...(effect.manaValueAtMost === undefined
+                  ? {}
+                  : { atMost: amountOf(state, effect.manaValueAtMost, ctx, targets) }),
+                ...(effect.landEntersTapped === true ? { landTapped: true as const } : {}),
               },
             },
           },

@@ -1059,7 +1059,10 @@ function moveText(
           ? effect.withCountersAmount === undefined
             ? ''
             : // Grave Endeavor (CR 122.6): an amount of counters read as the effect runs.
-              ` with a number of ${effect.withCountersAmount.counter} counters on ${onWhat}`
+              ` with a number of ${[effect.withCountersAmount]
+                .flat()
+                .map((c) => c.counter)
+                .join(' and ')} counters on ${onWhat}`
           : ` with ${[kept]
               .flat()
               .map((c) => quantity(c.count, defs, counters(c.counter)))
