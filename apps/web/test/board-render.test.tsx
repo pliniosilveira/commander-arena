@@ -52,10 +52,9 @@ describe('Board, the active player (D-153)', () => {
     expect(html).toMatch(/board-strip board-strip-me is-active is-active-area/);
     expect(html).toMatch(/board-strip board-strip-opp is-idle-area/);
     expect(html).toMatch(/board-hand is-active-area/);
-    // The badges stay: "Turn" on the active strip and "Priority" on the one that holds it, which is
-    // the other one here: the highlight follows the turn, not priority.
-    expect(html).toContain('board-flag-turn');
-    expect(html).toContain('board-flag-priority');
+    // The strip has no "Turn" and "Priority" badges: the border marks the turn.
+    expect(html).not.toContain('board-flag-turn');
+    expect(html).not.toContain('board-flag-priority');
   });
 
   test("the opponent's turn moves the highlight to their area and takes it off the hand", async () => {
@@ -117,14 +116,14 @@ describe('Board', () => {
     for (const id of drawn) expect(knownToViewer.has(id)).toBe(true);
   });
 
-  test('the strips show life, the command zone and the library; an empty graveyard or exile is not shown', async () => {
+  test('the strips show life, the command zone and the three piles; an empty graveyard and exile keep their places', async () => {
     const store = await gameAfter(0);
     const html = render(store, <Board />);
     expect(html).toContain('board-life-total');
     expect(html.match(/aria-label="Library, \d+ cards"/g)).toHaveLength(2);
-    // Nothing is in a graveyard or in exile yet: those zones are not shown.
-    expect(html).not.toContain('data-zone-name="Graveyard"');
-    expect(html).not.toContain('Open You exile');
+    // Nothing is in a graveyard or in exile yet: their places stay, empty, so the column does not move.
+    expect(html.match(/data-zone-name="Graveyard"/g)).toHaveLength(2);
+    expect(html).toContain('Open You exile, 0 cards');
     // The command zone: its button, each commander's card, and beside it the cast count and cost now.
     expect(html).toContain('Open You command zone');
     expect(html.match(/data-cmdr-casts="0"/g)).toHaveLength(2);
