@@ -284,6 +284,13 @@ export function lowerCondition(
         ? failure(c, blocked)
         : ok({ kind: 'thisDealtDamageThisTurn', atLeast: test.atLeast });
     }
+    case 'thisDealtCombatDamageToPlayerThisTurn': {
+      // CR 510.2, 603.10a (Wave of Rats): the permanent the ability belongs to; "it" is that permanent only when every event of the trigger is about it, as its own "dies".
+      const blocked = missingFeatures(['condition:thisDealtCombatDamageToPlayerThisTurn']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (test.itWritten === true && !itIsSelf) return failure(c, []);
+      return ok({ kind: 'thisDealtCombatDamageToPlayerThisTurn' });
+    }
     case 'coinFlipWon':
     case 'coinFlipLost': {
       // CR 705.2: whether the controller won the coin the text flipped before this condition; one with no flip before it in the text is not one of the text.
@@ -1669,6 +1676,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:attackedWithCreaturesThisTurn',
   'condition:thisAndOthersAttackedThisCombat',
   'condition:thisDealtDamageThisTurn',
+  'condition:thisDealtCombatDamageToPlayerThisTurn',
   'condition:dieResult',
   'condition:dieResultAbove',
   'condition:thisInYourGraveyard',

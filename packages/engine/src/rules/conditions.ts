@@ -911,6 +911,11 @@ export function evaluateCondition(
         ctx.source !== null &&
         (state.turnLog.damageBySource?.[ctx.source] ?? 0) >= condition.atLeast
       );
+    case 'thisDealtCombatDamageToPlayerThisTurn':
+      // CR 510.2, 603.4, 603.10a (Wave of Rats): the source dealt combat damage to a player this turn, by the id it had as it dealt it; a "dies" ability's source is that id (last-known information).
+      return (
+        ctx.source !== null && state.turnLog.combatDamaged.some((d) => d.source === ctx.source)
+      );
     case 'thisAttackedThisTurn':
       // CR 702.142a (Boast): the source itself was declared as an attacker this turn (any combat phase).
       return ctx.source !== null && state.turnLog.attacked.includes(ctx.source);
