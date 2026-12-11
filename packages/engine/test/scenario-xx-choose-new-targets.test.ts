@@ -184,3 +184,73 @@ describe('new targets for another spell (CR 115.7d)', () => {
     g.expect.life(3, 37);
   });
 });
+
+const MARINER = 'SYNTHETIC Watchful Mariner';
+const mariner = singleFace({
+  name: MARINER,
+  manaCost: ['1', 'U'],
+  types: ['creature'],
+  subtypes: ['Merfolk'],
+  colors: ['U'],
+  colorIdentity: ['U'],
+  power: 1,
+  toughness: 1,
+  oracleText:
+    'Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls, you gain 1 life.',
+  abilities: [
+    {
+      kind: 'triggered',
+      trigger: { kind: 'becomesTarget', what: { controller: 'you' }, by: 'opponent', orYou: true },
+      effect: { kind: 'gainLife', player: { kind: 'you' }, amount: 1 },
+    },
+  ],
+});
+
+describe('a new player target becomes a target (CR 115.7d, 115.7b)', () => {
+  test('the mariner card is valid', () => {
+    expect(validateCard(mariner)).toEqual([]);
+  });
+
+  test('a player chosen as the new target becomes the target, and their "whenever you become the target" triggers', () => {
+    const g = scenario({ seats: 3 })
+      .seat(0)
+      .define(wave)
+      .define(mariner)
+      .library(...FILLER)
+      .hand(BOLT, WAVE)
+      .battlefield('Mountain')
+      .battlefield('Island', { count: 2 })
+      .seat(1)
+      .library(...FILLER)
+      .seat(2)
+      .library(...FILLER)
+      .battlefield(MARINER)
+      .build();
+    g.act(0).cast(BOLT, { targets: [{ player: 1 }], pay: true });
+    g.act(0).cast(WAVE, { pay: true });
+    g.passAll();
+    const mark = g.mark();
+    g.act(0).chooseTargets({ player: 2 });
+    g.expect.eventLog([{ kind: 'playerBecameTarget', player: 2 }], { since: mark });
+    while (g.state.stack.length > 0) g.passAll();
+    // The mariner's 1 life, then Lightning Bolt's 3 damage.
+    g.expect.life(2, 38);
+    g.expect.life(1, 40);
+    g.expect.invariants();
+  });
+
+  test('a player target left as it is does not become a target again', () => {
+    const g = game();
+    g.act(0).cast(SPLIT, { targets: [{ name: BEARS, seat: 1 }, { player: 1 }], pay: true });
+    g.act(0).cast(WAVE, { pay: true });
+    g.passAll();
+    const mark = g.mark();
+    // The creature target changes; the player target stays.
+    g.act(0).chooseTargets({ name: BEARS, seat: 2 }, { player: 1 });
+    g.expect.noEvent({ kind: 'playerBecameTarget' }, { since: mark });
+    g.expect.eventLog([{ kind: 'becameTarget', object: g.id({ name: BEARS, seat: 2 }) }], {
+      since: mark,
+    });
+    g.expect.invariants();
+  });
+});
