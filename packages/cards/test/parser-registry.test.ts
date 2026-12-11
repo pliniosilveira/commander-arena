@@ -360,6 +360,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.pay-life-alt-cost': asIs,
   'static.pay-mana-alt-cost': asIs,
   'static.spells-have-affinity': asIs,
+  // Long-Lost Lances (CR 301.5): the creatures of a group that have an Equipment attached.
+  'noun.creatures-that-are-equipped': permanent((e) => `${cap(e)} have first strike.`),
   'noun.each-creature-enchanted-by-you': permanent(
     (e) => `${cap(e)} can't attack you or planeswalkers you control.`,
   ),
@@ -2160,6 +2162,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'cost.discard-filtered': permanent((e) => `{1}, {T}, ${e}: Draw a card.`),
   'noun.target-triggered-ability-or-spell': spell((e) => `Counter ${e}.`),
   // Issue 26 (the Danitha deck, D-426 to D-428): the conditions about the permanent an Aura enchants, a group of the creatures that are not enchanted, and the Equip reduction.
+  // Sting, the Glinting Dagger (CR 506.4, 509.1g): "it" is the permanent the Equipment is attached to.
+  'condition.blocking-or-blocked-by': permanent(
+    (e) => `Equipped creature has first strike as long as ${e}.`,
+  ),
   'condition.host-is-color': permanent((e) => `As long as ${e}, it gets +1/+1.`),
   'condition.other-attached-to-host': permanent((e) => `As long as ${e}, it has first strike.`),
   'condition.host-is-creature': permanent((e) => `As long as ${e}, it gets +1/+1.`),

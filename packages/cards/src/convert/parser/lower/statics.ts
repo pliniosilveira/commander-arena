@@ -2191,9 +2191,13 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
     // D-287: this is the one condition `paired` is read in (`lowerCondition`).
     ctx.staticCondition = true;
     ctx.staticSubjectIsSelf = parts.every((part) => part.subject.det === 'self');
+    ctx.staticSubjectIsAttached = parts.every(
+      (part) => part.subject.det === 'equipped' || part.subject.det === 'enchanted',
+    );
     const lowered = lowerCondition(statement.condition, true, ctx);
     ctx.staticCondition = false;
     ctx.staticSubjectIsSelf = false;
+    ctx.staticSubjectIsAttached = false;
     if (!lowered.ok) return lowered;
     const condition = lowered.value;
     // D-133, CR 613.8: the condition of a static ability is read where no layer 7 effect changes it, so it names no

@@ -6314,6 +6314,17 @@ export function checkCondition(
     case 'thisAttackedThisTurn':
       // CR 702.142a (Boast): no parameters; the permanent the ability belongs to.
       break;
+    case 'blockingOrBlockedBy':
+      // CR 506.4, 509.1g (Sting, the Glinting Dagger): the creature `of` names against the creatures that block it or that it blocks, which `filter` describes.
+      if (kindOf(c.of) !== 'this' && kindOf(c.of) !== 'attached') {
+        issue(
+          out,
+          `${path}.of`,
+          'blockingOrBlockedBy reads this permanent or the one it is attached to',
+        );
+      }
+      checkFilter(c.filter, `${path}.filter`, out);
+      break;
     case 'thisDiscardedThisTurn':
       // CR 702.187b (Mayhem): no parameters; the card the ability belongs to.
       break;

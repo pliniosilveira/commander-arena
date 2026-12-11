@@ -33,6 +33,7 @@ import { ATTACKED_THIS_COMBAT_CONDITION_RULES } from './attacked-this-combat';
 import { ATTACKED_YOU_CONDITION_RULES } from './attacked-you';
 import { ATTACKING_OPPONENTS_CONDITION_RULES } from './attacking-opponents';
 import { AVENGERS_TRIGGERS_CONDITION_RULES } from './avengers-triggers';
+import { BLOCKED_BY_CONDITION_RULES } from './blocked-by';
 import { BRUNA_CONDITION_RULES } from './bruna';
 import { CONDITION_CAST_IN_OWN_MAIN_PHASE } from './cast-phase';
 import { CHOICE_RESULT_CONDITION_RULES } from './choice-results';
@@ -732,6 +733,8 @@ export const CONDITION_RULES = [
   ...COUNTER_COUNT_CONDITION_RULES,
   // Sauron deck (Uglúk of the White Hand): "that creature was a Goblin or Orc", before `condition.it-matches`, which would stop after "a Goblin".
   ...THAT_WAS_EITHER_CONDITION_RULES,
+  // Sting, the Glinting Dagger (CR 506.4, 509.1g): "it's blocking or blocked by a Goblin or Orc".
+  ...BLOCKED_BY_CONDITION_RULES,
   ...RECURSION_CONDITION_RULES,
   // Veloci-Ramp-Tor deck, group B (issue 137): "a Dinosaur is dealt damage this way" starts like the plain conditions on what an object is.
   ...VELOCI_B_CONDITION_RULES,

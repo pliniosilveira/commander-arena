@@ -57,6 +57,8 @@ const STATIC_CONDITIONS = [
   'condition.cards-in-library',
   // D-286 (CR 702.95b): "~ is paired with another creature".
   'condition.paired',
+  // Sting, the Glinting Dagger (CR 506.4, 509.1g): "it's blocking or blocked by a Goblin or Orc".
+  'condition.blocking-or-blocked-by',
   // D-427 (Danitha group 3): "enchanted creature is green", "another Aura is attached to enchanted creature", "~ entered this turn".
   'condition.host-is-color',
   'condition.other-attached-to-host',

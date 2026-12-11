@@ -135,7 +135,7 @@ describe('the attachment fields of a filter', () => {
     expect(messages(aura(counting(filter))).join('\n')).toMatch(expected);
   });
 
-  test('a static ability cannot name its group by "equipped" or by the kind of host, but may by "enchanted" (Syr Armont), the source or the host', () => {
+  test('a static ability cannot name its group by the kind of host, but may by "enchanted" (Syr Armont), "equipped" (Long-Lost Lances), the source or the host', () => {
     const group = (filter: ObjectFilter): Ability => ({
       kind: 'static',
       static: {
@@ -144,9 +144,13 @@ describe('the attachment fields of a filter', () => {
         keyword: { kind: 'flying' },
       },
     });
-    expect(messages(creature(group({ types: ['creature'], equipped: true })))).toContain(
-      'a static ability\'s group cannot be named by "equipped" or by the kind of permanent something is attached to (D-422)',
+    expect(
+      messages(creature(group({ types: ['creature'], hasAttached: 'Communicator' }))),
+    ).toContain(
+      "a static ability's group cannot be named by the kind of permanent something is attached to (D-422)",
     );
+    // The Equipment's copiable subtypes are read for the group (`subjectAffects`), as for "enchanted".
+    expect(messages(creature(group({ types: ['creature'], equipped: true })))).toEqual([]);
     // The Auras' copiable subtypes are read for the group (`subjectAffects`), as "modified" is.
     expect(messages(creature(group({ types: ['creature'], enchanted: true })))).toEqual([]);
     expect(messages(creature(group({ types: ['creature'], enchanted: false })))).toEqual([]);
@@ -159,7 +163,7 @@ describe('the attachment fields of a filter', () => {
           }),
         ),
       ).join('\n'),
-    ).toMatch(/cannot be named by "equipped"/);
+    ).toMatch(/cannot be named by the kind of permanent/);
     expect(
       messages(creature(group({ subtypes: ['Aura'], attachedTo: { kind: 'source' } }))),
     ).toEqual([]);

@@ -265,6 +265,7 @@ describe('the dimensions', () => {
       'attackedWithCreaturesThisTurn',
       'loyaltyAbilityActivatedThisTurn',
       'thisAttackedThisTurn',
+      'blockingOrBlockedBy',
       'thisDiscardedThisTurn',
       'thisDealtDamageThisTurn',
       'thisAndOthersAttackedThisCombat',

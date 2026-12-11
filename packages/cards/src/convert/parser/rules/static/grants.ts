@@ -691,6 +691,8 @@ export const STATIC_PERMANENTS = defineRule<IrStatic>({
     'Zombie tokens you control have hexproof and menace.',
     'Zombie tokens you control get +1/+1.',
     'Creatures you control that are Zombies and/or tokens get +1/+1 and have flying.',
+    // Long-Lost Lances (CR 301.5, 611.3a): the creatures of the group that have an Equipment attached.
+    'Creatures you control that are equipped have first strike and vigilance.',
     // CR 609.4, 702.3b (Felothar the Steadfast): a permission of the group.
     "Creatures you control can attack as though they didn't have defender.",
     "Creatures you control with defender can attack as though they didn't have defender.",
@@ -771,6 +773,8 @@ export const STATIC_PERMANENTS = defineRule<IrStatic>({
         'noun.attacking-opponent-players',
         // Miracle Worker deck (Secret Arcade): before `noun.plain-permanents`, which would stop after "nonland permanents you control".
         'noun.nonland-permanents-and-permanent-spells',
+        // Long-Lost Lances: before `noun.plain-permanents`, which would stop after "creatures you control".
+        'noun.creatures-that-are-equipped',
         'noun.plain-permanents',
         // Issue 345 (Tavern Brawler): "Commander creatures you own have ...".
         'noun.commander-creatures-you-own',
