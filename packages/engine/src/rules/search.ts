@@ -565,11 +565,12 @@ export function runDiscard(
     if (wasSpell.has(id)) discardedSpells += 1;
   }
   // CR 701.50a (D-209): the creature that connives gets a +1/+1 counter for a nonland card discarded, if it is still there.
+  // CR 701.50d: connive N puts one counter for each nonland card discarded this way (the plain connive discards one card).
   if (instruction.conniver !== undefined && nonland && discardedCards > 0) {
     const conniver = next.objects[instruction.conniver];
     // D-380 (CR 122.6, 101.2): a creature that can't have +1/+1 counters gets none.
     if (conniver?.zone === 'battlefield' && !counterBlocked(next, conniver, '+1/+1')) {
-      const put = counterCountOn(next, conniver, '+1/+1', 1);
+      const put = counterCountOn(next, conniver, '+1/+1', discardedNonlands);
       next = patchObject(next, conniver.id, {
         counters: { ...conniver.counters, '+1/+1': (conniver.counters['+1/+1'] ?? 0) + put },
       });

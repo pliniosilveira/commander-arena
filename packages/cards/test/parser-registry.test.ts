@@ -1031,6 +1031,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.cast-only-during-step': asIs,
   // Hashaton deck, group 2 (D-363 to D-365): the static is a line of its own; the amount follows "loses life"; the cost follows "you may" in a life gain trigger.
   'static.opponents-cant-gain-life': asIs,
+  'static.damage-no-life-loss': asIs,
   'static.opponents-skip-extra-turns': asIs,
   'static.players-skip-extra-turns': asIs,
   'static.skip-your-draw-step': asIs,
@@ -1615,6 +1616,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.win-coin-flip': whenever,
   // Marvo, Deep Operative (CR 701.30d): "you win a clash" follows "Whenever".
   'trigger.win-clash': whenever,
+  // Custodi Lich (CR 725.3): "you become the monarch" follows "Whenever".
+  'trigger.become-monarch': whenever,
   // Share the Spoils (CR 104.3): "an opponent loses the game" follows "Whenever".
   'trigger.lose-game': whenever,
   // Secret council (Erestor of the Council, Model of Unity): "players finish voting" follows "Whenever"; the sentences read the record of the vote that finished.

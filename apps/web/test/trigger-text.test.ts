@@ -274,6 +274,7 @@ const SAMPLES: Record<Trigger['kind'], Trigger> = {
   winsCoinFlip: { kind: 'winsCoinFlip', who: 'you' },
   removesCounterWhileExiled: { kind: 'removesCounterWhileExiled', counter: 'time' },
   winsClash: { kind: 'winsClash', who: 'you' },
+  becomesMonarch: { kind: 'becomesMonarch', who: 'you' },
   losesGame: { kind: 'losesGame', who: 'opponent' },
   votingFinished: { kind: 'votingFinished' },
   upkeep: { kind: 'upkeep', whose: 'you' },

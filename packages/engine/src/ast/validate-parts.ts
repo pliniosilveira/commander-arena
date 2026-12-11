@@ -342,6 +342,18 @@ export function checkFilter(
       checkRef(f.powerGreaterThan, 'object', `${path}.powerGreaterThan`, ownerScope, out);
     }
   }
+  // CR 208.1, 608.2c (Kamiz, Obscura Oculus): "with lesser power" names an object the effect knows and is read where a `chooseObjects` chooses (`where.powerLessThanOk`).
+  if (f.powerLessThan !== undefined) {
+    if (ownerScope === undefined || where.powerLessThanOk !== true) {
+      issue(
+        out,
+        `${path}.powerLessThan`,
+        'powerLessThan is only read in the filter of a chooseObjects effect',
+      );
+    } else {
+      checkRef(f.powerLessThan, 'object', `${path}.powerLessThan`, ownerScope, out);
+    }
+  }
   // CR 208.1, 608.2c (Expel the Interlopers): "with power greater than or equal to the chosen number" reads the number an earlier `chooseNumber` of the same sequence chose.
   if (f.powerAtLeastChosenNumber !== undefined) {
     if (f.powerAtLeastChosenNumber !== true) {
@@ -1215,6 +1227,8 @@ interface FilterWhere {
   readonly xTarget?: boolean;
   /** CR 701.21a (Braids): the filter of a `sacrifice` choice that follows a sacrifice of the same resolution, so `sharesCardTypeWith: 'sacrificed'` has a permanent to read. */
   readonly afterSacrifice?: boolean;
+  /** CR 208.1, 608.2c (Kamiz, Obscura Oculus): the filter of a `chooseObjects`, which reads `powerLessThan` as it runs. */
+  readonly powerLessThanOk?: boolean;
 }
 
 /** The parts of a filter a host named by `attachedTo` may have (D-422): what layers 1, 4 and 5 give it, and its controller; nothing of layers 6 and 7, nothing of the game. */
@@ -1317,6 +1331,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.basePowerOrToughnessIs !== undefined ||
   f.basePowerOrToughnessAtMost !== undefined ||
   f.powerGreaterThan !== undefined ||
+  f.powerLessThan !== undefined ||
   f.powerComparedToHandSize !== undefined ||
   f.sameNameAs !== undefined ||
   f.manaValueX !== undefined ||
@@ -8350,6 +8365,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         e.perOpponent === undefined &&
         e.fromChosen === undefined &&
         e.damageSource !== true &&
+        // Kamiz (CR 608.2d): "choose another attacking creature with lesser power" is forced, among the attackers of any player.
+        !(e.filter.controller === undefined && e.filter.attacking === true) &&
         e.filter.controller !== 'you' &&
         !(e.filter.controller === undefined && e.exactly !== true) &&
         !(e.filter.controller === undefined && e.filter.attachedTo?.kind === 'sacrificedCost')
@@ -8360,7 +8377,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           'chooseObjects must select permanents the controller controls (or, with no controller said, any permanent when the choice is not exactly)',
         );
       }
-      checkFilter(e.filter, `${path}.filter`, out, scope);
+      checkFilter(e.filter, `${path}.filter`, out, scope, undefined, { powerLessThanOk: true });
       // CR 101.4, 608.2d (Sadistic Shell Game): each player chooses in turn, the filter read for the controller.
       if (e.perPlayer !== undefined) {
         if (e.perPlayer !== true)
@@ -14251,6 +14268,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'connive':
       // CR 701.50a: the permanents named connive; they are a selector of permanents, or the permanent a trigger is about ("it connives", Baron Strucker).
       checkAffectedObjects(e.objects, `${path}.objects`, scope, out);
+      // CR 701.50d (Mask of the Schemer): "connives X", an amount read as the effect runs.
+      if (e.count !== undefined) checkAmount(e.count, `${path}.count`, scope, out);
       break;
     case 'scry':
     case 'surveil':

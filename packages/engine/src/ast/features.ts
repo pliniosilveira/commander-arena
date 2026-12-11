@@ -1057,6 +1057,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'removesCounterWhileExiled',
     // CR 701.30d (Marvo, Deep Operative): "Whenever you win a clash".
     'winsClash',
+    // CR 725.3 (Custodi Lich): "Whenever you become the monarch".
+    'becomesMonarch',
     // CR 104.3 (Share the Spoils): "whenever an opponent loses the game".
     'losesGame',
     // CR 701.38a (Erestor of the Council): "Whenever players finish voting".
@@ -1899,6 +1901,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'basePowerOrToughnessAtMost',
     // "Destroy all creatures with power greater than target creature's power" (`ObjectFilter.powerGreaterThan`).
     'powerGreaterThan',
+    // Kamiz, Obscura Oculus: "choose another attacking creature with lesser power" (`ObjectFilter.powerLessThan`).
+    'powerLessThan',
+    // Kamiz, Obscura Oculus: "choose another attacking creature with lesser power" (`ObjectFilter.powerLessThan`).
+    'powerLessThan',
     // Expel the Interlopers: "with power greater than or equal to the chosen number" (`ObjectFilter.powerAtLeastChosenNumber`).
     'powerAtLeastChosenNumber',
     // "With power greater (or less) than the number of cards in your hand" (`ObjectFilter.powerComparedToHandSize`).
@@ -2435,6 +2441,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cantAttackItsOwner',
     // D-363 (CR 119.7): "Your opponents can't gain life."
     'cantGainLife',
+    // CR 120.3a (Archon of Coronation): "Damage doesn't cause you to lose life."
+    'damageNoLifeLoss',
     // CR 606.1, 101.2 (The Immortal Sun): "Players can't activate planeswalkers' loyalty abilities."
     'cantActivateLoyaltyAbilities',
     // CR 614.10, 500.7 (Trouble in Pairs): "If an opponent would begin an extra turn, that player skips that turn instead."
@@ -3707,6 +3715,8 @@ export const SELECTOR_KINDS = [
   'basePowerOrToughnessAtMost',
   /** "With power greater than target creature's power" (CR 208.1, 608.2c): the engine's `ObjectFilter.powerGreaterThan`. */
   'powerGreaterThan',
+  /** "Choose another attacking creature with lesser power" (CR 208.1, 608.2c): the engine's `ObjectFilter.powerLessThan`. */
+  'powerLessThan',
   /** "With power greater than or equal to the chosen number" (CR 208.1, 608.2c, Expel the Interlopers): the engine's `ObjectFilter.powerAtLeastChosenNumber`. */
   'powerAtLeastChosenNumber',
   /** "With power greater (or less) than the number of cards in your hand" (CR 208.1, 402.1, 608.2c): the engine's `ObjectFilter.powerComparedToHandSize`. */
@@ -4300,6 +4310,8 @@ export const STATIC_KINDS = [
   'cantAttackItsOwner',
   /** "Your opponents can't gain life" (CR 119.7, D-363): the engine's `cantGainLife`. */
   'cantGainLife',
+  /** "Damage doesn't cause you to lose life" (CR 120.3a, Archon of Coronation): the engine's `damageNoLifeLoss`. */
+  'damageNoLifeLoss',
   /** "Players can't activate planeswalkers' loyalty abilities" (CR 606.1, 101.2): the engine's `cantActivateLoyaltyAbilities`. */
   'cantActivateLoyaltyAbilities',
   /** "If an opponent would begin an extra turn, that player skips that turn instead" (CR 614.10, 500.7): the engine's `opponentsSkipExtraTurns`. */
@@ -5286,6 +5298,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   winsCoinFlip: true,
   removesCounterWhileExiled: true,
   winsClash: true,
+  becomesMonarch: true,
   losesGame: true,
   interveningIf: true,
   alone: true,

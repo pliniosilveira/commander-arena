@@ -413,6 +413,13 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const blocked = missingFeatures(['trigger:winsClash']);
       return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'winsClash', who });
     }
+    case 'becomesMonarch': {
+      // "Whenever you become the monarch" (Custodi Lich, CR 725.3): the player is relative to the controller of the ability.
+      const who = whoOf(t.actor);
+      if (who === null) return failure(t);
+      const blocked = missingFeatures(['trigger:becomesMonarch']);
+      return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'becomesMonarch', who });
+    }
     case 'losesGame': {
       // "Whenever an opponent loses the game" (Share the Spoils, CR 104.3): the player is relative to the controller of the ability.
       const who = whoOf(t.actor);
@@ -1414,6 +1421,7 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
       'rollsDice',
       'winsCoinFlip',
       'winsClash',
+      'becomesMonarch',
       'losesGame',
     ].includes(only.event) &&
       only.actor !== undefined) ||
@@ -3206,6 +3214,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:rollsDice',
   'trigger:winsCoinFlip',
   'trigger:winsClash',
+  'trigger:becomesMonarch',
   'trigger:losesGame',
   'trigger:votingFinished',
   'ability:oncePerTurn',
