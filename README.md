@@ -3,7 +3,7 @@
 # Commander Arena
 
 **Play Magic: The Gathering Commander in your browser.**<br>
-Free and unofficial. You against one to three computer opponents. Nothing to install, no account to create.
+Free and unofficial. Play against one to three computer opponents, or with friends. Nothing to install, no account to create.
 
 ### [▶ Play now](https://commander-arena.party)
 
@@ -25,19 +25,19 @@ Free and unofficial. You against one to three computer opponents. Nothing to ins
 
 ## Status
 
-Playable and still growing. You can play a full Commander game in the browser against one, two or three computer opponents, with one of the ready-made decks or your own. Their card data ships with the game, so they start without a connection (card pictures load from Scryfall). You can also import your own Commander list from Moxfield, Archidekt, Arena or MTGO: the cards are looked up on Scryfall, checked against the Commander rules, and a report says which cards the game can play and why it cannot play the others. Only decks that follow the Commander rules and use cards the game fully supports can be played. A `Companion` section in the list is played too: the game checks the companion's condition and the commander's colors, and once per game you can pay {3} in your main phase to bring it into your hand.
+Playable and still growing. You can play a full Commander game in the browser against one, two or three computer opponents, or with friends, with one of the ready-made decks or your own. Their card data ships with the game, so they start without a connection (card pictures load from Scryfall). You can also import your own Commander list from Moxfield, Archidekt, Arena or MTGO: the cards are looked up on Scryfall, checked against the Commander rules, and a report says which cards the game can play and why it cannot play the others. Only decks that follow the Commander rules and use cards the game fully supports can be played. A `Companion` section in the list is played too: the game checks the companion's condition and the commander's colors, and once per game you can pay {3} in your main phase to bring it into your hand.
 
 What exists today:
 
 - **The rules.** The stack, the turn structure and combat, triggered, activated and static abilities, replacement and prevention effects, tokens, copies, the common keywords, commander tax and commander damage, and split, Adventure, double-faced, meld and Saga cards.
 - **The opponents.** The built-in AI plans its attacks and blocks by looking ahead, plans its mana and holds instants for a good moment. If you have an Anthropic API key, Claude can plan the opponents' turns instead (see below).
 - **Challenges.** Face a prepared opponent at Easy, Medium or Hard; at the harder levels the opponent starts the game with emblems that help it.
-- **The table.** Every player's battlefield is a mat in their colour on one table that you move over, so cards always keep their full size: a full mat grows instead. Its battlefield is outlined in zones (creatures, artifacts and enchantments, lands), and its info column, at the outer edge of the mat, holds the life, the command zone, with the commander's card, its tax and the commander damage it dealt, and the library, graveyard and exile as piles of cards; an empty graveyard or exile keeps its place. While you choose an opponent (a target, the player an attack goes to), a click anywhere on their ground chooses them. Every step of the turn is in a bar above your hand. Your hand, a large card preview, the stack with arrows to what each spell targets, red arrows from each attacker to the player or planeswalker it attacks (faint once blocked; click an attacker, then a player or planeswalker to aim it on its own, Shift-click to send every attacker there), a game log, and a question on screen for every decision the rules ask of you. Auras and Equipment lie behind the card they are attached to, their top showing above it. Cards and tokens show their real pictures, and every card is framed in its colours (a land in the colours of its mana).
+- **The table.** Every player's battlefield is a mat in their colour on one table that you move over, so cards always keep their full size: a full mat grows instead. Its battlefield is outlined in zones (creatures, artifacts and enchantments, lands), and its info column, at the outer edge of the mat, holds the life, the command zone, with the commander's card, its tax and the commander damage it dealt, and the library, graveyard and exile as piles of cards; an empty graveyard or exile keeps its place. While you choose an opponent (a target, the player an attack goes to), a click anywhere on their ground chooses them. Every step of the turn is in a bar above your hand. Your hand, a large card preview, the stack with arrows to what each spell targets, red arrows from each attacker to the player or planeswalker it attacks (faint once blocked; click an attacker, then a player or planeswalker to aim it on its own, Shift-click to send every attacker there; with many attackers, the attack panel sets how many go at each one), a game log, and a question on screen for every decision the rules ask of you. Auras and Equipment lie behind the card they are attached to, shifted to the side so half of each shows. When a card in your exile can be played, a **Play from exile** button opens the pile. Cards and tokens show their real pictures, and every card is framed in its colours (a land in the colours of its mana).
 - **Optional sign-in.** Sign in with Google, Discord or GitHub to keep your saved decks on all your devices; your name then shows on your side of the table. Nothing else changes, and the game works the same without an account. The [privacy page](https://commander-arena.party/privacy.html) says what is stored and how to delete it.
-- **Play with friends (test version).** Signed in, make a table and send its link; friends need no account. Up to four players, with or without AI players. The lobby shows who is connected and lets you set the turn order, remove a player and play again with the same friends after a game.
+- **Play with friends.** Signed in, make a table and send its link; friends need no account. Up to four players, with or without AI players. The lobby shows who is connected and lets you set the turn order, remove a player and play again with the same friends after a game. A player whose page reloads or loses its connection gets their seat back, the host included.
 - **One hundred and eight ready-made decks**, listed below. You can switch off the ones you don't want offered.
 
-What does not exist yet: a host who reloads their page during a game getting the table back, games with more than four players, an opponent that plans several turns ahead, and animation beyond combat damage and deaths. `docs/ROADMAP.md` has the full list.
+What does not exist yet: games with more than four players, an opponent that plans several turns ahead, and animation beyond combat damage and deaths. `docs/ROADMAP.md` has the full list.
 
 ## How to start a game
 
@@ -178,6 +178,7 @@ Your imported decks are saved in your browser and appear on the **My decks** pag
 - **Hover** over a card to see it larger. Any action you take closes it. A double-faced card in your hand, graveyard or exile has a button in the preview, and the key **T**, that turn it to its other face.
 - **Space** passes or confirms. The button always says where it takes you.
 - **P** passes the rest of your turn. **Esc** cancels.
+- **Shortcuts**, at the bottom right of the game screen next to the log and **Settings**, lists every key.
 - **Ctrl+Z** takes back a small action, such as tapping a land for mana.
 - **F** turns Full Control on or off. With it on, the game stops at every step so you can respond. With it off, the game also answers for you the two questions of "Partner with" when the partner is your commander and in plain sight: it cannot be in your library, so nobody searches.
 
@@ -204,7 +205,7 @@ How it works: Claude plans each opponent's turn and the built-in AI carries the 
 
 ## What to expect
 
-- It is Commander against the computer: you and one to three opponents. Games against other people online are not available.
+- You play Commander against one to three computer opponents, or at a table of up to four with friends (sign-in needed only to make the table).
 - The opponent never looks at your hand or at the order of any deck.
 - Most common cards work, but not all of them. The picture at the top of this page shows the current share.
 - Importing a deck and loading card pictures need an internet connection. The ready-made decks start without one, with plain card frames in place of pictures.
