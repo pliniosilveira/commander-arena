@@ -467,7 +467,7 @@ export const EFFECT_CONNIVE = defineRule<Clauses>({
           ),
           ([objects]) => objects.kind === 'noun' && (objects.plural || objects.anyNumber === true),
         ),
-        ([objects]) => objects,
+        ([objects]) => ({ objects, count: null }),
       ),
       // Baron Strucker (CR 701.50a): "you may have it connive" names the permanent the same way.
       map(
