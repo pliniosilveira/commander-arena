@@ -102,6 +102,8 @@ const SAYABLE: ReadonlySet<string> = new Set([
   'manaValueX',
   // Quandrix Unlimited group E (CR 107.3, 601.2i): "a spell with {X} in its mana cost" and "your first such spell each turn", said by `withText` and the cast trigger.
   'xInManaCost',
+  // CR 115.1 (Spinerock Tyrant): "a spell with a single target", said by `withText`.
+  'singleTarget',
   'firstXSpellThisTurn',
   'controllerDealtDamageBySource',
   // D-145: "a commander", "a creature with a counter on it".
@@ -195,6 +197,7 @@ export function withText(filter: ObjectFilter): string {
     filter.manaValue === undefined ? '' : comparisonText('mana value', filter.manaValue),
     filter.manaValueX === true ? 'mana value X' : '',
     filter.xInManaCost === true ? '{X} in its mana cost' : '',
+    filter.singleTarget === true ? 'a single target' : '',
     filter.colorCount === undefined ? '' : colorCountText(filter.colorCount),
     // D-145 (CR 122.1): "with a counter on it", "with a stun counter on it".
     filter.hasCounter === undefined ? '' : counterOnIt(filter.hasCounter),
