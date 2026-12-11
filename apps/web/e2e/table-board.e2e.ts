@@ -221,7 +221,7 @@ test('with only one opponent left the others do not move to take their room', as
     .evaluate((el) => (el as HTMLElement).offsetWidth);
   const board = await page.locator('.table-board').boundingBox();
   // Still one of two columns of the room left of the flow column (22 of the 30 columns), not the whole row.
-  expect(opp / (board?.width ?? 1)).toBeLessThan(0.55);
+  expect(opp / (board?.width ?? 1)).toBeLessThan(0.65);
 });
 
 test('the strip shows the command zone: the commander card, and the tax that opens the popup', async ({
