@@ -307,6 +307,11 @@ export type Amount =
        * under this id (each as it is now, or as it last was if it has left the battlefield), not the ones the filter finds; the filter is then empty.
        */
       readonly chosen?: string;
+      /**
+       * "~ deals damage to you equal to the total mana value of those cards" (Command the Dreadhorde, CR 202.3, 608.2b-c): the objects are the targets, still legal as the effect runs, of the
+       * slot of the ability or spell with this id (each as it is now, a card in a graveyard with its printed characteristics), not the ones the filter finds; the filter is then empty.
+       */
+      readonly targets?: string;
     }
   /**
    * "The greatest power among those creatures" (CR 508.1, 603.2; D-149's attack batch): over the creatures the attack event of this `attackBatch` trigger declared as attackers,
@@ -8320,7 +8325,12 @@ export type Effect =
       readonly attachTo?:
         | { readonly kind: 'target'; readonly id: string }
         /** "Create a Royal Role token attached to that creature" (Gylwain, CR 303.7, 603.6a): the permanent whose entering triggered the ability (a trigger about a permanent). */
-        | { readonly kind: 'triggerSubject' };
+        | { readonly kind: 'triggerSubject' }
+        /**
+         * "Return it to the battlefield tapped under its owner's control, then create a Wicked Role token attached to it" (Not Dead After All, CR 303.7, 400.7j): the new object that the
+         * `moveToZone` before it in the same sequence put onto the battlefield; with none (it did not return, or is no longer there) no token is made.
+         */
+        | { readonly kind: 'moved' };
       /**
        * "Create a 2/2 colorless Spirit creature token. When that token leaves the battlefield, put the exiled card into your hand." (Ugin, the Ineffable; CR 603.7, 603.7c, 603.7e,
        * 603.6c): for each token created, a delayed triggered ability of the controller of the effect, about that token only, that triggers the first time it leaves the battlefield

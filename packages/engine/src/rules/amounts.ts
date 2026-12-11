@@ -209,6 +209,7 @@ function aggregateOf(
   state: GameState,
   amount: Extract<Amount, { kind: 'aggregate' }>,
   ctx: SelectContext,
+  targets: readonly ChosenTarget[] = [],
 ): number {
   const filter: ObjectFilter = amount.filter;
   const zone = filter.zone ?? (filter.stackKind ? 'stack' : 'battlefield');
@@ -225,6 +226,16 @@ function aggregateOf(
             : amount.stat === 'toughness'
               ? (state.lki[id]?.toughness ?? null)
               : null;
+      if (value === null) continue;
+      best = Math.max(best, value);
+      total += value;
+    }
+    return amount.how === 'greatest' ? Math.max(0, best) : Math.max(0, total);
+  }
+  // Command the Dreadhorde (CR 202.3, 608.2b): "the total mana value of those cards", the targets of one slot that are still legal.
+  if (amount.targets !== undefined) {
+    for (const id of resolveObjects(state, { kind: 'target', id: amount.targets }, ctx, targets)) {
+      const value = statOf(state, id, amount.stat);
       if (value === null) continue;
       best = Math.max(best, value);
       total += value;
@@ -772,6 +783,7 @@ export function stateAmountOf(
         controlled === undefined
           ? ctx
           : { ...ctx, controllers: resolvePlayers(state, controlled, ctx, targets) },
+        targets,
       );
     }
     case 'attackersGreatestPower': {

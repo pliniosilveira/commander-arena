@@ -3829,11 +3829,36 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
     const blocked = missingFeatures([`token:${name}`]);
     if (blocked.length > 0) return { ok: false, needs: blocked, ...at };
     // CR 111.10, 303.7: a Role token is an Aura token; the engine creates it only attached to the target the text names (`createToken.attachTo`).
-    let attachTo: { kind: 'target'; id: string } | { kind: 'triggerSubject' } | undefined;
+    let attachTo:
+      | { kind: 'target'; id: string }
+      | { kind: 'triggerSubject' }
+      | { kind: 'moved' }
+      | undefined;
     const host = arg(clause, 'attachTo');
     if (name.endsWith(' Role')) {
       // "attached to that creature" (Gylwain, CR 303.7, 603.6a): the permanent whose entering triggered the ability, the engine's `triggerSubject`.
       const toTrigger = host?.kind === 'noun' && host.rule === 'noun.that-object';
+      // "..., then create a Wicked Role token attached to it" (Not Dead After All, CR 400.7j): the object the one return before it put onto the battlefield, the engine's `moved`.
+      const toReturned =
+        host?.kind === 'noun' && host.rule === 'noun.it' && ctx.returnedToBattlefield;
+      if (toReturned && count.value === 1) {
+        const gated = missingFeatures(['selector:moved']);
+        if (gated.length > 0) return { ok: false, needs: gated, ...at };
+        return {
+          ok: true,
+          value: [
+            {
+              kind: 'createToken',
+              token: { kind: 'preset', preset: name },
+              count: 1,
+              ...entersTapped,
+              ...by,
+              attachTo: { kind: 'moved' },
+            },
+          ],
+          rule: clause.rule,
+        };
+      }
       if (host?.kind !== 'noun' || (host.det !== 'target' && !toTrigger) || count.value !== 1) {
         return { ok: false, needs: [], ...at };
       }
