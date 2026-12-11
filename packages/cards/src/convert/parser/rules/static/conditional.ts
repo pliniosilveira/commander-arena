@@ -14,6 +14,7 @@ import { defineRule, family } from '../registry';
 import { OTHER_PERMANENTS_ENTER_UNIT } from './archelos';
 import { SELF_BECOMES_UNIT } from './dragons';
 import { endsInQuote, predicate, type StaticUnit, unit } from './grants';
+import { DAMAGE_NO_LIFE_LOSS_UNIT } from './hashaton-group-2';
 import { SELF_ISNT_CREATURE_UNIT } from './hofri';
 import { OPPONENTS_CANT_CAST_UNIT } from './korvold';
 
@@ -63,6 +64,8 @@ const STATIC_CONDITIONS = [
   'condition.host-is-creature',
   'condition.this-enchanted-by-count',
   'condition.this-entered-this-turn',
+  // Fleecemane Lion (CR 701.37b): "~ is monstrous".
+  'condition.this-monstrous',
   // Lyse Hext (CR 601.2i, 611.3a): "you've cast two or more noncreature spells this turn", a read of the turn log.
   'condition.spells-cast-this-turn',
   // Captain Mar-Vell (CR 601.2i, 102.2): "an opponent has cast a spell this turn", a read of the turn log.
@@ -221,6 +224,8 @@ const ANY_UNIT: Parser<StaticUnit> = choice(
   PAIR_UNIT,
   // Stage P37 (D-180): "your opponents can't cast spells during your turn".
   OPPONENTS_CANT_CAST_UNIT,
+  // Archon of Coronation (CR 120.3a): "damage doesn't cause you to lose life".
+  DAMAGE_NO_LIFE_LOSS_UNIT,
   ATTACHED_UNIT,
   PLAY_FROM_TOP_UNIT,
   CAST_TYPE_FROM_TOP_UNIT,
@@ -591,6 +596,8 @@ export const STATIC_CONDITIONAL_PREFIX = defineRule<IrStatic>({
     const aboutSelfCounters =
       condition?.rule === 'condition.this-counter-count' ||
       condition?.rule === 'condition.this-enchanted-by-count' ||
+      // Fleecemane Lion: after "As long as ~ is monstrous", "it" is ~.
+      condition?.rule === 'condition.this-monstrous' ||
       (condition?.rule === 'condition.this-has-counter' &&
         condition.test.kind === 'thisMatches' &&
         condition.test.who === 'self');

@@ -55,6 +55,8 @@ export interface FilterParts {
   readonly attackingOrBlocking: boolean;
   /** "blocking" (CR 509.1g): a creature declared as a blocker that is still in combat. */
   readonly blocking: boolean;
+  /** "unblocked" (CR 509.1h): an attacking creature no creature blocked, once the blockers are declared (Inkfathom Witch). */
+  readonly unblocked: boolean;
   /** "historic" (stage P68, D-230, CR 700.6): an artifact, a legendary permanent or a Saga. */
   readonly historic: boolean;
   /** "modified" (D-416, CR 700.9): a permanent with a counter, an Equipment or an Aura its controller controls. */
@@ -98,6 +100,7 @@ export const NO_PARTS: FilterParts = {
   attacking: false,
   attackingOrBlocking: false,
   blocking: false,
+  unblocked: false,
   historic: false,
   modified: false,
   goaded: false,
@@ -187,6 +190,7 @@ export const MODIFIER: Parser<Modifier> = choice(
   word('attacking or blocking', (p) => ({ ...p, attackingOrBlocking: true })),
   word('attacking', (p) => ({ ...p, attacking: true })),
   word('blocking', (p) => ({ ...p, blocking: true })),
+  word('unblocked', (p) => ({ ...p, unblocked: true })),
   word('monocolored', (p) => ({ ...p, colorCount: { cmp: 'equal', value: 1 } })),
   word('multicolored', (p) => ({ ...p, colorCount: { cmp: 'atLeast', value: 2 } })),
   // CR 700.12 (outlaw): "outlaw creature", "non-outlaw creature"; outlaw is no creature type, so it is not a `NON_SUBTYPE`.
@@ -297,6 +301,7 @@ export function toFilter(
     ...(p.attacking ? { attacking: true as const } : {}),
     ...(p.attackingOrBlocking ? { attackingOrBlocking: true as const } : {}),
     ...(p.blocking ? { blocking: true as const } : {}),
+    ...(p.unblocked ? { unblocked: true as const } : {}),
     ...(p.historic ? { historic: true as const } : {}),
     ...(p.modified ? { modified: true as const } : {}),
     ...(p.goaded ? { goaded: true as const } : {}),
@@ -656,12 +661,14 @@ export function permanentPhrase(
       // "artifact, enchantment, or creature with power 4 or greater" (stage P33, D-150): a power or a toughness belongs to the creature
       // among the types, the only one that has either; it is said of the last one only.
       optional(quiet(comparisonSuffix(['power', 'toughness'])), undefined),
+      // "creature or planeswalker with mana value 3 or less" (Obscura Charm, CR 202.3): every type has a mana value, so it is said of the whole phrase, not of the last member.
+      optional(quiet(comparisonSuffix(['manaValue'])), undefined),
       // "artifact, enchantment, or creature with flying" (Galadriel deck, group 1, Shower of Arrows): a keyword belongs to the creature among the types too, said of the last one only.
       optional(quiet(KEYWORD_SUFFIX), undefined),
       optional(CONTROL_SUFFIX, undefined),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [types, compared, keyword, controller] = r.value;
+    const [types, compared, manaValue, keyword, controller] = r.value;
     const last = types[types.length - 1];
     if (compared !== undefined && (types.length < 2 || last !== 'creature')) return fail(ctx, pos);
     if (
@@ -683,7 +690,12 @@ export function permanentPhrase(
       };
       return t === last ? withComparison(member, compared) : member;
     });
-    return { ok: true, value: { ...base, anyOf }, pos: r.pos };
+    // Mana value is a comparison of the filter itself, which every member of `anyOf` must meet (CR 202.3), so a phrase of one type keeps its own reading.
+    if (manaValue !== undefined && (types.length < 2 || compared !== undefined)) {
+      return fail(ctx, pos);
+    }
+    const whole = manaValue === undefined ? base : withComparison(base, manaValue);
+    return { ok: true, value: { ...whole, anyOf }, pos: r.pos };
   };
   // CR 700.12, 700.12a ("outlaws you control", "an outlaw you control"): the noun alone, the permanents that have at least one of the five outlaw creature types.
   const bareOutlaws: Parser<{ subtypes: string[]; types: string[]; outlaw?: true }> = map(
@@ -1563,6 +1575,8 @@ export function graveyardPhrase(
     | 'inAny'
     | 'inOpponents'
     | 'fromThatPlayer'
+    // Wrexial, the Risen Deep: "target instant or sorcery card from that player's graveyard" in a trigger about a player: the player the event is about.
+    | 'fromTriggerPlayer'
     // Mysterious Stranger: "for each graveyard ..., exile target instant or sorcery card from that graveyard": any graveyard, the slot takes one for each.
     | 'fromThatGraveyard'
     | 'fromTheirs'
@@ -1580,8 +1594,10 @@ export function graveyardPhrase(
   andList = false,
   // Mirko, Obsessive Theorist (CR 208.1, 603.4): "target creature card with power less than ~'s from your graveyard", read only where the caller asks for it.
   allowPowerLessThanSource = false,
+  // Jailbreak (CR 202.3, 603.12): "permanent card with equal or lesser mana value from your graveyard", compared with the permanent an instruction before it put onto the battlefield; read only where the caller asks for it.
+  allowEqualOrLesser = false,
 ): Parser<IrFilter> {
-  const owner: Parser<'you' | 'opponent' | 'defendingPlayer' | undefined> =
+  const owner: Parser<'you' | 'opponent' | 'defendingPlayer' | 'triggerPlayer' | undefined> =
     preposition === 'single'
       ? // Waste Management (CR 115.1, 404.1): "up to two target cards from a single graveyard": any one graveyard, so no owner; the noun says it is one.
         map(literal(' from a single graveyard'), () => undefined)
@@ -1601,38 +1617,42 @@ export function graveyardPhrase(
               )
             : preposition === 'fromThatGraveyard'
               ? map(literal(' from that graveyard'), () => undefined)
-              : preposition === 'fromThatPlayer'
-                ? // "for each opponent, ... target instant or sorcery card from that player's graveyard" (the Diluvian Primordial group): the graveyard of the opponent the slot is for.
-                  map(pattern(/ from that player['’]s graveyard/i), () => 'opponent' as const)
-                : preposition === 'inAny'
-                  ? // Issue 159 (Havengul Lich): "target creature card in a graveyard": any player's graveyard, so no owner.
-                    map(literal(' in a graveyard'), () => undefined)
-                  : preposition === 'inOpponents'
-                    ? // Captain N'ghathrod: "target artifact or creature card in an opponent's graveyard": the graveyard of any opponent.
-                      map(pattern(/ in an opponent['’]s graveyard/i), () => 'opponent' as const)
-                    : preposition === 'in'
-                      ? map(literal(' in your graveyard'), () => 'you' as const)
-                      : choice(
-                          map(literal(' from your graveyard'), () => 'you' as const),
-                          map(literal(' from a graveyard'), () => undefined),
-                          map(
-                            pattern(/ from an opponent['’]s graveyard/i),
-                            () => 'opponent' as const,
-                          ),
-                          // Blue Mage's Cane (CR 508.5, 404.1): "from defending player's graveyard", in the ability of a creature that attacks: the cards the player it attacks owns.
-                          map(
-                            pattern(/ from defending player['’]s graveyard/i),
-                            () => 'defendingPlayer' as const,
-                          ),
-                          // "all creature cards from all graveyards" (stage P15): every graveyard, so no owner.
-                          ...(plural
-                            ? [map(literal(' from all graveyards'), () => undefined)]
-                            : []),
-                          // Thrilling Encore (issue 138): "all creature cards in all graveyards", said with "in".
-                          ...(plural ? [map(literal(' in all graveyards'), () => undefined)] : []),
-                          // "one, two, or three target creature cards from graveyards" (Aberrant Return): any player's graveyards, so no owner.
-                          ...(plural ? [map(literal(' from graveyards'), () => undefined)] : []),
-                        );
+              : preposition === 'fromTriggerPlayer'
+                ? map(pattern(/ from that player['’]s graveyard/i), () => 'triggerPlayer' as const)
+                : preposition === 'fromThatPlayer'
+                  ? // "for each opponent, ... target instant or sorcery card from that player's graveyard" (the Diluvian Primordial group): the graveyard of the opponent the slot is for.
+                    map(pattern(/ from that player['’]s graveyard/i), () => 'opponent' as const)
+                  : preposition === 'inAny'
+                    ? // Issue 159 (Havengul Lich): "target creature card in a graveyard": any player's graveyard, so no owner.
+                      map(literal(' in a graveyard'), () => undefined)
+                    : preposition === 'inOpponents'
+                      ? // Captain N'ghathrod: "target artifact or creature card in an opponent's graveyard": the graveyard of any opponent.
+                        map(pattern(/ in an opponent['’]s graveyard/i), () => 'opponent' as const)
+                      : preposition === 'in'
+                        ? map(literal(' in your graveyard'), () => 'you' as const)
+                        : choice(
+                            map(literal(' from your graveyard'), () => 'you' as const),
+                            map(literal(' from a graveyard'), () => undefined),
+                            map(
+                              pattern(/ from an opponent['’]s graveyard/i),
+                              () => 'opponent' as const,
+                            ),
+                            // Blue Mage's Cane (CR 508.5, 404.1): "from defending player's graveyard", in the ability of a creature that attacks: the cards the player it attacks owns.
+                            map(
+                              pattern(/ from defending player['’]s graveyard/i),
+                              () => 'defendingPlayer' as const,
+                            ),
+                            // "all creature cards from all graveyards" (stage P15): every graveyard, so no owner.
+                            ...(plural
+                              ? [map(literal(' from all graveyards'), () => undefined)]
+                              : []),
+                            // Thrilling Encore (issue 138): "all creature cards in all graveyards", said with "in".
+                            ...(plural
+                              ? [map(literal(' in all graveyards'), () => undefined)]
+                              : []),
+                            // "one, two, or three target creature cards from graveyards" (Aberrant Return): any player's graveyards, so no owner.
+                            ...(plural ? [map(literal(' from graveyards'), () => undefined)] : []),
+                          );
   const choiceOfTypes: Parser<CardWords> = map(
     sequence(
       choice(
@@ -1667,8 +1687,12 @@ export function graveyardPhrase(
       // "a nonland card from your graveyard" (Tasigur, issue 102): the card is no land card.
       optional(allowNonland ? map(literal('nonland '), () => ['land']) : fail, [] as string[]),
       // "target basic land card from your graveyard" (Groundskeeper, CR 205.4, 205.4a): the supertype basic, said only with the land type.
+      // Loyal Retainers (CR 205.4): "target legendary creature card from your graveyard", the supertype legendary with a card type.
       optional(
-        map(literal('basic '), () => ['basic']),
+        choice(
+          map(literal('basic '), () => ['basic']),
+          map(literal('legendary '), () => ['legendary']),
+        ),
         [] as string[],
       ),
       nonSubtypes,
@@ -1958,6 +1982,10 @@ export function graveyardPhrase(
       // Mirko (CR 208.1): "creature card with power less than ~'s from your graveyard": less than the power of the permanent with the ability (the engine's `powerLessThanSource`).
       optional(allowPowerLessThanSource ? quiet(POWER_LESS_THAN_SOURCE) : fail, false),
       optional(
+        allowEqualOrLesser ? quiet(literal(' with equal or lesser mana value')) : fail,
+        null,
+      ),
+      optional(
         quiet(
           amountLimit === undefined
             ? fail
@@ -2012,6 +2040,7 @@ export function graveyardPhrase(
       equalsX,
       totalPower,
       lessThanSource,
+      equalOrLesser,
       limitAmount,
       byOpponent,
       controller,
@@ -2076,6 +2105,7 @@ export function graveyardPhrase(
           ...(lesser ? { lesserThanTriggerSubject: true as const } : {}),
           ...(totalPower === undefined ? {} : { totalPowerAtMost: totalPower }),
           ...(lessThanSource ? { powerLessThanSource: true as const } : {}),
+          ...(equalOrLesser === null ? {} : { manaValueAtMostMoved: true as const }),
           ...(limitAmount === undefined
             ? {}
             : {

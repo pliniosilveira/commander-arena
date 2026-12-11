@@ -3,7 +3,7 @@
  */
 import { literal, optional, pattern, satisfy, sequence } from '../../combinators';
 import type { IrNoun } from '../../ir/types';
-import { BOUNDARY } from '../noun/phrases';
+import { BOUNDARY, graveyardPhrase } from '../noun/phrases';
 import { defineRule, family, quietly, spanned } from '../registry';
 import { flag } from './dragons';
 import { isInstantOrSorcery } from './f144';
@@ -85,6 +85,95 @@ export const EFFECT_CAST_OPPONENT_GRAVEYARD_CARD_FREE = defineRule<Clauses>({
   ),
 });
 
-export const OPPONENT_GRAVEYARD_CAST_EFFECT_RULES = [EFFECT_CAST_OPPONENT_GRAVEYARD_CARD_FREE].map(
-  quietly,
+const THAT_ID = 'effect.cast-that-players-graveyard-card-free';
+
+/** ". If that spell would be put into a graveyard, exile it instead" (Wrexial, the Risen Deep; CR 614.1a): the rider of the same spell, said of any graveyard. */
+const EXILE_INSTEAD_ANY = pattern(
+  new RegExp(
+    `\\. if that spell would be put into a graveyard, exile it instead${BOUNDARY}(?!,| and\\b| then\\b)`,
+    'iu',
+  ),
 );
+
+/**
+ * `effect.cast-that-players-graveyard-card-free`: "(you may) cast target instant or sorcery card from that player's graveyard without paying its mana cost", with the rider "If that
+ * spell would be put into a graveyard, exile it instead" (Wrexial, the Risen Deep; CR 115.1, 601.2, 608.2g, 118.9, 614.1a), in an ability about a player (a combat damage trigger): the
+ * card is a target in the graveyard of that player. The engine's `castCard` with `free`, as `effect.cast-opponent-graveyard-card-free` reads one of any opponent's graveyard. "You may"
+ * is the choice the effect asks for itself. Not read: another graveyard, several cards, "up to", paying the mana cost, a card that is not an instant or sorcery, another rider, another
+ * instruction joined to the clause.
+ */
+export const EFFECT_CAST_THAT_PLAYERS_GRAVEYARD_CARD_FREE = defineRule<Clauses>({
+  id: THAT_ID,
+  family: 'effect',
+  leading: ['cast', 'you'],
+  cites: [
+    'CR 115.1 (Targets)',
+    'CR 601.2 (Casting Spells)',
+    'CR 608.2g (Resolving Spells and Abilities)',
+    'CR 118.9 (Alternative Costs)',
+    'CR 614.1a (Replacement Effects)',
+  ],
+  examples: [
+    "you may cast target instant or sorcery card from that player's graveyard without paying its mana cost",
+    "cast target instant or sorcery card from that player's graveyard without paying its mana cost",
+    "you may cast target sorcery card from that player's graveyard without paying its mana cost",
+    "you may cast target instant or sorcery card from that player's graveyard without paying its mana cost. if that spell would be put into a graveyard, exile it instead",
+  ],
+  rejects: [
+    'you may cast target instant or sorcery card from your graveyard without paying its mana cost',
+    "you may cast target instant or sorcery card from an opponent's graveyard without paying its mana cost",
+    "you may cast target instant or sorcery card from that player's graveyard",
+    "you may cast up to one target instant or sorcery card from that player's graveyard without paying its mana cost",
+    "you may cast two target instant or sorcery cards from that player's graveyard without paying their mana costs",
+    "you may cast target creature card from that player's graveyard without paying its mana cost",
+    "you may cast target instant or sorcery card from that player's graveyard without paying its mana cost and draw a card",
+    "you may cast target instant or sorcery card from that player's graveyard without paying its mana cost this turn",
+    "you may cast target instant or sorcery card from that player's graveyard without paying its mana cost. if that spell would be put into their graveyard, exile it instead",
+    "you may cast target instant or sorcery card from that player's graveyard without paying its mana cost. if that spell would be put into a graveyard, exile it instead and draw a card",
+    "you may cast target instant or sorcery card from that player's graveyard without paying its mana cost. if that spell would be put into a graveyard, exile it",
+  ],
+  parse: single(
+    THAT_ID,
+    sequence(
+      optional(spanned(literal('you may ')), null),
+      literal('cast '),
+      satisfy(
+        (ctx, pos) => {
+          const head = literal('target ')(ctx, pos);
+          if (!head.ok) return head;
+          const phrase = spanned(graveyardPhrase(false, 'fromTriggerPlayer'))(ctx, head.pos);
+          if (!phrase.ok) return phrase;
+          const noun: IrNoun = {
+            kind: 'noun',
+            det: 'target',
+            filter: phrase.value.value,
+            upTo: false,
+            plural: false,
+            other: false,
+            span: { start: pos, end: phrase.pos },
+            rule: THAT_ID,
+          };
+          return { ok: true, value: noun, pos: phrase.pos };
+        },
+        (noun) => isInstantOrSorcery(noun.filter),
+      ),
+      literal(' without paying its mana cost'),
+      optional(spanned(EXILE_INSTEAD_ANY), null),
+      pattern(/(?=\.|$)/u),
+    ),
+    ([may, , objects, , exileInstead]) => ({
+      verb: 'castCard',
+      args: {
+        objects,
+        may: flag(THAT_ID, may !== null, objects.span),
+        free: flag(THAT_ID, true, objects.span),
+        exileInstead: flag(THAT_ID, exileInstead !== null, objects.span),
+      },
+    }),
+  ),
+});
+
+export const OPPONENT_GRAVEYARD_CAST_EFFECT_RULES = [
+  EFFECT_CAST_OPPONENT_GRAVEYARD_CARD_FREE,
+  EFFECT_CAST_THAT_PLAYERS_GRAVEYARD_CARD_FREE,
+].map(quietly);

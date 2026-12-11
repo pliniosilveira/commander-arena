@@ -1102,6 +1102,9 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
     case 'unspentManaBecomesColorless':
       // CR 106.4, 614.1a (issue 81, Omnath): no parameters; the permanent's own ability.
       return true;
+    case 'extraVote':
+      // CR 701.38d (Tivit, Seller of Secrets): no parameters; the permanent's own ability.
+      return true;
     case 'surveilLookAdditional':
       // CR 701.25a (Enhanced Surveillance): a positive whole number of cards more.
       if (!Number.isSafeInteger(s.count) || s.count < 1) {

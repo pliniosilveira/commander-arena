@@ -188,13 +188,16 @@ export interface StaticPrevention {
     | 'dealtToYouAndYourPlaneswalkers'
     | 'dealtToYouAndYourPermanents'
     | 'dealtToYourOther'
-    | 'dealtToYour';
+    | 'dealtToYour'
+    | 'dealtToYouOnly';
   /** The `recipients` filter of a `dealtToYourOther` prevention, for its text. */
   readonly recipients?: ObjectFilter;
   /** "Prevent half that damage, rounded up" (Gisela, Blade of Goldnight): half of the damage of an event, rounded up, is prevented. */
   readonly half?: true;
   /** "Prevent all but N of that damage": the damage this prevention leaves (Ajani Steadfast's emblem). */
   readonly keep?: number;
+  /** "Prevent N of that damage" (Heart-Shaped Herb): at most this much of the damage of an event is prevented. */
+  readonly prevent?: number;
   /** The counter this prevention removes from the permanent for each damage event it prevents (issue 159). */
   readonly removeCounter?: string;
   /** Bloatfly Swarm: remove as many of that counter as the damage prevented, in place of one. */
@@ -237,6 +240,15 @@ export function staticPreventions(
         ...(a.static.giveEachPlayerPerRemoved === undefined
           ? {}
           : { giveEachPlayerPerRemoved: a.static.giveEachPlayerPerRemoved }),
+        // CR 615.5: "prevent that damage and put that many +1/+1 counters on it": the controller of the permanent puts them on it.
+        ...(a.static.countersPrevented === undefined
+          ? {}
+          : {
+              countersPrevented: {
+                counter: a.static.countersPrevented,
+                controller: controllerOf(state, obj),
+              },
+            }),
       });
     }
   });
@@ -254,7 +266,20 @@ export function staticPreventions(
         (a.static.scope === 'all' || (a.static.scope === 'combat') === combat) &&
         (a.condition === undefined || staticConditionHolds(state, a.condition, attacher))
       ) {
-        found.push({ object: attacher.id, index, scope: a.static.scope });
+        found.push({
+          object: attacher.id,
+          index,
+          scope: a.static.scope,
+          // CR 615.5 (Panther Habit): the Equipment's controller puts the counters on the equipped creature, the permanent the damage would have been dealt to.
+          ...(a.static.countersPrevented === undefined
+            ? {}
+            : {
+                countersPrevented: {
+                  counter: a.static.countersPrevented,
+                  controller: controllerOf(state, attacher),
+                },
+              }),
+        });
       }
     });
   }
@@ -298,29 +323,39 @@ function aroundPreventions(
         return;
       }
       const recipient = to.kind === 'object' ? state.objects[to.id] : undefined;
+      // CR 609.7, 615.1 (Heart-Shaped Herb): "a source an opponent controls": the filter is read for the source of this event, as the controller of the permanent with the ability sees it.
+      if (
+        a.static.sources !== undefined &&
+        (source === undefined ||
+          !damageSourceMatches(state, source, a.static.sources, controller, obj.id))
+      ) {
+        return;
+      }
       const covers =
         a.static.events === 'dealtByThis'
           ? source === obj.id
-          : to.kind === 'player'
-            ? to.seat === controller
-            : recipient !== undefined &&
-              recipient.zone === 'battlefield' &&
-              controllerOf(state, recipient) === controller &&
-              (a.static.events === 'dealtToYourOther' || a.static.events === 'dealtToYour'
-                ? // CR 109.4, 120.3 (Temple Altisaur): "another Dinosaur you control": not this permanent, one the controller controls that the filter matches, as it is now.
-                  // `dealtToYour` (CR 611.2c, Losheel): this permanent too, and the filter may read combat ("attacking") as the damage would be dealt.
-                  (a.static.events === 'dealtToYour' || recipient.id !== obj.id) &&
-                  a.static.recipients !== undefined &&
-                  matchesFilter(
-                    state,
-                    recipient,
-                    { ...a.static.recipients, zone: 'battlefield' },
-                    { controller, source: obj.id },
-                  )
-                : a.static.events === 'dealtToYouAndYourOtherPermanents'
-                  ? recipient.id !== obj.id
-                  : a.static.events === 'dealtToYouAndYourPermanents' ||
-                    derive(state, recipient).types.includes('planeswalker'));
+          : a.static.events === 'dealtToYouOnly'
+            ? to.kind === 'player' && to.seat === controller
+            : to.kind === 'player'
+              ? to.seat === controller
+              : recipient !== undefined &&
+                recipient.zone === 'battlefield' &&
+                controllerOf(state, recipient) === controller &&
+                (a.static.events === 'dealtToYourOther' || a.static.events === 'dealtToYour'
+                  ? // CR 109.4, 120.3 (Temple Altisaur): "another Dinosaur you control": not this permanent, one the controller controls that the filter matches, as it is now.
+                    // `dealtToYour` (CR 611.2c, Losheel): this permanent too, and the filter may read combat ("attacking") as the damage would be dealt.
+                    (a.static.events === 'dealtToYour' || recipient.id !== obj.id) &&
+                    a.static.recipients !== undefined &&
+                    matchesFilter(
+                      state,
+                      recipient,
+                      { ...a.static.recipients, zone: 'battlefield' },
+                      { controller, source: obj.id },
+                    )
+                  : a.static.events === 'dealtToYouAndYourOtherPermanents'
+                    ? recipient.id !== obj.id
+                    : a.static.events === 'dealtToYouAndYourPermanents' ||
+                      derive(state, recipient).types.includes('planeswalker'));
       if (covers) {
         found.push({
           object: obj.id,
@@ -329,6 +364,7 @@ function aroundPreventions(
           around: a.static.events,
           ...(a.static.recipients === undefined ? {} : { recipients: a.static.recipients }),
           ...(a.static.keep === undefined ? {} : { keep: a.static.keep }),
+          ...(a.static.prevent === undefined ? {} : { prevent: a.static.prevent }),
           ...(a.static.half === true ? { half: true as const } : {}),
           ...(a.static.countersPrevented === undefined
             ? {}

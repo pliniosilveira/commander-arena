@@ -30,6 +30,7 @@ import {
   exileOwnGraveyardCardAction,
   putExiledCardsAction,
 } from './player-exiled';
+import { returnOwnGraveyardCardAction } from './player-returns';
 import { playerSearchAction } from './player-search';
 import { tokenWithEach } from './token';
 
@@ -991,6 +992,7 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'each player exiles all creature cards from their graveyard',
     // Relic of Progenitus (CR 701.13): the player chooses the card.
     'target player exiles a card from their graveyard',
+    'target player returns a creature card from their graveyard to their hand',
     'each opponent exiles a card from their graveyard',
     'each player puts all cards they exiled this way onto the battlefield',
     'each player exiles all creature cards from their graveyard, then sacrifices all creatures they control, then puts all cards they exiled this way onto the battlefield',
@@ -1128,6 +1130,10 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'you exile a card from your graveyard',
     'target player exiles a card from your graveyard',
     'target player exiles two cards from their graveyard',
+    'target player returns two creature cards from their graveyard to their hand',
+    'target player returns a creature card from your graveyard to their hand',
+    'target player returns a creature card from their graveyard to the battlefield',
+    'you return a creature card from your graveyard to your hand',
     'each opponent exiles all creature cards from their graveyard',
     'each player exiles a creature card from their graveyard',
     'each player exiles all creature cards from your graveyard',
@@ -1241,6 +1247,8 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
         alone('effect.player.put-exiled', putExiledCardsAction),
         // Relic of Progenitus (CR 701.13): "target player exiles a card from their graveyard".
         alone('effect.player.exile-own-card', exileOwnGraveyardCardAction),
+        // Obscura Confluence (CR 608.2d): "target player returns a creature card from their graveyard to their hand".
+        alone('effect.player.return-own-card', returnOwnGraveyardCardAction),
         alone('effect.player.investigate', investigateAction),
         alone('effect.player.shuffle', shuffleAction),
         part('effect.player.create-token', createAction),

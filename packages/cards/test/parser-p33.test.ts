@@ -810,10 +810,18 @@ describe('attacking with several creatures (CR 508.1, 603.2)', () => {
     'Whenever you attack with two or more creatures or planeswalkers, draw a card.',
     'Whenever a player attacks with two or more creatures, draw a card.',
     'Whenever each opponent attacks with two or more creatures, draw a card.',
-    'Whenever another player attacks you with two or more creatures, draw a card.',
     'Whenever another player attacks with two or more creatures, you draw a card if none of those creatures attacked you or a planeswalker you control.',
   ])('is not read: %s', (text) => {
     expect(drop(text)).toMatchObject({ reason: 'unrecognised' });
+  });
+
+  // Everett K. Ross: in a game every other player is an opponent, so "another player" reads as "an opponent".
+  test('"another player attacks you with two or more creatures" is read as "an opponent" is', () => {
+    expect(
+      abilities('Whenever another player attacks you with two or more creatures, draw a card.'),
+    ).toEqual(
+      abilities('Whenever an opponent attacks you with two or more creatures, draw a card.'),
+    );
   });
 
   // Shriekwood Devourer (issue 337): "one or more" creatures is at least one, as "you attack" is (a group named by a subtype is the rule of "one or more Birds").
@@ -1189,7 +1197,6 @@ describe('exiling until the source leaves, a slot for each opponent, and a choic
     'For each opponent, destroy target creature that player controls.',
     'Exile target creature card from a graveyard until ~ leaves the battlefield.',
     'Exile all creatures until ~ leaves the battlefield.',
-    'Destroy target artifact, enchantment, or creature with mana value 3 or less.',
     'Exile target creature or planeswalker with power 4 or greater.',
     'Exile target artifact or enchantment with power 4 or greater.',
     'Exile target artifact, enchantment, or creature with power 4 or greater or toughness 3.',

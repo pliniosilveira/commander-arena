@@ -735,6 +735,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'delayedBlocksTurn',
     // Indulge: "whenever a creature you control attacks this turn, ..." (CR 603.7, 508.1).
     'delayedAttacksTurn',
+    // Okoye, Mighty and Adored (CR 603.7, 603.7c, 508.1b): "Whenever that creature attacks the monarch this turn, ...".
+    'delayedAttacksPlayerWith',
     'delayedCombatDamage',
     // Together Forever (CR 603.7, 603.7c): "When that creature dies this turn, return that card to its owner's hand."
     'delayedDies',
@@ -1061,6 +1063,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'removesCounterWhileExiled',
     // CR 701.30d (Marvo, Deep Operative): "Whenever you win a clash".
     'winsClash',
+    // CR 725.3 (Custodi Lich): "Whenever you become the monarch".
+    'becomesMonarch',
     // CR 104.3 (Share the Spoils): "whenever an opponent loses the game".
     'losesGame',
     // CR 701.38a (Erestor of the Council): "Whenever players finish voting".
@@ -1536,6 +1540,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'Blood',
     // Wreck Hunter (CR 111.10): "{T}: Add {C}. This mana can't be spent to cast a nonartifact spell."
     'Powerstone',
+    'Vibranium',
   ],
   // D-200: a planeswalker token enters with loyalty counters (CR 306.5b).
   tokenTypes: ['artifact', 'creature', 'enchantment', 'land', 'planeswalker'],
@@ -1855,6 +1860,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chooseObjectsDifferentNames',
     // CR 701.13, 608.2d (The Nipton Lottery): `chooseObjects.atRandom`, "choose a creature at random".
     'chooseObjectsAtRandom',
+    // CR 608.2d (Change of Plans): `chooseObjects.fromTarget`, "any number of them" among the targets of the spell.
+    'chooseObjectsFromTarget',
     // CR 701.38a, 701.38b (Vault 11: Voter's Dilemma): `voteFor.upToOne`, "each player secretly votes for up to one creature".
     'voteUpToOne',
     // Mysterious Stranger (CR 707.12, 608.2d): "choose one of them at random and copy it".
@@ -1923,6 +1930,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'basePowerOrToughnessAtMost',
     // "Destroy all creatures with power greater than target creature's power" (`ObjectFilter.powerGreaterThan`).
     'powerGreaterThan',
+    // Kamiz, Obscura Oculus: "choose another attacking creature with lesser power" (`ObjectFilter.powerLessThan`).
+    'powerLessThan',
+    // Kamiz, Obscura Oculus: "choose another attacking creature with lesser power" (`ObjectFilter.powerLessThan`).
+    'powerLessThan',
     // Expel the Interlopers: "with power greater than or equal to the chosen number" (`ObjectFilter.powerAtLeastChosenNumber`).
     'powerAtLeastChosenNumber',
     // "With power greater (or less) than the number of cards in your hand" (`ObjectFilter.powerComparedToHandSize`).
@@ -2212,6 +2223,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'duringStep',
     // Berserker's Frenzy: "Cast this spell only before combat or during combat before blockers are declared" (`beforeBlockers`).
     'beforeBlockers',
+    // Loyal Retainers: "Activate only during your turn, before attackers are declared" (`beforeAttackers`).
+    'beforeAttackers',
     // D-187: "if it's your main phase" (`yourMainPhase`).
     'yourMainPhase',
     // Issue 144: "If it's your combat phase" (`yourCombatPhase`).
@@ -2248,6 +2261,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attackedPlayerPoisoned',
     // Namor: "attacks a player who has more life than you" (`attackedHasMoreLifeThanYou`).
     'attackedHasMoreLifeThanYou',
+    // The Spear of Bashenga, M'Baku: "attacks the monarch", "if that player is the monarch" (`attackedPlayerHasDesignation`).
+    'attackedPlayerHasDesignation',
     // Galadriel group 1: "if this is the second time this ability has resolved this turn", "if you chose a creature other than ~ as your Ring-bearer".
     'abilityResolvedTimes',
     'ringBearerChosen',
@@ -2257,6 +2272,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'enteredThisTurn',
     // D-423: "as long as this Aura entered this turn".
     'thisEnteredThisTurn',
+    // CR 701.37b: "as long as this creature is monstrous".
+    'thisMonstrous',
     'playerDealtDamage',
     // D-475: "if a player was dealt combat damage by a Zombie this turn".
     'combatDamagedBy',
@@ -2463,6 +2480,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cantAttackItsOwner',
     // D-363 (CR 119.7): "Your opponents can't gain life."
     'cantGainLife',
+    // CR 120.3a (Archon of Coronation): "Damage doesn't cause you to lose life."
+    'damageNoLifeLoss',
     // CR 606.1, 101.2 (The Immortal Sun): "Players can't activate planeswalkers' loyalty abilities."
     'cantActivateLoyaltyAbilities',
     // CR 614.10, 500.7 (Trouble in Pairs): "If an opponent would begin an extra turn, that player skips that turn instead."
@@ -2503,6 +2522,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'unspentManaBecomesColorless',
     // Enhanced Surveillance: "You may look at an additional two cards each time you surveil."
     'surveilLookAdditional',
+    // CR 701.38d (Tivit, Seller of Secrets): "While voting, you may vote an additional time."
+    'extraVote',
     // D-151: "You may cast creature spells with power 4 or greater from the top of your library."
     'castFromTopOfLibrary',
     // D-232: "Once during each of your turns, you may play a land from your graveyard or cast a permanent spell ... from your graveyard."
@@ -2571,6 +2592,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'Mutagen',
     'Blood',
     'Powerstone',
+    'Vibranium',
     'custom',
     'copyOf',
     'tapped',
@@ -3675,6 +3697,8 @@ export const SELECTOR_KINDS = [
   'chooseObjectsDifferentNames',
   /** "Choose a creature at random" (CR 701.13, 608.2d, The Nipton Lottery): the engine's `chooseObjects.atRandom`. */
   'chooseObjectsAtRandom',
+  /** "You may have any number of them phase out" (CR 608.2d, Change of Plans): the engine's `chooseObjects.fromTarget`, a choice among the objects a target slot named. */
+  'chooseObjectsFromTarget',
   /** "Each player secretly votes for up to one creature" (CR 701.38a, Vault 11: Voter's Dilemma): the engine's `voteFor.upToOne`, a voter may vote for none. */
   'voteUpToOne',
   /** "Choose one of them at random and copy it" (Mysterious Stranger, CR 707.12, 608.2d): `copyCardAndCast` with `atRandom`. */
@@ -3751,6 +3775,8 @@ export const SELECTOR_KINDS = [
   'basePowerOrToughnessAtMost',
   /** "With power greater than target creature's power" (CR 208.1, 608.2c): the engine's `ObjectFilter.powerGreaterThan`. */
   'powerGreaterThan',
+  /** "Choose another attacking creature with lesser power" (CR 208.1, 608.2c): the engine's `ObjectFilter.powerLessThan`. */
+  'powerLessThan',
   /** "With power greater than or equal to the chosen number" (CR 208.1, 608.2c, Expel the Interlopers): the engine's `ObjectFilter.powerAtLeastChosenNumber`. */
   'powerAtLeastChosenNumber',
   /** "With power greater (or less) than the number of cards in your hand" (CR 208.1, 402.1, 608.2c): the engine's `ObjectFilter.powerComparedToHandSize`. */
@@ -4088,6 +4114,8 @@ export const CONDITION_KINDS = [
   'duringStep',
   /** "Cast this spell only before combat or during combat before blockers are declared" (CR 509.1, Berserker's Frenzy): the engine's `beforeBlockers`. */
   'beforeBlockers',
+  /** "Activate only during your turn, before attackers are declared" (CR 508.1, 602.5b, Loyal Retainers): the engine's `beforeAttackers`. */
+  'beforeAttackers',
   /** "None of those creatures attacked you" (CR 508.1b, D-149): the engine's `attackersAttackedYou`. */
   'attackersAttackedYou',
   /** "If two or more of those creatures are attacking you and/or planeswalkers you control" (CR 508.1b, 603.4, D-643): the engine's `attackersAtYouAtLeast`. */
@@ -4098,6 +4126,8 @@ export const CONDITION_KINDS = [
   'attackedPlayerPoisoned',
   /** "Whenever ~ attacks a player who has more life than you" (CR 603.2; Namor): the engine's `attackedHasMoreLifeThanYou`. */
   'attackedHasMoreLifeThanYou',
+  /** "Whenever equipped creature attacks the monarch", "if that player is the monarch" (CR 725.1, 603.2, 603.4; The Spear of Bashenga, M'Baku): the engine's `attackedPlayerHasDesignation`. */
+  'attackedPlayerHasDesignation',
   /** "If this is the second time this ability has resolved this turn" (CR 608.2c, Galadriel group 1): the engine's `abilityResolvedTimes`. */
   'abilityResolvedTimes',
   /** "If you chose a creature other than ~ as your Ring-bearer" (CR 701.54a, Galadriel group 1): the engine's `ringBearerChosen`. */
@@ -4110,6 +4140,8 @@ export const CONDITION_KINDS = [
   'enteredThisTurn',
   /** "As long as this Aura entered this turn" (CR 400.7, D-423): the engine's `thisEnteredThisTurn`. */
   'thisEnteredThisTurn',
+  /** "As long as this creature is monstrous" (CR 701.37b): the engine's `thisMonstrous`. */
+  'thisMonstrous',
   /** "An opponent was dealt 7 or more damage this turn" (D-151): the engine's `playerDealtDamage`. */
   'playerDealtDamage',
   /** "If a player was dealt combat damage by a Zombie this turn" (CR 120.2a, D-475): the engine's `combatDamagedBy`. */
@@ -4348,6 +4380,8 @@ export const STATIC_KINDS = [
   'cantAttackItsOwner',
   /** "Your opponents can't gain life" (CR 119.7, D-363): the engine's `cantGainLife`. */
   'cantGainLife',
+  /** "Damage doesn't cause you to lose life" (CR 120.3a, Archon of Coronation): the engine's `damageNoLifeLoss`. */
+  'damageNoLifeLoss',
   /** "Players can't activate planeswalkers' loyalty abilities" (CR 606.1, 101.2): the engine's `cantActivateLoyaltyAbilities`. */
   'cantActivateLoyaltyAbilities',
   /** "If an opponent would begin an extra turn, that player skips that turn instead" (CR 614.10, 500.7): the engine's `opponentsSkipExtraTurns`. */
@@ -4395,6 +4429,8 @@ export const STATIC_KINDS = [
   'unspentManaBecomesColorless',
   /** "You may look at an additional two cards each time you surveil" (CR 701.25a, Enhanced Surveillance): `surveilLookAdditional`. */
   'surveilLookAdditional',
+  /** "While voting, you may vote an additional time." (CR 701.38d, Tivit, Seller of Secrets): `extraVote`. */
+  'extraVote',
   /** "You may cast creature spells with power 4 or greater from the top of your library" (CR 601.3, D-151): `castFromTopOfLibrary`. */
   'castFromTopOfLibrary',
   /** "Once during each of your turns, you may cast an artifact spell from your graveyard" (CR 601.2a, 305.1, D-232): `playFromGraveyardOnceEachTurn`. */
@@ -4466,6 +4502,7 @@ export const TOKEN_KINDS = [
   'Mutagen',
   'Blood',
   'Powerstone',
+  'Vibranium',
   'custom',
   /** "A token that's a copy of target creature" (CR 707.2): the engine's `copyOf`. */
   'copyOf',
@@ -5159,6 +5196,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   delayedEntersTurn: true,
   delayedBlocksTurn: true,
   delayedAttacksTurn: true,
+  delayedAttacksPlayerWith: true,
   delayedCombatDamage: true,
   delayedDies: true,
   forEachPlayer: true,
@@ -5344,6 +5382,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   winsCoinFlip: true,
   removesCounterWhileExiled: true,
   winsClash: true,
+  becomesMonarch: true,
   losesGame: true,
   interveningIf: true,
   alone: true,

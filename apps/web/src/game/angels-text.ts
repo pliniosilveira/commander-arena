@@ -163,6 +163,8 @@ export function angelsStaticWording(effect: StaticEffect, noun: string): string 
         : "Your opponents can't gain life";
     case 'damageCantBePrevented':
       return "Damage can't be prevented";
+    case 'damageNoLifeLoss':
+      return "Damage doesn't cause you to lose life";
     case 'damageAsThoughWither':
       return 'All damage is dealt as though its source had wither';
     case 'opponentsCantCastOnYourTurn':

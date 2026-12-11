@@ -201,6 +201,7 @@ describe('the dimensions', () => {
       'duringStep',
       // Berserker's Frenzy: "Cast this spell only before combat or during combat before blockers are declared".
       'beforeBlockers',
+      'beforeAttackers',
       'yourMainPhase',
       'yourCombatPhase',
       // D-206: during your turn, a card left your graveyard this turn, mana spent, cast from a zone.
@@ -232,6 +233,7 @@ describe('the dimensions', () => {
       // CR 508.1b (Norn's Decree): "if one or more players being attacked are poisoned".
       'attackedPlayerPoisoned',
       'attackedHasMoreLifeThanYou',
+      'attackedPlayerHasDesignation',
       // Galadriel group 1: "if this is the second time this ability has resolved this turn", "if you chose a creature other than ~ as your Ring-bearer".
       'abilityResolvedTimes',
       'ringBearerChosen',
@@ -241,6 +243,7 @@ describe('the dimensions', () => {
       'enteredThisTurn',
       // D-423: "as long as this Aura entered this turn".
       'thisEnteredThisTurn',
+      'thisMonstrous',
       'playerDealtDamage',
       'combatDamagedBy',
       // D-252: "if you gained 3 or more life this turn".
@@ -384,6 +387,7 @@ describe('the dimensions', () => {
       'opponentsCantWin',
       'cantAttackItsOwner',
       'cantGainLife',
+      'damageNoLifeLoss',
       'cantActivateLoyaltyAbilities',
       // CR 614.10: "If an opponent would begin an extra turn, that player skips that turn instead."
       'opponentsSkipExtraTurns',
@@ -410,6 +414,7 @@ describe('the dimensions', () => {
       'unspentManaBecomesColorless',
       // Enhanced Surveillance: "You may look at an additional two cards each time you surveil."
       'surveilLookAdditional',
+      'extraVote',
       'castFromTopOfLibrary',
       'playFromGraveyardOnceEachTurn',
       // Eye of Duskmantle: play lands and cast spells from among the cards you surveilled this turn, for life.

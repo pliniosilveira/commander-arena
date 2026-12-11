@@ -1805,6 +1805,13 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       const inner = effectText(effect.effect, ability, self, defs);
       return inner === '' ? UNSAID : `Whenever a creature dies this turn, ${lower(inner)}`;
     }
+    case 'delayedAttacksPlayerWith': {
+      // CR 603.7c, 508.1b (Okoye, Mighty and Adored): a delayed ability for the turn, about the creature chosen.
+      const inner = effectText(effect.effect, ability, self, defs);
+      return inner === ''
+        ? UNSAID
+        : `Whenever that creature attacks ${effect.designation === 'monarch' ? 'the monarch' : 'a player'} this turn, ${lower(inner)}`;
+    }
     case 'delayedBlocksTurn': {
       // CR 603.7, 509.1g: a delayed ability for the turn, for each creature that blocks.
       const inner = effectText(effect.effect, ability, self, defs);

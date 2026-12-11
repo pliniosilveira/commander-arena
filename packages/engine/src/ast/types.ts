@@ -1692,6 +1692,12 @@ export interface ObjectFilter {
    */
   readonly powerGreaterThan?: ObjectRef;
   /**
+   * "Choose another attacking creature with lesser power" (CR 208.1, 608.2c, 608.2d; Kamiz, Obscura Oculus): the object's power as it is now is less than the power of the object this
+   * reference names, read as the effect runs (after the instructions before it, so a +1/+1 counter that connive put on that object counts). Read only in the filter of a `chooseObjects`
+   * effect, which knows the targets; the object itself is never less than itself. An object with no power, or a reference that names nothing, matches nothing.
+   */
+  readonly powerLessThan?: ObjectRef;
+  /**
    * "Destroy all creatures with power greater than or equal to the chosen number" (Expel the Interlopers, CR 208.1, 608.2c): the object's power as it is now is at least the
    * number a `chooseNumber` effect earlier in the same resolution had its controller choose. Read only in the filter of an `each` selector of an effect after that `chooseNumber`.
    * An object with no power matches nothing.
@@ -3254,7 +3260,8 @@ export type TokenPreset =
   | 'Junk'
   | 'Mutagen'
   | 'Blood'
-  | 'Powerstone';
+  | 'Powerstone'
+  | 'Vibranium';
 
 export type TokenSpec =
   | { readonly kind: 'preset'; readonly preset: TokenPreset }
@@ -3681,6 +3688,12 @@ export type Effect =
        */
       readonly fromChosen?: string;
       /**
+       * "Each of X target creatures you control connive. You may have any number of them phase out." (Change of Plans, CR 608.2d, 115.1): the candidates are only the objects the target
+       * slot with this id named that are still on the battlefield as the choice is made (the choice is made as the effect resolves, after what came before it, and is not a target again).
+       * The controller chooses; with `anyNumber`, none, some or all. Not with `chooser`, `perVote`, `perChoice`, `perPlayer`, `perOpponent`, `fromMoved`, `fromChosen` or `damageSource`.
+       */
+      readonly fromTarget?: string;
+      /**
        * "Proliferate, then choose any number of permanents you control that had a counter put on them this way" (Ripples of Potential, CR 608.2d, 701.34a): the controller chooses none, some
        * or all of the candidates, so `count` is not a limit (write 1). Not with `exactly`.
        */
@@ -3851,12 +3864,15 @@ export type Effect =
    * `triggerCard` to the owner's hand (the card the permanent became, if it is still in the graveyard; a token that died has ceased to exist, CR 111.8), or, with `targets`
    * (Heroic Sacrifice: "When that creature dies this turn, put its counters on up to one target creature you control and draw a card.", CR 603.7, 603.3d, 603.10a, 122.1), any effect of
    * the delayed ability: it has targets of its own, chosen as it goes on the stack, and reads the permanent that died as `triggerSubject`, as it last existed (a `putCountersOf` of its
-   * counters).
+   * counters). `interveningIf` (Fight for the Throne: "When the creature an opponent controls dies this turn, if you control your commander, you become the monarch.", CR 603.4): the
+   * delayed ability triggers only if the condition is true as the permanent dies, and does nothing if it is false again as it resolves; with no `targets` the effect may then be any
+   * effect that names no target.
    */
   | {
       readonly kind: 'delayedDies';
       readonly objects: ObjectSelector;
       readonly targets?: readonly TargetSpec[];
+      readonly interveningIf?: Condition;
       readonly effect: Effect;
     }
   /**
@@ -5314,6 +5330,18 @@ export type Effect =
       readonly effect: Effect;
     }
   /**
+   * "Whenever that creature attacks the monarch this turn, it gains double strike and trample until end of turn." (Okoye, Mighty and Adored; CR 603.7, 603.7c, 508.1, 508.1b, 514.2): for
+   * each permanent `objects` names as the effect resolves, a delayed triggered ability of the controller of the spell or ability that triggers each time that permanent is declared as an
+   * attacker of a player who holds `designation` (the monarch), as the declaration is made, until the end of the turn (CR 514.2). It is about that object only (CR 603.7c). The permanent
+   * that attacked is its `triggerSubject`; a permanent that is not on the battlefield as the effect resolves makes none. `effect` names no target.
+   */
+  | {
+      readonly kind: 'delayedAttacksPlayerWith';
+      readonly objects: ObjectSelector;
+      readonly designation: Designation;
+      readonly effect: Effect;
+    }
+  /**
    * "Choose target opponent. Whenever a creature you control deals combat damage to that player this turn, create a tapped Treasure token." (CR 603.7, 603.7c, 510.3a, 514.2, issue 144,
    * Great Train Heist): a delayed triggered ability of the controller of the spell or ability, created as it resolves, that triggers each time a source `filter` names (a creature the
    * controller controls, as it is when the damage is dealt) deals combat damage to the one player `player` names, until the end of the turn (CR 514.2), once for each such creature
@@ -6384,8 +6412,11 @@ export type Effect =
    * "Up to one target creature you control connives" (CR 701.50a, 701.50b, D-209): each creature the selector names that is still on the battlefield: its
    * controller draws a card, then discards a card (their choice); if the card discarded is a nonland card, they put a +1/+1 counter on it. A creature that left is
    * not conniving (nothing happens: the engine reads no last-known controller of it).
+   * `count` (CR 701.50d, 701.50e; Mask of the Schemer, "connives X"): connive N, which is a variant of connive: the controller draws N cards, discards N cards, then puts +1/+1 counters on the
+   * permanent equal to the number of nonland cards discarded. It is read as the effect runs, once for the whole effect (every permanent named connives that many); 0 or less is no connive at all
+   * (CR 701.50e: no event, nothing triggers). Without it, the permanent connives once (CR 701.50a).
    */
-  | { readonly kind: 'connive'; readonly objects: ObjectSelector }
+  | { readonly kind: 'connive'; readonly objects: ObjectSelector; readonly count?: Amount }
   | {
       readonly kind: 'addMana';
       readonly mana: ManaProduction;
@@ -7789,9 +7820,14 @@ export type Effect =
       readonly kind: 'castCard';
       /**
        * A target, or `this` (Sproutback Trudge: "At the beginning of your end step, if you gained life this turn, you may cast this creature from your graveyard", CR 113.6b,
-       * 608.2g): the card with the ability, in the graveyard it works from (only in a triggered ability with `functionsIn: 'graveyard'`).
+       * 608.2g): the card with the ability, in the graveyard it works from (only in a triggered ability with `functionsIn: 'graveyard'`). Or `triggerSubject` (Oskar, Rubbish Reclaimer:
+       * "Whenever you discard a nonland card, you may cast it from your graveyard", CR 701.9a, 608.2g): the card a `discarded` trigger is about, while it is still in the graveyard it went to
+       * (a card discarded with madness is in exile and is not offered).
        */
-      readonly object: Extract<ObjectRef, { readonly kind: 'target' | 'this' | 'moved' }>;
+      readonly object: Extract<
+        ObjectRef,
+        { readonly kind: 'target' | 'this' | 'moved' | 'triggerSubject' }
+      >;
       readonly anyManaType?: true;
       readonly exileInstead?: true;
       /**
@@ -9018,6 +9054,11 @@ export type Trigger =
    * `clashWon`): the card they revealed had a greater mana value than every other card revealed.
    */
   | { readonly kind: 'winsClash'; readonly who: 'you' | 'opponent' | 'any' }
+  /**
+   * "Whenever you become the monarch" (CR 725.3, 603.2; Custodi Lich): once each time the designation moves to the player `who` names (relative to the controller of this ability): the event
+   * `monarchChanged` with that player as `to`. A player who already is the monarch does not become it again (no event); the monarch that leaves the game passes it on (CR 725.4), which is a move too.
+   */
+  | { readonly kind: 'becomesMonarch'; readonly who: 'you' | 'opponent' | 'any' }
   /**
    * "Whenever players finish voting" (CR 701.38a, 603.2, Erestor of the Council, Model of Unity): once each time every player has voted in a vote (the event `votesRevealed`, for a vote of any
    * spell or ability and of any controller), after the spell or ability that made them vote has finished resolving. The votes are the record the ability reads (`eachOpponentWhoVoted`,
@@ -10950,6 +10991,13 @@ export type Condition =
    */
   | { readonly kind: 'attackedHasMoreLifeThanYou' }
   /**
+   * "Whenever equipped creature attacks the monarch" (The Spear of Bashenga) and "Whenever a creature attacks one of your opponents, if that player is the monarch" (M'Baku, Jabari
+   * Chieftain; CR 725.1, 508.1b, 603.2, 603.4): the player the creature was declared as attacking (as a player, not through a planeswalker or a battle) has the designation `designation`
+   * as the condition is read: as the attack is declared, and for the intervening "if" again as the ability resolves (the player stays with the ability, `StackData.triggerAttacked`). Only the
+   * `triggerCondition` or the `interveningIf` of an `attacks` trigger with `at: 'opponent'` or `'player'` (`validateCard`).
+   */
+  | { readonly kind: 'attackedPlayerHasDesignation'; readonly designation: Designation }
+  /**
    * "If this is the second time this ability has resolved this turn" (Galadriel group 1, Elrond, Lord of Rivendell; CR 608.2c, 603.4): the triggered ability this
    * effect belongs to, counted with every other time it has begun to resolve this turn for the same permanent (a resolution is counted as it begins, so this one is
    * included: the second resolution reads 2; a countered ability never resolves and is not counted), has resolved exactly `times` times. Two abilities of one
@@ -11073,6 +11121,12 @@ export type Condition =
    * declare blockers step on) it is false, so a `cantCastThis` with its negation is the restriction.
    */
   | { readonly kind: 'beforeBlockers' }
+  /**
+   * "Activate only during your turn, before attackers are declared." (Loyal Retainers; CR 508.1, 602.5b): true in the untap, upkeep, draw and precombat main steps and the beginning of combat step
+   * of any turn: every step before the declare attackers step, in which the active player declares attackers as the step begins. Read where the condition is read (an activation restriction
+   * as the ability is activated); with `yourTurn` in an `and` it is the controller's own turn.
+   */
+  | { readonly kind: 'beforeAttackers' }
   /**
    * "Whenever a land you control enters, if it's your main phase, ..." (D-187, CR 505.1): true while the game is in the precombat or the postcombat
    * main phase of a turn of the condition's controller. Read where the condition is read, so as an `interveningIf` it holds when the event happens and
@@ -11225,6 +11279,11 @@ export type Condition =
    * `true` of the object itself, not of "a permanent of yours" (that is `enteredThisTurn`).
    */
   | { readonly kind: 'thisEnteredThisTurn' }
+  /**
+   * "As long as this creature is monstrous" (Fleecemane Lion, CR 701.37b, 611.3a): the permanent the condition belongs to has the monstrous designation (it became monstrous by
+   * monstrosity and is still the same object, CR 701.37b, 400.7). Reads the designation only, which no layer changes, so a static ability may use it in any layer.
+   */
+  | { readonly kind: 'thisMonstrous' }
   /**
    * "If an opponent was dealt 7 or more damage this turn" (D-151, CR 120.3): the damage the players the selector names were dealt this turn, by
    * any source, combat or not, as it was dealt after prevention (the damage of the whole turn so far, from every source): `opponent` is true
@@ -12523,6 +12582,12 @@ export type StaticEffect =
    */
   | { readonly kind: 'surveilLookAdditional'; readonly count: number }
   /**
+   * "While voting, you may vote an additional time." (Tivit, Seller of Secrets; CR 701.38d, 604.1): in every vote (`vote`) in which the controller of the permanent votes, they may cast
+   * one more vote for each such ability they control (so two of them allow up to three votes). The extra votes are optional, the first vote is not, and all of a player's votes are made
+   * together, before the next player votes. It changes no choice other than a vote: a choice that is not a vote (`eachPlayerChooses`) is unaffected.
+   */
+  | { readonly kind: 'extraVote' }
+  /**
    * "You may look at the top card of your library any time." (CR 401.5, D-125): while the permanent is on the
    * battlefield with the ability, its controller may look at the top card of their own library. Nothing is
    * revealed: the other players never learn it. It shows in the controller's view (`SeatView.libraryTop`),
@@ -13174,6 +13239,12 @@ export type StaticEffect =
    */
   | { readonly kind: 'cantGainLife'; readonly who: 'opponents' | 'players' }
   /**
+   * "Damage doesn't cause you to lose life." (CR 120.3a, 604.1; Archon of Coronation, with the condition "as long as you're the monarch"): while the permanent has the ability (and its
+   * condition holds), damage dealt to its controller does not cause that player to lose life. The damage is still dealt: every other result stays (lifelink, triggers, commander damage,
+   * the monarch moving, damage "dealt to you this turn"). Read as damage is dealt from the abilities of the permanents on the battlefield after the layers (`rules/player-protection.ts`).
+   */
+  | { readonly kind: 'damageNoLifeLoss' }
+  /**
    * "If an opponent would begin an extra turn, that player skips that turn instead." (CR 614.10, 500.7; Trouble in Pairs): while the permanent has the ability, an extra turn of an
    * opponent of its controller that would begin is skipped: it is taken off the turns waiting and does not begin (`turnSkipped` event), and the turn order goes on with the next extra turn
    * waiting or with the next player. An extra turn is created whether or not the permanent is there; only the turn about to begin is skipped (CR 614.10: once a turn has started it
@@ -13351,6 +13422,12 @@ export type StaticEffect =
        * kind for each counter the event removed (a replacement effect on counters a player gets, Winding Constrictor, applies to each).
        */
       readonly giveEachPlayerPerRemoved?: 'rad';
+      /**
+       * "If equipped creature would be dealt damage, prevent that damage and put that many +1/+1 counters on it." (Panther Habit, CR 615.1, 615.5, 122.6): the additional effect of the
+       * prevention, which happens as the damage is prevented: the controller of the permanent with the ability puts as many counters of this kind (a power and toughness counter,
+       * `+1/+1` or `-1/-1`) on the permanent the damage would have been dealt to (the permanent itself, or the one it is attached to) as the damage the prevention prevented. Not with `removeCounter`.
+       */
+      readonly countersPrevented?: string;
     }
   /**
    * "Prevent all combat damage that would be dealt by this creature" and "Prevent all noncombat damage that would be dealt to you and other permanents you control"
@@ -13373,8 +13450,11 @@ export type StaticEffect =
         | 'dealtToYouAndYourPlaneswalkers'
         | 'dealtToYouAndYourPermanents'
         | 'dealtToYourOther'
-        | 'dealtToYour';
+        | 'dealtToYour'
+        | 'dealtToYouOnly';
       /**
+       * `dealtToYouOnly` ("If a source an opponent controls would deal damage to you, prevent 1 of that damage", Heart-Shaped Herb, CR 615.1, 120.3): the recipient is the controller of the
+       * permanent with the ability as a player, and no permanent.
        * `dealtToYour` ("Prevent all combat damage that would be dealt to attacking artifact creatures you control", Losheel, Clockwork Scholar, CR 615.1, 120.2, 611.2c): like
        * `dealtToYourOther`, but this permanent is covered too when `recipients` matches it. The filter is read as each damage event would be dealt, so it may name `attacking`.
        * `dealtToYourOther` ("If a source would deal damage to another Dinosaur you control, prevent all but 1 of that damage", Temple Altisaur, CR 615.1, 120.3, 109.4): the recipient is a
@@ -13387,6 +13467,17 @@ export type StaticEffect =
        * touched. Left out, all of it is prevented. A whole number of 1 or more.
        */
       readonly keep?: number;
+      /**
+       * "Prevent 1 of that damage" (Heart-Shaped Herb, CR 615.1, 615.7): at most `prevent` of the damage of an event is prevented (all of it when it is less), and the rest is dealt. Applied
+       * once to an event (CR 614.5), as `keep` is. A whole number of 1 or more; not with `keep` or `half`.
+       */
+      readonly prevent?: number;
+      /**
+       * "If a source an opponent controls would deal damage to you, ..." (Heart-Shaped Herb, CR 615.1, 120.3, 609.7): only the damage whose source `sources` matches applies, read for the source
+       * as it is, or as it last was when it has left (CR 113.7a), in the zone it is in (a spell on the stack is a source, CR 609.7), as `damageBonus` reads `sources`, with `controller` read
+       * for the controller of the permanent with the ability ("an opponent" is `controller: 'opponent'`). Left out, any source.
+       */
+      readonly sources?: ObjectFilter;
       /**
        * "Prevent half that damage, rounded up" (Gisela, Blade of Goldnight, CR 615.1, 107.1a): half of the damage of an event, rounded up, is prevented and the rest is dealt. Applied
        * once to an event (CR 614.5), whatever else changes the amount before or after it. Not with `keep`.

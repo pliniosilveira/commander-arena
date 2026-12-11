@@ -425,6 +425,7 @@ describe('supported feature gate', () => {
         'becomesUnattached',
         'becomesBlocked',
         'becomesBlockedBy',
+        'becomesMonarch',
         'becomesMonstrous',
         'becomesTapped',
         'becomesUntapped',
@@ -551,6 +552,7 @@ describe('supported feature gate', () => {
       'Mutagen',
       'Blood',
       'Powerstone',
+      'Vibranium',
     ]);
     expect(SUPPORTED_FEATURES.triggerFeatures).toEqual([
       'interveningIf',

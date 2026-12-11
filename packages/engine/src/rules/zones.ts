@@ -1327,6 +1327,10 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     ...(to === 'battlefield' && old.stack?.escapeGrant !== undefined
       ? { escapeGranted: true as const }
       : {}),
+    // CR 607.2a, 702.138a: the cards exiled to pay the escape cost are exiled with the permanent ("cards exiled with this creature"); a new object each time it escapes, so only the last.
+    ...(to === 'battlefield' && (old.stack?.escapeExiled?.length ?? 0) > 0
+      ? { linkedExile: [...(old.stack?.escapeExiled ?? [])] }
+      : {}),
     // CR 702.74a: the permanent whose spell was cast for an evoke cost a static ability gave it remembers that the cost is not on its face.
     ...(to === 'battlefield' && old.stack?.evokeGrant !== undefined
       ? { evokeGranted: true as const }

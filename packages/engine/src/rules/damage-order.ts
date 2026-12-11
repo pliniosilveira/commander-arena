@@ -87,7 +87,9 @@ function modifiersFor(
   const statics: DamageModifier[] = staticPreventions(state, to, combat, source)
     .filter(
       (prevention) =>
-        (prevention.keep === undefined && prevention.half !== true) ||
+        (prevention.keep === undefined &&
+          prevention.half !== true &&
+          prevention.prevent === undefined) ||
         !used.includes(staticKey(prevention)),
     )
     .map((prevention) => ({
@@ -342,7 +344,10 @@ export function applyModifier(current: Settling, modifier: DamageModifier): Sett
         ? 0
         : origin.prevention.half === true
           ? Math.floor(current.amount / 2)
-          : Math.min(current.amount, origin.prevention.keep ?? 0);
+          : origin.prevention.prevent !== undefined
+            ? // "Prevent 1 of that damage" (Heart-Shaped Herb, CR 615.1): at most that much is prevented; what is left is dealt.
+              Math.max(0, current.amount - origin.prevention.prevent)
+            : Math.min(current.amount, origin.prevention.keep ?? 0);
     return {
       ...current,
       ...(removal === null

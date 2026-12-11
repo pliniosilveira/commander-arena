@@ -53,6 +53,11 @@ export interface AbilitySkeleton {
   /** triggered: "if ..." right after the trigger (CR 603.4, an intervening if). */
   readonly interveningIf?: Span;
   /**
+   * triggered, `~ escapes with "Whenever ..."` (Skyway Robber, CR 702.138c): the ability is one the permanent has only if it escaped, which the lowering reads as the ability's
+   * intervening "if it escaped".
+   */
+  readonly escapesWith?: true;
+  /**
    * triggered, a Saga's chapter line (CR 714.2): "I — ...", "I, II — ...". The trigger is the
    * numeral list and there is no trigger word; the sentences are what follows the em dash.
    */
@@ -121,6 +126,8 @@ const REPLACEMENT_MAY_ENTER_TAPPED =
   /^you may have ~ enter (?:the battlefield )?tapped\. if you do,/i;
 /** "~ escapes with two +1/+1 counters on it." (D-482, CR 702.138c): the replacement effect of a permanent that escaped. */
 const REPLACEMENT_ESCAPES = /^~ escapes with\b/i;
+/** `~ escapes with "Whenever ~ deals combat damage to a player, ...."` (Skyway Robber, CR 702.138c): a triggered ability in quotes, the whole text. */
+const ESCAPES_WITH_TRIGGERED = /^~ escapes with "((?:whenever|when|at) [^"]+\.)"$/iu;
 /** "Umbra armor" (CR 702.89a, D-417): the keyword line of an Aura, which is a replacement effect of the permanent it enchants. */
 const REPLACEMENT_UMBRA_ARMOR = /^umbra armor$/i;
 /** "If ~ was kicked, it enters with ...": a conditional replacement of the permanent itself. */
@@ -357,6 +364,9 @@ function trimmed(text: string, start: number, end: number): Span {
  * stage P27): it is read with that sentence (`effect.copy-spell`), never alone.
  */
 const NEW_TARGETS_SENTENCE = /^you may choose new targets for the copy\.$/i;
+/** "You may choose a new target for the copy." (Ancestral Communion, CR 707.10c): the singular sentence, joined only to "copy ~." (`effect.copy-spell`). */
+const NEW_TARGET_ONE_SENTENCE = /^you may choose a new target for the copy\.$/i;
+const COPY_SELF_END = /(?:^|, )copy ~\.$/i;
 /**
  * "You may choose new targets for the copies." (D-337, CR 707.10c): the same sentence for a clause that makes several copies, "copy it for each time you've cast your
  * commander from the command zone this game"; joined only to a sentence that says it (`effect.copy-spell-for-each`).
@@ -473,6 +483,7 @@ function newTargetsOf(text: string, before: Span | undefined, span: Span): boole
       BECOMES_CREATURE_WITH_END.test(beforeText) || BECOMES_CREATURE_WHERE_X_END.test(beforeText)
     );
   if (NEW_TARGETS_SENTENCE.test(said)) return true;
+  if (NEW_TARGET_ONE_SENTENCE.test(said)) return COPY_SELF_END.test(beforeText);
   return (
     NEW_TARGETS_COPIES_SENTENCE.test(said) &&
     (COPY_FOR_EACH.test(text.slice(before.start, before.end)) ||
@@ -629,8 +640,11 @@ const IF_YOU_DO_ONE_ON_TOP_REST_BOTTOM =
  */
 const IF_ITS_CARD_MAY_PUT_TAPPED =
   /^if it['’]s an? [^.,]* card, you may put it onto the battlefield tapped\.$/i;
+/** N'Yami-Class Mother Ship (CR 608.2c): the card put onto the battlefield untapped, and the second sentence naming it "it". */
+const IF_ITS_CARD_MAY_PUT =
+  /^if it['’]s an? [^.,]* card, you may put it onto the battlefield(?: tapped)?\.$/i;
 const IF_NOT_ONTO_BATTLEFIELD_HAND =
-  /^if you don['’]t put the card onto the battlefield, put it into your hand\.$/i;
+  /^if you don['’]t put (?:the card|it) onto the battlefield, put it into your hand\.$/i;
 
 /**
  * "Choose an opponent at random that ~ didn't attack during your last combat. ~ attacks that player this combat if able. If you can't choose an opponent this way, tap ~." (Territorial
@@ -1146,6 +1160,13 @@ const EXILE_THAT_SPELL_INSTEAD_THEIR =
   /^if that spell would be put into their graveyard, exile it instead\.$/i;
 
 /**
+ * "Whenever ~ deals combat damage to a player, you may cast target instant or sorcery card from that player's graveyard without paying its mana cost. If that spell would be put into a
+ * graveyard, exile it instead." (Wrexial, the Risen Deep, CR 614.1a): the second sentence is a rider of the cast the first allows (`effect.cast-that-players-graveyard-card-free`).
+ */
+const CAST_FROM_THAT_PLAYERS_GRAVEYARD_FREE =
+  /(?:^|, )you may cast target [^.,]* cards? from that player['’]s graveyard without paying its mana cost\.$/i;
+
+/**
  * "For each opponent, you may cast up to one target instant or sorcery card from that player's graveyard without paying its mana cost. If a spell cast this way would be put into a
  * graveyard, exile it instead." (First Flight deck, CR 614.1a): "a spell cast this way" is each spell the first sentence cast, so the second sentence is a rider of the first and the
  * two are read as one instruction (`effect.cast-per-opponent-graveyard-free`; the first may follow the comma of a trigger).
@@ -1591,6 +1612,15 @@ const TOKEN_HAS_ENCHANT = /^the token has enchant creature(?:\.| and ["“].*["�
  * the rest on the bottom of your library in a random order." (Planar Genesis, CR 608.2c): four sentences that are one instruction (the second and third depend on each other and
  * on the cards the first one looks at), kept together for `effect.look-take-else-hand`. Only all four in a row.
  */
+/**
+ * "Reveal the top six cards of your library. You may put a permanent card from among them onto the battlefield with an indestructible counter on it. You may put a permanent card from
+ * among them into your hand. Put the rest into your graveyard." (Wakanda Forever!, CR 701.20a, 122.1b): four sentences that are one instruction, kept together for
+ * `effect.reveal-take-counter-hand`. Only all four in a row.
+ */
+const MAY_PUT_AMONG_WITH_COUNTER =
+  /^you may put [^.]* from among them onto the battlefield with an? [^.]* counter on it\.$/i;
+const MAY_PUT_AMONG_HAND = /^you may put [^.]* from among them into your hand\.$/i;
+const PUT_THE_REST_GRAVEYARD = /^put the rest into your graveyard\.$/i;
 const MAY_PUT_AMONG_TAPPED = /^you may put [^.]* from among them onto the battlefield tapped\.$/i;
 const IF_NOT_PUT_AMONG_HAND = /^if you don['’]t, put a card from among them into your hand\.$/i;
 const PLAYER_REVEALS_UNTIL =
@@ -2125,6 +2155,16 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     } else if (
       a !== undefined &&
       d !== undefined &&
+      said(a, REVEAL_THE_TOP) &&
+      said(b, MAY_PUT_AMONG_WITH_COUNTER) &&
+      said(c, MAY_PUT_AMONG_HAND) &&
+      said(d, PUT_THE_REST_GRAVEYARD)
+    ) {
+      out.push({ start: a.start, end: d.end });
+      i += 3;
+    } else if (
+      a !== undefined &&
+      d !== undefined &&
       said(a, LOOK_AT_TOP) &&
       said(b, MAY_PUT_AMONG_TAPPED) &&
       said(c, IF_NOT_PUT_AMONG_HAND) &&
@@ -2301,7 +2341,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       a !== undefined &&
       c !== undefined &&
       said(a, LOOK_AT_TOP_CARD_COST) &&
-      said(b, IF_ITS_CARD_MAY_PUT_TAPPED) &&
+      said(b, IF_ITS_CARD_MAY_PUT) &&
       said(c, IF_NOT_ONTO_BATTLEFIELD_HAND)
     ) {
       out.push({ start: a.start, end: c.end });
@@ -2505,6 +2545,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, CAST_TARGET_FROM_GRAVEYARD) && said(b, EXILE_THAT_SPELL_INSTEAD)) ||
         (said(a, CAST_PER_OPPONENT_FREE) && said(b, EXILE_A_SPELL_CAST_THIS_WAY_INSTEAD)) ||
         (said(a, CAST_FROM_OPPONENT_GRAVEYARD_FREE) && said(b, EXILE_THAT_SPELL_INSTEAD_THEIR)) ||
+        (said(a, CAST_FROM_THAT_PLAYERS_GRAVEYARD_FREE) && said(b, EXILE_THAT_SPELL_INSTEAD)) ||
         (said(a, MAY_CAST_FROM_YOUR_GRAVEYARD) && said(b, EXILE_THAT_SPELL_INSTEAD_YOUR)) ||
         (said(a, CAST_FROM_YOUR_GRAVEYARD_FREE) && said(b, EXILE_THAT_SPELL_INSTEAD_YOUR)) ||
         (said(a, CAST_FROM_YOUR_GRAVEYARD_PAID) && said(b, EXILE_THAT_SPELL_INSTEAD_YOUR)) ||
@@ -3062,6 +3103,15 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
     const by = boast[0].length;
     const inner = segment(text.slice(by), face);
     if (inner.head === 'activated') return { ...shifted(inner, text, by), boast: true };
+  }
+  // CR 702.138c (Skyway Robber): `~ escapes with "Whenever ...."`: the permanent that escaped has the triggered ability in quotes.
+  const escapesWith = ESCAPES_WITH_TRIGGERED.exec(text);
+  if (escapesWith !== null) {
+    const by = escapesWith[0].length - (escapesWith[1]?.length ?? 0) - 1;
+    const inner = segment(escapesWith[1] ?? '', face);
+    if (inner.head === 'triggered' && inner.interveningIf === undefined && inner.chapter !== true) {
+      return { ...shifted(inner, text, by), escapesWith: true };
+    }
   }
   const whole = { start: 0, end: text.length };
   const base = { text, face, whole, ...EMPTY };

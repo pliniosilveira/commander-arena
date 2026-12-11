@@ -133,11 +133,6 @@ describe('a different wording is not read (a card is supported or unsupported, n
       "Whenever a creature you control enters, you may look at the top X cards of your library, where X is that creature's power. If you do, put one of those cards on top of your library and the rest into your graveyard.",
     ],
     [
-      'the land is put untapped',
-      REEF,
-      "Whenever this creature enters, look at the top card of your library. If it's a land card, you may put it onto the battlefield. If you don't put the card onto the battlefield, put it into your hand.",
-    ],
-    [
       'the card is put on the bottom instead of into the hand',
       REEF,
       "Whenever this creature enters, look at the top card of your library. If it's a land card, you may put it onto the battlefield tapped. If you don't put the card onto the battlefield, put it on the bottom of your library.",

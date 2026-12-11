@@ -28,7 +28,15 @@
  * (CR 603.3d, trigger-stack.ts).
  */
 import { LOOK_BACK_TRIGGER_KINDS } from '../ast/features';
-import type { Ability, Effect, Trigger, TriggerStep, TriggerSubject, Zone } from '../ast/types';
+import type {
+  Ability,
+  Condition,
+  Effect,
+  Trigger,
+  TriggerStep,
+  TriggerSubject,
+  Zone,
+} from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import type { AttackTarget, DamageRecipient } from '../state/combat-types';
 import type { VoteCast } from '../state/decisions';
@@ -722,6 +730,11 @@ function occurrences(
         event.won !== null &&
         event.won !== (trigger.lost === true)
         ? [{ subject: null, seat: event.seat, player: event.seat }]
+        : [];
+    case 'becomesMonarch':
+      // CR 725.3 (Custodi Lich): the player the designation moved to.
+      return event.kind === 'monarchChanged' && event.to !== null
+        ? [{ subject: null, seat: event.to, player: event.to }]
         : [];
     case 'winsClash':
       // CR 701.30d (Marvo, Deep Operative): the player who won the clash.
@@ -1494,6 +1507,7 @@ function matches(
     case 'rollsDice':
     case 'winsCoinFlip':
     case 'winsClash':
+    case 'becomesMonarch':
     case 'losesGame':
       // CR 104.3 (Share the Spoils): the player who lost the game, relative to the controller of this ability.
       // CR 701.22, 701.25 (D-513): the player who scried or surveilled, relative to the controller of this ability. CR 706.1a: the player who rolled the die.
@@ -2016,6 +2030,7 @@ function isRelevant(event: GameEvent): boolean {
     case 'diceRolled': // CR 706.1 (Vrondiss): "whenever you roll one or more dice"
     case 'coinFlipped': // CR 705.2 (Setzer): "whenever you win a coin flip"
     case 'clashWon': // CR 701.30d (Marvo, Deep Operative): "whenever you win a clash"
+    case 'monarchChanged': // CR 725.3 (Custodi Lich): "whenever you become the monarch"
     case 'playerLost': // CR 104.3 (Share the Spoils): "whenever an opponent loses the game"
     case 'tokenCreated':
     case 'died':
@@ -2807,6 +2822,31 @@ function damageBatchTriggers(
 }
 
 /**
+ * CR 603.4, 603.2 (Fight for the Throne, Okoye): the intervening "if" and the test of the event of a delayed ability, read as it triggers: "When the creature dies this turn, if you control
+ * your commander, ..." and "Whenever that creature attacks the monarch this turn, ...". Both are read for the controller of the ability, with the object and the players the event is about.
+ */
+function delayedConditionsHold(
+  state: GameState,
+  delayed: DelayedTrigger,
+  occ: Occurrence,
+): boolean {
+  const ability = delayed.ability;
+  const tests = [ability.interveningIf, ability.triggerCondition].filter(
+    (c): c is Condition => c !== undefined,
+  );
+  return tests.every((condition) =>
+    evaluateCondition(state, condition, {
+      controller: delayed.controller,
+      source: delayed.source,
+      ...(occ.subject === null ? {} : { triggerSubject: occ.subject }),
+      ...(occ.player === undefined ? {} : { triggerPlayer: occ.player }),
+      ...(occ.attackedAt === undefined ? {} : { triggerAttackedAt: occ.attackedAt }),
+      ...(occ.attacked === undefined ? {} : { triggerAttacked: occ.attacked }),
+    }),
+  );
+}
+
+/**
  * CR 603.7: the delayed triggered abilities the events trigger. Each one triggers once, the first time its
  * trigger event happens after it was created (the state is the one after the events, and an ability is
  * created as a spell resolves, after the events it could have seen), and then it is gone. It is the ability
@@ -2860,7 +2900,8 @@ function findDelayedTriggers(
                 (delayed.watchedCard === undefined ||
                   (occ.subject !== null &&
                     state.objects[occ.subject]?.card === delayed.watchedCard)) &&
-                matches(state, each, occ, candidate),
+                matches(state, each, occ, candidate) &&
+                delayedConditionsHold(state, delayed, occ),
             )
             .map((occ) => ({ occ, index: events.indexOf(event) })),
         ),
@@ -2886,6 +2927,8 @@ function findDelayedTriggers(
           ? { player: delayed.player }
           : eventPlayer(delayed.ability, occurrence)),
         ...(occurrence.damage === undefined ? {} : { damage: occurrence.damage }),
+        // CR 508.1b (Okoye): "attacks the monarch": the player the creature attacked, for the test the ability checks again as it resolves and for "that player".
+        ...(occurrence.attacked === undefined ? {} : { attacked: occurrence.attacked }),
         // CR 603.7c: what the effects before it made, for `moved` in its effect.
         ...(delayed.movedBefore === undefined ? {} : { movedBefore: delayed.movedBefore }),
       });

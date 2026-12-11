@@ -335,6 +335,9 @@ function wordsOf(condition: Condition, negate: boolean, ctx: AmountContext): str
     case 'giftPromised':
       // CR 702.174k (D-135): "if the gift was promised".
       return negate ? "the gift wasn't promised" : 'the gift was promised';
+    case 'thisMonstrous':
+      // CR 701.37b: "as long as this permanent is monstrous".
+      return negate ? "this permanent isn't monstrous" : 'this permanent is monstrous';
     case 'thisEnteredThisTurn':
       // D-427 (CR 400.7): "as long as this permanent entered this turn".
       return thisEnteredWords(negate);
@@ -529,6 +532,9 @@ function wordsOf(condition: Condition, negate: boolean, ctx: AmountContext): str
     case 'beforeBlockers':
       // CR 509.1 (Berserker's Frenzy): "if it's before combat or during combat before blockers are declared".
       return `it's ${negate ? 'not ' : ''}before combat or during combat before blockers are declared`;
+    case 'beforeAttackers':
+      // CR 508.1 (Loyal Retainers): "before attackers are declared".
+      return `it's ${negate ? 'not ' : ''}before attackers are declared`;
     case 'yourMainPhase':
       // D-187 (CR 505.1): "if it's your main phase".
       return `it's ${negate ? 'not ' : ''}your main phase`;

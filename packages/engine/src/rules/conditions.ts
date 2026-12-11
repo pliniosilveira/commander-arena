@@ -702,6 +702,14 @@ export function evaluateCondition(
         getSeat(state, attacked).life > getSeat(state, ctx.controller).life
       );
     }
+    case 'attackedPlayerHasDesignation': {
+      // CR 725.1, 508.1b, 603.2, 603.4 (The Spear of Bashenga, M'Baku): the player the creature was declared as attacking has the designation (the monarch) now.
+      const attacked = ctx.triggerAttacked?.[0];
+      return (
+        attacked !== undefined &&
+        designationHolders(state, condition.designation).includes(attacked)
+      );
+    }
     case 'attackedPlayerPoisoned':
       // CR 508.1b, 603.4 (Norn's Decree): a player poisoned has one or more poison counters; read from the declaration of the attack event this trigger came from.
       return (ctx.triggerAttacked ?? []).some((seat) => getSeat(state, seat).poison > 0);
@@ -823,6 +831,15 @@ export function evaluateCondition(
         state.turn.step === 'beginningOfCombat' ||
         state.turn.step === 'declareAttackers'
       );
+    case 'beforeAttackers':
+      // CR 508.1 (Declare Attackers Step), 602.5b (Loyal Retainers): the declaration is the turn-based action that begins the declare attackers step, so every step ahead of it is "before attackers are declared".
+      return (
+        state.turn.step === 'untap' ||
+        state.turn.step === 'upkeep' ||
+        state.turn.step === 'draw' ||
+        state.turn.step === 'precombatMain' ||
+        state.turn.step === 'beginningOfCombat'
+      );
     case 'yourMainPhase':
       // CR 505.1 (D-187): the precombat main phase or the postcombat main phase, of a turn of the controller.
       return (
@@ -849,6 +866,9 @@ export function evaluateCondition(
     case 'enteredThisTurn':
       // D-151: permanents that entered under the controller's control this turn (Celebration).
       return enteredThisTurnHolds(state, ctx.controller, condition, ctx.source);
+    case 'thisMonstrous':
+      // CR 701.37b: the source is a permanent with the monstrous designation.
+      return ctx.source !== null && state.objects[ctx.source]?.monstrous === true;
     case 'thisEnteredThisTurn':
       // D-423, CR 400.7: the source is the object that entered the battlefield this turn (a permanent that left and came back is a new object).
       return ctx.source !== null && state.turnLog.entered.some((e) => e.object === ctx.source);
