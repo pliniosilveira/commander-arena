@@ -3129,13 +3129,13 @@ function checkSacrificedEarlier(path: string, scope: Scope, out: Out): void {
   }
 }
 
-/** "The sacrificed creature" (D-133): read in the effect of an activated ability whose cost sacrifices something. */
+/** "The sacrificed creature" (D-133): read in the effect of an activated ability whose cost sacrifices something, or of a spell whose additional cost sacrifices a permanent (CR 118.8). */
 function checkSacrificedCost(path: string, scope: Scope, out: Out): void {
   if (scope.sacrificedCost !== true) {
     issue(
       out,
       path,
-      "'sacrificedCost' needs an activated ability whose cost sacrifices a permanent (and is read only in an amount)",
+      "'sacrificedCost' needs an activated ability whose cost sacrifices a permanent, or a spell whose additional cost does (and is read only in an amount)",
     );
   }
 }
