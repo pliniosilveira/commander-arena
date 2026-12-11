@@ -1015,6 +1015,7 @@ export type IrAmount =
         | 'objectsDamaged'
         | 'excessDamageDealt'
         | 'countersRemoved'
+        | 'returnedToHand'
         | 'returned';
       readonly words: readonly string[];
       readonly who?: 'opponent' | 'player';

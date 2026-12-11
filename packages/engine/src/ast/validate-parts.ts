@@ -3080,6 +3080,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   exiledPowerOwn: 'an exile effect',
   destroyedCreaturesOfAffected: 'a destroy effect',
   exiledCreatures: 'an exile effect',
+  returnedToHand: 'a moveToZone effect to a hand',
   exiledCreatureCards: 'an exile effect',
   discardedTypeCount: 'a discard effect',
   chosenStillOnBattlefield: 'a controllersMayExile effect',
@@ -3120,6 +3121,11 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
     e.objects.filter?.zone === 'graveyard'
   ) {
     return ['returned'];
+  }
+  // The Eagles Are Coming! (CR 608.2c): "for each creature returned to your hand this way": what a `moveToZone` of objects to a hand put there.
+  // Only objects named by a selector are counted, not a card the controller chooses (`chooseMove` does not count them).
+  if (e?.kind === 'moveToZone' && e.to === 'hand' && e.objects?.kind !== 'choose') {
+    return ['returnedToHand'];
   }
   if (e?.kind === 'draw') return ['playersDrew', 'cardsDrawn'];
   if (e?.kind === 'tap') return ['tapped'];
@@ -10085,6 +10091,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         scope.auraDiesTrigger === true,
         scope.thisWay?.includes('exiledCreatures') === true,
         scope.graveyardCardTrigger === true,
+        scope.thisWay?.includes('returnedToHand') === true,
       );
       // The Guardian of Forever (CR 400.7j, 603.7c): the delayed return of the card the cost sacrificed names a cost that sacrificed something.
       if (e.effect?.kind === 'moveToZone' && kindOf(e.effect.objects) === 'sacrificedCostCard') {

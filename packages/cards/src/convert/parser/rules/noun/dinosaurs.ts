@@ -2,7 +2,7 @@
  * Noun rules of stage P32 (D-145, D-147): "target commander" (CR 903.3: a card a player designated as a commander, wherever it is) and
  * "any number of target creatures" (CR 115.1, 601.2d: a number of targets from none to as many as the spell can divide among).
  */
-import { map, optional, pattern, sequence } from '../../combinators';
+import { fail, map, optional, pattern, sequence } from '../../combinators';
 import type { IrNoun } from '../../ir/types';
 import { defineRule, node } from '../registry';
 import { BOUNDARY, permanentPhrase } from './phrases';
@@ -125,6 +125,62 @@ export const NOUN_ANY_NUMBER_TARGETS = defineRule<IrNoun>({
 });
 
 /**
+ * `noun.any-number-targets-you-own`: "any number of target creatures you own" (The Eagles Are Coming!; CR 108.3, 115.1, 601.2d): from none to every creature whose owner is the controller of
+ * the spell, whoever controls it now; the engine's `anyNumber` slot with `ownedByYou`. The words before " you own" are one `noun.any-number-targets` that names no controller. Not read:
+ * "other", a controller said as well ("you control", "an opponent controls"), "you owned", "you own" without the targets, the singular.
+ */
+export const NOUN_ANY_NUMBER_TARGETS_YOU_OWN = defineRule<IrNoun>({
+  id: 'noun.any-number-targets-you-own',
+  family: 'noun',
+  leading: ['any'],
+  cites: ['CR 108.3 (Owner)', 'CR 115.1 (Targets)', 'CR 601.2d (Casting Spells)'],
+  examples: [
+    'any number of target creatures you own',
+    'any number of target nonland permanents you own',
+    'Any number of target creatures you own',
+  ],
+  rejects: [
+    'any number of target creatures',
+    'any number of other target creatures you own',
+    'any number of target creatures you control',
+    'any number of target creatures you owned',
+    'any number of target creatures you own and control',
+    'any number of target creatures you control you own',
+    'any number of creatures you own',
+    'any number of target creature you own',
+    'target creatures you own',
+  ],
+  parse: (ctx, pos) => {
+    // Looked at first, so that an "any number of target ..." without the words stops where it always did.
+    const seen = pattern(/(?=any number of target [^.,;:]*? you own(?![\p{L}\p{N}'’]))/iu)(
+      ctx,
+      pos,
+    );
+    if (!seen.ok) return seen;
+    const base = NOUN_ANY_NUMBER_TARGETS.parse(ctx, pos);
+    if (!base.ok) return base;
+    const target = base.value;
+    if (
+      target.other ||
+      target.filter.controller !== undefined ||
+      target.filter.player !== undefined ||
+      target.filter.enteredThisTurn === true
+    ) {
+      return fail(ctx, pos);
+    }
+    const tail = pattern(/ you own(?![\p{L}\p{N}'’])/iu)(ctx, base.pos);
+    if (!tail.ok) return fail(ctx, pos);
+    const noun: IrNoun = {
+      ...target,
+      filter: { ...target.filter, ownedByYou: true, raw: ctx.text.slice(pos, tail.pos) },
+      span: { start: pos, end: tail.pos },
+      rule: 'noun.any-number-targets-you-own',
+    };
+    return { ok: true, value: noun, pos: tail.pos };
+  },
+});
+
+/**
  * `noun.each-of-any-number-targets`: "each of any number of target creatures that entered this turn" (Sweet-Gum Recluse; CR 115.1, 601.2d, 608.2c): the same targets as
  * `noun.any-number-targets`, said with "each of" before them, as an instruction that gives something to every one of the targets says it.
  */
@@ -163,6 +219,7 @@ export const NOUN_EACH_OF_ANY_NUMBER_TARGETS = defineRule<IrNoun>({
 
 export const DINOSAUR_NOUN_RULES = [
   NOUN_TARGET_COMMANDER,
+  NOUN_ANY_NUMBER_TARGETS_YOU_OWN,
   NOUN_ANY_NUMBER_TARGETS,
   NOUN_EACH_OF_ANY_NUMBER_TARGETS,
 ];
