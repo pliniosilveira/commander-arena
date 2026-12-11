@@ -3591,7 +3591,11 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
           checkRef({ kind: 'target', id: a.targets }, 'object', `${path}.targets`, scope, out);
         }
         if (a.chosen !== undefined) {
-          issue(out, `${path}.targets`, "an aggregate reads the chosen objects or the targets of a slot, not both");
+          issue(
+            out,
+            `${path}.targets`,
+            'an aggregate reads the chosen objects or the targets of a slot, not both',
+          );
         }
         if (
           a.filter !== undefined &&

@@ -51,3 +51,68 @@ describe('Not Dead After All: a creature that returns with a Wicked Role', () =>
     g.expect.zone('Grizzly Bears', 'graveyard', { seat: 0 });
   });
 });
+
+describe('Command the Dreadhorde: reanimate any number of cards of every graveyard, paying life for their mana value', () => {
+  const COMMAND = parsed(
+    'SYNTHETIC Command Dreadhorde',
+    'Sorcery',
+    'Choose any number of target creature and/or planeswalker cards in graveyards. ~ deals damage to you equal to the total mana value of those cards. Put them onto the battlefield under your control.',
+    { manaCost: '{4}{B}{B}', colors: ['B'] },
+  );
+  const board = () =>
+    scenario({ seats: 3 })
+      .define(COMMAND)
+      .seat(0)
+      .library(...FILLER)
+      .hand(COMMAND.name)
+      .battlefield('Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp')
+      .graveyard('Grizzly Bears', 'Lightning Bolt')
+      .seat(1)
+      .library(...FILLER)
+      .graveyard('Giant Spider')
+      .seat(2)
+      .library(...FILLER)
+      .graveyard('Llanowar Elves')
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('the targets are creature cards of any of the three graveyards, not the instant', () => {
+    const g = board();
+    g.act(0).cast(COMMAND.name);
+    const d = g.state.pending;
+    if (d?.kind !== 'targets') throw new Error(`expected targets, got ${d?.kind}`);
+    const names = (d.specs[0]?.legal ?? []).map((t) => {
+      if (t.kind !== 'object') return '?';
+      const card = g.state.objects[t.id]?.card;
+      const inst = card === null || card === undefined ? undefined : g.state.cards[card];
+      return inst === undefined ? '?' : g.state.definitions[inst.definition]?.name;
+    });
+    expect([...names].sort()).toEqual(['Giant Spider', 'Grizzly Bears', 'Llanowar Elves']);
+  });
+
+  test('you take their total mana value as damage and control every card chosen', () => {
+    const g = board();
+    g.act(0)
+      .cast(COMMAND.name)
+      .targets([
+        { name: 'Grizzly Bears', zone: 'graveyard' },
+        { name: 'Giant Spider', zone: 'graveyard' },
+        { name: 'Llanowar Elves', zone: 'graveyard' },
+      ])
+      .pay();
+    g.passAll();
+    g.expect.life(0, 40 - 7);
+    for (const name of ['Grizzly Bears', 'Giant Spider', 'Llanowar Elves']) {
+      g.expect.zone(name, 'battlefield', { seat: 0 });
+    }
+    g.expect.invariants();
+  });
+
+  test('choosing none does nothing', () => {
+    const g = board();
+    g.act(0).cast(COMMAND.name).targets([]).pay();
+    g.passAll();
+    g.expect.life(0, 40);
+    g.expect.zone('Giant Spider', 'graveyard', { seat: 1 });
+  });
+});

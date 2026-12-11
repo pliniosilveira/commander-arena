@@ -16,7 +16,13 @@ const dies: Ability = {
   effect: {
     kind: 'sequence',
     effects: [
-      { kind: 'moveToZone', objects: { kind: 'triggerCard' }, to: 'battlefield', controller: 'owner', tapped: true },
+      {
+        kind: 'moveToZone',
+        objects: { kind: 'triggerCard' },
+        to: 'battlefield',
+        controller: 'owner',
+        tapped: true,
+      },
       {
         kind: 'createToken',
         token: { kind: 'preset', preset: 'Wicked Role' },

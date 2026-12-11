@@ -253,6 +253,7 @@ import { IRMA_EFFECT_RULES } from './irma';
 import { IXHEL_EFFECT_RULES } from './ixhel';
 import { JESKAI_CASTFREE_EFFECT_RULES } from './jeskai-castfree';
 import { JESKAI_FLASHBACK_EFFECT_RULES } from './jeskai-flashback';
+import { JUDITH_REANIMATE_EFFECT_RULES } from './judith-reanimate';
 import { KAMIZ_EFFECT_RULES } from './kamiz';
 import { KEEP_DESTROY_REST_EFFECT_RULES } from './keep-destroy-rest';
 import { KEEPS_UP_TO_EFFECT_RULES } from './keeps-up-to';
@@ -2401,6 +2402,8 @@ export const EFFECT_RULES = [
   ...ENTERS_WITH_ADDITIONAL_EFFECT_RULES,
   // The Reaper, King No More: "put that card onto the battlefield under your control", before the plain put of counters.
   ...PUT_THAT_CARD_EFFECT_RULES,
+  // Command the Dreadhorde: "put them onto the battlefield under your control", the cards an earlier sentence chose from graveyards.
+  ...JUDITH_REANIMATE_EFFECT_RULES,
   // Burning Curiosity: "exile the top three cards instead".
   ...EXILE_TOP_INSTEAD_EFFECT_RULES,
   // Avacyn's Judgment: "it deals X damage divided as you choose among those permanents and/or players instead".

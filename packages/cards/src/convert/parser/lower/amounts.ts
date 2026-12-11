@@ -1281,6 +1281,23 @@ export function lowerAmount(
         if (paid !== null) return paid;
         return { ok: true, value: { kind: 'triggerDamage' }, rule };
       }
+      // Command the Dreadhorde (CR 202.3, 608.2c): "equal to the total mana value of those cards" after "choose any number of target ... cards in graveyards": the total over the targets of
+      // that slot (the cards are still in the graveyards as the amount is worked out), the engine's `aggregate` with `targets`.
+      if (amount.what === 'milledValue' && ctx.chosenCardsSlot !== null) {
+        const aggregate = needs('aggregate');
+        if (aggregate !== null) return aggregate;
+        return {
+          ok: true,
+          value: {
+            kind: 'aggregate',
+            how: 'total',
+            stat: 'manaValue',
+            filter: {},
+            targets: ctx.chosenCardsSlot,
+          },
+          rule,
+        };
+      }
       const blocked = needs('thisWay');
       if (blocked !== null) return blocked;
       // "that many" counts what the last instruction of its kind did: sacrificed permanents or discarded cards (stage P34).

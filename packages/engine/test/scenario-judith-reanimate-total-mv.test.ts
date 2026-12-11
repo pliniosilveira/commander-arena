@@ -32,7 +32,12 @@ const spell: SpellText = {
         amount: { kind: 'aggregate', how: 'total', stat: 'manaValue', filter: {}, targets: 't1' },
         to: { kind: 'you' },
       },
-      { kind: 'moveToZone', objects: { kind: 'target', id: 't1' }, to: 'battlefield', controller: 'you' },
+      {
+        kind: 'moveToZone',
+        objects: { kind: 'target', id: 't1' },
+        to: 'battlefield',
+        controller: 'you',
+      },
     ],
   },
 } as SpellText;

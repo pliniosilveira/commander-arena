@@ -2603,6 +2603,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.any-number-target-graveyard-cards': permanent(
     (e) => `{2}, Exile ~: Shuffle ${e} into your library.`,
   ),
+  // Command the Dreadhorde (issue 948): the cards of every graveyard, chosen and then put onto the battlefield.
+  'noun.any-number-target-cards-in-graveyards': spell(
+    (e) => `Choose ${e.toLowerCase()}. Put them onto the battlefield under your control.`,
+  ),
   // Lorehold Spirit deck, group 2 (issue 86): a card of your graveyard that is none of two types, "card exiled with ~" and the three sentences of the free cast, and the votes counted.
   'noun.target-nonmatching-graveyard-card': permanent(
     (e) => `At the beginning of your end step, exile ${e}.`,
