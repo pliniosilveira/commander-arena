@@ -38,6 +38,7 @@ import { derive } from './derive';
 import { settleDestruction } from './destroy-replacement';
 import { replacementSources } from './die-replacement';
 import { completeDungeons } from './dungeon';
+import { replaceLoss } from './lose-replacement';
 import { initiativeAfterLoss } from './initiative';
 import { leaveGame } from './leave-game';
 import { exemptFromLegendRule, type LegendCandidate, legendRuleDecision } from './legend-rule';
@@ -244,7 +245,16 @@ export function checkStateBasedActions(input: GameState): SbaResult {
   }
 
   // 2. Perform them together.
-  for (const [seat, reason] of losses) {
+  for (const [seat, reason] of [...losses]) {
+    // CR 614.1a, 104.3 (The Golden Throne): "If you would lose the game, instead ...": the player does not lose; the check is made again.
+    const replaced = replaceLoss(state, seat);
+    if (replaced !== null) {
+      state = replaced.state;
+      events.push(...replaced.events);
+      losses.delete(seat);
+      performed = true;
+      continue;
+    }
     state = patchSeat(state, seat, { hasLost: true, drewFromEmptyLibrary: false });
     events.push({ kind: 'playerLost', seat, reason });
     performed = true;

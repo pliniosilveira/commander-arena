@@ -1398,6 +1398,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manaDouble',
     // "If a creature you control would explore, instead it explores, then it explores again" (Topography Tracker, CR 701.44a, 614.1a).
     'exploreAgain',
+    // "If you would lose the game, instead exile ~ and your life total becomes 1" (The Golden Throne, CR 104.3, 614.1a).
+    'loseGameInstead',
     // "If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead".
     'countersPlus',
     // "..., twice that many +1/+1 counters are put on that creature instead" (Branching Evolution).
@@ -5587,6 +5589,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   coinFlipTwice: true,
   manaDouble: true,
   exploreAgain: true,
+  loseGameInstead: true,
   countersPlus: true,
   countersDouble: true,
   playerCountersPlus: true,

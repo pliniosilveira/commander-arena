@@ -12044,6 +12044,14 @@ export type Replacement =
    */
   | { readonly kind: 'exploreAgain' }
   /**
+   * "If you would lose the game, instead exile ~ and your life total becomes 1." (The Golden Throne; CR 104.3, 614.1a, 119.5, 614.5): a replacement effect of a permanent on the
+   * battlefield: when its controller would lose the game to a state-based action (0 or less life, a draw from an empty library, ten poison counters, 21 commander damage; CR 704.5a,
+   * 704.5b, 704.5c, 704.6c) or to an effect that makes them lose (CR 104.3e), that permanent is exiled and their life total becomes `lifeTotal` instead; they don't lose. A player who
+   * concedes (CR 104.3a) and a loss with no replacement is not replaced. Ten poison counters or 21 commander damage still stand after it, so the player loses at the next check
+   * unless another such replacement applies (each applies once, CR 614.5). It is the ability of the permanent (lost with "loses all abilities") and applies to its controller only.
+   */
+  | { readonly kind: 'loseGameInstead'; readonly lifeTotal: number }
+  /**
    * "If you would get one or more {E}, you get twice that many {E} instead." (`energyGainDouble`, Aether Refinery) and "..., you get that many plus one {E} instead."
    * (`energyGainBonus`, Izzet Generatorium) (CR 107.14, 122.1, 614.1a, 614.5, 616.1): a replacement effect of a permanent on the battlefield for every getting of energy counters by
    * its controller: an effect that gives energy, proliferate and the doubling of a player's counters alike. Each applies once to an event (CR 614.5), so two doublers make four times

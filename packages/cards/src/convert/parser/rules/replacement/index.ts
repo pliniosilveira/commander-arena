@@ -34,6 +34,7 @@ import { ENTERS_EMBLEM_REPLACEMENT_RULES } from './enters-emblem';
 import { EXILE_PAIR_COPY_REPLACEMENT_RULES } from './exile-pair-copy';
 import { EXILE_UNCAST_REPLACEMENT_RULES } from './exile-uncast';
 import { EXPLORE_AGAIN_REPLACEMENT_RULES } from './explore-again';
+import { LOSE_GAME_INSTEAD_REPLACEMENT_RULES } from './lose-game-instead';
 import { GISA_G5_REPLACEMENT_RULES } from './gisa-g5';
 import { HASHATON_G3_REPLACEMENT_RULES } from './hashaton-group-3';
 import { KEEP_ONE_LOYALTY_REPLACEMENT_RULES } from './keep-one-loyalty';
@@ -509,6 +510,8 @@ export const REPLACEMENT_RULES = [
   // Mana Reflection: "If you tap a permanent for mana, it produces twice as much of that mana instead."
   ...MANA_DOUBLE_REPLACEMENT_RULES,
   ...EXPLORE_AGAIN_REPLACEMENT_RULES,
+  // The Golden Throne: "If you would lose the game, instead exile ~ and your life total becomes 1."
+  ...LOSE_GAME_INSTEAD_REPLACEMENT_RULES,
   // Quandrix Unlimited deck, group A: "If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead."
   ...COUNTERS_PLUS_REPLACEMENT_RULES,
   // Stage P34 (D-152): "As ~ enters, you may have it become a copy of any creature on the battlefield ...".
