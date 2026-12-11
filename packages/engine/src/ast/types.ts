@@ -3211,7 +3211,8 @@ export type TokenPreset =
   | 'Junk'
   | 'Mutagen'
   | 'Blood'
-  | 'Powerstone';
+  | 'Powerstone'
+  | 'Vibranium';
 
 export type TokenSpec =
   | { readonly kind: 'preset'; readonly preset: TokenPreset }

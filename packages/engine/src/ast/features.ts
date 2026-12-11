@@ -1518,6 +1518,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'Blood',
     // Wreck Hunter (CR 111.10): "{T}: Add {C}. This mana can't be spent to cast a nonartifact spell."
     'Powerstone',
+    'Vibranium',
   ],
   // D-200: a planeswalker token enters with loyalty counters (CR 306.5b).
   tokenTypes: ['artifact', 'creature', 'enchantment', 'land', 'planeswalker'],
@@ -2539,6 +2540,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'Mutagen',
     'Blood',
     'Powerstone',
+    'Vibranium',
     'custom',
     'copyOf',
     'tapped',
@@ -4414,6 +4416,7 @@ export const TOKEN_KINDS = [
   'Mutagen',
   'Blood',
   'Powerstone',
+  'Vibranium',
   'custom',
   /** "A token that's a copy of target creature" (CR 707.2): the engine's `copyOf`. */
   'copyOf',

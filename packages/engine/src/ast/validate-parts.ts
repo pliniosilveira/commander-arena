@@ -6372,6 +6372,7 @@ const TOKEN_PRESET_NAMES: readonly TokenPreset[] = [
   'Mutagen',
   'Blood',
   'Powerstone',
+  'Vibranium',
 ];
 
 /** The player selectors that name one player: what an effect with a single "it" (`exileRandomFromHand`) takes. */

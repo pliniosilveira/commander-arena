@@ -280,6 +280,7 @@ export const DECLARED_NEEDS: readonly FeatureRef[] = [
     'token:Mutagen',
     'token:Blood',
     'token:Powerstone',
+    'token:Vibranium',
     'token:custom',
     'token:copyOf',
     'token:copyExceptions',
