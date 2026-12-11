@@ -710,3 +710,4 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Concerted Effort: chosen-quality protections are not shared.
 - "Faces a villainous choice" is read for "that player" only, with two options; the choice of each player of a group (CR 701.55d) and a choice whose option names a target are not read.
 - Twinning Staff adds no extra copy to a spell copied once per possible target (a `retarget` copy).
+- Grime Gorger: "up to one card of each card type" is read as no two cards exiled sharing a card type, so an artifact creature card also uses up the creature and artifact slots (unverified reading).

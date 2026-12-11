@@ -3570,6 +3570,8 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'shortfall',
   'exiledStillThere',
   'movedCount',
+  // Grime Gorger (CR 608.2c): "for each card exiled this way" in an effect; `lowerClauses` refuses it unless the instruction before it exiled cards.
+  'exiledAsCost',
   'coinFlipsWon',
   'aurasAttachedToIt',
   'manaSpent',

@@ -3443,6 +3443,12 @@ export interface ChooseSelector {
    */
   readonly differentNames?: true;
   /**
+   * "Exile up to one card of each card type from defending player's graveyard" (Grime Gorger, CR 205.2a, 608.2d): the player chooses none or any number of the candidates (`count` is left
+   * out), so that no card type has more than one of the cards chosen (no two cards chosen share a card type: an artifact creature card uses up both artifact and creature). A supertype or a
+   * subtype is no card type. The cards chosen move together. Only with `anyNumber` and `optional`, for a `moveToZone` of cards chosen from a graveyard; not with `minCardTypes` or `differentNames`.
+   */
+  readonly onePerCardType?: true;
+  /**
    * "Look at defending player's hand. You may put a creature card from it onto the battlefield" (CR 608.2d, 400.1, 402.3): the candidates are the matching cards in the hand of the
    * player this selector names (one player), not in the hand of the chooser; the chooser still makes the choice. Only for `moveToZone` onto the battlefield, with `filter.zone` `hand`,
    * and no `fromMoved` or `alsoGraveyard`. The chooser sees only the cards they can choose (`docs/ROADMAP.md`).

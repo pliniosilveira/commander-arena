@@ -8,7 +8,7 @@
 
 import type { ObjectId } from './ids';
 import { arrangementActions, orderedChoices } from './rules/arrange-choices';
-import { cardTypeCovers } from './rules/card-types-choice';
+import { cardTypeCovers, onePerCardTypeSets } from './rules/card-types-choice';
 import { defaultDivision } from './rules/combat-flow';
 import {
   crewChoices,
@@ -367,6 +367,16 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
       if (d.minCardTypes !== undefined) {
         return [
           ...cardTypeCovers(d.legal, d.minCardTypes, MAX_LISTED_CHOICES).map((objects) => ({
+            kind: 'chooseCards' as const,
+            objects,
+          })),
+          { kind: 'concede' },
+        ];
+      }
+      // CR 205.2a (Grime Gorger): "up to one card of each card type": nothing, the largest sets with no card type twice and each card alone; any other legal set is accepted all the same.
+      if (d.onePerCardType !== undefined) {
+        return [
+          ...onePerCardTypeSets(d.legal, d.onePerCardType, MAX_LISTED_CHOICES).map((objects) => ({
             kind: 'chooseCards' as const,
             objects,
           })),

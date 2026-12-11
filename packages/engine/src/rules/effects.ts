@@ -2136,6 +2136,8 @@ function runEffect(
                 : { anyNumber: true as const, minCardTypes: sel.minCardTypes }),
               // CR 201.2b (Eerie Ultimatum): "with different names": no two of the cards chosen share a name.
               ...(sel.differentNames === true ? { differentNames: true as const } : {}),
+              // CR 205.2a (Grime Gorger): "up to one card of each card type": no two of the cards chosen share a card type.
+              ...(sel.onePerCardType === true ? { onePerCardType: true as const } : {}),
               ...(sel.exceptSacrificed === true
                 ? {
                     among: Object.keys(state.objects).filter(
