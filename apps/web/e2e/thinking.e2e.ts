@@ -55,9 +55,19 @@ test('a long AI answer locks the button and shows "Waiting for the opponent" wit
   await expect(page.locator('.app')).toHaveAttribute('data-settled', 'false');
   const thinking = await box(dock(page));
 
-  // The dock is where it was, as big as it was.
-  expect(thinking).toEqual(early);
+  // The dock is where it was, as big as it was. The table board closes the empty line of the status
+  // while nothing shows (decisions.css, `.table-flow .dec-thinking`): there the status line makes the
+  // dock taller and nothing else moves.
   expect(early).toEqual(quiet);
+  if ((await page.getByTestId('table-flow').count()) === 0) expect(thinking).toEqual(early);
+  else {
+    expect({ x: thinking.x, y: thinking.y, width: thinking.width }).toEqual({
+      x: early.x,
+      y: early.y,
+      width: early.width,
+    });
+    expect(thinking.height).toBeGreaterThanOrEqual(early.height);
+  }
 
   // The answer arrives: the status goes at once and stays gone, and the next question takes a click.
   await settled(page);

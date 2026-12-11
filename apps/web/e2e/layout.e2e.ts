@@ -8,7 +8,9 @@ import { settled } from './harness/settle';
  * opponent's battlefield; the panel holds the decision and action buttons, then the stack. The card
  * preview floats too, and the log and the settings are behind buttons at the bottom left.
  */
-const game = '/?autostart=white-knights,swamp-forest&seed=3';
+// Pinned to the 1v1 board (`board=classic`) even in a build that draws duels on the table board: these
+// are its measurements. `table-board.e2e.ts` holds the table board's.
+const game = '/?autostart=white-knights,swamp-forest&seed=3&board=classic';
 
 async function start(page: Page, width: number, height: number): Promise<void> {
   await page.setViewportSize({ width, height });
