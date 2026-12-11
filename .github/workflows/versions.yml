@@ -8,9 +8,10 @@ name: Versions
 # Kept short so the bump follows the merge within a minute or two: the plan reads git only, before any
 # install; a parser bump installs nothing; only an engine bump installs and runs the one digest test.
 # The result is committed straight to main as `github-actions[bot]`: no pull request, nothing for anyone
-# to merge. This needs GitHub Actions in the bypass list of the ruleset that protects main. A push made
-# with the workflow's token starts no workflow, so this starts CI on main by hand to check the commit
-# (`gh workflow run ci.yml`); it also means the push does not start this workflow again.
+# to merge. It pushes with a deploy key (secret VERSIONS_DEPLOY_KEY, write access), and "Deploy keys" is
+# in the bypass list of the ruleset that protects main: GitHub does not let a personal repository put
+# GitHub Actions itself in that list. A push made with the key starts CI on main like any merge, and
+# starts this workflow again, which finds nothing to bump and stops after the plan.
 
 on:
   push:
@@ -29,7 +30,8 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
+  # To start this workflow again when a merge lands during a run.
   actions: write
 
 jobs:
@@ -43,6 +45,8 @@ jobs:
           ref: main
           # bump.ts reads the history back to the last bump.
           fetch-depth: 0
+          # The push goes through the deploy key, the one actor allowed to push to main.
+          ssh-key: ${{ secrets.VERSIONS_DEPLOY_KEY }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
@@ -60,7 +64,7 @@ jobs:
       - name: Install
         if: ${{ steps.plan.outputs.engine == 'true' }}
         run: pnpm install --frozen-lockfile --prefer-offline
-      - name: Bump, commit to main and start CI on it
+      - name: Bump and commit to main
         if: ${{ steps.plan.outputs.any == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
@@ -87,9 +91,7 @@ jobs:
           git commit -q -F "$RUNNER_TEMP/message.txt"
           # A merge that landed while this ran makes the push fail: run again from the newer main (the
           # newer merge may not have changed a source, so it may have no run of its own).
-          if git push origin HEAD:main; then
-            gh workflow run ci.yml --ref main
-          else
+          if ! git push origin HEAD:main; then
             echo "main moved while this ran; running again from the newer main"
             gh workflow run versions.yml --ref main
           fi

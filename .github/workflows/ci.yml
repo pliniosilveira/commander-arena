@@ -9,11 +9,9 @@ name: CI
 # has a new commit (D-250), and by hand. The final job keeps the name `check`, so a branch
 # protection rule that requires it keeps working.
 #
-# `versions.yml` starts it by hand (`workflow_dispatch`) on main after it commits a bump, because a push
-# made with the workflow's token starts no workflow. A changed derive digest only prints a note here,
-# because pull requests no longer regenerate them (`versions.yml` does, after an engine bump). The
-# static job fails a pull request that bumps a version or regenerates the digests
-# (`tools/versions/guard.ts`).
+# A changed derive digest only prints a note here, because pull requests no longer regenerate them
+# (`versions.yml` does, after an engine bump, and pushes that to main, which runs this). The static job
+# fails a pull request that bumps a version or regenerates the digests (`tools/versions/guard.ts`).
 
 on:
   push:
