@@ -299,7 +299,7 @@ describe('a modal spell is the whole text of its spell', () => {
     expect(u).toMatchObject({ reason: 'unrecognised', closestRule: 'modal.choose' });
   });
 
-  test.each(['Entwine {2}'])(
+  test.each(['Entwine—Sacrifice a land.'])(
     '%s, which puts a cost on a mode, has no rule: the line stays unread',
     (text) => {
       expect(dropped(text, 'instant')).toMatchObject({
