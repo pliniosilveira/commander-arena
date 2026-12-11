@@ -2621,6 +2621,8 @@ export interface TargetSpec {
    * number of legal targets, and with X = 0 the slot has no target (the spell is cast and does nothing for it). Only a slot of a spell's own text or of a mode of it (modes are chosen before X, CR 601.2b; not an
    * ability or a trigger), of a face whose costs have an X; `min`, `max`, `anyNumber`, `divide`, `onePerOpponent` and `upToThatMany` are left out.
    * A copy of the spell keeps the X (CR 707.10) and so the count.
+   * With `min: 0` the slot takes up to X targets (Crackle with Power, "each of up to X targets", CR 115.1, 601.2b-c): any number from none to X, and X is not limited by the targets
+   * there are; only then may `what` be `anyTarget` (a player too), otherwise it is an `object` filter.
    */
   readonly countX?: true;
 }

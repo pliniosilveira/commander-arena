@@ -2030,6 +2030,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'opponentsWithPoison',
     // D-386 (provisional): "Return X target creature cards from your graveyard to your hand" (`TargetSpec.countX`).
     'countX',
+    // Crackle with Power (CR 115.1, 601.2b-c): "each of up to X targets", any target, the X announced for the spell (`TargetSpec.countX` with `min` 0 and `what` `anyTarget`).
+    'countXAnyTarget',
     // Hylda group 3 (CR 115.1, 601.2c): "any number of target tapped creatures with different controllers" (`TargetSpec.differentControllers`).
     'differentControllers',
     // Waste Management (CR 115.1, 404.1): "up to two target cards from a single graveyard" (`TargetSpec.singleGraveyard`).
@@ -3902,6 +3904,8 @@ export const SELECTOR_KINDS = [
   'opponentsWithPoison',
   /** "X target creature cards" (CR 601.2b, 601.2c, D-386): the engine's `TargetSpec.countX`, as many targets as the X announced. */
   'countX',
+  /** "Each of up to X targets" (Crackle with Power, CR 115.1, 601.2b-c): the engine's `TargetSpec.countX` with `min` 0 and `what` `anyTarget`, up to as many targets of any kind as the X announced. */
+  'countXAnyTarget',
   /** "Any number of target tapped creatures with different controllers" (CR 115.1, 601.2c, Hylda group 3): the engine's `TargetSpec.differentControllers`. */
   'differentControllers',
   /** "Up to two target cards from a single graveyard" (CR 115.1, 404.1, Waste Management): the engine's `TargetSpec.singleGraveyard`, every target is in the graveyard of one player. */

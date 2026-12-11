@@ -198,7 +198,8 @@ export interface IrNoun extends IrNode {
   readonly otherTarget?: true;
   /**
    * "another target creature that player controls" after "target creature an opponent controls" (Breaking of the Fellowship, CR 115.1, 115.3): with `otherTarget`, the target is controlled by the
-   * controller of the target of the slot just before it (the engine's `TargetSpec.sameControllerAs`).
+   * controller of the target of the slot just before it (the engine's `TargetSpec.sameControllerAs`). On an `each` noun ("each other creature with the same controller", Fear, Fire, Foes!): the
+   * group is controlled by the controller of that target and leaves it out (the engine's `each` with `controlledBy` and `except`).
    */
   readonly sameControllerAsPrevious?: true;
   /**
