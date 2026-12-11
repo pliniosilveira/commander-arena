@@ -1201,6 +1201,18 @@ export function evaluateCondition(
         ctx.triggerPlayer !== undefined &&
         controlsCommander(state, ctx.triggerPlayer, { kind: 'controlCommander' })
       );
+    case 'triggerPlayerControlsAtLeast': {
+      // CR 603.4, 109.4, 122.1 (Turf War): "that player controls one or more lands with contested counters on them", read through `controllerOf` for the player of the event.
+      if (ctx.triggerPlayer === undefined) return false;
+      const filter = { ...condition.filter, zone: 'battlefield' as const };
+      let count = 0;
+      for (const id of objectsInZone(state, 'battlefield')) {
+        const obj = getObject(state, id);
+        if (controllerOf(state, obj) !== ctx.triggerPlayer) continue;
+        if (matchesFilter(state, obj, filter, ctx)) count += 1;
+      }
+      return count >= condition.count;
+    }
     case 'triggerPlayerStat': {
       // CR 402.1, 119.1, 608.2c: "that player" has so many cards in hand (or life, creatures, lands) as the instruction comes up.
       if (ctx.triggerPlayer === undefined) return false;

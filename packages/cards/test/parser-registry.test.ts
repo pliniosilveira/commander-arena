@@ -2248,6 +2248,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.that-player-more-lands': permanent(
     (e) => `Whenever a land an opponent controls enters, if ${e}, you gain 1 life.`,
   ),
+  'condition.that-player-controls-at-least': permanent(
+    (e) => `Whenever a creature deals combat damage to a player, if ${e}, you gain 1 life.`,
+  ),
   'cost.discard-this': permanent((e) => `{1}, ${e}: Draw a card.`),
   'cost.exile-this': permanent((e) => `{1}, {T}, ${e}: Draw a card.`),
   'cost.put-this-on-library-bottom': permanent((e) => `{1}, {T}, ${e}: Draw a card.`),

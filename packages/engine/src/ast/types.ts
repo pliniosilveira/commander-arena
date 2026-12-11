@@ -10689,6 +10689,17 @@ export type Condition =
    */
   | { readonly kind: 'triggerPlayerControlsCommander' }
   /**
+   * "If that player controls one or more lands with contested counters on them" (Turf War; CR 603.4, 109.4, 122.1): the player the event of the trigger is about (`triggerPlayer`: the player
+   * dealt combat damage, who drew, ...) controls at least `count` (a whole number from 1) battlefield permanents the `filter` matches, read through `controllerOf` as the ability triggers and
+   * again as it resolves (an intervening "if", so the player stays on the stack with the ability). The filter names no controller of its own and no zone. False when there is no such
+   * player. Only the intervening "if" or a conditional effect of a triggered ability whose event is about a player.
+   */
+  | {
+      readonly kind: 'triggerPlayerControlsAtLeast';
+      readonly filter: ObjectFilter;
+      readonly count: number;
+    }
+  /**
    * "As long as there are fewer than eight cards in your graveyard" (D-229, CR 404.1): the number of cards in the graveyard of the controller of the thing
    * that asks meets the comparison (`atMost` 7 is "fewer than eight"). It reads no characteristic, so a static ability that works in layer 4 may have it.
    */

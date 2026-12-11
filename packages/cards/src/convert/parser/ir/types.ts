@@ -1300,6 +1300,9 @@ export interface IrCondition extends IrNode {
     // "that player controls more lands than you" (stage P68, D-229, CR 603.4): the controller of the permanent the event is about has more of the stat; with a
     // trigger about a player (a step of an opponent's turn) the lowering reads it of that player instead (`triggerPlayerHasMore`)
     | { readonly kind: 'subjectControllerHasMore'; readonly stat: 'lands' | 'creatures' }
+    // "that player controls one or more lands with contested counters on them" (Turf War, CR 603.4, 109.4): the player the event of the trigger is about controls at least `count`
+    // permanents of the kind `of` names (a plural noun with no controller of its own)
+    | { readonly kind: 'thatPlayerControlsAtLeast'; readonly of: IrNoun; readonly count: number }
     // "it isn't that player's turn" (Tataru Taru, CR 603.4, 500.1): the player the event of a trigger is about is (or, negated, is not) the active player
     | { readonly kind: 'thatPlayersTurn'; readonly negated: boolean }
     // "that player attacked you during their last turn" (O-Kagachi, CR 508.6, 603.4): the player the event of a trigger is about declared attackers at the controller in their last turn

@@ -228,6 +228,11 @@ export interface LowerContext {
   coinTallied: boolean;
   /** True once "You choose target creature an opponent controls, and that opponent chooses target creature" gave the ability its two slots, t1 and t2 (Mogg Assassin, CR 602.2b). */
   eachSideTargets: boolean;
+  /**
+   * Turf War (CR 603.4, 109.4): the intervening "if" "that player controls one or more lands with contested counters on them" counted these permanents of the player of the event,
+   * which "one of those lands" after it is. Null before such a condition.
+   */
+  thoseControlled: ObjectFilter | null;
   /** Risky Move: an earlier instruction of the ability chose a creature and an opponent (`chosenCreature`, the chosen player), which "that opponent gains control of that creature" reads. */
   chosenCreatureAndOpponent: boolean;
   /** "If you lose a flip, ~ has no effect" (Fiery Gambit, CR 705.2): the instructions after it run only when the last flip was not lost. */
@@ -758,6 +763,7 @@ export function newContext(
     numberChosen: false,
     coinTallied: false,
     eachSideTargets: false,
+    thoseControlled: null,
     chosenCreatureAndOpponent: false,
     noEffectOnLoss: false,
     eachMentions: new Map(),

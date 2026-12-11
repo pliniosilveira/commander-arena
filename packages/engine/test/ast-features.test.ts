@@ -147,6 +147,7 @@ describe('the dimensions', () => {
       'triggerPlayerIsOpponent',
       'triggerPlayerStat',
       'triggerPlayerControlsCommander',
+      'triggerPlayerControlsAtLeast',
       // Overclocked Electromancer (CR 120.10): "if that creature was dealt excess damage this turn".
       'damagedDealtExcessThisTurn',
       'thisPowerParity',
