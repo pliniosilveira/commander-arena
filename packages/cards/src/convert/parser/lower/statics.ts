@@ -37,6 +37,7 @@ import { lowerAmount, lowerDefinedPt, lowerStaticAmount, lowerStaticPtStep } fro
 import { isAngelStatic, lowerAngelStatic } from './angels';
 import { isAnimateStatic, lowerAnimateStatic } from './animate';
 import { withoutZone } from './attachments';
+import { lowerGrantedNoMaximumHandSize } from './bard-misc';
 import { lowerCondition } from './conditions';
 import { lowerCost } from './costs';
 import { bindAttachedIt, lowerAbilityCostReduction } from './danitha-g3';
@@ -454,6 +455,13 @@ function effectOf(
       }
       // D-149 (CR 604.1, 613.1f): "Creatures you control with flying have \"Spells your opponents cast that target this creature cost {2} more to cast.\"": a group has the tax as its own.
       if (inner.kind === 'static') {
+        // Nerd Rage (CR 402.2, 613.1f): "Enchanted creature has \"You have no maximum hand size\"".
+        const noMaximum = lowerGrantedNoMaximumHandSize(quoted, subject, at);
+        if (noMaximum !== null) {
+          return noMaximum.ok
+            ? ok({ kind: 'grantAbility', subject, ability: noMaximum.value })
+            : noMaximum;
+        }
         if (subject.kind !== 'filter' || ctx.namedInQuotes) return failure(at);
         const tax = lowerGrantedCostIncrease(quoted, at);
         return tax.ok ? ok({ kind: 'grantAbility', subject, ability: tax.value }) : tax;
@@ -1454,6 +1462,8 @@ function lowerPart(
     if (
       effect.kind === 'grantAbility' &&
       effect.ability.ability.kind === 'static' &&
+      // Nerd Rage (CR 402.2, 613.1f): "You have no maximum hand size" is not a "+N/+N" or a keyword of a group; `effectOf` reads it.
+      effect.ability.ability.statement.effects[0]?.kind !== 'noMaxHandSize' &&
       (subject.value.kind === 'attached' || subject.value.kind === 'this')
     ) {
       const each = lowerGrantedGroupStatics(effect.ability, ability, ctx, lowerStatic);

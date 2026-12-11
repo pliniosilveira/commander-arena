@@ -11,7 +11,9 @@ import { shuffle } from '../rng';
 import type { GameEvent } from '../state/events';
 import { getSeat } from '../state/ops';
 import type { ChosenTarget, GameState, Instruction, ResolutionContext } from '../state/types';
+import { derive } from './derive';
 import { moveInstructions } from './effect-support';
+import { manaValueOfCost } from './mana-value';
 import { apnapOrder, matchesFilter, resolvePlayers, type SelectContext } from './select';
 import { done, type StepOutcome } from './step-outcome';
 import { moveObject } from './zones';
@@ -29,17 +31,24 @@ export function runExileUntilFound(
   const found: ObjectId[] = [];
   for (const seat of apnapOrder(state, resolvePlayers(state, effect.players, ctx, targets))) {
     const rest: ObjectId[] = [];
+    // CR 202.3, 701.13 (Tasha's Hideous Laughter): the mana value of the cards this player has exiled so far, for `totalManaValue`.
+    let total = 0;
     for (;;) {
       const top = getSeat(next, seat).library[0];
       const card = top === undefined ? undefined : next.objects[top];
       if (top === undefined || card === undefined) break;
       // The card is looked at where it is, in the library, before it moves (the filter describes cards in a library).
-      const match = matchesFilter(
-        next,
-        card,
-        { ...effect.filter, zone: 'library' },
-        { controller: seat, source: res.source },
-      );
+      if (effect.totalManaValue !== undefined)
+        total += manaValueOfCost(derive(next, card).manaCost, card);
+      const match =
+        effect.totalManaValue !== undefined
+          ? total >= effect.totalManaValue
+          : matchesFilter(
+              next,
+              card,
+              { ...effect.filter, zone: 'library' },
+              { controller: seat, source: res.source },
+            );
       const moved = moveObject(next, { object: top, to: 'exile' });
       // A move to exile never asks the commander question (CR 903.9b is for the hand and the library).
       if (moved.kind !== 'done') break;

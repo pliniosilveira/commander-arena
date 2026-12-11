@@ -35,3 +35,27 @@ export function mayHaveStatic(
     (a) => a.kind === 'static' && a.static.kind === kind,
   );
 }
+
+/**
+ * Whether some permanent on the battlefield has a static `grantAbility` that gives a static ability of `kind` ("Enchanted creature has \"You have no maximum hand size\"", CR 402.2, 604.1,
+ * 613.1f). `mayHaveStatic` cannot see such an ability on the permanent that receives it (the grant is made in layer 6, from another permanent), so a rule that scans for the kind
+ * derives every permanent while this is true. A `true` answer means "maybe": the caller still derives.
+ */
+export function anyGrantsStatic(state: GameState, kind: StaticEffect['kind']): boolean {
+  for (const id of state.battlefield) {
+    const obj = state.objects[id];
+    if (obj === undefined) continue;
+    if (obj.card === null && obj.token === null && obj.copyOf === undefined) continue;
+    for (const a of copiableValues(state, obj).abilities) {
+      if (
+        a.kind === 'static' &&
+        a.static.kind === 'grantAbility' &&
+        a.static.ability.kind === 'static' &&
+        a.static.ability.static.kind === kind
+      ) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
