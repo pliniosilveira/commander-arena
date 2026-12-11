@@ -346,6 +346,32 @@ export const KEYWORD_EMBALM = defineRule<readonly IrKeyword[]>({
   parse: altCostKeyword('keyword.embalm', 'embalm'),
 });
 
+/**
+ * `keyword.scavenge`: "Scavenge {2}{G}" (CR 702.97a: "[Cost], Exile this card from your graveyard: Put a number of +1/+1 counters equal to the power of the card you exiled on target
+ * creature. Activate only as a sorcery"). Like Embalm it lowers to the keyword of the engine, which expands it into the activated ability that works from the graveyard. The cost is
+ * a plain mana cost; a line is read on its own, never in a keyword list. The reminder text of the real cards is dropped before the line is read.
+ */
+export const KEYWORD_SCAVENGE = defineRule<readonly IrKeyword[]>({
+  id: 'keyword.scavenge',
+  family: 'keyword',
+  leading: ['scavenge'],
+  cites: ['CR 702.97a (Scavenge)', 'CR 602.2 (Activating Activated Abilities)'],
+  examples: ['Scavenge {2}{G}', 'Scavenge {5}{B}{B}', 'Scavenge {1}', 'scavenge {B}'],
+  rejects: [
+    'Scavenge',
+    'Scavenge {X}',
+    'Scavenge {G/W}',
+    'Scavenge—Pay 2 life.',
+    'Scavenge {2}{G}.',
+    'Scavenge {2}{G}, haste',
+    'Scavenge {2}{G} {1}',
+    'Scavenged {2}{G}',
+    'Flying, scavenge {2}{G}',
+    'Embalm {2}{G}',
+  ],
+  parse: altCostKeyword('keyword.scavenge', 'scavenge'),
+});
+
 const ESCAPE_COUNTS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
 
 /** "one other card" or "three other cards": the cards of the graveyard an escape cost exiles (one to nine). */
@@ -705,6 +731,7 @@ export const ALT_COST_KEYWORD_RULES = [
   KEYWORD_ENCORE,
   KEYWORD_ETERNALIZE,
   KEYWORD_EMBALM,
+  KEYWORD_SCAVENGE,
   KEYWORD_ESCAPE,
   KEYWORD_IMPENDING,
   KEYWORD_AWAKEN,

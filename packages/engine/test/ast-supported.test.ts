@@ -106,6 +106,7 @@ const EXECUTABLE_KEYWORDS = [
   'encore', // scenario-xx-encore
   'eternalize', // scenario-xx-hashaton-g5
   'embalm', // scenario-xx-embalm
+  'scavenge', // scenario-xx-scavenge
   'devour', // scenario-xx-devour-riot
   'riot', // scenario-xx-devour-riot
   'unleash', // scenario-xx-unleash
@@ -268,6 +269,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   encore: { kind: 'encore', cost: [{ kind: 'mana', symbols: ['3', 'R'] }] },
   eternalize: { kind: 'eternalize', cost: [{ kind: 'mana', symbols: ['5', 'U', 'U'] }] },
   embalm: { kind: 'embalm', cost: [{ kind: 'mana', symbols: ['5', 'W'] }] },
+  scavenge: { kind: 'scavenge', cost: [{ kind: 'mana', symbols: ['2', 'G'] }] },
   devour: { kind: 'devour', count: 2 },
   riot: { kind: 'riot' },
   unleash: { kind: 'unleash' },

@@ -233,6 +233,7 @@ import { SYNTHETIC_SACRIFICE_MANA_LIST } from './synthetic-sacrifice-mana';
 import { SYNTHETIC_SACRIFICE_PLAYS_LIST } from './synthetic-sacrifice-plays';
 import { SYNTHETIC_SAGA_LIST } from './synthetic-sagas';
 import { SYNTHETIC_SAME_CONTROLLER_LIST } from './synthetic-same-controller';
+import { SYNTHETIC_SCAVENGE_LIST } from './synthetic-scavenge';
 import { SYNTHETIC_SEARCH_LIST } from './synthetic-search';
 import { SYNTHETIC_SEARCH_ZONES_LIST } from './synthetic-search-zones';
 import { SYNTHETIC_SECOND_SUN_LIST } from './synthetic-second-sun';
@@ -560,6 +561,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_CHOSEN_SUBJECT_LIST,
   ...SYNTHETIC_HASHATON_G5_LIST,
   ...SYNTHETIC_EMBALM_LIST,
+  ...SYNTHETIC_SCAVENGE_LIST,
   ...SYNTHETIC_GRAVEYARD_COPY_LIST,
   ...SYNTHETIC_GRAVEYARD_X_COPY_LIST,
   ...SYNTHETIC_HASHATON_G7_LIST,

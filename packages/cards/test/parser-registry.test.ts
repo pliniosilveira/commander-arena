@@ -233,6 +233,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.eternalize': asIs,
   // Issue 104: Embalm is a line of its own, like Eternalize.
   'keyword.embalm': asIs,
+  // Scavenge (CR 702.97a) is a line of its own, like Embalm.
+  'keyword.scavenge': asIs,
   'keyword.reconfigure': asIs,
   'keyword.escape': asIs,
   'keyword.impending': asIs,
