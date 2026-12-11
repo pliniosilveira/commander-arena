@@ -482,6 +482,13 @@ export function pickerCards(view: GameView, decision: ChooseCardsDecision): read
   if (decision.zone === 'hand' && !lookedHand) {
     const inHand = myHand(view).filter((o) => decision.legal.includes(o.id));
     // D-544: "a land card from your hand or graveyard": the legal cards of the graveyards are listed after those of the hand (a graveyard is public, CR 404.2).
+    // CR 903.8, 408.1 (Next of Kin): "a creature card from your hand or from the command zone": the legal cards of the viewer's command zone are listed after those of the hand (public, CR 408.2).
+    if (decision.alsoCommand === true) {
+      return [
+        ...inHand,
+        ...view.seats.flatMap((seat) => seat.command).filter((o) => decision.legal.includes(o.id)),
+      ];
+    }
     if (decision.alsoGraveyard !== true) return inHand;
     const inGraveyard = view.seats
       .flatMap((seat) => seat.graveyard)

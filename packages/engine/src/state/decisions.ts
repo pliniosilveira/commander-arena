@@ -743,6 +743,8 @@ export interface ChooseCardsDecision extends DecisionBase {
   readonly zone: 'library' | 'hand' | 'graveyard' | 'exile' | 'command' | 'battlefield';
   /** "From your hand or graveyard" (D-544): with `zone` `hand`, the cards of `legal` may also be in the graveyard of `seat`. Absent for every other question. */
   readonly alsoGraveyard?: true;
+  /** "From your hand or from the command zone" (`ChooseSelector.alsoCommand`): with `zone` `hand`, the cards of `legal` may also be in the command zone of `seat`. Absent for every other question. */
+  readonly alsoCommand?: true;
   readonly legal: readonly ObjectId[];
   readonly min: number;
   readonly max: number;

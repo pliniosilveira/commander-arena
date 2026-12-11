@@ -1625,6 +1625,10 @@ const PUT_FROM_ZONE: Lowering<IrClause, Effects> = {
     'effect:moveToZone',
     'selector:choose',
     'ability:chooseAlsoGraveyard',
+    'ability:chooseHandOrCommand',
+    'selector:manaValueBelow',
+    'amount:manaValueOf',
+    'selector:triggerSubject',
     'amount:votesFor',
     'effect:forEachPlayer',
     'selector:chosenPlayer',
@@ -1722,6 +1726,26 @@ function putFromZoneLowering(clause: IrClause, ctx: LowerContext): LowerResult<E
       if (blocked.length > 0) return failure(clause, blocked);
       limit = { kind: 'manaValueOf', of: { kind: 'triggerSubject' } };
     }
+    // Next of Kin (CR 202.3, 603.10a, 608.2h): "a creature card you own with lesser mana value": below the mana value of the creature that died, as it last was (the engine's
+    // `manaValueBelow` of the `manaValueOf` the `triggerSubject`), in the "dies" trigger of the attached creature.
+    let below: Amount | undefined;
+    if (arg(clause, 'manaValueBelowSubject') !== undefined) {
+      if (
+        limit !== undefined ||
+        !ctx.diesTrigger ||
+        to?.zone !== 'battlefield' ||
+        named.filter.zone !== 'hand'
+      ) {
+        return failure(clause);
+      }
+      const blocked = missingFeatures([
+        'selector:manaValueBelow',
+        'amount:manaValueOf',
+        'selector:triggerSubject',
+      ]);
+      if (blocked.length > 0) return failure(clause, blocked);
+      below = { kind: 'manaValueOf', of: { kind: 'triggerSubject' } };
+    }
     // "You may return a creature card from your graveyard to your hand" (stage P35, D-176, CR 608.2d): a card chosen from the graveyard,
     // none when the player may and does not.
     if (to?.zone === 'hand') {
@@ -1762,7 +1786,11 @@ function putFromZoneLowering(clause: IrClause, ctx: LowerContext): LowerResult<E
     if (!lowered.ok) return lowered;
     const filter = {
       ok: true as const,
-      value: limit === undefined ? lowered.value : { ...lowered.value, manaValueAtMost: limit },
+      value: {
+        ...lowered.value,
+        ...(limit === undefined ? {} : { manaValueAtMost: limit }),
+        ...(below === undefined ? {} : { manaValueBelow: below }),
+      },
     };
     const optional = may?.kind === 'flag' && may.value;
     if (ctx.putWithThis) {
@@ -1802,6 +1830,22 @@ function putFromZoneLowering(clause: IrClause, ctx: LowerContext): LowerResult<E
     }
     // D-544 (CR 608.2d): "from your hand or graveyard": the cards of both places are the candidates.
     const both = arg(clause, 'alsoGraveyard');
+    // Next of Kin (CR 903.8, 408.1, 608.2d): "from your hand or from the command zone": the cards of both places are the candidates.
+    const commandToo = arg(clause, 'alsoCommand');
+    if (commandToo !== undefined) {
+      const blocked = missingFeatures(['ability:chooseHandOrCommand']);
+      if (blocked.length > 0) return failure(clause, blocked);
+      if (
+        commandToo.kind !== 'flag' ||
+        !commandToo.value ||
+        both !== undefined ||
+        arg(clause, 'count') !== undefined ||
+        to.attacking === true ||
+        filter.value.zone !== 'hand'
+      ) {
+        return failure(clause);
+      }
+    }
     // Issue 103 (CR 701.38b, 608.2c): "You may put a permanent card from your hand onto the battlefield for each free vote": up to that many cards, chosen as it resolves.
     const votes = arg(clause, 'count');
     let count: Amount | undefined;
@@ -1840,6 +1884,7 @@ function putFromZoneLowering(clause: IrClause, ctx: LowerContext): LowerResult<E
         ...(count === undefined ? {} : { count }),
         ...(optional ? { optional: true as const } : {}),
         ...(both?.kind === 'flag' && both.value ? { alsoGraveyard: true as const } : {}),
+        ...(commandToo === undefined ? {} : { alsoCommand: true as const }),
       },
       to: 'battlefield',
       ...(to.tapped === true ? { tapped: true } : {}),
@@ -1865,6 +1910,8 @@ function putFromZoneLowering(clause: IrClause, ctx: LowerContext): LowerResult<E
     // CR 400.7, 608.2c: "That creature gains haste until end of turn. Sacrifice it at the beginning of the next end step." after "You may put a creature card from your hand onto the
     // battlefield": the one card put (the engine's `moved`, nothing when the player puts none) is what the next sentences name, so the pronoun is let through (`ctx.searched`).
     if (count === undefined) ctx.searched = named.ref ?? null;
+    // Next of Kin: "that creature" of the next sentence is the creature put onto the battlefield (the engine's `moved`), not the one that died.
+    if (below !== undefined && ctx.auraDies) ctx.returnedDyingCard = true;
     return { ok: true, value: [move], rule: clause.rule };
   }
 }

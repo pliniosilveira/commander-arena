@@ -396,7 +396,12 @@ export function chosenCardMoveText(effect: Extract<Effect, { kind: 'moveToZone' 
   const what = count === 1 ? card : `${numberWord(count)} ${cardNoun(rest, true) ?? card}`;
   const head = objects.optional === true ? 'You may put' : 'Put';
   // D-544: "from your hand or graveyard": the cards of both places.
-  const places = objects.alsoGraveyard === true && zone === 'hand' ? 'hand or graveyard' : zone;
+  const places =
+    objects.alsoGraveyard === true && zone === 'hand'
+      ? 'hand or graveyard'
+      : objects.alsoCommand === true && zone === 'hand'
+        ? 'hand or the command zone'
+        : zone;
   return `${head} ${what} from your ${places} onto the battlefield${effect.tapped === true ? ' tapped' : ''}`;
 }
 
