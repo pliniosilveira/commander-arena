@@ -91,7 +91,9 @@ function paid(head: UnlessInstruction, rest: readonly Instruction[]): readonly I
 function notPaid(state: GameState, head: UnlessInstruction): StepOutcome {
   if (head.kind === 'counterUnlessPays') return counterOutcome(state, head.object);
   // "You may pay [cost]. If you do, [effect]": not paying (or not being able to) does nothing (D-120).
-  if (head.ifPaid === true) return done(state);
+  if (head.ifPaid === true) {
+    return head.otherwise === undefined ? done(state) : done(state, [], head.otherwise);
+  }
   // CR 118.12a (Indulgent Tormentor): "unless [a player] sacrifices a creature or pays 3 life": the player may pay either, so a player who did not pay the first is asked about the next
   // (a cost they cannot pay is skipped, CR 118.3), and the effect happens only when they pay none.
   const [alternative, ...others] = head.orCosts ?? [];
