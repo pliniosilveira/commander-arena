@@ -439,6 +439,8 @@ export const STATIC_ATTACK_TAX = defineRule<IrStatic>({
     "Creatures can't attack you or planeswalkers you control unless their controller pays {1} for each of those creatures.",
     "Creatures can't attack you or planeswalkers you control unless their controller pays {R/W}{1} for each of those creatures.",
     "Creatures can't attack planeswalkers you control unless their controller pays {1} for each creature they control that's attacking a planeswalker you control.",
+    // Dain, Lord of the Iron Hills: the player alone, in the wording of the planeswalker form.
+    "Creatures can't attack you unless their controller pays {1} for each of those creatures.",
   ],
   rejects: [
     "Creatures can't attack planeswalkers you control unless their controller pays {1} for each creature they control that's attacking a planeswalker you control",
@@ -453,7 +455,6 @@ export const STATIC_ATTACK_TAX = defineRule<IrStatic>({
     "Creatures can't attack you unless their controller pays {0} for each creature they control that's attacking you.",
     "Creatures can't attack you unless their controller pays {S} for each creature they control that's attacking you.",
     "Creatures can't attack you unless their controller pays {R/R} for each creature they control that's attacking you.",
-    "Creatures can't attack you unless their controller pays {2} for each of those creatures.",
     "Creatures can't attack you or planeswalkers you control unless their controller pays {2} for each creature they control that's attacking you.",
     "Creatures can't attack you or planeswalkers you control unless their controller pays {X} for each of those creatures, where X is the number of enchantments you control.",
     "Creatures can't attack you or planeswalkers you control unless their controller pays {1} for each of those creatures",
@@ -489,7 +490,9 @@ export const STATIC_ATTACK_TAX = defineRule<IrStatic>({
     const tailText = (tail.value[1] ?? '').toLowerCase();
     const ofThose = tailText === 'of those creatures';
     // The wording says what it covers: "of those creatures" are the creatures that attack you or a planeswalker.
-    if (ofThose !== planeswalkers) return fail(ctx, cost.pos);
+    // "or planeswalkers you control" always ends "each of those creatures"; "attack you" alone may end either way (Dain: "... pays {1} for each of those creatures.").
+    if (planeswalkers && !ofThose) return fail(ctx, cost.pos);
+    if (ofThose && walkersOnly) return fail(ctx, cost.pos);
     if (walkersOnly !== tailText.endsWith('a planeswalker you control')) return fail(ctx, cost.pos);
     const costStart = head.pos;
     const costNode: IrCost = {

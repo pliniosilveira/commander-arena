@@ -4,6 +4,7 @@
  * the command zone, with an alternative cost, for free as an effect resolves) obeys it: "can't" beats "can" (CR 101.2).
  */
 
+import type { CardType } from '../characteristics';
 import type { SeatId } from '../ids';
 import { definitionOf, printedCard } from '../state/ops';
 import type { GameObject, GameState, StackData } from '../state/types';
@@ -73,6 +74,37 @@ function forbiddenBySpellFilter(
       ) {
         return true;
       }
+    }
+  }
+  return false;
+}
+
+/**
+ * CR 101.2, 604.1, 601.2 (Deafening Silence): whether a static ability `castLimitPerTurn` of a permanent, whoever controls it, stops `seat` from casting `spell`: the spell is of
+ * the kind the ability describes (the card types it has as it would be cast) and `seat` has cast `max` of that kind already this turn. The earlier spells are those of
+ * `turnLog.castSpells`, all of the turn, whether or not the permanent was on the battlefield then and whether or not they were countered; a copy is not cast (CR 707.10).
+ */
+function forbiddenByCastLimit(state: GameState, seat: SeatId, spell: GameObject): boolean {
+  let types: readonly CardType[] | undefined;
+  for (const id of state.battlefield) {
+    const obj = state.objects[id];
+    if (obj === undefined || !mayHaveStatic(state, obj, 'castLimitPerTurn')) continue;
+    for (const a of derive(state, obj).abilities) {
+      if (
+        a.kind !== 'static' ||
+        a.static.kind !== 'castLimitPerTurn' ||
+        (a.condition !== undefined && !staticConditionHolds(state, a.condition, obj))
+      ) {
+        continue;
+      }
+      const { ofTypes, notOfTypes, max } = a.static;
+      const kindOf = (cardTypes: readonly CardType[]): boolean =>
+        (ofTypes === undefined || cardTypes.some((t) => ofTypes.includes(t))) &&
+        (notOfTypes === undefined || !cardTypes.some((t) => notOfTypes.includes(t)));
+      types ??= derive(state, spell).types;
+      if (!kindOf(types)) continue;
+      const cast = state.turnLog.castSpells.filter((s) => s.seat === seat && kindOf(s.types));
+      if (cast.length >= max) return true;
     }
   }
   return false;
@@ -162,6 +194,8 @@ export function castForbiddenByOpponentsPermanent(
   if (castIsLocked(state, seat)) return true;
   // CR 101.2, 604.1 (D-282): "Your opponents can't cast spells with mana value 3 or less": a spell that a permanent of an opponent of the caster describes.
   if (spell !== undefined && forbiddenBySpellFilter(state, seat, spell, x)) return true;
+  // CR 101.2, 604.1 (Deafening Silence): "Each player can't cast more than one noncreature spell each turn".
+  if (spell !== undefined && forbiddenByCastLimit(state, seat, spell)) return true;
   const active = state.turn.activeSeat;
   if (seat === active) return false;
   for (const id of state.battlefield) {

@@ -543,6 +543,16 @@ export function optionalAsk(d: ConfirmOptionalDecision, index: Index, seatCount 
       cancellable: true,
     };
   }
+  if (d.purpose === 'waterbend') {
+    // CR 118.8, 601.2b: "you may waterbend {6}", the optional additional cost of a spell, asked as it is cast, only when the whole cost with it can be paid. Declining casts the
+    // spell without it; Cancel rewinds the cast (CR 733).
+    return {
+      prompt: `Pay the waterbend cost ${(d.cost ?? []).map(kickerCostPart).join('')}? You can tap artifacts and creatures to help pay.`,
+      yes: 'Waterbend',
+      no: "Don't waterbend",
+      cancellable: true,
+    };
+  }
   if (d.purpose === 'offspring') {
     // Offspring (CR 702.175a, 601.2b): asked as the spell is cast, only when the whole cost with it can be paid. Declining casts the spell without it; Cancel rewinds the
     // cast (CR 733).

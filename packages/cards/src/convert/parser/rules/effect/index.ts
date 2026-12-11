@@ -52,6 +52,7 @@ import { AURA_GRAVEYARD_EFFECT_RULES } from './aura-graveyard';
 import { AURA_PER_TOKEN_EFFECT_RULES } from './aura-per-token';
 import { AVENGERS_STATICS_EFFECT_RULES } from './avengers-statics';
 import { AVENGERS_TRIGGERS_EFFECT_RULES } from './avengers-triggers';
+import { BARD_MISC_EFFECT_RULES } from './bard-misc';
 import { BECOMES_RULES } from './becomes';
 import { BECOMES_COPY_EXCEPT_TYPES_EFFECT_RULES } from './becomes-copy-except-types';
 import { BECOMES_COPY_GRAVEYARD_EFFECT_RULES } from './becomes-copy-graveyard';
@@ -360,6 +361,7 @@ import { PLAYER_CHOOSES_ATTACKER_EFFECT_RULES } from './player-chooses-attacker'
 import { PLAYER_MANA_ABILITY_EFFECT_RULES } from './player-mana-ability';
 import { PLAYER_PROTECTION_COLOR_EFFECT_RULES } from './player-protection-color';
 import { PLAYERS_PUT_FROM_HAND_EFFECT_RULES } from './players-put-from-hand';
+import { PLOTTED_EFFECT_RULES } from './plotted';
 import { POPULATE_EFFECT_RULES } from './populate';
 import { PREPARE_EFFECT_RULES } from './prepare';
 import { PREVENT_RULES } from './prevent';
@@ -386,6 +388,7 @@ import { QUICK_DRAW_EFFECT_RULES, QUICK_DRAW_FIRST_EFFECT_RULES } from './quick-
 import { RAMP_LANDS_EFFECT_RULES } from './ramp-lands';
 import { RANDOM_OPPONENT_DAMAGE_RULE, RANDOM_OPPONENT_EFFECT_RULES } from './random-opponent';
 import { RANDOM_TAKEOVER_EFFECT_RULES } from './random-takeover';
+import { RECRUIT_EFFECT_RULES } from './recruit';
 import { RECURSION_EFFECT_RULES } from './recursion';
 import { REGENERATE_RULES } from './regenerate';
 import { RESTRICT_RULES } from './restrict';
@@ -1088,6 +1091,27 @@ const RETURN_CHOSEN_OWNED: Parser<{ objects: IrNoun | IrNounList; to: IrZoneSpec
   },
 );
 
+/**
+ * "return target creature you own to your hand" and "return any number of target creatures you own to your hand" (The Eagles Are Coming!; CR 108.3, 115.1, 400.3, 601.2d): the targets are
+ * permanents the controller owns, whoever controls them, and they go to the controller's hand, which is their owner's. Quiet: a line without the words stops where it always did.
+ */
+const RETURN_TARGET_OWNED: Parser<{ objects: IrNoun | IrNounList; to: IrZoneSpec }> = quiet(
+  map(
+    sequence(
+      literal('return '),
+      operands(
+        ['noun.target-permanent-you-own', 'noun.any-number-targets-you-own'],
+        'effect.return',
+      ),
+      spanned(pattern(/ to your hand(?![\p{L}\p{N}])/iu)),
+    ),
+    ([, objects, to]): { objects: IrNoun | IrNounList; to: IrZoneSpec } => ({
+      objects,
+      to: zone('effect.return', to.span, 'hand', { whose: 'owner' }),
+    }),
+  ),
+);
+
 /** "return target spell or creature to its owner's hand" (issue 81, Fatehold Charm): the slot of a spell on the stack or a creature on the battlefield. */
 const RETURN_SPELL_OR_CREATURE_TO_HAND = map(
   sequence(
@@ -1631,6 +1655,9 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     // Phenomenon Investigators (CR 108.3): a permanent you own, whoever controls it, to your hand.
     'return a nonland permanent you own to your hand',
     'return a creature you own to your hand',
+    // The Eagles Are Coming! (CR 108.3, 115.1, 601.2d): targets you own, one or any number, to your hand.
+    'return target creature you own to your hand',
+    'return any number of target creatures you own to your hand',
     // Stage P33 (D-150): the card an earlier instruction chose, and the card of the source.
     'return that card to the battlefield',
     'return that nonland permanent card to the battlefield',
@@ -1690,6 +1717,11 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     "return two lands you control to their owners' hands",
     'return a land you control to your hand',
     'return a land you control you own to your hand',
+    'return target creature you control to your hand',
+    'return any number of target creatures you own to its owner’s hand',
+    'return any number of target creatures to your hand',
+    'return up to one target creature you own to your hand',
+    'return target creature you own to your hand tapped',
     'return another creature you own to your hand',
     'return two lands you own to your hand',
     "return a land you own to an opponent's hand",
@@ -1749,6 +1781,7 @@ export const EFFECT_RETURN = defineRule<Clauses>({
       RETURN_IT_TO_BATTLEFIELD,
       RETURN_CHOSEN,
       RETURN_CHOSEN_OWNED,
+      RETURN_TARGET_OWNED,
       RETURN_SAME_NAME,
       RETURN_LIST_FROM_YOUR_GRAVEYARD,
       RETURN_FROM_GRAVEYARD,
@@ -1974,6 +2007,8 @@ export const EFFECT_RULES = [
   ...VALKI_EFFECT_RULES,
   // Ahoy Mateys deck, group 10: "each creature that convoked ~ connives" and the reveal of each player's top card with a token for each nonland card; they start like other rules on "each" and are tried first.
   ...AHOY_G10_EFFECT_RULES,
+  // The keyword action recruit (The Queen of Dale): "you recruit" starts like the plain "you ..." rules and is tried first.
+  ...RECRUIT_EFFECT_RULES,
   // Peace Offering deck (issue 112): the offers to each player or each opponent and what follows for those who took them, and Selvala's reveal; they start like other rules on "each" and are tried first.
   ...PEACE_OFFERING_EFFECT_RULES,
   // Kynaios and Tiro of Meletis (issue 140): "each player may put a land card from their hand onto the battlefield, then each opponent who didn't draws a card"; it starts like other rules on "each".
@@ -2064,6 +2099,8 @@ export const EFFECT_RULES = [
   // "an opponent chooses a nonland card exiled this way" and "whenever a creature you control deals combat damage ... copy the exiled card" start like the plain exile, cast, put, shuffle,
   // each and whenever rules, and are tried first.
   ...PRISMARI_G3_EFFECT_RULES,
+  // Bard deck support issue (937): "each opponent exiles cards ... until that player has exiled cards with total mana value N or greater" starts like the plain each rules, and is tried first.
+  ...BARD_MISC_EFFECT_RULES,
   // Hylda deck, group 1 (issue 42, D-512, D-513): "for each opponent, tap up to one target creature that player controls" and "tap up to X target nonland permanents, where X is ...
   // scrying this way" start like a plain tap and like the "for each" rules, and are tried first.
   ...HYLDA_G1_EFFECT_RULES,
@@ -2308,6 +2345,7 @@ export const EFFECT_RULES = [
   ...GRAVECAST_EFFECT_RULES,
   ...GRAVEYARD_CAST_EFFECT_RULES,
   ...CANT_GAIN_LIFE_EFFECT_RULES,
+  ...PLOTTED_EFFECT_RULES,
   ...ANIMATE_FOR_GOOD_EFFECT_RULES,
   ...SEARCH_INSTEAD_EFFECT_RULES,
   // First Flight deck: "for each opponent, you may cast up to one target instant or sorcery card from that player's graveyard without paying its mana cost".

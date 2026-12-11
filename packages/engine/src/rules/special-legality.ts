@@ -19,6 +19,7 @@ import { getObject, zoneList } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { manaSymbolsOf, namedAlternativeCostOf } from './alt-costs';
 import { castAs, reduceGeneric } from './cast-cost';
+import { castForbiddenByOpponentsPermanent } from './cast-restrictions';
 import { controllerOf } from './control';
 import { derive } from './derive';
 import { plotReductionSources } from './derive-statics';
@@ -60,6 +61,8 @@ function couldBeginToCast(state: GameState, seat: SeatId, obj: GameObject): bool
   if (splitSecondOnStack(state)) return false; // CR 702.62c: an effect that stops it being cast
   const spell = castAs(obj, seat, 0);
   if (derive(state, spell).types.includes('land')) return false;
+  // CR 101.2, 702.62a (Silence ruling: a player who can't cast a spell can't suspend a card): "can't" beats "can".
+  if (castForbiddenByOpponentsPermanent(state, seat, spell)) return false;
   return timingAllows(state, seat, spell);
 }
 

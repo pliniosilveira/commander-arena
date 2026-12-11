@@ -965,6 +965,14 @@ export function checkDragonsEffect(
         issue(out, path, 'a creature enters attacking in a triggered ability of an attack');
       }
       return true;
+    case 'becomePlotted':
+      // CR 702.170a-d (Jace Reawakened): the cards an earlier effect of the sequence exiled.
+      if (kindOf(e.objects) !== 'moved') {
+        issue(out, `${path}.objects`, "the cards that become plotted are what moved: 'moved'");
+      } else {
+        checkRef(e.objects, 'object', `${path}.objects`, scope, out);
+      }
+      return true;
     case 'enterBlocking':
       // CR 506.3, 509.1g: the creatures an earlier effect of the sequence put onto the battlefield, blocking the creature that was blocked.
       if (kindOf(e.objects) !== 'moved') {
