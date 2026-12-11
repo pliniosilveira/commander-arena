@@ -133,7 +133,9 @@ test('Spectacle: no button until an opponent loses life, then "Spectacle {1}{R}"
   await menu.getByRole('button', { name: 'Spectacle {1}{R}' }).click();
 
   await expect(logText(page)).toContainText(`You cast ${raider} for its spectacle cost.`);
-  await expect(stack(page).getByText('spectacle', { exact: true })).toBeVisible();
+  await expect(
+    stack(page).locator('.pnl-stack-item').getByText('spectacle', { exact: true }),
+  ).toBeVisible();
   await settled(page);
   await primary(page).click();
   await settled(page);
@@ -215,7 +217,9 @@ test('Escape: a button on the graveyard card, the exile question (Cancel takes t
   await exileHere.click();
 
   await expect(logText(page)).toContainText(`You cast ${name} for its escape cost.`);
-  await expect(stack(page).getByText('escaped', { exact: true })).toBeVisible();
+  await expect(
+    stack(page).locator('.pnl-stack-item').getByText('escaped', { exact: true }),
+  ).toBeVisible();
   // The card and the three that were exiled left the graveyard.
   await settled(page);
   expect(await graveyardCount(page)).toBe(before - 4);

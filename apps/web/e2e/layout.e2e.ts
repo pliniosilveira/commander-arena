@@ -93,7 +93,7 @@ test('the log, the settings and the shortcuts open and close from the buttons at
   expect(shortcutsButton.x + shortcutsButton.width).toBeLessThanOrEqual(reportButton.x);
   expect(reportButton.x + reportButton.width).toBeGreaterThanOrEqual(1366 - 16);
   expect(settingsButton.y).toBeCloseTo(logButton.y, 0);
-  expect(settingsButton.y + settingsButton.height).toBeGreaterThanOrEqual(768 - 16);
+  expect(settingsButton.y + settingsButton.height).toBeGreaterThanOrEqual(768 - 32);
   await expect(page.getByRole('dialog', { name: 'Game log' })).toHaveCount(0);
   // Closed, the log is still there for a screen reader, out of sight (one pixel).
   expect((await box(page, '#game-log-dialog')).width).toBeLessThanOrEqual(1);

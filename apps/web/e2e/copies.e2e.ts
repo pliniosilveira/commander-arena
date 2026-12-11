@@ -122,16 +122,17 @@ test('Storm: the third spell copies twice; the copies are on the stack and ask f
   await settled(page);
 
   // Two copies on the stack, marked, above the three spells' triggers and cards.
-  await expect(stack(page).locator('[data-copy]')).toHaveCount(2);
+  await expect(stackItems(page).locator('[data-copy]')).toHaveCount(2);
   await expect(stackItems(page).first()).toContainText('copy');
   await expect(page.getByRole('log')).toContainText('You copy SYNTHETIC Storm Bolt');
   // The player's own actions closed the preview of the top of the stack (#594): hovering a stack item previews it, and leaving it closes it.
+  // (The stack's top card is also drawn inside the stack panel all along; this is the hover preview.)
   await page.mouse.move(5, 5);
-  await expect(page.locator('.board-preview')).toHaveCount(0);
+  await expect(page.locator('.preview-panel')).toHaveCount(0);
   await stackItems(page).first().hover();
-  await expect(page.locator('.board-preview')).toBeVisible();
+  await expect(page.locator('.preview-panel')).toBeVisible();
   await page.mouse.move(5, 5);
-  await expect(page.locator('.board-preview')).toHaveCount(0);
+  await expect(page.locator('.preview-panel')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -171,6 +172,6 @@ test('Replicate: the count dialog, the cost, and a copy for each time it was pai
     await bar(page).getByRole('button', { name: 'Keep the targets' }).click();
     await settled(page);
   }
-  await expect(stack(page).locator('[data-copy]')).toHaveCount(2);
+  await expect(stackItems(page).locator('[data-copy]')).toHaveCount(2);
   expect(errors).toEqual([]);
 });

@@ -156,7 +156,9 @@ test('Suspend: the button, the payment (Cancel gives priority back), the counter
   await settled(page);
 
   // The spell carries the badge; the permanent has haste and says why.
-  await expect(stack(page).getByText('suspended', { exact: true })).toBeVisible();
+  await expect(
+    stack(page).locator('.pnl-stack-item').getByText('suspended', { exact: true }),
+  ).toBeVisible();
   await expect(logText(page)).toContainText(
     `You cast ${bear} without paying its mana cost (suspend).`,
   );
@@ -215,7 +217,9 @@ test('Madness: cycling discards the card to exile, the question names the cost, 
   await dialog.getByRole('button', { name: 'Cast it for {B}' }).click();
   await settled(page);
   await expect(logText(page)).toContainText(`You cast ${cycler} for its madness cost.`);
-  await expect(stack(page).getByText('madness', { exact: true })).toBeVisible();
+  await expect(
+    stack(page).locator('.pnl-stack-item').getByText('madness', { exact: true }),
+  ).toBeVisible();
   await primary(page).click();
   await settled(page);
   await expect(mine(page, cycler)).toHaveCount(1);
@@ -283,7 +287,9 @@ test('Foretell: the button, our own card face down, cast for the foretell cost f
     await settled(page);
   }
   await expect(logText(page)).toContainText(`You cast ${giant} for its foretell cost.`);
-  await expect(stack(page).getByText('foretold', { exact: true })).toBeVisible();
+  await expect(
+    stack(page).locator('.pnl-stack-item').getByText('foretold', { exact: true }),
+  ).toBeVisible();
   expect(errors).toEqual([]);
 });
 
