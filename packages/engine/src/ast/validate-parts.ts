@@ -11587,6 +11587,36 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      // Harold and Bob, First Numens (CR 303.4f, 613.1d, 613.1f): "It's an Aura enchantment with enchant Forest you control and \"...\" ~ loses all other abilities": the card enters as an Aura.
+      if (e.asAura !== undefined) {
+        if (
+          e.to !== 'battlefield' ||
+          e.attachTo !== undefined ||
+          e.hostTypes !== undefined ||
+          e.faceDownAs !== undefined ||
+          e.transformed !== undefined ||
+          e.putWithSource !== undefined ||
+          kindOf(e.objects) === 'choose' ||
+          kindOf(e.asAura.enchant) !== 'enchant' ||
+          e.asAura.enchant.player === true ||
+          !Array.isArray(e.asAura.abilities)
+        ) {
+          issue(
+            out,
+            `${path}.asAura`,
+            "asAura is an enchant keyword (of permanents) and a list of abilities, with to 'battlefield', a selector that is no choose, and no attachTo, hostTypes, faceDownAs, transformed or putWithSource",
+          );
+        } else {
+          scope.checkAbility(
+            { kind: 'keyword', keyword: e.asAura.enchant },
+            `${path}.asAura.enchant`,
+            out,
+          );
+          e.asAura.abilities.forEach((a, i) => {
+            scope.checkAbility(a, `${path}.asAura.abilities[${i}]`, out);
+          });
+        }
+      }
       // D-207 (CR 303.4g): "attached to target creature ...": an Aura card entering the battlefield, attached to a target of this ability.
       if (e.attachTo !== undefined) {
         if (e.to !== 'battlefield') {

@@ -714,3 +714,4 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Twinning Staff adds no extra copy to a spell copied once per possible target (a `retarget` copy).
 - "Whenever a player attacks you with one or more creatures" (Struggle for Project Purity): "that many" counts the creatures attacking you only, not creatures of the same declaration attacking another player.
 - Nuka-Nuke Launcher: the `delayedCast` with `castBy` supports only the defending player's rad counters, not other effects or other players.
+- Returning a card as an Aura (`asAura`, Harold and Bob) applies the Aura characteristics right after it enters: enters-tapped and "enters" triggers see the creature; only the dies-trigger "return it" form is read.

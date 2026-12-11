@@ -48,7 +48,7 @@ import { runAssignControl } from './assign-control';
 import { runAssimilate } from './assimilate';
 import { attachEntered, attachObject, attachToPlayer, canEnchantPlayer, unattach } from './attach';
 import { pickRandom, runAttackRandomOpponent } from './attack-random-opponent';
-import { entryAttachment, runAuraEntry, withAuraEntries } from './aura-entry';
+import { entryAttachment, runAuraEntry, withAsAuraEntries, withAuraEntries } from './aura-entry';
 import { runBecomeAura } from './become-aura';
 import { runBehold } from './behold';
 import { runBlight } from './blight-effect';
@@ -134,6 +134,7 @@ import { runEmpowerJace } from './empower';
 import { requireAttackingPlayer } from './encore';
 import { beginEndingCombat } from './end-combat-phase';
 import { gainEnergy, loseEnergy } from './energy';
+import { enterAsAura } from './enter-as-aura';
 import { runEnterAttacking } from './enter-attacking';
 import { runEnterBlocking } from './enter-blocking';
 import { auraTokenCanEnterAttached, runEnterToken } from './enter-token';
@@ -908,10 +909,15 @@ export function runInstruction(
       instruction.assimilatedBy !== undefined && result.newObject !== null
         ? patchObject(putWithState, result.newObject, { assimilatedBy: instruction.assimilatedBy })
         : putWithState;
+    // CR 613.1d, 613.1f (Harold and Bob): the card that enters as an Aura is one before it is attached to what it enchants (`rules/enter-as-aura.ts`).
+    const asAura =
+      instruction.asAura !== undefined && result.newObject !== null
+        ? enterAsAura(remembered, result.newObject, instruction.asAura)
+        : remembered;
     const attached =
       instruction.attachTo !== undefined && result.newObject !== null
-        ? attachEntered(remembered, result.newObject, instruction.attachTo)
-        : { state: remembered, events: [] as GameEvent[] };
+        ? attachEntered(asAura, result.newObject, instruction.attachTo)
+        : { state: asAura, events: [] as GameEvent[] };
     // CR 603.6a (D-272): the cards of a `together` run enter as one event, which `findTriggers` reads from this mark.
     const moveEvents = [
       ...(instruction.together === true
@@ -2251,6 +2257,11 @@ function runEffect(
             return how === 'stay' ? [] : how === 'attach' ? [{ ...m, attachTo: host }] : [m];
           }),
         );
+      }
+      // Harold and Bob (CR 303.4f, 613.1d, 613.1f): "It's an Aura enchantment with enchant Forest you control and ...": each card enters as an Aura, choosing what it enchants by the
+      // enchant ability the effect gives it, not by the card (a creature card has none).
+      if (effect.to === 'battlefield' && effect.asAura !== undefined) {
+        return moving(state, withAsAuraEntries(moves, effect.asAura));
       }
       if (effect.to === 'battlefield') {
         return moving(state, withAuraEntries(state, moves, effect.hostTypes));

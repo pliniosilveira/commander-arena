@@ -479,6 +479,32 @@ function isModifier(a: Ability): a is Extract<Ability, { kind: 'static' }> & { s
   );
 }
 
+/**
+ * The static abilities that continuous effects of a permanent gave it in layer 6 and that came after the last effect that took all its abilities away (CR 613.1f, 613.7): "It's an Aura
+ * enchantment with enchant Forest you control and \"Enchanted Forest has '{T}: Add three mana of any one color'\" ~ loses all other abilities" (Harold and Bob, `moveToZone.asAura`) gives the
+ * permanent a static ability of the kind a printed one is, which the board index reads like a printed one. One that came before an effect that took all abilities away is gone.
+ */
+function givenStaticAbilities(state: GameState, id: ObjectId): readonly Ability[] {
+  let lastLost = -1;
+  for (const e of state.continuousEffects) {
+    if (e.change.kind === 'loseAllAbilities' && e.objects.includes(id) && e.timestamp > lastLost) {
+      lastLost = e.timestamp;
+    }
+  }
+  const out: Ability[] = [];
+  for (const e of state.continuousEffects) {
+    if (
+      e.change.kind === 'grantAbility' &&
+      e.timestamp > lastLost &&
+      e.objects.includes(id) &&
+      isModifier(e.change.ability)
+    ) {
+      out.push(e.change.ability);
+    }
+  }
+  return out;
+}
+
 const modifiersOf = {
   battlefield: new WeakMap<readonly Ability[], readonly Modifier[]>(),
   graveyard: new WeakMap<readonly Ability[], readonly Modifier[]>(),
@@ -885,12 +911,18 @@ function buildIndex(state: GameState): BoardIndex {
   const legendExemptions: LegendExemptionSource[] = [];
   const encoreGrants: EncoreGrantSource[] = [];
   const attachments = new Map<ObjectId, ObjectId[]>();
+  // A permanent whose continuous effects gave it a static ability (Harold and Bob) is read for them; most boards have no such effect.
+  const hasGrantedAbilities = state.continuousEffects.some(
+    (e) => e.change.kind === 'grantAbility' && isModifier(e.change.ability),
+  );
   for (const id of state.battlefield) {
     const object = state.objects[id];
     if (object === undefined) continue;
     // CR 613.1f: a permanent that lost all abilities has no static ability left to apply.
     const own = printedAbilities(state, object);
-    const printed = hasLostAbilities(state, id) ? [] : own;
+    const kept = hasLostAbilities(state, id) ? [] : own;
+    const given = hasGrantedAbilities ? givenStaticAbilities(state, id) : [];
+    const printed = given.length === 0 ? kept : [...kept, ...given];
     // CR 613.6: a static `animate` began to apply in layer 4, so its parts in layers 6 and 7b apply whether or not the permanent lost its abilities in layer 6.
     const animating = animateModifiers(own);
     const modifiers =

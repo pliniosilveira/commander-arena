@@ -1516,6 +1516,9 @@ export interface CastingContext {
   readonly snapshot: GameState;
 }
 
+/** What a card put onto the battlefield becomes as it enters (`moveToZone.asAura`, CR 303.4f, 613.1d, 613.1f): an Aura enchantment with this enchant ability and these abilities, no others. */
+export type AsAura = NonNullable<Extract<Effect, { readonly kind: 'moveToZone' }>['asAura']>;
+
 /** The ability being activated (CR 602.2) as the casting transaction needs to remember it. */
 export interface ActivationContext {
   /** The object the ability belongs to (valid in the snapshot; it may leave while paying). */
@@ -2387,6 +2390,8 @@ export type Instruction =
       readonly withCounters?: EntryCounter | readonly EntryCounter[];
       /** Retether: "Only creatures can be enchanted this way": the host must also have one of these types. */
       readonly hostTypes?: readonly CardType[];
+      /** Harold and Bob (CR 303.4f): the card enters as an Aura with this enchant ability, so what it may enchant is read from it and not from the card. */
+      readonly asAura?: AsAura;
       /** Warp World (CR 303.4f): the Aura enters at the same time as the other cards of its stage, so it can enchant only a permanent that was already on the battlefield: these. */
       readonly hostsAmong?: readonly ObjectId[];
       readonly chosen: readonly ObjectId[] | null;
@@ -2873,6 +2878,8 @@ export type Instruction =
       readonly linkTo?: ObjectId;
       /** The Aura enters attached to this permanent (CR 303.4f, `auraEntry`, D-149). */
       readonly attachTo?: ObjectId;
+      /** The permanent enters as an Aura enchantment with only the abilities of this (`moveToZone.asAura`, CR 303.4f, 613.1d, 613.1f): applied as it is made, before it is attached. */
+      readonly asAura?: AsAura;
       /** The permanent it becomes remembers it was put onto the battlefield with this permanent (`moveToZone.putWithSource`, `GameObject.putWith`). */
       readonly putWith?: ObjectId;
       /** `assimilate` (`GameObject.assimilatedBy`): the source whose effect assimilates the card; the permanent it becomes remembers it. */

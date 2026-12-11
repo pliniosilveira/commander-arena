@@ -5951,6 +5951,18 @@ export type Effect =
        */
       readonly hostTypes?: readonly CardType[];
       /**
+       * "Return it to the battlefield. It's an Aura enchantment with enchant Forest you control and \"Enchanted Forest has '{T}: Add three mana of any one color.'\" ~ loses all other abilities."
+       * (Harold and Bob, First Numens; CR 303.4f, 303.4g, 613.1d, 613.1f, 400.7): each card put onto the battlefield by this effect enters as an Aura enchantment: its card types are
+       * replaced by enchantment and its subtypes by Aura (supertypes, name and colors stay, CR 205.1a), it loses every ability it has and has the enchant ability `enchant` and the
+       * `abilities` instead, as continuous effects of the new permanent in that order (layers 4 and 6, one timestamp each, for as long as it stays on the battlefield). What it enchants is
+       * chosen as it enters, among the permanents `enchant` allows for the player it enters under (CR 303.4f); with none it stays where it is (CR 303.4g). Only with `to` `battlefield`,
+       * and not with `attachTo`, `hostTypes`, `faceDownAs`, `transformed` or `putWithSource`.
+       */
+      readonly asAura?: {
+        readonly enchant: Extract<Keyword, { readonly kind: 'enchant' }>;
+        readonly abilities: readonly Ability[];
+      };
+      /**
        * "You may exile any number of non-Angel creatures you control until this creature leaves the battlefield" (Glorious Protector, CR 610.3, 608.2d): the permanents chosen as the effect
        * resolves (a `choose` selector with `anyNumber` and `optional`, among the battlefield permanents the controller controls) are exiled and return to the battlefield under their
        * owners' control when the permanent the ability belongs to leaves it, as `exile.until` does (CR 610.3a, 610.3b: if it has left already, nothing is exiled; a token is gone, CR 111.7).
@@ -12264,6 +12276,8 @@ export type StaticSubject =
       readonly types?: readonly CardType[];
       /** The host must have every one of these supertypes ("Enchanted legendary creature"). */
       readonly supertypes?: readonly Supertype[];
+      /** The host must have every one of these subtypes ("Enchanted Forest", CR 205.3i, 303.4m), read from its characteristics before layers 6 and 7 as its types are. */
+      readonly subtypes?: readonly Subtype[];
       /**
        * "~ and enchanted creature each get +1/+1" (a bestow card, CR 702.103): the permanent the ability belongs to as well as the one it is attached to, whatever it is
        * (it is a creature when it is not attached). Only for a modification of power and toughness (`validateCard` refuses the rest).

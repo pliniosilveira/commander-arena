@@ -78,25 +78,38 @@ export const QUOTED_MANA: Parser<Effects> = (ctx, pos) => {
       ),
       null,
     ),
+    // Harold and Bob, First Numens (CR 122.1i, 605.3b): "{T}: Add three mana of any one color. You get two rad counters.": the mana ability's extra effect on you is its own sentence.
+    optional(
+      sequence(
+        literal(' '),
+        family<readonly IrClause[]>('effect', { only: ['effect.player'] }),
+        literal('.'),
+      ),
+      null,
+    ),
     pattern(/["”]/u),
   )(ctx, pos);
   if (!r.ok) return r;
   // The normalizer writes both "this land" and the card's own name as `~`, so inside the quotes `~` is the granted permanent or the card that
   // grants ("Sacrifice ~"). Stage P36 (D-178): it is read as the permanent that has the ability, and the lowering refuses a group when the
   // card names itself inside a quotation, where `~` could be the card (`LowerContext.namedInQuotes`).
-  const [, costs, , clauses, , spend] = r.value;
+  const [, costs, , clauses, , spend, also] = r.value;
   const span = { start: pos + 1, end: r.pos - 1 };
   const sentence = { kind: 'sentence' as const, clauses, span, rule: 'body.sentence' };
   const spendSentence =
     spend === null
       ? []
       : [{ kind: 'sentence' as const, clauses: spend[1], span, rule: 'body.sentence' }];
+  const alsoSentence =
+    also === null
+      ? []
+      : [{ kind: 'sentence' as const, clauses: also[1], span, rule: 'body.sentence' }];
   const ability = {
     kind: 'activated' as const,
     costs,
     body: {
       kind: 'body' as const,
-      sentences: [sentence, ...spendSentence],
+      sentences: [sentence, ...spendSentence, ...alsoSentence],
       span,
       rule: 'body',
     },
@@ -523,6 +536,9 @@ export const STATIC_ATTACHED = defineRule<IrStatic>({
     'Enchanted permanent gets +1/+1.',
     'Equipped creature has "{T}: Add {G}."',
     'Enchanted land has "{T}, Pay 1 life: Draw a card."',
+    // Harold and Bob, First Numens (CR 303.4m, 205.3i, 122.1i, 605.3b): the host named by a basic land type, and a mana ability with an effect on you of its own sentence.
+    'Enchanted Forest has "{T}: Add {G}{G}."',
+    'Enchanted Forest has "{T}: Add three mana of any one color. You get two rad counters."',
     "Equipped creature can't be blocked.",
     // Danitha deck (D-407, CR 508.1a, 509.1a): two restrictions at once, and one alone.
     "Enchanted creature can't attack or block.",

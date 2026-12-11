@@ -1520,6 +1520,14 @@ const RETURN_IT_FACE_DOWN =
   /(?:^|, )(?:you may )?return it to the battlefield face down under its owner['’]s control\.$/i;
 const ITS_A_FOREST_LAND = /^it['’]s a Forest land\.$/i;
 /**
+ * "When ~ dies, if it was a creature, return it to the battlefield. It's an Aura enchantment with enchant Forest you control and \"Enchanted Forest has '{T}: Add three mana of any one color.'\"
+ * ~ loses all other abilities." (Harold and Bob, First Numens, CR 303.4f, 613.1d, 613.1f): the second sentence says what the returned card is, so the two are read as one instruction
+ * (`effect.return-it-as-aura`).
+ */
+const RETURN_IT_TO_THE_BATTLEFIELD = /(?:^|, )return it to the battlefield\.$/i;
+const ITS_AN_AURA_WITH_QUOTED_ABILITY =
+  /^it['’]s an Aura enchantment with enchant [^"“]* and ["“].*["”] ~ loses all other abilities\.$/i;
+/**
  * "Draw a card and reveal it. Remove a number of loyalty counters equal to that card's mana value from ~." (Galadriel deck, group 3, CR 701.20a, 400.7j): the second sentence
  * reads the card the first one drew and revealed, so the two are read as one instruction (`effect.draw-reveal-remove`; the first may follow a loyalty cost).
  */
@@ -2459,6 +2467,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, BECOMES_LEGENDARY_CREATURE) && said(b, ITS_STILL_AN_ARTIFACT_OR_ENCHANTMENT)) ||
         (said(a, IT_BECOMES_LAND_CREATURE) && said(b, ITS_STILL_A_LAND)) ||
         (said(a, RETURN_IT_FACE_DOWN) && said(b, ITS_A_FOREST_LAND)) ||
+        (said(a, RETURN_IT_TO_THE_BATTLEFIELD) && said(b, ITS_AN_AURA_WITH_QUOTED_ABILITY)) ||
         (said(a, BECOMES_LAND_CREATURE_TRAILING) && said(b, ITS_STILL_A_LAND)) ||
         (said(a, COUNT_LIBRARY) && said(b, LIFE_TOTAL_BECOMES_THAT_NUMBER)) ||
         (said(a, DRAW_AND_REVEAL) && said(b, REMOVE_COUNTERS_MANA_VALUE)) ||
