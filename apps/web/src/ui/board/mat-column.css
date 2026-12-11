@@ -146,9 +146,6 @@
   align-items: center;
   width: 100%;
 }
-:root .u-mat .board-piles > .board-pile-zone {
-  align-self: center;
-}
 :root .u-mat .board-pile-pair {
   display: grid;
   grid-template-columns: repeat(2, var(--col-pile-w));
@@ -159,6 +156,9 @@
 :root .u-mat .board-pile-zone,
 :root .u-mat .board-strip .board-zone-name {
   margin-inline: 0;
+}
+:root .u-mat .board-piles > .board-pile-zone {
+  align-self: center;
 }
 :root .u-mat .board-strip .board-zone-name {
   padding: 0;
