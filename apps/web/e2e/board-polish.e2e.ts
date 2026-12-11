@@ -244,15 +244,15 @@ test("issues 84 and 783: the monarch is a card of the player's strip, beside the
   await expect(card).not.toHaveClass(/board-tile/);
   await expect(card).not.toHaveAttribute('draggable', 'true');
   await expect(page.locator('[data-field-seat="0"] [data-emblem-kind]')).toHaveCount(0);
-  // It stands on the strip's row, after the player's name and before the command zone.
+  // It stands in the strip's column, under the player's name and before the command zone.
   const [life, c, command] = await Promise.all([
     page.locator('.board-strip-me .board-life').boundingBox(),
     card.boundingBox(),
     page.locator('.board-strip-me [data-zone="command"]').boundingBox(),
   ]);
   if (life === null || c === null || command === null) throw new Error('no box');
-  expect(c.x).toBeGreaterThan(life.x);
-  expect(c.x + c.width).toBeLessThanOrEqual(command.x + 1);
+  expect(c.y).toBeGreaterThanOrEqual(life.y + life.height - 1);
+  expect(c.y + c.height).toBeLessThanOrEqual(command.y + 1);
   // No label by the life total: the card is the monarch's mark on the strip.
   await expect(page.locator('.board-strip-me .board-life .board-flag-monarch')).toHaveCount(0);
 
@@ -301,7 +301,7 @@ test("a lifted hand card is drawn over the field: the land stack's count badge d
   // lifted card sideways (`--test-dx`, set per card below) until it is over the badge.
   await page.addStyleTag({
     content:
-      '.board-hand-card:hover { transform: translate(var(--test-dx, 0px), -260px) scale(1.2) !important; transition: none !important; } .board-hand-fan { overflow: visible !important; }',
+      '.board-hand-card:hover { transform: translate(var(--test-dx, 0px), -210px) scale(1.2) !important; transition: none !important; } .board-hand-fan { overflow: visible !important; }',
   });
   const b = await badge.boundingBox();
   if (b === null) throw new Error('no badge box');

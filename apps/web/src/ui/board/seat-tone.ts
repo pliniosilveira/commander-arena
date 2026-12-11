@@ -4,7 +4,6 @@
  * colour everywhere. `data-seat-tone` sets `--opponent` to that colour (`styles.css`).
  */
 import type { SeatId } from '@commander-arena/engine';
-import { shownOpponents } from './table-areas';
 
 export type SeatTone = 'me' | 'opp1' | 'opp2' | 'opp3';
 
@@ -18,7 +17,7 @@ export function seatTone(
   seat: SeatId,
 ): SeatTone {
   if (seat === view.viewer) return 'me';
-  const opponents = shownOpponents(view.seats.filter((s) => s.id !== view.viewer));
-  // An opponent who lost has no mat any more: the first opponent's colour.
+  // An opponent keeps their place and colour for the whole game, also after they lost.
+  const opponents = view.seats.filter((s) => s.id !== view.viewer);
   return OPPONENT_TONES[opponents.findIndex((s) => s.id === seat)] ?? 'opp1';
 }

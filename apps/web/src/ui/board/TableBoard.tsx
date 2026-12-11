@@ -24,7 +24,7 @@ import { PlayerStrip, type ZoneRef } from './PlayerStrip';
 import { PairFocusProvider } from './pair-focus';
 import { combatRoles } from './resolve';
 import { seatTone } from './seat-tone';
-import { shownOpponents, tableAreas } from './table-areas';
+import { tableAreas } from './table-areas';
 import { opponentLabel } from './table-label';
 import { Universe, type UniverseMat } from './Universe';
 import { useQuestionZone } from './useQuestionZone';
@@ -57,8 +57,9 @@ export function TableBoard({ flow }: { flow?: ReactNode }) {
   if (view === null)
     return <section className="table-board table-empty">No game in progress.</section>;
   const me = view.seats.find((s) => s.id === view.viewer);
-  // An opponent who lost is not drawn: the others share the room.
-  const opponents = shownOpponents(view.seats.filter((s) => s.id !== view.viewer));
+  // Every opponent keeps their place for the whole game: one who lost stays as a dimmed, empty mat, so
+  // no mat moves to another side of the table (CR 800.4a: what they owned has left the game).
+  const opponents = view.seats.filter((s) => s.id !== view.viewer);
   if (me === undefined) return null;
   const areas = tableAreas(opponents.length);
   const open = zone === null ? null : zoneContents(view, zone, looked);
