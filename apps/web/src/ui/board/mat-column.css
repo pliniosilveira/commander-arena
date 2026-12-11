@@ -1,0 +1,254 @@
+/*
+ * The info column of a mat (`PlayerStrip.tsx`): the player's name, life, counts, cards, commander and
+ * piles stand in a column at the outer edge of the mat, the side of the screen its column of mats is on
+ * (left for the left column, right for the right one, left for a single column), and the battlefield
+ * takes the rest. Two cards wide, from the top: life; the commander on the left with the counts (hand,
+ * mana pool), the cast count and the cost on the right; the library in the middle; the graveyard and
+ * the exile side by side. The column is the same on every mat, yours and the opponents'.
+ *
+ * The rules start with `:root` so they win over the plain rules of board.css whatever the order the
+ * style sheets load in.
+ */
+
+:root .u-mat {
+  --col-pile-w: calc(152px * var(--text-scale, 1));
+  --col-gap: 10px;
+  --col-w: calc(var(--col-pile-w) * 2 + var(--col-gap) + 28px);
+  flex-direction: row;
+}
+
+:root .u-mat .board-field {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+:root .u-mat .board-strip {
+  order: -1;
+  flex: none;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: var(--col-w);
+  min-height: 0;
+  padding: 16px 14px;
+  overflow-x: clip;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  border-width: 0;
+  /* The same ground on every mat, the active one included (no tint for the active player). */
+  background: color-mix(in srgb, var(--bg-sunken) 55%, transparent);
+}
+:root .u-mat.u-col-2 .board-strip {
+  order: 2;
+}
+:root .u-mat:not(.u-col-2) .board-strip {
+  border-right: 1px solid color-mix(in srgb, var(--mat-tone, var(--line)) 45%, transparent);
+}
+:root .u-mat.u-col-2 .board-strip {
+  border-left: 1px solid color-mix(in srgb, var(--mat-tone, var(--line)) 45%, transparent);
+}
+
+/* Everything but the command zone and the piles takes the whole width of the column. */
+:root .u-mat .board-strip > :not(.board-command, .board-piles) {
+  align-self: stretch;
+}
+
+/* The cards of the column are smaller than the ones of the battlefield: two side by side. */
+:root .u-mat .board-strip > *,
+:root .u-mat .board-strip .board-piles > * {
+  --pile-w: var(--col-pile-w);
+  --pile-h: calc(var(--col-pile-w) * 680 / 488);
+}
+
+/* Life: the whole width, the name over the total, the flags beside it. */
+:root .u-mat .board-life {
+  width: 100%;
+  min-width: 0;
+  padding: 4px 10px;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "name flags"
+    "life hand";
+}
+/* The hand count shares the box of the life total, at its right. */
+:root .u-mat .board-life-hand {
+  grid-area: hand;
+  justify-self: end;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+:root .u-mat .board-life-hand b {
+  font-size: calc(30px * var(--text-scale, 1));
+  line-height: 1;
+}
+:root .u-mat .board-life-total {
+  font-size: calc(48px * var(--text-scale, 1));
+}
+:root .u-mat .board-seat-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:root .u-mat .board-seat-flags {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+/* Counts (storm count, land plays, mana pool). */
+:root .u-mat .board-counts:empty {
+  display: none;
+}
+:root .u-mat .board-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+:root .u-mat .board-backs {
+  display: none;
+}
+
+/* Commander damage, counters, designations and emblems: cards, one across. */
+:root .u-mat .board-pcards {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+:root .u-mat .board-pcards-group {
+  flex-wrap: wrap;
+}
+
+/* The command zone and the piles stand one under the other, without outlines: the name of a zone
+   stays over it. */
+:root .u-mat .board-command.board-zone,
+:root .u-mat .board-pile-zone {
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  align-self: start;
+  gap: 3px;
+  width: var(--col-pile-w);
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+:root .u-mat .board-command.board-zone {
+  width: 100%;
+}
+/* The library under the commander; the graveyard and the exile side by side, at the bottom of the column. */
+:root .u-mat .board-piles {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+:root .u-mat .board-pile-pair {
+  display: grid;
+  grid-template-columns: repeat(2, var(--col-pile-w));
+  column-gap: var(--col-gap);
+  margin-top: auto;
+}
+:root .u-mat .board-command.board-zone,
+:root .u-mat .board-pile-zone,
+:root .u-mat .board-strip .board-zone-name {
+  margin-inline: 0;
+}
+:root .u-mat .board-piles > .board-pile-zone {
+  align-self: center;
+}
+:root .u-mat .board-strip .board-zone-name {
+  padding: 0;
+  text-align: center;
+  font-size: calc(13px * var(--text-scale, 1));
+  letter-spacing: 0.06em;
+}
+:root .u-mat .board-cmdr {
+  max-width: none;
+}
+:root .u-mat .board-cmdr-row {
+  display: grid;
+  grid-template-columns: repeat(2, var(--col-pile-w));
+  column-gap: var(--col-gap);
+  align-items: start;
+  justify-content: center;
+  width: 100%;
+}
+:root .u-mat .board-cmdr-list {
+  grid-column: 1;
+  grid-row: 1;
+  flex-direction: column;
+}
+/* On the right of the commander: the counts, the info button, the cast count and the cost. */
+:root .u-mat .board-cmdr-side {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  align-self: start;
+  gap: 8px;
+  max-width: none;
+  min-width: 0;
+  width: 100%;
+}
+:root .u-mat .board-cmdr-side .board-counts {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+/* Cast and cost, each a label and its value on one line. */
+:root .u-mat .board-cmdr-stats {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 6px;
+  width: 100%;
+}
+:root .u-mat .board-cmdr-stats .board-cmdr-stat-label:not(:first-child) {
+  margin-top: 0;
+}
+:root .u-mat .board-cmdr-stats .board-cmdr-stat-value:last-child {
+  grid-column: 1 / -1;
+}
+:root .u-mat .board-companion {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  max-width: 100%;
+}
+
+/* The count of a pile sits in the middle of the pile and is big enough to read at a glance. */
+:root .u-mat .board-pile-count {
+  top: 50%;
+  left: 50%;
+  right: auto;
+  bottom: auto;
+  transform: translate(-50%, -50%);
+  min-width: 0;
+  padding: 2px 12px;
+  font-size: calc(44px * var(--text-scale, 1));
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+/* The words and numbers of the column are 50 percent larger, as its cards are. */
+:root .u-mat .board-seat-name {
+  font-size: calc(16px * var(--text-scale, 1));
+}
+:root .u-mat .board-count-item b {
+  font-size: calc(22px * var(--text-scale, 1));
+}
+:root .u-mat .board-stat-label,
+:root .u-mat .board-cmdr-stats {
+  font-size: calc(16px * var(--text-scale, 1));
+}
+:root .u-mat .board-cmdr-stats .mana-cost {
+  font-size: calc(16px * var(--text-scale, 1));
+}
+:root .u-mat .board-cmdr-tax {
+  width: 27px;
+  height: 27px;
+}

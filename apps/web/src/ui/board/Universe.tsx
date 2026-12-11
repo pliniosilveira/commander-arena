@@ -12,6 +12,7 @@ import { useInteraction } from '../interaction';
 import { playTurnChime } from '../panels/turn-sound';
 import './table-mats.css';
 import './universe.css';
+import './mat-column.css';
 import { useUniverseCamera } from './universe-camera';
 import { fitMats } from './universe-fit';
 

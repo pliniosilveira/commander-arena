@@ -81,9 +81,23 @@ function rowWidth(row: HTMLElement): number {
   return widths.reduce((a, b) => a + b, 0) + gap * (zones.length - 1);
 }
 
-/** The size of a mat's cards at the line width it has now: its strip, its zones and the room around them. */
-function measureMat(mat: HTMLElement, cellWidth: number): MatSize {
+/**
+ * The width and the natural height of a mat's info column (`mat-column.css`), which stands beside the
+ * field. It does not depend on the line width, so it is read once for a mat. The column stretches to
+ * the height of the mat, so it is read while it does not.
+ */
+function columnSize(mat: HTMLElement): MatSize {
   const strip = mat.querySelector<HTMLElement>(':scope > .board-strip');
+  if (strip === null) return { width: 0, height: 0 };
+  const before = strip.style.alignSelf;
+  strip.style.alignSelf = 'start';
+  const size = { width: strip.offsetWidth, height: strip.offsetHeight };
+  strip.style.alignSelf = before;
+  return size;
+}
+
+/** The size of a mat's cards at the line width it has now: its column, its zones and the room around them. */
+function measureMat(mat: HTMLElement, cellWidth: number, column: MatSize): MatSize {
   const field = mat.querySelector<HTMLElement>(':scope > .board-field');
   const track = field?.querySelector<HTMLElement>('.board-field-track') ?? null;
   if (field === null || track === null) return { width: cellWidth, height: 0 };
@@ -101,8 +115,8 @@ function measureMat(mat: HTMLElement, cellWidth: number): MatSize {
     width = Math.max(width, rowWidth(row));
   }
   return {
-    width: Math.max(cellWidth, width + padX),
-    height: (strip?.offsetHeight ?? 0) + padY + rowsHeight,
+    width: Math.max(cellWidth, width + padX + column.width),
+    height: Math.max(column.height, padY + rowsHeight),
   };
 }
 
@@ -125,17 +139,22 @@ export function fitMats(
     if (field === null) continue;
     const style = getComputedStyle(field);
     const padX = px(style.paddingLeft) + px(style.paddingRight);
+    const column = columnSize(mat);
     const measure = (line: number): MatSize => {
       mat.style.setProperty(LINE, `${line}px`);
-      return measureMat(mat, cellWidth);
+      return measureMat(mat, cellWidth, column);
     };
     // Every row on one line: the widest the lines need to be. A zone's line is 24px narrower than
     // the mat's line (`.board-zone > .board-row > .board-row-scroll`) and the zone's own padding and
     // border are counted in its width, so the line needs those 24px back, or its last card wraps
     // (issue 787: a mat grew upward by one card while it had room sideways).
-    const single = measure(100000).width - padX + 24;
+    const single = measure(100000).width - padX - column.width + 24;
     const line = fitWidth(
-      { min: Math.max(160, cellWidth - padX - 4), max: single, aspect: cellHeight / cellWidth },
+      {
+        min: Math.max(160, cellWidth - column.width - padX - 4),
+        max: single,
+        aspect: cellHeight / cellWidth,
+      },
       measure,
     );
     // Issue 787: the table moves, so a mat grows sideways before its lines wrap: a line wraps only
@@ -155,7 +174,13 @@ export function fitMats(
     const field = mat.querySelector<HTMLElement>(':scope > .board-field');
     if (field === null) continue;
     const style = getComputedStyle(field);
-    const room = mat.clientWidth - px(style.paddingLeft) - px(style.paddingRight) - 4;
+    const strip = mat.querySelector<HTMLElement>(':scope > .board-strip');
+    const room =
+      mat.clientWidth -
+      (strip?.offsetWidth ?? 0) -
+      px(style.paddingLeft) -
+      px(style.paddingRight) -
+      4;
     const line = px(mat.dataset.fitLine ?? '');
     if (room > line) mat.style.setProperty(LINE, `${Math.floor(room)}px`);
   }
