@@ -441,6 +441,7 @@ function objectText(what: ObjectSelector, ability: WithTargets, self: string): s
       // Lethal Scheme (CR 702.51a): the creatures tapped to cast the spell with Convoke.
       return 'each creature that convoked this spell';
     case 'sacrificedCost':
+    case 'sacrificedCostCard':
     case 'sacrificed':
       return 'the sacrificed creature';
     case 'attached':
@@ -682,6 +683,7 @@ function recipientText(
     case 'thisCard':
     case 'triggerCard':
     case 'sacrificedCost':
+    case 'sacrificedCostCard':
     case 'sacrificed':
     case 'attached':
     case 'linkedExile':
