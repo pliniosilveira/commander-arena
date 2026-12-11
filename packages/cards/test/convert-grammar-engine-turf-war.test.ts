@@ -206,7 +206,10 @@ describe('Turf War: combat damage to a player', () => {
     g.advanceTo('declareAttackers', { attack: false });
     // Seat 2 attacks seat 1, who controls no contested land.
     g.act(2).attack('blocker2', { player: 1 });
+    const mark = g.mark();
     unblocked(g, 1);
+    // The ability did not even trigger: the intervening "if" is false as the damage is dealt (CR 603.4), whatever the other players control.
+    g.expect.noEvent({ kind: 'abilityTriggered' }, { since: mark });
     expect(g.state.stack).toHaveLength(0);
     expect(g.state.pending?.kind).toBe('priority');
     g.expect.zone('Mountain', 'battlefield', { seat: 0 });
