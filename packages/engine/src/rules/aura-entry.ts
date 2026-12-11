@@ -50,7 +50,11 @@ export function withAuraEntries(
 ): Instruction[] {
   return moves.map((m) =>
     // CR 712.14a: a card that enters transformed enters as its back face, which is no Aura: it chooses nothing.
-    m.kind === 'move' && (m.face === undefined || m.face === 0) && isAuraEntering(state, m.object)
+    // Only a move onto the battlefield enters as an Aura: a search that puts the card into the hand or graveyard passes its moves through here too.
+    m.kind === 'move' &&
+    m.to === 'battlefield' &&
+    (m.face === undefined || m.face === 0) &&
+    isAuraEntering(state, m.object)
       ? {
           kind: 'auraEntry' as const,
           object: m.object,
