@@ -165,6 +165,8 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:opponentsWithPoison',
   // D-386: "X target creature cards from your graveyard" (`TargetSpec.countX`).
   'selector:countX',
+  // Crackle with Power: "each of up to X targets" in a spell, any target (`TargetSpec.countX` with `min` 0 and `anyTarget`).
+  'selector:countXAnyTarget',
   'selector:greatest',
   'selector:least',
   'selector:chooseDealtCombatDamageToYou',
@@ -1167,12 +1169,19 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
   if (noun.rule === 'noun.up-to-x-target-graveyard-cards' && !upToDefinedX) {
     return failure(noun, []);
   }
+  // Crackle with Power (CR 115.1, 601.2b-c): "each of up to X targets" in a spell with an X of its own is the engine's `countX` with `min` 0 of any target; an ability or a
+  // spell that defines X in its own sentence ("where X is ...") is the `upToAmount` of a trigger above.
+  const eachOfUpToX =
+    countX &&
+    noun.rule === 'noun.each-of-up-to-x-targets' &&
+    noun.upTo === true &&
+    ctx.owner === 'spell';
   if (countX) {
     if (
       // Issue 345 (Magus of the Candelabra, CR 602.2b): an activated ability announces its X before the targets too; a triggered ability has no X to announce.
       (ctx.owner !== 'spell' && (ctx.owner !== 'ability' || ctx.triggeredBody)) ||
       noun.filter.player !== undefined ||
-      noun.filter.anyTarget === true ||
+      (noun.filter.anyTarget === true && !eachOfUpToX) ||
       noun.orCard !== undefined ||
       noun.minTargets !== undefined ||
       anyNumberTarget ||
@@ -1221,6 +1230,12 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         if (defined !== null) defined.used = true;
         anyUpToAmount = lowered.value;
       }
+      if (eachOfUpToX) {
+        const blocked = missingFeatures(['selector:countX', 'selector:countXAnyTarget']);
+        if (blocked.length > 0) return failure(noun, blocked);
+        // The X is read by the spell: the face announces it (`SpellText.x`).
+        ctx.usesX = true;
+      }
       spec = {
         id,
         what: {
@@ -1230,7 +1245,11 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
             ? {}
             : { excluding: { subtypes: noun.filter.notSubtypes } }),
         },
-        ...(anyUpToAmount === undefined ? boundsOf(noun) : { upToAmount: anyUpToAmount }),
+        ...(eachOfUpToX
+          ? { countX: true as const, min: 0 }
+          : anyUpToAmount === undefined
+            ? boundsOf(noun)
+            : { upToAmount: anyUpToAmount }),
         ...(differentFrom === undefined ? {} : { differentFrom }),
         ...(noun.chosenByOpponent === true ? { chosenBy: 'opponent' as const } : {}),
       };
@@ -2132,6 +2151,28 @@ function selectorOf(
               : {}),
           },
           ...(withNamedTarget === true ? { plus: named.value } : {}),
+        },
+        rule: noun.rule,
+      };
+    }
+    // "1 damage to each other creature with the same controller" (Fear, Fire, Foes!, CR 109.4, 608.2c): the creatures controlled by the controller of the object target of the slot before,
+    // that target left out, read as the effect resolves (the engine's `each` with `controlledBy` the `controllerOf` the target, and `except`).
+    if (noun.sameControllerAsPrevious === true) {
+      const refused = gate(noun, ['selector:controllerRef', 'selector:controllerOf']);
+      if (refused !== null) return refused;
+      const before = ctx.targets[ctx.targets.length - 1];
+      if (before?.what.kind !== 'object' || noun.filter.controller !== undefined) {
+        return failure(noun, []);
+      }
+      const plain = lowerFilterAt(noun.filter, noun, false);
+      if (!plain.ok) return plain;
+      const target = { kind: 'target', id: before.id } as const;
+      return {
+        ok: true,
+        value: {
+          kind: 'each',
+          filter: { ...plain.value, controlledBy: { kind: 'controllerOf', of: target } },
+          except: target,
         },
         rule: noun.rule,
       };

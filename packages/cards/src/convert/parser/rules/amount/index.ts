@@ -51,6 +51,7 @@ import { QUANDRIX_G_AMOUNT_RULES } from './quandrix-g';
 import { RAD_AMOUNT_RULES } from './rad';
 import { SPELLS_CAST_EACH_AMOUNT_RULES } from './spells-cast-each';
 import { THAT_NUMBER_AMOUNT_RULES } from './that-number';
+import { TIMES_X_AMOUNT_RULES } from './times-x';
 import { FOR_EACH_VALUE_RULES, VALUE_AMOUNT_RULES } from './value';
 
 const WORD_RE = new RegExp(`(${NUMBER_WORDS.join('|')})(?![\\p{L}\\p{N}])`, 'iu');
@@ -616,6 +617,8 @@ export const AMOUNT_RULES = [
   ...LOREHOLD_G2_AMOUNT_RULES,
   // Quandrix Unlimited deck, group D2: "half X, rounded down".
   ...HALF_X_AMOUNT_RULES,
+  // Judith deck, damage group (Crackle with Power): "five times X".
+  ...TIMES_X_AMOUNT_RULES,
 ];
 
 /** The amounts of a damage or life clause: a number or X, never an article. */

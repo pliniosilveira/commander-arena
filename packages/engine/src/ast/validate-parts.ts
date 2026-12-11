@@ -1854,7 +1854,8 @@ export function declareTargets(
           p,
           'X targets have no min, max, divide, onePerOpponent, upToThatMany, anyNumber or kicker or gift condition',
         );
-      } else if (what?.kind !== 'object') {
+      } else if (what?.kind !== 'object' && !(what?.kind === 'anyTarget' && spec.min === 0)) {
+        // Crackle with Power (CR 115.1, 601.2c): "each of up to X targets" may be any target, a player too, but only as "up to" (`min` 0); "X target ..." is of objects.
         issue(out, `${p}.what`, 'X targets are objects (cards or permanents), not players');
       }
     }

@@ -735,6 +735,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Quandrix Unlimited deck, group D2: the rounding of "half X" is written next to the X.
   'amount.half-x': spell((e) => `You gain ${e} life.`),
   'amount.twice-x': spell((e) => `You gain ${e} life.`),
+  // Crackle with Power (CR 107.3a): read as the amount of a damage clause.
+  'amount.times-x': spell((e) => `~ deals ${e} damage to each opponent.`),
   'amount.article': spell((e) => `Draw ${e} card.`),
   'amount.power-of': spell((e) => `Exile target creature. You gain life ${e}.`),
   'amount.that-spells-mana-value': permanent(
@@ -2446,6 +2448,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.conditional-each-is-creature-mana-value': asIs,
   // Bruna deck, Ajani (D-268).
   'noun.each-type-union': spell((e) => `Exile ${e}.`),
+  // Fear, Fire, Foes! (CR 109.4): the group after a target noun of the same effect.
+  'noun.each-other-of-same-controller': spell(
+    (e) => `~ deals 2 damage to target creature and 1 damage to ${e}.`,
+  ),
   // Squirreled Away deck, group 4 (Garruk, Cursed Huntsman).
   'noun.each-planeswalker-type': spell((e) => `Put a loyalty counter on ${e}.`),
   // D-270: a target of two zones, read by `exile`.
