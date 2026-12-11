@@ -333,7 +333,7 @@ describe('static abilities with subjects (CR 611.3, 613)', () => {
     for (const keyword of [
       { kind: 'protection', from: 'color', colors: [] },
       { kind: 'protection', from: 'color', colors: ['X'] },
-      { kind: 'protection', from: 'everything' },
+      { kind: 'protection', from: 'monocolored' },
     ]) {
       expect(validateCardStructure(grant(keyword)), JSON.stringify(keyword)).not.toEqual([]);
     }
