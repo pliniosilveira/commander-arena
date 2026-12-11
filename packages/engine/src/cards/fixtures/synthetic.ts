@@ -226,6 +226,7 @@ import { SYNTHETIC_RESTRICTION_LIST } from './synthetic-restrictions';
 import { SYNTHETIC_RETURN_CONTROL_LIST } from './synthetic-return-control';
 import { SYNTHETIC_REVEAL_LIST } from './synthetic-reveal';
 import { SYNTHETIC_REVEAL_DUEL_LIST } from './synthetic-reveal-duel';
+import { SYNTHETIC_REVEAL_PAY_LIFE_LIST } from './synthetic-reveal-pay-life';
 import { SYNTHETIC_RING_LIST } from './synthetic-ring';
 import { SYNTHETIC_ROOM_LIST } from './synthetic-rooms';
 import { SYNTHETIC_ROUT_LIST } from './synthetic-rout';
@@ -498,6 +499,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_REFERENCE_LIST,
   ...SYNTHETIC_RESTRICTION_LIST,
   ...SYNTHETIC_REVEAL_DUEL_LIST,
+  ...SYNTHETIC_REVEAL_PAY_LIFE_LIST,
   ...SYNTHETIC_COST_LIST,
   ...SYNTHETIC_CROSS_ZONE_LIST,
   ...SYNTHETIC_MANA_PLUS_LIST,

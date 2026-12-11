@@ -224,6 +224,7 @@ import { runRemoveFromCombat } from './remove-from-combat';
 import { runReplaceEnchant } from './replace-enchant';
 import { reselectAttackInstructions, runReselectAttack } from './reselect-attack';
 import { canBeCountered } from './restrictions';
+import { runRevealPayLife, runRevealTopPayLife } from './reveal-pay-life';
 import { runRevealTop } from './reveal-top';
 import { runRevealTopBranches } from './reveal-top-branches';
 import { runRevealTopCard } from './reveal-top-card';
@@ -302,6 +303,8 @@ export function runInstruction(
   if (instruction.kind === 'chooseOpponent') return runChooseOpponent(state, res, instruction);
   // CR 701.49, 309.5: a player ventures into a dungeon (rules/dungeon.ts).
   if (instruction.kind === 'venture') return runVenture(state, res, instruction);
+  // CR 701.20a, 119.4 (Protection Racket): one turn of "repeat the following process for each opponent" (rules/reveal-pay-life.ts).
+  if (instruction.kind === 'revealPayLife') return runRevealPayLife(state, res, instruction);
   if (instruction.kind === 'effect') {
     const asked = askBeforeEffect(state, res, instruction);
     if (asked !== null) return asked;
@@ -6416,6 +6419,10 @@ function runEffect(
     case 'revealTopDuel':
       // CR 701.20a, 119.3: two players reveal, lose life equal to the other's card, and take their card (rules/reveal-top-duel.ts).
       return runRevealTopDuel(state, res, effect, ctx, targets);
+
+    case 'revealTopPayLife':
+      // CR 701.20a, 119.4: for each player, reveal, that player may pay life equal to the mana value (exile) or the card goes to the hand (rules/reveal-pay-life.ts).
+      return runRevealTopPayLife(state, effect, ctx, targets);
 
     case 'exileUntilCast':
       // CR 701.57 (D-151): Discover and "exile until you exile a nonland card; you may cast it, else put it into your hand".

@@ -4830,6 +4830,14 @@ export type Effect =
    */
   | { readonly kind: 'revealTopDuel'; readonly players: PlayerSelector }
   /**
+   * "Repeat the following process for each opponent in turn order. Reveal the top card of your library. That player may pay life equal to that card's mana value. If they do, exile that
+   * card. Otherwise, put it into your hand." (Protection Racket, CR 701.20a Reveal, 202.3, 119.4, 101.4, 608.2d): for each player `players` names, in the order of CR 101.4 (the active player
+   * first, then in turn order), the controller of the effect reveals the top card of their library (nothing when it is empty, which ends the process), that player may pay life equal to the
+   * mana value of the card as it was revealed (a `confirmOptional` question; a player whose life total is below it cannot pay, CR 119.4, so is not asked, and a card of mana value 0 costs
+   * no life but is still asked), and the card is exiled when they pay and put into the controller's hand when they do not. Each player's turn of the process starts after the one before it is done.
+   */
+  | { readonly kind: 'revealTopPayLife'; readonly players: PlayerSelector }
+  /**
    * "Scry 3, then reveal the top card of your library. Draw cards equal to that card's mana value." (CR 701.20a Reveal, 400.7j, 202.3, 608.2c): each player `player` names reveals
    * the top card of their own library (a `cardsRevealed` event; nothing for an empty library) and the card stays on top. The card revealed is what `moved` names for the effects after
    * it in the same sequence ("that card's mana value"); `moved` is empty when no card was revealed, so an amount read from it is 0. With several players, `moved` is every card revealed,

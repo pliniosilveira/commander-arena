@@ -1438,6 +1438,7 @@ describe('unmatched abilities', () => {
       'effect.require-attack-player',
       'effect.require-creature-attacks-source',
       'effect.reveal-top-duel',
+      'effect.repeat-process-reveal-pay-life',
       'effect.opponents-reveal-share-type',
       'effect.reveal-any-permanents-x',
       'effect.reveal-any-auras-x',

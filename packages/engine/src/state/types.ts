@@ -1637,6 +1637,11 @@ export type Instruction =
       readonly chosen: DungeonRoom | null;
       readonly chosenDungeon?: DungeonId;
     }
+  /**
+   * `revealTopPayLife` (Protection Racket, CR 701.20a, 119.4): the players of the process not done yet, in order. The first reveals nothing of its own: the controller reveals the top card
+   * of their library, `seats[0]` is asked whether to pay life equal to its mana value (exile it) or not (the controller puts it into their hand), then the instruction goes on with the rest.
+   */
+  | { readonly kind: 'revealPayLife'; readonly seats: readonly SeatId[] }
   /** Run one effect node of the resolving spell or ability. */
   | {
       readonly kind: 'effect';
@@ -2575,6 +2580,8 @@ export type Instruction =
        * and `effect` runs when they pay, not when they do not. The purpose of both questions is 'mayPay'.
        */
       readonly ifPaid?: true;
+      /** Protection Racket (`revealPayLife`): with `ifPaid`, what runs when the payer does not pay (or cannot), instead of nothing; `whenPaid` runs when they do. */
+      readonly otherwise?: readonly Instruction[];
       /** "... unless you pay {3} and repeat this process" (`unlessPays.repeat`): `whenPaid` runs when the payment is made, and `effect` when it is not. */
       readonly repeat?: true;
       /** An upkeep keyword's payment (D-127): carried into the decisions it asks (`upkeep`). */
