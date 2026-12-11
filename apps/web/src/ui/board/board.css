@@ -1020,8 +1020,7 @@
 }
 
 /* Auras and Equipment attached to a permanent (`Attached.tsx`): the host's tile, and behind it one
-   card per attachment, each higher than the one in front of it, so the top of every attachment (its
-   printed title and the top of its art) shows above the host. */
+   card per attachment, each shifted right so half of it shows beside the host. */
 .board-stack {
   position: relative;
   flex: none;
@@ -1040,8 +1039,7 @@
 
 .board-attach {
   position: absolute;
-  left: 0;
-  width: var(--w);
+  top: 0;
   display: flex;
   align-items: flex-start;
   gap: 4px;
@@ -1055,8 +1053,8 @@
   cursor: default;
   background: var(--bg-raised);
   border: 1px solid var(--line);
-  border-radius: 8px 8px 0 0;
-  box-shadow: 0 -2px 6px rgb(0 0 0 / 0.35);
+  border-radius: 8px;
+  box-shadow: 2px 0 6px rgb(0 0 0 / 0.35);
 }
 
 .board-attach.is-clickable {
@@ -2150,7 +2148,7 @@
 
 /* ---- The land row: one line, equal basic lands overlapped sideways (LandRow.tsx, lands.ts) ---- */
 
-/* The columns hang from the top of the line: a land with an Aura is taller than the others. */
+/* The columns hang from the top of the line. */
 .board-row-land .board-row-scroll {
   align-items: flex-start;
 }
