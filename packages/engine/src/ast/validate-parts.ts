@@ -3135,7 +3135,7 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
   return [];
 }
 
-export const PLAYER_STATS = ['life', 'cardsInHand', 'creatures', 'lands'];
+export const PLAYER_STATS = ['life', 'cardsInHand', 'creatures', 'lands', 'radCounters'];
 
 /** The scope of an amount that reads the game only (a condition, a cost reduction): no target, no X, the permanent's own `this`. */
 const NO_SCOPE: Scope = {
@@ -3218,6 +3218,7 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'commanderCasts':
     case 'partySize':
     case 'opponentsPoisonCounters':
+    case 'radCounters':
     case 'cardTypesAmong':
     case 'differentManaValuesAmong':
     case 'differentNamesAmong':
@@ -3828,6 +3829,10 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       ) {
         checkSinglePlayer(a.player, `${path}.player`, 'lifeTotalOf', out);
       }
+      break;
+    case 'radCounters':
+      // CR 122.1i, 728.1: the rad counters of the players a selector names, read as the amount is (a static ability's power or toughness refuses it, `checkStateAmount`).
+      checkPlayerSelector(a.players, `${path}.players`, scope, out);
       break;
     case 'greatestCountOfAnOpponent':
       // CR 109.4: the objects each opponent controls, one opponent at a time: the filter names no player and no zone but the battlefield.
@@ -6282,6 +6287,10 @@ export function checkCondition(
       break;
     case 'completedDungeon':
       // CR 309.7: whether one of the players the selector names has completed a dungeon.
+      checkConditionPlayers(c.player, `${path}.player`, out);
+      break;
+    case 'playerHasRadCounters':
+      // CR 122.1i, 728.1: whether one of the players the selector names has a rad counter. A condition has no targets and reads no trigger subject.
       checkConditionPlayers(c.player, `${path}.player`, out);
       break;
     case 'maxSpeed':

@@ -104,6 +104,7 @@ import { PRISMARI_G2_CONDITION_RULES } from './prismari-g2';
 import { PRISMARI_G3_CONDITION_RULES } from './prismari-g3';
 import { PUT_WITH_THIS_ABILITY_CONDITION_RULES } from './put-with-this-ability';
 import { QUANDRIX_G_CONDITION_RULES } from './quandrix-g';
+import { RAD_COUNTER_CONDITION_RULES } from './rad-counters';
 import { RECURSION_CONDITION_RULES } from './recursion';
 import { REVOLT_CONDITION_RULES } from './revolt';
 import { RING_TEMPTED_CONDITION_RULES } from './ring-tempted';
@@ -716,6 +717,8 @@ export const CONDITION_RULES = [
   CONDITION_OPPONENTS_AT_LEAST,
   CONDITION_CONTROL_COMMANDER,
   ...GAME_STATE_CONDITION_RULES,
+  // Nightkin Ambusher, Vexing Radgull (CR 122.1i, 728.1): "defending player has a rad counter", "they don't have any rad counters".
+  ...RAD_COUNTER_CONDITION_RULES,
   ...CHOSEN_PLAYER_CONDITION_RULES,
   ...SELF_STATE_CONDITION_RULES,
   ...LIFE_BELOW_HALF_CONDITION_RULES,

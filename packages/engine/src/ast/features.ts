@@ -2139,6 +2139,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'playerHasDesignation',
     // CR 702.179e, 702.178a: "Max speed -- [ability]", "if you have max speed".
     'maxSpeed',
+    // CR 122.1i, 728.1: "as long as defending player has a rad counter" (Nightkin Ambusher).
+    'playerHasRadCounters',
     // CR 309.7, 701.49c: "Activate only if you've completed a dungeon".
     'completedDungeon',
     // D-235: "Activate only if this Class is level N".
@@ -2447,6 +2449,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'playersSkipExtraTurns',
     // CR 614.10, 504.1 (Wild Wasteland): "Skip your draw step."
     'skipsDrawStep',
+    // CR 728.1a (Strong, the Brutish Thespian): "You gain life rather than lose life from radiation."
+    'radiationGainsLife',
     // Planeswalker Party deck (CR 121.2b): "Each opponent can't draw more than one card each turn."
     'drawLimit',
     // Silent Arbiter (CR 508.1c, 509.1b): "No more than one creature can attack each combat."
@@ -2706,6 +2710,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'energyPaidOrLostThisTurn',
     // CR 122.1: "the number of experience counters you have".
     'experienceCounters',
+    // CR 122.1i, 728.1: "for each rad counter you have", "the total number of rad counters among players".
+    'radCounters',
     // CR 107.14: "the amount of {E} you have" (Razorfield Ripper).
     'energyCounters',
     // CR 120.10: "that excess damage" of the creature a combat damage trigger is about (Overclocked Electromancer).
@@ -3964,6 +3970,8 @@ export const CONDITION_KINDS = [
   'playerHasDesignation',
   /** "Max speed -- [ability]" (CR 702.178a, 702.179e): the engine's `maxSpeed`. */
   'maxSpeed',
+  /** "As long as defending player has a rad counter" (CR 122.1i, 728.1, Nightkin Ambusher): the engine's `playerHasRadCounters`. */
+  'playerHasRadCounters',
   /** "Activate only if you've completed a dungeon" (Sarevok's Tome, CR 309.7): the engine's `completedDungeon`. */
   'completedDungeon',
   /** "Activate only if this Class is level N" (CR 716.2a, D-235): the engine's `classLevelIs`. */
@@ -4316,6 +4324,8 @@ export const STATIC_KINDS = [
   'playersSkipExtraTurns',
   /** "Skip your draw step" (CR 614.10, 504.1): the engine's `skipsDrawStep`. */
   'skipsDrawStep',
+  /** "You gain life rather than lose life from radiation" (CR 728.1a): the engine's `radiationGainsLife`. */
+  'radiationGainsLife',
   /** "Each opponent can't draw more than one card each turn" (CR 121.2b): the engine's `drawLimit`. */
   'drawLimit',
   /** "No more than one creature can attack (or block) each combat" (CR 508.1c, 509.1b): the engine's `combatCreatureLimit`. */
@@ -4618,6 +4628,8 @@ export const AMOUNT_KINDS = [
   'energyPaidOrLostThisTurn',
   /** "The number of experience counters you have" (CR 122.1): the engine's `experienceCounters`. */
   'experienceCounters',
+  /** "For each rad counter you have", "the total number of rad counters among players" (CR 122.1i, 728.1): the engine's `radCounters`. */
+  'radCounters',
   /** "The amount of {E} you have" (CR 107.14, 122.1, Razorfield Ripper): the engine's `energyCounters`. */
   'energyCounters',
   /** "That excess damage" of the creature a combat damage trigger is about (CR 120.10, Overclocked Electromancer): the engine's `damagedExcessThisTurn`. */

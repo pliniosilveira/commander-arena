@@ -711,3 +711,4 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Concerted Effort: chosen-quality protections are not shared.
 - "Faces a villainous choice" is read for "that player" only, with two options; the choice of each player of a group (CR 701.55d) and a choice whose option names a target are not read.
 - Twinning Staff adds no extra copy to a spell copied once per possible target (a `retarget` copy).
+- "You may have ~ enter tapped. If you do, you get two rad counters" (Mariposa Military Base): an optional enters-tapped choice with a consequence is not read.

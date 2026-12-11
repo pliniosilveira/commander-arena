@@ -8,13 +8,16 @@
  * triggers; as it resolves a player who no longer has a counter mills nothing (CR 603.4). `radiate` is its effect.
  */
 
-import type { SeatId } from '../ids';
+import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { getSeat, patchSeat } from '../state/ops';
 import type { GameState, PendingTrigger, TriggeredAbility } from '../state/types';
+import { controllerOf } from './control';
 import { derive } from './derive';
 import { loseLifeOf } from './effect-support';
+import { gainLife } from './life-gain';
 import { millCards } from './mill';
+import { mayHaveStatic } from './printed-statics';
 
 /** CR 728.1: the effect of the inherent ability; the player is the one whose precombat main phase it is (the controller, the active player). */
 export const RAD_ABILITY: TriggeredAbility = {
@@ -65,6 +68,26 @@ export function loseRadCounters(
 }
 
 /**
+ * CR 728.1a, 614.1a (Strong, the Brutish Thespian): a permanent `seat` controls that says "You gain life rather than lose life from radiation" (`radiationGainsLife`), read from the abilities it
+ * has after the layers; null when there is none, so the life is lost.
+ */
+function radiationGainsLifeSource(state: GameState, seat: SeatId): ObjectId | null {
+  for (const id of state.battlefield) {
+    const obj = state.objects[id];
+    if (obj === undefined || controllerOf(state, obj) !== seat) continue;
+    if (!mayHaveStatic(state, obj, 'radiationGainsLife')) continue;
+    if (
+      derive(state, obj).abilities.some(
+        (a) => a.kind === 'static' && a.static.kind === 'radiationGainsLife',
+      )
+    ) {
+      return id;
+    }
+  }
+  return null;
+}
+
+/**
  * CR 728.1: the effect of the inherent ability for `seat`. The cards are milled all at once (one `milled` event), as many as the player can; then for each nonland card milled
  * (read as it is in the graveyard) the player loses 1 life and removes one rad counter from themselves, no more counters than they have.
  */
@@ -82,7 +105,17 @@ export function radiate(
     const card = state.objects[id];
     return card !== undefined && !derive(state, card).types.includes('land');
   }).length;
+  // CR 728.1a, 614.1a (Strong): the life is gained, 1 for each nonland card, in place of lost; with no choice to make (the order of two life gain replacements is the default one here).
+  const gainer = radiationGainsLifeSource(state, seat);
   for (let i = 0; i < nonland; i += 1) {
+    if (gainer !== null) {
+      const gained = gainLife(state, seat, 1, { answers: [], used: 0, ask: false }, gainer);
+      if (gained.kind === 'gained') {
+        state = gained.state;
+        events.push(...gained.events);
+      }
+      continue;
+    }
     const lost = loseLifeOf(state, seat, 1);
     state = lost.state;
     events.push(...lost.events);

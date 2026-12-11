@@ -500,6 +500,13 @@ export function amountOf(
     const seat = resolvePlayers(state, amount.player, ctx, targets)[0];
     return seat === undefined ? 0 : getSeat(state, seat).life;
   }
+  // CR 122.1i, 728.1 (Mariposa Military Base, Vault 12: The Necropolis): the rad counters of the players the selector names, each still in the game, added up.
+  if (amount.kind === 'radCounters') {
+    return resolvePlayers(state, amount.players, ctx, targets).reduce(
+      (total, seat) => total + (getSeat(state, seat).rad ?? 0),
+      0,
+    );
+  }
   // CR 122.1, 107.1b: the limit less the player's poison counters now; a negative result is 0.
   if (amount.kind === 'poisonShortfall') {
     const seat = resolvePlayers(state, amount.player, ctx, targets)[0];

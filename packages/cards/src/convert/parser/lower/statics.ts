@@ -940,6 +940,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:playersSkipExtraTurns'];
     case 'skipsDrawStep':
       return ['static:skipsDrawStep'];
+    case 'radiationGainsLife':
+      return ['static:radiationGainsLife'];
     case 'cantGainLife':
       return ['static:cantGainLife'];
     case 'damageCantBePrevented':

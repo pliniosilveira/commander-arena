@@ -148,6 +148,9 @@ export function angelsStaticWording(effect: StaticEffect, noun: string): string 
     case 'skipsDrawStep':
       // CR 614.10, 504.1: the controller skips the draw step.
       return 'Skip your draw step';
+    case 'radiationGainsLife':
+      // CR 728.1a: the life from radiation is gained instead of lost.
+      return 'You gain life rather than lose life from radiation';
     case 'playerProtection':
       // D-376 (CR 702.16): the card type the permanent chose, or the types the effect names.
       return effect.from === 'chosenCardType'

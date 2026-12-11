@@ -697,6 +697,12 @@ export type Amount =
    */
   | { readonly kind: 'energyCounters' }
   /**
+   * "For each rad counter you have", "the total number of rad counters among players" (CR 122.1i, 728.1, 608.2c; Mariposa Military Base, Vault 12: The Necropolis): the rad counters the players
+   * `players` names (`you`, `eachPlayer`, ...) have between them, each player still in the game counted with their own total (`SeatState.rad`), read as the instruction runs or, for a cost
+   * reduction, as the cost is determined (CR 601.2f). Not for a static ability's power or toughness.
+   */
+  | { readonly kind: 'radCounters'; readonly players: PlayerSelector }
+  /**
    * "Where X is that excess damage" after "if that creature was dealt excess damage this turn" (CR 120.10, Overclocked Electromancer): the excess damage the creature the combat damage
    * of a `dealsCombatDamage` trigger with `to: 'creature'` was dealt to has been dealt this turn (`TurnLog.excessDamage`, by the id it had as it was dealt the damage, so it is read
    * once it died, CR 400.7). Read as the instruction runs. Only in such a trigger.
@@ -936,7 +942,7 @@ export type DungeonRoom = DungeonRooms[DungeonId];
 export type RoomAbilityKey = { [D in DungeonId]: `${D}:${DungeonRooms[D]}` }[DungeonId];
 
 /** What two players are compared by in "has more [life | cards in hand | creatures] than you" (D-131). */
-export type PlayerStat = 'life' | 'cardsInHand' | 'creatures' | 'lands';
+export type PlayerStat = 'life' | 'cardsInHand' | 'creatures' | 'lands' | 'radCounters';
 
 /** The `countOf` amount alone: the only counted shape a static ability or a characteristic-defining ability reads. */
 export type CountAmount = Extract<Amount, { readonly kind: 'countOf' }>;
@@ -10769,6 +10775,12 @@ export type Condition =
    */
   | { readonly kind: 'completedDungeon'; readonly player: PlayerSelector }
   /**
+   * "As long as defending player has a rad counter" (Nightkin Ambusher; CR 122.1i, 728.1, 508.5): one of the players `player` names (`you`, `eachOpponent`, `defendingPlayer`: the player the
+   * permanent of the ability is attacking, or the one it attacked when it left combat) has one or more rad counters (`SeatState.rad`) and is still in the game. A static ability may use it
+   * (a count of the player's own, which no layer changes), and so may a conditional effect or an intervening "if".
+   */
+  | { readonly kind: 'playerHasRadCounters'; readonly player: PlayerSelector }
+  /**
    * "Activate only if this Class is level 1" (CR 716.2a, 716.2d, D-235): the source permanent is at level `level` now; a permanent with no level is at level 1.
    * Read for the permanent the ability belongs to (an activated ability's `activateOnlyIf`).
    */
@@ -13087,6 +13099,13 @@ export type StaticEffect =
    * longer be skipped (CR 614.10). Read from the abilities of the permanents on the battlefield after the layers (`rules/skip-turns.ts`); a permanent that lost its abilities skips nothing.
    */
   | { readonly kind: 'skipsDrawStep' }
+  /**
+   * "You gain life rather than lose life from radiation." (CR 728.1, 728.1a, 614.1a; Strong, the Brutish Thespian): while the permanent has the ability, the life its controller would lose
+   * from the inherent triggered ability of rad counters, 1 for each nonland card milled, is gained instead (a gain of 1 life each time, which the replacement effects of life gain change like
+   * any other gain). The mill and the rad counters removed do not change. Life lost any other way is not affected. Read from the abilities of the permanents on the battlefield after the layers
+   * (`rules/rad.ts`); a permanent that lost its abilities changes nothing. No condition.
+   */
+  | { readonly kind: 'radiationGainsLife' }
   /**
    * "Each opponent can't draw more than one card each turn." (CR 121.2b, 604.1; Narset, Parter of Veils): while the permanent has the ability, no player `who` names (the opponents of its
    * controller, or every player) draws more than `max` cards in a turn. It applies to individual card draws, so an instruction to draw several cards draws up to the limit and the

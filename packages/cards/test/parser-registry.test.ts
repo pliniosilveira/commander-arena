@@ -723,6 +723,18 @@ const EMBED: Readonly<Record<string, Embed>> = {
       `At the beginning of your end step, choose target creature card in your graveyard. If that card's mana value is less than or equal to ${e}, return it to the battlefield.`,
   ),
   'amount.for-each-experience-counter': spell((e) => `Draw a card ${e}.`),
+  // Mariposa Military Base (CR 122.1i): the rad counters a player has, as an amount.
+  'amount.for-each-rad-counter': spell((e) => `Draw a card ${e}.`),
+  'amount.rad-counters': spell(
+    (e) =>
+      `At the beginning of your end step, choose target creature card in your graveyard. If that card's mana value is less than or equal to ${e}, return it to the battlefield.`,
+  ),
+  'condition.has-rad-counter': permanent((e) => `~ can’t be blocked as long as ${e}.`),
+  'condition.they-have-no-rad-counters': permanent(
+    (e) =>
+      `Whenever ~ deals combat damage to a player, that player gets two rad counters if ${e}. Otherwise, proliferate.`,
+  ),
+  'static.radiation-gains-life': asIs,
   'amount.for-each-card-drawn': spell((e) => `Draw a card ${e}.`),
   'amount.for-each-card-discarded': spell((e) => `Draw a card ${e}.`),
   'amount.for-each-spell-cast': spell((e) => `Draw a card ${e}.`),

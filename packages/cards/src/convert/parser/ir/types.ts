@@ -799,6 +799,8 @@ export type IrAmount =
   | { readonly kind: 'energyPaidOrLostThisTurn'; readonly span: Span }
   // "the number of experience counters you have" (Meren of Clan Nel Toth, CR 122.1): the experience counters the controller has now
   | { readonly kind: 'experienceCounters'; readonly span: Span }
+  // "for each rad counter you have", "the total number of rad counters among players" (Mariposa Military Base, Vault 12: The Necropolis, CR 122.1i, 728.1): the rad counters of the controller or of every player
+  | { readonly kind: 'radCounters'; readonly players: 'you' | 'eachPlayer'; readonly span: Span }
   // "the amount of {E} you have" (Razorfield Ripper, CR 107.14, 122.1): the energy counters the controller has now
   | { readonly kind: 'energyCounters'; readonly span: Span }
   // "the number of creatures in your party" (CR 700.8): the party of the controller, up to one each of Cleric, Rogue, Warrior and Wizard
@@ -1300,7 +1302,11 @@ export interface IrCondition extends IrNode {
         readonly cardsInHand?: IrComparison;
         /** "they control a commander" (Crimson Honor Guard, CR 903.3d): the player controls a permanent that is a commander. */
         readonly controlsCommander?: true;
+        /** "they don't have any rad counters" (Vexing Radgull, CR 122.1i, 728.1): the player has this many rad counters, compared. */
+        readonly radCounters?: IrComparison;
       }
+    // "defending player has a rad counter" (Nightkin Ambusher, CR 122.1i, 728.1, 508.5): the player has one or more rad counters
+    | { readonly kind: 'hasRadCounter'; readonly who: IrNoun }
     // "that player controls more lands than you" (stage P68, D-229, CR 603.4): the controller of the permanent the event is about has more of the stat; with a
     // trigger about a player (a step of an opponent's turn) the lowering reads it of that player instead (`triggerPlayerHasMore`)
     | { readonly kind: 'subjectControllerHasMore'; readonly stat: 'lands' | 'creatures' }
@@ -1743,7 +1749,10 @@ export interface IrManaSpec extends IrNode {
  * One half of a power and toughness change: a number ("+1", "-2", "+0") or X with its sign (stage P20,
  * D-115: "+X" is `{ kind: 'x', sign: 1 }`, "-X" `{ kind: 'x', sign: -1 }`).
  */
-export type IrPtTerm = number | { readonly kind: 'x'; readonly sign: 1 | -1 };
+export type IrPtTerm =
+  | number
+  // `factor` 2: "twice -X/-X" (Nuclear Fallout, CR 107.3a), twice the X of the term.
+  | { readonly kind: 'x'; readonly sign: 1 | -1; readonly factor?: 2 };
 
 /** A power and toughness change as written: "+1/+1", "-2/-2", "+3/-1", "+X/+0", "-X/-X" (CR 613.4c). */
 export interface IrPtChange extends IrNode {
@@ -3060,6 +3069,8 @@ export type IrStaticEffect =
   | { readonly kind: 'playersSkipExtraTurns' }
   /** "Skip your draw step." (Wild Wasteland, CR 614.10, 504.1). The subject is `you`, the controller of the permanent. */
   | { readonly kind: 'skipsDrawStep' }
+  /** "You gain life rather than lose life from radiation." (Strong, the Brutish Thespian, CR 728.1a). The subject is `you`, the controller of the permanent. */
+  | { readonly kind: 'radiationGainsLife' }
   /**
    * "You have protection from the chosen card type." (Hashaton deck group 6, D-377, CR 702.16a, 702.16b, 702.16e): the controller of the permanent has
    * protection from the card type it chose as it entered. The subject is `you`; the statement's `also` gives the same to "creatures you control".
@@ -3527,6 +3538,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'opponentsAttackedThisTurn',
   'energyPaidOrLostThisTurn',
   'experienceCounters',
+  'radCounters',
   'energyCounters',
   'partySize',
   'greatestNoted',

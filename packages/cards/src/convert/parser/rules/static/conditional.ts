@@ -42,6 +42,8 @@ const STATIC_CONDITIONS = [
   // Sanwell, Avenger Ace (CR 506.4, 615.1): "an artifact creature you control is attacking", read where the damage would be dealt.
   'condition.your-permanent-is-attacking',
   'condition.designation',
+  // Nightkin Ambusher (CR 122.1i, 728.1, 508.5): "~ can't be blocked as long as defending player has a rad counter".
+  'condition.has-rad-counter',
   // Stage P34 (D-152): the permanents that entered this turn.
   'condition.entered-this-turn',
   // Stage P37 (D-180): "~ is attached to a creature".
