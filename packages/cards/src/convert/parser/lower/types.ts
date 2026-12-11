@@ -409,6 +409,8 @@ export interface LowerContext {
   lifePaidTrigger: boolean;
   /** True in the body of a triggered ability whose every event is one card put into a graveyard (Lorcan, CR 603.2, 404.1): "it" is that card, the engine's `triggerCard`, and its mana value the engine's `triggerSubject`. */
   graveyardCardTrigger: boolean;
+  /** True in the body of a triggered ability whose every event is one card discarded by you (Oskar, Rubbish Reclaimer, CR 701.9a, 603.2): "it" is that card, the engine's `triggerSubject`, in the graveyard it went to. */
+  discardedCardTrigger: boolean;
   /**
    * True in the body of a triggered ability whose every event is a permanent sacrificed or one card put into a graveyard (Desert Warfare, CR 603.2, 701.21, 404.1): "that card" is the card
    * of the event, the engine's `triggerCard` (the card the sacrificed permanent became, or the card put into the graveyard).
@@ -683,6 +685,7 @@ export function newContext(
     lifeGainTrigger: false,
     lifePaidTrigger: false,
     graveyardCardTrigger: false,
+    discardedCardTrigger: false,
     graveyardCardOfEvent: false,
     spellGrant: false,
     scryTrigger: false,

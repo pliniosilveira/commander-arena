@@ -12383,11 +12383,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       } else if (kindOf(e.object) === 'moved') {
         // CR 608.2g (Chandra, Torch of Defiance): "Exile the top card of your library. You may cast that card": the card an earlier effect of the sequence exiled, cast as the effect resolves.
         checkRef(e.object as ObjectRef, 'object', `${path}.object`, scope, out);
+      } else if (kindOf(e.object) === 'triggerSubject') {
+        // CR 701.9a (Oskar, Rubbish Reclaimer): "Whenever you discard a nonland card, you may cast it from your graveyard": the card the trigger is about.
+        checkSubjectRef(e.object as ObjectRef, 'permanent', `${path}.object`, scope, out);
       } else if (kindOf(e.object) !== 'target') {
         issue(
           out,
           `${path}.object`,
-          'the card to cast is a target, this card or the card an earlier effect moved',
+          'the card to cast is a target, this card, the card an earlier effect moved or the card a trigger is about',
         );
       } else {
         checkRef(e.object as ObjectRef, 'object', `${path}.object`, scope, out);

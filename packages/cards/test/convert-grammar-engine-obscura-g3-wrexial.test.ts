@@ -32,7 +32,11 @@ describe('Wrexial, the Risen Deep', () => {
   });
 
   /** Seat 0 attacks seat 1 (or 2) with Wrexial; the graveyards are given by seat. */
-  const board = (grave1: readonly string[], grave2: readonly string[] = [], mine = []) =>
+  const board = (
+    grave1: readonly string[],
+    grave2: readonly string[] = [],
+    mine: readonly string[] = [],
+  ) =>
     scenario({ seats: 3 })
       .define(wrexial)
       .seat(0)

@@ -2281,6 +2281,14 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.cast-that-players-graveyard-card-free': permanent(
     (e) => `Whenever ~ deals combat damage to a player, ${e}.`,
   ),
+  // Oskar, Rubbish Reclaimer: the card a discard trigger is about.
+  'effect.may-cast-discarded-card-from-graveyard': permanent(
+    (e) => `Whenever you discard a nonland card, ${e}.`,
+  ),
+  // Skyway Robber: the cards a permanent exiled.
+  'effect.cast-artifact-instant-or-sorcery-from-linked': permanent(
+    (e) => `Whenever ~ deals combat damage to a player, ${e}.`,
+  ),
   // Jailbreak: the card returned, and the reflexive ability of the permanent that entered.
   'effect.return-card-in-opponent-graveyard-under-their-control': spell((e) => `${cap(e)}.`),
   'effect.return-card-with-equal-or-lesser-mana-value': spell(

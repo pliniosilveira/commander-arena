@@ -304,6 +304,7 @@ import { NIV_EFFECT_RULES } from './niv';
 import { NIV_GROUP_2B_B_EFFECT_RULES } from './niv-group-2b-b';
 import { NIV_GROUP_3_A_EFFECT_RULES } from './niv-group-3-a';
 import { NIV_GROUP_3_C_EFFECT_RULES } from './niv-group-3-c';
+import { OBSCURA_G3_EFFECT_RULES } from './obscura-g3';
 import { OMENKEEL_EFFECT_RULES } from './omenkeel';
 import {
   type Clauses,
@@ -315,7 +316,6 @@ import {
   single,
   UNDER_CONTROL,
 } from './operands';
-import { OBSCURA_G3_EFFECT_RULES } from './obscura-g3';
 import { OPPONENT_GRAVEYARD_CAST_EFFECT_RULES } from './opponent-graveyard-cast';
 import { OPPONENT_REVEALS_PUT_EFFECT_RULES } from './opponent-reveals-put';
 import { OPPONENTS_MAY_DRAW_EFFECT_RULES } from './opponents-may-draw';

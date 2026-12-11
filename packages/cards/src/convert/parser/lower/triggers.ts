@@ -2154,6 +2154,9 @@ function lowerTriggeredAbility(
         t.kind === 'permanentSacrificed' ||
         (t.kind === 'putIntoGraveyard' && t.batch !== true && t.self !== true),
     );
+  ctx.discardedCardTrigger =
+    triggers.length > 0 &&
+    triggers.every((t) => t.kind === 'discarded' && t.batch !== true && t.who === 'you');
   ctx.scryTrigger = triggers.every((t) => t.kind === 'scries');
   ctx.excessDamageTrigger =
     triggers.length > 0 && triggers.every((t) => t.kind === 'dealtDamage' && t.excess === true);
@@ -2642,11 +2645,13 @@ function lowerTriggeredAbility(
       c.verb === 'mayExileTopPlayUntilAnother' ||
       c.verb === 'castCard' ||
       c.verb === 'castThisFromGraveyard' ||
+      c.verb === 'castDiscardedFromGraveyard' ||
       c.verb === 'castMovedFree' ||
       // Prismari group 3 (D-660): "you may cast up to two spells from among ...": the engine's `castFree` asks which spells, and may stop.
       c.verb === 'castFromAmong' ||
       // Scarlet Witch, Chaotic Avenger: "you may cast a Hero or noncreature spell from among cards exiled with ~ ...": the engine's `castFree` asks, and may be declined.
       c.verb === 'castLinkedHeroOrNoncreature' ||
+      c.verb === 'castLinkedArtifactInstantOrSorcery' ||
       // Issue 100 (Baral and Kari Zev): "you may cast a spell ... from your hand without paying its mana cost. If you don't, ...": the engine's `castFree` asks (and may be declined).
       c.verb === 'castFree' ||
       // Yusri, Fortune's Flame (CR 118.9): "you may cast spells from your hand this turn without paying their mana costs" is a permission, no question of the ability's.

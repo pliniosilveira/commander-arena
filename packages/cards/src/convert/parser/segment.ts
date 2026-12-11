@@ -53,6 +53,11 @@ export interface AbilitySkeleton {
   /** triggered: "if ..." right after the trigger (CR 603.4, an intervening if). */
   readonly interveningIf?: Span;
   /**
+   * triggered, `~ escapes with "Whenever ..."` (Skyway Robber, CR 702.138c): the ability is one the permanent has only if it escaped, which the lowering reads as the ability's
+   * intervening "if it escaped".
+   */
+  readonly escapesWith?: true;
+  /**
    * triggered, a Saga's chapter line (CR 714.2): "I — ...", "I, II — ...". The trigger is the
    * numeral list and there is no trigger word; the sentences are what follows the em dash.
    */
@@ -118,6 +123,8 @@ const REPLACEMENT_TRANSFORMS = /^as ~ transforms into\b/i;
 const REPLACEMENT_ENTER_AS_COPY = /^you may have ~ enter (?:tapped )?as a copy of\b/i;
 /** "~ escapes with two +1/+1 counters on it." (D-482, CR 702.138c): the replacement effect of a permanent that escaped. */
 const REPLACEMENT_ESCAPES = /^~ escapes with\b/i;
+/** `~ escapes with "Whenever ~ deals combat damage to a player, ...."` (Skyway Robber, CR 702.138c): a triggered ability in quotes, the whole text. */
+const ESCAPES_WITH_TRIGGERED = /^~ escapes with "((?:whenever|when|at) [^"]+\.)"$/iu;
 /** "Umbra armor" (CR 702.89a, D-417): the keyword line of an Aura, which is a replacement effect of the permanent it enchants. */
 const REPLACEMENT_UMBRA_ARMOR = /^umbra armor$/i;
 /** "If ~ was kicked, it enters with ...": a conditional replacement of the permanent itself. */
@@ -3058,6 +3065,15 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
     const by = boast[0].length;
     const inner = segment(text.slice(by), face);
     if (inner.head === 'activated') return { ...shifted(inner, text, by), boast: true };
+  }
+  // CR 702.138c (Skyway Robber): `~ escapes with "Whenever ...."`: the permanent that escaped has the triggered ability in quotes.
+  const escapesWith = ESCAPES_WITH_TRIGGERED.exec(text);
+  if (escapesWith !== null) {
+    const by = escapesWith[0].length - (escapesWith[1]?.length ?? 0) - 1;
+    const inner = segment(escapesWith[1] ?? '', face);
+    if (inner.head === 'triggered' && inner.interveningIf === undefined && inner.chapter !== true) {
+      return { ...shifted(inner, text, by), escapesWith: true };
+    }
   }
   const whole = { start: 0, end: text.length };
   const base = { text, face, whole, ...EMPTY };

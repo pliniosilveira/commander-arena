@@ -6,7 +6,8 @@ import { literal, pattern, satisfy, sequence } from '../../combinators';
 import type { IrNoun, IrZoneSpec } from '../../ir/types';
 import { graveyardPhrase } from '../noun/phrases';
 import { defineRule, quietly, spanned } from '../registry';
-import { type Clauses, single } from './operands';
+import { flag } from './dragons';
+import { type Clauses, makeClause, single } from './operands';
 
 const IN_ID = 'effect.return-card-in-opponent-graveyard-under-their-control';
 
@@ -35,8 +36,8 @@ export const EFFECT_RETURN_CARD_IN_OPPONENT_GRAVEYARD = defineRule<Clauses>({
     "return target permanent card in an opponent's graveyard to your hand",
     "return up to one target permanent card in an opponent's graveyard to the battlefield under their control",
     "return two target permanent cards in an opponent's graveyard to the battlefield under their control",
-    "return target permanent card in your graveyard to the battlefield under their control",
-    "return target permanent card in a graveyard to the battlefield under their control",
+    'return target permanent card in your graveyard to the battlefield under their control',
+    'return target permanent card in a graveyard to the battlefield under their control',
     "return target permanent card in an opponent's graveyard to the battlefield tapped under their control",
     "return target permanent card in an opponent's graveyard to the battlefield under their control and draw a card",
   ],
@@ -110,8 +111,7 @@ export const EFFECT_RETURN_CARD_WITH_EQUAL_OR_LESSER_MANA_VALUE = defineRule<Cla
       literal(' target '),
       satisfy(
         spanned(graveyardPhrase(false, 'from', undefined, false, false, false, false, true)),
-        (phrase) =>
-          phrase.value.controller === 'you' && phrase.value.manaValueAtMostMoved === true,
+        (phrase) => phrase.value.controller === 'you' && phrase.value.manaValueAtMostMoved === true,
       ),
       spanned(literal(' to the battlefield')),
       pattern(/(?=\.|$)/u),
@@ -128,13 +128,70 @@ export const EFFECT_RETURN_CARD_WITH_EQUAL_OR_LESSER_MANA_VALUE = defineRule<Cla
         span: { start: one.span.start, end: phrase.span.end },
         rule: LESSER_ID,
       };
-      const dest: IrZoneSpec = { kind: 'zoneSpec', zone: 'battlefield', span: to.span, rule: LESSER_ID };
+      const dest: IrZoneSpec = {
+        kind: 'zoneSpec',
+        zone: 'battlefield',
+        span: to.span,
+        rule: LESSER_ID,
+      };
       return { verb: 'return', args: { objects, to: dest } };
     },
   ),
 });
 
+const CAST_LINKED_AIS = 'effect.cast-artifact-instant-or-sorcery-from-linked';
+
+/**
+ * `effect.cast-artifact-instant-or-sorcery-from-linked`: "you may cast an artifact, instant, or sorcery spell from among cards exiled with ~ without paying its mana cost" (Skyway Robber;
+ * CR 608.2g, 118.9, 607.2a): the engine's `castFree` of the cards the permanent exiled (`linkedExile`), of which only an artifact, an instant or a sorcery is offered. The controller may
+ * decline. Not read: another list of types, another source, "this turn", paying a cost, several spells, another instruction joined to the clause.
+ */
+export const EFFECT_CAST_ARTIFACT_INSTANT_OR_SORCERY_FROM_LINKED = defineRule<Clauses>({
+  id: CAST_LINKED_AIS,
+  family: 'effect',
+  leading: ['you', 'cast'],
+  cites: [
+    'CR 608.2g (Resolving Spells and Abilities)',
+    'CR 118.9 (Alternative Costs)',
+    'CR 607.2a (Linked Abilities)',
+  ],
+  examples: [
+    'you may cast an artifact, instant, or sorcery spell from among cards exiled with ~ without paying its mana cost',
+    'cast an artifact, instant, or sorcery spell from among cards exiled with ~ without paying its mana cost',
+  ],
+  rejects: [
+    'you may cast an artifact, instant, or sorcery spell from among cards exiled with it without paying its mana cost',
+    'you may cast an artifact, instant, or sorcery spell from among them without paying its mana cost',
+    'you may cast an artifact, instant, or sorcery spell from among cards exiled with ~',
+    'you may cast an artifact, instant, or sorcery spell from among cards exiled with ~ without paying their mana costs',
+    'you may cast an instant or sorcery spell from among cards exiled with ~ without paying its mana cost',
+    'you may cast an artifact, instant, or sorcery spell from among cards exiled with ~ this turn without paying its mana cost',
+    'you may cast an artifact, instant, or sorcery spell from among cards exiled with ~ without paying its mana cost and draw a card',
+    'you may cast any number of artifact, instant, or sorcery spells from among cards exiled with ~ without paying their mana costs',
+  ],
+  parse: (ctx, pos) => {
+    const head = pattern(
+      /(you may )?cast an artifact, instant, or sorcery spell from among cards exiled with ~ without paying its mana cost(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
+    if (!head.ok) return head;
+    const span = { start: pos, end: head.pos };
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          CAST_LINKED_AIS,
+          'castLinkedArtifactInstantOrSorcery',
+          { may: flag(CAST_LINKED_AIS, head.value[0] !== undefined && head.value[0] !== '', span) },
+          span,
+        ),
+      ],
+      pos: head.pos,
+    };
+  },
+});
+
 export const OBSCURA_G3_EFFECT_RULES = [
   EFFECT_RETURN_CARD_IN_OPPONENT_GRAVEYARD,
   EFFECT_RETURN_CARD_WITH_EQUAL_OR_LESSER_MANA_VALUE,
+  EFFECT_CAST_ARTIFACT_INSTANT_OR_SORCERY_FROM_LINKED,
 ].map(quietly);

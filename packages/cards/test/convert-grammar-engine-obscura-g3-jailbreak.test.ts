@@ -56,7 +56,14 @@ describe('Jailbreak', () => {
       .seat(1)
       .library(...LIBRARY)
       .graveyard(...theirs);
-    return (third === null ? s : s.seat(2).library(...LIBRARY).graveyard(...third))
+    return (
+      third === null
+        ? s
+        : s
+            .seat(2)
+            .library(...LIBRARY)
+            .graveyard(...third)
+    )
       .at('precombatMain', { active: 0, turn: 3 })
       .build();
   };
