@@ -68,8 +68,7 @@ function hasGraveyardAbility(state: GameState, id: ObjectId): boolean {
             a.keyword.kind === 'encore' ||
             a.keyword.kind === 'scavenge' ||
             a.keyword.kind === 'eternalize' ||
-            a.keyword.kind === 'embalm' ||
-            a.keyword.kind === 'scavenge')) ||
+            a.keyword.kind === 'embalm')) ||
         (a.kind === 'activated' && a.functionsIn === 'graveyard'),
     ) === true
   );

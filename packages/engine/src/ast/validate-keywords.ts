@@ -425,19 +425,6 @@ export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): bo
         });
       }
       return true;
-    case 'scavenge':
-      // CR 702.97a: the scavenge cost is paid like an activation cost from the graveyard: mana, no X.
-      checkCosts(k.cost, `${path}.cost`, out);
-      if (Array.isArray(k.cost)) {
-        k.cost.forEach((c, i) => {
-          if (c?.kind !== 'mana') {
-            issue(out, `${path}.cost[${i}]`, 'a scavenge cost may be mana only in this engine');
-          } else if (c.symbols?.includes('X')) {
-            issue(out, `${path}.cost[${i}]`, 'X in a scavenge cost is not supported');
-          }
-        });
-      }
-      return true;
     case 'devour':
       // CR 702.82a (D-185): N is a positive whole number.
       if (!isCount(k.count) || k.count < 1) {

@@ -171,21 +171,6 @@ export function isEmbalm(ability: ActivatedAbility): boolean {
 }
 
 /**
- * True for Scavenge's expansion (CR 702.97a): an ability from the graveyard that exiles the card as a cost and puts +1/+1 counters equal to its power (`powerOf` `this`) on a creature.
- */
-export function isScavenge(ability: ActivatedAbility): boolean {
-  const { effect } = ability;
-  return (
-    ability.functionsIn === 'graveyard' &&
-    effect.kind === 'addCounters' &&
-    effect.counter === '+1/+1' &&
-    typeof effect.count === 'object' &&
-    effect.count.kind === 'powerOf' &&
-    effect.count.of.kind === 'this'
-  );
-}
-
-/**
  * True for Ninjutsu's expansion (CR 702.49a, unverified): an ability from the hand whose cost returns an unblocked attacker you control to its owner's hand (`unblocked`).
  */
 export function isNinjutsu(ability: ActivatedAbility): boolean {
@@ -2282,13 +2267,6 @@ export function activationLabel(
   if (isEmbalm(ability)) {
     return costKeyword(
       'Embalm',
-      ability.cost.filter((c) => c.kind !== 'exileThis'),
-    );
-  }
-  // CR 702.97a: "Scavenge {2}{G}": the exile of the card is part of the keyword, not of the price.
-  if (isScavenge(ability)) {
-    return costKeyword(
-      'Scavenge',
       ability.cost.filter((c) => c.kind !== 'exileThis'),
     );
   }

@@ -41,7 +41,6 @@ import {
   manaValueOf,
   opponentLife,
   opposingCreatures,
-  ownCreatureCount,
   ownLife,
   powerOf,
   toughnessOf,
@@ -146,7 +145,7 @@ export function alternativeSpend(card: ObjectView, kind: NamedAlternativeKind): 
  * come back from the graveyard (flashback, escape, unearth, eternalize) is kept longest, since exiling it ends that.
  */
 function graveyardKeepValue(o: ObjectView): number {
-  if (/\b(flashback|escape|unearth|eternalize|embalm|scavenge)\b/i.test(o.oracleText))
+  if (/\b(flashback|escape|unearth|eternalize|embalm)\b/i.test(o.oracleText))
     return 20 + manaValueOf(o);
   if (isLand(o)) return 0;
   if (o.types.includes('instant') || o.types.includes('sorcery')) return 1;
@@ -243,16 +242,6 @@ export function isOneTurnReanimation(ability: ActivatedAbility): boolean {
 export function wantsOneTurnReanimation(view: GameView): boolean {
   const seat = view.seats.find((s) => s.id === view.viewer);
   return (seat?.graveyard ?? []).some((card) => wantsUnearth(view, card));
-}
-
-/**
- * Whether the agent scavenges this card from its graveyard now (CR 702.97a): in a main phase of its own turn (the engine lists it only at sorcery speed), when the card has
- * power to give and a creature of ours can take the counters. Exiling it ends what else the card could do from the graveyard, but a card with scavenge has nothing else there.
- */
-export function wantsScavenge(view: GameView, card: ObjectView): boolean {
-  if (view.activeSeat !== view.viewer) return false;
-  if (view.step !== 'precombatMain' && view.step !== 'postcombatMain') return false;
-  return card.owner === view.viewer && powerOf(card) > 0 && ownCreatureCount(view) > 0;
 }
 
 /**

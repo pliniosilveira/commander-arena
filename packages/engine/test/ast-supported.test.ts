@@ -107,7 +107,6 @@ const EXECUTABLE_KEYWORDS = [
   'scavenge', // scenario-mutant-menace-misc-r2 (cards)
   'eternalize', // scenario-xx-hashaton-g5
   'embalm', // scenario-xx-embalm
-  'scavenge', // scenario-xx-scavenge
   'devour', // scenario-xx-devour-riot
   'riot', // scenario-xx-devour-riot
   'unleash', // scenario-xx-unleash
@@ -271,7 +270,6 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   scavenge: { kind: 'scavenge', cost: [{ kind: 'mana', symbols: ['2', 'G'] }] },
   eternalize: { kind: 'eternalize', cost: [{ kind: 'mana', symbols: ['5', 'U', 'U'] }] },
   embalm: { kind: 'embalm', cost: [{ kind: 'mana', symbols: ['5', 'W'] }] },
-  scavenge: { kind: 'scavenge', cost: [{ kind: 'mana', symbols: ['2', 'G'] }] },
   devour: { kind: 'devour', count: 2 },
   riot: { kind: 'riot' },
   unleash: { kind: 'unleash' },

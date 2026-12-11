@@ -61,7 +61,6 @@ import {
   isOneTurnReanimation,
   wantsEternalize,
   wantsOneTurnReanimation,
-  wantsScavenge,
   wantsUnearth,
 } from './casual-alt-costs';
 import { isEquipAbility } from './casual-attachments';
@@ -284,18 +283,6 @@ export function chooseActivation(
     );
   });
   if (eternalize !== undefined) return act(eternalize);
-
-  // Scavenge (CR 702.97a): a card of ours in the graveyard becomes +1/+1 counters on one of our creatures (casual-alt-costs.ts).
-  const scavenge = fresh.find((o) => {
-    const obj = findObject(view, o.object);
-    return (
-      obj !== undefined &&
-      obj.zone === 'graveyard' &&
-      obj.keywords.includes('scavenge') &&
-      wantsScavenge(view, obj)
-    );
-  });
-  if (scavenge !== undefined) return act(scavenge);
 
   // D-135: a card of ours in the graveyard that returns itself, and a permission to cast a creature card from it
   // (casual-recursion.ts).

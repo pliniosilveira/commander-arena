@@ -317,7 +317,6 @@ describe('unmatched abilities', () => {
       'keyword.scavenge',
       'keyword.eternalize',
       'keyword.embalm',
-      'keyword.scavenge',
       'keyword.escape',
       'keyword.impending',
       'keyword.awaken',

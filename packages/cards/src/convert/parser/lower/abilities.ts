@@ -81,7 +81,6 @@ const KEYWORD_RULE = {
   scavenge: 'keyword.scavenge',
   eternalize: 'keyword.eternalize',
   embalm: 'keyword.embalm',
-  scavenge: 'keyword.scavenge',
   echo: 'keyword.echo',
   cumulativeUpkeep: 'keyword.cumulative-upkeep',
   ward: 'keyword.ward',
@@ -108,7 +107,6 @@ type CostedKeyword =
   | 'scavenge'
   | 'eternalize'
   | 'embalm'
-  | 'scavenge'
   | 'echo'
   | 'cumulativeUpkeep'
   | 'ward'
@@ -386,7 +384,6 @@ function lowerCostedKeyword(
     name === 'scavenge' ||
     name === 'eternalize' ||
     name === 'embalm' ||
-    name === 'scavenge' ||
     name === 'echo' ||
     name === 'cumulativeUpkeep' ||
     name === 'buyback' ||
@@ -889,7 +886,6 @@ export function lowerKeyword(
     ability.name === 'scavenge' ||
     ability.name === 'eternalize' ||
     ability.name === 'embalm' ||
-    ability.name === 'scavenge' ||
     ability.name === 'echo' ||
     ability.name === 'cumulativeUpkeep' ||
     ability.name === 'replicate' ||
@@ -2204,7 +2200,6 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:scavenge',
   'keyword:eternalize',
   'keyword:embalm',
-  'keyword:scavenge',
   'keyword:devour',
   'keyword:riot',
   'keyword:unleash',

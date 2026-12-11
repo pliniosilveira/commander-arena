@@ -10445,12 +10445,6 @@ export type Keyword =
    */
   | { readonly kind: 'embalm'; readonly cost: readonly Cost[] }
   /**
-   * CR 702.97a (Scavenge): "Scavenge [cost]" means "[Cost], Exile this card from your graveyard: Put a number of +1/+1 counters equal to the power of the card you exiled on target
-   * creature. Activate only as a sorcery." An activated ability that functions from the graveyard; the engine expands the keyword (`rules/derive-keywords.ts`) into that ability: the
-   * `exileThis` cost and an `addCounters` of `powerOf` `this` (last-known power once the card is exiled, CR 113.7a) on a target creature. Mana only, no X.
-   */
-  | { readonly kind: 'scavenge'; readonly cost: readonly Cost[] }
-  /**
    * CR 702.82a (Devour, D-185): "Devour N" means "As this object enters, you may sacrifice any number of creatures. This permanent enters with N
    * +1/+1 counters on it for each creature sacrificed this way." A static ability, applied as the permanent enters (CR 614.12): its controller
    * is asked which creatures they control to sacrifice (`choosePermanent` of purpose `devour`, none is a legal answer), before it is on the

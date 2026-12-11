@@ -169,11 +169,6 @@ const LABELS: Readonly<Record<string, readonly [short: string, full: string]>> =
   eternalize: ['Et', `Eternalize (${ETERNALIZE_REMINDER})`],
   // Issue 104: Embalm (CR 702.128a).
   embalm: ['Emb', `Embalm (${EMBALM_REMINDER})`],
-  // CR 702.97a: Scavenge; the cost rides in the chip (`PARAMETERIZED`), the reminder in the tooltip.
-  scavenge: [
-    'Sca',
-    'Scavenge (Exile this card from your graveyard: put a number of +1/+1 counters equal to its power on target creature. Activate only as a sorcery.)',
-  ],
   // CR 702.49a (Ninjutsu, unverified): the cost rides in the chip (`PARAMETERIZED`), the reminder in the tooltip.
   ninjutsu: ['Nin', `Ninjutsu (${NINJUTSU_REMINDER})`],
   devour: ['Dev', 'Devour'],
@@ -295,15 +290,6 @@ const PARAMETERIZED: Readonly<
   embalm: (text) =>
     [...text.matchAll(/\bembalm\s*((?:\{[^}]+\})+)/gi)].map(
       (m) => ['Emb', `${withCost('Embalm', m[1] ?? '')} (${EMBALM_REMINDER})`] as const,
-    ),
-  // "Scavenge {2}{G}": one chip per instance (CR 702.97a).
-  scavenge: (text) =>
-    [...text.matchAll(/\bscavenge\s*((?:\{[^}]+\})+)/gi)].map(
-      (m) =>
-        [
-          'Sca',
-          `${withCost('Scavenge', m[1] ?? '')} (Exile this card from your graveyard: put a number of +1/+1 counters equal to its power on target creature. Activate only as a sorcery.)`,
-        ] as const,
     ),
   // "Hideaway 4": the number of cards looked at (CR 702.75a).
   hideaway: (text) =>
