@@ -11917,9 +11917,21 @@ export type Replacement =
   | {
       readonly kind: 'countersPlus';
       readonly what: ObjectFilter;
-      readonly counter: string;
+      /**
+       * "If one or more counters would be put on an artifact or creature you control, that many plus one of each of those kinds of counters are put on that permanent instead."
+       * (Winding Constrictor; CR 614.1a, 122.6): left out, the effect names every kind of counter, and each kind that would be put on the permanent is `extra` more. A putting of
+       * counters of several kinds at once (a permanent that enters with two kinds) gets `extra` more of each kind.
+       */
+      readonly counter?: string;
       readonly extra: number;
     }
+  /**
+   * "If you would get one or more counters, you get that many plus one of each of those kinds of counters instead." (Winding Constrictor; CR 614.1a, 122.1, 122.6, 614.5): a replacement
+   * effect of a permanent on the battlefield for every getting of counters by its controller (energy, experience, rad and poison counters: an effect that gives them, infect and toxic
+   * damage, proliferate, doubling the counters a player has): each kind the player would get is `extra` more. Each such effect applies once to one getting (CR 614.5), so two make two more.
+   * Counters a player has are not changed. It is the ability of the permanent (lost with "loses all abilities") and applies to its controller only.
+   */
+  | { readonly kind: 'playerCountersPlus'; readonly extra: number }
   /**
    * "If one or more +1/+1 counters would be put on a creature you control, twice that many +1/+1 counters are put on that creature instead." (Branching Evolution; CR 614.1a, 122.6,
    * 614.5): as `countersPlus` (the same permanents, the same places that put counters, the ability of the permanent), but the number put on is multiplied by two. Each such effect

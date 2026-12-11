@@ -16,7 +16,7 @@ import type { CardType, Subtype } from '../characteristics';
 import type { ObjectId, SeatId } from '../ids';
 import type { DamageRecipient } from '../state/combat-types';
 import type { GameEvent } from '../state/events';
-import { getSeat, loseLifeBy, patchObject, patchSeat } from '../state/ops';
+import { getSeat, loseLifeBy, patchObject } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
 import { counterBonuses } from './counter-bonus';
@@ -35,6 +35,7 @@ import { abilitiesHaveKeyword } from './keywords';
 import { gainLife } from './life-gain';
 import { keepsOneLoyalty } from './loyalty-floor';
 import { commanderCardOf } from './melded';
+import { givePoisonCounters } from './player-counters';
 import { lifeTotalIsLocked } from './player-lock';
 import { playerHasProtectionFrom } from './player-protection';
 import { hasProtectionFrom } from './protection';
@@ -386,22 +387,19 @@ export function dealDamageAsking(
     const seat = getSeat(state, to.seat);
     if (info?.infect === true) {
       // CR 120.3b, 702.90b: the damage gives poison counters instead of causing life loss.
-      state = patchSeat(state, to.seat, { poison: seat.poison + amount });
-      events.push({
-        kind: 'poisonChanged',
-        seat: to.seat,
-        from: seat.poison,
-        to: seat.poison + amount,
-      });
+      // CR 614.1a (Winding Constrictor): the player gets the poison counters, which an effect of theirs makes more.
+      const poisoned = givePoisonCounters(state, to.seat, amount);
+      state = poisoned.state;
+      events.push(...poisoned.events);
     } else if (!lifeTotalIsLocked(state, to.seat)) {
       state = loseLifeBy(state, to.seat, amount);
       events.push({ kind: 'lifeChanged', seat: to.seat, from: seat.life, to: seat.life - amount });
     }
     if (combat && info !== null && info.toxic > 0) {
       // CR 120.3g, 702.164c: combat damage from a creature with toxic gives poison counters as well.
-      const now = getSeat(state, to.seat).poison;
-      state = patchSeat(state, to.seat, { poison: now + info.toxic });
-      events.push({ kind: 'poisonChanged', seat: to.seat, from: now, to: now + info.toxic });
+      const poisoned = givePoisonCounters(state, to.seat, info.toxic);
+      state = poisoned.state;
+      events.push(...poisoned.events);
     }
     if (combat && info?.commanderCard) {
       const key = commanderDamageKey(to.seat, info.commanderCard);

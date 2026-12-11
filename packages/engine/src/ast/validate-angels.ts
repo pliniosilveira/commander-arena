@@ -413,9 +413,15 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
     case 'countersPlus':
       // CR 614.1a, 122.6: the permanents that get more counters of one kind, and how many more.
       checkEnteringFilter(r.what, `${path}.what`, out);
-      if (typeof r.counter !== 'string' || r.counter === '') {
+      if (r.counter !== undefined && (typeof r.counter !== 'string' || r.counter === '')) {
         issue(out, `${path}.counter`, 'counter name must be non-empty');
       }
+      if (!isCount(r.extra) || r.extra < 1) {
+        issue(out, `${path}.extra`, 'the extra counters are a positive whole number');
+      }
+      return true;
+    case 'playerCountersPlus':
+      // CR 614.1a, 122.1: the counters a player gets, and how many more.
       if (!isCount(r.extra) || r.extra < 1) {
         issue(out, `${path}.extra`, 'the extra counters are a positive whole number');
       }

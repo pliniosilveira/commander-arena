@@ -1390,6 +1390,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'countersPlus',
     // "..., twice that many +1/+1 counters are put on that creature instead" (Branching Evolution).
     'countersDouble',
+    // "If you would get one or more counters, you get that many plus one of each of those kinds of counters instead" (Winding Constrictor).
+    'playerCountersPlus',
     'othersEnterWithCounters',
     // D-219: "If one or more artifact tokens would be created under your control, ... are created instead".
     'tokensInstead',
@@ -5490,6 +5492,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   exploreAgain: true,
   countersPlus: true,
   countersDouble: true,
+  playerCountersPlus: true,
   othersEnterWithCounters: true,
   tokensInstead: true,
   groupEntersUntapped: true,

@@ -1,17 +1,17 @@
 /**
  * "If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead." (CR 614.1a, 122.6,
- * 616.1): the replacement effect `countersPlus` of the permanents on the battlefield, read from the abilities they have now (so "loses all abilities" turns it off,
+ * 616.1): the replacement effect `countersPlus` (and, for the counters a player gets, `playerCountersPlus`) of the permanents on the battlefield, read from the abilities they have now (so "loses all abilities" turns it off,
  * CR 613.1f).
  *
  * Every place that puts counters of a kind on a permanent asks here for the number that is put on: `addCounters` (and so every effect, trigger and keyword that puts
  * counters on something), monstrosity, connive, amass, proliferate, Promise of Loyalty's counter and the counters a permanent or a token enters with (`entryCounters`:
- * CR 614.12, the permanent as it would be on the battlefield, read against the game without it, its own ability applying to itself). The effect adds to the number: it
+ * CR 614.12, the permanent as it would be on the battlefield, read against the game without it, so it and the permanents entering with it are not changed by an effect of the group). The effect adds to the number: it
  * applies once to one putting of counters (CR 614.5). Several effects that only add never change the result by their order (CR 616.1); a doubling (`countersDouble`) does, and
  * the player is never asked: the additions come first, then the doublings, the order that gives the most counters (docs/ROADMAP.md). A putting of no counters is no event and is not replaced.
  *
  * A counter that can't be put on (`cantHaveCounters`, D-380) is not put on, so nothing is replaced then: the callers check that first.
  */
-import type { Replacement } from '../ast/types';
+import type { Ability, Replacement } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import type { GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
@@ -72,7 +72,8 @@ export function bonusCounters(
   let total = count;
   let doublings = 0;
   for (const b of bonuses) {
-    if (b.effect.counter !== counter) continue;
+    // `counter` left out: the effect names every kind (Winding Constrictor, "that many plus one of each of those kinds").
+    if (b.effect.counter !== undefined && b.effect.counter !== counter) continue;
     const ctx = { controller: b.holder, source: b.source };
     if (matchesFilter(state, target, { ...b.effect.what, zone: 'battlefield' }, ctx)) {
       if (b.effect.kind === 'countersDouble') doublings += 1;
@@ -96,8 +97,10 @@ export function counterCountOn(
 
 /**
  * `counters` of a permanent that enters (`target` is the permanent as it would be on the battlefield, `state` the game without it, CR 614.12) as they are put on it:
- * the kinds that can't be put on it dropped whole (CR 122.6, D-380) and the others with the extra counters of every `countersPlus` effect that names it, its own ability
- * included. The counters it enters with are put on it together, so each effect applies once to them. A copy of the map.
+ * the kinds that can't be put on it dropped whole (CR 122.6, D-380) and the others with the extra counters of every `countersPlus` effect that names it. The counters it enters
+ * with are put on it together, so each effect applies once to them. The effects are those of the permanents already on the battlefield: a replacement effect of the entering
+ * permanent that names a general group, itself included, does not apply to it (CR 614.12: an effect from the permanent itself applies only when it affects just that permanent;
+ * the Winding Constrictor ruling of 2017-02-09: its effect can't apply to itself or to a permanent entering with it). A copy of the map.
  */
 export function entryCounters(
   state: GameState,
@@ -105,20 +108,39 @@ export function entryCounters(
   counters: Readonly<Record<string, number>>,
 ): Record<string, number> {
   const kept = withoutBlockedCounters(state, target, counters);
-  const bonuses = [...counterBonuses(state)];
-  // CR 614.12: a permanent's replacement effects also apply to itself as it enters.
-  for (const ability of copiableValues(state, target).abilities) {
-    if (ability.kind === 'replacement' && isCountersEffect(ability.replacement)) {
-      bonuses.push({
-        source: target.id,
-        holder: controllerOf(state, target),
-        effect: ability.replacement,
-      });
-    }
-  }
+  const bonuses = counterBonuses(state);
   if (bonuses.length === 0) return kept;
   for (const [counter, n] of Object.entries(kept)) {
     kept[counter] = bonusCounters(state, bonuses, target, counter, n);
   }
   return kept;
+}
+
+/** The `playerCountersPlus` effects of the permanents `seat` controls, as `derive` has them now. */
+function playerBonuses(state: GameState, seat: SeatId): readonly number[] {
+  const found: number[] = [];
+  for (const id of state.battlefield) {
+    const obj = state.objects[id];
+    if (obj === undefined || controllerOf(state, obj) !== seat) continue;
+    if (!copiableValues(state, obj).abilities.some(isPlayerCountersPlus)) continue;
+    for (const ability of derive(state, obj).abilities) {
+      if (ability.kind === 'replacement' && ability.replacement.kind === 'playerCountersPlus') {
+        found.push(ability.replacement.extra);
+      }
+    }
+  }
+  return found;
+}
+
+const isPlayerCountersPlus = (a: Ability): boolean =>
+  a.kind === 'replacement' && a.replacement.kind === 'playerCountersPlus';
+
+/**
+ * The extra counters of one kind that `seat` gets when they would get `count` of them (CR 614.1a, 122.1; Winding Constrictor: "you get that many plus one of each of those
+ * kinds of counters instead"): the `extra` of every `playerCountersPlus` of a permanent they control, each applying once (CR 614.5). 0 for `count` of 0 or less, and in nearly every
+ * game, where no permanent has the effect.
+ */
+export function playerCountersExtra(state: GameState, seat: SeatId, count: number): number {
+  if (count <= 0) return 0;
+  return playerBonuses(state, seat).reduce((sum, extra) => sum + extra, 0);
 }

@@ -1141,7 +1141,7 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     const counter = event.args.counter;
     if (
       objects?.kind !== 'noun' ||
-      counter?.kind !== 'counterSpec' ||
+      (counter !== undefined && counter.kind !== 'counterSpec') ||
       amount?.kind !== 'number' ||
       amount.value < 1 ||
       event.condition !== undefined
@@ -1157,9 +1157,21 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     return built({
       kind: 'countersPlus',
       what: objects.other ? { ...filter, other: true } : filter,
-      counter: counter.name,
+      // Winding Constrictor, "that many plus one of each of those kinds of counters": no kind is named, so every kind is more.
+      ...(counter === undefined ? {} : { counter: counter.name }),
       extra: amount.value,
     });
+  }
+  if (event.verb === 'playerCountersPlus') {
+    // "If you would get one or more counters, you get that many plus one of each of those kinds of counters instead." (Winding Constrictor, CR 614.1a, 122.1): the engine's
+    // `playerCountersPlus` of the permanent, for the counters its controller gets.
+    const amount = event.args.amount;
+    if (amount?.kind !== 'number' || amount.value < 1 || event.condition !== undefined) {
+      return failure(ability);
+    }
+    const blocked = gate(ability, ['ability:replacement', 'replacement:playerCountersPlus']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'playerCountersPlus', extra: amount.value });
   }
   if (event.verb === 'countersDouble') {
     // "If one or more +1/+1 counters would be put on a creature you control, twice that many +1/+1 counters are put on that creature instead." (Branching Evolution, CR 614.1a,
@@ -2217,6 +2229,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:tokensInstead',
   'replacement:countersPlus',
   'replacement:countersDouble',
+  'replacement:playerCountersPlus',
   'replacement:damageBonus',
   'replacement:damageDouble',
   'replacement:drawInstead',

@@ -195,6 +195,7 @@ import { partyInstruction, runChooseParty } from './party-choice';
 import { phaseOut } from './phasing';
 import { runPileSeparate, startPileSeparate } from './pile-separate';
 import { runYouCantAttackPlayers, runYouCantSacrifice } from './player-bans';
+import { giveExperienceCounters, givePoisonCounters } from './player-counters';
 import { runGrantCastAsThoughFlash } from './player-flash';
 import { runGrantPlayerHexproof } from './player-hexproof';
 import {
@@ -5102,9 +5103,9 @@ function runEffect(
       const amount = amountOf(state, effect.amount, ctx, targets);
       if (amount <= 0) return done(state);
       for (const seat of resolvePlayers(state, effect.player, ctx, targets)) {
-        const had = getSeat(next, seat).poison;
-        next = patchSeat(next, seat, { poison: had + amount });
-        events.push({ kind: 'poisonChanged', seat, from: had, to: had + amount });
+        const gave = givePoisonCounters(next, seat, amount);
+        next = gave.state;
+        events.push(...gave.events);
       }
       return done(next, events);
     }
@@ -5114,9 +5115,9 @@ function runEffect(
       const amount = amountOf(state, effect.amount, ctx, targets);
       if (amount <= 0) return done(state);
       for (const seat of resolvePlayers(state, effect.player, ctx, targets)) {
-        const had = getSeat(next, seat).experience ?? 0;
-        next = patchSeat(next, seat, { experience: had + amount });
-        events.push({ kind: 'experienceChanged', seat, from: had, to: had + amount });
+        const gave = giveExperienceCounters(next, seat, amount);
+        next = gave.state;
+        events.push(...gave.events);
       }
       return done(next, events);
     }
@@ -5168,17 +5169,12 @@ function runEffect(
         const rad = have.rad ?? 0;
         const got = gainEnergy(next, seat, have.energy ?? 0, flow, res.source);
         if (got.kind === 'asked') return { state, events: [], front: [], needs: got.decision };
-        next = patchSeat(got.state, seat, {
-          ...(poison > 0 ? { poison: poison * 2 } : {}),
-          ...(experience > 0 ? { experience: experience * 2 } : {}),
-          ...(rad > 0 ? { rad: rad * 2 } : {}),
-        });
-        if (poison > 0) events.push({ kind: 'poisonChanged', seat, from: poison, to: poison * 2 });
-        events.push(...got.events);
-        if (experience > 0) {
-          events.push({ kind: 'experienceChanged', seat, from: experience, to: experience * 2 });
-        }
-        if (rad > 0) events.push({ kind: 'radChanged', seat, from: rad, to: rad * 2 });
+        // CR 614.1a (Winding Constrictor): each kind of counter the player gets is more by the extra counters of their effects, so the poison, experience and rad go through the same helpers.
+        const poisoned = givePoisonCounters(got.state, seat, poison);
+        const experienced = giveExperienceCounters(poisoned.state, seat, experience);
+        const radded = gainRadCounters(experienced.state, seat, rad);
+        next = radded.state;
+        events.push(...poisoned.events, ...got.events, ...experienced.events, ...radded.events);
       }
       return done(next, events);
     }

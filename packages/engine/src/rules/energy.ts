@@ -20,7 +20,11 @@ import type { OrderFlow } from './damage-order';
 import { derive } from './derive';
 import { sourceInfo } from './source-info';
 
-type EnergyReplacement = Extract<Replacement, { kind: 'energyGainBonus' | 'energyGainDouble' }>;
+// `playerCountersPlus` (Winding Constrictor, "you get that many plus one of each of those kinds of counters instead") adds to the energy a player gets as `energyGainBonus` does.
+type EnergyReplacement = Extract<
+  Replacement,
+  { kind: 'energyGainBonus' | 'energyGainDouble' | 'playerCountersPlus' }
+>;
 
 interface Candidate {
   readonly key: string;
@@ -47,7 +51,8 @@ function replacementsFor(state: GameState, seat: SeatId): Candidate[] {
       if (
         ability.kind === 'replacement' &&
         (ability.replacement.kind === 'energyGainBonus' ||
-          ability.replacement.kind === 'energyGainDouble')
+          ability.replacement.kind === 'energyGainDouble' ||
+          ability.replacement.kind === 'playerCountersPlus')
       ) {
         candidates.push({ key: `energy:${id}:${index}`, object: id, effect: ability.replacement });
       }
@@ -57,10 +62,13 @@ function replacementsFor(state: GameState, seat: SeatId): Candidate[] {
 }
 
 function applyReplacement(amount: number, effect: EnergyReplacement): number {
+  if (effect.kind === 'playerCountersPlus') return amount + effect.extra;
   return effect.kind === 'energyGainBonus' ? amount + effect.amount : amount * 2;
 }
 
 function effectText(effect: EnergyReplacement): string {
+  if (effect.kind === 'playerCountersPlus')
+    return `Get ${effect.extra} more of each kind of counter`;
   return effect.kind === 'energyGainBonus'
     ? `Get ${effect.amount} more energy`
     : 'Get twice that much energy';
@@ -81,8 +89,11 @@ export function gainEnergy(
   let gained = amount;
   let remaining = replacementsFor(state, seat);
   while (remaining.length > 0) {
-    // Only a doubling and an addition give different results in different orders.
-    const orderMatters = new Set(remaining.map(({ effect }) => effect.kind)).size > 1;
+    // Only a doubling and an addition give different results in different orders (two kinds of addition do not).
+    const orderMatters =
+      new Set(
+        remaining.map(({ effect }) => (effect.kind === 'energyGainDouble' ? 'double' : 'add')),
+      ).size > 1;
     let selected = remaining[0] as Candidate;
     if (orderMatters && flow.ask) {
       const answer = flow.answers[flow.used];

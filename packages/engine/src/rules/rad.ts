@@ -12,6 +12,7 @@ import type { SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { getSeat, patchSeat } from '../state/ops';
 import type { GameState, PendingTrigger, TriggeredAbility } from '../state/types';
+import { playerCountersExtra } from './counter-bonus';
 import { derive } from './derive';
 import { loseLifeOf } from './effect-support';
 import { millCards } from './mill';
@@ -42,9 +43,11 @@ export function gainRadCounters(
 ): { readonly state: GameState; readonly events: GameEvent[] } {
   if (amount <= 0) return { state, events: [] };
   const had = radOf(state, seat);
+  // CR 614.1a (Winding Constrictor): "you get that many plus one of each of those kinds of counters instead".
+  const to = had + amount + playerCountersExtra(state, seat, amount);
   return {
-    state: patchSeat(state, seat, { rad: had + amount }),
-    events: [{ kind: 'radChanged', seat, from: had, to: had + amount }],
+    state: patchSeat(state, seat, { rad: to }),
+    events: [{ kind: 'radChanged', seat, from: had, to }],
   };
 }
 
