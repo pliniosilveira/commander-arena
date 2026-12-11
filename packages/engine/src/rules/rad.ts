@@ -13,11 +13,11 @@ import type { GameEvent } from '../state/events';
 import { getSeat, patchSeat } from '../state/ops';
 import type { GameState, PendingTrigger, TriggeredAbility } from '../state/types';
 import { controllerOf } from './control';
-import { playerCountersExtra } from './counter-bonus';
 import { derive } from './derive';
 import { loseLifeOf } from './effect-support';
 import { gainLife } from './life-gain';
 import { millCards } from './mill';
+import { gainRadCounters } from './player-counters';
 import { mayHaveStatic } from './printed-statics';
 
 /** CR 728.1: the effect of the inherent ability; the player is the one whose precombat main phase it is (the controller, the active player). */
@@ -33,25 +33,11 @@ export const RAD_TEXT: Readonly<Record<'radiation', string>> = {
     "At the beginning of each player's precombat main phase, if that player has one or more rad counters, that player mills a number of cards equal to the number of rad counters they have. For each nonland card milled this way, that player loses 1 life and removes one rad counter from themselves.",
 };
 
+export { gainRadCounters };
+
 /** The rad counters `seat` has now (CR 122.1i): 0 for a player who never got one. */
 export function radOf(state: GameState, seat: SeatId): number {
   return getSeat(state, seat).rad ?? 0;
-}
-
-/** `seat` puts `amount` more rad counters on themselves (CR 122.1i); nothing for an amount of 0 or less. */
-export function gainRadCounters(
-  state: GameState,
-  seat: SeatId,
-  amount: number,
-): { readonly state: GameState; readonly events: GameEvent[] } {
-  if (amount <= 0) return { state, events: [] };
-  const had = radOf(state, seat);
-  // CR 614.1a (Winding Constrictor): "you get that many plus one of each of those kinds of counters instead".
-  const to = had + amount + playerCountersExtra(state, seat, amount);
-  return {
-    state: patchSeat(state, seat, { rad: to }),
-    events: [{ kind: 'radChanged', seat, from: had, to }],
-  };
 }
 
 /** `seat` loses `amount` of their rad counters, no more than they have (CR 122.1i); an empty result for a player with none. */

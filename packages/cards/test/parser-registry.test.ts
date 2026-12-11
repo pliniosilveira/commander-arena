@@ -169,6 +169,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Issue 144 (Den of the Bugbear).
   'replacement.enters-tapped-if': asIs,
   'replacement.enters-tapped-unless-pays': asIs,
+  'replacement.may-enter-tapped-for-rad': asIs,
   'replacement.enters-tapped-unless-reveals': asIs,
   'replacement.enters-tapped-unless-reveals-or': asIs,
   'replacement.enters-prepared': asIs,

@@ -368,6 +368,7 @@ describe('unmatched abilities', () => {
       'replacement.enters-tapped-unless',
       'replacement.enters-tapped-if',
       'replacement.enters-tapped-unless-pays',
+      'replacement.may-enter-tapped-for-rad',
       'replacement.as-turned-face-up-counters',
       'replacement.enters-tapped-unless-reveals-or',
       'replacement.enters-tapped-unless-reveals',

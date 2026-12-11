@@ -116,6 +116,9 @@ const REPLACEMENT_TURNED_UP = /^as ~ is turned face up,/i;
 const REPLACEMENT_TRANSFORMS = /^as ~ transforms into\b/i;
 /** "You may have ~ enter as a copy of any creature on the battlefield, except ..." (issue 104, CR 614.12): the replacement effect of a permanent that enters as a copy, said without "As". */
 const REPLACEMENT_ENTER_AS_COPY = /^you may have ~ enter (?:tapped )?as a copy of\b/i;
+/** "You may have ~ enter tapped. If you do, you get two rad counters." (Mariposa Military Base, CR 614.1d, 122.1i): the optional enters-tapped replacement effect of the permanent, with its consequence. */
+const REPLACEMENT_MAY_ENTER_TAPPED =
+  /^you may have ~ enter (?:the battlefield )?tapped\. if you do,/i;
 /** "~ escapes with two +1/+1 counters on it." (D-482, CR 702.138c): the replacement effect of a permanent that escaped. */
 const REPLACEMENT_ESCAPES = /^~ escapes with\b/i;
 /** "Umbra armor" (CR 702.89a, D-417): the keyword line of an Aura, which is a replacement effect of the permanent it enchants. */
@@ -3221,6 +3224,7 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
     REPLACEMENT_TURNED_UP.test(text) ||
     REPLACEMENT_TRANSFORMS.test(text) ||
     REPLACEMENT_ENTER_AS_COPY.test(text) ||
+    REPLACEMENT_MAY_ENTER_TAPPED.test(text) ||
     REPLACEMENT_ESCAPES.test(text) ||
     REPLACEMENT_UMBRA_ARMOR.test(text) ||
     REPLACEMENT_IF_ENTERS.test(text) ||

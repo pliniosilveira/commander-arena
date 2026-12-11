@@ -421,6 +421,9 @@ function answerClash(d: ConfirmOptionalDecision, view: GameView): Action {
 export function confirmOptional(d: ConfirmOptionalDecision, view: GameView): Action {
   if (d.purpose === 'exert') return answerExert(d, view);
   if (d.purpose === 'clash') return answerClash(d, view);
+  // "You may have ~ enter tapped. If you do, you get two rad counters" (CR 614.1d, 122.1i): rad counters mill the player and cost life, and the land would be tapped, so the
+  // agent keeps it untapped and takes no counters.
+  if (d.mayTapForRad !== undefined) return { kind: 'declineOptional' };
   // Dredge (CR 702.52a, issue 102): "mill N cards instead of drawing, and return this card" trades a fresh card for a recursion spell and fills the graveyard; it is worth it only
   // while the library is deep enough that milling it is no danger (more than 12 cards left after the mill).
   if (d.purpose === 'dredge') {

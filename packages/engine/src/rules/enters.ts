@@ -44,6 +44,14 @@ export function entersPayment(abilities: readonly Ability[]): readonly Cost[] | 
   return null;
 }
 
+/** CR 614.1d, 122.1i: the rad counters of "You may have ~ enter tapped. If you do, you get two rad counters" on these abilities, or null. A face has at most one question. */
+export function entersMayTapRad(abilities: readonly Ability[]): number | null {
+  for (const r of replacementsOf(abilities)) {
+    if (r.kind === 'entersTappedMayGainRad') return r.rad;
+  }
+  return null;
+}
+
 /** The "you may reveal / behold ... If you don't, it enters tapped" of these abilities (D-208), or null. A face has at most one question. */
 export function entersReveal(
   abilities: readonly Ability[],

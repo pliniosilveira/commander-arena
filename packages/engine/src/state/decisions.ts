@@ -894,6 +894,12 @@ export interface ConfirmOptionalDecision extends DecisionBase {
    */
   readonly reveal?: { readonly words: string; readonly behold?: true };
   /**
+   * "You may have ~ enter tapped. If you do, you get two rad counters" (CR 614.1d, 614.12, 122.1i): the question of a permanent that enters untapped unless its controller chooses to
+   * have it enter tapped, for `rad` rad counters. The answer is the other way round from a shock land's: accepting enters it tapped and gives the counters, declining enters it untapped.
+   * No `cost`.
+   */
+  readonly mayTapForRad?: { readonly rad: number };
+  /**
    * What is being asked when it is not one of the two older questions. `'kicker'`: the spell being
    * cast has kicker and the kicked total can be paid (CR 702.33a, 601.2b); `source` is the spell on
    * the stack, `cost` the kicker cost, accepting kicks it and declining casts it unkicked, and
