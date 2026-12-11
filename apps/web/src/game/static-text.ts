@@ -115,6 +115,7 @@ const RESTRICTION_WORDS: Readonly<Record<Restriction, { one: string; many: strin
     many: "don't untap during their controllers' untap steps",
   },
   cantBeCountered: { one: "can't be countered", many: "can't be countered" },
+  cantBeCopied: { one: "can't be copied", many: "can't be copied" },
   // Prismari group 2 (CR 509.1b): Brazen Borrower.
   canBlockOnlyFlying: {
     one: 'can block only creatures with flying',

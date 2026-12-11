@@ -729,6 +729,7 @@ const RESTRICTION_EFFECT: Readonly<Record<Restriction, string>> = {
   mustBlock: 'must block this turn if able',
   doesntUntap: "doesn't untap",
   cantBeCountered: "can't be countered",
+  cantBeCopied: "can't be copied",
   canBlockOnlyFlying: 'can block only creatures with flying',
   // Abzan Armor group A (CR 609.4, 702.3b, 510.1a).
   canAttackAsThoughNoDefender: "can attack as though it didn't have defender",
