@@ -1055,6 +1055,12 @@ export function runInstruction(
       (result.newObject === null
         ? movedObjects.length > 0
         : hidden.objects[result.newObject]?.zone === 'exile');
+    // CR 608.2c, 111.7 (The Eagles Are Coming!): an object that really went into a hand counts as returned there; a token does too (it is put there, then ceases to exist).
+    const countedToHand =
+      instruction.countsToHand === true &&
+      instruction.to === 'hand' &&
+      result.newObject !== null &&
+      hidden.objects[result.newObject]?.zone === 'hand';
     // D-135: an object that moved is something done, for "if you do".
     return {
       ...done(hidden, moveEvents),
@@ -1063,10 +1069,12 @@ export function runInstruction(
       ...(countedNonland ||
       countedReturned ||
       countedCreatureCard ||
+      countedToHand ||
       exiledPower !== undefined ||
       exiledCreature
         ? {
             thisWay: {
+              ...(countedToHand ? { returnedToHand: 1 } : {}),
               ...(countedNonland ? { exiledNonland: 1 } : {}),
               ...(countedReturned ? { returned: 1 } : {}),
               ...(exiledCreature ? { exiledCreatures: 1 } : {}),
@@ -2319,7 +2327,13 @@ function runEffect(
         return moving(state, withAuraEntries(state, moves, effect.hostTypes));
       }
       // D-283 (CR 603.10a): "return all creatures to their owners' hands" and the like: what each was is recorded before the first moves.
-      const together = recordTogether(shuffledState, moves);
+      // The Eagles Are Coming! (CR 608.2c): "for each creature returned to your hand this way": each object that really goes into a hand is counted.
+      const together = recordTogether(
+        shuffledState,
+        effect.to === 'hand'
+          ? moves.map((m): Instruction => (m.kind === 'move' ? { ...m, countsToHand: true } : m))
+          : moves,
+      );
       // CR 401.4 ("on the bottom of their owners' libraries"): once the cards are there, each owner of two or more of them arranges theirs (rules/arrange.ts).
       if (effect.ownersArrange === true && effect.to === 'library') {
         return moving(together.state, [...together.instructions, { kind: 'arrangeMoved' }]);
@@ -3578,6 +3592,10 @@ function runEffect(
         const ids = (res.lastMoved ?? []).filter((id) => state.objects[id]?.zone === 'exile');
         if (ids.length === 0) return done(state);
         baked = { ...inner, objects: { kind: 'boundObjects', ids, zone: 'exile' } };
+      } else if (inner.kind === 'createToken') {
+        // CR 603.7c, 608.2c (The Eagles Are Coming!): "At the beginning of the next upkeep, create a token for each creature returned to your hand this way": how many is what the effect
+        // before it counted as it resolved (`thisWay`), fixed now, when the delayed ability is created; a token returned to the hand still counts.
+        baked = bindThisWay(inner, ctx.thisWay);
       } else if (inner.kind === 'draw' && inner.player.kind !== 'you') {
         player = resolvePlayers(state, inner.player, ctx, targets)[0];
         if (player === undefined) return done(state);

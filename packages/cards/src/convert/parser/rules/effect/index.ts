@@ -1091,6 +1091,27 @@ const RETURN_CHOSEN_OWNED: Parser<{ objects: IrNoun | IrNounList; to: IrZoneSpec
   },
 );
 
+/**
+ * "return target creature you own to your hand" and "return any number of target creatures you own to your hand" (The Eagles Are Coming!; CR 108.3, 115.1, 400.3, 601.2d): the targets are
+ * permanents the controller owns, whoever controls them, and they go to the controller's hand, which is their owner's. Quiet: a line without the words stops where it always did.
+ */
+const RETURN_TARGET_OWNED: Parser<{ objects: IrNoun | IrNounList; to: IrZoneSpec }> = quiet(
+  map(
+    sequence(
+      literal('return '),
+      operands(
+        ['noun.target-permanent-you-own', 'noun.any-number-targets-you-own'],
+        'effect.return',
+      ),
+      spanned(pattern(/ to your hand(?![\p{L}\p{N}])/iu)),
+    ),
+    ([, objects, to]): { objects: IrNoun | IrNounList; to: IrZoneSpec } => ({
+      objects,
+      to: zone('effect.return', to.span, 'hand', { whose: 'owner' }),
+    }),
+  ),
+);
+
 /** "return target spell or creature to its owner's hand" (issue 81, Fatehold Charm): the slot of a spell on the stack or a creature on the battlefield. */
 const RETURN_SPELL_OR_CREATURE_TO_HAND = map(
   sequence(
@@ -1634,6 +1655,9 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     // Phenomenon Investigators (CR 108.3): a permanent you own, whoever controls it, to your hand.
     'return a nonland permanent you own to your hand',
     'return a creature you own to your hand',
+    // The Eagles Are Coming! (CR 108.3, 115.1, 601.2d): targets you own, one or any number, to your hand.
+    'return target creature you own to your hand',
+    'return any number of target creatures you own to your hand',
     // Stage P33 (D-150): the card an earlier instruction chose, and the card of the source.
     'return that card to the battlefield',
     'return that nonland permanent card to the battlefield',
@@ -1693,6 +1717,11 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     "return two lands you control to their owners' hands",
     'return a land you control to your hand',
     'return a land you control you own to your hand',
+    'return target creature you control to your hand',
+    'return any number of target creatures you own to its owner’s hand',
+    'return any number of target creatures to your hand',
+    'return up to one target creature you own to your hand',
+    'return target creature you own to your hand tapped',
     'return another creature you own to your hand',
     'return two lands you own to your hand',
     "return a land you own to an opponent's hand",
@@ -1752,6 +1781,7 @@ export const EFFECT_RETURN = defineRule<Clauses>({
       RETURN_IT_TO_BATTLEFIELD,
       RETURN_CHOSEN,
       RETURN_CHOSEN_OWNED,
+      RETURN_TARGET_OWNED,
       RETURN_SAME_NAME,
       RETURN_LIST_FROM_YOUR_GRAVEYARD,
       RETURN_FROM_GRAVEYARD,

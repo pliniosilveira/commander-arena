@@ -201,6 +201,21 @@ function commaOutsideQuote(text: string): string {
   return text.replace(COMMA_IN_QUOTE_BEFORE_WHERE_X, '.$1, ');
 }
 
+/**
+ * "Choose target creature you own. If ~ was kicked, instead choose any number of target creatures you own. Return each chosen creature to your hand." (The Eagles Are Coming!, CR 115.1,
+ * 601.2c, 702.33): the targets are chosen as the spell is cast whatever the words, so the three sentences say what "Return target creature you own to your hand. If ~ was kicked, return any
+ * number of target creatures you own to your hand instead." says, which the grammar reads.
+ */
+const CHOOSE_KICKED_RETURN =
+  /Choose (target [^.]+?)\. If ~ was kicked, instead choose (any number of target [^.]+?)\. Return each chosen \p{L}+ to your hand\./gu;
+
+function chooseThenReturn(text: string): string {
+  return text.replace(
+    CHOOSE_KICKED_RETURN,
+    'Return $1 to your hand. If ~ was kicked, return $2 to your hand instead.',
+  );
+}
+
 export function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -409,7 +424,7 @@ export function normalizeOracleText(text: string, options: NormalizeOptions): st
     out = out.replace(re, '~');
   }
   out = out.replace(SELF_NOUN_RE, '~');
-  out = tokenSelfInQuotes(tokenEntersWith(commaOutsideQuote(out)));
+  out = tokenSelfInQuotes(tokenEntersWith(commaOutsideQuote(chooseThenReturn(out))));
   let spree = false;
   return out
     .split('\n')

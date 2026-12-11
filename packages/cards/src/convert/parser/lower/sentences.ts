@@ -4136,6 +4136,11 @@ function countsWhatHappened(
     case 'discarded':
       // Issue 244 (Syphon Mind): "for each card discarded this way": the cards a `discard` before it made the players discard.
       return earlier.verb === 'discard';
+    case 'returnedToHand': {
+      // The Eagles Are Coming! (CR 608.2c): "for each creature returned to your hand this way": a return to the hand before it, of a target slot.
+      const to = earlier.args.to;
+      return earlier.verb === 'return' && to?.kind === 'zoneSpec' && to.zone === 'hand';
+    }
     case 'returned':
       // Revival Experiment (CR 608.2c): "for each card returned this way": the cards the return of one card per permanent type before it put onto the battlefield.
       return earlier.verb === 'returnOnePerPermanentType';

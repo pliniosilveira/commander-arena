@@ -2164,6 +2164,7 @@ describe('unmatched abilities', () => {
       'noun.any-number-targets-total-mana-value',
       'noun.any-number-targets-equal-toughness',
       'noun.target-commander',
+      'noun.any-number-targets-you-own',
       'noun.any-number-targets',
       'noun.each-of-any-number-targets',
       'noun.creatures-named-self',

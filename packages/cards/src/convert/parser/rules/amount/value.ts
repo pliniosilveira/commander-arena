@@ -1649,6 +1649,23 @@ export const AMOUNT_FOR_EACH_THIS_WAY = defineRule<IrAmount>({
         pos: returned.pos,
       };
     }
+    // The Eagles Are Coming! (CR 608.2c, 111.7): "for each creature returned to your hand this way": the creatures the return before it put into the hand, tokens included.
+    const toHand = pattern(/for each creature returned to your hand this way(?![\p{L}\p{N}])/iu)(
+      ctx,
+      pos,
+    );
+    if (toHand.ok) {
+      return {
+        ok: true,
+        value: {
+          kind: 'thisWay',
+          what: 'returnedToHand',
+          words: ['creature'],
+          span: { start: pos, end: toHand.pos },
+        },
+        pos: toHand.pos,
+      };
+    }
     // Dread Summons (CR 701.17a, 608.2c): "for each creature card put into a graveyard this way": the creature cards the mill before it put there.
     const milled = pattern(
       /for each creature card put into a graveyard this way(?![\p{L}\p{N}])/iu,

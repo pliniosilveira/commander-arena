@@ -2915,6 +2915,8 @@ export type Instruction =
       readonly countsNonland?: true;
       /** A card that really goes from a graveyard onto the battlefield is counted as `thisWay` `returned` (`moveToZone` of a `choose` selector). */
       readonly countsReturned?: true;
+      /** An object that really goes into a hand is counted as `thisWay` `returnedToHand`, a token too (The Eagles Are Coming!, CR 608.2c, 111.7). */
+      readonly countsToHand?: true;
       /** A creature that really goes to exile adds `power` to the total of `seat` in `thisWay` `exiledPowerBy` (Oversimplify; both read before the creatures left, CR 608.2h). */
       readonly exiledPower?: { readonly seat: SeatId; readonly power: number };
       /** A creature card that really goes to exile is counted as `thisWay` `exiledCreatureCards` (Grey Host Reinforcements, CR 608.2c). */
@@ -3240,6 +3242,8 @@ export interface ThisWayCounts {
   readonly landCardsToGraveyard?: number;
   /** The creatures that `exile` effects exiled from the battlefield, tokens included (Mass Polymorph: "that many creature cards", CR 608.2c). */
   readonly exiledCreatures?: number;
+  /** The objects `moveToZone` effects put into a hand, tokens included (The Eagles Are Coming!: "for each creature returned to your hand this way", CR 608.2c, 111.7); left out until there is one. */
+  readonly returnedToHand?: number;
   /** The creature cards (tokens never) that `exile` effects exiled, from any zone (Grey Host Reinforcements: "the number of creature cards exiled this way", CR 608.2c). */
   readonly exiledCreatureCards?: number;
   /** The card types of the cards `discard` effects discarded, each once, and how many they are (Occult Epiphany: "for each card type among cards discarded this way", CR 205.2a). */

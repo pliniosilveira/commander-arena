@@ -739,6 +739,11 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
       step: 'upkeep' as const,
       whose: 'you' as const,
     })),
+    // The Eagles Are Coming! (CR 603.7, 603.7a): the next upkeep of whoever's turn it is.
+    map(literal('at the beginning of the next upkeep, '), () => ({
+      step: 'upkeep' as const,
+      whose: 'each' as const,
+    })),
     // Stage P41 (D-188): the combat phase the sentence before it added (the lowering folds it into that sentence's effect).
     map(literal('at the beginning of that combat, '), () => ({
       step: 'thatCombat' as const,
