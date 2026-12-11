@@ -2918,6 +2918,8 @@ export const RESTRICTIONS: readonly Restriction[] = [
   'mustBeBlocked',
   // CR 509.1c (Nacatl War-Pride): "This creature must be blocked by exactly one creature if able."
   'mustBeBlockedByExactlyOne',
+  // CR 509.1c (Treeshaker Chimera): "All creatures able to block this creature do so."
+  'mustBeBlockedByAll',
   'mustBlock',
   'doesntUntap',
   'cantBeCountered',

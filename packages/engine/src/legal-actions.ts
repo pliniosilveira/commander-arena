@@ -106,6 +106,14 @@ function requiredBlockDeclaration(
 ): { blocker: ObjectId; attacker: ObjectId }[] {
   const requiredAttackers = d.attackers.filter((a) => a.mustBeBlocked === true);
   const requiredBlockers = d.candidates.filter((c) => c.mustBlock === true);
+  // CR 509.1c (Treeshaker Chimera): every creature that can block a lure is a requirement of its own; a block of a lure obeys one.
+  const lures = new Set(
+    d.attackers.filter((a) => a.mustBeBlockedByAll === true).map((a) => a.attacker),
+  );
+  const lureRequirements = d.candidates.reduce(
+    (n, c) => n + c.canBlock.filter((a) => lures.has(a)).length,
+    0,
+  );
   const targetsForRequiredBlockers = new Set(requiredBlockers.flatMap((c) => c.canBlock));
   const candidates = d.candidates
     .filter(
@@ -114,6 +122,7 @@ function requiredBlockDeclaration(
         c.canBlock.some(
           (attacker) =>
             requiredAttackers.some((a) => a.attacker === attacker) ||
+            lures.has(attacker) ||
             targetsForRequiredBlockers.has(attacker),
         ),
     )
@@ -121,7 +130,9 @@ function requiredBlockDeclaration(
   const score = (blocks: readonly { blocker: ObjectId; attacker: ObjectId }[]) =>
     requiredAttackers.filter(
       (a) => blocks.filter((b) => b.attacker === a.attacker).length >= a.minBlockers,
-    ).length + requiredBlockers.filter((c) => blocks.some((b) => b.blocker === c.blocker)).length;
+    ).length +
+    requiredBlockers.filter((c) => blocks.some((b) => b.blocker === c.blocker)).length +
+    blocks.filter((b) => lures.has(b.attacker)).length;
   const valid = (blocks: readonly { blocker: ObjectId; attacker: ObjectId }[]) =>
     d.attackers.every((a) => {
       const count = blocks.filter((b) => b.attacker === a.attacker).length;
@@ -130,7 +141,7 @@ function requiredBlockDeclaration(
         (count >= a.minBlockers && (a.maxBlockers === undefined || count <= a.maxBlockers))
       );
     });
-  const total = requiredAttackers.length + requiredBlockers.length;
+  const total = requiredAttackers.length + requiredBlockers.length + lureRequirements;
   let best: { blocker: ObjectId; attacker: ObjectId }[] = [];
   let bestScore = 0;
   let complete = total === 0;
@@ -573,7 +584,9 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
       // Any legal assignment is accepted; the list holds no block and each single block.
       const minBlockers = new Map(d.attackers.map((a) => [a.attacker, a.minBlockers] as const));
       const required = d.candidates.filter((c) => c.mustBlock === true);
-      const requiredAttackers = d.attackers.some((a) => a.mustBeBlocked === true);
+      const requiredAttackers = d.attackers.some(
+        (a) => a.mustBeBlocked === true || a.mustBeBlockedByAll === true,
+      );
       if (required.length > 0 || requiredAttackers) {
         return [
           { kind: 'declareBlockers', blocks: requiredBlockDeclaration(d) },

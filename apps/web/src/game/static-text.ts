@@ -109,6 +109,10 @@ const RESTRICTION_WORDS: Readonly<Record<Restriction, { one: string; many: strin
     one: 'must be blocked by exactly one creature if able',
     many: 'must be blocked by exactly one creature if able',
   },
+  mustBeBlockedByAll: {
+    one: 'all creatures able to block it do so',
+    many: 'all creatures able to block them do so',
+  },
   mustBlock: { one: 'must block this turn if able', many: 'must block this turn if able' },
   doesntUntap: {
     one: "doesn't untap during its controller's untap step",

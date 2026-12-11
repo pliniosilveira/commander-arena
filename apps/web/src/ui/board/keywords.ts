@@ -349,6 +349,7 @@ const RESTRICTIONS: Readonly<Record<Restriction, readonly [short: string, full: 
   attacksOpponentWithMostLife: ['Atk!', 'Attacks the opponent with the most life'],
   mustBeBlocked: ['Blk!', 'Must be blocked if able'],
   mustBeBlockedByExactlyOne: ['Blk=1', 'Must be blocked by exactly one creature if able'],
+  mustBeBlockedByAll: ['BlkAll', 'All creatures able to block it do so'],
   mustBlock: ['Blk!', 'Must block this turn if able'],
   doesntUntap: ['NoUnt', "Doesn't untap"],
   cantBeCountered: ['NoCtr', "Can't be countered"],
