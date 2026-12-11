@@ -2687,7 +2687,17 @@ export type Cost =
    * together with a mana cost (the player could tap the permanents for mana first, see docs/ROADMAP.md), another tap cost
    * or `tapCreatures`; it differs from `tapCreatures` (Crew), which counts total power.
    */
-  | { readonly kind: 'tapPermanents'; readonly filter: ObjectFilter; readonly count: number }
+  | {
+      readonly kind: 'tapPermanents';
+      readonly filter: ObjectFilter;
+      readonly count: number;
+      /**
+       * "Tap X untapped creatures you control" (Belisarius Cawl, CR 107.3a, 118.3, 602.2b): the player taps as many permanents as the X announced for the ability, so X is chosen
+       * as the ability is activated (up to the untapped permanents they can tap) and `count` is 0. Only the cost of an ordinary activated ability (not a mana ability, whose
+       * X is the `tapPermanentsX` cost, and not a spell's cost).
+       */
+      readonly countX?: true;
+    }
   /**
    * "Tap X untapped tokens you control" (Hazel of the Rootbloom, CR 118.3, 107.3, 602.2b, 605.3b): the player taps any number of untapped permanents they control that match `filter`,
    * as part of the cost of a mana ability; X is the number they tap, which they choose as the ability is activated (a mana ability never uses the stack, so X is not announced: it is
@@ -2835,6 +2845,12 @@ export type Cost =
        * ability of a permanent.
        */
       readonly linked?: true;
+      /**
+       * "As an additional cost to cast this spell, you may exile a creature card from your graveyard" (Redemptor Dreadnought; CR 118.8, 601.2b, 601.2h): the caster may exile `count` (1)
+       * cards of the kind `filter` names from their graveyard as the cost is paid, or none: the spell is castable without. Only an additional cost of a spell, with a `count` of 1. With
+       * `linked` the card is exiled with the permanent the spell becomes (CR 607.2a: "a card exiled with it").
+       */
+      readonly optional?: true;
     }
   /**
    * "Put a creature card exiled with ~ into its owner's graveyard" (Shelob, Dread Weaver; CR 607.2a, 118.3, 602.2b, 400.7): as the cost of an activated ability of a permanent, the

@@ -174,6 +174,9 @@ export function chooseXAnswer(view: GameView, d: ChooseXDecision): Action {
     ).length;
     want = Math.min(want, Math.floor(tokens / perSacrifice));
   }
+  // CR 107.3a (Belisarius Cawl): "Tap X untapped creatures you control" taps creatures that could attack or block, so only half of the ones the engine offered are given up.
+  const perTap = d.perX.tap ?? 0;
+  if (perTap > 0) want = Math.min(want, Math.floor(d.max / 2 / perTap));
   // A creature that X sizes is never announced at an X that kills it on arrival, when any larger X is on offer.
   const alive = source === undefined ? 0 : minXToSurvive(source);
   const value = Math.max(d.min, Math.min(d.max, Math.max(want, alive)));

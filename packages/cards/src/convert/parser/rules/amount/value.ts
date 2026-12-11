@@ -563,6 +563,30 @@ const COST_COUNTERS_REMOVED_THIS_WAY: Parser<IrAmount> = (ctx, pos) => {
     : r;
 };
 
+/**
+ * "the power of the exiled card" (Redemptor Dreadnought, CR 607.2a, 208.1, 608.2h): the card a linked exile of the permanent with the ability holds ("if a card is exiled with it"), which the
+ * lowering reads only after that condition. The order of words differs from `STAT_OF`'s "the exiled card's power", which names the card an instruction before it exiled.
+ */
+const LINKED_EXILED_STAT: Parser<IrAmount> = (ctx, pos) => {
+  const m = spanned(pattern(/the (power|toughness) of the exiled card(?![\p{L}\p{N}'’])/iu))(
+    ctx,
+    pos,
+  );
+  if (!m.ok) return m;
+  const of: IrNoun = {
+    kind: 'noun',
+    det: 'linkedExile',
+    filter: { raw: 'the exiled card' },
+    upTo: false,
+    plural: false,
+    other: false,
+    span: m.value.span,
+    rule: 'amount.value',
+  };
+  const kind = (m.value.value[1] ?? '').toLowerCase() === 'power' ? 'powerOf' : 'toughnessOf';
+  return { ok: true, value: { kind, of, span: m.value.span }, pos: m.pos };
+};
+
 const STAT_OF_HEAD =
   /(its|that (?:creature|permanent)['’]s|the sacrificed (?:creature|permanent)['’]s|the exiled card['’]s|~['’]s) (power|toughness)(?![\p{L}\p{N}])/iu;
 
@@ -835,6 +859,7 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     // Corrupted (Glissa's Retriever): "the number of opponents who have three or more poison counters".
     NUMBER_OF_OPPONENTS_WITH_POISON,
     COMMANDER_MANA_VALUE,
+    LINKED_EXILED_STAT,
     STAT_OF(rule),
     MANA_VALUE_OF(rule),
     LIFE_TOTAL(rule),
@@ -1294,6 +1319,8 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     'where X is the number of colors of mana spent to cast ~',
     // Stage P37 (D-180): the card an earlier instruction exiled.
     "where X is the exiled card's power",
+    // Redemptor Dreadnought (CR 607.2a): the card a linked exile of the permanent holds.
+    'where X is the power of the exiled card',
     // Stage P32 (D-147): the commanders' mana value, and a total read as the spell is cast.
     'where X is the greatest mana value among your commanders',
     // CR 903.3, 108.3: the commanders you own that are on the battlefield or in the command zone (Visions of Glory).

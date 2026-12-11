@@ -3685,8 +3685,9 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
     };
   }
   // Brimaz (CR 508.4): "create a 1/1 white Cat Soldier creature token with vigilance that's attacking": the token enters untapped, then `enterAttacking` puts it in the combat against
-  // whom the source attacks, never declared as an attacker. Only where the source is the attacker, as the tapped form is.
-  if (token.attackingPlain === true && ctx.selfAttackTrigger) {
+  // whom the source attacks, never declared as an attacker. Only in the effect of an attack trigger (Inquisitorial Rosette: "Whenever equipped creature attacks"), where the controller
+  // then chooses whom the token attacks (CR 508.4; the engine's `reselectAttack`).
+  if (token.attackingPlain === true && (ctx.selfAttackTrigger || ctx.attacksTrigger)) {
     const blockedAttack = missingFeatures(['effect:enterAttacking']);
     if (blockedAttack.length > 0) {
       return { ok: false, needs: blockedAttack, at: token.span, rule: token.rule };

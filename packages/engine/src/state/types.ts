@@ -909,8 +909,8 @@ export interface StackData {
    */
   readonly exiledAsCost?: readonly ObjectId[];
   /**
-   * For a spell cast for its escape cost (CR 702.138a): the other cards the cost exiled from the graveyard, as they are in exile (new objects, CR 400.7). The permanent the spell becomes
-   * has them as its `linkedExile` ("cards exiled with this creature", CR 607.2a).
+   * For a spell cast for its escape cost (CR 702.138a), or whose additional cost exiled graveyard cards that it links (Redemptor Dreadnought, CR 607.2a): the cards the cost exiled, as they
+   * are in exile (new objects, CR 400.7). The permanent the spell becomes has them as its `linkedExile` ("cards exiled with this creature").
    */
   readonly escapeExiled?: readonly ObjectId[];
   /**
@@ -1496,8 +1496,15 @@ export interface CastingContext {
      * "As an additional cost to cast this spell, exile three creature cards from your graveyard" (CR 118.8, 601.2b): the kind and number of the cards of the caster's graveyard exiled as the cost
      * is paid; `exileGraveyardAsked` is set once the question is being asked (the answer then goes to this cost and not to the escape exile).
      */
-    readonly exileGraveyard?: { readonly filter: ObjectFilter; readonly count: number };
+    readonly exileGraveyard?: {
+      readonly filter: ObjectFilter;
+      readonly count: number;
+      readonly optional?: true;
+      readonly linked?: true;
+    };
     readonly exileGraveyardAsked?: true;
+    /** The question being asked is that of a `linked` graveyard exile: the cards chosen are exiled with the permanent the spell becomes (CR 607.2a). */
+    readonly exileGraveyardLinked?: true;
     /** Cards selected from hand for an optional exile additional cost, moved after mana is paid. */
     readonly exileFromHand?: ObjectId[];
     /** The number of -1/-1 counters of an optional blight additional cost ("you may blight 1"), asked once the mana is paid; absent for none. `blightAsked` is set while the question is pending. */

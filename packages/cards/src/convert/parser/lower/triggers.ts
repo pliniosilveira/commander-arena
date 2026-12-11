@@ -2532,6 +2532,7 @@ function lowerTriggeredAbility(
     );
   ctx.youAttackBatchTrigger =
     triggers.length > 0 && triggers.every((t) => t.kind === 'attackBatch' && t.who === 'you');
+  ctx.attacksTrigger = triggers.length > 0 && triggers.every((t) => t.kind === 'attacks');
   ctx.selfAttackTrigger =
     triggers.length > 0 &&
     triggers.every((t) => t.kind === 'attacks' && 'kind' in t.what && t.what.kind === 'this');

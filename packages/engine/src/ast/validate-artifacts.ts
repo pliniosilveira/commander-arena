@@ -181,7 +181,10 @@ function checkLinkedExile(face: CardFace, path: string, out: AstIssue[]): void {
     (a) => a?.kind === 'keyword' && a.keyword?.kind === 'hideaway',
   );
   // CR 607.2a, 702.138a (Skyway Robber): the cards an escape cost exiles are exiled with the permanent the spell becomes.
-  const escapes = (face.alternativeCosts ?? []).some((a) => a?.kind === 'escape');
+  // Redemptor Dreadnought: and the card an optional additional cost exiles from the graveyard with `linked`.
+  const escapes =
+    (face.alternativeCosts ?? []).some((a) => a?.kind === 'escape') ||
+    (face.additionalCosts ?? []).some((c) => c?.kind === 'exileFromGraveyard' && c.linked === true);
   if ((reads || emblemReads) && !exiles && !hideaway && !escapes) {
     issue(
       out,
