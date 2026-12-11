@@ -136,11 +136,11 @@ export const SYNTHETIC_BLITZ_GRANT_LIST: readonly CardDefinition[] = [
   // A modal double-faced card: a sorcery on the front, a creature of mana value 5 on the back.
   {
     oracleId: null,
-    name: 'SYNTHETIC Granted Modal // SYNTHETIC Granted Modal Back',
+    name: 'SYNTHETIC Granted Modal // Granted Modal Back',
     layout: 'modal_dfc',
     faces: [
       ...singleFace({
-        name: 'SYNTHETIC Granted Modal',
+        name: 'Granted Modal',
         manaCost: ['1', 'R'],
         types: ['sorcery'],
         colors: ['R'],
@@ -148,7 +148,7 @@ export const SYNTHETIC_BLITZ_GRANT_LIST: readonly CardDefinition[] = [
         oracleText: 'You gain 1 life.',
         spell: { effect: { kind: 'gainLife', player: { kind: 'you' }, amount: 1 } },
       }).faces,
-      ...creature('SYNTHETIC Granted Modal Back', ['3', 'R', 'R']).faces,
+      ...creature('Granted Modal Back', ['3', 'R', 'R']).faces,
     ],
     colorIdentity: ['R'],
     support: 'supported',

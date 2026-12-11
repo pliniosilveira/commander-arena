@@ -28,9 +28,10 @@ export const EFFECT_FOR_EACH_PLAYER_PUT_COUNTER_ON_TARGET = defineRule<Clauses>(
   ],
   examples: [
     'for each player, put a contested counter on target land that player controls',
-    'for each player, put a +1/+1 counter on target creature that player controls',
+    'for each player, put a contested counter on target creature that player controls',
   ],
   rejects: [
+    'for each player, put a +1/+1 counter on target creature that player controls',
     'for each opponent, put a contested counter on target land that player controls',
     'for each player, put a contested counter on up to one target land that player controls',
     'for each player, put two contested counters on target land that player controls',
@@ -50,6 +51,8 @@ export const EFFECT_FOR_EACH_PLAYER_PUT_COUNTER_ON_TARGET = defineRule<Clauses>(
     )(ctx, pos);
     if (!r.ok) return r;
     const [, name, , what] = r.value;
+    // A +1/+1 or -1/-1 counter is the wording of a line read elsewhere (an "up to one" slot): not this rule's.
+    if (/^[+-]/.test(name.value[0])) return fail(ctx, pos);
     if (what.value.controller !== undefined || what.value.anyOf !== undefined) {
       return fail(ctx, pos);
     }

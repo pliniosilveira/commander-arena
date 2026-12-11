@@ -18,8 +18,8 @@ const SORCERY = 'SYNTHETIC Granted Sorcery'; // {4}{R}
 const PRINTED = 'SYNTHETIC Granted Printed'; // {3}{R}, blitz {1}{R}
 const CLONER = 'SYNTHETIC Granted Cloner'; // {3}{R}
 const COMMANDER = 'SYNTHETIC Granted Commander'; // {2}{R}{R}
-const MODAL = 'SYNTHETIC Granted Modal // SYNTHETIC Granted Modal Back';
-const MODAL_BACK = 'SYNTHETIC Granted Modal Back'; // {3}{R}{R}
+const MODAL = 'SYNTHETIC Granted Modal // Granted Modal Back';
+const MODAL_BACK = 'Granted Modal Back'; // {3}{R}{R}
 const FILLER = ['Island', 'Island', 'Island', 'Island', 'Island'] as const;
 
 const blitzOptions = (g: ScenarioGame, name: string, seat: 0 | 1 | 2 = 0) => {
