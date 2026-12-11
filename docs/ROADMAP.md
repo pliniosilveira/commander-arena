@@ -142,6 +142,7 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 
 One line per known limit, at most 40 words; delete the line in the change that fixes it. Behaviour follows the Comprehensive Rules; a disagreeing ruling is a bug to report.
 
+- **Info column** scrolls when overfull.
 - Craig Boone, Novac Guard: doubled quest counters trigger the damage once, not per two counters.
 - "Those permanents" after a group keyword grant (Mutational Advantage) selects the group again by its words at the next instruction; "total mana value" limits read only a number, X, or the X the permanent entered with.
 - "For each other opponent, create a token that's a copy of ~ tapped and attacking that player" (Shredder): makes no tokens if ~ left combat before it resolves; a token attacks the player, never a planeswalker or battle.

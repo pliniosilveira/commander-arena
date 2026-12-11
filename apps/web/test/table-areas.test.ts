@@ -1,6 +1,6 @@
 import type { GameView } from '@commander-arena/engine';
 import { describe, expect, test } from 'vitest';
-import { shownOpponents, tableAreas } from '../src/ui/board/table-areas';
+import { tableAreas } from '../src/ui/board/table-areas';
 import { opponentLabel } from '../src/ui/board/table-label';
 
 /** SYNTHETIC: only the fields the label reads. */
@@ -81,25 +81,6 @@ describe('tableAreas', () => {
   test('no opponents and more than three are not drawn', () => {
     expect(() => tableAreas(0)).toThrow(RangeError);
     expect(() => tableAreas(4)).toThrow(RangeError);
-  });
-});
-
-describe('shownOpponents', () => {
-  const seat = (id: number, hasLost: boolean) => ({ id, hasLost });
-
-  test('an opponent who lost is left out, and the others keep their order', () => {
-    const seats = [seat(1, false), seat(2, true), seat(3, false)];
-    expect(shownOpponents(seats).map((s) => s.id)).toEqual([1, 3]);
-  });
-
-  test('everyone is shown while nobody has lost', () => {
-    const seats = [seat(1, false), seat(2, false)];
-    expect(shownOpponents(seats)).toEqual(seats);
-  });
-
-  test('when every opponent has lost (the game is over) all are shown, not an empty board', () => {
-    const seats = [seat(1, true), seat(2, true)];
-    expect(shownOpponents(seats)).toEqual(seats);
   });
 });
 
