@@ -68,6 +68,22 @@ export const SYNTHETIC_COPY_LIST: readonly CardDefinition[] = [
       effect: { kind: 'copySpell', spell: T1, newTargets: 'may' },
     },
   }),
+  // "This spell can't be copied. It deals 2 damage to any target." (CR 707.10 unverified subrule)
+  singleFace({
+    name: 'SYNTHETIC Uncopyable Bolt',
+    manaCost: ['R'],
+    types: ['instant'],
+    colors: ['R'],
+    colorIdentity: ['R'],
+    oracleText: "This spell can't be copied. It deals 2 damage to any target.",
+    abilities: [
+      {
+        kind: 'static',
+        static: { kind: 'restriction', subject: { kind: 'this' }, restriction: 'cantBeCopied' },
+      },
+    ],
+    spell: { targets: [ANY_TARGET], effect: damage(2, T1) },
+  }),
   // "Copy target instant or sorcery spell." (the copy has the same targets)
   singleFace({
     name: 'SYNTHETIC Exact Twin',

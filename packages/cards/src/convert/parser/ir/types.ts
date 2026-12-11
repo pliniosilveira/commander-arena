@@ -2607,6 +2607,8 @@ export type IrRestrictionKind =
   | 'attacksOpponentWithMostLife'
   | 'doesntUntap'
   | 'cantBeCountered'
+  // "This spell can't be copied" (Display of Power): the spell's own ability, like cantBeCountered.
+  | 'cantBeCopied'
   // "can't be blocked by more than one creature" (stage P29, D-133, CR 509.1b)
   | 'cantBeBlockedByMoreThanOne'
   // "~ can't be blocked except by three or more creatures" (Hosts of Mordor deck, CR 509.1b): like menace, with three blockers.

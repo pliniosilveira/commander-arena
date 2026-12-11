@@ -1286,11 +1286,14 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       }
       // CR 113.6g: "can't be countered" is a spell's own ability and works on the stack, so it
       // belongs to `this`; a permanent giving it to spells would be another rule.
-      if (s.restriction === 'cantBeCountered' && s.subject?.kind !== 'this') {
+      if (
+        (s.restriction === 'cantBeCountered' || s.restriction === 'cantBeCopied') &&
+        s.subject?.kind !== 'this'
+      ) {
         issue(
           out,
           `${path}.subject`,
-          'cantBeCountered is the spell\'s own ability: its subject is "this"',
+          `${s.restriction} is the spell's own ability: its subject is "this"`,
         );
       }
       break;

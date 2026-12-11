@@ -3020,6 +3020,8 @@ export const RESTRICTIONS: readonly Restriction[] = [
   'mustBlock',
   'doesntUntap',
   'cantBeCountered',
+  // "This spell can't be copied." (Display of Power): a spell's own ability, like cantBeCountered.
+  'cantBeCopied',
 ];
 
 /**
