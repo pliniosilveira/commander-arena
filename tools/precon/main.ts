@@ -178,6 +178,7 @@ export async function run(argv: readonly string[], io: Io, deps: Deps): Promise<
     decklist,
     ...(options.set === undefined ? {} : { set: options.set }),
     ...(options.year === undefined ? {} : { year: options.year }),
+    ...(options.released === undefined ? {} : { released: options.released }),
     cards: [...resolved.cards.values()]
       .map((card) => card.stored)
       .concat(faces)

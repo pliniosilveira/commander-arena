@@ -20,6 +20,7 @@ Required:
 Options:
   --set <text>      the set the precon was sold in (shown under the blurb)
   --year <year>     the year it was released
+  --released <date> the release date, yyyy-mm-dd (optional)
   --out <dir>       the folder to write into (default: apps/web/src/precons/snapshots/)
   -h, --help        show this text
 
@@ -35,6 +36,7 @@ export interface Options {
   readonly blurb: string;
   readonly set: string | undefined;
   readonly year: number | undefined;
+  readonly released: string | undefined;
   readonly out: string | undefined;
   readonly help: boolean;
 }
@@ -57,6 +59,7 @@ export function parseOptions(argv: readonly string[]): Options | string {
         blurb: { type: 'string' },
         set: { type: 'string' },
         year: { type: 'string' },
+        released: { type: 'string' },
         out: { type: 'string' },
         help: { type: 'boolean', short: 'h' },
       },
@@ -77,6 +80,7 @@ export function parseOptions(argv: readonly string[]): Options | string {
     blurb: text('blurb'),
     set: text('set') === '' ? undefined : text('set'),
     year: text('year') === '' ? undefined : Number(text('year')),
+    released: text('released') === '' ? undefined : text('released'),
     out: text('out') === '' ? undefined : text('out'),
     help,
   };
@@ -87,6 +91,8 @@ export function parseOptions(argv: readonly string[]): Options | string {
   }
   if (options.year !== undefined && !/^\d{4}$/.test(text('year')))
     return '--year must be a four-digit year';
+  if (options.released !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(options.released))
+    return '--released must be a date, yyyy-mm-dd';
   if (!ID.test(options.id))
     return '--id may only hold lower-case letters, digits and single dashes';
   return options;
