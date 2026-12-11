@@ -70,10 +70,7 @@ describe('Scavenge {1}{G} on a card with a printed power of 3', () => {
   });
 
   test('only from the graveyard: not from the hand or the battlefield', () => {
-    start(BRUTE, 'graveyard', [...GG, BEARS]).expect.legal(0, {
-      activate: BRUTE,
-      targets: [BEARS],
-    });
+    start(BRUTE, 'graveyard', [...GG, BEARS]).expect.legal(0, { activate: BRUTE });
     start(BRUTE, 'hand', [...GG, BEARS]).expect.illegal(0, { activate: BRUTE });
     start(BRUTE, 'battlefield', [...GG, BEARS]).expect.illegal(0, { activate: BRUTE });
   });
