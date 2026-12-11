@@ -10,6 +10,8 @@
   // The server routes: Archidekt deck import (issue 308) and the optional accounts (SPEC 4.4), in apps/web/worker. Files of the
   // build are served before it runs.
   "main": "./apps/web/worker/index.ts",
+  // Every uploaded version (a branch build, a pull request) gets a preview URL of its own, so a change can be tried before it merges.
+  "preview_urls": true,
   "assets": { "directory": "./apps/web/dist", "binding": "ASSETS" },
   // Sign-in works only on this origin: the providers accept only the redirect addresses registered with them, so preview
   // versions, on hosts of their own, show no sign-in. For `wrangler dev`, set AUTH_ORIGIN=http://localhost:8787 in `.dev.vars`.
