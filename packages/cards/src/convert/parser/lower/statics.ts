@@ -327,6 +327,9 @@ function effectOf(
       // CR 604.3, 208.2a: the permanent's own characteristic-defining ability, layer 7a. The stat the
       // line does not define stays the number the card prints (`validateCard` pairs the `*`).
       if (subject.kind !== 'this') return failure(at);
+      // CR 604.3a, 613.4b (Ms. Marvel, Kamala Khan): "~'s base power is equal to ..." is not a characteristic-defining ability; only an effect that gives it as an ability reads it
+      // (`lower/granted-static.ts`, which takes the word off), never a card's own line.
+      if (effect.base === true) return failure(at);
       const defined = lowerDefinedPt(effect.count, ctx, at.rule);
       if (!defined.ok) return defined;
       if (effect.toughnessPlus !== undefined) {
@@ -2068,13 +2071,22 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   // "~ costs {3} less to cast if you control a creature with power 4 or greater." (stage P38, D-182, CR 601.2f): the spell's own reduction, with
   // a condition the engine reads as the total cost is determined (not by `derive`, so it may compare a power).
   if (first.kind === 'costReduction' && statement.condition !== undefined) {
-    if (more.length > 0 || statement.subject.det !== 'self' || first.thisWay !== undefined) {
+    // Gran-Gran (CR 601.2f, 604.2): "Noncreature spells you cast cost {1} less to cast as long as ...": the reduction of a permanent, its condition read as the cost is determined.
+    const ofSelf = statement.subject.det === 'self';
+    if (
+      more.length > 0 ||
+      (!ofSelf && statement.subject.det !== 'each') ||
+      first.thisWay !== undefined ||
+      first.colors !== undefined
+    ) {
       return failure(ability);
     }
     const lowered = lowerCondition(statement.condition, false, ctx);
     if (!lowered.ok) return lowered;
     const condition = lowered.value;
-    const missing = missingFeatures(['ability:selfCostReducedIf']);
+    const missing = missingFeatures([
+      ofSelf ? 'ability:selfCostReducedIf' : 'ability:staticCondition',
+    ]);
     if (missing.length > 0) return failure(ability, missing);
     const reduction = lowerCostReduction(ability, first.amount, ctx);
     if (!reduction.ok) return reduction;
@@ -2201,9 +2213,13 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
     // D-287: this is the one condition `paired` is read in (`lowerCondition`).
     ctx.staticCondition = true;
     ctx.staticSubjectIsSelf = parts.every((part) => part.subject.det === 'self');
+    ctx.staticSubjectIsAttached = parts.every(
+      (part) => part.subject.det === 'equipped' || part.subject.det === 'enchanted',
+    );
     const lowered = lowerCondition(statement.condition, true, ctx);
     ctx.staticCondition = false;
     ctx.staticSubjectIsSelf = false;
+    ctx.staticSubjectIsAttached = false;
     if (!lowered.ok) return lowered;
     const condition = lowered.value;
     // D-133, CR 613.8: the condition of a static ability is read where no layer 7 effect changes it, so it names no

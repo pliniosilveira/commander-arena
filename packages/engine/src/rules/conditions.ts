@@ -9,6 +9,7 @@ import { getObject, getSeat, objectsInZone, opponentsOf } from '../state/ops';
 import type { ChosenTarget, CoinTally, GameState, ThisWayCounts } from '../state/types';
 import { resolutionCount } from './action-taken';
 import { amountOf, playerStatOf, statOf, thisWayCount } from './amounts';
+import { blockingOrBlockedByHolds } from './blocked-by';
 import { castInOwnMainPhase } from './cast-phase';
 import { chosenOf } from './chosen';
 import {
@@ -230,7 +231,11 @@ export function evaluateCondition(
     case 'additionalCostPaid': {
       // CR 118.8, 701.68a: "if this spell's additional cost was paid" (the optional blight or waterbend): the spell carries the fact on the stack, or its last-known information does once it has left (CR 113.7a).
       const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
-      return source?.stack?.blighted === true || source?.stack?.waterbent === true;
+      return (
+        source?.stack?.blighted === true ||
+        source?.stack?.waterbent === true ||
+        source?.stack?.evidenced === true
+      );
     }
     case 'sacrificedAsCost': {
       // CR 118.8, 603.4 (D-491): "if you sacrificed one or more creatures to cast it": the spell carries the sacrificed permanents on the stack, or its last-known information
@@ -962,6 +967,11 @@ export function evaluateCondition(
     case 'thisAttackedThisTurn':
       // CR 702.142a (Boast): the source itself was declared as an attacker this turn (any combat phase).
       return ctx.source !== null && state.turnLog.attacked.includes(ctx.source);
+    case 'blockingOrBlockedBy': {
+      // CR 506.4, 509.1g: read from the combat in progress for the source of the ability, as a static ability reads it.
+      const source = ctx.source === null ? undefined : state.objects[ctx.source];
+      return source !== undefined && blockingOrBlockedByHolds(state, condition, source);
+    }
     case 'thisDiscardedThisTurn':
       // CR 702.187b (Mayhem), 400.7: the card as it is now (a card that left its zone is a new object) was discarded this turn by the player the condition is read for.
       return (
@@ -1186,7 +1196,8 @@ export function evaluateCondition(
         (state.turnLog.countersPutOn ?? []).some(
           (e) =>
             e.object === ctx.source &&
-            (condition.counter === undefined || e.counter === condition.counter),
+            (condition.counter === undefined || e.counter === condition.counter) &&
+            (condition.by === undefined || e.by === ctx.controller),
         )
       );
     case 'subjectPowerLessThanThis': {

@@ -64,7 +64,7 @@ export function payMechanismsOf(
 
 /**
  * The generic mana of the optional waterbend cost of the face's additional costs ("you may waterbend {6}"), or null when it has none: the most artifacts and creatures that may be tapped
- * for it (the rulings of Spirit Water Revival, unverified: "up to a maximum of the amount of generic mana in the waterbend component").
+ * for it (CR 701.67b: the taps pay only for the generic mana of the waterbend cost).
  */
 export function waterbendAmountOf(face: CardFace | null): number | null {
   for (const c of face?.additionalCosts ?? []) if (c.kind === 'waterbend') return c.amount;

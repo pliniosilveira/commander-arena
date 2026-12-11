@@ -273,6 +273,11 @@ export interface LowerContext {
    * the source then. With another subject ("Each creature you control has flying as long as it's paired") "it" has no antecedent the engine could read, so a rule refuses.
    */
   staticSubjectIsSelf: boolean;
+  /**
+   * True only while the "as long as" condition of a static ability is lowered and every subject of that ability is the permanent an Aura or Equipment is attached to ("Equipped creature
+   * has first strike as long as it's blocking ..."; CR 301.5a, 303.4b): "it" in the condition is that permanent.
+   */
+  staticSubjectIsAttached: boolean;
   /** True only while the intervening "if" of a triggered ability is lowered (D-271): the one place "~ is in your graveyard" is read. */
   interveningCondition: boolean;
   /**
@@ -691,6 +696,7 @@ export function newContext(
     costRemovedAll: null,
     costDiscardsByTargetManaValue: false,
     staticSubjectIsSelf: false,
+    staticSubjectIsAttached: false,
     itIsSelf: false,
     selfCast: false,
     castTrigger: false,

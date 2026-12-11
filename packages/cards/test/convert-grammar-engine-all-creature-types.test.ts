@@ -78,7 +78,7 @@ describe('what the grammar reads', () => {
 
   test('near misses stay unread', () => {
     for (const text of [
-      'Target creature gains all creature types.',
+      'Target creature gains all creature types and you draw a card.',
       'Target creature gains all creature types until your next turn.',
       'Target creature gains all land types until end of turn.',
       'Target creature gains all creature types and flying until end of turn.',

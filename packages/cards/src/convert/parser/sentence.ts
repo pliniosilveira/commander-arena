@@ -142,6 +142,8 @@ const RECURSION_LEAD_CONDITIONS = [
   'condition.foretold',
   // Burning Curiosity (CR 118.8, 701.68a): "If this spell's additional cost was paid, exile the top three cards instead."
   'condition.additional-cost-paid',
+  // Analyze the Pollen (CR 701.59c): "If evidence was collected, draw three cards instead."
+  'condition.evidence-collected',
   // Baleful Mastery (CR 118.9): "If the {1}{B} cost was paid, an opponent draws a card."
   'condition.alt-cost-paid',
   // Avacyn's Judgment (CR 702.35a): "If this spell's madness cost was paid, it deals X damage divided as you choose among those permanents and/or players instead."

@@ -2795,12 +2795,23 @@ export type Cost =
   | { readonly kind: 'blight'; readonly count: number; readonly optional?: true }
   /**
    * "As an additional cost to cast this spell, you may waterbend {6}" (CR 118.8, 601.2b): the one form of a spell's additional cost (`CardFace.additionalCosts`) with `optional`.
-   * "Waterbend [cost]" means "pay [cost]; for each generic mana in it you may tap an untapped artifact or creature you control rather than pay that mana" (Scryfall rulings, unverified:
-   * the CR text of the action was not available); `amount` is the generic mana. The caster is asked whether to pay it as the spell is cast (a `confirmOptional` of purpose `waterbend`,
+   * "Waterbend [cost]" means "pay [cost]; for each generic mana in it you may tap an untapped artifact or creature you control rather than pay that mana" (CR 701.67a);
+   * `amount` is the generic mana. The caster is asked whether to pay it as the spell is cast (a `confirmOptional` of purpose `waterbend`,
    * only when the whole cost with it can be paid); when paid, `amount` generic mana joins the cost, the caster may tap up to `amount` untapped artifacts and creatures (summoning sickness
-   * does not matter) for it (a `choosePayOptions` of mechanism `waterbend`), and the spell remembers it (`StackData.waterbent`), which `additionalCostPaid` reads. Only a spell's additional cost.
+   * does not matter) for it (a `choosePayOptions` of mechanism `waterbend`), and the spell remembers it (`StackData.waterbent`), which `additionalCostPaid` reads.
+   * CR 701.67a, 701.67b, 602.2b: without `optional`, the cost of an activated ability ("Waterbend {6}: Draw a card."): `amount` generic mana is paid as the ability is activated, and the
+   * activator may tap up to that many untapped artifacts and creatures they control (summoning sickness does not matter, CR 302.6) in place of the mana (a `choosePermanent` of purpose
+   * `waterbendCost`, `forCost`); the taps pay only for the generic mana of the waterbend cost, whatever else the total cost has.
    */
   | { readonly kind: 'waterbend'; readonly amount: number; readonly optional?: true }
+  /**
+   * "As an additional cost to cast this spell, you may collect evidence 8" (CR 701.59a, 118.8, 601.2b): the one form of a spell's additional cost (`CardFace.additionalCosts`) with
+   * `optional`. To collect evidence N is to exile any number of cards from your graveyard with total mana value N or greater. Once the mana is paid the caster chooses the cards
+   * (a `chooseCards` decision of purpose `collectEvidence` and `forCost`; an empty answer declines it); a caster whose graveyard cannot reach `amount` cannot choose to (CR 701.59b) and is
+   * asked nothing. The spell remembers it (`StackData.evidenced`), which `additionalCostPaid` reads ("if evidence was collected", CR 701.59c). A card's mana value in a graveyard counts an
+   * {X} as 0 (CR 202.3e). `amount` is a positive whole number. Not in the cost of an activated ability or of Ward.
+   */
+  | { readonly kind: 'collectEvidence'; readonly amount: number; readonly optional?: true }
   /**
    * "Discard a card", "discard two cards" (CR 701.9, 118.8): the paying player chooses `count` cards
    * from their hand (the whole hand when it holds exactly that many), with a `chooseCards` decision
@@ -7494,6 +7505,11 @@ export type Effect =
       readonly objects: ObjectSelector;
       readonly counter: string;
       readonly count: Amount;
+      /**
+       * "Remove a counter from target nonland permanent" (Thrull Parasite; CR 122.1, 608.2d): the kind is the one a `chooseCounterKind` earlier in the same sequence chose (the controller
+       * picks among the kinds the permanent has as the effect resolves). `counter` is then the empty string. A permanent with no counter loses none.
+       */
+      readonly counterKind?: Extract<CounterKindRef, { kind: 'chosen' }>;
     }
   /**
    * "Target creature becomes a copy of target creature until end of turn" (CR 707.2, 613.2a): a
@@ -10840,7 +10856,7 @@ export type Condition =
    */
   | { readonly kind: 'foretold' }
   /**
-   * "If this spell's additional cost was paid" (CR 118.8, 601.2b, 608.2c, 701.68a): the spell was cast with the optional additional cost of its face paid (a `blight` or `waterbend` cost with `optional`).
+   * "If this spell's additional cost was paid" (CR 118.8, 601.2b, 608.2c, 701.68a): the spell was cast with the optional additional cost of its face paid (a `blight`, `waterbend` or `collectEvidence` cost with `optional`).
    * Read from the spell as it resolves, or from its last-known information once it has left (CR 113.7a). Only the effect of a spell whose face has such a cost (`validateCard`).
    */
   | { readonly kind: 'additionalCostPaid' }
@@ -10991,7 +11007,15 @@ export type Condition =
    * kind when left out), was put on the permanent that has the ability this turn by anyone (or by no player, as a wither source does), as the turn log recorded it
    * (`TurnLog.countersPutOn`). Counters put on it in an earlier turn, or on another permanent, do not count.
    */
-  | { readonly kind: 'counterPutOnThisThisTurn'; readonly counter?: string }
+  | {
+      readonly kind: 'counterPutOnThisThisTurn';
+      readonly counter?: string;
+      /**
+       * "As long as you've put one or more +1/+1 counters on ~ this turn" (Beast, Erudite Aerialist; CR 122.6, 611.3a): only the counters the controller of the permanent put on it (a
+       * `counterAdded` event of that player, `TurnLog.countersPutOn[].by`), not those another player or no player put. Left out: by anyone.
+       */
+      readonly by?: 'you';
+    }
   /**
    * "Put a +1/+1 counter on that creature if its power is less than ~'s power. Otherwise, put a +1/+1 counter on ~." (Shelinda, Yevon Acolyte; CR 208.1, 608.2c, 113.7a): the power of the
    * permanent whose event caused the trigger (as it is now, or as it last was once it has left) is less than the power of the permanent that has the ability (as it is, or as it last was).
@@ -11640,6 +11664,17 @@ export type Condition =
    * phase, from `TurnLog.attacked` (kept by the id the creature has now: a permanent that left and came back is a new object, CR 400.7). Reads the turn log only.
    */
   | { readonly kind: 'thisAttackedThisTurn' }
+  /**
+   * "Equipped creature has first strike as long as it's blocking or blocked by a Goblin or Orc" (Sting, the Glinting Dagger; CR 506.4, 509.1g, 509.1h, 611.3a): the creature `of` names
+   * (the permanent the ability belongs to, or the one it is attached to) is in the combat in progress as a blocker of a creature that `filter` describes, or as an attacker that a creature
+   * `filter` describes is blocking now. A blocker or an attacker that has left the battlefield or been removed from combat no longer counts (CR 506.4). The other creature is read through
+   * layers 1, 4 and 5 (`typeViewOf`: its types, subtypes and colors, not its keywords or power), which no layer 6 or 7 effect changes (CR 613.8), so a static ability may read it.
+   */
+  | {
+      readonly kind: 'blockingOrBlockedBy';
+      readonly of: { readonly kind: 'this' } | { readonly kind: 'attached' };
+      readonly filter: ObjectFilter;
+    }
   /**
    * "As long as you discarded this card this turn" (Mayhem, CR 702.187b): the card the condition belongs to, as the object it is now, was discarded this turn by the player the condition
    * is read for (`TurnLog.discards`). A card that left its zone since is a new object and was not discarded (CR 400.7). Reads the turn log only. Only on a card's own ability that

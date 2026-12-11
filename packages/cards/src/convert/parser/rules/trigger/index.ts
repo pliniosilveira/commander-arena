@@ -98,6 +98,7 @@ import { OPPONENT_ATTACKS_YOU_TRIGGER_RULES } from './opponent-attacks-you';
 import { PARTY_TIME_LIBRARY_TRIGGER_RULES } from './party-time-library';
 import { PLAYER_ATTACKS_TRIGGER_RULES } from './player-attacks';
 import { PLAYER_DEALT_DAMAGE_TRIGGER_RULES } from './player-dealt-damage';
+import { PLURAL_SELF_TAP_TRIGGER_RULES } from './plural-self-tap';
 import { PRISMARI_G1_TRIGGER_RULES } from './prismari-g1';
 import { PUT_WITH_TRIGGER_RULES } from './put-with';
 import { QUANDRIX_E_TRIGGER_RULES } from './quandrix-e';
@@ -2072,6 +2073,8 @@ export const TRIGGER_RULES = [
   ...KORVOLD_TRIGGER_RULES,
   // CR 701.43d: "you may exert ~ as it attacks" (Exert).
   ...EXERT_TRIGGER_RULES,
+  // A name with a plural verb: "Whenever Tui and La become tapped" (CR 603.2, 701.26a).
+  ...PLURAL_SELF_TAP_TRIGGER_RULES,
   ...CONTROL_TRIGGER_RULES,
   // Stage P33 (D-150): gaining life, counters put on a permanent, attacking with several creatures.
   ...ANGEL_TRIGGER_RULES,

@@ -17,7 +17,7 @@ import {
   patchObject,
   setObject,
 } from '../state/ops';
-import type { GameObject, GameState } from '../state/types';
+import type { ChosenValues, GameObject, GameState } from '../state/types';
 
 /** Every emblem in the game, by age: the objects of the command zones that have the mark. */
 export function emblemsOf(state: GameState): ObjectId[] {
@@ -42,6 +42,8 @@ export function createEmblem(
   source?: string,
   /** The permanent that made the emblem as it entered (`asEntersEmblem`): the emblem reads the cards it exiled with its linked abilities. */
   sourceObject?: ObjectId,
+  /** What the effect that made the emblem chose as it resolved ("Choose a creature type. You get an emblem with \"... of the chosen type ...\"", CR 607.2d): the emblem's abilities read it as a permanent's read what it chose. */
+  chosen?: ChosenValues,
 ): { state: GameState; events: GameEvent[] } {
   const [id, s1] = allocateObjectId(input);
   const [timestamp, s2] = allocateTimestamp(s1);
@@ -80,6 +82,7 @@ export function createEmblem(
     emblem: true,
     ...(source === undefined ? {} : { emblemOf: source }),
     ...(sourceObject === undefined ? {} : { emblemSource: sourceObject }),
+    ...(chosen === undefined ? {} : { chosen }),
   };
   const state = addToZone(setObject(s2, emblem), 'command', seat, id);
   return { state, events: [{ kind: 'emblemCreated', seat, object: id }] };

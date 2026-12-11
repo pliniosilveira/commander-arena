@@ -209,6 +209,17 @@ export function chooseUntap(view: GameView, d: ChoosePermanentDecision): Action 
 }
 
 /**
+ * "Waterbend {6}: ..." (CR 701.67a, a `choosePermanent` with `purpose: 'waterbendCost'`): the engine lists the sets of artifacts and creatures that leave a cost the mana can pay. The
+ * agent keeps its permanents untapped when the mana alone pays (the empty set is listed then), and otherwise taps as many as the engine offers, the first set.
+ */
+export function chooseWaterbendTaps(d: ChoosePermanentDecision): Action {
+  const choices = d.choices ?? [[]];
+  const mana = choices.find((c) => c.length === 0);
+  const picked = mana ?? choices[0] ?? [];
+  return { kind: 'choosePermanents', objects: [...picked] };
+}
+
+/**
  * "For each player, you choose from among the permanents that player controls an artifact, a creature, ..." (Tragic Arrogance, D-231, a `choosePermanent` with
  * `purpose: 'spare'`): the chosen permanent is the one that is not sacrificed, so the agent keeps the most valuable of its own permanents and the least valuable of
  * the other players' (`permanentValue`; on a tie the first in the engine's order).

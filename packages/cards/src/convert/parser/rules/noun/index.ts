@@ -44,6 +44,7 @@ import { COUNTER_BLITZ_C_NOUN_RULES } from './counter-blitz-c';
 import { CREATIVE_ENERGY_B_NOUN_RULES } from './creative-energy-b';
 import { CREATURE_LAND_PAIR_NOUN_RULES } from './creature-land-pair';
 import { CREATURES_NAMED_NOUN_RULES } from './creatures-named';
+import { CREATURES_THAT_ARE_EQUIPPED_NOUN_RULES } from './creatures-that-are-equipped';
 import { CROSS_ZONE_NOUN_RULES } from './cross-zone';
 import { DANITHA_G3_NOUN_RULES } from './danitha-g3';
 import { DEALT_DAMAGE_TO_YOU_NOUN_RULES } from './dealt-damage-to-you';
@@ -1755,6 +1756,8 @@ export const NOUN_RULES = [
   ...DANITHA_G3_NOUN_RULES,
   ...PLANESWALKER_PARTY_NOUN_RULES,
   ...ENCHANTED_BY_YOU_NOUN_RULES,
+  // Long-Lost Lances: "creatures you control that are equipped", whose first words are those of `noun.plain-permanents`.
+  ...CREATURES_THAT_ARE_EQUIPPED_NOUN_RULES,
   // Issue 139 (Daybreak Coronet): "creature with another Aura attached to it", whose first word is that of `noun.bare-permanent`.
   ...VIRTUE_AURA_NOUN_RULES,
   // D-517 (Hylda deck, group 2): "all creatures target player controls", whose first words are those of `noun.all-permanents`.

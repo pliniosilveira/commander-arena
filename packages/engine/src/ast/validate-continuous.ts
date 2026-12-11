@@ -87,6 +87,23 @@ function checkGrantAbility(
       return;
     }
     e.abilities.forEach((ability, i) => {
+      // CR 604.3a, 613.4b, 611.2a (Ms. Marvel, Kamala Khan): "Until end of turn, ~ gains \"~'s base power is equal to the number of cards in your hand.\"": a power and toughness ability a
+      // resolving effect gives is not characteristic-defining, so it applies in layer 7b (`grantedPtSets`), for the turn. Only until end of turn, with no condition.
+      if (
+        e.duration === 'untilEndOfTurn' &&
+        ability?.kind === 'static' &&
+        ability.static?.kind === 'characteristicPt'
+      ) {
+        if (ability.condition !== undefined) {
+          issue(
+            out,
+            `${path}.abilities[${i}].condition`,
+            'a static ability an effect gives has no condition: the engine would not check it',
+          );
+        }
+        scope.checkAbility(ability, `${path}.abilities[${i}]`, out);
+        return;
+      }
       if (
         ability?.kind !== 'activated' &&
         ability?.kind !== 'triggered' &&

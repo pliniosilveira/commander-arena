@@ -306,6 +306,7 @@ import { REVIVAL_TRANCE_LOWERINGS } from './revival-trance';
 import { RIDERS_B_LOWERINGS } from './riders-b';
 import { ROLL_DICE_COUNT_LOWERINGS } from './roll-dice-count';
 import { SAME_COUNTERS_LOWERINGS } from './same-counters';
+import { SEARCH_INSTEAD_EVIDENCE_LOWERINGS } from './search-instead-evidence';
 import { SEARCH_PAIR_LOWERINGS } from './search-pair';
 import { SECRET_CHOICES_LOWERINGS } from './secret-choices';
 import { SECRET_PLAYER_LOWERINGS } from './secret-player';
@@ -3294,7 +3295,7 @@ const ATTACH: Lowering<IrClause, Effects> = {
     ) {
       return failure(clause);
     }
-    if (to.plural || to.upTo || (to.count?.kind === 'number' && to.count.value !== 1)) {
+    if (to.plural || (to.count?.kind === 'number' && to.count.value !== 1)) {
       return failure(clause);
     }
     // D-660 (Ajani's Chosen): "If that enchantment is an Aura, you may attach it to the token": the Aura the trigger is about, read for a trigger of an enchantment entering.
@@ -3534,6 +3535,38 @@ const DOUBLE_COUNTERS: Lowering<IrClause, Effects> = {
       'objects',
       { triggerSubject: true },
     );
+  },
+};
+
+/**
+ * "Remove a counter from target nonland permanent" (Thrull Parasite, CR 122.1, 608.2d): the engine's `chooseCounterKind` of the kinds on the one permanent the operand names, then a
+ * `removeCounters` of the kind chosen. The operand is one object; a list of them is refused.
+ */
+const REMOVE_COUNTER_CHOSEN: Lowering<IrClause, Effects> = {
+  head: 'removeCounterChosen',
+  id: 'lower.remove-counter-chosen',
+  needs: ['effect:chooseCounterKind', 'effect:removeCounters'],
+  lower(clause, ctx) {
+    const operandNoun = operand(clause, 'objects');
+    if (operandNoun === undefined || itemsOf(operandNoun).length !== 1) return failure(clause);
+    const [item] = itemsOf(operandNoun);
+    if (item === undefined) return failure(clause);
+    const selector = objectSelectorOf(item, ctx);
+    if (!selector.ok) return selector;
+    return {
+      ok: true,
+      value: [
+        { kind: 'chooseCounterKind', from: { kind: 'on', objects: selector.value } },
+        {
+          kind: 'removeCounters',
+          objects: selector.value,
+          counter: '',
+          count: 1,
+          counterKind: { kind: 'chosen' },
+        },
+      ],
+      rule: clause.rule,
+    };
   },
 };
 
@@ -4210,6 +4243,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   SACRIFICE,
   ADD_COUNTERS,
   DOUBLE_COUNTERS,
+  REMOVE_COUNTER_CHOSEN,
   CREATE_TOKEN,
   CREATE_TOKEN_INSTEAD_WITH_TREASURE,
   ROLL_DIE_PLUS_PER_TREASURE_MANA,
@@ -4661,6 +4695,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...CONTROLLERS_MAY_EXILE_LOWERINGS,
   ...COUNTER_BLITZ_C_LOWERINGS,
   ...COUNTER_BLITZ_E_LOWERINGS,
+  ...SEARCH_INSTEAD_EVIDENCE_LOWERINGS,
   ...REVEAL_CHOSEN_TYPE_LOWERINGS,
   ...RETURNED_LAND_LOWERINGS,
   ...DEATH_TOLL_C_LOWERINGS,

@@ -466,7 +466,8 @@ export function checkInvariants(state: GameState): string[] {
     }
     // CR 614.12a, 400.7 (D-100): a choice made as a permanent entered belongs to a permanent whose card
     // or token asks that question, and is one of its options; it is gone when the permanent leaves (phasing out is
-    // no change of zone: a phased-out permanent keeps it, CR 702.26b).
+    // no change of zone: a phased-out permanent keeps it, CR 702.26b). An emblem keeps the creature type the effect that made it chose as it resolved ("Choose a creature type. You get an
+    // emblem with ...", CR 607.2d, 114.5): it is in the command zone and asks nothing as it enters.
     if (obj.chosen !== undefined) {
       const { creatureType, color, cardType, planeswalkerType, lifePaid, player, cardName } =
         obj.chosen;
@@ -475,12 +476,13 @@ export function checkInvariants(state: GameState): string[] {
           entersChoice,
         ),
       );
-      if (obj.zone !== 'battlefield' && obj.zone !== 'phased') {
+      if (obj.zone !== 'battlefield' && obj.zone !== 'phased' && obj.emblem !== true) {
         problems.push(`${id} has a choice but is not on the battlefield`);
       }
       if (
         creatureType !== undefined &&
-        (!CREATURE_TYPES.includes(creatureType) || !kinds.has('creatureType'))
+        (!CREATURE_TYPES.includes(creatureType) ||
+          (!kinds.has('creatureType') && obj.emblem !== true))
       ) {
         problems.push(`${id} chose creature type ${creatureType}, which it cannot have`);
       }

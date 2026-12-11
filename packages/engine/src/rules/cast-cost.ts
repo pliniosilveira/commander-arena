@@ -86,6 +86,7 @@ import { sacrificeCandidates, tapCandidates } from './sacrifice';
 import { matchesFilter, type SelectContext } from './select';
 import { playerSpellDiscount } from './spell-discount';
 import { spellSpendTarget } from './spend-target';
+import { staticConditionHolds } from './static-conditions';
 import { hasX, largestPayableX, reduceGeneric, spellXCost, withX, type XCost } from './x-value';
 
 /** How a spell is cast instead of from the hand or the command zone: see `PriorityOption`. */
@@ -135,6 +136,8 @@ export interface SpellCost {
   readonly exileFromHandRequired?: true;
   /** "You may blight 1" (CR 118.8, 701.68a): the -1/-1 counters of the optional blight additional cost, asked once the mana is paid; absent for none. The spell is castable without paying it. */
   readonly blight?: number;
+  /** "You may collect evidence 8" (CR 701.59a, 118.8): the total mana value of the optional collect evidence additional cost, asked once the mana is paid; absent for none. The spell is castable without it. */
+  readonly collectEvidence?: number;
   /** CR 118.8 ("you may waterbend {6}"): the generic mana of the waterbend cost the spell pays, included in `symbols`; artifacts and creatures may be tapped for up to that many of them. Absent when it is not paid. */
   readonly waterbend?: number;
   /** The permanents tapped as part of the cost, or null (the `tapPermanents` alternative cost, D-149). */
@@ -283,6 +286,13 @@ function reductionFor(
   for (const source of costReductionSources(state)) {
     // Issue 115: a reduction of colored mana only takes no generic mana (`colorReductionFor`).
     if (source.colors !== undefined) continue;
+    // CR 601.2f, 604.2 (Gran-Gran): "... as long as there are three or more Lesson cards in your graveyard", read as the cost is determined.
+    if (
+      source.condition !== undefined &&
+      !staticConditionHolds(state, source.condition, source.object)
+    ) {
+      continue;
+    }
     // CR 702.152a, 601.2f ("Blitz costs you pay cost {1} less"): a reduction for the blitz cost only.
     if (source.forAlternative !== undefined && source.forAlternative !== alternative) continue;
     // The filter describes a spell being cast: it is on the stack (CR 601.2a).
@@ -683,6 +693,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   let beholdHandOnly = false;
   let exileFromHand: ObjectFilter | null = null;
   let blight = 0;
+  let collectEvidence = 0;
   let exileGraveyard: GraveyardExile | undefined;
   // CR 118.3, 118.8 (New Blood): "As an additional cost to cast this spell, tap an untapped Vampire you control": the permanents tapped, chosen once the mana is paid like a tap alternative cost's.
   let additionalTap: TapRequirement | null = null;
@@ -711,6 +722,8 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     }
     // CR 118.8, 701.68a: "you may blight 1" is no requirement for casting the spell: it is asked as the cost is paid.
     else if (c.kind === 'blight') blight = c.count;
+    // CR 118.8, 701.59a: "you may collect evidence 8" is no requirement for casting the spell: it is asked as the cost is paid.
+    else if (c.kind === 'collectEvidence') collectEvidence = c.amount;
     else if (c.kind === 'tapPermanents') additionalTap = { filter: c.filter, count: c.count };
   }
   // CR 702.34a, 118.9: the life of a flashback cost ("Flashback—{1}{U}, Pay 3 life.") is part of the alternative cost.
@@ -908,6 +921,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     exileFromHand,
     ...(evokeExile === undefined ? {} : { exileFromHandRequired: true as const }),
     ...(blight === 0 ? {} : { blight }),
+    ...(collectEvidence === 0 ? {} : { collectEvidence }),
     ...(waterbend === null ? {} : { waterbend }),
     tap,
     ...(anyType ? { anyType: true as const } : {}),

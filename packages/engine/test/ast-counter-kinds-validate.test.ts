@@ -219,3 +219,47 @@ describe('chooseCounterKind', () => {
     ).toBeGreaterThan(0);
   });
 });
+
+describe('removeCounters of the chosen kind (Thrull Parasite)', () => {
+  const choose: Effect = { kind: 'chooseCounterKind', from: { kind: 'on', objects: SELF } };
+  const removeChosen: Effect = {
+    kind: 'removeCounters',
+    objects: SELF,
+    counter: '',
+    count: 1,
+    counterKind: { kind: 'chosen' },
+  };
+
+  test('removes a counter of the kind a chooseCounterKind chose before it in the sequence', () => {
+    expect(
+      validateCard(creature(etb({ kind: 'sequence', effects: [choose, removeChosen] }))),
+    ).toEqual([]);
+  });
+
+  test('is refused with no chooseCounterKind before it, with an iterated kind, or with a named kind', () => {
+    expect(messages(creature(etb(removeChosen))).length).toBeGreaterThan(0);
+    expect(
+      messages(
+        creature(
+          etb({
+            kind: 'sequence',
+            effects: [
+              choose,
+              { ...removeChosen, counterKind: { kind: 'iterated' } } as unknown as Effect,
+            ],
+          }),
+        ),
+      ).length,
+    ).toBeGreaterThan(0);
+    expect(
+      messages(
+        creature(
+          etb({
+            kind: 'sequence',
+            effects: [choose, { ...removeChosen, counter: '+1/+1' }],
+          }),
+        ),
+      ).length,
+    ).toBeGreaterThan(0);
+  });
+});

@@ -66,7 +66,10 @@ export function abilityManaCost(
   targets: readonly ObjectId[] = [],
   ownTargetsMet = false,
 ): string[] {
-  const symbols = ability.cost.flatMap((c) => (c.kind === 'mana' ? withX(c.symbols, x) : []));
+  // CR 701.67a: the {N} of "Waterbend {N}" is generic mana of the cost, part of which may be paid by tapping.
+  const symbols = ability.cost.flatMap((c) =>
+    c.kind === 'mana' ? withX(c.symbols, x) : c.kind === 'waterbend' ? [String(c.amount)] : [],
+  );
   // CR 601.2f: the total cost is the cost plus all increases, minus all reductions.
   const more = untargetedIncreaseFor(state, seat) + increaseFor(state, seat, targets);
   const ctx = { controller: seat, source: source.id };
@@ -142,6 +145,8 @@ export function settledAbility(
     ...rest
   } = ability;
   if (ability.cost.some((c) => c.kind === 'mana' && xSymbolCount(c.symbols) > 0)) return rest;
+  // CR 701.67a: a waterbend cost is part of the mana paid, so the costs stay as written and the mana paid is the activation's.
+  if (ability.cost.some((c) => c.kind === 'waterbend')) return rest;
   const at = ability.cost.findIndex((c) => c.kind === 'mana');
   let cost: readonly Cost[];
   if (at < 0) {

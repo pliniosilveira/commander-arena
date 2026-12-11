@@ -451,6 +451,31 @@ export function counterPtBonus(counters: Readonly<Record<string, number>>): {
 const PT_COUNTER = /^([+-]\d+)\/([+-]\d+)$/;
 
 /**
+ * Counters of a kind that carries its own continuous effect on what the Equipment holding them is attached to: "each hone counter on an Equipment grants +1/+0 to equipped
+ * creature" (Sting, Bilbo's Sword; the effect comes from the counter and works for any Equipment, only while it is attached). Layer 7c (CR 613.4c).
+ */
+const EQUIPMENT_COUNTER_PT: Readonly<Record<string, { power: number; toughness: number }>> = {
+  hone: { power: 1, toughness: 0 },
+};
+
+/** The power and toughness the counters on an Equipment give the creature it is attached to (layer 7c, CR 613.4c). */
+export function equipmentCounterPtBonus(counters: Readonly<Record<string, number>>): {
+  readonly power: number;
+  readonly toughness: number;
+} {
+  let power = 0;
+  let toughness = 0;
+  for (const name of Object.keys(EQUIPMENT_COUNTER_PT)) {
+    const n = counters[name] ?? 0;
+    const per = EQUIPMENT_COUNTER_PT[name];
+    if (n <= 0 || per === undefined) continue;
+    power += n * per.power;
+    toughness += n * per.toughness;
+  }
+  return { power, toughness };
+}
+
+/**
  * The base power and toughness of a creature (CR 208.4b, 613.4b): what its printed or characteristic-defining values are after the effects that set
  * them (layer 7b, the last by timestamp wins), before any counter or "+N/+N" effect (layer 7c). "A creature with power greater than its base power"
  * compares the power `applyPtLayers` gives with this.

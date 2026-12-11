@@ -3022,7 +3022,7 @@ function recordCountersPut(state: GameState, events: readonly GameEvent[]): Game
   // CR 122.6 (Wakka): every counter put on a permanent, by anyone or by no player, for "if a counter was put on this creature this turn".
   const putOn = events.flatMap((e) =>
     e.kind === 'counterAdded' && e.count >= 1 && state.objects[e.object]?.zone === 'battlefield'
-      ? [{ object: e.object, counter: e.counter }]
+      ? [{ object: e.object, counter: e.counter, ...(e.by === undefined ? {} : { by: e.by }) }]
       : [],
   );
   const logged: GameState =

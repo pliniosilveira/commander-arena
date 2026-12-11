@@ -59,7 +59,7 @@ import { runBottomRevealed } from './bottom-revealed';
 import { copyCardsAndCast } from './card-copy';
 import { changeTargetInstructions } from './change-source';
 import { runOpponentChoosesCard, startOpponentChoosesCard } from './choose-aside';
-import { bakeChosenKind, runChooseCounterKind } from './choose-counter-kind';
+import { bakeChosenKind, bakeChosenRemoval, runChooseCounterKind } from './choose-counter-kind';
 import { runChooseEach } from './choose-each';
 import { runChooseNumber } from './choose-number';
 import { runChooseOne } from './choose-one';
@@ -1374,6 +1374,12 @@ function runEffect(
   // CR 122.1, 608.2c (Aven Courier, Contractual Safeguard, Crystalline Giant): "put a counter of that kind" puts the kind a `chooseCounterKind` chose earlier in this resolution.
   if (effect.kind === 'addCounters' && effect.counterKind?.kind === 'chosen') {
     const baked = bakeChosenKind(state, res, effect, ctx, targets);
+    return baked === null ? done(state) : runEffect(state, res, baked, targets, flow);
+  }
+
+  // CR 122.1, 608.2d (Thrull Parasite): "remove a counter from target nonland permanent" removes a counter of the kind chosen earlier in this resolution.
+  if (effect.kind === 'removeCounters' && effect.counterKind?.kind === 'chosen') {
+    const baked = bakeChosenRemoval(res, effect);
     return baked === null ? done(state) : runEffect(state, res, baked, targets, flow);
   }
 
@@ -3882,7 +3888,18 @@ function runEffect(
       // What made it names its printed card ("Elspeth, Knight-Errant Emblem"), for the board.
       const source = sourceInfo(state, res.source)?.name;
       for (const seat of getting) {
-        const r = createEmblem(withEmblems, seat, effect.abilities, effect.text, source);
+        // CR 607.2d: the creature type this resolution chose stays with the emblem, whose abilities read "the chosen type".
+        const r = createEmblem(
+          withEmblems,
+          seat,
+          effect.abilities,
+          effect.text,
+          source,
+          undefined,
+          res.chosenCreatureType === undefined
+            ? undefined
+            : { creatureType: res.chosenCreatureType },
+        );
         withEmblems = r.state;
         emblemEvents.push(...r.events);
       }
