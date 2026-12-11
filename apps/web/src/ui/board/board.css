@@ -2967,3 +2967,10 @@ button.board-pcard:focus-visible {
   border: 1px solid var(--accent);
   border-radius: 8px;
 }
+
+/* The card of the stack's top inside the stack panel: the panel's own width, under the stack's items. */
+.board-preview-inline {
+  flex: none;
+  margin-top: var(--gap);
+  overflow: visible;
+}

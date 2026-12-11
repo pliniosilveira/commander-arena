@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { abilityTypeLine, activatedStackIds } from '../../game/activation';
 import { stackLabel } from '../../game/saga';
 import { CastBadges } from '../board/CardFace';
+import { StackTopPreview } from '../board/PreviewPanel';
 import { useHoverPreview } from '../board/hover';
 import { type SeatTone, seatTone } from '../board/seat-tone';
 import { withX } from '../decisions/cast-cost';
@@ -168,6 +169,7 @@ export function StackPanel() {
           ))}
         </ol>
       )}
+      <StackTopPreview />
       <StackArrows items={shown} />
     </section>
   );

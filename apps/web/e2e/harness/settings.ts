@@ -19,10 +19,6 @@ export const undoEnabled = (page: Page): Promise<boolean> =>
 
 /** Presses the Undo button of the Settings dialog. */
 export async function clickUndo(page: Page): Promise<void> {
-  // The card of the stack's top is previewed over the left edge (z-index above the Settings dialog) and
-  // takes the pointer; a tap on it closes the preview, as a player would do to reach the dialog.
-  const preview = page.locator('[data-stack-preview="true"] .board-preview-card');
-  if (await preview.isVisible()) await preview.click();
   await withSettings(page, () => undoButton(page).click());
 }
 
