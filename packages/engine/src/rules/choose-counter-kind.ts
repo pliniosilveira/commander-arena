@@ -70,3 +70,17 @@ export function bakeChosenKind(
   );
   return { ...rest, objects: { kind: 'boundObjects', ids }, counter: kind };
 }
+
+/**
+ * The `removeCounters` that names the kind of `chooseCounterKind` ("remove a counter from target nonland permanent": the player chooses the kind as it resolves, CR 122.1, 608.2d), as the
+ * effect of the kind chosen: `counter` is the kind. Null when no kind was chosen (the permanent has no counter): nothing is removed.
+ */
+export function bakeChosenRemoval(
+  res: ResolutionContext,
+  effect: Extract<Effect, { kind: 'removeCounters' }>,
+): Effect | null {
+  const kind = res.chosenCounterKind ?? '';
+  if (kind === '') return null;
+  const { counterKind: _kind, ...rest } = effect;
+  return { ...rest, counter: kind };
+}
