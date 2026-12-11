@@ -15,7 +15,7 @@ import type {
 } from '@commander-arena/engine';
 import { describe, expect, test } from 'vitest';
 import { chipsOf } from '../src/ui/board/keywords';
-import { requiredAttacks, toggleAttacker } from '../src/ui/decisions/attack';
+import { heldAttackers, requiredAttacks, toggleAttacker } from '../src/ui/decisions/attack';
 import { blockRefusals, blockRefusalText } from '../src/ui/decisions/block-reasons';
 import { buildModel, type Controller } from '../src/ui/decisions/model';
 import { initialUi, type UiState } from '../src/ui/decisions/ui-state';
@@ -202,6 +202,15 @@ describe('creatures that must attack', () => {
       kind: 'battlefield',
     });
     expect(result.kind).toBe('none');
+  });
+
+  test('"No more than one creature can attack each combat" with two that must (CR 508.1c, 508.1d): the first starts chosen, and the player may swap them', () => {
+    const two = { ...decision, mustAttack: [o(2), o(1)], maxAttackers: 1 };
+    const start = requiredAttacks(two, null);
+    expect(start).toEqual([{ attacker: o(2), target: { kind: 'player', seat: 1 } }]);
+    expect(heldAttackers(two)).toEqual([]);
+    expect(toggleAttacker(start, two.candidates, o(2), null, heldAttackers(two))).toEqual([]);
+    expect(heldAttackers(decision)).toEqual([o(2)]);
   });
 });
 

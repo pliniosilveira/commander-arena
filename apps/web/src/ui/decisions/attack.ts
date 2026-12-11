@@ -31,27 +31,42 @@ export function defaultAttackTarget(
 }
 
 /**
- * The attack a declaration starts with: every creature that attacks each combat if able
- * (`mustAttack`, CR 508.1d), at the preferred target where it can. The engine refuses a declaration
- * that leaves one out, so they begin chosen and cannot be taken out (`toggleAttacker`).
+ * The creatures that must attack and stay in the attack: every one in `mustAttack` (CR 508.1d), unless "No more than N creatures can attack each combat" (CR 508.1c)
+ * lets fewer attack than must. Then the player picks which of them attack (the engine checks that the declaration obeys as many requirements as it could) and none is
+ * held in.
  */
-export function requiredAttacks(
-  decision: Pick<DeclareAttackersDecision, 'candidates' | 'mustAttack'>,
-  preferred: AttackTarget | null,
-): readonly AttackPick[] {
-  return decision.candidates.flatMap((c) => {
-    if (!decision.mustAttack.includes(c.attacker)) return [];
-    const target = defaultAttackTarget(c.targets, preferred);
-    return target === null ? [] : [{ attacker: c.attacker, target }];
-  });
+export function heldAttackers(
+  decision: Pick<DeclareAttackersDecision, 'mustAttack' | 'maxAttackers'>,
+): readonly ObjectId[] {
+  return decision.maxAttackers !== undefined && decision.mustAttack.length > decision.maxAttackers
+    ? []
+    : decision.mustAttack;
 }
 
-/** True when this creature must be declared as an attacker (CR 508.1d) and cannot be taken out. */
+/**
+ * The attack a declaration starts with: every creature that attacks each combat if able
+ * (`mustAttack`, CR 508.1d), at the preferred target where it can, as many as the limit on attackers lets attack (CR 508.1c; `mustAttack` lists the creatures under
+ * the most requirements first). The engine refuses a declaration that obeys fewer requirements than it could, so the held ones cannot be taken out (`toggleAttacker`).
+ */
+export function requiredAttacks(
+  decision: Pick<DeclareAttackersDecision, 'candidates' | 'mustAttack' | 'maxAttackers'>,
+  preferred: AttackTarget | null,
+): readonly AttackPick[] {
+  return decision.mustAttack
+    .flatMap((attacker) => {
+      const c = decision.candidates.find((x) => x.attacker === attacker);
+      const target = c === undefined ? null : defaultAttackTarget(c.targets, preferred);
+      return target === null ? [] : [{ attacker, target }];
+    })
+    .slice(0, decision.maxAttackers ?? decision.mustAttack.length);
+}
+
+/** True when this creature must be declared as an attacker (CR 508.1d) and cannot be taken out (`heldAttackers`). */
 export function isRequiredAttacker(
-  decision: Pick<DeclareAttackersDecision, 'mustAttack'>,
+  decision: Pick<DeclareAttackersDecision, 'mustAttack' | 'maxAttackers'>,
   id: ObjectId,
 ): boolean {
-  return decision.mustAttack.includes(id);
+  return heldAttackers(decision).includes(id);
 }
 
 /**
