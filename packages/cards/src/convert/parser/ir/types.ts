@@ -2537,6 +2537,8 @@ export type IrRestrictionKind =
   | 'mustBeBlocked'
   // "~ must be blocked by exactly one creature if able" (Nacatl War-Pride, CR 509.1c): only of `~` itself.
   | 'mustBeBlockedByExactlyOne'
+  // "All creatures able to block ~ do so." (Treeshaker Chimera, CR 509.1c): only of `~` itself.
+  | 'mustBeBlockedByAll'
   | 'mustBlock'
   // "Enchanted creature ... is goaded" (issue 201, CR 701.15): only of the permanent an Aura or Equipment is attached to.
   | 'goaded'

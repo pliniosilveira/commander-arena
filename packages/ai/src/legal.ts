@@ -128,23 +128,53 @@ export function withRequiredBlocks(
   d: DeclareBlockersDecision,
   blocks: readonly { blocker: ObjectId; attacker: ObjectId }[],
 ): { blocker: ObjectId; attacker: ObjectId }[] {
+  const kept = completeRequiredBlocks(d, blocks);
+  // CR 509.1c (Treeshaker Chimera): a creature able to block a lure must block it, so a block the agent chose elsewhere for such a creature may have to give way:
+  // the declaration that moves those creatures is used when it obeys more requirements.
+  const lures = new Set(
+    d.attackers.filter((a) => a.mustBeBlockedByAll === true).map((a) => a.attacker),
+  );
+  if (lures.size === 0) return kept.blocks;
+  const ableToBlockLure = new Set(
+    d.candidates.filter((c) => c.canBlock.some((a) => lures.has(a))).map((c) => c.blocker),
+  );
+  const moved = completeRequiredBlocks(
+    d,
+    blocks.filter((b) => lures.has(b.attacker) || !ableToBlockLure.has(b.blocker)),
+  );
+  return moved.score > kept.score ? moved.blocks : kept.blocks;
+}
+
+function completeRequiredBlocks(
+  d: DeclareBlockersDecision,
+  blocks: readonly { blocker: ObjectId; attacker: ObjectId }[],
+): { blocks: { blocker: ObjectId; attacker: ObjectId }[]; score: number } {
   if (
-    !d.attackers.some((a) => a.mustBeBlocked === true) &&
+    !d.attackers.some((a) => a.mustBeBlocked === true || a.mustBeBlockedByAll === true) &&
     !d.candidates.some((c) => c.mustBlock === true)
   ) {
-    return [...blocks];
+    return { blocks: [...blocks], score: 0 };
   }
   const fixed = [...blocks];
   const requiredAttackers = d.attackers.filter((a) => a.mustBeBlocked === true);
   const requiredBlockers = d.candidates.filter((c) => c.mustBlock === true);
   const supportTargets = new Set(requiredBlockers.flatMap((c) => c.canBlock));
+  // CR 509.1c (Treeshaker Chimera): every creature able to block a lure is a requirement of its own; a block of a lure obeys one.
+  const lures = new Set(
+    d.attackers.filter((a) => a.mustBeBlockedByAll === true).map((a) => a.attacker),
+  );
+  const lureRequirements = d.candidates.reduce(
+    (n, c) => n + c.canBlock.filter((a) => lures.has(a)).length,
+    0,
+  );
   const score = (assignment: readonly { blocker: ObjectId; attacker: ObjectId }[]) =>
     requiredAttackers.filter(
       (a) => assignment.filter((b) => b.attacker === a.attacker).length >= a.minBlockers,
     ).length +
     requiredBlockers.filter(
       (c) => c.mustBlock === true && assignment.some((b) => b.blocker === c.blocker),
-    ).length;
+    ).length +
+    assignment.filter((b) => lures.has(b.attacker)).length;
   const valid = (assignment: readonly { blocker: ObjectId; attacker: ObjectId }[]) =>
     d.attackers.every((a) => {
       const count = assignment.filter((b) => b.attacker === a.attacker).length;
@@ -153,7 +183,7 @@ export function withRequiredBlocks(
         (count >= a.minBlockers && (a.maxBlockers === undefined || count <= a.maxBlockers))
       );
     });
-  const total = requiredAttackers.length + requiredBlockers.length;
+  const total = requiredAttackers.length + requiredBlockers.length + lureRequirements;
   const fixedCounts = new Map<ObjectId, number>();
   for (const block of fixed)
     fixedCounts.set(block.attacker, (fixedCounts.get(block.attacker) ?? 0) + 1);
@@ -174,7 +204,9 @@ export function withRequiredBlocks(
       (c.mustBlock === true ||
         c.canBlock.some(
           (attacker) =>
-            requiredAttackers.some((a) => a.attacker === attacker) || supportTargets.has(attacker),
+            requiredAttackers.some((a) => a.attacker === attacker) ||
+            lures.has(attacker) ||
+            supportTargets.has(attacker),
         )),
   );
   free.sort((a, b) => Number(b.mustBlock === true) - Number(a.mustBlock === true));
@@ -214,7 +246,10 @@ export function withRequiredBlocks(
     search(index + 1, assignment);
   };
   search(0, normalizedFixed);
-  return [...best.filter((b) => !used.has(b.blocker)), ...normalizedFixed];
+  return {
+    blocks: [...best.filter((b) => !used.has(b.blocker)), ...normalizedFixed],
+    score: bestScore,
+  };
 }
 
 /**

@@ -7,7 +7,7 @@ import { withinBlockBudget, withRequiredBlocks } from '../src/legal';
 const id = (n: number) => `o${n}` as ObjectId;
 
 function decision(
-  attackers: readonly { id: number; must?: true; min?: number; max?: number }[],
+  attackers: readonly { id: number; must?: true; lure?: true; min?: number; max?: number }[],
   candidates: readonly { blocker: number; canBlock: readonly number[]; must?: true }[],
 ): DeclareBlockersDecision {
   return {
@@ -18,6 +18,7 @@ function decision(
       target: { kind: 'player', seat: 1 },
       minBlockers: a.min ?? 1,
       ...(a.must === true ? { mustBeBlocked: true as const } : {}),
+      ...(a.lure === true ? { mustBeBlockedByAll: true as const } : {}),
       ...(a.max === undefined ? {} : { maxBlockers: a.max }),
     })),
     candidates: candidates.map((c) => ({
@@ -131,6 +132,49 @@ describe('withinBlockBudget adds the blocks a requirement asks for (CR 509.1c)',
     expect(withinBlockBudget(d, [])).toEqual([
       { blocker: id(2), attacker: id(3) },
       { blocker: id(4), attacker: id(1) },
+    ]);
+  });
+});
+
+describe('a lure: all creatures able to block it do so (CR 509.1c)', () => {
+  test('every creature that can block it is added, the others are left alone', () => {
+    const d = decision(
+      [{ id: 1, lure: true }, { id: 5 }],
+      [
+        { blocker: 2, canBlock: [1] },
+        { blocker: 3, canBlock: [1, 5] },
+        { blocker: 4, canBlock: [5] },
+      ],
+    );
+    expect(withinBlockBudget(d, [])).toEqual(
+      expect.arrayContaining([
+        { blocker: id(2), attacker: id(1) },
+        { blocker: id(3), attacker: id(1) },
+      ]),
+    );
+    expect(withinBlockBudget(d, [])).toHaveLength(2);
+  });
+
+  test('a block the agent chose elsewhere for a creature able to block the lure gives way', () => {
+    const d = decision(
+      [{ id: 1, lure: true }, { id: 5 }],
+      [
+        { blocker: 2, canBlock: [1] },
+        { blocker: 3, canBlock: [1, 5] },
+      ],
+    );
+    const blocks = withinBlockBudget(d, [{ blocker: id(3), attacker: id(5) }]);
+    expect(blocks).toHaveLength(2);
+    expect(blocks.every((b) => b.attacker === id(1))).toBe(true);
+  });
+
+  test('a lure that nothing can legally block (menace, one creature) leaves the agent free', () => {
+    const d = decision(
+      [{ id: 1, lure: true, min: 2 }, { id: 5 }],
+      [{ blocker: 2, canBlock: [1, 5] }],
+    );
+    expect(withinBlockBudget(d, [{ blocker: id(2), attacker: id(5) }])).toEqual([
+      { blocker: id(2), attacker: id(5) },
     ]);
   });
 });

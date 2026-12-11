@@ -722,6 +722,7 @@ const RESTRICTION_EFFECT: Readonly<Record<Restriction, string>> = {
   attacksOpponentWithMostLife: 'attacks the opponent with the most life if able',
   mustBeBlocked: 'must be blocked if able',
   mustBeBlockedByExactlyOne: 'must be blocked by exactly one creature if able',
+  mustBeBlockedByAll: 'all creatures able to block it do so',
   mustBlock: 'must block this turn if able',
   doesntUntap: "doesn't untap",
   cantBeCountered: "can't be countered",
