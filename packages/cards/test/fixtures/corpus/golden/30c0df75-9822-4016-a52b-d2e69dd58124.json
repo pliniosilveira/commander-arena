@@ -1,0 +1,17 @@
+{
+  "name": "Galea, Kindler of Hope",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 2,
+      "text": "You may cast Aura and Equipment spells from the top of your library. When you cast an Equipment spell this way, it gains \"When ~ enters, attach it to target creature you control.\"",
+      "reason": "unrecognised",
+      "slot": "static",
+      "closestRule": "static.conditional-suffix"
+    }
+  ],
+  "reasons": [],
+  "ast": "1e552e85"
+}

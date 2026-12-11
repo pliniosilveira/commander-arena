@@ -1,0 +1,17 @@
+{
+  "name": "Song of Inspiration",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Choose up to two target permanent cards in your graveyard. Roll a d20 and add the total mana value of those cards. 1—14 | Return those cards to your hand. 15+ | Return those cards to your hand. You gain life equal to their total mana value.",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "effect.add-mana"
+    }
+  ],
+  "reasons": [],
+  "ast": "d20af286"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Valiant Endeavor",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Roll two d6 and choose one result. Destroy each creature with power greater than or equal to that result. Then create a number of 2/2 white Knight creature tokens with vigilance equal to the other result.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "noun.each-permanent"
+    }
+  ],
+  "reasons": [],
+  "ast": "b30ea533"
+}

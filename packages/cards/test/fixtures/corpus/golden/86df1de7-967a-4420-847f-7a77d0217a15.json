@@ -1,0 +1,17 @@
+{
+  "name": "Holy Avenger",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "Whenever equipped creature deals combat damage, you may put an Aura card from your hand onto the battlefield attached to it.",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "effect.put-from-hand"
+    }
+  ],
+  "reasons": [],
+  "ast": "156066cc"
+}
