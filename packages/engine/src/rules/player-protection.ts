@@ -6,6 +6,7 @@
  * - `opponentsCantWin` ("Your opponents can't win the game", CR 104.2b): an effect that makes a player win does nothing (`cannotWinGame`); CR 104.2a, a player whose opponents have all left, overrides it.
  * - `playerProtection` ("You have protection from the chosen card type", CR 702.16, D-376): spells and abilities from a source of the type can't target
  *   the player (CR 702.16b) and damage from such a source to the player is prevented (CR 702.16e).
+ * - `damageNoLifeLoss` ("Damage doesn't cause you to lose life", CR 120.3a): damage to the controller loses them no life (`rules/damage.ts`).
  * - `cantGainLife` ("Your opponents can't gain life", CR 119.7, D-363): the opponents of the controller gain no life (`rules/life-gain.ts`).
  */
 import type { StaticEffect } from '../ast/types';
@@ -17,6 +18,7 @@ import { controllerOf } from './control';
 import { derive } from './derive';
 import { mayHaveStatic } from './printed-statics';
 import { sourceBelongsTo, sourceColors, sourceTypes } from './protection';
+import { staticConditionHolds } from './static-conditions';
 
 /** Whether the player has a permanent on the battlefield with a static ability of the kind. */
 function hasStaticOf(state: GameState, seat: SeatId, kind: StaticEffect['kind']): boolean {
@@ -160,6 +162,29 @@ export function drawLimitReached(state: GameState, seat: SeatId): boolean {
       ) {
         return true;
       }
+    }
+  }
+  return false;
+}
+
+/**
+ * CR 120.3a, 604.1 (Archon of Coronation): whether a permanent the player `seat` controls says "damage doesn't cause you to lose life" and its condition ("as long as you're the monarch")
+ * holds now. Damage dealt to the player (`rules/damage.ts`) then causes no life loss; every other result of the damage still happens.
+ */
+export function damageCausesNoLifeLoss(state: GameState, seat: SeatId): boolean {
+  for (const id of state.battlefield) {
+    const obj = state.objects[id];
+    if (obj === undefined || controllerOf(state, obj) !== seat) continue;
+    if (!mayHaveStatic(state, obj, 'damageNoLifeLoss')) continue;
+    if (
+      derive(state, obj).abilities.some(
+        (a) =>
+          a.kind === 'static' &&
+          a.static.kind === 'damageNoLifeLoss' &&
+          (a.condition === undefined || staticConditionHolds(state, a.condition, obj)),
+      )
+    ) {
+      return true;
     }
   }
   return false;

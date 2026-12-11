@@ -932,6 +932,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:roomAbilitiesTriggerAgain'];
     case 'damageAsThoughWither':
       return ['static:damageAsThoughWither'];
+    case 'damageNoLifeLoss':
+      return ['static:damageNoLifeLoss'];
     case 'cantActivateChosenName':
       return ['static:cantActivateChosenName'];
     case 'cantActivateLoyaltyAbilities':

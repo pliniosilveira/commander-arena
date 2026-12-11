@@ -70,6 +70,7 @@ export type AngelStaticEffect = Extract<
       | 'cantGainLife'
       | 'damageCantBePrevented'
       | 'damageAsThoughWither'
+      | 'damageNoLifeLoss'
       | 'roomAbilitiesTriggerAgain'
       | 'cantActivateChosenName'
       | 'cantActivateLoyaltyAbilities'
@@ -94,6 +95,7 @@ export function isAngelStatic(effect: IrStaticEffect): effect is AngelStaticEffe
     effect.kind === 'cantGainLife' ||
     effect.kind === 'damageCantBePrevented' ||
     effect.kind === 'damageAsThoughWither' ||
+    effect.kind === 'damageNoLifeLoss' ||
     effect.kind === 'roomAbilitiesTriggerAgain' ||
     effect.kind === 'cantActivateChosenName' ||
     effect.kind === 'cantActivateLoyaltyAbilities' ||
@@ -273,6 +275,23 @@ export function lowerAngelStatic(
   // CR 615.1, 611.3a (Multiclass Baldric): "As long as you have a full party, prevent all damage that would be dealt to equipped creature." is the one statement here that holds
   // while a condition does; the engine reads the condition where the damage would be dealt.
   if (statement.condition !== undefined) {
+    if (first.kind === 'damageNoLifeLoss' && effects.length === 1) {
+      // CR 120.3a, 611.3a (Archon of Coronation): "As long as you're the monarch, damage doesn't cause you to lose life."; the engine reads the condition as the damage is dealt.
+      if (subject.det !== 'you') return failure(ability);
+      const blocked = missingFeatures([
+        'ability:static',
+        'ability:staticCondition',
+        'static:damageNoLifeLoss',
+      ]);
+      if (blocked.length > 0) return failure(ability, blocked);
+      const lowered = lowerCondition(statement.condition, true, ctx);
+      if (!lowered.ok) return lowered;
+      return {
+        ok: true,
+        value: [{ kind: 'static', static: { kind: 'damageNoLifeLoss' }, condition: lowered.value }],
+        rule: ability.rule,
+      };
+    }
     return first.kind === 'preventDamageToThis' && effects.length === 1
       ? lowerConditionalPrevention(ability, first, statement.condition, ctx)
       : failure(ability);
@@ -288,6 +307,7 @@ export function lowerAngelStatic(
       case 'opponentsSkipExtraTurns':
       case 'playersSkipExtraTurns':
       case 'skipsDrawStep':
+      case 'damageNoLifeLoss':
       case 'opponentsCantWin': {
         // The controller of the permanent is the player: "You" is the subject, and "your opponents" are said of them.
         if (subject.det !== 'you') return failure(ability);
@@ -509,6 +529,7 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'static:cantGainLife',
   'static:damageCantBePrevented',
   'static:damageAsThoughWither',
+  'static:damageNoLifeLoss',
   'static:roomAbilitiesTriggerAgain',
   'static:cantActivateChosenName',
   'static:cantActivateLoyaltyAbilities',

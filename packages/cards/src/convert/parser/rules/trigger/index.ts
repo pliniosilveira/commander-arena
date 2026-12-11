@@ -87,6 +87,7 @@ import { LOSE_GAME_TRIGGER_RULES } from './lose-game';
 import { MARDU_SURGE_TRIGGER_RULES } from './mardu-surge';
 import { MILL_TRIGGER_RULES } from './mill';
 import { MIND_FLAYARRRS_G8_TRIGGER_RULES } from './mind-flayarrrs-g8';
+import { MONARCH_TRIGGER_RULES } from './monarch';
 import { MUTATES_TRIGGER_RULES } from './mutates';
 import { NONCOMBAT_DAMAGE_TRIGGER_RULES } from './noncombat-damage';
 import { NOT_OWNED_DIES_TRIGGER_RULES } from './not-owned-dies';
@@ -2180,6 +2181,8 @@ export const TRIGGER_RULES = [
   ...ROLL_AT_LEAST_TRIGGER_RULES,
   ...COIN_FLIP_TRIGGER_RULES,
   ...CLASH_TRIGGER_RULES,
+  // Custodi Lich (CR 725.3): "you become the monarch".
+  ...MONARCH_TRIGGER_RULES,
   // Share the Spoils (CR 104.3): "an opponent loses the game".
   ...LOSE_GAME_TRIGGER_RULES,
   ...VOTING_TRIGGER_RULES,

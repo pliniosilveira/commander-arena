@@ -556,6 +556,9 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
     case 'winsCoinFlip':
       // CR 705.2 (Setzer): once each time the player wins a coin flip.
       return `Whenever ${trigger.who === 'you' ? 'you win' : `${BY_WORDS[trigger.who]} wins`} a coin flip`;
+    case 'becomesMonarch':
+      // CR 725.3 (Custodi Lich): once each time the designation moves to the player.
+      return `Whenever ${trigger.who === 'you' ? 'you become' : `${BY_WORDS[trigger.who]} becomes`} the monarch`;
     case 'winsClash':
       // CR 701.30d (Marvo, Deep Operative): once each time the player wins a clash.
       return `Whenever ${trigger.who === 'you' ? 'you win' : `${BY_WORDS[trigger.who]} wins`} a clash`;

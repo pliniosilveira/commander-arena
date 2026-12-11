@@ -249,6 +249,7 @@ import { IRMA_EFFECT_RULES } from './irma';
 import { IXHEL_EFFECT_RULES } from './ixhel';
 import { JESKAI_CASTFREE_EFFECT_RULES } from './jeskai-castfree';
 import { JESKAI_FLASHBACK_EFFECT_RULES } from './jeskai-flashback';
+import { KAMIZ_EFFECT_RULES } from './kamiz';
 import { KEEP_DESTROY_REST_EFFECT_RULES } from './keep-destroy-rest';
 import { KEEPS_UP_TO_EFFECT_RULES } from './keeps-up-to';
 import { KEFKA_EFFECT_RULES } from './kefka';
@@ -2445,6 +2446,8 @@ export const EFFECT_RULES = [
   ...HASHATON_G5_EFFECT_RULES,
   // Stage P50 (D-207): "remove all counters from it".
   ...VRASKA_EFFECT_RULES,
+  // Kamiz, Obscura Oculus (CR 608.2d): "choose another attacking creature with lesser power".
+  ...KAMIZ_EFFECT_RULES,
   // Haunted One: "it and other creatures you control that share a creature type with it each get +2/+0 and gain undying until end of turn".
   ...TYPE_SHARERS_EFFECT_RULES,
   ...DOD_STATICS_EFFECT_RULES,

@@ -1930,6 +1930,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
     case 'rollsDice':
     case 'winsCoinFlip':
     case 'winsClash':
+    case 'becomesMonarch':
     case 'losesGame':
       // CR 706.2 (Mr. House): the least result a die must show is a number a die can show.
       if (t.kind === 'rollsAtLeast' && (!isCount(t.min) || t.min < 2)) {
