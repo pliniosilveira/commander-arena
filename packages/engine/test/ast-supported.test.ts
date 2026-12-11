@@ -104,6 +104,7 @@ const EXECUTABLE_KEYWORDS = [
   'aftermath', // scenario-xx-aftermath
   'unearth', // scenario-xx-unearth
   'encore', // scenario-xx-encore
+  'scavenge', // scenario-mutant-menace-misc-r2 (cards)
   'eternalize', // scenario-xx-hashaton-g5
   'embalm', // scenario-xx-embalm
   'devour', // scenario-xx-devour-riot
@@ -266,6 +267,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   fuse: { kind: 'fuse' },
   unearth: { kind: 'unearth', cost: [{ kind: 'mana', symbols: ['R'] }] },
   encore: { kind: 'encore', cost: [{ kind: 'mana', symbols: ['3', 'R'] }] },
+  scavenge: { kind: 'scavenge', cost: [{ kind: 'mana', symbols: ['2', 'G'] }] },
   eternalize: { kind: 'eternalize', cost: [{ kind: 'mana', symbols: ['5', 'U', 'U'] }] },
   embalm: { kind: 'embalm', cost: [{ kind: 'mana', symbols: ['5', 'W'] }] },
   devour: { kind: 'devour', count: 2 },
@@ -454,6 +456,7 @@ describe('supported feature gate', () => {
         'entersBatch',
         'entersBattlefield',
         'entersCausesTrigger',
+        'evolves',
         // Glorybringer: "When you do" after exerting.
         'exerted',
         // CR 702.154a: the linked "when you do" of Enlist.

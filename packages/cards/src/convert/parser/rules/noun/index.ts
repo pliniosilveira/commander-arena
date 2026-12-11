@@ -125,6 +125,7 @@ import { STACK_ABILITY_EARLY_NOUN_RULES, STACK_ABILITY_NOUN_RULES } from './stac
 import { NOUN_SELF_AND_GROUP, NOUN_SUBTYPE_UNION, SUBJECT_NOUN_RULES } from './subjects';
 import { withSubtypeClause } from './subtype-clause';
 import { TARGET_ISNT_SUBTYPE_NOUN_RULES } from './target-isnt-subtype';
+import { TOTAL_MANA_VALUE_NOUN_RULES } from './total-mana-value';
 import { UNBOUND_B_NOUN_RULES } from './unbound-b';
 import { VAMPIRIC_BLOODLINE_F_NOUN_RULES } from './vampiric-bloodline-f';
 import { VATS_NOUN_RULES } from './vats';
@@ -818,6 +819,7 @@ export const NOUN_TARGET_CARD_IN_A_GRAVEYARD = defineRule<IrNoun>({
     // One card only: "two target creature cards in a graveyard", "up to one ..." are other statements. The words about this turn are
     // `noun.target-card-in-a-graveyard-this-turn`.
     return r.value.filter.discardedOrFromLibraryThisTurn === true ||
+      r.value.filter.milledThisTurn === true ||
       r.value.plural ||
       r.value.upTo ||
       r.value.count !== undefined
@@ -861,6 +863,45 @@ export const NOUN_TARGET_CARD_IN_A_GRAVEYARD_THIS_TURN = defineRule<IrNoun>({
     return r.value.plural ||
       (r.value.count !== undefined && !r.value.upTo) ||
       r.value.filter.discardedOrFromLibraryThisTurn !== true
+      ? fail(ctx, pos)
+      : r;
+  },
+});
+
+/**
+ * `noun.target-card-in-a-graveyard-milled` (Tato Farmer, The Master, Transcendent; CR 404.1, 115.1, 701.17a): "target land card in a graveyard that was milled this turn": a card of any
+ * graveyard that was put there this turn by milling (the engine's `milledThisTurn`). One card; the phrase is read only where a rule asks for this noun by its id, and only with the words
+ * about this turn.
+ */
+export const NOUN_TARGET_CARD_IN_A_GRAVEYARD_MILLED = defineRule<IrNoun>({
+  id: 'noun.target-card-in-a-graveyard-milled',
+  family: 'noun',
+  leading: [],
+  cites: ['CR 404.1 (Graveyard)', 'CR 115.1 (Targets)', 'CR 701.17a (Mill)'],
+  examples: [
+    'target land card in a graveyard that was milled this turn',
+    'target creature card in a graveyard that was milled this turn',
+    'target card in a graveyard that was milled this turn',
+  ],
+  rejects: [
+    'target land card in a graveyard',
+    'target land card in a graveyard that was milled',
+    'target land card in a graveyard that was put there from a library this turn',
+    'target land card in your graveyard that was milled this turn',
+    'target land card from a graveyard that was milled this turn',
+    'two target land cards in a graveyard that was milled this turn',
+    'up to one target land card in a graveyard that was milled this turn',
+    'land card in a graveyard that was milled this turn',
+  ],
+  parse: (ctx, pos) => {
+    const r = targetOf('noun.target-card-in-a-graveyard-milled', (plural) =>
+      graveyardPhrase(plural, 'inAny'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return r.value.plural ||
+      r.value.upTo ||
+      r.value.count !== undefined ||
+      r.value.filter.milledThisTurn !== true
       ? fail(ctx, pos)
       : r;
   },
@@ -1602,6 +1643,8 @@ export const NOUN_RULES = [
   ...STACK_ABILITY_NOUN_RULES,
   // Hylda deck, group 3 (issue 42): "any number of target tapped creatures with different controllers", before `noun.any-number-targets`, which would stop at "creatures".
   ...HYLDA_G3_NOUN_RULES,
+  // Rampaging Yao Guai: "any number of target artifacts and/or enchantments with total mana value X or less", also before `noun.any-number-targets`.
+  ...TOTAL_MANA_VALUE_NOUN_RULES,
   // V.A.T.S.: "any number of target creatures with equal toughness", before `noun.any-number-targets`, which would stop at "creatures".
   ...VATS_NOUN_RULES,
   // Stage P32 (D-147): "target commander" before `noun.target-permanent`, whose phrase would stop at "commander".
@@ -1634,6 +1677,7 @@ export const NOUN_RULES = [
   NOUN_TARGET_CARDS_IN_YOUR_GRAVEYARD,
   NOUN_TARGET_CARD_IN_A_GRAVEYARD,
   NOUN_TARGET_CARD_IN_A_GRAVEYARD_THIS_TURN,
+  NOUN_TARGET_CARD_IN_A_GRAVEYARD_MILLED,
   NOUN_TARGET_CARD_IN_OPPONENT_GRAVEYARD_FROM_LIBRARY,
   // Issue 89 (Animate Dead): "creature card in a graveyard" and "creature put onto the battlefield with ~", read by the enchant ability of an Aura only.
   ...AURA_GRAVEYARD_NOUN_RULES,

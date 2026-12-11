@@ -235,6 +235,8 @@ export interface TargetChoiceSpec {
   readonly sameGroup?: true;
   /** "Any number of target creature cards with total power 10 or less" (`TargetSpec.totalPowerAtMost`, CR 208.1): the targets of this slot have total power of at most this; each `legal` target says its `power`. */
   readonly totalPowerAtMost?: number;
+  /** "Any number of target artifacts and/or enchantments with total mana value X or less" (`TargetSpec.totalManaValueAtMost`, CR 202.3): the targets of this slot have total mana value of at most this (the amount read as the targets are chosen); each `legal` target says its `manaValue`. */
+  readonly totalManaValueAtMost?: number;
   /** "Any number of target creatures with equal toughness" (`TargetSpec.equalToughness`, V.A.T.S.): the targets of this slot all have the same toughness; each `legal` target says its `toughness`. */
   readonly equalToughness?: true;
   /** "Up to three target cards from their graveyard" (`TargetSpec.ownedByTarget`): every target of this slot is a card of the graveyard of the player chosen for the slot with this id (its `group`). */
@@ -891,6 +893,12 @@ export interface ConfirmOptionalDecision extends DecisionBase {
    * permanent the player controls does too. No `cost`: accepting reveals a card, which pays nothing. Asked only when a card or permanent qualifies.
    */
   readonly reveal?: { readonly words: string; readonly behold?: true };
+  /**
+   * "You may have ~ enter tapped. If you do, you get two rad counters" (CR 614.1d, 614.12, 122.1i): the question of a permanent that enters untapped unless its controller chooses to
+   * have it enter tapped, for `rad` rad counters. The answer is the other way round from a shock land's: accepting enters it tapped and gives the counters, declining enters it untapped.
+   * No `cost`.
+   */
+  readonly mayTapForRad?: { readonly rad: number };
   /**
    * What is being asked when it is not one of the two older questions. `'kicker'`: the spell being
    * cast has kicker and the kicked total can be paid (CR 702.33a, 601.2b); `source` is the spell on

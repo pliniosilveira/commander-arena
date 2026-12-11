@@ -590,6 +590,8 @@ function recipientText(
       return 'the player to your right';
     case 'enteredChosenPlayer':
       return 'the chosen player';
+    case 'enchantedPlayer':
+      return 'the enchanted player';
     case 'chosenPlayer':
       return 'that player';
     case 'attackedBy':
@@ -854,6 +856,8 @@ function payerWords(player: PlayerSelector): { readonly who: string; readonly th
       return { who: 'the player to your right', third: true };
     case 'enteredChosenPlayer':
       return { who: 'the chosen player', third: true };
+    case 'enchantedPlayer':
+      return { who: 'the enchanted player', third: true };
     case 'chosenPlayer':
       return { who: 'that player', third: true };
     case 'triggerPlayer':

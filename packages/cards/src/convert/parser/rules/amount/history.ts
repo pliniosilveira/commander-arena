@@ -87,6 +87,23 @@ export const HISTORY_VALUE: Parser<IrAmount> = (ctx, pos) => {
       pos: scried.pos,
     };
   }
+  // The Wise Mothman (CR 701.17a, 603.2c): "where X is the number of nonland cards milled this way": the cards the instruction that caused the trigger milled, of the kind the words
+  // name (`triggerDamage` with `milled`, read only in the body of a trigger of the same kind of cards milled, which the lowering checks).
+  const milled = pattern(
+    /the number of (?:(non)?(artifact|battle|creature|enchantment|land|planeswalker|instant|sorcery) )?cards milled this way(?![\p{L}\p{N}])/iu,
+  )(ctx, pos);
+  if (milled.ok) {
+    const [, non, kind] = milled.value;
+    return {
+      ok: true,
+      value: {
+        kind: 'triggerDamage',
+        milled: kind === undefined ? '' : `${non === undefined ? '' : 'non'}${kind.toLowerCase()}`,
+        span: { start: pos, end: milled.pos },
+      },
+      pos: milled.pos,
+    };
+  }
   // D-638 (Prismari deck group 1, CR 601.2i): the spells the controller has cast this turn.
   const spells = pattern(
     /the number of (instant and sorcery )?spells you(?:['’]ve| have) cast this turn(?![\p{L}\p{N}])/iu,
@@ -116,6 +133,22 @@ export const HISTORY_VALUE: Parser<IrAmount> = (ctx, pos) => {
         span: { start: pos, end: toGraveyard.pos },
       },
       pos: toGraveyard.pos,
+    };
+  }
+  // Fraying Sanity (CR 404.1, 303.4m): the cards put into the enchanted player's graveyard from anywhere this turn. Lowering refuses it unless the face is an Aura.
+  const anywhere = pattern(
+    /the number of cards put into their graveyard from anywhere this turn(?![\p{L}\p{N}])/iu,
+  )(ctx, pos);
+  if (anywhere.ok) {
+    return {
+      ok: true,
+      value: {
+        kind: 'cardsToGraveyardThisTurn',
+        from: [],
+        anywhere: 'enchantedPlayer',
+        span: { start: pos, end: anywhere.pos },
+      },
+      pos: anywhere.pos,
     };
   }
   // D-646 (Prismari deck group 2, CR 202.3, 601.2i): the greatest mana value among the spells the controller has cast this turn.

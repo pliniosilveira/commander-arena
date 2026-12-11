@@ -407,6 +407,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'putWithSource',
     // CR 303.4f (Retether): "Only creatures can be enchanted this way": `moveToZone.hostTypes`.
     'moveHostTypes',
+    // CR 303.4f, 613.1d, 613.1f (Harold and Bob, First Numens): "It's an Aura enchantment with enchant Forest you control and \"...\" ~ loses all other abilities": `moveToZone.asAura`.
+    'moveAsAura',
     // CR 303.4f, 303.4g (Liberated Livestock): "you may put an Aura card from your hand and/or graveyard onto the battlefield attached to it": a chosen card with `moveToZone.attachTo`.
     'attachedCardChoice',
     // CR 307.1, 603.7, 514.3a: "If you cast it any time a sorcery couldn't have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step" (Necromancy).
@@ -946,6 +948,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'fights',
     // CR 701.50f: "Whenever a creature you control connives".
     'connives',
+    // CR 702.100b: "Whenever ~ evolves".
+    'evolves',
     // CR 701.40b, 708.8: "Whenever a permanent you control is turned face up".
     'turnedFaceUp',
     'discarded',
@@ -1282,6 +1286,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'unearth',
     // D-185: Encore (CR 702.141a), Devour (CR 702.82a) and Riot (CR 702.136a).
     'encore',
+    // CR 702.97a: Scavenge, an activated ability of a card in a graveyard.
+    'scavenge',
     // D-384: Eternalize (CR 702.129a).
     'eternalize',
     // Embalm (CR 702.128a).
@@ -1349,6 +1355,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'entersTapped',
     'entersWithCounters',
     'entersTappedUnlessPays',
+    // CR 614.1d, 122.1i (Mariposa Military Base): "You may have ~ enter tapped. If you do, you get two rad counters."
+    'entersTappedMayGainRad',
     'entersTappedUnlessReveals',
     // D-214: "This creature enters prepared." (CR 722.3a).
     'entersPrepared',
@@ -1394,6 +1402,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'countersPlus',
     // "..., twice that many +1/+1 counters are put on that creature instead" (Branching Evolution).
     'countersDouble',
+    // "If you would get one or more counters, you get that many plus one of each of those kinds of counters instead" (Winding Constrictor).
+    'playerCountersPlus',
     'othersEnterWithCounters',
     // D-219: "If one or more artifact tokens would be created under your control, ... are created instead".
     'tokensInstead',
@@ -1484,7 +1494,15 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'producedType',
   ],
   // Quandrix Unlimited group E: `delayedCast` ("When you next cast a spell with {X} in its mana cost this turn, ...", Brass Infiniscope).
-  manaAbilityAlsoKinds: ['dealDamage', 'loseLife', 'gainLife', 'delayedCast', 'conditional'],
+  // Harold and Bob, First Numens (CR 122.1i, 605.3b): `gainRad`, "{T}: Add three mana of any one color. You get two rad counters."
+  manaAbilityAlsoKinds: [
+    'dealDamage',
+    'loseLife',
+    'gainLife',
+    'gainRad',
+    'delayedCast',
+    'conditional',
+  ],
   // Selvala, Explorer Returned (issue 128, CR 605.1a): the extra effects of a `byEffects` production only (validate-mana.ts `checkByEffectsAlso` limits them further).
   manaByEffectsAlsoKinds: ['revealTopBranches', 'draw', 'addMana', 'sequence'],
   // D-139: `each`, "each player sacrifices all permanents they control that ..." (every permanent by its own controller).
@@ -1673,6 +1691,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'discardedOrFromLibraryThisTurn',
     // Captain N'ghathrod: "that was put there from their library this turn" (`ObjectFilter.putFromLibraryThisTurn`).
     'putFromLibraryThisTurn',
+    // Raul, Trouble Shooter: "that was milled this turn" (`ObjectFilter.milledThisTurn`).
+    'milledThisTurn',
     // D-235: "spells you cast from anywhere other than your hand" (`ObjectFilter.notCastFromHand`).
     'notCastFromHand',
     // D-638: "an instant or sorcery spell ... from your hand" (`ObjectFilter.castFromHand`).
@@ -1854,6 +1874,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chosenPlayer',
     // Stuffy Doll: `PlayerSelector` `enteredChosenPlayer`, "the chosen player" of "As this enters, choose a player".
     'enteredChosenPlayer',
+    // Fraying Sanity: `PlayerSelector` `enchantedPlayer`, "enchanted player" of an Aura that enchants a player.
+    'enchantedPlayer',
     'thisCard',
     // D-230: "return that card" of a dies trigger; "mana value X or less, where X is ...".
     'triggerCard',
@@ -1896,6 +1918,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'restrictBlockers',
     // D-431: "with power greater than its base power" (`ObjectFilter.powerAboveBase`).
     'powerAboveBase',
+    // Jason Bright (CR 208.4b): "its power was different from its base power" (`ObjectFilter.powerDiffersFromBase`).
+    'powerDiffersFromBase',
     // "Creatures you control with base power 0" (`ObjectFilter.basePowerIs`).
     'basePowerIs',
     // "Creatures you control with base power and toughness 2/2" (`ObjectFilter.baseToughnessIs`).
@@ -1990,6 +2014,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'everyController',
     // Reunion of the House (CR 115.1, 208.1): "any number of target creature cards with total power 10 or less" (`TargetSpec.totalPowerAtMost`).
     'totalPowerAtMost',
+    // Rampaging Yao Guai (CR 115.1, 202.3): "any number of target artifacts and/or enchantments with total mana value X or less" (`TargetSpec.totalManaValueAtMost`).
+    'totalManaValueAtMost',
     // V.A.T.S. (CR 115.1, 601.2c, 608.2b): "any number of target creatures with equal toughness" (`TargetSpec.equalToughness`).
     'equalToughness',
     // CR 115.1, 608.2b: "up to three target cards from their graveyard" after "target player" (`TargetSpec.ownedByTarget`).
@@ -2146,6 +2172,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'playerHasDesignation',
     // CR 702.179e, 702.178a: "Max speed -- [ability]", "if you have max speed".
     'maxSpeed',
+    // CR 122.1i, 728.1: "as long as defending player has a rad counter" (Nightkin Ambusher).
+    'playerHasRadCounters',
     // CR 309.7, 701.49c: "Activate only if you've completed a dungeon".
     'completedDungeon',
     // D-235: "Activate only if this Class is level N".
@@ -2462,6 +2490,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'playersSkipExtraTurns',
     // CR 614.10, 504.1 (Wild Wasteland): "Skip your draw step."
     'skipsDrawStep',
+    // CR 728.1a (Strong, the Brutish Thespian): "You gain life rather than lose life from radiation."
+    'radiationGainsLife',
     // Planeswalker Party deck (CR 121.2b): "Each opponent can't draw more than one card each turn."
     'drawLimit',
     // Silent Arbiter (CR 508.1c, 509.1b): "No more than one creature can attack each combat."
@@ -2537,6 +2567,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'grantEncoreToGraveyardCards',
     // "Each creature card in your graveyard that's a Cleric ... has unearth {1}{B}" (CR 702.84a).
     'grantUnearthToGraveyardCards',
+    // "Each creature card in your graveyard has scavenge. The scavenge cost is equal to its mana cost." (CR 702.97a).
+    'grantScavengeToGraveyardCards',
   ],
   // D-286: `pair`, "each of those creatures" of a soulbond card, for a modification of power and toughness, a granted keyword or a granted ability only.
   staticSubjectKinds: ['this', 'attached', 'filter', 'pair'],
@@ -2724,6 +2756,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'energyPaidOrLostThisTurn',
     // CR 122.1: "the number of experience counters you have".
     'experienceCounters',
+    // CR 122.1i, 728.1: "for each rad counter you have", "the total number of rad counters among players".
+    'radCounters',
+    // CR 122.1: "each counter among players" (Lumbering Megasloth).
+    'countersOnPlayers',
     // CR 107.14: "the amount of {E} you have" (Razorfield Ripper).
     'energyCounters',
     // CR 120.10: "that excess damage" of the creature a combat damage trigger is about (Overclocked Electromancer).
@@ -3302,6 +3338,8 @@ export const ABILITY_FEATURES = [
   'putWithSource',
   /** "Return each Aura card from your graveyard to the battlefield. Only creatures can be enchanted this way." (CR 303.4f, Retether): `moveToZone` with `hostTypes`. */
   'moveHostTypes',
+  /** "Return it to the battlefield. It's an Aura enchantment with enchant Forest you control and \"...\"" (CR 303.4f, 613.1d, 613.1f, Harold and Bob, First Numens): a `moveToZone` with `asAura`. */
+  'moveAsAura',
   /** "You may put an Aura card from your hand and/or graveyard onto the battlefield attached to it" (CR 303.4f, Liberated Livestock): a `moveToZone` choice of cards with `attachTo`. */
   'attachedCardChoice',
   /** "If you cast it any time a sorcery couldn't have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step" (Necromancy): `castAsThoughFlash.sacrificeIfCastAtInstantSpeed`. */
@@ -3491,6 +3529,8 @@ export const SELECTOR_KINDS = [
   'discardedOrFromLibraryThisTurn',
   /** "That was put there from their library this turn" (CR 404.1, 701.17, Captain N'ghathrod): the engine's `ObjectFilter.putFromLibraryThisTurn`. */
   'putFromLibraryThisTurn',
+  /** "That was milled this turn" (CR 701.17a, 404.1, Raul, Trouble Shooter): the engine's `ObjectFilter.milledThisTurn`. */
+  'milledThisTurn',
   /** "That entered this turn" (CR 400.7, group 4 of the Vraska deck): the engine's `ObjectFilter.enteredThisTurn`. */
   'enteredThisTurn',
   /** "That entered the battlefield under your control this turn" (CR 400.7, Shaile): the engine's `ObjectFilter.enteredUnderYourControl`. */
@@ -3671,6 +3711,8 @@ export const SELECTOR_KINDS = [
   'chosenPlayer',
   /** "The chosen player" of "As this creature enters, choose a player" (Stuffy Doll, CR 614.12a, 607.2d): the engine's `PlayerSelector` `enteredChosenPlayer`. */
   'enteredChosenPlayer',
+  /** "Enchanted player" of an Aura that enchants a player (Fraying Sanity, CR 303.4m): the engine's `PlayerSelector` `enchantedPlayer`. */
+  'enchantedPlayer',
   /** "Return it" for the card the source became in another zone (CR 400.7, Persist): the engine's `thisCard`. */
   'thisCard',
   /** "That card" of a trigger about a permanent that went to a graveyard (CR 400.7, D-230): the engine's `triggerCard`. */
@@ -3721,6 +3763,8 @@ export const SELECTOR_KINDS = [
   'restrictBlockers',
   /** "With power greater than its base power" (CR 208.4b, D-431): the engine's `ObjectFilter.powerAboveBase`. */
   'powerAboveBase',
+  /** "If its power was different from its base power" (CR 208.4b, Jason Bright): the engine's `ObjectFilter.powerDiffersFromBase`. */
+  'powerDiffersFromBase',
   /** "With base power 0" (CR 208.4b): the engine's `ObjectFilter.basePowerIs`. */
   'basePowerIs',
   /** "With base power and toughness 2/2" (CR 208.4b): the engine's `ObjectFilter.baseToughnessIs`. */
@@ -3820,6 +3864,8 @@ export const SELECTOR_KINDS = [
   'everyController',
   /** "Any number of target creature cards with total power 10 or less" (CR 115.1, 208.1, Reunion of the House): the engine's `TargetSpec.totalPowerAtMost`. */
   'totalPowerAtMost',
+  /** "Any number of target artifacts and/or enchantments with total mana value X or less" (CR 115.1, 202.3, Rampaging Yao Guai): the engine's `TargetSpec.totalManaValueAtMost`. */
+  'totalManaValueAtMost',
   /** "Any number of target creatures with equal toughness" (CR 115.1, 601.2c, 608.2b, V.A.T.S.): the engine's `TargetSpec.equalToughness`. */
   'equalToughness',
   /** "Target player shuffles up to three target cards from their graveyard into their library" (CR 115.1, 608.2b): the engine's `TargetSpec.ownedByTarget`. */
@@ -3982,6 +4028,8 @@ export const CONDITION_KINDS = [
   'playerHasDesignation',
   /** "Max speed -- [ability]" (CR 702.178a, 702.179e): the engine's `maxSpeed`. */
   'maxSpeed',
+  /** "As long as defending player has a rad counter" (CR 122.1i, 728.1, Nightkin Ambusher): the engine's `playerHasRadCounters`. */
+  'playerHasRadCounters',
   /** "Activate only if you've completed a dungeon" (Sarevok's Tome, CR 309.7): the engine's `completedDungeon`. */
   'completedDungeon',
   /** "Activate only if this Class is level N" (CR 716.2a, D-235): the engine's `classLevelIs`. */
@@ -4342,6 +4390,8 @@ export const STATIC_KINDS = [
   'playersSkipExtraTurns',
   /** "Skip your draw step" (CR 614.10, 504.1): the engine's `skipsDrawStep`. */
   'skipsDrawStep',
+  /** "You gain life rather than lose life from radiation" (CR 728.1a): the engine's `radiationGainsLife`. */
+  'radiationGainsLife',
   /** "Each opponent can't draw more than one card each turn" (CR 121.2b): the engine's `drawLimit`. */
   'drawLimit',
   /** "No more than one creature can attack (or block) each combat" (CR 508.1c, 509.1b): the engine's `combatCreatureLimit`. */
@@ -4419,6 +4469,8 @@ export const STATIC_KINDS = [
   'grantEncoreToGraveyardCards',
   /** "Each creature card in your graveyard that's a Cleric has unearth {1}{B}" (CR 702.84a): the engine's `grantUnearthToGraveyardCards`. */
   'grantUnearthToGraveyardCards',
+  /** "Each creature card in your graveyard has scavenge. The scavenge cost is equal to its mana cost" (CR 702.97a): the engine's `grantScavengeToGraveyardCards`. */
+  'grantScavengeToGraveyardCards',
 ] as const;
 export type StaticKind = (typeof STATIC_KINDS)[number];
 
@@ -4647,6 +4699,10 @@ export const AMOUNT_KINDS = [
   'energyPaidOrLostThisTurn',
   /** "The number of experience counters you have" (CR 122.1): the engine's `experienceCounters`. */
   'experienceCounters',
+  /** "For each rad counter you have", "the total number of rad counters among players" (CR 122.1i, 728.1): the engine's `radCounters`. */
+  'radCounters',
+  /** "For each counter among players and permanents" (CR 122.1, 601.2f, Lumbering Megasloth): the engine's `countersOnPlayers` (with an `aggregate` of counters). */
+  'countersOnPlayers',
   /** "The amount of {E} you have" (CR 107.14, 122.1, Razorfield Ripper): the engine's `energyCounters`. */
   'energyCounters',
   /** "That excess damage" of the creature a combat damage trigger is about (CR 120.10, Overclocked Electromancer): the engine's `damagedExcessThisTurn`. */
@@ -4941,6 +4997,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   enterTransformed: true,
   putWithSource: true,
   moveHostTypes: true,
+  moveAsAura: true,
   attachedCardChoice: true,
   flashSacrificeRider: true,
   flashTapCost: true,
@@ -5260,6 +5317,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   explores: true,
   fights: true,
   connives: true,
+  evolves: true,
   turnedFaceUp: true,
   discarded: true,
   diesBatch: true,
@@ -5468,6 +5526,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   fuse: true,
   unearth: true,
   encore: true,
+  scavenge: true,
   eternalize: true,
   embalm: true,
   devour: true,
@@ -5505,6 +5564,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   entersTapped: true,
   entersWithCounters: true,
   entersTappedUnlessPays: true,
+  entersTappedMayGainRad: true,
   entersTappedUnlessReveals: true,
   entersPrepared: true,
   asTurnedFaceUp: true,
@@ -5529,6 +5589,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   exploreAgain: true,
   countersPlus: true,
   countersDouble: true,
+  playerCountersPlus: true,
   othersEnterWithCounters: true,
   tokensInstead: true,
   groupEntersUntapped: true,

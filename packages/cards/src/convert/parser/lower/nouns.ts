@@ -59,6 +59,8 @@ export const SELECTOR_NEEDS: Readonly<Partial<Record<IrNoun['det'], FeatureRef>>
   playerToRight: 'selector:playerToYourRight',
   // "the chosen player" of "As ~ enters, choose a player" (Stuffy Doll).
   enteredChosenPlayer: 'selector:enteredChosenPlayer',
+  // "enchanted player" of an Aura that enchants a player (Fraying Sanity).
+  enchantedPlayer: 'selector:enchantedPlayer',
   // Stage P33 (D-150): "this card".
   thisCard: 'selector:thisCard',
   // Stage P52 (D-210): "each player who discarded a card this way".
@@ -141,6 +143,8 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:everyController',
   // V.A.T.S.: "any number of target creatures with equal toughness" (`TargetSpec.equalToughness`).
   'selector:equalToughness',
+  // Rampaging Yao Guai: "any number of target artifacts and/or enchantments with total mana value X or less" (`TargetSpec.totalManaValueAtMost`).
+  'selector:totalManaValueAtMost',
   // Waste Management: "up to two target cards from a single graveyard" (`TargetSpec.singleGraveyard`).
   'selector:singleGraveyard',
   // Ringsight: "a card that shares a color with a legendary creature you control" (`ObjectFilter.sharesColorWith`).
@@ -207,6 +211,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:isSource',
   'selector:targetsOnly',
   'selector:powerAboveBase',
+  'selector:powerDiffersFromBase',
   'selector:basePowerIs',
   'selector:baseToughnessIs',
   'selector:basePowerOrToughnessIs',
@@ -422,6 +427,10 @@ function lowerFilterAt(
     if (inner) return bad([]);
     parts.push('selector:putFromLibraryThisTurn');
   }
+  if (filter.milledThisTurn === true) {
+    if (inner) return bad([]);
+    parts.push('selector:milledThisTurn');
+  }
   // D-235: "spells you cast from anywhere other than your hand" (CR 601.2a), a spell on the stack.
   if (filter.notCastFromHand === true) {
     if (inner) return bad([]);
@@ -578,6 +587,7 @@ function lowerFilterAt(
   }
   // D-431: "with power greater than its base power" (CR 208.4b), read from the object where the filter is matched against the game.
   if (filter.powerAboveBase === true) parts.push('selector:powerAboveBase');
+  if (filter.powerDiffersFromBase === true) parts.push('selector:powerDiffersFromBase');
   if (filter.basePowerIs !== undefined) parts.push('selector:basePowerIs');
   if (filter.baseToughnessIs !== undefined) parts.push('selector:baseToughnessIs');
   if (filter.basePowerOrToughnessIs !== undefined) parts.push('selector:basePowerOrToughnessIs');
@@ -880,6 +890,7 @@ function lowerFilterAt(
       ? { discardedOrFromLibraryThisTurn: true as const }
       : {}),
     ...(filter.putFromLibraryThisTurn === true ? { putFromLibraryThisTurn: true as const } : {}),
+    ...(filter.milledThisTurn === true ? { milledThisTurn: true as const } : {}),
     ...(filter.notCastFromHand === true ? { notCastFromHand: true as const } : {}),
     ...(filter.castFromHand === true ? { castFromHand: true as const } : {}),
     ...(filter.castFromGraveyard === true ? { castFromGraveyard: true as const } : {}),
@@ -932,6 +943,7 @@ function lowerFilterAt(
     ...(filter.facing === undefined ? {} : { facing: filter.facing }),
     ...(filter.sameNameAsSource === true ? { sameNameAsSource: true as const } : {}),
     ...(filter.powerAboveBase === true ? { powerAboveBase: true as const } : {}),
+    ...(filter.powerDiffersFromBase === true ? { powerDiffersFromBase: true as const } : {}),
     ...(filter.basePowerIs === undefined ? {} : { basePowerIs: filter.basePowerIs }),
     ...(filter.baseToughnessIs === undefined ? {} : { baseToughnessIs: filter.baseToughnessIs }),
     ...(filter.basePowerOrToughnessIs === undefined
@@ -1587,6 +1599,29 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         // Only a slot of any number of objects says it.
         if (!anyNumberTarget) return failure(noun, []);
       }
+      // Rampaging Yao Guai (CR 115.1, 202.3, 107.3m): "any number of target artifacts and/or enchantments with total mana value X or less": the limit is the slot's. X is the
+      // X of the spell it is read in, or, in the enters trigger of the permanent itself, the X of the spell the permanent came from.
+      let totalMana: Amount | undefined;
+      if (noun.totalManaValueAtMost !== undefined) {
+        const blocked = missingFeatures(['selector:totalManaValueAtMost']);
+        if (blocked.length > 0) return failure(noun, blocked);
+        if (!anyNumberTarget) return failure(noun, []);
+        if (noun.totalManaValueAtMost === 'x') {
+          // A sentence that defines X ("where X is ...") is not read here.
+          if (ctx.xIs !== null) return failure(noun, []);
+          if (ctx.triggeredBody) {
+            if (!ctx.entersX) return failure(noun, []);
+            const blockedEntered = missingFeatures(['amount:enteredX']);
+            if (blockedEntered.length > 0) return failure(noun, blockedEntered);
+            totalMana = { kind: 'enteredX' };
+          } else {
+            ctx.usesX = true;
+            totalMana = { kind: 'x' };
+          }
+        } else {
+          totalMana = noun.totalManaValueAtMost;
+        }
+      }
       if (noun.perOpponentPoisonAtLeast !== undefined) {
         const blocked = missingFeatures(['selector:opponentsWithPoison']);
         if (blocked.length > 0) return failure(noun, blocked);
@@ -1604,6 +1639,7 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         if (!anyNumberTarget || noun.differentControllers !== true) return failure(noun, []);
       }
       let upToAmount: Amount | undefined;
+      let upToMilledAmount = false;
       if (upToEnteredX) {
         const blocked = missingFeatures(['selector:upToAmount', 'amount:enteredX']);
         if (blocked.length > 0) return failure(noun, blocked);
@@ -1622,6 +1658,18 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         if (!lowered.ok) return lowered;
         if (defined !== null) defined.used = true;
         upToAmount = lowered.value;
+        // The Wise Mothman (CR 603.3d, 701.17a): "up to X target creatures, where X is the number of nonland cards milled this way" is the number the milled event carries, as it is
+        // for a scry: the slot takes up to as many targets as that.
+        if (
+          typeof lowered.value === 'object' &&
+          lowered.value.kind === 'triggerDamage' &&
+          ctx.milledTrigger !== null
+        ) {
+          const blocked = missingFeatures(['selector:upToTriggerAmount']);
+          if (blocked.length > 0) return failure(noun, blocked);
+          upToAmount = undefined;
+          upToMilledAmount = true;
+        }
       }
       if (countX) {
         const blocked = missingFeatures(['selector:countX']);
@@ -1650,6 +1698,7 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
               what: { kind: 'object', filter: filter.value },
               anyNumber: true,
               ...(totalPower === undefined ? {} : { totalPowerAtMost: totalPower }),
+              ...(totalMana === undefined ? {} : { totalManaValueAtMost: totalMana }),
               ...(noun.differentControllers === true
                 ? { differentControllers: true as const }
                 : {}),
@@ -1667,7 +1716,7 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
               }
             : upToAmount !== undefined
               ? { id, what: { kind: 'object', filter: filter.value }, upToAmount }
-              : noun.upToTriggerAmount === true || upToCycleX
+              : noun.upToTriggerAmount === true || upToCycleX || upToMilledAmount
                 ? { id, what: { kind: 'object', filter: filter.value }, upToTriggerAmount: true }
                 : noun.upToThatMany === true
                   ? {
@@ -2287,6 +2336,12 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
       const blocked = gate(noun, need === undefined ? [] : [need]);
       return blocked ?? ok({ kind: 'enteredChosenPlayer' });
     }
+    case 'enchantedPlayer': {
+      // Fraying Sanity (CR 303.4m): the player the Aura with the ability is attached to; only an Aura can enchant a player.
+      if (!(ctx.faceSubtypes ?? []).includes('Aura')) return failure(noun, []);
+      const blocked = gate(noun, need === undefined ? [] : [need]);
+      return blocked ?? ok({ kind: 'enchantedPlayer' });
+    }
     case 'damagedThisWay': {
       // CR 120.3, 608.2c (Chandra, Fire of Kaladesh): the players the `dealDamage` of the same text really dealt damage to; `validateCard` refuses it with no damage before it.
       const blocked = gate(noun, need === undefined ? [] : [need]);
@@ -2585,6 +2640,8 @@ export function recipientOf(
     noun.det === 'defendingPlayer' ||
     // Stuffy Doll (CR 614.12a): "it deals that much damage to the chosen player".
     noun.det === 'enteredChosenPlayer' ||
+    // Fraying Sanity (CR 303.4m): "enchanted player mills X cards".
+    noun.det === 'enchantedPlayer' ||
     (noun.det === 'anaphor' && /^that (?:player|opponent)$/iu.test(noun.filter.raw)) ||
     (noun.det === 'target' && noun.filter.player !== undefined);
   if (asPlayer) return playerSelectorOf(noun, ctx);

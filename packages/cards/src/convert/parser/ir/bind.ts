@@ -119,6 +119,11 @@ interface Antecedent {
    * a +1/+1 counter on her") is the permanent that became the copy, never the creature copied. "It" keeps meaning the nearest object.
    */
   readonly copySource?: true;
+  /**
+   * A group a keyword grant named ("Permanents you control with counters on them gain hexproof ..."; Mutational Advantage): giving a keyword changes no member of the group, so a
+   * damage prevention of the next sentence ("Prevent all damage that would be dealt to those permanents") selects the same objects again.
+   */
+  readonly keywordGroup?: true;
   /** The recipient of a bite ("Target creature you control deals damage equal to its power to any other target"): "it" of the sentence after it is the creature that dealt the damage, never this. */
   readonly biteRecipient?: true;
 }
@@ -140,6 +145,8 @@ const PLAYER_DETS: ReadonlySet<IrNoun['det']> = new Set([
   'playerToRight',
   // "the chosen player": one player the permanent chose as it entered.
   'enteredChosenPlayer',
+  // "enchanted player": one player the Aura enchants, so a later "that player" is bound to it.
+  'enchantedPlayer',
   // D-269: "each player ~ attacked this turn": several players, so a later "that player" is bound to it and refused by the lowering.
   'attackedPlayers',
   // "each of those opponents" of a damage batch trigger: several players, as above.
@@ -622,7 +629,10 @@ class Binder {
     const antecedent = found.noun;
     // CR 608.2c (Unbreakable Formation): "those creatures" of a line after the one that named the group select the same objects again, so the pronoun becomes the group's
     // own noun, and is the antecedent of what follows it in this line.
-    if (found.groupLine === true) {
+    if (
+      found.groupLine === true ||
+      (found.keywordGroup === true && this.clauseVerb === 'preventDamage')
+    ) {
       this.mentionCount += 1;
       const again: IrNoun = {
         ...antecedent,
@@ -776,7 +786,13 @@ class Binder {
       }
       // Several players at once are not one antecedent: their members, bound above, are.
       if (out.det !== 'players') {
-        this.antecedents.push({ noun: out, kind: isPlayerNoun(out) ? 'player' : 'object' });
+        this.antecedents.push({
+          noun: out,
+          kind: isPlayerNoun(out) ? 'player' : 'object',
+          ...(this.clauseVerb === 'grantKeyword' && out.plural
+            ? { keywordGroup: true as const }
+            : {}),
+        });
       }
     }
     this.byKey.set(key(noun.span), out);
@@ -1390,6 +1406,8 @@ const SELF_EVENTS: ReadonlySet<string> = new Set([
   'fights',
   // CR 701.50f: the permanent has just connived and is still the object "it" names (it may have left; the engine reads it as it was).
   'connives',
+  // CR 702.100b: the creature has just evolved and is still the object "it" names (it may have left; the engine reads it as it was).
+  'evolves',
   // CR 701.40b, 708.8: the permanent has just been turned face up, and is on the battlefield.
   'turnedFaceUp',
   'finalChapterResolves',

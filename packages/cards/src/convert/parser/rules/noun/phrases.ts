@@ -1485,33 +1485,39 @@ export function subtypeAndOrSpellListPhrase(): Parser<IrFilter> {
  * " that was put there from the battlefield this turn" (stage P37, D-180, CR 700.4): a card in a graveyard that went there from the battlefield
  * during this turn (a creature that died, an artifact that was destroyed).
  */
-const PUT_THERE_THIS_TURN: Parser<'battlefield' | 'anywhere' | 'discardedOrLibrary' | 'library'> =
-  choice(
-    // Garna, the Bloodflame (CR 404.1, 400.7): "all creature cards in your graveyard that were put there from anywhere this turn", read only of the plural.
-    map(
-      pattern(new RegExp(` that were put there from anywhere this turn${BOUNDARY}`, 'iu')),
-      () => 'anywhere' as const,
+const PUT_THERE_THIS_TURN: Parser<
+  'battlefield' | 'anywhere' | 'discardedOrLibrary' | 'library' | 'milled'
+> = choice(
+  // Garna, the Bloodflame (CR 404.1, 400.7): "all creature cards in your graveyard that were put there from anywhere this turn", read only of the plural.
+  map(
+    pattern(new RegExp(` that were put there from anywhere this turn${BOUNDARY}`, 'iu')),
+    () => 'anywhere' as const,
+  ),
+  map(
+    // "all creature cards ... that were put there from the battlefield this turn" (Thrilling Encore, issue 138): the plural of the same words.
+    pattern(
+      new RegExp(` that (?:was|were) put there from the battlefield this turn${BOUNDARY}`, 'iu'),
     ),
-    map(
-      // "all creature cards ... that were put there from the battlefield this turn" (Thrilling Encore, issue 138): the plural of the same words.
-      pattern(
-        new RegExp(` that (?:was|were) put there from the battlefield this turn${BOUNDARY}`, 'iu'),
-      ),
-      () => 'battlefield' as const,
+    () => 'battlefield' as const,
+  ),
+  // Ahoy Mateys deck, Ghost of Ramirez DePietro (CR 701.9, 701.17): "that was discarded or put there from a library this turn".
+  map(
+    pattern(
+      new RegExp(` that was discarded or put there from a library this turn${BOUNDARY}`, 'iu'),
     ),
-    // Ahoy Mateys deck, Ghost of Ramirez DePietro (CR 701.9, 701.17): "that was discarded or put there from a library this turn".
-    map(
-      pattern(
-        new RegExp(` that was discarded or put there from a library this turn${BOUNDARY}`, 'iu'),
-      ),
-      () => 'discardedOrLibrary' as const,
-    ),
-    // Captain N'ghathrod (CR 404.1, 701.17): "that was put there from their library this turn", read only of an opponent's graveyard.
-    map(
-      pattern(new RegExp(` that was put there from their library this turn${BOUNDARY}`, 'iu')),
-      () => 'library' as const,
-    ),
-  );
+    () => 'discardedOrLibrary' as const,
+  ),
+  // Captain N'ghathrod (CR 404.1, 701.17): "that was put there from their library this turn", read only of an opponent's graveyard.
+  map(
+    pattern(new RegExp(` that was put there from their library this turn${BOUNDARY}`, 'iu')),
+    () => 'library' as const,
+  ),
+  // Raul, Trouble Shooter, Tato Farmer (CR 701.17a, 404.1): "that was milled this turn", read only of a card in any graveyard.
+  map(
+    pattern(new RegExp(` that (?:was|were) milled this turn${BOUNDARY}`, 'iu')),
+    () => 'milled' as const,
+  ),
+);
 
 /** The artifact and enchantment types (CR 205.3g, 205.3h) a graveyard phrase may name in a choice without a card type ("Equipment or Vehicle card"): none is a creature type. */
 const NONCREATURE_PERMANENT_SUBTYPES: ReadonlySet<string> = new Set([
@@ -2046,6 +2052,7 @@ export function graveyardPhrase(
     if (putThere === 'anywhere' && !plural) return fail(ctx, pos);
     if (putThere === 'discardedOrLibrary' && preposition !== 'inAny') return fail(ctx, pos);
     if (putThere === 'library' && preposition !== 'inOpponents') return fail(ctx, pos);
+    if (putThere === 'milled' && preposition !== 'inAny') return fail(ctx, pos);
     // "basic" is read only of a land card ("basic land card"): CR 205.4a, basic is a supertype that only lands have.
     if (
       supertypes !== undefined &&
@@ -2091,6 +2098,7 @@ export function graveyardPhrase(
             ? { discardedOrFromLibraryThisTurn: true as const }
             : {}),
           ...(putThere === 'library' ? { putFromLibraryThisTurn: true as const } : {}),
+          ...(putThere === 'milled' ? { milledThisTurn: true as const } : {}),
           ...(byOpponent === null ? {} : { chosenByOpponent: true as const }),
           ...(atMostX ? { manaValueAtMostX: true as const } : {}),
           ...(equalsX || equalsXAfter ? { manaValueX: true as const } : {}),

@@ -67,6 +67,7 @@ export type AngelStaticEffect = Extract<
       | 'opponentsSkipExtraTurns'
       | 'playersSkipExtraTurns'
       | 'skipsDrawStep'
+      | 'radiationGainsLife'
       | 'cantGainLife'
       | 'damageCantBePrevented'
       | 'damageAsThoughWither'
@@ -92,6 +93,7 @@ export function isAngelStatic(effect: IrStaticEffect): effect is AngelStaticEffe
     effect.kind === 'opponentsSkipExtraTurns' ||
     effect.kind === 'playersSkipExtraTurns' ||
     effect.kind === 'skipsDrawStep' ||
+    effect.kind === 'radiationGainsLife' ||
     effect.kind === 'cantGainLife' ||
     effect.kind === 'damageCantBePrevented' ||
     effect.kind === 'damageAsThoughWither' ||
@@ -307,6 +309,7 @@ export function lowerAngelStatic(
       case 'opponentsSkipExtraTurns':
       case 'playersSkipExtraTurns':
       case 'skipsDrawStep':
+      case 'radiationGainsLife':
       case 'damageNoLifeLoss':
       case 'opponentsCantWin': {
         // The controller of the permanent is the player: "You" is the subject, and "your opponents" are said of them.
@@ -366,10 +369,23 @@ export function lowerAngelStatic(
             subject: attached ? { kind: 'attached' } : { kind: 'this' },
             scope: effect.scope,
             ...(effect.removeCounter === undefined ? {} : { removeCounter: effect.removeCounter }),
+            ...(effect.removeThatMany === undefined ? {} : { removeThatMany: true as const }),
+            ...(effect.giveEachPlayerPerRemoved === undefined
+              ? {}
+              : { giveEachPlayerPerRemoved: effect.giveEachPlayerPerRemoved }),
             ...(effect.countersPrevented === undefined
               ? {}
               : { countersPrevented: effect.countersPrevented }),
           },
+          // Bloatfly Swarm: "while it has a +1/+1 counter on it", read where the damage would be dealt (the condition of the ability).
+          ...(effect.whileHasCounter === true && effect.removeCounter !== undefined
+            ? {
+                condition: {
+                  kind: 'thisMatches' as const,
+                  filter: { hasCounter: effect.removeCounter },
+                },
+              }
+            : {}),
         });
         break;
       }
@@ -548,6 +564,7 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'static:opponentsSkipExtraTurns',
   'static:playersSkipExtraTurns',
   'static:skipsDrawStep',
+  'static:radiationGainsLife',
   'static:cantGainLife',
   'static:damageCantBePrevented',
   'static:damageAsThoughWither',

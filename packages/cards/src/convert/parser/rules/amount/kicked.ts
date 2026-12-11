@@ -85,6 +85,8 @@ export const FOR_EACH_AMOUNTS = [
   'amount.for-each-counter',
   // Otharri, Suns' Glory (CR 122.1): the experience counters the controller has.
   'amount.for-each-experience-counter',
+  // Mariposa Military Base (CR 122.1i, 728.1): the rad counters the controller has.
+  'amount.for-each-rad-counter',
   'amount.for-each-counter-kind',
   'amount.for-each-opponent',
   // Rite of Ascension, Own the Day (CR 508.1b, 508.6): the opponents the controller attacked this turn.

@@ -56,6 +56,7 @@ import { NUMBER_OF_OPPONENTS_WHO_CONTROL } from './opponents-who-control';
 import { NUMBER_OF_OPPONENTS_WITH_POISON } from './opponents-with-poison';
 import { PARTY_SIZE_VALUE } from './party';
 import { NUMBER_OF_PLAYERS_WHO } from './players-who';
+import { RAD_COUNTERS_VALUE } from './rad';
 import { SPELL_COLORS_AMOUNT } from './spells-cast-each';
 import { VOTES_AMOUNT } from './votes';
 
@@ -859,6 +860,8 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     ENERGY_YOU_HAVE,
     // Azlask, the Swelling Scourge (issue 115, CR 122.1): "the number of experience counters you have".
     EXPERIENCE_YOU_HAVE,
+    // Vault 12: The Necropolis (CR 122.1i, 728.1): "the total number of rad counters among players".
+    RAD_COUNTERS_VALUE,
   );
 
 /** "half <atom>, rounded down" (CR 107.1a: the text always says how it rounds). */
@@ -1320,6 +1323,9 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     'where X is the amount of life you gained',
     // Elminster (CR 701.22): the cards looked at by the scry that caused the trigger.
     'where X is the number of cards looked at while scrying this way',
+    // The Wise Mothman (CR 701.17a, 603.2c): the cards of the kind the trigger names that were milled.
+    'where X is the number of nonland cards milled this way',
+    'where X is the number of cards put into their graveyard from anywhere this turn',
     // CR 120.2a: the opponents a source dealt combat damage to this turn.
     'where X is the number of your opponents who were dealt combat damage by ~ or a Dragon this turn',
     'where X is the number of players who control more lands than you',

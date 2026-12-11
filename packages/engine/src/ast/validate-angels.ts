@@ -413,9 +413,15 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
     case 'countersPlus':
       // CR 614.1a, 122.6: the permanents that get more counters of one kind, and how many more.
       checkEnteringFilter(r.what, `${path}.what`, out);
-      if (typeof r.counter !== 'string' || r.counter === '') {
+      if (r.counter !== undefined && (typeof r.counter !== 'string' || r.counter === '')) {
         issue(out, `${path}.counter`, 'counter name must be non-empty');
       }
+      if (!isCount(r.extra) || r.extra < 1) {
+        issue(out, `${path}.extra`, 'the extra counters are a positive whole number');
+      }
+      return true;
+    case 'playerCountersPlus':
+      // CR 614.1a, 122.1: the counters a player gets, and how many more.
       if (!isCount(r.extra) || r.extra < 1) {
         issue(out, `${path}.extra`, 'the extra counters are a positive whole number');
       }
@@ -658,6 +664,18 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
       if (s.removeCounter !== undefined && !isOneOf(s.removeCounter, ['+1/+1', '-1/-1'])) {
         issue(out, `${path}.removeCounter`, 'removeCounter is a +1/+1 or a -1/-1 counter');
       }
+      if (
+        (s.removeThatMany !== undefined || s.giveEachPlayerPerRemoved !== undefined) &&
+        s.removeCounter === undefined
+      ) {
+        issue(out, `${path}`, 'removeThatMany and giveEachPlayerPerRemoved need a removeCounter');
+      }
+      if (s.removeThatMany !== undefined && s.removeThatMany !== true) {
+        issue(out, `${path}.removeThatMany`, 'removeThatMany is true or absent');
+      }
+      if (s.giveEachPlayerPerRemoved !== undefined && s.giveEachPlayerPerRemoved !== 'rad') {
+        issue(out, `${path}.giveEachPlayerPerRemoved`, 'giveEachPlayerPerRemoved is "rad"');
+      }
       if (s.countersPrevented !== undefined) {
         if (!isOneOf(s.countersPrevented, ['+1/+1', '-1/-1'])) {
           issue(
@@ -784,6 +802,7 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
     case 'opponentsSkipExtraTurns': // CR 614.10: no field
     case 'playersSkipExtraTurns': // CR 614.10: no field
     case 'skipsDrawStep': // CR 614.10, 504.1: no field
+    case 'radiationGainsLife': // CR 728.1a: no field
       return true;
     case 'playerProtection':
       // CR 702.16 (D-376): the chosen card type (the card must ask the question, `validate-chosen.ts`) or card types it names.

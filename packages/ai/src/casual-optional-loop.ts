@@ -29,7 +29,13 @@ export function guardOptionalTrigger(
   seen: Set<string>,
 ): Action {
   if (answer.kind !== 'acceptOptional') return answer;
-  if (d.purpose !== undefined || d.cost !== undefined || d.reveal !== undefined) return answer;
+  if (
+    d.purpose !== undefined ||
+    d.cost !== undefined ||
+    d.reveal !== undefined ||
+    d.mayTapForRad !== undefined
+  )
+    return answer;
   const origin = findObject(view, d.source)?.abilitySource;
   if (origin === undefined) return answer;
   const prefix = `optional:${view.turn}:${origin}:`;

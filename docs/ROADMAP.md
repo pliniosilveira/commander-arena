@@ -17,7 +17,7 @@ Every limit under "Deferred engine features" and "Deferred grammar" is refused o
 ## Milestones ahead
 
 - **M9 leftovers.** Performance budgets (save, resume and replay were dropped as a player feature, D-165). Precons: the menu lists the snapshots in `apps/web/src/precons/snapshots/`; the Dragons snapshot was committed after `reports/decks.md` was last generated (parser version 38, 70%), so rerun `pnpm corpus:decks` to confirm the deck is fully supported and replace the placeholder blurb in `dragons.json`.
-- **Korvold deck: analysis done, every slice built.** `docs/proposals/korvold-deck-analysis.md` classifies the 45 cards of the owner's request export (2026-10-29): 2 are supported at parser 39, 43 are not, in eight slices (the first two, 21 cards, need almost no new engine work). Control change (`docs/design/control-change.md`, Treasure Nabber) is built (slice 8a, D-189, D-190); damage redirection (Ancient Adamantoise, D-192, D-193), voting (`docs/design/voting.md`, Emissary Green, D-194, D-195) and the Ring (`docs/design/the-ring.md`, There and Back Again, slice 8c, D-196, D-197) are built: all 43 cards of the analysis read. Needed from the owner: `decks/korvold.txt`, the cards to swap out, and optionally the golden extraction (`docs/proposals/korvold-acceptance-names.txt`).
+- **Korvold deck: every slice built.** All 43 supported cards of the analysis (`docs/proposals/korvold-deck-analysis.md`) read: control change, damage redirection, voting and the Ring. Needed from the owner: `decks/korvold.txt`, the cards to swap out, and optionally the golden extraction.
 - **Stack legibility, deferred (D-199).** (a) The value of a *defined* X on the stack ("deals X damage, where X is the number of Dragons you control"): the announced X is shown, a computed one is not, because the web has no evaluator of an `Amount`; the engine would have to put the current value in the view (a public API change and an `ENGINE_VERSION` bump). (b) A short highlight on the permanents a resolution touched (no animation layer exists; the log names them). (c) Stopping for an opponent's activated abilities that wipe boards or are costly to ignore: only spells stop by default; the opponent's abilities keep the D-138 stops.
 - **v2, multiplayer** (design for it now, build it after v1; nothing in v1 assumes exactly two players). M10 engine: built for two to six seats (soaks with 3, 4 and 6 seats); left: a player who leaves the game (CR 800.4i, "Unread wordings and small limits"). M11: table layout, opponent focus, threat assessment, performance with 5 AIs.
 - **Face-down permanents**: Morph, Megamorph and Disguise are built.
@@ -147,6 +147,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Extra votes (Tivit, Seller of Secrets): a voter's additional votes are asked one at a time after the first, not at the same time, so a later vote can see earlier ones.
 - **Info column** scrolls when overfull.
 - Craig Boone, Novac Guard: doubled quest counters trigger the damage once, not per two counters.
+- "Those permanents" after a group keyword grant (Mutational Advantage) selects the group again at the next instruction; "total mana value" limits read only a number or X.
 - "For each other opponent, create a token that's a copy of ~ tapped and attacking that player" (Shredder): makes no tokens if ~ left combat before it resolves; a token attacks the player, never a planeswalker or battle.
 - Tomik, Orzhov Lawmage: the planeswalker attack limit is read as one static ability of the creature, not an ability given to each planeswalker, so a planeswalker that loses its abilities is still limited.
 - `forEachCounterKind` (Skyship Plunderer, Exotic Pets): player counters are only poison, energy, experience and rad; "either of those tokens" reads the objects the previous instruction moved.
@@ -279,6 +280,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - An Aura token an effect creates attached to a target is read only as one "white Aura enchantment token" with "enchant creature"; other enchant restrictions, several tokens and a replacement-made extra Aura (which still asks its host) are not.
 - An Aura attached to a card in a graveyard (Animate Dead, until its enters ability resolves) shows as unattached in the view and the web: the card is no permanent.
 - "That many plus one counters" (`countersPlus`) does not change a counter moved from one permanent to another, a cost's counters or a permanent entering with +1/+1 counters from two sources (one bonus for the whole entry); rules text unchecked.
+- Bloatfly Swarm's `removeThatMany` uses the damage left when it applies, in the default order; the order is not asked about.
 - "Distribute X counters" (`distributeCounters`) and the odd or even choice of Zimone's Hypothesis have no wording in the web's ability labels; cast-or-copy triggers (Deekah, Quandrix Apprentice) are tested with casts, not with copies of a spell.
 - Two conditions joined by "and" (`condition.and`) are read from a short list of plain conditions only. "That many" after a prime-number condition is that count, and "it" after a created 0/0 token is that token; other uses stay unread.
 - "Enchant creature card in a graveyard" is read for any graveyard only; the swap of the enchant ability, the return of the enchanted card and "that creature's controller sacrifices it" are read in Animate Dead's wording only.
@@ -714,3 +716,6 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Concerted Effort: chosen-quality protections are not shared.
 - "Faces a villainous choice" is read for "that player" only, with two options; the choice of each player of a group (CR 701.55d) and a choice whose option names a target are not read.
 - Twinning Staff adds no extra copy to a spell copied once per possible target (a `retarget` copy).
+- Struggle for Project Purity: "that many" counts only the creatures attacking you, not those attacking another player.
+- Nuka-Nuke Launcher: `delayedCast` with `castBy` supports only the defending player's rad counters.
+- Returning a card as an Aura (`asAura`, Harold and Bob) applies Aura characteristics right after it enters; only the dies-trigger "return it" form is read.

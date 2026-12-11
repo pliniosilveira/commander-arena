@@ -48,7 +48,7 @@ import { runAssignControl } from './assign-control';
 import { runAssimilate } from './assimilate';
 import { attachEntered, attachObject, attachToPlayer, canEnchantPlayer, unattach } from './attach';
 import { pickRandom, runAttackRandomOpponent } from './attack-random-opponent';
-import { entryAttachment, runAuraEntry, withAuraEntries } from './aura-entry';
+import { entryAttachment, runAuraEntry, withAsAuraEntries, withAuraEntries } from './aura-entry';
 import { runBecomeAura } from './become-aura';
 import { runBehold } from './behold';
 import { runBlight } from './blight-effect';
@@ -134,6 +134,7 @@ import { runEmpowerJace } from './empower';
 import { requireAttackingPlayer } from './encore';
 import { beginEndingCombat } from './end-combat-phase';
 import { gainEnergy, loseEnergy } from './energy';
+import { enterAsAura } from './enter-as-aura';
 import { runEnterAttacking } from './enter-attacking';
 import { runEnterBlocking } from './enter-blocking';
 import { auraTokenCanEnterAttached, runEnterToken } from './enter-token';
@@ -195,6 +196,7 @@ import { partyInstruction, runChooseParty } from './party-choice';
 import { phaseOut } from './phasing';
 import { runPileSeparate, startPileSeparate } from './pile-separate';
 import { runYouCantAttackPlayers, runYouCantSacrifice } from './player-bans';
+import { giveExperienceCounters, givePoisonCounters } from './player-counters';
 import { runGrantCastAsThoughFlash } from './player-flash';
 import { runGrantPlayerHexproof } from './player-hexproof';
 import {
@@ -915,10 +917,15 @@ export function runInstruction(
       instruction.assimilatedBy !== undefined && result.newObject !== null
         ? patchObject(putWithState, result.newObject, { assimilatedBy: instruction.assimilatedBy })
         : putWithState;
+    // CR 613.1d, 613.1f (Harold and Bob): the card that enters as an Aura is one before it is attached to what it enchants (`rules/enter-as-aura.ts`).
+    const asAura =
+      instruction.asAura !== undefined && result.newObject !== null
+        ? enterAsAura(remembered, result.newObject, instruction.asAura)
+        : remembered;
     const attached =
       instruction.attachTo !== undefined && result.newObject !== null
-        ? attachEntered(remembered, result.newObject, instruction.attachTo)
-        : { state: remembered, events: [] as GameEvent[] };
+        ? attachEntered(asAura, result.newObject, instruction.attachTo)
+        : { state: asAura, events: [] as GameEvent[] };
     // CR 603.6a (D-272): the cards of a `together` run enter as one event, which `findTriggers` reads from this mark.
     const moveEvents = [
       ...(instruction.together === true
@@ -2284,6 +2291,11 @@ function runEffect(
           }),
         );
       }
+      // Harold and Bob (CR 303.4f, 613.1d, 613.1f): "It's an Aura enchantment with enchant Forest you control and ...": each card enters as an Aura, choosing what it enchants by the
+      // enchant ability the effect gives it, not by the card (a creature card has none).
+      if (effect.to === 'battlefield' && effect.asAura !== undefined) {
+        return moving(state, withAsAuraEntries(moves, effect.asAura));
+      }
       if (effect.to === 'battlefield') {
         return moving(state, withAuraEntries(state, moves, effect.hostTypes));
       }
@@ -3537,6 +3549,34 @@ function runEffect(
       // CR 603.7, 603.7a, 603.7b, 603.7d, 514.2 (D-336): "When you next cast an instant or sorcery spell this turn, copy that spell": a delayed triggered
       // ability of the controller of the spell or ability as it resolved, on a cast by that player of a spell the filter names. It is found after events that
       // happen after this (`findDelayedTriggers`: the cast that made it is already past), triggers once and ends with the turn.
+      // CR 603.7c, 500.1, 514.2 (Nuka-Nuke Launcher): "Until the end of defending player's next turn, that player gets two rad counters whenever they cast a spell": the delayed ability
+      // belongs to the controller but waits for the spells of the defending player, fixed now, at every cast until the end of that player's next turn (this turn not counted).
+      if (effect.castBy === 'defendingPlayer') {
+        const [defender] = resolvePlayers(state, { kind: 'defendingPlayer' }, ctx, targets);
+        if (defender === undefined) return done(state);
+        const watching: TriggeredAbility = {
+          kind: 'triggered',
+          trigger: { kind: 'castSpell', filter: effect.filter, by: 'any' },
+          effect: effect.effect,
+        };
+        return done({
+          ...state,
+          delayedTriggers: [
+            ...state.delayedTriggers,
+            {
+              source: res.source,
+              controller: res.controller,
+              ability: watching,
+              repeat: true,
+              castBy: defender,
+              untilEndOfTurnOf: {
+                seat: defender,
+                turnsTaken: (state.seats[defender]?.turnsTaken ?? 0) + 1,
+              },
+            },
+          ],
+        });
+      }
       const ability: TriggeredAbility = {
         kind: 'triggered',
         trigger: { kind: 'castSpell', filter: effect.filter, by: 'you' },
@@ -4624,6 +4664,13 @@ function runEffect(
         );
         next = put.state;
         events.push(...put.events);
+        // CR 702.100b (Evolve): the creature evolves when a +1/+1 counter was really put on it as its evolve ability resolved.
+        if (
+          effect.evolves === true &&
+          put.events.some((e) => e.kind === 'counterAdded' && e.object === id)
+        ) {
+          events.push({ kind: 'evolved', seat: ctx.controller, object: id });
+        }
       }
       // Federation Fleet group D (CR 122.6, 608.2c): "If you put two or more +1/+1 counters on creatures this way" counts the counters really put (a replacement or a prevention
       // may change or stop them), one `counterAdded` event for each placement.
@@ -5165,9 +5212,9 @@ function runEffect(
       const amount = amountOf(state, effect.amount, ctx, targets);
       if (amount <= 0) return done(state);
       for (const seat of resolvePlayers(state, effect.player, ctx, targets)) {
-        const had = getSeat(next, seat).poison;
-        next = patchSeat(next, seat, { poison: had + amount });
-        events.push({ kind: 'poisonChanged', seat, from: had, to: had + amount });
+        const gave = givePoisonCounters(next, seat, amount);
+        next = gave.state;
+        events.push(...gave.events);
       }
       return done(next, events);
     }
@@ -5177,9 +5224,9 @@ function runEffect(
       const amount = amountOf(state, effect.amount, ctx, targets);
       if (amount <= 0) return done(state);
       for (const seat of resolvePlayers(state, effect.player, ctx, targets)) {
-        const had = getSeat(next, seat).experience ?? 0;
-        next = patchSeat(next, seat, { experience: had + amount });
-        events.push({ kind: 'experienceChanged', seat, from: had, to: had + amount });
+        const gave = giveExperienceCounters(next, seat, amount);
+        next = gave.state;
+        events.push(...gave.events);
       }
       return done(next, events);
     }
@@ -5231,17 +5278,12 @@ function runEffect(
         const rad = have.rad ?? 0;
         const got = gainEnergy(next, seat, have.energy ?? 0, flow, res.source);
         if (got.kind === 'asked') return { state, events: [], front: [], needs: got.decision };
-        next = patchSeat(got.state, seat, {
-          ...(poison > 0 ? { poison: poison * 2 } : {}),
-          ...(experience > 0 ? { experience: experience * 2 } : {}),
-          ...(rad > 0 ? { rad: rad * 2 } : {}),
-        });
-        if (poison > 0) events.push({ kind: 'poisonChanged', seat, from: poison, to: poison * 2 });
-        events.push(...got.events);
-        if (experience > 0) {
-          events.push({ kind: 'experienceChanged', seat, from: experience, to: experience * 2 });
-        }
-        if (rad > 0) events.push({ kind: 'radChanged', seat, from: rad, to: rad * 2 });
+        // CR 614.1a (Winding Constrictor): each kind of counter the player gets is more by the extra counters of their effects, so the poison, experience and rad go through the same helpers.
+        const poisoned = givePoisonCounters(got.state, seat, poison);
+        const experienced = giveExperienceCounters(poisoned.state, seat, experience);
+        const radded = gainRadCounters(experienced.state, seat, rad);
+        next = radded.state;
+        events.push(...poisoned.events, ...got.events, ...experienced.events, ...radded.events);
       }
       return done(next, events);
     }
@@ -6274,10 +6316,15 @@ function runEffect(
         for (const [counter, count] of Object.entries(obj.counters)) {
           // Coalition Relic (issue 114, CR 122.1): "remove all charge counters": the counters of the other kinds stay.
           const other = effect.counter !== undefined && counter !== effect.counter;
-          if (count > 0 && (other || counterRemovalLocked(cleared, obj, counter))) {
-            kept[counter] = count;
-          } else if (count > 0)
-            removed.push({ kind: 'counterRemoved', object: id, counter, count });
+          // Lily Bowen (CR 122.1): "remove all but one +1/+1 counter": that many of the kind stay, whatever the permanent has of it.
+          const stays =
+            other || counterRemovalLocked(cleared, obj, counter)
+              ? count
+              : Math.min(count, effect.keep ?? 0);
+          if (stays > 0) kept[counter] = stays;
+          if (count > stays) {
+            removed.push({ kind: 'counterRemoved', object: id, counter, count: count - stays });
+          }
         }
         if (Object.keys(obj.counters).length > 0)
           cleared = patchObject(cleared, id, { counters: kept });

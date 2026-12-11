@@ -106,6 +106,62 @@ export const EFFECT_REMOVE_ALL_COUNTERS = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.remove-all-but-one-counter`: "remove all but one +1/+1 counter from ~" (Lily Bowen; CR 122.1, 608.2c: every counter of the kind comes off but one, nothing when the permanent
+ * has one or none). The engine's `removeAllCounters` with `keep` 1, so "for each +1/+1 counter removed this way" after it counts the ones that came off. Not read: a number other than one,
+ * no kind of counter ("all but one counter"), a plural "counters", "each", more after the clause.
+ */
+export const EFFECT_REMOVE_ALL_BUT_ONE_COUNTER = defineRule<Clauses>({
+  id: 'effect.remove-all-but-one-counter',
+  family: 'effect',
+  leading: ['remove'],
+  cites: ['CR 122.1 (Counters)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  examples: [
+    'remove all but one +1/+1 counter from ~',
+    'remove all but one +1/+1 counter from it',
+    'remove all but one charge counter from target permanent',
+  ],
+  rejects: [
+    'remove all but two +1/+1 counters from ~',
+    'remove all but one counter from ~',
+    'remove all but one +1/+1 counters from ~',
+    'remove all but one +1/+1 counter from',
+    'remove all but one +1/+1 counter from each creature',
+    'remove all but one +1/+1 counter',
+    'remove all +1/+1 counters from ~',
+  ],
+  parse: single(
+    'effect.remove-all-but-one-counter',
+    sequence(
+      literal('remove all but one '),
+      spanned(
+        map(
+          pattern(/([+-]\d+\/[+-]\d+|(?!counters?(?![\p{L}\p{N}]))[a-z]+) (?=counter from )/iu),
+          (m) => (m[1] ?? '').toLowerCase(),
+        ),
+      ),
+      literal('counter from '),
+      operands(
+        ['noun.self', 'noun.it', 'noun.target-permanent'],
+        'effect.remove-all-but-one-counter',
+      ),
+    ),
+    ([, kind, , objects]) => ({
+      verb: 'removeAllCounters',
+      args: {
+        objects,
+        counter: {
+          kind: 'counterSpec',
+          name: kind.value,
+          span: kind.span,
+          rule: 'effect.remove-all-but-one-counter',
+        } satisfies IrCounterSpec,
+        keep: { kind: 'number', value: 1, span: kind.span } satisfies IrAmount,
+      },
+    }),
+  ),
+});
+
 /** "for as long as ~ remains on the battlefield" (CR 611.2b): the duration of an effect of an ability of a permanent, which ends as the permanent leaves. */
 const WHILE_REMAINS: Parser<IrDuration> = map(
   spanned(literal('for as long as ~ remains on the battlefield')),
@@ -754,6 +810,7 @@ export const EFFECT_COPY_EACH = defineRule<Clauses>({
 
 export const VRASKA_EFFECT_RULES = [
   EFFECT_REMOVE_ALL_COUNTERS,
+  EFFECT_REMOVE_ALL_BUT_ONE_COUNTER,
   EFFECT_GAIN_KEYWORD_WHILE_REMAINS,
   EFFECT_GAIN_KEYWORD_WHILE_CONTROLLING,
   EFFECT_PUT_EXILED_WITH,

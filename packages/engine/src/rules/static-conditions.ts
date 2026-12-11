@@ -55,6 +55,14 @@ function playersOf(state: GameState, selector: PlayerSelector, source: GameObjec
       if (host === undefined) return [];
       return [selector.kind === 'controllerOf' ? controllerOf(state, host) : host.owner];
     }
+    case 'defendingPlayer': {
+      // CR 508.5: the player the permanent is attacking (the controller of the planeswalker or the protector of the battle it attacks), or the one it attacked before it left combat. Read from the
+      // combat record, not through `defendingPlayerOf`, which reads `derive`.
+      const entry = state.combat?.attackers.find((a) => a.object === source.id);
+      if (entry === undefined) return [];
+      const seat = entry.target.kind === 'player' ? entry.target.seat : entry.defender;
+      return seat === undefined || state.seats[seat]?.hasLost === true ? [] : [seat];
+    }
     default:
       return [];
   }
@@ -137,6 +145,8 @@ export function staticConditionHolds(
         ? state.seats.some((s) => s.id !== you && s.lifeLostThisTurn >= condition.atLeast)
         : state.seats.some((s) => !s.hasLost && s.lifeLostThisTurn >= condition.atLeast);
     }
+    case 'thisAttackedThisTurn': // CR 508.1 (Agent Frank Horrigan): the turn log, which no layer changes
+      return state.turnLog.attacked.includes(source.id);
     case 'spellsCastThisTurn': // CR 601.2i (Lyse Hext): the turn log, which no layer changes
       return spellsCastThisTurnHolds(state, controllerOf(state, source), condition);
     case 'lifeGainedThisTurn': // D-252: the turn log, which no layer changes
@@ -178,6 +188,10 @@ export function staticConditionHolds(
     case 'completedDungeon': // CR 309.7: a count of the player's own, which no layer changes
       return playersOf(state, condition.player, source).some(
         (seat) => (getSeat(state, seat).dungeonsCompleted ?? 0) > 0,
+      );
+    case 'playerHasRadCounters': // CR 122.1i, 728.1: the rad counters of a player, which no layer changes
+      return playersOf(state, condition.player, source).some(
+        (seat) => (getSeat(state, seat).rad ?? 0) > 0,
       );
     case 'maxSpeed': // CR 702.179e (speed is 4): the speed of a player, which no layer changes
       return playersOf(state, condition.player, source).some((seat) => hasMaxSpeed(state, seat));

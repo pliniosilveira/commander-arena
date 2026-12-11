@@ -428,6 +428,7 @@ const EVENT_CARD_FIELDS: Readonly<Record<GameEvent['kind'], readonly string[]>> 
   chapterAbilityResolved: [],
   explored: [],
   connived: [],
+  evolved: [],
   becameSolved: [],
   becameSuspected: [],
   crimeCommitted: [],

@@ -18,6 +18,13 @@ const REMOVE_ALL_COUNTERS: Lowering<IrClause, Effects> = {
     const counter = arg(clause, 'counter');
     if (counter !== undefined && counter.kind !== 'counterSpec') return failure(clause);
     const kind = counter === undefined ? {} : { counter: counter.name };
+    // Lily Bowen (CR 122.1): "remove all but one +1/+1 counter": that many of the kind stay (`keep`), only with the kind named.
+    const keepArg = arg(clause, 'keep');
+    if (keepArg !== undefined && (keepArg.kind !== 'number' || keepArg.value < 1)) {
+      return failure(clause);
+    }
+    const keep = keepArg?.kind === 'number' ? { keep: keepArg.value } : {};
+    if (keepArg !== undefined && counter === undefined) return failure(clause);
     // Mutated Cultist (issue 115, CR 115.1, 122.1): "remove all counters from up to one target permanent or opponent": one slot, a permanent or a player; the counters come off the
     // permanent chosen (`removeAllCounters`) or the player chosen (`removeAllPlayerCounters`), and each reads only the target of its own kind.
     const noun = operand(clause, 'objects');
@@ -40,7 +47,7 @@ const REMOVE_ALL_COUNTERS: Lowering<IrClause, Effects> = {
     return eachObject(
       clause,
       ctx,
-      (objects) => ({ kind: 'removeAllCounters', objects, ...kind }),
+      (objects) => ({ kind: 'removeAllCounters', objects, ...kind, ...keep }),
       'objects',
       { triggerSubject: true },
     );

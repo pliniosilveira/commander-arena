@@ -620,6 +620,12 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       if (what === null) return null;
       return `Whenever ${what} connives`;
     }
+    case 'evolves': {
+      // CR 702.100b: "Whenever a creature you control evolves".
+      const what = subjectPhrase(trigger.what, ctx);
+      if (what === null) return null;
+      return `Whenever ${what} evolves`;
+    }
     case 'turnedFaceUp': {
       // CR 701.40b, 708.8: "Whenever this creature is turned face up", "Whenever you turn a permanent face up".
       const what = subjectPhrase(trigger.what, ctx);

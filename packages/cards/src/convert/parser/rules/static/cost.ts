@@ -116,6 +116,8 @@ function reduction(): Parser<IrAmount> {
           'amount.for-each-opponent-attacked',
           // Blaster Hulk (issue 114, CR 107.14): "costs {1} less to cast for each {E} you've paid or lost this turn".
           'amount.for-each-energy-paid-or-lost',
+          // Lumbering Megasloth (CR 122.1): "costs {1} less to cast for each counter among players and permanents".
+          'amount.for-each-counter-among-players-and-permanents',
         ],
       }),
     ),

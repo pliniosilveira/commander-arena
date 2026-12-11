@@ -432,10 +432,14 @@ const TRAILING_CONDITIONS = [
   'condition.this-tapped',
   // Cryptic Pursuit: "exile it if it's an instant or sorcery card" (CR 608.2c): the test of the object "it" names, as `trailingTapped` makes the tapped test.
   'condition.it-matches',
+  // Marcus, Mutant Mayor: "draw a card if that creature has a +1/+1 counter on it" (CR 122.1, 608.2c): the test of the creature the trigger is about.
+  'condition.object-has-counter',
   // Selvala, Heart of the Wilds: "its controller may draw a card if its power is greater than each other creature's power" (CR 608.2c).
   'condition.its-stat-greater-than-each-other',
   // Shelinda, Yevon Acolyte: "put a +1/+1 counter on that creature if its power is less than ~'s power" (CR 608.2c).
   'condition.its-power-less-than-self',
+  // Lily Bowen: "double the number of +1/+1 counters on ~ if its power is 16 or less" (CR 608.2c); the lowering reads "its" only for an instruction that names nothing but `~`.
+  'condition.its-stat-was',
   // Limit Break deck, group 4 (Vincent, Vengeful Atoner): "it deals that much damage to each other opponent if ~'s power is 7 or greater".
   'condition.this-power',
   // Summoner's Sending: "put a +1/+1 counter on it if the exiled card's mana value is 4 or greater".
@@ -448,6 +452,8 @@ const TRAILING_CONDITIONS = [
   'condition.or',
   'condition.there-are-counters-on-it',
   'condition.you-have-many-cards-in-hand',
+  // Vexing Radgull (CR 122.1i, 728.1, 608.2c): "that player gets two rad counters if they don't have any rad counters. Otherwise, proliferate."
+  'condition.they-have-no-rad-counters',
 ] as const;
 
 /**
@@ -1074,7 +1080,8 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
     // leading test says the same as it does at the end of the sentence, that it replaces the sentence before it.
     let otherwise = false;
     if (options.conditional && condition === undefined && !reflexive) {
-      const word = literal('otherwise, ')(ctx, at);
+      // Marcus, Mutant Mayor (CR 608.2c): "If it doesn't, put a +1/+1 counter on it." after "draw a card if that creature has a +1/+1 counter on it" is the other case of that test, as "otherwise" is.
+      const word = pattern(/(?:otherwise|if it doesn['’]t), /iu)(ctx, at);
       if (word.ok) {
         otherwise = true;
         at = word.pos;

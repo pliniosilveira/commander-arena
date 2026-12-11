@@ -121,6 +121,9 @@ const REPLACEMENT_TURNED_UP = /^as ~ is turned face up,/i;
 const REPLACEMENT_TRANSFORMS = /^as ~ transforms into\b/i;
 /** "You may have ~ enter as a copy of any creature on the battlefield, except ..." (issue 104, CR 614.12): the replacement effect of a permanent that enters as a copy, said without "As". */
 const REPLACEMENT_ENTER_AS_COPY = /^you may have ~ enter (?:tapped )?as a copy of\b/i;
+/** "You may have ~ enter tapped. If you do, you get two rad counters." (Mariposa Military Base, CR 614.1d, 122.1i): the optional enters-tapped replacement effect of the permanent, with its consequence. */
+const REPLACEMENT_MAY_ENTER_TAPPED =
+  /^you may have ~ enter (?:the battlefield )?tapped\. if you do,/i;
 /** "~ escapes with two +1/+1 counters on it." (D-482, CR 702.138c): the replacement effect of a permanent that escaped. */
 const REPLACEMENT_ESCAPES = /^~ escapes with\b/i;
 /** `~ escapes with "Whenever ~ deals combat damage to a player, ...."` (Skyway Robber, CR 702.138c): a triggered ability in quotes, the whole text. */
@@ -1538,6 +1541,14 @@ const RETURN_IT_FACE_DOWN =
   /(?:^|, )(?:you may )?return it to the battlefield face down under its owner['’]s control\.$/i;
 const ITS_A_FOREST_LAND = /^it['’]s a Forest land\.$/i;
 /**
+ * "When ~ dies, if it was a creature, return it to the battlefield. It's an Aura enchantment with enchant Forest you control and \"Enchanted Forest has '{T}: Add three mana of any one color.'\"
+ * ~ loses all other abilities." (Harold and Bob, First Numens, CR 303.4f, 613.1d, 613.1f): the second sentence says what the returned card is, so the two are read as one instruction
+ * (`effect.return-it-as-aura`).
+ */
+const RETURN_IT_TO_THE_BATTLEFIELD = /(?:^|, )return it to the battlefield\.$/i;
+const ITS_AN_AURA_WITH_QUOTED_ABILITY =
+  /^it['’]s an Aura enchantment with enchant [^"“]* and ["“].*["”] ~ loses all other abilities\.$/i;
+/**
  * "Draw a card and reveal it. Remove a number of loyalty counters equal to that card's mana value from ~." (Galadriel deck, group 3, CR 701.20a, 400.7j): the second sentence
  * reads the card the first one drew and revealed, so the two are read as one instruction (`effect.draw-reveal-remove`; the first may follow a loyalty cost).
  */
@@ -2496,6 +2507,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, BECOMES_LEGENDARY_CREATURE) && said(b, ITS_STILL_AN_ARTIFACT_OR_ENCHANTMENT)) ||
         (said(a, IT_BECOMES_LAND_CREATURE) && said(b, ITS_STILL_A_LAND)) ||
         (said(a, RETURN_IT_FACE_DOWN) && said(b, ITS_A_FOREST_LAND)) ||
+        (said(a, RETURN_IT_TO_THE_BATTLEFIELD) && said(b, ITS_AN_AURA_WITH_QUOTED_ABILITY)) ||
         (said(a, BECOMES_LAND_CREATURE_TRAILING) && said(b, ITS_STILL_A_LAND)) ||
         (said(a, COUNT_LIBRARY) && said(b, LIFE_TOTAL_BECOMES_THAT_NUMBER)) ||
         (said(a, DRAW_AND_REVEAL) && said(b, REMOVE_COUNTERS_MANA_VALUE)) ||
@@ -3271,6 +3283,7 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
     REPLACEMENT_TURNED_UP.test(text) ||
     REPLACEMENT_TRANSFORMS.test(text) ||
     REPLACEMENT_ENTER_AS_COPY.test(text) ||
+    REPLACEMENT_MAY_ENTER_TAPPED.test(text) ||
     REPLACEMENT_ESCAPES.test(text) ||
     REPLACEMENT_UMBRA_ARMOR.test(text) ||
     REPLACEMENT_IF_ENTERS.test(text) ||

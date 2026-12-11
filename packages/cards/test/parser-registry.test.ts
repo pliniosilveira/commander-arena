@@ -170,6 +170,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Issue 144 (Den of the Bugbear).
   'replacement.enters-tapped-if': asIs,
   'replacement.enters-tapped-unless-pays': asIs,
+  'replacement.may-enter-tapped-for-rad': asIs,
   'replacement.enters-tapped-unless-reveals': asIs,
   'replacement.enters-tapped-unless-reveals-or': asIs,
   'replacement.enters-prepared': asIs,
@@ -230,6 +231,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.unearth': asIs,
   // Stage P40: Encore is a line of its own, like Unearth.
   'keyword.encore': asIs,
+  'keyword.scavenge': asIs,
   // Hashaton deck group 5 (D-384): Eternalize is a line of its own, like Encore.
   'keyword.eternalize': asIs,
   // Issue 104: Embalm is a line of its own, like Eternalize.
@@ -341,6 +343,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.group-also-conditional-suffix': asIs,
   // Seht's Tiger (issue 147): the clauses are read inside an enters trigger.
   'effect.you-gain-protection-from-chosen-color': permanent((e) => `When ~ enters, ${e}.`),
+  'effect.defender-gets-rad-whenever-they-cast': permanent((e) => `Whenever ~ attacks, ${e}.`),
   'static.permanents': asIs,
   'static.self': asIs,
   // Stage P13: what a spell costs. The statements are lines of their own.
@@ -401,6 +404,17 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Chandra, Fire of Kaladesh (CR 120.3, 603.4): the damage the permanent dealt this turn, as an intervening "if".
   'condition.self-has-dealt-damage-this-turn': permanent(
     (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
+  ),
+  // Agent Frank Horrigan (CR 508.1, 611.3a): the permanent attacked this turn, as the condition of a static ability.
+  'condition.self-attacked-this-turn': permanent((e) => `~ has indestructible as long as ${e}.`),
+  // Marcus, Mutant Mayor (CR 122.1, 608.2c): the creature a trigger is about has a counter.
+  'condition.object-has-counter': permanent(
+    (e) =>
+      `Whenever a creature you control deals combat damage to a player, draw a card if ${e}. If it doesn't, put a +1/+1 counter on it.`,
+  ),
+  // Jason Bright, Glowing Prophet (CR 208.4b, 603.4): an intervening "if" about the creature that died.
+  'condition.its-power-differs-from-base': permanent(
+    (e) => `Whenever a Zombie or Mutant you control dies, if ${e}, draw a card.`,
   ),
   'condition.control-commander': permanent(
     (e) => `If ${e}, you may cast ~ without paying its mana cost.`,
@@ -537,6 +551,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.other-subtype-permanents': permanent((e) => `${cap(e)} get +1/+1.`),
   'noun.bare-permanent': permanent((e) => `Enchant ${e}`),
   'noun.bare-land-type': permanent((e) => `Enchant ${e}`),
+  'noun.bare-land-type-you-control': permanent((e) => `Enchant ${e}`),
   // "Its controller": the pronoun needs a target before it (CR 109.4).
   'noun.its-controller': spell((e) => `Destroy target creature. ${cap(e)} gains 4 life.`),
   // Issue 279 (Curse of the Swine).
@@ -682,6 +697,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.return-parity-graveyard-card': spell((e) => `${cap(e)}.`),
   'effect.may-cast-any-graveyard': spell((e) => `${cap(e).replace('. when', '. When')}.`),
   'noun.target-card-in-a-graveyard': spell((e) => `You may cast ${e} this turn.`),
+  // The Mutant Menace deck, group "milled": the cards milled this turn, a mill trigger of each card or of the whole batch, and the player an Aura enchants.
+  'noun.target-card-in-a-graveyard-milled': spell((e) => `Put ${e} onto the battlefield.`),
+  'noun.enchanted-player': permanent((e) => `At the beginning of your upkeep, ${e} mills a card.`),
+  'trigger.milled-each-card': whenever,
+  'trigger.milled-together': whenever,
   'noun.player-graveyard': spell((e) => `Exile ${e}.`),
   // Federation Fleet deck, group F (Stonespeaker Crystal).
   'noun.any-number-target-players-graveyards': spell((e) => `Exile ${e}.`),
@@ -696,6 +716,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.all-permanents': spell((e) => `Destroy ${e}.`),
   'noun.all-tokens': spell((e) => `Destroy ${e}.`),
   'noun.each-permanent': spell((e) => `Destroy ${e}.`),
+  // Rampaging Yao Guai (CR 115.1, 202.3): any number of targets with a total mana value limit.
+  'noun.any-number-targets-total-mana-value': spell((e) => `Destroy ${e}.`),
   'amount.number': spell((e) => `Draw ${e} cards.`),
   'amount.x': spell((e) => `Draw ${e} cards.`),
   // Quandrix Unlimited deck, group D2: the rounding of "half X" is written next to the X.
@@ -716,6 +738,21 @@ const EMBED: Readonly<Record<string, Embed>> = {
       `At the beginning of your end step, choose target creature card in your graveyard. If that card's mana value is less than or equal to ${e}, return it to the battlefield.`,
   ),
   'amount.for-each-experience-counter': spell((e) => `Draw a card ${e}.`),
+  // Mariposa Military Base (CR 122.1i): the rad counters a player has, as an amount.
+  'amount.for-each-rad-counter': spell((e) => `Draw a card ${e}.`),
+  'amount.rad-counters': spell(
+    (e) =>
+      `At the beginning of your end step, choose target creature card in your graveyard. If that card's mana value is less than or equal to ${e}, return it to the battlefield.`,
+  ),
+  'condition.has-rad-counter': permanent((e) => `~ can’t be blocked as long as ${e}.`),
+  'condition.they-have-no-rad-counters': permanent(
+    (e) =>
+      `Whenever ~ deals combat damage to a player, that player gets two rad counters if ${e}. Otherwise, proliferate.`,
+  ),
+  'static.radiation-gains-life': asIs,
+  'amount.for-each-counter-among-players-and-permanents': spell(
+    (e) => `~ costs {1} less to cast ${e}.`,
+  ),
   'amount.for-each-card-drawn': spell((e) => `Draw a card ${e}.`),
   'amount.for-each-card-discarded': spell((e) => `Draw a card ${e}.`),
   'amount.for-each-spell-cast': spell((e) => `Draw a card ${e}.`),
@@ -1013,6 +1050,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P33 (D-149, D-150): the Angels slice. The statements and the replacement are lines of their own; the triggers follow "Whenever";
   // the conditions follow "if" (an intervening "if", a trailing "if" or the "Activate only if" of an ability); the nouns are operands.
   'replacement.counters-plus': asIs,
+  'replacement.counters-plus-each-kind': asIs,
+  'replacement.player-counters-plus': asIs,
   'replacement.counters-double': asIs,
   'replacement.life-gain-bonus': asIs,
   'static.player-hexproof': asIs,
@@ -1029,6 +1068,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.prevent-damage-to-your-group': asIs,
   'static.prevent-half': asIs,
   'static.prevent-damage-to-self-remove-counter': asIs,
+  'static.prevent-damage-to-self-remove-that-many-counters': asIs,
   'static.graveyard-sacrifice-alt-cost': asIs,
   'static.sacrifice-alt-cost': asIs,
   // Issue 144 (Goblin Negotiation): the number of tokens follows "create a number of ... tokens".
@@ -1586,6 +1626,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.explores': whenever,
   'trigger.fights': whenever,
   'trigger.connives': whenever,
+  'trigger.evolves': whenever,
   'amount.cards-in-hand-of-that-player': permanent(
     (e) => `At the beginning of each end step, ~ deals damage to each opponent ${e}.`,
   ),
@@ -1707,6 +1748,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.graveyard-cards-have-flashback': asIs,
   'static.cards-have-keyword-from-mana-cost': asIs,
   'static.graveyard-cards-have-encore-mana-cost': asIs,
+  'static.graveyard-cards-have-scavenge-mana-cost': asIs,
   'static.nonland-cards-in-hand-have-miracle-cost': asIs,
   'static.subtype-cards-have-retrace': asIs,
   'static.subtype-cards-have-madness': asIs,
@@ -1917,6 +1959,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.enchanted-player-attacked': whenever,
   'trigger.enchanted-opponent-attacks': permanent((e) => `When ${e}, you gain 1 life.`),
   'trigger.player-attacks-you': whenever,
+  'trigger.player-attacks-you-with-creatures': whenever,
   'trigger.player-attacks-bare': whenever,
   'condition.they-arent-attacking-you': permanent(
     (e) => `Whenever a player attacks, if ${e}, draw a card.`,

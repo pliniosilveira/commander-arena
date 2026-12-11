@@ -460,6 +460,7 @@ export function matchesFilter(
     ...(filter.putFromLibraryThisTurn === true
       ? { fromLibrary: state.turnLog.graveyardedFromLibrary ?? [] }
       : {}),
+    ...(filter.milledThisTurn === true ? { milled: state.turnLog.milled ?? [] } : {}),
     // CR 400.7: "that entered the battlefield under your control this turn" keeps the permanents that came in under the controller of the ability.
     ...(filter.enteredThisTurn === true
       ? {
@@ -554,6 +555,7 @@ function readsGame(f: ObjectFilter): boolean {
     f.putIntoGraveyardThisTurn === true ||
     f.discardedOrFromLibraryThisTurn === true ||
     f.putFromLibraryThisTurn === true ||
+    f.milledThisTurn === true ||
     f.enteredThisTurn === true ||
     f.dealtDamageThisTurn === true ||
     f.dealtDamageBySourceThisTurn === true ||
@@ -960,11 +962,24 @@ export function legalTargets(
           t.kind === 'object' ? { ...t, toughness: toughnessOfObject(state, t.id) ?? 0 } : t,
         )
       : targets;
-  if (spec.totalPowerAtMost === undefined) return withToughness;
+  // CR 202.3 (Rampaging Yao Guai): the mana value each object has now, for the total of the targets chosen.
+  const withManaValue =
+    spec.totalManaValueAtMost === undefined
+      ? withToughness
+      : withToughness.map((t) =>
+          t.kind === 'object' ? { ...t, manaValue: manaValueOfObject(state, t.id) } : t,
+        );
+  if (spec.totalPowerAtMost === undefined) return withManaValue;
   // CR 208.1 (Reunion of the House): the power each object has now, for the total of the targets chosen.
-  return withToughness.map((t) =>
+  return withManaValue.map((t) =>
     t.kind === 'object' ? { ...t, power: powerOfObject(state, t.id) ?? 0 } : t,
   );
+}
+
+/** The mana value an object has now (CR 202.3), 0 for one that is gone; a token or a copy counts as its own characteristics (CR 111.4, 707.2). */
+function manaValueOfObject(state: GameState, id: ObjectId): number {
+  const live = state.objects[id];
+  return live === undefined ? 0 : manaValueOfCost(derive(state, live).manaCost, live);
 }
 
 function legalTargetsOf(state: GameState, spec: TargetSpec, ctx: SelectContext): ChosenTarget[] {
@@ -1178,6 +1193,14 @@ export function stillLegalTargets(
         .filter((o) => o.specId === t.specId)
         .map((o) => (o.kind === 'object' ? toughnessOfObject(state, o.id) : null));
       if (toughnesses.some((n) => n !== toughnesses[0])) return false;
+    }
+    // CR 608.2b, 202.3 (Rampaging Yao Guai): "with total mana value X or less" is read again now, with the X the ability was put on the stack with.
+    if (slot?.totalManaValueAtMost !== undefined) {
+      const manaLimit = manaValueLimitOf(state, slot.totalManaValueAtMost, ctx);
+      const manaTotal = legal
+        .filter((o) => o.specId === t.specId)
+        .reduce((sum, o) => sum + (o.kind === 'object' ? manaValueOfObject(state, o.id) : 0), 0);
+      if (manaTotal > manaLimit) return false;
     }
     const limit = slot?.totalPowerAtMost;
     if (limit === undefined) return true;
@@ -1553,6 +1576,15 @@ export function resolvePlayers(
       const seat = chosenOf(state, ctx.source)?.player;
       return seat === undefined || getSeat(state, seat).hasLost ? [] : [seat];
     }
+    case 'enchantedPlayer': {
+      // CR 303.4m, 113.7a (Fraying Sanity): the player the Aura with the ability is attached to, as it was if it has left.
+      const aura =
+        ctx.source === null
+          ? undefined
+          : (state.objects[ctx.source] ?? state.lki[ctx.source]?.object);
+      const seat = aura?.attachedToPlayer;
+      return seat === undefined || getSeat(state, seat).hasLost ? [] : [seat];
+    }
     case 'chosenPlayer':
       // The Black Gate: the player the `choosePlayer` before it chose; nobody when it has left the game.
       return ctx.chosenPlayer === undefined || getSeat(state, ctx.chosenPlayer).hasLost
@@ -1850,6 +1882,7 @@ export function isPlayerSelector(sel: ObjectSelector | PlayerSelector): sel is P
     sel.kind === 'playerToYourRight' ||
     sel.kind === 'chosenPlayer' ||
     sel.kind === 'enteredChosenPlayer' ||
+    sel.kind === 'enchantedPlayer' ||
     sel.kind === 'triggerPlayer' ||
     sel.kind === 'discardedThisWay' ||
     sel.kind === 'damagedThisWay' ||

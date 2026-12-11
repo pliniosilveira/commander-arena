@@ -429,34 +429,77 @@ const experienceAction: Action = (subject, you, rule) =>
   );
 
 /**
- * "get three rad counters", "gets a rad counter" (CR 122.1i, 728.1: the player puts that many rad counters on themselves): the engine's `gainRad`. Not read: an amount that is not a
- * number ("that many"), a singular noun after a number, another kind of counter.
+ * "get three rad counters", "gets a rad counter", "get X rad counters", "get half X rad counters, rounded up" and "get a number of rad counters equal to its power" (CR 122.1i, 728.1: the
+ * player puts that many rad counters on themselves; Contaminated Drink, Feral Ghoul, Nuclear Fallout): the engine's `gainRad`. `normalizeOracleText` writes the rounding right after the "X"
+ * ("half X, rounded up rad counters"). Not read: an amount that is not a number or "that many" or "twice that many", a singular noun after a number, another kind of counter.
  */
-const radAction: Action = (subject, you, rule) =>
-  map(
-    spanned(
-      sequence(
-        verbWord('get', you),
-        choice(
-          map(pattern(/a rad counter(?![\p{L}\p{N}])/iu), () => 1),
-          map(
-            sequence(
-              satisfy(quantity, (n) => n >= 2),
-              pattern(/ rad counters(?![\p{L}\p{N}])/iu),
+const radAction: Action = (subject, you, rule) => {
+  const counters = pattern(/ rad counters(?![\p{L}\p{N}])/iu);
+  const amount: Parser<IrAmount> = choice(
+    map(
+      spanned(
+        sequence(
+          verbWord('get', you),
+          choice(
+            map(pattern(/a rad counter(?![\p{L}\p{N}])/iu), () => 1),
+            map(
+              sequence(
+                satisfy(quantity, (n) => n >= 2),
+                counters,
+              ),
+              ([n]) => n,
             ),
-            ([n]) => n,
           ),
         ),
       ),
+      ({ value, span }): IrAmount => ({ kind: 'number', value: value[1], span }),
     ),
-    ({ value, span }) =>
-      actionClause(
-        rule,
-        'gainRad',
-        { player: subject, amount: { kind: 'number', value: value[1], span } },
-        span,
+    // Glowing One, Infesting Radroach (CR 122.1i): "they get that many rad counters", the amount of the event that caused the trigger.
+    map(
+      spanned(sequence(verbWord('get', you), pattern(/that many rad counters(?![\p{L}\p{N}])/iu))),
+      ({ span }): IrAmount => ({ kind: 'triggerDamage', span }),
+    ),
+    // Struggle for Project Purity (CR 508.1b, 603.2c): "that player gets twice that many rad counters": twice the amount of the event that caused the trigger (the lowering of the
+    // trigger turns "that many" into it, and refuses it where no event amount exists).
+    map(
+      spanned(
+        sequence(verbWord('get', you), pattern(/twice that many rad counters(?![\p{L}\p{N}])/iu)),
       ),
+      ({ span }): IrAmount => ({
+        kind: 'multiple',
+        factor: 2,
+        of: { kind: 'thisWay', what: 'sacrificed', words: [], thatMany: true, span },
+        span,
+      }),
+    ),
+    // Nuclear Fallout (CR 107.3a): "each player gets X rad counters", the X the spell announced.
+    map(
+      sequence(verbWord('get', you), family<IrAmount>('amount', { only: ['amount.x'] }), counters),
+      ([, x]) => x,
+    ),
+    // Contaminated Drink (CR 107.1a, 107.3a): "you get half X rad counters, rounded up".
+    map(
+      sequence(
+        verbWord('get', you),
+        family<IrAmount>('amount', { only: ['amount.half-x'] }),
+        counters,
+      ),
+      ([, half]) => half,
+    ),
+    // Feral Ghoul (CR 608.2h): "each opponent gets a number of rad counters equal to its power".
+    map(
+      sequence(
+        verbWord('get', you),
+        pattern(/a number of rad counters /iu),
+        family<IrAmount>('amount', { only: EQUAL_AMOUNTS }),
+      ),
+      ([, , equal]) => equal,
+    ),
   );
+  return map(spanned(amount), ({ value, span }) =>
+    actionClause(rule, 'gainRad', { player: subject, amount: value }, span),
+  );
+};
 
 /** "loses all rad counters" (CR 122.1i, 728.1, Survivor's Med Kit): the engine's `removeAllRadCounters`. Not read: some of them, one kind of counter that is not rad, a missing "all". */
 const radLoseAllAction: Action = (subject, you, rule) =>
@@ -758,6 +801,8 @@ const createAction: Action = (subject, you, rule) =>
 
 /** The nouns that can be the subject of a player verb: a player or players, or the controller of an earlier object. */
 export const PLAYER_SUBJECTS = [
+  // Fraying Sanity: "enchanted player mills X cards, where X is ...".
+  'noun.enchanted-player',
   // Stage P52 (D-210): "each player who discarded a card this way draws a card".
   'noun.each-player-discarded',
   // CR 701.21a: "each player who can't discards a card" after a sacrifice.
@@ -835,6 +880,7 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'any',
     'for',
     'the',
+    'enchanted',
     "~'s",
     '~’s',
   ],
@@ -952,6 +998,7 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'each player exiles all creature cards from their graveyard, then sacrifices all creatures they control, then puts all cards they exiled this way onto the battlefield',
     'target player mills two cards',
     'each opponent mills X cards',
+    'enchanted player mills X cards',
     'you mill three cards',
     'each opponent draws a card',
     'you draw a card for each opponent who drew a card this way',
@@ -983,6 +1030,12 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     // CR 122.1i, 728.1: rad counters.
     'you get three rad counters',
     'target player gets a rad counter',
+    'you get X rad counters',
+    'each player gets X rad counters',
+    'you get half X, rounded up rad counters',
+    'each opponent gets a number of rad counters equal to its power',
+    'they get that many rad counters',
+    'that player gets twice that many rad counters',
     'target player loses all rad counters',
     'each opponent loses all rad counters',
     // Bloodroot Apothecary (CR 122.1, 704.5c): poison counters.
@@ -1030,9 +1083,16 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'each opponent loses the game and you win the game',
     'you get an experience counters',
     'you get three rad counter',
+    'you get that many rad counter',
+    'you get that many rad',
     'you get 1 rad counters',
     'you get rad counters',
     'you get an rad counter',
+    'you get X rad counter',
+    'you get half X rad counters',
+    'you get a number of rad counters',
+    'you get twice rad counters',
+    'you get a number of experience counters equal to its power',
     'target player loses all rad counter',
     'target player loses rad counters',
     'target player loses two rad counters',
@@ -1682,5 +1742,29 @@ export const EFFECT_SHUFFLE = defineRule<Clauses>({
           span,
         ),
       ],
+    )(ctx, pos),
+});
+
+/**
+ * `effect.rad`: "get two rad counters" with no subject: you get them (CR 122.1i, 728.1). It is how "you may get two rad counters" says it, after the words that already name the
+ * player. Not read: a subject, "that many" is read as the amount of the event that caused the trigger, another kind of counter.
+ */
+export const EFFECT_RAD = defineRule<Clauses>({
+  id: 'effect.rad',
+  family: 'effect',
+  leading: ['get'],
+  cites: ['CR 122.1i (Counters)', 'CR 728.1 (Radiation)'],
+  examples: ['get two rad counters', 'get a rad counter', 'get that many rad counters'],
+  rejects: [
+    'gets two rad counters',
+    'get two rad counter',
+    'get one rad counters',
+    'get two poison counters',
+    'get rad counters',
+  ],
+  parse: (ctx, pos) =>
+    map(
+      radAction(impliedYou('effect.rad', pos), true, 'effect.rad'),
+      (clause): Clauses => [clause],
     )(ctx, pos),
 });

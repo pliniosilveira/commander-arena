@@ -166,6 +166,7 @@ describe('the dimensions', () => {
       'amountGreaterThan',
       'playerHasDesignation',
       'maxSpeed',
+      'playerHasRadCounters',
       'completedDungeon',
       // D-235: "Activate only if this Class is level N".
       'classLevelIs',
@@ -393,6 +394,7 @@ describe('the dimensions', () => {
       // CR 614.10 (Gerrard's Hourglass Pendant): "If a player would begin an extra turn, that player skips that turn instead."
       'playersSkipExtraTurns',
       'skipsDrawStep',
+      'radiationGainsLife',
       'drawLimit',
       'combatCreatureLimit',
       'damageCantBePrevented',
@@ -444,6 +446,7 @@ describe('the dimensions', () => {
       'giveTypesToPermanentSpells',
       'grantEncoreToGraveyardCards',
       'grantUnearthToGraveyardCards',
+      'grantScavengeToGraveyardCards',
     ]);
     expect(SUPPORTED_FEATURES.staticSubjectKinds).toEqual(['this', 'attached', 'filter', 'pair']);
     // D-103: X in costs is announced as a spell is cast or an ability activated, and read by `x`.

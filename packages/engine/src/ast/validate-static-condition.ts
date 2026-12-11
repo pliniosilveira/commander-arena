@@ -309,6 +309,7 @@ function walk(c: Condition, path: string, out: AstIssue[]): void {
     case 'playerDealtDamage':
     case 'lifeGainedThisTurn': // D-252: the turn log, which no layer changes
     case 'spellsCastThisTurn': // CR 601.2i (Lyse Hext): the spells cast this turn, from the turn log, which no layer changes
+    case 'thisAttackedThisTurn': // CR 508.1 (Agent Frank Horrigan): the turn log, which no layer changes
     case 'lifeGainedAndLostThisTurn': // D-593: both turn-log reads
     case 'castFromGraveyardThisTurn': // Issue 159: the turn log, which no layer changes
     case 'cardsInGraveyard': // D-229: the cards in a zone, which no layer changes
@@ -318,11 +319,14 @@ function walk(c: Condition, path: string, out: AstIssue[]): void {
       return;
     case 'completedDungeon': // CR 309.7: the dungeons a player completed, which no layer changes
     case 'maxSpeed': // CR 702.179e: the speed of a player, which no layer changes
+    case 'playerHasRadCounters': // CR 122.1i, 728.1: the rad counters of a player, which no layer changes
     case 'playerHasDesignation':
       if (
         !['you', 'eachPlayer', 'eachOpponent', 'all', 'controllerOf', 'ownerOf'].includes(
           kindOf(c.player),
-        )
+        ) &&
+        // CR 508.5 (Nightkin Ambusher): "as long as defending player has a rad counter", the player the permanent attacks.
+        !(c.kind === 'playerHasRadCounters' && kindOf(c.player) === 'defendingPlayer')
       ) {
         issue(
           out,

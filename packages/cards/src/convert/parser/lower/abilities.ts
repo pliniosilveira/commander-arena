@@ -78,6 +78,7 @@ const KEYWORD_RULE = {
   flashback: 'keyword.flashback',
   unearth: 'keyword.unearth',
   encore: 'keyword.encore',
+  scavenge: 'keyword.scavenge',
   eternalize: 'keyword.eternalize',
   embalm: 'keyword.embalm',
   echo: 'keyword.echo',
@@ -103,6 +104,7 @@ type CostedKeyword =
   | 'flashback'
   | 'unearth'
   | 'encore'
+  | 'scavenge'
   | 'eternalize'
   | 'embalm'
   | 'echo'
@@ -379,6 +381,7 @@ function lowerCostedKeyword(
     name === 'levelUp' ||
     name === 'multikicker' ||
     name === 'encore' ||
+    name === 'scavenge' ||
     name === 'eternalize' ||
     name === 'embalm' ||
     name === 'echo' ||
@@ -880,6 +883,7 @@ export function lowerKeyword(
     ability.name === 'flashback' ||
     ability.name === 'unearth' ||
     ability.name === 'encore' ||
+    ability.name === 'scavenge' ||
     ability.name === 'eternalize' ||
     ability.name === 'embalm' ||
     ability.name === 'echo' ||
@@ -1141,7 +1145,7 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     const counter = event.args.counter;
     if (
       objects?.kind !== 'noun' ||
-      counter?.kind !== 'counterSpec' ||
+      (counter !== undefined && counter.kind !== 'counterSpec') ||
       amount?.kind !== 'number' ||
       amount.value < 1 ||
       event.condition !== undefined
@@ -1157,9 +1161,21 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     return built({
       kind: 'countersPlus',
       what: objects.other ? { ...filter, other: true } : filter,
-      counter: counter.name,
+      // Winding Constrictor, "that many plus one of each of those kinds of counters": no kind is named, so every kind is more.
+      ...(counter === undefined ? {} : { counter: counter.name }),
       extra: amount.value,
     });
+  }
+  if (event.verb === 'playerCountersPlus') {
+    // "If you would get one or more counters, you get that many plus one of each of those kinds of counters instead." (Winding Constrictor, CR 614.1a, 122.1): the engine's
+    // `playerCountersPlus` of the permanent, for the counters its controller gets.
+    const amount = event.args.amount;
+    if (amount?.kind !== 'number' || amount.value < 1 || event.condition !== undefined) {
+      return failure(ability);
+    }
+    const blocked = gate(ability, ['ability:replacement', 'replacement:playerCountersPlus']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'playerCountersPlus', extra: amount.value });
   }
   if (event.verb === 'countersDouble') {
     // "If one or more +1/+1 counters would be put on a creature you control, twice that many +1/+1 counters are put on that creature instead." (Branching Evolution, CR 614.1a,
@@ -1288,6 +1304,14 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       kind: 'entersTappedUnlessPays',
       cost: [{ kind: 'payLife', amount: amount.value }],
     });
+  }
+  if (event.verb === 'entersTappedMayGainRad') {
+    // CR 614.1d, 122.1i (Mariposa Military Base): "You may have ~ enter tapped. If you do, you get two rad counters."
+    const amount = event.args.amount;
+    if (amount?.kind !== 'number' || amount.value < 1) return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:entersTappedMayGainRad']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'entersTappedMayGainRad', rad: amount.value });
   }
   if (event.verb === 'entersPrepared') {
     // CR 722.3a (stage P56, D-214): the designation and the copy of the prepare spell; the engine checks the layout.
@@ -2167,6 +2191,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:flashback',
   'keyword:unearth',
   'keyword:encore',
+  'keyword:scavenge',
   'keyword:eternalize',
   'keyword:embalm',
   'keyword:devour',
@@ -2207,6 +2232,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:exileInsteadOfGraveyard',
   'replacement:exileUnlessCastWithMana',
   'replacement:entersTappedUnlessPays',
+  'replacement:entersTappedMayGainRad',
   'replacement:entersTappedUnlessReveals',
   'replacement:asEntersChoose',
   'replacement:asEntersRemoveCounters',
@@ -2217,6 +2243,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:tokensInstead',
   'replacement:countersPlus',
   'replacement:countersDouble',
+  'replacement:playerCountersPlus',
   'replacement:damageBonus',
   'replacement:damageDouble',
   'replacement:drawInstead',

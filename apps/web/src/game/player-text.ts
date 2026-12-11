@@ -61,6 +61,9 @@ export function playerSubject(
     case 'enteredChosenPlayer':
       // CR 614.12a (Stuffy Doll): the player the permanent chose as it entered.
       return { text: 'the chosen player', base: false };
+    case 'enchantedPlayer':
+      // CR 303.4m (Fraying Sanity): the player the Aura is attached to.
+      return { text: 'enchanted player', base: false };
     case 'chosenPlayer':
       // The Black Gate: the player "Choose a player with the most life or tied for most life" chose.
       return { text: 'that player', base: false };

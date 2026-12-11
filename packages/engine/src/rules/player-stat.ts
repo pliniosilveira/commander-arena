@@ -14,6 +14,8 @@ export function playerStatOf(state: GameState, seat: SeatId, stat: PlayerStat): 
   const s = getSeat(state, seat);
   if (stat === 'life') return s.life;
   if (stat === 'cardsInHand') return s.hand.length;
+  // CR 122.1i, 728.1: the rad counters the player has.
+  if (stat === 'radCounters') return s.rad ?? 0;
   const wanted = stat === 'lands' ? 'land' : 'creature';
   let creatures = 0;
   for (const id of objectsInZone(state, 'battlefield')) {

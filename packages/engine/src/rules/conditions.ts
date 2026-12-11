@@ -638,6 +638,14 @@ export function evaluateCondition(
         { controller: ctx.controller, source: ctx.source },
         [],
       ).some((seat) => (getSeat(state, seat).dungeonsCompleted ?? 0) > 0);
+    case 'playerHasRadCounters':
+      // CR 122.1i, 728.1: one of the players the selector names has a rad counter. (The validator lets a condition name only players that need neither a target nor the trigger subject.)
+      return resolvePlayers(
+        state,
+        condition.player,
+        { controller: ctx.controller, source: ctx.source },
+        [],
+      ).some((seat) => (getSeat(state, seat).rad ?? 0) > 0);
     case 'maxSpeed': {
       // CR 702.179e: speed is 4. (The validator lets a condition name only players that need neither a target nor the trigger subject.)
       return resolvePlayers(

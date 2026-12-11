@@ -284,6 +284,11 @@ export function lowerCondition(
         ? failure(c, blocked)
         : ok({ kind: 'thisDealtDamageThisTurn', atLeast: test.atLeast });
     }
+    case 'thisAttackedThisTurn': {
+      // CR 508.1 (Agent Frank Horrigan): the source itself was declared as an attacker this turn, from the turn log.
+      const blocked = missingFeatures(['condition:thisAttackedThisTurn']);
+      return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'thisAttackedThisTurn' });
+    }
     case 'coinFlipWon':
     case 'coinFlipLost': {
       // CR 705.2: whether the controller won the coin the text flipped before this condition; one with no flip before it in the text is not one of the text.
@@ -508,7 +513,17 @@ export function lowerCondition(
       // last was.
       const blocked = missingFeatures(['condition:subjectStat']);
       if (blocked.length > 0) return failure(c, blocked);
-      if (ctx?.interveningCondition !== true) return failure(c, []);
+      if (ctx?.interveningCondition !== true) {
+        // "Double the number of +1/+1 counters on ~ if its power is 16 or less" (Lily Bowen, CR 608.2c, 208.1): a test at the end of a sentence whose instructions name nothing but `~`
+        // (`itIsSelf`, set by the sentence lowering): "its" is the permanent itself, and its stat is read as the instruction comes up (the engine's `thisMatches`).
+        if (!itIsSelf) return failure(c, []);
+        const thisBlocked = missingFeatures(['condition:thisMatches']);
+        if (thisBlocked.length > 0) return failure(c, thisBlocked);
+        return ok({
+          kind: 'thisMatches',
+          filter: { [test.stat]: { cmp: test.compare.cmp, value: test.compare.value } },
+        });
+      }
       return ok({
         kind: 'subjectStat',
         stat: test.stat,
@@ -664,6 +679,13 @@ export function lowerCondition(
         if (blocked.length > 0) return failure(c, blocked);
         const { cmp, value } = test.cardsInHand;
         terms.push({ kind: 'triggerPlayerStat', stat: 'cardsInHand', compare: { cmp, value } });
+      }
+      if (test.radCounters !== undefined) {
+        // CR 122.1i, 728.1, 608.2c (Vexing Radgull): the rad counters the player the event is about has as the instruction comes up.
+        const blocked = missingFeatures(['condition:triggerPlayerStat']);
+        if (blocked.length > 0) return failure(c, blocked);
+        const { cmp, value } = test.radCounters;
+        terms.push({ kind: 'triggerPlayerStat', stat: 'radCounters', compare: { cmp, value } });
       }
       if (test.controlsCommander === true) {
         // CR 903.3d, 608.2c (Crimson Honor Guard): the player the event is about controls a commander, as the instruction comes up (never as the intervening "if" of the trigger).
@@ -854,6 +876,14 @@ export function lowerCondition(
         player: player.value,
         designation: test.designation,
       });
+    }
+    case 'hasRadCounter': {
+      // CR 122.1i, 728.1, 508.5 (Nightkin Ambusher): the player (the defending player, you, an opponent) has a rad counter.
+      const blocked = missingFeatures(['condition:playerHasRadCounters']);
+      if (blocked.length > 0) return failure(c, blocked);
+      const player = playerSelectorOf(test.who, ctx ?? newContext('ability', []));
+      if (!player.ok) return player;
+      return ok({ kind: 'playerHasRadCounters', player: player.value });
     }
     case 'completedDungeon': {
       // CR 309.7, 701.49c (Sarevok's Tome): the player has completed a dungeon at some time.
@@ -1657,6 +1687,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:amountIsPrime',
   'condition:amountGreaterThan',
   'condition:playerHasDesignation',
+  'condition:playerHasRadCounters',
   'condition:objectMatches',
   'condition:manaValueAtMostAmount',
   'condition:manaValueAtLeastAmount',

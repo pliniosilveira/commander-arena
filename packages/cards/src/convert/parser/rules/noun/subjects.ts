@@ -22,6 +22,8 @@ interface AttachedWords {
   readonly det: 'enchanted' | 'equipped';
   readonly types: string[];
   readonly supertypes: string[];
+  /** A basic land type the host must have ("enchanted Forest", CR 205.3i). */
+  readonly subtypes?: string[];
   readonly raw: string;
 }
 
@@ -57,6 +59,9 @@ export const NOUN_ATTACHED_PERMANENT = defineRule<IrNoun>({
     // Issue 128 (Mechanized Production): an Aura with "Enchant artifact".
     'enchanted artifact',
     'enchanted permanent',
+    // Harold and Bob, First Numens (CR 303.4m, 205.3i): the host is described by a basic land type.
+    'enchanted Forest',
+    'enchanted Island',
     'equipped creature',
     'enchanted legendary creature',
     'enchanted basic land',
@@ -68,7 +73,10 @@ export const NOUN_ATTACHED_PERMANENT = defineRule<IrNoun>({
     'equipped land',
     'equipped permanent',
     'enchanted creatures',
-    'enchanted Forest',
+    'enchanted forest',
+    'enchanted Forests',
+    'equipped Forest',
+    'enchanted Wastes',
     'enchanted creature you control',
     'target enchanted creature',
     'enchanted legendary',
@@ -88,6 +96,19 @@ export const NOUN_ATTACHED_PERMANENT = defineRule<IrNoun>({
           raw: m[0],
         }),
       ),
+      // Harold and Bob, First Numens (CR 303.4m, 205.3i): "enchanted Forest" is a land with that basic land type.
+      map(
+        pattern(
+          new RegExp(`[Ee]nchanted (${Object.keys(BASIC_LAND_TYPES).join('|')})${BOUNDARY}`, 'u'),
+        ),
+        (m) => ({
+          det: 'enchanted' as const,
+          types: ['land'],
+          supertypes: [],
+          subtypes: [m[1] ?? ''],
+          raw: m[0],
+        }),
+      ),
       map(pattern(new RegExp(`enchanted ${SUPERTYPE}permanent${BOUNDARY}`, 'iu')), (m) => ({
         det: 'enchanted' as const,
         types: [],
@@ -101,10 +122,11 @@ export const NOUN_ATTACHED_PERMANENT = defineRule<IrNoun>({
         raw: m[0],
       })),
     ),
-    ({ det, types, supertypes, raw }) =>
+    ({ det, types, supertypes, subtypes, raw }) =>
       bare(det, {
         ...(types.length > 0 ? { types } : {}),
         ...(supertypes.length > 0 ? { supertypes } : {}),
+        ...(subtypes !== undefined && subtypes.length > 0 ? { subtypes } : {}),
         raw,
       }),
   ),
@@ -366,10 +388,48 @@ export const NOUN_BARE_LAND_TYPE = defineRule<IrNoun>({
   ),
 });
 
+/**
+ * `noun.bare-land-type-you-control`: "Forest you control", what "Enchant Forest you control" names (Harold and Bob, First Numens; CR 702.5a, 205.3i, 303.4f): a permanent with a basic
+ * land type that its Aura's controller controls. Capitalized as the type is written; "Forest" alone is `noun.bare-land-type`, and a plural, a list and a creature type are not read.
+ */
+export const NOUN_BARE_LAND_TYPE_YOU_CONTROL = defineRule<IrNoun>({
+  id: 'noun.bare-land-type-you-control',
+  family: 'noun',
+  leading: ['plains', 'island', 'swamp', 'mountain', 'forest'],
+  cites: ['CR 205.3i (Subtypes)', 'CR 702.5a (Enchant)', 'CR 303.4f (Enchantments)'],
+  examples: ['Forest you control', 'Island you control', 'Plains you control'],
+  rejects: [
+    'Forest',
+    'forest you control',
+    'Forests you control',
+    'Forest or Plains you control',
+    'Dragon you control',
+    'land you control',
+    'Wastes you control',
+    'Forest you control.',
+    'Forest an opponent controls',
+  ],
+  parse: node<string, IrNoun>(
+    'noun.bare-land-type-you-control',
+    map(
+      pattern(
+        new RegExp(
+          `(${Object.keys(BASIC_LAND_TYPES).join('|')}) you control(?![\\p{L}\\p{N}.])`,
+          'u',
+        ),
+      ),
+      (m) => m[1] ?? '',
+    ),
+    (type) => bare('a', { subtypes: [type], controller: 'you', raw: `${type} you control` }),
+  ),
+});
+
 export const SUBJECT_NOUN_RULES = [
   NOUN_ATTACHED_PERMANENT,
   NOUN_OTHER_PERMANENTS,
   NOUN_OTHER_SUBTYPE_PERMANENTS,
   NOUN_BARE_PERMANENT,
+  // Before `noun.bare-land-type`, whose phrase ("Forest") is a prefix of this one.
+  NOUN_BARE_LAND_TYPE_YOU_CONTROL,
   NOUN_BARE_LAND_TYPE,
 ];

@@ -79,6 +79,8 @@ const ADD_COUNTERS_OPERANDS = [
   'noun.that-object',
   // Agitator Ant: "a creature they control", the creature the asked player chooses (before the plain "a creature", which would stop at "they").
   'noun.a-permanent-they-control',
+  // Vault 12: The Necropolis: "each creature you control that's a Zombie or Mutant" (before the plain group, which would stop at "that's").
+  'noun.each-creature-that-is-subtype-or-subtype',
   'noun.a-permanent',
   // "each of up to two Soldiers you control": a resolving choice of up to that many.
   'noun.each-of-up-to-permanents',
@@ -147,6 +149,7 @@ export const EFFECT_ADD_COUNTERS = defineRule<Clauses>({
     'put a +1/+1 counter on each of those Vampires',
     'put a +1/+1 counter on equipped creature',
     'put two +1/+1 counters on equipped creature',
+    "put two +1/+1 counters on each creature you control that's a Zombie or Mutant",
   ],
   rejects: [
     'you put two +1/+1 counters on target creature and draw a card',

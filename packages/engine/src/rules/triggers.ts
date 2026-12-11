@@ -281,6 +281,27 @@ function isFirstSurveil(state: GameState, events: readonly GameEvent[], index: n
   return recorded - inBatch + earlierInBatch <= 0;
 }
 
+/**
+ * CR 701.17a: the cards among `cards` (as the objects they became in the graveyard) that a `milled` trigger's filter names, as each is in the graveyard (or as it last was); all of them
+ * when the trigger names no filter. The filter names a kind of card only (`validateCard`), so whose ability it is does not matter.
+ */
+function milledNamed(
+  state: GameState,
+  trigger: Extract<Trigger, { kind: 'milled' }>,
+  cards: readonly ObjectId[],
+  seat: SeatId,
+): ObjectId[] {
+  const filter = trigger.filter;
+  if (filter === undefined) return [...cards];
+  return cards.filter((id) => {
+    const card = objectOrLki(state, id);
+    return (
+      card !== null &&
+      matchesFilter(state, card, { ...filter, zone: card.zone }, { controller: seat, source: id })
+    );
+  });
+}
+
 /** The trigger occurrences an event contains for a trigger kind. */
 function occurrences(
   state: GameState,
@@ -655,11 +676,38 @@ function occurrences(
             },
           ]
         : [];
-    case 'milled':
-      // CR 701.17a, 603.2c: one occurrence for the cards one player milled in one instruction; the filter reads them in `matches`.
-      return event.kind === 'milled'
-        ? [{ subject: null, seat: event.seat, player: event.seat, cards: event.objects }]
-        : [];
+    case 'milled': {
+      if (event.kind !== 'milled') return [];
+      // CR 603.2c ("Whenever one or more nonland cards are milled", Mirelurk Queen): one occurrence for the cards every player milled in this batch of events, at the first of them.
+      if (trigger.together === true) {
+        if (batch.events.findIndex((e) => e.kind === 'milled') !== batch.index) return [];
+        const cards = batch.events.flatMap((e) => (e.kind === 'milled' ? e.objects : []));
+        const named = milledNamed(state, trigger, cards, event.seat);
+        return [
+          { subject: null, seat: event.seat, player: event.seat, cards, damage: named.length },
+        ];
+      }
+      // CR 603.2c ("Whenever a player mills a nonland card", Glowing One): each card the filter names is an event of its own.
+      if (trigger.perCard === true) {
+        return milledNamed(state, trigger, event.objects, event.seat).map((card) => ({
+          subject: null,
+          seat: event.seat,
+          player: event.seat,
+          cards: [card],
+          damage: 1,
+        }));
+      }
+      // CR 701.17a, 603.2c: one occurrence for the cards one player milled in one instruction; the filter reads them in `matches`, and the cards it names are "that many".
+      return [
+        {
+          subject: null,
+          seat: event.seat,
+          player: event.seat,
+          cards: event.objects,
+          damage: milledNamed(state, trigger, event.objects, event.seat).length,
+        },
+      ];
+    }
     case 'rollsHighest':
       // CR 706.1a, 706.2 (Galadriel group 3): a die rolled whose natural result is the highest its sides allow (the engine has no modifier of a roll, so the result is natural).
       return event.kind === 'dieRolled' && event.result === event.sides
@@ -720,6 +768,9 @@ function occurrences(
     case 'connives':
       // CR 701.50f (Connive): the permanent that connived, as it is or as it was when it had left the battlefield (CR 701.50b); the seat is the player who controlled it.
       return event.kind === 'connived' ? [{ subject: event.object, seat: event.seat }] : [];
+    case 'evolves':
+      // CR 702.100b (Evolve): the creature that evolved, as it is now; the seat is the player who controlled the evolve ability.
+      return event.kind === 'evolved' ? [{ subject: event.object, seat: event.seat }] : [];
     case 'turnedFaceUp':
       // CR 701.40b, 708.8: the permanent that was turned face up (the same object, now face up), by the player who took the special action.
       return event.kind === 'turnedFaceUp' ? [{ subject: event.object, seat: event.seat }] : [];
@@ -1473,6 +1524,7 @@ function matches(
     case 'mutates':
     case 'finalChapterResolves':
     case 'connives': // CR 701.50f
+    case 'evolves': // CR 702.100b
     case 'blocks':
     case 'becomesBlocked':
     case 'becomesUnblocked':
@@ -2004,6 +2056,7 @@ function isRelevant(event: GameEvent): boolean {
     case 'explored': // CR 701.44a
     case 'fought': // CR 701.14a (Foe-Razer Regent): "whenever a creature you control fights"
     case 'connived': // CR 701.50f
+    case 'evolved': // CR 702.100b
     case 'tappedForMana':
     case 'becameTarget':
     case 'playerBecameTarget':
@@ -2838,6 +2891,8 @@ function findDelayedTriggers(
                 (delayed.watched === undefined || occ.subject === delayed.watched) &&
                 // CR 603.7 (The Eternal Wanderer): "at the beginning of that player's next end step": only a step of the turn of the card's owner.
                 (delayed.turnOf === undefined || state.turn.activeSeat === delayed.turnOf) &&
+                // CR 603.7c (Nuka-Nuke Launcher): "whenever they cast a spell": only a spell the player the ability was made for casts.
+                (delayed.castBy === undefined || occ.seat === delayed.castBy) &&
                 // Issue 144: "deals combat damage to that player this turn": only damage dealt to the player the ability was made for.
                 (delayed.damagedPlayer === undefined ||
                   (occ.damaged?.kind === 'player' && occ.damaged.seat === delayed.damagedPlayer)) &&

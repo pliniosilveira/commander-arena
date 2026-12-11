@@ -135,6 +135,7 @@ import { DAWNBREAK_EFFECT_RULES } from './dawnbreak';
 import { DEATH_TOLL_B_EFFECT_RULES } from './death-toll-b';
 import { DEATH_TOLL_C_EFFECT_RULES } from './death-toll-c';
 import { DEATH_TOLL_WINTER_EFFECT_RULES } from './death-toll-winter';
+import { DEFENDER_RAD_ON_CAST_EFFECT_RULES } from './defender-rad-on-cast';
 import { DEFENDING_EXILES_EFFECT_RULES } from './defending-exiles';
 import { DELAYED_RULES } from './delayed';
 import { DESTROY_COUNTERED_SOURCE_EFFECT_RULES } from './destroy-countered-source';
@@ -349,6 +350,7 @@ import {
   EFFECT_PLAYER,
   EFFECT_PLAYER_LOCK,
   EFFECT_PLAYER_PROTECTION,
+  EFFECT_RAD,
   EFFECT_SHUFFLE,
 } from './player';
 import { PLAYER_CHOICES_EFFECT_RULES } from './player-choices';
@@ -385,6 +387,7 @@ import { RANDOM_TAKEOVER_EFFECT_RULES } from './random-takeover';
 import { RECURSION_EFFECT_RULES } from './recursion';
 import { REGENERATE_RULES } from './regenerate';
 import { RESTRICT_RULES } from './restrict';
+import { RETURN_AS_AURA_EARLY_EFFECT_RULES } from './return-as-aura';
 import { RETURN_CONTROL_EFFECT_RULES } from './return-control';
 import { RETURN_IT_SELF_ATTACKING_EFFECT_RULES } from './return-it-self-attacking';
 import { RETURN_IT_SELF_GRAVEYARD_EFFECT_RULES } from './return-it-self-graveyard';
@@ -771,6 +774,7 @@ export const EFFECT_DESTROY = defineRule<Clauses>({
   cites: ['CR 701.8 (Destroy)'],
   examples: [
     'destroy target creature',
+    'destroy any number of target artifacts and/or enchantments with total mana value X or less',
     'destroy all nonland permanents',
     'destroy each creature',
     'destroy each creature you don’t control that was dealt damage this turn',
@@ -808,6 +812,8 @@ export const EFFECT_DESTROY = defineRule<Clauses>({
             // Maelstrom Pulse (CR 201.2, 608.2c): the target and every other permanent with its name.
             'noun.target-permanent-and-same-name-permanents',
             ...SELF_OR_PERMANENT_OPERANDS,
+            // Rampaging Yao Guai (CR 115.1, 202.3): "destroy any number of target artifacts and/or enchantments with total mana value X or less".
+            'noun.any-number-targets-total-mana-value',
             'noun.target-permanent-of-that-player',
             // "destroy target nonland permanent of that player's choice that one of your opponents controls" (Bladegriff Prototype, CR 603.3d).
             'noun.target-permanent-of-that-players-choice',
@@ -2139,6 +2145,7 @@ export const EFFECT_RULES = [
   ...AVENGERS_STATICS_EFFECT_RULES,
   // Issue 121 (CR 601.2f, 702.40a, 702.85a): "the next instant or sorcery spell you cast this turn costs {X} less / has storm".
   ...NEXT_SPELL_EFFECT_RULES,
+  ...DEFENDER_RAD_ON_CAST_EFFECT_RULES,
   // Will Kenrith (issue 167): "Until your next turn, up to two target creatures each have base power and toughness 0/3 and lose all abilities" and "... spells that player casts cost {2} less to cast".
   ...KENRITH_EFFECT_RULES,
   // Leyline Dowser (issue 121): "You may put an instant or sorcery card milled this way into your hand."
@@ -2411,6 +2418,8 @@ export const EFFECT_RULES = [
   EFFECT_EXILE,
   // Witherbloom Witchcraft, group C (issue 190): "return it to the battlefield face down under its owner's control. It's a Forest land".
   ...WITHERBLOOM_C_EARLY_EFFECT_RULES,
+  // Harold and Bob, First Numens (Mutant Menace deck): "return it to the battlefield. It's an Aura enchantment with enchant Forest you control and \"...\" ~ loses all other abilities".
+  ...RETURN_AS_AURA_EARLY_EFFECT_RULES,
   // Desecrate Reality (Eldrazi Unbound deck, group B): "return a permanent card with an odd mana value from your graveyard to the battlefield", a rule of its own that `effect.return` reads no part of.
   ...UNBOUND_B_EFFECT_RULES,
   EFFECT_RETURN,
@@ -2563,6 +2572,8 @@ export const EFFECT_RULES = [
   EFFECT_LIFE,
   EFFECT_PLAYER_LOCK,
   EFFECT_PLAYER_PROTECTION,
+  // CR 122.1i: "you may get two rad counters".
+  EFFECT_RAD,
   EFFECT_MANIFEST,
   EFFECT_MILL,
   EFFECT_SHUFFLE,

@@ -8,12 +8,14 @@
  */
 import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
-import { getSeat, patchObject, patchSeat } from '../state/ops';
+import { getSeat, patchObject } from '../state/ops';
 import type { GameState, Instruction, ResolutionContext, SeatState } from '../state/types';
 import { bonusCounters, counterBonuses } from './counter-bonus';
 import { blocks, counterBlockers } from './counter-prevention';
 import type { OrderFlow } from './damage-order';
 import { gainEnergy } from './energy';
+import { giveExperienceCounters, givePoisonCounters } from './player-counters';
+import { gainRadCounters } from './rad';
 import { done, type StepOutcome } from './step-outcome';
 
 type ProliferateInstruction = Extract<Instruction, { kind: 'proliferate' }>;
@@ -98,8 +100,10 @@ export function runProliferate(
     if (s.hasLost || !hasPlayerCounter(s)) continue;
     // CR 701.34a: one more counter of each kind the player already has.
     if (s.poison > 0) {
-      next = patchSeat(next, seat, { poison: s.poison + 1 });
-      events.push({ kind: 'poisonChanged', seat, from: s.poison, to: s.poison + 1 });
+      // CR 614.1a (Winding Constrictor): the player gets a poison counter, which an effect of theirs makes more.
+      const gave = givePoisonCounters(next, seat, 1);
+      next = gave.state;
+      events.push(...gave.events);
     }
     if ((s.energy ?? 0) > 0) {
       // CR 122.1, 614.1a: the player gets an energy counter, which the energy replacement effects change (`rules/energy.ts`); a question comes back with nothing changed.
@@ -109,15 +113,15 @@ export function runProliferate(
       events.push(...got.events);
     }
     if ((s.experience ?? 0) > 0) {
-      const had = s.experience ?? 0;
-      next = patchSeat(next, seat, { experience: had + 1 });
-      events.push({ kind: 'experienceChanged', seat, from: had, to: had + 1 });
+      const gave = giveExperienceCounters(next, seat, 1);
+      next = gave.state;
+      events.push(...gave.events);
     }
     if ((s.rad ?? 0) > 0) {
       // CR 122.1i, 701.34a: one more rad counter.
-      const had = s.rad ?? 0;
-      next = patchSeat(next, seat, { rad: had + 1 });
-      events.push({ kind: 'radChanged', seat, from: had, to: had + 1 });
+      const gave = gainRadCounters(next, seat, 1);
+      next = gave.state;
+      events.push(...gave.events);
     }
     poisoned.push(seat);
   }

@@ -200,6 +200,10 @@ export interface StaticPrevention {
   readonly prevent?: number;
   /** The counter this prevention removes from the permanent for each damage event it prevents (issue 159). */
   readonly removeCounter?: string;
+  /** Bloatfly Swarm: remove as many of that counter as the damage prevented, in place of one. */
+  readonly removeThatMany?: true;
+  /** Bloatfly Swarm: each player still in the game gets one counter of this kind for each counter removed. */
+  readonly giveEachPlayerPerRemoved?: 'rad';
   /** "Put a +1/+1 counter on that creature for each 1 damage prevented this way" (Vigor, CR 615.5): the counter put on the recipient, and who puts it (the controller of the permanent with the ability). */
   readonly countersPrevented?: { readonly counter: string; readonly controller: SeatId };
 }
@@ -232,6 +236,10 @@ export function staticPreventions(
         index,
         scope: a.static.scope,
         ...(a.static.removeCounter === undefined ? {} : { removeCounter: a.static.removeCounter }),
+        ...(a.static.removeThatMany === undefined ? {} : { removeThatMany: true as const }),
+        ...(a.static.giveEachPlayerPerRemoved === undefined
+          ? {}
+          : { giveEachPlayerPerRemoved: a.static.giveEachPlayerPerRemoved }),
         // CR 615.5: "prevent that damage and put that many +1/+1 counters on it": the controller of the permanent puts them on it.
         ...(a.static.countersPrevented === undefined
           ? {}

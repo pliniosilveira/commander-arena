@@ -449,6 +449,12 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
         );
       }
       break;
+    case 'entersTappedMayGainRad':
+      // CR 122.1i: the rad counters the controller gets for choosing to enter tapped.
+      if (!Number.isInteger(r.rad) || r.rad < 1) {
+        issue(out, `${path}.rad`, 'the rad counters must be a whole number of 1 or more');
+      }
+      break;
     case 'entersTappedUnlessPays':
       // CR 119.4: paying life is the only payment a shock land asks for.
       checkCosts(r.cost, `${path}.cost`, out);
@@ -1090,6 +1096,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       }
       break;
     case 'grantUnearthToGraveyardCards':
+    case 'grantScavengeToGraveyardCards':
     case 'grantEncoreToGraveyardCards':
       // CR 702.141a: "Each Sliver creature card in your graveyard has encore {X}, where X is its mana value": the cards of the controller's graveyard a filter names, as they are there.
       if (s.what === undefined || s.what === null || typeof s.what !== 'object') {
@@ -1683,6 +1690,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
     case 'explores':
     case 'fights':
     case 'connives':
+    case 'evolves':
     case 'turnedFaceUp':
     case 'blocks':
     case 'becomesBlocked':
@@ -1900,6 +1908,25 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       }
       if (!isOneOf(t.who, ['you', 'opponent', 'any'])) {
         issue(out, `${path}.who`, `unknown player ${String(t.who)}`);
+      }
+      for (const key of ['perCard', 'together'] as const) {
+        if (t[key] !== undefined && t[key] !== true) {
+          issue(out, `${path}.${key}`, `${key} must be true when present`);
+        }
+      }
+      if (t.perCard === true && t.together === true) {
+        issue(
+          out,
+          `${path}.together`,
+          'a mill trigger is once for each card or once for all, not both',
+        );
+      }
+      if (t.together === true && t.who !== 'any') {
+        issue(
+          out,
+          `${path}.together`,
+          'the cards milled together are those of every player: who is "any"',
+        );
       }
       break;
     case 'entersCausesTrigger':
@@ -2550,6 +2577,8 @@ function hasDamage(t: Trigger): boolean {
     // D-513: the cards looked at while scrying are "that many".
     t?.kind === 'scries' ||
     t?.kind === 'surveils' ||
+    // CR 701.17a, 603.2c: the cards milled that the trigger names are "that many".
+    t?.kind === 'milled' ||
     // CR 706.2 (Mr. House): the die's result is "that much".
     t?.kind === 'rollsAtLeast'
   );
@@ -2615,6 +2644,7 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
     case 'explores':
     case 'fights':
     case 'connives':
+    case 'evolves':
     case 'turnedFaceUp':
     case 'blocks':
     case 'becomesBlocked':
@@ -3175,7 +3205,9 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         false,
         true,
         false,
-        a.trigger?.kind === 'scries' || a.trigger?.kind === 'cycled',
+        a.trigger?.kind === 'scries' ||
+          a.trigger?.kind === 'cycled' ||
+          a.trigger?.kind === 'milled',
         true,
         false,
         // CR 107.3m: the enters trigger of the permanent itself may take up to as many targets as the X of the spell it came from.

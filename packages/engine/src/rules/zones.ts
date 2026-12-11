@@ -75,6 +75,7 @@ import {
   entersChoice,
   entersColorExcept,
   entersCopyOf,
+  entersMayTapRad,
   entersOptions,
   entersPayment,
   entersReveal,
@@ -130,6 +131,7 @@ import { gainLife } from './life-gain';
 import { manaSpentOf } from './mana-spent';
 import { commanderCardOf, isCommanderCardId, meldPairIssue } from './melded';
 import { isModified } from './modified';
+import { gainRadCounters } from './player-counters';
 import { lifeTotalIsLocked } from './player-lock';
 import { becomePrepared, dropPrepareCopy } from './prepare';
 import { rollDie } from './roll-die';
@@ -803,6 +805,31 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
       };
     }
   }
+  // CR 614.1d, 614.12, 122.1i: "You may have ~ enter tapped. If you do, you get two rad counters": asked before it enters, unless it enters tapped anyway or
+  // untapped whatever its controller chooses.
+  const tapRad = entering === null ? null : entersMayTapRad(entering.abilities);
+  const mayTap =
+    tapRad !== null &&
+    entering !== null &&
+    !untappedByEffect &&
+    !tappedByCopy &&
+    request.tapped !== true &&
+    !entersTapped(before, entering.abilities, enterCtx);
+  if (mayTap && tapRad !== null && (request.entersPaid ?? null) === null) {
+    const info = sourceInfo(state, old.id);
+    return {
+      kind: 'needsDecision',
+      decision: {
+        kind: 'confirmOptional',
+        seat: enterController,
+        source: old.id,
+        sourceName: info?.name ?? '',
+        sourceOracleText: info?.oracleText ?? '',
+        mayTapForRad: { rad: tapRad },
+        ...(soFar === undefined ? {} : { entersSoFar: soFar }),
+      },
+    };
+  }
   if (mayPay && payment !== null && (request.entersPaid ?? null) === null) {
     const info = sourceInfo(state, old.id);
     return {
@@ -1119,6 +1146,13 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
       } else {
         tapped = true; // "If you don't, it enters tapped."
       }
+    }
+    if (mayTap && tapRad !== null && request.entersPaid === true) {
+      // CR 614.1d, 122.1i: "If you do, you get two rad counters": the controller chose to have it enter tapped.
+      tapped = true;
+      const got = gainRadCounters(next, enterController, tapRad);
+      next = got.state;
+      events.push(...got.events);
     }
     // CR 119.4, 614.12 (pay any amount of life): the life the controller chose to pay is lost as the permanent enters, whatever else the replacement effects of entering do.
     const lifePaid = request.entersChosen?.lifePaid ?? 0;

@@ -6,6 +6,7 @@
  */
 import {
   type Ability,
+  BASIC_LAND_TYPES,
   CARD_TYPES,
   type CardType,
   type Color,
@@ -14,6 +15,7 @@ import {
   type StaticEffect,
   type StaticSubject,
   SUPERTYPES,
+  type Subtype,
   type Supertype,
 } from '@commander-arena/engine';
 import type { IrAbility, IrNoun, IrStaticEffect, IrStaticPart } from '../ir/types';
@@ -111,14 +113,18 @@ function attachedSubject(noun: IrNoun, ctx: LowerContext): LowerResult<StaticSub
   // an `Enchant permanent` Aura that says "Enchanted creature" gives nothing to a land.
   const types = noun.filter.types ?? [];
   const supertypes = noun.filter.supertypes ?? [];
+  // "Enchanted Forest" (Harold and Bob, First Numens; CR 303.4m, 205.3i): the host must have that basic land type, and be a land.
+  const subtypes = noun.filter.subtypes ?? [];
   const known =
     types.every((t) => (CARD_TYPES as readonly string[]).includes(t)) &&
-    supertypes.every((t) => (SUPERTYPES as readonly string[]).includes(t));
+    supertypes.every((t) => (SUPERTYPES as readonly string[]).includes(t)) &&
+    subtypes.every((t) => Object.hasOwn(BASIC_LAND_TYPES, t));
   if (!known) return failure(noun);
   const value: StaticSubject = {
     kind: 'attached',
     ...(types.length > 0 ? { types: types as CardType[] } : {}),
     ...(supertypes.length > 0 ? { supertypes: supertypes as Supertype[] } : {}),
+    ...(subtypes.length > 0 ? { subtypes: subtypes as Subtype[] } : {}),
   };
   return { ok: true, value, rule: noun.rule };
 }
@@ -599,6 +605,22 @@ function effectOf(
         toughness: effect.toughness ? { kind: 'timesAttacked' } : 0,
       });
     case 'ptAmount': {
+      // Hancock, Ghoulish Mayor (CR 122.1, 613.4c): "+X/+X, where X is the number of counters on ~": the counters on the permanent with the ability, as `ptCountersOnSource` reads them.
+      if (
+        effect.amount.kind === 'countersOn' &&
+        effect.amount.of.det === 'self' &&
+        effect.amount.kinds !== true
+      ) {
+        const blocked = missingFeatures(['static:modifyPt', 'amount:countersOnSource']);
+        if (blocked.length > 0) return failure(at, blocked);
+        const counters = countersOnSource(effect.amount.counter);
+        return ok({
+          kind: 'modifyPt',
+          subject,
+          power: effect.power ? counters : 0,
+          toughness: effect.toughness ? counters : 0,
+        });
+      }
       // "+X/+X, where X is the greatest mana value among your commanders" (stage P32, D-147, CR 613.4c): the amount follows the board.
       const amount = lowerStaticAmount(effect.amount, ctx, at.rule);
       if (!amount.ok) return amount;
@@ -891,6 +913,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'legendRuleDoesntApply':
     case 'chosenTypeGroups':
     case 'graveyardEncore':
+    case 'graveyardScavenge':
     case 'graveyardUnearth':
       return [...sliverLordNeeds(effect)];
     case 'additionalLandDrops':
@@ -931,6 +954,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:playersSkipExtraTurns'];
     case 'skipsDrawStep':
       return ['static:skipsDrawStep'];
+    case 'radiationGainsLife':
+      return ['static:radiationGainsLife'];
     case 'cantGainLife':
       return ['static:cantGainLife'];
     case 'damageCantBePrevented':

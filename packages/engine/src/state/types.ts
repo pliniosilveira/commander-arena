@@ -1330,6 +1330,13 @@ export interface DelayedTrigger {
    * not counted); `expireTurnStartEffects`.
    */
   readonly until?: { readonly seat: SeatId; readonly turnsTaken: number };
+  /**
+   * "Until the end of defending player's next turn, that player gets two rad counters whenever they cast a spell" (`delayedCast` with `castBy`, CR 603.7, 514.2): the ability ends in the cleanup step of
+   * the turn of `seat` that is the one numbered `turnsTaken` (counted from its turns begun) or a later one, as `expireEndOfTurnEffects` ends the effects of the same wording.
+   */
+  readonly untilEndOfTurnOf?: { readonly seat: SeatId; readonly turnsTaken: number };
+  /** `delayedCast` with `castBy` (CR 603.2, 603.7c): the ability triggers only for a spell this player casts, fixed as it was created (the defending player). */
+  readonly castBy?: SeatId;
   /** More events the ability waits for besides `ability.trigger` (`delayedCopy`: "cast an instant, cast a sorcery or activate a loyalty ability"): the first of any of them is the one. */
   readonly also?: readonly Trigger[];
   readonly watched?: ObjectId;
@@ -1513,6 +1520,9 @@ export interface CastingContext {
   readonly activation: ActivationContext | null;
   readonly snapshot: GameState;
 }
+
+/** What a card put onto the battlefield becomes as it enters (`moveToZone.asAura`, CR 303.4f, 613.1d, 613.1f): an Aura enchantment with this enchant ability and these abilities, no others. */
+export type AsAura = NonNullable<Extract<Effect, { readonly kind: 'moveToZone' }>['asAura']>;
 
 /** The ability being activated (CR 602.2) as the casting transaction needs to remember it. */
 export interface ActivationContext {
@@ -2389,6 +2399,8 @@ export type Instruction =
       readonly withCounters?: EntryCounter | readonly EntryCounter[];
       /** Retether: "Only creatures can be enchanted this way": the host must also have one of these types. */
       readonly hostTypes?: readonly CardType[];
+      /** Harold and Bob (CR 303.4f): the card enters as an Aura with this enchant ability, so what it may enchant is read from it and not from the card. */
+      readonly asAura?: AsAura;
       /** Warp World (CR 303.4f): the Aura enters at the same time as the other cards of its stage, so it can enchant only a permanent that was already on the battlefield: these. */
       readonly hostsAmong?: readonly ObjectId[];
       readonly chosen: readonly ObjectId[] | null;
@@ -2877,6 +2889,8 @@ export type Instruction =
       readonly linkTo?: ObjectId;
       /** The Aura enters attached to this permanent (CR 303.4f, `auraEntry`, D-149). */
       readonly attachTo?: ObjectId;
+      /** The permanent enters as an Aura enchantment with only the abilities of this (`moveToZone.asAura`, CR 303.4f, 613.1d, 613.1f): applied as it is made, before it is attached. */
+      readonly asAura?: AsAura;
       /** The permanent it becomes remembers it was put onto the battlefield with this permanent (`moveToZone.putWithSource`, `GameObject.putWith`). */
       readonly putWith?: ObjectId;
       /** `assimilate` (`GameObject.assimilatedBy`): the source whose effect assimilates the card; the permanent it becomes remembers it. */
@@ -4078,6 +4092,11 @@ export interface TurnLog {
    * (Captain N'ghathrod, `putFromLibraryThisTurn`). A token is not a card. Absent until one was recorded, so the state of a game where none was is as it was.
    */
   readonly graveyardedFromLibrary?: readonly ObjectId[];
+  /**
+   * Each card milled this turn (CR 701.17a: put into a graveyard from the top of a library by the instruction "mill"), by the id it has in the graveyard. A card put there from a library by
+   * another effect is not among them (Raul, `milledThisTurn`). A token is not a card. Absent until one was recorded, so the state of a game where none was is as it was.
+   */
+  readonly milled?: readonly ObjectId[];
   /**
    * Each card put into a graveyard this turn from a zone other than the battlefield (a hand, a library, the stack, exile, the command zone), by the id it has in the graveyard (CR 404.1,
    * 400.7; Banon, the Returners' Leader: "put there from anywhere other than the battlefield this turn"). A token is not a card. Absent until one was recorded.
