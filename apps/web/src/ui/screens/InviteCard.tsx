@@ -15,8 +15,7 @@ export function InviteCard() {
     <section className="scr-card" aria-labelledby="scr-invite-h">
       <h2 id="scr-invite-h">Play with friends</h2>
       <p className="scr-help">
-        Make a table, send the link to friends, and play together, with or without an AI. Test
-        version.
+        Make a table, send the link to friends, and play together, with or without an AI.
       </p>
       <div className="scr-modal-group">
         <button
