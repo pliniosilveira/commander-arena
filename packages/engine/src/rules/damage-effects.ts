@@ -31,6 +31,7 @@ import type { DestroyAsked } from './destroy-replacement';
 import { amountOf, PLAYER_ONLY_KINDS } from './effect-support';
 import { abilitiesHaveKeyword } from './keywords';
 import { resolveObjects, resolvePlayers, type SelectContext } from './select';
+import { orderForShields } from './shield-contest';
 import { done, type StepOutcome } from './step-outcome';
 import type { TokensAsked } from './token-replacement';
 
@@ -243,17 +244,22 @@ export function runDealDamageFromEach(
   const events: GameEvent[] = [];
   // CR 702.15b, 702.15e: each source with lifelink gains its controller life once, for all it deals to the recipients at the same time.
   const tally = lifelinkTally();
-  for (const source of sources) {
-    // CR 608.2h, 120.8 (The Bears of Littjara): "equal to its power" is read for every source before any damage is dealt; a source with power 0 or less deals none.
+  // CR 608.2h, 120.8 (The Bears of Littjara): "equal to its power" is read for every source before any damage is dealt; a source with power 0 or less deals none.
+  const batch = sources.flatMap((source) => {
     const amount = effect.amount === 'power' ? powerOf(state, source) : effect.amount;
-    if (amount <= 0) continue;
-    for (const id of recipients) {
-      if (next.objects[id]?.zone !== 'battlefield') continue;
-      const r = dealDamageAsking(next, source, { kind: 'object', id }, amount, false, flow, tally);
-      if (r.kind === 'asked') return asking(state, r);
-      next = r.state;
-      events.push(...r.events);
-    }
+    return amount <= 0
+      ? []
+      : recipients.map((id) => ({ source, to: { kind: 'object', id } as const, amount }));
+  });
+  // CR 615.7: the sources deal their damage at the same time, so a shielded creature's controller chooses which damage the shield prevents.
+  const ordered = orderForShields(state, batch, false, flow);
+  if (ordered.kind === 'asked') return asking(state, ordered);
+  for (const { source, to, amount } of ordered.batch) {
+    if (next.objects[to.id]?.zone !== 'battlefield') continue;
+    const r = dealDamageAsking(next, source, to, amount, false, flow, tally);
+    if (r.kind === 'asked') return asking(state, r);
+    next = r.state;
+    events.push(...r.events);
   }
   const gained = gainTalliedLife(next, tally, flow);
   if (gained.kind === 'asked') return asking(state, gained);

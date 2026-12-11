@@ -29,6 +29,7 @@ import { attackedTarget, defenderRecord } from './defending';
 import { derive } from './derive';
 import { hasKeyword } from './keywords';
 import { hasRestriction } from './restrictions';
+import { orderForShields } from './shield-contest';
 
 export type DamageStep = 'firstStrike' | 'regular';
 
@@ -355,7 +356,10 @@ export function dealCombatDamage(
   const events: GameEvent[] = [];
   // CR 702.15b, 702.15e: a creature with lifelink that deals damage to several recipients at once (a trampler, a creature blocked by two) gains its controller life once.
   const tally = lifelinkTally();
-  for (const a of assignments) {
+  // CR 615.7: where two or more creatures would deal damage to a shielded recipient, its player chooses which damage the shield prevents, by the order they are dealt in.
+  const ordered = orderForShields(input, assignments, true, flow);
+  if (ordered.kind === 'asked') return ordered;
+  for (const a of ordered.batch) {
     if (a.amount <= 0) continue;
     // D-191: an event whose prevention effects can be applied in an order that matters asks first; nothing of the batch has been dealt
     // then (the caller deals it all again with the answer), so the batch stays simultaneous and no trigger is collected in the middle of it.

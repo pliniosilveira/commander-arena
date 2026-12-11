@@ -1472,7 +1472,48 @@ export interface DrawReplacementQuestion {
   readonly resume?: DamageResume;
 }
 
+/** What makes the damage of one source more than its amount, for the choice of the damage a shield prevents (CR 615.7): the agents and the page read it. */
+export type ShieldSourceTrait =
+  | 'lifelink'
+  | 'deathtouch'
+  | 'infect'
+  | 'wither'
+  | 'toxic'
+  | 'commander';
+
+/** One source whose damage the shield can prevent first (CR 615.7). `object` is the source, `option` its key. */
+export interface ShieldSourceChoice extends ReplacementChoiceBase {
+  readonly kind: 'shieldSource';
+  readonly object: ObjectId;
+  readonly objectName: string;
+  /** `amount`: the damage this source would deal to the recipient; `prevented`: how much of it the shields prevent if its damage goes first. */
+  readonly outcome: { readonly amount: number; readonly prevented: number };
+  /** What else the damage of this source does (lifelink gains life for its controller, deathtouch destroys a creature, ...), so a player can tell which damage matters most. */
+  readonly traits: readonly ShieldSourceTrait[];
+}
+
+/**
+ * CR 615.7: damage from two or more sources would be dealt to a shielded player or permanent at the same time and the shields ("prevent the next N damage") cannot prevent
+ * all of it, so the player (or the controller of the permanent, `seat`) chooses which damage they prevent: the answer is the source whose damage meets the shields first.
+ * Asked again while the shields have something left and two or more sources remain that they cannot all stop. `shield.amount` is what the shields have left. With `resume`
+ * when the damage is combat damage.
+ */
+export interface ShieldSourceQuestion {
+  readonly shield: {
+    readonly to: DamageRecipient;
+    readonly toName?: string;
+    readonly amount: number;
+    readonly combat: boolean;
+  };
+  readonly choices: readonly ShieldSourceChoice[];
+  readonly event?: undefined;
+  readonly tokens?: undefined;
+  readonly destroy?: undefined;
+  readonly resume?: DamageResume;
+}
+
 export type ReplacementQuestion =
+  | ShieldSourceQuestion
   | DrawReplacementQuestion
   | DamageReplacementQuestion
   | TokenReplacementQuestion
