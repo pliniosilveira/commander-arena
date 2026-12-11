@@ -3269,7 +3269,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           (a.trigger.at === 'opponent' || a.trigger.at === 'player'))
           ? { triggerAttacked: true }
           : {}),
-        ...(a.trigger?.kind === 'playerAttacksOpponent' ||
+        ...((a.trigger?.kind === 'playerAttacksOpponent' && a.trigger.oneOrMore !== true) ||
         (a.trigger?.kind === 'attacks' &&
           (a.trigger.at === 'opponent' || a.trigger.at === 'player')) ||
         (a.trigger?.kind === 'attackBatch' &&

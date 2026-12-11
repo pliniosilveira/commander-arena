@@ -2420,6 +2420,8 @@ export interface IrTrigger extends IrNode {
   readonly attackedInitiativeHolder?: true;
   /** 'attackBatch' "Whenever an opponent attacks another one of your opponents" (Karazikar, CR 508.1b, 508.6): an opponent of the controller other than the attacker was declared as attacked as a player. */
   readonly attackedOtherOpponent?: true;
+  /** 'playerAttacksOpponent' "Whenever a player attacks one or more of your opponents" (Jolene, CR 508.1b, 603.2c): once for the declaration, whichever opponents of the controller it attacks. */
+  readonly oneOrMore?: true;
   /** 'exerted' "If ~ hasn't been exerted this turn, you may exert it as it attacks" (Combat Celebrant, CR 701.43b): the exert is offered only to a creature not yet exerted this turn. */
   readonly unlessExertedThisTurn?: true;
   /** 'attackBatch' "Whenever ~ and at least two other creatures attack" (Frontline Medic, CR 508.1): the permanent with the ability is one of the attackers counted. */
