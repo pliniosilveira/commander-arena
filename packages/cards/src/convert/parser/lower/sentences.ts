@@ -439,7 +439,11 @@ function lowerUnless(sentence: IrSentence, ctx: LowerContext): LowerResult<Effec
   // Enchanter's Bane (CR 109.4, 118.12a): "... deals damage ... to its controller unless that player sacrifices it": "that player" is the player the instruction was said of.
   const said = body.value.length === 1 ? body.value[0] : undefined;
   if (said?.kind === 'dealDamage' && said.to.kind === 'controllerOf') ctx.lastPlayer = said.to;
-  const player = playerSelectorOf(test.who, ctx);
+  // "Each player loses 4 life unless they sacrifice a nontoken creature of their choice." (Bellowing Mauler, CR 101.4, 118.12a, 608.2d): "they" are the players the instruction was said of;
+  // each in turn order does the whole thing as themselves (the engine's `forEachPlayer` that runs as each: the payer and the one who loses the life are "you").
+  const group = unlessGroup(test, body.value);
+  const player =
+    group === null ? playerSelectorOf(test.who, ctx) : { ok: true as const, value: YOU };
   if (!player.ok) return player;
   const cost: Cost[] = [];
   for (const item of test.cost) {
@@ -466,11 +470,44 @@ function lowerUnless(sentence: IrSentence, ctx: LowerContext): LowerResult<Effec
     player: player.value,
     cost,
     ...(orCost.length === 0 ? {} : { orCosts: [orCost] }),
-    effect: oneEffect(body.value),
+    effect: group === null ? oneEffect(body.value) : { ...group.effect, player: YOU },
     ...(clause.optional ? { optional: true as const } : {}),
     ...(test.repeat === true ? { repeat: true as const } : {}),
   };
+  if (group !== null) {
+    const blockedEach = missingFeatures(['effect:forEachPlayer']);
+    if (blockedEach.length > 0) return { ...refuse(sentence), needs: blockedEach };
+    const each: Effect = {
+      kind: 'forEachPlayer',
+      players: group.effect.player,
+      runsAs: 'each',
+      effect,
+    };
+    return { ok: true, value: [each], rule: clause.rule };
+  }
   return { ok: true, value: [effect], rule: clause.rule };
+}
+
+const YOU = { kind: 'you' } as const;
+
+/**
+ * The instruction of an "unless" whose payer is "they" or "that player" of a group the instruction names ("Each player loses 4 life unless they sacrifice a creature"): one life or mill
+ * effect of every player or every opponent, paid for by a sacrifice of a kind of permanent. The engine runs it for each player on their own, so the payer is that player; null for any other sentence.
+ */
+function unlessGroup(
+  test: Extract<NonNullable<IrClause['condition']>['test'], { kind: 'unlessPays' }>,
+  body: readonly Effect[],
+): { readonly effect: Extract<Effect, { kind: 'loseLife' | 'gainLife' | 'mill' }> } | null {
+  const [only] = body;
+  if (body.length !== 1 || only === undefined) return null;
+  if (test.who.det !== 'anaphor' || !/^(?:they|that player)$/iu.test(test.who.filter.raw.trim())) {
+    return null;
+  }
+  if (test.repeat === true || (test.orCost ?? []).length > 0) return null;
+  if (test.cost.some((c) => c.kind !== 'sacrifice' || c.what.det === 'anaphor')) return null;
+  if (only.kind !== 'loseLife' && only.kind !== 'gainLife' && only.kind !== 'mill') return null;
+  if (only.player.kind !== 'eachPlayer' && only.player.kind !== 'eachOpponent') return null;
+  return { effect: only };
 }
 
 /**

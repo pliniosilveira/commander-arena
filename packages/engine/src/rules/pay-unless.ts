@@ -75,7 +75,16 @@ function upkeepField(head: UnlessInstruction): { readonly upkeep?: 'echo' | 'cum
  */
 function paid(head: UnlessInstruction, rest: readonly Instruction[]): readonly Instruction[] {
   if (head.kind !== 'unlessPays' || (head.ifPaid !== true && head.repeat !== true)) return rest;
-  return [...(head.whenPaid ?? [{ kind: 'effect' as const, effect: head.effect }]), ...rest];
+  return [
+    ...(head.whenPaid ?? [
+      {
+        kind: 'effect' as const,
+        effect: head.effect,
+        ...(head.as === undefined ? {} : { as: head.as }),
+      },
+    ]),
+    ...rest,
+  ];
 }
 
 /** What happens when the payer does not pay (declines, cannot, or backs out of the payment). */
@@ -110,7 +119,7 @@ function notPaid(state: GameState, head: UnlessInstruction): StepOutcome {
 function effectOf(head: Extract<UnlessInstruction, { kind: 'unlessPays' }>): Instruction {
   return head.optional
     ? { kind: 'mayEffect', effect: head.effect, answer: null }
-    : { kind: 'effect', effect: head.effect };
+    : { kind: 'effect', effect: head.effect, ...(head.as === undefined ? {} : { as: head.as }) };
 }
 
 /**

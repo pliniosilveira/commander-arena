@@ -264,6 +264,7 @@ import { SYNTHETIC_TURNLOG_LIST } from './synthetic-turnlog';
 import { SYNTHETIC_UNBLOCKED_LIST } from './synthetic-unblocked';
 import { SYNTHETIC_UNBOUND_I_LIST } from './synthetic-unbound-i';
 import { SYNTHETIC_UNLEASH_LIST } from './synthetic-unleash';
+import { SYNTHETIC_UNLESS_EACH_LIST } from './synthetic-unless-each';
 import { SYNTHETIC_UNTIL_LEAVES_LIST } from './synthetic-until-leaves';
 import { SYNTHETIC_UPKEEP_LIST } from './synthetic-upkeep';
 import { SYNTHETIC_URZA_LANDS_LIST } from './synthetic-urza-lands';
@@ -518,6 +519,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_ANGELS_STATICS_LIST,
   ...SYNTHETIC_LIFE_GAIN_LIST,
   ...SYNTHETIC_LIFE_LOST_GROUP_LIST,
+  ...SYNTHETIC_UNLESS_EACH_LIST,
   ...SYNTHETIC_TURN_COUNT_PLAYERS_LIST,
   ...SYNTHETIC_LOREHOLD_G1_LIST,
   ...SYNTHETIC_LOREHOLD_G2_LIST,
