@@ -16,6 +16,7 @@ import {
   distinctNameSets,
   keepChoices,
 } from './rules/crew-choices';
+import { evidenceCovers } from './rules/evidence-choice';
 import { enumerateParties } from './rules/party';
 import { distinctAssignments } from './rules/sacrifice-groups';
 import { sharesLandType } from './rules/share-type';
@@ -343,6 +344,17 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
           { kind: 'concede' },
         ];
       }
+      // CR 701.67a: the sets of artifacts and creatures to tap for a waterbend cost that leave a cost the mana can pay (the decision lists them), the cost taken back with `cancel`.
+      if (d.purpose === 'waterbendCost') {
+        return [
+          ...(d.choices ?? [[]]).map((objects) => ({
+            kind: 'choosePermanents' as const,
+            objects: [...objects],
+          })),
+          { kind: 'cancel' as const },
+          { kind: 'concede' },
+        ];
+      }
       // Every choice of between `min` and `max` of the legal permanents (CR 608.2d), up to a limit:
       // any legal choice is accepted, but a choice among dozens of permanents cannot be listed. A
       // crew cost (CR 702.122a) lists the subsets with enough total power instead.
@@ -390,6 +402,18 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
             kind: 'chooseCards' as const,
             objects,
           })),
+          { kind: 'concede' },
+        ];
+      }
+      // CR 701.59a: "you may collect evidence 8": nothing, the minimal sets that reach the total mana value and everything; any other legal set is accepted all the same (see evidence-choice.ts).
+      if (d.minTotalManaValue !== undefined) {
+        return [
+          ...evidenceCovers(d.legal, d.minTotalManaValue, MAX_LISTED_CHOICES).map((objects) => ({
+            kind: 'chooseCards' as const,
+            objects,
+          })),
+          // A cost paid can be taken back (CR 733): the cast is rewound.
+          ...(d.forCost ? [{ kind: 'cancel' as const }] : []),
           { kind: 'concede' },
         ];
       }

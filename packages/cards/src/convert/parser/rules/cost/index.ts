@@ -21,6 +21,7 @@ import { permanentPhrase, withoutZone } from '../noun/phrases';
 import { SUBTYPE_WORD_NUMBERED } from '../noun/subtypes';
 import { defineRule, family, node, SYMBOL, spanned } from '../registry';
 import { COST_BEHOLD, COST_REVEAL_FROM_HAND, COST_REVEAL_HAND_CARD } from './behold';
+import { COLLECT_EVIDENCE_COST_RULES } from './collect-evidence';
 import { COUNTER_INTELLIGENCE_G2_COST_RULES } from './counter-intelligence-g2';
 import { DANITHA_G5_COST_RULES } from './danitha-group-5';
 import { EXILE_PERMANENT_COST_RULES } from './exile-permanent';
@@ -1076,6 +1077,8 @@ export const COST_RULES = [
   ...DANITHA_G5_COST_RULES,
   // "Waterbend {6}", the optional additional cost of a spell.
   ...WATERBEND_COST_RULES,
+  // "Collect evidence 8", the optional additional cost of a spell.
+  ...COLLECT_EVIDENCE_COST_RULES,
   COST_PAY_X_LIFE,
   COST_REMOVE_COUNTERS,
   COST_EXERT,

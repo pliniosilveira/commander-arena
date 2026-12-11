@@ -394,6 +394,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'optionalGraveyardExile',
     // "As an additional cost to cast this spell, you may waterbend {6}" (`Cost` `waterbend` with `optional`, CR 118.8, 601.2b): asked as the spell is cast, taps artifacts and creatures for its generic mana.
     'optionalWaterbend',
+    // "As an additional cost to cast this spell, you may collect evidence 8" (`Cost` `collectEvidence` with `optional`, CR 701.59a, 118.8): asked as the spell is cast, exiles cards of the graveyard with total mana value 8 or greater.
+    'optionalCollectEvidence',
+    // "Waterbend {6}: Draw a card." (`Cost` `waterbend` without `optional` in an activated ability, CR 701.67a, 602.2b): asked as the ability is activated, taps artifacts and creatures for its generic mana.
+    'activatedWaterbend',
     // D-583: "{T}, Sacrifice one or more artifacts: ..." (`Cost` `sacrifice` with `anyNumber` and `atLeastOne` in an activated ability, CR 602.2b, 701.21a).
     'sacrificeOneOrMore',
     // "Sacrifice a Swamp and a Forest: ..." (`Cost` `sacrifice` with `alongside`, CR 701.21a, 118.3): a different permanent for each part.
@@ -1636,8 +1640,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'tapPermanents',
     // D-407 (CR 701.68): "Blight 1" as the cost of an activated ability.
     'blight',
-    // CR 118.8: "you may waterbend {6}", the optional additional cost of a spell (run only there).
+    // CR 118.8: "you may waterbend {6}", the optional additional cost of a spell, and CR 701.67a "Waterbend {6}" as the cost of an activated ability.
     'waterbend',
+    // CR 701.59a: "you may collect evidence 8", the optional additional cost of a spell (never the cost of an ability: `supported.ts`).
+    'collectEvidence',
     // CR 701.26b: "Untap two tapped creatures you control" as the cost of an activated ability.
     'untapPermanents',
     // D-139: "Put a page counter on this artifact" and "Return an artifact you control to its owner's hand" as costs.
@@ -2334,6 +2340,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'loyaltyAbilityActivatedThisTurn',
     // CR 702.142a: "Boast" ("Activate only if this creature attacked this turn").
     'thisAttackedThisTurn',
+    // CR 506.4, 509.1g (Sting, the Glinting Dagger): "as long as it's blocking or blocked by a Goblin or Orc".
+    'blockingOrBlockedBy',
     // CR 702.187b: "Mayhem" ("As long as you discarded this card this turn").
     'thisDiscardedThisTurn',
     // Chandra, Fire of Kaladesh: "If ~ has dealt 3 or more damage this turn".
@@ -3374,6 +3382,10 @@ export const ABILITY_FEATURES = [
   'optionalGraveyardExile',
   /** "As an additional cost to cast this spell, you may waterbend {6}" (CR 118.8, 601.2b): a `waterbend` cost with `optional` in a face's `additionalCosts`, asked as the spell is cast; `additionalCostPaid` reads it. */
   'optionalWaterbend',
+  /** "As an additional cost to cast this spell, you may collect evidence 8" (CR 701.59a, 118.8, 601.2b): a `collectEvidence` cost with `optional` in a face's `additionalCosts`, asked as the spell is cast; `additionalCostPaid` reads it ("if evidence was collected", CR 701.59c). */
+  'optionalCollectEvidence',
+  /** "Waterbend {6}: Draw a card." (CR 701.67a, 602.2b): a `waterbend` cost without `optional` in an activated ability, whose generic mana the activator may pay by tapping untapped artifacts and creatures (a `choosePermanent` of purpose `waterbendCost`). */
+  'activatedWaterbend',
   /** "{T}, Sacrifice one or more artifacts: ..." (D-583, CR 602.2b, 701.21a, 118.3): a `sacrifice` cost with `anyNumber` and `atLeastOne` in an activated ability, chosen as the cost is paid; `sacrificedAsCost` counts what was sacrificed. */
   'sacrificeOneOrMore',
   /** "Sacrifice a Swamp and a Forest" (CR 701.21a, 118.3, 602.2b): a `sacrifice` cost with `alongside` in an activated ability, one different permanent for each part, chosen as the cost is paid. */
@@ -4242,6 +4254,8 @@ export const CONDITION_KINDS = [
   'loyaltyAbilityActivatedThisTurn',
   /** "Boast —" (CR 702.142a): "Activate only if this creature attacked this turn", the engine's `thisAttackedThisTurn`. */
   'thisAttackedThisTurn',
+  /** "As long as it's blocking or blocked by a Goblin or Orc" (CR 506.4, 509.1g, Sting, the Glinting Dagger): the engine's `blockingOrBlockedBy`. */
+  'blockingOrBlockedBy',
   /** "Mayhem {cost}" (CR 702.187b): "As long as you discarded this card this turn", the engine's `thisDiscardedThisTurn`. */
   'thisDiscardedThisTurn',
   /** "If ~ has dealt 3 or more damage this turn" (Chandra, Fire of Kaladesh, CR 120.3): the engine's `thisDealtDamageThisTurn`. */
@@ -5076,6 +5090,8 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   optionalBlight: true,
   optionalGraveyardExile: true,
   optionalWaterbend: true,
+  optionalCollectEvidence: true,
+  activatedWaterbend: true,
   sacrificeOneOrMore: true,
   sacrificeEach: true,
   reflexiveModal: true,
@@ -5750,6 +5766,7 @@ const COST_TABLE: KindTable<Cost['kind']> = {
   untapPermanents: true,
   blight: true,
   waterbend: true,
+  collectEvidence: true,
   exileFromGraveyard: true,
   putLinkedExileInGraveyard: true,
   putOpponentExileInGraveyard: true,

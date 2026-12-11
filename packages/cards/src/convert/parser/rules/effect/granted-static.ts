@@ -5,7 +5,7 @@
  * the lowering gives only the two the engine reads from the abilities an object has after the layers (`cantLoseGame`, `opponentsCantWin`).
  */
 import { fail, literal, type Parser, pattern, satisfy, sequence } from '../../combinators';
-import type { IrNoun, IrQuotedAbility, IrTypeList } from '../../ir/types';
+import type { IrDuration, IrNoun, IrQuotedAbility, IrTypeList } from '../../ir/types';
 import { defineRule, family, quietly } from '../registry';
 import { readQuotedAbility } from '../static/quoted';
 import { type Clauses, makeClause, single } from './operands';
@@ -194,6 +194,64 @@ export const EFFECT_BECOMES_ARTIFACT_LOSES_ALL = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.lead-gain-static-self`: "Until end of turn, ~ gains \"~'s base power is equal to the number of cards in your hand.\"" (Ms. Marvel, Kamala Khan; CR 611.2a, 613.1f, 604.3a, 613.4b):
+ * the duration first, the permanent itself, and one quoted static ability. An ability a resolving effect gives that sets power or toughness is not characteristic-defining, so it sets the
+ * base value in layer 7b while it lasts. Not read: another duration, after the quote or none, another subject than `~`, "have", a quoted ability that is not static.
+ */
+export const EFFECT_LEAD_GAIN_STATIC_SELF = defineRule<Clauses>({
+  id: 'effect.lead-gain-static-self',
+  family: 'effect',
+  leading: ['until'],
+  cites: [
+    'CR 611.2a (Continuous Effects)',
+    'CR 613.1f (Interaction of Continuous Effects)',
+    'CR 604.3a (Handling Static Abilities)',
+    'CR 613.4b (Interaction of Continuous Effects)',
+  ],
+  examples: [
+    'until end of turn, ~ gains "~\'s base power is equal to the number of cards in your hand."',
+    'Until end of turn, ~ gains "~\'s power is equal to the number of creatures you control."',
+  ],
+  rejects: [
+    'until end of turn, ~ gains "~\'s base power is equal to the number of cards in your hand." until end of turn',
+    'until your next turn, ~ gains "~\'s base power is equal to the number of cards in your hand."',
+    'until end of turn ~ gains "~\'s base power is equal to the number of cards in your hand."',
+    'until end of turn, target creature gains "~\'s base power is equal to the number of cards in your hand."',
+    'until end of turn, ~ has "~\'s base power is equal to the number of cards in your hand."',
+    'until end of turn, ~ gains "~\'s base power is equal to the number of cards in your hand"',
+    'until end of turn, ~ gains "Draw a card."',
+    'until end of turn, ~ gains flying',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      family<IrDuration>('duration'),
+      literal(', '),
+      family<IrNoun>('noun', { only: ['noun.self'] }),
+      literal(' gains '),
+      QUOTED_STATIC,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [duration, , objects, , ability] = r.value;
+    if (duration.scope !== 'untilEndOfTurn') return fail(ctx, pos);
+    return {
+      ok: true,
+      value: [
+        {
+          ...makeClause(
+            'effect.lead-gain-static-self',
+            'gainStaticAbility',
+            { objects, ability },
+            ability.span,
+          ),
+          duration,
+        },
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 const POISON_LIMITS: Readonly<Record<string, number>> = {
   two: 2,
   three: 3,
@@ -270,4 +328,5 @@ export const GRANTED_STATIC_EFFECT_RULES = [
   EFFECT_GAIN_STATIC_ABILITY,
   EFFECT_BECOMES_CREATURE_GAINS_STATIC,
   EFFECT_BECOMES_ARTIFACT_LOSES_ALL,
+  EFFECT_LEAD_GAIN_STATIC_SELF,
 ].map(quietly);

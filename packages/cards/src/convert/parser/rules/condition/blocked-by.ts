@@ -1,0 +1,91 @@
+/**
+ * Condition of Sting, the Glinting Dagger: "it's blocking or blocked by a Goblin or Orc" (CR 506.4, 509.1g, 509.1h, 205.3m): the creature a statement is about is, in the combat in
+ * progress, a blocker of a creature of a stated type or an attacker such a creature blocks.
+ */
+import { fail, literal, pattern, sequence } from '../../combinators';
+import type { IrCondition, IrFilter } from '../../ir/types';
+import { CREATURE_TYPES } from '../noun/creature-types';
+import { BOUNDARY } from '../noun/phrases';
+import { SUBTYPE_WORD_NUMBERED } from '../noun/subtypes';
+import { defineRule, spanned } from '../registry';
+
+/**
+ * `condition.blocking-or-blocked-by`: "it's blocking or blocked by a Goblin or Orc", "~ is blocking or blocked by a Goblin" (CR 506.4, 509.1g): the permanent is blocking a creature of
+ * one of the creature types, or is blocked by one. One creature type, or two joined by "or", each in the singular. The engine's `blockingOrBlockedBy`. Not read: another creature than
+ * "it" or `~`, "blocking" or "blocked by" alone, a plural, a third type, "and", a card type or a word that is no creature type, "a creature", a negative, a period.
+ */
+export const CONDITION_BLOCKING_OR_BLOCKED_BY = defineRule<IrCondition>({
+  id: 'condition.blocking-or-blocked-by',
+  family: 'condition',
+  leading: ['~', 'it', 'it’s', "it's"],
+  cites: [
+    'CR 506.4 (Combat Phase)',
+    'CR 509.1g (Declare Blockers Step)',
+    'CR 205.3m (Subtypes)',
+    'CR 611.3a (Continuous Effects)',
+  ],
+  examples: [
+    "it's blocking or blocked by a Goblin or Orc",
+    'it’s blocking or blocked by a Goblin or Orc',
+    'it is blocking or blocked by a Goblin or an Orc',
+    '~ is blocking or blocked by a Goblin',
+    "it's blocking or blocked by an Elf or Wizard",
+  ],
+  rejects: [
+    "it's blocking or blocked by a Goblin or Orc.",
+    "it's blocking a Goblin or Orc",
+    "it's blocked by a Goblin or Orc",
+    "it's blocking or blocked by Goblin or Orc",
+    "it's blocking or blocked by a Goblins or Orcs",
+    "it's blocking or blocked by a Goblin, Orc or Elf",
+    "it's blocking or blocked by a Goblin and Orc",
+    "it's blocking or blocked by a Goblin or Goblin",
+    "it's blocking or blocked by a Goblin or Banana",
+    "it's blocking or blocked by a creature",
+    "it's blocking or blocked by a Goblin or",
+    "that creature's blocking or blocked by a Goblin or Orc",
+    "it isn't blocking or blocked by a Goblin or Orc",
+    "it's attacking or blocked by a Goblin or Orc",
+  ],
+  parse: (ctx, pos) => {
+    const lead = spanned(pattern(/(~|it)(?: is|['’]s) blocking or blocked by an? /iu))(ctx, pos);
+    if (!lead.ok) return lead;
+    const who = (lead.value.value[1] ?? '').toLowerCase() === '~' ? 'self' : 'it';
+    const first = SUBTYPE_WORD_NUMBERED(ctx, lead.pos);
+    if (!first.ok) return first;
+    const second = sequence(
+      literal(' or '),
+      pattern(/(?:an? )?/iu),
+      SUBTYPE_WORD_NUMBERED,
+    )(ctx, first.pos);
+    const end = second.ok ? second.pos : first.pos;
+    const done = pattern(new RegExp(BOUNDARY, 'iu'))(ctx, end);
+    if (!done.ok) return done;
+    const kinds = second.ok ? [first.value, second.value[2]] : [first.value];
+    if (
+      kinds.some((w) => w.plural === true || !CREATURE_TYPES.has(w.subtype)) ||
+      (kinds.length === 2 && kinds[0]?.subtype === kinds[1]?.subtype)
+    ) {
+      return fail(ctx, pos);
+    }
+    const raw = ctx.text.slice(lead.pos, done.pos);
+    const only = kinds[0];
+    if (only === undefined) return fail(ctx, pos);
+    const filter: IrFilter =
+      kinds.length === 1
+        ? { subtypes: [only.subtype], raw }
+        : { raw, anyOf: kinds.map((w): IrFilter => ({ subtypes: [w.subtype], raw: w.subtype })) };
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'blockingOrBlockedBy', who, filter },
+        span: { start: pos, end: done.pos },
+        rule: 'condition.blocking-or-blocked-by',
+      },
+      pos: done.pos,
+    };
+  },
+});
+
+export const BLOCKED_BY_CONDITION_RULES = [CONDITION_BLOCKING_OR_BLOCKED_BY];

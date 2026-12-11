@@ -34,6 +34,7 @@ import {
   PREVENT_REFLECT_TRIPLE_JOINS,
 } from './segment-prevent-reflect';
 import { REVEAL_UNTIL_TRIPLE_JOINS } from './segment-reveal-until';
+import { SEARCH_INSTEAD_TRIPLE_JOINS } from './segment-search-instead';
 import { SEARCH_SPLIT_REST_JOIN } from './segment-search-rest';
 import { SUSPEND_GRANT_PAIR_JOINS, SUSPEND_GRANT_TRIPLE_JOINS } from './segment-suspend-grant';
 
@@ -2231,6 +2232,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         ...PREVENT_REFLECT_TRIPLE_JOINS,
         ...CHOOSE_TARGET_REDIRECT_DIES_TRIPLE_JOINS,
         ...ASSIMILATE_TRIPLE_JOINS,
+        ...SEARCH_INSTEAD_TRIPLE_JOINS,
         ...REVEAL_UNTIL_TRIPLE_JOINS,
         ...SUSPEND_GRANT_TRIPLE_JOINS,
       ].some(([first, second, third]) => said(a, first) && said(b, second) && said(c, third))

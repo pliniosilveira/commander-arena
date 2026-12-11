@@ -271,6 +271,7 @@ import { LEAD_BASE_PT_EFFECT_RULES } from './lead-base-pt';
 import { LEAD_BASE_PT_GAINS_EFFECT_RULES } from './lead-base-pt-gains';
 import { LEAD_GAIN_NEXT_TURN_EFFECT_RULES } from './lead-gain-next-turn';
 import { LEAD_PUMP_GRANT_ABILITY_RULES } from './lead-pump-grant-ability-all';
+import { LEAD_SELF_BASE_PT_RULES } from './lead-self-base-pt';
 import { LEGENDS_LEGACY_EFFECT_RULES } from './legends-legacy';
 import { LIBRARY_RULES } from './library';
 import { LIBRARY_ALL_BUT_BOTTOM_EFFECT_RULES } from './library-all-but-bottom';
@@ -421,6 +422,7 @@ import { SAME_COUNTERS_EFFECT_RULES } from './same-counters';
 import { SCYTHE_SPECTER_EFFECT_RULES } from './scythe-specter';
 import { SEARCH_RULES } from './search';
 import { SEARCH_INSTEAD_EFFECT_RULES } from './search-instead';
+import { SEARCH_INSTEAD_EVIDENCE_EFFECT_RULES } from './search-instead-evidence';
 import { SEARCH_PAIR_RULES } from './search-pair';
 import { SECRET_CHOICES_EFFECT_RULES } from './secret-choices';
 import { SECRET_PLAYER_EFFECT_RULES } from './secret-player';
@@ -2224,6 +2226,7 @@ export const EFFECT_RULES = [
   ...CHOOSE_PER_OPPONENT_DAMAGE_EFFECT_RULES,
   ...COUNTER_BLITZ_C_EFFECT_RULES,
   ...COUNTER_BLITZ_E_EFFECT_RULES,
+  ...SEARCH_INSTEAD_EVIDENCE_EFFECT_RULES,
   ...REVEAL_CHOSEN_TYPE_EFFECT_RULES,
   ...PAY_OR_CANT_ATTACK_EFFECT_RULES,
   // Champions of Minas Tirith: "that opponent may pay {X}, where X is the number of cards in their hand. If they don't, they can't attack you this combat."
@@ -2665,6 +2668,8 @@ export const EFFECT_RULES = [
   ...RESTRICT_RULES,
   ...BECOMES_RULES,
   ...WHILE_COUNTER_PT_RULES,
+  // Moon Girl and Devil Dinosaur: "Until end of turn, ~'s base power and toughness become 6/6 and they gain trample."
+  ...LEAD_SELF_BASE_PT_RULES,
   // Most Wanted deck, group 2 (Vihaan, Goldwaker): "have Treasures you control become 3/3 Construct Assassin artifact creatures in addition to their other types until end of turn".
   ...HAVE_GROUP_BECOMES_RULES,
   ...GROUP_BASE_PT_RULES,

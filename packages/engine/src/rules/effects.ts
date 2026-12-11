@@ -3864,7 +3864,18 @@ function runEffect(
       // What made it names its printed card ("Elspeth, Knight-Errant Emblem"), for the board.
       const source = sourceInfo(state, res.source)?.name;
       for (const seat of getting) {
-        const r = createEmblem(withEmblems, seat, effect.abilities, effect.text, source);
+        // CR 607.2d: the creature type this resolution chose stays with the emblem, whose abilities read "the chosen type".
+        const r = createEmblem(
+          withEmblems,
+          seat,
+          effect.abilities,
+          effect.text,
+          source,
+          undefined,
+          res.chosenCreatureType === undefined
+            ? undefined
+            : { creatureType: res.chosenCreatureType },
+        );
         withEmblems = r.state;
         emblemEvents.push(...r.events);
       }

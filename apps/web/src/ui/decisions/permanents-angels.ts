@@ -212,6 +212,10 @@ export function angelsPermanentPrompt(
   index: Index,
 ): string | null {
   if (isProliferate(decision)) return proliferatePrompt(decision, index);
+  // CR 701.67a: "Waterbend {6}": the artifacts and creatures tapped for its generic mana.
+  if (decision.purpose === 'waterbendCost') {
+    return `Choose up to ${decision.max} untapped artifacts and creatures to tap, each paying for {1} of the waterbend cost of ${nameOf(index, decision.source)}.`;
+  }
   if (isAuraHost(decision)) return auraHostPrompt(decision, index);
   if (isSpellTap(decision, index)) return spellTapPrompt(decision, index);
   // D-151 (CR 707.9): "As this artifact enters, you may have it become a copy of any creature".
@@ -252,6 +256,7 @@ export function angelsBadge(
   index: Index,
 ): string | null {
   if (isProliferate(decision)) return 'Proliferate';
+  if (decision.purpose === 'waterbendCost') return 'Waterbend';
   if (isAuraHost(decision)) return 'Enchant';
   if (isEntersCopy(decision)) return 'Copy';
   if (isRingBearer(decision)) return RING_BEARER_BADGE;

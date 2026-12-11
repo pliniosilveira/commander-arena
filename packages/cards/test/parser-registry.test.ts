@@ -362,6 +362,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.pay-life-alt-cost': asIs,
   'static.pay-mana-alt-cost': asIs,
   'static.spells-have-affinity': asIs,
+  // Long-Lost Lances (CR 301.5): the creatures of a group that have an Equipment attached.
+  'noun.creatures-that-are-equipped': permanent((e) => `${cap(e)} have first strike.`),
   'noun.each-creature-enchanted-by-you': permanent(
     (e) => `${cap(e)} can't attack you or planeswalkers you control.`,
   ),
@@ -606,6 +608,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.dies': whenever,
   'trigger.attacks': whenever,
   'trigger.becomes-tapped': whenever,
+  'trigger.plural-self-becomes-tapped': whenever,
+  'trigger.plural-self-becomes-untapped': whenever,
   // Stage P21: blocks and becomes blocked.
   'trigger.attacks-alone': whenever,
   'trigger.blocks': whenever,
@@ -1197,6 +1201,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Wakka, Devoted Guardian: a counter put on the permanent with the ability this turn, the intervening "if" of an end step trigger.
   'condition.counter-was-put-on-self-this-turn': permanent(
     (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
+  ),
+  // Beast, Erudite Aerialist: the counters the controller put on the permanent this turn, the condition of a keyword grant.
+  'condition.you-put-counters-on-self-this-turn': permanent(
+    (e) => `As long as ${e}, ~ has flying.`,
   ),
   // Shelinda, Yevon Acolyte: the creature the trigger is about against the permanent with the ability, at the end of a sentence.
   'condition.its-power-less-than-self': permanent(
@@ -2013,6 +2021,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Danitha deck, group 5 (D-407, D-408): the blight cost of an ordinary ability, and the spell's own permission to be cast as though it had flash (a line of its own).
   'cost.blight': permanent((e) => `{1}, ${e}: Draw a card.`),
   'cost.waterbend': permanent((e) => `{1}, ${e}: Draw a card.`),
+  // Murders at Karlov Manor (CR 701.59a): the optional additional cost of a spell.
+  'cost.collect-evidence': permanent(
+    (e) => `As an additional cost to cast ~, you may ${e.toLowerCase()}.`,
+  ),
   'static.cast-self-as-though-flash': asIs,
   'static.cast-self-flash-sacrifice-at-cleanup': asIs,
   // Tegwyll's Scouring (issue 138): the permission is a line of a spell.
@@ -2126,6 +2138,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.foretold': spell((e) => `Draw a card. If ${e}, draw two cards instead.`),
   'condition.alt-cost-paid': spell((e) => `Draw a card. If ${e}, draw two cards instead.`),
   'condition.additional-cost-paid': spell((e) => `Draw a card. If ${e}, draw two cards instead.`),
+  'condition.evidence-collected': spell((e) => `Draw a card. If ${e}, draw two cards instead.`),
   'static.during-your-turn': asIs,
   // Final-Word Phantom (CR 513.1, 601.3b): the permission of a permanent, said for each opponent's end step.
   'static.during-opponents-end-step': asIs,
@@ -2165,6 +2178,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'cost.discard-filtered': permanent((e) => `{1}, {T}, ${e}: Draw a card.`),
   'noun.target-triggered-ability-or-spell': spell((e) => `Counter ${e}.`),
   // Issue 26 (the Danitha deck, D-426 to D-428): the conditions about the permanent an Aura enchants, a group of the creatures that are not enchanted, and the Equip reduction.
+  // Sting, the Glinting Dagger (CR 506.4, 509.1g): "it" is the permanent the Equipment is attached to.
+  'condition.blocking-or-blocked-by': permanent(
+    (e) => `Equipped creature has first strike as long as ${e}.`,
+  ),
   'condition.host-is-color': permanent((e) => `As long as ${e}, it gets +1/+1.`),
   'condition.other-attached-to-host': permanent((e) => `As long as ${e}, it has first strike.`),
   'condition.host-is-creature': permanent((e) => `As long as ${e}, it gets +1/+1.`),

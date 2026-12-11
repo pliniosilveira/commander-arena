@@ -5112,6 +5112,16 @@ export function checkCost(
         );
       }
       break;
+    case 'collectEvidence':
+      // CR 701.59a: "collect evidence 8": a positive whole number for the total mana value.
+      if (!isCount(cost.amount) || cost.amount < 1) {
+        issue(
+          out,
+          `${path}.amount`,
+          'the total mana value of collect evidence must be a positive integer',
+        );
+      }
+      break;
     case 'waterbend':
       // CR 118.8: "you may waterbend {6}": a positive number of generic mana.
       if (!isCount(cost.amount) || cost.amount < 1) {
@@ -6368,6 +6378,17 @@ export function checkCondition(
     case 'thisAttackedThisTurn':
       // CR 702.142a (Boast): no parameters; the permanent the ability belongs to.
       break;
+    case 'blockingOrBlockedBy':
+      // CR 506.4, 509.1g (Sting, the Glinting Dagger): the creature `of` names against the creatures that block it or that it blocks, which `filter` describes.
+      if (kindOf(c.of) !== 'this' && kindOf(c.of) !== 'attached') {
+        issue(
+          out,
+          `${path}.of`,
+          'blockingOrBlockedBy reads this permanent or the one it is attached to',
+        );
+      }
+      checkFilter(c.filter, `${path}.filter`, out);
+      break;
     case 'thisDiscardedThisTurn':
       // CR 702.187b (Mayhem): no parameters; the card the ability belongs to.
       break;
@@ -6423,6 +6444,9 @@ export function checkCondition(
     case 'counterPutOnThisThisTurn': // Wakka (CR 122.6): the permanent with the ability; an optional kind of counter
       if (c.counter !== undefined && (typeof c.counter !== 'string' || c.counter === '')) {
         issue(out, `${path}.counter`, 'counter must be a non-empty string when present');
+      }
+      if (c.by !== undefined && c.by !== 'you') {
+        issue(out, `${path}.by`, "by is 'you' when present");
       }
       break;
     case 'subjectPowerLessThanThis': // Shelinda (CR 208.1): where it may stand is checked with the trigger (validate.ts)

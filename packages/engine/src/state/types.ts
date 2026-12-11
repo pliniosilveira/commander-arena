@@ -941,6 +941,8 @@ export interface StackData {
   readonly blighted?: true;
   /** For a spell cast with the optional waterbend of its additional cost paid (CR 118.8): true, which the condition `additionalCostPaid` reads and the cost of the spell counts. Absent otherwise. */
   readonly waterbent?: true;
+  /** For a spell cast with the optional collect evidence of its additional cost paid (CR 701.59a, 701.59c): true, which the condition `additionalCostPaid` reads ("if evidence was collected"). Absent otherwise. */
+  readonly evidenced?: true;
   /**
    * For a reflexive triggered ability (CR 603.12, D-177): the ids of the permanents the resolution that created it had sacrificed, which the
    * `sacrificed` reference reads (from last-known information: they are gone). Absent for every other object.
@@ -1460,6 +1462,7 @@ export interface CastingContext {
     | 'bounce'
     | 'blight'
     | 'untap'
+    | 'waterbend'
     | 'removeCounters';
   /** True once the offering question (CR 702.48a) has been asked or settled for this cast, so it is asked once. */
   readonly offeringAsked?: true;
@@ -1533,6 +1536,9 @@ export interface CastingContext {
     /** The number of -1/-1 counters of an optional blight additional cost ("you may blight 1"), asked once the mana is paid; absent for none. `blightAsked` is set while the question is pending. */
     readonly blight?: number;
     readonly blightAsked?: true;
+    /** The total mana value of an optional collect evidence additional cost ("you may collect evidence 8"), asked once the mana is paid; absent for none. `evidenceAsked` is set while the question is pending (the answer then goes to this cost and not to an exile cost). */
+    readonly collectEvidence?: number;
+    readonly evidenceAsked?: true;
     /** The untapped permanents to tap as part of the cost (the `tapPermanents` alternative cost, D-149), or null. */
     readonly tap?: { readonly filter: ObjectFilter; readonly count: number } | null;
     /**
@@ -1594,6 +1600,11 @@ export interface ActivationContext {
   readonly countersLeft?: number;
   /** The one permanent a cost "Remove X counters from an artifact or creature you control" takes all its counters from (`fromOne`): left out until the first counter has been picked. */
   readonly removedFrom?: ObjectId;
+  /**
+   * CR 701.67a, 701.67b: the artifacts and creatures tapped for the generic mana of a waterbend cost of the ability, set once the activator has answered (0 for none); absent until then.
+   * The mana of the cost left to pay is what `activationCosts` reads with this many generic mana taken off.
+   */
+  readonly waterbent?: number;
 }
 
 export type Instruction =
@@ -4042,7 +4053,12 @@ export interface TurnLog {
    * Each time counters were put on a permanent this turn by anyone (CR 122.6, Wakka, Devoted Guardian: "if a counter was put on this creature this turn"), in order: the permanent and the
    * kind of counter. Unlike `countersPut` it also has the counters no player put. Absent until one was put, so the state of a game where none was is as it was.
    */
-  readonly countersPutOn?: readonly { readonly object: ObjectId; readonly counter: string }[];
+  readonly countersPutOn?: readonly {
+    readonly object: ObjectId;
+    readonly counter: string;
+    /** The player who put it (a `counterAdded` event with a `by`), absent for a counter no player put (Beast, Erudite Aerialist: "you've put one or more +1/+1 counters on ~ this turn"). */
+    readonly by?: SeatId;
+  }[];
   /**
    * Each permanent that became tapped this turn (CR 701.26a, Captain America, Living Legend: "if it's the first time that creature has become tapped this turn"), each once, by the id it had
    * as it became tapped (CR 400.7). Recorded after the triggers of the event are found. Absent until a permanent was tapped, so the state of a game where none was is as it was.

@@ -1054,6 +1054,17 @@ export function describeEvent(
           'CR 701.26b',
         );
       }
+      // CR 701.67a, 602.2b: "Waterbend {6}": the artifacts and creatures tapped for its generic mana; the tapped lines follow.
+      if (event.purpose === 'waterbendCost') {
+        const tapped = joinNames(event.objects.map(name));
+        return line(
+          'major',
+          `${who(event.seat)} ${verb(event.seat, 'tap', 'taps')} ${tapped} to waterbend for ${label(event.source)}.`,
+          event.seat,
+          event.objects,
+          'CR 701.67a',
+        );
+      }
       // CR 118.3, 122.1, 602.2b: "Remove two +1/+1 counters from among creatures you control" as a cost; the counters' own lines follow.
       if (event.purpose === 'removeCountersCost') {
         const taken = joinNames(event.objects.map(name));

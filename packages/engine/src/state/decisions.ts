@@ -564,6 +564,8 @@ export interface ChoosePermanentDecision extends DecisionBase {
     | 'soulbond'
     | 'blight'
     | 'untapCost'
+    // CR 701.67a, 701.67b: the artifacts and creatures an activator may tap for the generic mana of a waterbend cost of an ability (`min` 0, `max` the generic mana of the waterbend cost, always `forCost`).
+    | 'waterbendCost'
     | 'removeCountersCost'
     // CR 702.154a, 508.1g: the creature an attacker with enlist taps as the optional cost of attacking (`enlistAttacks`); `min` 0, `max` 1, `source` the attacker asked about.
     | 'enlist'
@@ -661,6 +663,11 @@ export interface ChoosePermanentDecision extends DecisionBase {
    * rewinds the whole activation (CR 733).
    */
   readonly forCost?: boolean;
+  /**
+   * For `'waterbendCost'` (CR 701.67a): the sets of `legal` the engine worked out leave a cost the mana can pay, the biggest first (the empty set, when all can be paid in mana, last).
+   * They are what the legal answers list; any other set that leaves a cost the mana can pay is accepted too.
+   */
+  readonly choices?: readonly (readonly ObjectId[])[];
   /** For `'devour'` with a quality ("Devour Food 3", CR 702.82c): the subtype of the permanents in `legal`; left out, they are creatures. */
   readonly devourQuality?: string;
   /**
@@ -770,6 +777,15 @@ export interface ChooseCardsDecision extends DecisionBase {
   readonly minCardTypes?: {
     readonly count: number;
     readonly types: Readonly<Record<ObjectId, readonly string[]>>;
+  };
+  /**
+   * For `'exile'` as the cost "you may collect evidence 8" (CR 701.59a, 701.59b, `Cost` `collectEvidence`): the cards chosen from `legal` together must have total mana value at
+   * least `amount`, given the mana value of each card of `legal` (an {X} counts as 0, CR 202.3e); the answer is checked against them. The empty answer (`min` 0) is the player declining
+   * and is always legal. Absent for every other question.
+   */
+  readonly minTotalManaValue?: {
+    readonly amount: number;
+    readonly values: Readonly<Record<ObjectId, number>>;
   };
   /**
    * For a move "return any number of permanent cards with different names from your graveyard to the battlefield" (CR 201.2b, `ChooseSelector.differentNames`): the name of each card of

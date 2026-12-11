@@ -194,7 +194,7 @@ function selfNoun(id: string, start: number): IrNoun {
 }
 
 const DEFINES = pattern(
-  /~['’]s (power and toughness are each|power is|toughness is) (?=equal to )/i,
+  /~['’]s (power and toughness are each|(?:base )?power is|(?:base )?toughness is) (?=equal to )/i,
 );
 
 const TOUGHNESS_PLUS = map(
@@ -236,6 +236,9 @@ export const STATIC_DEFINES_PT = defineRule<IrStatic>({
     "~'s power and toughness are each equal to your life total.",
     "~'s power is equal to your life total.",
     "~'s power is equal to the number of creatures in your party.",
+    // CR 613.4b, 604.3a (Ms. Marvel, Kamala Khan): the base value, said of an ability a resolving effect gives.
+    "~'s base power is equal to the number of cards in your hand.",
+    "~'s base toughness is equal to the number of cards in your hand.",
     // CR 122.1, 604.3 (Toph, the Blind Bandit): the counters of a kind on the permanents of a group.
     "~'s power is equal to the number of +1/+1 counters on lands you control.",
     // CR 205.2a, 208.2a (Nighthawk Scavenger): the printed `1+*` is stated whole by "1 plus ...".
@@ -255,6 +258,8 @@ export const STATIC_DEFINES_PT = defineRule<IrStatic>({
     "~'s power is equal to the number of creatures you control and its toughness is equal to the number of lands you control.",
     "~'s power and toughness are each equal to the greatest power among creatures you control.",
     "~'s power equals the number of lands you control.",
+    "~'s base power and toughness are each equal to the number of cards in your hand.",
+    "~'s base power is equal to the number of creature cards in all graveyards and its toughness is equal to that number plus 1.",
     "Enchanted creature's power is equal to the number of lands you control.",
     '~ has power equal to the number of lands you control.',
     "~'s power and toughness are each equal to target player's life total.",
@@ -282,8 +287,11 @@ export const STATIC_DEFINES_PT = defineRule<IrStatic>({
     // Issue 145 (Soul of Eternity, CR 119.1): "equal to your life total", the controller's.
     const lifeTotal = count.value.kind === 'lifeTotalOf' && count.value.of.det === 'you';
     // CR 208.2a (Lhurgoyf): "... and its toughness is equal to that number plus 1", the same count and a whole number.
-    const which = (head.value[1] ?? '').toLowerCase();
-    const plus = which === 'power is' ? TOUGHNESS_PLUS(ctx, count.pos) : null;
+    const said = (head.value[1] ?? '').toLowerCase();
+    // CR 613.4b (Ms. Marvel, Kamala Khan): "~'s base power is equal to ...": the base value, as a resolving effect gives it. Said with no Lhurgoyf toughness clause.
+    const base = said.startsWith('base ');
+    const which = base ? said.slice('base '.length) : said;
+    const plus = which === 'power is' && !base ? TOUGHNESS_PLUS(ctx, count.pos) : null;
     if (
       count.value.kind !== 'countOf' &&
       count.value.kind !== 'sum' &&
@@ -321,6 +329,7 @@ export const STATIC_DEFINES_PT = defineRule<IrStatic>({
         effects: [
           {
             kind: 'definesPt',
+            ...(base ? { base: true as const } : {}),
             stats,
             count: count.value,
             ...(plus?.ok ? { toughnessPlus: plus.value } : {}),

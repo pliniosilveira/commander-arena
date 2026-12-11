@@ -4,7 +4,7 @@
  * It is asked only when the whole cost with it (and the choices made so far) can be paid, so a player is never offered what the engine would then refuse. The answer is kept on the spell
  * (`StackData.waterbent`): the cost of the spell then includes the generic mana of the waterbend cost (`rules/cast-cost.ts`), the caster may tap artifacts and creatures for up to that many of
  * them as the payment options are asked (`rules/pay-options.ts`, mechanism `waterbend`), and the condition `additionalCostPaid` reads it.
- * The CR text of waterbend was not available when this was written; the behavior follows the Scryfall rulings of the cards (unverified).
+ * CR 701.67a and 701.67b (Waterbend) give the behavior: up to the generic mana of the waterbend cost may be tapped.
  */
 import type { GameEvent } from '../state/events';
 import { getObject, patchObject } from '../state/ops';

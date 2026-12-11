@@ -1352,6 +1352,13 @@ export interface IrCondition extends IrNode {
     // "~ is paired with another creature" (D-286, CR 702.95b): the permanent the ability is on is paired
     // (`who` is the word the text used for the permanent: `~`, or "it", which is the source only in an ability about it)
     | { readonly kind: 'paired'; readonly who: 'self' | 'it' }
+    // "it's blocking or blocked by a Goblin or Orc" (Sting, the Glinting Dagger, CR 506.4, 509.1g): the creature the text names (`who`: `~` or "it", which is the permanent the statement
+    // is about) is blocking a creature that `filter` describes, or is blocked by one
+    | {
+        readonly kind: 'blockingOrBlockedBy';
+        readonly who: 'self' | 'it';
+        readonly filter: IrFilter;
+      }
     // "~ is attached to a creature" (stage P37, D-180, CR 301.5, 303.4): the permanent this one is attached to, against a filter (`creature`); D-427 (Danitha group 3):
     // "enchanted creature is green" says the same of the permanent an Aura enchants (`via`: the word, "enchanted" for an Aura, "equipped" for an Equipment)
     | {
@@ -1464,7 +1471,8 @@ export interface IrCondition extends IrNode {
         readonly types: readonly string[];
       }
     // Wakka, Devoted Guardian (CR 122.6, 603.4): "a counter was put on ~ this turn": a counter (of the kind, when named) put on the permanent with the ability this turn by anyone
-    | { readonly kind: 'counterPutOnSelf'; readonly counter?: string }
+    // Beast, Erudite Aerialist (CR 122.6, 611.3a): `byYou` is "you've put one or more +1/+1 counters on ~ this turn": only the counters the controller put.
+    | { readonly kind: 'counterPutOnSelf'; readonly counter?: string; readonly byYou?: true }
     // Shelinda, Yevon Acolyte (CR 208.1, 608.2c): "its power is less than ~'s power": the power of the permanent the trigger is about against the permanent with the ability
     | { readonly kind: 'subjectPowerLessThanSelf' }
     // "it doesn't have the same name as another creature you control or a creature card in your graveyard" (Guardian Project, CR 201.2): the permanent the trigger is about has the name of another
@@ -1644,6 +1652,8 @@ export type IrCost = IrNode &
     | { readonly kind: 'blight'; readonly count: number }
     // "Waterbend {6}": `amount` generic mana, each payable by tapping an untapped artifact or creature; an additional cost of a spell
     | { readonly kind: 'waterbend'; readonly amount: number }
+    // "Collect evidence 8" (CR 701.59a): exile cards with total mana value `amount` or greater from the graveyard; an additional cost of a spell
+    | { readonly kind: 'collectEvidence'; readonly amount: number }
     // "Pay X life" (stage P16): the amount is announced as X (CR 107.3a), not a number
     | { readonly kind: 'payXLife' }
     // "Discard X cards" (Hashaton group 10, D-386, CR 107.3a, 701.9): as many cards as the X announced; an additional cost of a spell
@@ -2673,6 +2683,8 @@ export type IrStaticEffect =
    */
   | {
       readonly kind: 'definesPt';
+      /** Ms. Marvel, Kamala Khan: "~'s base power is equal to ..." (CR 613.4b): said of the base value, which only an ability a resolving effect gives may say (layer 7b); a card's own is not read. */
+      readonly base?: true;
       readonly stats: 'both' | 'power' | 'toughness';
       readonly count: IrAmount;
       /** Lhurgoyf: "... and its toughness is equal to that number plus 1": the whole number the toughness adds to the same count (stats is then 'power'). */

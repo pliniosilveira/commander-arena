@@ -33,6 +33,7 @@ import { ATTACKED_THIS_COMBAT_CONDITION_RULES } from './attacked-this-combat';
 import { ATTACKED_YOU_CONDITION_RULES } from './attacked-you';
 import { ATTACKING_OPPONENTS_CONDITION_RULES } from './attacking-opponents';
 import { AVENGERS_TRIGGERS_CONDITION_RULES } from './avengers-triggers';
+import { BLOCKED_BY_CONDITION_RULES } from './blocked-by';
 import { BRUNA_CONDITION_RULES } from './bruna';
 import { CONDITION_CAST_IN_OWN_MAIN_PHASE } from './cast-phase';
 import { CHOICE_RESULT_CONDITION_RULES } from './choice-results';
@@ -60,6 +61,7 @@ import { EDHREC_CONDITION_RULES } from './edhrec';
 import { ENERGY_PAID_CONDITION_RULES } from './energy-paid';
 import { ENTERED_FROM_GRAVEYARD_CONDITION_RULES } from './entered-from-graveyard';
 import { CONDITION_UNLESS_ESCAPED } from './escaped';
+import { CONDITION_EVIDENCE_COLLECTED } from './evidence-collected';
 import { EXACT_PT_CONDITION_RULES } from './exact-pt';
 import { EXCESS_DAMAGE_CONDITION_RULES } from './excess-damage';
 import { EXILED_WITH_CONDITION_RULES } from './exiled-with';
@@ -733,6 +735,8 @@ export const CONDITION_RULES = [
   ...COUNTER_COUNT_CONDITION_RULES,
   // Sauron deck (Uglúk of the White Hand): "that creature was a Goblin or Orc", before `condition.it-matches`, which would stop after "a Goblin".
   ...THAT_WAS_EITHER_CONDITION_RULES,
+  // Sting, the Glinting Dagger (CR 506.4, 509.1g): "it's blocking or blocked by a Goblin or Orc".
+  ...BLOCKED_BY_CONDITION_RULES,
   ...RECURSION_CONDITION_RULES,
   // Veloci-Ramp-Tor deck, group B (issue 137): "a Dinosaur is dealt damage this way" starts like the plain conditions on what an object is.
   ...VELOCI_B_CONDITION_RULES,
@@ -853,6 +857,7 @@ export const CONDITION_RULES = [
   ...GRAND_LARCENY_C_CONDITION_RULES,
   CONDITION_CAST_IN_OWN_MAIN_PHASE,
   CONDITION_ADDITIONAL_COST_PAID,
+  CONDITION_EVIDENCE_COLLECTED,
   CONDITION_MADNESS_COST_PAID,
   CONDITION_X_AT_LEAST,
   CONDITION_X_EXACTLY,
