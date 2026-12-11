@@ -205,6 +205,7 @@ import { HYLDA_G3_LOWERINGS } from './hylda-g3';
 import { IMPULSE_EXILE_LOWERINGS } from './impulse-exile';
 import { JESKAI_CASTFREE_LOWERINGS } from './jeskai-castfree';
 import { JESKAI_FLASHBACK_LOWERINGS } from './jeskai-flashback';
+import { JUDITH_MANA_LOWERINGS } from './judith-mana';
 import { KAMIZ_LOWERINGS } from './kamiz';
 import { KEEP_DESTROY_REST_LOWERINGS } from './keep-destroy-rest';
 import { KEEPS_UP_TO_LOWERINGS } from './keeps-up-to';
@@ -2175,6 +2176,21 @@ const ADD_MANA: Lowering<IrClause, Effects> = {
     // ends. A choice of mana would be chosen later than the sentence says, so only fixed mana.
     const staysFlag = arg(clause, 'stays');
     const stays = staysFlag?.kind === 'flag' && staysFlag.value;
+    // "Until end of combat, you don't lose this mana as steps end." (Avatar Roku, Firebender, CR 500.5a, 106.4): fixed symbols only, kept through the steps of combat.
+    const combatFlag = arg(clause, 'staysCombat');
+    if (combatFlag?.kind === 'flag' && combatFlag.value) {
+      const blockedCombat = missingFeatures(['selector:manaStaysThroughCombat']);
+      if (blockedCombat.length > 0) return failure(clause, blockedCombat);
+      if (spec.what.kind !== 'symbols' || arg(clause, 'times') !== undefined)
+        return failure(clause);
+      const produced = lowerMana(spec);
+      if (produced === null || produced.kind !== 'fixed') return failure(clause);
+      return {
+        ok: true,
+        value: [{ kind: 'addMana', mana: { ...produced, staysUntilEndOfCombat: true as const } }],
+        rule: clause.rule,
+      };
+    }
     if (stays) {
       const blockedStays = missingFeatures(['selector:manaStays']);
       if (blockedStays.length > 0) return failure(clause, blockedStays);
@@ -4549,6 +4565,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...PARTY_LOWERINGS,
   ...NEXT_SPELL_LOWERINGS,
   ...KENRITH_LOWERINGS,
+  ...JUDITH_MANA_LOWERINGS,
   ...PUT_MILLED_LOWERINGS,
   ...QUICK_DRAW_LOWERINGS,
   ...MISHRA_E2_LOWERINGS,

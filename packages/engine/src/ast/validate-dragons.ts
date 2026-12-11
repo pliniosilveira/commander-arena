@@ -432,7 +432,9 @@ export function checkDragonsEffect(
           );
         }
       }
-      if (!Number.isInteger(e.amount) || e.amount < 1) {
+      if (typeof e.amount !== 'number') {
+        checkAmount(e.amount, `${path}.amount`, scope, out);
+      } else if (!Number.isInteger(e.amount) || e.amount < 1) {
         issue(out, `${path}.amount`, 'a whole number of generic mana, at least 1');
       }
       if (e.duration !== 'untilYourNextTurn' && e.duration !== 'endOfTurn') {
