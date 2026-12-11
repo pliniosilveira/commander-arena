@@ -104,9 +104,8 @@ export function canActivateManaAbility(
   obj: GameObject,
   ability: ManaAbility,
   seat: SeatId,
-  abilityIndex?: number,
 ): boolean {
-  if (!canPayPhysicalCosts(state, obj, ability, seat, abilityIndex)) return false;
+  if (!canPayPhysicalCosts(state, obj, ability, seat)) return false;
   const symbols = manaCostSymbols(ability);
   return symbols.length === 0 || poolPayment(state, seat, symbols) !== null;
 }
@@ -288,7 +287,7 @@ export function activateManaAbility(
   const found = manaAbilitiesOf(state, obj).find((m) => m.abilityIndex === abilityIndex);
   if (!found) return refuse('that permanent has no such mana ability');
   const name = derive(state, obj).name;
-  const stuck = physicalRefusal(state, obj, found.ability, seat, abilityIndex);
+  const stuck = physicalRefusal(state, obj, found.ability, seat);
   if (stuck !== null) return refuse(stuck);
   // CR 605.1a, 608.2d (Victory Chimes, Spectral Searchlight): the mana goes to the player the controller chose, who must still be in the game.
   const recipient = forPlayer !== undefined && forPlayer !== seat ? forPlayer : undefined;

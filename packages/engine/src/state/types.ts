@@ -216,8 +216,11 @@ export interface GameObject {
    * `rules/rooms.ts`. Absent for every other object and for a Room with both halves locked.
    */
   readonly unlockedDoors?: readonly number[];
-  /** The indices of this object's exhaust abilities that have been activated (issue 345, CR 702.177a: "Activate only once"); a new object after a zone change starts with none. */
-  readonly exhaustUsed?: readonly number[];
+  /**
+   * The exhaust abilities of this object that have been activated (issue 345, CR 702.177a: "Activate only once"), by their fingerprint (`rules/ability-key.ts`, CR 602.5b:
+   * the limit stays with the ability wherever it stands in the object's list); a new object after a zone change starts with none.
+   */
+  readonly exhaustUsed?: readonly string[];
   /**
    * The monstrous designation (CR 701.37b, D-445): set by the monstrosity action, kept until the permanent leaves the battlefield. It has no rules meaning but to be a marker, is not an
    * ability and is not a copiable value; a new object after any zone change (CR 400.7) is not monstrous.
@@ -1535,6 +1538,13 @@ export interface ActivationContext {
    * its cost. The same value is `StackData.x` of the ability's object.
    */
   readonly x: number;
+  /**
+   * The mana of the total cost (CR 601.2f, 602.2b), locked in once X is announced and the targets are chosen (`rules/activate-adjust.ts`, `abilityManaCost`): the mana cost
+   * with X as generic mana, plus the increases, minus the reductions. Absent until then; what the payment asks for once it is set.
+   */
+  readonly mana?: readonly string[];
+  /** The fingerprint of the ability as the object has it (`rules/ability-key.ts`), for its activation limits (CR 602.5b); absent for an ability with none. */
+  readonly limitKey?: string;
   /**
    * The counters of a cost "Remove two +1/+1 counters from among creatures you control" still to remove (CR 118.3, 122.1): left out until the first of them has been asked for, then what
    * is still owed. Absent when the cost has no such part.
@@ -3897,6 +3907,11 @@ export interface TurnLog {
   readonly activated: readonly {
     readonly object: ObjectId;
     readonly abilityIndex: number;
+    /**
+     * The fingerprint of the ability (`rules/ability-key.ts`) when it has an activation limit ("Activate only once each turn", "no more than twice each turn"): CR 602.5b, the
+     * limit stays with the ability even when an ability before it is lost and its index moves. Absent for an ability with no such limit.
+     */
+    readonly ability?: string;
     readonly loyalty?: true;
     /** The player who activated the loyalty ability (The Chain Veil: "if you didn't activate a loyalty ability of a planeswalker this turn"). */
     readonly activator?: SeatId;

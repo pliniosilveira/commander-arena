@@ -8,6 +8,8 @@ import { describe, expect, test } from 'vitest';
 import { singleFace } from '../src/cards/fixtures/helpers';
 import type { Ability } from '../src/index';
 import { validateCard } from '../src/index';
+import { cheapestTotal, type ManaReduction } from '../src/rules/activate-adjust';
+import { reduceGeneric } from '../src/rules/x-value';
 import type { ScenarioGame } from '../src/testing/index';
 import { scenario } from '../src/testing/index';
 
@@ -172,5 +174,52 @@ describe('several reductions are applied in the order that is best for the playe
     expect(offered(paid, TWO_PLAIN)).toBe(true);
     paid.act(0).activate(TWO_PLAIN, { pay: true });
     paid.expect.tapped('Forest');
+  });
+});
+
+describe('the order the engine applies the reductions in is the cheapest one (CR 601.2f)', () => {
+  /** How much mana the symbols are: a generic number its value, any other symbol one. */
+  const manaIn = (symbols: readonly string[]): number =>
+    symbols.reduce((sum, s) => sum + (/^\d+$/u.test(s) ? Number(s) : 1), 0);
+  /** One reduction applied: never below its floor, generic mana only. */
+  const step = (symbols: readonly string[], r: ManaReduction): string[] =>
+    reduceGeneric(symbols, Math.min(r.by, Math.max(0, manaIn(symbols) - r.floor)));
+  const orders = <T>(items: readonly T[]): T[][] =>
+    items.length <= 1
+      ? [[...items]]
+      : items.flatMap((item, i) =>
+          orders([...items.slice(0, i), ...items.slice(i + 1)]).map((rest) => [item, ...rest]),
+        );
+  const colored = (symbols: readonly string[]) => symbols.filter((s) => !/^\d+$/u.test(s));
+
+  test('no order of the reductions leaves less to pay, and the colored mana is never touched', () => {
+    const costs = [['5'], ['3', 'G'], ['1', 'B', 'B'], ['G'], ['7', 'U']];
+    const floored: ManaReduction[][] = [
+      [],
+      [{ by: 2, floor: 1 }],
+      [
+        { by: 3, floor: 1 },
+        { by: 1, floor: 3 },
+      ],
+      [
+        { by: 4, floor: 2 },
+        { by: 2, floor: 1 },
+      ],
+    ];
+    for (const cost of costs) {
+      for (const withFloor of floored) {
+        for (const free of [[], [1], [1, 2], [3]]) {
+          const items = [...withFloor, ...free.map((by) => ({ by, floor: 0 }))];
+          const engine = cheapestTotal(
+            cost,
+            withFloor,
+            free.reduce((a, b) => a + b, 0),
+          );
+          const best = Math.min(...orders(items).map((o) => manaIn(o.reduce(step, cost))));
+          expect(manaIn(engine)).toBe(best);
+          expect(colored(engine)).toEqual(colored(cost));
+        }
+      }
+    }
   });
 });
