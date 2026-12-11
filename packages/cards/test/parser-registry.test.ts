@@ -181,6 +181,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Gisa deck, group 5 (D-482).
   'replacement.escapes-with-counters': asIs,
   'static.no-maximum-hand-size': asIs,
+  'static.each-creature-spell-has-blitz': asIs,
+  'static.blitz-costs-cost-less': asIs,
   'static.devotion-bonus': asIs,
   // Stage P24: the play rules are lines of their own.
   'static.additional-land': asIs,
