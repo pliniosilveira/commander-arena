@@ -155,6 +155,7 @@ import { landCardsToGraveyard } from './graveyard-lands';
 import { runGraveyardPair, startGraveyardPair } from './graveyard-pair';
 import { runHandCards, startHandCards } from './hand-cards';
 import { runHeldByCounter } from './held-by-counter';
+import { hideawayFields } from './hideaway-look';
 import { bakeStillExiled, runExileTop, runMayPlay } from './impulse';
 import { takeInitiative } from './initiative';
 import { runGainJumpStart } from './jump-start-grant';
@@ -984,7 +985,8 @@ export function runInstruction(
       instruction.linkTo !== undefined && result.newObject !== null && instruction.to === 'exile'
         ? rememberInEmblems(linkedOwn, instruction.linkTo, movedObjects)
         : linkedOwn;
-    // CR 702.75a (D-145): a card exiled face down by Hideaway is visible to the controller of the permanent that exiled it.
+    // CR 702.75a (D-145): a card exiled face down by Hideaway is visible to the controller of the permanent that exiled it; CR 406.3: the player who looked at it and that
+    // controller may go on looking at it until it leaves exile (`rules/hideaway-look.ts`).
     // CR 406.3 (D-187): a card an effect exiled face down, with no one to look at it, is only marked.
     const hidden =
       instruction.faceDown === true
@@ -996,7 +998,7 @@ export function runInstruction(
                 instruction.lookBy !== undefined
                   ? { exiledFaceDown: true as const, lookers: [instruction.lookBy] }
                   : instruction.linkTo !== undefined
-                    ? { hideaway: instruction.linkTo }
+                    ? hideawayFields(linked, instruction.linkTo, instruction.lookedBy)
                     : { exiledFaceDown: true as const },
               ),
             linked,
