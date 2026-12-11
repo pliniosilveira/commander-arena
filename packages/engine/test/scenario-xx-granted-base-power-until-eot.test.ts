@@ -20,7 +20,7 @@ const granted = (duration: 'untilEndOfTurn' | 'permanent', condition?: true): Ef
         kind: 'static',
         static: { kind: 'characteristicPt', power: HAND },
         ...(condition ? { condition: { kind: 'always' } } : {}),
-      } as Ability,
+      } as unknown as Ability,
     ],
     duration,
   }) as Effect;
