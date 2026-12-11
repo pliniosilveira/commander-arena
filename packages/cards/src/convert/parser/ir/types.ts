@@ -146,6 +146,7 @@ export interface IrNoun extends IrNode {
     | 'defendingPlayer' // "defending player" (CR 508.5) body
     | 'playerToRight' // "the player to your right" (Hithlain Rope)
     | 'enteredChosenPlayer' // "the chosen player" of "As ~ enters, choose a player" (Stuffy Doll)
+    | 'enchantedPlayer' // "enchanted player" of an Aura that enchants a player (Fraying Sanity)
     | 'sacrificed' // "the sacrificed creature": what the cost of the ability sacrificed (stage P29, D-133)
     | 'attackedBy' // "the player or planeswalker it's attacking" (stage P31, D-140): what the creature `of` attacks
     | 'linkedExile' // "the exiled card" (stage P32, D-147, CR 607.2a): what the linked ability of this permanent exiled
@@ -555,6 +556,8 @@ export interface IrFilter {
   readonly discardedOrFromLibraryThisTurn?: true;
   /** "that was put there from their library this turn" (Captain N'ghathrod, CR 404.1, 701.17): the engine's `putFromLibraryThisTurn`. */
   readonly putFromLibraryThisTurn?: true;
+  /** "that was milled this turn" (Raul, Trouble Shooter, CR 701.17a, 404.1): the engine's `milledThisTurn`. */
+  readonly milledThisTurn?: true;
   /** "from anywhere other than your hand" (stage P75, D-235, CR 601.2a): a spell that was cast from a zone other than the hand (the engine's `notCastFromHand`). */
   readonly notCastFromHand?: true;
   /** "from your hand" (Prismari deck group 1, D-638, CR 601.2a): a spell that was cast from the hand (the engine's `castFromHand`). */
@@ -827,6 +830,8 @@ export type IrAmount =
   | {
       readonly kind: 'cardsToGraveyardThisTurn';
       readonly from: readonly ('hand' | 'library')[];
+      /** "their graveyard from anywhere" (Fraying Sanity): every zone, the enchanted player's cards. */
+      readonly anywhere?: 'enchantedPlayer';
       readonly span: Span;
     }
   // Stage P28 (D-131): "equal to that creature's toughness", "for each +1/+1 counter on ~"
@@ -1011,6 +1016,11 @@ export type IrAmount =
       readonly kind: 'triggerDamage';
       readonly life?: true;
       readonly scry?: true;
+      /**
+       * "where X is the number of nonland cards milled this way" (The Wise Mothman, CR 701.17a): the cards of the kind (`nonland`, `creature`, `` for any card) the instruction that
+       * caused a "cards are milled" trigger milled, read only where the trigger is of the same kind.
+       */
+      readonly milled?: string;
       /** "where X is that excess damage" (Fall of Cair Andros, CR 120.10): the excess of the damage of a "dealt excess damage" trigger, read only in the body of such a trigger. */
       readonly excess?: true;
       /** "create that many ... tokens": after an instruction that moved cards, the cards it moved (CR 608.2c); in a damage trigger, the event's amount. */
@@ -2323,6 +2333,10 @@ export interface IrTrigger extends IrNode {
   readonly level?: number;
   /** 'cast', 'sacrifice' (the latter only `you`) and 'leavesBatch' (only `you`): only while the active player is an opponent of this ability's controller (`opponent`) or is the controller (`you`, "during your turn"). */
   readonly duringTurn?: 'you' | 'opponent';
+  /** 'milled' (Glowing One, CR 603.2c): "whenever a player mills a nonland card", once for each card milled that the kind names: the engine's `milled` trigger with `perCard`. */
+  readonly perCard?: true;
+  /** 'milled' (Mirelurk Queen, CR 603.2c): "whenever one or more nonland cards are milled", the cards every player milled together: the engine's `milled` trigger with `together`. */
+  readonly together?: true;
   /** 'enters' (issue 102, River Kelpie, CR 603.6a): "enters from a graveyard", the permanent came from a graveyard. */
   readonly fromGraveyard?: true;
   /** 'enters' with `fromGraveyard`: "enters from your graveyard", the graveyard is the controller's (CR 404.1). */
@@ -3270,6 +3284,8 @@ export type IrStaticEffect =
       readonly sacrifice?: IrFilter;
       /** "from among cards in your graveyard that were put there from anywhere other than the battlefield this turn" (Banon, CR 404.1): the engine's `putElsewhereThisTurn`. */
       readonly putElsewhereThisTurn?: true;
+      /** "from among cards in your graveyard that were milled this turn" (Raul, Trouble Shooter, CR 701.17a): the engine's `milledThisTurn`. */
+      readonly milledThisTurn?: true;
       /** "If a spell cast this way would be put into your graveyard, exile it instead." (Kess, Dissident Mage, CR 614.1a): the engine's `exileInstead`. */
       readonly exileInstead?: true;
     }

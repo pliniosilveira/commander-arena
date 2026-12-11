@@ -129,11 +129,10 @@ describe('the continuous-effect nodes that are valid and supported', () => {
       'thisCombat',
       'untilItsControllersNextCombat',
     ]);
-    // loseAllAbilities with no end is read now (a Treasure that stays one); a non-additive color change still has no end that runs.
+    // loseAllAbilities and a color change with no end are read now (a Treasure that stays one; The Master's Mutant that stays green); a switch of power and toughness has no end that runs.
     const forever: Effect = {
-      kind: 'setColors',
+      kind: 'switchPt',
       objects: T1,
-      colors: ['U'],
       duration: 'permanent',
     };
     expect(structure(on(forever))).toEqual([]);

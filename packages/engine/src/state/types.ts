@@ -4068,6 +4068,11 @@ export interface TurnLog {
    */
   readonly graveyardedFromLibrary?: readonly ObjectId[];
   /**
+   * Each card milled this turn (CR 701.17a: put into a graveyard from the top of a library by the instruction "mill"), by the id it has in the graveyard. A card put there from a library by
+   * another effect is not among them (Raul, `milledThisTurn`). A token is not a card. Absent until one was recorded, so the state of a game where none was is as it was.
+   */
+  readonly milled?: readonly ObjectId[];
+  /**
    * Each card put into a graveyard this turn from a zone other than the battlefield (a hand, a library, the stack, exile, the command zone), by the id it has in the graveyard (CR 404.1,
    * 400.7; Banon, the Returners' Leader: "put there from anywhere other than the battlefield this turn"). A token is not a card. Absent until one was recorded.
    */

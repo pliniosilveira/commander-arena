@@ -145,6 +145,8 @@ const PLAYER_DETS: ReadonlySet<IrNoun['det']> = new Set([
   'playerToRight',
   // "the chosen player": one player the permanent chose as it entered.
   'enteredChosenPlayer',
+  // "enchanted player": one player the Aura enchants, so a later "that player" is bound to it.
+  'enchantedPlayer',
   // D-269: "each player ~ attacked this turn": several players, so a later "that player" is bound to it and refused by the lowering.
   'attackedPlayers',
   // "each of those opponents" of a damage batch trigger: several players, as above.

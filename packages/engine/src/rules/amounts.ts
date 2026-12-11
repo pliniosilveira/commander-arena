@@ -948,6 +948,16 @@ export function stateAmountOf(
     }
     case 'cardsToGraveyardThisTurn':
       // CR 404.1, 400.3 (issue 102): the cards the controller owns that were put into a graveyard this turn from one of the zones.
+      if (amount.anywhere !== undefined) {
+        // Fraying Sanity (CR 404.1, 303.4m): the cards the enchanted player owns that were put into a graveyard this turn from anywhere.
+        const aura =
+          ctx.source === null
+            ? undefined
+            : (state.objects[ctx.source] ?? state.lki[ctx.source]?.object);
+        const seat = aura?.attachedToPlayer;
+        if (seat === undefined) return 0;
+        return state.turnLog.graveyardEntries.filter((e) => e.seat === seat).length;
+      }
       return state.turnLog.graveyardEntries.filter(
         (e) => e.seat === ctx.controller && amount.from.includes(e.from as 'hand' | 'library'),
       ).length;

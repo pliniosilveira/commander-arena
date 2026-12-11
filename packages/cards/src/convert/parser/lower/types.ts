@@ -416,6 +416,11 @@ export interface LowerContext {
   spellGrant: boolean;
   /** True in the body of a triggered ability whose every event is a player scrying (D-513, CR 701.22): the cards looked at are the number its event carries. */
   scryTrigger: boolean;
+  /**
+   * The kind of card of a "whenever one or more nonland cards are milled" trigger (CR 701.17a): `nonland`, `creature`... or the empty text for any card; null in the body of any other
+   * ability. "The number of nonland cards milled this way" reads the number the milled event carries only when the kind is the trigger's own.
+   */
+  milledTrigger: string | null;
   /** Every trigger of the ability is "is dealt excess damage" (CR 120.10): "that excess damage" is the amount of its event. */
   excessDamageTrigger: boolean;
   /**
@@ -683,6 +688,7 @@ export function newContext(
     graveyardCardOfEvent: false,
     spellGrant: false,
     scryTrigger: false,
+    milledTrigger: null,
     excessDamageTrigger: false,
     combatDamageToCreatureTrigger: false,
     combatDamageToPlayerTrigger: false,

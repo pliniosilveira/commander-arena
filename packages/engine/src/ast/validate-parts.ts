@@ -559,6 +559,7 @@ export function checkFilter(
     'putIntoGraveyardThisTurn',
     'discardedOrFromLibraryThisTurn',
     'putFromLibraryThisTurn',
+    'milledThisTurn',
     'notCastFromHand',
     'castFromHand',
     'castFromGraveyard',
@@ -873,6 +874,13 @@ export function checkFilter(
       out,
       `${path}.putFromLibraryThisTurn`,
       "only a card in a graveyard was put there: the filter's zone is 'graveyard'",
+    );
+  }
+  if (f.milledThisTurn === true && f.zone !== 'graveyard') {
+    issue(
+      out,
+      `${path}.milledThisTurn`,
+      "only a card in a graveyard was milled: the filter's zone is 'graveyard'",
     );
   }
   // CR 607.2a (Lorehold group 2): "card exiled with this creature" is a card in exile.
@@ -1330,6 +1338,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.putIntoGraveyardThisTurn !== undefined ||
   f.discardedOrFromLibraryThisTurn !== undefined ||
   f.putFromLibraryThisTurn !== undefined ||
+  f.milledThisTurn !== undefined ||
   f.enteredThisTurn !== undefined ||
   f.dealtDamageThisTurn !== undefined ||
   f.dealtDamageBySourceThisTurn !== undefined ||
@@ -2549,6 +2558,7 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
     case 'playerToYourRight':
     case 'chosenPlayer':
     case 'enteredChosenPlayer':
+    case 'enchantedPlayer':
       break;
     case 'eachOtherOpponent':
       // D-151: "each other opponent": besides the player the event is about, so the trigger must have one.
@@ -2928,6 +2938,7 @@ export const PLAYER_ONLY = [
   'playerToYourRight',
   'chosenPlayer',
   'enteredChosenPlayer',
+  'enchantedPlayer',
   'triggerPlayer',
   'declinedPlayer',
   'triggerDamagedPlayers',
@@ -3892,7 +3903,14 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       break;
     case 'cardsToGraveyardThisTurn':
       // Issue 102 (CR 404.1): the controller's own cards put into a graveyard this turn from the hand and/or the library (statics refuse it in `checkStateAmount`).
-      if (
+      if (a.anywhere !== undefined) {
+        // Fraying Sanity: every zone, the enchanted player's cards.
+        if (a.anywhere !== 'enchantedPlayer')
+          issue(out, `${path}.anywhere`, 'anywhere names the enchanted player');
+        if (!Array.isArray(a.from) || a.from.length !== 0) {
+          issue(out, `${path}.from`, 'from is empty when the cards come from anywhere');
+        }
+      } else if (
         !Array.isArray(a.from) ||
         a.from.length === 0 ||
         a.from.some((z) => z !== 'hand' && z !== 'library')
@@ -3900,7 +3918,7 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.from`, 'from names the hand and/or the library');
       }
       for (const key of Object.keys(a)) {
-        if (key !== 'kind' && key !== 'from') {
+        if (key !== 'kind' && key !== 'from' && key !== 'anywhere') {
           issue(out, `${path}.${key}`, 'cards put into a graveyard this turn reads only the zones');
         }
       }
@@ -5497,6 +5515,7 @@ function checkConditionPlayers(sel: PlayerSelector, path: string, out: Out): voi
     case 'playerToYourRight':
     case 'chosenPlayer':
     case 'enteredChosenPlayer':
+    case 'enchantedPlayer':
       break;
     case 'all':
       if (!Array.isArray(sel.of) || sel.of.length < 2) {
@@ -6451,6 +6470,7 @@ const SINGLE_PLAYER_KINDS: readonly (string | undefined)[] = [
   'playerToYourRight',
   'chosenPlayer',
   'enteredChosenPlayer',
+  'enchantedPlayer',
   'triggerPlayer',
 ];
 

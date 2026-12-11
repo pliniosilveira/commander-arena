@@ -747,6 +747,11 @@ export type Amount =
   | {
       readonly kind: 'cardsToGraveyardThisTurn';
       readonly from: readonly ('hand' | 'library')[];
+      /**
+       * Fraying Sanity, "the number of cards put into their graveyard from anywhere this turn": every zone counts (`from` is then empty) and the owner is the enchanted player
+       * (CR 303.4m) instead of the controller. Only with `enchantedPlayer`; the enchanted player is read as the amount is, from the Aura or its last-known information.
+       */
+      readonly anywhere?: 'enchantedPlayer';
     }
   /**
    * "For each creature sacrificed this way" (CR 118.8, 701.21a, 707.10, D-491, Plumb the Forbidden): the number of permanents sacrificed to pay the additional cost of the
@@ -1223,6 +1228,12 @@ export interface ObjectFilter {
    * refused in a static ability, as `putFromBattlefieldThisTurn` is.
    */
   readonly putFromLibraryThisTurn?: true;
+  /**
+   * "That was milled this turn" (Raul, Tato Farmer, The Master; CR 701.17a Mill, CR 404.1, 400.7): the card is in a graveyard and was put into it, during this turn, by the instruction "mill"
+   * (a card put there from a library by another effect is not milled). Read from the turn log (`TurnLog.milled`) where the filter is matched, so a card that moved on and came back is a new
+   * object and does not count; refused in a static ability, as `putFromBattlefieldThisTurn` is.
+   */
+  readonly milledThisTurn?: true;
   /**
    * "Spells you cast from anywhere other than your hand" (CR 601.2a, 601.2f, D-235): the spell on the stack was cast from a zone other than the hand (the graveyard, exile, the command
    * zone, the library). Read from the spell itself as it is cast, so only a spell is matched; in a cost reduction (`costReduction.spells`) it is read as the cost is determined.
@@ -2160,6 +2171,12 @@ export type PlayerSelector =
    */
   | { readonly kind: 'enteredChosenPlayer' }
   /**
+   * "Enchanted player" (Fraying Sanity, CR 303.4m, 303.4, 113.7a): the player the Aura with the ability is attached to, read from the Aura or from its last-known information once it
+   * has left the battlefield. Nobody when it is attached to no player (it is no longer on the battlefield) or the player has left the game. Only in an ability of an Aura that enchants
+   * a player (`validateCard` checks the face has the Aura subtype and an `enchant` of a player).
+   */
+  | { readonly kind: 'enchantedPlayer' }
+  /**
    * "That player", "that creature's controller", "its controller" in a triggered ability (D-133): the player the
    * event that caused the trigger is about. For `drawn` the player who drew; for `dealsCombatDamage` to a player the
    * player who was damaged; for `castSpell` the player who cast the spell, for `becomesTarget` the controller of the
@@ -2535,7 +2552,7 @@ export interface TargetSpec {
   /**
    * "Tap up to X target nonland permanents, where X is the number of cards looked at while scrying this way" (CR 603.3d, 701.22, D-513): the slot takes up to as many targets as
    * the number the trigger event carries (`triggerDamage`: the cards looked at by the scry, or the X announced for the cycling cost of "When you cycle this card", CR 702.29a), none to that many; the number is fixed as the ability is put on the stack, and the
-   * engine writes it into `max` (and a `min` of 0) of the ability that goes on the stack. Only a slot of a triggered ability whose trigger is `scries` or `cycled`, with `min` and `max` left out.
+   * engine writes it into `max` (and a `min` of 0) of the ability that goes on the stack. Only a slot of a triggered ability whose trigger is `scries`, `cycled` or `milled` (the cards milled the trigger names), with `min` and `max` left out.
    */
   readonly upToTriggerAmount?: true;
   /**
@@ -8920,12 +8937,19 @@ export type Trigger =
   /**
    * "Whenever a player mills one or more creature cards" (CR 701.17a, 603.2c, 701.17: Mill): once each time the player `who` names (relative to the controller of the ability) mills
    * cards (one `mill` instruction for one player is one event, however many cards) and at least one of the cards matches `filter` (read against the card in the graveyard, so no zone,
-   * controller or owner; left out, any card). A library that is empty mills nothing and triggers nothing. `triggerPlayer` is the player who milled.
+   * controller or owner; left out, any card). A library that is empty mills nothing and triggers nothing. `triggerPlayer` is the player who milled. `triggerDamage` ("that many", "X
+   * target creatures, where X is the number of nonland cards milled this way", CR 603.3d) is how many of the cards the instruction milled the filter names (all of them with no filter).
+   * `perCard` ("Whenever a player mills a nonland card", Glowing One): once for each card milled that the filter names (CR 603.2c: each such card is an event of its own; it has
+   * `triggerDamage` 1) instead of once for the instruction. `together` ("Whenever one or more nonland cards are milled", Mirelurk Queen; with `who` `any`): once for all the cards
+   * milled by every player in one batch of events (the cards the players of one "each player mills" instruction mill at once), as the one or more of CR 603.2c; `triggerPlayer` is the
+   * first player who milled. Not both.
    */
   | {
       readonly kind: 'milled';
       readonly who: 'you' | 'opponent' | 'any';
       readonly filter?: ObjectFilter;
+      readonly perCard?: true;
+      readonly together?: true;
     }
   /**
    * "Whenever you roll a die's highest natural result" (CR 706.1a, 706.2, 603.2; Galadriel group 3): once each time the player `who` names (relative to the controller of
@@ -13363,6 +13387,12 @@ export type StaticEffect =
        * `TurnLog.graveyardedElsewhere`, so a card that moved on and came back is a new object and does not count). Only with `cast`, and not with `land`.
        */
       readonly putElsewhereThisTurn?: true;
+      /**
+       * "Once during each of your turns, you may cast a spell from among cards in your graveyard that were milled this turn." (Raul, Trouble Shooter; CR 701.17a, 601.2a, 404.1, 400.7): only
+       * a card milled into the graveyard this turn (read from `TurnLog.milled`: a card put there from a library by another effect is not milled, and a card that moved on and came
+       * back is a new object). Only with `cast`, and not with `land` or `putElsewhereThisTurn`.
+       */
+      readonly milledThisTurn?: true;
       /**
        * "Once during each of your turns, you may cast an instant or sorcery spell from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead." (Kess,
        * Dissident Mage; CR 601.2a, 614.1a): a spell cast from the graveyard with this permission carries the rider `StackData.exileInstead`. A card with a permission of its own to be cast from

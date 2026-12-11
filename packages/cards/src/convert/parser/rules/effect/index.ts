@@ -345,6 +345,7 @@ import {
   EFFECT_PLAYER,
   EFFECT_PLAYER_LOCK,
   EFFECT_PLAYER_PROTECTION,
+  EFFECT_RAD,
   EFFECT_SHUFFLE,
 } from './player';
 import { PLAYER_CHOICES_EFFECT_RULES } from './player-choices';
@@ -2555,6 +2556,8 @@ export const EFFECT_RULES = [
   EFFECT_LIFE,
   EFFECT_PLAYER_LOCK,
   EFFECT_PLAYER_PROTECTION,
+  // CR 122.1i: "you may get two rad counters".
+  EFFECT_RAD,
   EFFECT_MANIFEST,
   EFFECT_MILL,
   EFFECT_SHUFFLE,

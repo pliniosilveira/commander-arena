@@ -1901,6 +1901,25 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       if (!isOneOf(t.who, ['you', 'opponent', 'any'])) {
         issue(out, `${path}.who`, `unknown player ${String(t.who)}`);
       }
+      for (const key of ['perCard', 'together'] as const) {
+        if (t[key] !== undefined && t[key] !== true) {
+          issue(out, `${path}.${key}`, `${key} must be true when present`);
+        }
+      }
+      if (t.perCard === true && t.together === true) {
+        issue(
+          out,
+          `${path}.together`,
+          'a mill trigger is once for each card or once for all, not both',
+        );
+      }
+      if (t.together === true && t.who !== 'any') {
+        issue(
+          out,
+          `${path}.together`,
+          'the cards milled together are those of every player: who is "any"',
+        );
+      }
       break;
     case 'entersCausesTrigger':
       // Aboleth Spawn: the permanent that entered (a filter that names no zone) and its controller, relative to the controller of this ability.
@@ -2549,6 +2568,8 @@ function hasDamage(t: Trigger): boolean {
     // D-513: the cards looked at while scrying are "that many".
     t?.kind === 'scries' ||
     t?.kind === 'surveils' ||
+    // CR 701.17a, 603.2c: the cards milled that the trigger names are "that many".
+    t?.kind === 'milled' ||
     // CR 706.2 (Mr. House): the die's result is "that much".
     t?.kind === 'rollsAtLeast'
   );
@@ -3174,7 +3195,9 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         false,
         true,
         false,
-        a.trigger?.kind === 'scries' || a.trigger?.kind === 'cycled',
+        a.trigger?.kind === 'scries' ||
+          a.trigger?.kind === 'cycled' ||
+          a.trigger?.kind === 'milled',
         true,
         false,
         // CR 107.3m: the enters trigger of the permanent itself may take up to as many targets as the X of the spell it came from.

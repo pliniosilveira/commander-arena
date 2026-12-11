@@ -1323,6 +1323,9 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     'where X is the amount of life you gained',
     // Elminster (CR 701.22): the cards looked at by the scry that caused the trigger.
     'where X is the number of cards looked at while scrying this way',
+    // The Wise Mothman (CR 701.17a, 603.2c): the cards of the kind the trigger names that were milled.
+    'where X is the number of nonland cards milled this way',
+    'where X is the number of cards put into their graveyard from anywhere this turn',
     // CR 120.2a: the opponents a source dealt combat damage to this turn.
     'where X is the number of your opponents who were dealt combat damage by ~ or a Dragon this turn',
     'where X is the number of players who control more lands than you',

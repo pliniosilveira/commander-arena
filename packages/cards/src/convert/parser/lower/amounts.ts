@@ -289,6 +289,13 @@ export function lowerAmount(
       // "The number of cards looked at while scrying this way" is the number of a scry event (CR 701.22), so it means nothing in the body of any other ability.
       if (amount.scry === true && !ctx.scryTrigger)
         return { ok: false, needs: [], at: amount.span, rule };
+      // "The number of nonland cards milled this way" is the number of a milled event of the same kind of cards (CR 701.17a), so it means nothing in the body of any other ability.
+      if (amount.milled !== undefined) {
+        if (ctx.milledTrigger !== amount.milled)
+          return { ok: false, needs: [], at: amount.span, rule };
+        const blocked = needs('triggerDamage');
+        return blocked ?? { ok: true, value: { kind: 'triggerDamage' }, rule };
+      }
       // CR 120.10 (Overclocked Electromancer): after "if that creature was dealt excess damage this turn", "that excess damage" is the excess the creature the trigger's combat
       // damage was dealt to has been dealt this turn.
       if (amount.excess === true && ctx.combatDamageToCreatureTrigger) {
@@ -588,9 +595,17 @@ export function lowerAmount(
       // CR 404.1 (issue 102, Welcome the Dead): the controller's cards put into a graveyard this turn from the zones named; `validateCard` refuses it in a static ability.
       const blocked = needs('cardsToGraveyardThisTurn');
       if (blocked !== null) return blocked;
+      // "their graveyard" is the enchanted player's: only an Aura has one.
+      if (amount.anywhere !== undefined && !ctx.faceSubtypes.includes('Aura')) {
+        return { ok: false, needs: [], at: amount.span, rule };
+      }
       return {
         ok: true,
-        value: { kind: 'cardsToGraveyardThisTurn', from: amount.from },
+        value: {
+          kind: 'cardsToGraveyardThisTurn',
+          from: amount.from,
+          ...(amount.anywhere === undefined ? {} : { anywhere: amount.anywhere }),
+        },
         rule,
       };
     }
