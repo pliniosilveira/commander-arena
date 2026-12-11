@@ -718,9 +718,9 @@ export const EFFECT_PUT_UP_TO_X_FROM_HAND = defineRule<Clauses>({
   parse: single(
     UP_TO_X_HAND_RULE,
     (ctx, pos) => {
+      // Quiet up to "up to": a line that starts "You may ..." or "Put ..." and is something else stops where it always did.
       const r = sequence(
-        optional(literal('you may '), null),
-        literal('put up to '),
+        quiet(sequence(optional(literal('you may '), null), literal('put up to '))),
         family<IrAmount>('amount', { only: ['amount.x'] }),
         literal(' '),
         spanned(typeWords(PERMANENT_TYPES, false)),
@@ -728,7 +728,7 @@ export const EFFECT_PUT_UP_TO_X_FROM_HAND = defineRule<Clauses>({
         spanned(sequence(literal('onto the battlefield'), optional(literal(' tapped'), null))),
       )(ctx, pos);
       if (!r.ok) return r;
-      const [, , count, , kind, , onto] = r.value;
+      const [, count, , kind, , onto] = r.value;
       const noun: IrNoun = {
         kind: 'noun',
         det: 'a',
