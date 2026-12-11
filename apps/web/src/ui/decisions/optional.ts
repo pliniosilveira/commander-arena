@@ -22,7 +22,12 @@ import {
 } from '../../game/cost-text';
 import { isExtortAbility } from '../../game/describe-keywords2';
 import { beholdQuality, beholdReminder } from '../../game/dragons-text';
-import { castNowButtons, castNowPrompt, miracleRevealPrompt } from '../../game/later-text';
+import {
+  castNowButtons,
+  castNowPrompt,
+  miracleRevealPrompt,
+  revealDrawnPrompt,
+} from '../../game/later-text';
 import { giftPrompt } from '../../game/recursion-text';
 import { seatNameOf } from '../../game/seat-name';
 import { findUnless, inSentence, payerOf, unlessResultText } from '../../game/unless-text';
@@ -476,6 +481,16 @@ export function optionalAsk(d: ConfirmOptionalDecision, index: Index, seatCount 
       prompt: `${card}: reveal cards until a land or nonland card instead of drawing?`,
       yes: 'Reveal cards',
       no: 'Draw a card',
+      cancellable: false,
+    };
+  }
+  if (d.purpose === 'revealDrawn') {
+    // CR 701.20a: "You may reveal the first card you draw each turn as you draw it." Declining reveals nothing; the engine refuses `cancel`.
+    const card = (d.subject === undefined ? undefined : index.get(d.subject)?.name) ?? d.sourceName;
+    return {
+      prompt: revealDrawnPrompt(card),
+      yes: 'Reveal it',
+      no: "Don't reveal it",
       cancellable: false,
     };
   }

@@ -294,6 +294,8 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
       }
       // CR 702.16a, 105.2: protection from sources of two or more colors names nothing to check.
       if (k.from === 'multicolored') break;
+      // CR 702.16j: protection from everything names nothing to check.
+      if (k.from === 'everything') break;
       // CR 702.16a, 202.3: protection from sources with a stated mana value: a comparison and a whole number of at least 0.
       if (k.from === 'manaValue') {
         if (k.cmp !== 'atLeast' && k.cmp !== 'atMost' && k.cmp !== 'equal') {
@@ -1174,6 +1176,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
     case 'lookAtTopOfLibrary':
     case 'revealTopOfLibrary':
     case 'optionalUntap':
+    case 'revealFirstDraw':
       break;
     case 'exertOnAttack':
       if (s.unlessExertedThisTurn !== undefined && s.unlessExertedThisTurn !== true) {
@@ -2182,6 +2185,27 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
         }
       }
       break;
+    case 'revealsDrawn':
+      // CR 701.20a (Inquisitor Eisenhorn): whose reveal; the card is read in its owner's hand, so no zone, controller or owner.
+      if (!isOneOf(t.who, ['you', 'opponent', 'any'])) {
+        issue(out, `${path}.who`, `unknown player ${JSON.stringify(t.who)}`);
+      }
+      if (t.filter !== undefined) {
+        checkFilter(t.filter, `${path}.filter`, out);
+        if (
+          filterSome(
+            t.filter,
+            (f) => f.zone !== undefined || f.controller !== undefined || f.owner !== undefined,
+          )
+        ) {
+          issue(
+            out,
+            `${path}.filter`,
+            'the card revealed is read in the hand it was drawn into: the filter names no zone, controller or owner',
+          );
+        }
+      }
+      break;
     case 'entersBatch':
       // D-218: one or more permanents that `what` names enter together: a filter of battlefield permanents, as they enter.
       checkFilter(t.what, `${path}.what`, out);
@@ -2920,6 +2944,8 @@ function hasXCost(
       (c.kind === 'removeCounters' && (c as { countX?: unknown }).countX === true) ||
       // Issue 114 (Sphinx of the Revelation): "Pay X {E}" announces X as the ability is activated.
       (c.kind === 'energy' && (c as { countX?: unknown }).countX === true) ||
+      // Belisarius Cawl: "Tap X untapped creatures you control" announces X as the ability is activated.
+      (c.kind === 'tapPermanents' && (c as { countX?: unknown }).countX === true) ||
       (c.kind === 'mana' && (c.symbols ?? []).includes('X')) ||
       // D-200: the X of "[-X]".
       (c.kind === 'loyalty' && c.change === 'x'),

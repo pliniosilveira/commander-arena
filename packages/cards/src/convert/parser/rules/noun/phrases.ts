@@ -1575,7 +1575,7 @@ export function graveyardPhrase(
     | 'inAny'
     | 'inOpponents'
     | 'fromThatPlayer'
-    // Wrexial, the Risen Deep: "target instant or sorcery card from that player's graveyard" in a trigger about a player: the player the event is about.
+    // Wrexial, the Risen Deep: "target instant or sorcery card from that player's graveyard" in a trigger about a player: the player the event is about (Neyam Shai Murad says "their graveyard" of the same player).
     | 'fromTriggerPlayer'
     // Mysterious Stranger: "for each graveyard ..., exile target instant or sorcery card from that graveyard": any graveyard, the slot takes one for each.
     | 'fromThatGraveyard'
@@ -1618,7 +1618,10 @@ export function graveyardPhrase(
             : preposition === 'fromThatGraveyard'
               ? map(literal(' from that graveyard'), () => undefined)
               : preposition === 'fromTriggerPlayer'
-                ? map(pattern(/ from that player['’]s graveyard/i), () => 'triggerPlayer' as const)
+                ? map(
+                    pattern(/ from (?:that player['’]s|their) graveyard/i),
+                    () => 'triggerPlayer' as const,
+                  )
                 : preposition === 'fromThatPlayer'
                   ? // "for each opponent, ... target instant or sorcery card from that player's graveyard" (the Diluvian Primordial group): the graveyard of the opponent the slot is for.
                     map(pattern(/ from that player['’]s graveyard/i), () => 'opponent' as const)

@@ -277,6 +277,7 @@ export function checkGrantedKeyword(k: Keyword, path: string, out: AstIssue[]): 
       k.from !== 'chosenColor' &&
       k.from !== 'ringBearer' &&
       k.from !== 'multicolored' &&
+      k.from !== 'everything' &&
       k.from !== 'manaValue'
     ) {
       issue(

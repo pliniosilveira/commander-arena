@@ -42,6 +42,7 @@ import { gainEnduringStories } from './enduring-story';
 import { initiativeAfterLoss } from './initiative';
 import { leaveGame } from './leave-game';
 import { exemptFromLegendRule, type LegendCandidate, legendRuleDecision } from './legend-rule';
+import { replaceLoss } from './lose-replacement';
 import { monarchAfterLoss } from './monarch';
 import { endBrokenPairs } from './pairing-sba';
 import { cannotLoseGame } from './player-protection';
@@ -251,7 +252,16 @@ export function checkStateBasedActions(input: GameState): SbaResult {
   }
 
   // 2. Perform them together.
-  for (const [seat, reason] of losses) {
+  for (const [seat, reason] of [...losses]) {
+    // CR 614.1a, 104.3 (The Golden Throne): "If you would lose the game, instead ...": the player does not lose; the check is made again.
+    const replaced = replaceLoss(state, seat);
+    if (replaced !== null) {
+      state = replaced.state;
+      events.push(...replaced.events);
+      losses.delete(seat);
+      performed = true;
+      continue;
+    }
     state = patchSeat(state, seat, { hasLost: true, drewFromEmptyLibrary: false });
     events.push({ kind: 'playerLost', seat, reason });
     performed = true;

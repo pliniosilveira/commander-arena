@@ -1254,6 +1254,9 @@ export const NOUN_TARGET_PERMANENT = defineRule<IrNoun>({
     // Ugin, the Ineffable (CR 105.2, 105.2c): a permanent with at least one color.
     "target permanent that's one or more colors",
     "target creature that's one or more colors",
+    // Callidus Assassin (CR 201.2): the name the source of the ability has.
+    'target creature with the same name as ~',
+    'up to one other target creature with the same name as ~',
   ],
   rejects: [
     'up to one target creatures',
@@ -1309,6 +1312,8 @@ export const NOUN_TARGET_PERMANENT = defineRule<IrNoun>({
     "target green permanent that's one or more colors",
     "target colorless permanent that's one or more colors",
     "target permanent that's one or more color",
+    'target creature with the same name as that creature',
+    'target creature with the same name as',
   ],
   // Stage P48 (D-205): one target may say which colors it has, "target creature or planeswalker that's green or blue".
   parse: targetOf(
@@ -1336,9 +1341,17 @@ export const NOUN_TARGET_PERMANENT = defineRule<IrNoun>({
             map(pattern(new RegExp(` that entered this turn${BOUNDARY}`, 'iu')), () => true),
             false,
           ),
+          // Callidus Assassin (CR 201.2): "up to one other target creature with the same name as ~", the name the source of the ability has (the engine's `sameNameAsSource`).
+          optional(
+            map(pattern(new RegExp(` with the same name as ~${BOUNDARY}`, 'iu')), () => true),
+            false,
+          ),
         ),
-        ([filter, entered]): IrFilter =>
-          entered ? { ...filter, enteredThisTurn: true as const } : filter,
+        ([filter, entered, sameName]): IrFilter => ({
+          ...filter,
+          ...(entered ? { enteredThisTurn: true as const } : {}),
+          ...(sameName ? { sameNameAsSource: true as const } : {}),
+        }),
       );
     },
     true,

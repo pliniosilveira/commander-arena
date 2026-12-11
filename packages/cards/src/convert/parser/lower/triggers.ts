@@ -411,6 +411,19 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         ? failure(t, blocked)
         : ok({ kind: 'winsCoinFlip', who, ...(t.lost === true ? { lost: true as const } : {}) });
     }
+    case 'revealsDrawn': {
+      // "Whenever you reveal an instant or sorcery card this way" (Inquisitor Eisenhorn, CR 701.20a): the player is relative to the controller; the kind of card is a filter read in the hand.
+      const who = whoOf(t.actor);
+      if (who === null || t.subject === undefined) return failure(t);
+      const blocked = missingFeatures(['trigger:revealsDrawn']);
+      if (blocked.length > 0) return failure(t, blocked);
+      const kind = t.subject.filter;
+      if (kind.types === undefined && kind.notTypes === undefined && kind.anyOf === undefined) {
+        return ok({ kind: 'revealsDrawn', who });
+      }
+      const filter = lowerFilter(t.subject);
+      return filter.ok ? ok({ kind: 'revealsDrawn', who, filter: filter.value }) : filter;
+    }
     case 'winsClash': {
       // "Whenever you win a clash" (Marvo, Deep Operative, CR 701.30d): the player is relative to the controller of the ability.
       const who = whoOf(t.actor);
@@ -1440,6 +1453,7 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
       'rollsDice',
       'winsCoinFlip',
       'winsClash',
+      'revealsDrawn',
       'becomesMonarch',
       'losesGame',
     ].includes(only.event) &&
@@ -2543,6 +2557,7 @@ function lowerTriggeredAbility(
     );
   ctx.youAttackBatchTrigger =
     triggers.length > 0 && triggers.every((t) => t.kind === 'attackBatch' && t.who === 'you');
+  ctx.attacksTrigger = triggers.length > 0 && triggers.every((t) => t.kind === 'attacks');
   ctx.selfAttackTrigger =
     triggers.length > 0 &&
     triggers.every((t) => t.kind === 'attacks' && 'kind' in t.what && t.what.kind === 'this');
@@ -3280,6 +3295,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:rollsDice',
   'trigger:winsCoinFlip',
   'trigger:winsClash',
+  'trigger:revealsDrawn',
   'trigger:becomesMonarch',
   'trigger:losesGame',
   'trigger:votingFinished',

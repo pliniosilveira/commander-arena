@@ -391,6 +391,12 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
         issue(out, `${path}.amount`, 'the extra life is a positive whole number');
       }
       return true;
+    case 'loseGameInstead':
+      // CR 614.1a, 119.5 (The Golden Throne): the life total the player has instead.
+      if (!isCount(r.lifeTotal) || r.lifeTotal < 1) {
+        issue(out, `${path}.lifeTotal`, 'the life total is a positive whole number');
+      }
+      return true;
     case 'energyGainBonus':
       // CR 614.1a, 122.1 (Izzet Generatorium): the extra energy counters.
       if (!isCount(r.amount) || r.amount < 1) {

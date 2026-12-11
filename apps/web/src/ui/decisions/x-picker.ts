@@ -110,6 +110,9 @@ export function perXText(d: Pick<ChooseXDecision, 'perX'>): string {
   const sacrifices = d.perX.sacrifice ?? 0;
   if (sacrifices > 0)
     parts.push(sacrifices === 1 ? 'a sacrificed permanent' : `${sacrifices} sacrificed permanents`);
+  // CR 107.3a (Belisarius Cawl): "Tap X untapped creatures you control" taps that many permanents.
+  const taps = d.perX.tap ?? 0;
+  if (taps > 0) parts.push(taps === 1 ? 'a tapped permanent' : `${taps} tapped permanents`);
   const discard = discardXText(d);
   if (parts.length === 0) return discard === '' ? 'X costs nothing extra' : discard;
   return `Each X costs ${parts.join(' and ')}${discard === '' ? '' : `, and you ${discard.replace(/^D/, 'd')}`}`;

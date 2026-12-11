@@ -402,6 +402,10 @@ export function matchesFilter(
     ...(filter.sharesColorWith === undefined
       ? {}
       : { sharedColors: colorsOfMatching(state, filter.sharesColorWith, ctx) }),
+    // CR 201.2, 115.1 (Callidus Assassin): "target creature with the same name as this creature": the name the source has now.
+    ...(filter.sameNameAsSource === true && ctx.source !== null
+      ? sourceNameOf(state, ctx.source)
+      : {}),
     attackersOfYou: attackersOfPlayer(state, ctx.controller),
     ...(filter.attackingYou === 'orPlaneswalkers' ||
     (filter.anyOf?.some((m) => m.attackingYou === 'orPlaneswalkers') ?? false)
@@ -536,6 +540,13 @@ export function matchesFilter(
 }
 
 /** Whether the filter, or one of its `anyOf` members, reads the combat or the source's power (D-120). */
+/** The name of the source of the ability being read, as it is now or as it last was (CR 201.2, 113.7a), for `sameNameAsSource`. */
+function sourceNameOf(state: GameState, id: ObjectId): { readonly sourceName?: string } {
+  const source = objectOrLki(state, id);
+  const name = source === null ? undefined : describeObject(state, source).name;
+  return name === undefined ? {} : { sourceName: name };
+}
+
 function readsGame(f: ObjectFilter): boolean {
   return (
     f.attacking === true ||
@@ -547,6 +558,7 @@ function readsGame(f: ObjectFilter): boolean {
     f.attackingOrBlocking === true ||
     f.manaValueAtMost !== undefined ||
     f.manaValueBelow !== undefined ||
+    f.sameNameAsSource === true ||
     f.powerLessThanSource === true ||
     f.powerGreaterThanSource === true ||
     f.manaValueX === true ||

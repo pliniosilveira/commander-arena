@@ -89,8 +89,9 @@ describe('the real text is supported and runs', () => {
   });
 
   test.each([
-    // X in the cost of an ordinary ability has no way to be run: not read.
-    '{T}, Tap X untapped tokens you control: Draw a card.',
+    // A tap cost with X is now run for ordinary abilities, but X defined twice, or two X costs, is not read.
+    '{T}, Tap X untapped tokens you control: Draw a card, where X is the number of creatures you control.',
+    '{T}, Tap X untapped tokens you control, Tap X untapped artifacts you control: Draw a card.',
     // Two definitions of X, or a production that is not "X mana in any combination of colors".
     '{T}, Tap X untapped tokens you control: Add X mana in any combination of colors, where X is the number of creatures you control.',
     '{T}, Tap X untapped tokens you control: Add X mana of any one color.',

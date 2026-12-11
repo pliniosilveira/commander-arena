@@ -99,6 +99,62 @@ export const NOUN_TARGET_SPELL_ACTIVATED_OR_TRIGGERED_ABILITY = defineRule<IrNou
   ),
 });
 
+const INSTANT_SORCERY_OR_ABILITY_ID = 'noun.target-instant-sorcery-spell-or-ability';
+
+/**
+ * `noun.target-instant-sorcery-spell-or-ability`: "target instant spell, sorcery spell, activated ability, or triggered ability" (Sister of Silence; CR 113.3b, 113.3c, 405.1, 701.6a:
+ * an instant spell, a sorcery spell and an activated or triggered ability are objects on the stack, and each may be countered). One target on the stack, a choice (`anyOf`) of an instant
+ * spell, a sorcery spell and an ability (a mana ability never uses the stack, CR 605.3b). Not read: a plural, another order, one of the four left out, "or" for "and", another spell type.
+ */
+export const NOUN_TARGET_INSTANT_SORCERY_SPELL_OR_ABILITY = defineRule<IrNoun>({
+  id: INSTANT_SORCERY_OR_ABILITY_ID,
+  family: 'noun',
+  leading: ['target'],
+  cites: [
+    'CR 113.3b (Abilities)',
+    'CR 113.3c (Abilities)',
+    'CR 405.1 (Stack)',
+    'CR 701.6a (Counter)',
+    'CR 115.1 (Targets)',
+  ],
+  examples: ['target instant spell, sorcery spell, activated ability, or triggered ability'],
+  rejects: [
+    'target instant spells, sorcery spells, activated abilities, or triggered abilities',
+    'target instant or sorcery spell, activated ability, or triggered ability',
+    'target sorcery spell, instant spell, activated ability, or triggered ability',
+    'target instant spell, sorcery spell, or triggered ability',
+    'target instant spell, sorcery spell, activated ability, or triggered',
+    'target instant spell, sorcery spell, activated ability and triggered ability',
+    'target creature spell, sorcery spell, activated ability, or triggered ability',
+    'instant spell, sorcery spell, activated ability, or triggered ability',
+  ],
+  parse: node<Bare, IrNoun>(
+    INSTANT_SORCERY_OR_ABILITY_ID,
+    map(
+      pattern(
+        /target instant spell, sorcery spell, activated ability, or triggered ability(?![\p{L}\p{N}])/u,
+      ),
+      (m): Bare => ({
+        kind: 'noun',
+        det: 'target',
+        filter: {
+          zone: 'stack',
+          raw: m[0],
+          anyOf: [
+            { stackKind: 'spell', types: ['instant'], raw: 'instant spell' },
+            { stackKind: 'spell', types: ['sorcery'], raw: 'sorcery spell' },
+            { stackKind: 'ability', raw: 'activated ability, or triggered ability' },
+          ],
+        },
+        upTo: false,
+        plural: false,
+        other: false,
+      }),
+    ),
+    (b) => b,
+  ),
+});
+
 const FROM_SOURCE_ID = 'noun.target-ability-from-source';
 
 /**
@@ -242,4 +298,7 @@ export const STACK_ABILITY_NOUN_RULES = [
 ];
 
 /** Before `noun.target-spell`, which would read the prefix "target spell" of the list and leave the rest. */
-export const STACK_ABILITY_EARLY_NOUN_RULES = [NOUN_TARGET_SPELL_ACTIVATED_OR_TRIGGERED_ABILITY];
+export const STACK_ABILITY_EARLY_NOUN_RULES = [
+  NOUN_TARGET_SPELL_ACTIVATED_OR_TRIGGERED_ABILITY,
+  NOUN_TARGET_INSTANT_SORCERY_SPELL_OR_ABILITY,
+];

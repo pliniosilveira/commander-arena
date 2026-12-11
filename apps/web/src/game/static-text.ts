@@ -296,12 +296,15 @@ export function lordWording(effect: StaticEffect, ctx: StaticContext): string | 
       const has =
         effect.keyword.kind === 'protection' && effect.keyword.from === 'chosenCardType'
           ? 'protection from the chosen card type'
-          : effect.keyword.kind === 'protection' && effect.keyword.from === 'cardType'
-            ? `protection from ${effect.keyword.types.map(pluralCardType).join(' and from ')}`
-            : // CR 702.16a, 205.3m (Feline Sovereign): "protection from Dogs".
-              effect.keyword.kind === 'protection' && effect.keyword.from === 'subtype'
-              ? `protection from ${effect.keyword.subtypes.map(pluralSubtype).join(' and from ')}`
-              : grantedKeywordWords(effect.keyword);
+          : // CR 702.16j (Vexilus Praetor): "protection from everything".
+            effect.keyword.kind === 'protection' && effect.keyword.from === 'everything'
+            ? 'protection from everything'
+            : effect.keyword.kind === 'protection' && effect.keyword.from === 'cardType'
+              ? `protection from ${effect.keyword.types.map(pluralCardType).join(' and from ')}`
+              : // CR 702.16a, 205.3m (Feline Sovereign): "protection from Dogs".
+                effect.keyword.kind === 'protection' && effect.keyword.from === 'subtype'
+                ? `protection from ${effect.keyword.subtypes.map(pluralSubtype).join(' and from ')}`
+                : grantedKeywordWords(effect.keyword);
       return `${subject.text} ${subject.many ? 'have' : 'has'} ${has}`;
     }
     case 'restriction': {
@@ -538,6 +541,10 @@ export function replacementWording(replacement: Replacement, noun = 'permanent')
   // CR 701.44a, 614.1a (Topography Tracker): each explore of a creature its controller controls is two.
   if (replacement.kind === 'exploreAgain') {
     return 'If a creature you control would explore, instead it explores, then it explores again';
+  }
+  // CR 104.3, 614.1a, 119.5 (The Golden Throne): the loss of the game its controller would have.
+  if (replacement.kind === 'loseGameInstead') {
+    return `If you would lose the game, instead exile this permanent and your life total becomes ${replacement.lifeTotal}`;
   }
   // CR 614.1a, 122.1 (Aether Refinery, Izzet Generatorium): the energy its controller gets.
   if (replacement.kind === 'energyGainDouble') {

@@ -15,7 +15,7 @@ import { type Clauses, single } from './operands';
 export const EFFECT_LOSE_KEYWORDS_GROUP = defineRule<Clauses>({
   id: 'effect.lose-keywords-group',
   family: 'effect',
-  leading: ['permanents', 'creatures'],
+  leading: ['permanents', 'creatures', 'nonland'],
   cites: [
     'CR 613.1f (Interaction of Continuous Effects)',
     'CR 611.2c (Continuous Effects)',
@@ -24,6 +24,8 @@ export const EFFECT_LOSE_KEYWORDS_GROUP = defineRule<Clauses>({
   examples: [
     'permanents your opponents control lose hexproof and indestructible until end of turn',
     'Permanents your opponents control lose hexproof until end of turn',
+    // Exterminatus (CR 613.1f): a group filtered by type.
+    'nonland permanents your opponents control lose indestructible until end of turn',
   ],
   rejects: [
     'permanents your opponents control lose hexproof and indestructible',

@@ -401,6 +401,14 @@ function effectOf(
           },
         });
       }
+      // CR 702.16j (Vexilus Praetor): "protection from everything".
+      if (effect.everything === true) {
+        return ok({
+          kind: 'grantKeyword',
+          subject,
+          keyword: { kind: 'protection', from: 'everything' },
+        });
+      }
       if (effect.chosenCardType === true) {
         return ok({
           kind: 'grantKeyword',
@@ -946,6 +954,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'loyaltyActivationLimit':
     case 'attackTax':
     case 'optionalUntap':
+    case 'revealFirstDraw':
     case 'crewSaddleBonus':
     case 'untapInOthersStep':
       return playRuleNeeds(effect);

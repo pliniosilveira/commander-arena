@@ -93,6 +93,16 @@ describe('the other new kinds', () => {
     ],
     // D-374: cycling is discarding (CR 702.29a); "another" leaves out the card with the ability.
     [{ kind: 'discarded', who: 'you' }, 'Whenever you discard a card'],
+    // CR 701.20a (Inquisitor Eisenhorn): a reveal as the card is drawn; "an instant or sorcery card" is a disjunction of card types.
+    [{ kind: 'revealsDrawn', who: 'you' }, 'Whenever you reveal a card this way'],
+    [
+      {
+        kind: 'revealsDrawn',
+        who: 'you',
+        filter: { anyOf: [{ types: ['instant'] }, { types: ['sorcery'] }] },
+      },
+      'Whenever you reveal an instant or sorcery card this way',
+    ],
     [{ kind: 'discarded', who: 'you', another: true }, 'Whenever you discard another card'],
     [
       { kind: 'leavesBattlefield', what: { kind: 'this' } },
@@ -274,6 +284,11 @@ const SAMPLES: Record<Trigger['kind'], Trigger> = {
   winsCoinFlip: { kind: 'winsCoinFlip', who: 'you' },
   removesCounterWhileExiled: { kind: 'removesCounterWhileExiled', counter: 'time' },
   winsClash: { kind: 'winsClash', who: 'you' },
+  revealsDrawn: {
+    kind: 'revealsDrawn',
+    who: 'you',
+    filter: { anyOf: [{ types: ['instant'] }, { types: ['sorcery'] }] },
+  },
   becomesMonarch: { kind: 'becomesMonarch', who: 'you' },
   losesGame: { kind: 'losesGame', who: 'opponent' },
   votingFinished: { kind: 'votingFinished' },

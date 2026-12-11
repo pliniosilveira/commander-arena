@@ -301,6 +301,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'mayCastChosenFromGraveyard',
     // Issue 102 (Tasigur): "return a nonland card of an opponent's choice from your graveyard to your hand" (`ChooseSelector.chosenBy`).
     'chosenByOpponent',
+    // Neyam Shai Murad (CR 608.2d, 603.2): "that player chooses a permanent card in your graveyard" (`ChooseSelector.chosenBy` 'triggerPlayer').
+    'chosenByTriggerPlayer',
     // Roots of Wisdom (CR 608.2c): "return a land card from your graveyard to your hand. If you can't, ..." (`ChooseSelector.startsDid`).
     'chooseStartsDid',
     // Bounty of Skemfar (CR 701.20, 608.2c): "You may put up to one land card from among them onto the battlefield tapped and up to one Elf card from among them into your hand" (`lookAtTop` with `take.alsoHand`).
@@ -372,6 +374,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attackTaxUntil',
     // D-488: "{B}, Sacrifice X creatures: ..." (`Cost` `sacrifice` with `countX`, CR 107.3a, 602.2b).
     'sacrificeX',
+    // Belisarius Cawl: "{T}, Tap X untapped creatures you control: ..." (`Cost` `tapPermanents` with `countX`, CR 107.3a, 118.3, 602.2b).
+    'tapCostX',
     // Issue 102 (Necropolis Fiend): "{X}, {T}, Exile X cards from your graveyard: ..." (`Cost` `exileFromGraveyard` with `countX`, CR 107.3a, 602.2b).
     'exileFromGraveyardX',
     // CR 107.3a, 202.3 (Osgir, the Reconstructor): "{X}, {T}, Exile an artifact card with mana value X from your graveyard: ..." (`Cost` `exileFromGraveyard` whose filter says `manaValueX`, the card named by `moved` in the effect).
@@ -386,6 +390,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'optionalSacrifice',
     // "As an additional cost to cast this spell, you may blight 1" (`Cost` `blight` with `optional`, CR 118.8, 701.68a), and "Ward—Blight 2" (CR 702.21a).
     'optionalBlight',
+    // Redemptor Dreadnought: "As an additional cost to cast this spell, you may exile a creature card from your graveyard" (`exileFromGraveyard` with `optional` and `linked`).
+    'optionalGraveyardExile',
     // "As an additional cost to cast this spell, you may waterbend {6}" (`Cost` `waterbend` with `optional`, CR 118.8, 601.2b): asked as the spell is cast, taps artifacts and creatures for its generic mana.
     'optionalWaterbend',
     // D-583: "{T}, Sacrifice one or more artifacts: ..." (`Cost` `sacrifice` with `anyNumber` and `atLeastOne` in an activated ability, CR 602.2b, 701.21a).
@@ -481,6 +487,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exileRandomFromHand',
     // D-232: Spirit of Resilience's "become a copy of an artifact or creature card from among those cards".
     'becomeCopyOfCard',
+    // Triumph of Saint Katherine (CR 406.3, 701.24): "exile it and the top six cards of your library in a face-down pile ... shuffle that pile and put it back on top".
+    'exilePileShuffleBack',
     'gainLife',
     // D-201: "Target player's life total becomes N" (CR 119.5).
     'setLifeTotal',
@@ -1075,6 +1083,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'removesCounterWhileExiled',
     // CR 701.30d (Marvo, Deep Operative): "Whenever you win a clash".
     'winsClash',
+    // CR 701.20a (Inquisitor Eisenhorn): "Whenever you reveal an instant or sorcery card this way".
+    'revealsDrawn',
     // CR 725.3 (Custodi Lich): "Whenever you become the monarch".
     'becomesMonarch',
     // CR 104.3 (Share the Spoils): "whenever an opponent loses the game".
@@ -1414,6 +1424,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manaDouble',
     // "If a creature you control would explore, instead it explores, then it explores again" (Topography Tracker, CR 701.44a, 614.1a).
     'exploreAgain',
+    // "If you would lose the game, instead exile ~ and your life total becomes 1" (The Golden Throne, CR 104.3, 614.1a).
+    'loseGameInstead',
     // "If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead".
     'countersPlus',
     // "..., twice that many +1/+1 counters are put on that creature instead" (Branching Evolution).
@@ -2446,6 +2458,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cantAttackYou',
     // D-125: "You may choose not to untap ~ during your untap step."
     'optionalUntap',
+    // CR 701.20a, 121.1 (Inquisitor Eisenhorn): "You may reveal the first card you draw each turn as you draw it."
+    'revealFirstDraw',
     // CR 701.43d: "You may exert ~ as it attacks."
     'exertOnAttack',
     // Galadriel group 3: "This creature saddles Mounts and crews Vehicles as though its power were 2 greater." (CR 702.122a, 702.171a).
@@ -3268,6 +3282,8 @@ export const ABILITY_FEATURES = [
   'mayCastChosenFromGraveyard',
   /** "A card of an opponent's choice from your graveyard" (issue 102, CR 608.2d): the engine's `ChooseSelector.chosenBy`. */
   'chosenByOpponent',
+  /** "That player chooses a permanent card in your graveyard" (Neyam Shai Murad, CR 608.2d): the engine's `ChooseSelector.chosenBy` 'triggerPlayer'. */
+  'chosenByTriggerPlayer',
   /** "If you can't" after a return from the graveyard that must be made (Roots of Wisdom, CR 608.2c): the engine's `ChooseSelector.startsDid`. */
   'chooseStartsDid',
   /** "... and up to one Elf card from among them into your hand" (Bounty of Skemfar, CR 701.20): the engine's `lookAtTop` with `take.alsoHand`. */
@@ -3338,6 +3354,8 @@ export const ABILITY_FEATURES = [
   'opponentsControlling',
   /** "{B}, Sacrifice X creatures: ..." (D-488, CR 107.3a, 602.2b, 118.3): a `sacrifice` cost with `countX`, the X announced as the ability is activated. */
   'sacrificeX',
+  /** "Tap X untapped creatures you control" in the cost of an activated ability (Belisarius Cawl, CR 107.3a, 118.3, 602.2b): a `tapPermanents` cost with `countX`. */
+  'tapCostX',
   /** "Exile X cards from your graveyard" in the cost of an activated ability (issue 102, CR 107.3a, 602.2b): an `exileFromGraveyard` cost with `countX`. */
   'exileFromGraveyardX',
   /** "Exile an artifact card with mana value X from your graveyard" in the cost of an activated ability (Osgir, CR 107.3a, 202.3, 602.2b): an `exileFromGraveyard` cost whose filter says `manaValueX`. */
@@ -3352,6 +3370,8 @@ export const ABILITY_FEATURES = [
   'optionalSacrifice',
   /** "As an additional cost to cast this spell, you may blight 1" (CR 118.8, 701.68a): a `blight` cost with `optional` in a face's `additionalCosts`, chosen as the cost is paid; `additionalCostPaid` reads it. */
   'optionalBlight',
+  /** "As an additional cost to cast this spell, you may exile a creature card from your graveyard" (CR 118.8, 601.2b, 607.2a): an `exileFromGraveyard` additional cost with `optional` and `linked`. */
+  'optionalGraveyardExile',
   /** "As an additional cost to cast this spell, you may waterbend {6}" (CR 118.8, 601.2b): a `waterbend` cost with `optional` in a face's `additionalCosts`, asked as the spell is cast; `additionalCostPaid` reads it. */
   'optionalWaterbend',
   /** "{T}, Sacrifice one or more artifacts: ..." (D-583, CR 602.2b, 701.21a, 118.3): a `sacrifice` cost with `anyNumber` and `atLeastOne` in an activated ability, chosen as the cost is paid; `sacrificedAsCost` counts what was sacrificed. */
@@ -4375,6 +4395,8 @@ export const STATIC_KINDS = [
   'cantAttackYou',
   /** "You may choose not to untap ~ during your untap step." (CR 502.3, D-125). */
   'optionalUntap',
+  /** "You may reveal the first card you draw each turn as you draw it." (CR 701.20a, 121.1). */
+  'revealFirstDraw',
   /** "You may exert ~ as it attacks." (CR 701.43d, 508.1g). */
   'exertOnAttack',
   /** "This creature saddles Mounts and crews Vehicles as though its power were 2 greater." (CR 702.122a, 702.171a, Galadriel group 3). */
@@ -5008,6 +5030,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   castFreeManaValueOfTarget: true,
   mayCastChosenFromGraveyard: true,
   chosenByOpponent: true,
+  chosenByTriggerPlayer: true,
   chooseStartsDid: true,
   lookTakeAlsoHand: true,
   spellXAtMost: true,
@@ -5043,6 +5066,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   moveChoosePlayers: true,
   attackTaxUntil: true,
   sacrificeX: true,
+  tapCostX: true,
   exileFromGraveyardX: true,
   exileFromGraveyardManaValueX: true,
   energyCostX: true,
@@ -5050,6 +5074,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   discardManaValueOfTarget: true,
   optionalSacrifice: true,
   optionalBlight: true,
+  optionalGraveyardExile: true,
   optionalWaterbend: true,
   sacrificeOneOrMore: true,
   sacrificeEach: true,
@@ -5126,6 +5151,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   becomeCopyOfCard: true,
   gainLife: true,
   setLifeTotal: true,
+  exilePileShuffleBack: true,
   exchangeLifeWithPt: true,
   loseLife: true,
   loseGame: true,
@@ -5453,6 +5479,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   winsCoinFlip: true,
   removesCounterWhileExiled: true,
   winsClash: true,
+  revealsDrawn: true,
   becomesMonarch: true,
   losesGame: true,
   interveningIf: true,
@@ -5660,6 +5687,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   coinFlipTwice: true,
   manaDouble: true,
   exploreAgain: true,
+  loseGameInstead: true,
   countersPlus: true,
   countersDouble: true,
   playerCountersPlus: true,

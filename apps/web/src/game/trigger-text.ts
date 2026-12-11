@@ -559,6 +559,23 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
     case 'becomesMonarch':
       // CR 725.3 (Custodi Lich): once each time the designation moves to the player.
       return `Whenever ${trigger.who === 'you' ? 'you become' : `${BY_WORDS[trigger.who]} becomes`} the monarch`;
+    case 'revealsDrawn': {
+      // CR 701.20a (Inquisitor Eisenhorn): once each time the player reveals a card as they draw it; a filter the words do not cover leaves the trigger unsaid.
+      const who =
+        trigger.who === 'you' ? 'you' : trigger.who === 'opponent' ? 'an opponent' : 'a player';
+      const { types, anyOf, ...rest } = trigger.filter ?? {};
+      if (Object.keys(rest).length > 0) return null;
+      // "an instant or sorcery card": a disjunction of single card types; one type is its own words.
+      const alternatives = anyOf?.map((member) => {
+        const { types: only, ...others } = member;
+        return Object.keys(others).length === 0 && only?.length === 1 ? only[0] : undefined;
+      });
+      if (alternatives?.includes(undefined) === true) return null;
+      if (types !== undefined && anyOf !== undefined) return null;
+      const kinds = (alternatives ?? types ?? []).join(' or ');
+      const article = /^[aeiou]/u.test(kinds === '' ? 'card' : kinds) ? 'an' : 'a';
+      return `Whenever ${who} reveal${trigger.who === 'you' ? '' : 's'} ${article} ${kinds === '' ? '' : `${kinds} `}card this way`;
+    }
     case 'winsClash':
       // CR 701.30d (Marvo, Deep Operative): once each time the player wins a clash.
       return `Whenever ${trigger.who === 'you' ? 'you win' : `${BY_WORDS[trigger.who]} wins`} a clash`;

@@ -147,6 +147,8 @@ const atStep = permanent((e) => `At ${e}, you gain 1 life.`);
 
 const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.enchant-creature-planeswalker-or-clue': asIs,
+  'replacement.lose-game-instead': asIs,
+  'replacement.enters-as-copy-except-triggered': asIs,
   'replacement.life-gain-double': asIs,
   // Issue 114 (Aether Refinery, Izzet Generatorium): the energy a player gets.
   'replacement.energy-gain-double': asIs,
@@ -203,6 +205,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.attack-tax-x': asIs,
   'static.stun-counters-cant-be-removed': asIs,
   'static.optional-untap': asIs,
+  'static.reveal-first-draw': asIs,
   'keyword.enchant': asIs,
   'keyword.enchant-player': asIs,
   'keyword.enchant-opponent': asIs,
@@ -381,6 +384,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `At the beginning of your upkeep, you may ${e}. If you do, draw a card.`,
   ),
   'noun.target-spell-activated-or-triggered-ability': spell((e) => `Counter ${e}.`),
+  'noun.target-instant-sorcery-spell-or-ability': spell((e) => `Counter ${e}.`),
   'static.triggers-additional-time-entering-types': asIs,
   'static.triggers-additional-time-entering-land': asIs,
   'static.pay-energy-alt-cost-permanents': asIs,
@@ -486,6 +490,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Erebos and Ghost Vacuum that need the instruction before them (a return from the graveyard, the exile that links).
   'restriction.during-your-turn': permanent((e) => `{1}: Draw a card. ${e}`),
   'restriction.during-your-turn-and-if': permanent((e) => `{1}: Draw a card. ${e}`),
+  // Defenders of Humanity: the mirror order, the condition first.
+  'restriction.if-and-during-your-turn': permanent((e) => `{1}: Draw a card. ${e}`),
   // Dungeons of Death deck (issue 184, Eternal Dragon): the restriction of the upkeep.
   'restriction.during-your-upkeep': permanent((e) => `{1}: Draw a card. ${e}`),
   'restriction.during-end-of-combat-step': permanent((e) => `{1}: Draw a card. ${e}`),
@@ -1693,6 +1699,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.win-coin-flip': whenever,
   // Marvo, Deep Operative (CR 701.30d): "you win a clash" follows "Whenever".
   'trigger.win-clash': whenever,
+  'trigger.reveal-drawn': whenever,
   // Custodi Lich (CR 725.3): "you become the monarch" follows "Whenever".
   'trigger.become-monarch': whenever,
   // Share the Spoils (CR 104.3): "an opponent loses the game" follows "Whenever".

@@ -349,10 +349,16 @@ export const CAST_FREE: Lowering<IrClause, Effects> = {
     let subject = objects;
     let atMost: Amount | undefined;
     if (objects.filter.manaValueAtMostX === true) {
-      if (ctx.owner !== 'spell' || ctx.xIs !== null) return failure(clause);
+      // Epistolary Librarian: when the sentence defines X ("..., where X is the number of attacking creatures", CR 107.3c) that amount is read as the effect runs, in any ability.
+      const defined = ctx.xIs;
+      if (defined === null && ctx.owner !== 'spell') return failure(clause);
       const missing = missingFeatures(['selector:manaValueAtMost']);
       if (missing.length > 0) return failure(clause, missing);
-      const amount = lowerAmount({ kind: 'x', span: objects.span }, ctx, clause.rule);
+      if (defined !== null) defined.used = true;
+      const amount =
+        defined === null
+          ? lowerAmount({ kind: 'x', span: objects.span }, ctx, clause.rule)
+          : (defined.lower?.() ?? lowerAmount(defined.amount, ctx, clause.rule));
       if (!amount.ok) return amount;
       atMost = amount.value;
       const { manaValueAtMostX: _x, ...rest } = objects.filter;
