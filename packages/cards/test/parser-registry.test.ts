@@ -602,6 +602,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.dies': whenever,
   'trigger.attacks': whenever,
   'trigger.becomes-tapped': whenever,
+  'trigger.plural-self-becomes-tapped': whenever,
+  'trigger.plural-self-becomes-untapped': whenever,
   // Stage P21: blocks and becomes blocked.
   'trigger.attacks-alone': whenever,
   'trigger.blocks': whenever,
