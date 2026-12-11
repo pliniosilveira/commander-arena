@@ -645,11 +645,16 @@ describe('triggers: "put into a graveyard from the battlefield", "a player sacri
     expect(abilities(text)).toMatchObject([{ kind: 'triggered', trigger: { kind: 'dies', what } }]);
   });
 
-  test.each([
-    'When ~ is put into a graveyard, draw a card.',
-    'When ~ is put into your graveyard from the battlefield, draw a card.',
-  ])('%s is not "dies"', (text) => {
-    expect(dropped(text)).toMatchObject({ reason: 'unrecognised' });
+  test('"is put into a graveyard" with no origin is not "dies"', () => {
+    expect(dropped('When ~ is put into a graveyard, draw a card.')).toMatchObject({
+      reason: 'unrecognised',
+    });
+  });
+
+  test('"is put into your graveyard from the battlefield" is a death into your own graveyard (CR 700.4)', () => {
+    expect(
+      abilities('When ~ is put into your graveyard from the battlefield, draw a card.'),
+    ).toMatchObject([{ trigger: { kind: 'dies', what: { kind: 'this' }, graveyardOwner: 'you' } }]);
   });
 
   test('"from anywhere" is its own event, any zone and not only a death (Troyan 2 deck, CR 603.6c)', () => {
