@@ -641,6 +641,8 @@ export interface IrFilter {
   readonly enchanted?: boolean;
   /** "equipped creature", "equipped attacking creature you control" (Limit Break deck group 1, CR 301.5): the permanent has an Equipment attached to it (the engine's `equipped`). */
   readonly equipped?: true;
+  /** "creatures you control with a Communicator attached to them" (Starfleet Communicator, CR 301.5, 303.4): the permanent has a permanent of this subtype attached to it (the engine's `hasAttached`). */
+  readonly hasAttached?: string;
   /** "enchanted by an Aura you control" (D-647, CR 303.4e): the engine's `enchantedByYou`. */
   readonly enchantedByYou?: true;
   /** "with another Aura attached to it" (Daybreak Coronet, CR 303.4a, 702.5a): the engine's `enchantedByOther`. */
@@ -890,6 +892,8 @@ export type IrAmount =
   | {
       readonly kind: 'commanderManaValue';
       readonly zones?: readonly ('battlefield' | 'command')[];
+      /** "the greatest mana value among commanders you control" (Command Chair, CR 903.3): the commanders of any player that are permanents the controller controls. */
+      readonly controlled?: true;
       /** "the mana value of a commander you own on ..." (Stinging Study, CR 903.3, 608.2d): the controller chooses one commander's value, not the greatest. */
       readonly chosen?: true;
       /** "a commander they own on ..." (Imposing Grandeur, CR 101.4): the player a "may" sentence asked, who acts as "you"; refused anywhere else. */
@@ -2212,6 +2216,8 @@ export interface IrSentence extends IrNode {
       | 'combatDamageToThatPlayer'
       | 'combatDamageBatch'
       | 'creatureDies'
+      // T'Pring, Never Parted (CR 701.14, 603.7, 603.10a): "Whenever a creature that fought this way dies this turn, ": the creatures an optional fight before it made fight.
+      | 'fightersDie'
       | 'permanentEnters'
       | 'creatureBlocks'
       | 'creatureAttacks'

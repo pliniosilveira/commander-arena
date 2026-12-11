@@ -1699,7 +1699,13 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (event.condition !== undefined) return failure(ability);
     const blocked = gate(ability, ['ability:replacement', 'replacement:drawRevealUntil']);
     if (blocked !== null) return blocked;
-    return built({ kind: 'drawRevealUntil' });
+    // Pavel Chekov, First Posting: "... on the bottom of your library in a random order": the seeded generator orders the cards (CR 401.4).
+    const random = event.args.random;
+    return built(
+      random?.kind === 'flag' && random.value
+        ? { kind: 'drawRevealUntil', bottom: 'random' }
+        : { kind: 'drawRevealUntil' },
+    );
   }
   if (event.verb === 'tokensInstead' && event.args.eachOf !== undefined) {
     // "If you would create a Clue, Food, or Treasure token, instead create one of each." (Most Wanted deck group 2, Academy Manufactor, CR 614.1a, 614.5): the engine's

@@ -2659,6 +2659,12 @@ export type Instruction =
           readonly matches?: ObjectFilter;
           /** The card that is not cast goes on the bottom of the library instead of into the hand. */
           readonly bottom?: true;
+          /** Commander Spock: the card may be cast only when its mana value is at most this (read as the effect ran). */
+          readonly atMost?: number;
+          /** Commander Spock: a land card revealed may be put onto the battlefield tapped (the question of the `ask` stage). */
+          readonly landTapped?: true;
+          /** Commander Spock: a card still on top of the library, neither cast nor put onto the battlefield, is drawn. */
+          readonly draw?: true;
         };
       };
     }
@@ -4278,6 +4284,14 @@ export interface GameState {
   readonly cards: Readonly<Record<CardId, CardInstance>>;
   readonly objects: Readonly<Record<ObjectId, GameObject>>;
   readonly seats: readonly SeatState[];
+  /**
+   * The mulligan process while it goes on (CR 103.5, `rules/setup.ts`): the players who have kept their opening hand (`kept`), and those who declared a mulligan in the
+   * current round of declarations (`declared`), who take it together once every player still to keep has declared. Absent once every player has kept.
+   */
+  readonly mulliganRound?: {
+    readonly kept: readonly SeatId[];
+    readonly declared: readonly SeatId[];
+  };
   /**
    * The monarch (CR 725.1, D-127): the player with the designation, or null while no effect has made anyone the
    * monarch (or when the monarch left the game and no player could take over, CR 725.4). One at most (CR 725.3).

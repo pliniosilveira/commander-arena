@@ -197,18 +197,19 @@ function causedBy(
 function departedDoublers(state: GameState, events: readonly GameEvent[]): readonly Doubler[] {
   const out: Doubler[] = [];
   for (const event of events) {
-    // D-277 (CR 712.21): one melded permanent leaves; the second card's event is not another permanent.
-    if (
-      event.kind !== 'zoneChanged' ||
-      event.fromZone !== 'battlefield' ||
-      event.component === true
-    )
-      continue;
-    const known = state.lki[event.from];
+    // D-277 (CR 712.21): one melded permanent leaves; the second card's event is not another permanent. CR 603.6c: a permanent that left the game with its owner left too.
+    const from =
+      event.kind === 'zoneChanged' && event.fromZone === 'battlefield' && event.component !== true
+        ? event.from
+        : event.kind === 'permanentLeftGame'
+          ? event.object
+          : null;
+    if (from === null) continue;
+    const known = state.lki[from];
     if (known === undefined) continue;
     const doublings = doublingsOf(known.abilities, state, known.object);
     if (doublings.length > 0) {
-      out.push({ id: event.from, controller: known.object.controller, doublings }); // stored controller: frozen with the effective one as it left
+      out.push({ id: from, controller: known.object.controller, doublings }); // stored controller: frozen with the effective one as it left
     }
   }
   return out;

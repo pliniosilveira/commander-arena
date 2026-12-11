@@ -46,6 +46,31 @@ describe('openingWait', () => {
     expect(wait?.rows.map((r) => r.state)).toEqual(['kept', 'deciding', 'waiting']);
   });
 
+  test('a declared mulligan waits for the round (CR 103.5); in the next round a player who kept stays kept', () => {
+    const g = table();
+    const a = g.state.turn.activeSeat;
+    const b = (a + 1) % 3;
+    const c = (a + 2) % 3;
+    g.act(a).mulligan();
+    const declared = openingWait(getView(g.state, a), players);
+    expect(declared?.mine).toBe('mulligan');
+    expect(declared?.rows.map((r) => r.state)).toEqual(['mulligan', 'deciding', 'waiting']);
+    g.act(b).keep();
+    g.act(c).keep();
+    // The next round: A decides again, B and C have kept.
+    const next = openingWait(getView(g.state, c), players);
+    expect(next?.rows.map((r) => r.state)).toEqual(['deciding', 'kept', 'kept']);
+    expect(next?.rows[0]?.mulligans).toBe(1);
+  });
+
+  test('a player who left the game is not listed', () => {
+    const g = table();
+    const a = g.state.turn.activeSeat;
+    g.act(a).concede();
+    const wait = openingWait(getView(g.state, (a + 2) % 3), players);
+    expect(wait?.rows.map((r) => r.seat)).toEqual([(a + 1) % 3, (a + 2) % 3]);
+  });
+
   test('nothing with one human, and nothing once the game has begun', () => {
     const g = table();
     expect(openingWait(getView(g.state, 1), undefined)).toBeNull();

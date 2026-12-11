@@ -266,15 +266,17 @@ test('Foretell: the button, our own card face down, cast for the foretell cost f
   await expect(viewer.locator('[data-exile-mark="Foretold"]')).toHaveCount(1);
   await expect(viewer.getByText('Yours')).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.locator('.board-exile-play', { hasText: 'Cast for' })).toHaveCount(0);
+  const open = page.locator('.board-exile-open');
+  await expect(open).toHaveCount(0);
 
-  // From a later turn: "Cast for {1}{G}" above the hand, one click casts it.
-  const chip = page.locator('.board-exile-play', { hasText: 'Cast for {1}{G}' });
-  await playUntil(page, async () => (await noDialog(page)) && (await chip.count()) > 0);
-  await expect(chip.first()).toHaveAttribute('aria-label', `Cast for {1}{G}: ${giant}`);
+  // From a later turn: the "Play from exile" button opens the exile pile, where the card says "Cast for {1}{G}"; one click casts it.
+  await playUntil(page, async () => (await noDialog(page)) && (await open.count()) > 0);
   // Full Control, so the spell stays on the stack for us to read.
   await toggleSetting(page, 'Full Control');
-  await chip.first().click();
+  await open.click();
+  const exileList = page.getByRole('dialog', { name: /exile$/ });
+  await expect(exileList.locator('.board-ibadge', { hasText: 'Cast for {1}{G}' })).toBeVisible();
+  await exileList.getByLabel(giant).click();
   await settled(page);
   if ((await bar(page).getByRole('button', { name: 'Auto-pay' }).count()) > 0) {
     await bar(page).getByRole('button', { name: 'Auto-pay' }).click();

@@ -44,7 +44,7 @@ import {
 } from './card-types';
 import { countAmount, counted } from './count';
 import { DESTROYED_VALUE_AMOUNT } from './death-toll-d';
-import { DIFFERENT_NAMES_AMONG_VALUE } from './different-names';
+import { DIFFERENT_NAMES_COUNT } from './different-names';
 import { ENERGY_YOU_HAVE } from './energy-paid';
 import { EXPERIENCE_YOU_HAVE } from './experience';
 import { GOADED_POWER_AMOUNT } from './goaded-power';
@@ -478,12 +478,24 @@ const NUMBER_OF_OPPONENTS_WITH_MORE: Parser<IrAmount> = (ctx, pos) => {
 
 /** "the greatest mana value among your commanders" (stage P32, D-147, CR 903.3, 202.3): the controller's commanders, in any zone. */
 const COMMANDER_MANA_VALUE: Parser<IrAmount> = (ctx, pos) => {
-  const r = spanned(pattern(/the greatest mana value among your commanders(?![\p{L}\p{N}'’])/iu))(
-    ctx,
-    pos,
-  );
+  const r = spanned(
+    pattern(
+      /the greatest mana value among (your commanders|commanders you control)(?![\p{L}\p{N}'’])/iu,
+    ),
+  )(ctx, pos);
   return r.ok
-    ? { ok: true, value: { kind: 'commanderManaValue', span: r.value.span }, pos: r.pos }
+    ? {
+        ok: true,
+        value: {
+          kind: 'commanderManaValue',
+          // Command Chair (CR 903.3): "commanders you control" are the permanents of any player's commanders that the controller controls, not the commanders they own.
+          ...(r.value.value[1]?.toLowerCase() === 'commanders you control'
+            ? { controlled: true as const }
+            : {}),
+          span: r.value.span,
+        },
+        pos: r.pos,
+      }
     : r;
 };
 
@@ -801,8 +813,6 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     CARD_TYPES_AMONG_THOSE_VALUE,
     // CR 122.1: "the number of different kinds of counters among permanents you control", before the count of objects.
     COUNTER_KINDS_AMONG_VALUE,
-    // CR 201.2 (Deep Space Scan): "the number of differently named lands you control", before the count of objects, which reads no "differently named".
-    DIFFERENT_NAMES_AMONG_VALUE,
     // CR 700.8: "the number of creatures in your party", before the count of objects, which reads no "in your party".
     PARTY_SIZE_VALUE,
     // CR 702.33c (Marshal's Anthem): "the number of times ~ was kicked".
@@ -819,6 +829,8 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     COUNTERS_AMONG(rule),
     // Mana Cannons (CR 105.2): "the number of colors that spell is", before the count of objects.
     SPELL_COLORS_AMOUNT,
+    // Strange new worlds (CR 201.2): "the number of differently named lands you control", before the count of objects.
+    DIFFERENT_NAMES_COUNT,
     NUMBER_OF(rule),
     GREATEST_SHARED_CREATURE_TYPE(rule),
     GREATEST_COUNT_OF_AN_OPPONENT(rule),
@@ -1303,6 +1315,8 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     "where X is the exiled card's power",
     // Stage P32 (D-147): the commanders' mana value, and a total read as the spell is cast.
     'where X is the greatest mana value among your commanders',
+    // Command Chair (CR 903.3): the commanders of any player that the controller controls.
+    'where X is the greatest mana value among commanders you control',
     // CR 903.3, 108.3: the commanders you own that are on the battlefield or in the command zone (Visions of Glory).
     'where X is the greatest mana value of a commander you own on the battlefield or in the command zone',
     // Stinging Study (CR 608.2d): without "greatest", the controller chooses the commander.

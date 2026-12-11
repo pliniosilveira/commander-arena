@@ -12,6 +12,7 @@
  * command zone instead.
  */
 import type { ObjectId, SeatId } from '../ids';
+import { shuffle } from '../rng';
 import type { NewDecision } from '../state/decisions';
 import type { GameEvent } from '../state/events';
 import { getSeat, patchSeat } from '../state/ops';
@@ -39,6 +40,23 @@ function revealSources(state: GameState, seat: SeatId): ObjectId[] {
     }
   }
   return out;
+}
+
+/**
+ * Whether the replacement of `source` puts the cards revealed but not taken on the bottom in a random order (Pavel Chekov: "put all other cards revealed this way on the bottom of your
+ * library in a random order", `bottom: 'random'`) instead of the order the owner chooses (Abundance, CR 401.4).
+ */
+function bottomsRandomly(state: GameState, source: ObjectId): boolean {
+  const obj = state.objects[source];
+  return (
+    obj !== undefined &&
+    derive(state, obj).abilities.some(
+      (a) =>
+        a.kind === 'replacement' &&
+        a.replacement.kind === 'drawRevealUntil' &&
+        a.replacement.bottom === 'random',
+    )
+  );
 }
 
 /** A replacement the player may use instead of the draw: a card with dredge (N cards milled) or a permanent that reveals. */
@@ -186,11 +204,21 @@ export function performDrawReveal(
           },
         ];
   const others = revealed.filter((id) => id !== match);
-  if (match === null) return { kind: 'done', state, events, others };
+  // CR 401.4, 701.20: a random order is not asked about: the cards go to the bottom in an order from the seeded generator (nobody chooses it, nobody sees it).
+  const finish = (next: GameState, done: GameEvent[]): DrawRevealed => {
+    if (!bottomsRandomly(next, source) || others.length === 0) {
+      return { kind: 'done', state: next, events: done, others };
+    }
+    const [order, rng] = shuffle(others, next.rng);
+    const bottomed = bottomRevealed({ ...next, rng }, seat, order);
+    const told: GameEvent[] = [{ kind: 'cardsBottomed', seat, count: order.length }];
+    return { kind: 'done', state: bottomed.state, events: [...done, ...told], others: [] };
+  };
+  if (match === null) return finish(state, events);
   // CR 903.9b: a commander found is put into the command zone instead of the hand if its owner chooses to.
   const moved = moveObject(state, { object: match, to: 'hand', commanderChoice });
   if (moved.kind === 'needsDecision') return { kind: 'needsDecision', decision: moved.decision };
-  return { kind: 'done', state: moved.state, events: [...events, ...moved.events], others };
+  return finish(moved.state, [...events, ...moved.events]);
 }
 
 /** Puts the cards of `order` on the bottom of the library of `seat`, the last becoming the bottom card (CR 401.4); they are still in the library, which is how `performDrawReveal` leaves them. */

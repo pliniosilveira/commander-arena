@@ -855,6 +855,11 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
       step: 'combatDamageSelfPlayerTurn' as const,
       whose: 'you' as const,
     })),
+    // T'Pring, Never Parted (CR 701.14, 603.7, 603.10a): the creatures that fought this way, for the rest of the turn.
+    map(literal('whenever a creature that fought this way dies this turn, '), () => ({
+      step: 'fightersDie' as const,
+      whose: 'you' as const,
+    })),
     // Massacre Girl (CR 603.7, 603.10a, 700.4): the creatures that die, any player's, for the rest of the turn.
     map(literal('whenever a creature dies this turn, '), () => ({
       step: 'creatureDies' as const,

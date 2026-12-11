@@ -441,6 +441,7 @@ function objectText(what: ObjectSelector, ability: WithTargets, self: string): s
       // Lethal Scheme (CR 702.51a): the creatures tapped to cast the spell with Convoke.
       return 'each creature that convoked this spell';
     case 'sacrificedCost':
+    case 'sacrificedCostCard':
     case 'sacrificed':
       return 'the sacrificed creature';
     case 'attached':
@@ -682,6 +683,7 @@ function recipientText(
     case 'thisCard':
     case 'triggerCard':
     case 'sacrificedCost':
+    case 'sacrificedCostCard':
     case 'sacrificed':
     case 'attached':
     case 'linkedExile':
@@ -1059,7 +1061,10 @@ function moveText(
           ? effect.withCountersAmount === undefined
             ? ''
             : // Grave Endeavor (CR 122.6): an amount of counters read as the effect runs.
-              ` with a number of ${effect.withCountersAmount.counter} counters on ${onWhat}`
+              ` with a number of ${[effect.withCountersAmount]
+                .flat()
+                .map((c) => c.counter)
+                .join(' and ')} counters on ${onWhat}`
           : ` with ${[kept]
               .flat()
               .map((c) => quantity(c.count, defs, counters(c.counter)))

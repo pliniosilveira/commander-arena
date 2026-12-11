@@ -441,6 +441,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Whenever you scry, ~ gets +1/+1 until end of turn ${e}.`,
   ),
   'amount.number-of': spell((e) => `You gain life ${e}.`),
+  // Commander Spock: the limit of a mana value, read by the amount family inside its instruction.
+  'amount.number-of-different-names': spell(
+    (e) =>
+      `Reveal the top card of your library. You may cast that card without paying its mana cost if that spell’s mana value is equal to or less than ${e}. If it’s a land card, you may put it onto the battlefield tapped. If that card is still on top of your library, draw a card.`,
+  ),
   'cost.tap': { face: 'permanent', line: (e) => `${e}: Add {G}.` },
   'cost.mana': permanent((e) => `${e}, {T}: Add {G}.`),
   // Stage P14: a hybrid symbol is a cost of a mana ability, and "Activate only if" ends one.
@@ -1257,6 +1262,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.enters-as-copy-except-quoted': asIs,
   // Dungeons of Death deck (issue 184, Phantasmal Image).
   'replacement.enters-as-copy-except-type-quoted': asIs,
+  'replacement.enters-as-copy-except-not-legendary-quoted': asIs,
   'replacement.enters-as-copy-impostor': asIs,
   // Mishra deck, group C (Machine God's Effigy).
   'replacement.enters-as-copy-except-type-activated-quoted': asIs,

@@ -319,6 +319,11 @@ button.pnl-step:hover {
   list-style: none;
   overflow-y: auto;
 }
+/* The top card's preview, a list item right under the top item (StackPanel.tsx). */
+.pnl-stack-preview {
+  flex: none;
+  list-style: none;
+}
 .pnl-stack-item {
   padding: 4px 8px;
   border: 1px solid var(--line);

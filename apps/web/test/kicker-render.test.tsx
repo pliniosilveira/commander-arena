@@ -128,7 +128,7 @@ test('graveyard cards that can be cast with flashback are listed in the strip at
   const strip = renderToStaticMarkup(
     <StoreProvider store={live(store)}>
       <DecisionLayer>
-        <ExilePlayStrip view={view} />
+        <ExilePlayStrip view={view} onOpenZone={() => {}} />
       </DecisionLayer>
     </StoreProvider>,
   );

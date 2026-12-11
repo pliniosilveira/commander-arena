@@ -269,7 +269,12 @@ export const STATIC_DEFINES_PT = defineRule<IrStatic>({
     const head = DEFINES(ctx, pos);
     if (!head.ok) return head;
     const count = family<IrAmount>('amount', {
-      only: ['amount.equal-to', 'amount.number-of', 'amount.greatest-noted'],
+      only: [
+        'amount.equal-to',
+        'amount.number-of',
+        'amount.number-of-different-names',
+        'amount.greatest-noted',
+      ],
     })(ctx, head.pos);
     if (!count.ok) return count;
     // The engine reads a count, or the sum of counts (stage P28: "... plus the number of Zombie cards in all
@@ -284,6 +289,8 @@ export const STATIC_DEFINES_PT = defineRule<IrStatic>({
       count.value.kind !== 'sum' &&
       count.value.kind !== 'devotion' &&
       count.value.kind !== 'partySize' &&
+      // Lt. Arex (CR 201.2, 604.3): "the number of differently named lands you control".
+      count.value.kind !== 'differentNamesAmong' &&
       // Bell Borca, Spectral Sergeant (CR 604.3): the greatest number the permanent noted this turn.
       count.value.kind !== 'greatestNoted' &&
       // Toph, the Blind Bandit (CR 122.1, 604.3): "the number of +1/+1 counters on lands you control".

@@ -316,6 +316,29 @@ export function commandersManaValue(
   return Math.max(0, ...commanderManaValues(state, seat, zones));
 }
 
+/**
+ * CR 903.3, 202.3 (Command Chair): "the greatest mana value among commanders you control": the printed mana value of each commander (of any player) that is a permanent `seat` controls
+ * now, the largest of them; 0 with none. Control is read with `controllerOf` (CR 613.1b: a control-changing effect counts), so a commander in the command zone, the graveyard or under
+ * another player's control does not count.
+ */
+export function commandersControlledManaValue(
+  state: GameState,
+  seat: GameObject['controller'],
+): number {
+  let best = 0;
+  for (const owner of state.seats) {
+    for (const card of owner.commanders) {
+      for (const obj of Object.values(state.objects)) {
+        if (obj.zone !== 'battlefield' || !cardsOf(obj).includes(card)) continue;
+        if (controllerOf(state, obj) !== seat) continue;
+        const cost = definitionOf(state, card).faces[0]?.manaCost ?? null;
+        if (cost !== null) best = Math.max(best, manaValue(cost));
+      }
+    }
+  }
+  return best;
+}
+
 /** The printed mana value of each commander of the seat that is in one of `zones` (any zone when absent), one entry per commander (CR 903.3, 108.3, 202.3). */
 export function commanderManaValues(
   state: GameState,
@@ -442,6 +465,32 @@ export function countersAmongForSource(
   return total;
 }
 
+/**
+ * CR 201.2, 604.3 (Lt. Arex, Ever-Adapting: "the number of differently named lands you control"): the distinct names of the battlefield permanents the filter matches, "you" being the
+ * controller of the source, each name counted once. The permanents are matched and named through layers 1, 4 and 5 (`typeViewOf`: only a copy effect changes a name), so no count loops.
+ */
+export function differentNamesAmongForSource(
+  state: GameState,
+  filter: ObjectFilter,
+  source: GameObject,
+): number {
+  const chosen = chosenOf(state, source.id);
+  const ctx = {
+    controller: controllerOf(state, source),
+    source: source.id,
+    ...(chosen === undefined ? {} : { sourceChosen: chosen }),
+  };
+  const seen = new Set<string>();
+  for (const id of objectsInZone(state, 'battlefield')) {
+    const obj = state.objects[id];
+    if (obj === undefined) continue;
+    const view = typeViewOf(state, obj);
+    if (!matchesFilterWith(state, obj, () => view, filter, ctx)) continue;
+    if (view.name !== undefined && view.name !== '') seen.add(view.name);
+  }
+  return seen.size;
+}
+
 /** CR 903.8 (D-229): the times the commanders of `seat` were cast from the command zone this game, all of them added. */
 export function commandersCastCount(state: GameState, seat: GameObject['controller']): number {
   let total = 0;
@@ -541,6 +590,8 @@ export function staticAmountOf(
   // CR 604.3 (Bell Borca): the greatest number the permanent noted this turn.
   if (amount.kind === 'greatestNoted') return greatestNoted(state, source);
   if (amount.kind === 'colorsAmong') return colorsAmongForSource(state, amount.filter, source);
+  if (amount.kind === 'differentNamesAmong')
+    return differentNamesAmongForSource(state, amount.filter, source);
   if (amount.kind === 'countersAmong')
     return countersAmongForSource(state, amount.filter, amount.counter, source);
   if (amount.kind === 'greatestPowerAmong')
