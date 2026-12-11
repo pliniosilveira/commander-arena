@@ -63,3 +63,35 @@ describe('"Whenever you cast an instant or sorcery spell with a single target, y
     expect(parsed.unparsed).toHaveLength(1);
   });
 });
+
+describe('"Copy any number of target instant and/or sorcery spells." (Display of Power, CR 115.1, 707.10)', () => {
+  const text =
+    "This spell can't be copied.\nCopy any number of target instant and/or sorcery spells. You may choose new targets for the copies.";
+
+  test('is a copy of every spell of a slot of any number of targets, with new targets', () => {
+    const parsed = readAll(text, 'instant');
+    expect(parsed.abilities).toEqual([cantBeCopied]);
+    expect(parsed.spell).toEqual({
+      targets: [
+        {
+          id: 't1',
+          what: {
+            kind: 'object',
+            filter: {
+              zone: 'stack',
+              stackKind: 'spell',
+              anyOf: [{ types: ['instant'] }, { types: ['sorcery'] }],
+            },
+          },
+          anyNumber: true,
+        },
+      ],
+      effect: { kind: 'copySpell', spell: { kind: 'target', id: 't1' }, newTargets: 'may' },
+    });
+  });
+
+  test('the singular sentence about the new targets does not fit several copies', () => {
+    const parsed = read(text.replace('copies', 'copy'), 'instant');
+    expect(parsed.unparsed).toHaveLength(1);
+  });
+});

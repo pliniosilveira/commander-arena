@@ -24,7 +24,7 @@ import {
 } from '../../combinators';
 import type { IrAmount, IrFilter, IrNoun } from '../../ir/types';
 import { KEYWORD_WORDS } from '../keyword/list';
-import { BOUNDARY, spellPhrase } from '../noun/phrases';
+import { BOUNDARY, NO_PARTS, spellPhrase, toFilter } from '../noun/phrases';
 import { defineRule, node, spanned } from '../registry';
 import { readQuotedAbility } from '../static/quoted';
 import { type Clauses, makeClause } from './operands';
@@ -99,6 +99,31 @@ const TARGET_SPELL = node<{ filter: IrFilter; yours: boolean }, IrNoun>(
     upTo: false,
     plural: false,
     other: false,
+  }),
+);
+
+/**
+ * "any number of target instant and/or sorcery spells" (Display of Power, CR 115.1, 601.2c, 707.10): one slot of none, one or several instant and sorcery spells on the stack, each copied. The
+ * engine's `copySpell` reads every spell the slot chose. Only these two types, and "and/or": the other plural forms of a spell are not read.
+ */
+const TARGET_SPELLS = node<RegExpExecArray, IrNoun>(
+  'effect.copy-spell',
+  pattern(new RegExp(`any number of target instant and/or sorcery spells${BOUNDARY}`, 'iu')),
+  (m) => ({
+    kind: 'noun',
+    det: 'target',
+    filter: {
+      ...toFilter('stack', NO_PARTS, m[0]),
+      stackKind: 'spell',
+      anyOf: [
+        { types: ['instant'], raw: 'instant' },
+        { types: ['sorcery'], raw: 'sorcery' },
+      ],
+    },
+    upTo: false,
+    plural: true,
+    other: false,
+    anyNumber: true,
   }),
 );
 
@@ -255,8 +280,16 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
     'copy it. if you do, those spells gain wither',
     'copy it. if you do, those spells gain wither. you may choose new targets for the copy',
     'copy that spell. if you do, those spells gain deathtouch and lifelink',
+    // Display of Power (CR 115.1, 707.10, 707.10c): a copy of each of any number of target spells.
+    'copy any number of target instant and/or sorcery spells',
+    'copy any number of target instant and/or sorcery spells. you may choose new targets for the copies',
   ],
   rejects: [
+    'copy any number of target instant and/or sorcery spells. you may choose new targets for the copy',
+    'copy any number of target instant or sorcery spells',
+    'copy any number of target spells',
+    'copy any number of target instant and/or sorcery spells twice',
+    'copy any number of target instant and/or sorcery spells and you may choose new targets for the copies',
     'copy target instant or sorcery spell. if you do, those spells gain wither',
     'copy it. if you do, those spells gain wither until end of turn',
     'copy it twice. if you do, those spells gain wither',
@@ -327,6 +360,8 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
             (c, p) => {
               const target = TARGET_SPELL(c, p);
               if (target.ok) return target;
+              const targets = TARGET_SPELLS(c, p);
+              if (targets.ok) return targets;
               const stackObject = TARGET_STACK_OBJECT(c, p);
               if (stackObject.ok) return stackObject;
               const that = THAT_SPELL(c, p);
@@ -398,7 +433,20 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
               return false;
             }
           }
-          if (nextNew !== null && (twice !== null) !== /copies/iu.test(nextNew[0])) return false;
+          // "Any number of target ... spells" has a copy of each, so its sentence says "the copies" (Display of Power); "twice" has two copies of one object.
+          const several = twice !== null || spell.anyNumber === true;
+          if (nextNew !== null && several !== /copies/iu.test(nextNew[0])) return false;
+          if (
+            spell.anyNumber === true &&
+            (returnIt !== null ||
+              ifTargets !== null ||
+              bothGain !== null ||
+              gains !== null ||
+              onToken !== null ||
+              elseDraw !== null ||
+              andNew !== null)
+          )
+            return false;
           // The rider is said of the one copy of the spell of the trigger and nothing else.
           if (
             gains !== null &&

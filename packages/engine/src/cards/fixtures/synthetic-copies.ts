@@ -111,6 +111,26 @@ export const SYNTHETIC_COPY_LIST: readonly CardDefinition[] = [
       },
     ],
   }),
+  // "This spell can't be copied. Copy any number of target instant and/or sorcery spells. You may choose new targets for the copies." (CR 115.1, 707.10, 707.10c)
+  singleFace({
+    name: 'SYNTHETIC Mass Twin',
+    manaCost: ['1', 'U', 'U'],
+    types: ['instant'],
+    colors: ['U'],
+    colorIdentity: ['U'],
+    oracleText:
+      "This spell can't be copied. Copy any number of target instant and/or sorcery spells. You may choose new targets for the copies.",
+    abilities: [
+      {
+        kind: 'static',
+        static: { kind: 'restriction', subject: { kind: 'this' }, restriction: 'cantBeCopied' },
+      },
+    ],
+    spell: {
+      targets: [{ ...SPELL_TARGET, anyNumber: true }],
+      effect: { kind: 'copySpell', spell: T1, newTargets: 'may' },
+    },
+  }),
   // "Copy target instant or sorcery spell." (the copy has the same targets)
   singleFace({
     name: 'SYNTHETIC Exact Twin',
