@@ -10,8 +10,8 @@
  */
 
 :root .u-mat {
-  --col-pile-w: calc(144px * var(--text-scale, 1));
-  --col-w: calc(var(--col-pile-w) + 20px);
+  --col-pile-w: calc(168px * var(--text-scale, 1));
+  --col-w: calc(264px * var(--text-scale, 1));
   flex-direction: row;
 }
 
@@ -25,13 +25,13 @@
   flex: none;
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: var(--col-pile-w);
-  justify-content: center;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
   align-content: start;
-  gap: 8px 6px;
+  gap: 12px 6px;
   width: var(--col-w);
   min-height: 0;
-  padding: 10px;
+  padding: 18px 16px;
   overflow-x: clip;
   overflow-y: auto;
   scrollbar-width: thin;
@@ -52,6 +52,7 @@
 /* Everything but the command zone and the piles takes the whole width of the column. */
 :root .u-mat .board-strip > :not(.board-command, .board-piles) {
   grid-column: 1 / -1;
+  justify-self: stretch;
 }
 
 /* The cards of the column are smaller than the ones of the battlefield: two side by side. */
@@ -118,6 +119,9 @@
   padding: 0;
   border: 0;
 }
+:root .u-mat .board-command.board-zone {
+  width: 100%;
+}
 :root .u-mat .board-command.board-zone,
 :root .u-mat .board-pile-zone,
 :root .u-mat .board-strip .board-zone-name {
@@ -140,9 +144,21 @@
   flex-wrap: wrap;
   align-items: flex-start;
   align-self: auto;
-  gap: 4px;
+  align-items: center;
+  gap: 8px;
   max-width: none;
   width: 100%;
+}
+/* Cast and cost side by side, the cost with the room the wider column gives it. */
+:root .u-mat .board-cmdr-stats {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+}
+:root .u-mat .board-cmdr-stats .board-cmdr-stat-label:not(:first-child) {
+  margin-top: 0;
+  margin-left: 10px;
 }
 :root .u-mat .board-companion {
   max-width: 100%;
