@@ -227,7 +227,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - A group's "lose all abilities" reads types and colors from the copiable values (layer 1): a layer 4 or 5 effect that changes them is not seen. "Choose a nonland card name" accepts any name, land or not, typed.
 - The AI's block heuristics read only the menace keyword as a minimum of blockers; an attacker that "can't be blocked except by three or more creatures" is judged by the decision's `minBlockers` alone.
 - "Whenever one or more creatures you control deal combat damage to one or more players this turn" (`delayedCombatDamageBatchTurn`) triggers once for each player damaged, not once for the event; harmless for "you become the monarch".
-- Blitz given to creature spells by a static ability applies only to casts from the hand or the command zone, not to a creature cast from a graveyard or exile by another permission.
+- Blitz granted to creature spells covers casts from hand or command zone only.
 - An additional cost "discard a land card" on a card cast with jump-start or blitz would apply its kind of card to the discard of that alternative cost too.
 - Printings are kept by card name for the game on the table: on a card both decks name, a basic land above all, the player's printing is drawn for the opponent's copies too.
 - A "you may" on the first of several sentences is a `may` of that instruction only for `addCounters`; for any other first instruction it stays unread. `loseKeyword` takes keywords without parameters only.
@@ -716,7 +716,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Concerted Effort: chosen-quality protections are not shared.
 - "Faces a villainous choice" is read for "that player" only, with two options; the choice of each player of a group (CR 701.55d) and a choice whose option names a target are not read.
 - Twinning Staff adds no extra copy to a spell copied once per possible target (a `retarget` copy).
-- Grime Gorger: "up to one card of each card type" is read as no two cards exiled sharing a card type, so an artifact creature card also uses up the creature and artifact slots (unverified reading).
+- Grime Gorger: "one card of each card type" read as no two exiled cards sharing a type (unverified).
 - Struggle for Project Purity: "that many" counts only the creatures attacking you, not those attacking another player.
 - Nuka-Nuke Launcher: `delayedCast` with `castBy` supports only the defending player's rad counters.
 - Returning a card as an Aura (`asAura`, Harold and Bob) applies Aura characteristics right after it enters; only the dies-trigger "return it" form is read.
