@@ -887,10 +887,11 @@ const FOR_EACH_EXILED_COPY_IT =
 /**
  * "Reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield tapped and the rest on the
  * bottom of your library in a random order." (stage P32, D-147): two sentences that are one instruction (what is revealed until, and where
- * the card found and the rest go), kept together so `effect.reveal-until` reads them as one. Only both in a row.
+ * the card found and the rest go), kept together so `effect.reveal-until` reads them as one. Only both in a row. The first may follow one "put a ... counter ..., then" of its own
+ * (Janice Rand, Essential Aide: "put a +1/+1 counter on it, then reveal cards ...").
  */
 const REVEAL_UNTIL =
-  /^(?:then if this is the (?:first|second|third|fourth) time this ability has resolved this turn, |if you do, )?(?:you may )?reveal cards from the top of your library until you reveal [^.]*\.$/i;
+  /^(?:then if this is the (?:first|second|third|fourth) time this ability has resolved this turn, |if you do, |put an? [^.,]*, then )?(?:you may )?reveal cards from the top of your library until you reveal [^.]*\.$/i;
 const PUT_THAT_CARD =
   /^put (?:that card|those [\p{L}]+ cards|all [\p{L}]+ cards revealed this way) [^.]*\.$/iu;
 /**

@@ -10,6 +10,7 @@ import { type ObjectId, syntheticCard, validateCard } from '../src/index';
 import { type ScenarioGame, scenario } from '../src/testing/index';
 
 const OPEN = 'SYNTHETIC Open Hand';
+const DICE = 'SYNTHETIC Open Dice';
 const THIEF = 'SYNTHETIC Draw Thief';
 const DEEP = 'SYNTHETIC Deep Memory';
 const DRAW_REIGN = 'SYNTHETIC Draw Reign';
@@ -430,5 +431,56 @@ describe('with three and four players', () => {
     expect(handNames(declined, 1)).toEqual(['Plains']);
     expect(handNames(declined, 0)).toEqual([]);
     expect(handNames(declined, 2)).toEqual([]);
+  });
+});
+
+describe('the cards go to the bottom in a random order (Pavel Chekov: "in a random order")', () => {
+  test('nothing is asked about the order: the others are bottomed from the seeded generator, the card found goes to the hand', () => {
+    const g = main([STUDY], [DICE], ['Plains', 'Island', 'Swamp', CAREFUL, 'Forest', ...FILLER]);
+    drawByEffect(g);
+    g.act(0).accept();
+    g.act(0).chooseOption('nonland');
+    // CR 401.4: no arrange question: three cards were revealed and not taken, and they are already on the bottom.
+    expect(pendingKind(g)).toBe('priority');
+    expect(handNames(g)).toEqual([CAREFUL]);
+    const library = libraryNames(g);
+    expect(library.slice(0, 11)).toEqual(['Forest', ...FILLER]);
+    expect([...library.slice(-3)].sort()).toEqual(['Island', 'Plains', 'Swamp']);
+    expect(drawn(g)).toBe(0);
+    expect(g.events.find((e) => e.kind === 'cardsBottomed')).toMatchObject({ seat: 0, count: 3 });
+    g.expect.invariants();
+  });
+
+  test('the order comes from the state generator: the same position gives the same order', () => {
+    const run = () => {
+      const g = main(
+        [STUDY],
+        [DICE],
+        ['Plains', 'Island', 'Swamp', 'Mountain', CAREFUL, ...FILLER],
+      );
+      drawByEffect(g);
+      g.act(0).accept();
+      g.act(0).chooseOption('nonland');
+      return libraryNames(g).slice(-4);
+    };
+    expect(run()).toEqual(run());
+  });
+
+  test('a land at the top: it goes to the hand and there is nothing to put on the bottom', () => {
+    const g = main([STUDY], [DICE], ['Forest', CAREFUL, ...FILLER]);
+    drawByEffect(g);
+    g.act(0).accept();
+    g.act(0).chooseOption('land');
+    expect(pendingKind(g)).toBe('priority');
+    expect(handNames(g)).toEqual(['Forest']);
+    expect(g.events.some((e) => e.kind === 'cardsBottomed')).toBe(false);
+  });
+
+  test('declining draws normally', () => {
+    const g = main([STUDY], [DICE], ['Plains', CAREFUL, ...FILLER]);
+    drawByEffect(g);
+    g.act(0).decline();
+    expect(handNames(g)).toEqual(['Plains']);
+    expect(drawn(g)).toBe(1);
   });
 });

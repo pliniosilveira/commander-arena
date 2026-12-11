@@ -254,6 +254,20 @@ function targetOf(
         other: true,
       }),
   );
+  // "two other target creatures" (Fleet Captain Christopher Pike, CR 115.1, 115.3, 109.1): exactly that many distinct targets, none of them the source of the ability.
+  const exactlyOther: Parser<Bare> = map(
+    sequence(
+      spanned(satisfy(quantity, (n) => n >= 2)),
+      literal(' other target '),
+      targetPhrase(true),
+    ),
+    ([count, , filter]) =>
+      bare('target', filter, {
+        count: { kind: 'number', value: count.value, span: count.span },
+        plural: true,
+        other: true,
+      }),
+  );
   // "up to that many target creatures" (stage P41, D-188, CR 603.12): the number is what a sacrifice before a reflexive ability made; always plural,
   // with no count of its own.
   const upToThatMany: Parser<Bare> = map(
@@ -286,6 +300,7 @@ function targetOf(
       oneToThree,
       upToOneOther,
       upToOther,
+      exactlyOther,
       upTo,
       upToThatMany,
       counted,
@@ -1187,6 +1202,8 @@ export const NOUN_TARGET_PERMANENT = defineRule<IrNoun>({
     'up to two target creatures',
     // Vronos, Masked Inquisitor: none to that many targets, none of them the source.
     'up to two other target planeswalkers you control',
+    // Fleet Captain Christopher Pike (CR 115.3): exactly two distinct targets, neither the source.
+    'two other target creatures',
     // D-295 (CR 115.1, 601.2c): at least one target and at most two.
     'one or two target creatures',
     'one or two target nonland permanents you control',
