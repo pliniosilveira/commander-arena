@@ -11,7 +11,7 @@ import {
   LAND_TYPES,
   SUPERTYPES,
 } from '../characteristics';
-import { FILTERABLE_KEYWORDS } from './features';
+import { FILTERABLE_KEYWORDS, GRANTABLE_KEYWORDS } from './features';
 import type {
   Ability,
   Amount,
@@ -997,7 +997,7 @@ export function checkFilter(
     issue(out, `${path}.enteredUnderYourControl`, 'needs enteredThisTurn');
   }
   // CR 115.9a (D-181): "with a single target" is about a spell or ability on the stack.
-  if (f.singleTarget === true && f.zone !== 'stack') {
+  if (f.singleTarget === true && f.zone !== 'stack' && f.stackKind === undefined) {
     issue(
       out,
       `${path}.singleTarget`,
@@ -10921,17 +10921,37 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           e.forEach !== undefined ||
           e.copier !== undefined ||
           e.newTarget !== undefined ||
-          kindOf(e.spell) !== 'triggerSubject'
+          (kindOf(e.spell) !== 'triggerSubject' && kindOf(e.spell) !== 'target')
         ) {
           issue(
             out,
             `${path}.permanentGains`,
-            'permanentGains is a list of abilities of the one copy of the spell of the trigger (triggerSubject), with no count, forEach, copier or newTarget',
+            'permanentGains is a list of abilities of the one copy of the spell of the trigger (triggerSubject) or of a target spell, with no count, forEach, copier or newTarget',
           );
         } else {
           e.permanentGains.forEach((a, i) => {
             scope.checkAbility(a, `${path}.permanentGains[${i}]`, out);
           });
+        }
+      }
+      // Spinerock Tyrant (CR 707.10, 613.1f): the keywords the spell of the trigger and its one copy gain.
+      if (e.bothGain !== undefined) {
+        if (
+          !Array.isArray(e.bothGain) ||
+          e.bothGain.length === 0 ||
+          e.bothGain.some((k) => !GRANTABLE_KEYWORDS.includes(k?.kind)) ||
+          e.forEach !== undefined ||
+          e.copier !== undefined ||
+          e.newTarget !== undefined ||
+          e.chooseAndPay !== undefined ||
+          e.chooseOne !== undefined ||
+          kindOf(e.spell) !== 'triggerSubject'
+        ) {
+          issue(
+            out,
+            `${path}.bothGain`,
+            'bothGain is a list of keywords without parameters for the spell of the trigger (triggerSubject) and its copy, with no forEach, copier, newTarget, chooseAndPay or chooseOne',
+          );
         }
       }
       if (

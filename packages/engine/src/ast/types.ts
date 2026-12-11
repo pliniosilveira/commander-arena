@@ -5562,9 +5562,15 @@ export type Effect =
       /**
        * "If it's a permanent spell, the copy gains haste and \"At the beginning of the end step, sacrifice this permanent.\"" (Nalfeshnee, CR 707.10f, 608.3f, 613.1f): the abilities the
        * permanent a copy of a permanent spell becomes (a token) has for as long as it stays on the battlefield. A copy of an instant or a sorcery spell never becomes a permanent and gives
-       * nothing. Only with one copy made by the effect of a trigger about a cast spell (no `count`, `forEach`, `copier` or `newTarget`).
+       * nothing. Only with one copy made by the effect of a trigger about a cast spell, or of a target spell (Choreographed Sparks) (no `count`, `forEach`, `copier` or `newTarget`).
        */
       readonly permanentGains?: readonly Ability[];
+      /**
+       * "... you may copy it. If you do, those spells gain wither." (Spinerock Tyrant, CR 707.10, 613.1f): the spell of the trigger (`triggerSubject`) and each copy this effect makes gain these
+       * keywords (without parameters) for as long as they are spells on the stack. Only when a copy is made: a spell that can't be copied gains nothing. Only with the spell of the
+       * trigger, and no `forEach`, `copier`, `newTarget`, `chooseAndPay` or `chooseOne`.
+       */
+      readonly bothGain?: readonly Keyword[];
       /**
        * "You may choose any number of other creatures that spell could target and pay {2} for each of those creatures. If you do, for each of those creatures, copy that spell. The copy
        * targets that creature." (Feather, Radiant Arbiter; CR 707.10, 707.10e, 115.3, 601.2h, 118.3): the controller of the ability chooses none, some or all of the permanents `filter`
@@ -9805,6 +9811,7 @@ export type Trigger =
  *   Galactus, Devourer of Worlds), as the attack is declared; only a static ability gives it;
  * - `doesntUntap`: it doesn't untap during its controller's untap step (CR 502.3);
  * - `cantBeCountered`: a spell that can't be countered (CR 101.2, 701.6, 113.6g);
+ * - `cantBeCopied`: a spell that can't be copied (CR 707.10 (unverified: the rule for "can't be copied"); Display of Power: "This spell can't be copied."): no effect puts a copy of it on the stack;
  * - `cantActivateAbilities`: its activated abilities, mana abilities and loyalty abilities included, can't be activated (CR 602.5, 605.1a; Galadriel group 3:
  *   "Its activated abilities can't be activated this turn"). Only an effect gives it (`restrict`, until end of turn).
  * An object gets one from a static ability (`StaticEffect` `restriction`, which "loses all abilities"
@@ -9830,6 +9837,7 @@ export type Restriction =
   | 'attacksOpponentWithMostLife'
   | 'doesntUntap'
   | 'cantBeCountered'
+  | 'cantBeCopied'
   | 'cantActivateAbilities';
 
 // ---- Keywords (CR 702). Parameters where the keyword takes them.

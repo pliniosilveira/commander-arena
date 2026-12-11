@@ -2741,6 +2741,8 @@ export type Instruction =
       readonly retarget?: ObjectId;
       /** Nalfeshnee (CR 707.10f, 613.1f): what the permanent the copy becomes has (`copySpell.permanentGains`). */
       readonly gains?: readonly Ability[];
+      /** Spinerock Tyrant (CR 707.10, 613.1f): the keywords the copy has as a spell on the stack (`copySpell.bothGain`). */
+      readonly copyKeywords?: readonly Keyword[];
       /**
        * Twinning Staff (CR 707.10, 614.1a, 614.5): set once the replacement effects "If you would copy a spell one or more times, instead copy it that many times plus an additional time"
        * have been applied to this copying (`rules/copy-spell.ts`), so that the instruction made of them, and the copies that follow it, are not replaced again.

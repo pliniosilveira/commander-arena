@@ -383,6 +383,9 @@ const COPY_ABILITY_COPIES =
 /** Ulalek, Fused Atrocity (CR 707.10c): "copy all spells you control, then copy all other activated and triggered abilities you control." takes the sentence about the copies' new targets. */
 const COPY_ALL_ON_STACK =
   /(?:^|, )copy all spells you control, then copy all other activated and triggered abilities you control\.$/i;
+/** Display of Power (CR 707.10c): "Copy any number of target instant and/or sorcery spells." takes the sentence about the new targets of the copies. */
+const COPY_ANY_NUMBER_SPELLS =
+  /(?:^|, )copy any number of target instant and\/or sorcery spells\.$/i;
 
 /**
  * "Copy that spell for each other creature you control that the spell could target. Each copy targets a different one of those creatures." (Feather group 3, D-438, CR 707.10e): the
@@ -449,6 +452,18 @@ const HALF_COPY_END = /their toughness is half that creature['’]s toughness\.$
  * permanent.\"" (Nalfeshnee, CR 707.10f): the third sentence says what the token a copy of a permanent spell becomes has, so it is read with the copy (`effect.copy-spell`).
  */
 const COPY_GAINS_SENTENCE = /^if it['’]s a permanent spell, the copy gains haste and ["“].*["”]$/i;
+/**
+ * "Whenever you cast an instant or sorcery spell with a single target, you may copy it. If you do, those spells gain wither. You may choose new targets for the copy." (Spinerock Tyrant, CR 707.10,
+ * 613.1f): the second sentence says what the spell and its copy gain, so it is read with the copy (`effect.copy-spell`).
+ */
+const COPY_BOTH_GAIN_SENTENCE = /^if you do, those spells gain [^."“”]*\.$/i;
+const COPY_BOTH_GAIN_BEFORE = /(?:^|, )(?:you may )?copy (?:that spell|it)\.$/i;
+/**
+ * "Copy target creature spell you control. The copy gains haste and \"At the beginning of the end step, sacrifice this token.\"" (Choreographed Sparks, CR 707.10f): the second sentence says what
+ * the token the copy of the creature spell becomes has, so it is read with the copy (`effect.copy-spell`).
+ */
+const TARGET_COPY_GAINS_SENTENCE = /^the copy gains haste and ["“].*["”]$/i;
+const COPY_TARGET_CREATURE_END = /(?:^|, )copy target creature spell you control\.$/i;
 const COPY_WITH_NEW_TARGETS_END =
   /(?:^|, )copy (?:that spell|it)\.(?: you may choose new targets for the copy\.)?$/i;
 const COPY_THAT_SPELL_END = /(?:^|, )(?:then )?copy (?:that spell|it)\.$/i;
@@ -497,6 +512,8 @@ function newTargetsOf(text: string, before: Span | undefined, span: Span): boole
   if (CHOSEN_PUT_SENTENCE.test(said)) return PLAYER_RETURN_END.test(beforeText);
   if (NOT_COPIED_SENTENCE.test(said)) return COPY_IF_TARGETS.test(beforeText);
   if (COPY_TARGETS_TOKEN_SENTENCE.test(said)) return COPY_THAT_SPELL_END.test(beforeText);
+  if (COPY_BOTH_GAIN_SENTENCE.test(said)) return COPY_BOTH_GAIN_BEFORE.test(beforeText);
+  if (TARGET_COPY_GAINS_SENTENCE.test(said)) return COPY_TARGET_CREATURE_END.test(beforeText);
   if (COPY_GAINS_SENTENCE.test(said)) return COPY_WITH_NEW_TARGETS_END.test(beforeText);
   if (ROUND_UP_SENTENCE.test(said)) return HALF_COPY_END.test(beforeText);
   if (STILL_A_TYPE_SENTENCE.test(said))
@@ -510,7 +527,8 @@ function newTargetsOf(text: string, before: Span | undefined, span: Span): boole
     (COPY_FOR_EACH.test(text.slice(before.start, before.end)) ||
       COPY_TWICE.test(text.slice(before.start, before.end)) ||
       COPY_ABILITY_COPIES.test(text.slice(before.start, before.end)) ||
-      COPY_ALL_ON_STACK.test(text.slice(before.start, before.end)))
+      COPY_ALL_ON_STACK.test(text.slice(before.start, before.end)) ||
+      COPY_ANY_NUMBER_SPELLS.test(text.slice(before.start, before.end)))
   );
 }
 
