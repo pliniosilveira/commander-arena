@@ -42,6 +42,7 @@ export function Field({
   roles,
   attachments,
   exile,
+  onOpenZone,
 }: {
   view: GameView;
   seat: number;
@@ -49,6 +50,8 @@ export function Field({
   roles: ReturnType<typeof combatRoles>;
   attachments: Attachments;
   exile?: ExilePlayable | null;
+  /** Opens a zone of the viewer's own field (the exile pile from the "Play from exile" button). */
+  onOpenZone?: (zone: ZoneRef) => void;
 }) {
   // An attachment is drawn under its host, which may belong to the other player (an Aura you
   // control on their creature), so it never gets a tile of its own here.
@@ -105,8 +108,12 @@ export function Field({
         )}
       </div>
       {/* The cards the viewer may play from exile, over the right side of their own battlefield, apart from the emblems at the left (issue 49). */}
-      {seat === view.viewer && (
-        <ExilePlayStrip view={view} {...(exile ? { playable: exile } : {})} />
+      {seat === view.viewer && onOpenZone !== undefined && (
+        <ExilePlayStrip
+          view={view}
+          onOpenZone={onOpenZone}
+          {...(exile ? { playable: exile } : {})}
+        />
       )}
     </section>
   );
@@ -168,7 +175,9 @@ export function zoneContents(
     // Exile is one shared zone in the engine; the board lists it per owner.
     return {
       title: `${seatLabel(view, zone.seat)} exile`,
-      objects: view.exile.filter((o) => o.owner === zone.seat),
+      objects: view.exile.filter(
+        (o) => o.owner === zone.seat || (zone.also !== undefined && zone.also.includes(o.id)),
+      ),
     };
   }
   // D-234 (CR 702.26): the permanents that are phased out: treated as though they do not exist, but listed here.
@@ -244,6 +253,7 @@ export function Board() {
         roles={roles}
         attachments={attachments}
         exile={exile}
+        onOpenZone={setZone}
       />
       <PlayerStrip view={view} seat={me} onOpenZone={setZone} onOpenCommander={setCommanderSeat} />
     </>
