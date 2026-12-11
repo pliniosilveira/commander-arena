@@ -441,6 +441,7 @@ describe('the dimensions', () => {
       'giveTypesToPermanentSpells',
       'grantEncoreToGraveyardCards',
       'grantUnearthToGraveyardCards',
+      'grantScavengeToGraveyardCards',
     ]);
     expect(SUPPORTED_FEATURES.staticSubjectKinds).toEqual(['this', 'attached', 'filter', 'pair']);
     // D-103: X in costs is announced as a spell is cast or an ability activated, and read by `x`.

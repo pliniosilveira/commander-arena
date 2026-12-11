@@ -1096,6 +1096,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       }
       break;
     case 'grantUnearthToGraveyardCards':
+    case 'grantScavengeToGraveyardCards':
     case 'grantEncoreToGraveyardCards':
       // CR 702.141a: "Each Sliver creature card in your graveyard has encore {X}, where X is its mana value": the cards of the controller's graveyard a filter names, as they are there.
       if (s.what === undefined || s.what === null || typeof s.what !== 'object') {

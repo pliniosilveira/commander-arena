@@ -230,6 +230,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.unearth': asIs,
   // Stage P40: Encore is a line of its own, like Unearth.
   'keyword.encore': asIs,
+  'keyword.scavenge': asIs,
   // Hashaton deck group 5 (D-384): Eternalize is a line of its own, like Encore.
   'keyword.eternalize': asIs,
   // Issue 104: Embalm is a line of its own, like Eternalize.
@@ -341,6 +342,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.group-also-conditional-suffix': asIs,
   // Seht's Tiger (issue 147): the clauses are read inside an enters trigger.
   'effect.you-gain-protection-from-chosen-color': permanent((e) => `When ~ enters, ${e}.`),
+  'effect.defender-gets-rad-whenever-they-cast': permanent((e) => `Whenever ~ attacks, ${e}.`),
   'static.permanents': asIs,
   'static.self': asIs,
   // Stage P13: what a spell costs. The statements are lines of their own.
@@ -1728,6 +1730,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.graveyard-cards-have-flashback': asIs,
   'static.cards-have-keyword-from-mana-cost': asIs,
   'static.graveyard-cards-have-encore-mana-cost': asIs,
+  'static.graveyard-cards-have-scavenge-mana-cost': asIs,
   'static.nonland-cards-in-hand-have-miracle-cost': asIs,
   'static.subtype-cards-have-retrace': asIs,
   'static.subtype-cards-have-madness': asIs,
@@ -1938,6 +1941,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.enchanted-player-attacked': whenever,
   'trigger.enchanted-opponent-attacks': permanent((e) => `When ${e}, you gain 1 life.`),
   'trigger.player-attacks-you': whenever,
+  'trigger.player-attacks-you-with-creatures': whenever,
   'trigger.player-attacks-bare': whenever,
   'condition.they-arent-attacking-you': permanent(
     (e) => `Whenever a player attacks, if ${e}, draw a card.`,

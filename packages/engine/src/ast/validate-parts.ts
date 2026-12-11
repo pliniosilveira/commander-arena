@@ -8304,7 +8304,33 @@ export function checkDelayedCast(
     issue(out, `${path}.repeat`, 'repeat must be true when present');
   }
   const own = (e.targets ?? []).length > 0;
-  if (!isDelayedCastBody(e.effect, own)) {
+  // CR 603.7c, 514.2 (Nuka-Nuke Launcher): "Until the end of defending player's next turn, that player gets two rad counters whenever they cast a spell": the spells of the defending
+  // player at every cast, and what it does is the one thing the player who cast gets.
+  if (e.castBy !== undefined) {
+    if (e.castBy !== 'defendingPlayer') {
+      issue(out, `${path}.castBy`, "castBy is 'defendingPlayer' when present");
+    }
+    if (e.repeat !== true || own) {
+      issue(
+        out,
+        `${path}`,
+        'a delayed cast trigger of the defending player repeats and has no targets',
+      );
+    }
+    const body = e.effect;
+    if (
+      body?.kind !== 'gainRad' ||
+      kindOf(body.player) !== 'triggerPlayer' ||
+      typeof body.amount !== 'number'
+    ) {
+      issue(
+        out,
+        `${path}.effect`,
+        'a delayed cast trigger of the defending player gives the player who cast a fixed number of rad counters (gainRad of triggerPlayer)',
+      );
+      return;
+    }
+  } else if (!isDelayedCastBody(e.effect, own)) {
     issue(
       out,
       `${path}.effect`,

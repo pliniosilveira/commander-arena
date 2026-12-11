@@ -900,6 +900,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'legendRuleDoesntApply':
     case 'chosenTypeGroups':
     case 'graveyardEncore':
+    case 'graveyardScavenge':
     case 'graveyardUnearth':
       return [...sliverLordNeeds(effect)];
     case 'additionalLandDrops':

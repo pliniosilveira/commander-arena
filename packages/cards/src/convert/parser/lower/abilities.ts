@@ -78,6 +78,7 @@ const KEYWORD_RULE = {
   flashback: 'keyword.flashback',
   unearth: 'keyword.unearth',
   encore: 'keyword.encore',
+  scavenge: 'keyword.scavenge',
   eternalize: 'keyword.eternalize',
   embalm: 'keyword.embalm',
   echo: 'keyword.echo',
@@ -103,6 +104,7 @@ type CostedKeyword =
   | 'flashback'
   | 'unearth'
   | 'encore'
+  | 'scavenge'
   | 'eternalize'
   | 'embalm'
   | 'echo'
@@ -379,6 +381,7 @@ function lowerCostedKeyword(
     name === 'levelUp' ||
     name === 'multikicker' ||
     name === 'encore' ||
+    name === 'scavenge' ||
     name === 'eternalize' ||
     name === 'embalm' ||
     name === 'echo' ||
@@ -880,6 +883,7 @@ export function lowerKeyword(
     ability.name === 'flashback' ||
     ability.name === 'unearth' ||
     ability.name === 'encore' ||
+    ability.name === 'scavenge' ||
     ability.name === 'eternalize' ||
     ability.name === 'embalm' ||
     ability.name === 'echo' ||
@@ -2187,6 +2191,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:flashback',
   'keyword:unearth',
   'keyword:encore',
+  'keyword:scavenge',
   'keyword:eternalize',
   'keyword:embalm',
   'keyword:devour',

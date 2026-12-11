@@ -135,6 +135,7 @@ import { DAWNBREAK_EFFECT_RULES } from './dawnbreak';
 import { DEATH_TOLL_B_EFFECT_RULES } from './death-toll-b';
 import { DEATH_TOLL_C_EFFECT_RULES } from './death-toll-c';
 import { DEATH_TOLL_WINTER_EFFECT_RULES } from './death-toll-winter';
+import { DEFENDER_RAD_ON_CAST_EFFECT_RULES } from './defender-rad-on-cast';
 import { DEFENDING_EXILES_EFFECT_RULES } from './defending-exiles';
 import { DELAYED_RULES } from './delayed';
 import { DESTROY_COUNTERED_SOURCE_EFFECT_RULES } from './destroy-countered-source';
@@ -2139,6 +2140,7 @@ export const EFFECT_RULES = [
   ...AVENGERS_STATICS_EFFECT_RULES,
   // Issue 121 (CR 601.2f, 702.40a, 702.85a): "the next instant or sorcery spell you cast this turn costs {X} less / has storm".
   ...NEXT_SPELL_EFFECT_RULES,
+  ...DEFENDER_RAD_ON_CAST_EFFECT_RULES,
   // Will Kenrith (issue 167): "Until your next turn, up to two target creatures each have base power and toughness 0/3 and lose all abilities" and "... spells that player casts cost {2} less to cast".
   ...KENRITH_EFFECT_RULES,
   // Leyline Dowser (issue 121): "You may put an instant or sorcery card milled this way into your hand."

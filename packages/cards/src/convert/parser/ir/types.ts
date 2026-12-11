@@ -3362,6 +3362,11 @@ export type IrStaticEffect =
    */
   | { readonly kind: 'graveyardEncore'; readonly cards: IrNoun; readonly cost?: 'manaCost' }
   /**
+   * "Each creature card in your graveyard has scavenge. The scavenge cost is equal to its mana cost." (Young Deathclaws, CR 702.97a, 702.1a, 613.1f): the cards of `cards` in the graveyard of
+   * the controller (the statement's subject, `you`) have Scavenge with the cost the card's own mana cost.
+   */
+  | { readonly kind: 'graveyardScavenge'; readonly cards: IrNoun }
+  /**
    * "Each creature card in your graveyard that's a Cleric, Rogue, Warrior, and/or Wizard has unearth {1}{B}." (Solemn Doomguide, CR 702.84a, 613.1f): the cards of `cards` in the graveyard of
    * the controller (the statement's subject, `you`) have Unearth with the plain mana cost `cost`.
    */

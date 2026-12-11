@@ -871,6 +871,27 @@ function encoreAbility(cost: readonly Cost[]): Ability {
 }
 
 /**
+ * CR 702.97a: "Scavenge [cost]" means "[Cost], Exile this card from your graveyard: Put a number of +1/+1 counters equal to the power of the card you exiled on target creature.
+ * Activate only as a sorcery." It functions only from the graveyard; the card is exiled as a cost and the number is the power it last had there (CR 608.2h, 113.7a: `powerOf` reads
+ * last-known information of an object that left).
+ */
+function scavengeAbility(cost: readonly Cost[]): Ability {
+  return {
+    kind: 'activated',
+    cost: [...cost, { kind: 'exileThis' }],
+    targets: [{ id: 't1', what: { kind: 'object', filter: { types: ['creature'] } } }],
+    effect: {
+      kind: 'addCounters',
+      objects: { kind: 'target', id: 't1' },
+      counter: '+1/+1',
+      count: { kind: 'powerOf', of: { kind: 'this' } },
+    },
+    timing: 'sorcery',
+    functionsIn: 'graveyard',
+  };
+}
+
+/**
  * CR 702.129a: "Eternalize [cost]" means "[Cost], Exile this card from your graveyard: Create a token that's a copy of this card, except it's black, it's 4/4, it has no mana
  * cost, and it's a Zombie in addition to its other types. Activate only as a sorcery." It functions only from the graveyard; the card is exiled as a cost and the copy is made
  * from its last-known information (CR 608.2h, `tokenDefinitionOf`). The exceptions are part of the copiable values (CR 707.9b), and a characteristic-defining power or toughness
@@ -1288,6 +1309,8 @@ export function expansionOf(ability: Ability): Ability[] {
       return [unearthAbility(ability.keyword.cost)];
     case 'encore':
       return [encoreAbility(ability.keyword.cost)];
+    case 'scavenge':
+      return [scavengeAbility(ability.keyword.cost)];
     case 'eternalize':
       return [eternalizeAbility(ability.keyword.cost)];
     case 'embalm':

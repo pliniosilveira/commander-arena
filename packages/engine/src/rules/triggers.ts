@@ -2851,6 +2851,8 @@ function findDelayedTriggers(
                 (delayed.watched === undefined || occ.subject === delayed.watched) &&
                 // CR 603.7 (The Eternal Wanderer): "at the beginning of that player's next end step": only a step of the turn of the card's owner.
                 (delayed.turnOf === undefined || state.turn.activeSeat === delayed.turnOf) &&
+                // CR 603.7c (Nuka-Nuke Launcher): "whenever they cast a spell": only a spell the player the ability was made for casts.
+                (delayed.castBy === undefined || occ.seat === delayed.castBy) &&
                 // Issue 144: "deals combat damage to that player this turn": only damage dealt to the player the ability was made for.
                 (delayed.damagedPlayer === undefined ||
                   (occ.damaged?.kind === 'player' && occ.damaged.seat === delayed.damagedPlayer)) &&

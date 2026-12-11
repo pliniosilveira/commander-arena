@@ -1280,6 +1280,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'unearth',
     // D-185: Encore (CR 702.141a), Devour (CR 702.82a) and Riot (CR 702.136a).
     'encore',
+    // CR 702.97a: Scavenge, an activated ability of a card in a graveyard.
+    'scavenge',
     // D-384: Eternalize (CR 702.129a).
     'eternalize',
     // Embalm (CR 702.128a).
@@ -2534,6 +2536,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'grantEncoreToGraveyardCards',
     // "Each creature card in your graveyard that's a Cleric ... has unearth {1}{B}" (CR 702.84a).
     'grantUnearthToGraveyardCards',
+    // "Each creature card in your graveyard has scavenge. The scavenge cost is equal to its mana cost." (CR 702.97a).
+    'grantScavengeToGraveyardCards',
   ],
   // D-286: `pair`, "each of those creatures" of a soulbond card, for a modification of power and toughness, a granted keyword or a granted ability only.
   staticSubjectKinds: ['this', 'attached', 'filter', 'pair'],
@@ -4417,6 +4421,8 @@ export const STATIC_KINDS = [
   'grantEncoreToGraveyardCards',
   /** "Each creature card in your graveyard that's a Cleric has unearth {1}{B}" (CR 702.84a): the engine's `grantUnearthToGraveyardCards`. */
   'grantUnearthToGraveyardCards',
+  /** "Each creature card in your graveyard has scavenge. The scavenge cost is equal to its mana cost" (CR 702.97a): the engine's `grantScavengeToGraveyardCards`. */
+  'grantScavengeToGraveyardCards',
 ] as const;
 export type StaticKind = (typeof STATIC_KINDS)[number];
 
@@ -5468,6 +5474,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   fuse: true,
   unearth: true,
   encore: true,
+  scavenge: true,
   eternalize: true,
   embalm: true,
   devour: true,

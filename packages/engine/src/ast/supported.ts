@@ -1191,6 +1191,9 @@ function walkAbility(
       } else if (a.keyword.kind === 'encore') {
         // CR 702.141a: paid like any activation cost from the graveyard; mana only (D-185).
         activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana']);
+      } else if (a.keyword.kind === 'scavenge') {
+        // CR 702.97a: paid like any activation cost from the graveyard; mana only.
+        activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana']);
       } else if (a.keyword.kind === 'eternalize') {
         // CR 702.129a: paid like any activation cost from the graveyard; mana only (D-384).
         activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana']);
