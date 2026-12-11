@@ -471,11 +471,18 @@ export const GAIN_ALL_CREATURE_TYPES: Lowering<IrClause, Effects> = {
   needs: ['effect:setTypes', 'duration:untilEndOfTurn'],
   takesDuration: true,
   lower(clause, ctx) {
-    if (!endsWithTurn(clause)) return failure(clause);
+    // No duration (Oko, Lorwyn Liege, CR 611.2a, 205.3m): "Up to one target creature gains all creature types." lasts for good, the engine's `permanent`.
+    const lasting = clause.duration === undefined;
+    if (!endsWithTurn(clause) && !lasting) return failure(clause);
     return eachObject(
       clause,
       ctx,
-      (objects) => ({ kind: 'setTypes', objects, allCreatureTypes: true, duration: END }),
+      (objects) => ({
+        kind: 'setTypes',
+        objects,
+        allCreatureTypes: true,
+        duration: lasting ? 'permanent' : END,
+      }),
       'objects',
       TRIGGER_SUBJECT,
     );
