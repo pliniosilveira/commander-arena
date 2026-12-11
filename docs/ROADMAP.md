@@ -276,7 +276,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - The mana ability Channel gives a player has no control in the web: automatic payment uses it, the AI never taps it by hand, and a manual payment cannot.
 - "Total power of creatures they controlled that were exiled this way" (Oversimplify) counts only creatures an `exile` effect exiled, for each player's own tokens; other exiles (`exileTop`, until-leaves) and "you" or opponent phrasings are not read.
 - A card given flashback with the cost equal to its mana cost does not show the keyword in the view, and one that also prints flashback is offered only for its printed cost.
-- "Attached to that token" is read only after a token created in the same ability (Forum Filibuster). A choice of cards put onto the battlefield attached to an object that is gone moves nothing, an Equipment too (CR 301.5e).
+- "Attached to that token" is read only after a token created in the same ability (Forum Filibuster).
 - An Aura token an effect creates attached to a target is read only as one "white Aura enchantment token" with "enchant creature"; other enchant restrictions, several tokens and a replacement-made extra Aura (which still asks its host) are not.
 - An Aura attached to a card in a graveyard (Animate Dead, until its enters ability resolves) shows as unattached in the view and the web: the card is no permanent.
 - "That many plus one counters" (`countersPlus`) does not change a counter moved from one permanent to another, a cost's counters or a permanent entering with +1/+1 counters from two sources (one bonus for the whole entry); rules text unchecked.

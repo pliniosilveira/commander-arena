@@ -1,0 +1,17 @@
+{
+  "name": "Springheart Nantuko",
+  "group": "training",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 2,
+      "text": "Whenever a land you control enters, you may pay {1}{G} if ~ is attached to a creature you control. If you do, create a token that's a copy of that creature. If you didn't create a token this way, create a 1/1 green Insect creature token.",
+      "reason": "unrecognised",
+      "slot": "cost",
+      "closestRule": "cost.mana"
+    }
+  ],
+  "reasons": [],
+  "ast": "260434ba"
+}

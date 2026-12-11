@@ -1,0 +1,17 @@
+{
+  "name": "Esper Sentinel",
+  "group": "training",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Whenever an opponent casts their first noncreature spell each turn, draw a card unless that player pays {X}, where X is ~'s power.",
+      "reason": "unrecognised",
+      "slot": "cost",
+      "closestRule": "condition.unless-pays"
+    }
+  ],
+  "reasons": [],
+  "ast": "d0f0085b"
+}

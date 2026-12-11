@@ -1,0 +1,17 @@
+{
+  "name": "Liliana of the Veil",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 2,
+      "text": "−6: Separate all permanents target player controls into two piles. That player sacrifices all permanents in the pile of their choice.",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "ability.activated"
+    }
+  ],
+  "reasons": [],
+  "ast": "dc1d7a26"
+}

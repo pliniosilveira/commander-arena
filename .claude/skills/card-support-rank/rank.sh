@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Rank the unsupported cards that repeat across open `deck-support:ready` issues
-# (most decks first), leaving out cards already supported on main. Read-only: reads the public GitHub API, changes nothing.
+# (most decks first), leaving out cards already supported on main. Read-only: reads the public GitHub API and fetches main into this clone, changes nothing else.
 # Usage: rank.sh [owner/repo] [top-N]   (top-N default 40, 0 = all)
 set -euo pipefail
 repo="${1:-pliniosilveira/commander-arena}"
@@ -13,10 +13,11 @@ while :; do
   all=$(jq -s 'add' <(echo "$all") <(echo "$chunk"))
   page=$((page + 1))
 done
-# Cards the engine supports today (golden corpus on main). The issue text is a snapshot from
-# the day it was written, so a card supported since then must not count as unsupported.
-supported=$(curl -sf "https://raw.githubusercontent.com/$repo/main/packages/cards/test/fixtures/corpus/golden.expected.json" \
-  | jq -c '[.cards[] | select(.status == "supported") | .name]')
+# Cards the engine supports today (golden corpus on main, one file per card, read from a fetch of main
+# into this clone). The issue text is a snapshot from the day it was written, so a card supported since then must not count as unsupported.
+git fetch -q "https://github.com/$repo.git" main
+supported=$(git archive FETCH_HEAD packages/cards/test/fixtures/corpus/golden | tar -xO \
+  | jq -sc '[.[] | select(.status == "supported") | .name]')
 jq -r --argjson top "$top" --argjson sup "$supported" '
   map(select(.pull_request | not))
   | map(. as $i

@@ -1,0 +1,17 @@
+{
+  "name": "Voq, Torchbearer",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "ChoH'a' — You may have ~ enter as a copy of a creature card in a graveyard, except he's a Klingon Spy in addition to his other types and has menace.",
+      "reason": "unrecognised",
+      "slot": "replacement",
+      "closestRule": "none"
+    }
+  ],
+  "reasons": [],
+  "ast": "ed18c751"
+}

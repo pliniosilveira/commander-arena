@@ -1,0 +1,25 @@
+{
+  "name": "Nahiri, the Lithomancer",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "+2: Create a 1/1 white Kor Soldier creature token. You may attach an Equipment you control to it.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "effect.attach"
+    },
+    {
+      "face": 0,
+      "ability": 2,
+      "text": "−10: Create a colorless Equipment artifact token named Stoneforged Blade. It has indestructible, \"Equipped creature gets +5/+5 and has double strike,\" and equip {0}.",
+      "reason": "unrecognised",
+      "slot": "token",
+      "closestRule": "token.defined-pt"
+    }
+  ],
+  "reasons": [],
+  "ast": "006aa8cc"
+}

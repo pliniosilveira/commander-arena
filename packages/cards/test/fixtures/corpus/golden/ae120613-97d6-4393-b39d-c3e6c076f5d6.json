@@ -1,0 +1,17 @@
+{
+  "name": "Deflecting Swat",
+  "group": "training",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "You may choose new targets for target spell or ability.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "effect.player"
+    }
+  ],
+  "reasons": [],
+  "ast": "f2ffbec6"
+}

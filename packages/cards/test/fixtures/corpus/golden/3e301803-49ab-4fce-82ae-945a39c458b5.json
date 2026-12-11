@@ -1,0 +1,16 @@
+{
+  "name": "The Sword of Kahless",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Equipped creature gets +2/+2 and has \"Whenever ~ attacks, look at the top five cards of your library. You may put a Klingon or Warrior creature card from among them onto the battlefield. Put the rest on the bottom of your library in a random order.\"",
+      "reason": "notRunnable",
+      "closestRule": "static.attached"
+    }
+  ],
+  "reasons": [],
+  "ast": "fe4c3b36"
+}

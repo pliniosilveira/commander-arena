@@ -1,0 +1,16 @@
+{
+  "name": "I.K.S. Negh'Var, Imperial Flagship",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Klingons and Warriors you control have vigilance.",
+      "reason": "unrecognised",
+      "closestRule": "none"
+    }
+  ],
+  "reasons": [],
+  "ast": "e483592d"
+}

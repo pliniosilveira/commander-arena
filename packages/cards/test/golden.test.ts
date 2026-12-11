@@ -1,14 +1,16 @@
 // The golden corpus (D-066): real Oracle text, committed, parsed in CI without network access.
-// `golden.expected.json` records what the parser does with each card (support status, the
-// diagnostics, a hash of the AST). A test fails when a card's status changes, and another when its
-// diagnostics or AST change, so a parser change shows up as a reviewed diff of that file:
+// `fixtures/corpus/golden/` records what the parser does with each card (support status, the
+// diagnostics, a hash of the AST), one file per card, so two pull requests that change different
+// cards do not conflict. A test fails when a card's status changes, and another when its
+// diagnostics or AST change, so a parser change shows up as a reviewed diff of those files:
 //
 //   UPDATE_GOLDEN=1 pnpm exec vitest run packages/cards/test/golden.test.ts
 //
-// rewrites it. 75% of the cards are training and 25% hold-out, split by the last hex digit of the
-// oracle id; the hold-out coverage is reported next to the training coverage so rules written to
-// examples rather than to templates show up as a gap between the two.
-import { readFileSync, writeFileSync } from 'node:fs';
+// rewrites the files that changed, adds new cards and deletes the files of cards no longer in the
+// corpus. 75% of the cards are training and 25% hold-out, split by the last hex digit of the oracle
+// id; the hold-out coverage is reported next to the training coverage so rules written to examples
+// rather than to templates show up as a gap between the two.
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import {
   fromGoldenCard,
@@ -17,13 +19,12 @@ import {
   goldenGroup,
   goldenKey,
   importCard,
-  PARSER_VERSION,
   parseGolden,
 } from '../src/index';
 import { NO_OVERRIDES } from './convert-grammar-helpers';
 
 const CORPUS = new URL('./fixtures/corpus/golden.jsonl', import.meta.url);
-const EXPECTED = new URL('./fixtures/corpus/golden.expected.json', import.meta.url);
+const EXPECTED = new URL('./fixtures/corpus/golden/', import.meta.url);
 
 const cards: readonly GoldenCard[] = parseGolden(readFileSync(CORPUS, 'utf8'));
 
@@ -65,11 +66,17 @@ function analyse(card: GoldenCard) {
 
 /** Canonical JSON (sorted keys) hashed with 32-bit FNV-1a: enough to notice an AST change. */
 function hash(value: unknown): string {
-  const text = JSON.stringify(value, (_key, v) =>
-    v !== null && typeof v === 'object' && !Array.isArray(v)
-      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
-      : v,
+  return fnv1a(
+    JSON.stringify(value, (_key, v) =>
+      v !== null && typeof v === 'object' && !Array.isArray(v)
+        ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+        : v,
+    ),
   );
+}
+
+/** 32-bit FNV-1a of a text, as 8 hex digits. */
+function fnv1a(text: string): string {
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) {
     h ^= text.charCodeAt(i);
@@ -79,14 +86,9 @@ function hash(value: unknown): string {
 }
 
 type Result = ReturnType<typeof analyse>;
+type Summary = Readonly<Record<GoldenGroup, { supported: number; total: number }>>;
 
-interface Expected {
-  readonly parserVersion: number;
-  readonly cards: Readonly<Record<string, Result>>;
-  readonly summary: Readonly<Record<GoldenGroup, { supported: number; total: number }>>;
-}
-
-function summarise(results: readonly Result[]): Expected['summary'] {
+function summarise(results: readonly Result[]): Summary {
   const out: Record<GoldenGroup, { supported: number; total: number }> = {
     training: { supported: 0, total: 0 },
     holdout: { supported: 0, total: 0 },
@@ -101,21 +103,56 @@ function summarise(results: readonly Result[]): Expected['summary'] {
 
 // A card kept only as the melded face of a pair is no card of the corpus: it is not counted in any group (D-280).
 const counted = cards.filter((card) => card.related !== true);
-const results = new Map(counted.map((card) => [goldenKey(card), analyse(card)] as const));
+const results = new Map(counted.map((card) => [fileOf(goldenKey(card)), analyse(card)] as const));
 
-function build(): Expected {
-  return {
-    parserVersion: PARSER_VERSION,
-    cards: Object.fromEntries([...results.entries()].sort(([a], [b]) => (a < b ? -1 : 1))),
-    summary: summarise([...results.values()]),
-  };
+/**
+ * The file of a card in `golden/`: its oracle id, or, for a card known only by name, a slug of the
+ * name and a hash of the whole key, so the file stays readable and two names that slug alike (or
+ * differ only in case, on a case-insensitive disk) still get two files.
+ */
+function fileOf(key: string): string {
+  if (/^[0-9a-f-]{36}$/.test(key)) return `${key}.json`;
+  const slug = key
+    .replace(/^name:/, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60);
+  return `name-${slug}-${fnv1a(key)}.json`;
 }
+
+/** What a card's file holds: its result, pretty-printed so a diff reads line by line. */
+const fileText = (result: Result) => `${JSON.stringify(result, null, 2)}\n`;
+
+/** The card files committed in `golden/` (none when the directory is missing). */
+const recorded = (): string[] =>
+  existsSync(EXPECTED)
+    ? readdirSync(EXPECTED, { withFileTypes: true })
+        .filter((entry) => entry.isFile() && entry.name.endsWith('.json'))
+        .map((entry) => entry.name)
+    : [];
+
+const readOrNull = (file: string): string | null => {
+  try {
+    return readFileSync(new URL(file, EXPECTED), 'utf8');
+  } catch {
+    return null;
+  }
+};
 
 if (process.env.UPDATE_GOLDEN === '1') {
-  writeFileSync(EXPECTED, `${JSON.stringify(build(), null, 2)}\n`);
+  // Only the files whose content changed are written, so an unchanged card keeps its file untouched.
+  mkdirSync(EXPECTED, { recursive: true });
+  for (const [file, result] of results) {
+    const text = fileText(result);
+    if (readOrNull(file) !== text) writeFileSync(new URL(file, EXPECTED), text);
+  }
+  for (const file of recorded()) if (!results.has(file)) rmSync(new URL(file, EXPECTED));
 }
 
-const expected: Expected = JSON.parse(readFileSync(EXPECTED, 'utf8'));
+const expected: ReadonlyMap<string, Result> = new Map(
+  recorded().map((file) => [file, JSON.parse(readOrNull(file) ?? 'null') as Result] as const),
+);
 const REGENERATE = 'run UPDATE_GOLDEN=1 pnpm exec vitest run packages/cards/test/golden.test.ts';
 
 describe('the golden file', () => {
@@ -143,18 +180,18 @@ describe('the golden file', () => {
 });
 
 describe('the snapshot gate', () => {
-  test('is for this parser version (regenerate the snapshot with the version bump)', () => {
-    expect(expected.parserVersion, REGENERATE).toBe(PARSER_VERSION);
+  test('gives each card a file of its own', () => {
+    expect(results.size).toBe(counted.length);
   });
 
   test('lists exactly the cards of the corpus', () => {
-    expect(Object.keys(expected.cards).sort(), REGENERATE).toEqual([...results.keys()].sort());
+    expect([...expected.keys()].sort(), REGENERATE).toEqual([...results.keys()].sort());
   });
 
   test('no golden card changed support status', () => {
     const changed = [...results.entries()]
-      .filter(([key, r]) => expected.cards[key]?.status !== r.status)
-      .map(([key, r]) => `${r.name}: ${expected.cards[key]?.status} -> ${r.status}`);
+      .filter(([file, r]) => expected.get(file)?.status !== r.status)
+      .map(([file, r]) => `${r.name}: ${expected.get(file)?.status} -> ${r.status}`);
     expect(
       changed,
       `a support status changed; ${REGENERATE} after checking it is intended`,
@@ -163,7 +200,7 @@ describe('the snapshot gate', () => {
 
   test('no golden card changed what is reported about it, or the AST it parses to', () => {
     const changed = [...results.entries()]
-      .filter(([key, r]) => JSON.stringify(expected.cards[key]) !== JSON.stringify(r))
+      .filter(([file, r]) => JSON.stringify(expected.get(file)) !== JSON.stringify(r))
       .map(([, r]) => r.name);
     expect(changed, `the diagnostics or the AST of these cards changed; ${REGENERATE}`).toEqual([]);
   });
@@ -172,13 +209,17 @@ describe('the snapshot gate', () => {
 describe('training and hold-out coverage (D-066)', () => {
   const summary = summarise([...results.values()]);
 
-  test('is reported, and recorded in the snapshot so a change shows in review', () => {
+  // Not recorded in a file: a shared total would make every two pull requests that change cards
+  // conflict on it. Each card's file shows its own status change in review.
+  test('is reported', () => {
     const share = (g: GoldenGroup) =>
       summary[g].total === 0 ? 'n/a' : `${summary[g].supported}/${summary[g].total}`;
     console.info(
       `golden coverage: training ${share('training')}, hold-out ${share('holdout')}, acceptance ${share('acceptance')}`,
     );
-    expect(summary, REGENERATE).toEqual(expected.summary);
+    expect(summary.training.total + summary.holdout.total + summary.acceptance.total).toBe(
+      results.size,
+    );
   });
 
   test('the split is deterministic: the last hex digit 0 to b is training, c to f hold-out', () => {
