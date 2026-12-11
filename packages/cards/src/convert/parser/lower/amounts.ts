@@ -937,6 +937,7 @@ export function lowerAmount(
         value: {
           kind: 'commanderManaValue',
           ...(amount.zones === undefined ? {} : { zones: amount.zones }),
+          ...(amount.controlled === true ? { controlled: true as const } : {}),
         },
         rule,
       };
@@ -1519,7 +1520,8 @@ export function lowerStaticAmount(
 ): LowerResult<StaticPtAmount> {
   if (amount.kind === 'commanderManaValue') {
     // A static power or toughness reads every commander, not those in a zone (the engine refuses it).
-    if (amount.zones !== undefined) return { ok: false, needs: [], at: amount.span, rule };
+    if (amount.zones !== undefined || amount.controlled === true)
+      return { ok: false, needs: [], at: amount.span, rule };
     const lowered = lowerAmount(amount, ctx, rule);
     return lowered.ok ? { ok: true, value: { kind: 'commanderManaValue' }, rule } : lowered;
   }

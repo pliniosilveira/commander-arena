@@ -701,6 +701,9 @@ export function checkFilter(
       'equipped must be a boolean (true: has an Equipment, false: has none)',
     );
   }
+  if (f.hasAttached !== undefined && (typeof f.hasAttached !== 'string' || f.hasAttached === '')) {
+    issue(out, `${path}.hasAttached`, 'hasAttached must be the subtype of the attached permanent');
+  }
   if (f.notOwnedByYou !== undefined && f.notOwnedByYou !== true) {
     issue(out, `${path}.notOwnedByYou`, 'notOwnedByYou must be true');
   }
@@ -734,6 +737,7 @@ export function checkFilter(
     (f.attachedTo !== undefined ||
       f.enchanted !== undefined ||
       f.equipped !== undefined ||
+      f.hasAttached !== undefined ||
       f.enchantedByYou === true ||
       f.enchantedByOther === true ||
       f.hostOfSource === true) &&
@@ -3840,6 +3844,10 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
           'the zones of a commander are the battlefield and the command zone',
         );
       }
+      // CR 903.3 (Command Chair): the commanders the controller controls are permanents, so no zone is named beside it.
+      if (a.controlled !== undefined && (a.controlled !== true || a.zones !== undefined)) {
+        issue(out, `${path}.controlled`, 'controlled is true and names no zones');
+      }
       break;
     case 'commanderCasts':
       // CR 903.8: "they've cast": the player a selector names, which may be a target of the effect.
@@ -4699,6 +4707,9 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
   if (amount?.kind === 'commanderManaValue' || amount?.kind === 'commanderCasts') {
     if ((amount as { zones?: unknown }).zones !== undefined) {
       issue(out, path, 'a static power or toughness reads every commander, not those in a zone');
+    }
+    if ((amount as { controlled?: unknown }).controlled !== undefined) {
+      issue(out, path, 'a static power or toughness does not read the commanders it controls');
     }
     if (!plain) {
       issue(out, path, 'a characteristic-defining ability counts objects, not a commander');

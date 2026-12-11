@@ -477,12 +477,24 @@ const NUMBER_OF_OPPONENTS_WITH_MORE: Parser<IrAmount> = (ctx, pos) => {
 
 /** "the greatest mana value among your commanders" (stage P32, D-147, CR 903.3, 202.3): the controller's commanders, in any zone. */
 const COMMANDER_MANA_VALUE: Parser<IrAmount> = (ctx, pos) => {
-  const r = spanned(pattern(/the greatest mana value among your commanders(?![\p{L}\p{N}'’])/iu))(
-    ctx,
-    pos,
-  );
+  const r = spanned(
+    pattern(
+      /the greatest mana value among (your commanders|commanders you control)(?![\p{L}\p{N}'’])/iu,
+    ),
+  )(ctx, pos);
   return r.ok
-    ? { ok: true, value: { kind: 'commanderManaValue', span: r.value.span }, pos: r.pos }
+    ? {
+        ok: true,
+        value: {
+          kind: 'commanderManaValue',
+          // Command Chair (CR 903.3): "commanders you control" are the permanents of any player's commanders that the controller controls, not the commanders they own.
+          ...(r.value.value[1]?.toLowerCase() === 'commanders you control'
+            ? { controlled: true as const }
+            : {}),
+          span: r.value.span,
+        },
+        pos: r.pos,
+      }
     : r;
 };
 
@@ -1296,6 +1308,8 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     "where X is the exiled card's power",
     // Stage P32 (D-147): the commanders' mana value, and a total read as the spell is cast.
     'where X is the greatest mana value among your commanders',
+    // Command Chair (CR 903.3): the commanders of any player that the controller controls.
+    'where X is the greatest mana value among commanders you control',
     // CR 903.3, 108.3: the commanders you own that are on the battlefield or in the command zone (Visions of Glory).
     'where X is the greatest mana value of a commander you own on the battlefield or in the command zone',
     // Stinging Study (CR 608.2d): without "greatest", the controller chooses the commander.

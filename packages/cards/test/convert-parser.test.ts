@@ -2005,6 +2005,7 @@ describe('unmatched abilities', () => {
       'effect.put-battlefield',
       'effect.put-from-hand',
       'effect.put-up-to-x-from-hand-graveyard',
+      'effect.put-up-to-x-from-hand',
       'effect.put-any-graveyard',
       'effect.put-library-nth',
       'effect.put-library-beneath',

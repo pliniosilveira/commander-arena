@@ -415,7 +415,16 @@ export type Amount =
    * that are in one of these zones count, as the card is now (the object on the battlefield, or the card in the command zone); a commander anywhere else does not. Not in a static ability's
    * power or toughness.
    */
-  | { readonly kind: 'commanderManaValue'; readonly zones?: readonly ('battlefield' | 'command')[] }
+  | {
+      readonly kind: 'commanderManaValue';
+      readonly zones?: readonly ('battlefield' | 'command')[];
+      /**
+       * Command Chair (CR 903.3, 108.3, 202.3: "the greatest mana value among commanders you control"): not the commanders the controller owns but every commander, of any player, that is a
+       * permanent the controller controls now (control read with `controllerOf`, CR 613.1b); a commander in the command zone or any other zone is not controlled by anyone. 0 with none.
+       * Not with `zones`, and not in a static ability's power or toughness (control is a layer 2 result).
+       */
+      readonly controlled?: true;
+    }
   /** The value a `chooseCommanderValue` effect earlier in the same sequence had its controller choose (Stinging Study, CR 608.2d). */
   | { readonly kind: 'chosenValue' }
   /**
@@ -1631,6 +1640,12 @@ export interface ObjectFilter {
    * `enchanted` is, so a static ability's group cannot name it (`validateCard`).
    */
   readonly equipped?: boolean;
+  /**
+   * "Creatures you control with a Communicator attached to them" (CR 301.5, 303.4, 701.3, 205.3: Starfleet Communicator): the permanent has at least one permanent attached to it that has
+   * this subtype (a subtype of the attachment as the layers give it: "Aura", "Equipment", "Communicator", ...). Read where the filter is matched against the game, as `equipped`
+   * (the Equipment's subtype through layers 1, 4 and 5).
+   */
+  readonly hasAttached?: string;
   /**
    * "Each creature that's enchanted by an Aura you control" (CR 303.4e, D-647): the permanent has at least one Aura attached to it that is controlled by the player the filter is read
    * for ("you": the controller of the source of the ability). An Aura an opponent controls does not count (the same words as the Auras that modify a creature, CR 700.9). Read from
