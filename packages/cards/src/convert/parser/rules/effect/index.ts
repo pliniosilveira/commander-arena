@@ -54,7 +54,6 @@ import { AVENGERS_STATICS_EFFECT_RULES } from './avengers-statics';
 import { AVENGERS_TRIGGERS_EFFECT_RULES } from './avengers-triggers';
 import { BECOMES_RULES } from './becomes';
 import { BECOMES_COPY_EXCEPT_TYPES_EFFECT_RULES } from './becomes-copy-except-types';
-import { OBSCURA_G2_EFFECT_RULES } from './obscura-g2';
 import { BECOMES_COPY_GRAVEYARD_EFFECT_RULES } from './becomes-copy-graveyard';
 import { BECOMES_LEGENDARY_CREATURE_EFFECT_RULES } from './becomes-legendary-creature';
 import { BECOMES_PERMANENTLY_EFFECT_RULES } from './becomes-permanently';
@@ -305,6 +304,7 @@ import { NIV_EFFECT_RULES } from './niv';
 import { NIV_GROUP_2B_B_EFFECT_RULES } from './niv-group-2b-b';
 import { NIV_GROUP_3_A_EFFECT_RULES } from './niv-group-3-a';
 import { NIV_GROUP_3_C_EFFECT_RULES } from './niv-group-3-c';
+import { OBSCURA_G2_EFFECT_RULES, OBSCURA_G2_LATE_EFFECT_RULES } from './obscura-g2';
 import { OMENKEEL_EFFECT_RULES } from './omenkeel';
 import {
   type Clauses,
@@ -2615,4 +2615,5 @@ export const EFFECT_RULES = [
   ...ENCHANT_ONLY_RIDER_EFFECT_RULES,
   // Virtue and Valor deck, group B (Liberated Livestock): "For each of those tokens, you may put an Aura card from your hand and/or graveyard onto the battlefield attached to it."
   ...AURA_PER_TOKEN_EFFECT_RULES,
+  ...OBSCURA_G2_LATE_EFFECT_RULES,
 ];

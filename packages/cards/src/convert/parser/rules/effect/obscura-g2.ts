@@ -44,7 +44,7 @@ export const EFFECT_HAVE_BECOME_COPY_EXCEPT_SIZE_AND_ABILITY = defineRule<Clause
     'have ~ become a copy of another target creature until end of turn, except it has "~ can\'t be blocked."',
     "have ~ become a copy of another target creature until end of turn, except it's 1/4",
     'have ~ become a copy of another target creature until end of turn, except it\'s 1/4 and has "{T}: You gain 1 life."',
-    'have ~ become a copy of another target creature until end of turn, except it\'s 1/4 and has flying',
+    "have ~ become a copy of another target creature until end of turn, except it's 1/4 and has flying",
     'have it become a copy of another target creature until end of turn, except it\'s 1/4 and has "~ can\'t be blocked."',
     'have ~ become a copy of that creature until end of turn, except it\'s 1/4 and has "~ can\'t be blocked."',
   ],
@@ -234,8 +234,10 @@ export const EFFECT_RETURN_EXILED_CARD_DELAYED = defineRule<Clauses>({
   },
 });
 
+/** After the rules that read "have ~ ...": a diagnostic names the closest rule by the order of the registry, so this one must not come before them. */
+export const OBSCURA_G2_LATE_EFFECT_RULES = [EFFECT_HAVE_BECOME_COPY_EXCEPT_SIZE_AND_ABILITY];
+
 export const OBSCURA_G2_EFFECT_RULES = [
-  EFFECT_HAVE_BECOME_COPY_EXCEPT_SIZE_AND_ABILITY,
   EFFECT_EACH_HAS_BASE_PT,
   EFFECT_BECOMES_COPY_OF_THAT_CREATURE,
   EFFECT_RETURN_EXILED_CARD_DELAYED,

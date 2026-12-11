@@ -76,7 +76,11 @@ const BECOME_COPY_OF_THAT: Lowering<IrClause, Effects> = {
   takesDuration: true,
   lower(clause, ctx) {
     const of = operand(clause, 'of');
-    if (of?.kind !== 'noun' || of.det !== 'anaphor' || clause.duration?.scope !== 'untilEndOfTurn') {
+    if (
+      of?.kind !== 'noun' ||
+      of.det !== 'anaphor' ||
+      clause.duration?.scope !== 'untilEndOfTurn'
+    ) {
       return failure(clause);
     }
     // Only the target an exile before it named: "that creature" is then the object the exile sent away, whichever noun the binding pass gave it.

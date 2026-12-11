@@ -613,6 +613,11 @@ export interface LowerContext {
    */
   namedInQuotes: boolean;
   /**
+   * The card types an Aura or Equipment makes the permanent it is attached to (In Too Deep, CR 613.1d: "Enchanted permanent is a colorless Clue artifact with \"{2}, Sacrifice ~: Draw a card\""):
+   * set while the effects of one static statement are lowered, after the one that replaces the types, so an activated ability it grants is lowered for a permanent of those types. Unset elsewhere.
+   */
+  attachedBecomes?: readonly string[];
+  /**
    * The card's own name, or '' when it is not known: the text of a mode of a modal spell is shown to
    * the player with `~` replaced by it (stage P19).
    */

@@ -40,7 +40,6 @@ import { lowerAuraToken } from './aura-token';
 import { AVENGERS_STATICS_LOWERINGS } from './avengers-statics';
 import { AVENGERS_TRIGGERS_LOWERINGS } from './avengers-triggers';
 import { BECOME_COPY_EXCEPT_TYPES_LOWERINGS } from './become-copy-except-types';
-import { OBSCURA_G2_LOWERINGS } from './obscura-g2';
 import { BECOME_COPY_GRAVEYARD_LOWERINGS } from './become-copy-graveyard';
 import { BECOMES_PERMANENTLY_LOWERINGS } from './becomes-permanently';
 import { BERSERKER_LOWERINGS } from './berserker';
@@ -243,6 +242,7 @@ import {
   playerSelectorOf,
   recipientOf,
 } from './nouns';
+import { OBSCURA_G2_LOWERINGS } from './obscura-g2';
 import { OPPONENT_REVEALS_PUT_LOWERINGS } from './opponent-reveals-put';
 import { OWNER_SHUFFLE_EXILE_LOWERINGS } from './owner-shuffle-exile';
 import {

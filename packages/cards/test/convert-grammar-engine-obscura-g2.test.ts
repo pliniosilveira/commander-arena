@@ -1,7 +1,7 @@
 // The Obscura Operation deck (New Capenna Commander), group 2 (issue 174): the REAL Oracle text of each card (golden.jsonl) goes through the grammar as a card with no override and is
 // played through applyAction with 3 seats.
 import { readFileSync } from 'node:fs';
-import type { CardDefinition } from '@commander-arena/engine';
+import { type CardDefinition, validateCard } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { fromGoldenCard, importCard, parseGolden } from '../src/index';
@@ -94,9 +94,9 @@ describe('Cephalid Facetaker (real Oracle text)', () => {
     expect(
       g.act(1).try.declareBlockers([{ blocker: GIANT.name, attacker: FACETAKER_NAME }]).ok,
     ).toBe(false);
-    expect(g.act(1).try.declareBlockers([{ blocker: GIANT.name, attacker: 'Grizzly Bears' }]).ok).toBe(
-      true,
-    );
+    expect(
+      g.act(1).try.declareBlockers([{ blocker: GIANT.name, attacker: 'Grizzly Bears' }]).ok,
+    ).toBe(true);
   });
 
   test('declining leaves it as it was: an Octopus Rogue 1/4', () => {
@@ -145,7 +145,15 @@ describe('Inkfathom Witch (real Oracle text)', () => {
       .define(WITCH.def)
       .define(GIANT)
       .seat(0)
-      .battlefield(WITCH_NAME, 'Grizzly Bears', 'Typhoid Rats', 'Island', 'Island', 'Swamp', 'Swamp')
+      .battlefield(
+        WITCH_NAME,
+        'Grizzly Bears',
+        'Typhoid Rats',
+        'Island',
+        'Island',
+        'Swamp',
+        'Swamp',
+      )
       .library(...LIBRARY)
       .seat(1)
       .battlefield(GIANT.name)
@@ -275,5 +283,92 @@ describe('Identity Thief (real Oracle text)', () => {
     g.passAll();
     g.expect.zone(GIANT.name, 'battlefield', { seat: 1 });
     expect(g.find({ name: GIANT.name })).toHaveLength(1);
+  });
+});
+
+const TOO_DEEP = real('In Too Deep');
+const TOO_DEEP_NAME = 'In Too Deep';
+const CLUE = parsed('SYNTHETIC Odd Clue', 'Artifact — Clue', '{2}, Sacrifice ~: Draw a card.', {
+  manaCost: '{0}',
+});
+const TRINKET = parsed('SYNTHETIC Trinket', 'Artifact', '{T}: Add {C}.', { manaCost: '{1}' });
+
+describe('In Too Deep (real Oracle text)', () => {
+  const build = () =>
+    scenario({ seats: 3 })
+      .define(TOO_DEEP.def)
+      .define(GIANT)
+      .define(CLUE)
+      .define(TRINKET)
+      .seat(0)
+      .hand(TOO_DEEP_NAME)
+      .battlefield('Island', 'Island', 'Grizzly Bears')
+      .library(...LIBRARY)
+      .seat(1)
+      .battlefield(GIANT.name, 'Island', 'Island', 'Island')
+      .library(...LIBRARY)
+      .seat(2)
+      .battlefield(CLUE.name, TRINKET.name, 'Forest')
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  const enchanted = () => {
+    const g = build();
+    g.act(0).cast(TOO_DEEP_NAME, { targets: [{ name: GIANT.name }], pay: true });
+    g.passAll();
+    return g;
+  };
+
+  test('is supported through the grammar with no unread text', () => {
+    expect(TOO_DEEP.imported.support.unparsed).toEqual([]);
+    expect(TOO_DEEP.imported.support.status).toBe('supported');
+    expect(validateCard(TOO_DEEP.def)).toEqual([]);
+  });
+
+  test('can enchant a creature, a planeswalker or a Clue, and nothing else (CR 702.5a)', () => {
+    const g = build();
+    g.act(0).cast(TOO_DEEP_NAME);
+    const d = g.state.pending;
+    if (d?.kind !== 'targets') throw new Error(`expected a target decision, got ${d?.kind}`);
+    const legal = (d.specs[0]?.legal ?? []).map((t) => (t.kind === 'object' ? t.id : t.kind));
+    const ids = (name: string) => g.find({ name, zone: 'battlefield' }).map((o) => o.id);
+    expect([...legal].sort()).toEqual(
+      [...ids(GIANT.name), ...ids('Grizzly Bears'), ...ids(CLUE.name)].sort(),
+    );
+  });
+
+  test('the enchanted creature is a colorless Clue artifact, no longer a creature, with no other abilities (CR 613.1d, 613.1e, 613.1f)', () => {
+    const g = enchanted();
+    g.expect.attached(TOO_DEEP_NAME, GIANT.name);
+    g.expect.derived(GIANT.name, {
+      types: ['artifact'],
+      subtypes: ['Clue'],
+      colors: [],
+      keywords: [],
+    });
+  });
+
+  test('its controller can pay {2} and sacrifice it to draw a card; the Aura goes to the graveyard', () => {
+    const g = enchanted();
+    const before = g.state.seats[1]?.hand.length ?? 0;
+    g.pass();
+    g.act(1).activate(GIANT.name, { pay: true });
+    g.passAll();
+    g.expect.zone(GIANT.name, 'graveyard');
+    g.expect.zone(TOO_DEEP_NAME, 'graveyard');
+    expect(g.state.seats[1]?.hand.length).toBe(before + 1);
+    g.expect.invariants();
+  });
+
+  test('it is no creature any more: it cannot attack, as the same Giant without the Aura can', () => {
+    const attackable = (g: ScenarioGame) => {
+      g.advanceTo('precombatMain', { turn: 'next' });
+      g.advanceTo('declareAttackers', { attack: false });
+      expect(g.state.turn.activeSeat).toBe(1);
+      return g.act(1).try.declareAttackers([{ attacker: GIANT.name, target: { player: 0 } }]).ok;
+    };
+    expect(attackable(build())).toBe(true);
+    expect(attackable(enchanted())).toBe(false);
   });
 });
