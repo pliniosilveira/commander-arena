@@ -286,7 +286,7 @@ function CommandBox({
   const isHere = (o: ObjectView) => seat.command.some((c) => c.id === o.id);
   return (
     <Zone
-      name="Command"
+      name="Commander"
       className="board-command"
       data-zone="command"
       data-seat-zone={seat.id}
@@ -297,7 +297,7 @@ function CommandBox({
           onClick={() => onOpenZone({ kind: 'command', seat: seat.id })}
           aria-label={`Open ${who} command zone`}
         >
-          Command
+          Commander
         </button>
       }
     >

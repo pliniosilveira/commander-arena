@@ -85,7 +85,8 @@
   line-height: 1;
 }
 :root .u-mat .board-life-total {
-  font-size: calc(48px * var(--text-scale, 1));
+  font-size: calc(56px * var(--text-scale, 1));
+  color: var(--bad);
 }
 :root .u-mat .board-seat-name {
   overflow: hidden;
@@ -163,7 +164,7 @@
 :root .u-mat .board-strip .board-zone-name {
   padding: 0;
   text-align: center;
-  font-size: calc(13px * var(--text-scale, 1));
+  font-size: calc(17px * var(--text-scale, 1));
   letter-spacing: 0.06em;
 }
 :root .u-mat .board-cmdr {
@@ -229,7 +230,7 @@
   transform: translate(-50%, -50%);
   min-width: 0;
   padding: 2px 12px;
-  font-size: calc(44px * var(--text-scale, 1));
+  font-size: calc(36px * var(--text-scale, 1));
   font-weight: 700;
   line-height: 1.1;
 }
