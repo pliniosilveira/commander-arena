@@ -380,6 +380,28 @@
   margin-top: 4px;
   font-size: calc(13px * var(--text-scale));
 }
+.dec-attack-rows {
+  max-height: 220px;
+  overflow-y: auto;
+}
+.dec-attack-group {
+  padding-bottom: 6px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+}
+.dec-attack-count {
+  width: 56px;
+  padding: 2px 4px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--bg-sunken);
+  color: var(--text);
+  font: inherit;
+}
+.dec-attack-of {
+  min-width: 40px;
+  color: var(--text-dim);
+}
 .dec-attack-row select {
   max-width: 150px;
   padding: 2px 4px;
