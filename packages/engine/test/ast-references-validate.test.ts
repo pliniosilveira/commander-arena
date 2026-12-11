@@ -7,6 +7,7 @@ import {
   type CardDefinition,
   type Effect,
   type ObjectFilter,
+  type PlayerSelector,
   SUPPORTED_FEATURES,
   type TargetSpec,
   validateCard,
@@ -246,6 +247,32 @@ test('a mana-value target limit may read life gained this turn', () => {
     },
   };
   expect(runnable({ kind: 'draw', player: { kind: 'you' }, count: 1 }, [target])).toEqual([]);
+});
+
+describe('cardsToGraveyardThisTurn.player (Cruel Calculations, CR 404.1)', () => {
+  const draw = (player: PlayerSelector | undefined): Effect => ({
+    kind: 'draw',
+    player: { kind: 'you' },
+    count: {
+      kind: 'cardsToGraveyardThisTurn',
+      from: ['library'],
+      ...(player === undefined ? {} : { player }),
+    },
+  });
+
+  test('a declared player target is runnable, and so is no player at all (the controller)', () => {
+    expect(runnable(draw(T1), [PLAYER])).toEqual([]);
+    expect(runnable(draw(undefined))).toEqual([]);
+  });
+
+  test('an undeclared target, a selector of several players and an unknown key are refused', () => {
+    expect(structural(draw(T1))).toEqual([
+      `${at('.count.player')}: target "t1" is not declared on this ability or spell mode`,
+    ]);
+    expect(structural(draw({ kind: 'eachOpponent' }))).toEqual([
+      `${at('.count.player')}: cardsToGraveyardThisTurn reads one player: name a single player (a target, 'you', ...)`,
+    ]);
+  });
 });
 
 describe('createToken.controller and shuffle.player', () => {

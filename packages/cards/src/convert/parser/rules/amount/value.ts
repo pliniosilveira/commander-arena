@@ -1261,6 +1261,8 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     'where X is the number of creatures on the battlefield',
     'where X is the number of creatures they control of the chosen type',
     'where X is the number of creatures in your party',
+    // Cruel Calculations (CR 404.1, 701.17): a target player's cards milled, or put there from their library, this turn.
+    "where X is the number of cards that were put into target player's graveyard from their library this turn",
     // CR 201.2 (Deep Space Scan): each name of the lands once.
     'where X is the number of differently named lands you control',
     'where X is the number of creatures attacking you',

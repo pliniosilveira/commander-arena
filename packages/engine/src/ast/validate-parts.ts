@@ -3836,9 +3836,18 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       ) {
         issue(out, `${path}.from`, 'from names the hand and/or the library');
       }
+      if (a.player !== undefined) {
+        // Cruel Calculations (CR 404.1): the player whose graveyard it is, one player (a target, 'you', ...).
+        checkPlayerSelector(a.player, `${path}.player`, scope, out);
+        checkSinglePlayer(a.player, `${path}.player`, 'cardsToGraveyardThisTurn', out);
+      }
       for (const key of Object.keys(a)) {
-        if (key !== 'kind' && key !== 'from') {
-          issue(out, `${path}.${key}`, 'cards put into a graveyard this turn reads only the zones');
+        if (key !== 'kind' && key !== 'from' && key !== 'player') {
+          issue(
+            out,
+            `${path}.${key}`,
+            'cards put into a graveyard this turn reads only the zones and the player',
+          );
         }
       }
       break;

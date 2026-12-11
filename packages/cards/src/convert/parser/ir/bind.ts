@@ -841,6 +841,9 @@ class Binder {
       case 'damageDealtToThisTurn':
       case 'greatestCountOfAnOpponent':
         return { ...amount, of: this.noun(amount.of) };
+      case 'cardsToGraveyardThisTurn':
+        // CR 404.1: "target player's graveyard" names the player whose graveyard it is.
+        return amount.of === undefined ? amount : { ...amount, of: this.noun(amount.of) };
       case 'commanderCasts':
         // CR 903.8: "target player draws ... for each time they've cast a commander": the player is the one the text named before.
         return amount.player === undefined

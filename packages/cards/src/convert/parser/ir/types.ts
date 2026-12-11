@@ -821,6 +821,8 @@ export type IrAmount =
   | {
       readonly kind: 'cardsToGraveyardThisTurn';
       readonly from: readonly ('hand' | 'library')[];
+      /** "put into target player's graveyard from their library" (Cruel Calculations): the player whose graveyard it is; absent for "your graveyard". */
+      readonly of?: IrNoun;
       readonly span: Span;
     }
   // Stage P28 (D-131): "equal to that creature's toughness", "for each +1/+1 counter on ~"

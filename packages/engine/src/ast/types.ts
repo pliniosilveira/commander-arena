@@ -741,6 +741,11 @@ export type Amount =
   | {
       readonly kind: 'cardsToGraveyardThisTurn';
       readonly from: readonly ('hand' | 'library')[];
+      /**
+       * "The number of cards that were put into target player's graveyard from their library this turn" (Cruel Calculations; CR 404.1, 400.3, 608.2c): the cards that player owns,
+       * read with the targets as the instruction runs; one player. Left out, the controller's own.
+       */
+      readonly player?: PlayerSelector;
     }
   /**
    * "For each creature sacrificed this way" (CR 118.8, 701.21a, 707.10, D-491, Plumb the Forbidden): the number of permanents sacrificed to pay the additional cost of the

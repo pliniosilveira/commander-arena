@@ -582,9 +582,16 @@ export function lowerAmount(
       // CR 404.1 (issue 102, Welcome the Dead): the controller's cards put into a graveyard this turn from the zones named; `validateCard` refuses it in a static ability.
       const blocked = needs('cardsToGraveyardThisTurn');
       if (blocked !== null) return blocked;
+      // Cruel Calculations (CR 404.1): "target player's graveyard" is the graveyard of the player the noun names.
+      const owner = amount.of === undefined ? null : playerSelectorOf(amount.of, ctx);
+      if (owner !== null && !owner.ok) return owner;
       return {
         ok: true,
-        value: { kind: 'cardsToGraveyardThisTurn', from: amount.from },
+        value: {
+          kind: 'cardsToGraveyardThisTurn',
+          from: amount.from,
+          ...(owner === null ? {} : { player: owner.value }),
+        },
         rule,
       };
     }
