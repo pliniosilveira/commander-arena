@@ -1,7 +1,7 @@
 /**
  * The library, the graveyard and the exile of a player as piles of cards in their strip, each in an
  * outlined zone with its name, as on a printed playmat. The three always have their place, empty
- * ones as a dashed outline, so the column of a mat does not move when a card comes or goes; running
+ * ones as the back of a card (as the library), so the column of a mat does not move when a card comes or goes; running
  * out of the library matters (CR 704.5b). The library is a face-down pile (its top card
  * face up while the player may look at it, CR 401.5); the graveyard and the exile show their newest
  * card face up (a card exiled face down shows its back, CR 406.3), and a click opens the zone. A pile
@@ -158,13 +158,18 @@ function PileButton({
   return (
     <button
       type="button"
-      className={`board-pile board-zone-btn${cards.length === 0 ? ' is-empty' : ''}`}
+      className="board-pile board-zone-btn"
       style={pileStyle(cards.length)}
       aria-label={label}
       onClick={onOpen}
       {...hover}
     >
-      {top !== undefined && <TopFace object={top} />}
+      {/* An empty zone shows the back of a card, like the library. */}
+      {top === undefined ? (
+        <span className="board-pile-back" aria-hidden="true" />
+      ) : (
+        <TopFace object={top} />
+      )}
       <Count count={cards.length} />
     </button>
   );
