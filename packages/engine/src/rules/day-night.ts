@@ -19,6 +19,7 @@ import type { SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { allocateTimestamp, definitionOf, patchObject } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
+import { restampPatch } from './control';
 import { derive } from './derive';
 import { abilitiesHaveKeyword } from './keywords';
 import { transformedFace, turnedOverPatch } from './layouts';
@@ -112,9 +113,11 @@ export function settleDayNight(input: GameState): Outcome | null {
       const face = transformedFace(definitionOf(state, card), obj.face);
       if (face === null) continue;
       const [stamp, stamped] = allocateTimestamp(state);
+      // CR 613.7g: a new timestamp, and no change of control (CR 302.6).
       state = patchObject(stamped, obj.id, {
         face,
         transformedAt: stamp,
+        ...restampPatch(obj, stamp),
         ...turnedOverPatch(definitionOf(state, card), obj, face),
       });
       events.push({ kind: 'transformed', object: obj.id }); // CR 701.27e

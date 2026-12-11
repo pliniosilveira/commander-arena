@@ -21,7 +21,7 @@ import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { allocateTimestamp, patchObject } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
-import { controllerOf } from './control';
+import { controllerOf, restampPatch } from './control';
 import { derive } from './derive';
 import { isBestowedAura } from './derive-alt';
 import { typeViewOf } from './derive-view';
@@ -231,11 +231,14 @@ export function attachObject(
       reason: 'replaced',
     });
   }
-  // CR 701.3c: moving to a different object gives it a new timestamp.
+  // CR 701.3c, 613.7e: moving to a different object gives it a new timestamp; it stays under its controller's control as before (CR 302.6).
   const [timestamp, stamped] = allocateTimestamp(state);
   events.push({ kind: 'attached', object: attachmentId, to: hostId });
   return {
-    state: patchObject(stamped, attachmentId, { attachedTo: hostId, timestamp }),
+    state: patchObject(stamped, attachmentId, {
+      attachedTo: hostId,
+      ...restampPatch(attachment, timestamp),
+    }),
     events,
   };
 }
@@ -295,7 +298,11 @@ export function attachToPlayer(
   if (aura.attachedToPlayer === seat) return { state, events: [] };
   const [timestamp, stamped] = allocateTimestamp(state);
   return {
-    state: patchObject(stamped, auraId, { attachedToPlayer: seat, attachedTo: null, timestamp }),
+    state: patchObject(stamped, auraId, {
+      attachedToPlayer: seat,
+      attachedTo: null,
+      ...restampPatch(aura, timestamp),
+    }),
     events: [{ kind: 'attachedToPlayer', object: auraId, seat }],
   };
 }

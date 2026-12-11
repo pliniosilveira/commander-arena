@@ -15,9 +15,10 @@
 import type { ObjectId, SeatId } from '../ids';
 import type { PayManaDecision } from '../state/decisions';
 import type { GameEvent } from '../state/events';
-import { definitionOf, getObject, setObject } from '../state/ops';
+import { allocateTimestamp, definitionOf, getObject, setObject } from '../state/ops';
 import type { GameState } from '../state/types';
 import { megamorphCostOf } from './alt-costs';
+import { restampPatch } from './control';
 import { counterBonuses } from './counter-bonus';
 import { counterBlockers } from './counter-prevention';
 import { putCountersOn } from './counter-put';
@@ -98,8 +99,10 @@ function takeTurnFaceUp(
     ...paidEvents,
     { kind: 'turnedFaceUp', seat, object, card: obj.card, cost },
   ];
-  // CR 708.8: the same object, its copiable values back to the card's own; counters, damage, attachments, timestamps and the effects applied to it are unchanged.
-  let next = setObject(state, withoutFaceDown(obj));
+  // CR 708.8: the same object, its copiable values back to the card's own; counters, damage, attachments and the effects applied to it are unchanged.
+  // CR 613.7f: it gets a new timestamp; its controller has controlled it as long as before (CR 302.6).
+  const [stamp, stamped] = allocateTimestamp(state);
+  let next = setObject(stamped, { ...withoutFaceDown(obj), ...restampPatch(obj, stamp) });
   next = { ...next, pending: null, turn: { ...next.turn, passedInSuccession: [] } };
   // CR 702.37b (Megamorph): "As this permanent is turned face up, put a +1/+1 counter on it if its megamorph cost was paid to turn it face up": paid for a permanent turned up
   // for its morph cost, never for a manifested one (CR 701.40b: its mana cost).
