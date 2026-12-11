@@ -12,6 +12,7 @@
 import type { ObjectId, SeatId } from '../ids';
 import { opponentsOf } from '../state/ops';
 import type { GameState } from '../state/types';
+import { plainConditionHolds } from './condition-reads';
 import { controllerOf } from './control';
 import { derive } from './derive';
 
@@ -46,6 +47,9 @@ export function drawReplacementOf(state: GameState, seat: SeatId): DrawReplaced 
       if (ability.kind !== 'replacement' || ability.replacement.kind !== 'drawInstead') continue;
       // CR 504.1: "except the first one you draw in each of your draw steps": that draw is not replaced.
       if (ability.replacement.exceptFirstInDrawStep && first) continue;
+      // CR 702.178a (Vnwxt): "Max speed — ..." works only while the condition holds, read as the draw would happen.
+      const when = ability.replacement.while;
+      if (when !== undefined && !plainConditionHolds(state, when, seat)) continue;
       sources.push(id);
       count *= ability.replacement.count;
     }

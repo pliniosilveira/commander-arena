@@ -150,14 +150,38 @@ describe('"If you would draw a card except the first one you draw in each of you
     'If you would draw a card except the first one you draw in each of your draw steps, draw two cards.',
     'If you would draw a card except the first one you draw in each of your draw steps, draw a card instead.',
     'If you would draw a card except the first one you draw in each of your draw steps, draw seven cards instead.',
-    // every draw, with no exception: the engine has no form of it
-    'If you would draw a card, draw two cards instead.',
+    'If you would draw a card, draw two cards instead',
+    'If you would draw a card, draw a card instead.',
     'If you would draw a card except the first one you draw each turn, draw two cards instead.',
     'If an opponent would draw a card except the first one they draw in each of their draw steps, they draw two cards instead.',
     'If you would draw a card except the first one you draw in each of your draw steps, skip that draw instead.',
     'If you would draw a card except the first one you draw in each of your draw steps, draw two cards instead. Draw a card.',
   ])('is not read: %s', (text) => {
     expect(dropped(text, 'creature')).toMatchObject({ reason: 'unrecognised' });
+  });
+});
+
+describe('"If you would draw a card, draw two cards instead." with no exception (CR 614.1a, 614.11, 504.1)', () => {
+  test("every draw is replaced: the engine's drawInstead with no exception", () => {
+    expect(
+      readAll('If you would draw a card, draw two cards instead.', 'creature').abilities,
+    ).toEqual([{ kind: 'replacement', replacement: { kind: 'drawInstead', count: 2 } }]);
+  });
+
+  test('with the Max speed label it works only at max speed', () => {
+    expect(
+      readAll('Max speed — If you would draw a card, draw two cards instead.', 'creature')
+        .abilities,
+    ).toEqual([
+      {
+        kind: 'replacement',
+        replacement: {
+          kind: 'drawInstead',
+          count: 2,
+          while: { kind: 'maxSpeed', player: { kind: 'you' } },
+        },
+      },
+    ]);
   });
 });
 

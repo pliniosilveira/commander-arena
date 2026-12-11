@@ -1115,6 +1115,11 @@ export interface TurnState {
     /** The kind chosen for a permanent that reveals; absent for dredge. */
     readonly revealKind?: 'land' | 'nonland';
   };
+  /**
+   * Present while the draw of the draw step (CR 504.1) is made as several draws (`drawInstead` with no exception, CR 614.11a) and waits for the answer to CR 903.9b about one of them: how many
+   * draws are left, that one included. Cleared when the draws are made and by every step that begins.
+   */
+  readonly drawStepLeft?: number;
   /** Present, and `true`, while the turn is an extra turn an effect created (CR 500.7). */
   readonly extra?: true;
   /**
