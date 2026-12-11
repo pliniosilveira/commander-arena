@@ -116,4 +116,56 @@ export const SYNTHETIC_BARD_MISC_LIST: readonly CardDefinition[] = [
       },
     ],
   }),
+  // "Enchant creature
+  //  When this Aura enters, draw two cards.
+  //  Enchanted creature has \"You have no maximum hand size\" and \"Whenever this creature attacks, if you have ten or more cards in hand, it gets +10/+10 until end of turn.\""
+  singleFace({
+    name: 'SYNTHETIC Rage Aura',
+    manaCost: ['2', 'U'],
+    types: ['enchantment'],
+    subtypes: ['Aura'],
+    colors: ['U'],
+    colorIdentity: ['U'],
+    oracleText:
+      'Enchant creature\nWhen this Aura enters, draw two cards.\nEnchanted creature has "You have no maximum hand size" and "Whenever this creature attacks, if you have ten or more cards in hand, it gets +10/+10 until end of turn."',
+    abilities: [
+      { kind: 'keyword', keyword: { kind: 'enchant', filter: { types: ['creature'] } } },
+      {
+        kind: 'triggered',
+        trigger: { kind: 'entersBattlefield', what: { kind: 'this' } },
+        effect: { kind: 'draw', player: { kind: 'you' }, count: 2 },
+      },
+      {
+        kind: 'static',
+        static: {
+          kind: 'grantAbility',
+          subject: { kind: 'attached', types: ['creature'] },
+          ability: { kind: 'static', static: { kind: 'noMaximumHandSize' } },
+        },
+      },
+      {
+        kind: 'static',
+        static: {
+          kind: 'grantAbility',
+          subject: { kind: 'attached', types: ['creature'] },
+          ability: {
+            kind: 'triggered',
+            trigger: { kind: 'attacks', what: { kind: 'this' } },
+            effect: {
+              kind: 'modifyPt',
+              objects: { kind: 'this' },
+              power: 10,
+              toughness: 10,
+              duration: 'untilEndOfTurn',
+            },
+            interveningIf: {
+              kind: 'amountIs',
+              amount: { kind: 'countOf', filter: { zone: 'hand', controller: 'you' } },
+              compare: { cmp: 'atLeast', value: 10 },
+            },
+          },
+        },
+      },
+    ],
+  }),
 ];

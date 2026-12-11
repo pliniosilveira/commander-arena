@@ -10,7 +10,7 @@ import { getObject, getSeat } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
 import { derive } from './derive';
-import { mayHaveStatic } from './printed-statics';
+import { anyGrantsStatic, mayHaveStatic } from './printed-statics';
 
 /**
  * Whether the permanent has a static ability that says "Damage isn't removed from this creature during cleanup steps" (CR 514.2, D-192),
@@ -46,10 +46,12 @@ export function maximumHandSizeOf(state: GameState, seat: SeatId): number | null
       latest = { at: effect.timestamp, size: null };
     }
   }
+  // CR 402.2, 613.1f (Nerd Rage): a permanent may have the ability from an Aura that gives it, which only its derived abilities show.
+  const granted = anyGrantsStatic(state, 'noMaximumHandSize');
   for (const id of state.battlefield) {
     const obj = getObject(state, id);
     if (controllerOf(state, obj) !== seat) continue;
-    const none = mayHaveStatic(state, obj, 'noMaximumHandSize');
+    const none = mayHaveStatic(state, obj, 'noMaximumHandSize') || granted;
     const sized = mayHaveStatic(state, obj, 'maximumHandSize');
     if (!none && !sized) continue;
     if (latest !== null && obj.timestamp < latest.at) continue;

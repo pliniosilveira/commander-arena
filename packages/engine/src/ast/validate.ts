@@ -1429,6 +1429,24 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
             'a granted cost increase has no condition and works on the battlefield',
           );
         }
+      } else if (s.ability?.kind === 'static' && s.ability.static?.kind === 'noMaximumHandSize') {
+        // Nerd Rage (CR 402.2, 604.1, 613.1f): "Enchanted creature has \"You have no maximum hand size\"": the permanent the Aura or Equipment is attached to has the static ability; it
+        // has no condition and works on the battlefield.
+        checkAbility(s.ability, `${path}.ability`, out);
+        if (s.subject?.kind !== 'attached') {
+          issue(
+            out,
+            `${path}.subject`,
+            'a granted "no maximum hand size" is given to the permanent an Aura or Equipment is attached to',
+          );
+        }
+        if (s.ability.condition !== undefined || s.ability.functionsIn !== undefined) {
+          issue(
+            out,
+            `${path}.ability`,
+            'a granted "no maximum hand size" has no condition and works on the battlefield',
+          );
+        }
       } else if (
         s.ability?.kind === 'static' &&
         (s.ability.static?.kind === 'modifyPt' || s.ability.static?.kind === 'grantKeyword')
@@ -1502,7 +1520,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         issue(
           out,
           `${path}.ability`,
-          `a static ability can grant a mana, an activated, a triggered ability, a cost increase, a "+N/+N" or a keyword to a group, not ${kindOf(s.ability)}`,
+          `a static ability can grant a mana, an activated, a triggered ability, a cost increase, "no maximum hand size", a "+N/+N" or a keyword to a group, not ${kindOf(s.ability)}`,
         );
       }
       break;

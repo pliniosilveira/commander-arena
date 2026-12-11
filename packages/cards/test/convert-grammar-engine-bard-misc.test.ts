@@ -25,6 +25,7 @@ const PAIRS: readonly (readonly [string, string])[] = [
   ["Tasha's Hideous Laughter", 'SYNTHETIC Total Value Laughter'],
   ['Court of Cunning', 'SYNTHETIC Court of Mills'],
   ['Echo, Perceptive Prodigy', 'SYNTHETIC Creature Echo'],
+  ['Nerd Rage', 'SYNTHETIC Rage Aura'],
 ];
 
 describe('the real cards are supported and are the cards of their SYNTHETIC siblings', () => {
@@ -80,6 +81,41 @@ describe('"from a creature source" (Echo, Perceptive Prodigy)', () => {
         abilitySource: { types: ['creature'] },
       },
     });
+  });
+});
+
+describe('a quoted "You have no maximum hand size" (Nerd Rage)', () => {
+  const importAura = (text: string) => {
+    const card = CARDS.find((c) => c.name === 'Nerd Rage');
+    if (card === undefined) throw new Error('Nerd Rage is not in the fixture');
+    const face = { ...card.faces[0], oracleText: text };
+    return importCard(fromGoldenCard({ ...card, faces: [face] } as never), undefined, NO_OVERRIDES);
+  };
+
+  test('an Aura gives it to the creature it enchants', () => {
+    const imported = importAura(
+      'Enchant creature\nEnchanted creature has "You have no maximum hand size."',
+    );
+    expect(imported.support.status).toBe('supported');
+    expect(imported.definition.faces[0]?.abilities[1]).toEqual({
+      kind: 'static',
+      static: {
+        kind: 'grantAbility',
+        subject: { kind: 'attached', types: ['creature'] },
+        ability: { kind: 'static', static: { kind: 'noMaximumHandSize' } },
+      },
+    });
+  });
+
+  test('another quoted static ability is not read, and neither is another subject', () => {
+    const imported = importAura(
+      'Enchant creature\nEnchanted creature has "Your maximum hand size is twenty."',
+    );
+    expect(imported.support.status).toBe('unsupported');
+    const group = importAura(
+      'Enchant creature\nCreatures you control have "You have no maximum hand size".',
+    );
+    expect(group.support.status).toBe('unsupported');
   });
 });
 

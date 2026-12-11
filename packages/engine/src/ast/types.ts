@@ -12848,6 +12848,11 @@ export type StaticEffect =
         // anything else does nothing).
         | (Extract<Ability, { readonly kind: 'replacement' }> & {
             readonly replacement: Extract<Replacement, { readonly kind: 'umbraArmor' }>;
+          })
+        // Nerd Rage (CR 402.2, 604.1, 613.1f): "Enchanted creature has \"You have no maximum hand size\"": the static ability `noMaximumHandSize`, given to the permanent the Aura or Equipment is attached
+        // to (an `attached` subject); its controller has no maximum hand size while it has the ability (`maximumHandSizeOf` reads the abilities the permanent has after layer 6).
+        | (Extract<Ability, { readonly kind: 'static' }> & {
+            readonly static: Extract<StaticEffect, { readonly kind: 'noMaximumHandSize' }>;
           });
     }
   /**
