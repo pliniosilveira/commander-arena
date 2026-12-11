@@ -2463,6 +2463,50 @@ function lowerDelayedIfYouDo(
 }
 
 /**
+ * "At the beginning of the next end step, put it on the bottom of your library. When you do, draw a card." (U.S.S. Farragut, Bold Explorer; CR 603.7c, 603.12, 401.3): the sentence of
+ * "When you do" after a delayed put of the card an instruction before it put onto the battlefield (`moved`) into a library is the reflexive ability that put creates when it moved a card
+ * (`ifMoved`, carrying it). Its one instruction is a draw by the controller. Null when the next sentence is not a reflexive one; any other shape is refused, never guessed.
+ */
+function lowerDelayedReflexive(
+  done: Effects,
+  next: IrSentence | undefined,
+  ctx: LowerContext,
+): LowerResult<Effects> | null {
+  if (next?.reflexive !== true) return null;
+  const [move, ...more] = done;
+  if (
+    move?.kind !== 'moveToZone' ||
+    move.objects.kind !== 'moved' ||
+    move.to !== 'library' ||
+    more.length > 0 ||
+    next.condition !== undefined ||
+    next.delayed !== undefined ||
+    next.where !== undefined ||
+    next.instead === true ||
+    next.mayBy !== undefined ||
+    next.clauses.some((c) => c.optional)
+  ) {
+    return refuse(next);
+  }
+  const blocked = missingFeatures(['effect:reflexive', 'ability:reflexiveIfMoved']);
+  if (blocked.length > 0) return { ...refuse(next), needs: blocked };
+  const effect = lowerReflexive(next, ctx);
+  if (!effect.ok) return effect;
+  if (
+    effect.value.kind !== 'reflexive' ||
+    effect.value.targets !== undefined ||
+    effect.value.effect.kind !== 'draw'
+  ) {
+    return refuse(next);
+  }
+  return {
+    ok: true,
+    value: [move, { ...effect.value, ifMoved: true, carriesMoved: true }],
+    rule: effect.rule,
+  };
+}
+
+/**
  * "At the beginning of your next upkeep, you may cast that card without paying its mana cost." (Power Pack, CR 603.7, 603.7c, 608.2g): a delayed ability at the controller's upkeep whose
  * effect is the free cast of the card the instruction before it exiled (`moved`, bound as the ability is made), with the rider "If that spell would be put into your graveyard, exile it
  * instead." of the sentence after it as `exileInstead`. Null when the sentence is not such an offer; one of another shape is refused, never guessed.
@@ -5067,7 +5111,9 @@ function lowerStep(
     // Vanish into Memory (CR 603.7, 603.7c, 608.2c): "... return that card to the battlefield under its owner's control. If you do, discard cards equal to that creature's
     // toughness.": the second sentence is part of what the delayed ability does, run only when the card came back; "that creature" is then the permanent it returned (ruling
     // 2017-03-14: its toughness just after it returns), what `moved` names in the ability.
-    const ifDone = lowerDelayedIfYouDo(inner.value, sentences[i + 1], ctx);
+    const ifDone =
+      lowerDelayedIfYouDo(inner.value, sentences[i + 1], ctx) ??
+      lowerDelayedReflexive(inner.value, sentences[i + 1], ctx);
     if (ifDone !== null && !ifDone.ok) return stop(ifDone);
     const effect: Effect = {
       kind: 'delayedTrigger',

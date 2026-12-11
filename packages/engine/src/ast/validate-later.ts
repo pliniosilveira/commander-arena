@@ -228,6 +228,16 @@ export function checkDelayedTrigger(
     if (move.to === 'hand' && exiledAvailable && kindOf(move.objects) === 'moved') return;
     // CR 603.7c, 400.7 (Sakashima the Impostor): "Return ~ to its owner's hand at the beginning of the next end step", about the source itself as it is when the ability is created.
     if (move.to === 'hand' && kindOf(move.objects) === 'this') return;
+    // U.S.S. Farragut, Bold Explorer (CR 603.7c, 401.3, 400.7j): "At the beginning of the next end step, put it on the bottom of your library", about the permanents an earlier effect of the
+    // same sequence put onto the battlefield (`moved`), as they are when the ability is created; the top or the bottom of their owner's library, nothing else.
+    if (
+      move.to === 'library' &&
+      exiledAvailable &&
+      kindOf(move.objects) === 'moved' &&
+      (move.position === 'top' || move.position === 'bottom')
+    ) {
+      return;
+    }
     const movedObject = exiledAvailable && kindOf(move.objects) === 'moved';
     // D-657 (Ghoulish Impetus, CR 603.7c, 400.7): "When enchanted creature dies, return this card to the battlefield at the beginning of the next end step": the card the Aura
     // that has the ability became in the graveyard (`thisCard`).
@@ -328,6 +338,32 @@ export function checkDelayedTrigger(
           out,
           `${path}.effect`,
           'a delayed move to the graveyard puts the cards an effect before it exiled there, then creates tokens, one for each card moved',
+        );
+      }
+      return;
+    }
+    // U.S.S. Farragut, Bold Explorer (CR 603.7c, 603.12, 401.3): "At the beginning of the next end step, put it on the bottom of your library. When you do, draw a card.": the put of
+    // `moved` into a library, then the reflexive ability created when it moved a card (`ifMoved`), which draws a card for the controller.
+    if (move?.kind === 'moveToZone' && move.to === 'library') {
+      if (
+        !exiledAvailable ||
+        kindOf(move.objects) !== 'moved' ||
+        (move.position !== 'top' && move.position !== 'bottom') ||
+        make?.kind !== 'reflexive' ||
+        make.ifMoved !== true ||
+        make.carriesMoved !== true ||
+        make.targets !== undefined ||
+        make.modes !== undefined ||
+        make.interveningIf !== undefined ||
+        make.effect?.kind !== 'draw' ||
+        make.effect.player?.kind !== 'you' ||
+        !isCount(make.effect.count) ||
+        extra.length > 0
+      ) {
+        issue(
+          out,
+          `${path}.effect`,
+          "a delayed put of the objects an effect before it moved into a library may be followed only by a reflexive 'when you do, draw a card' (ifMoved)",
         );
       }
       return;
