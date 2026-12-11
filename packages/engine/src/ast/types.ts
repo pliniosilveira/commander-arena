@@ -5257,7 +5257,11 @@ export type Effect =
       readonly kind: 'playerSpellsCostLess';
       readonly player: PlayerSelector;
       readonly spells: ObjectFilter;
-      readonly amount: number;
+      /**
+       * A whole number of generic mana, or an amount read once as the effect resolves (CR 608.2h, 611.2c): "Spells you cast this turn that are black and/or red cost {X} less to cast,
+       * where X is the amount of life you lost this turn" (Rowan, Scion of War) fixes X at resolution, later life loss does not raise it. Below zero counts as none.
+       */
+      readonly amount: Amount;
       readonly duration: 'untilYourNextTurn' | 'endOfTurn';
     }
   /**

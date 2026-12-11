@@ -1388,6 +1388,8 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     'where X is the amount of {E} you have',
     // Azlask, the Swelling Scourge (issue 115, CR 122.1): the experience counters the controller has.
     'where X is the number of experience counters you have',
+    // Rowan, Scion of War (CR 119.3): the life the controller lost this turn.
+    'where X is the amount of life you lost this turn',
   ],
   rejects: [
     "where X is the amassed Army's toughness",

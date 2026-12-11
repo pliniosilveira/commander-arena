@@ -743,6 +743,9 @@ const SHARE_KEYWORD_SENTENCE =
 const THE_SAME_IS_TRUE_SENTENCE = /^the same is true for [^.]*\.$/i;
 const MANA_STAYS_SENTENCE =
   /^until end of turn, you don['’]t lose this mana as steps and phases end\.$/i;
+/** Avatar Roku, Firebender (CR 500.5a, 106.4): the same for the steps of combat, "Until end of combat, you don't lose this mana as steps end." */
+const MANA_STAYS_COMBAT_SENTENCE =
+  /^until end of combat, you don['’]t lose this mana as steps end\.$/i;
 
 /**
  * "Until end of turn, any time you could activate a mana ability, you may pay 1 life. If you do, add {C}." (Channel, CR 605.1a, 118.3): the second sentence is what the mana ability
@@ -2626,7 +2629,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, CAST_FROM_YOUR_GRAVEYARD_PAID) && said(b, EXILE_THAT_SPELL_INSTEAD_YOUR)) ||
         (said(a, CAST_SPELL_FROM_YOUR_GRAVEYARD_FREE) && said(b, EXILE_THAT_SPELL_INSTEAD_YOUR)) ||
         ((said(a, ADD_MANA_SENTENCE) || said(a, ADD_THAT_MUCH_SENTENCE)) &&
-          said(b, MANA_STAYS_SENTENCE)) ||
+          (said(b, MANA_STAYS_SENTENCE) || said(b, MANA_STAYS_COMBAT_SENTENCE))) ||
         (said(a, SHARE_KEYWORD_SENTENCE) && said(b, THE_SAME_IS_TRUE_SENTENCE)) ||
         (said(a, CHOOSE_ODD_OR_EVEN) && said(b, RETURN_CHOSEN_PARITY)) ||
         (said(a, CHOOSE_UP_TO_CREATURES) && said(b, DESTROY_THE_REST)) ||
