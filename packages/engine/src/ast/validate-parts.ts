@@ -10002,7 +10002,19 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'removeCounters':
       // CR 122.1 (Galadriel group 3): counters of one kind come off the permanents the selector names, a number read as the effect resolves.
       checkAffectedObjects(e.objects, `${path}.objects`, scope, out);
-      if (typeof e.counter !== 'string' || e.counter === '') {
+      if (e.counterKind !== undefined) {
+        // CR 122.1, 608.2d (Thrull Parasite): the kind a `chooseCounterKind` earlier in the same sequence chose; the card leaves `counter` empty.
+        if (kindOf(e.counterKind) !== 'chosen') {
+          issue(out, `${path}.counterKind`, "counterKind is { kind: 'chosen' }");
+        } else if (scope.chosenKind !== true) {
+          issue(
+            out,
+            `${path}.counterKind`,
+            'counterKind chosen is read only after a chooseCounterKind in the same sequence',
+          );
+        }
+        if (e.counter !== '') issue(out, `${path}.counter`, 'counterKind leaves counter empty');
+      } else if (typeof e.counter !== 'string' || e.counter === '') {
         issue(out, `${path}.counter`, 'counter name must be non-empty');
       }
       checkAmount(e.count, `${path}.count`, scope, out);
