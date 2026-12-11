@@ -611,6 +611,7 @@ describe('supported feature gate', () => {
       'attackBatchTotalPower',
       'attackBatchExactly',
       'attackBatchAttackedPlayers',
+      'playerAttacksOpponentOneOrMore',
       'dealtDamageNoncombat',
       'dealtDamageExcess',
       'dealtDamageFirstTime',

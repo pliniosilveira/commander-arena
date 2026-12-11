@@ -9443,8 +9443,11 @@ export type Trigger =
    * "Whenever a player attacks one of your opponents" (CR 508.1, 508.6, 603.2c, D-648): once for each player the declaration attacks (an attack on a planeswalker or a battle is not an
    * attack on its controller or protector, CR 508.6) who is not the controller of this ability, whoever declares the attackers and however many creatures attack that player.
    * `triggerPlayer` is the attacking player ("that attacking player") and `triggerAttackedPlayer` the player attacked ("that opponent").
+   * `oneOrMore` (Jolene, the Plunder Queen, "Whenever a player attacks one or more of your opponents", CR 508.1b, 508.6, 603.2c): once for the whole declaration, when at least one player it
+   * attacks (as a player) is an opponent of the controller of this ability, whoever declares the attackers (the controller too); there is no one attacked player, so `triggerAttackedPlayer`
+   * ("that opponent") is not valid, `triggerPlayer` is the attacking player.
    */
-  | { readonly kind: 'playerAttacksOpponent' }
+  | { readonly kind: 'playerAttacksOpponent'; readonly oneOrMore?: true }
   /**
    * "Whenever [this permanent] becomes the target of a spell or ability [an opponent controls]"
    * (CR 603.2, 702.21a Ward): `what` is the permanent targeted, `by` whose spell or ability it is

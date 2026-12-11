@@ -1110,6 +1110,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'trigger.opponent-attacks': whenever,
   'trigger.player-attacks-opponent': whenever,
+  'trigger.player-attacks-one-or-more-opponents': whenever,
   'trigger.unblocked-opponent-attackers': whenever,
   'trigger.creature-blocks-self': whenever,
   'trigger.enchanted-tapped-for-mana': whenever,
@@ -1883,6 +1884,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.tokens-plus-that-many': asIs,
   // Donatello, the Brains: the line of its own.
   'replacement.tokens-plus-predefined': asIs,
+  'replacement.predefined-tokens-plus-additional': asIs,
   'replacement.tokens-each-of': asIs,
   'replacement.tokens-copy-chosen': asIs,
   // Peace Offering deck, group F (Fisher's Talent): a level's replacement is a line of its own.

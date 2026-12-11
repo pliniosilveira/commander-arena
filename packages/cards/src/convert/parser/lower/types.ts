@@ -135,6 +135,8 @@ export interface LowerContext {
     readonly selector: PlayerSelector;
     readonly needs: readonly FeatureRef[];
   } | null;
+  /** Jolene (CR 508.1b, 603.2c): the trigger is about a player attacking one or more of your opponents, so there is no one "that opponent": the words are not read. */
+  noThatOpponent: boolean;
   /** "that's tapped and attacking" of a trigger about the creatures you control attacking (CR 508.4): the player the declaration attacked, the engine's `triggerAttackedPlayer`; null for any other trigger. */
   attackBatchPlayer: {
     readonly selector: PlayerSelector;
@@ -671,6 +673,7 @@ export function newContext(
     declinedPlayer: false,
     askedActs: false,
     attackedPlayer: null,
+    noThatOpponent: false,
     attackBatchPlayer: null,
     eachAttackedPlayer: null,
     enchantedPlayerTrigger: false,

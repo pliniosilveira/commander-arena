@@ -112,7 +112,10 @@ export function checkAngelsTrigger(t: Trigger, path: string, out: AstIssue[]): b
       }
       return true;
     case 'playerAttacksOpponent':
-      // D-648: no parameters.
+      // D-648: only `oneOrMore`, true when present.
+      if (t.oneOrMore !== undefined && t.oneOrMore !== true) {
+        issue(out, `${path}.oneOrMore`, 'oneOrMore is true when present');
+      }
       return true;
     case 'unblockedAttackBatch':
       // CR 509.1h: the creatures of an opponent attacking you.

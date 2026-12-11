@@ -1147,6 +1147,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attackBatchExactly',
     // Zurzoth, Chaos Rider: "Whenever one or more Devils you control attack one or more players" (`attackBatch` with `attackedPlayers`).
     'attackBatchAttackedPlayers',
+    // Jolene, the Plunder Queen: "Whenever a player attacks one or more of your opponents" (`playerAttacksOpponent` with `oneOrMore`).
+    'playerAttacksOpponentOneOrMore',
     // "Whenever a creature is dealt noncombat damage" (`dealtDamage` with `noncombat`).
     'dealtDamageNoncombat',
     // Fall of Cair Andros: "Whenever a creature an opponent controls is dealt excess noncombat damage" (`dealtDamage` with `excess`).
@@ -3385,6 +3387,8 @@ export const TRIGGER_FEATURES = [
   'attackBatchExactly',
   /** "Whenever one or more Devils you control attack one or more players" (CR 508.1b, 508.6, 603.2c): the engine's `attackBatch` with `attackedPlayers`. */
   'attackBatchAttackedPlayers',
+  /** "Whenever a player attacks one or more of your opponents" (CR 508.1b, 603.2c): the engine's `playerAttacksOpponent` with `oneOrMore`. */
+  'playerAttacksOpponentOneOrMore',
   /** "Whenever a creature is dealt noncombat damage" (CR 120.2b, 603.2): the engine's `dealtDamage` with `noncombat`. */
   'dealtDamageNoncombat',
   /** "Whenever a creature is dealt excess damage" (CR 120.10, 603.2): the engine's `dealtDamage` with `excess`; `triggerDamage` is then the excess. */
@@ -5348,6 +5352,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   attackBatchTotalPower: true,
   attackBatchExactly: true,
   attackBatchAttackedPlayers: true,
+  playerAttacksOpponentOneOrMore: true,
   dealtDamageNoncombat: true,
   dealtDamageExcess: true,
   dealtDamageFirstTime: true,
