@@ -1,10 +1,11 @@
 /**
  * The cards in exile that are not playable now but have something to show, as a row of chips above the hand: a suspended card, the
- * viewer's own foretold or Hideaway card, a card face down. The cards the viewer may cast or play from another zone (exile, graveyard,
+ * viewer's own foretold or Hideaway card. A hidden face-down card of another player has no chip: the view gives nothing more than the
+ * exile pile's count and the exile viewer already show. The cards the viewer may cast or play from another zone (exile, graveyard,
  * top of the library) are tiles at the right of the battlefield instead (`ExilePlayStrip`, issue 49).
  */
 import type { GameView, ObjectView } from '@commander-arena/engine';
-import { exileMarks, FACE_DOWN_NAME, isHiddenFaceDown } from '../../game/later-text';
+import { exileMarks, isHiddenFaceDown } from '../../game/later-text';
 import { bareMidPossessiveOf } from '../../game/seat-name';
 import { useInteraction } from '../interaction';
 import { type ExilePlayable, exilePlayable } from './exile-play';
@@ -13,8 +14,7 @@ import './later.css';
 
 /**
  * A card in exile that is not castable now but has something to show (D-128): a suspended card with its
- * time counters (either player's, CR 702.62b), the viewer's own foretold card, the other player's face-down
- * card ("Face-down card (face down)", and nothing else: the view has no more to give).
+ * time counters (either player's, CR 702.62b), the viewer's own foretold card.
  */
 function StatusChip({
   object,
@@ -27,11 +27,8 @@ function StatusChip({
   owner: string;
 }) {
   const hover = useHoverPreview(object.id);
-  const hidden = isHiddenFaceDown(object);
-  const name = hidden ? FACE_DOWN_NAME : object.name;
-  const marks = exileMarks(object);
-  // The placeholder is the mark itself: "Face-down card (face down)", whatever put it there (foretell, Hideaway).
-  const label = hidden ? '(face down)' : marks.join(', ');
+  const name = object.name;
+  const label = exileMarks(object).join(', ');
   return (
     <li
       className={`board-exile-chip${mine ? '' : ' is-opponent'}`}
@@ -53,7 +50,10 @@ export function OtherZonesStrip({ view, exile }: { view: GameView; exile?: Exile
   // A card the strip at the right lists as playable is not listed a second time here.
   const { cards: shown } = exile ?? exilePlayable(view, ix.clickable);
   const shownCast = new Set(shown.map((o) => o.id));
-  const status = view.exile.filter((o) => !shownCast.has(o.id) && exileMarks(o).length > 0);
+  // A hidden face-down card (an opponent's foretold or Hideaway card) says nothing the exile pile and viewer do not.
+  const status = view.exile.filter(
+    (o) => !shownCast.has(o.id) && !isHiddenFaceDown(o) && exileMarks(o).length > 0,
+  );
   if (status.length === 0) return null;
   return (
     <ul className="board-exile-strip" aria-label="Suspended and foretold cards in exile">
