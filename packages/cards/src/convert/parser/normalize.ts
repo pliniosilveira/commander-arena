@@ -248,6 +248,15 @@ export function selfNames(options: NormalizeOptions): string[] {
             ? /^(\p{Lu}[\p{L}'’-]+(?: \p{Lu}[\p{L}'’-]+)+) of \p{Lu}/u.exec(options.name)?.[1]
             : undefined;
         if (personal !== undefined) names.push(personal);
+        // "<Rank> <Given name> <Family name>" with no comma: a legendary creature of exactly three capitalized words is also called by the rank and the family name ("Lieutenant Hikaru
+        // Sulu" is "Lieutenant Sulu", Landing Party deck), as the comma form above.
+        const ranked =
+          options.creature === true
+            ? /^(\p{Lu}[\p{L}'’-]+) \p{Lu}[\p{L}'’-]+ (\p{Lu}[\p{L}'’-]+)$/u.exec(options.name)
+            : null;
+        if (ranked?.[1] !== undefined && ranked[2] !== undefined) {
+          names.push(`${ranked[1]} ${ranked[2]}`);
+        }
         const given =
           givenName(options.name) ??
           (options.creature === true ? creatureOfName(options.name) : undefined);
