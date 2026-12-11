@@ -2917,6 +2917,24 @@ export type IrStaticEffect =
       readonly during?: 'combat';
     }
   /**
+   * "Each player can't cast more than one noncreature spell each turn." (Deafening Silence, CR 101.2, 601.2). The subject is `each player`. `notOfTypes` are the card types the
+   * limited spells do not have ("noncreature"), `max` the number of them a player may cast in a turn.
+   */
+  | {
+      readonly kind: 'castLimitPerTurn';
+      readonly notOfTypes: readonly (
+        | 'creature'
+        | 'instant'
+        | 'sorcery'
+        | 'land'
+        | 'artifact'
+        | 'enchantment'
+        | 'planeswalker'
+        | 'battle'
+      )[];
+      readonly max: number;
+    }
+  /**
    * "As long as a card exiled with ~ is a creature card, ~ has the power, toughness, and creature types of the last creature card
    * exiled with it. It's still a Shapeshifter." (stage P31, CR 607.2a, 613.4b, 205.1a): what the card the linked ability exiled gives.
    * The subject is `~`.

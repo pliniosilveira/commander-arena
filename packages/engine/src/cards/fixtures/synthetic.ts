@@ -34,6 +34,7 @@ import { SYNTHETIC_BOOK_EXALTED_LIST } from './synthetic-book-exalted';
 import { SYNTHETIC_BRAIDS_LIST } from './synthetic-braids';
 import { SYNTHETIC_BRUNA_SEARCH_LIST } from './synthetic-bruna-search';
 import { SYNTHETIC_CANT_SACRIFICE_LIST } from './synthetic-cant-sacrifice';
+import { SYNTHETIC_CAST_LIMIT_LIST } from './synthetic-cast-limit';
 import { SYNTHETIC_CAST_ONCE_LIST } from './synthetic-cast-once';
 import { SYNTHETIC_CASTING_TARGETS_LIST } from './synthetic-casting-targets';
 import { SYNTHETIC_CATS_DOGS_G3_LIST } from './synthetic-cats-dogs-g3';
@@ -492,6 +493,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_DISGUISE_LIST,
   ...SYNTHETIC_UNLEASH_LIST,
   ...SYNTHETIC_MELD_LIST,
+  ...SYNTHETIC_CAST_LIMIT_LIST,
   ...SYNTHETIC_SAGA_LIST,
   ...SYNTHETIC_LIBRARY_LIST,
   ...SYNTHETIC_REFERENCE_LIST,

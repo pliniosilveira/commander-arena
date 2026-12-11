@@ -4955,6 +4955,16 @@ export type Effect =
       readonly blocking: Extract<ObjectRef, { readonly kind: 'triggerSources' }>;
     }
   /**
+   * "You may exile a nonland card with mana value 3 or less from your hand. If you do, it becomes plotted." (Jace Reawakened, CR 702.170a-d, 702.170): each card `objects` names
+   * ('moved': what an earlier `moveToZone` put into exile) that is in exile and is not a land becomes a plotted card, as if it had been plotted from the hand with its plot ability, but no
+   * cost is paid and it is not the special action (no `plotted` trigger of the card's own, `GameObject.plottedTurn`): its owner may cast it from exile without paying its mana cost during
+   * their main phase while the stack is empty, in any later turn (CR 702.170d); not in the turn it became plotted. A card that is not in exile (a replacement effect moved it) is left alone.
+   */
+  | {
+      readonly kind: 'becomePlotted';
+      readonly objects: Extract<ObjectRef, { readonly kind: 'moved' }>;
+    }
+  /**
    * "You may play that card this turn", "Until the end of your next turn, you may play those cards", "You may play those cards until your next end step"
    * (CR 601.2, 305.1, 611.2a, D-151): until the moment `until` names, the controller of this effect may cast each card `objects` names that is
    * in exile (and play it, when it is a land) as though it were in their hand: at the timing of its type, paying its ordinary cost
@@ -13715,6 +13725,19 @@ export type StaticEffect =
        * any player's turn. Left out, it holds at all times.
        */
       readonly during?: 'combat';
+    }
+  /**
+   * "Each player can't cast more than one noncreature spell each turn." (Deafening Silence, CR 101.2, 601.2, 604.1): while the permanent has the ability, no player (each
+   * counted on their own, whoever controls the permanent) can cast a spell of the kind described once they have cast `max` spells of that kind this turn. The kind is
+   * `ofTypes` (a spell with one of these card types) and/or `notOfTypes` (a spell with none of them: "noncreature"); both read the card types the spell has as it is cast,
+   * the earlier spells as they were cast (`turnLog.castSpells`), including those cast before the permanent entered and those that were countered. A copy is not cast
+   * (CR 707.10) and does not count. Read where the engine decides whether a card can be cast (`rules/cast-restrictions.ts`).
+   */
+  | {
+      readonly kind: 'castLimitPerTurn';
+      readonly ofTypes?: readonly CardType[];
+      readonly notOfTypes?: readonly CardType[];
+      readonly max: number;
     }
   /**
    * "Creature spells you control can't be countered." (CR 101.2, 701.6a, 604.1, D-185): while the permanent has the ability, a spell on the stack

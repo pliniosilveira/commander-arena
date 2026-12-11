@@ -643,6 +643,24 @@ const EACH_CAST_LEAD: Parser<NonNullable<IrSentence['delayed']>> = map(
   }),
 );
 
+/** "Until end of turn, whenever you cast a spell, " (Jace Reawakened, CR 603.7, 514.2): the same delayed ability of the turn, said with the duration first. */
+const EACH_CAST_UNTIL_END_OF_TURN_LEAD: Parser<NonNullable<IrSentence['delayed']>> = map(
+  spanned(
+    sequence(
+      literal('until end of turn, whenever you cast '),
+      pattern(/an? /iu),
+      map(spellPhrase(), withoutZone),
+      literal(', '),
+    ),
+  ),
+  ({ value, span }) => ({
+    step: 'nextCast' as const,
+    whose: 'you' as const,
+    repeat: true as const,
+    spell: makeNoun('sentence.delayed-cast', span, 'a', value[2]),
+  }),
+);
+
 /** "Whenever a nontoken creature an opponent controls enters this turn, " (Theoretical Duplication): the permanent that enters is the subject (`triggerSubject`) of what the sentence does. */
 const ENTERS_THIS_TURN_LEAD: Parser<NonNullable<IrSentence['delayed']>> = map(
   sequence(
@@ -849,6 +867,8 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
     // D-336 (CR 603.7, 603.7a): "When you next cast an instant or sorcery spell this turn, ": the next spell of that kind its controller casts.
     NEXT_CAST_LEAD,
     EACH_CAST_LEAD,
+    // Jace Reawakened (CR 603.7, 514.2): "Until end of turn, whenever you cast a spell, ": the same, with the duration said first.
+    EACH_CAST_UNTIL_END_OF_TURN_LEAD,
   ),
 );
 

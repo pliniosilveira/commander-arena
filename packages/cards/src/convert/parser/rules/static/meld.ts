@@ -146,7 +146,71 @@ export const STATIC_OPPONENTS_CANT_CAST_DURING_COMBAT = defineRule<IrStatic>({
   },
 });
 
+/**
+ * `static.players-cant-cast-more-than-one-noncreature-spell`: "Each player can't cast more than one noncreature spell each turn." (Deafening Silence; CR 101.2: "can't" beats
+ * "can"; CR 604.1; CR 601.2: casting a spell). While the permanent has the ability no player (each counted on their own, whoever controls it) can cast a noncreature spell once
+ * they have cast one this turn, counting the whole turn. The engine's `castLimitPerTurn` with `notOfTypes: ['creature']` and `max: 1`. Not read: another subject ("your
+ * opponents", "you"), another number or kind ("more than two", "creature spells"), another time ("each combat"), "or activate abilities", no period.
+ */
+export const STATIC_PLAYERS_CANT_CAST_MORE_THAN_ONE_NONCREATURE_SPELL = defineRule<IrStatic>({
+  id: 'static.players-cant-cast-more-than-one-noncreature-spell',
+  family: 'static',
+  leading: ['each'],
+  cites: [
+    'CR 101.2 (The Magic Golden Rules)',
+    'CR 604.1 (Handling Static Abilities)',
+    'CR 601.2 (Casting Spells)',
+  ],
+  examples: [
+    "Each player can't cast more than one noncreature spell each turn.",
+    'Each player can’t cast more than one noncreature spell each turn.',
+  ],
+  rejects: [
+    "Each player can't cast more than one noncreature spell each turn",
+    "Each player can't cast more than two noncreature spells each turn.",
+    "Each player can't cast more than one creature spell each turn.",
+    "Each player can't cast more than one spell each turn.",
+    "Each opponent can't cast more than one noncreature spell each turn.",
+    "Your opponents can't cast more than one noncreature spell each turn.",
+    "You can't cast more than one noncreature spell each turn.",
+    "Each player can't cast more than one noncreature spell each combat.",
+    "Each player can't cast more than one noncreature spell each turn or activate abilities.",
+    "Each player can't cast more than one noncreature spell each turn and you draw a card.",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/each player can['’]t cast more than one noncreature spell each turn\./iu)(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    const id = 'static.players-cant-cast-more-than-one-noncreature-spell';
+    const span = { start: pos, end: r.pos };
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter: { raw: 'player' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos, end: pos + 11 },
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [{ kind: 'castLimitPerTurn', notOfTypes: ['creature'], max: 1 }],
+        span,
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const MELD_STATIC_RULES = [
+  STATIC_PLAYERS_CANT_CAST_MORE_THAN_ONE_NONCREATURE_SPELL,
   STATIC_OPPONENTS_CANT_CAST_SPELLS,
   STATIC_OPPONENTS_CANT_CAST_DURING_COMBAT,
 ];

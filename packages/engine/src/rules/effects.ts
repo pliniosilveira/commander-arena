@@ -209,6 +209,7 @@ import {
   runPlayerProtectionFromChosenColor,
 } from './player-lock';
 import { runGrantPlayerManaAbility } from './player-mana';
+import { runBecomePlotted } from './plot-effect';
 import { runPopulate } from './populate';
 import { becomePrepared, prepareCardOf } from './prepare';
 import { runPreventDamage } from './prevention';
@@ -4155,6 +4156,9 @@ function runEffect(
     case 'enterBlocking':
       // CR 506.3, 509.1g (Brimaz): creatures put onto the battlefield blocking (rules/enter-blocking.ts).
       return runEnterBlocking(state, res, effect, ctx, targets);
+    case 'becomePlotted':
+      // CR 702.170a-d (Jace Reawakened): "If you do, it becomes plotted" (rules/plot-effect.ts).
+      return runBecomePlotted(state, effect, res.lastMoved ?? []);
     case 'mayPlay':
       // D-151: "You may play that card this turn" (rules/impulse.ts).
       return runMayPlay(state, res, effect, ctx);

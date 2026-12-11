@@ -873,6 +873,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // D-151: "exile the top card of your library. You may play that card this turn" (CR 701.13, 601.2, 305.1).
     'exileTop',
     'mayPlay',
+    // CR 702.170a-d (Jace Reawakened): "If you do, it becomes plotted."
+    'becomePlotted',
     // D-151: "After this phase, there is an additional combat phase" (CR 500.8).
     'extraCombat',
     // D-356: "there is an additional beginning phase after this phase" (CR 500.8).
@@ -2550,6 +2552,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'opponentsCantCastOnYourTurn',
     // D-282: "Your opponents can't cast spells with mana value 3 or less."
     'opponentsCantCastSpells',
+    // CR 101.2: "Each player can't cast more than one noncreature spell each turn."
+    'castLimitPerTurn',
     // D-185: "Creature spells you control can't be countered."
     'spellsCantBeCountered',
     // D-192: "Damage isn't removed from this creature during cleanup steps."
@@ -4419,6 +4423,8 @@ export const STATIC_KINDS = [
   'opponentsCantCastOnYourTurn',
   /** "Your opponents can't cast spells with mana value 3 or less" (CR 101.2, D-282): the engine's `opponentsCantCastSpells`. */
   'opponentsCantCastSpells',
+  /** "Each player can't cast more than one noncreature spell each turn" (CR 101.2, Deafening Silence): the engine's `castLimitPerTurn`. */
+  'castLimitPerTurn',
   /** "Creature spells you control can't be countered" (CR 101.2, 701.6a, D-185): the engine's `spellsCantBeCountered`. */
   'spellsCantBeCountered',
   /** "Creatures can't block unless their controller pays {1} for each of those creatures" (CR 509.1d, D-149): `blockTax`. */
@@ -5274,6 +5280,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   controllersMayExile: true,
   exileTop: true,
   mayPlay: true,
+  becomePlotted: true,
   extraCombat: true,
   extraBeginningPhase: true,
   enterAttacking: true,

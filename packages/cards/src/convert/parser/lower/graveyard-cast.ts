@@ -134,6 +134,29 @@ export const CANT_CAST_ADDITIONAL_SPELLS: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "Your opponents can't cast spells this turn" (Silence, CR 101.2, 611.2a): the engine's `playerCantCastSpells` for each opponent until end of turn. */
+export const OPPONENTS_CANT_CAST_SPELLS_THIS_TURN: Lowering<IrClause, Effects> = {
+  head: 'opponentsCantCastSpellsThisTurn',
+  id: 'lower.opponents-cant-cast-spells-this-turn',
+  needs: ['effect:playerCantCastSpells'],
+  lower(clause) {
+    const blocked = missingFeatures(['effect:playerCantCastSpells']);
+    if (blocked.length > 0)
+      return { ok: false, needs: blocked, at: clause.span, rule: clause.rule };
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'playerCantCastSpells',
+          player: { kind: 'eachOpponent' },
+          duration: 'untilEndOfTurn',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 /** "You can't cast spells until your next turn" (issue 128, CR 101.2, 611.2a, 500.1): the engine's `playerCantCastSpells` for the controller until their next turn. */
 export const CANT_CAST_UNTIL_YOUR_NEXT_TURN: Lowering<IrClause, Effects> = {
   head: 'cantCastUntilYourNextTurn',
@@ -202,5 +225,6 @@ export const GRAVEYARD_CAST_LOWERINGS: readonly Lowering<IrClause, Effects>[] = 
   MAY_CAST_IT_THIS_TURN,
   MAY_CAST_ADVENTURE,
   CANT_CAST_ADDITIONAL_SPELLS,
+  OPPONENTS_CANT_CAST_SPELLS_THIS_TURN,
   CANT_CAST_UNTIL_YOUR_NEXT_TURN,
 ];
