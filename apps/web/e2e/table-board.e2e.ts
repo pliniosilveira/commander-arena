@@ -215,13 +215,10 @@ test('an opponent who lost keeps their place, dimmed, and no mat moves', async (
 test('with only one opponent left the others do not move to take their room', async ({ page }) => {
   await show(page, 3, 1440, 900, [1, 3]);
   await expect(opponentMats(page)).toHaveCount(3);
+  // Opponent 2 stays in the right column of the top row, beside the dimmed mat of opponent 1.
+  expect(await placeOf(page, 1)).toEqual({ col: 1, row: 1 });
   expect(await placeOf(page, 2)).toEqual({ col: 2, row: 1 });
-  const opp = await opponentMats(page)
-    .nth(1)
-    .evaluate((el) => (el as HTMLElement).offsetWidth);
-  const board = await page.locator('.table-board').boundingBox();
-  // Still one of two columns of the room left of the flow column (22 of the 30 columns), not the whole row.
-  expect(opp / (board?.width ?? 1)).toBeLessThan(0.65);
+  expect(await placeOf(page, 3)).toEqual({ col: 2, row: 2 });
 });
 
 test('the strip shows the command zone: the commander card, and the tax that opens the popup', async ({
@@ -304,7 +301,7 @@ for (const [width, height] of [
   [1440, 900],
   [1280, 720],
 ] as const) {
-  test(`the info column of a mat is at the outer edge at ${width} wide: life, counts, then the command zone and the piles in two columns`, async ({
+  test(`the info column of a mat is at the outer edge at ${width} wide: life, counts, then the command zone and the piles one under the other`, async ({
     page,
   }) => {
     await show(page, 3, width, height);
@@ -340,15 +337,14 @@ for (const [width, height] of [
     const exile = await box('[data-zone-name="Exile"]');
     if (!life || !counts || !chip || !library || !graveyard || !exile)
       throw new Error('missing boxes');
-    // From the top: life, the counts, then the command zone and the library side by side, over the
-    // graveyard and the exile side by side. An empty graveyard and exile keep their places.
+    // From the top, one card wide: life, the counts, the command zone, the library, the graveyard
+    // and the exile. An empty graveyard and exile keep their places.
     expect(life.y + life.height).toBeLessThanOrEqual(counts.y + 1);
     expect(counts.y + counts.height).toBeLessThanOrEqual(chip.y + 1);
-    expect(Math.abs(chip.y - library.y)).toBeLessThan(6);
-    expect(chip.x + chip.width).toBeLessThanOrEqual(library.x + 1);
+    expect(chip.y + chip.height).toBeLessThanOrEqual(library.y + 1);
     expect(library.y + library.height).toBeLessThanOrEqual(graveyard.y + 1);
-    expect(Math.abs(graveyard.y - exile.y)).toBeLessThan(2);
-    expect(graveyard.x + graveyard.width).toBeLessThanOrEqual(exile.x + 1);
+    expect(graveyard.y + graveyard.height).toBeLessThanOrEqual(exile.y + 1);
+    expect(Math.abs(chip.x - library.x)).toBeLessThan(3);
     // No card backs next to the hand count; the chip is the card alone, as wide as a pile.
     await expect(strip.locator('.board-backs')).toBeHidden();
     const pile = await box('[data-zone-name="Library"] .board-pile');

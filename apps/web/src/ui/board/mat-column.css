@@ -2,16 +2,16 @@
  * The info column of a mat (`PlayerStrip.tsx`): the player's name, life, counts, cards, commander and
  * piles stand in a column at the outer edge of the mat, the side of the screen its column of mats is on
  * (left for the left column, right for the right one, left for a single column), and the battlefield
- * takes the rest. The two zones of the commander and the three piles make a grid of two columns of
- * small cards. The column is the same on every mat, yours and the opponents'.
+ * takes the rest. From the top: life, counts, the player's cards, the commander with its cast count
+ * and cost, then the library, graveyard and exile, one card wide. The column is the same on every mat, yours and the opponents'.
  *
  * The rules start with `:root` so they win over the plain rules of board.css whatever the order the
  * style sheets load in.
  */
 
 :root .u-mat {
-  --col-pile-w: calc(64px * var(--text-scale, 1));
-  --col-w: calc(var(--col-pile-w) * 2 + 6px + 20px);
+  --col-pile-w: calc(96px * var(--text-scale, 1));
+  --col-w: calc(var(--col-pile-w) + 20px);
   flex-direction: row;
 }
 
@@ -25,8 +25,8 @@
   flex: none;
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: repeat(2, var(--col-pile-w));
-  justify-content: space-between;
+  grid-template-columns: var(--col-pile-w);
+  justify-content: center;
   align-content: start;
   gap: 8px 6px;
   width: var(--col-w);
@@ -90,7 +90,7 @@
   display: none;
 }
 
-/* Commander damage, counters, designations and emblems: cards two across. */
+/* Commander damage, counters, designations and emblems: cards, one across. */
 :root .u-mat .board-pcards {
   flex-wrap: wrap;
   gap: 6px;
@@ -99,7 +99,7 @@
   flex-wrap: wrap;
 }
 
-/* The command zone and the piles lie in one grid of two columns, without outlines: the name of a zone
+/* The command zone and the piles stand one under the other, without outlines: the name of a zone
    stays over it. */
 :root .u-mat .board-piles {
   display: contents;
@@ -157,12 +157,4 @@
   font-size: calc(18px * var(--text-scale, 1));
   font-weight: 700;
   line-height: 1.25;
-}
-
-/* The floor of an empty zone (board.css, issue 786) leaves the column its room: a mat is as wide as it was
-   before the column, so the table is no wider than it was. */
-:root .u-mat .board-zone.board-zone-creatures,
-:root .u-mat .board-zone.board-back-others,
-:root .u-mat .board-zone.board-back-lands {
-  min-width: calc(600px * var(--text-scale, 1) - var(--col-w));
 }

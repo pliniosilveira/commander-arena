@@ -473,7 +473,7 @@
 .board-zone.board-zone-creatures,
 .board-zone.board-back-others,
 .board-zone.board-back-lands {
-  min-width: calc(600px * var(--text-scale, 1));
+  min-width: calc(900px * var(--text-scale, 1));
   min-height: calc(280px * var(--text-scale, 1));
 }
 
