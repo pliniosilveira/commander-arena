@@ -188,9 +188,7 @@ describe("Claude's mulligan", () => {
     const start = newGame();
     const seat = start.seat;
     const state =
-      _name === 'a wrong bottom count'
-        ? mulligan(mulligan(start.state, seat), seat)
-        : start.state;
+      _name === 'a wrong bottom count' ? mulligan(mulligan(start.state, seat), seat) : start.state;
     const { advisor } = mulliganAdvisor([answer]);
     const executor = new StubExecutor();
     const agent = new PlannedAgent({ executor, advisor });
