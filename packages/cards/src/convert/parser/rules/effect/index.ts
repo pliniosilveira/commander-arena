@@ -352,6 +352,7 @@ import { PLAYER_CHOICES_EFFECT_RULES } from './player-choices';
 import { PLAYER_CHOOSES_ATTACKER_EFFECT_RULES } from './player-chooses-attacker';
 import { PLAYER_MANA_ABILITY_EFFECT_RULES } from './player-mana-ability';
 import { PLAYER_PROTECTION_COLOR_EFFECT_RULES } from './player-protection-color';
+import { PLAYER_PUTS_GRAVEYARD_CARD_EFFECT_RULES } from './player-puts-graveyard-card';
 import { PLAYERS_PUT_FROM_HAND_EFFECT_RULES } from './players-put-from-hand';
 import { POPULATE_EFFECT_RULES } from './populate';
 import { PREPARE_EFFECT_RULES } from './prepare';
@@ -388,7 +389,6 @@ import { RETURN_IT_SELF_GRAVEYARD_EFFECT_RULES } from './return-it-self-graveyar
 import { RETURNED_LAND_EFFECT_RULES } from './returned-land';
 import { REVEAL_CHOSEN_TYPE_EFFECT_RULES } from './reveal-chosen-type';
 import { REVEAL_COMPARE_EFFECT_RULES } from './reveal-compare';
-import { PLAYER_PUTS_GRAVEYARD_CARD_EFFECT_RULES } from './player-puts-graveyard-card';
 import { REVEAL_PAY_LIFE_EFFECT_RULES } from './reveal-pay-life';
 import { REVEAL_TAKE_EFFECT_RULES } from './reveal-take';
 import { REVEAL_THAT_MANY_EFFECT_RULES } from './reveal-that-many';

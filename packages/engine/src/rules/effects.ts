@@ -2231,8 +2231,9 @@ function runEffect(
         effect.tapped ?? false,
         controller,
         effect.withCounters,
-      ).map((m): Instruction =>
-        m.kind === 'move' && controlSeat !== undefined ? { ...m, controlSeat } : m,
+      ).map(
+        (m): Instruction =>
+          m.kind === 'move' && controlSeat !== undefined ? { ...m, controlSeat } : m,
       );
       // CR 400.7, 303.4 (Animate Dead): "Return enchanted creature card to the battlefield ... attach this Aura to it": the permanent remembers it was put there with this Aura.
       const placed =

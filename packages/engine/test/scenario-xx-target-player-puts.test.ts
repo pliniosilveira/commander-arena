@@ -132,7 +132,7 @@ describe('the target: an opponent whose turn it is, and a nonlegendary creature 
     expect(g.act(0).try.activate(BULLIES).ok).toBe(false);
   });
 
-  test('on an opponent\'s turn it can be activated at instant speed (the tap needs no sorcery timing)', () => {
+  test("on an opponent's turn it can be activated at instant speed (the tap needs no sorcery timing)", () => {
     expect(board().act(0).try.activate(BULLIES).ok).toBe(true);
   });
 
@@ -169,7 +169,7 @@ describe('the card enters under the control of the player who puts it (CR 110.2a
 });
 
 describe('goad (CR 701.15a-b): by the controller of the ability, not the player who controls the creature', () => {
-  test('it is goaded by seat 0 until seat 0\'s next turn', () => {
+  test("it is goaded by seat 0 until seat 0's next turn", () => {
     const g = board();
     put(g);
     const id = g.id({ name: BEARS, zone: 'battlefield' });
@@ -183,7 +183,8 @@ describe('goad (CR 701.15a-b): by the controller of the ability, not the player 
     // Seat 1 moves on to combat: the creature is required, and its only target is seat 2.
     g.advanceTo('declareAttackers', { attack: false });
     const d = g.state.pending;
-    if (d?.kind !== 'declareAttackers') throw new Error(`expected declareAttackers, got ${d?.kind}`);
+    if (d?.kind !== 'declareAttackers')
+      throw new Error(`expected declareAttackers, got ${d?.kind}`);
     expect([...d.mustAttack]).toEqual([id]);
     const targets = attackCandidates(g.state, 1).find((c) => c.attacker === id)?.targets;
     expect(targets).toEqual([{ kind: 'player', seat: 2 }]);
