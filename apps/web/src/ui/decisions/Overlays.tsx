@@ -132,6 +132,37 @@ export function Hand({
   );
 }
 
+/**
+ * The opening hand's dialog: a title, a line under it, the hand and whatever the caller puts below (the buttons of the
+ * mulligan, or the list of who has decided for a player who waits, `OpeningWaitDialog`).
+ */
+export function OpeningHandDialog({
+  view,
+  ids,
+  title = 'Your opening hand',
+  sub,
+  label = 'Opening hand',
+  className = '',
+  children,
+}: {
+  view: GameView;
+  ids: readonly ObjectId[];
+  title?: string;
+  sub: ReactNode;
+  label?: string;
+  className?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <Dialog label={label} className={`dec-mulligan ${className}`} popup>
+      <h2 className="dec-title">{title}</h2>
+      <p className="dec-sub">{sub}</p>
+      <Hand view={view} ids={ids} selected={[]} />
+      {children}
+    </Dialog>
+  );
+}
+
 function ErrorLine({ error }: { error: string | null }) {
   return error === null ? null : (
     <p className="dec-error" role="alert">
@@ -195,19 +226,22 @@ export function ModalOverlay(props: OverlayProps): ReactNode {
       if (props.intro) return <IntroScreen view={view} onStart={props.intro.onStart} />;
       const taken = view.seats[view.viewer]?.mulligans ?? 0;
       return (
-        <Dialog label="Opening hand" className="dec-mulligan" popup>
-          <h2 className="dec-title">Your opening hand</h2>
-          <p className="dec-sub">
-            {taken === 0 ? 'First hand.' : `Mulligans taken: ${taken}.`}{' '}
-            {d.bottomCount === 0
-              ? 'If you keep, no cards go to the bottom of your library.'
-              : `If you keep, you put ${plural(d.bottomCount, 'card')} on the bottom of your library.`}
-          </p>
-          <Hand view={view} ids={d.hand} selected={[]} />
+        <OpeningHandDialog
+          view={view}
+          ids={d.hand}
+          sub={
+            <>
+              {taken === 0 ? 'First hand.' : `Mulligans taken: ${taken}.`}{' '}
+              {d.bottomCount === 0
+                ? 'If you keep, no cards go to the bottom of your library.'
+                : `If you keep, you put ${plural(d.bottomCount, 'card')} on the bottom of your library.`}
+            </>
+          }
+        >
           <BarButtons buttons={model.bar.buttons} />
           <DialogWaiting waiting={props.waiting} />
           {d.canMulligan ? null : <p className="dec-sub">No more mulligans are possible.</p>}
-        </Dialog>
+        </OpeningHandDialog>
       );
     },
 
