@@ -1,5 +1,5 @@
 {
-  "parserVersion": 292,
+  "parserVersion": 293,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -1544,6 +1544,14 @@
       "reasons": [],
       "ast": "4d9e427e"
     },
+    "0ea6d165-2c30-41a4-8829-6d0510afc03f": {
+      "name": "And They Shall Know No Fear",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "8c30a1bf"
+    },
     "0ec5a688-a884-410c-adee-ab784789d6e8": {
       "name": "Green Slime",
       "group": "acceptance",
@@ -1943,6 +1951,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "7b0041d1"
+    },
+    "12cc97ec-5d03-4434-a31b-51e77d208466": {
+      "name": "Grey Knight Paragon",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "9710eeca"
     },
     "12e4e6b6-e684-49df-9373-d1e057664272": {
       "name": "Shuttlecraft Galileo",
@@ -3731,6 +3747,14 @@
       "reasons": [],
       "ast": "6c142d26"
     },
+    "23a265ef-d651-4d8d-94dd-0072f83541f9": {
+      "name": "Cybernetica Datasmith",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "5ad14bba"
+    },
     "23bf0648-7097-41df-a539-1d36ac42cf9c": {
       "name": "Depthshaker Titan",
       "group": "acceptance",
@@ -4202,6 +4226,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "a8ba60df"
+    },
+    "2951671b-ac01-4e65-857f-0b7b7c7478ce": {
+      "name": "Reaver Titan",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "4daf99b4"
     },
     "295cd8e1-0830-46c1-9957-556afd4bcee6": {
       "name": "Aetheric Amplifier",
@@ -5310,6 +5342,14 @@
       "reasons": [],
       "ast": "8cbf83ec"
     },
+    "3362dec2-b157-4a00-8abf-0d7b5a14c6f8": {
+      "name": "Launch the Fleet",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "abc927bd"
+    },
     "339a7418-9a29-4eae-a3c2-ea590d175936": {
       "name": "Imprisoned in the Moon",
       "group": "acceptance",
@@ -6232,6 +6272,14 @@
       "reasons": [],
       "ast": "2940f265"
     },
+    "3ba19659-461f-482c-b882-b4fca7d5d1f8": {
+      "name": "Assault Intercessor",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "08b328dc"
+    },
     "3bb518ff-399b-4ce7-b9ad-a1d563dd7792": {
       "name": "Arch of Orazca",
       "group": "acceptance",
@@ -6871,6 +6919,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "7a3f811f"
+    },
+    "4240dab9-ace7-490d-97c3-489a9fd52038": {
+      "name": "Callidus Assassin",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "11018b53"
     },
     "42410e81-f4a6-4501-82e4-6e745934976c": {
       "name": "Death Kiss",
@@ -7743,6 +7799,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "ec7576d5"
+    },
+    "4a3a25ae-61f5-4bcd-ae3d-4b31feaa83d8": {
+      "name": "Inquisitorial Rosette",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "376b6027"
     },
     "4a3fdb8e-4699-4bd9-84e6-3cc7fea0e1ef": {
       "name": "The Ur-Sphinx",
@@ -8737,6 +8801,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "1b87f5e0"
+    },
+    "53643dd7-183b-4062-b7a3-e7723d23bdb0": {
+      "name": "Company Commander",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "e3b52443"
     },
     "5370ee80-0354-454f-a16e-ec133e432ecb": {
       "name": "Breaching Dragonstorm",
@@ -10517,6 +10589,14 @@
       "reasons": [],
       "ast": "b3a533fa"
     },
+    "6503ed78-6499-47f6-856b-ee1003ce4a4f": {
+      "name": "Celestine, the Living Saint",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "4806b66b"
+    },
     "651c967c-8f71-4eb5-b22f-545e55ea050e": {
       "name": "Carnelian Orb of Dragonkind",
       "group": "holdout",
@@ -10668,6 +10748,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "88d8b82b"
+    },
+    "65db1ec4-70b9-45f9-a2c2-01f6c8e8fd89": {
+      "name": "Sicarian Infiltrator",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "8828df24"
     },
     "65ea7eb1-751b-4ecd-83cb-e9b6015ec194": {
       "name": "Soaring Lightbringer",
@@ -11301,6 +11389,14 @@
       "reasons": [],
       "ast": "1f820eec"
     },
+    "6b336228-92c0-4f14-a479-1f97aaeae018": {
+      "name": "Belisarius Cawl",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "4973c8e7"
+    },
     "6b3cc59a-7ea5-4eb5-9bf9-5a9c07f80e2b": {
       "name": "Mutavault",
       "group": "acceptance",
@@ -11748,6 +11844,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "5998ac9c"
+    },
+    "6f8a4998-35c7-4e30-a9e7-7d4ec933238a": {
+      "name": "Triumph of Saint Katherine",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "9a8226d3"
     },
     "6f9ecfc4-85bd-4171-9031-dbe0e39e0135": {
       "name": "Profane Command",
@@ -12277,6 +12381,14 @@
       "reasons": [],
       "ast": "184c08f5"
     },
+    "74cd099c-8476-4f75-bc1a-8b166f696163": {
+      "name": "Ultramarines Honour Guard",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "e8210217"
+    },
     "74d3277a-38e5-4732-afed-084a56148f20": {
       "name": "Mana Drain",
       "group": "training",
@@ -12445,6 +12557,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "488b637c"
+    },
+    "7662af07-1ebc-4545-bffd-7a2e0c513b71": {
+      "name": "Defenders of Humanity",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "faad0a84"
     },
     "76678885-3674-443d-b9a2-2a460cf6aac0": {
       "name": "Panharmonicon",
@@ -13198,6 +13318,14 @@
       "reasons": [],
       "ast": "c00662fa"
     },
+    "7d679591-f8ea-4c4c-ab98-7b9e3438cf57": {
+      "name": "Primaris Eliminator",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ef3298d3"
+    },
     "7d6ccd0b-df16-40b2-930b-bcde0b6ef73f": {
       "name": "Journey to Eternity // Atzal, Cave of Eternity",
       "group": "acceptance",
@@ -13382,6 +13510,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "55dc5da8"
+    },
+    "7f0544e3-965f-4b12-baaf-d7dfea8d4d41": {
+      "name": "Birth of the Imperium",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "1b67f6ad"
     },
     "7f268b15-ac92-4e98-821b-78d15d9285d9": {
       "name": "Loyal Apprentice",
@@ -14810,6 +14946,14 @@
       "reasons": [],
       "ast": "385260cf"
     },
+    "8d90ffb5-63da-48d5-a5a2-7b61062556f6": {
+      "name": "Exterminatus",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "f83bba06"
+    },
     "8da29533-f389-4bc2-ab9b-b469f893a362": {
       "name": "Cactus Preserve",
       "group": "acceptance",
@@ -15578,6 +15722,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "c9be3892"
+    },
+    "9466cfc1-a8fe-44a0-abd2-5d2dfe7110e0": {
+      "name": "Neyam Shai Murad",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ce94d666"
     },
     "94723d61-3e29-4180-91bc-df37c4086a66": {
       "name": "Willowdusk, Essence Seer",
@@ -17590,6 +17742,14 @@
       "reasons": [],
       "ast": "fc94a5f0"
     },
+    "a68f41a2-37ee-46e1-bf3c-164c78b003ca": {
+      "name": "The Golden Throne",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "df6345ed"
+    },
     "a6a7af21-e52c-4f7f-a57f-bd365d075966": {
       "name": "Superior Foes of Spider-Man",
       "group": "acceptance",
@@ -19090,6 +19250,14 @@
       "reasons": [],
       "ast": "861ce866"
     },
+    "b48e7e87-3adf-417d-b93b-bf67ad6cbf1d": {
+      "name": "Arco-Flagellant",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "665db7e5"
+    },
     "b4d23acf-ff1f-4a6a-9ede-2667a99e9665": {
       "name": "Multiple Choice",
       "group": "acceptance",
@@ -19321,6 +19489,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "0c6da243"
+    },
+    "b7c48f87-bdef-4cef-a1c4-5b4d0b7a26cd": {
+      "name": "Vanguard Suppressor",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "33e96fc6"
     },
     "b7ebd207-43e3-49eb-86ca-b5987ef9e22f": {
       "name": "Lys Alana Scarblade",
@@ -19818,6 +19994,14 @@
       "reasons": [],
       "ast": "abb835fc"
     },
+    "bcd48403-7c4b-4b57-8a28-4007b36fe4d7": {
+      "name": "Redemptor Dreadnought",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "7b43d2b7"
+    },
     "bce7e45d-b2c5-43aa-91a6-3a3c24f30850": {
       "name": "Bruna, the Fading Light",
       "group": "training",
@@ -20129,6 +20313,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "086d2306"
+    },
+    "c00074ec-5b31-44d3-b69b-e2bf6f6a2477": {
+      "name": "Commissar Severina Raine",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ae165d32"
     },
     "c0128941-240a-4ca1-9816-b32f47523fdb": {
       "name": "Fealty to the Realm",
@@ -21402,6 +21594,14 @@
       "reasons": [],
       "ast": "09331d63"
     },
+    "cb4f65b0-2841-42bf-8e18-d04a3b9f1a76": {
+      "name": "Epistolary Librarian",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "d1b8aafc"
+    },
     "cb68d1e4-36aa-4a00-b671-8959e7d526d4": {
       "name": "Lunar Convocation",
       "group": "acceptance",
@@ -22186,6 +22386,14 @@
       "reasons": [],
       "ast": "b041ae31"
     },
+    "d29551ab-e314-4872-9fc5-fe9a442dc8a9": {
+      "name": "Zephyrim",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "3cb6bebf"
+    },
     "d2aa50d2-d22d-495e-afc9-23a51c8c8f32": {
       "name": "Assault on Osgiliath",
       "group": "acceptance",
@@ -22585,6 +22793,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "03c0137c"
+    },
+    "d64a4ad2-c80e-4a7f-93f2-b702916dba07": {
+      "name": "Thunderhawk Gunship",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "658c1805"
     },
     "d65728cf-e9ce-46d8-a890-e1295b18cfbe": {
       "name": "Endless Detour",
@@ -23202,6 +23418,14 @@
       "reasons": [],
       "ast": "f8fa3342"
     },
+    "dafbb927-3d9d-4be7-b427-f6564b295161": {
+      "name": "The Flesh Is Weak",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "b4f96db9"
+    },
     "daff70a4-a990-47c9-b6ef-2c379272c8a3": {
       "name": "Dragonlord Atarka",
       "group": "acceptance",
@@ -23209,6 +23433,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "ac191059"
+    },
+    "db07a3f9-c6d1-4cae-a899-12b3e8d94018": {
+      "name": "Inquisitor Eisenhorn",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "980a46ba"
     },
     "db1ea6e0-4076-49dd-92f7-7e6d7eb65a27": {
       "name": "Endbringer",
@@ -23449,6 +23681,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "ef3b396a"
+    },
+    "ddff34d8-715b-4d6a-8ced-7ff5c4c911bc": {
+      "name": "Deny the Witch",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "aea756ee"
     },
     "de1ca6ed-b275-4f62-ba05-f31b3659b352": {
       "name": "Windgrace's Judgment",
@@ -23993,6 +24233,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "feb0c961"
+    },
+    "e3a65df1-ba3a-4635-a321-8cab9a1f0740": {
+      "name": "Vexilus Praetor",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "c5f55b34"
     },
     "e3afc704-220f-498f-9eaa-0821b17dc24c": {
       "name": "Sakura-Tribe Elder",
@@ -26326,6 +26574,14 @@
       "reasons": [],
       "ast": "115e8de2"
     },
+    "fa25d142-e6ba-4fc9-81e2-114c32afc030": {
+      "name": "Space Marine Devastator",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "bb39db9f"
+    },
     "fa3335be-80b1-49d7-9809-5bef13be79f4": {
       "name": "Armory Automaton",
       "group": "acceptance",
@@ -26622,6 +26878,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "28d4986c"
+    },
+    "fcc38b0b-d54a-4ecf-96f7-e09709227735": {
+      "name": "Sister of Silence",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "bd6d448c"
     },
     "fcc9f3bc-0bc3-4189-a4d0-9698594b99a8": {
       "name": "Enchanted River's Grasp",
@@ -26971,8 +27235,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 3065,
-      "total": 3090
+      "supported": 3098,
+      "total": 3123
     }
   }
 }
