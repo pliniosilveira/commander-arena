@@ -164,6 +164,44 @@ export function canAttach(state: GameState, attachment: GameObject, host: GameOb
   return false;
 }
 
+/** `obj` as the permanent it would be on the battlefield under `seat`'s control, alone in a copy of the state: it is not put on the battlefield, so nothing else sees it. */
+function asPermanent(
+  state: GameState,
+  obj: GameObject,
+  seat: SeatId,
+): { readonly there: GameState; readonly permanent: GameObject } {
+  const permanent: GameObject = {
+    ...obj,
+    zone: 'battlefield',
+    zoneOwner: null,
+    controller: seat,
+    attachedTo: null,
+    stack: null,
+  };
+  return { there: { ...state, objects: { ...state.objects, [obj.id]: permanent } }, permanent };
+}
+
+/**
+ * CR 301.5e, 303.4i: whether `obj`, which an effect puts onto the battlefield under `seat`'s control attached to `host` (a card in another zone, or a token about to be created),
+ * could legally be attached to it: `canAttach`, the legality the state-based actions use (the enchant ability, protection, an Equipment that is a creature), read with `obj` as
+ * the permanent it would be.
+ */
+export function canEnterAttached(
+  state: GameState,
+  obj: GameObject,
+  host: GameObject,
+  seat: SeatId,
+): boolean {
+  const { there, permanent } = asPermanent(state, obj, seat);
+  return canAttach(there, permanent, host);
+}
+
+/** Whether `obj`, read as the permanent it would be on the battlefield under `seat`'s control, is an Aura (CR 303.4). */
+export function entersAsAura(state: GameState, obj: GameObject, seat: SeatId): boolean {
+  const { there, permanent } = asPermanent(state, obj, seat);
+  return derive(there, permanent).subtypes.includes('Aura');
+}
+
 /** Whether the abilities include the Reconfigure keyword (CR 702.151a). */
 function hasReconfigure(abilities: readonly Ability[]): boolean {
   return abilities.some((a) => a.kind === 'keyword' && a.keyword.kind === 'reconfigure');

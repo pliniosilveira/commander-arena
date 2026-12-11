@@ -7,7 +7,7 @@
 // returned, a new object, and the Aura's own card), CR 704.5m (not needed: the Aura never enters illegally).
 // Cards: the SYNTHETIC cards of this file, the real Grizzly Bears, Lightning Bolt and Plains.
 import { describe, expect, test } from 'vitest';
-import type { Ability } from '../src/ast/types';
+import type { Ability, Effect } from '../src/ast/types';
 import { validateCard } from '../src/index';
 import { scenario } from '../src/testing/index';
 import { singleFaceCard } from './dsl-helpers';
@@ -24,8 +24,8 @@ const BEARS = 'Grizzly Bears';
 const BOLT = 'Lightning Bolt';
 const LIBRARY = Array.from({ length: 10 }, () => 'Plains');
 
-const inklingWith = (extra: readonly Ability[]) => ({
-  kind: 'createToken' as const,
+const inklingWith = (extra: readonly Ability[]): Effect => ({
+  kind: 'createToken',
   token: {
     kind: 'custom',
     definition: {

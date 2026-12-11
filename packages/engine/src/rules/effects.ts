@@ -2265,16 +2265,14 @@ function runEffect(
           : faced;
       // CR 303.4f (D-149): an Aura card put onto the battlefield chooses what it enchants as it enters.
       // CR 303.4g, 303.4i (D-207): "attached to target creature ...": the effect names the object, so the Aura does not choose; it enters attached to the target
-      // when that is still a legal object to enchant, and stays where it is when the target is gone.
+      // when that is still a legal object to enchant, and stays where it is when it is not or the target is gone.
       if (effect.attachTo !== undefined && effect.to === 'battlefield') {
         const [host] = resolveObjects(state, effect.attachTo, ctx, targets).filter(
           (id) => state.objects[id]?.zone === 'battlefield',
         );
         const hostObject = host === undefined ? undefined : state.objects[host];
-        if (host === undefined || hostObject === undefined) {
-          return { ...done(state), lastMoved: [] };
-        }
-        // Issue 89 (CR 303.4g, 303.4i): an Aura the object cannot be enchanted by stays where it is; an Equipment enters unattached when it is no creature (`rules/aura-entry.ts`).
+        // Issue 89 (CR 301.5e, 303.4h, 303.4i): an Aura that cannot be attached to the object stays where it is; an Equipment, or any other card, enters unattached,
+        // also when the object is gone (`rules/aura-entry.ts`).
         return moving(
           state,
           moves.flatMap((m): Instruction[] => {
@@ -2287,7 +2285,11 @@ function runEffect(
               hostObject,
               m.controller === 'owner' ? card.owner : res.controller,
             );
-            return how === 'stay' ? [] : how === 'attach' ? [{ ...m, attachTo: host }] : [m];
+            return how === 'stay'
+              ? []
+              : how === 'attach' && host !== undefined
+                ? [{ ...m, attachTo: host }]
+                : [m];
           }),
         );
       }
@@ -4876,19 +4878,13 @@ function runEffect(
         return { ...done(next, events, front), lastMoved: created, performed: created.length };
       }
       // CR 303.4f, 303.4g (issue 89): "create an Aura token attached to target creature": the Aura enters attached to the object the effect names, which is not a choice of its
-      // controller; when that object is not one its enchant ability allows (or is gone) the Aura does not enter, and a token that never was in a zone is not created.
+      // controller; when it could not legally be attached to that object (its enchant ability, protection; CR 303.4i) or the object is gone, the token is not created.
       let attachHost: ObjectId | undefined;
       if (effect.attachTo !== undefined) {
         attachHost = resolveObjects(state, effect.attachTo, ctx, targets)[0];
         if (
           attachHost === undefined ||
-          !auraTokenCanEnterAttached(
-            state,
-            creators[0] ?? res.controller,
-            described,
-            res.object,
-            attachHost,
-          )
+          !auraTokenCanEnterAttached(state, creators[0] ?? res.controller, described, attachHost)
         ) {
           return done(state);
         }

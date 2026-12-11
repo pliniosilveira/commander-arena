@@ -5951,7 +5951,7 @@ export type Effect =
        * with `to` `battlefield`; a `target` of the ability, an object. A card that cannot enchant it stays where it is (CR 303.4g).
        * `moved` ("... to the battlefield attached to that token", "... attached to that creature"; issue 89, CR 303.4f, 303.4i, 400.7j): the object an earlier effect of the
        * same sequence made or put onto the battlefield, or, in a `reflexive` ability with `carriesMoved`, the one the resolution that created it made. An Aura it cannot enchant
-       * stays where it is; an Equipment enters unattached when the object is not a creature (rules text unchecked, see docs/ROADMAP.md); nothing named is nothing moved.
+       * stays where it is; anything else enters unattached when it could not legally be attached to it (CR 301.5e, 303.4h), and so when nothing is named, except for a `choose` of cards, which then moves nothing.
        * In a `delayedTrigger` the object is the one that was named as the ability was created.
        */
       readonly attachTo?:
