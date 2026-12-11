@@ -388,6 +388,7 @@ import { RETURN_IT_SELF_GRAVEYARD_EFFECT_RULES } from './return-it-self-graveyar
 import { RETURNED_LAND_EFFECT_RULES } from './returned-land';
 import { REVEAL_CHOSEN_TYPE_EFFECT_RULES } from './reveal-chosen-type';
 import { REVEAL_COMPARE_EFFECT_RULES } from './reveal-compare';
+import { PLAYER_PUTS_GRAVEYARD_CARD_EFFECT_RULES } from './player-puts-graveyard-card';
 import { REVEAL_PAY_LIFE_EFFECT_RULES } from './reveal-pay-life';
 import { REVEAL_TAKE_EFFECT_RULES } from './reveal-take';
 import { REVEAL_THAT_MANY_EFFECT_RULES } from './reveal-that-many';
@@ -2245,6 +2246,7 @@ export const EFFECT_RULES = [
   // CR 701.20a, 119.3: 'you and target opponent each reveal the top card of your library. You each lose life ...' starts like the plain player rules, so it is tried first.
   ...REVEAL_TOP_DUEL_EFFECT_RULES,
   ...REVEAL_PAY_LIFE_EFFECT_RULES,
+  ...PLAYER_PUTS_GRAVEYARD_CARD_EFFECT_RULES,
   // Elven Council deck: 'each opponent reveals the top card of their library. If any of those cards shares a card type ...' starts like the plain player rules, so it is tried first.
   ...ELVEN_COUNCIL_REVEAL_EFFECT_RULES,
   ...HEXPROOF_LOSS_EFFECT_RULES,

@@ -11084,6 +11084,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           'atRandom is true, with no choose selector, no random and no player',
         );
       }
+      // CR 110.2a (The Beamtown Bullies): "under their control": one player takes the permanents put onto the battlefield, instead of the controller or the owner.
+      if (e.controlledBy !== undefined) {
+        checkPlayerSelector(e.controlledBy, `${path}.controlledBy`, scope, out);
+        checkSinglePlayer(e.controlledBy, `${path}.controlledBy`, 'the player who controls it', out);
+        if (e.to !== 'battlefield' || e.objects.kind === 'choose' || e.controller !== undefined) {
+          issue(
+            out,
+            `${path}.controlledBy`,
+            "controlledBy is for a selector that is not choose put onto the battlefield, with no controller",
+          );
+        }
+      }
       // D-655 (CR 401.4): "in a random order" is for several cards put at the bottom of a library at once.
       if (
         e.random !== undefined &&

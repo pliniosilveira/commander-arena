@@ -2854,6 +2854,8 @@ export type Instruction =
       readonly commanderChoice: boolean | null;
       /** Enter the battlefield under the owner's control or the resolving ability's controller's. */
       readonly controller?: 'owner' | 'you';
+      /** Enters the battlefield under this player's control (`moveToZone.controlledBy`, CR 110.2a); takes the place of `controller`. */
+      readonly controlSeat?: SeatId;
       /** Enters the battlefield with these counters on it (`moveToZone.withCounters`). */
       readonly withCounters?: EntryCounter | readonly EntryCounter[];
       /** Enters the battlefield face down (`moveToZone.faceDownAs`, CR 708.3): what made it face down. */
