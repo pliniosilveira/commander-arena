@@ -185,7 +185,7 @@ describe('the combinators and and or and not', () => {
 describe('a token that enters tapped unless a condition holds (CR 111.1)', () => {
   const maker = singleFace({
     name: 'SYNTHETIC Golem Maker',
-    manaCost: null,
+    manaCost: ['0'],
     types: ['sorcery'],
     colors: [],
     colorIdentity: [],
@@ -235,7 +235,7 @@ describe('a token that enters tapped unless a condition holds (CR 111.1)', () =>
       .hand('SYNTHETIC Golem Maker')
       .battlefield('Sol Ring')
       .build();
-    few.act(0).cast('SYNTHETIC Golem Maker');
+    few.act(0).cast('SYNTHETIC Golem Maker', { pay: true });
     few.passAll();
     few.expect.tapped('Golem', true);
     const many = scenario()
@@ -244,7 +244,7 @@ describe('a token that enters tapped unless a condition holds (CR 111.1)', () =>
       .hand('SYNTHETIC Golem Maker')
       .battlefield('Sol Ring', 'SYNTHETIC Signet')
       .build();
-    many.act(0).cast('SYNTHETIC Golem Maker');
+    many.act(0).cast('SYNTHETIC Golem Maker', { pay: true });
     many.passAll();
     many.expect.tapped('Golem', false);
   });
