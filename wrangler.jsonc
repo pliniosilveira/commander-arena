@@ -12,12 +12,21 @@
   "main": "./apps/web/worker/index.ts",
   // Every uploaded version (a branch build, a pull request) gets a preview URL of its own, so a change can be tried before it merges.
   "preview_urls": true,
-  "assets": { "directory": "./apps/web/dist", "binding": "ASSETS" },
+  // The pages run the Worker first, so a visit to an old address is sent on (REDIRECT_HOSTS); the other files are served directly.
+  "assets": {
+    "directory": "./apps/web/dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/", "/*.html", "/privacy"]
+  },
   // Sign-in works only on this origin: the providers accept only the redirect addresses registered with them, so preview
   // versions, on hosts of their own, show no sign-in. For `wrangler dev`, set AUTH_ORIGIN=http://localhost:8787 in `.dev.vars`.
   // The client ids and secrets are not here: `npx wrangler secret put GOOGLE_CLIENT_ID` (and GOOGLE_CLIENT_SECRET, and the same
   // two for DISCORD_ and GITHUB_). A provider without both is not offered.
-  "vars": { "AUTH_ORIGIN": "https://commander-arena.plinio89s.workers.dev" },
+  // REDIRECT_HOSTS: the site's old addresses, comma-separated; a request to one is sent on to the same path on AUTH_ORIGIN.
+  "vars": {
+    "AUTH_ORIGIN": "https://commander-arena.party",
+    "REDIRECT_HOSTS": "commander-arena.plinio89s.workers.dev,www.commander-arena.party"
+  },
   // The accounts' database (`npx wrangler d1 create commander-arena`). The id names it; access needs the Cloudflare account.
   // Multiplayer tables (SPEC 4.5): one Durable Object per table passes the WebRTC connection setup between the host and its guests
   // (apps/web/worker/tables). The class lives in the Worker `commander-arena-tables` (`wrangler.tables.jsonc`): Cloudflare makes no
