@@ -419,6 +419,7 @@ import { SAME_COUNTERS_EFFECT_RULES } from './same-counters';
 import { SCYTHE_SPECTER_EFFECT_RULES } from './scythe-specter';
 import { SEARCH_RULES } from './search';
 import { SEARCH_INSTEAD_EFFECT_RULES } from './search-instead';
+import { SEARCH_INSTEAD_EVIDENCE_EFFECT_RULES } from './search-instead-evidence';
 import { SEARCH_PAIR_RULES } from './search-pair';
 import { SECRET_CHOICES_EFFECT_RULES } from './secret-choices';
 import { SECRET_PLAYER_EFFECT_RULES } from './secret-player';
@@ -2217,6 +2218,7 @@ export const EFFECT_RULES = [
   ...CHOOSE_PER_OPPONENT_DAMAGE_EFFECT_RULES,
   ...COUNTER_BLITZ_C_EFFECT_RULES,
   ...COUNTER_BLITZ_E_EFFECT_RULES,
+  ...SEARCH_INSTEAD_EVIDENCE_EFFECT_RULES,
   ...REVEAL_CHOSEN_TYPE_EFFECT_RULES,
   ...PAY_OR_CANT_ATTACK_EFFECT_RULES,
   // Champions of Minas Tirith: "that opponent may pay {X}, where X is the number of cards in their hand. If they don't, they can't attack you this combat."

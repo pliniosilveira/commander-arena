@@ -61,6 +61,7 @@ import { EDHREC_CONDITION_RULES } from './edhrec';
 import { ENERGY_PAID_CONDITION_RULES } from './energy-paid';
 import { ENTERED_FROM_GRAVEYARD_CONDITION_RULES } from './entered-from-graveyard';
 import { CONDITION_UNLESS_ESCAPED } from './escaped';
+import { CONDITION_EVIDENCE_COLLECTED } from './evidence-collected';
 import { EXACT_PT_CONDITION_RULES } from './exact-pt';
 import { EXCESS_DAMAGE_CONDITION_RULES } from './excess-damage';
 import { EXILED_WITH_CONDITION_RULES } from './exiled-with';
@@ -853,6 +854,7 @@ export const CONDITION_RULES = [
   ...GRAND_LARCENY_C_CONDITION_RULES,
   CONDITION_CAST_IN_OWN_MAIN_PHASE,
   CONDITION_ADDITIONAL_COST_PAID,
+  CONDITION_EVIDENCE_COLLECTED,
   CONDITION_MADNESS_COST_PAID,
   CONDITION_X_AT_LEAST,
   CONDITION_X_EXACTLY,

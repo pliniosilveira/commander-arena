@@ -134,6 +134,13 @@ function lowerAdditional(
             rule: ability.rule,
           };
     }
+    // CR 118.8, 701.59a: "As an additional cost to cast ~, you may collect evidence 8."
+    if (only.kind === 'collectEvidence') {
+      const evidence = lowerCost(only, { optionalEvidence: true });
+      return evidence.ok
+        ? { ok: true, value: { ...NONE, additionalCosts: [evidence.value] }, rule: ability.rule }
+        : evidence;
+    }
     // CR 118.8: "As an additional cost to cast ~, you may waterbend {6}."
     if (only.kind === 'waterbend') {
       const bend = lowerCost(only, { optionalWaterbend: true });

@@ -1647,6 +1647,8 @@ export type IrCost = IrNode &
     | { readonly kind: 'blight'; readonly count: number }
     // "Waterbend {6}": `amount` generic mana, each payable by tapping an untapped artifact or creature; an additional cost of a spell
     | { readonly kind: 'waterbend'; readonly amount: number }
+    // "Collect evidence 8" (CR 701.59a): exile cards with total mana value `amount` or greater from the graveyard; an additional cost of a spell
+    | { readonly kind: 'collectEvidence'; readonly amount: number }
     // "Pay X life" (stage P16): the amount is announced as X (CR 107.3a), not a number
     | { readonly kind: 'payXLife' }
     // "Discard X cards" (Hashaton group 10, D-386, CR 107.3a, 701.9): as many cards as the X announced; an additional cost of a spell

@@ -973,6 +973,7 @@ const ADDITIONAL_COST: Parser<IrCost> = choice(
       'cost.exile-graveyard-cards',
       'cost.blight',
       'cost.waterbend',
+      'cost.collect-evidence',
     ],
   }),
   // CR 118.3, 601.2b (New Blood): "tap an untapped Vampire you control", one permanent chosen as the spell is cast; a spell is not on the battlefield, so no "another" and no count.
@@ -1036,6 +1037,8 @@ export const STATIC_ADDITIONAL_COST = defineRule<IrStatic>({
     'As an additional cost to cast ~, you may blight 2.',
     // Avatar (CR 118.8): the optional waterbend of a spell's additional cost.
     'As an additional cost to cast ~, you may waterbend {6}.',
+    // Murders at Karlov Manor (CR 701.59a, 118.8): the optional collect evidence of a spell's additional cost.
+    'As an additional cost to cast ~, you may collect evidence 8.',
     // Hashaton group 10 (D-386): "discard X cards", announced like "pay X life".
     'As an additional cost to cast ~, discard X cards.',
     // Stage P38 (D-182): a choice of two ways.
@@ -1064,6 +1067,9 @@ export const STATIC_ADDITIONAL_COST = defineRule<IrStatic>({
     'As an additional cost to cast ~, you may blight 1 and discard a card.',
     'As an additional cost to cast ~, you may blight 1',
     'As an additional cost to cast ~, you may waterbend {6}',
+    'As an additional cost to cast ~, you may collect evidence 8',
+    'As an additional cost to cast ~, you may collect evidence X.',
+    'As an additional cost to cast ~, you may collect evidence 8 and discard a card.',
     'As an additional cost to cast ~, you may waterbend {6} and discard a card.',
     'As an additional cost to cast ~, sacrifice a creature and discard a card or pay {2}.',
     'As an additional cost to cast ~, sacrifice a creature or discard a card or pay {2}.',
@@ -1096,7 +1102,8 @@ export const STATIC_ADDITIONAL_COST = defineRule<IrStatic>({
       !ctx.text.startsWith('you may exile any number of ', optionalAt) &&
       !ctx.text.startsWith('you may blight ', optionalAt) &&
       !/^you may exile an? /u.test(ctx.text.slice(optionalAt)) &&
-      !ctx.text.startsWith('you may waterbend ', optionalAt)
+      !ctx.text.startsWith('you may waterbend ', optionalAt) &&
+      !ctx.text.startsWith('you may collect evidence ', optionalAt)
     ) {
       return fail(ctx, optionalAt);
     }
@@ -1143,6 +1150,7 @@ export const STATIC_ADDITIONAL_COST = defineRule<IrStatic>({
         (costs[0]?.kind !== 'exileFromHand' &&
           costs[0]?.kind !== 'blight' &&
           costs[0]?.kind !== 'waterbend' &&
+          costs[0]?.kind !== 'collectEvidence' &&
           // Redemptor Dreadnought (CR 118.8, 601.2b): "you may exile a creature card from your graveyard".
           costs[0]?.kind !== 'exile'))
     ) {

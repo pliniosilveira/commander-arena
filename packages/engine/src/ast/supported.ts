@@ -627,6 +627,13 @@ function activationCostIssues(
       message: 'an optional blight is run only as an additional cost to cast a spell',
     });
   }
+  if (costs.some((c) => c.kind === 'collectEvidence')) {
+    // CR 701.59a, 118.8: "you may collect evidence 8" is the optional additional cost of a spell (`CardFace.additionalCosts`); no ability's cost is run.
+    out.push({
+      path,
+      message: 'collect evidence is run only as an additional cost to cast a spell',
+    });
+  }
   if (costs.some((c) => c.kind === 'waterbend' && c.optional === true)) {
     // CR 118.8: "you may waterbend {6}" is the optional additional cost of a spell (`CardFace.additionalCosts`); no ability's cost is optional.
     out.push({

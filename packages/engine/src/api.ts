@@ -1016,6 +1016,15 @@ function validCardsChoice(
   ) {
     return false;
   }
+  // CR 701.59a (collect evidence): the cards exiled together have total mana value at least the amount, or none are (the player declines).
+  if (
+    d.minTotalManaValue !== undefined &&
+    chosen.length > 0 &&
+    chosen.reduce((n, id) => n + (d.minTotalManaValue?.values[id] ?? 0), 0) <
+      d.minTotalManaValue.amount
+  ) {
+    return false;
+  }
   return (
     chosen.length >= d.min &&
     chosen.length <= d.max &&

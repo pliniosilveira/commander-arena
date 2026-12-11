@@ -2789,6 +2789,14 @@ export type Cost =
    */
   | { readonly kind: 'waterbend'; readonly amount: number; readonly optional?: true }
   /**
+   * "As an additional cost to cast this spell, you may collect evidence 8" (CR 701.59a, 118.8, 601.2b): the one form of a spell's additional cost (`CardFace.additionalCosts`) with
+   * `optional`. To collect evidence N is to exile any number of cards from your graveyard with total mana value N or greater. Once the mana is paid the caster chooses the cards
+   * (a `chooseCards` decision of purpose `collectEvidence` and `forCost`; an empty answer declines it); a caster whose graveyard cannot reach `amount` cannot choose to (CR 701.59b) and is
+   * asked nothing. The spell remembers it (`StackData.evidenced`), which `additionalCostPaid` reads ("if evidence was collected", CR 701.59c). A card's mana value in a graveyard counts an
+   * {X} as 0 (CR 202.3e). `amount` is a positive whole number. Not in the cost of an activated ability or of Ward.
+   */
+  | { readonly kind: 'collectEvidence'; readonly amount: number; readonly optional?: true }
+  /**
    * "Discard a card", "discard two cards" (CR 701.9, 118.8): the paying player chooses `count` cards
    * from their hand (the whole hand when it holds exactly that many), with a `chooseCards` decision
    * of purpose `discard` and `forCost` set. A player with fewer cards than `count` cannot pay (CR
@@ -10754,7 +10762,7 @@ export type Condition =
    */
   | { readonly kind: 'foretold' }
   /**
-   * "If this spell's additional cost was paid" (CR 118.8, 601.2b, 608.2c, 701.68a): the spell was cast with the optional additional cost of its face paid (a `blight` or `waterbend` cost with `optional`).
+   * "If this spell's additional cost was paid" (CR 118.8, 601.2b, 608.2c, 701.68a): the spell was cast with the optional additional cost of its face paid (a `blight`, `waterbend` or `collectEvidence` cost with `optional`).
    * Read from the spell as it resolves, or from its last-known information once it has left (CR 113.7a). Only the effect of a spell whose face has such a cost (`validateCard`).
    */
   | { readonly kind: 'additionalCostPaid' }

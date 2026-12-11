@@ -2012,6 +2012,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Danitha deck, group 5 (D-407, D-408): the blight cost of an ordinary ability, and the spell's own permission to be cast as though it had flash (a line of its own).
   'cost.blight': permanent((e) => `{1}, ${e}: Draw a card.`),
   'cost.waterbend': permanent((e) => `{1}, ${e}: Draw a card.`),
+  // Murders at Karlov Manor (CR 701.59a): the optional additional cost of a spell.
+  'cost.collect-evidence': permanent(
+    (e) => `As an additional cost to cast ~, you may ${e.toLowerCase()}.`,
+  ),
   'static.cast-self-as-though-flash': asIs,
   'static.cast-self-flash-sacrifice-at-cleanup': asIs,
   // Tegwyll's Scouring (issue 138): the permission is a line of a spell.
@@ -2125,6 +2129,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.foretold': spell((e) => `Draw a card. If ${e}, draw two cards instead.`),
   'condition.alt-cost-paid': spell((e) => `Draw a card. If ${e}, draw two cards instead.`),
   'condition.additional-cost-paid': spell((e) => `Draw a card. If ${e}, draw two cards instead.`),
+  'condition.evidence-collected': spell((e) => `Draw a card. If ${e}, draw two cards instead.`),
   'static.during-your-turn': asIs,
   // Final-Word Phantom (CR 513.1, 601.3b): the permission of a permanent, said for each opponent's end step.
   'static.during-opponents-end-step': asIs,
