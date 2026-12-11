@@ -53,6 +53,8 @@ const COUNTER_OPERANDS = [
   'noun.each-permanent-that-is',
   // Stage P48 (D-205): "Tap up to two target creatures. Put a stun counter on each of them."
   'noun.each-of-them',
+  // Tui and La (CR 608.2c, 603.2): "Whenever ~ become untapped, put a +1/+1 counter on them", the permanent of a name with a plural verb (or the plural objects of the sentence before).
+  'noun.them',
   // Squirreled Away deck, group 4 (Garruk, Cursed Huntsman): "put a loyalty counter on each Garruk you control".
   'noun.each-planeswalker-type',
   // Exit from Exile deck (Sweet-Gum Recluse): "each of any number of target creatures that entered this turn".
