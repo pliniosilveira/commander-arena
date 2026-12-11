@@ -202,6 +202,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:attachedTo',
   'selector:enchanted',
   'selector:equipped',
+  'selector:hasAttached',
   'selector:enchantedByYou',
   'selector:enchantedByOther',
   'selector:notOwnedByYou',
@@ -732,6 +733,11 @@ function lowerFilterAt(
     if (inner || (filter.zone !== undefined && filter.zone !== 'battlefield')) return bad([]);
     parts.push('selector:equipped');
   }
+  // CR 301.5, 303.4: "with a Communicator attached to them": a permanent of that subtype is attached, read where the filter is matched against the game.
+  if (filter.hasAttached !== undefined) {
+    if (inner || (filter.zone !== undefined && filter.zone !== 'battlefield')) return bad([]);
+    parts.push('selector:hasAttached');
+  }
   // CR 108.3: "you don't own", read where the filter is matched against an object.
   if (filter.notOwnedByYou === true) parts.push('selector:notOwnedByYou');
   // CR 108.3: "you own", read where the filter is matched against an object.
@@ -984,6 +990,7 @@ function lowerFilterAt(
     ...(attachedTo === undefined ? {} : { attachedTo }),
     ...(filter.enchanted === undefined ? {} : { enchanted: filter.enchanted }),
     ...(filter.equipped === true ? { equipped: true as const } : {}),
+    ...(filter.hasAttached === undefined ? {} : { hasAttached: filter.hasAttached }),
     ...(filter.enchantedByYou === true ? { enchantedByYou: true as const } : {}),
     ...(filter.enchantedByOther === true ? { enchantedByOther: true as const } : {}),
     ...(filter.notOwnedByYou === true ? { notOwnedByYou: true as const } : {}),

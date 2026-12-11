@@ -701,6 +701,9 @@ export function checkFilter(
       'equipped must be a boolean (true: has an Equipment, false: has none)',
     );
   }
+  if (f.hasAttached !== undefined && (typeof f.hasAttached !== 'string' || f.hasAttached === '')) {
+    issue(out, `${path}.hasAttached`, 'hasAttached must be the subtype of the attached permanent');
+  }
   if (f.notOwnedByYou !== undefined && f.notOwnedByYou !== true) {
     issue(out, `${path}.notOwnedByYou`, 'notOwnedByYou must be true');
   }
@@ -734,6 +737,7 @@ export function checkFilter(
     (f.attachedTo !== undefined ||
       f.enchanted !== undefined ||
       f.equipped !== undefined ||
+      f.hasAttached !== undefined ||
       f.enchantedByYou === true ||
       f.enchantedByOther === true ||
       f.hostOfSource === true) &&

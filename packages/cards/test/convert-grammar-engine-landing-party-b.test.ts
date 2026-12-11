@@ -1,5 +1,5 @@
 // The Landing Party deck (group B): real cards of the golden corpus go through the grammar with no override (NO_OVERRIDES) and are played through applyAction.
-// Pins: CR 702.41a (affinity for a creature type), CR 207.2c (landfall), CR 122.1 (counters), CR 903.3 and 202.3 (the mana value of the commanders a player controls), CR 106.1b (mana of one color), CR 701.23a-d and 701.24 (search a library and/or a graveyard, shuffle only a library that was searched), CR 201.2 (a card named X). SYNTHETIC cards (names start with "SYNTHETIC") stand in for the board.
+// Pins: CR 702.41a (affinity for a creature type), CR 207.2c (landfall), CR 122.1 (counters), CR 903.3 and 202.3 (the mana value of the commanders a player controls), CR 106.1b (mana of one color), CR 701.23a-d and 701.24 (search a library and/or a graveyard, shuffle only a library that was searched), CR 201.2 (a card named X), CR 301.5 (an Equipment grants an ability to the creature it is attached to), CR 707.10 (copy a spell), CR 608.2d (put up to X cards from a hand). SYNTHETIC cards (names start with "SYNTHETIC") stand in for the board.
 import { readFileSync } from 'node:fs';
 import { type CardDefinition, validateCard } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
@@ -25,7 +25,7 @@ const LIBRARY = Array.from({ length: 8 }, () => 'Plains');
 const BEARS = 'Grizzly Bears';
 
 describe('Amanda Grayson, Logic’s Link: affinity for Vulcans and landfall', () => {
-  const amanda = real('Amanda Grayson, Logic\'s Link');
+  const amanda = real("Amanda Grayson, Logic's Link");
   const vulcan = parsed('SYNTHETIC Vulcan Scholar', 'Creature — Vulcan', '', {
     manaCost: '{1}',
     power: '1',
@@ -284,5 +284,76 @@ describe('Captain Kirk, Boldly Going: search your library and/or graveyard for a
     g.passAll();
     g.act(0).chooseCards(g.id(enterprise.name));
     g.expect.zone(enterprise.name, 'hand', { seat: 0 });
+  });
+});
+
+describe('Starfleet Communicator: the copy, the granted attack trigger and the count of other creatures with a Communicator', () => {
+  const comm = real('Starfleet Communicator');
+  const LANDS = ['Forest', 'Forest', 'Forest'];
+
+  test('valid', () => {
+    expect(validateCard(comm)).toEqual([]);
+  });
+
+  test('casting it copies it: the spell and the token copy both come onto the battlefield', () => {
+    const g = scenario()
+      .define(comm)
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(comm.name)
+      .battlefield('Island', 'Island', 'Island')
+      .seat(1)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, turn: 1 })
+      .build();
+    g.act(0).cast(comm.name, { pay: true });
+    g.passAll();
+    g.passAll();
+    const onBattlefield = g.find({ name: comm.name, zone: 'battlefield', seat: 0 });
+    expect(onBattlefield).toHaveLength(2);
+    expect(onBattlefield.filter((o) => o.token !== null)).toHaveLength(1);
+  });
+
+  const table = (extraAttached: number) => {
+    const b = scenario({ seats: 3 })
+      .define(comm)
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(...LANDS)
+      .battlefield(BEARS, { label: 'a' })
+      .battlefield(comm.name, { attachedTo: 'a' });
+    for (let i = 0; i < extraAttached; i += 1) {
+      b.battlefield(BEARS, { label: `b${i}` }).battlefield(comm.name, { attachedTo: `b${i}` });
+    }
+    return b
+      .seat(1)
+      .library(...LIBRARY)
+      .seat(2)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0 })
+      .build();
+  };
+
+  test('alone it counts no other creature: X is 0, nothing is drawn and no land is put', () => {
+    const g = table(0);
+    g.advanceTo('declareAttackers');
+    g.act(0).declareAttackers([{ attacker: 'a', target: { player: 1 } }]);
+    g.passAll();
+    g.expect.handSize(0, 3);
+    g.expect.zone('Forest', 'hand', { seat: 0, count: 3 });
+  });
+
+  test('with two other creatures that carry one, the attacker draws two cards, then puts up to two lands from hand onto the battlefield tapped', () => {
+    const g = table(2);
+    g.advanceTo('declareAttackers');
+    g.act(0).declareAttackers([{ attacker: 'a', target: { player: 2 } }]);
+    g.passAll();
+    g.expect.handSize(0, 5);
+    g.act(0).chooseCards(
+      g.id({ name: 'Forest', zone: 'hand', nth: 0 }),
+      g.id({ name: 'Forest', zone: 'hand', nth: 1 }),
+    );
+    g.expect.zone('Forest', 'battlefield', { seat: 0, count: 2 });
+    g.expect.invariants();
   });
 });

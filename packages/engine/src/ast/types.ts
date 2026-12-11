@@ -1641,6 +1641,12 @@ export interface ObjectFilter {
    */
   readonly equipped?: boolean;
   /**
+   * "Creatures you control with a Communicator attached to them" (CR 301.5, 303.4, 701.3, 205.3: Starfleet Communicator): the permanent has at least one permanent attached to it that has
+   * this subtype (a subtype of the attachment as the layers give it: "Aura", "Equipment", "Communicator", ...). Read where the filter is matched against the game, as `equipped`
+   * (the Equipment's subtype through layers 1, 4 and 5).
+   */
+  readonly hasAttached?: string;
+  /**
    * "Each creature that's enchanted by an Aura you control" (CR 303.4e, D-647): the permanent has at least one Aura attached to it that is controlled by the player the filter is read
    * for ("you": the controller of the source of the ability). An Aura an opponent controls does not count (the same words as the Auras that modify a creature, CR 700.9). Read from
    * the attachments (the Aura's subtype through layers 1, 4 and 5). Only `true`; with `enchanted: false` it is a contradiction (`validateCard`).
