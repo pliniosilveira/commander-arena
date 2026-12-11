@@ -13,7 +13,7 @@ import type {
   ObjectId,
   ObjectView,
 } from '@commander-arena/engine';
-import { coversCardTypes, sharesLandType } from '@commander-arena/engine';
+import { coversCardTypes, onePerCardType, sharesLandType } from '@commander-arena/engine';
 import {
   cardNoun,
   chosenCardMoveText,
@@ -33,7 +33,12 @@ type Range = Pick<ChooseCardsDecision, 'min' | 'max'> &
   Partial<
     Pick<
       ChooseCardsDecision,
-      'orSingle' | 'shareLandType' | 'minCardTypes' | 'totalManaValue' | 'distinctNames'
+      | 'orSingle'
+      | 'shareLandType'
+      | 'minCardTypes'
+      | 'totalManaValue'
+      | 'distinctNames'
+      | 'onePerCardType'
     >
   >;
 
@@ -72,6 +77,10 @@ export function foundReady(chosen: readonly ObjectId[], decision: Range): boolea
   if (decision.minCardTypes !== undefined && !coversCardTypes(chosen, decision.minCardTypes)) {
     return false;
   }
+  // CR 205.2a: "up to one card of each card type": no two cards picked share a card type, which the engine would refuse otherwise.
+  if (decision.onePerCardType !== undefined && !onePerCardType(chosen, decision.onePerCardType)) {
+    return false;
+  }
   // CR 201.2b: "any number of cards with different names": no two cards picked share a name, which the engine would refuse otherwise.
   if (
     decision.distinctNames !== undefined &&
@@ -104,6 +113,9 @@ export function foundHint(chosen: readonly ObjectId[], decision: Range): string 
   }
   if (decision.minCardTypes !== undefined) {
     return `Choose cards with ${decision.minCardTypes.count} or more card types among them, or none`;
+  }
+  if (decision.onePerCardType !== undefined) {
+    return 'Choose up to one card of each card type: no two may share a card type';
   }
   if (decision.distinctNames !== undefined) {
     return 'Choose cards with different names: no two may share a name';
@@ -470,6 +482,13 @@ export function pickerCards(view: GameView, decision: ChooseCardsDecision): read
   if (decision.zone === 'hand' && !lookedHand) {
     const inHand = myHand(view).filter((o) => decision.legal.includes(o.id));
     // D-544: "a land card from your hand or graveyard": the legal cards of the graveyards are listed after those of the hand (a graveyard is public, CR 404.2).
+    // CR 903.8, 408.1 (Next of Kin): "a creature card from your hand or from the command zone": the legal cards of the viewer's command zone are listed after those of the hand (public, CR 408.2).
+    if (decision.alsoCommand === true) {
+      return [
+        ...inHand,
+        ...view.seats.flatMap((seat) => seat.command).filter((o) => decision.legal.includes(o.id)),
+      ];
+    }
     if (decision.alsoGraveyard !== true) return inHand;
     const inGraveyard = view.seats
       .flatMap((seat) => seat.graveyard)

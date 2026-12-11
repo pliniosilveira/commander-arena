@@ -149,6 +149,7 @@ describe('the dimensions', () => {
       'triggerPlayerIsOpponent',
       'triggerPlayerStat',
       'triggerPlayerControlsCommander',
+      'triggerPlayerControlsAtLeast',
       // Overclocked Electromancer (CR 120.10): "if that creature was dealt excess damage this turn".
       'damagedDealtExcessThisTurn',
       'thisPowerParity',
@@ -267,6 +268,7 @@ describe('the dimensions', () => {
       'thisAttackedThisTurn',
       'thisDiscardedThisTurn',
       'thisDealtDamageThisTurn',
+      'thisDealtCombatDamageToPlayerThisTurn',
       'thisAndOthersAttackedThisCombat',
       'dieResult',
       // Sword of Hours: "if the result is greater than the damage dealt".

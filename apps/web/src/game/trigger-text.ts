@@ -962,7 +962,9 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       return "Whenever one or more creatures an opponent controls attack you and aren't blocked";
     case 'playerAttacksOpponent':
       // D-648 (CR 508.1, 508.6): once for each opponent of the controller that the declaration attacks.
-      return 'Whenever a player attacks one of your opponents';
+      return trigger.oneOrMore === true
+        ? 'Whenever a player attacks one or more of your opponents'
+        : 'Whenever a player attacks one of your opponents';
     case 'attackBatch': {
       // D-149 (CR 508.1): "Whenever you attack with two or more creatures", "Whenever another player attacks with two or more creatures".
       const core = trigger.what === undefined ? 'creature' : nounCore(trigger.what, 'creature');

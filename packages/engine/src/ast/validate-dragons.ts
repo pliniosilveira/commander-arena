@@ -592,6 +592,10 @@ export function checkDragonsEffect(
         );
       }
       return true;
+    case 'revealTopPayLife':
+      // CR 701.20a, 119.4: the players who may pay, one after the other.
+      checkPlayerSelector(e.players, `${path}.players`, scope, out);
+      return true;
     case 'revealTopBranches': {
       // CR 701.20a, 608.2c: the players who reveal, and the branches each described by what the card in the library is.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);

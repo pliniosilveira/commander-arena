@@ -196,10 +196,14 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chooseAmongSacrificed',
     // D-544: "You may put a land card from your hand or graveyard onto the battlefield." (`ChooseSelector.alsoGraveyard`: the cards of both places are the candidates).
     'chooseAlsoGraveyard',
+    // Next of Kin: "You may put a creature card you own with lesser mana value from your hand or from the command zone onto the battlefield." (`ChooseSelector.alsoCommand`: the cards of both places are the candidates).
+    'chooseHandOrCommand',
     // Death Toll deck: "You may exile any number of cards from your graveyard with four or more card types among them. If you do, put a permanent card from among them onto the battlefield" (`ChooseSelector.minCardTypes`, and `fromMoved` among the cards exiled).
     'chooseMinCardTypes',
     // Eerie Ultimatum (CR 201.2b): "Return any number of permanent cards with different names from your graveyard to the battlefield" (`ChooseSelector.differentNames`).
     'chooseDifferentNames',
+    // Grime Gorger (CR 205.2a, 608.2d): "Exile up to one card of each card type from defending player's graveyard" (`ChooseSelector.onePerCardType`).
+    'chooseOnePerCardType',
     // Glorious Protector (CR 610.3, 608.2d): "You may exile any number of non-Angel creatures you control until this creature leaves the battlefield" (`moveToZone.untilSourceLeaves` of an `anyNumber` choice of permanents).
     'chooseExileUntilLeaves',
     // Benthic Anomaly (issue 115): "for each opponent, choose a creature that player controls" and "one of those creatures" (`chooseObjects.perOpponent`, `chooseObjects.fromChosen`).
@@ -419,6 +423,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'moveAsAura',
     // CR 303.4f, 303.4g (Liberated Livestock): "you may put an Aura card from your hand and/or graveyard onto the battlefield attached to it": a chosen card with `moveToZone.attachTo`.
     'attachedCardChoice',
+    // CR 110.2a (The Beamtown Bullies): "target opponent whose turn it is puts target creature card ... onto the battlefield under their control" (`moveToZone.controlledBy`).
+    'moveControlledBy',
     // CR 307.1, 603.7, 514.3a: "If you cast it any time a sorcery couldn't have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step" (Necromancy).
     'flashSacrificeRider',
     // Tegwyll's Scouring: "by tapping three untapped creatures you control with flying" (`castAsThoughFlash.instantSpeedTap`).
@@ -910,6 +916,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'revealTop',
     // CR 701.20a, 119.3: "you and target opponent each reveal the top card of your library. You each lose life equal to the mana value of the card revealed by the other player ...".
     'revealTopDuel',
+    // CR 701.20a, 119.4: "repeat the following process for each opponent in turn order. Reveal the top card of your library. That player may pay life equal to that card's mana value. If they do, exile that card. Otherwise, put it into your hand."
+    'revealTopPayLife',
     // CR 701.20a, 400.7j: "reveal the top card of your library. Draw cards equal to that card's mana value" (the card revealed is `moved` for what follows).
     'revealTopCard',
     // Concerted Effort (CR 702.9, 611.2a): "creatures you control gain flying until end of turn if a creature you control has flying. The same is true for fear, ...".
@@ -1167,6 +1175,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attackBatchExactly',
     // Zurzoth, Chaos Rider: "Whenever one or more Devils you control attack one or more players" (`attackBatch` with `attackedPlayers`).
     'attackBatchAttackedPlayers',
+    // Jolene, the Plunder Queen: "Whenever a player attacks one or more of your opponents" (`playerAttacksOpponent` with `oneOrMore`).
+    'playerAttacksOpponentOneOrMore',
     // "Whenever a creature is dealt noncombat damage" (`dealtDamage` with `noncombat`).
     'dealtDamageNoncombat',
     // Fall of Cair Andros: "Whenever a creature an opponent controls is dealt excess noncombat damage" (`dealtDamage` with `excess`).
@@ -1856,6 +1866,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 609.7a: "a source of your choice" (`chooseObjects.damageSource`).
     'damageSourceChoice',
     'moved',
+    // CR 608.2h, 113.7a (First Responder): "that creature's power" after the creature was returned to its owner's hand (`ObjectRef` `movedFrom`).
+    'movedFrom',
     // CR 608.2c: "each creature that had a double strike counter put on it this way" (`ObjectRef` `putCountersOn`).
     'putCountersOn',
     // CR 608.2c (Illusionist's Gambit): "remove all attacking creatures from combat and untap them" (`ObjectRef` `removedFromCombat`).
@@ -2165,6 +2177,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'triggerPlayerStat',
     // Crimson Honor Guard: "unless they control a commander" in the effect of a trigger about a player.
     'triggerPlayerControlsCommander',
+    // Turf War: "if that player controls one or more lands with contested counters on them" in a trigger about a player.
+    'triggerPlayerControlsAtLeast',
     // Overclocked Electromancer (CR 120.10): "if that creature was dealt excess damage this turn" in a trigger about combat damage to a creature.
     'damagedDealtExcessThisTurn',
     // Kianne, Corrupted Memory: "as long as ~'s power is even", read as a permission to cast is used.
@@ -2324,6 +2338,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'thisDiscardedThisTurn',
     // Chandra, Fire of Kaladesh: "If ~ has dealt 3 or more damage this turn".
     'thisDealtDamageThisTurn',
+    // Wave of Rats: "if it dealt combat damage to a player this turn".
+    'thisDealtCombatDamageToPlayerThisTurn',
     // Kytheon: "if ~ and at least two other creatures attacked this combat".
     'thisAndOthersAttackedThisCombat',
     // D-271: "if the result is 1" (after a die roll), "if this card is in your graveyard".
@@ -3010,6 +3026,8 @@ export const RESTRICTIONS: readonly Restriction[] = [
   'mustBeBlocked',
   // CR 509.1c (Nacatl War-Pride): "This creature must be blocked by exactly one creature if able."
   'mustBeBlockedByExactlyOne',
+  // CR 509.1c (Treeshaker Chimera): "All creatures able to block this creature do so."
+  'mustBeBlockedByAll',
   'mustBlock',
   'doesntUntap',
   'cantBeCountered',
@@ -3158,10 +3176,14 @@ export const ABILITY_FEATURES = [
   'chooseAmongSacrificed',
   /** "You may put a land card from your hand or graveyard onto the battlefield" (D-544, CR 608.2d, 110.2a): the engine's `ChooseSelector.alsoGraveyard` of a `moveToZone` onto the battlefield. */
   'chooseAlsoGraveyard',
+  /** "You may put a creature card you own from your hand or from the command zone onto the battlefield" (Next of Kin, CR 903.8, 408.1, 608.2d): the engine's `ChooseSelector.alsoCommand` of a `moveToZone` onto the battlefield. */
+  'chooseHandOrCommand',
   /** "You may exile any number of cards from your graveyard with four or more card types among them. If you do, put a permanent card from among them onto the battlefield" (Death Toll deck, CR 205.2a, 608.2d): the engine's `ChooseSelector.minCardTypes` of a `moveToZone` into exile, then `fromMoved` among the cards exiled. */
   'chooseMinCardTypes',
   /** "Return any number of permanent cards with different names from your graveyard to the battlefield" (Eerie Ultimatum, CR 201.2b, 608.2d): the engine's `ChooseSelector.differentNames` of a `moveToZone` of cards chosen from the graveyard. */
   'chooseDifferentNames',
+  /** "Exile up to one card of each card type from defending player's graveyard" (Grime Gorger, CR 205.2a, 608.2d): the engine's `ChooseSelector.onePerCardType` of a `moveToZone` of cards chosen from a graveyard. */
+  'chooseOnePerCardType',
   /** "You may exile any number of non-Angel creatures you control until this creature leaves the battlefield" (Glorious Protector, CR 610.3, 608.2d): the engine's `moveToZone` into exile with `untilSourceLeaves` of an `anyNumber` choice among the controller's permanents. */
   'chooseExileUntilLeaves',
   /** "For each opponent, choose a creature that player controls. Create a token that's a copy of one of those creatures" (Benthic Anomaly, issue 115, CR 101.4, 608.2d): the engine's `chooseObjects` with `perOpponent`, then with `fromChosen`. */
@@ -3384,6 +3406,8 @@ export const ABILITY_FEATURES = [
   'moveAsAura',
   /** "You may put an Aura card from your hand and/or graveyard onto the battlefield attached to it" (CR 303.4f, Liberated Livestock): a `moveToZone` choice of cards with `attachTo`. */
   'attachedCardChoice',
+  /** "Target opponent whose turn it is puts target creature card from your graveyard onto the battlefield under their control" (CR 110.2a, The Beamtown Bullies): a `moveToZone` with `controlledBy`. */
+  'moveControlledBy',
   /** "If you cast it any time a sorcery couldn't have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step" (Necromancy): `castAsThoughFlash.sacrificeIfCastAtInstantSpeed`. */
   'flashSacrificeRider',
   /** "You may cast this spell as though it had flash by tapping three untapped creatures you control with flying" (Tegwyll's Scouring): `castAsThoughFlash.instantSpeedTap`. */
@@ -3475,6 +3499,8 @@ export const TRIGGER_FEATURES = [
   'attackBatchExactly',
   /** "Whenever one or more Devils you control attack one or more players" (CR 508.1b, 508.6, 603.2c): the engine's `attackBatch` with `attackedPlayers`. */
   'attackBatchAttackedPlayers',
+  /** "Whenever a player attacks one or more of your opponents" (CR 508.1b, 603.2c): the engine's `playerAttacksOpponent` with `oneOrMore`. */
+  'playerAttacksOpponentOneOrMore',
   /** "Whenever a creature is dealt noncombat damage" (CR 120.2b, 603.2): the engine's `dealtDamage` with `noncombat`. */
   'dealtDamageNoncombat',
   /** "Whenever a creature is dealt excess damage" (CR 120.10, 603.2): the engine's `dealtDamage` with `excess`; `triggerDamage` is then the excess. */
@@ -3541,6 +3567,8 @@ export const SELECTOR_KINDS = [
   'anyOf',
   /** "It" for what an earlier instruction of the same resolution moved (CR 400.7j): the engine's `moved`. */
   'moved',
+  /** "That creature's power" after it was returned to its owner's hand (CR 608.2h, 113.7a): the engine's `movedFrom`. */
+  'movedFrom',
   /** "Each creature that had a counter put on it this way" (CR 608.2c): the engine's `putCountersOn`. */
   'putCountersOn',
   /** "Remove all attacking creatures from combat and untap them" (CR 608.2c): the engine's `removedFromCombat`. */
@@ -4054,6 +4082,8 @@ export const CONDITION_KINDS = [
   'triggerPlayerStat',
   /** "Unless they control a commander", the player being the one of the event (CR 903.3d, 608.2c, Crimson Honor Guard): the engine's `triggerPlayerControlsCommander`. */
   'triggerPlayerControlsCommander',
+  /** "If that player controls one or more lands with contested counters on them", the player being the one of the event (CR 603.4, 109.4, Turf War): the engine's `triggerPlayerControlsAtLeast`. */
+  'triggerPlayerControlsAtLeast',
   /** "If that creature was dealt excess damage this turn" (CR 120.10, 603.4, Overclocked Electromancer): the engine's `damagedDealtExcessThisTurn`. */
   'damagedDealtExcessThisTurn',
   /** "If it escaped", "unless it escaped" (CR 702.138b, D-124): the engine's `escaped`. */
@@ -4216,6 +4246,8 @@ export const CONDITION_KINDS = [
   'thisDiscardedThisTurn',
   /** "If ~ has dealt 3 or more damage this turn" (Chandra, Fire of Kaladesh, CR 120.3): the engine's `thisDealtDamageThisTurn`. */
   'thisDealtDamageThisTurn',
+  /** "If it dealt combat damage to a player this turn" (Wave of Rats, CR 510.2, 603.10a): the engine's `thisDealtCombatDamageToPlayerThisTurn`. */
+  'thisDealtCombatDamageToPlayerThisTurn',
   /** "If ~ and at least two other creatures attacked this combat" (Kytheon, CR 508.1, 603.4): the engine's `thisAndOthersAttackedThisCombat`. */
   'thisAndOthersAttackedThisCombat',
   /** "If the result is 1" after a die roll (CR 706.2, D-271): the engine's `dieResult`. */
@@ -4945,8 +4977,10 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   chooseAmongMoved: true,
   chooseAmongSacrificed: true,
   chooseAlsoGraveyard: true,
+  chooseHandOrCommand: true,
   chooseMinCardTypes: true,
   chooseDifferentNames: true,
+  chooseOnePerCardType: true,
   chooseExileUntilLeaves: true,
   choosePerOpponent: true,
   copyPtAmounts: true,
@@ -5058,6 +5092,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   moveHostTypes: true,
   moveAsAura: true,
   attachedCardChoice: true,
+  moveControlledBy: true,
   flashSacrificeRider: true,
   flashTapCost: true,
   flashManaCost: true,
@@ -5348,6 +5383,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   spellEntersWithCounters: true,
   revealTop: true,
   revealTopDuel: true,
+  revealTopPayLife: true,
   revealTopCard: true,
   shareKeywords: true,
   endCombatPhase: true,
@@ -5490,6 +5526,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   attackBatchTotalPower: true,
   attackBatchExactly: true,
   attackBatchAttackedPlayers: true,
+  playerAttacksOpponentOneOrMore: true,
   dealtDamageNoncombat: true,
   dealtDamageExcess: true,
   dealtDamageFirstTime: true,

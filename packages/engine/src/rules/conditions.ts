@@ -954,6 +954,11 @@ export function evaluateCondition(
         ctx.source !== null &&
         (state.turnLog.damageBySource?.[ctx.source] ?? 0) >= condition.atLeast
       );
+    case 'thisDealtCombatDamageToPlayerThisTurn':
+      // CR 510.2, 603.4, 603.10a (Wave of Rats): the source dealt combat damage to a player this turn, by the id it had as it dealt it; a "dies" ability's source is that id (last-known information).
+      return (
+        ctx.source !== null && state.turnLog.combatDamaged.some((d) => d.source === ctx.source)
+      );
     case 'thisAttackedThisTurn':
       // CR 702.142a (Boast): the source itself was declared as an attacker this turn (any combat phase).
       return ctx.source !== null && state.turnLog.attacked.includes(ctx.source);
@@ -1239,6 +1244,18 @@ export function evaluateCondition(
         ctx.triggerPlayer !== undefined &&
         controlsCommander(state, ctx.triggerPlayer, { kind: 'controlCommander' })
       );
+    case 'triggerPlayerControlsAtLeast': {
+      // CR 603.4, 109.4, 122.1 (Turf War): "that player controls one or more lands with contested counters on them", read through `controllerOf` for the player of the event.
+      if (ctx.triggerPlayer === undefined) return false;
+      const filter = { ...condition.filter, zone: 'battlefield' as const };
+      let count = 0;
+      for (const id of objectsInZone(state, 'battlefield')) {
+        const obj = getObject(state, id);
+        if (controllerOf(state, obj) !== ctx.triggerPlayer) continue;
+        if (matchesFilter(state, obj, filter, ctx)) count += 1;
+      }
+      return count >= condition.count;
+    }
     case 'triggerPlayerStat': {
       // CR 402.1, 119.1, 608.2c: "that player" has so many cards in hand (or life, creatures, lands) as the instruction comes up.
       if (ctx.triggerPlayer === undefined) return false;

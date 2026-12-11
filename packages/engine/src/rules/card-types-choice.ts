@@ -67,3 +67,46 @@ export function cardTypeCovers(
   if (!out.some((c) => c.length === all.length)) out.push(all);
   return out;
 }
+
+/**
+ * "Exile up to one card of each card type from defending player's graveyard" (`ChooseSelector.onePerCardType`, CR 205.2a, 608.2d): a constraint on the whole set of cards chosen. The
+ * answer is legal when no card type is shared by two of the cards chosen, so an artifact creature card uses up both the artifact and the creature slot; the empty answer is legal.
+ */
+export function onePerCardType(chosen: readonly ObjectId[], types: CardTypes): boolean {
+  const seen = new Set<string>();
+  for (const id of chosen) {
+    for (const t of types[id] ?? []) {
+      if (seen.has(t)) return false;
+      seen.add(t);
+    }
+  }
+  return true;
+}
+
+/**
+ * The answers worth listing for a choice of one card of each card type (any legal answer is accepted all the same): nothing, the largest legal sets the cards in the order of `legal`
+ * build by taking each card whose card types are all still free (from each starting card, so that a multi-type card early in the list does not hide the others), and each card alone.
+ */
+export function onePerCardTypeSets(
+  legal: readonly ObjectId[],
+  types: CardTypes,
+  limit: number,
+): ObjectId[][] {
+  const out: ObjectId[][] = [[]];
+  const known = new Set<string>();
+  const add = (set: ObjectId[]): void => {
+    const key = [...set].sort().join(',');
+    if (known.has(key) || out.length >= limit - 1) return;
+    known.add(key);
+    out.push(set);
+  };
+  for (let start = 0; start < legal.length; start += 1) {
+    const set: ObjectId[] = [];
+    for (const id of [...legal.slice(start), ...legal.slice(0, start)]) {
+      if (onePerCardType([...set, id], types)) set.push(id);
+    }
+    add(set);
+  }
+  for (const id of legal) add([id]);
+  return out;
+}

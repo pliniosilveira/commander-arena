@@ -35,7 +35,7 @@ What exists today:
 - **The table.** Every player's battlefield is a mat in their colour on one table that you move over, so cards always keep their full size: a full mat grows instead. Its battlefield is outlined in zones (creatures, artifacts and enchantments, lands), and its info column, at the outer edge of the mat, holds the life, the command zone, with the commander's card, its tax and the commander damage it dealt, and the library, graveyard and exile as piles of cards; an empty graveyard or exile keeps its place. While you choose an opponent (a target, the player an attack goes to), a click anywhere on their ground chooses them. Every step of the turn is in a bar above your hand. Your hand, a large card preview, the stack with arrows to what each spell targets, red arrows from each attacker to the player or planeswalker it attacks (faint once blocked; click an attacker, then a player or planeswalker to aim it on its own, Shift-click to send every attacker there; with many attackers, the attack panel sets how many go at each one), a game log, and a question on screen for every decision the rules ask of you. Auras and Equipment lie behind the card they are attached to, shifted to the side so half of each shows. When a card in your exile can be played, a **Play from exile** button opens the pile. Cards and tokens show their real pictures, and every card is framed in its colours (a land in the colours of its mana).
 - **Optional sign-in.** Sign in with Google, Discord or GitHub to keep your saved decks on all your devices; your name then shows on your side of the table. Nothing else changes, and the game works the same without an account. The [privacy page](https://commander-arena.party/privacy.html) says what is stored and how to delete it.
 - **Play with friends.** Signed in, make a table and send its link; friends need no account. Up to four players, with or without AI players. The lobby shows who is connected and lets you set the turn order, remove a player and play again with the same friends after a game. A player whose page reloads or loses its connection gets their seat back, the host included.
-- **One hundred and eight ready-made decks**, listed below. You can switch off the ones you don't want offered.
+- **One hundred and nine ready-made decks**, listed below. You can switch off the ones you don't want offered.
 
 What does not exist yet: games with more than four players, an opponent that plans several turns ahead, and animation beyond combat damage and deaths. `docs/ROADMAP.md` has the full list.
 
@@ -159,6 +159,7 @@ The ready-made decks work without any setup:
 | Wakanda Forever | A Commander precon led by T'Challa, the Black Panther. |
 | Landing Party | A Commander precon led by Commander Spock. |
 | Forces of the Imperium | A Commander precon led by Inquisitor Greyfax. |
+| Riveteer Rampage | A Commander precon led by Henzie "Toolbox" Torre. |
 
 ## Playing with your own deck
 

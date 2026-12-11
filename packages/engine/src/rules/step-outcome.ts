@@ -17,6 +17,8 @@ export interface StepOutcome {
    * a move effect starting sets it empty, and each move adds the object it produced.
    */
   readonly lastMoved?: readonly ObjectId[];
+  /** The new value of `ResolutionContext.lastMovedFrom` (CR 608.2h) when `lastMoved` is set: the old ids of what moved. Absent means none, so a move effect starting resets it with `lastMoved`. */
+  readonly lastMovedFrom?: readonly ObjectId[];
   /** The tokens made so far by this resolution, which become `ResolutionContext.createdTokens` (CR 111.2, 400.7j). */
   readonly createdTokens?: readonly ObjectId[];
   /** The cards a `mill` instruction milled, which become `ResolutionContext.milledCards` (CR 701.17a). */
