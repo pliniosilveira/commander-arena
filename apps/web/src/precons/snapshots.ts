@@ -31,6 +31,8 @@ export interface PreconInfo {
   readonly set?: string;
   /** The year the precon was released; absent when not recorded. */
   readonly year?: number;
+  /** The release date, `YYYY-MM-DD`; absent when not recorded. */
+  readonly released?: string;
   /** The picture links of the printings the decklist names (the snapshot's `printingArt`); absent when it has none. */
   readonly printingArt?: PrintingArtMap;
 }
@@ -97,6 +99,7 @@ export function infoOf(snapshot: PreconSnapshot): PreconInfo {
     decklist: snapshot.decklist,
     ...(snapshot.set === undefined ? {} : { set: snapshot.set }),
     ...(snapshot.year === undefined ? {} : { year: snapshot.year }),
+    ...(snapshot.released === undefined ? {} : { released: snapshot.released }),
     ...(snapshot.printingArt === undefined ? {} : { printingArt: snapshot.printingArt }),
   };
 }
