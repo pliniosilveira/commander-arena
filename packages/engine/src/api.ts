@@ -108,6 +108,7 @@ import { sameCombination } from './rules/mana-outcomes';
 import { arrangeMeldedCards } from './rules/melded';
 import { isLegalModeSet } from './rules/modes';
 import { monarchAfterLoss } from './rules/monarch';
+import { answerOpeningHand, bottomCards, keepHand, takeMulligan } from './rules/mulligan';
 import { isLegalParty } from './rules/party';
 import { answerResolutionPile } from './rules/pile-answer';
 import { endOneOfPermissions } from './rules/play-permission-one';
@@ -116,7 +117,6 @@ import { fail, ok, type Result } from './rules/result';
 import { matchesGroups } from './rules/sacrifice-groups';
 import { evaluateGameEnd } from './rules/sba';
 import { setPending } from './rules/set-pending';
-import { answerOpeningHand, bottomCards, keepHand, takeMulligan } from './rules/setup';
 import { sharesLandType } from './rules/share-type';
 import { sourceInfo } from './rules/source-info';
 import { answerSpecialPayment, beginSpecialAction } from './rules/special-actions';
@@ -385,10 +385,7 @@ function concede(state: GameState, seat: SeatId): Result {
   const monarchHanded = monarchAfterLoss(left.state);
   events.push(...monarchHanded.events);
   // CR 726.4: a player with the initiative who concedes hands it on at once (and the player who takes it ventures, CR 726.2).
-  const handed = initiativeAfterLoss(monarchHanded.state);
-  events.push(...handed.events);
-  // CR 726.4: the same for the initiative.
-  const initiative = initiativeAfterLoss(handed.state);
+  const initiative = initiativeAfterLoss(monarchHanded.state);
   events.push(...initiative.events);
   const end = evaluateGameEnd(initiative.state);
   events.push(...end.events);

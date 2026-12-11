@@ -80,8 +80,10 @@ describe('legal actions of whole games are unchanged by the priority-options spe
   }, 120_000);
 });
 
+// Seeds 2 and 4 of the random policy and seed 12 of the combat decks were recorded again when the mulligans became rounds of declarations (CR 103.5): the
+// random answers take mulligans, so those games deal different hands.
 const EXPECTED = {
   first: ['3148:ad962fc6', '3148:fb531b68'],
-  random: ['2985:2fd4b553', '3000:e9d44e84', '2457:ab88488f', '3000:99b4f3b0'],
-  combat: ['1646:e64cea32', '3000:91e30d60', '561:7c577463'],
+  random: ['2985:2fd4b553', '3000:87a95cc2', '2457:ab88488f', '3000:4cba5484'],
+  combat: ['1646:e64cea32', '2074:a6e98b25', '561:7c577463'],
 };
