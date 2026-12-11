@@ -1,21 +1,26 @@
 name: Versions
 
-# After every merge to main: raise ENGINE_VERSION and PARSER_VERSION when their package's source changed
-# since the last bump, and regenerate the derive digests and the golden card files
-# (`node tools/versions/bump.ts`). Pull requests no longer change the versions or the digests, because
-# every two open pull requests that did conflicted on them.
+# After a merge to main that changed a package's source: raise ENGINE_VERSION and PARSER_VERSION when
+# their package's source changed since the last bump, and regenerate the derive digests after an engine
+# bump (`node tools/versions/bump.ts`). Pull requests no longer change the versions or the digests,
+# because every two open pull requests that did conflicted on them.
 #
-# The result goes to the branch `versions-bump`, rebuilt from the latest main on every run and
-# force-pushed, and to one open pull request, "Bump engine and parser versions", which the owner merges.
-# When main needs nothing, an open one is closed. Nothing is pushed to main.
-#
-# Needs the repository setting "Allow GitHub Actions to create and approve pull requests". A pull
-# request opened with the workflow's token starts no workflow, so this starts CI on the branch
-# (`gh workflow run ci.yml`); there the digests are checked strictly.
+# Kept short so the bump follows the merge within a minute or two: the plan reads git only, before any
+# install; a parser bump installs nothing; only an engine bump installs and runs the one digest test.
+# The result is committed straight to main as `github-actions[bot]`: no pull request, nothing for anyone
+# to merge. This needs GitHub Actions in the bypass list of the ruleset that protects main. A push made
+# with the workflow's token starts no workflow, so this starts CI on main by hand to check the commit
+# (`gh workflow run ci.yml`); it also means the push does not start this workflow again.
 
 on:
   push:
     branches: [main]
+    # Only a change of a package's source can raise its version; other merges do not start this.
+    paths:
+      - 'packages/engine/src/**'
+      - 'packages/cards/src/**'
+      - 'tools/versions/**'
+      - '.github/workflows/versions.yml'
   workflow_dispatch:
 
 # One run at a time; a newer pending run replaces an older pending one, a running one finishes.
@@ -25,98 +30,66 @@ concurrency:
 
 permissions:
   contents: write
-  pull-requests: write
   actions: write
 
 jobs:
   bump:
     name: bump versions
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    env:
-      BRANCH: versions-bump
-      TITLE: Bump engine and parser versions
-      GENERATED: >-
-        packages/engine/src/version.ts
-        packages/cards/src/version.ts
-        packages/engine/test/derive-digest.expected.json
-        packages/cards/test/fixtures/corpus/golden
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
           # bump.ts reads the history back to the last bump.
           fetch-depth: 0
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Bump and regenerate
-        id: bump
+      # Git and Node only, before any install: most runs stop here.
+      - name: Plan
+        id: plan
+        run: |
+          plan=$(node tools/versions/bump.ts --plan)
+          echo "$plan" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "engine=$(echo "$plan" | jq -r '.engine != null')" >> "$GITHUB_OUTPUT"
+          echo "any=$(echo "$plan" | jq -r '.engine != null or .parser != null')" >> "$GITHUB_OUTPUT"
+      # Only an engine bump regenerates the derive digests, which needs vitest.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: ${{ steps.plan.outputs.engine == 'true' }}
+      - name: Install
+        if: ${{ steps.plan.outputs.engine == 'true' }}
+        run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Bump, commit to main and start CI on it
+        if: ${{ steps.plan.outputs.any == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -o pipefail
-          echo "main=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+          main=$(git rev-parse --short HEAD)
           node tools/versions/bump.ts > "$RUNNER_TEMP/bump.json"
-          cat "$RUNNER_TEMP/bump.json" | tee -a "$GITHUB_STEP_SUMMARY"
-          # shellcheck disable=SC2086
-          if [ -n "$(git status --porcelain -- $GENERATED)" ]; then
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Push the branch and open or update the pull request
-        if: ${{ steps.bump.outputs.changed == 'true' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          MAIN: ${{ steps.bump.outputs.main }}
-        run: |
-          jq -r '
-            def bump(name; v): if v == null then "- `\(name)`: unchanged" else "- `\(name)`: \(v.from) to \(v.to)" end;
-            bump("ENGINE_VERSION"; .engine),
-            bump("PARSER_VERSION"; .parser),
-            "- derive digests: \(if .digestsChanged then "regenerated" else "unchanged" end)",
-            "- golden card files: \(if .goldenChanged then "regenerated" else "unchanged" end)"
-          ' "$RUNNER_TEMP/bump.json" > "$RUNNER_TEMP/changes.md"
           {
-            echo "$TITLE"
+            echo "Bump engine and parser versions"
             echo
-            echo "Generated by versions.yml from main at $MAIN:"
+            echo "Generated by versions.yml after the merges up to $main:"
             echo
-            cat "$RUNNER_TEMP/changes.md"
+            jq -r '
+              def bump(name; v): if v == null then "- `\(name)`: unchanged" else "- `\(name)`: \(v.from) to \(v.to)" end;
+              bump("ENGINE_VERSION"; .engine),
+              bump("PARSER_VERSION"; .parser),
+              "- derive digests: \(if .digestsChanged then "regenerated" else "unchanged" end)"
+            ' "$RUNNER_TEMP/bump.json"
           } > "$RUNNER_TEMP/message.txt"
-          {
-            echo "Generated by \`.github/workflows/versions.yml\` after merges to main. Pull requests no longer change these files, so they are bumped and regenerated here, once for everything merged since the last bump."
-            echo
-            cat "$RUNNER_TEMP/changes.md"
-            echo
-            echo "CI runs on this branch with \`DERIVE_DIGESTS_STRICT=1\`. Merge when it is green. The branch is rebuilt from the latest main after every merge, so a newer run replaces this content."
-          } > "$RUNNER_TEMP/body.md"
+          cat "$RUNNER_TEMP/message.txt" >> "$GITHUB_STEP_SUMMARY"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git switch -C "$BRANCH"
-          # shellcheck disable=SC2086
-          git add -- $GENERATED
+          git add -- packages/engine/src/version.ts packages/cards/src/version.ts packages/engine/test/derive-digest.expected.json
           git commit -q -F "$RUNNER_TEMP/message.txt"
-          git push --force origin "$BRANCH"
-          number=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
-          if [ -z "$number" ]; then
-            gh pr create --base main --head "$BRANCH" --title "$TITLE" --body-file "$RUNNER_TEMP/body.md"
+          # A merge that landed while this ran makes the push fail: run again from the newer main (the
+          # newer merge may not have changed a source, so it may have no run of its own).
+          if git push origin HEAD:main; then
+            gh workflow run ci.yml --ref main
           else
-            gh pr edit "$number" --title "$TITLE" --body-file "$RUNNER_TEMP/body.md"
-          fi
-          # A push or a pull request made with the workflow's token starts no workflow: start CI by hand.
-          gh workflow run ci.yml --ref "$BRANCH"
-      - name: Close the pull request when main needs no bump
-        if: ${{ steps.bump.outputs.changed == 'false' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          MAIN: ${{ steps.bump.outputs.main }}
-        run: |
-          number=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
-          if [ -n "$number" ]; then
-            gh pr close "$number" --delete-branch --comment "Closed by versions.yml: main at $MAIN already has the right versions, derive digests and golden card files."
-          else
-            echo "main needs no bump and no pull request is open"
+            echo "main moved while this ran; running again from the newer main"
+            gh workflow run versions.yml --ref main
           fi

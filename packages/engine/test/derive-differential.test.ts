@@ -10,9 +10,9 @@
 // order and in an interleaved order, and the answers must not depend on what was asked before.
 //
 // Pull requests that change behaviour do not record the file again: `versions.yml` does it after the
-// merge, on the branch `versions-bump`, with ENGINE_VERSION (every two pull requests that did it
-// conflicted). So a difference fails the test only with DERIVE_DIGESTS_STRICT=1 (the CI of
-// `versions-bump`, which checks the regenerated file); otherwise it passes and says how many games
+// merge, with ENGINE_VERSION, in a commit of its own on main (every two pull requests that did it
+// conflicted). So a difference fails the test only with DERIVE_DIGESTS_STRICT=1; otherwise it passes
+// and says how many games
 // changed, in the log and in the job summary. A refactor meant to keep behaviour (a speed-up of
 // derive, of the caches) is checked with the strict run before it is merged:
 //   DERIVE_DIGESTS_STRICT=1 pnpm exec vitest run packages/engine/test/derive-differential.test.ts

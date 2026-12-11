@@ -5,13 +5,15 @@
 // - `ENGINE_VERSION` goes up by one when a file under `packages/engine/src/`, other than its
 //   `version.ts`, changed since the last commit that changed the constant; `PARSER_VERSION` the same
 //   with `packages/cards/src/`. A comment-only edit of a version file is not a bump.
-// - Then the derive digests and the golden card files are regenerated, so they match `main`.
+// - After an engine bump the derive digests are regenerated (every game state records the version, so
+//   they always change). Nothing else is regenerated: pull requests commit their golden card files.
 //
-//   node tools/versions/bump.ts [--dry-run]
+//   node tools/versions/bump.ts [--plan]
 //
-// Prints one JSON line: { engine: {from, to} | null, parser: {from, to} | null, digestsChanged,
-// goldenChanged }, and exits 0 whether or not anything changed (1 on an error). `--dry-run` writes
-// nothing: it runs the digest and golden checks instead, and a check that fails counts as changed.
+// Prints one JSON line: { engine: {from, to} | null, parser: {from, to} | null, digestsChanged }, and
+// exits 0 whether or not anything changed (1 on an error). `--plan` only says which versions go up: it
+// reads git and writes nothing, so it runs before `pnpm install` and a merge that needs no bump costs
+// seconds. Only an engine bump needs the dependencies, for vitest.
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -21,8 +23,6 @@ import { parseArgs } from 'node:util';
 import {
   DIGESTS_FILE,
   DIGESTS_TEST,
-  GOLDEN_DIR,
-  GOLDEN_TEST,
   readVersion,
   VERSION_FILES,
   type VersionFile,
@@ -43,7 +43,6 @@ export interface Summary {
   readonly engine: Bump | null;
   readonly parser: Bump | null;
   readonly digestsChanged: boolean;
-  readonly goldenChanged: boolean;
 }
 
 /** The last commit that changed the constant's line of a version file. */
@@ -93,51 +92,39 @@ export interface Repo {
 /** Whether git sees a change (or a new file) under this path of the working tree. */
 const dirty = (git: Git, file: string) => git(['status', '--porcelain', '--', file]).trim() !== '';
 
-// The PR tier skips the golden parse-time budget, which says nothing about the bump.
+// The PR tier skips the time budgets of other tests, which say nothing about the bump.
 const TIER = { TEST_TIER: 'pr' } as const;
 
-export function bump(repo: Repo, dryRun: boolean): Summary {
+/** Writes the bumps of the plan and regenerates the derive digests after an engine bump. */
+export function bump(repo: Repo): Summary {
   const bumps = plan(repo.git, repo.read);
-  if (dryRun) {
-    const digestsPass = repo.runTest(DIGESTS_TEST, { ...TIER, DERIVE_DIGESTS_STRICT: '1' });
-    const goldenPass = repo.runTest(GOLDEN_TEST, TIER);
-    // Every game state records ENGINE_VERSION, so an engine bump always changes the digests.
-    return {
-      ...bumps,
-      digestsChanged: bumps.engine !== null || !digestsPass,
-      goldenChanged: !goldenPass,
-    };
-  }
   for (const file of VERSION_FILES) {
     const change = bumps[file.name];
     if (change !== null) {
       repo.write(file.path, writeVersion(repo.read(file.path), file.constant, change.to));
     }
   }
-  if (!repo.runTest(DIGESTS_TEST, { ...TIER, UPDATE_DERIVE_DIGESTS: '1' })) {
+  if (
+    bumps.engine !== null &&
+    !repo.runTest(DIGESTS_TEST, { ...TIER, UPDATE_DERIVE_DIGESTS: '1' })
+  ) {
     throw new Error(`${DIGESTS_TEST} failed while regenerating the digests`);
   }
-  if (!repo.runTest(GOLDEN_TEST, { ...TIER, UPDATE_GOLDEN: '1' })) {
-    throw new Error(`${GOLDEN_TEST} failed while regenerating the golden files`);
-  }
-  return {
-    ...bumps,
-    digestsChanged: dirty(repo.git, DIGESTS_FILE),
-    goldenChanged: dirty(repo.git, GOLDEN_DIR),
-  };
+  return { ...bumps, digestsChanged: dirty(repo.git, DIGESTS_FILE) };
 }
 
-const HELP = `node tools/versions/bump.ts [--dry-run]
+const HELP = `node tools/versions/bump.ts [--plan]
 
-Raises ENGINE_VERSION and PARSER_VERSION when their package's source changed since the last bump,
-then regenerates the derive digests and the golden card files. Prints one JSON line.`;
+Raises ENGINE_VERSION and PARSER_VERSION when their package's source changed since the last bump, and
+regenerates the derive digests after an engine bump. Prints one JSON line. --plan only prints which
+versions go up and writes nothing.`;
 
 export function run(argv: readonly string[]): number {
-  let values: { 'dry-run'?: boolean; help?: boolean };
+  let values: { plan?: boolean; help?: boolean };
   try {
     ({ values } = parseArgs({
       args: [...argv],
-      options: { 'dry-run': { type: 'boolean' }, help: { type: 'boolean' } },
+      options: { plan: { type: 'boolean' }, help: { type: 'boolean' } },
     }));
   } catch (error) {
     process.stderr.write(`${(error as Error).message}\n\n${HELP}\n`);
@@ -162,7 +149,8 @@ export function run(argv: readonly string[]): number {
       }).status === 0,
   };
   try {
-    process.stdout.write(`${JSON.stringify(bump(repo, values['dry-run'] === true))}\n`);
+    const out = values.plan === true ? plan(repo.git, repo.read) : bump(repo);
+    process.stdout.write(`${JSON.stringify(out)}\n`);
     return 0;
   } catch (error) {
     process.stderr.write(`${(error as Error).message}\n`);

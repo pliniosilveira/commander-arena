@@ -11,12 +11,8 @@ const engine = (n: number, comment = 'Old.') =>
   `/** ${comment} */\nexport const ENGINE_VERSION = ${n};\n`;
 
 /** The guard over a pull request that changes these files, from base to head texts. */
-function check(
-  files: Readonly<Record<string, readonly [string | null, string | null]>>,
-  headRef = 'support-some-deck',
-) {
+function check(files: Readonly<Record<string, readonly [string | null, string | null]>>) {
   return violations({
-    headRef,
     changed: Object.keys(files),
     read: (side, file) => files[file]?.[side === 'base' ? 0 : 1] ?? null,
   });
@@ -46,15 +42,6 @@ describe('the versions guard', () => {
   test('any change of the derive digests fails', () => {
     expect(check({ [DIGESTS_FILE]: ['[]\n', '[1]\n'] })).toEqual([`${DIGESTS_FILE} changes`]);
   });
-
-  test('the versions-bump branch may change them all', () => {
-    const all = {
-      [ENGINE]: [engine(285), engine(286)],
-      [DIGESTS_FILE]: ['[]\n', '[1]\n'],
-    } as const;
-    expect(check(all, 'versions-bump')).toEqual([]);
-    expect(check(all, 'fork:versions-bump')).toHaveLength(2);
-  });
 });
 
 describe('the command', () => {
@@ -75,15 +62,12 @@ describe('the command', () => {
     const code = r.commit({ 'packages/engine/src/rules.ts': 'b\n' });
     const bumped = r.commit({ [ENGINE]: engine(286) });
 
-    const ok = run(r, '--base', base, '--head', code, '--head-ref', 'fix-thing');
+    const ok = run(r, '--base', base, '--head', code);
     expect(ok.status, ok.stderr).toBe(0);
 
-    const bad = run(r, '--base', base, '--head', bumped, '--head-ref', 'fix-thing');
+    const bad = run(r, '--base', base, '--head', bumped);
     expect(bad.status).toBe(1);
     expect(bad.stderr).toContain('ENGINE_VERSION changes from 285 to 286');
-
-    const bot = run(r, '--base', base, '--head', bumped, '--head-ref', 'versions-bump');
-    expect(bot.status, bot.stderr).toBe(0);
   });
 
   test('missing arguments exit 2', () => {

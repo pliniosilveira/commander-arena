@@ -3,9 +3,6 @@
 // that bumped a version or regenerated the derive digests conflicted on these lines, even when their
 // code did not.
 
-/** The branch `versions.yml` writes the bumps to; the only branch allowed to change these files. */
-export const BUMP_BRANCH = 'versions-bump';
-
 export interface VersionFile {
   readonly name: 'engine' | 'parser';
   readonly path: string;
@@ -31,8 +28,6 @@ export const VERSION_FILES: readonly VersionFile[] = [
 
 export const DIGESTS_FILE = 'packages/engine/test/derive-digest.expected.json';
 export const DIGESTS_TEST = 'packages/engine/test/derive-differential.test.ts';
-export const GOLDEN_DIR = 'packages/cards/test/fixtures/corpus/golden/';
-export const GOLDEN_TEST = 'packages/cards/test/golden.test.ts';
 
 const line = (constant: string) => new RegExp(`^export const ${constant} = (\\d+);$`, 'm');
 
