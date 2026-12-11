@@ -1284,6 +1284,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'eternalize',
     // Embalm (CR 702.128a).
     'embalm',
+    // Scavenge (CR 702.97a).
+    'scavenge',
     'devour',
     'riot',
     'unleash',
@@ -5442,6 +5444,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   encore: true,
   eternalize: true,
   embalm: true,
+  scavenge: true,
   devour: true,
   riot: true,
   unleash: true,

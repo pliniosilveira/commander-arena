@@ -917,6 +917,26 @@ function embalmAbility(cost: readonly Cost[]): Ability {
 }
 
 /**
+ * CR 702.97a: "Scavenge [cost]" means "[Cost], Exile this card from your graveyard: Put a number of +1/+1 counters equal to the power of the card you exiled on target creature.
+ * Activate only as a sorcery." The card is exiled as a cost, so the amount reads its last-known power (CR 113.7a, 608.2h), as it was in the graveyard when the cost was paid.
+ */
+function scavengeAbility(cost: readonly Cost[]): Ability {
+  return {
+    kind: 'activated',
+    cost: [...cost, { kind: 'exileThis' }],
+    targets: [{ id: 't1', what: { kind: 'object', filter: { types: ['creature'] } } }],
+    effect: {
+      kind: 'addCounters',
+      objects: { kind: 'target', id: 't1' },
+      counter: '+1/+1',
+      count: { kind: 'powerOf', of: { kind: 'this' } },
+    },
+    timing: 'sorcery',
+    functionsIn: 'graveyard',
+  };
+}
+
+/**
  * CR 702.30a: "Echo [cost]" means "At the beginning of your upkeep, if this permanent came under your control since
  * the beginning of your last upkeep, sacrifice it unless you pay [cost]." The condition is checked as the ability
  * triggers and again as it resolves (CR 603.4); the payment is the question of "unless you pay" (CR 118.12a,
@@ -1286,6 +1306,8 @@ export function expansionOf(ability: Ability): Ability[] {
       return [eternalizeAbility(ability.keyword.cost)];
     case 'embalm':
       return [embalmAbility(ability.keyword.cost)];
+    case 'scavenge':
+      return [scavengeAbility(ability.keyword.cost)];
     case 'affinity':
       return [affinityAbility(ability.keyword.filter)];
     // CR 702.48a (Offering): read where the spell is cast (`rules/offering.ts`), not an ability that derive writes.
