@@ -57,6 +57,7 @@ const PLAIN_CONDITIONS: readonly Condition['kind'][] = [
   'ownTurnNumber',
   'enteredThisTurn',
   'thisEnteredThisTurn', // D-423: the turn log
+  'counterPutOnThisThisTurn', // CR 122.6: the turn log
   'thisMonstrous', // CR 701.37b: the designation, which no layer changes
   'playerDealtDamage',
   'lifeGainedThisTurn',
@@ -304,6 +305,7 @@ function walk(c: Condition, path: string, out: AstIssue[]): void {
     case 'yourTurn': // D-206: the active player, which no layer changes
     case 'sacrificedThisTurn': // CR 701.21a: the turn log, which no layer changes
     case 'thisEnteredThisTurn': // D-423: the turn log, which no layer changes
+    case 'counterPutOnThisThisTurn': // CR 122.6 (Beast, Erudite Aerialist): the turn log, which no layer changes
     case 'thisMonstrous': // CR 701.37b: the designation, which no layer changes
     case 'controlCommander':
     case 'lifeTotal':
@@ -421,14 +423,8 @@ export function checkStaticCondition(
   // D-181, CR 601.2f: "This spell costs {3} less to cast if you control a creature with power 4 or greater": the spell's own reduction, read as its
   // cost is determined (`rules/cast-cost.ts`), not by `derive`, so it may read the game as an `amountIs` condition does, power included.
   if (s?.kind === 'costReduction') {
-    if (kindOf(s.spells) !== 'this') {
-      issue(
-        out,
-        `${path}.condition`,
-        'only the spell\'s own cost reduction ("this spell costs {3} less to cast if ...") takes a condition',
-      );
-      return;
-    }
+    // CR 601.2f, 604.2 (Gran-Gran): "Noncreature spells you cast cost {1} less to cast as long as there are three or more Lesson cards in your graveyard": a static ability
+    // of a permanent, read as the total cost is determined (`rules/cast-cost.ts`, with `staticConditionHolds`), not by `derive`.
     checkCondition(condition, `${path}.condition`, out);
     return;
   }

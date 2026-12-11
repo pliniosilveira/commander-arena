@@ -6370,6 +6370,9 @@ export function checkCondition(
       if (c.counter !== undefined && (typeof c.counter !== 'string' || c.counter === '')) {
         issue(out, `${path}.counter`, 'counter must be a non-empty string when present');
       }
+      if (c.by !== undefined && c.by !== 'you') {
+        issue(out, `${path}.by`, "by is 'you' when present");
+      }
       break;
     case 'subjectPowerLessThanThis': // Shelinda (CR 208.1): where it may stand is checked with the trigger (validate.ts)
       break;

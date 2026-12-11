@@ -163,6 +163,8 @@ export interface CostReductionSource {
   readonly amount: Amount;
   /** A `colorCostReduction` (issue 115, CR 118.7): the colors it takes one mana of each off, colored mana only; `amount` is then 0. */
   readonly colors?: readonly Color[];
+  /** "... as long as there are three or more Lesson cards in your graveyard" (Gran-Gran, CR 601.2f, 604.2): read, as the cost is determined, for this permanent (`staticConditionHolds`). */
+  readonly condition?: Condition;
 }
 
 /**
@@ -587,7 +589,12 @@ function costReductionsOf(
     if (commandZone && a.static.inCommandZone !== true) continue;
     // `this` is the spell's own ability, which works on the stack only (CR 113.6d).
     if ('kind' in a.static.spells) continue;
-    out.push({ object, spells: a.static.spells, amount: a.static.amount });
+    out.push({
+      object,
+      spells: a.static.spells,
+      amount: a.static.amount,
+      ...(a.condition === undefined ? {} : { condition: a.condition }),
+    });
   }
   return out;
 }

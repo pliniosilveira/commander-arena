@@ -105,6 +105,13 @@ export function staticConditionHolds(
       return enteredThisTurnHolds(state, controllerOf(state, source), condition, source.id);
     case 'thisMonstrous': // CR 701.37b: the designation of the permanent, which no layer changes
       return source.zone === 'battlefield' && source.monstrous === true;
+    case 'counterPutOnThisThisTurn': // CR 122.6 (Beast, Erudite Aerialist): the turn log, which no layer changes
+      return (state.turnLog.countersPutOn ?? []).some(
+        (e) =>
+          e.object === source.id &&
+          (condition.counter === undefined || e.counter === condition.counter) &&
+          (condition.by === undefined || e.by === controllerOf(state, source)),
+      );
     case 'thisEnteredThisTurn': // D-423 (CR 400.7): the turn log, which no layer changes
       return state.turnLog.entered.some((e) => e.object === source.id);
     case 'amountIs': {

@@ -1190,6 +1190,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.counter-was-put-on-self-this-turn': permanent(
     (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
   ),
+  // Beast, Erudite Aerialist: the counters the controller put on the permanent this turn, the condition of a keyword grant.
+  'condition.you-put-counters-on-self-this-turn': permanent(
+    (e) => `As long as ${e}, ~ has flying.`,
+  ),
   // Shelinda, Yevon Acolyte: the creature the trigger is about against the permanent with the ability, at the end of a sentence.
   'condition.its-power-less-than-self': permanent(
     (e) => `Whenever another creature enters, its controller draws a card if ${e}.`,

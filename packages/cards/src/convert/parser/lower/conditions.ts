@@ -586,6 +586,7 @@ export function lowerCondition(
       return ok({
         kind: 'counterPutOnThisThisTurn',
         ...(test.counter === undefined ? {} : { counter: test.counter }),
+        ...(test.byYou === true ? { by: 'you' as const } : {}),
       });
     }
     case 'subjectPowerLessThanSelf': {

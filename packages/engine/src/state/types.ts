@@ -4014,7 +4014,12 @@ export interface TurnLog {
    * Each time counters were put on a permanent this turn by anyone (CR 122.6, Wakka, Devoted Guardian: "if a counter was put on this creature this turn"), in order: the permanent and the
    * kind of counter. Unlike `countersPut` it also has the counters no player put. Absent until one was put, so the state of a game where none was is as it was.
    */
-  readonly countersPutOn?: readonly { readonly object: ObjectId; readonly counter: string }[];
+  readonly countersPutOn?: readonly {
+    readonly object: ObjectId;
+    readonly counter: string;
+    /** The player who put it (a `counterAdded` event with a `by`), absent for a counter no player put (Beast, Erudite Aerialist: "you've put one or more +1/+1 counters on ~ this turn"). */
+    readonly by?: SeatId;
+  }[];
   /**
    * Each permanent that became tapped this turn (CR 701.26a, Captain America, Living Legend: "if it's the first time that creature has become tapped this turn"), each once, by the id it had
    * as it became tapped (CR 400.7). Recorded after the triggers of the event are found. Absent until a permanent was tapped, so the state of a game where none was is as it was.
