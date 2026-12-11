@@ -3,7 +3,7 @@
   "name": "Forces of the Imperium",
   "blurb": "A Commander precon led by Inquisitor Greyfax.",
   "source": "oracle_cards-2026-11-24T22-02-02-009-00-00.jsonl.gz",
-  "decklist": "Commander\n1x Inquisitor Greyfax\n\nMainboard\n1x And They Shall Know No Fear\n1x Arcane Sanctum\n1x Arcane Signet\n1x Arco-Flagellant\n1x Ash Barrens\n1x Assault Intercessor\n1x Bastion Protector\n1x Belisarius Cawl\n1x Birth of the Imperium\n1x Callidus Assassin\n1x Celestine, the Living Saint\n1x Choked Estuary\n1x Collective Effort\n1x Command Tower\n1x Commander's Sphere\n1x Commissar Severina Raine\n1x Company Commander\n1x Cybernetica Datasmith\n1x Darkwater Catacombs\n1x Defenders of Humanity\n1x Deny the Witch\n1x Deploy to the Front\n1x Dismal Backwater\n1x Entrapment Maneuver\n1x Epistolary Librarian\n1x Everflowing Chalice\n1x Evolving Wilds\n1x Exotic Orchard\n1x Exterminatus\n1x Fell the Mighty\n1x For the Emperor!\n1x Grey Knight Paragon\n1x Hour of Reckoning\n1x Inquisitor Eisenhorn\n1x Inquisitorial Rosette\n1x Knight Paladin\n1x Launch the Fleet\n1x Marneus Calgar\n1x Martial Coup\n1x Memorial to Glory\n1x Mind Stone\n1x Mortify\n1x Neyam Shai Murad\n1x Path of Ancestry\n1x Port Town\n1x Prairie Stream\n1x Primaris Chaplain\n1x Primaris Eliminator\n1x Reaver Titan\n1x Reconnaissance Mission\n1x Redemptor Dreadnought\n1x Sanguinary Priest\n1x Scoured Barrens\n1x Sicarian Infiltrator\n1x Sister Hospitaller\n1x Sister Repentia\n1x Sister of Silence\n1x Skullclamp\n1x Skycloud Expanse\n1x Sol Ring\n1x Space Marine Devastator\n1x Space Marine Scout\n1x Sunken Hollow\n1x Swords to Plowshares\n1x Talisman of Dominance\n1x Talisman of Hierarchy\n1x Talisman of Progress\n1x Terramorphic Expanse\n1x The Flesh Is Weak\n1x The Golden Throne\n1x Thunderhawk Gunship\n1x Thunderwolf Cavalry\n1x Tranquil Cove\n1x Triumph of Saint Katherine\n1x Ultramarines Honour Guard\n1x Utter End\n1x Vanguard Suppressor\n1x Vexilus Praetor\n1x Zephyrim\n5x Island\n7x Swamp\n8x Plains\n",
+  "decklist": "Commander\n1x Inquisitor Greyfax (40k) 3\n\nMainboard\n1x And They Shall Know No Fear (40k) 9\n1x Arcane Sanctum (40k) 264\n1x Arcane Signet (40k) 229\n1x Arco-Flagellant (40k) 29\n1x Ash Barrens (40k) 265\n1x Assault Intercessor (40k) 104\n1x Bastion Protector (40k) 182\n1x Belisarius Cawl (40k) 106\n1x Birth of the Imperium (40k) 107\n1x Callidus Assassin (40k) 109\n1x Celestine, the Living Saint (40k) 10\n1x Choked Estuary (40k) 268\n1x Collective Effort (40k) 183\n1x Command Tower (40k) 272\n1x Commander's Sphere (40k) 233\n1x Commissar Severina Raine (40k) 112\n1x Company Commander (40k) 113\n1x Cybernetica Datasmith (40k) 114\n1x Darkwater Catacombs (40k) 274\n1x Defenders of Humanity (40k) 11\n1x Deny the Witch (40k) 116\n1x Deploy to the Front (40k) 184\n1x Dismal Backwater (40k) 276\n1x Entrapment Maneuver (40k) 185\n1x Epistolary Librarian (40k) 118\n1x Everflowing Chalice (40k) 238\n1x Evolving Wilds (40k) 277\n1x Exotic Orchard (40k) 278\n1x Exterminatus (40k) 120\n1x Fell the Mighty (40k) 186\n1x For the Emperor! (40k) 12\n1x Grey Knight Paragon (40k) 13\n1x Hour of Reckoning (40k) 187\n1x Inquisitor Eisenhorn (40k) 127\n1x Inquisitorial Rosette (40k) 159\n1x Knight Paladin (40k) 160\n1x Launch the Fleet (40k) 188\n1x Marneus Calgar (40k) 8\n1x Martial Coup (40k) 189\n1x Memorial to Glory (40k) 283\n1x Mind Stone (40k) 244\n1x Mortify (40k) 225\n1x Neyam Shai Murad (40k) 135\n1x Path of Ancestry (40k) 287\n1x Port Town (40k) 289\n1x Prairie Stream (40k) 290\n1x Primaris Chaplain (40k) 137\n1x Primaris Eliminator (40k) 50\n1x Reaver Titan (40k) 163\n1x Reconnaissance Mission (40k) 193\n1x Redemptor Dreadnought (40k) 164\n1x Sanguinary Priest (40k) 53\n1x Scoured Barrens (40k) 293\n1x Sicarian Infiltrator (40k) 25\n1x Sister Hospitaller (40k) 141\n1x Sister Repentia (40k) 142\n1x Sister of Silence (40k) 26\n1x Skullclamp (40k) 248\n1x Skycloud Expanse (40k) 294\n1x Sol Ring (40k) 251\n1x Space Marine Devastator (40k) 14\n1x Space Marine Scout (40k) 15\n1x Sunken Hollow (40k) 295\n1x Swords to Plowshares (40k) 190\n1x Talisman of Dominance (40k) 254\n1x Talisman of Hierarchy (40k) 256\n1x Talisman of Progress (40k) 258\n1x Terramorphic Expanse (40k) 301\n1x The Flesh Is Weak (40k) 122\n1x The Golden Throne (40k) 157\n1x Thunderhawk Gunship (40k) 167\n1x Thunderwolf Cavalry (40k) 16\n1x Tranquil Cove (40k) 303\n1x Triumph of Saint Katherine (40k) 17\n1x Ultramarines Honour Guard (40k) 18\n1x Utter End (40k) 226\n1x Vanguard Suppressor (40k) 27\n1x Vexilus Praetor (40k) 19\n1x Zephyrim (40k) 20\n5x Island (40k) 307\n7x Swamp (40k) 314\n8x Plains (40k) 306",
   "set": "Warhammer 40,000 Commander",
   "year": 2022,
   "cards": [
@@ -3477,5 +3477,422 @@
         }
       ]
     }
-  ]
+  ],
+  "printingArt": {
+    "40k/10": {
+      "name": "Celestine, the Living Saint",
+      "normal": "https://cards.scryfall.io/normal/front/a/0/a099cbd2-e92a-433a-bc51-0aa2f8fc6857.jpg?1783920947",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/0/a099cbd2-e92a-433a-bc51-0aa2f8fc6857.jpg?1783920947"
+    },
+    "40k/104": {
+      "name": "Assault Intercessor",
+      "normal": "https://cards.scryfall.io/normal/front/0/1/019b1f71-2d99-47da-8df3-237ef25a4916.jpg?1783920865",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/1/019b1f71-2d99-47da-8df3-237ef25a4916.jpg?1783920865"
+    },
+    "40k/106": {
+      "name": "Belisarius Cawl",
+      "normal": "https://cards.scryfall.io/normal/front/1/0/102746f5-ba25-45f2-943e-55f9a4458fa7.jpg?1783920865",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/0/102746f5-ba25-45f2-943e-55f9a4458fa7.jpg?1783920865"
+    },
+    "40k/107": {
+      "name": "Birth of the Imperium",
+      "normal": "https://cards.scryfall.io/normal/front/2/6/26386d35-7768-4b06-afe4-823028d99a48.jpg?1783920864",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/6/26386d35-7768-4b06-afe4-823028d99a48.jpg?1783920864"
+    },
+    "40k/109": {
+      "name": "Callidus Assassin",
+      "normal": "https://cards.scryfall.io/normal/front/1/8/18a5e38a-6c8c-427f-9143-59212e711f1c.jpg?1783920861",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/8/18a5e38a-6c8c-427f-9143-59212e711f1c.jpg?1783920861"
+    },
+    "40k/11": {
+      "name": "Defenders of Humanity",
+      "normal": "https://cards.scryfall.io/normal/front/4/9/495c6b21-3e2b-417c-9387-6747993cbffe.jpg?1783920947",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/9/495c6b21-3e2b-417c-9387-6747993cbffe.jpg?1783920947"
+    },
+    "40k/112": {
+      "name": "Commissar Severina Raine",
+      "normal": "https://cards.scryfall.io/normal/front/9/4/94ba8b76-8de7-46da-b641-2503903f0f8a.jpg?1783920859",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/4/94ba8b76-8de7-46da-b641-2503903f0f8a.jpg?1783920859"
+    },
+    "40k/113": {
+      "name": "Company Commander",
+      "normal": "https://cards.scryfall.io/normal/front/9/1/91c7296e-ec77-4d46-8c53-b042332876a5.jpg?1783920858",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/1/91c7296e-ec77-4d46-8c53-b042332876a5.jpg?1783920858"
+    },
+    "40k/114": {
+      "name": "Cybernetica Datasmith",
+      "normal": "https://cards.scryfall.io/normal/front/2/8/28624370-ba28-4879-bd43-0a00761e780d.jpg?1783920858",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/8/28624370-ba28-4879-bd43-0a00761e780d.jpg?1783920858"
+    },
+    "40k/116": {
+      "name": "Deny the Witch",
+      "normal": "https://cards.scryfall.io/normal/front/d/3/d3e5b091-2aa7-4aca-9855-bb802d3d563e.jpg?1783920857",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/3/d3e5b091-2aa7-4aca-9855-bb802d3d563e.jpg?1783920857"
+    },
+    "40k/118": {
+      "name": "Epistolary Librarian",
+      "normal": "https://cards.scryfall.io/normal/front/c/1/c109ab72-2293-4c7e-bc68-62da268d2562.jpg?1783920853",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/1/c109ab72-2293-4c7e-bc68-62da268d2562.jpg?1783920853"
+    },
+    "40k/12": {
+      "name": "For the Emperor!",
+      "normal": "https://cards.scryfall.io/normal/front/3/c/3c3e9950-b0b9-425c-8b14-f6450882bd57.jpg?1783920946",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/c/3c3e9950-b0b9-425c-8b14-f6450882bd57.jpg?1783920946"
+    },
+    "40k/120": {
+      "name": "Exterminatus",
+      "normal": "https://cards.scryfall.io/normal/front/1/9/196703b0-78bf-4f85-ae81-7335fe486982.jpg?1783920851",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/9/196703b0-78bf-4f85-ae81-7335fe486982.jpg?1783920851"
+    },
+    "40k/122": {
+      "name": "The Flesh Is Weak",
+      "normal": "https://cards.scryfall.io/normal/front/c/3/c382d8ee-6640-4db2-b618-73d315e43526.jpg?1783920851",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/3/c382d8ee-6640-4db2-b618-73d315e43526.jpg?1783920851"
+    },
+    "40k/127": {
+      "name": "Inquisitor Eisenhorn",
+      "normal": "https://cards.scryfall.io/normal/front/b/d/bdf1ccf7-e95f-4d08-be51-83fba78c4c2d.jpg?1783920845",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/d/bdf1ccf7-e95f-4d08-be51-83fba78c4c2d.jpg?1783920845"
+    },
+    "40k/13": {
+      "name": "Grey Knight Paragon",
+      "normal": "https://cards.scryfall.io/normal/front/2/7/27b29b3f-1f99-4880-8f66-442fa5326150.jpg?1783920946",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/7/27b29b3f-1f99-4880-8f66-442fa5326150.jpg?1783920946"
+    },
+    "40k/135": {
+      "name": "Neyam Shai Murad",
+      "normal": "https://cards.scryfall.io/normal/front/2/1/211fdfd5-af23-4a16-a80f-1d9ba5ccd255.jpg?1783920839",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/1/211fdfd5-af23-4a16-a80f-1d9ba5ccd255.jpg?1783920839"
+    },
+    "40k/137": {
+      "name": "Primaris Chaplain",
+      "normal": "https://cards.scryfall.io/normal/front/5/b/5b7cb578-968c-408b-b58a-8f38cfc7696b.jpg?1783920838",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/b/5b7cb578-968c-408b-b58a-8f38cfc7696b.jpg?1783920838"
+    },
+    "40k/14": {
+      "name": "Space Marine Devastator",
+      "normal": "https://cards.scryfall.io/normal/front/4/a/4a821438-2b60-421e-9fd2-3ce3ec958eb7.jpg?1783920945",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/a/4a821438-2b60-421e-9fd2-3ce3ec958eb7.jpg?1783920945"
+    },
+    "40k/141": {
+      "name": "Sister Hospitaller",
+      "normal": "https://cards.scryfall.io/normal/front/f/b/fb086307-b089-45ba-81d3-789ed35dc5b8.jpg?1783920833",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/b/fb086307-b089-45ba-81d3-789ed35dc5b8.jpg?1783920833"
+    },
+    "40k/142": {
+      "name": "Sister Repentia",
+      "normal": "https://cards.scryfall.io/normal/front/7/4/743c5111-9e94-4f08-9c01-92411e8a2317.jpg?1783920832",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/4/743c5111-9e94-4f08-9c01-92411e8a2317.jpg?1783920832"
+    },
+    "40k/15": {
+      "name": "Space Marine Scout",
+      "normal": "https://cards.scryfall.io/normal/front/1/d/1d7c6801-2c75-435c-a16b-a30b8c3a6be2.jpg?1783920944",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/d/1d7c6801-2c75-435c-a16b-a30b8c3a6be2.jpg?1783920944"
+    },
+    "40k/157": {
+      "name": "The Golden Throne",
+      "normal": "https://cards.scryfall.io/normal/front/f/a/fa515b78-f54d-4c65-a197-c860eaf2c780.jpg?1783920820",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/a/fa515b78-f54d-4c65-a197-c860eaf2c780.jpg?1783920820"
+    },
+    "40k/159": {
+      "name": "Inquisitorial Rosette",
+      "normal": "https://cards.scryfall.io/normal/front/d/4/d44935ea-e8f4-45b1-8bce-e8665317d801.jpg?1783920818",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/4/d44935ea-e8f4-45b1-8bce-e8665317d801.jpg?1783920818"
+    },
+    "40k/16": {
+      "name": "Thunderwolf Cavalry",
+      "normal": "https://cards.scryfall.io/normal/front/3/e/3ec9bc4f-d8b8-4c68-bc4a-923b03a971cf.jpg?1783920942",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/e/3ec9bc4f-d8b8-4c68-bc4a-923b03a971cf.jpg?1783920942"
+    },
+    "40k/160": {
+      "name": "Knight Paladin",
+      "normal": "https://cards.scryfall.io/normal/front/9/5/951cff7b-2b17-4903-be92-b9c066adfc83.jpg?1783920816",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/5/951cff7b-2b17-4903-be92-b9c066adfc83.jpg?1783920816"
+    },
+    "40k/163": {
+      "name": "Reaver Titan",
+      "normal": "https://cards.scryfall.io/normal/front/d/a/dacc5e02-c21e-4a41-a704-5b87151a28c6.jpg?1783920814",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/a/dacc5e02-c21e-4a41-a704-5b87151a28c6.jpg?1783920814"
+    },
+    "40k/164": {
+      "name": "Redemptor Dreadnought",
+      "normal": "https://cards.scryfall.io/normal/front/7/3/73b09833-c60b-4818-baa6-0bee7558c6f8.jpg?1783920815",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/3/73b09833-c60b-4818-baa6-0bee7558c6f8.jpg?1783920815"
+    },
+    "40k/167": {
+      "name": "Thunderhawk Gunship",
+      "normal": "https://cards.scryfall.io/normal/front/6/7/6790720a-e1f3-4533-acd8-b002c8e91929.jpg?1783920811",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/7/6790720a-e1f3-4533-acd8-b002c8e91929.jpg?1783920811"
+    },
+    "40k/17": {
+      "name": "Triumph of Saint Katherine",
+      "normal": "https://cards.scryfall.io/normal/front/c/c/cc5338e1-26a6-466e-9393-788f69370e15.jpg?1783920942",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/c/cc5338e1-26a6-466e-9393-788f69370e15.jpg?1783920942"
+    },
+    "40k/18": {
+      "name": "Ultramarines Honour Guard",
+      "normal": "https://cards.scryfall.io/normal/front/8/e/8e1915c3-6dda-49fd-be5e-9d4713f00cfd.jpg?1783920940",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/e/8e1915c3-6dda-49fd-be5e-9d4713f00cfd.jpg?1783920940"
+    },
+    "40k/182": {
+      "name": "Bastion Protector",
+      "normal": "https://cards.scryfall.io/normal/front/b/a/ba272fed-6e1f-47a6-96f5-2ccefbccfa01.jpg?1783920804",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/a/ba272fed-6e1f-47a6-96f5-2ccefbccfa01.jpg?1783920804"
+    },
+    "40k/183": {
+      "name": "Collective Effort",
+      "normal": "https://cards.scryfall.io/normal/front/7/5/75958e64-6d12-4c80-b321-9bc0cceb17fd.jpg?1783920803",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/5/75958e64-6d12-4c80-b321-9bc0cceb17fd.jpg?1783920803"
+    },
+    "40k/184": {
+      "name": "Deploy to the Front",
+      "normal": "https://cards.scryfall.io/normal/front/a/a/aa5f9580-4ee8-49bc-9524-44072d6b3a8b.jpg?1783920801",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/a/aa5f9580-4ee8-49bc-9524-44072d6b3a8b.jpg?1783920801"
+    },
+    "40k/185": {
+      "name": "Entrapment Maneuver",
+      "normal": "https://cards.scryfall.io/normal/front/7/6/7643bb9a-49b3-4163-9b24-0fefffc69b56.jpg?1783920801",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/6/7643bb9a-49b3-4163-9b24-0fefffc69b56.jpg?1783920801"
+    },
+    "40k/186": {
+      "name": "Fell the Mighty",
+      "normal": "https://cards.scryfall.io/normal/front/7/b/7b28bdec-927a-4737-9b55-d5565c5c69f2.jpg?1783920801",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/b/7b28bdec-927a-4737-9b55-d5565c5c69f2.jpg?1783920801"
+    },
+    "40k/187": {
+      "name": "Hour of Reckoning",
+      "normal": "https://cards.scryfall.io/normal/front/8/d/8d787021-6a02-4394-875d-ef529fa3d38e.jpg?1783920799",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/d/8d787021-6a02-4394-875d-ef529fa3d38e.jpg?1783920799"
+    },
+    "40k/188": {
+      "name": "Launch the Fleet",
+      "normal": "https://cards.scryfall.io/normal/front/8/f/8f16c536-2c32-4758-899a-37c81aaea165.jpg?1783920799",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/f/8f16c536-2c32-4758-899a-37c81aaea165.jpg?1783920799"
+    },
+    "40k/189": {
+      "name": "Martial Coup",
+      "normal": "https://cards.scryfall.io/normal/front/4/d/4d7296ef-afe3-4d1d-9cbc-7ee7ad78f297.jpg?1783920797",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/d/4d7296ef-afe3-4d1d-9cbc-7ee7ad78f297.jpg?1783920797"
+    },
+    "40k/19": {
+      "name": "Vexilus Praetor",
+      "normal": "https://cards.scryfall.io/normal/front/6/5/6584cc58-c88e-4cf6-9983-5e08fd8609c3.jpg?1783920939",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/5/6584cc58-c88e-4cf6-9983-5e08fd8609c3.jpg?1783920939"
+    },
+    "40k/190": {
+      "name": "Swords to Plowshares",
+      "normal": "https://cards.scryfall.io/normal/front/9/9/99263917-25ca-4d54-b1f9-d6d316747088.jpg?1783920797",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/9/99263917-25ca-4d54-b1f9-d6d316747088.jpg?1783920797"
+    },
+    "40k/193": {
+      "name": "Reconnaissance Mission",
+      "normal": "https://cards.scryfall.io/normal/front/0/0/009f7603-a6a3-461b-bc73-810db1ab2898.jpg?1783920792",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/0/009f7603-a6a3-461b-bc73-810db1ab2898.jpg?1783920792"
+    },
+    "40k/20": {
+      "name": "Zephyrim",
+      "normal": "https://cards.scryfall.io/normal/front/f/7/f78f5b9a-bd80-41e9-873e-826628dc44a7.jpg?1783920939",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/7/f78f5b9a-bd80-41e9-873e-826628dc44a7.jpg?1783920939"
+    },
+    "40k/225": {
+      "name": "Mortify",
+      "normal": "https://cards.scryfall.io/normal/front/0/2/02040930-4446-4c95-947b-9685c068ce4f.jpg?1783920765",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/2/02040930-4446-4c95-947b-9685c068ce4f.jpg?1783920765"
+    },
+    "40k/226": {
+      "name": "Utter End",
+      "normal": "https://cards.scryfall.io/normal/front/7/0/70504cce-2525-472b-b189-2cca86157ab3.jpg?1783920763",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/0/70504cce-2525-472b-b189-2cca86157ab3.jpg?1783920763"
+    },
+    "40k/229": {
+      "name": "Arcane Signet",
+      "normal": "https://cards.scryfall.io/normal/front/8/1/8191befc-dcf7-4cb8-89ca-3461d55e4682.jpg?1783920762",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/1/8191befc-dcf7-4cb8-89ca-3461d55e4682.jpg?1783920762"
+    },
+    "40k/233": {
+      "name": "Commander's Sphere",
+      "normal": "https://cards.scryfall.io/normal/front/7/9/790882a8-a1b7-421a-b840-045bd12a0a55.jpg?1783920757",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/9/790882a8-a1b7-421a-b840-045bd12a0a55.jpg?1783920757"
+    },
+    "40k/238": {
+      "name": "Everflowing Chalice",
+      "normal": "https://cards.scryfall.io/normal/front/6/5/65412ea8-d9c4-481f-ad9e-5fd589bdb2f7.jpg?1783920754",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/5/65412ea8-d9c4-481f-ad9e-5fd589bdb2f7.jpg?1783920754"
+    },
+    "40k/244": {
+      "name": "Mind Stone",
+      "normal": "https://cards.scryfall.io/normal/front/c/7/c729606e-5b13-4699-b7c8-feca69c91f62.jpg?1786081832",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/7/c729606e-5b13-4699-b7c8-feca69c91f62.jpg?1786081832"
+    },
+    "40k/248": {
+      "name": "Skullclamp",
+      "normal": "https://cards.scryfall.io/normal/front/0/4/04733881-38a3-404c-837f-fad3fc5a5647.jpg?1783920744",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/4/04733881-38a3-404c-837f-fad3fc5a5647.jpg?1783920744"
+    },
+    "40k/25": {
+      "name": "Sicarian Infiltrator",
+      "normal": "https://cards.scryfall.io/normal/front/c/c/cc0aa0eb-dc26-49d8-bbff-74fb3d597a72.jpg?1783920932",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/c/cc0aa0eb-dc26-49d8-bbff-74fb3d597a72.jpg?1783920932"
+    },
+    "40k/251": {
+      "name": "Sol Ring",
+      "normal": "https://cards.scryfall.io/normal/front/e/b/ebfcda26-1f28-4d60-bc7b-8c0bafc6b132.jpg?1783920741",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/b/ebfcda26-1f28-4d60-bc7b-8c0bafc6b132.jpg?1783920741"
+    },
+    "40k/254": {
+      "name": "Talisman of Dominance",
+      "normal": "https://cards.scryfall.io/normal/front/f/e/fea79e31-97f9-4131-8101-99f7265758dd.jpg?1783920739",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/e/fea79e31-97f9-4131-8101-99f7265758dd.jpg?1783920739"
+    },
+    "40k/256": {
+      "name": "Talisman of Hierarchy",
+      "normal": "https://cards.scryfall.io/normal/front/f/1/f1be61f4-84e6-4d7b-8755-2651edfe7c92.jpg?1783920736",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/1/f1be61f4-84e6-4d7b-8755-2651edfe7c92.jpg?1783920736"
+    },
+    "40k/258": {
+      "name": "Talisman of Progress",
+      "normal": "https://cards.scryfall.io/normal/front/2/c/2c42da3b-8ff6-46b9-81c9-d18adf6dfd40.jpg?1783920733",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/c/2c42da3b-8ff6-46b9-81c9-d18adf6dfd40.jpg?1783920733"
+    },
+    "40k/26": {
+      "name": "Sister of Silence",
+      "normal": "https://cards.scryfall.io/normal/front/1/5/15d56042-db45-40dc-a197-e2b7a3e6ab06.jpg?1783920931",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/5/15d56042-db45-40dc-a197-e2b7a3e6ab06.jpg?1783920931"
+    },
+    "40k/264": {
+      "name": "Arcane Sanctum",
+      "normal": "https://cards.scryfall.io/normal/front/f/a/fa675944-8400-4468-bacc-a0d63c767e01.jpg?1783920728",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/a/fa675944-8400-4468-bacc-a0d63c767e01.jpg?1783920728"
+    },
+    "40k/265": {
+      "name": "Ash Barrens",
+      "normal": "https://cards.scryfall.io/normal/front/2/8/2816a820-bde0-404a-ba2c-86fbe461e01b.jpg?1783920726",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/8/2816a820-bde0-404a-ba2c-86fbe461e01b.jpg?1783920726"
+    },
+    "40k/268": {
+      "name": "Choked Estuary",
+      "normal": "https://cards.scryfall.io/normal/front/3/1/313bef3c-fe65-4959-8170-477ea9cd5e48.jpg?1783920725",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/1/313bef3c-fe65-4959-8170-477ea9cd5e48.jpg?1783920725"
+    },
+    "40k/27": {
+      "name": "Vanguard Suppressor",
+      "normal": "https://cards.scryfall.io/normal/front/3/3/3331d7dd-95c8-4813-a1eb-3966a2c08502.jpg?1783920932",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/3/3331d7dd-95c8-4813-a1eb-3966a2c08502.jpg?1783920932"
+    },
+    "40k/272": {
+      "name": "Command Tower",
+      "normal": "https://cards.scryfall.io/normal/front/c/1/c1bda37b-7702-462e-8851-af6917b78ee1.jpg?1783920720",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/1/c1bda37b-7702-462e-8851-af6917b78ee1.jpg?1783920720"
+    },
+    "40k/274": {
+      "name": "Darkwater Catacombs",
+      "normal": "https://cards.scryfall.io/normal/front/a/0/a05ba40c-d2d9-47e0-824c-e1b1c8e27dd9.jpg?1783920719",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/0/a05ba40c-d2d9-47e0-824c-e1b1c8e27dd9.jpg?1783920719"
+    },
+    "40k/276": {
+      "name": "Dismal Backwater",
+      "normal": "https://cards.scryfall.io/normal/front/8/c/8c8099d6-44c1-48c7-ae87-985160eee63c.jpg?1783920717",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/c/8c8099d6-44c1-48c7-ae87-985160eee63c.jpg?1783920717"
+    },
+    "40k/277": {
+      "name": "Evolving Wilds",
+      "normal": "https://cards.scryfall.io/normal/front/1/8/184e5367-e901-4a0b-a2f5-06db42e6cf31.jpg?1783920715",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/8/184e5367-e901-4a0b-a2f5-06db42e6cf31.jpg?1783920715"
+    },
+    "40k/278": {
+      "name": "Exotic Orchard",
+      "normal": "https://cards.scryfall.io/normal/front/e/c/ec9c7011-694b-4705-b85c-bf4edf26e437.jpg?1783920715",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/c/ec9c7011-694b-4705-b85c-bf4edf26e437.jpg?1783920715"
+    },
+    "40k/283": {
+      "name": "Memorial to Glory",
+      "normal": "https://cards.scryfall.io/normal/front/4/0/409560cb-ecf1-4df2-91b2-75464dc1fe7d.jpg?1783920711",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/0/409560cb-ecf1-4df2-91b2-75464dc1fe7d.jpg?1783920711"
+    },
+    "40k/287": {
+      "name": "Path of Ancestry",
+      "normal": "https://cards.scryfall.io/normal/front/5/4/5410dbe8-006d-4267-92f1-b9bd7b1069e3.jpg?1783920706",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/4/5410dbe8-006d-4267-92f1-b9bd7b1069e3.jpg?1783920706"
+    },
+    "40k/289": {
+      "name": "Port Town",
+      "normal": "https://cards.scryfall.io/normal/front/b/4/b4ab193e-fc0a-4f02-90a2-ea6b3de757d2.jpg?1783920704",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/4/b4ab193e-fc0a-4f02-90a2-ea6b3de757d2.jpg?1783920704"
+    },
+    "40k/29": {
+      "name": "Arco-Flagellant",
+      "normal": "https://cards.scryfall.io/normal/front/0/8/0894d21c-d44c-4c7c-8693-f32dde67b336.jpg?1783920931",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/8/0894d21c-d44c-4c7c-8693-f32dde67b336.jpg?1783920931"
+    },
+    "40k/290": {
+      "name": "Prairie Stream",
+      "normal": "https://cards.scryfall.io/normal/front/5/9/59dd0b5a-db67-4d77-8450-382212009cf4.jpg?1783920704",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/9/59dd0b5a-db67-4d77-8450-382212009cf4.jpg?1783920704"
+    },
+    "40k/293": {
+      "name": "Scoured Barrens",
+      "normal": "https://cards.scryfall.io/normal/front/2/b/2b7d85b4-3abc-49a8-8ff2-715ad8cbf4ab.jpg?1783920700",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/b/2b7d85b4-3abc-49a8-8ff2-715ad8cbf4ab.jpg?1783920700"
+    },
+    "40k/294": {
+      "name": "Skycloud Expanse",
+      "normal": "https://cards.scryfall.io/normal/front/2/f/2f829053-b1db-4e64-b243-5be6c93f8af7.jpg?1783920698",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/f/2f829053-b1db-4e64-b243-5be6c93f8af7.jpg?1783920698"
+    },
+    "40k/295": {
+      "name": "Sunken Hollow",
+      "normal": "https://cards.scryfall.io/normal/front/8/b/8b195fba-e0e0-4f89-b667-8d54286dd6fe.jpg?1783920698",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/b/8b195fba-e0e0-4f89-b667-8d54286dd6fe.jpg?1783920698"
+    },
+    "40k/3": {
+      "name": "Inquisitor Greyfax",
+      "normal": "https://cards.scryfall.io/normal/front/8/6/86a4afac-69fd-46e9-8009-58de59bf3f5c.jpg?1783920952",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/6/86a4afac-69fd-46e9-8009-58de59bf3f5c.jpg?1783920952"
+    },
+    "40k/301": {
+      "name": "Terramorphic Expanse",
+      "normal": "https://cards.scryfall.io/normal/front/6/7/67161521-aae6-4017-abf8-46f3a41b59bc.jpg?1783920691",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/7/67161521-aae6-4017-abf8-46f3a41b59bc.jpg?1783920691"
+    },
+    "40k/303": {
+      "name": "Tranquil Cove",
+      "normal": "https://cards.scryfall.io/normal/front/c/3/c3fb0661-5df4-4935-8f44-a0f83a22a81c.jpg?1783920688",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/3/c3fb0661-5df4-4935-8f44-a0f83a22a81c.jpg?1783920688"
+    },
+    "40k/306": {
+      "name": "Plains",
+      "normal": "https://cards.scryfall.io/normal/front/3/c/3cf6c0d0-5de8-4909-aaaa-be46466fb370.jpg?1783920687",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/c/3cf6c0d0-5de8-4909-aaaa-be46466fb370.jpg?1783920687"
+    },
+    "40k/307": {
+      "name": "Island",
+      "normal": "https://cards.scryfall.io/normal/front/b/c/bcddeb71-3109-4a08-852f-b437c0a0c4ab.jpg?1783920685",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/c/bcddeb71-3109-4a08-852f-b437c0a0c4ab.jpg?1783920685"
+    },
+    "40k/314": {
+      "name": "Swamp",
+      "normal": "https://cards.scryfall.io/normal/front/5/7/575fadbe-75a6-4183-be46-53de6af74790.jpg?1783920679",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/7/575fadbe-75a6-4183-be46-53de6af74790.jpg?1783920679"
+    },
+    "40k/50": {
+      "name": "Primaris Eliminator",
+      "normal": "https://cards.scryfall.io/normal/front/d/b/db7ab081-d6cd-4323-98bf-536e4df95115.jpg?1783920912",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/b/db7ab081-d6cd-4323-98bf-536e4df95115.jpg?1783920912"
+    },
+    "40k/53": {
+      "name": "Sanguinary Priest",
+      "normal": "https://cards.scryfall.io/normal/front/f/2/f221eccc-3bd2-4629-aacc-7abf8c11449f.jpg?1783920909",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/2/f221eccc-3bd2-4629-aacc-7abf8c11449f.jpg?1783920909"
+    },
+    "40k/8": {
+      "name": "Marneus Calgar",
+      "normal": "https://cards.scryfall.io/normal/front/e/7/e7517e8e-b424-4731-ba9d-6132bdefa6bf.jpg?1783920949",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/7/e7517e8e-b424-4731-ba9d-6132bdefa6bf.jpg?1783920949"
+    },
+    "40k/9": {
+      "name": "And They Shall Know No Fear",
+      "normal": "https://cards.scryfall.io/normal/front/8/4/84d1bcef-907c-4c3a-8b52-6e633fa19667.jpg?1783920949",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/4/84d1bcef-907c-4c3a-8b52-6e633fa19667.jpg?1783920949"
+    }
+  }
 }
