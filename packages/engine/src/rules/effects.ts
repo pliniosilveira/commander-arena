@@ -445,7 +445,14 @@ export function runInstruction(
         ? new Set((res.lastMoved ?? []).filter((id) => state.objects[id]?.zone === 'battlefield'))
         : instruction.fromChosen !== undefined
           ? new Set(contextOf(state, res).chosenObjects?.[instruction.fromChosen] ?? [])
-          : null;
+          : instruction.fromTargetObjects !== undefined
+            ? // CR 608.2d (Change of Plans): "any number of them": only the targets that are still on the battlefield.
+              new Set(
+                instruction.fromTargetObjects.filter(
+                  (id) => state.objects[id]?.zone === 'battlefield',
+                ),
+              )
+            : null;
     // CR 609.7a (Deflecting Palm): "a source of your choice" is a permanent or a spell on the stack, the filter read in the zone each is in.
     const zones: readonly Zone[] =
       instruction.damageSource === true
@@ -1433,6 +1440,16 @@ function runEffect(
             ...(effect.fromMoved === true ? { fromMoved: true as const } : {}),
             ...(effect.damageSource === true ? { damageSource: true as const } : {}),
             ...(effect.fromChosen === undefined ? {} : { fromChosen: effect.fromChosen }),
+            ...(effect.fromTarget === undefined
+              ? {}
+              : {
+                  fromTargetObjects: resolveObjects(
+                    state,
+                    { kind: 'target', id: effect.fromTarget },
+                    ctx,
+                    targets,
+                  ),
+                }),
             ...(effect.atRandom === true ? { atRandom: true as const } : {}),
             chosen: null,
           },

@@ -9,6 +9,7 @@ import {
   optional,
   type Parser,
   pattern,
+  satisfy,
   sequence,
 } from '../../combinators';
 import type {
@@ -400,7 +401,7 @@ export const EFFECT_COUNTERS_IF_IT_IS = defineRule<Clauses>({
 export const EFFECT_CONNIVE = defineRule<Clauses>({
   id: 'effect.connive',
   family: 'effect',
-  leading: ['up', 'target', '~', 'it', 'that', 'he', 'she', 'have'],
+  leading: ['up', 'target', '~', 'it', 'that', 'he', 'she', 'have', 'each', 'x', 'two'],
   cites: ['CR 701.50a (Connive)', 'CR 701.50f (Connive)', 'CR 121.1 (Drawing a Card)'],
   examples: [
     'up to one target creature you control connives',
@@ -412,8 +413,13 @@ export const EFFECT_CONNIVE = defineRule<Clauses>({
     'have it connive',
     'have ~ connive',
     'have target creature you control connive',
+    // Change of Plans (CR 701.50a, 115.1): several targets, each conniving, with the plural verb.
+    'each of X target creatures you control connive',
+    'each of two target creatures you control connive',
+    'two target creatures you control connive',
   ],
   rejects: [
+    'each creature you control connive',
     'connives',
     'target creature you control connive',
     'up to one target creature you control connives 2',
@@ -432,6 +438,17 @@ export const EFFECT_CONNIVE = defineRule<Clauses>({
         sequence(
           operands(['noun.self', 'noun.it', 'noun.he', 'noun.target-permanent'], 'effect.connive'),
           pattern(/ connives(?![\p{L}\p{N}])/iu),
+        ),
+        ([objects]) => objects,
+      ),
+      // Change of Plans (CR 701.50a): "each of X target creatures you control connive": the plural verb agrees with several targets.
+      map(
+        satisfy(
+          sequence(
+            operands(['noun.target-permanent'], 'effect.connive'),
+            pattern(/ connive(?![\p{L}\p{N}])(?! \d)/iu),
+          ),
+          ([objects]) => objects.kind === 'noun' && (objects.plural || objects.anyNumber === true),
         ),
         ([objects]) => objects,
       ),

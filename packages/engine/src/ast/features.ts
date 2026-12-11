@@ -1835,6 +1835,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chooseObjectsDifferentNames',
     // CR 701.13, 608.2d (The Nipton Lottery): `chooseObjects.atRandom`, "choose a creature at random".
     'chooseObjectsAtRandom',
+    // CR 608.2d (Change of Plans): `chooseObjects.fromTarget`, "any number of them" among the targets of the spell.
+    'chooseObjectsFromTarget',
     // CR 701.38a, 701.38b (Vault 11: Voter's Dilemma): `voteFor.upToOne`, "each player secretly votes for up to one creature".
     'voteUpToOne',
     // Mysterious Stranger (CR 707.12, 608.2d): "choose one of them at random and copy it".
@@ -2473,6 +2475,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'unspentManaBecomesColorless',
     // Enhanced Surveillance: "You may look at an additional two cards each time you surveil."
     'surveilLookAdditional',
+    // CR 701.38d (Tivit, Seller of Secrets): "While voting, you may vote an additional time."
+    'extraVote',
     // D-151: "You may cast creature spells with power 4 or greater from the top of your library."
     'castFromTopOfLibrary',
     // D-232: "Once during each of your turns, you may play a land from your graveyard or cast a permanent spell ... from your graveyard."
@@ -3635,6 +3639,8 @@ export const SELECTOR_KINDS = [
   'chooseObjectsDifferentNames',
   /** "Choose a creature at random" (CR 701.13, 608.2d, The Nipton Lottery): the engine's `chooseObjects.atRandom`. */
   'chooseObjectsAtRandom',
+  /** "You may have any number of them phase out" (CR 608.2d, Change of Plans): the engine's `chooseObjects.fromTarget`, a choice among the objects a target slot named. */
+  'chooseObjectsFromTarget',
   /** "Each player secretly votes for up to one creature" (CR 701.38a, Vault 11: Voter's Dilemma): the engine's `voteFor.upToOne`, a voter may vote for none. */
   'voteUpToOne',
   /** "Choose one of them at random and copy it" (Mysterious Stranger, CR 707.12, 608.2d): `copyCardAndCast` with `atRandom`. */
@@ -4345,6 +4351,8 @@ export const STATIC_KINDS = [
   'unspentManaBecomesColorless',
   /** "You may look at an additional two cards each time you surveil" (CR 701.25a, Enhanced Surveillance): `surveilLookAdditional`. */
   'surveilLookAdditional',
+  /** "While voting, you may vote an additional time." (CR 701.38d, Tivit, Seller of Secrets): `extraVote`. */
+  'extraVote',
   /** "You may cast creature spells with power 4 or greater from the top of your library" (CR 601.3, D-151): `castFromTopOfLibrary`. */
   'castFromTopOfLibrary',
   /** "Once during each of your turns, you may cast an artifact spell from your graveyard" (CR 601.2a, 305.1, D-232): `playFromGraveyardOnceEachTurn`. */

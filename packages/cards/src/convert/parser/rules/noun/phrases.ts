@@ -656,12 +656,14 @@ export function permanentPhrase(
       // "artifact, enchantment, or creature with power 4 or greater" (stage P33, D-150): a power or a toughness belongs to the creature
       // among the types, the only one that has either; it is said of the last one only.
       optional(quiet(comparisonSuffix(['power', 'toughness'])), undefined),
+      // "creature or planeswalker with mana value 3 or less" (Obscura Charm, CR 202.3): every type has a mana value, so it is said of the whole phrase, not of the last member.
+      optional(quiet(comparisonSuffix(['manaValue'])), undefined),
       // "artifact, enchantment, or creature with flying" (Galadriel deck, group 1, Shower of Arrows): a keyword belongs to the creature among the types too, said of the last one only.
       optional(quiet(KEYWORD_SUFFIX), undefined),
       optional(CONTROL_SUFFIX, undefined),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [types, compared, keyword, controller] = r.value;
+    const [types, compared, manaValue, keyword, controller] = r.value;
     const last = types[types.length - 1];
     if (compared !== undefined && (types.length < 2 || last !== 'creature')) return fail(ctx, pos);
     if (
@@ -683,7 +685,12 @@ export function permanentPhrase(
       };
       return t === last ? withComparison(member, compared) : member;
     });
-    return { ok: true, value: { ...base, anyOf }, pos: r.pos };
+    // Mana value is a comparison of the filter itself, which every member of `anyOf` must meet (CR 202.3), so a phrase of one type keeps its own reading.
+    if (manaValue !== undefined && (types.length < 2 || compared !== undefined)) {
+      return fail(ctx, pos);
+    }
+    const whole = manaValue === undefined ? base : withComparison(base, manaValue);
+    return { ok: true, value: { ...whole, anyOf }, pos: r.pos };
   };
   // CR 700.12, 700.12a ("outlaws you control", "an outlaw you control"): the noun alone, the permanents that have at least one of the five outlaw creature types.
   const bareOutlaws: Parser<{ subtypes: string[]; types: string[]; outlaw?: true }> = map(

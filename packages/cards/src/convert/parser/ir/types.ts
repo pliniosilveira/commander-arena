@@ -3200,6 +3200,8 @@ export type IrStaticEffect =
   | { readonly kind: 'unspentManaBecomesColorless' }
   /** "You may look at an additional two cards each time you surveil." (Enhanced Surveillance, CR 701.25a): each surveil of the controller looks at `count` more cards. The subject is `you`. */
   | { readonly kind: 'surveilLookAdditional'; readonly count: number }
+  /** "While voting, you may vote an additional time." (Tivit, Seller of Secrets, CR 701.38d): the controller casts one more vote in each vote. The subject is `you`. */
+  | { readonly kind: 'extraVote' }
   /**
    * "You may play lands and cast spells from among cards in your graveyard you've surveilled this turn. If you cast a spell this way, you pay life equal to its mana value rather than paying
    * its mana cost." (Eye of Duskmantle, CR 701.25a, 601.2a, 118.9): the controller plays and casts the cards a surveil of theirs put into the graveyard this turn, paying life for the spells.

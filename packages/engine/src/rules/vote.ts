@@ -5,8 +5,9 @@
  * (`seat:<n>`) or permanents (`object:<id>`), CR 701.38b. A vote is public as it is cast: every decision carries the votes already made and each vote is logged as it happens (an
  * `optionChosen` event). A secret vote (CR 701.38a, "secretly") shows nothing: the decision carries no votes, nothing is logged, and when every player has voted one `votesRevealed` event
  * shows them all. When every player has voted the tally goes to the resolution (`ResolutionContext.votes`), which the amount `votesFor` reads, and the record of who voted for what to
- * `ResolutionContext.voteCast` and to the triggers `votingFinished` (the event). One vote for each player: CR 701.38d (a player with several votes) is not supported, and a spell or ability that
- * gives some is not read by the parser.
+ * `ResolutionContext.voteCast` and to the triggers `votingFinished` (the event). CR 701.38d (Tivit, Seller of Secrets, "While voting, you may vote an additional time"): a voter with `extraVote`
+ * abilities votes once, then is asked again, still before the next player, for each additional vote they may cast, with `NO_VOTE_OPTION` among the options to say no more; all the votes of a
+ * player are made at the position where they would otherwise have voted, so the players after them see every one.
  */
 import type { ObjectFilter } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
@@ -15,6 +16,7 @@ import type { GameState, Instruction, ResolutionContext } from '../state/types';
 import { controllerOf } from './control';
 import { matchesFilter } from './select';
 import { sourceInfo } from './source-info';
+import { extraVotes } from './statics';
 import { done, type StepOutcome } from './step-outcome';
 import { NO_VOTE_OPTION, objectOption, seatOption, tallyCast } from './vote-options';
 
@@ -98,12 +100,20 @@ export function runVote(
   res: ResolutionContext,
   instruction: VoteInstruction,
 ): StepOutcome {
-  const voted = new Set(instruction.cast.map((c) => c.seat));
   // CR 701.38a: starting with the player named (the controller) and proceeding in turn order. A voter with no choice to vote for (no permanent matches) does not vote.
   // `eachPlayerChooses` (CR 101.4): the players the effect named, in the order it gave; not a vote (CR 701.38c).
   const voters = instruction.voters ?? seatsInOrder(state, res.controller);
+  // CR 701.38d: a voter who has voted and has more votes to make (and has not said no) votes again before the next player.
+  const votesCast = (seat: SeatId) => instruction.cast.filter((c) => c.seat === seat).length;
+  const additional = (seat: SeatId) =>
+    instruction.voters === undefined &&
+    instruction.declined?.includes(seat) !== true &&
+    votesCast(seat) >= 1 &&
+    votesCast(seat) < 1 + extraVotes(state, seat);
   const next = voters.find(
-    (seat) => !voted.has(seat) && choicesOf(state, res, instruction, seat).options.length > 0,
+    (seat) =>
+      (votesCast(seat) === 0 || additional(seat)) &&
+      choicesOf(state, res, instruction, seat).options.length > 0,
   );
   if (next === undefined) {
     const cast = instruction.cast;
@@ -127,7 +137,14 @@ export function runVote(
       voteCast: cast,
     };
   }
-  const { options, labels } = choicesOf(state, res, instruction, next);
+  const chosen = choicesOf(state, res, instruction, next);
+  const labels = chosen.labels;
+  const extra = votesCast(next) >= 1;
+  // CR 701.38d: "you may vote an additional time": the options of the vote and one that says no more votes (a vote for none, when the vote has one already).
+  const options =
+    extra && !chosen.options.includes(NO_VOTE_OPTION)
+      ? [...chosen.options, NO_VOTE_OPTION]
+      : chosen.options;
   const info = sourceInfo(state, res.source);
   return {
     state,
@@ -149,6 +166,7 @@ export function runVote(
         ...(instruction.voters === undefined ? {} : { choice: true as const }),
         ...(instruction.byController === true ? { forSeat: next } : {}),
         ...(instruction.secret === true ? { secret: true as const } : {}),
+        ...(extra ? { additional: true as const } : {}),
         ...(labels === undefined ? {} : { choices: labels }),
       },
     },

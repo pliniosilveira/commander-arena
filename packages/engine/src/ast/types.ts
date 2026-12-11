@@ -3638,6 +3638,12 @@ export type Effect =
        */
       readonly fromChosen?: string;
       /**
+       * "Each of X target creatures you control connive. You may have any number of them phase out." (Change of Plans, CR 608.2d, 115.1): the candidates are only the objects the target
+       * slot with this id named that are still on the battlefield as the choice is made (the choice is made as the effect resolves, after what came before it, and is not a target again).
+       * The controller chooses; with `anyNumber`, none, some or all. Not with `chooser`, `perVote`, `perChoice`, `perPlayer`, `perOpponent`, `fromMoved`, `fromChosen` or `damageSource`.
+       */
+      readonly fromTarget?: string;
+      /**
        * "Proliferate, then choose any number of permanents you control that had a counter put on them this way" (Ripples of Potential, CR 608.2d, 701.34a): the controller chooses none, some
        * or all of the candidates, so `count` is not a limit (write 1). Not with `exactly`.
        */
@@ -12404,6 +12410,12 @@ export type StaticEffect =
    * cards can never be worse (the extra cards go back on top in the order they lay in, which is what not looking would have left), so the engine always shows them.
    */
   | { readonly kind: 'surveilLookAdditional'; readonly count: number }
+  /**
+   * "While voting, you may vote an additional time." (Tivit, Seller of Secrets; CR 701.38d, 604.1): in every vote (`vote`) in which the controller of the permanent votes, they may cast
+   * one more vote for each such ability they control (so two of them allow up to three votes). The extra votes are optional, the first vote is not, and all of a player's votes are made
+   * together, before the next player votes. It changes no choice other than a vote: a choice that is not a vote (`eachPlayerChooses`) is unaffected.
+   */
+  | { readonly kind: 'extraVote' }
   /**
    * "You may look at the top card of your library any time." (CR 401.5, D-125): while the permanent is on the
    * battlefield with the ability, its controller may look at the top card of their own library. Nothing is
