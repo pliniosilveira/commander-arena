@@ -3836,6 +3836,8 @@ export type Effect =
    * next turn of the controller begins (CR 500.1), whether or not the source of the ability is still on the battlefield. `to` `playerOrPlaneswalker` with `until` `endOfTurn`
    * ("Choose target creature you control. Whenever that creature deals combat damage to a player or planeswalker this turn, draw that many cards.", Hunter's Insight; CR 603.7c, 514.2):
    * the ability ends with the turn and triggers once for each player or planeswalker the permanent damages; `triggerDamage` is that damage. `effect` runs each time, with the controller as "you".
+   * `until` `endOfTurn` with `to` left out ("{3}{U}{U}: Until end of turn, whenever ~ deals combat damage to a player, draw two cards.", Lyra, Tolarian Archangel; CR 603.7c, 514.2): the
+   * ability triggers for each player the permanent damages until the end of the turn, not only in the combat it was made in.
    */
   | {
       readonly kind: 'delayedCombatDamage';

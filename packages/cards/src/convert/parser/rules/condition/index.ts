@@ -54,6 +54,7 @@ import { DIFFERENT_NAMES_CONDITION_RULES } from './different-names';
 import { DIFFERENT_POWERS_CONDITION_RULES } from './different-powers';
 import { DINOSAUR_CONDITION_RULES } from './dinosaurs';
 import { DRAGON_CONDITION_RULES } from './dragons';
+import { DRAWN_THIS_TURN_CONDITION_RULES } from './drawn-this-turn';
 import { DREW_THIS_WAY_CONDITION_RULES } from './drew-this-way';
 import { EDHREC_CONDITION_RULES } from './edhrec';
 import { ENERGY_PAID_CONDITION_RULES } from './energy-paid';
@@ -689,6 +690,8 @@ export const CONDITION_RULES = [
   ...DIFFERENT_POWERS_CONDITION_RULES,
   // Biovisionary, Liliana's Contract, Maze's End: "you control four or more creatures named ~", "... Demons with different names", before the plain count whose phrase is a prefix of it.
   ...DIFFERENT_NAMES_CONDITION_RULES,
+  // Lyra, Tolarian Archangel (CR 121.1, 603.4): "you've drawn three or more cards this turn".
+  ...DRAWN_THIS_TURN_CONDITION_RULES,
   // Mogis, God of Slaughter: "your devotion to black and red is less than seven".
   ...DEVOTION_CONDITION_RULES,
   // Ahoy Mateys deck, group 8: "you control three or more tapped Pirates and/or Vehicles", before the plain count whose phrase is a prefix of it.

@@ -792,6 +792,11 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
         whose: 'you' as const,
       }),
     ),
+    // Lyra, Tolarian Archangel (CR 603.7, 603.7c, 510.2, 514.2): the permanent with the ability, each time it deals combat damage to a player, this turn.
+    map(pattern(/until end of turn, whenever ~ deals combat damage to a player, /iu), () => ({
+      step: 'combatDamageSelfPlayerTurn' as const,
+      whose: 'you' as const,
+    })),
     // Massacre Girl (CR 603.7, 603.10a, 700.4): the creatures that die, any player's, for the rest of the turn.
     map(literal('whenever a creature dies this turn, '), () => ({
       step: 'creatureDies' as const,

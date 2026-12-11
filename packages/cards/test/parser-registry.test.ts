@@ -2049,6 +2049,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.control-named-self': permanent(
     (e) => `At the beginning of the end step, if ${e}, you win the game.`,
   ),
+  // Lyra, Tolarian Archangel (CR 121.1, 603.4): the intervening "if" of an end step trigger.
+  'condition.drawn-cards-this-turn': permanent(
+    (e) => `At the beginning of each end step, if ${e}, draw a card.`,
+  ),
   'condition.control-different-names': permanent(
     (e) => `At the beginning of your upkeep, if ${e}, you win the game.`,
   ),

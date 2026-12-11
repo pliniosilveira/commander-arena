@@ -3184,6 +3184,8 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'enteredThisTurn':
     case 'diedThisTurn':
     case 'timesSquadPaid':
+    // CR 121.1, 603.4 (Lyra, Tolarian Archangel): "if you've drawn three or more cards this turn": the controller's own count, read as the ability triggers and resolves.
+    case 'cardsDrawnThisTurn':
       checkAmount(a, path, NO_SCOPE, out);
       break;
     case 'countersOn':
