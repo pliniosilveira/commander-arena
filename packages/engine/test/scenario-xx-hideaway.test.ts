@@ -4,9 +4,10 @@
 // Pins: CR 702.75a (Hideaway: look at the top N, exile one face down, the rest on the bottom in a random order; the controller may look at the
 // exiled card while the permanent is on the battlefield), CR 607.2a (linked abilities: the exiled card is the one this permanent exiled),
 // CR 400.7 (a permanent that left the battlefield and came back is a new object: it has exiled nothing), CR 406.3 (a face-down exiled card is
-// known to nobody else), CR 608.2g and 118.9 (cast without paying its mana cost), CR 305.1 and 305.2a (a land played by an effect uses the
+// known to nobody else; a player who looked at it, or was allowed to, may go on looking until it leaves exile), CR 608.2g and 118.9 (cast without paying its mana cost), CR 305.1 and 305.2a (a land played by an effect uses the
 // land drop). Cards are SYNTHETIC (src/cards/fixtures/synthetic-free-cast.ts) or real fixtures.
 import { describe, expect, test } from 'vitest';
+import { singleFace } from '../src/cards/fixtures/helpers';
 import { getView, syntheticCard, validateCard } from '../src/index';
 import { scenario } from '../src/testing/index';
 import { chooseCardsDecision } from './pending-helpers';
@@ -17,6 +18,25 @@ const SMASHER = 'SYNTHETIC Cache Smasher'; // instant {R}: destroy target artifa
 const BEARS = 'Grizzly Bears'; // 2/2
 const ANGEL = 'Serra Angel'; // 4/4
 const SPIDER = 'Giant Spider'; // 2/4
+const BORROW = 'SYNTHETIC Borrowed Cache'; // instant {U}: gain control of target artifact until end of turn
+const borrow = singleFace({
+  name: BORROW,
+  manaCost: ['U'],
+  types: ['instant'],
+  colors: ['U'],
+  colorIdentity: ['U'],
+  oracleText: 'SYNTHETIC: Gain control of target artifact until end of turn.',
+  spell: {
+    targets: [
+      { id: 't1', what: { kind: 'object', filter: { zone: 'battlefield', types: ['artifact'] } } },
+    ],
+    effect: {
+      kind: 'gainControl',
+      objects: { kind: 'target', id: 't1' },
+      duration: 'untilEndOfTurn',
+    },
+  },
+});
 
 describe('the cards are valid', () => {
   test.each([VAULT, CACHE, SMASHER])('%s', (name) => {
@@ -167,6 +187,7 @@ describe('the enters trigger: look at the top N, exile one face down, the rest t
 });
 
 describe('who may look at the exiled card (CR 702.75a, 406.3)', () => {
+  // Seat 1 may take the permanent for the turn, then destroy it.
   const hidden = () => {
     const g = scenario()
       .seat(0)
@@ -174,8 +195,9 @@ describe('who may look at the exiled card (CR 702.75a, 406.3)', () => {
       .battlefield('Forest', 'Forest')
       .library(BEARS, ANGEL, SPIDER, 'Swamp')
       .seat(1)
-      .hand(SMASHER)
-      .battlefield('Mountain')
+      .define(borrow)
+      .hand(SMASHER, BORROW)
+      .battlefield('Mountain', 'Island', 'Island')
       .library('Island')
       .build();
     g.act(0).cast(CACHE, { pay: true });
@@ -184,26 +206,46 @@ describe('who may look at the exiled card (CR 702.75a, 406.3)', () => {
     g.act(0).chooseCards(ANGEL);
     return g;
   };
+  const seen = (g: ReturnType<typeof hidden>, seat: 0 | 1) =>
+    getView(g.state, seat).exile.find((o) => o.id === g.id(ANGEL));
 
   test('the controller of the permanent sees what it is, the opponent sees a face-down card', () => {
     const g = hidden();
-    const mine = getView(g.state, 0).exile.find((o) => o.id === g.id(ANGEL));
+    const mine = seen(g, 0);
     expect(mine?.name).toBe(ANGEL);
     expect(mine?.faceDown).toBe(true);
-    const theirs = getView(g.state, 1).exile.find((o) => o.id === g.id(ANGEL));
+    const theirs = seen(g, 1);
     expect(theirs?.faceDown).toBe(true);
     expect(theirs?.name).not.toBe(ANGEL);
   });
 
-  test('once the permanent has left the battlefield nobody sees the card, its controller included', () => {
+  test('the player who looked at it may go on looking once the permanent has left the battlefield; nobody else may (CR 406.3)', () => {
     const g = hidden();
     g.pass();
     g.act(1).cast(SMASHER, { targets: [CACHE], pay: true });
     g.passAll();
     g.expect.zone(CACHE, 'graveyard', { seat: 0 });
-    const own = getView(g.state, 0).exile.find((o) => o.id === g.id(ANGEL));
-    expect(own?.name).not.toBe(ANGEL);
-    expect(own?.faceDown).toBe(true);
+    expect(seen(g, 0)?.name).toBe(ANGEL);
+    expect(seen(g, 1)?.name).not.toBe(ANGEL);
+    expect(seen(g, 1)?.faceDown).toBe(true);
+  });
+
+  test('a player who gains control of the permanent may look, and goes on looking after losing it (CR 702.75a, 406.3)', () => {
+    const g = hidden();
+    g.pass();
+    g.act(1).cast(BORROW, { targets: [CACHE], pay: true });
+    g.passAll();
+    expect(seen(g, 1)?.name).toBe(ANGEL);
+    // Who has been allowed to look is kept on the exiled card, in the state.
+    expect(g.state.objects[g.id(ANGEL)]?.lookers).toEqual([0, 1]);
+    // The player who looked as it was exiled keeps looking while another controls the permanent.
+    expect(seen(g, 0)?.name).toBe(ANGEL);
+    g.pass();
+    g.act(1).cast(SMASHER, { targets: [CACHE], pay: true });
+    g.passAll();
+    g.expect.zone(CACHE, 'graveyard', { seat: 0 });
+    expect(seen(g, 0)?.name).toBe(ANGEL);
+    expect(seen(g, 1)?.name).toBe(ANGEL);
   });
 });
 

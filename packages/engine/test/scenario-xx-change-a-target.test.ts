@@ -58,6 +58,23 @@ const skite = singleFace({
   ],
 });
 
+const WARD = 'SYNTHETIC Warded Bear'; // 2/2, Ward {2}
+const wardBear = singleFace({
+  name: WARD,
+  manaCost: ['1', 'G'],
+  types: ['creature'],
+  subtypes: ['Bear'],
+  colors: ['G'],
+  colorIdentity: ['G'],
+  power: 2,
+  toughness: 2,
+  oracleText: 'SYNTHETIC: Ward {2}',
+  abilities: [
+    { kind: 'keyword', keyword: { kind: 'ward', cost: [{ kind: 'mana', symbols: ['2'] }] } },
+  ],
+});
+const WARD_ABILITY = `${WARD} (ability)`;
+
 const FILLER = Array.from({ length: 8 }, () => 'Plains');
 const targetsOf = (g: ScenarioGame, name: string) =>
   g.find({ name, zone: 'stack' })[0]?.stack?.chosenTargets ?? [];
@@ -85,8 +102,10 @@ function game(seats: 2 | 3 | 4) {
     .battlefield('Swamp', { count: 3 })
     .battlefield(BEARS)
     .seat(1)
+    .define(wardBear)
     .library(...FILLER)
     .battlefield(SKITE)
+    .battlefield(WARD)
     .battlefield('Island', { count: 2 });
   if (seats > 2) {
     b = b
@@ -170,4 +189,44 @@ describe('change a target of a spell or ability to the source (CR 115.7b)', () =
       g.expect.invariants();
     },
   );
+});
+
+describe('only the new target becomes a target (CR 115.7b, 702.21a)', () => {
+  // Seat 0 aims the Split Bolt at the ward creature and at seat 1; the ward trigger waits above it while seat 1 changes the other target.
+  function aimed() {
+    const g = game(2);
+    g.act(0).cast(SPLIT, { targets: [WARD, { player: 1 }], pay: true });
+    g.expect.stack([WARD_ABILITY, SPLIT]);
+    g.act(0).pass();
+    g.act(1).activate(SKITE, { targets: [{ name: SPLIT, zone: 'stack' }], pay: true });
+    const mark = g.mark();
+    resolveTop(g);
+    return { g, mark };
+  }
+
+  test('a ward permanent that stays a target does not trigger again', () => {
+    const { g, mark } = aimed();
+    // Skite is a legal target of both slots; seat 1 changes the player.
+    g.act(1).chooseTargets({ player: 1 });
+    expect(targetsOf(g, SPLIT)).toEqual([
+      { kind: 'object', id: g.id(WARD), specId: 't1' },
+      { kind: 'object', id: g.id(SKITE), specId: 't2' },
+    ]);
+    g.expect.eventLog([{ kind: 'becameTarget', object: g.id(SKITE) }], { since: mark });
+    g.expect.noEvent({ kind: 'becameTarget', object: g.id(WARD) }, { since: mark });
+    g.expect.stack([WARD_ABILITY, SPLIT]);
+    g.expect.invariants();
+  });
+
+  test('a player who stays a target does not become one again', () => {
+    const { g, mark } = aimed();
+    g.act(1).chooseTargets(WARD);
+    expect(targetsOf(g, SPLIT)).toEqual([
+      { kind: 'object', id: g.id(SKITE), specId: 't1' },
+      { kind: 'player', seat: 1, specId: 't2' },
+    ]);
+    g.expect.noEvent({ kind: 'playerBecameTarget' }, { since: mark });
+    g.expect.eventLog([{ kind: 'becameTarget', object: g.id(SKITE) }], { since: mark });
+    g.expect.invariants();
+  });
 });

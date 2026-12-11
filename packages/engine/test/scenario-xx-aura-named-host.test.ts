@@ -7,6 +7,7 @@
 // returned, a new object, and the Aura's own card), CR 704.5m (not needed: the Aura never enters illegally).
 // Cards: the SYNTHETIC cards of this file, the real Grizzly Bears, Lightning Bolt and Plains.
 import { describe, expect, test } from 'vitest';
+import type { Ability, Effect } from '../src/ast/types';
 import { validateCard } from '../src/index';
 import { scenario } from '../src/testing/index';
 import { singleFaceCard } from './dsl-helpers';
@@ -15,12 +16,15 @@ const FILIBUSTER = 'SYNTHETIC Filibuster Enchantment';
 const CREATURE_AURA = 'SYNTHETIC Creature Aura'; // Enchant creature
 const LAND_AURA = 'SYNTHETIC Land Aura'; // Enchant land
 const SWORD = 'SYNTHETIC Plain Sword'; // Equipment
+const BLACK_SWORD = 'SYNTHETIC Black Sword'; // black Equipment
+const BLACK_AURA = 'SYNTHETIC Black Aura'; // black Aura, Enchant creature
+const SWORD_GOLEM = 'SYNTHETIC Sword Golem'; // artifact creature Equipment, no reconfigure
 const GIFT = 'SYNTHETIC Gift Aura'; // Enchant creature; the Gift of Immortality text
 const BEARS = 'Grizzly Bears';
 const BOLT = 'Lightning Bolt';
 const LIBRARY = Array.from({ length: 10 }, () => 'Plains');
 
-const inkling = {
+const inklingWith = (extra: readonly Ability[]): Effect => ({
   kind: 'createToken',
   token: {
     kind: 'custom',
@@ -36,58 +40,65 @@ const inkling = {
       loyalty: null,
       defense: null,
       oracleText: '',
-      abilities: [{ kind: 'keyword', keyword: { kind: 'flying' } }],
+      abilities: [{ kind: 'keyword', keyword: { kind: 'flying' } }, ...extra],
     },
   },
   count: 1,
-} as const;
-
-const filibuster = singleFaceCard({
-  name: FILIBUSTER,
-  manaCost: ['3', 'W', 'W'],
-  types: ['enchantment'],
-  colors: ['W'],
-  colorIdentity: ['W'],
-  oracleText: 'SYNTHETIC upkeep trigger of Forum Filibuster',
-  abilities: [
-    {
-      kind: 'triggered',
-      trigger: { kind: 'upkeep', whose: 'you' },
-      effect: {
-        kind: 'sequence',
-        effects: [
-          inkling,
-          {
-            kind: 'reflexive',
-            carriesMoved: true,
-            targets: [
-              {
-                id: 't1',
-                what: {
-                  kind: 'object',
-                  filter: {
-                    zone: 'graveyard',
-                    controller: 'you',
-                    anyOf: [{ subtypes: ['Aura'] }, { subtypes: ['Equipment'] }],
-                  },
-                },
-                min: 0,
-                max: 1,
-              },
-            ],
-            effect: {
-              kind: 'moveToZone',
-              objects: { kind: 'target', id: 't1' },
-              to: 'battlefield',
-              controller: 'you',
-              attachTo: { kind: 'moved' },
-            },
-          },
-        ],
-      },
-    },
-  ],
 });
+
+const filibusterNamed = (name: string, extra: readonly Ability[]) =>
+  singleFaceCard({
+    name,
+    manaCost: ['3', 'W', 'W'],
+    types: ['enchantment'],
+    colors: ['W'],
+    colorIdentity: ['W'],
+    oracleText: 'SYNTHETIC upkeep trigger of Forum Filibuster',
+    abilities: [
+      {
+        kind: 'triggered',
+        trigger: { kind: 'upkeep', whose: 'you' },
+        effect: {
+          kind: 'sequence',
+          effects: [
+            inklingWith(extra),
+            {
+              kind: 'reflexive',
+              carriesMoved: true,
+              targets: [
+                {
+                  id: 't1',
+                  what: {
+                    kind: 'object',
+                    filter: {
+                      zone: 'graveyard',
+                      controller: 'you',
+                      anyOf: [{ subtypes: ['Aura'] }, { subtypes: ['Equipment'] }],
+                    },
+                  },
+                  min: 0,
+                  max: 1,
+                },
+              ],
+              effect: {
+                kind: 'moveToZone',
+                objects: { kind: 'target', id: 't1' },
+                to: 'battlefield',
+                controller: 'you',
+                attachTo: { kind: 'moved' },
+              },
+            },
+          ],
+        },
+      },
+    ],
+  });
+const filibuster = filibusterNamed(FILIBUSTER, []);
+// The Inkling of this one has protection from black (CR 702.16).
+const PRO_BLACK_FILIBUSTER = 'SYNTHETIC Pro-Black Filibuster';
+const proBlackFilibuster = filibusterNamed(PRO_BLACK_FILIBUSTER, [
+  { kind: 'keyword', keyword: { kind: 'protection', from: 'color', colors: ['B'] } },
+]);
 
 const aura = (name: string, enchant: 'creature' | 'land') =>
   singleFaceCard({
@@ -110,6 +121,81 @@ const sword = singleFaceCard({
   colorIdentity: [],
   oracleText: '',
   abilities: [],
+});
+
+const blackSword = singleFaceCard({
+  name: BLACK_SWORD,
+  manaCost: ['1', 'B'],
+  types: ['artifact'],
+  subtypes: ['Equipment'],
+  colors: ['B'],
+  colorIdentity: ['B'],
+  oracleText: '',
+  abilities: [],
+});
+
+const blackAura = singleFaceCard({
+  name: BLACK_AURA,
+  manaCost: ['1', 'B'],
+  types: ['enchantment'],
+  subtypes: ['Aura'],
+  colors: ['B'],
+  colorIdentity: ['B'],
+  oracleText: 'Enchant creature',
+  abilities: [{ kind: 'keyword', keyword: { kind: 'enchant', filter: { types: ['creature'] } } }],
+});
+
+const swordGolem = singleFaceCard({
+  name: SWORD_GOLEM,
+  manaCost: ['3'],
+  types: ['artifact', 'creature'],
+  subtypes: ['Equipment', 'Golem'],
+  colors: [],
+  colorIdentity: [],
+  power: 2,
+  toughness: 2,
+  oracleText: '',
+  abilities: [],
+});
+
+const REARM = 'SYNTHETIC Rearm';
+const rearm = singleFaceCard({
+  name: REARM,
+  manaCost: ['W'],
+  types: ['instant'],
+  colors: ['W'],
+  colorIdentity: ['W'],
+  oracleText:
+    'SYNTHETIC: Return target Aura or Equipment card from your graveyard to the battlefield attached to target creature you control.',
+  spell: {
+    targets: [
+      {
+        id: 't1',
+        what: {
+          kind: 'object',
+          filter: {
+            zone: 'graveyard',
+            controller: 'you',
+            anyOf: [{ subtypes: ['Aura'] }, { subtypes: ['Equipment'] }],
+          },
+        },
+      },
+      {
+        id: 't2',
+        what: {
+          kind: 'object',
+          filter: { zone: 'battlefield', types: ['creature'], controller: 'you' },
+        },
+      },
+    ],
+    effect: {
+      kind: 'moveToZone',
+      objects: { kind: 'target', id: 't1' },
+      to: 'battlefield',
+      controller: 'you',
+      attachTo: { kind: 'target', id: 't2' },
+    },
+  },
 });
 
 const gift = singleFaceCard({
@@ -152,15 +238,23 @@ const gift = singleFaceCard({
   ],
 });
 
-const upkeep = (graveyard: readonly string[], battlefield: readonly string[] = []) => {
+const upkeep = (
+  graveyard: readonly string[],
+  battlefield: readonly string[] = [],
+  maker: string = FILIBUSTER,
+) => {
   const b = scenario()
     .define(filibuster)
+    .define(proBlackFilibuster)
+    .define(blackSword)
+    .define(blackAura)
+    .define(swordGolem)
     .define(aura(CREATURE_AURA, 'creature'))
     .define(aura(LAND_AURA, 'land'))
     .define(sword)
     .seat(0)
     .library(...LIBRARY)
-    .battlefield(FILIBUSTER, ...battlefield);
+    .battlefield(maker, ...battlefield);
   for (const card of graveyard) b.graveyard(card);
   return b
     .seat(1)
@@ -178,6 +272,7 @@ describe('the cards validate', () => {
   test.each([
     [filibuster.name, filibuster],
     [gift.name, gift],
+    [rearm.name, rearm],
   ])('%s', (_name, card) => {
     expect(validateCard(card)).toEqual([]);
   });
@@ -246,6 +341,83 @@ describe('"Create a token. When you do, return up to one target Aura or Equipmen
     g.passAll();
     expect(inklingOf(g)).toBeDefined();
     g.expect.stack([]);
+  });
+});
+
+describe('a host the card cannot legally be attached to (CR 301.5e, 303.4i)', () => {
+  const returned = (card: string, maker: string = FILIBUSTER) => {
+    const g = upkeep([card], [], maker);
+    g.advanceTo('upkeep', { turn: 'next' });
+    g.passAll();
+    g.act(0).chooseTargets(card);
+    g.passAll();
+    return g;
+  };
+
+  test('an Equipment comes back unattached when the token has protection from its color', () => {
+    const g = returned(BLACK_SWORD, PRO_BLACK_FILIBUSTER);
+    g.expect.zone(BLACK_SWORD, 'battlefield', { seat: 0 });
+    g.expect.attached(BLACK_SWORD, null);
+    // It entered unattached: it was never attached and then let go by a state-based action (CR 704.5n).
+    g.expect.noEvent({ kind: 'attached' });
+    g.expect.noEvent({ kind: 'unattached' });
+  });
+
+  test('an Equipment that is also a creature, without reconfigure, comes back unattached (CR 301.5c)', () => {
+    const g = returned(SWORD_GOLEM);
+    g.expect.zone(SWORD_GOLEM, 'battlefield', { seat: 0 });
+    g.expect.attached(SWORD_GOLEM, null);
+    g.expect.noEvent({ kind: 'attached' });
+    g.expect.noEvent({ kind: 'unattached' });
+  });
+
+  test('an Aura stays in the graveyard when the token has protection from its color', () => {
+    const g = returned(BLACK_AURA, PRO_BLACK_FILIBUSTER);
+    g.expect.zone(BLACK_AURA, 'graveyard', { seat: 0 });
+    g.expect.noEvent({ kind: 'zoneChanged', toZone: 'battlefield', object: g.id(BLACK_AURA) });
+  });
+
+  test('a colorless Equipment still comes back attached to the token with protection from black', () => {
+    const g = returned(SWORD, PRO_BLACK_FILIBUSTER);
+    g.expect.attached(SWORD, { name: 'Inkling', seat: 0 });
+  });
+});
+
+describe('"... attached to target creature" when that creature is gone (CR 301.5e, 303.4i)', () => {
+  const gone = (card: string) => {
+    const g = scenario()
+      .define(rearm)
+      .define(aura(CREATURE_AURA, 'creature'))
+      .define(sword)
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(REARM)
+      .graveyard(card)
+      .battlefield('Plains', BEARS)
+      .seat(1)
+      .library(...LIBRARY)
+      .hand(BOLT)
+      .battlefield('Mountain')
+      .at('precombatMain', { active: 0, turn: 1 })
+      .build();
+    g.act(0).cast(REARM, { targets: [card, BEARS], pay: true });
+    g.act(0).pass();
+    g.act(1).cast(BOLT, { targets: [BEARS], pay: true });
+    g.passAll();
+    g.expect.zone(BEARS, 'graveyard', { seat: 0 });
+    g.passAll();
+    return g;
+  };
+
+  test('an Equipment enters unattached', () => {
+    const g = gone(SWORD);
+    g.expect.zone(SWORD, 'battlefield', { seat: 0 });
+    g.expect.attached(SWORD, null);
+  });
+
+  test('an Aura stays in the graveyard', () => {
+    const g = gone(CREATURE_AURA);
+    g.expect.zone(CREATURE_AURA, 'graveyard', { seat: 0 });
   });
 });
 
