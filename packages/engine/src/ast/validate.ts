@@ -877,8 +877,19 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       // CR 702.74a, 118.9: "Elemental permanent spells you cast from your hand gain evoke {4}": only evoke with a mana cost, for the spells of the permanent's controller a filter names,
       // as the spells they are on the stack, cast from the hand.
       if (s.from !== 'hand') issue(out, `${path}.from`, 'the spells are cast from the hand');
-      if (s.alt?.kind !== 'evoke') {
-        issue(out, `${path}.alt`, 'only evoke can be given to spells as an alternative cost');
+      if (s.alt?.kind === 'blitz') {
+        // CR 702.152a: "Each creature spell you cast with mana value 4 or greater has blitz": only creature spells have a blitz cost, equal to the mana cost (`manaCost: true`).
+        if (s.alt.manaCost !== true)
+          issue(out, `${path}.alt`, 'the blitz cost given is the mana cost');
+        if (!s.what?.types?.includes('creature')) {
+          issue(out, `${path}.what`, 'only creature spells are given blitz');
+        }
+      } else if (s.alt?.kind !== 'evoke') {
+        issue(
+          out,
+          `${path}.alt`,
+          'only evoke or blitz can be given to spells as an alternative cost',
+        );
       } else {
         checkNamedAlternativeCost(s.alt.cost, `${path}.alt.cost`, out);
         if (Array.isArray(s.alt.cost) && s.alt.cost.length === 0) {
@@ -3349,7 +3360,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           (a.trigger.at === 'opponent' || a.trigger.at === 'player'))
           ? { triggerAttacked: true }
           : {}),
-        ...(a.trigger?.kind === 'playerAttacksOpponent' ||
+        ...((a.trigger?.kind === 'playerAttacksOpponent' && a.trigger.oneOrMore !== true) ||
         (a.trigger?.kind === 'attacks' &&
           (a.trigger.at === 'opponent' || a.trigger.at === 'player')) ||
         (a.trigger?.kind === 'attackBatch' &&
@@ -4063,11 +4074,14 @@ function checkSpellText(
   out: AstIssue[],
   combatStepSpell = false,
   sorcery = false,
+  sacrificesToCast = false,
 ): void {
   const xAllowed = s.x === true;
   const combat = {
     ...(combatStepSpell ? { combatStepSpell: true } : {}),
     ...(sorcery ? { mainPhaseSpell: true } : {}),
+    // CR 118.8, 608.2h (Life's Legacy): "the sacrificed creature's power" is readable where the additional cost sacrificed a permanent.
+    ...(sacrificesToCast ? { sacrificedCost: true } : {}),
   };
   const hasModes = s.modes !== undefined;
   if (s.x !== undefined && typeof s.x !== 'boolean') issue(out, `${path}.x`, 'x must be a boolean');
@@ -4385,6 +4399,8 @@ function checkFace(
       out,
       castOnlyDuringCombatStep(face),
       face.types.includes('sorcery'),
+      // The one permanent a spell sacrifices as an additional cost (not the optional "any number", whose amount is `sacrificedAsCost`).
+      (face.additionalCosts ?? []).some((c) => c?.kind === 'sacrifice' && c.anyNumber !== true),
     );
     // D-135: a gift-conditioned target is used only in the matching promised or unpromised branch.
     for (const id of giftTargetsUsedUnguarded(face.spell)) {

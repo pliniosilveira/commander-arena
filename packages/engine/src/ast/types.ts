@@ -1951,6 +1951,14 @@ export type ObjectRef =
    */
   | { readonly kind: 'putCountersOn'; readonly counter?: string }
   /**
+   * "That creature's power" after "return another creature you control to its owner's hand" (First Responder, CR 608.2h, 113.7a, 400.7): the objects the `moveToZone` (or exile or destroy)
+   * effects earlier in the same resolution moved, as they last existed in the zone they left (their last-known information, which a token that ceased to exist has too), by the ids they
+   * had there. Where `moved` names the new object (a card in its owner's hand has only its printed values), this names the old one, so an amount that reads a value of it (`powerOf`,
+   * `toughnessOf`, `manaValueOf`, `countersOn`) counts the pumped creature as it was. Empty when nothing moved. Valid only as the object of such an amount, after a moving effect in the
+   * same sequence (`validateCard`).
+   */
+  | { readonly kind: 'movedFrom' }
+  /**
    * "Remove all attacking creatures from combat and untap them" (Illusionist's Gambit, CR 506.4, 608.2c): the creatures the `removeFromCombat` effects earlier in the same resolution
    * really took out of combat (each was attacking or blocking as it was removed), each once, by their ids; one that has left the battlefield since is a new object (CR 400.7) and is
    * not found by the effects that read permanents. Empty when nothing was removed. Valid only after a `removeFromCombat` in the same sequence (`validateCard`).
@@ -2010,7 +2018,8 @@ export type ObjectRef =
    * (D-133, CR 602.2c, 118.3): the objects as they were on the battlefield, read from last-known information once they are gone
    * (CR 113.7a, 608.2h), which is always the case when the effect resolves. Valid only as the object of an amount that reads a
    * value of an object (`powerOf`, `toughnessOf`, `manaValueOf`, `countersOn`) in an activated ability whose cost sacrifices something
-   * (`validateCard`); for a cost of "sacrifice two artifacts" the first one is read.
+   * (`validateCard`); for a cost of "sacrifice two artifacts" the first one is read. Also valid in the text of a spell whose additional cost sacrifices one permanent
+   * ("Draw cards equal to the sacrificed creature's power", CR 118.8, 608.2h): the spell remembers it (`StackData.sacrificedAsCost`).
    */
   | { readonly kind: 'sacrificedCost' }
   /**
@@ -3565,6 +3574,13 @@ export interface ChooseSelector {
    */
   readonly alsoGraveyard?: true;
   /**
+   * "You may put a creature card you own with lesser mana value from your hand or from the command zone onto the battlefield" (Next of Kin, CR 903.8, 408.1, 608.2d, 110.2a): the
+   * candidates are the matching cards of the controller's hand and of their command zone together (the filter's `zone` is `hand`, the command zone is the one added; a commander is
+   * a card there, CR 903.6). With `ownedByYou` in the filter only the cards the controller owns are offered. Only for `moveToZone` onto the battlefield, with `filter.zone` `hand`,
+   * and no `fromMoved`, `alsoGraveyard` or `fromHandOf`. The question is the `chooseCards` of purpose `move`, which lists both places.
+   */
+  readonly alsoCommand?: true;
+  /**
    * `minCardTypes`: "You may exile any number of cards from your graveyard with four or more card types among them" (Death Toll deck, CR 205.2a, 608.2d): the player chooses none or
    * any number of the candidates (`count` is left out), and a choice of cards is legal only when the cards chosen together have at least `minCardTypes` different card types
    * (a supertype or a subtype is no card type); the empty choice is the player saying no. With no way to reach that many types among the candidates nothing is asked and nothing
@@ -3577,6 +3593,12 @@ export interface ChooseSelector {
    * `optional`, for a `moveToZone` of cards chosen from the graveyard; not with `minCardTypes`.
    */
   readonly differentNames?: true;
+  /**
+   * "Exile up to one card of each card type from defending player's graveyard" (Grime Gorger, CR 205.2a, 608.2d): the player chooses none or any number of the candidates (`count` is left
+   * out), so that no card type has more than one of the cards chosen (no two cards chosen share a card type: an artifact creature card uses up both artifact and creature). A supertype or a
+   * subtype is no card type. The cards chosen move together. Only with `anyNumber` and `optional`, for a `moveToZone` of cards chosen from a graveyard; not with `minCardTypes` or `differentNames`.
+   */
+  readonly onePerCardType?: true;
   /**
    * "Look at defending player's hand. You may put a creature card from it onto the battlefield" (CR 608.2d, 400.1, 402.3): the candidates are the matching cards in the hand of the
    * player this selector names (one player), not in the hand of the chooser; the chooser still makes the choice. Only for `moveToZone` onto the battlefield, with `filter.zone` `hand`,
@@ -4979,6 +5001,14 @@ export type Effect =
    */
   | { readonly kind: 'revealTopDuel'; readonly players: PlayerSelector }
   /**
+   * "Repeat the following process for each opponent in turn order. Reveal the top card of your library. That player may pay life equal to that card's mana value. If they do, exile that
+   * card. Otherwise, put it into your hand." (Protection Racket, CR 701.20a Reveal, 202.3, 119.4, 101.4, 608.2d): for each player `players` names, in the order of CR 101.4 (the active player
+   * first, then in turn order), the controller of the effect reveals the top card of their library (nothing when it is empty, which ends the process), that player may pay life equal to the
+   * mana value of the card as it was revealed (a `confirmOptional` question; a player whose life total is below it cannot pay, CR 119.4, so is not asked, and a card of mana value 0 costs
+   * no life but is still asked), and the card is exiled when they pay and put into the controller's hand when they do not. Each player's turn of the process starts after the one before it is done.
+   */
+  | { readonly kind: 'revealTopPayLife'; readonly players: PlayerSelector }
+  /**
    * "Scry 3, then reveal the top card of your library. Draw cards equal to that card's mana value." (CR 701.20a Reveal, 400.7j, 202.3, 608.2c): each player `player` names reveals
    * the top card of their own library (a `cardsRevealed` event; nothing for an empty library) and the card stays on top. The card revealed is what `moved` names for the effects after
    * it in the same sequence ("that card's mana value"); `moved` is empty when no card was revealed, so an amount read from it is 0. With several players, `moved` is every card revealed,
@@ -6059,6 +6089,12 @@ export type Effect =
        * had where it was, the owner's for a card; that was wrong.)
        */
       readonly controller?: 'owner' | 'you';
+      /**
+       * "Target opponent whose turn it is puts target creature card from your graveyard onto the battlefield under their control" (The Beamtown Bullies, CR 110.2a, 400.7, 115.1): the card
+       * enters under the control of the player this names (the first it resolves to; it enters nowhere when none is left, CR 608.2b), not the controller of the effect. Only with `to`
+       * `battlefield` and a selector that is not `choose`; it takes the place of `controller`.
+       */
+      readonly controlledBy?: PlayerSelector;
       /**
        * "Return it to the battlefield face down ... It's a Forest land" (CR 708.2, 708.3, 613.2b): the permanents enter face down, as a land with the Forest subtype and no other
        * characteristic (the face-down status `forestLand`); the card's own enters replacements and triggers do not apply (CR 708.3). Only with `to` `battlefield` and a selector
@@ -9706,8 +9742,11 @@ export type Trigger =
    * "Whenever a player attacks one of your opponents" (CR 508.1, 508.6, 603.2c, D-648): once for each player the declaration attacks (an attack on a planeswalker or a battle is not an
    * attack on its controller or protector, CR 508.6) who is not the controller of this ability, whoever declares the attackers and however many creatures attack that player.
    * `triggerPlayer` is the attacking player ("that attacking player") and `triggerAttackedPlayer` the player attacked ("that opponent").
+   * `oneOrMore` (Jolene, the Plunder Queen, "Whenever a player attacks one or more of your opponents", CR 508.1b, 508.6, 603.2c): once for the whole declaration, when at least one player it
+   * attacks (as a player) is an opponent of the controller of this ability, whoever declares the attackers (the controller too); there is no one attacked player, so `triggerAttackedPlayer`
+   * ("that opponent") is not valid, `triggerPlayer` is the attacking player.
    */
-  | { readonly kind: 'playerAttacksOpponent' }
+  | { readonly kind: 'playerAttacksOpponent'; readonly oneOrMore?: true }
   /**
    * "Whenever [this permanent] becomes the target of a spell or ability [an opponent controls]"
    * (CR 603.2, 702.21a Ward): `what` is the permanent targeted, `by` whose spell or ability it is
@@ -9778,6 +9817,8 @@ export type Trigger =
  * - `mustBeBlocked`: it must be blocked if able (CR 509.1c, a requirement on the defending player, D-206);
  * - `mustBeBlockedByExactlyOne`: it must be blocked by exactly one creature if able (CR 509.1c, Nacatl War-Pride: a requirement on the defending player, obeyed when exactly one creature
  *   blocks it; when no declaration can give it exactly one blocker, any number of blockers, or none, is legal);
+ * - `mustBeBlockedByAll`: all creatures able to block it do so (CR 509.1c, Treeshaker Chimera: a requirement on each defending creature that can block it, obeyed as far as the maximum number of
+ *   requirements allows);
  * - `mustBlock`: it must block this turn if able (CR 509.1b, a requirement on its controller);
  * - `attacksOpponentWithMostLife`: it attacks each combat if able, and the player it attacks is an opponent of its controller with the most life among their opponents (CR 508.1d, 119.1;
  *   Galactus, Devourer of Worlds), as the attack is declared; only a static ability gives it;
@@ -9803,6 +9844,7 @@ export type Restriction =
   | 'cantBeBlockedByMoreThanOne'
   | 'mustBeBlocked'
   | 'mustBeBlockedByExactlyOne'
+  | 'mustBeBlockedByAll'
   | 'mustBlock'
   | 'attacksEachCombat'
   | 'attacksOpponentWithMostLife'
@@ -10978,6 +11020,17 @@ export type Condition =
    */
   | { readonly kind: 'triggerPlayerControlsCommander' }
   /**
+   * "If that player controls one or more lands with contested counters on them" (Turf War; CR 603.4, 109.4, 122.1): the player the event of the trigger is about (`triggerPlayer`: the player
+   * dealt combat damage, who drew, ...) controls at least `count` (a whole number from 1) battlefield permanents the `filter` matches, read through `controllerOf` as the ability triggers and
+   * again as it resolves (an intervening "if", so the player stays on the stack with the ability). The filter names no controller of its own and no zone. False when there is no such
+   * player. Only the intervening "if" or a conditional effect of a triggered ability whose event is about a player.
+   */
+  | {
+      readonly kind: 'triggerPlayerControlsAtLeast';
+      readonly filter: ObjectFilter;
+      readonly count: number;
+    }
+  /**
    * "As long as there are fewer than eight cards in your graveyard" (D-229, CR 404.1): the number of cards in the graveyard of the controller of the thing
    * that asks meets the comparison (`atMost` 7 is "fewer than eight"). It reads no characteristic, so a static ability that works in layer 4 may have it.
    */
@@ -11588,6 +11641,12 @@ export type Condition =
    * and came back is a new object, CR 400.7). At least `atLeast`, a positive whole number. Read as the condition is read, so an earlier instruction of the same resolution counts.
    */
   | { readonly kind: 'thisDealtDamageThisTurn'; readonly atLeast: number }
+  /**
+   * "If it dealt combat damage to a player this turn" (Wave of Rats; CR 510.2, 603.4, 603.10a, 400.7): the permanent the condition belongs to dealt combat damage to a player in some combat
+   * damage step of this turn (`TurnLog.combatDamaged`, by the id it had as it dealt the damage; damage that was entirely prevented is not there). As the intervening "if" of a "when this creature
+   * dies" ability it is read through the id the creature had on the battlefield, so it looks back at the creature as it last existed; a permanent that left and came back is a new object and has dealt none.
+   */
+  | { readonly kind: 'thisDealtCombatDamageToPlayerThisTurn' }
   /**
    * "If you've cast a spell from a graveyard or activated an ability of a card in a graveyard this turn" (issue 159, CR 601.2a, 602.2, 603.4): the controller of the condition has
    * cast a spell from a graveyard this turn, or activated an ability of a card that was in a graveyard as it was activated (`TurnLog.castSpells` and `TurnLog.activated`, the
@@ -12662,7 +12721,13 @@ export type StaticEffect =
       readonly kind: 'grantAlternativeCostToSpells';
       readonly what: ObjectFilter;
       readonly from: 'hand';
-      readonly alt: { readonly kind: 'evoke'; readonly cost: readonly Cost[] };
+      readonly alt:
+        | { readonly kind: 'evoke'; readonly cost: readonly Cost[] }
+        // "Each creature spell you cast with mana value 4 or greater has blitz. The blitz cost is equal to its mana cost." (Henzie "Toolbox" Torre, CR 702.152a, 118.9, 613.1f): the spell
+        // may be cast for a blitz cost equal to its own mana cost (an {X} in it is announced, CR 107.3a), from the hand or the command zone (`from` names the hand; a commander is cast
+        // from the command zone as from the hand, CR 903.8), unless the card has a blitz cost of its own. The spell is cast as one with a printed blitz cost is (`CastAlternative` `blitz`
+        // with no discard); the permanent it becomes has the blitzed permanent's haste, dies trigger and sacrifice (`StackData.blitzGrant`, `GameObject.blitzGranted`). `what` is a creature filter.
+        | { readonly kind: 'blitz'; readonly manaCost: true };
     }
   /**
    * "You may pay eight {E} rather than pay the mana cost for permanent spells you cast." (Nissa, Worldsoul Speaker, issue 105; CR 118.9, 601.2b, 107.14, 613.1f): a static ability of a
@@ -13073,8 +13138,10 @@ export type StaticEffect =
       /**
        * "Flashback {8}{W}{W}. This spell costs {X} less to cast this way" (Visions of Glory, CR 702.34a, 118.9, 601.2f): the spell's own reduction applies only while the spell is cast for the
        * alternative cost named (`flashback`), not when it is cast from the hand for its mana cost. Only the spell's own reduction (`spells: this`).
+       * `blitz` ("Blitz costs you pay cost {1} less for each time you've cast your commander from the command zone this game", Henzie "Toolbox" Torre, CR 702.152a, 601.2f, 118.7): the
+       * reduction of a permanent (`spells` is a filter, never `this`) applies only to a spell that is cast for its blitz cost, the one printed or the one granted.
        */
-      readonly forAlternative?: 'flashback';
+      readonly forAlternative?: 'flashback' | 'blitz';
       /**
        * Eminence (issue 81, The Ur-Sphinx; CR 113.6, 903.8): "As long as ~ is in the command zone or on the battlefield": the reduction also applies while the card with it is one
        * of its owner's commanders in the command zone, with that player as "you". Only with a filter of spells, not `this`.

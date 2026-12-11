@@ -77,6 +77,9 @@ function possessive(ref: ObjectRef, ctx: AmountContext): string {
     case 'sacrificed':
       // D-177: the permanent an earlier sacrifice of the same resolution sacrificed ("that creature's power").
       return "the sacrificed creature's";
+    case 'movedFrom':
+      // CR 608.2h (First Responder): the creature an earlier return of the same resolution returned, as it last was ("that creature's power").
+      return "that creature's";
     case 'attached':
       // D-139: the permanent an Aura or Equipment is attached to.
       return `${attachedText(ctx.self)}'s`;
@@ -135,6 +138,8 @@ function objectPronoun(ref: ObjectRef, ctx: AmountContext): string {
     case 'sacrificedCostCard':
     case 'sacrificed':
       return 'the sacrificed creature';
+    case 'movedFrom':
+      return 'that creature';
     case 'attached':
       return attachedText(ctx.self);
     case 'linkedExile':

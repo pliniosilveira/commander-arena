@@ -180,6 +180,21 @@ function chooseToTake(view: GameView, d: ChooseCardsDecision): Action {
     }
     return { kind: 'chooseCards', objects: d.legal.filter((id) => taken.includes(id)) };
   }
+  // CR 205.2a (Grime Gorger): "up to one card of each card type": the most expensive cards first, each one whose card types no card taken has.
+  if (d.onePerCardType !== undefined) {
+    const types = d.onePerCardType;
+    const taken: ObjectId[] = [];
+    const used = new Set<string>();
+    for (const card of d.legal
+      .map((id, index) => ({ id, index, mv: mv(id) }))
+      .sort((a, b) => b.mv - a.mv || a.index - b.index)) {
+      const own = types[card.id] ?? [];
+      if (own.some((t) => used.has(t))) continue;
+      for (const t of own) used.add(t);
+      taken.push(card.id);
+    }
+    return { kind: 'chooseCards', objects: d.legal.filter((id) => taken.includes(id)) };
+  }
   // CR 201.2b (Eerie Ultimatum): "any number of cards with different names": the most expensive card of each name.
   const names = d.distinctNames;
   const seenNames = new Set<string>();

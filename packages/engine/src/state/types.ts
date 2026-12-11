@@ -301,6 +301,11 @@ export interface GameObject {
    */
   readonly evokeGranted?: true;
   /**
+   * Present on a permanent that entered from a spell cast for a blitz cost a static ability gave it (`grantAlternativeCostToSpells` `blitz`; `StackData.blitzGrant`): its `alt` of
+   * `blitz` has no blitz cost on its face to show for it. Absent otherwise.
+   */
+  readonly blitzGranted?: true;
+  /**
    * Present on a permanent returned by an Unearth that a static ability gave its card in the graveyard (`grantUnearthToGraveyardCards`): its `alt` of `unearth` has no unearth keyword
    * on its face to show for it. Absent otherwise.
    */
@@ -686,6 +691,12 @@ export interface StackData {
    * Absent for a card with a printed evoke cost and for every other spell.
    */
   readonly evokeGrant?: { readonly cost: readonly Cost[] };
+  /**
+   * True when a card was cast for a blitz cost a static ability gave its spell as it was cast (`grantAlternativeCostToSpells` `blitz`, CR 702.152a, 118.9): the cost is the card's mana cost,
+   * which the card lists no blitz cost for. Kept on the spell so the permanent still has the blitzed permanent's abilities when the permanent that gave the cost has left. Absent for a
+   * card with a printed blitz cost and for every other spell.
+   */
+  readonly blitzGrant?: true;
   /**
    * True when cast from the graveyard by its retrace ability (CR 702.81a, D-667): the mana cost was paid and a land card was discarded as an additional cost. The spell goes to the
    * graveyard as any spell does when it leaves the stack. Absent otherwise, and for an ability.
@@ -1706,6 +1717,11 @@ export type Instruction =
       readonly chosen: DungeonRoom | null;
       readonly chosenDungeon?: DungeonId;
     }
+  /**
+   * `revealTopPayLife` (Protection Racket, CR 701.20a, 119.4): the players of the process not done yet, in order. The first reveals nothing of its own: the controller reveals the top card
+   * of their library, `seats[0]` is asked whether to pay life equal to its mana value (exile it) or not (the controller puts it into their hand), then the instruction goes on with the rest.
+   */
+  | { readonly kind: 'revealPayLife'; readonly seats: readonly SeatId[] }
   /** Run one effect node of the resolving spell or ability. */
   | {
       readonly kind: 'effect';
@@ -2126,6 +2142,8 @@ export type Instruction =
       readonly handOf?: SeatId;
       /** "From your hand or graveyard" (`ChooseSelector.alsoGraveyard`, D-544): the cards of the graveyard are candidates besides those of the hand `filter` names. */
       readonly alsoGraveyard?: true;
+      /** "From your hand or from the command zone" (`ChooseSelector.alsoCommand`): the cards of the command zone are candidates besides those of the hand `filter` names. */
+      readonly alsoCommand?: true;
       /**
        * "Put an Aura card from your hand onto the battlefield attached to it" (`moveToZone.attachTo` with a choice of cards, CR 303.4f, 303.4g; Liberated Livestock): the permanent the card enters
        * attached to, already worked out. Only the cards that can enter attached to it are candidates (an Aura its enchant ability allows it to; any Equipment or other card, with no
@@ -2157,6 +2175,8 @@ export type Instruction =
       readonly minCardTypes?: number;
       /** "Any number of permanent cards with different names from your graveyard" (`ChooseSelector.differentNames`, CR 201.2b): no two of the cards chosen share a name. */
       readonly differentNames?: true;
+      /** "Exile up to one card of each card type from defending player's graveyard" (`ChooseSelector.onePerCardType`, CR 205.2a): no two of the cards chosen share a card type. */
+      readonly onePerCardType?: true;
       /** "A card from each graveyard" (`ChooseSelector.eachGraveyard`): the candidates are the cards in this player's graveyard (the chooser is still `seat` or the controller). */
       readonly graveyardOf?: SeatId;
       /** "Exiled with this Saga" (`moveToZone.linked`, CR 607.2a): the permanent that remembers the cards exiled. */
@@ -2656,10 +2676,17 @@ export type Instruction =
        * and `effect` runs when they pay, not when they do not. The purpose of both questions is 'mayPay'.
        */
       readonly ifPaid?: true;
+      /** Protection Racket (`revealPayLife`): with `ifPaid`, what runs when the payer does not pay (or cannot), instead of nothing; `whenPaid` runs when they do. */
+      readonly otherwise?: readonly Instruction[];
       /** "... unless you pay {3} and repeat this process" (`unlessPays.repeat`): `whenPaid` runs when the payment is made, and `effect` when it is not. */
       readonly repeat?: true;
       /** An upkeep keyword's payment (D-127): carried into the decisions it asks (`upkeep`). */
       readonly upkeep?: 'echo' | 'cumulativeUpkeep';
+      /**
+       * CR 101.4, 608.2d ("Each player loses 4 life unless they sacrifice a creature"): the player this `unlessPays` runs as, inside a `forEachPlayer` that runs as each; `effect` is run as them
+       * too ("you" in it is that player). Not with `optional`.
+       */
+      readonly as?: SeatId;
     }
   /**
    * CR 702.85a (Cascade, D-120): the resolution of a cascade ability, in stages. `start` exiles cards from the top of the
@@ -2931,6 +2958,8 @@ export type Instruction =
       readonly commanderChoice: boolean | null;
       /** Enter the battlefield under the owner's control or the resolving ability's controller's. */
       readonly controller?: 'owner' | 'you';
+      /** Enters the battlefield under this player's control (`moveToZone.controlledBy`, CR 110.2a); takes the place of `controller`. */
+      readonly controlSeat?: SeatId;
       /** Enters the battlefield with these counters on it (`moveToZone.withCounters`). */
       readonly withCounters?: EntryCounter | readonly EntryCounter[];
       /** Enters the battlefield face down (`moveToZone.faceDownAs`, CR 708.3): what made it face down. */
@@ -3115,6 +3144,11 @@ export interface ResolutionContext {
    * effect starts; absent until one has run.
    */
   readonly lastMoved?: readonly ObjectId[];
+  /**
+   * The ids the objects `lastMoved` came from had before the move (CR 400.7, 608.2h): what the `movedFrom` object reference means. Includes a token that ceased to exist, which has no id in
+   * `lastMoved`. Reset with `lastMoved`.
+   */
+  readonly lastMovedFrom?: readonly ObjectId[];
   /**
    * The cards the latest instruction of this resolution that exiled something put into exile (CR 400.7j, 608.2c), by their ids there: what `exiledThisResolution` names when an effect
    * gives an ability that returns "the exiled card" (Timothar, Baron of Bats). `lastMoved` is replaced by the tokens the next effect creates; this one is kept. Absent until a card was exiled.

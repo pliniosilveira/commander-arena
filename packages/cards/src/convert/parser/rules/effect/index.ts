@@ -170,6 +170,7 @@ import { ENTERS_WITH_ADDITIONAL_EFFECT_RULES } from './enters-with-additional';
 import { ESPERS_EFFECT_RULES } from './espers';
 import { EFFECT_EXILE_ALL_AND_GRAVEYARDS } from './exile-all-graveyards';
 import { EXILE_COUNTERS_EFFECT_RULES } from './exile-counters';
+import { EXILE_ONE_PER_CARD_TYPE_EFFECT_RULES } from './exile-one-per-card-type';
 import { EXILE_OWNER_CAST_EFFECT_RULES } from './exile-owner-cast';
 import { EXILE_PILE_SHUFFLE_EFFECT_RULES } from './exile-pile-shuffle';
 import { EXILE_SPELL_RULES } from './exile-spell';
@@ -362,6 +363,7 @@ import { PLAYER_CHOICES_EFFECT_RULES } from './player-choices';
 import { PLAYER_CHOOSES_ATTACKER_EFFECT_RULES } from './player-chooses-attacker';
 import { PLAYER_MANA_ABILITY_EFFECT_RULES } from './player-mana-ability';
 import { PLAYER_PROTECTION_COLOR_EFFECT_RULES } from './player-protection-color';
+import { PLAYER_PUTS_GRAVEYARD_CARD_EFFECT_RULES } from './player-puts-graveyard-card';
 import { PLAYERS_PUT_FROM_HAND_EFFECT_RULES } from './players-put-from-hand';
 import { PLOTTED_EFFECT_RULES } from './plotted';
 import { POPULATE_EFFECT_RULES } from './populate';
@@ -402,6 +404,7 @@ import { RETURN_THEN_CHOSEN_PUT_EFFECT_RULES } from './return-then-chosen-put';
 import { RETURNED_LAND_EFFECT_RULES } from './returned-land';
 import { REVEAL_CHOSEN_TYPE_EFFECT_RULES } from './reveal-chosen-type';
 import { REVEAL_COMPARE_EFFECT_RULES } from './reveal-compare';
+import { REVEAL_PAY_LIFE_EFFECT_RULES } from './reveal-pay-life';
 import { REVEAL_TAKE_EFFECT_RULES } from './reveal-take';
 import { REVEAL_THAT_MANY_EFFECT_RULES } from './reveal-that-many';
 import { REVEAL_TOP_DUEL_EFFECT_RULES } from './reveal-top-duel';
@@ -451,6 +454,7 @@ import { TOKEN_INSTEAD_WITH_TREASURE_EFFECT_RULES } from './token-instead-with-t
 import { TRANSFORM_RULES } from './transform';
 import { TRICKY_TERRAIN_MISC_EFFECT_RULES } from './tricky-terrain-misc';
 import { TROYAN_G4_EFFECT_RULES } from './troyan-g4';
+import { TURF_WAR_EFFECT_RULES } from './turf-war';
 import { TYPE_SHARERS_EFFECT_RULES } from './type-sharers';
 import { UNBOUND_B_EFFECT_RULES } from './unbound-b';
 import { UNBOUND_I_EFFECT_RULES } from './unbound-i';
@@ -2047,9 +2051,13 @@ export const EFFECT_RULES = [
   ...VELOCI_B_EFFECT_RULES,
   // Ahoy Mateys deck, group 3: "Exile that token at end of combat.", "Look at defending player's hand. You may put ... tapped and attacking ..." and "Return that creature to its owner's hand at the beginning of the next end step." start like the plain exile, look and return rules, and are tried first.
   ...AHOY_G3_EFFECT_RULES,
+  // Grime Gorger: "exile up to one card of each card type from defending player's graveyard" starts like the plain exile rules and is tried first.
+  ...EXILE_ONE_PER_CARD_TYPE_EFFECT_RULES,
   // Foe-Razer Regent (issue 157): "put two +1/+1 counters on it at the beginning of the next end step" starts like the plain counters rule, and is tried first.
   ...COUNTERS_END_STEP_EFFECT_RULES,
   ...EACH_SIDE_TARGET_EFFECT_RULES,
+  // Turf War: "for each player, put a ... counter on target ..." starts like the plain counters rule's leading words, and "that creature's controller gains control of ..." like a plain gain; tried first.
+  ...TURF_WAR_EFFECT_RULES,
   ...CHOOSE_CREATURE_AND_OPPONENT_EFFECT_RULES,
   ...NEXT_COMBAT_DAMAGE_EFFECT_RULES,
   // Ahoy Mateys deck, group 7: "Until end of turn, it gains haste and becomes a Pirate in addition to its other types." and "That creature doesn't untap during its controller's untap step for as long as you control ~." start like the plain lead-gain and doesn't-untap rules, and are tried first.
@@ -2303,6 +2311,8 @@ export const EFFECT_RULES = [
   ...GIDEON_EFFECT_RULES,
   // CR 701.20a, 119.3: 'you and target opponent each reveal the top card of your library. You each lose life ...' starts like the plain player rules, so it is tried first.
   ...REVEAL_TOP_DUEL_EFFECT_RULES,
+  ...REVEAL_PAY_LIFE_EFFECT_RULES,
+  ...PLAYER_PUTS_GRAVEYARD_CARD_EFFECT_RULES,
   // Elven Council deck: 'each opponent reveals the top card of their library. If any of those cards shares a card type ...' starts like the plain player rules, so it is tried first.
   ...ELVEN_COUNCIL_REVEAL_EFFECT_RULES,
   ...HEXPROOF_LOSS_EFFECT_RULES,

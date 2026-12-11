@@ -165,6 +165,8 @@ export interface CostReductionSource {
   readonly colors?: readonly Color[];
   /** "... as long as there are three or more Lesson cards in your graveyard" (Gran-Gran, CR 601.2f, 604.2): read, as the cost is determined, for this permanent (`staticConditionHolds`). */
   readonly condition?: Condition;
+  /** A `costReduction` that reduces only the cast for the named alternative cost (`forAlternative`, CR 702.152a: "Blitz costs you pay cost {1} less ..."). */
+  readonly forAlternative?: 'blitz';
 }
 
 /**
@@ -374,6 +376,8 @@ export interface AltCostGrantSource {
   readonly what: ObjectFilter;
   readonly alt:
     | { readonly kind: 'evoke'; readonly cost: readonly Cost[] }
+    // Henzie "Toolbox" Torre: a blitz cost equal to the spell's mana cost (CR 702.152a).
+    | { readonly kind: 'blitz' }
     // Issue 105: energy counters rather than the mana cost.
     | {
         readonly kind: 'energy';
@@ -594,6 +598,7 @@ function costReductionsOf(
       spells: a.static.spells,
       amount: a.static.amount,
       ...(a.condition === undefined ? {} : { condition: a.condition }),
+      ...(a.static.forAlternative === 'blitz' ? { forAlternative: 'blitz' as const } : {}),
     });
   }
   return out;

@@ -10,7 +10,7 @@ import { isPermanentType } from '../characteristics';
 import type { ObjectId, SeatId } from '../ids';
 import { definitionOf } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
-import { alternativeOf } from './alt-costs';
+import { alternativeOf, manaCostAsFlashbackCost } from './alt-costs';
 import { controllerOf } from './control';
 import { derive } from './derive';
 import { altCostGrantSources } from './derive-statics';
@@ -159,4 +159,59 @@ export function evokeGrantData(
   if (alternativeOf(face, 'evoke') !== null) return {};
   const granted = grantedEvokeOf(state, seat, spell, zone);
   return granted === null ? {} : { evokeGrant: { cost: granted.cost } };
+}
+
+/**
+ * The blitz cost a static ability gives `spell` (`grantAlternativeCostToSpells` `blitz`, "Each creature spell you cast with mana value 4 or greater has blitz. The blitz cost is equal to its
+ * mana cost.", CR 702.152a, 118.9, 613.1f) when `seat` casts it from `zone` (the hand or the command zone), or null. The cost is the spell's mana cost; a spell with none gets nothing (a cost
+ * equal to nothing cannot be paid, CR 202.1b), nor does a card that lists a blitz cost of its own (it is cast for that one) or a copy (CR 707.10). A spell on the stack has the grant it was cast
+ * with (`StackData.blitzGrant`) and nothing else.
+ */
+export function grantedBlitzOf(
+  state: GameState,
+  seat: SeatId,
+  spell: GameObject,
+  zone: GameObject['zone'] | undefined,
+): { readonly kind: 'blitz'; readonly cost: readonly Cost[] } | null {
+  if (spell.card === null) return null;
+  const face = printedFaceOf(definitionOf(state, spell.card), spell);
+  const cost = manaCostAsFlashbackCost(face);
+  if (cost === null || alternativeOf(face, 'blitz') !== null) return null;
+  if (spell.stack !== null) {
+    return spell.stack.blitzGrant === true ? { kind: 'blitz', cost } : null;
+  }
+  if ((zone !== 'hand' && zone !== 'command') || spell.copyOf !== undefined) return null;
+  const sources = altCostGrantSources(state);
+  if (sources.length === 0) return null;
+  for (const source of sources) {
+    if (source.alt.kind !== 'blitz') continue;
+    if (controllerOf(state, source.object) !== seat) continue;
+    if (
+      source.condition !== undefined &&
+      !staticConditionHolds(state, source.condition, source.object)
+    ) {
+      continue;
+    }
+    if (
+      matchesFilter(
+        state,
+        spell,
+        { ...source.what, zone: 'stack' },
+        { controller: seat, source: source.object.id },
+      )
+    ) {
+      return { kind: 'blitz', cost };
+    }
+  }
+  return null;
+}
+
+/** The `StackData.blitzGrant` of a card cast for a blitz cost a static ability gave its spell: nothing for a card with a printed blitz cost. */
+export function blitzGrantData(
+  state: GameState,
+  seat: SeatId,
+  spell: GameObject,
+  zone: GameObject['zone'] | undefined,
+): { readonly blitzGrant: true } | Record<never, never> {
+  return grantedBlitzOf(state, seat, spell, zone) === null ? {} : { blitzGrant: true as const };
 }

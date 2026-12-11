@@ -183,6 +183,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Gisa deck, group 5 (D-482).
   'replacement.escapes-with-counters': asIs,
   'static.no-maximum-hand-size': asIs,
+  'static.each-creature-spell-has-blitz': asIs,
+  'static.blitz-costs-cost-less': asIs,
   'static.devotion-bonus': asIs,
   // Stage P24: the play rules are lines of their own.
   'static.additional-land': asIs,
@@ -411,6 +413,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Chandra, Fire of Kaladesh (CR 120.3, 603.4): the damage the permanent dealt this turn, as an intervening "if".
   'condition.self-has-dealt-damage-this-turn': permanent(
     (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
+  ),
+  // Wave of Rats (CR 510.2, 603.10a): "it" is the creature of its own dies ability.
+  'condition.self-dealt-combat-damage-to-player-this-turn': permanent(
+    (e) => `When ~ dies, if ${e}, you gain 1 life.`,
   ),
   // Agent Frank Horrigan (CR 508.1, 611.3a): the permanent attacked this turn, as the condition of a static ability.
   'condition.self-attacked-this-turn': permanent((e) => `~ has indestructible as long as ${e}.`),
@@ -1080,6 +1086,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.draw-limit': asIs,
   'static.combat-creature-limit': asIs,
   'static.combat-creature-limit-planeswalkers': asIs,
+  'static.all-able-block-self': asIs,
   'static.prevent-all-but': asIs,
   'static.prevent-all-but-to-other': asIs,
   'static.prevent-damage-to-your-group': asIs,
@@ -1174,6 +1181,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'trigger.opponent-attacks': whenever,
   'trigger.player-attacks-opponent': whenever,
+  'trigger.player-attacks-one-or-more-opponents': whenever,
   'trigger.unblocked-opponent-attackers': whenever,
   'trigger.creature-blocks-self': whenever,
   'trigger.enchanted-tapped-for-mana': whenever,
@@ -1967,6 +1975,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.tokens-plus-that-many': asIs,
   // Donatello, the Brains: the line of its own.
   'replacement.tokens-plus-predefined': asIs,
+  'replacement.predefined-tokens-plus-additional': asIs,
   'replacement.tokens-each-of': asIs,
   'replacement.tokens-copy-chosen': asIs,
   // Peace Offering deck, group F (Fisher's Talent): a level's replacement is a line of its own.
@@ -2347,6 +2356,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.opponents-control-at-least': permanent((e) => `~ enters tapped unless ${e}.`),
   'condition.that-player-more-lands': permanent(
     (e) => `Whenever a land an opponent controls enters, if ${e}, you gain 1 life.`,
+  ),
+  'condition.that-player-controls-at-least': permanent(
+    (e) => `Whenever a creature deals combat damage to a player, if ${e}, you gain 1 life.`,
   ),
   'cost.discard-this': permanent((e) => `{1}, ${e}: Draw a card.`),
   'cost.exile-this': permanent((e) => `{1}, {T}, ${e}: Draw a card.`),

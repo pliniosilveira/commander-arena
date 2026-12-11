@@ -8,7 +8,7 @@
 
 import type { ObjectId } from './ids';
 import { arrangementActions, orderedChoices } from './rules/arrange-choices';
-import { cardTypeCovers } from './rules/card-types-choice';
+import { cardTypeCovers, onePerCardTypeSets } from './rules/card-types-choice';
 import { defaultDivision } from './rules/combat-flow';
 import {
   crewChoices,
@@ -107,6 +107,14 @@ function requiredBlockDeclaration(
 ): { blocker: ObjectId; attacker: ObjectId }[] {
   const requiredAttackers = d.attackers.filter((a) => a.mustBeBlocked === true);
   const requiredBlockers = d.candidates.filter((c) => c.mustBlock === true);
+  // CR 509.1c (Treeshaker Chimera): every creature that can block a lure is a requirement of its own; a block of a lure obeys one.
+  const lures = new Set(
+    d.attackers.filter((a) => a.mustBeBlockedByAll === true).map((a) => a.attacker),
+  );
+  const lureRequirements = d.candidates.reduce(
+    (n, c) => n + c.canBlock.filter((a) => lures.has(a)).length,
+    0,
+  );
   const targetsForRequiredBlockers = new Set(requiredBlockers.flatMap((c) => c.canBlock));
   const candidates = d.candidates
     .filter(
@@ -115,6 +123,7 @@ function requiredBlockDeclaration(
         c.canBlock.some(
           (attacker) =>
             requiredAttackers.some((a) => a.attacker === attacker) ||
+            lures.has(attacker) ||
             targetsForRequiredBlockers.has(attacker),
         ),
     )
@@ -122,7 +131,9 @@ function requiredBlockDeclaration(
   const score = (blocks: readonly { blocker: ObjectId; attacker: ObjectId }[]) =>
     requiredAttackers.filter(
       (a) => blocks.filter((b) => b.attacker === a.attacker).length >= a.minBlockers,
-    ).length + requiredBlockers.filter((c) => blocks.some((b) => b.blocker === c.blocker)).length;
+    ).length +
+    requiredBlockers.filter((c) => blocks.some((b) => b.blocker === c.blocker)).length +
+    blocks.filter((b) => lures.has(b.attacker)).length;
   // CR 509.1b: "No more than one creature can block each combat": a declaration with more blockers is not one of the legal ones.
   const room = d.maxBlockers ?? Number.POSITIVE_INFINITY;
   const valid = (blocks: readonly { blocker: ObjectId; attacker: ObjectId }[]) =>
@@ -134,7 +145,7 @@ function requiredBlockDeclaration(
         (count >= a.minBlockers && (a.maxBlockers === undefined || count <= a.maxBlockers))
       );
     });
-  const total = requiredAttackers.length + requiredBlockers.length;
+  const total = requiredAttackers.length + requiredBlockers.length + lureRequirements;
   let best: { blocker: ObjectId; attacker: ObjectId }[] = [];
   let bestScore = 0;
   let complete = total === 0;
@@ -406,6 +417,16 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
           { kind: 'concede' },
         ];
       }
+      // CR 205.2a (Grime Gorger): "up to one card of each card type": nothing, the largest sets with no card type twice and each card alone; any other legal set is accepted all the same.
+      if (d.onePerCardType !== undefined) {
+        return [
+          ...onePerCardTypeSets(d.legal, d.onePerCardType, MAX_LISTED_CHOICES).map((objects) => ({
+            kind: 'chooseCards' as const,
+            objects,
+          })),
+          { kind: 'concede' },
+        ];
+      }
       // CR 201.2b (Eerie Ultimatum): "any number of cards with different names": nothing, the largest legal choice and each card alone; any other legal set is accepted all the same.
       if (d.distinctNames !== undefined) {
         return [
@@ -615,7 +636,8 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
       // CR 509.1c: no player is required to pay a cost to block, so while blocking costs mana no requirement binds the declaration.
       const free = d.blockCost === undefined || d.blockCost.cost.length === 0;
       const required = free ? d.candidates.filter((c) => c.mustBlock === true) : [];
-      const requiredAttackers = free && d.attackers.some((a) => a.mustBeBlocked === true);
+      const requiredAttackers =
+        free && d.attackers.some((a) => a.mustBeBlocked === true || a.mustBeBlockedByAll === true);
       if (required.length > 0 || requiredAttackers) {
         return [
           { kind: 'declareBlockers', blocks: requiredBlockDeclaration(d) },

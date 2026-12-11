@@ -1033,6 +1033,12 @@ function occurrences(
           event.attackers.flatMap((a) => (a.target.kind === 'player' ? [a.target.seat] : [])),
         ),
       ];
+      // CR 603.2c (Jolene, the Plunder Queen): "attacks one or more of your opponents" is one occurrence for the declaration, naming every player attacked.
+      if (trigger.oneOrMore === true) {
+        return seats.length === 0
+          ? []
+          : [{ subject: null, seat: event.seat, player: event.seat, attacked: seats }];
+      }
       return seats.map((seat) => ({
         subject: null,
         seat: event.seat,
@@ -1678,7 +1684,10 @@ function matches(
       // CR 122.1: the permanent the ability belongs to is the one the counters came off.
       return matchesWhat(state, trigger.what, subject, candidate);
     case 'playerAttacksOpponent': {
-      // "One of your opponents": a player other than the controller of the ability (D-648).
+      // "One of your opponents": a player other than the controller of the ability (D-648). "One or more of your opponents" (Jolene, CR 508.1b): any of the players attacked is one.
+      if (trigger.oneOrMore === true) {
+        return (occ.attacked ?? []).some((p) => p !== candidate.controller);
+      }
       const attacked = occ.attacked?.[0];
       return attacked !== undefined && attacked !== candidate.controller;
     }

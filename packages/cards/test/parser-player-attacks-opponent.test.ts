@@ -76,3 +76,49 @@ describe('"Whenever a player attacks one of your opponents, ..."', () => {
     expect(dropped(text, 'creature', ['Bird']).text).toBe(text);
   });
 });
+
+describe('Jolene, the Plunder Queen: "Whenever a player attacks one or more of your opponents, that attacking player creates a Treasure token."', () => {
+  test('the real lines of the card read through the whole pipeline, with the replacement and the sacrifice cost', () => {
+    expect(
+      readAll(
+        'Whenever a player attacks one or more of your opponents, that attacking player creates a Treasure token.\nIf you would create one or more Treasure tokens, instead create those tokens plus an additional Treasure token.\nSacrifice five Treasures: Put five +1/+1 counters on ~.',
+        'creature',
+        ['Human', 'Warrior'],
+      ).abilities,
+    ).toMatchObject([
+      {
+        kind: 'triggered',
+        trigger: { kind: 'playerAttacksOpponent', oneOrMore: true },
+        effect: {
+          kind: 'createToken',
+          token: { kind: 'preset', preset: 'Treasure' },
+          count: 1,
+          controller: { kind: 'triggerPlayer' },
+        },
+      },
+      {
+        kind: 'replacement',
+        replacement: {
+          kind: 'tokensInstead',
+          what: { subtypes: ['Treasure'], token: true },
+          mode: 'plus',
+          token: { kind: 'preset', preset: 'Treasure' },
+        },
+      },
+      {
+        kind: 'activated',
+        cost: [{ kind: 'sacrifice', what: { subtypes: ['Treasure'] }, count: 5 }],
+        effect: { kind: 'addCounters', counter: '+1/+1', count: 5 },
+      },
+    ]);
+  });
+
+  test('"that opponent" is not read after "one or more of your opponents": there is no one player attacked', () => {
+    expect(() =>
+      dropped(
+        'Whenever a player attacks one or more of your opponents, that attacking player draws a card and that opponent loses 1 life.',
+        'creature',
+      ),
+    ).not.toThrow();
+  });
+});

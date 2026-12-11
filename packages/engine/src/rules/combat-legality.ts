@@ -346,7 +346,18 @@ function unmetBlockRequirements(
   const requiredBlockers = candidates
     .filter((c) => hasRestriction(state, getObject(state, c.blocker), 'mustBlock'))
     .map((c) => c.blocker);
-  if (required.length === 0 && requiredBlockers.length === 0) return false;
+  // CR 509.1c (Treeshaker Chimera): "All creatures able to block this creature do so" is one requirement for each creature that can block it ("this creature blocks it"):
+  // a block of a lure by a creature that can block it obeys one, and a creature that blocks another attacker obeys none of its own.
+  const lures = new Set(
+    [...new Set(candidates.flatMap((c) => c.canBlock))].filter((a) =>
+      hasRestriction(state, getObject(state, a), 'mustBeBlockedByAll'),
+    ),
+  );
+  const lureRequirements = candidates.reduce(
+    (n, c) => n + c.canBlock.filter((a) => lures.has(a)).length,
+    0,
+  );
+  if (required.length === 0 && requiredBlockers.length === 0 && lures.size === 0) return false;
   const need = (a: ObjectId) => minBlockersOf(state, getObject(state, a));
   const attackerRules = [...new Set(candidates.flatMap((c) => c.canBlock))].map((attacker) => ({
     attacker,
@@ -365,15 +376,17 @@ function unmetBlockRequirements(
       // CR 509.1c (Nacatl War-Pride): "by exactly one creature" is obeyed by one blocker and by no more.
       return exactlyOneBlocker(state, a) ? count === 1 : count >= need(a);
     }).length +
-    requiredBlockers.filter((b) => assignment.some((entry) => entry.blocker === b)).length;
+    requiredBlockers.filter((b) => assignment.some((entry) => entry.blocker === b)).length +
+    assignment.filter((entry) => lures.has(entry.attacker)).length;
   const valid = (assignment: readonly { blocker: ObjectId; attacker: ObjectId }[]) =>
     (room === null || assignment.length <= room) &&
     [...new Set(assignment.map((b) => b.attacker))].every((attacker) => {
       const count = assignment.filter((b) => b.attacker === attacker).length;
       return count >= minFor(attacker) && count <= maxFor(attacker);
     });
-  const total = required.length + requiredBlockers.length;
-  const requiredIds = new Set(required);
+  // An upper bound: a creature that can block two lures obeys one of its two requirements, so the search may not stop early on it.
+  const total = required.length + requiredBlockers.length + lureRequirements;
+  const requiredIds = new Set([...required, ...lures]);
   const supportingTargets = new Set(
     candidates.filter((c) => requiredBlockers.includes(c.blocker)).flatMap((c) => c.canBlock),
   );
@@ -470,7 +483,13 @@ export function validateBlocks(
   if (needed) {
     return candidates.some((c) => hasRestriction(state, getObject(state, c.blocker), 'mustBlock'))
       ? 'A creature that must block if able must block'
-      : 'A creature that must be blocked if able must be blocked';
+      : candidates.some((c) =>
+            c.canBlock.some((a) =>
+              hasRestriction(state, getObject(state, a), 'mustBeBlockedByAll'),
+            ),
+          )
+        ? 'Every creature able to block that attacker must block it'
+        : 'A creature that must be blocked if able must be blocked';
   }
   // CR 509.1b, 509.1d (D-149): "creatures can't block unless their controller pays {1} for each of those creatures": the mana for the whole
   // declaration must be there (it is paid when the declaration is answered).

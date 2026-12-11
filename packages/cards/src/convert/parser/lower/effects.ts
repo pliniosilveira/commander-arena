@@ -144,6 +144,7 @@ import { END_COMBAT_PHASE } from './end-combat-phase';
 import { ENDURING_LOWERINGS } from './enduring';
 import { ENDURING_SAGAS_LOWERINGS } from './enduring-sagas';
 import { EXILE_COUNTERS_LOWERINGS } from './exile-counters';
+import { EXILE_ONE_PER_CARD_TYPE_LOWERINGS } from './exile-one-per-card-type';
 import { EXILE_OWN_GRAVEYARD_LOWERINGS } from './exile-own-graveyards';
 import { EXILE_OWNER_CAST_LOWERINGS } from './exile-owner-cast';
 import { EXILE_PILE_SHUFFLE_BACK } from './exile-pile-shuffle';
@@ -266,6 +267,7 @@ import { PLAYER_CHOICES_LOWERINGS, perChooserYouAndThatPlayerEachLowering } from
 import { PLAYER_CHOOSES_ATTACKER_LOWERINGS } from './player-chooses-attacker';
 import { PLAYER_MANA_ABILITY_LOWERINGS } from './player-mana-ability';
 import { PLAYER_PROTECTION_COLOR_LOWERINGS } from './player-protection-color';
+import { PLAYER_PUTS_GRAVEYARD_CARD_LOWERINGS } from './player-puts-graveyard-card';
 import { PLAYERS_PUT_FROM_HAND_LOWERINGS } from './players-put-from-hand';
 import { PLOTTED_LOWERINGS } from './plotted';
 import { POPULATE_LOWERINGS } from './populate';
@@ -293,6 +295,7 @@ import { MAY_HAVE_PLAYER_RETURN_THEN_CHOSEN_PUT } from './return-then-chosen-put
 import { RETURNED_LAND_LOWERINGS } from './returned-land';
 import { REVEAL_CHOSEN_TYPE_LOWERINGS } from './reveal-chosen-type';
 import { REVEAL_COMPARE_LOWERINGS } from './reveal-compare';
+import { REVEAL_PAY_LIFE_LOWERINGS } from './reveal-pay-life';
 import { REVEAL_TAKE_LOWERINGS } from './reveal-take';
 import { REVEAL_TOP_CARD_LOWERINGS } from './reveal-top-card';
 import { REVEAL_TOP_DUEL_LOWERINGS } from './reveal-top-duel';
@@ -324,6 +327,7 @@ import { TOKEN_CONTROL_LOWERINGS } from './token-control';
 import { lowerTokenAbility, tokenRulesText } from './tokens';
 import { TRICKY_TERRAIN_MISC_LOWERINGS } from './tricky-terrain-misc';
 import { TROYAN_G4_LOWERINGS } from './troyan-g4';
+import { TURF_WAR_LOWERINGS } from './turf-war';
 import type { LowerContext, LowerFailure, Lowering, LowerResult } from './types';
 import { UNBOUND_I_LOWERINGS } from './unbound-i';
 import { VALKI_LOWERINGS } from './valki';
@@ -1667,6 +1671,10 @@ const PUT_FROM_ZONE: Lowering<IrClause, Effects> = {
     'effect:moveToZone',
     'selector:choose',
     'ability:chooseAlsoGraveyard',
+    'ability:chooseHandOrCommand',
+    'selector:manaValueBelow',
+    'amount:manaValueOf',
+    'selector:triggerSubject',
     'amount:votesFor',
     'effect:forEachPlayer',
     'selector:chosenPlayer',
@@ -1764,6 +1772,26 @@ function putFromZoneLowering(clause: IrClause, ctx: LowerContext): LowerResult<E
       if (blocked.length > 0) return failure(clause, blocked);
       limit = { kind: 'manaValueOf', of: { kind: 'triggerSubject' } };
     }
+    // Next of Kin (CR 202.3, 603.10a, 608.2h): "a creature card you own with lesser mana value": below the mana value of the creature that died, as it last was (the engine's
+    // `manaValueBelow` of the `manaValueOf` the `triggerSubject`), in the "dies" trigger of the attached creature.
+    let below: Amount | undefined;
+    if (arg(clause, 'manaValueBelowSubject') !== undefined) {
+      if (
+        limit !== undefined ||
+        !ctx.diesTrigger ||
+        to?.zone !== 'battlefield' ||
+        named.filter.zone !== 'hand'
+      ) {
+        return failure(clause);
+      }
+      const blocked = missingFeatures([
+        'selector:manaValueBelow',
+        'amount:manaValueOf',
+        'selector:triggerSubject',
+      ]);
+      if (blocked.length > 0) return failure(clause, blocked);
+      below = { kind: 'manaValueOf', of: { kind: 'triggerSubject' } };
+    }
     // "You may return a creature card from your graveyard to your hand" (stage P35, D-176, CR 608.2d): a card chosen from the graveyard,
     // none when the player may and does not.
     if (to?.zone === 'hand') {
@@ -1804,7 +1832,11 @@ function putFromZoneLowering(clause: IrClause, ctx: LowerContext): LowerResult<E
     if (!lowered.ok) return lowered;
     const filter = {
       ok: true as const,
-      value: limit === undefined ? lowered.value : { ...lowered.value, manaValueAtMost: limit },
+      value: {
+        ...lowered.value,
+        ...(limit === undefined ? {} : { manaValueAtMost: limit }),
+        ...(below === undefined ? {} : { manaValueBelow: below }),
+      },
     };
     const optional = may?.kind === 'flag' && may.value;
     if (ctx.putWithThis) {
@@ -1844,6 +1876,22 @@ function putFromZoneLowering(clause: IrClause, ctx: LowerContext): LowerResult<E
     }
     // D-544 (CR 608.2d): "from your hand or graveyard": the cards of both places are the candidates.
     const both = arg(clause, 'alsoGraveyard');
+    // Next of Kin (CR 903.8, 408.1, 608.2d): "from your hand or from the command zone": the cards of both places are the candidates.
+    const commandToo = arg(clause, 'alsoCommand');
+    if (commandToo !== undefined) {
+      const blocked = missingFeatures(['ability:chooseHandOrCommand']);
+      if (blocked.length > 0) return failure(clause, blocked);
+      if (
+        commandToo.kind !== 'flag' ||
+        !commandToo.value ||
+        both !== undefined ||
+        arg(clause, 'count') !== undefined ||
+        to.attacking === true ||
+        filter.value.zone !== 'hand'
+      ) {
+        return failure(clause);
+      }
+    }
     // Issue 103 (CR 701.38b, 608.2c): "You may put a permanent card from your hand onto the battlefield for each free vote": up to that many cards, chosen as it resolves.
     const votes = arg(clause, 'count');
     let count: Amount | undefined;
@@ -1882,6 +1930,7 @@ function putFromZoneLowering(clause: IrClause, ctx: LowerContext): LowerResult<E
         ...(count === undefined ? {} : { count }),
         ...(optional ? { optional: true as const } : {}),
         ...(both?.kind === 'flag' && both.value ? { alsoGraveyard: true as const } : {}),
+        ...(commandToo === undefined ? {} : { alsoCommand: true as const }),
       },
       to: 'battlefield',
       ...(to.tapped === true ? { tapped: true } : {}),
@@ -1907,6 +1956,8 @@ function putFromZoneLowering(clause: IrClause, ctx: LowerContext): LowerResult<E
     // CR 400.7, 608.2c: "That creature gains haste until end of turn. Sacrifice it at the beginning of the next end step." after "You may put a creature card from your hand onto the
     // battlefield": the one card put (the engine's `moved`, nothing when the player puts none) is what the next sentences name, so the pronoun is let through (`ctx.searched`).
     if (count === undefined) ctx.searched = named.ref ?? null;
+    // Next of Kin: "that creature" of the next sentence is the creature put onto the battlefield (the engine's `moved`), not the one that died.
+    if (below !== undefined && ctx.auraDies) ctx.returnedDyingCard = true;
     // U.S.S. Farragut (CR 400.3): a card put from the controller's own hand is theirs, so "your library" is its owner's.
     if (
       count === undefined &&
@@ -4436,7 +4487,11 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...VELOCI_B_LOWERINGS,
   // Ahoy Mateys deck, group 3: "Exile that token at end of combat.", "Look at defending player's hand. You may put a creature card from it onto the battlefield ... tapped and attacking ...", "Return that creature to its owner's hand at the beginning of the next end step.".
   ...AHOY_G3_LOWERINGS,
+  // Grime Gorger: "Exile up to one card of each card type from defending player's graveyard."
+  ...EXILE_ONE_PER_CARD_TYPE_LOWERINGS,
   ...EACH_SIDE_TARGET_LOWERINGS,
+  // Turf War: "That creature's controller gains control of one of those lands of their choice and untaps it."
+  ...TURF_WAR_LOWERINGS,
   ...CHOOSE_CREATURE_AND_OPPONENT_LOWERINGS,
   ...NEXT_COMBAT_DAMAGE_LOWERINGS,
   // Ahoy Mateys deck, group 7: "That creature doesn't untap during its controller's untap step for as long as you control ~."
@@ -4521,6 +4576,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...FINALE_LOWERINGS,
   ...GIDEON_LOWERINGS,
   ...REVEAL_TOP_DUEL_LOWERINGS,
+  ...REVEAL_PAY_LIFE_LOWERINGS,
+  ...PLAYER_PUTS_GRAVEYARD_CARD_LOWERINGS,
   ...ELVEN_COUNCIL_REVEAL_LOWERINGS,
   ...REVEAL_TOP_CARD_LOWERINGS,
   ...NIV_LOWERINGS,
@@ -4739,9 +4796,11 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
                                       ? 'triggerPlayerTurn'
                                       : test === 'thatPlayerAttackedYouLastTurn'
                                         ? 'triggerPlayerAttackedYouLastTurn'
-                                        : test === 'altCostPaid' || test === 'madnessCostPaid'
-                                          ? 'castForAlternative'
-                                          : test;
+                                        : test === 'thatPlayerControlsAtLeast'
+                                          ? 'triggerPlayerControlsAtLeast'
+                                          : test === 'altCostPaid' || test === 'madnessCostPaid'
+                                            ? 'castForAlternative'
+                                            : test;
     return failure(
       clause,
       kind === 'raw' ||

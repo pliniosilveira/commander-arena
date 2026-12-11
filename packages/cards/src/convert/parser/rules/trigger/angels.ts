@@ -667,6 +667,59 @@ export const TRIGGER_PLAYER_ATTACKS_OPPONENT = defineRule<IrTrigger>({
   },
 });
 
+/**
+ * `trigger.player-attacks-one-or-more-opponents`: "a player attacks one or more of your opponents" (Jolene, the Plunder Queen; CR 508.1b, 508.6, 603.2c): once for the declaration of
+ * attackers in which at least one creature was declared as attacking, as a player, an opponent of the controller of the ability, whoever declares them (the controller too) and
+ * however many creatures or opponents. The engine's `playerAttacksOpponent` with `oneOrMore`; "that attacking player" is the player who declares them. There is no one opponent
+ * attacked, so "that opponent" is not read.
+ */
+export const TRIGGER_PLAYER_ATTACKS_ONE_OR_MORE_OPPONENTS = defineRule<IrTrigger>({
+  id: 'trigger.player-attacks-one-or-more-opponents',
+  family: 'trigger',
+  leading: ['a'],
+  cites: [
+    'CR 508.1b (Declare Attackers Step)',
+    'CR 508.6 (Declare Attackers Step)',
+    'CR 603.2c (Handling Triggered Abilities)',
+  ],
+  examples: ['a player attacks one or more of your opponents'],
+  rejects: [
+    'a player attacks one of your opponents',
+    'a player attacks one or more of their opponents',
+    'a player attacks one or more of your opponent',
+    'a player attacks one or more opponents',
+    'a player attacks one or more of your opponents with creatures',
+    'a player attacks one or more of your opponents and',
+    'a player attacks one or more of your opponents or',
+    'an opponent attacks one or more of your opponents',
+    'you attack one or more of your opponents',
+    'a player attack one or more of your opponents',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'trigger.player-attacks-one-or-more-opponents';
+    const r = pattern(
+      /a player attacks one or more of your opponents(?![\p{L}\p{N}'’])(?!\s+(?:with|and|or)(?![\p{L}\p{N}]))/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: {
+        kind: 'trigger',
+        event: 'playerAttacksOpponent',
+        actor: makeNoun(id, { start: pos, end: pos + 'a player'.length }, 'eachPlayer', {
+          raw: 'a player',
+        }),
+        oneOrMore: true,
+        args: {},
+        span,
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const ANGEL_TRIGGER_RULES = [
   TRIGGER_LIFE_GAINED,
   TRIGGER_INVESTIGATES,
@@ -676,4 +729,5 @@ export const ANGEL_TRIGGER_RULES = [
   TRIGGER_ATTACK_BATCH,
   TRIGGER_OPPONENT_ATTACKS,
   TRIGGER_PLAYER_ATTACKS_OPPONENT,
+  TRIGGER_PLAYER_ATTACKS_ONE_OR_MORE_OPPONENTS,
 ].map(quietly);

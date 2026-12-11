@@ -8,7 +8,7 @@ import { readPreconIssue } from './from-issue.ts';
 import { type Io, REPO_ROOT } from './main.ts';
 import { decodeComment } from './snapshot-comment.ts';
 
-export const USAGE = `Usage: pnpm precon:from-comment --comment <comment file> --body <issue file> [--set <set name> --year <yyyy>] [--snapshots-dir <dir>] [--decks-dir <dir>]
+export const USAGE = `Usage: pnpm precon:from-comment --comment <comment file> --body <issue file> [--set <set name> --year <yyyy> [--released <yyyy-mm-dd>]] [--snapshots-dir <dir>] [--decks-dir <dir>]
 
 Writes apps/web/src/precons/snapshots/<id>.json and decks/<id>.txt from the snapshot comment of a precon issue, after checking that the comment's hash,
 id and decklist are right for that issue. Exit code: 0 written, 1 the comment cannot be trusted (nothing is written), 2 a usage error.
@@ -25,6 +25,7 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
         body: { type: 'string' },
         set: { type: 'string' },
         year: { type: 'string' },
+        released: { type: 'string' },
         'snapshots-dir': { type: 'string' },
         'decks-dir': { type: 'string' },
         help: { type: 'boolean', short: 'h' },
@@ -83,11 +84,20 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
     return 1;
   }
   const snapshot: Record<string, unknown> = JSON.parse(decoded.text);
-  const { set: _set, year: _year, ...rest } = snapshot;
+  const released =
+    typeof values.released === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(values.released)
+      ? values.released
+      : known.released;
+  if (typeof values.released === 'string' && released === undefined) {
+    io.err('error: --released must be a date, yyyy-mm-dd');
+    return 2;
+  }
+  const { set: _set, year: _year, released: _released, ...rest } = snapshot;
   const withProduct: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(rest)) {
     withProduct[key] = value;
-    if (key === 'decklist') Object.assign(withProduct, { set, year });
+    if (key === 'decklist')
+      Object.assign(withProduct, { set, year, ...(released === undefined ? {} : { released }) });
   }
   await mkdir(snapshotsDir, { recursive: true });
   await mkdir(decksDir, { recursive: true });
@@ -98,12 +108,19 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
 }
 
 /** The set and year a snapshot already on disk records (an update of a deck keeps them). */
-async function readKnownProduct(file: string): Promise<{ set?: string; year?: number }> {
+async function readKnownProduct(
+  file: string,
+): Promise<{ set?: string; year?: number; released?: string }> {
   try {
-    const parsed = JSON.parse(await readFile(file, 'utf8')) as { set?: unknown; year?: unknown };
+    const parsed = JSON.parse(await readFile(file, 'utf8')) as {
+      set?: unknown;
+      year?: unknown;
+      released?: unknown;
+    };
     return {
       ...(typeof parsed.set === 'string' ? { set: parsed.set } : {}),
       ...(typeof parsed.year === 'number' ? { year: parsed.year } : {}),
+      ...(typeof parsed.released === 'string' ? { released: parsed.released } : {}),
     };
   } catch {
     return {};
