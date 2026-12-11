@@ -90,7 +90,8 @@ describe('indestructible survives lethal damage and deathtouch (CR 702.12b)', ()
   test('damage and the deathtouch mark are removed in cleanup, and the creature is still there', () => {
     const g = fight(RATS, IND);
     g.expect.damage(IND, 1);
-    expect(g.object(IND).damagedByDeathtouch).toBe(true);
+    // CR 704.5h: deathtouch damage counts until the next check of state-based actions, which has been made: the mark is gone, the damage stays.
+    expect(g.object(IND).damagedByDeathtouch).toBe(false);
     g.advanceTo('upkeep', { turn: 5 });
     g.expect.zone(IND, 'battlefield', { seat: 1 });
     g.expect.damage(IND, 0);

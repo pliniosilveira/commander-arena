@@ -16,7 +16,7 @@ const TARGET: readonly TargetSpec[] = [
 
 const grant = singleFace({
   name: GRANT,
-  manaCost: null,
+  manaCost: ['0'],
   types: ['instant'],
   colors: [],
   colorIdentity: [],
@@ -47,7 +47,7 @@ const grant = singleFace({
 
 const destroy = singleFace({
   name: DESTROY,
-  manaCost: null,
+  manaCost: ['0'],
   types: ['instant'],
   colors: [],
   colorIdentity: [],

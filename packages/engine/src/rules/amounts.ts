@@ -605,7 +605,13 @@ export function amountOf(
   // CR 509.1h, 506.4 (She-Hulk, Wallbreaker): the creatures blocking the attacker the trigger is about, those still on the battlefield, as the instruction runs.
   if (amount.kind === 'blockersOfTriggerSubject') {
     const attacker = ctx.triggerSubject;
-    if (attacker === undefined) return 0;
+    // CR 506.4: an attacker removed from combat is blocked by nothing, though its blockers stay blocking creatures (CR 509.1g).
+    if (
+      attacker === undefined ||
+      !(state.combat?.attackers ?? []).some((a) => a.object === attacker)
+    ) {
+      return 0;
+    }
     return (state.combat?.blocks ?? []).filter(
       (b) => b.attacker === attacker && state.objects[b.blocker]?.zone === 'battlefield',
     ).length;

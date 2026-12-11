@@ -12,7 +12,7 @@ import type { NewDecision } from '../state/decisions';
 import type { GameEvent } from '../state/events';
 import { getSeat, loseLifeBy } from '../state/ops';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
-import { attachEntered } from './attach';
+import { attachEntered, canEnterAttached } from './attach';
 import { optionsFor } from './chosen';
 import { type OrderFlow, quietFlow } from './damage-order';
 import { bindEncoreToken } from './encore';
@@ -96,23 +96,20 @@ function auraEnchantFilter(definition: TokenDefinition) {
 }
 
 /**
- * CR 303.4f, 303.4g (issue 89): whether the Aura token with `definition` created for `seat` by `source` can enter attached to `host`, the object the effect names: a permanent its
- * enchant ability allows, read as the token's controller (hexproof and shroud do not matter, CR 303.4c).
+ * CR 303.4f, 303.4g, 303.4i (issue 89): whether the Aura token with `definition` created for `seat` can enter attached to `host`, the object the effect names: one it could
+ * legally be attached to as that token (`canEnterAttached`: its enchant ability and protection count, hexproof and shroud do not, CR 303.4c).
  */
 export function auraTokenCanEnterAttached(
   state: GameState,
   seat: SeatId,
   definition: TokenDefinition,
-  source: ObjectId,
   host: ObjectId,
 ): boolean {
-  const enchant = auraEnchantFilter(definition);
   const obj = state.objects[host];
   return (
-    enchant !== null &&
+    auraEnchantFilter(definition) !== null &&
     obj !== undefined &&
-    obj.zone === 'battlefield' &&
-    matchesFilter(state, obj, { ...enchant, zone: 'battlefield' }, { controller: seat, source })
+    canEnterAttached(state, hypotheticalToken(seat, definition), obj, seat)
   );
 }
 

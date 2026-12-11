@@ -21,7 +21,9 @@ import { useDockSlot } from './dock-slot';
 import { useDecisionKeys } from './keys';
 import { objectIndex } from './lookup';
 import { buildModel, type Controller } from './model';
+import { OpeningWaitDialog } from './OpeningWaitDialog';
 import { DockPanel, ModalOverlay } from './Overlays';
+import { openingWait } from './opening-wait';
 import { useOpponentThinking } from './thinking';
 import { initialUi, type UiState, uiFor } from './ui-state';
 import { withManaUntap } from './untap-mana';
@@ -235,6 +237,8 @@ export function DecisionLayer({ children }: { children: ReactNode }) {
             : null,
         }
       : null;
+  // The mulligans of the others, at a table of people: the opening hand is shown while the game waits for them.
+  const opening = view === null ? null : openingWait(view, players);
   const showToast = error !== null && !(pending !== null && INLINE_ERROR.has(pending.kind));
 
   const dock =
@@ -288,6 +292,7 @@ export function DecisionLayer({ children }: { children: ReactNode }) {
         </ZoneDecisionProvider>
       </InteractionProvider>
       {overlayProps === null ? null : <ModalOverlay {...overlayProps} />}
+      {view === null || opening === null ? null : <OpeningWaitDialog view={view} wait={opening} />}
       {showToast ? (
         <div className="dec-toast" role="alert">
           <span>{error}</span>

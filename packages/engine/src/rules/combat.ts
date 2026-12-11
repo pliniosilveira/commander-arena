@@ -17,12 +17,19 @@ import type { GameEvent } from '../state/events';
 import { getObject, patchObject } from '../state/ops';
 import type { AttackerState, CombatState, GameObject, GameState } from '../state/types';
 import { recordAttacks } from './attack-random-opponent';
-import { type Dealt, dealDamageAsking, lethalDamageTo } from './damage';
+import {
+  type Dealt,
+  dealDamageAsking,
+  gainTalliedLife,
+  lethalDamageTo,
+  lifelinkTally,
+} from './damage';
 import type { Asked, OrderFlow } from './damage-order';
 import { attackedTarget, defenderRecord } from './defending';
 import { derive } from './derive';
 import { hasKeyword } from './keywords';
 import { hasRestriction } from './restrictions';
+import { orderForShields } from './shield-contest';
 
 export type DamageStep = 'firstStrike' | 'regular';
 
@@ -148,12 +155,19 @@ function hasFirstOrDoubleStrike(state: GameState, obj: GameObject): boolean {
   return hasKeyword(state, obj, 'firstStrike') || hasKeyword(state, obj, 'doubleStrike');
 }
 
-/** The creatures in combat that have first strike or double strike right now (CR 510.4). */
+/**
+ * The blocking creatures still in combat (CR 509.1g): every declared blocker on the battlefield that is a creature, whether or not the creature it blocks is still in
+ * combat (one that blocks nothing assigns no damage, CR 510.1d, but is still a blocking creature).
+ */
+function blockingCreatures(state: GameState): ObjectId[] {
+  return [...new Set((state.combat?.blocks ?? []).map((b) => b.blocker))].filter(
+    (id) => liveCreature(state, id) !== null,
+  );
+}
+
+/** The attacking and blocking creatures that have first strike or double strike right now (CR 510.4). */
 export function firstStrikersNow(state: GameState): ObjectId[] {
-  const ids = [
-    ...attackersInCombat(state).map((a) => a.object),
-    ...blocksInCombat(state).map((b) => b.blocker),
-  ];
+  const ids = [...attackersInCombat(state).map((a) => a.object), ...blockingCreatures(state)];
   return ids.filter((id) => hasFirstOrDoubleStrike(state, getObject(state, id)));
 }
 
@@ -347,16 +361,23 @@ export function dealCombatDamage(
 ): Dealt | Asked {
   let state = input;
   const events: GameEvent[] = [];
-  for (const a of assignments) {
+  // CR 702.15b, 702.15e: a creature with lifelink that deals damage to several recipients at once (a trampler, a creature blocked by two) gains its controller life once.
+  const tally = lifelinkTally();
+  // CR 615.7: where two or more creatures would deal damage to a shielded recipient, its player chooses which damage the shield prevents, by the order they are dealt in.
+  const ordered = orderForShields(input, assignments, true, flow);
+  if (ordered.kind === 'asked') return ordered;
+  for (const a of ordered.batch) {
     if (a.amount <= 0) continue;
     // D-191: an event whose prevention effects can be applied in an order that matters asks first; nothing of the batch has been dealt
     // then (the caller deals it all again with the answer), so the batch stays simultaneous and no trigger is collected in the middle of it.
-    const r = dealDamageAsking(state, a.source, a.to, a.amount, true, flow);
+    const r = dealDamageAsking(state, a.source, a.to, a.amount, true, flow, tally);
     if (r.kind === 'asked') return r;
     state = r.state;
     events.push(...r.events);
   }
-  return { kind: 'dealt', state, events };
+  const gained = gainTalliedLife(state, tally, flow);
+  if (gained.kind === 'asked') return gained;
+  return { kind: 'dealt', state: gained.state, events: [...events, ...gained.events] };
 }
 
 /** The combat phase ends: everything is removed from combat (CR 511.3). */

@@ -19,9 +19,10 @@ export function removeFromCombat(
       ...state,
       combat: {
         ...combat,
-        // A creature blocked by it stays blocked (CR 509.1h): only its entry in the list of blocks goes.
+        // A creature blocked by it stays blocked (CR 509.1h): only its entry in the list of blocks goes. The creatures that block it stay blocking creatures (CR 506.4
+        // removes only this one, 509.1g): their entries stay, and they assign no combat damage as it is not in combat (CR 510.1d, `blocksInCombat`).
         attackers: combat.attackers.filter((a) => a.object !== id),
-        blocks: combat.blocks.filter((b) => b.blocker !== id && b.attacker !== id),
+        blocks: combat.blocks.filter((b) => b.blocker !== id),
       },
     },
     removed: true,

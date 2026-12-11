@@ -176,7 +176,7 @@ describe("Sunbird's Invocation", () => {
   const freeBolt: CardDefinition = {
     ...base,
     name: FREE,
-    faces: [{ ...face, name: FREE, manaCost: null }],
+    faces: [{ ...face, name: FREE, manaCost: ['0'] }],
   };
 
   const game = (hand: readonly string[], library: readonly string[]) =>
