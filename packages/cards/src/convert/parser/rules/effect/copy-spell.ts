@@ -13,6 +13,7 @@
  * as the spell of a cast trigger (Quandrix Unlimited group E); the lowering refuses it anywhere the binding pass did not make it that spell.
  */
 import {
+  choice,
   literal,
   map,
   optional,
@@ -68,9 +69,23 @@ const THEN_RETURN = quiet(pattern(/, then return it to its owner(?:'|’)s hand(
  * ". If it's a permanent spell, the copy gains haste and \"...\"": the next sentence (Nalfeshnee, CR 707.10f, 613.1f): the ability in quotes is read as an ability of its own. Only after
  * the copy of the spell of the trigger.
  */
-const PERMANENT_GAINS = sequence(
-  quiet(pattern(/\. if it['’]s a permanent spell, the copy gains haste and /iu)),
-  (ctx: ParseContext, pos: number) => readQuotedAbility(ctx, pos, { mana: false }),
+const PERMANENT_GAINS = map(
+  sequence(
+    quiet(pattern(/\. if it['’]s a permanent spell, the copy gains haste and /iu)),
+    (ctx: ParseContext, pos: number) => readQuotedAbility(ctx, pos, { mana: false }),
+  ),
+  ([, quoted]) => ({ forTarget: false, quoted }),
+);
+
+/**
+ * ". The copy gains haste and \"...\"": the next sentence of the copy of a target creature spell (Choreographed Sparks, CR 707.10f, 613.1f): the copy of a creature spell is a token, which has
+ * these abilities for as long as it stays on the battlefield. Only after a target spell.
+ */
+const TARGET_GAINS = map(
+  sequence(quiet(pattern(/\. the copy gains haste and /iu)), (ctx: ParseContext, pos: number) =>
+    readQuotedAbility(ctx, pos, { mana: false }),
+  ),
+  ([, quoted]) => ({ forTarget: true, quoted }),
 );
 
 /**
@@ -276,6 +291,8 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
     // Nalfeshnee (CR 707.10f, 613.1f): what the token a copy of a permanent spell becomes has.
     'copy it. you may choose new targets for the copy. if it’s a permanent spell, the copy gains haste and "at the beginning of the end step, sacrifice ~."',
     'copy it. if it\'s a permanent spell, the copy gains haste and "at the beginning of the end step, sacrifice ~."',
+    // Choreographed Sparks (CR 707.10f, 613.1f): the copy of a target creature spell becomes a token that has these.
+    'copy target creature spell you control. the copy gains haste and "at the beginning of the end step, sacrifice ~."',
     // Spinerock Tyrant (CR 707.10, 613.1f): the spell of the trigger and its copy gain keywords.
     'copy it. if you do, those spells gain wither',
     'copy it. if you do, those spells gain wither. you may choose new targets for the copy',
@@ -285,6 +302,10 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
     'copy any number of target instant and/or sorcery spells. you may choose new targets for the copies',
   ],
   rejects: [
+    'copy it. the copy gains haste and "at the beginning of the end step, sacrifice ~."',
+    'copy target creature spell you control. if it’s a permanent spell, the copy gains haste and "at the beginning of the end step, sacrifice ~."',
+    'copy target creature spell you control. the copy gains flying and "at the beginning of the end step, sacrifice ~."',
+    'copy any number of target instant and/or sorcery spells. the copy gains haste and "at the beginning of the end step, sacrifice ~."',
     'copy any number of target instant and/or sorcery spells. you may choose new targets for the copy',
     'copy any number of target instant or sorcery spells',
     'copy any number of target spells',
@@ -379,7 +400,7 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
             optional(NEW_TARGET_ONE, null),
             optional(COPY_TARGETS_TOKEN, null),
             optional(ELSE_DRAW, null),
-            optional(PERMANENT_GAINS, null),
+            optional(choice(PERMANENT_GAINS, TARGET_GAINS), null),
           ),
         ),
         ({ value }) => {
@@ -450,7 +471,9 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
           // The rider is said of the one copy of the spell of the trigger and nothing else.
           if (
             gains !== null &&
-            (spell.det !== 'anaphor' ||
+            (spell.det !== (gains.forTarget ? 'target' : 'anaphor') ||
+              (gains.forTarget && spell.anyNumber === true) ||
+              twice !== null ||
               returnIt !== null ||
               ifTargets !== null ||
               onToken !== null ||
@@ -519,7 +542,7 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
               ...(elseDraw === null
                 ? {}
                 : { elseDraw: { kind: 'flag', value: true, span, rule: 'effect.copy-spell' } }),
-              ...(gains === null ? {} : { quoted: gains[1] }),
+              ...(gains === null ? {} : { quoted: gains.quoted }),
               ...(bothGain === null
                 ? {}
                 : {

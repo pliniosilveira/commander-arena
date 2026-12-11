@@ -122,7 +122,11 @@ export const COPY_SPELL: Lowering<IrClause, Effects> = {
     let permanentGains: readonly Ability[] | undefined;
     const quoted = arg(clause, 'quoted');
     if (quoted !== undefined) {
-      if (quoted.kind !== 'quoted' || spell.kind !== 'triggerSubject' || count !== undefined) {
+      if (
+        quoted.kind !== 'quoted' ||
+        (spell.kind !== 'triggerSubject' && spell.kind !== 'target') ||
+        count !== undefined
+      ) {
         return failure(clause);
       }
       if (forEach !== undefined || newTarget !== undefined) return failure(clause);

@@ -131,6 +131,40 @@ export const SYNTHETIC_COPY_LIST: readonly CardDefinition[] = [
       effect: { kind: 'copySpell', spell: T1, newTargets: 'may' },
     },
   }),
+  // "Copy target creature spell you control. The copy gains haste and \"At the beginning of the end step, sacrifice this token.\"" (CR 707.10f, 613.1f)
+  singleFace({
+    name: 'SYNTHETIC Haste Twin',
+    manaCost: ['1', 'R'],
+    types: ['instant'],
+    colors: ['R'],
+    colorIdentity: ['R'],
+    oracleText:
+      'Copy target creature spell you control. The copy gains haste and "At the beginning of the end step, sacrifice this token."',
+    spell: {
+      targets: [
+        {
+          id: 't1',
+          what: {
+            kind: 'object',
+            filter: { zone: 'stack', stackKind: 'spell', types: ['creature'], controller: 'you' },
+          },
+        },
+      ],
+      effect: {
+        kind: 'copySpell',
+        spell: T1,
+        newTargets: 'no',
+        permanentGains: [
+          kw('haste'),
+          {
+            kind: 'triggered',
+            trigger: { kind: 'endStep', whose: 'each' },
+            effect: { kind: 'sacrifice', objects: { kind: 'this' } },
+          },
+        ],
+      },
+    },
+  }),
   // "Copy target instant or sorcery spell." (the copy has the same targets)
   singleFace({
     name: 'SYNTHETIC Exact Twin',

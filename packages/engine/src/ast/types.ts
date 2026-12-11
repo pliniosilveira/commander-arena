@@ -5553,7 +5553,7 @@ export type Effect =
       /**
        * "If it's a permanent spell, the copy gains haste and \"At the beginning of the end step, sacrifice this permanent.\"" (Nalfeshnee, CR 707.10f, 608.3f, 613.1f): the abilities the
        * permanent a copy of a permanent spell becomes (a token) has for as long as it stays on the battlefield. A copy of an instant or a sorcery spell never becomes a permanent and gives
-       * nothing. Only with one copy made by the effect of a trigger about a cast spell (no `count`, `forEach`, `copier` or `newTarget`).
+       * nothing. Only with one copy made by the effect of a trigger about a cast spell, or of a target spell (Choreographed Sparks) (no `count`, `forEach`, `copier` or `newTarget`).
        */
       readonly permanentGains?: readonly Ability[];
       /**

@@ -95,3 +95,42 @@ describe('"Copy any number of target instant and/or sorcery spells." (Display of
     expect(parsed.unparsed).toHaveLength(1);
   });
 });
+
+describe('Choreographed Sparks: copy a creature spell, and the copy has haste and a sacrifice (CR 707.10f, 613.1f)', () => {
+  const quoted = '"At the beginning of the end step, sacrifice this token."';
+
+  test('the copy of a target creature spell gives its token haste and an end step sacrifice', () => {
+    const parsed = readAll(
+      `Copy target creature spell you control. The copy gains haste and ${quoted}`,
+      'instant',
+    );
+    expect(parsed.spell?.effect).toEqual({
+      kind: 'copySpell',
+      spell: { kind: 'target', id: 't1' },
+      newTargets: 'no',
+      permanentGains: [
+        { kind: 'keyword', keyword: { kind: 'haste' } },
+        {
+          kind: 'triggered',
+          trigger: { kind: 'endStep', whose: 'each' },
+          effect: { kind: 'sacrifice', objects: { kind: 'this' } },
+        },
+      ],
+    });
+  });
+
+  test('"Choose one or both" has the two copy modes', () => {
+    const parsed = readAll(
+      `This spell can't be copied.\nChoose one or both —\n• Copy target instant or sorcery spell you control. You may choose new targets for the copy.\n• Copy target creature spell you control. The copy gains haste and ${quoted}`,
+      'instant',
+    );
+    expect(parsed.abilities).toEqual([cantBeCopied]);
+    expect(parsed.spell?.chooseModes).toEqual({ min: 1, max: 2 });
+    expect(parsed.spell?.modes).toHaveLength(2);
+  });
+
+  test('the sentence about the copy is read with a target spell only', () => {
+    const parsed = read(`Draw a card. The copy gains haste and ${quoted}`, 'instant');
+    expect(parsed.unparsed).not.toEqual([]);
+  });
+});

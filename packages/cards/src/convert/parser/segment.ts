@@ -458,6 +458,12 @@ const COPY_GAINS_SENTENCE = /^if it['’]s a permanent spell, the copy gains has
  */
 const COPY_BOTH_GAIN_SENTENCE = /^if you do, those spells gain [^."“”]*\.$/i;
 const COPY_BOTH_GAIN_BEFORE = /(?:^|, )(?:you may )?copy (?:that spell|it)\.$/i;
+/**
+ * "Copy target creature spell you control. The copy gains haste and \"At the beginning of the end step, sacrifice this token.\"" (Choreographed Sparks, CR 707.10f): the second sentence says what
+ * the token the copy of the creature spell becomes has, so it is read with the copy (`effect.copy-spell`).
+ */
+const TARGET_COPY_GAINS_SENTENCE = /^the copy gains haste and ["“].*["”]$/i;
+const COPY_TARGET_CREATURE_END = /(?:^|, )copy target creature spell you control\.$/i;
 const COPY_WITH_NEW_TARGETS_END =
   /(?:^|, )copy (?:that spell|it)\.(?: you may choose new targets for the copy\.)?$/i;
 const COPY_THAT_SPELL_END = /(?:^|, )(?:then )?copy (?:that spell|it)\.$/i;
@@ -507,6 +513,7 @@ function newTargetsOf(text: string, before: Span | undefined, span: Span): boole
   if (NOT_COPIED_SENTENCE.test(said)) return COPY_IF_TARGETS.test(beforeText);
   if (COPY_TARGETS_TOKEN_SENTENCE.test(said)) return COPY_THAT_SPELL_END.test(beforeText);
   if (COPY_BOTH_GAIN_SENTENCE.test(said)) return COPY_BOTH_GAIN_BEFORE.test(beforeText);
+  if (TARGET_COPY_GAINS_SENTENCE.test(said)) return COPY_TARGET_CREATURE_END.test(beforeText);
   if (COPY_GAINS_SENTENCE.test(said)) return COPY_WITH_NEW_TARGETS_END.test(beforeText);
   if (ROUND_UP_SENTENCE.test(said)) return HALF_COPY_END.test(beforeText);
   if (STILL_A_TYPE_SENTENCE.test(said))

@@ -10897,12 +10897,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           e.forEach !== undefined ||
           e.copier !== undefined ||
           e.newTarget !== undefined ||
-          kindOf(e.spell) !== 'triggerSubject'
+          (kindOf(e.spell) !== 'triggerSubject' && kindOf(e.spell) !== 'target')
         ) {
           issue(
             out,
             `${path}.permanentGains`,
-            'permanentGains is a list of abilities of the one copy of the spell of the trigger (triggerSubject), with no count, forEach, copier or newTarget',
+            'permanentGains is a list of abilities of the one copy of the spell of the trigger (triggerSubject) or of a target spell, with no count, forEach, copier or newTarget',
           );
         } else {
           e.permanentGains.forEach((a, i) => {
