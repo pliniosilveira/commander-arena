@@ -233,7 +233,9 @@ describe('Ashcloud Phoenix: dies, returns face down (CR 603.10a, 708.2a, 708.3, 
 });
 
 describe('turning a permanent face down: what is left alone (CR 708.2b, 712.16)', () => {
-  const HUSH = parsed('SYNTHETIC Hush', 'Sorcery', 'Turn target creature face down.');
+  const HUSH = parsed('SYNTHETIC Hush', 'Sorcery', 'Turn target creature face down.', {
+    manaCost: '{0}',
+  });
   const DOUBLE = 'SYNTHETIC Dayfang Cub // Nightfang Wolf';
 
   const build = () =>

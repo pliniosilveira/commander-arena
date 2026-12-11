@@ -30,6 +30,16 @@ export function millCards(
     events.push(...moved.events);
     if (moved.newObject !== null) objects.push(moved.newObject);
   }
-  if (objects.length > 0) events.push({ kind: 'milled', seat, objects });
+  if (objects.length > 0) {
+    events.push({ kind: 'milled', seat, objects });
+    // CR 701.17a, 404.1: the cards "milled this turn", by the id they have in the graveyard (a token is not a card, so it is never milled).
+    const cards = objects.filter((id) => state.objects[id]?.card !== null);
+    if (cards.length > 0) {
+      state = {
+        ...state,
+        turnLog: { ...state.turnLog, milled: [...(state.turnLog.milled ?? []), ...cards] },
+      };
+    }
+  }
   return { state, events };
 }

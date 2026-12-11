@@ -299,6 +299,13 @@ export function lowerAmount(
       // "The number of cards looked at while scrying this way" is the number of a scry event (CR 701.22), so it means nothing in the body of any other ability.
       if (amount.scry === true && !ctx.scryTrigger)
         return { ok: false, needs: [], at: amount.span, rule };
+      // "The number of nonland cards milled this way" is the number of a milled event of the same kind of cards (CR 701.17a), so it means nothing in the body of any other ability.
+      if (amount.milled !== undefined) {
+        if (ctx.milledTrigger !== amount.milled)
+          return { ok: false, needs: [], at: amount.span, rule };
+        const blocked = needs('triggerDamage');
+        return blocked ?? { ok: true, value: { kind: 'triggerDamage' }, rule };
+      }
       // CR 120.10 (Overclocked Electromancer): after "if that creature was dealt excess damage this turn", "that excess damage" is the excess the creature the trigger's combat
       // damage was dealt to has been dealt this turn.
       if (amount.excess === true && ctx.combatDamageToCreatureTrigger) {
@@ -566,6 +573,28 @@ export function lowerAmount(
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'experienceCounters' }, rule };
     }
+    case 'radCounters': {
+      // CR 122.1i, 728.1 (Mariposa Military Base, Vault 12: The Necropolis): the rad counters of the controller or of every player, read as the instruction runs or as the cost is determined.
+      const blocked = needs('radCounters');
+      if (blocked !== null) return blocked;
+      return { ok: true, value: { kind: 'radCounters', players: { kind: amount.players } }, rule };
+    }
+    case 'countersAmongPlayersAndPermanents': {
+      // CR 122.1, 601.2f (Lumbering Megasloth): every counter on a battlefield permanent and on a player, read as the cost is determined.
+      const blocked = needs('countersOnPlayers') ?? needs('aggregate') ?? needs('sum');
+      if (blocked !== null) return blocked;
+      return {
+        ok: true,
+        value: {
+          kind: 'sum',
+          of: [
+            { kind: 'aggregate', how: 'total', stat: 'counters', filter: {} },
+            { kind: 'countersOnPlayers' },
+          ],
+        },
+        rule,
+      };
+    }
     case 'energyCounters': {
       // CR 107.14, 122.1 (Razorfield Ripper): the energy counters the controller has now, read as the instruction runs; `validateCard` refuses it in a static ability.
       const blocked = needs('energyCounters');
@@ -592,9 +621,17 @@ export function lowerAmount(
       // CR 404.1 (issue 102, Welcome the Dead): the controller's cards put into a graveyard this turn from the zones named; `validateCard` refuses it in a static ability.
       const blocked = needs('cardsToGraveyardThisTurn');
       if (blocked !== null) return blocked;
+      // "their graveyard" is the enchanted player's: only an Aura has one.
+      if (amount.anywhere !== undefined && !ctx.faceSubtypes.includes('Aura')) {
+        return { ok: false, needs: [], at: amount.span, rule };
+      }
       return {
         ok: true,
-        value: { kind: 'cardsToGraveyardThisTurn', from: amount.from },
+        value: {
+          kind: 'cardsToGraveyardThisTurn',
+          from: amount.from,
+          ...(amount.anywhere === undefined ? {} : { anywhere: amount.anywhere }),
+        },
         rule,
       };
     }
@@ -910,6 +947,7 @@ export function lowerAmount(
         value: {
           kind: 'commanderManaValue',
           ...(amount.zones === undefined ? {} : { zones: amount.zones }),
+          ...(amount.controlled === true ? { controlled: true as const } : {}),
         },
         rule,
       };
@@ -1286,10 +1324,11 @@ export function lowerPtTerm(
 ): LowerResult<PtAmount> {
   if (typeof term === 'number') return { ok: true, value: term, rule };
   const x = lowerAmount({ kind: 'x', span: at }, ctx, rule);
-  if (!x.ok || term.sign === 1) return x;
+  const factor = term.sign * (term.factor ?? 1);
+  if (!x.ok || factor === 1) return x;
   const missing = missingFeatures(['amount:times']);
   if (missing.length > 0) return { ok: false, needs: missing, at, rule };
-  return { ok: true, value: { kind: 'times', factor: -1, of: x.value }, rule };
+  return { ok: true, value: { kind: 'times', factor, of: x.value }, rule };
 }
 
 /**
@@ -1337,6 +1376,7 @@ function staticCannotRead(f: IrNoun['filter'], keywords = false): boolean {
     f.attackingOpponents !== undefined ||
     f.attackingOrBlocking === true ||
     f.blocking === true ||
+    f.unblocked === true ||
     f.attacking === true ||
     f.manaValueX === true ||
     f.controllerDamagedBySource === true ||
@@ -1494,7 +1534,8 @@ export function lowerStaticAmount(
 ): LowerResult<StaticPtAmount> {
   if (amount.kind === 'commanderManaValue') {
     // A static power or toughness reads every commander, not those in a zone (the engine refuses it).
-    if (amount.zones !== undefined) return { ok: false, needs: [], at: amount.span, rule };
+    if (amount.zones !== undefined || amount.controlled === true)
+      return { ok: false, needs: [], at: amount.span, rule };
     const lowered = lowerAmount(amount, ctx, rule);
     return lowered.ok ? { ok: true, value: { kind: 'commanderManaValue' }, rule } : lowered;
   }
@@ -1652,6 +1693,20 @@ export function lowerDefinedPt(
       rule,
     };
   }
+  // CR 201.2, 604.3 (Lt. Arex, Ever-Adapting): "the number of differently named lands you control", the engine's `differentNamesAmong` of battlefield permanents, read through layers 1, 4 and 5.
+  if (count.kind === 'differentNamesAmong') {
+    const missing = missingFeatures(['amount:differentNamesAmong']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
+    if (
+      (count.of.filter.zone !== undefined && count.of.filter.zone !== 'battlefield') ||
+      staticCannotRead(count.of.filter, false)
+    ) {
+      return { ok: false, needs: [], at: count.span, rule };
+    }
+    const filter = countFilter(count.of);
+    if (!filter.ok) return filter;
+    return { ok: true, value: { kind: 'differentNamesAmong', filter: filter.value }, rule };
+  }
   // CR 205.2a, 604.3 (Nighthawk Scavenger): "the number of card types among cards in your opponents' graveyards", alone or after a whole number ("1 plus", the printed `1+*`).
   if (count.kind === 'cardTypesAmong') return cardTypesInDefinedPt(count, ctx, rule);
   if (
@@ -1733,6 +1788,7 @@ export const AMOUNT_NEEDS = [
   'amount:opponentsAttackedThisTurn',
   'amount:energyPaidOrLostThisTurn',
   'amount:experienceCounters',
+  'amount:radCounters',
   'amount:energyCounters',
   'amount:damagedExcessThisTurn',
   'amount:partySize',

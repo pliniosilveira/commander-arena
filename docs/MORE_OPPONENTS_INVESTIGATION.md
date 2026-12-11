@@ -200,7 +200,7 @@ These were about being correct with several opponents, not about looks. All are 
 
 ### Later adjustments
 
-Done on the way: a strip of one row with a 2x2 of counts (#545), commander damage on the strip (#547), and the opponent who lost leaving the board (#542). Not planned as pull requests; each becomes an issue when wanted: merging the two boards into one, a colour for each seat, the turn-order wheel in the flow cell, widening the column of the seat that attacks or targets you (UI state, never engine state), opponents stacked below about 1100 px wide, and phone width.
+Done on the way: commander damage on the strip (#547); the strip became an info column at the outer edge of the mat, and an opponent who lost stays as a dimmed mat in their place (it first left the board, #542). Not planned as pull requests; each becomes an issue when wanted: merging the two boards into one, a colour for each seat, the turn-order wheel in the flow cell, widening the column of the seat that attacks or targets you (UI state, never engine state), opponents stacked below about 1100 px wide, and phone width.
 
 ### Developing it
 

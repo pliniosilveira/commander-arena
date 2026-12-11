@@ -116,6 +116,8 @@ describe('permanents given a type, a static "+N/+N" ability and equip abilities 
     g.expect.pt(BEARS, 2, 2);
   });
 
+  // A known limit (docs/ROADMAP.md): CR 613.6 keeps every part of one printed ability whose type part began in layer 4; the AST stores the parts as statics with one subject and
+  // cannot tell them from separate abilities, so the type goes with the rest.
   test('the permanent that gives them losing all its abilities takes them away (CR 613.1f)', () => {
     const g = board([], [BLANK]);
     equip(g, '3', BEARS);

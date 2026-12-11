@@ -25,12 +25,16 @@ const CONDITIONAL_STATICS: readonly StaticEffect['kind'][] = [
   'preventDamageToThis',
   // D-133: read where the attackers are declared, with `evaluateCondition` (`rules/attack-tax.ts`).
   'attackTax',
+  // CR 508.1a (Queen Mother Ramonda): "As long as you're the monarch, creatures with power 2 or less can't attack you": read where the attackers are declared (`rules/attack-bans.ts`), after the layers.
+  'cantAttackYou',
   // D-133: read as the spell is cast, with `evaluateCondition` (`rules/legality.ts`).
   'castFromGraveyard',
   // D-149: "You can't cast ~ during your first, second, or third turns of the game": read as the spell is cast (`rules/cast-restrictions.ts`).
   'cantCastThis',
   // D-179: "As long as this Equipment is attached to a creature, your opponents can't cast spells during your turn": read as a spell is cast.
   'opponentsCantCastOnYourTurn',
+  // CR 120.3a, 611.3a (Archon of Coronation): "As long as you're the monarch, damage doesn't cause you to lose life": read as damage is dealt (`rules/player-protection.ts`), with `staticConditionHolds`.
+  'damageNoLifeLoss',
   // D-151 (Celebration): "As long as two or more nonland permanents entered ... this turn, ~ is a Dragon with base power and toughness 4/4": the
   // layer 4 and 7b effects of the permanent, with a condition that reads no characteristic (`PLAIN_CONDITIONS`).
   'setTypes',
@@ -53,6 +57,7 @@ const PLAIN_CONDITIONS: readonly Condition['kind'][] = [
   'ownTurnNumber',
   'enteredThisTurn',
   'thisEnteredThisTurn', // D-423: the turn log
+  'thisMonstrous', // CR 701.37b: the designation, which no layer changes
   'playerDealtDamage',
   'lifeGainedThisTurn',
   'lifeGainedAndLostThisTurn',
@@ -295,6 +300,7 @@ function walk(c: Condition, path: string, out: AstIssue[]): void {
     case 'yourTurn': // D-206: the active player, which no layer changes
     case 'sacrificedThisTurn': // CR 701.21a: the turn log, which no layer changes
     case 'thisEnteredThisTurn': // D-423: the turn log, which no layer changes
+    case 'thisMonstrous': // CR 701.37b: the designation, which no layer changes
     case 'controlCommander':
     case 'lifeTotal':
     case 'lifeBelowHalfStarting': // CR 119.1: the seats' life totals, which no layer changes
@@ -303,6 +309,7 @@ function walk(c: Condition, path: string, out: AstIssue[]): void {
     case 'playerDealtDamage':
     case 'lifeGainedThisTurn': // D-252: the turn log, which no layer changes
     case 'spellsCastThisTurn': // CR 601.2i (Lyse Hext): the spells cast this turn, from the turn log, which no layer changes
+    case 'thisAttackedThisTurn': // CR 508.1 (Agent Frank Horrigan): the turn log, which no layer changes
     case 'lifeGainedAndLostThisTurn': // D-593: both turn-log reads
     case 'castFromGraveyardThisTurn': // Issue 159: the turn log, which no layer changes
     case 'cardsInGraveyard': // D-229: the cards in a zone, which no layer changes
@@ -312,11 +319,14 @@ function walk(c: Condition, path: string, out: AstIssue[]): void {
       return;
     case 'completedDungeon': // CR 309.7: the dungeons a player completed, which no layer changes
     case 'maxSpeed': // CR 702.179e: the speed of a player, which no layer changes
+    case 'playerHasRadCounters': // CR 122.1i, 728.1: the rad counters of a player, which no layer changes
     case 'playerHasDesignation':
       if (
         !['you', 'eachPlayer', 'eachOpponent', 'all', 'controllerOf', 'ownerOf'].includes(
           kindOf(c.player),
-        )
+        ) &&
+        // CR 508.5 (Nightkin Ambusher): "as long as defending player has a rad counter", the player the permanent attacks.
+        !(c.kind === 'playerHasRadCounters' && kindOf(c.player) === 'defendingPlayer')
       ) {
         issue(
           out,

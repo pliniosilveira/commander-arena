@@ -1,9 +1,11 @@
 /**
  * Lowerings of the Enduring cycle (deck support issue 578, Enduring Tenacity): the instruction that makes the card an enchantment after it returned.
  */
-import type { Effect } from '@commander-arena/engine';
+import type { Color, Effect } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
+import { CREATURE_TYPES } from '../rules/noun/creature-types';
 import { arg, type Effects, failure } from './clauses';
+import { colorLetter } from './nouns';
 import type { Lowering } from './types';
 
 /**
@@ -49,4 +51,56 @@ const BECOMES_CREATURE_TYPES: Lowering<IrClause, Effects> = {
   },
 };
 
-export const ENDURING_LOWERINGS = [BECOMES_ONLY_ENCHANTMENT, BECOMES_CREATURE_TYPES];
+/**
+ * "It's a green Mutant with base power and toughness 3/3." (The Master, Transcendent, CR 105.3, 205.3d, 613.1e, 613.4b): the permanent the instruction before put onto the battlefield
+ * (the engine's `moved`) has exactly this color, these creature types (the card types staying) and this base power and toughness, for good. After any other instruction "it" may name
+ * something else, so the sentence is not lowered.
+ */
+const BECOMES_COLORED_CREATURE: Lowering<IrClause, Effects> = {
+  head: 'becomesColoredCreature',
+  id: 'lower.becomes-colored-creature',
+  needs: ['effect:setTypes', 'effect:setColors', 'effect:setPt', 'selector:moved'],
+  lower: (clause, ctx) => {
+    const types = arg(clause, 'types');
+    const colorSpec = arg(clause, 'colors');
+    const pt = arg(clause, 'basePt');
+    if (
+      ctx.movedOnto === null ||
+      types?.kind !== 'typeList' ||
+      types.subtypes.length === 0 ||
+      !types.subtypes.every((t) => CREATURE_TYPES.has(t)) ||
+      colorSpec?.kind !== 'colorSpec' ||
+      pt?.kind !== 'basePt'
+    ) {
+      return failure(clause);
+    }
+    const colors: Color[] = [];
+    for (const word of colorSpec.colors) {
+      const letter = colorLetter(word);
+      if (letter === undefined) return failure(clause);
+      colors.push(letter);
+    }
+    const objects = { kind: 'moved' } as const;
+    return {
+      ok: true,
+      value: [
+        { kind: 'setColors', objects, colors, duration: 'permanent' },
+        { kind: 'setTypes', objects, subtypes: [...types.subtypes], duration: 'permanent' },
+        {
+          kind: 'setPt',
+          objects,
+          power: pt.power,
+          toughness: pt.toughness,
+          duration: 'permanent',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+export const ENDURING_LOWERINGS = [
+  BECOMES_ONLY_ENCHANTMENT,
+  BECOMES_CREATURE_TYPES,
+  BECOMES_COLORED_CREATURE,
+];

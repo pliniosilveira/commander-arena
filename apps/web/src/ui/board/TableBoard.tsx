@@ -1,7 +1,7 @@
 /**
  * The board for three or more players (docs/MORE_OPPONENTS_INVESTIGATION.md, "Board plan"): every
  * player's mat on one table the player moves over (`Universe.tsx`), two above and two below; your
- * hand under the table at the bottom left, and the flow cell at the bottom right, which holds the
+ * hand under the table at the bottom left, and the flow cell, a column at the right edge, which holds the
  * turn box, the stack and the decision dock. It composes the pieces of the 1v1 board (`Field`,
  * `PlayerStrip`, `Hand`).
  */
@@ -24,7 +24,7 @@ import { PlayerStrip, type ZoneRef } from './PlayerStrip';
 import { PairFocusProvider } from './pair-focus';
 import { combatRoles } from './resolve';
 import { seatTone } from './seat-tone';
-import { shownOpponents, tableAreas } from './table-areas';
+import { tableAreas } from './table-areas';
 import { opponentLabel } from './table-label';
 import { Universe, type UniverseMat } from './Universe';
 import { useQuestionZone } from './useQuestionZone';
@@ -33,7 +33,7 @@ import { ZoneViewer } from './ZoneViewer';
 /** The cards of your hand are 15 percent smaller than on the 1v1 board: the table board needs the room. */
 const HAND_CARD_SCALE = 0.85;
 
-/** `flow` fills the flow cell at the bottom right: the turn box, the decision dock and the stack (`TableGame`). */
+/** `flow` fills the flow cell, a column at the right edge beside the table: the turn box, the decision dock and the stack (`TableGame`). */
 export function TableBoard({ flow }: { flow?: ReactNode }) {
   const view = useApp((s) => s.snapshot?.view ?? null);
   const [zone, setZone] = useState<ZoneRef | null>(null);
@@ -57,11 +57,11 @@ export function TableBoard({ flow }: { flow?: ReactNode }) {
   if (view === null)
     return <section className="table-board table-empty">No game in progress.</section>;
   const me = view.seats.find((s) => s.id === view.viewer);
-  // An opponent who lost is not drawn: the others share the room.
-  const opponents = shownOpponents(view.seats.filter((s) => s.id !== view.viewer));
+  // Every opponent keeps their place for the whole game: one who lost stays as a dimmed, empty mat, so
+  // no mat moves to another side of the table (CR 800.4a: what they owned has left the game).
+  const opponents = view.seats.filter((s) => s.id !== view.viewer);
   if (me === undefined) return null;
   const areas = tableAreas(opponents.length);
-  const cell = (key: string): CSSProperties => ({ gridArea: key });
   const open = zone === null ? null : zoneContents(view, zone, looked);
   const myField = (
     <>
@@ -72,6 +72,7 @@ export function TableBoard({ flow }: { flow?: ReactNode }) {
         roles={roles}
         attachments={attachments}
         exile={exile}
+        onOpenZone={setZone}
       />
       <PlayerStrip view={view} seat={me} onOpenZone={setZone} onOpenCommander={setCommanderSeat} />
     </>
@@ -155,12 +156,11 @@ export function TableBoard({ flow }: { flow?: ReactNode }) {
         }
       >
         <Universe cols={opponents.length === 1 ? 1 : 2} mySeat={me.id} mats={mats} />
-        <div className="table-me-fixed" style={cell('me')} ref={fixedRef}>
+        <div className="table-me-fixed" ref={fixedRef}>
           {myHand}
         </div>
         <aside
           className="table-cell table-flow"
-          style={cell('flow')}
           data-testid="table-flow"
           data-covers-table
           aria-label="Turn"

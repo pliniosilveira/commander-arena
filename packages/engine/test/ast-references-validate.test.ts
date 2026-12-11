@@ -194,6 +194,8 @@ describe('amounts that read an object', () => {
       'energyPaidOrLostThisTurn',
       // CR 122.1: the experience counters a player has.
       'experienceCounters',
+      'radCounters',
+      'countersOnPlayers',
       'energyCounters',
       'damagedExcessThisTurn',
       'partySize',

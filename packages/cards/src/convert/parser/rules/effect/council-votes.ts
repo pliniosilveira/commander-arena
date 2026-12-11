@@ -9,7 +9,7 @@ import { defineRule, family, spanned } from '../registry';
 import { type Clauses, makeClause, single } from './operands';
 
 /** The verbs of the instructions that may be repeated for each vote: a search and a chosen card put from the graveyard. Others stay unread (the lowering repeats what it knows). */
-const REPEATABLE = new Set(['search', 'putFromZone']);
+const REPEATABLE = new Set(['search', 'putFromZone', 'createToken']);
 
 /**
  * `effect.for-each-vote`: "for each Redhorn Pass vote, search your library for a basic land card and put it onto the battlefield tapped" (CR 608.2c: an instruction followed once for each
@@ -31,6 +31,8 @@ export const EFFECT_FOR_EACH_VOTE = defineRule<Clauses>({
     'for each Redhorn Pass vote, search your library for a basic land card and put it onto the battlefield tapped',
     'For each Mines of Moria vote, return a card from your graveyard to your hand',
     'for each wild vote, return a creature card from your graveyard to your hand',
+    // Tivit, Seller of Secrets (CR 701.16a, 608.2c): a Clue for each vote.
+    'for each evidence vote, investigate',
   ],
   rejects: [
     'for each vote, search your library for a basic land card and put it onto the battlefield tapped',
@@ -38,6 +40,7 @@ export const EFFECT_FOR_EACH_VOTE = defineRule<Clauses>({
     'for each Redhorn Pass vote, you may return a card from your graveyard to your hand',
     'for each Redhorn Pass vote, draw a card and lose 1 life',
     'for each Redhorn Pass vote, tap target creature',
+    'for each evidence vote, investigate and draw a card',
     'for each extra vote, return a card from your graveyard to your hand',
     'for each Redhorn Pass vote,',
     'for each creature you control, return a card from your graveyard to your hand',
@@ -50,7 +53,12 @@ export const EFFECT_FOR_EACH_VOTE = defineRule<Clauses>({
     )(ctx, pos);
     if (!lead.ok) return lead;
     const inner = family<Clauses>('effect', {
-      only: ['effect.search-by', 'effect.search', 'effect.return-chosen-card'],
+      only: [
+        'effect.search-by',
+        'effect.search',
+        'effect.return-chosen-card',
+        'effect.investigate',
+      ],
     })(ctx, lead.pos);
     if (!inner.ok) return fail(ctx, pos);
     const [only, ...more] = inner.value;

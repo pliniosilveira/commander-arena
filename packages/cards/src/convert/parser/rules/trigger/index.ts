@@ -60,6 +60,7 @@ import { ENCHANTED_MANA_TRIGGER_RULES } from './enchanted-mana';
 import { ENCHANTED_PLAYER_TRIGGER_RULES } from './enchanted-player';
 import { ENTERS_AND_ATTACKS_TRIGGER_RULES } from './enters-and-attacks';
 import { EVENT_TRIGGER_RULES } from './events';
+import { EVOLVES_TRIGGER_RULES } from './evolves';
 import { EXERT_TRIGGER_RULES } from './exert';
 import { EXILE_CAST_TRIGGER_RULES } from './exile-cast';
 import { EXILE_COUNTER_TRIGGER_RULES } from './exile-counter';
@@ -87,6 +88,7 @@ import { LOSE_GAME_TRIGGER_RULES } from './lose-game';
 import { MARDU_SURGE_TRIGGER_RULES } from './mardu-surge';
 import { MILL_TRIGGER_RULES } from './mill';
 import { MIND_FLAYARRRS_G8_TRIGGER_RULES } from './mind-flayarrrs-g8';
+import { MONARCH_TRIGGER_RULES } from './monarch';
 import { MUTATES_TRIGGER_RULES } from './mutates';
 import { NONCOMBAT_DAMAGE_TRIGGER_RULES } from './noncombat-damage';
 import { NOT_OWNED_DIES_TRIGGER_RULES } from './not-owned-dies';
@@ -2076,6 +2078,7 @@ export const TRIGGER_RULES = [
   ...EXPLORES_TRIGGER_RULES,
   ...FIGHTS_TRIGGER_RULES,
   ...CONNIVES_TRIGGER_RULES,
+  ...EVOLVES_TRIGGER_RULES,
   ...ENCHANTED_MANA_TRIGGER_RULES,
   // Ever-Watching Threshold: "an opponent attacks" with no creatures named.
   ...OPPONENT_ATTACKS_TRIGGER_RULES,
@@ -2093,6 +2096,7 @@ export const TRIGGER_RULES = [
   ...OPPONENT_ATTACKS_DRAWS_CASTS_TRIGGER_RULES,
   ...OPPONENT_ATTACKS_YOU_TRIGGER_RULES,
   ...ATTACKS_YOU_OR_WALKERS_TRIGGER_RULES,
+  ...MONARCH_TRIGGER_RULES,
   ...LOOT_DISPUTE_TRIGGER_RULES,
   // CR 700.14: "you expend N".
   ...EXPEND_TRIGGER_RULES,

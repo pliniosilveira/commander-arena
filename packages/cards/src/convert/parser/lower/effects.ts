@@ -204,12 +204,15 @@ import { HYLDA_G3_LOWERINGS } from './hylda-g3';
 import { IMPULSE_EXILE_LOWERINGS } from './impulse-exile';
 import { JESKAI_CASTFREE_LOWERINGS } from './jeskai-castfree';
 import { JESKAI_FLASHBACK_LOWERINGS } from './jeskai-flashback';
+import { KAMIZ_LOWERINGS } from './kamiz';
 import { KEEP_DESTROY_REST_LOWERINGS } from './keep-destroy-rest';
 import { KEEPS_UP_TO_LOWERINGS } from './keeps-up-to';
 import { KEFKA_LOWERINGS } from './kefka';
 import { KENRITH_LOWERINGS } from './kenrith';
 import { KIMAHRI_LOWERINGS } from './kimahri';
 import { KORVOLD_LOWERINGS } from './korvold';
+import { LANDING_PARTY_LOWERINGS } from './landing-party';
+import { LANDING_PARTY_D_LOWERINGS } from './landing-party-d';
 import { LEGENDS_LEGACY_LOWERINGS } from './legends-legacy';
 import { LIBRARY_LOOK_LOWERINGS } from './library-look';
 import { LIBRARY_TOP_LOWERINGS } from './library-top';
@@ -243,6 +246,7 @@ import {
   playerSelectorOf,
   recipientOf,
 } from './nouns';
+import { OBSCURA_G2_LOWERINGS } from './obscura-g2';
 import { OPPONENT_REVEALS_PUT_LOWERINGS } from './opponent-reveals-put';
 import { OWNER_SHUFFLE_EXILE_LOWERINGS } from './owner-shuffle-exile';
 import {
@@ -254,6 +258,7 @@ import { PARTY_LOWERINGS } from './party';
 import { PARTY_TIME_LIBRARY_LOWERINGS } from './party-time-library';
 import { peaceOfferingLowerings } from './peace-offering';
 import { lookTopMayRevealCreateLowering } from './peace-offering-fisher';
+import { PHASE_OUT_SOME_LOWERINGS } from './phase-out-some';
 import { PILES_LOWERINGS } from './piles';
 import { PLANESWALKER_LOWERINGS } from './planeswalker';
 import { PLAYER_CHOICES_LOWERINGS, perChooserYouAndThatPlayerEachLowering } from './player-choices';
@@ -280,6 +285,7 @@ import { QUICK_DRAW_LOWERINGS } from './quick-draw';
 import { RAMP_LANDS_LOWERINGS } from './ramp-lands';
 import { RANDOM_OPPONENT_LOWERINGS } from './random-opponent';
 import { RANDOM_TAKEOVER_LOWERINGS } from './random-takeover';
+import { RETURN_AS_AURA_LOWERINGS } from './return-as-aura';
 import { RETURN_CONTROL_LOWERINGS } from './return-control';
 import { RETURNED_LAND_LOWERINGS } from './returned-land';
 import { REVEAL_CHOSEN_TYPE_LOWERINGS } from './reveal-chosen-type';
@@ -885,8 +891,11 @@ const DAMAGE: Lowering<IrClause, Effects> = {
         continue;
       }
       // "the player or planeswalker it's attacking" (stage P31, D-140): what the creature attacks.
+      // Storm, Queen of Wakanda (CR 120.3, 603.2): "~ deals damage equal to her power to that creature" in a trigger about another creature: the object whose event started it.
       const recipient =
-        item.det === 'attackedBy' ? attackedByOf(item, ctx) : recipientOf(item, ctx);
+        item.det === 'attackedBy'
+          ? attackedByOf(item, ctx)
+          : recipientOf(item, ctx, { triggerSubject: item.det === 'triggerSubject' });
       if (!recipient.ok) return recipient;
       effects.push({
         kind: 'dealDamage',
@@ -1394,6 +1403,37 @@ const RETURN: Lowering<IrClause, Effects> = {
               to: 'battlefield',
               controller: to.whose ?? 'you',
               ...(to.tapped === true ? { tapped: true } : {}),
+              ...(to.counters === undefined ? {} : { withCounters: { ...to.counters } }),
+            },
+          ],
+          rule: clause.rule,
+        };
+      }
+      // Heart-Shaped Herb (CR 701.21a, 400.7j, 608.2c): "You may sacrifice a creature. If you do, return that card to the battlefield under its owner's control": the card
+      // the one permanent sacrificed before became in a graveyard (a token left none). The engine's choice among the cards the sacrifice put there takes the only one.
+      const sacrificedBefore =
+        chosen.ref !== undefined && ctx.sacrificedRef !== null && ctx.sacrificedRef === chosen.ref;
+      if (
+        sacrificedBefore &&
+        zone === 'battlefield' &&
+        operand(clause, 'attachTo') === undefined &&
+        to.tapped !== true
+      ) {
+        const blocked = missingFeatures(['ability:chooseAmongSacrificed', 'selector:choose']);
+        if (blocked.length > 0) return failure(clause, blocked);
+        return {
+          ok: true,
+          value: [
+            {
+              kind: 'moveToZone',
+              objects: {
+                kind: 'choose',
+                filter: { zone: 'graveyard', controller: 'you' },
+                fromSacrificed: true,
+                fromAnyGraveyard: true,
+              },
+              to: 'battlefield',
+              controller: to.whose ?? 'you',
               ...(to.counters === undefined ? {} : { withCounters: { ...to.counters } }),
             },
           ],
@@ -1912,6 +1952,15 @@ function putFromZoneLowering(clause: IrClause, ctx: LowerContext): LowerResult<E
     if (count === undefined) ctx.searched = named.ref ?? null;
     // Next of Kin: "that creature" of the next sentence is the creature put onto the battlefield (the engine's `moved`), not the one that died.
     if (below !== undefined && ctx.auraDies) ctx.returnedDyingCard = true;
+    // U.S.S. Farragut (CR 400.3): a card put from the controller's own hand is theirs, so "your library" is its owner's.
+    if (
+      count === undefined &&
+      filter.value.zone === 'hand' &&
+      filter.value.controller === 'you' &&
+      both === undefined
+    ) {
+      ctx.putFromHandRef = named.ref ?? null;
+    }
     return { ok: true, value: [move], rule: clause.rule };
   }
 }
@@ -4373,6 +4422,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   // Issue 89 (Animate Dead): the Aura that returns the card it enchants.
   ...AURA_GRAVEYARD_LOWERINGS,
   ...VRASKA_LOWERINGS,
+  // Kamiz, Obscura Oculus (CR 608.2d): "choose another attacking creature with lesser power".
+  ...KAMIZ_LOWERINGS,
   ...BECOME_COPY_GRAVEYARD_LOWERINGS,
   ...HASHATON_G5_LOWERINGS,
   ...HOFRI_LOWERINGS,
@@ -4382,6 +4433,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...CHOOSE_COPY_PAY_LOWERINGS,
   // Witherbloom Witchcraft, group C (issue 190): "for each permanent type, return up to one card of that type from your graveyard to the battlefield".
   ...WITHERBLOOM_C_LOWERINGS,
+  ...RETURN_AS_AURA_LOWERINGS,
   // Issue 258 (D-585): the sentence after "Choose a color.", reported alone (the pair is lowered by `lowerStep`).
   ...CHOSEN_COLOR_MANA_LOWERINGS,
   // D-393, D-394 (Hashaton, group 9): the exile of a random card from a hand, then "put it onto the battlefield" and "cast it without paying its mana cost".
@@ -4421,6 +4473,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...ELDRAZI_INCURSION_D_LOWERINGS,
   // D-459, D-460: "It gains haste.", "Exile it at the beginning of the next end step.", "If it would leave the battlefield, exile it instead ...", "Put each creature card exiled with ~ onto the battlefield ...".
   ...GISA_G4_LOWERINGS,
+  // Landing Party deck, group D: "Put it on the bottom of your library."
+  ...LANDING_PARTY_D_LOWERINGS,
   ...VELOCI_B_LOWERINGS,
   // Ahoy Mateys deck, group 3: "Exile that token at end of combat.", "Look at defending player's hand. You may put a creature card from it onto the battlefield ... tapped and attacking ...", "Return that creature to its owner's hand at the beginning of the next end step.".
   ...AHOY_G3_LOWERINGS,
@@ -4472,6 +4526,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...COPY_LOYALTY_LOWERINGS,
   ...GROUP_BECOMES_COPY_LOWERINGS,
   ...BECOME_COPY_EXCEPT_TYPES_LOWERINGS,
+  ...OBSCURA_G2_LOWERINGS,
   ...VRONOS_LOWERINGS,
   // D-517, D-519: "Those creatures don't untap during ... next untap step", "Until your next turn, creatures ... enter tapped".
   ...HYLDA_G2_LOWERINGS,
@@ -4494,6 +4549,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...GRAND_LARCENY_C_LOWERINGS,
   ...DRAGON_LOWERINGS,
   ...EXILE_OWN_GRAVEYARD_LOWERINGS,
+  ...PHASE_OUT_SOME_LOWERINGS,
   ...KORVOLD_LOWERINGS,
   ...COUNCIL_VOTES_LOWERINGS,
   ...SECRET_VOTES_LOWERINGS,
@@ -4575,6 +4631,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...REVEAL_TOP_MAY_PUT_LOWERINGS,
   ...DEFENDING_EXILES_LOWERINGS,
   ...OPPONENT_REVEALS_PUT_LOWERINGS,
+  ...LANDING_PARTY_LOWERINGS,
   ...EXILE_OWNER_CAST_LOWERINGS,
   ...SHELL_GAME_LOWERINGS,
   ...STACK_SPELLS_D_LOWERINGS,
@@ -4742,6 +4799,7 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
         kind === 'firstTimeBecameTapped' ||
         kind === 'sourceDealtDamageToIt' ||
         kind === 'youAreDefendingPlayer' ||
+        kind === 'attackedIsMonarch' ||
         kind === 'damageDealtByType' ||
         kind === 'enteredFromGraveyard' ||
         kind === 'notPutWithThisAbility' ||
@@ -4754,6 +4812,7 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
         kind === 'unlessDealsDamage' ||
         kind === 'diesThisWay' ||
         kind === 'thePlayerIs' ||
+        kind === 'hasRadCounter' ||
         kind === 'cardsExiledWithSelf' ||
         kind === 'differentManaValuesExiledWithSelf' ||
         kind === 'loyaltyActivatedThisTurn' ||

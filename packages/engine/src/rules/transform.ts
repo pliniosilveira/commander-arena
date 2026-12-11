@@ -9,6 +9,7 @@ import type { Effect } from '../ast/types';
 import type { GameEvent } from '../state/events';
 import { allocateTimestamp, definitionOf, patchObject } from '../state/ops';
 import type { ChosenTarget, GameState, Instruction, ResolutionContext } from '../state/types';
+import { restampPatch } from './control';
 import { hasDayNightKeyword } from './day-night';
 import { transformedFace, turnedOverPatch } from './layouts';
 import { resolveObjects, type SelectContext } from './select';
@@ -56,10 +57,12 @@ export function runTransform(
     ) {
       continue;
     }
+    // CR 613.7g: a permanent that transforms gets a new timestamp; its controller has controlled it as long as before (CR 302.6).
     const [stamp, stamped] = allocateTimestamp(next);
     next = patchObject(stamped, id, {
       face,
       transformedAt: stamp,
+      ...restampPatch(obj, stamp),
       ...(obj.card === null ? {} : turnedOverPatch(definitionOf(next, obj.card), obj, face)),
     });
     // CR 701.27e: "When this permanent transforms into ..." looks at this event.

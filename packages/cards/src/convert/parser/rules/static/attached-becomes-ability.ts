@@ -44,6 +44,15 @@ const QUOTED_MANA: Parser<IrQuotedAbility> = satisfy(
     quoted.ability.body.sentences.some((s) => s.clauses.some((c) => c.verb === 'addMana')),
 );
 
+/**
+ * In Too Deep (CR 602.1): an activated ability in quotes that is no mana ability, written without its period ("with \"{2}, Sacrifice ~: Draw a card\" and loses all other
+ * abilities."). A text that is not a cost and an effect ("Draw a card") is no activated ability, so it is not read.
+ */
+const QUOTED_ACTIVATED: Parser<IrQuotedAbility> = satisfy(
+  (ctx, pos) => readQuotedAbility(ctx, pos, { mana: false, unpunctuated: true }),
+  (quoted) => quoted.ability.kind === 'activated',
+);
+
 export const STATIC_ATTACHED_BECOMES_WITH_ABILITY = defineRule<IrStatic>({
   id: ID,
   family: 'static',
@@ -60,6 +69,8 @@ export const STATIC_ATTACHED_BECOMES_WITH_ABILITY = defineRule<IrStatic>({
     'Enchanted creature is a land with "{T}: Add {G}" and loses all other card types and abilities.',
     // Minimus Containment: an artifact type, the quote ending with its comma, "it loses all other abilities".
     'Enchanted permanent is a Treasure artifact with "{T}, Sacrifice ~: Add one mana of any color," and it loses all other abilities.',
+    // In Too Deep (CR 205.3g): a Clue, whose quoted ability is no mana ability.
+    'Enchanted permanent is a colorless Clue artifact with "{2}, Sacrifice ~: Draw a card" and loses all other abilities.',
   ],
   rejects: [
     'Enchanted permanent is a colorless land with "{T}: Add {C}" and loses all other card types and abilities',
@@ -72,6 +83,9 @@ export const STATIC_ATTACHED_BECOMES_WITH_ABILITY = defineRule<IrStatic>({
     'Enchanted permanent is a Banana artifact with "{T}, Sacrifice ~: Add one mana of any color," and it loses all other abilities.',
     'Enchanted permanent is a Treasure land with "{T}, Sacrifice ~: Add one mana of any color," and it loses all other abilities.',
     'Enchanted permanent is a Treasure artifact with "{T}, Sacrifice ~: Add one mana of any color," and it loses all abilities.',
+    'Enchanted permanent is a colorless Clue artifact with "{2}, Sacrifice ~: Draw a card" and loses all other abilities',
+    'Enchanted permanent is a colorless Clue artifact with "Draw a card" and loses all other abilities.',
+    'Enchanted permanent is a colorless Clue artifact with "{2}, Sacrifice ~: Draw a card" and loses all other card types.',
   ],
   parse: (ctx, pos) => {
     const r = sequence(
@@ -86,10 +100,22 @@ export const STATIC_ATTACHED_BECOMES_WITH_ABILITY = defineRule<IrStatic>({
         types.every((t) => t !== 'creature' && t !== 'kindred'),
       ),
       literal(' with '),
-      QUOTED_MANA,
       choice(
-        literal(' and loses all other card types and abilities.'),
-        literal(' and it loses all other abilities.'),
+        map(
+          sequence(
+            QUOTED_MANA,
+            choice(
+              literal(' and loses all other card types and abilities.'),
+              literal(' and it loses all other abilities.'),
+            ),
+          ),
+          ([quote]) => quote,
+        ),
+        // In Too Deep: an activated ability that is no mana ability, and the plain "loses all other abilities".
+        map(
+          sequence(QUOTED_ACTIVATED, literal(' and loses all other abilities.')),
+          ([quote]) => quote,
+        ),
       ),
     )(ctx, pos);
     if (!r.ok) return r;

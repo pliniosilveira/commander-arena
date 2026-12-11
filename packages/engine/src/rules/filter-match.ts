@@ -201,6 +201,8 @@ export interface FilterContext {
   readonly discardedOrFromLibrary?: readonly ObjectId[];
   /** The cards put into a graveyard this turn from a library (`putFromLibraryThisTurn`): the turn log, read by the caller; absent fails the flag closed. */
   readonly fromLibrary?: readonly ObjectId[];
+  /** The cards milled this turn (`milledThisTurn`): the turn log, read by the caller; absent fails the flag closed. */
+  readonly milled?: readonly ObjectId[];
   /** The permanents that entered the battlefield this turn (`enteredThisTurn`, group 4 of the Vraska deck): the turn log, read by the caller; absent fails the flag closed. */
   readonly entered?: readonly ObjectId[];
   /** The permanents dealt damage this turn (`dealtDamageThisTurn`, CR 120.3): the turn log, read by the caller; absent fails the flag closed. */
@@ -285,7 +287,7 @@ function hasAuraAttached(
   obj: GameObject,
   ctx: FilterContext,
   by?: SeatId,
-  subtype: 'Aura' | 'Equipment' = 'Aura',
+  subtype = 'Aura',
   excluding?: ObjectId | null,
 ): boolean | null {
   const describeOther = ctx.describeOther;
@@ -377,6 +379,13 @@ export function matchesFilterWith(
   if (
     filter.equipped !== undefined &&
     hasAuraAttached(state, obj, ctx, undefined, 'Equipment') !== filter.equipped
+  ) {
+    return false;
+  }
+  // CR 301.5, 303.4, 701.3 (Starfleet Communicator): "with a Communicator attached to it": a permanent with that subtype is attached to it.
+  if (
+    filter.hasAttached !== undefined &&
+    hasAuraAttached(state, obj, ctx, undefined, filter.hasAttached) !== true
   ) {
     return false;
   }
@@ -609,6 +618,8 @@ export function matchesFilterWith(
   if (filter.putFromLibraryThisTurn === true && !(ctx.fromLibrary ?? []).includes(obj.id)) {
     return false;
   }
+  // CR 701.17a, 404.1 (Raul): "that was milled this turn".
+  if (filter.milledThisTurn === true && !(ctx.milled ?? []).includes(obj.id)) return false;
   // CR 601.2a (D-235): "Spells you cast from anywhere other than your hand": a spell on the stack that was cast from another zone.
   if (filter.notCastFromHand === true) {
     const from =
@@ -837,6 +848,14 @@ export function matchesFilterWith(
       return false;
     }
     if (!(d.power > base)) return false;
+  }
+  // CR 208.4b (Jason Bright): "its power was different from its base power": the power the object has now is not its base power.
+  if (filter.powerDiffersFromBase === true) {
+    const base = d.basePower;
+    if (base === null || base === undefined || d.power === null || d.power === undefined) {
+      return false;
+    }
+    if (d.power === base) return false;
   }
   // CR 208.4b: "with base power 0": the base power the object has before counters and effects that only modify it.
   if (filter.basePowerIs !== undefined) {

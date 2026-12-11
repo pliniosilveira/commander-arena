@@ -361,12 +361,17 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const blocked = missingFeatures(['trigger:milled']);
       if (blocked.length > 0) return failure(t, blocked);
       const kind = t.subject?.filter;
+      // Glowing One, Mirelurk Queen (CR 603.2c): once for each card milled, or once for the cards every player milled together.
+      const mode = {
+        ...(t.perCard === true ? { perCard: true as const } : {}),
+        ...(t.together === true ? { together: true as const } : {}),
+      };
       if (t.subject === undefined || (kind?.types === undefined && kind?.notTypes === undefined)) {
-        return ok({ kind: 'milled', who });
+        return ok({ kind: 'milled', who, ...mode });
       }
       const filter = lowerFilter(t.subject);
       if (!filter.ok) return filter;
-      return ok({ kind: 'milled', who, filter: filter.value });
+      return ok({ kind: 'milled', who, filter: filter.value, ...mode });
     }
     case 'rollsHighest': {
       // "Whenever you roll a die's highest natural result" (Galadriel deck, group 3, CR 706.1a, 706.2): the player is relative to the controller of the ability.
@@ -413,6 +418,13 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const blocked = missingFeatures(['trigger:winsClash']);
       return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'winsClash', who });
     }
+    case 'becomesMonarch': {
+      // "Whenever you become the monarch" (Custodi Lich, CR 725.3): the player is relative to the controller of the ability.
+      const who = whoOf(t.actor);
+      if (who === null) return failure(t);
+      const blocked = missingFeatures(['trigger:becomesMonarch']);
+      return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'becomesMonarch', who });
+    }
     case 'losesGame': {
       // "Whenever an opponent loses the game" (Share the Spoils, CR 104.3): the player is relative to the controller of the ability.
       const who = whoOf(t.actor);
@@ -455,6 +467,14 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const what = whatOf(t, ctx);
       if (!what.ok) return what;
       return ok({ kind: 'connives', what: what.value });
+    }
+    case 'evolves': {
+      // CR 702.100b: "~ evolves", "a creature you control evolves".
+      const blocked = missingFeatures(['trigger:evolves']);
+      if (blocked.length > 0) return failure(t, blocked);
+      const what = whatOf(t, ctx);
+      if (!what.ok) return what;
+      return ok({ kind: 'evolves', what: what.value });
     }
     case 'turnedFaceUp': {
       // CR 701.40b, 708.8: "~ is turned face up", "a permanent you control is turned face up", "you turn a permanent face up" (`by`: the player who turned it).
@@ -1384,7 +1404,8 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
     return { selector: { kind: 'you' }, needs: ['selector:you'] };
   }
   // CR 508.6 (Calculating Lich): "that player" of "whenever a creature attacks one of your opponents" is the opponent attacked, not the attacking player.
-  if (only.event === 'attacks' && only.at === 'opponent') {
+  // The Spear of Bashenga (CR 508.6): the same of "attacks the monarch", an attack at a player (`at: 'player'`): "that player" is the monarch attacked.
+  if (only.event === 'attacks' && (only.at === 'opponent' || only.at === 'player')) {
     return {
       selector: { kind: 'triggerAttackedPlayer' },
       needs: ['selector:triggerAttackedPlayer'],
@@ -1419,6 +1440,7 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
       'rollsDice',
       'winsCoinFlip',
       'winsClash',
+      'becomesMonarch',
       'losesGame',
     ].includes(only.event) &&
       only.actor !== undefined) ||
@@ -2165,7 +2187,22 @@ function lowerTriggeredAbility(
         t.kind === 'permanentSacrificed' ||
         (t.kind === 'putIntoGraveyard' && t.batch !== true && t.self !== true),
     );
+  ctx.discardedCardTrigger =
+    triggers.length > 0 &&
+    triggers.every((t) => t.kind === 'discarded' && t.batch !== true && t.who === 'you');
   ctx.scryTrigger = triggers.every((t) => t.kind === 'scries');
+  // CR 701.17a: every trigger is "cards are milled" of one kind of card, the number of which the event carries.
+  const milledKinds = new Set(
+    triggers.map((t) =>
+      t.kind !== 'milled'
+        ? null
+        : t.filter?.notTypes?.[0] !== undefined
+          ? `non${t.filter.notTypes[0]}`
+          : (t.filter?.types?.[0] ?? ''),
+    ),
+  );
+  const [milledKind] = milledKinds.size === 1 ? [...milledKinds] : [null];
+  ctx.milledTrigger = milledKind ?? null;
   ctx.excessDamageTrigger =
     triggers.length > 0 && triggers.every((t) => t.kind === 'dealtDamage' && t.excess === true);
   ctx.combatDamageToCreatureTrigger =
@@ -2653,11 +2690,13 @@ function lowerTriggeredAbility(
       c.verb === 'mayExileTopPlayUntilAnother' ||
       c.verb === 'castCard' ||
       c.verb === 'castThisFromGraveyard' ||
+      c.verb === 'castDiscardedFromGraveyard' ||
       c.verb === 'castMovedFree' ||
       // Prismari group 3 (D-660): "you may cast up to two spells from among ...": the engine's `castFree` asks which spells, and may stop.
       c.verb === 'castFromAmong' ||
       // Scarlet Witch, Chaotic Avenger: "you may cast a Hero or noncreature spell from among cards exiled with ~ ...": the engine's `castFree` asks, and may be declined.
       c.verb === 'castLinkedHeroOrNoncreature' ||
+      c.verb === 'castLinkedArtifactInstantOrSorcery' ||
       // Issue 100 (Baral and Kari Zev): "you may cast a spell ... from your hand without paying its mana cost. If you don't, ...": the engine's `castFree` asks (and may be declined).
       c.verb === 'castFree' ||
       // Yusri, Fortune's Flame (CR 118.9): "you may cast spells from your hand this turn without paying their mana costs" is a permission, no question of the ability's.
@@ -2667,8 +2706,12 @@ function lowerTriggeredAbility(
       // Summon: Esper Valigarmanda (issue 97): the engine's `castFree` with `paying` asks (and may be declined).
       c.verb === 'castExiledWithPaying' ||
       c.verb === 'putMovedOntoBattlefield' ||
+      // T'Pring, Never Parted (CR 701.14, 608.2d): "you may have the chosen creatures fight each other": the engine's `may` of the fight asks, and the delayed draw after it reads whether it was done.
+      c.verb === 'fightChosen' ||
       // Issue 103: "you may put a commander you own from the command zone onto the battlefield": the engine's choice of none or one card is the question.
       c.verb === 'putCommanderFromCommandZone' ||
+      // Lt. Arex, Ever-Adapting (CR 608.2d): "you may put up to three land cards from your hand onto the battlefield tapped": the engine's choice of none up to the number is the offer.
+      c.verb === 'putUpToFromHand' ||
       // Issue 102 (Teval, the Balanced Scale): "Then you may return a land card from your graveyard to the battlefield tapped": the engine's choice of none or one card is the offer.
       (c.verb === 'putFromZone' && sentences.length > 1) ||
       // D-411: "you may put a land card from among them into your hand": the engine's choice of none or one card is the question.
@@ -2938,6 +2981,15 @@ function lowerTriggeredAbility(
   ) {
     return failure(ability);
   }
+  // The Spear of Bashenga, M'Baku (CR 725.1, 508.1b): "attacks the monarch" and "if that player is the monarch" are about the player an attack at a player was declared at.
+  if (
+    JSON.stringify([interveningIf ?? null, triggerCondition ?? null]).includes(
+      '"attackedPlayerHasDesignation"',
+    ) &&
+    !triggers.every((t) => t.kind === 'attacks' && (t.at === 'opponent' || t.at === 'player'))
+  ) {
+    return failure(ability);
+  }
   // Norn's Decree (CR 508.1b, 603.4): "if one or more players being attacked are poisoned" is about the players the declaration of an `attackBatch` trigger attacked.
   if (
     JSON.stringify(interveningIf ?? null).includes('"attackedPlayerPoisoned"') &&
@@ -3153,6 +3205,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:finalChapterResolves',
   'trigger:explores',
   'trigger:connives',
+  'trigger:evolves',
   'trigger:blocks',
   'trigger:becomesBlocked',
   'trigger:becomesUnblocked',
@@ -3227,6 +3280,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:rollsDice',
   'trigger:winsCoinFlip',
   'trigger:winsClash',
+  'trigger:becomesMonarch',
   'trigger:losesGame',
   'trigger:votingFinished',
   'ability:oncePerTurn',

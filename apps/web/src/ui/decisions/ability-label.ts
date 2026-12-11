@@ -457,6 +457,7 @@ function objectText(what: ObjectSelector, ability: WithTargets, self: string): s
       // Lethal Scheme (CR 702.51a): the creatures tapped to cast the spell with Convoke.
       return 'each creature that convoked this spell';
     case 'sacrificedCost':
+    case 'sacrificedCostCard':
     case 'sacrificed':
       return 'the sacrificed creature';
     case 'attached':
@@ -606,6 +607,8 @@ function recipientText(
       return 'the player to your right';
     case 'enteredChosenPlayer':
       return 'the chosen player';
+    case 'enchantedPlayer':
+      return 'the enchanted player';
     case 'chosenPlayer':
       return 'that player';
     case 'attackedBy':
@@ -697,6 +700,7 @@ function recipientText(
     case 'thisCard':
     case 'triggerCard':
     case 'sacrificedCost':
+    case 'sacrificedCostCard':
     case 'sacrificed':
     case 'attached':
     case 'linkedExile':
@@ -872,6 +876,8 @@ function payerWords(player: PlayerSelector): { readonly who: string; readonly th
       return { who: 'the player to your right', third: true };
     case 'enteredChosenPlayer':
       return { who: 'the chosen player', third: true };
+    case 'enchantedPlayer':
+      return { who: 'the enchanted player', third: true };
     case 'chosenPlayer':
       return { who: 'that player', third: true };
     case 'triggerPlayer':
@@ -1073,7 +1079,10 @@ function moveText(
           ? effect.withCountersAmount === undefined
             ? ''
             : // Grave Endeavor (CR 122.6): an amount of counters read as the effect runs.
-              ` with a number of ${effect.withCountersAmount.counter} counters on ${onWhat}`
+              ` with a number of ${[effect.withCountersAmount]
+                .flat()
+                .map((c) => c.counter)
+                .join(' and ')} counters on ${onWhat}`
           : ` with ${[kept]
               .flat()
               .map((c) => quantity(c.count, defs, counters(c.counter)))
@@ -1818,6 +1827,13 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       // CR 603.7, 603.10a: a delayed ability for the turn, for each creature that dies.
       const inner = effectText(effect.effect, ability, self, defs);
       return inner === '' ? UNSAID : `Whenever a creature dies this turn, ${lower(inner)}`;
+    }
+    case 'delayedAttacksPlayerWith': {
+      // CR 603.7c, 508.1b (Okoye, Mighty and Adored): a delayed ability for the turn, about the creature chosen.
+      const inner = effectText(effect.effect, ability, self, defs);
+      return inner === ''
+        ? UNSAID
+        : `Whenever that creature attacks ${effect.designation === 'monarch' ? 'the monarch' : 'a player'} this turn, ${lower(inner)}`;
     }
     case 'delayedBlocksTurn': {
       // CR 603.7, 509.1g: a delayed ability for the turn, for each creature that blocks.

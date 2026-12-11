@@ -432,10 +432,14 @@ const TRAILING_CONDITIONS = [
   'condition.this-tapped',
   // Cryptic Pursuit: "exile it if it's an instant or sorcery card" (CR 608.2c): the test of the object "it" names, as `trailingTapped` makes the tapped test.
   'condition.it-matches',
+  // Marcus, Mutant Mayor: "draw a card if that creature has a +1/+1 counter on it" (CR 122.1, 608.2c): the test of the creature the trigger is about.
+  'condition.object-has-counter',
   // Selvala, Heart of the Wilds: "its controller may draw a card if its power is greater than each other creature's power" (CR 608.2c).
   'condition.its-stat-greater-than-each-other',
   // Shelinda, Yevon Acolyte: "put a +1/+1 counter on that creature if its power is less than ~'s power" (CR 608.2c).
   'condition.its-power-less-than-self',
+  // Lily Bowen: "double the number of +1/+1 counters on ~ if its power is 16 or less" (CR 608.2c); the lowering reads "its" only for an instruction that names nothing but `~`.
+  'condition.its-stat-was',
   // Limit Break deck, group 4 (Vincent, Vengeful Atoner): "it deals that much damage to each other opponent if ~'s power is 7 or greater".
   'condition.this-power',
   // Summoner's Sending: "put a +1/+1 counter on it if the exiled card's mana value is 4 or greater".
@@ -448,6 +452,8 @@ const TRAILING_CONDITIONS = [
   'condition.or',
   'condition.there-are-counters-on-it',
   'condition.you-have-many-cards-in-hand',
+  // Vexing Radgull (CR 122.1i, 728.1, 608.2c): "that player gets two rad counters if they don't have any rad counters. Otherwise, proliferate."
+  'condition.they-have-no-rad-counters',
 ] as const;
 
 /**
@@ -556,6 +562,11 @@ interface SentenceOptions {
    * of a triggered ability asks for it, where the lowering joins the two.
    */
   readonly afterExile?: boolean;
+  /**
+   * "When that permanent enters, ..." may start the sentence (Jailbreak, CR 603.12): the reflexive ability of the permanent the sentence before it put onto the battlefield. The text of a spell
+   * asks for it.
+   */
+  readonly afterEnters?: boolean;
   /**
    * "When you reveal a creature card this way, ..." may start the sentence (Yuna's Whistle, CR 603.12): the reflexive ability the "reveal cards until" before it creates. The text of a spell asks for it.
    */
@@ -784,6 +795,34 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
         whose: 'you' as const,
       }),
     ),
+    // Okoye, Mighty and Adored (CR 603.7, 603.7c, 508.1b, 514.2): the creature a target before it named, each time it attacks the monarch, this turn; it is the subject of what the sentence does.
+    map(spanned(literal('whenever that creature attacks the monarch this turn, ')), ({ span }) => ({
+      step: 'thatCreatureAttacksMonarchTurn' as const,
+      whose: 'you' as const,
+      spell: {
+        kind: 'noun' as const,
+        det: 'triggerSubject' as const,
+        filter: { raw: 'that creature', types: ['creature' as const] },
+        upTo: false,
+        plural: false,
+        other: false,
+        span,
+        rule: 'sentence.delayed-that-creature-attacks-monarch',
+      },
+    })),
+    // Fight for the Throne (CR 603.7, 603.7c, 603.4, 514.2): "When the creature an opponent controls dies this turn, if you control your commander, ": the creature the target slot of an
+    // opponent's creature before it named, once; the test after the lead is the intervening "if" of the delayed ability.
+    map(
+      sequence(
+        literal('when the creature an opponent controls dies this turn, '),
+        optional(IF_KICKED, null),
+      ),
+      ([, condition]) => ({
+        step: 'thatCreatureDiesTurn' as const,
+        whose: 'you' as const,
+        ...(condition === null ? {} : { interveningIf: condition }),
+      }),
+    ),
     // Human Torch (CR 603.7, 603.7c, 510.2, 514.2): the creature with the ability (`~`, or "he"/"she" of it), each time it deals combat damage to an opponent, this turn.
     map(
       pattern(/until end of turn, whenever (?:~|he|she) deals combat damage to an opponent, /iu),
@@ -792,6 +831,11 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
         whose: 'you' as const,
       }),
     ),
+    // T'Pring, Never Parted (CR 701.14, 603.7, 603.10a): the creatures that fought this way, for the rest of the turn.
+    map(literal('whenever a creature that fought this way dies this turn, '), () => ({
+      step: 'fightersDie' as const,
+      whose: 'you' as const,
+    })),
     // Massacre Girl (CR 603.7, 603.10a, 700.4): the creatures that die, any player's, for the rest of the turn.
     map(literal('whenever a creature dies this turn, '), () => ({
       step: 'creatureDies' as const,
@@ -948,6 +992,7 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
     let reflexiveThey = false;
     let afterDiscard: IrSentence['afterDiscard'];
     let afterExile = false;
+    let afterEnters = false;
     let afterReveal: string | undefined;
     let afterDraw = false;
     let afterCounters: IrSentence['afterCounters'];
@@ -999,6 +1044,14 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
         at = lead.pos;
       }
     }
+    if (options.afterEnters === true && !reflexive) {
+      const lead = literal('when that permanent enters, ')(ctx, start);
+      if (lead.ok) {
+        reflexive = true;
+        afterEnters = true;
+        at = lead.pos;
+      }
+    }
     if (options.afterExile === true && !reflexive) {
       const lead = literal('when you exile a card this way, ')(ctx, start);
       if (lead.ok) {
@@ -1032,7 +1085,8 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
     // leading test says the same as it does at the end of the sentence, that it replaces the sentence before it.
     let otherwise = false;
     if (options.conditional && condition === undefined && !reflexive) {
-      const word = literal('otherwise, ')(ctx, at);
+      // Marcus, Mutant Mayor (CR 608.2c): "If it doesn't, put a +1/+1 counter on it." after "draw a card if that creature has a +1/+1 counter on it" is the other case of that test, as "otherwise" is.
+      const word = pattern(/(?:otherwise|if it doesn['’]t), /iu)(ctx, at);
       if (word.ok) {
         otherwise = true;
         at = word.pos;
@@ -1096,7 +1150,8 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
                         ? pattern(
                             condition === undefined
                               ? // Temur Sabertooth (CR 608.2d): "You may return another creature you control to its owner's hand. If you do, ...".
-                                /(?=you may (?:search |return that card to the battlefield |return (?:an?|another) [^.]*? you control to its owner['’]s hand\.))/iu
+                                // Heart-Shaped Herb (CR 608.2c, 701.21a): "You may sacrifice a creature. If you do, ...".
+                                /(?=you may (?:search |return that card to the battlefield |return (?:an?|another) [^.]*? you control to its owner['’]s hand\.|sacrifice (?:an?|another) [^.]*?\.))/iu
                               : /(?=you may (?:add|search ))/iu,
                           )(c, p)
                         : undefined;
@@ -1193,6 +1248,7 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
         ...(reflexive &&
         afterDiscard === undefined &&
         !afterExile &&
+        !afterEnters &&
         afterReveal === undefined &&
         !afterDraw &&
         afterCounters === undefined
@@ -1202,6 +1258,7 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
         ...(afterDraw ? { afterDraw: true as const } : {}),
         ...(afterCounters === undefined ? {} : { afterCounters }),
         ...(afterExile ? { afterExile: true as const } : {}),
+        ...(afterEnters ? { afterEnters: true as const } : {}),
         ...(afterDiscard === undefined ? {} : { afterDiscard }),
         ...(delayed === undefined ? {} : { delayed }),
         ...(mayBy === undefined ? {} : { mayBy }),
@@ -1234,6 +1291,8 @@ export const SPELL_SENTENCE: Parser<IrSentence> = sentenceParser({
   afterReveal: true,
   // Explosion of Riches: "Whenever a card is drawn this way, ~ deals 5 damage to target opponent chosen at random from among your opponents."
   afterDraw: true,
+  // Jailbreak: "When that permanent enters, return up to one target permanent card with equal or lesser mana value from your graveyard to the battlefield."
+  afterEnters: true,
 });
 
 /**

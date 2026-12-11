@@ -133,7 +133,10 @@ function requiredBlockDeclaration(
     ).length +
     requiredBlockers.filter((c) => blocks.some((b) => b.blocker === c.blocker)).length +
     blocks.filter((b) => lures.has(b.attacker)).length;
+  // CR 509.1b: "No more than one creature can block each combat": a declaration with more blockers is not one of the legal ones.
+  const room = d.maxBlockers ?? Number.POSITIVE_INFINITY;
   const valid = (blocks: readonly { blocker: ObjectId; attacker: ObjectId }[]) =>
+    blocks.length <= room &&
     d.attackers.every((a) => {
       const count = blocks.filter((b) => b.attacker === a.attacker).length;
       return (
@@ -169,7 +172,7 @@ function requiredBlockDeclaration(
     }
     const candidate = candidates[index];
     if (candidate === undefined) return;
-    for (const attacker of candidate.canBlock) {
+    for (const attacker of assignment.length >= room ? [] : candidate.canBlock) {
       const limit = d.attackers.find((a) => a.attacker === attacker)?.maxBlockers;
       const count = assignment.filter((b) => b.attacker === attacker).length;
       if (limit !== undefined && count >= limit) continue;
@@ -271,6 +274,12 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
                   (spec.totalPowerAtMost === undefined ||
                     picks.reduce((sum, t) => sum + (t.kind === 'object' ? (t.power ?? 0) : 0), 0) <=
                       spec.totalPowerAtMost) &&
+                  // CR 202.3: "with total mana value X or less".
+                  (spec.totalManaValueAtMost === undefined ||
+                    picks.reduce(
+                      (sum, t) => sum + (t.kind === 'object' ? (t.manaValue ?? 0) : 0),
+                      0,
+                    ) <= spec.totalManaValueAtMost) &&
                   // CR 115.1: "with equal toughness".
                   (spec.equalToughness !== true ||
                     picks.every(
@@ -530,19 +539,25 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
           d.candidates.flatMap((c) => c.targets).map((t) => [JSON.stringify(t), t] as const),
         ).values(),
       ];
-      const required = (target: AttackTarget | null) =>
-        d.candidates
-          .filter((c) => d.mustAttack.includes(c.attacker))
-          .flatMap((c) => {
-            const wanted =
-              target !== null &&
-              costOf(target) === undefined &&
-              c.targets.some((t) => same(t, target))
-                ? target
-                : undefined;
-            const at = wanted ?? c.targets.find((t) => costOf(t) === undefined) ?? c.targets[0];
-            return at === undefined ? [] : [{ attacker: c.attacker, target: at }];
-          });
+      // CR 508.1d with CR 508.1c: the requirements are obeyed as far as the limits let them be. `mustAttack` lists the creatures under the most requirements
+      // first, so with "No more than one creature can attack each combat" the first ones attack; a permanent with a limit of its own takes no more than it allows.
+      const capOf = (t: AttackTarget) => d.attackLimits?.find((l) => same(l.target, t))?.max;
+      const required = (target: AttackTarget | null) => {
+        const out: { attacker: ObjectId; target: AttackTarget }[] = [];
+        const taken = (t: AttackTarget) => out.filter((a) => same(a.target, t)).length;
+        for (const attacker of d.mustAttack) {
+          if (d.maxAttackers !== undefined && out.length >= d.maxAttackers) break;
+          const free = (d.candidates.find((c) => c.attacker === attacker)?.targets ?? []).filter(
+            (t) => costOf(t) === undefined && taken(t) < (capOf(t) ?? Number.POSITIVE_INFINITY),
+          );
+          const at =
+            free.find((t) => target !== null && same(t, target)) ??
+            free.find((t) => capOf(t) === undefined) ??
+            free[0];
+          if (at !== undefined) out.push({ attacker, target: at });
+        }
+        return out;
+      };
       const base =
         d.mustAttack.length === 0
           ? [[]]
@@ -593,10 +608,11 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
     case 'declareBlockers': {
       // Any legal assignment is accepted; the list holds no block and each single block.
       const minBlockers = new Map(d.attackers.map((a) => [a.attacker, a.minBlockers] as const));
-      const required = d.candidates.filter((c) => c.mustBlock === true);
-      const requiredAttackers = d.attackers.some(
-        (a) => a.mustBeBlocked === true || a.mustBeBlockedByAll === true,
-      );
+      // CR 509.1c: no player is required to pay a cost to block, so while blocking costs mana no requirement binds the declaration.
+      const free = d.blockCost === undefined || d.blockCost.cost.length === 0;
+      const required = free ? d.candidates.filter((c) => c.mustBlock === true) : [];
+      const requiredAttackers =
+        free && d.attackers.some((a) => a.mustBeBlocked === true || a.mustBeBlockedByAll === true);
       if (required.length > 0 || requiredAttackers) {
         return [
           { kind: 'declareBlockers', blocks: requiredBlockDeclaration(d) },

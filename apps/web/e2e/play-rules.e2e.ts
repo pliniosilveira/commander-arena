@@ -96,8 +96,10 @@ test('the top card shows for you, never for the opponent, and hovers like any ca
 
   // Hovering it shows the card in the preview panel. The library is a pile in the strip, at the outer
   // edge of the mat: with the whole table in view it is on screen, whatever the camera showed before.
-  const whole = page.getByRole('button', { name: /^Whole table/ });
-  if ((await whole.count()) > 0) await whole.click();
+  // Z switches between the two zoom stops: press it only when the cards are at full size.
+  if ((await page.locator('[data-table-cam]').getAttribute('data-zoomed-out')) !== 'true') {
+    await page.keyboard.press('z');
+  }
   await settled(page);
   // The pile is in the strip just above the hand, where a lifted hand card reaches.
   await leaveHand(page);

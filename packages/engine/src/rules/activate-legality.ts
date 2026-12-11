@@ -6,12 +6,12 @@
 import type { ObjectId, SeatId } from '../ids';
 import { definitionOf, getObject, zoneList } from '../state/ops';
 import type { ActivatedAbility, GameObject, GameState } from '../state/types';
+import { abilityKey } from './ability-key';
 import {
-  adjustedAbility,
+  abilityManaCost,
   mayIncreaseByTargets,
   mayReduceByTargets,
-  reducedCosts,
-  reducedForTargets,
+  workedOutAbility,
 } from './activate-adjust';
 import { costRefusal } from './activate-costs';
 import { evaluateCondition } from './conditions';
@@ -66,6 +66,7 @@ function hasGraveyardAbility(state: GameState, id: ObjectId): boolean {
         (a.kind === 'keyword' &&
           (a.keyword.kind === 'unearth' ||
             a.keyword.kind === 'encore' ||
+            a.keyword.kind === 'scavenge' ||
             a.keyword.kind === 'eternalize' ||
             a.keyword.kind === 'embalm' ||
             a.keyword.kind === 'scavenge')) ||
@@ -87,6 +88,18 @@ export function activatedAbilitiesOf(state: GameState, obj: GameObject): Activat
     if (ability.kind === 'activated') out.push({ abilityIndex, ability });
   });
   return out;
+}
+
+/**
+ * The fingerprint an activation of `ability` is remembered by for its limits (CR 602.5b, 702.177a: "Activate only once each turn", "no more than N times each turn", exhaust;
+ * `rules/ability-key.ts`), or undefined for an ability with none of them (its activations need no fingerprint).
+ */
+export function limitKeyOf(ability: ActivatedAbility): string | undefined {
+  return ability.oncePerTurn === true ||
+    ability.timesPerTurn !== undefined ||
+    ability.exhaust === true
+    ? abilityKey(ability)
+    : undefined;
 }
 
 /**
@@ -144,23 +157,25 @@ export function activationRefusal(
   if (loyalty && loyaltyLimitReached(state, obj)) {
     return 'A loyalty ability of that permanent was already activated this turn (CR 606.3)';
   }
+  // CR 602.5b: the limits below stay with the ability of this object, wherever it now stands in the object's list of abilities (`limitKeyOf`).
+  const key = limitKeyOf(ability);
   // CR 602.5b (D-139): "Activate only once each turn": this object's ability was not activated yet this turn.
   if (
     ability.oncePerTurn === true &&
-    state.turnLog.activated.some((a) => a.object === obj.id && a.abilityIndex === abilityIndex)
+    state.turnLog.activated.some((a) => a.object === obj.id && a.ability === key)
   ) {
     return 'That ability can be activated only once each turn';
   }
   // CR 602.5b: "Activate no more than twice each turn": this object's ability was activated fewer times than allowed this turn.
   if (
     ability.timesPerTurn !== undefined &&
-    state.turnLog.activated.filter((a) => a.object === obj.id && a.abilityIndex === abilityIndex)
-      .length >= ability.timesPerTurn
+    state.turnLog.activated.filter((a) => a.object === obj.id && a.ability === key).length >=
+      ability.timesPerTurn
   ) {
     return `That ability can be activated no more than ${ability.timesPerTurn} times each turn`;
   }
   // CR 702.177a (issue 345): an exhaust ability may be activated only once.
-  if (ability.exhaust === true && obj.exhaustUsed?.includes(abilityIndex) === true) {
+  if (ability.exhaust === true && key !== undefined && obj.exhaustUsed?.includes(key) === true) {
     return 'That exhaust ability was already activated';
   }
   // CR 602.2b: the X of an ability is announced before its targets, so whether an X could give it a target is asked with X open.
@@ -192,27 +207,37 @@ export function activationRefusal(
   ) {
     return 'No spell has the mana value of a card in your hand';
   }
-  // D-135: the cost as it stands now (a life amount worked out, a reduction that applies).
-  const adjusted = adjustedAbility(state, seat, obj, ability);
+  // D-135: the cost as it stands now (a life amount worked out); CR 601.2f, 602.2b: its mana with X in it, the increases and the reductions applied.
+  const adjusted = workedOutAbility(state, seat, obj, ability);
   // CR 107.3a, 602.2b: "X can't be 0": the cost must be payable with X = 1.
   // With no "X can't be 0", X is left unasked so a cost naming X by a card's mana value (Osgir) is checked for every X.
   const minX = ability.xNotZero === true ? 1 : undefined;
-  const stuck = costRefusal(state, seat, obj, adjusted.cost, minX);
+  const manaFor: ManaFor =
+    (targets, ownTargetsMet = false) =>
+    (x) =>
+      abilityManaCost(state, seat, obj, adjusted, x, targets, ownTargetsMet);
+  const stuck = costRefusal(state, seat, obj, adjusted.cost, minX, false, manaFor([]));
   if (stuck === null) {
     // CR 601.2f, 602.2b (Kopala, Warden of Waves): a static ability of an opponent adds to the cost for some targets, so the ability needs a legal target whose cost can be paid.
-    return !payableForSomeTarget(state, seat, obj, adjusted, ctx, minX)
+    return !payableForSomeTarget(state, seat, obj, adjusted, ctx, minX, manaFor)
       ? 'You cannot pay for that ability with any of its targets'
       : null;
   }
   // D-425 (CR 602.2b): an Equip ability whose cost a static ability reduces for some targets may be activated if the cost of one legal target can be paid (the targets
   // are chosen before the total cost is determined).
-  if (reducibleForSomeTarget(state, seat, obj, adjusted, ctx)) return null;
+  if (reducibleForSomeTarget(state, seat, obj, adjusted, ctx, manaFor)) return null;
   return `You cannot pay for that ability: ${stuck}`;
 }
 
+/** The mana of the total cost for these targets, for an X (`abilityManaCost`); `ownTargetsMet` assumes the targets of the ability's own `costReducedIfTargets`. */
+type ManaFor = (
+  targets: readonly ObjectId[],
+  ownTargetsMet?: boolean,
+) => (x: number) => readonly string[];
+
 /**
- * Whether the ability can be paid for some legal target of its first slot once the cost the targets give it is worked out (`reducedForTargets`): true for an ability no static ability
- * changes by its targets, and for one with no object to aim at (a player is never taxed).
+ * Whether the ability can be paid for some legal target of its first slot once the cost the targets give it is worked out (`increaseFor`): true for an ability no static
+ * ability makes dearer by its targets, and for one with no object to aim at (a player is never taxed).
  */
 function payableForSomeTarget(
   state: GameState,
@@ -221,13 +246,13 @@ function payableForSomeTarget(
   ability: ActivatedAbility,
   ctx: { readonly controller: SeatId; readonly source: ObjectId },
   minX: number | undefined,
+  manaFor: ManaFor,
 ): boolean {
   const spec = ability.targets?.[0];
   if (spec === undefined || !mayIncreaseByTargets(state, seat)) return true;
   return legalTargets(state, spec, ctx).some((t) => {
     if (t.kind !== 'object') return true;
-    const cost = reducedForTargets(state, seat, ability, [t.id]).cost;
-    return costRefusal(state, seat, obj, cost, minX) === null;
+    return costRefusal(state, seat, obj, ability.cost, minX, false, manaFor([t.id])) === null;
   });
 }
 
@@ -238,23 +263,23 @@ function reducibleForSomeTarget(
   obj: GameObject,
   ability: ActivatedAbility,
   ctx: { readonly controller: SeatId; readonly source: ObjectId },
+  manaFor: ManaFor,
 ): boolean {
   // Wayta (CR 601.2c, 602.2b): the ability's own reduction by its targets. The question "may this be activated at all?" assumes the most favourable targets, as `spellTargets` does for a spell
   // (D-207): the targets are chosen before the cost is paid, so a player who can pay only the reduced cost may begin the activation (and cannot finish it with other targets).
-  const own = ability.costReducedIfTargets;
   if (
-    own !== undefined &&
-    costRefusal(state, seat, obj, reducedCosts(ability.cost, own.generic)) === null
+    ability.costReducedIfTargets !== undefined &&
+    costRefusal(state, seat, obj, ability.cost, undefined, false, manaFor([], true)) === null
   ) {
     return true;
   }
   const spec = ability.targets?.[0];
   if (spec === undefined || !mayReduceByTargets(state, seat, ability)) return false;
-  return legalTargets(state, spec, ctx).some((t) => {
-    if (t.kind !== 'object') return false;
-    const reduced = reducedForTargets(state, seat, ability, [t.id]);
-    return reduced !== ability && costRefusal(state, seat, obj, reduced.cost) === null;
-  });
+  return legalTargets(state, spec, ctx).some(
+    (t) =>
+      t.kind === 'object' &&
+      costRefusal(state, seat, obj, ability.cost, undefined, false, manaFor([t.id])) === null,
+  );
 }
 
 /**

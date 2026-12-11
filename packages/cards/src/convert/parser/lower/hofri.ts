@@ -662,6 +662,7 @@ export function lowerGraveyardPlayStatic(
           ...(effect.exileOthers === undefined ? {} : { exileOthers: effect.exileOthers }),
           ...(sacrifice === undefined ? {} : { sacrifice }),
           ...(effect.putElsewhereThisTurn === true ? { putElsewhereThisTurn: true as const } : {}),
+          ...(effect.milledThisTurn === true ? { milledThisTurn: true as const } : {}),
           ...(effect.exileInstead === true ? { exileInstead: true as const } : {}),
         },
       },

@@ -215,7 +215,7 @@ function checkCombinations(options: unknown, path: string, out: Out): void {
 
 /**
  * The extra effects a mana ability may carry (CR 605.1a). They run inside the activation, which
- * cannot stop for a choice or a target, so only damage to you and your own life total qualify.
+ * cannot stop for a choice or a target, so only damage to you, your own life total and your own rad counters qualify.
  */
 export function checkManaAbilityAlso(e: Effect, path: string, out: Out): void {
   const amountOk = (amount: unknown): boolean =>
@@ -234,11 +234,18 @@ export function checkManaAbilityAlso(e: Effect, path: string, out: Out): void {
       }
       if (!amountOk(e.amount)) issue(out, `${path}.amount`, 'amount must be a positive integer');
       break;
+    // CR 122.1i, 728.1, 605.3b (Harold and Bob, First Numens): "{T}: Add three mana of any one color. You get two rad counters.": the controller's own rad counters.
+    case 'gainRad':
+      if (kindOf(e.player) !== 'you') {
+        issue(out, `${path}.player`, 'a mana ability may only give rad counters to you');
+      }
+      if (!amountOk(e.amount)) issue(out, `${path}.amount`, 'amount must be a positive integer');
+      break;
     default:
       issue(
         out,
         path,
-        `a mana ability's extra effect must be damage to you or you losing or gaining life, not ${kindOf(e)} (CR 605.1a)`,
+        `a mana ability's extra effect must be damage to you, you losing or gaining life or you getting rad counters, not ${kindOf(e)} (CR 605.1a)`,
       );
   }
 }

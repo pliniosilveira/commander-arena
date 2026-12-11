@@ -81,9 +81,11 @@ import { PERMANENT_ABILITY_COST_STATIC_RULES } from './permanent-ability-cost';
 import { PLAY_RULE_STATIC_RULES } from './play-rules';
 import { POWER_LESS_GOADED_STATIC_RULES } from './power-less-goaded';
 import { PREVENT_COUNTERS_STATIC_RULES } from './prevent-counters';
+import { PREVENT_N_STATIC_RULES } from './prevent-n';
 import { PRISMARI_G1_STATIC_RULES } from './prismari-g1';
 import { PT_COUNT_STATIC_RULES } from './pt-count';
 import { PT_COUNTERS_ON_SOURCE_STATIC_RULES } from './pt-counters-on-source';
+import { RADIATION_STATIC_RULES } from './radiation';
 import { RESTRICTION_STATIC_RULES } from './restrictions';
 import { ROOM_ABILITIES_STATIC_RULES } from './room-abilities';
 import { SAME_NAME_GOADED_STATIC_RULES } from './same-name-goaded';
@@ -241,6 +243,8 @@ export const STATIC_RULES = [
   ...HASHATON_G2_STATIC_RULES,
   // Blame Game deck, counting group (Trouble in Pairs): "If an opponent would begin an extra turn, that player skips that turn instead."
   ...SKIP_EXTRA_TURNS_STATIC_RULES,
+  // Strong, the Brutish Thespian (CR 728.1a): "You gain life rather than lose life from radiation."
+  ...RADIATION_STATIC_RULES,
   // Everlasting Torment: "Players can't gain life.", "Damage can't be prevented.", "All damage is dealt as though its source had wither."
   ...WORLD_RULES_STATIC_RULES,
   // CR 603.2d (Hama Pashar, Ruin Seeker): "Room abilities of dungeons you own trigger an additional time."
@@ -281,6 +285,8 @@ export const STATIC_RULES = [
   ...VELOCI_B_STATIC_RULES,
   // Teenage Mutant Ninja Turtles Commander deck (Vigor): "If damage would be dealt to another creature you control, prevent that damage. Put a +1/+1 counter on that creature for each 1 damage prevented this way."
   ...PREVENT_COUNTERS_STATIC_RULES,
+  // Heart-Shaped Herb: "If a source an opponent controls would deal damage to you, prevent 1 of that damage."
+  ...PREVENT_N_STATIC_RULES,
   // Food and Fellowship deck, group B (Sam): "Activated abilities of Foods you control cost {1} less to activate."
   ...PERMANENT_ABILITY_COST_STATIC_RULES,
   // Prismari deck, group 1 (D-641): "~ costs {2}{R} more to cast for each target beyond the first.".

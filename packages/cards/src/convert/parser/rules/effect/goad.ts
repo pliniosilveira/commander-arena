@@ -252,9 +252,15 @@ export const EFFECT_TOKENS_GOADED = defineRule<Clauses>({
 export const EFFECT_EXPLORE = defineRule<Clauses>({
   id: 'effect.explore',
   family: 'effect',
-  leading: ['~', 'it', 'each'],
-  cites: ['CR 701.44a (Explore)'],
-  examples: ['~ explores', 'it explores', 'each Merfolk creature you control explores'],
+  leading: ['~', 'it', 'he', 'she', 'each'],
+  cites: ['CR 701.44a (Explore)', 'CR 109.1 (Objects)'],
+  examples: [
+    '~ explores',
+    'it explores',
+    // Lieutenant Hikaru Sulu (CR 109.1): "he" is the permanent the trigger is about.
+    'he explores',
+    'each Merfolk creature you control explores',
+  ],
   rejects: [
     'target creature explores',
     '~ explore',
@@ -266,7 +272,7 @@ export const EFFECT_EXPLORE = defineRule<Clauses>({
   parse: single(
     'effect.explore',
     sequence(
-      operands(['noun.self', 'noun.it', 'noun.each-permanent'], 'effect.explore'),
+      operands(['noun.self', 'noun.it', 'noun.he', 'noun.each-permanent'], 'effect.explore'),
       literal(' explores'),
     ),
     ([objects]) => ({ verb: 'explore', args: { objects } }),

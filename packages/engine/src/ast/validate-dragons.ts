@@ -490,23 +490,40 @@ export function checkDragonsEffect(
       return true;
     case 'revealTopCast':
       // CR 701.20a, 608.2g: the limit on the mana value of the card revealed, an amount read as the effect runs.
-      if (e.manaValueBelow === undefined && e.ifMatches === undefined) {
+      if (
+        e.manaValueBelow === undefined &&
+        e.manaValueAtMost === undefined &&
+        e.ifMatches === undefined
+      ) {
         issue(
           out,
           path,
-          'a revealTopCast needs manaValueBelow or ifMatches to say which card may be cast',
+          'a revealTopCast needs manaValueBelow, manaValueAtMost or ifMatches to say which card may be cast',
+        );
+      }
+      if (e.manaValueBelow !== undefined && e.manaValueAtMost !== undefined) {
+        issue(
+          out,
+          path,
+          'a revealTopCast limits the mana value with manaValueBelow or manaValueAtMost, not both',
         );
       }
       if (e.manaValueBelow !== undefined) {
         checkAmount(e.manaValueBelow, `${path}.manaValueBelow`, scope, out);
       }
+      if (e.manaValueAtMost !== undefined) {
+        checkAmount(e.manaValueAtMost, `${path}.manaValueAtMost`, scope, out);
+      }
       if (e.ifMatches !== undefined) checkFilter(e.ifMatches, `${path}.ifMatches`, out);
-      if (e.otherwiseTo !== undefined && e.otherwiseTo !== 'bottom') {
+      if (e.otherwiseTo !== undefined && e.otherwiseTo !== 'bottom' && e.otherwiseTo !== 'draw') {
         issue(
           out,
           `${path}.otherwiseTo`,
-          'a card that is not cast goes on the bottom of the library or, by default, into the hand',
+          'a card that is not cast goes on the bottom of the library, is drawn when it is still on top, or, by default, goes into the hand',
         );
+      }
+      if (e.landEntersTapped !== undefined && e.landEntersTapped !== true) {
+        issue(out, `${path}.landEntersTapped`, 'landEntersTapped is true when written');
       }
       return true;
     case 'replaceEnchant':
@@ -1106,6 +1123,9 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
     case 'unspentManaBecomesColorless':
       // CR 106.4, 614.1a (issue 81, Omnath): no parameters; the permanent's own ability.
       return true;
+    case 'extraVote':
+      // CR 701.38d (Tivit, Seller of Secrets): no parameters; the permanent's own ability.
+      return true;
     case 'surveilLookAdditional':
       // CR 701.25a (Enhanced Surveillance): a positive whole number of cards more.
       if (!Number.isSafeInteger(s.count) || s.count < 1) {
@@ -1309,6 +1329,21 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
             out,
             `${path}.putElsewhereThisTurn`,
             'putElsewhereThisTurn is only for a permission to cast',
+          );
+        }
+      }
+      if (s.milledThisTurn !== undefined) {
+        if (s.milledThisTurn !== true) {
+          issue(out, `${path}.milledThisTurn`, 'milledThisTurn must be true when present');
+        } else if (
+          s.cast === undefined ||
+          s.land === true ||
+          s.putElsewhereThisTurn !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.milledThisTurn`,
+            'milledThisTurn is only for a permission to cast, and not with putElsewhereThisTurn',
           );
         }
       }

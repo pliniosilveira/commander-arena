@@ -18,6 +18,7 @@ import {
   attackButtonLabel,
   clickAttackCandidate,
   retargetAll,
+  sendAttackers,
   setAttackTarget,
   toggleAttacker,
 } from '../src/ui/decisions/attack';
@@ -91,6 +92,24 @@ describe('attackers', () => {
     );
     const other = toggleAttacker([], candidates, o(2), null);
     expect(setAttackTarget(other, candidates, o(2), pw)).toBe(other);
+  });
+
+  test('sendAttackers aims a number of the chosen attackers at one target', () => {
+    const a = { kind: 'player', seat: 1 } as const;
+    const b = { kind: 'player', seat: 2 } as const;
+    const many: DeclareAttackersDecision['candidates'] = [1, 2, 3, 4].map((n) => ({
+      attacker: o(n),
+      targets: [a, b],
+    }));
+    const picks = allOut(many, a);
+    const three = sendAttackers(picks, many, b, 3, a);
+    expect(three.map((p) => p.target)).toEqual([b, b, b, a]);
+    // Fewer sends the extras to the other target, more than able is clamped.
+    expect(sendAttackers(three, many, b, 1, a).map((p) => p.target)).toEqual([b, a, a, a]);
+    expect(sendAttackers(picks, many, b, 99, a).every((p) => p.target === b)).toBe(true);
+    // An attacker that may not attack the target is never sent there.
+    const limited = [{ attacker: o(1), targets: [a] }, ...many.slice(1)];
+    expect(sendAttackers(allOut(limited, a), limited, b, 4, a)[0]?.target).toEqual(a);
   });
 
   test('all out and retargeting by clicking a player', () => {

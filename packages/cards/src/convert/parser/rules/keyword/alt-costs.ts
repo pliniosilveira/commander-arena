@@ -289,6 +289,32 @@ export const KEYWORD_ENCORE = defineRule<readonly IrKeyword[]>({
 });
 
 /**
+ * `keyword.scavenge`: "Scavenge {2}{G}{G}" (CR 702.97a: "[Cost], Exile this card from your graveyard: Put a number of +1/+1 counters equal to the power of the card you exiled on target
+ * creature. Activate only as a sorcery"). Like Encore it lowers to the keyword of the engine, which expands it into the activated ability that works from the graveyard. The cost is a
+ * plain mana cost; a line is read on its own, never in a keyword list. The reminder text of the real cards is dropped before the line is read.
+ */
+export const KEYWORD_SCAVENGE = defineRule<readonly IrKeyword[]>({
+  id: 'keyword.scavenge',
+  family: 'keyword',
+  leading: ['scavenge'],
+  cites: ['CR 702.97a (Scavenge)', 'CR 602.2 (Activating Activated Abilities)'],
+  examples: ['Scavenge {2}{G}{G}', 'Scavenge {5}{B}', 'Scavenge {1}', 'scavenge {3}{G}'],
+  rejects: [
+    'Scavenge',
+    'Scavenge {X}',
+    'Scavenge {B/R}',
+    'Scavenge—Pay 2 life.',
+    'Scavenge {3}{G}.',
+    'Scavenge {3}{G}, haste',
+    'Scavenge {3}{G} {1}',
+    'Scavenged {3}{G}',
+    'Flying, scavenge {3}{G}',
+    'Encore {3}{G}',
+  ],
+  parse: altCostKeyword('keyword.scavenge', 'scavenge'),
+});
+
+/**
  * `keyword.eternalize`: "Eternalize {5}{U}{U}" (CR 702.129a: "[Cost], Exile this card from your graveyard: Create a token that's a copy of this card, except it's black, it's 4/4, it has no
  * mana cost, and it's a Zombie in addition to its other types. Activate only as a sorcery"). Like Encore it lowers to the keyword of the engine, which expands it into the activated
  * ability that works from the graveyard (D-384, provisional number). The cost is a plain mana cost; a line is read on its own, never in a keyword list. The reminder text of the real
@@ -729,6 +755,7 @@ export const ALT_COST_KEYWORD_RULES = [
   KEYWORD_FREERUNNING,
   KEYWORD_UNEARTH,
   KEYWORD_ENCORE,
+  KEYWORD_SCAVENGE,
   KEYWORD_ETERNALIZE,
   KEYWORD_EMBALM,
   KEYWORD_SCAVENGE,

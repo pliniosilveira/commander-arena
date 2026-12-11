@@ -5,6 +5,7 @@ import { abilityTypeLine, activatedStackIds } from '../../game/activation';
 import { stackLabel } from '../../game/saga';
 import { CastBadges } from '../board/CardFace';
 import { useHoverPreview } from '../board/hover';
+import { StackTopPreview } from '../board/PreviewPanel';
 import { type SeatTone, seatTone } from '../board/seat-tone';
 import { withX } from '../decisions/cast-cost';
 import { typeLine } from '../format';
@@ -168,6 +169,7 @@ export function StackPanel() {
           ))}
         </ol>
       )}
+      <StackTopPreview />
       <StackArrows items={shown} />
     </section>
   );

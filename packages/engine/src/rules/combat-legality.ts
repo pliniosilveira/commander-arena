@@ -6,23 +6,23 @@
  * turn began (CR 302.6, 702.10b); defender (CR 702.3b); flying and reach (CR 702.9b, 702.17b);
  * menace (CR 702.111b). Restrictions and requirements (D-094): "can't block" and "can't be blocked"
  * (CR 509.1b), the evasion keywords landwalk, fear, intimidate, shadow and skulk (CR 702.14,
- * 702.36, 702.13, 702.28, 702.118), and "attacks each combat if able" (CR 508.1d). The cost of attacking ("can't attack you unless their
+ * 702.36, 702.13, 702.28, 702.118), and "attacks each combat if able" (CR 508.1d, `attack-requirements.ts`). The cost of attacking ("can't attack you unless their
  * controller pays", CR 508.1h, D-125) is read in `attack-tax.ts`, the cost of blocking (CR 509.1d) in
  * `block-tax.ts`.
  */
 import type { ObjectId, SeatId } from '../ids';
 import type { AttackTarget } from '../state/combat-types';
-import { getObject, getSeat, opponentsOf } from '../state/ops';
-import type { ContinuousEffect, GameObject, GameState } from '../state/types';
+import { getObject } from '../state/ops';
+import type { GameObject, GameState } from '../state/types';
 import { withoutBannedTargets } from './attack-bans';
+import { maxObeyed, narrowedTargets, requirementsObeyed } from './attack-requirements';
 import { attackTargets } from './attack-targets';
-import { payableAttackTax, untaxedTargets } from './attack-tax';
-import { payableBlockTax } from './block-tax';
+import { payableAttackTax } from './attack-tax';
+import { blockTax, payableBlockTax } from './block-tax';
 import { attackLimitsAgainst, blockersLeft, combatCreatureLimit } from './combat-limits';
 import { controllerOf } from './control';
 import { attackerDefender } from './defending';
 import { derive } from './derive';
-import { goadersOf } from './goad';
 import { abilitiesHaveKeyword, hasKeyword } from './keywords';
 import { isSummoningSick } from './mana-engine';
 import { hasProtectionFrom } from './protection';
@@ -100,129 +100,10 @@ export function attackCandidates(
     .filter((candidate) => candidate.targets.length > 0);
 }
 
-/** The group requirements ("creatures your opponents control attack each combat if able", D-179) that name `obj` as one of their creatures now. */
-function groupRequirements(
-  state: GameState,
-  obj: GameObject,
-): Extract<ContinuousEffect['change'], { kind: 'requireAttack' }>[] {
-  const found: Extract<ContinuousEffect['change'], { kind: 'requireAttack' }>[] = [];
-  for (const e of state.continuousEffects) {
-    if (e.change.kind !== 'requireAttack') continue;
-    const ctx = { controller: e.change.controller, source: null };
-    if (matchesFilter(state, obj, { ...e.change.filter, zone: 'battlefield' }, ctx)) {
-      found.push(e.change);
-    }
-  }
-  return found;
-}
-
-/**
- * CR 508.1d (D-179): "and attack a player other than you if able": a creature under such a requirement that is able to attack a player other than
- * the controller of the effect attacks one, so only those players are left among its targets. When every player it could attack is that
- * controller (two players), the requirement cannot be obeyed and changes nothing; planeswalkers and battles are not players.
- */
-function narrowedTargets(
-  state: GameState,
-  attacker: ObjectId,
-  targets: AttackTarget[],
-): AttackTarget[] {
-  // CR 508.1d (D-185): "attacks that opponent this turn if able" (Encore): a creature that can attack that player attacks that player.
-  const forced = playersToAttack(state, attacker);
-  if (forced.length > 0) {
-    const wanted = targets.filter((t) => t.kind === 'player' && forced.includes(t.seat));
-    if (wanted.length > 0) return wanted;
-  }
-  // CR 508.1d, 119.1 (Galactus, Devourer of Worlds): "attacks an opponent with the most life among your opponents each combat if able": a creature that can attack one of those
-  // opponents attacks one of them; the most life is read among the opponents of its controller still in the game, as the attack is declared.
-  if (hasRestriction(state, getObject(state, attacker), 'attacksOpponentWithMostLife')) {
-    const opponents = opponentsOf(state, controllerOf(state, getObject(state, attacker)));
-    const most = Math.max(...opponents.map((o) => getSeat(state, o).life));
-    const wanted = targets.filter(
-      (t) =>
-        t.kind === 'player' && opponents.includes(t.seat) && getSeat(state, t.seat).life === most,
-    );
-    if (wanted.length > 0) return wanted;
-  }
-  // CR 508.1d (Gideon Jura): "creatures that player controls attack this planeswalker if able": a creature that can attack that permanent attacks it (with several
-  // such permanents it attacks one of them: a creature obeys as many requirements as it can, and attacks one thing).
-  const wantedPermanents = permanentsToAttack(state, attacker);
-  if (wantedPermanents.length > 0) {
-    const wanted = targets.filter(
-      (t) => t.kind === 'permanent' && wantedPermanents.includes(t.object),
-    );
-    if (wanted.length > 0) return wanted;
-  }
-  const away = [
-    ...groupRequirements(state, getObject(state, attacker)).flatMap((r) =>
-      r.awayFrom === undefined ? [] : [r.awayFrom],
-    ),
-    // CR 701.15b (D-639): a goaded creature attacks a player other than each player that goaded it if able.
-    ...goadersOf(state, attacker),
-    // CR 701.15a (issue 201): a goaded creature attacks a player other than each player that goads it, if able.
-    ...derive(state, getObject(state, attacker)).goadedBy,
-  ];
-  if (away.length === 0) return targets;
-  const others = targets.filter((t) => t.kind === 'player' && !away.includes(t.seat));
-  return others.length > 0 ? others : targets;
-}
-
-/** The players `obj` is required to attack this turn if able (`mustAttackPlayer`, D-185). */
-function playersToAttack(state: GameState, id: ObjectId): SeatId[] {
-  const seats: SeatId[] = [];
-  for (const e of state.continuousEffects) {
-    if (e.change.kind === 'mustAttackPlayer' && e.objects.includes(id)) seats.push(e.change.seat);
-  }
-  return seats;
-}
-
-/** The permanents `id` is required to attack if able (`mustAttackPermanent`: "creatures that player controls attack this planeswalker if able"). */
-function permanentsToAttack(state: GameState, id: ObjectId): ObjectId[] {
-  const seat = controllerOf(state, getObject(state, id));
-  const found: ObjectId[] = [];
-  for (const e of state.continuousEffects) {
-    if (e.change.kind === 'mustAttackPermanent' && e.change.seat === seat) {
-      found.push(e.change.permanent);
-    }
-    // CR 508.1d (Gideon, Battle-Forged): "target creature attacks ~ during its controller's next turn if able": only the creatures the effect named.
-    if (e.change.kind === 'mustAttackObjectPermanent' && e.objects.includes(id)) {
-      found.push(e.change.permanent);
-    }
-  }
-  return found;
-}
-
 function sameTarget(a: AttackTarget, b: AttackTarget): boolean {
   return a.kind === 'player'
     ? b.kind === 'player' && a.seat === b.seat
     : b.kind === 'permanent' && a.object === b.object;
-}
-
-/**
- * CR 508.1d: the candidates that are affected by "attacks each combat if able". A creature that
- * is able to attack is one of the candidates (untapped, not summoning sick, no defender), so
- * the requirement is read from them: one that can't attack is not required to. Nor is one whose every target
- * costs mana to attack: a player is not required to pay a cost to attack (CR 508.1d, D-125).
- */
-export function requiredAttackers(
-  state: GameState,
-  candidates: readonly { attacker: ObjectId; targets: readonly AttackTarget[] }[],
-): ObjectId[] {
-  return candidates
-    .filter(
-      (c) =>
-        hasRestriction(state, getObject(state, c.attacker), 'attacksEachCombat') ||
-        hasRestriction(state, getObject(state, c.attacker), 'attacksOpponentWithMostLife') ||
-        playersToAttack(state, c.attacker).length > 0 ||
-        // CR 508.1d: a creature that can attack the permanent it is required to attack must; one that cannot is not required.
-        permanentsToAttack(state, c.attacker).some((p) =>
-          c.targets.some((t) => t.kind === 'permanent' && t.object === p),
-        ) ||
-        // CR 701.15b (D-639): a goaded creature attacks each combat if able.
-        goadersOf(state, c.attacker).length > 0 ||
-        groupRequirements(state, getObject(state, c.attacker)).length > 0,
-    )
-    .filter((c) => untaxedTargets(state, c.attacker, c.targets).length > 0)
-    .map((c) => c.attacker);
 }
 
 /** Returns an error message, or null when the declaration is legal (CR 508.1). */
@@ -254,12 +135,9 @@ export function validateAttacks(
       return `No more than ${l.max} creature${l.max === 1 ? '' : 's'} can attack that permanent each combat`;
     }
   }
-  // CR 508.1d: a requirement that could be obeyed must be: a creature that attacks each combat if
-  // able and is able to attack has to be declared. With a limit on the attackers the requirements are obeyed as far as it lets them be: a full declaration leaves the others out.
-  if (
-    (limit === null || attacks.length < limit) &&
-    requiredAttackers(state, candidates).some((id) => !seen.has(id))
-  ) {
+  // CR 508.1d: the declaration obeys as many requirements as any declaration could without disobeying a restriction (the limits above among them) and without
+  // paying a cost: with no limit every creature that must attack is declared; with "No more than one creature can attack each combat" one of them is.
+  if (requirementsObeyed(state, attacks) < maxObeyed(state, candidates)) {
     return 'A creature that attacks each combat if able must attack';
   }
   // CR 508.1h: the cost of attacking ("can't attack you unless their controller pays") must be payable once the
@@ -452,12 +330,14 @@ export function blockCandidates(
 /**
  * CR 509.1c (D-206): the requirements "this creature must be blocked if able" of the attackers are obeyed as far as the rules allow: the declaration
  * must block at least as many of those attackers as any other declaration of the same blockers could (an attacker with menace needs two
- * blockers, CR 702.111b, the others one, and a creature blocks one attacker, CR 509.1a). True when the declaration obeys fewer.
+ * blockers, CR 702.111b, the others one, and a creature blocks one attacker, CR 509.1a). Only the declarations the restrictions allow count, among
+ * them the limit on how many creatures block (`room`, CR 509.1b: "No more than one creature can block each combat"). True when the declaration obeys fewer.
  */
 function unmetBlockRequirements(
   state: GameState,
   candidates: readonly { blocker: ObjectId; canBlock: ObjectId[] }[],
   blocks: readonly { blocker: ObjectId; attacker: ObjectId }[],
+  room: number | null,
 ): boolean {
   const required = [...new Set(candidates.flatMap((c) => c.canBlock))].filter(
     (a) =>
@@ -499,6 +379,7 @@ function unmetBlockRequirements(
     requiredBlockers.filter((b) => assignment.some((entry) => entry.blocker === b)).length +
     assignment.filter((entry) => lures.has(entry.attacker)).length;
   const valid = (assignment: readonly { blocker: ObjectId; attacker: ObjectId }[]) =>
+    (room === null || assignment.length <= room) &&
     [...new Set(assignment.map((b) => b.attacker))].every((attacker) => {
       const count = assignment.filter((b) => b.attacker === attacker).length;
       return count >= minFor(attacker) && count <= maxFor(attacker);
@@ -540,7 +421,9 @@ function unmetBlockRequirements(
     }
     const candidate = relevant[index];
     if (candidate === undefined) return;
-    for (const attacker of candidate.canBlock) {
+    // CR 509.1b: no more blockers than the limit lets block; the declarations with more are not counted.
+    const full = room !== null && assignment.length >= room;
+    for (const attacker of full ? [] : candidate.canBlock) {
       const limit = maxFor(attacker);
       if (assignment.filter((b) => b.attacker === attacker).length >= limit) continue;
       assignment.push({ blocker: candidate.blocker, attacker });
@@ -592,8 +475,11 @@ export function validateBlocks(
         : `That attacker needs ${need} or more blockers`;
     }
   }
-  // CR 509.1c (D-206): "must be blocked if able": the declaration obeys as many of these requirements as any legal declaration could.
-  const needed = unmetBlockRequirements(state, candidates, blocks);
+  // CR 509.1c (D-206): "must be blocked if able": the declaration obeys as many of these requirements as any legal declaration could. A player is never
+  // required to pay a cost to block (CR 509.1c): while blocking costs mana (`block-tax.ts`, every blocker pays it) no declaration with a blocker is free, so
+  // the most requirements a free declaration obeys is none, and every declaration obeys as many.
+  const needed =
+    blockTax(state).cost.length === 0 && unmetBlockRequirements(state, candidates, blocks, room);
   if (needed) {
     return candidates.some((c) => hasRestriction(state, getObject(state, c.blocker), 'mustBlock'))
       ? 'A creature that must block if able must block'
@@ -612,3 +498,5 @@ export function validateBlocks(
   }
   return null;
 }
+
+export { requiredAttackers } from './attack-requirements';

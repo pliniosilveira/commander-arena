@@ -15,10 +15,14 @@ import { getSeat, objectsInZone, opponentsOf, seatsInOrder } from '../state/ops'
 import type { ChosenTarget, GameState, ThisWayCounts } from '../state/types';
 import { commanderIdentity } from './commander-identity';
 import { controllerOf } from './control';
-import { counterKindsAmongOf } from './counter-kinds';
+import { counterKindsAmongOf, playerCounterTotal } from './counter-kinds';
 import { countersOfKind } from './counters-of-kind';
 import { derive } from './derive';
-import { commandersCastCount, commandersManaValue } from './derive-count';
+import {
+  commandersCastCount,
+  commandersControlledManaValue,
+  commandersManaValue,
+} from './derive-count';
 import { devotionOf } from './devotion';
 import { energyPaidOrLostThisTurn } from './energy';
 import { timesKickedOf } from './kicks';
@@ -69,6 +73,7 @@ type StateAmount = Extract<
       | 'opponentsAttackedThisTurn'
       | 'energyPaidOrLostThisTurn'
       | 'experienceCounters'
+      | 'countersOnPlayers'
       | 'energyCounters'
       | 'damagedExcessThisTurn'
       | 'partySize'
@@ -155,6 +160,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'opponentsAttackedThisTurn' ||
     amount.kind === 'energyPaidOrLostThisTurn' ||
     amount.kind === 'experienceCounters' ||
+    amount.kind === 'countersOnPlayers' ||
     amount.kind === 'energyCounters' ||
     amount.kind === 'damagedExcessThisTurn' ||
     amount.kind === 'partySize' ||
@@ -500,6 +506,13 @@ export function amountOf(
     const seat = resolvePlayers(state, amount.player, ctx, targets)[0];
     return seat === undefined ? 0 : getSeat(state, seat).life;
   }
+  // CR 122.1i, 728.1 (Mariposa Military Base, Vault 12: The Necropolis): the rad counters of the players the selector names, each still in the game, added up.
+  if (amount.kind === 'radCounters') {
+    return resolvePlayers(state, amount.players, ctx, targets).reduce(
+      (total, seat) => total + (getSeat(state, seat).rad ?? 0),
+      0,
+    );
+  }
   // CR 122.1, 107.1b: the limit less the player's poison counters now; a negative result is 0.
   if (amount.kind === 'poisonShortfall') {
     const seat = resolvePlayers(state, amount.player, ctx, targets)[0];
@@ -596,7 +609,13 @@ export function amountOf(
   // CR 509.1h, 506.4 (She-Hulk, Wallbreaker): the creatures blocking the attacker the trigger is about, those still on the battlefield, as the instruction runs.
   if (amount.kind === 'blockersOfTriggerSubject') {
     const attacker = ctx.triggerSubject;
-    if (attacker === undefined) return 0;
+    // CR 506.4: an attacker removed from combat is blocked by nothing, though its blockers stay blocking creatures (CR 509.1g).
+    if (
+      attacker === undefined ||
+      !(state.combat?.attackers ?? []).some((a) => a.object === attacker)
+    ) {
+      return 0;
+    }
     return (state.combat?.blocks ?? []).filter(
       (b) => b.attacker === attacker && state.objects[b.blocker]?.zone === 'battlefield',
     ).length;
@@ -796,7 +815,9 @@ export function stateAmountOf(
     case 'commanderColors':
       return commanderIdentity(state, ctx.controller).length;
     case 'commanderManaValue':
-      return commandersManaValue(state, ctx.controller, amount.zones);
+      return amount.controlled === true
+        ? commandersControlledManaValue(state, ctx.controller)
+        : commandersManaValue(state, ctx.controller, amount.zones);
     case 'chosenValue':
       // CR 608.2d (Stinging Study): the value the controller chose as the sequence resolved.
       return ctx.chosenValue ?? 0;
@@ -923,6 +944,12 @@ export function stateAmountOf(
       return ctx.triggerDamagedObject === undefined
         ? 0
         : (state.turnLog.excessDamage?.[ctx.triggerDamagedObject] ?? 0);
+    case 'countersOnPlayers':
+      // CR 122.1 (Lumbering Megasloth): every counter the players still in the game have, of every kind the engine keeps on a player, added together.
+      return state.seats.reduce(
+        (sum, seat) => (seat.hasLost ? sum : sum + playerCounterTotal(seat)),
+        0,
+      );
     case 'energyCounters':
       // CR 107.14, 122.1 (Razorfield Ripper): the energy counters the controller of the effect has now (`SeatState.energy`).
       return getSeat(state, ctx.controller).energy ?? 0;
@@ -941,6 +968,16 @@ export function stateAmountOf(
     }
     case 'cardsToGraveyardThisTurn':
       // CR 404.1, 400.3 (issue 102): the cards the controller owns that were put into a graveyard this turn from one of the zones.
+      if (amount.anywhere !== undefined) {
+        // Fraying Sanity (CR 404.1, 303.4m): the cards the enchanted player owns that were put into a graveyard this turn from anywhere.
+        const aura =
+          ctx.source === null
+            ? undefined
+            : (state.objects[ctx.source] ?? state.lki[ctx.source]?.object);
+        const seat = aura?.attachedToPlayer;
+        if (seat === undefined) return 0;
+        return state.turnLog.graveyardEntries.filter((e) => e.seat === seat).length;
+      }
       return state.turnLog.graveyardEntries.filter(
         (e) => e.seat === ctx.controller && amount.from.includes(e.from as 'hand' | 'library'),
       ).length;

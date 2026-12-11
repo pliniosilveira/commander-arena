@@ -83,7 +83,53 @@ const REVEAL_TAKE_TWO: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Reveal the top six cards of your library. You may put a permanent card from among them onto the battlefield with an indestructible counter on it. You may put a permanent card from
+ * among them into your hand. Put the rest into your graveyard." (Wakanda Forever!, CR 701.20a, 608.2d, 122.1b, 122.6): the engine's `lookAtTop` with `revealAll`: up to one card of the
+ * first kind onto the battlefield with a keyword counter put on as it enters, and up to one card of the second kind from those left into the hand (`take.alsoHand`), the rest into the
+ * graveyard.
+ */
+const REVEAL_TAKE_COUNTER_HAND: Lowering<IrClause, Effects> = {
+  head: 'revealTakeCounterHand',
+  id: 'lower.reveal-take-counter-hand',
+  needs: ['effect:lookAtTop', 'ability:lookTakeAlsoHand'],
+  lower(clause, ctx) {
+    const count = amountArg(clause, 'count', ctx);
+    if (!count.ok) return count;
+    const take = arg(clause, 'take');
+    const also = arg(clause, 'alsoHand');
+    const counter = arg(clause, 'counter');
+    if (take?.kind !== 'noun' || also?.kind !== 'noun' || counter?.kind !== 'name') {
+      return failure(clause);
+    }
+    const filter = lowerFilter(take);
+    if (!filter.ok) return filter;
+    const alsoFilter = lowerFilter(also);
+    if (!alsoFilter.ok) return alsoFilter;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'lookAtTop',
+          count: count.value,
+          revealAll: true,
+          take: {
+            filter: filter.value,
+            max: 1,
+            to: 'battlefield',
+            withCounters: { counter: counter.name, count: 1 },
+            alsoHand: alsoFilter.value,
+          },
+          rest: 'graveyard',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const REVEAL_TAKE_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REVEAL_TAKE,
   REVEAL_TAKE_TWO,
+  REVEAL_TAKE_COUNTER_HAND,
 ];

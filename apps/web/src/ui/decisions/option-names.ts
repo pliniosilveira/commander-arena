@@ -5,7 +5,7 @@
  * (`OptionNamesDialog.tsx`) draws what these return, so the words are unit tested without a DOM.
  */
 
-import type { ChooseOptionDecision } from '@commander-arena/engine';
+import type { ChooseOptionDecision, ShieldSourceTrait } from '@commander-arena/engine';
 import { colorName, optionText } from '../../game/chosen';
 import { destroyReplacementPrompt, destroyReplacementThen } from '../../game/danitha-g4-text';
 import { RIOT_ROWS, riotPrompt, UNLEASH_ROWS, unleashPrompt } from '../../game/keywords-text';
@@ -209,16 +209,21 @@ export function votePrompt(
   const choice = vote?.choice === true;
   // CR 101.4 (Zndrsplt's Judgment): "For each player, choose friend or foe": the controller answers for each player in turn.
   const forSeat = vote?.forSeat;
+  // CR 701.38d (Tivit, Seller of Secrets): an additional vote; `noVote` says no more votes, so it is not one of the words voted for.
+  const additional = vote?.additional === true;
+  const words = additional ? options.filter((o) => o !== 'noVote') : options;
   const question =
     vote?.choices === undefined
       ? forSeat === undefined
-        ? `${choice ? 'Choose' : 'Vote for'} ${optionList(options)}.`
+        ? `${additional ? 'You may vote an additional time: ' : ''}${choice ? 'Choose' : additional ? 'vote for' : 'Vote for'} ${optionList(words)}.`
         : `Choose ${optionList(options)} for ${forSeat === seat ? 'yourself' : 'Opponent'}.`
       : vote.choices.some((c) => c.kind === 'object')
         ? // `voteFor.upToOne` (Vault 11: Voter's Dilemma): the extra option `noVote` lets a voter vote for none.
-          options.includes('noVote')
-          ? 'Vote for up to one creature.'
-          : 'Vote for a creature.'
+          additional
+          ? 'You may vote an additional time for a creature.'
+          : options.includes('noVote')
+            ? 'Vote for up to one creature.'
+            : 'Vote for a creature.'
         : 'Vote for a player.';
   const secret = vote?.secret === true ? ' The votes are secret until everyone has voted.' : '';
   const cast = vote?.cast ?? [];
@@ -233,6 +238,7 @@ export function votePrompt(
 /** The title of the dialog of the order of replacement effects: "Damage replacement", or "Destruction replacement" for the destruction of a permanent (D-418). */
 export function replacementTitle(d: Pick<ChooseOptionDecision, 'replacement'>): string {
   const replacement = d.replacement;
+  if (replacement !== undefined && 'shield' in replacement) return 'Prevention shield';
   if (replacement !== undefined && 'lifeGain' in replacement) return 'Life gain replacement';
   if (replacement !== undefined && 'energy' in replacement) return 'Energy replacement';
   if (replacement !== undefined && 'draw' in replacement) return 'Draw replacement';
@@ -257,6 +263,12 @@ export function replacementPrompt(replacement: ChooseOptionDecision['replacement
   if ('energy' in replacement) {
     // CR 616.1 (Aether Refinery's ruling): the energy the player would get, and the effects that change how many.
     return `You would get ${replacement.energy.amount} energy. Several effects change that amount. Choose which to apply first.`;
+  }
+  if ('shield' in replacement) {
+    // CR 615.7: damage from two or more sources at once, more than the shields can prevent: the player chooses which damage they prevent first.
+    const { amount, to, toName } = replacement.shield;
+    const recipient = to.kind === 'player' ? 'you' : (toName ?? 'a permanent');
+    return `Several sources would deal damage to ${recipient} at the same time. Your shields can prevent ${amount} more. Choose whose damage they prevent first.`;
   }
   if ('lifeGain' in replacement) {
     return `You would gain ${replacement.lifeGain.amount} life. Several effects change that amount. Choose which to apply first.`;
@@ -296,6 +308,29 @@ function newRecipient(asked: DamageEvent['to'], outcome: Outcome): string | unde
       : asked.id === (outcome.to as typeof asked).id);
   if (same) return undefined;
   return outcome.to.kind === 'player' ? 'you' : (outcome.toName ?? 'a permanent');
+}
+
+const TRAIT_WORDS: Readonly<Record<ShieldSourceTrait, string>> = {
+  lifelink: 'lifelink',
+  deathtouch: 'deathtouch',
+  infect: 'infect',
+  wither: 'wither',
+  toxic: 'toxic',
+  commander: 'is a commander',
+};
+
+/** "Then: 3 of its 4 damage prevented. It has lifelink.": what the shields prevent of this source's damage if it goes first, and what else that damage would do. */
+export function shieldSourceThen(
+  outcome: { readonly amount: number; readonly prevented: number },
+  traits: readonly ShieldSourceTrait[],
+): string {
+  const then = `Then: ${outcome.prevented} of its ${outcome.amount} damage prevented.`;
+  const has = traits.filter((t) => t !== 'commander').map((t) => TRAIT_WORDS[t]);
+  const notes = [
+    ...(has.length > 0 ? [`It has ${has.join(', ')}.`] : []),
+    ...(traits.includes('commander') ? ['It is a commander.'] : []),
+  ];
+  return [then, ...notes].join(' ');
 }
 
 /** What read ahead does with the chapter chosen (CR 702.155a, 702.155b), the line under the prompt of a chapter choice. */
@@ -347,7 +382,11 @@ export function namedOptionRows(
     return d.options.map((option, i) => {
       const choice = choices[i];
       // `voteFor.upToOne`: the last option votes for no creature.
-      if (option === 'noVote') return { option, label: 'No vote', detail: 'Vote for no creature' };
+      if (option === 'noVote') {
+        return d.vote?.additional === true
+          ? { option, label: 'No more votes', detail: 'Do not vote an additional time' }
+          : { option, label: 'No vote', detail: 'Vote for no creature' };
+      }
       if (choice === undefined) return { option, label: option, detail: null };
       return choice.kind === 'player'
         ? { option, label: seatWord(choice.seat), detail: null }
@@ -371,6 +410,14 @@ export function namedOptionRows(
           option,
           label: choice.objectName ? `${choice.objectName}: ${choice.text}` : choice.text,
           detail: drawThen(choice.outcome, seat),
+        };
+      }
+      if (choice?.kind === 'shieldSource') {
+        // CR 615.7: "Then: 3 of its 4 damage prevented. It has lifelink."
+        return {
+          option,
+          label: `${choice.text} (${choice.outcome.amount})`,
+          detail: shieldSourceThen(choice.outcome, choice.traits),
         };
       }
       if (choice !== undefined && 'aura' in choice.outcome) {
@@ -403,7 +450,12 @@ export function namedOptionRows(
     isCardTypeChoice(d) ||
     isProtectionCardTypeChoice(d)
   ) {
-    return d.options.map((option) => ({ option, label: capitalised(option), detail: null }));
+    return d.options.map((option) =>
+      // CR 701.38d (Tivit, Seller of Secrets): an additional vote of words can be declined.
+      option === 'noVote' && d.vote?.additional === true
+        ? { option, label: 'No more votes', detail: 'Do not vote an additional time' }
+        : { option, label: capitalised(option), detail: null },
+    );
   }
   if (isCounterPickChoice(d)) {
     return d.options.map((option) => ({ option, label: option, detail: null }));

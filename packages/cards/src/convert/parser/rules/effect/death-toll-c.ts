@@ -4,6 +4,7 @@
  */
 import {
   choice,
+  fail,
   literal,
   map,
   optional,
@@ -12,7 +13,7 @@ import {
   satisfy,
   sequence,
 } from '../../combinators';
-import type { IrArg, IrNoun } from '../../ir/types';
+import type { IrArg, IrClause, IrNoun } from '../../ir/types';
 import { BOUNDARY } from '../noun/phrases';
 import { SUBTYPE_WORD_NUMBERED } from '../noun/subtypes';
 import { defineRule, family, spanned } from '../registry';
@@ -447,6 +448,70 @@ export const EFFECT_PUT_ANY_NUMBER_FROM_HAND = defineRule<Clauses>({
 });
 
 /**
+ * `effect.put-up-to-from-hand`: "you may put up to three land cards from your hand onto the battlefield tapped" (Lt. Arex, Ever-Adapting; CR 608.2d: the player chooses none up to the
+ * number, CR 110.2a: the cards enter under their control). The engine's `moveToZone` of an optional `choose` selector of the hand with that number as the most. Not read: "any number", a
+ * number below two, X, another zone, "attacking", a kind the rule does not list, another player's hand.
+ */
+export const EFFECT_PUT_UP_TO_FROM_HAND = defineRule<Clauses>({
+  id: 'effect.put-up-to-from-hand',
+  family: 'effect',
+  leading: ['put', 'you'],
+  cites: ['CR 608.2d (Resolving Spells and Abilities)', 'CR 110.2a (Permanents)'],
+  examples: [
+    'you may put up to three land cards from your hand onto the battlefield tapped',
+    'put up to two land cards from your hand onto the battlefield',
+    'You may put up to three land cards from your hand onto the battlefield tapped',
+    'you may put up to two creature cards from your hand onto the battlefield',
+  ],
+  rejects: [
+    'you may put up to one land card from your hand onto the battlefield',
+    'you may put up to X land cards from your hand onto the battlefield',
+    'you may put any number of land cards from your hand onto the battlefield tapped',
+    'you may put up to three land cards from your graveyard onto the battlefield tapped',
+    'you may put up to three land cards from your hand onto the battlefield tapped and attacking',
+    'you may put up to three land cards from your hand into your graveyard',
+    "you may put up to three land cards from an opponent's hand onto the battlefield",
+    'you may put up to three instant cards from your hand onto the battlefield',
+    'you may put up to three land from your hand onto the battlefield',
+    'put three land cards from your hand onto the battlefield',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.put-up-to-from-hand';
+    // "you may" alone is no sign of this rule: it stays out of the way of the other rules' diagnostics.
+    if (!pattern(/(?:you may )?put up to /iu)(ctx, pos).ok) return fail(ctx, pos);
+    const r = sequence(
+      optional(literal('you may '), null),
+      literal('put up to '),
+      satisfy(NUMBER, (n) => n.kind === 'number' && n.value >= 2),
+      literal(' '),
+      spanned(pattern(new RegExp(`${KIND}(?= cards from your hand onto the battlefield)`, 'u'))),
+      literal(' cards from your hand onto the battlefield'),
+      optional(pattern(/ tapped(?![\p{L}\p{N}])/iu), null),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [may, , limit, , kind, , tapped] = r.value;
+    const base = kindOfCards(id, kind.value[1] ?? '', kind.span);
+    const clause: IrClause = {
+      kind: 'clause',
+      // The offer is the engine's choice of none up to the number: "you may" is not a question of its own (`asksItself`).
+      optional: may !== null,
+      verb: 'putUpToFromHand',
+      args: {
+        card: {
+          ...base,
+          filter: { ...base.filter, zone: 'hand' as const, controller: 'you' as const },
+        },
+        limit,
+        tapped: { kind: 'flag' as const, value: tapped !== null, span: kind.span, rule: id },
+      },
+      span: { start: pos, end: r.pos },
+      rule: id,
+    };
+    return { ok: true, value: [clause], pos: r.pos };
+  },
+});
+
+/**
  * `effect.put-any-number-permanents-from-hand`: "put any number of permanent cards from your hand onto the battlefield" (issue 345, Redshift, Rocketeer Chief; CR 608.2d, 110.2a,
  * 110.4a: a permanent card is a card that is not an instant or a sorcery; the player chooses none up to every one in their hand and they enter under their control). The same
  * instruction as `effect.put-any-number-from-hand` for the permanent cards of the hand. Not read: "tapped", a number, "up to", another zone, another kind.
@@ -508,6 +573,7 @@ export const EFFECT_PUT_ANY_NUMBER_PERMANENTS_FROM_HAND = defineRule<Clauses>({
 });
 
 export const DEATH_TOLL_C_EFFECT_RULES = [
+  EFFECT_PUT_UP_TO_FROM_HAND,
   EFFECT_PUT_ANY_NUMBER_PERMANENTS_FROM_HAND,
   EFFECT_PUT_ANY_NUMBER_FROM_HAND,
   EFFECT_PLAYER_GETS_EMBLEM,

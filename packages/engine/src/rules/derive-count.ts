@@ -20,7 +20,7 @@ import type { Color } from '../characteristics';
 import { CREATURE_TYPES } from '../data/creature-types';
 import { manaValue } from '../mana';
 import { definitionOf, getSeat, objectsInZone, opponentsOf } from '../state/ops';
-import type { GameObject, GameState } from '../state/types';
+import type { ContinuousEffect, GameObject, GameState } from '../state/types';
 import { chosenOf, sameCreatureType } from './chosen';
 import { lifeBelowHalfStarting } from './condition-reads';
 import { controllerOf } from './control';
@@ -113,7 +113,18 @@ function basePtForCount(
     power: defined?.power ?? num(printed.power, defined?.power),
     toughness: defined?.toughness ?? num(printed.toughness, defined?.toughness),
   };
-  return basePtOf(ptBase, effectsOn(state, obj.id));
+  // CR 604.3a, 613.4b: a power and toughness ability a resolved effect gave applies in layer 7b, unless a later "loses all abilities" effect took it away (as with the
+  // static abilities of other permanents, a "loses all abilities" of an Aura is not seen here).
+  const effects = effectsOn(state, obj.id);
+  return basePtOf(
+    ptBase,
+    grantedPtSets(
+      state,
+      obj,
+      effects,
+      (_, at) => !effects.some((e) => e.change.kind === 'loseAllAbilities' && e.timestamp > at),
+    ),
+  );
 }
 
 /** The context a count reads an object with: "you" is the controller of `source`, and `source` is what "other" leaves out. */
@@ -305,6 +316,29 @@ export function commandersManaValue(
   return Math.max(0, ...commanderManaValues(state, seat, zones));
 }
 
+/**
+ * CR 903.3, 202.3 (Command Chair): "the greatest mana value among commanders you control": the printed mana value of each commander (of any player) that is a permanent `seat` controls
+ * now, the largest of them; 0 with none. Control is read with `controllerOf` (CR 613.1b: a control-changing effect counts), so a commander in the command zone, the graveyard or under
+ * another player's control does not count.
+ */
+export function commandersControlledManaValue(
+  state: GameState,
+  seat: GameObject['controller'],
+): number {
+  let best = 0;
+  for (const owner of state.seats) {
+    for (const card of owner.commanders) {
+      for (const obj of Object.values(state.objects)) {
+        if (obj.zone !== 'battlefield' || !cardsOf(obj).includes(card)) continue;
+        if (controllerOf(state, obj) !== seat) continue;
+        const cost = definitionOf(state, card).faces[0]?.manaCost ?? null;
+        if (cost !== null) best = Math.max(best, manaValue(cost));
+      }
+    }
+  }
+  return best;
+}
+
 /** The printed mana value of each commander of the seat that is in one of `zones` (any zone when absent), one entry per commander (CR 903.3, 108.3, 202.3). */
 export function commanderManaValues(
   state: GameState,
@@ -431,6 +465,32 @@ export function countersAmongForSource(
   return total;
 }
 
+/**
+ * CR 201.2, 604.3 (Lt. Arex, Ever-Adapting: "the number of differently named lands you control"): the distinct names of the battlefield permanents the filter matches, "you" being the
+ * controller of the source, each name counted once. The permanents are matched and named through layers 1, 4 and 5 (`typeViewOf`: only a copy effect changes a name), so no count loops.
+ */
+export function differentNamesAmongForSource(
+  state: GameState,
+  filter: ObjectFilter,
+  source: GameObject,
+): number {
+  const chosen = chosenOf(state, source.id);
+  const ctx = {
+    controller: controllerOf(state, source),
+    source: source.id,
+    ...(chosen === undefined ? {} : { sourceChosen: chosen }),
+  };
+  const seen = new Set<string>();
+  for (const id of objectsInZone(state, 'battlefield')) {
+    const obj = state.objects[id];
+    if (obj === undefined) continue;
+    const view = typeViewOf(state, obj);
+    if (!matchesFilterWith(state, obj, () => view, filter, ctx)) continue;
+    if (view.name !== undefined && view.name !== '') seen.add(view.name);
+  }
+  return seen.size;
+}
+
 /** CR 903.8 (D-229): the times the commanders of `seat` were cast from the command zone this game, all of them added. */
 export function commandersCastCount(state: GameState, seat: GameObject['controller']): number {
   let total = 0;
@@ -524,6 +584,8 @@ export function staticAmountOf(
   // CR 604.3 (Bell Borca): the greatest number the permanent noted this turn.
   if (amount.kind === 'greatestNoted') return greatestNoted(state, source);
   if (amount.kind === 'colorsAmong') return colorsAmongForSource(state, amount.filter, source);
+  if (amount.kind === 'differentNamesAmong')
+    return differentNamesAmongForSource(state, amount.filter, source);
   if (amount.kind === 'countersAmong')
     return countersAmongForSource(state, amount.filter, amount.counter, source);
   if (amount.kind === 'greatestPowerAmong')
@@ -566,7 +628,8 @@ export interface DefinedPt {
  * ones, or those a copy effect gave it, CR 604.3a, 707.2) in every zone (CR 604.3: they function
  * everywhere), and the object has none left once it lost all abilities (CR 613.1f, 604.3a: it is an
  * ability like any other). The count is from the object's own point of view: "you" is its controller, or
- * its owner outside the battlefield and the stack.
+ * its owner outside the battlefield and the stack. The same ability given by a resolved effect is not
+ * characteristic-defining (CR 604.3a): `grantedPtSets` applies it in layer 7b.
  */
 export function characteristicPtOf(
   state: GameState,
@@ -597,19 +660,55 @@ export function characteristicPtOf(
       toughness = staticAmountOf(state, a.static.toughness, obj);
     }
   }
-  // Issue 345 (Beorn's Hospitality, CR 613.1f, 613.4a, 604.3): a characteristic-defining ability an effect gave for good ("gains \"~'s power and toughness are each equal to the number of
-  // lands you control\"") is an ability the object has, which layer 7a reads. The grants are read from the effects on the object, in timestamp order.
-  for (const effect of effectsOn(state, obj.id)) {
-    const granted = effect.change.kind === 'grantAbility' ? effect.change.ability : null;
-    if (granted?.kind !== 'static' || granted.static.kind !== 'characteristicPt') continue;
-    if (!found && hasLostAbilities(state, obj.id)) return null;
-    found = true;
-    if (granted.static.power !== undefined) {
-      power = staticAmountOf(state, granted.static.power, obj);
-    }
-    if (granted.static.toughness !== undefined) {
-      toughness = staticAmountOf(state, granted.static.toughness, obj);
-    }
-  }
   return found ? { power, toughness } : null;
+}
+
+/** A continuous effect that gives an object a static ability setting its power or toughness ("gains \"This creature's power and toughness are each equal to ...\""). */
+function isGrantedPt(e: ContinuousEffect): boolean {
+  return (
+    e.change.kind === 'grantAbility' &&
+    e.change.ability.kind === 'static' &&
+    e.change.ability.static.kind === 'characteristicPt'
+  );
+}
+
+/**
+ * Issue 345 (Beorn's Hospitality, Druid Class): CR 604.3a, 613.4b, 613.7a. A static ability that sets power and toughness and that a resolved effect gave the object is not a
+ * characteristic-defining ability (it is neither printed, nor given to a token by the effect that made it, nor got from a copy or text-changing effect), so it applies in
+ * layer 7b, at the timestamp of the effect that gave it (later than the object's own), among the other effects that set power and toughness. `effects` are the object's
+ * continuous effects in timestamp order; the answer is the same list with one `setPt` for each such ability the object still has after layer 6 (`has`: one that a later "loses
+ * all abilities" took away sets nothing; one given after such an effect does), the amount worked out now from the board (CR 611.3a). The list itself when there is none.
+ */
+export function grantedPtSets(
+  state: GameState,
+  obj: GameObject,
+  effects: readonly ContinuousEffect[],
+  has: (ability: Ability, timestamp: number) => boolean,
+): readonly ContinuousEffect[] {
+  if (!effects.some(isGrantedPt)) return effects;
+  return effects.map((e) => {
+    if (e.change.kind !== 'grantAbility') return e;
+    const granted = e.change.ability;
+    if (granted.kind !== 'static' || granted.static.kind !== 'characteristicPt') return e;
+    if (!has(granted, e.timestamp)) return e;
+    const { power, toughness } = granted.static;
+    return {
+      ...e,
+      change: {
+        kind: 'setPt',
+        power: power === undefined ? null : staticAmountOf(state, power, obj),
+        toughness: toughness === undefined ? null : staticAmountOf(state, toughness, obj),
+      },
+    };
+  });
+}
+
+/**
+ * Whether `abilities` (what an object has after layer 6) still has `ability`, given by an effect: the very ability, or one written the same way (two effects that give the same
+ * ability leave it once, `applyAbilityLayer`).
+ */
+export function stillHas(abilities: readonly Ability[], ability: Ability): boolean {
+  if (abilities.includes(ability)) return true;
+  const written = JSON.stringify(ability);
+  return abilities.some((a) => a.kind === ability.kind && JSON.stringify(a) === written);
 }

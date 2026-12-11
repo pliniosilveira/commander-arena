@@ -1,7 +1,7 @@
-import { fail, pattern, sequence } from '../../combinators';
-import type { IrTypeList } from '../../ir/types';
+import { fail, literal, pattern, sequence } from '../../combinators';
+import type { IrColorSpec, IrTypeList } from '../../ir/types';
 import { defineRule, spanned } from '../registry';
-import { CREATURE_TYPE_LIST } from './becomes';
+import { BASE_PT, COLOR, CREATURE_TYPE_LIST } from './becomes';
 import { type Clauses, makeClause } from './operands';
 
 /**
@@ -99,4 +99,83 @@ export const EFFECT_IT_IS_CREATURE_TYPES = defineRule<Clauses>({
   },
 });
 
-export const ENDURING_EFFECT_RULES = [EFFECT_IT_IS_AN_ENCHANTMENT, EFFECT_IT_IS_CREATURE_TYPES];
+/**
+ * `effect.it-is-colored-creature`: "It's a green Mutant with base power and toughness 3/3." (The Master, Transcendent: "Put target creature card in a graveyard that was milled this turn
+ * onto the battlefield under your control. It's a green Mutant with base power and toughness 3/3.", CR 205.3d, 105.3, 613.1d, 613.1e, 613.4b, 611.2a). The sentence after the instruction
+ * that put the card onto the battlefield: the permanent has exactly this color and these creature types (replacing the ones it had, the card types stay) and this base power and
+ * toughness for as long as it is on the battlefield (the engine's `setColors` and `setTypes` of what was moved, with no end). Not read: a card type, "in addition to its other types",
+ * a duration, another subject, a plural, a word that is no color or creature type, no base power and toughness, a change such as "+1/+1".
+ */
+export const EFFECT_IT_IS_COLORED_CREATURE = defineRule<Clauses>({
+  id: 'effect.it-is-colored-creature',
+  family: 'effect',
+  leading: ['it', 'it’s', "it's"],
+  cites: [
+    'CR 105.3 (Colors)',
+    'CR 205.3d (Subtypes)',
+    'CR 613.1e (Interaction of Continuous Effects)',
+    'CR 613.4b (Interaction of Continuous Effects)',
+    'CR 611.2a (Continuous Effects)',
+  ],
+  examples: [
+    "It's a green Mutant with base power and toughness 3/3",
+    'It’s a blue Elk Wizard with base power and toughness 1/1',
+    'It is a black Zombie with base power and toughness 2/2',
+  ],
+  rejects: [
+    "It's a green Mutant",
+    "It's a Mutant with base power and toughness 3/3",
+    "It's a green Mutant with base power and toughness +1/+1",
+    "It's a green Mutant with base power and toughness 3/3 until end of turn",
+    "It's a green Mutant with base power and toughness 3/3 in addition to its other types",
+    "It's a green artifact with base power and toughness 3/3",
+    "It's a green Banana with base power and toughness 3/3",
+    "They're green Mutants with base power and toughness 3/3",
+    "It's a green Mutant with base power and toughness 3/3 and",
+    'It is not a green Mutant with base power and toughness 3/3',
+  ],
+  parse: (ctx, pos) => {
+    const rule = 'effect.it-is-colored-creature';
+    const r = sequence(
+      pattern(/it(?:['’]s| is) an? /iu),
+      spanned(COLOR),
+      literal(' '),
+      spanned(CREATURE_TYPE_LIST),
+      literal(' with '),
+      BASE_PT(rule),
+      pattern(/(?![\p{L}\p{N}])/u),
+    )(ctx, pos);
+    if (!r.ok) return fail(ctx, pos);
+    const [, color, , types, , basePt] = r.value;
+    const colors: IrColorSpec = {
+      kind: 'colorSpec',
+      colors: color.value,
+      span: color.span,
+      rule,
+    };
+    const typeList: IrTypeList = {
+      kind: 'typeList',
+      subtypes: types.value,
+      span: types.span,
+      rule,
+    };
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          rule,
+          'becomesColoredCreature',
+          { colors, types: typeList, basePt },
+          { start: pos, end: r.pos },
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
+export const ENDURING_EFFECT_RULES = [
+  EFFECT_IT_IS_AN_ENCHANTMENT,
+  EFFECT_IT_IS_CREATURE_TYPES,
+  EFFECT_IT_IS_COLORED_CREATURE,
+];

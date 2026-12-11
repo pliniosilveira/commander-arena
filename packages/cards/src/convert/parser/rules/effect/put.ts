@@ -227,6 +227,9 @@ export const EFFECT_PUT_BATTLEFIELD = defineRule<Clauses>({
     'put one, two, or three target creature cards from graveyards onto the battlefield under your control',
     "put target creature card from a graveyard onto the battlefield under its owner's control",
     'put all creature cards from your graveyard onto the battlefield',
+    // Tato Farmer, The Master, Transcendent (CR 701.17a): a card of any graveyard that was milled this turn.
+    'put target land card in a graveyard that was milled this turn onto the battlefield tapped under your control',
+    'put target creature card in a graveyard that was milled this turn onto the battlefield under your control',
     // From the Catacombs (CR 122.6): the card enters with a counter on it.
     'put target creature card from a graveyard onto the battlefield under your control with a corpse counter on it',
     'put target creature card from a graveyard onto the battlefield with a +1/+1 counter on it',
@@ -242,13 +245,19 @@ export const EFFECT_PUT_BATTLEFIELD = defineRule<Clauses>({
     'put target creature card from a graveyard onto the battlefield with two +1/+1 counters on it',
     'put target creature card from a graveyard onto the battlefield with a corpse counter on it and draw a card',
     'put target creature card from a graveyard onto the battlefield with a corpse counter',
+    'put target creature card in a graveyard that was milled this turn onto the battlefield with a corpse counter',
+    'put target creature card in a graveyard onto the battlefield under your control',
   ],
   parse: single(
     BATTLEFIELD_RULE,
     map(
       sequence(
         literal('put '),
-        operands(GRAVEYARD_OPERANDS, BATTLEFIELD_RULE),
+        operands(
+          // Tato Farmer, The Master, Transcendent (CR 701.17a): one card of any graveyard that was milled this turn.
+          [...GRAVEYARD_OPERANDS, 'noun.target-card-in-a-graveyard-milled'],
+          BATTLEFIELD_RULE,
+        ),
         ONTO_THE_BATTLEFIELD,
       ),
       ([, objects, to]) => ({ objects, to }),
@@ -719,9 +728,98 @@ export const EFFECT_PUT_UP_TO_X_FROM_HAND_GRAVEYARD = defineRule<Clauses>({
   ),
 });
 
+const UP_TO_X_HAND_RULE = 'effect.put-up-to-x-from-hand';
+
+/**
+ * `effect.put-up-to-x-from-hand`: "you may put up to X land cards from your hand onto the battlefield tapped" (Starfleet Communicator; CR 608.2d, 110.2a, 107.3: X is what the
+ * sentence's ", where X is ..." says): the player chooses up to that many cards of the kind from their hand, as `effect.put-up-to-x-from-hand-graveyard` does for hand and graveyard
+ * together. "You may" is read and adds nothing to "up to". Not read: a number instead of X (another amount), the graveyard or the library, "or", another place, an instant or a sorcery.
+ */
+export const EFFECT_PUT_UP_TO_X_FROM_HAND = defineRule<Clauses>({
+  id: UP_TO_X_HAND_RULE,
+  family: 'effect',
+  leading: ['you', 'put'],
+  cites: [
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 110.2a (Permanents)',
+    'CR 107.3a (Numbers and Symbols)',
+  ],
+  examples: [
+    'put up to X land cards from your hand onto the battlefield tapped',
+    'you may put up to X land cards from your hand onto the battlefield tapped',
+    'put up to X creature cards from your hand onto the battlefield',
+  ],
+  rejects: [
+    'put up to two land cards from your hand onto the battlefield tapped',
+    'put up to X land cards from your hand or graveyard onto the battlefield tapped',
+    'put up to X land cards from your graveyard onto the battlefield tapped',
+    'put up to X land cards from your library onto the battlefield tapped',
+    'put up to X instant cards from your hand onto the battlefield',
+    'put up to X land cards from your hand onto the battlefield under your control',
+    'put up to X lands from your hand onto the battlefield tapped',
+    'you may put up to X land cards from your hand',
+  ],
+  parse: single(
+    UP_TO_X_HAND_RULE,
+    (ctx, pos) => {
+      // Quiet up to "up to": a line that starts "You may ..." or "Put ..." and is something else stops where it always did.
+      const r = sequence(
+        quiet(sequence(optional(literal('you may '), null), literal('put up to '))),
+        family<IrAmount>('amount', { only: ['amount.x'] }),
+        literal(' '),
+        spanned(typeWords(PERMANENT_TYPES, false)),
+        literal(' cards from your hand '),
+        spanned(sequence(literal('onto the battlefield'), optional(literal(' tapped'), null))),
+      )(ctx, pos);
+      if (!r.ok) return r;
+      const [, count, , kind, , onto] = r.value;
+      const noun: IrNoun = {
+        kind: 'noun',
+        det: 'a',
+        filter: {
+          zone: 'hand',
+          types: kind.value,
+          controller: 'you',
+          card: true,
+          raw: ctx.text.slice(kind.span.start, kind.span.end),
+        },
+        upTo: true,
+        plural: true,
+        other: false,
+        count,
+        span: kind.span,
+        rule: UP_TO_X_HAND_RULE,
+      };
+      const to: IrZoneSpec = {
+        kind: 'zoneSpec',
+        zone: 'battlefield',
+        ...(onto.value[1] === null ? {} : { tapped: true }),
+        span: onto.span,
+        rule: UP_TO_X_HAND_RULE,
+      };
+      const flag = (value: boolean): IrFlag => ({
+        kind: 'flag',
+        value,
+        span: { start: pos, end: pos },
+        rule: UP_TO_X_HAND_RULE,
+      });
+      return {
+        ok: true,
+        value: { noun, to, may: flag(true), both: flag(false), count },
+        pos: r.pos,
+      };
+    },
+    ({ noun, to, may, both, count }) => ({
+      verb: 'putFromZone',
+      args: { objects: noun, to, may, alsoGraveyard: both, count },
+    }),
+  ),
+});
+
 export const PUT_RULES = [
   EFFECT_PUT_LIBRARY,
   EFFECT_PUT_BATTLEFIELD,
   EFFECT_PUT_FROM_HAND,
   EFFECT_PUT_UP_TO_X_FROM_HAND_GRAVEYARD,
+  EFFECT_PUT_UP_TO_X_FROM_HAND,
 ];

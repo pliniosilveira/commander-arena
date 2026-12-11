@@ -142,6 +142,11 @@ export interface SpellCost {
   readonly anyColor?: true;
   /** CR 601.2a, 106.6: the zone the spell is cast from, read by mana that can be spent only on a spell cast from a graveyard (issue 102). */
   readonly castFrom?: CastFrom;
+  /**
+   * CR 118.6, 118.6a (Costs): the cost starts from the mana cost of a card that has none, so it can't be paid, whatever is added to it or taken off it; only an alternative cost
+   * (a free cast, ...) makes such a card castable.
+   */
+  readonly unpayable?: true;
 }
 
 /** "Exile three creature cards from your graveyard" as an additional cost: how many cards the filter matches are exiled. */
@@ -537,6 +542,16 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
             : fromGraveyard !== null
               ? manaSymbolsOf(fromGraveyard)
               : withX(face?.manaCost ?? [], x);
+  // CR 118.6, 118.6a: the cost is the mana cost (no alternative cost was applied) and the card has none: an unpayable cost, which no increase or additional cost makes payable.
+  const unpayable =
+    face !== null &&
+    face.manaCost === null &&
+    alternative !== 'free' &&
+    alternative !== 'lifeForMana' &&
+    alternative !== 'energyGrant' &&
+    flashback === null &&
+    named === null &&
+    fromGraveyard === null;
   let tax = 0;
   let taxLife = 0;
   if (zone === 'command' && spell.card !== null) {
@@ -873,6 +888,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     ...(anyType ? { anyType: true as const } : {}),
     ...(anyColor ? { anyColor: true as const } : {}),
     castFrom: zone,
+    ...(unpayable ? { unpayable: true as const } : {}),
   };
 }
 
@@ -1087,6 +1103,8 @@ export function canPaySpellCost(
   spell: GameObject,
   cost: SpellCost,
 ): boolean {
+  // CR 118.6: attempting to pay an unpayable cost is an illegal action.
+  if (cost.unpayable === true) return false;
   const life = getSeat(state, seat).life;
   // CR 119.4: life can be paid only if the life total is at least the payment; paying all of it is allowed (the player then has 0 life and
   // loses when state-based actions are next checked, CR 704.5a).

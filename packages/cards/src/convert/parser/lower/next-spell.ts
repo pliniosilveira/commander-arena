@@ -113,8 +113,39 @@ const SPELL_ENTERS_WITH_COUNTERS: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Until the end of defending player's next turn, that player gets two rad counters whenever they cast a spell" (Nuka-Nuke Launcher, CR 603.7, 603.7c, 500.1, 514.2, 122.1i): the engine's
+ * `delayedCast` with `castBy` `defendingPlayer`, whose body is `gainRad` of the player who cast.
+ */
+const DEFENDER_RAD_WHENEVER_THEY_CAST: Lowering<IrClause, Effects> = {
+  head: 'defenderRadWheneverTheyCast',
+  id: 'lower.defender-rad-whenever-they-cast',
+  needs: ['effect:delayedCast', 'effect:gainRad', 'selector:triggerPlayer'],
+  lower(clause, ctx) {
+    const amount = amountArg(clause, 'amount', ctx);
+    if (!amount.ok) return amount;
+    if (typeof amount.value !== 'number') {
+      return { ok: false, needs: [], at: clause.span, rule: clause.rule };
+    }
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'delayedCast',
+          filter: { stackKind: 'spell' },
+          effect: { kind: 'gainRad', player: { kind: 'triggerPlayer' }, amount: amount.value },
+          repeat: true,
+          castBy: 'defendingPlayer',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const NEXT_SPELL_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   NEXT_SPELL_MODIFIER,
   NEXT_SPELL_PAY_LIFE,
   SPELL_ENTERS_WITH_COUNTERS,
+  DEFENDER_RAD_WHENEVER_THEY_CAST,
 ];

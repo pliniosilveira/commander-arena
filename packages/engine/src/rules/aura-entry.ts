@@ -10,8 +10,8 @@ import type { CardType } from '../characteristics';
 import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { definitionOf, printedCard } from '../state/ops';
-import type { GameObject, GameState, Instruction, ResolutionContext } from '../state/types';
-import { auraTargetSpec } from './attach';
+import type { AsAura, GameObject, GameState, Instruction, ResolutionContext } from '../state/types';
+import { auraTargetSpec, canEnterAttached, entersAsAura } from './attach';
 import { derive } from './derive';
 import { hasProtectionFrom } from './protection';
 import { matchesFilter } from './select';
@@ -50,7 +50,11 @@ export function withAuraEntries(
 ): Instruction[] {
   return moves.map((m) =>
     // CR 712.14a: a card that enters transformed enters as its back face, which is no Aura: it chooses nothing.
-    m.kind === 'move' && (m.face === undefined || m.face === 0) && isAuraEntering(state, m.object)
+    // Only a move onto the battlefield enters as an Aura: a search that puts the card into the hand or graveyard passes its moves through here too.
+    m.kind === 'move' &&
+    m.to === 'battlefield' &&
+    (m.face === undefined || m.face === 0) &&
+    isAuraEntering(state, m.object)
       ? {
           kind: 'auraEntry' as const,
           object: m.object,
@@ -65,6 +69,27 @@ export function withAuraEntries(
   );
 }
 
+/**
+ * The instructions `moves` (to the battlefield) for cards that enter as an Aura the effect makes them (`moveToZone.asAura`, Harold and Bob; CR 303.4f): each is an `auraEntry` that reads what it
+ * may enchant from the enchant ability `asAura` gives, which the card itself does not have, and carries `asAura` to the move that follows. A card that enters transformed or face down has no such
+ * entry (`validateCard` refuses the combination).
+ */
+export function withAsAuraEntries(moves: readonly Instruction[], asAura: AsAura): Instruction[] {
+  return moves.map((m) =>
+    m.kind === 'move'
+      ? {
+          kind: 'auraEntry' as const,
+          object: m.object,
+          tapped: m.tapped,
+          ...(m.controller === undefined ? {} : { controller: m.controller }),
+          ...(m.withCounters === undefined ? {} : { withCounters: m.withCounters }),
+          asAura,
+          chosen: null,
+        }
+      : m,
+  );
+}
+
 /** The permanents the Aura card could be attached to as it enters under `seat`'s control, oldest first. */
 function hostsFor(
   state: GameState,
@@ -72,8 +97,13 @@ function hostsFor(
   seat: SeatId,
   hostTypes?: readonly CardType[],
   hostsAmong?: readonly ObjectId[],
+  asAura?: AsAura,
 ): ObjectId[] {
-  const found = enchantFilterOfCard(state, obj);
+  // Harold and Bob (CR 303.4f): the enchant ability the effect gives the card as it enters, not one printed on it.
+  const found =
+    asAura === undefined
+      ? enchantFilterOfCard(state, obj)
+      : { filter: { kind: 'object' as const, filter: asAura.enchant.filter } };
   if (found === null || found.filter.kind !== 'object') return [];
   const filter = { ...found.filter.filter, zone: 'battlefield' as const };
   return state.battlefield.filter((id) => {
@@ -82,6 +112,8 @@ function hostsFor(
       host !== undefined &&
       (hostsAmong === undefined || hostsAmong.includes(id)) &&
       matchesFilter(state, host, filter, { controller: seat, source: obj.id }) &&
+      // CR 303.4f, 702.16: a legal object by the enchant ability and the other effects that apply, so not one with protection from the Aura.
+      !hasProtectionFrom(state, host, obj.id) &&
       // Retether (CR 303.4f): "Only creatures can be enchanted this way."
       (hostTypes === undefined || derive(state, host).types.some((t) => hostTypes.includes(t)))
     );
@@ -107,7 +139,14 @@ export function runAuraEntry(
   // An object that already left (an earlier instruction moved it) is skipped (CR 608.2c).
   if (obj === undefined) return done(state);
   const seat = instruction.controller === 'owner' ? obj.owner : res.controller;
-  const hosts = hostsFor(state, obj, seat, instruction.hostTypes, instruction.hostsAmong);
+  const hosts = hostsFor(
+    state,
+    obj,
+    seat,
+    instruction.hostTypes,
+    instruction.hostsAmong,
+    instruction.asAura,
+  );
   // CR 303.4g: no legal object to enchant: the Aura remains in its current zone.
   if (hosts.length === 0) return done(state);
   const chosen = instruction.chosen?.[0] ?? (hosts.length === 1 ? hosts[0] : undefined);
@@ -153,6 +192,7 @@ export function runAuraEntry(
       attachTo: chosen,
       ...(instruction.controller === undefined ? {} : { controller: instruction.controller }),
       ...(instruction.withCounters === undefined ? {} : { withCounters: instruction.withCounters }),
+      ...(instruction.asAura === undefined ? {} : { asAura: instruction.asAura }),
     },
   ]);
 }
@@ -177,31 +217,23 @@ export function withNamedHost(
 }
 
 /**
- * CR 303.4f, 303.4g, 303.4i, 301.5 (issue 89): what happens to the card `obj` that an effect puts onto the battlefield "attached to" the permanent `host` under `seat`'s control: an Aura
- * enters attached when its enchant ability allows `host` (hexproof and shroud do not matter, protection does) and otherwise stays where it is; an Equipment enters attached to a creature and
- * unattached to anything else (the rules text for that was not available: docs/ROADMAP.md); a card that is neither enters as it would anyway.
+ * CR 303.4f, 303.4g, 303.4h, 303.4i, 301.5e (issue 89): what happens to the card `obj` that an effect puts onto the battlefield "attached to" the permanent `host` under `seat`'s
+ * control: it enters attached when it could legally be attached to `host` (`canEnterAttached`: the legality of the state-based actions, so protection counts and hexproof and
+ * shroud do not); otherwise an Aura stays where it is and anything else (an Equipment, or a card that cannot be attached at all) enters unattached. A `host` that is gone
+ * (undefined, or no longer on the battlefield) is one nothing can be attached to.
  */
 export function entryAttachment(
   state: GameState,
   obj: GameObject,
-  host: GameObject,
+  host: GameObject | undefined,
   seat: SeatId,
 ): 'attach' | 'unattached' | 'stay' {
-  if (host.zone !== 'battlefield') return 'stay';
-  const enchant = enchantFilterOfCard(state, obj);
-  if (enchant !== null) {
-    if (enchant.filter.kind !== 'object' || host.id === obj.id) return 'stay';
-    const filter = { ...enchant.filter.filter, zone: 'battlefield' as const };
-    return matchesFilter(state, host, filter, { controller: seat, source: obj.id }) &&
-      !hasProtectionFrom(state, host, obj.id)
-      ? 'attach'
-      : 'stay';
+  if (
+    host !== undefined &&
+    host.zone === 'battlefield' &&
+    canEnterAttached(state, obj, host, seat)
+  ) {
+    return 'attach';
   }
-  const card = printedCard(obj);
-  const face =
-    card === null || obj.token !== null ? null : (definitionOf(state, card).faces[0] ?? null);
-  if (face?.subtypes.includes('Equipment') === true) {
-    return derive(state, host).types.includes('creature') ? 'attach' : 'unattached';
-  }
-  return 'unattached';
+  return entersAsAura(state, obj, seat) ? 'stay' : 'unattached';
 }

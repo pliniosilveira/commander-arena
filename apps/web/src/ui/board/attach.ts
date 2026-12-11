@@ -1,6 +1,6 @@
 /**
  * Auras and Equipment on the board (CR 301.5, 303.4): an attachment is drawn with the permanent it
- * is attached to, as a card behind that permanent's tile, not as a tile of its own. The view
+ * is attached to, as a card behind that permanent's tile, half showing at its right, not as a tile of its own. The view
  * says who is attached to whom (`ObjectView.attachedTo`, `ObjectView.attachments`); this file only
  * turns that into "which tiles stand alone" and "which cards lie behind which tile". Pure, so the
  * grouping is unit tested without a DOM.
@@ -15,20 +15,20 @@ export interface Attachments {
 }
 
 /**
- * How much of each attachment shows above its host: the card lies behind the host, higher by this
- * share of the tile's height, so its printed title and the top of its art show (`Attached.tsx`).
- * Each attachment makes its host's pile taller by this much; the row grows to hold it.
+ * How much of each attachment shows beside its host: the card lies behind the host, shifted right
+ * by this share of the tile's width, so half of it shows (`Attached.tsx`). Each attachment makes
+ * its host's pile wider by this much; the row grows to hold it.
  */
-const PEEK = 0.4;
+const PEEK = 0.5;
 
-/** The height of the part of an attachment that shows above its host, for a tile `h` tall. */
-export function peekHeight(h: number): number {
-  return Math.round(h * PEEK);
+/** The width of the part of an attachment that shows right of its host, for a tile `w` wide. */
+export function peekWidth(w: number): number {
+  return Math.round(w * PEEK);
 }
 
-/** The height of a host's pile: its tile and the top of each attachment above it. */
-export function pileHeight(h: number, count: number): number {
-  return h + Math.max(0, count) * peekHeight(h);
+/** The width of a host's pile: its tile and the visible half of each attachment beside it. */
+export function pileWidth(w: number, count: number): number {
+  return w + Math.max(0, count) * peekWidth(w);
 }
 
 /**

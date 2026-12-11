@@ -50,6 +50,7 @@ import {
   shieldApplies,
   staticPreventions,
 } from './prevention';
+import { hasProtectionFrom } from './protection';
 import { sourceInfo } from './source-info';
 
 /** The stable key of a modifier: the answer to the question asks for it, so it must not change between a question and its replay. */
@@ -87,7 +88,9 @@ function modifiersFor(
   const statics: DamageModifier[] = staticPreventions(state, to, combat, source)
     .filter(
       (prevention) =>
-        (prevention.keep === undefined && prevention.half !== true) ||
+        (prevention.keep === undefined &&
+          prevention.half !== true &&
+          prevention.prevent === undefined) ||
         !used.includes(staticKey(prevention)),
     )
     .map((prevention) => ({
@@ -174,7 +177,21 @@ export interface ReflectRider {
   readonly count: number;
 }
 
-export type Rider = TokenRider | CounterRider | ReflectRider;
+/**
+ * "Prevent that damage, remove that many +1/+1 counters from it, then give each player a rad counter for each one removed this way" (CR 615.5, 122.1, 122.1i, Bloatfly Swarm): up to `count`
+ * counters of `counter` come off `object` right after the prevention (none when something stops them from being removed), and with `radEach` each player still in the game gets a rad counter
+ * for each one that did, `controller` being the controller of the permanent.
+ */
+export interface RemoveCountersRider {
+  readonly removeCounters: true;
+  readonly object: ObjectId;
+  readonly counter: string;
+  readonly count: number;
+  readonly radEach?: true;
+  readonly controller?: SeatId;
+}
+
+export type Rider = TokenRider | CounterRider | ReflectRider | RemoveCountersRider;
 
 export const beginSettling = (state: GameState, event: DamageEvent): Settling => ({
   event,
@@ -214,22 +231,46 @@ const laneEvents = (current: Settling): readonly GameEvent[] =>
         },
       ];
 
-/** The counter a static prevention removes as it prevents the event (issue 159), with the event of it; null when it removes none or the permanent has none. */
+/** What a static prevention takes off the permanent as it prevents the event (issue 159), with the events of it; null when it removes none or the permanent has none. */
 function counterRemoval(
   current: Settling,
   prevention: StaticPrevention,
-): { readonly state: GameState; readonly event: GameEvent } | null {
+): {
+  readonly state: GameState;
+  readonly events: readonly GameEvent[];
+  readonly riders: readonly Rider[];
+} | null {
   const { removeCounter } = prevention;
   const obj = current.state.objects[prevention.object];
   if (removeCounter === undefined || obj === undefined || (obj.counters[removeCounter] ?? 0) < 1) {
     return null;
+  }
+  // CR 122.1, 615.1 (Bloatfly Swarm): "remove that many +1/+1 counters ..., then give each player a rad counter for each one removed": as many as the damage this applies to, taken
+  // right after the prevention (`damage.ts`, where a lock on the removal is read), no more than there are.
+  if (prevention.removeThatMany === true) {
+    return {
+      state: current.state,
+      events: [],
+      riders: [
+        {
+          removeCounters: true,
+          object: obj.id,
+          counter: removeCounter,
+          count: current.amount,
+          ...(prevention.giveEachPlayerPerRemoved === 'rad'
+            ? { radEach: true as const, controller: controllerOf(current.state, obj) }
+            : {}),
+        },
+      ],
+    };
   }
   const { [removeCounter]: had = 0, ...others } = obj.counters;
   return {
     state: patchObject(current.state, obj.id, {
       counters: had > 1 ? { ...others, [removeCounter]: had - 1 } : others,
     }),
-    event: { kind: 'counterRemoved', object: obj.id, counter: removeCounter, count: 1 },
+    events: [{ kind: 'counterRemoved', object: obj.id, counter: removeCounter, count: 1 }],
+    riders: [],
   };
 }
 
@@ -253,12 +294,25 @@ export function applyModifier(current: Settling, modifier: DamageModifier): Sett
   if (origin.kind === 'redirect') {
     // CR 614.9: the same damage is dealt to the creature instead, by the same source; CR 614.5: this redirection is used for the event.
     const to: DamageRecipient = { kind: 'object', id: origin.redirect.object };
+    // CR 702.16e, 616.2: the new recipient's protection from the source applies to the damage it would now be dealt, and prevents all of it (CR 615.12: unless damage
+    // can't be prevented). Protection costs the player nothing, so it is applied at once, as `dealDamageAsking` does for the first recipient.
+    const receiver = current.state.objects[origin.redirect.object];
+    const shielded =
+      receiver !== undefined &&
+      !damageCantBePrevented(current.state) &&
+      hasProtectionFrom(current.state, receiver, current.event.source);
     return {
       ...current,
       to,
       applied: current.applied + 1,
       used: [...current.used, modifier.key],
-      lane: { applied: 0, prevented: 0 },
+      ...(shielded
+        ? {
+            amount: 0,
+            prevented: current.prevented + current.amount,
+            lane: { applied: 1, prevented: current.amount },
+          }
+        : { lane: { applied: 0, prevented: 0 } }),
       events: [
         ...current.events,
         ...laneEvents(current),
@@ -281,7 +335,11 @@ export function applyModifier(current: Settling, modifier: DamageModifier): Sett
       ...current,
       ...(removal === null
         ? {}
-        : { state: removal.state, events: [...current.events, removal.event] }),
+        : {
+            state: removal.state,
+            events: [...current.events, ...removal.events],
+            riders: [...current.riders, ...removal.riders],
+          }),
       applied: current.applied + 1,
       used: [...current.used, modifier.key],
     };
@@ -300,12 +358,18 @@ export function applyModifier(current: Settling, modifier: DamageModifier): Sett
         ? 0
         : origin.prevention.half === true
           ? Math.floor(current.amount / 2)
-          : Math.min(current.amount, origin.prevention.keep ?? 0);
+          : origin.prevention.prevent !== undefined
+            ? // "Prevent 1 of that damage" (Heart-Shaped Herb, CR 615.1): at most that much is prevented; what is left is dealt.
+              Math.max(0, current.amount - origin.prevention.prevent)
+            : Math.min(current.amount, origin.prevention.keep ?? 0);
     return {
       ...current,
       ...(removal === null
         ? {}
-        : { state: removal.state, events: [...current.events, removal.event] }),
+        : {
+            state: removal.state,
+            events: [...current.events, ...removal.events],
+          }),
       amount: kept,
       prevented: current.prevented + current.amount - kept,
       applied: current.applied + 1,
@@ -328,7 +392,10 @@ export function applyModifier(current: Settling, modifier: DamageModifier): Sett
         : {}),
       riders:
         origin.kind === 'static'
-          ? staticRider(current, origin.prevention, current.amount - kept)
+          ? [
+              ...staticRider(current, origin.prevention, current.amount - kept),
+              ...(removal?.riders ?? []),
+            ]
           : origin.kind === 'shield'
             ? withRider(
                 current.riders,

@@ -125,6 +125,9 @@ function hasLinkedExile(e: unknown): boolean {
     (JSON.stringify(e ?? null).includes('"kind":"moveToZone"') &&
       JSON.stringify(e).includes('"to":"exile"') &&
       JSON.stringify(e).includes('"linked":true')) ||
+    // S.S. Botany Bay (CR 607.2a, 701.13): the cards each player exiles from their own graveyard, remembered by the permanent.
+    (JSON.stringify(e ?? null).includes('"kind":"exileOwnGraveyardCard"') &&
+      JSON.stringify(e).includes('"linked":true')) ||
     // D-230: a token that copies a creature and remembers the cards the effect before it exiled holds the link itself.
     JSON.stringify(e ?? null).includes('"linkExiled":true') ||
     // Rod of Absorption (CR 607.2a, 614.1a): a spell exiled as it resolves, remembered by the permanent.
@@ -138,7 +141,11 @@ function hasLinkedExile(e: unknown): boolean {
  * face with one needs the other, or the card would silently do nothing.
  */
 function checkLinkedExile(face: CardFace, path: string, out: AstIssue[]): void {
-  const reads = face.abilities.some(
+  // S.S. Botany Bay (CR 607.2a, 721.2a): an ability printed under a station symbol belongs to the face as much as any other.
+  const faceAbilities = face.abilities.flatMap((a) =>
+    a?.kind === 'stationLevel' ? [a, ...a.abilities] : [a],
+  );
+  const reads = faceAbilities.some(
     (a) =>
       (a?.kind === 'static' &&
         (a.static?.kind === 'takeFromLinkedExile' ||
@@ -180,7 +187,9 @@ function checkLinkedExile(face: CardFace, path: string, out: AstIssue[]): void {
   const hideaway = face.abilities.some(
     (a) => a?.kind === 'keyword' && a.keyword?.kind === 'hideaway',
   );
-  if ((reads || emblemReads) && !exiles && !hideaway) {
+  // CR 607.2a, 702.138a (Skyway Robber): the cards an escape cost exiles are exiled with the permanent the spell becomes.
+  const escapes = (face.alternativeCosts ?? []).some((a) => a?.kind === 'escape');
+  if ((reads || emblemReads) && !exiles && !hideaway && !escapes) {
     issue(
       out,
       `${path}.abilities`,

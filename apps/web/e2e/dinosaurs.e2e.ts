@@ -261,7 +261,7 @@ test('Fight: each token fights a different creature, the player chooses which, a
   expect(errors).toEqual([]);
 });
 
-test("The opponent's Hideaway card is a card back with no name, in the strip, the exile viewer and the log", async ({
+test("The opponent's Hideaway card is a card back with no name, in the exile viewer and the log", async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -269,13 +269,13 @@ test("The opponent's Hideaway card is a card back with no name, in the strip, th
   page.on('pageerror', (e) => errors.push(e.message));
   // Here the AI plays the invented deck and the human the listed one; the human only plays lands and creatures.
   await page.goto(game(SEED_BACK, 'swamp-forest', 'synthetic-dinosaurs'));
-  const chip = page.locator('.board-exile-chip.is-opponent');
   await playUntil(page, {
     keep: /SYNTHETIC/,
-    ready: async () => (await chip.count()) > 0,
+    ready: async () =>
+      (await logText(page).innerText()).includes('Opponent exiles a card face down (Hideaway).'),
   });
-  await expect(chip.first()).toHaveAttribute('aria-label', /^Face-down card \(face down\)/);
-  await expect(chip.first()).not.toContainText('Hideaway');
+  // No chip above the hand: the pile's count and the exile viewer say all the view knows.
+  await expect(page.locator('.board-exile-chip.is-opponent')).toHaveCount(0);
   await expect(logText(page)).toContainText('Opponent exiles a card face down (Hideaway).');
   await expect(logText(page)).not.toContainText(': library to exile');
   await page.screenshot({ path: `${SHOTS}/hideaway-opponent.png` });

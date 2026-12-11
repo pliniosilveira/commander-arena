@@ -94,15 +94,18 @@ import { MANA_VALUE_AT_LEAST_CONDITION_RULES } from './mana-value-at-least';
 import { MARDU_SURGE_CONDITION_RULES } from './mardu-surge';
 import { MELD_CONDITION_RULES } from './meld';
 import { MIND_FLAYARRRS_G8_CONDITION_RULES } from './mind-flayarrrs-g8';
+import { MONARCH_CONDITION_RULES } from './monarch';
 import { NIV_CONDITION_RULES } from './niv';
 import { NO_COUNTERS_CONDITION_RULES } from './no-counters';
 import { NOT_CAST_CONDITION_RULES } from './not-cast';
+import { OBJECT_TEST_CONDITION_RULES } from './object-tests';
 import { PARTY_CONDITION_RULES } from './party';
 import { PLAYED_LAND_CONDITION_RULES } from './played-land';
 import { PRISMARI_G2_CONDITION_RULES } from './prismari-g2';
 import { PRISMARI_G3_CONDITION_RULES } from './prismari-g3';
 import { PUT_WITH_THIS_ABILITY_CONDITION_RULES } from './put-with-this-ability';
 import { QUANDRIX_G_CONDITION_RULES } from './quandrix-g';
+import { RAD_COUNTER_CONDITION_RULES } from './rad-counters';
 import { RECURSION_CONDITION_RULES } from './recursion';
 import { REVOLT_CONDITION_RULES } from './revolt';
 import { RING_TEMPTED_CONDITION_RULES } from './ring-tempted';
@@ -126,6 +129,7 @@ import { THEY_ARENT_ATTACKING_YOU_CONDITION_RULES } from './they-arent-attacking
 import { THEY_ATTACKED_YOU_CONDITION_RULES } from './they-attacked-you';
 import { THAT_PLAYER_ATTACKED_YOU_LAST_TURN_CONDITION_RULES } from './they-attacked-you-last-turn';
 import { TURF_WAR_CONDITION_RULES } from './turf-war';
+import { THIS_MONSTROUS_CONDITION_RULES } from './this-monstrous';
 import { UNBOUND_B_CONDITION_RULES } from './unbound-b';
 import { UNBOUND_I_CONDITION_RULES } from './unbound-i';
 import { CONDITION_UNLESS_PAYS, CONDITION_UNLESS_PAYS_REPEAT } from './unless';
@@ -663,6 +667,7 @@ export const CONDITION_RULES = [
   ...LAND_KIND_CONDITION_RULES,
   // Stage P33 (D-150): "you control three or more lands with the same name" before the plain count, whose phrase is a prefix of it.
   ...ANGEL_CONDITION_RULES,
+  ...MONARCH_CONDITION_RULES,
   // Ever-Watching Threshold: "they attacked you and/or a planeswalker you control", the intervening "if" of "an opponent attacks".
   ...THEY_ATTACKED_YOU_CONDITION_RULES,
   // Kytheon: "~ and at least two other creatures attacked this combat".
@@ -716,6 +721,8 @@ export const CONDITION_RULES = [
   CONDITION_OPPONENTS_AT_LEAST,
   CONDITION_CONTROL_COMMANDER,
   ...GAME_STATE_CONDITION_RULES,
+  // Nightkin Ambusher, Vexing Radgull (CR 122.1i, 728.1): "defending player has a rad counter", "they don't have any rad counters".
+  ...RAD_COUNTER_CONDITION_RULES,
   ...CHOSEN_PLAYER_CONDITION_RULES,
   ...SELF_STATE_CONDITION_RULES,
   ...LIFE_BELOW_HALF_CONDITION_RULES,
@@ -732,6 +739,7 @@ export const CONDITION_RULES = [
   ...RING_TEMPTED_CONDITION_RULES,
   // Stage P32 (D-147): "you don't control another Dinosaur", "the creature you control has trample".
   ...DINOSAUR_CONDITION_RULES,
+  ...OBJECT_TEST_CONDITION_RULES,
   ...EXACT_PT_CONDITION_RULES,
   // Jeskai free-cast cards (issue 100): "you cast it".
   ...JESKAI_CASTFREE_CONDITION_RULES,
@@ -781,6 +789,8 @@ export const CONDITION_RULES = [
   ...IF_YOU_CANT_CONDITION_RULES,
   // Issue 26 (the Danitha deck, D-427): "enchanted creature is green", "another Aura is attached to enchanted creature", "~ entered this turn".
   ...DANITHA_G3_CONDITION_RULES,
+  // Fleecemane Lion: "~ is monstrous".
+  ...THIS_MONSTROUS_CONDITION_RULES,
   // Issue 139 (Virtue and Valor): "enchanted permanent is a creature", "~ is enchanted by exactly one Aura".
   ...VIRTUE_AURA_CONDITION_RULES,
   // Issue 89: "it's attacking one of your opponents".

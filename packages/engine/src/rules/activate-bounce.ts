@@ -16,7 +16,7 @@ import type { ObjectId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { patchObject } from '../state/ops';
 import type { ActivationContext, CastingContext, GameState } from '../state/types';
-import { breakDown } from './activate-costs';
+import { activationCosts } from './activate-costs';
 import { controllerOf } from './control';
 import { fail, ok, type Result } from './result';
 import { controlledCandidates } from './sacrifice';
@@ -87,7 +87,7 @@ function returnAll(
   if (!going) return fail('No activation is in progress');
   const { casting, activation } = going;
   // CR 401.4: "put this creature on the bottom of its owner's library" (`returnToHand.toLibraryBottom`).
-  const parts = breakDown(activation.ability.cost, activation.x);
+  const parts = activationCosts(activation);
   const toBottom = parts?.bounceToLibraryBottom === true;
   const toExile = parts?.bounceToExile === true;
   let current = state;
@@ -133,7 +133,7 @@ export function payBounce(state: GameState, events: GameEvent[], next: AfterBoun
   const going = inProgress(state);
   if (!going) return fail('No activation is in progress');
   const { casting, activation } = going;
-  const costs = breakDown(activation.ability.cost, activation.x);
+  const costs = activationCosts(activation);
   if (costs === null || costs.bounce === null) return next(state, events);
   const purpose = costs.bounceToExile ? 'exileCost' : 'bounce';
   if (costs.bounce === 'this') {
@@ -192,10 +192,7 @@ export function answerBounceCost(
   if (state.casting?.activation == null || state.casting.stage !== 'bounce') {
     return fail('No permanents are being chosen to return for a cost');
   }
-  const exile = breakDown(
-    state.casting.activation.ability.cost,
-    state.casting.activation.x,
-  )?.bounceToExile;
+  const exile = activationCosts(state.casting.activation)?.bounceToExile;
   return chosen(
     { ...state, pending: null },
     [],

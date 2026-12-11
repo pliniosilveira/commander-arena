@@ -67,9 +67,11 @@ export type AngelStaticEffect = Extract<
       | 'opponentsSkipExtraTurns'
       | 'playersSkipExtraTurns'
       | 'skipsDrawStep'
+      | 'radiationGainsLife'
       | 'cantGainLife'
       | 'damageCantBePrevented'
       | 'damageAsThoughWither'
+      | 'damageNoLifeLoss'
       | 'roomAbilitiesTriggerAgain'
       | 'cantActivateChosenName'
       | 'cantActivateLoyaltyAbilities'
@@ -91,9 +93,11 @@ export function isAngelStatic(effect: IrStaticEffect): effect is AngelStaticEffe
     effect.kind === 'opponentsSkipExtraTurns' ||
     effect.kind === 'playersSkipExtraTurns' ||
     effect.kind === 'skipsDrawStep' ||
+    effect.kind === 'radiationGainsLife' ||
     effect.kind === 'cantGainLife' ||
     effect.kind === 'damageCantBePrevented' ||
     effect.kind === 'damageAsThoughWither' ||
+    effect.kind === 'damageNoLifeLoss' ||
     effect.kind === 'roomAbilitiesTriggerAgain' ||
     effect.kind === 'cantActivateChosenName' ||
     effect.kind === 'cantActivateLoyaltyAbilities' ||
@@ -273,6 +277,23 @@ export function lowerAngelStatic(
   // CR 615.1, 611.3a (Multiclass Baldric): "As long as you have a full party, prevent all damage that would be dealt to equipped creature." is the one statement here that holds
   // while a condition does; the engine reads the condition where the damage would be dealt.
   if (statement.condition !== undefined) {
+    if (first.kind === 'damageNoLifeLoss' && effects.length === 1) {
+      // CR 120.3a, 611.3a (Archon of Coronation): "As long as you're the monarch, damage doesn't cause you to lose life."; the engine reads the condition as the damage is dealt.
+      if (subject.det !== 'you') return failure(ability);
+      const blocked = missingFeatures([
+        'ability:static',
+        'ability:staticCondition',
+        'static:damageNoLifeLoss',
+      ]);
+      if (blocked.length > 0) return failure(ability, blocked);
+      const lowered = lowerCondition(statement.condition, true, ctx);
+      if (!lowered.ok) return lowered;
+      return {
+        ok: true,
+        value: [{ kind: 'static', static: { kind: 'damageNoLifeLoss' }, condition: lowered.value }],
+        rule: ability.rule,
+      };
+    }
     return first.kind === 'preventDamageToThis' && effects.length === 1
       ? lowerConditionalPrevention(ability, first, statement.condition, ctx)
       : failure(ability);
@@ -288,6 +309,8 @@ export function lowerAngelStatic(
       case 'opponentsSkipExtraTurns':
       case 'playersSkipExtraTurns':
       case 'skipsDrawStep':
+      case 'radiationGainsLife':
+      case 'damageNoLifeLoss':
       case 'opponentsCantWin': {
         // The controller of the permanent is the player: "You" is the subject, and "your opponents" are said of them.
         if (subject.det !== 'you') return failure(ability);
@@ -333,6 +356,7 @@ export function lowerAngelStatic(
         const attached = subject.det === 'enchanted' || subject.det === 'equipped';
         if (subject.det !== 'self' && !attached) return failure(ability);
         // "Prevent all damage that would be dealt to enchanted creature": the permanent the Aura or Equipment is attached to, no counter removed (CR 303.4, 301.5).
+        if (effect.countersPrevented !== undefined && effects.length !== 1) return failure(ability);
         if (attached && (effects.length !== 1 || effect.removeCounter !== undefined)) {
           return failure(ability);
         }
@@ -345,7 +369,23 @@ export function lowerAngelStatic(
             subject: attached ? { kind: 'attached' } : { kind: 'this' },
             scope: effect.scope,
             ...(effect.removeCounter === undefined ? {} : { removeCounter: effect.removeCounter }),
+            ...(effect.removeThatMany === undefined ? {} : { removeThatMany: true as const }),
+            ...(effect.giveEachPlayerPerRemoved === undefined
+              ? {}
+              : { giveEachPlayerPerRemoved: effect.giveEachPlayerPerRemoved }),
+            ...(effect.countersPrevented === undefined
+              ? {}
+              : { countersPrevented: effect.countersPrevented }),
           },
+          // Bloatfly Swarm: "while it has a +1/+1 counter on it", read where the damage would be dealt (the condition of the ability).
+          ...(effect.whileHasCounter === true && effect.removeCounter !== undefined
+            ? {
+                condition: {
+                  kind: 'thisMatches' as const,
+                  filter: { hasCounter: effect.removeCounter },
+                },
+              }
+            : {}),
         });
         break;
       }
@@ -400,6 +440,22 @@ export function lowerAngelStatic(
         ) {
           return failure(ability);
         }
+        // Heart-Shaped Herb: "a source an opponent controls": the filter the source of each damage event is read against (as the damage would be dealt, so no zone).
+        let sources: ObjectFilter | undefined;
+        if (effect.sources !== undefined) {
+          const lowered = lowerFilter({
+            kind: 'noun',
+            det: 'a',
+            filter: effect.sources,
+            upTo: false,
+            plural: false,
+            other: false,
+            span: ability.span,
+            rule: ability.rule,
+          });
+          if (!lowered.ok) return lowered;
+          sources = lowered.value;
+        }
         abilities.push({
           kind: 'static',
           static: {
@@ -408,6 +464,8 @@ export function lowerAngelStatic(
             events: effect.events,
             ...(recipients === undefined ? {} : { recipients }),
             ...(effect.keep === undefined ? {} : { keep: effect.keep }),
+            ...(effect.prevent === undefined ? {} : { prevent: effect.prevent }),
+            ...(sources === undefined ? {} : { sources }),
             ...(effect.half === true ? { half: true as const } : {}),
             ...(effect.countersPrevented === undefined
               ? {}
@@ -506,9 +564,11 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'static:opponentsSkipExtraTurns',
   'static:playersSkipExtraTurns',
   'static:skipsDrawStep',
+  'static:radiationGainsLife',
   'static:cantGainLife',
   'static:damageCantBePrevented',
   'static:damageAsThoughWither',
+  'static:damageNoLifeLoss',
   'static:roomAbilitiesTriggerAgain',
   'static:cantActivateChosenName',
   'static:cantActivateLoyaltyAbilities',

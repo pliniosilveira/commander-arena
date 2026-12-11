@@ -44,7 +44,7 @@ interface Cam {
 /** How far (px) the mouse moves before a press becomes a pan, not a click. */
 const DRAG_SLOP = 5;
 /** What keeps its own mouse behavior: a press on it never pans (a card that may be picked up is one). */
-const INTERACTIVE = 'a, input, select, textarea, [draggable="true"], .u-controls';
+const INTERACTIVE = 'a, input, select, textarea, [draggable="true"]';
 /** The ground may be pulled this far past its edges (a share of the view), so what a panel covers can be brought out. */
 const SLACK = 0.3;
 /** How long the ground keeps its size before the camera takes its start place, in milliseconds. */

@@ -462,6 +462,7 @@ export function matchesFilter(
     ...(filter.putFromLibraryThisTurn === true
       ? { fromLibrary: state.turnLog.graveyardedFromLibrary ?? [] }
       : {}),
+    ...(filter.milledThisTurn === true ? { milled: state.turnLog.milled ?? [] } : {}),
     // CR 400.7: "that entered the battlefield under your control this turn" keeps the permanents that came in under the controller of the ability.
     ...(filter.enteredThisTurn === true
       ? {
@@ -556,6 +557,7 @@ function readsGame(f: ObjectFilter): boolean {
     f.putIntoGraveyardThisTurn === true ||
     f.discardedOrFromLibraryThisTurn === true ||
     f.putFromLibraryThisTurn === true ||
+    f.milledThisTurn === true ||
     f.enteredThisTurn === true ||
     f.dealtDamageThisTurn === true ||
     f.dealtDamageBySourceThisTurn === true ||
@@ -793,6 +795,17 @@ export function manaValueLimitOf(
       : (state.lki[ctx.source]?.characteristics.manaCost ?? null);
     return manaValueOfCost(cost, live ?? state.lki[ctx.source]?.object);
   }
+  // CR 603.12, 202.3 (Jailbreak): "with equal or lesser mana value" than the permanent the effect before the reflexive ability put onto the battlefield, as it is or as it last was.
+  if (amount.kind === 'manaValueOf' && amount.of.kind === 'moved') {
+    const first = ctx.moved?.[0];
+    if (first === undefined) return 0;
+    const live = state.objects[first];
+    const cost =
+      live?.zone === 'battlefield'
+        ? derive(state, live).manaCost
+        : (state.lki[first]?.characteristics.manaCost ?? null);
+    return manaValueOfCost(cost, live ?? state.lki[first]?.object);
+  }
   // CR 603.3d, 202.3: the mana value of the spell that caused the trigger, as it is on the stack (or as it last was).
   if (amount.kind === 'manaValueOf' && ctx.triggerSubject !== undefined) {
     const live = state.objects[ctx.triggerSubject];
@@ -874,7 +887,7 @@ function attackersOfOpponentPlayers(state: GameState, seat: SeatId): readonly Ob
 }
 
 /** The power an object has now, or had when it last existed; null for an object with none. */
-function powerOfObject(state: GameState, id: ObjectId): number | null {
+export function powerOfObject(state: GameState, id: ObjectId): number | null {
   const live = state.objects[id];
   return live === undefined ? (state.lki[id]?.power ?? null) : derive(state, live).power;
 }
@@ -951,11 +964,24 @@ export function legalTargets(
           t.kind === 'object' ? { ...t, toughness: toughnessOfObject(state, t.id) ?? 0 } : t,
         )
       : targets;
-  if (spec.totalPowerAtMost === undefined) return withToughness;
+  // CR 202.3 (Rampaging Yao Guai): the mana value each object has now, for the total of the targets chosen.
+  const withManaValue =
+    spec.totalManaValueAtMost === undefined
+      ? withToughness
+      : withToughness.map((t) =>
+          t.kind === 'object' ? { ...t, manaValue: manaValueOfObject(state, t.id) } : t,
+        );
+  if (spec.totalPowerAtMost === undefined) return withManaValue;
   // CR 208.1 (Reunion of the House): the power each object has now, for the total of the targets chosen.
-  return withToughness.map((t) =>
+  return withManaValue.map((t) =>
     t.kind === 'object' ? { ...t, power: powerOfObject(state, t.id) ?? 0 } : t,
   );
+}
+
+/** The mana value an object has now (CR 202.3), 0 for one that is gone; a token or a copy counts as its own characteristics (CR 111.4, 707.2). */
+function manaValueOfObject(state: GameState, id: ObjectId): number {
+  const live = state.objects[id];
+  return live === undefined ? 0 : manaValueOfCost(derive(state, live).manaCost, live);
 }
 
 function legalTargetsOf(state: GameState, spec: TargetSpec, ctx: SelectContext): ChosenTarget[] {
@@ -1170,6 +1196,14 @@ export function stillLegalTargets(
         .map((o) => (o.kind === 'object' ? toughnessOfObject(state, o.id) : null));
       if (toughnesses.some((n) => n !== toughnesses[0])) return false;
     }
+    // CR 608.2b, 202.3 (Rampaging Yao Guai): "with total mana value X or less" is read again now, with the X the ability was put on the stack with.
+    if (slot?.totalManaValueAtMost !== undefined) {
+      const manaLimit = manaValueLimitOf(state, slot.totalManaValueAtMost, ctx);
+      const manaTotal = legal
+        .filter((o) => o.specId === t.specId)
+        .reduce((sum, o) => sum + (o.kind === 'object' ? manaValueOfObject(state, o.id) : 0), 0);
+      if (manaTotal > manaLimit) return false;
+    }
     const limit = slot?.totalPowerAtMost;
     if (limit === undefined) return true;
     const total = legal
@@ -1271,6 +1305,12 @@ export function resolveObjects(
       // D-133, CR 602.2c: the permanents sacrificed as the cost of the ability that is resolving (gone now: last-known
       // information is read through their old ids).
       return [...(ctx.costSacrificed ?? [])];
+    case 'sacrificedCostCard':
+      // CR 400.7j (The Guardian of Forever): the cost of the ability moved the permanents to a public zone, so the effects of the ability find the cards they became in their owners'
+      // graveyards, while they are still there (a card that left since is a new object, CR 400.7).
+      return (ctx.costSacrificed ?? []).flatMap((id) =>
+        successorsOf(state, id, (o) => o.zone === 'graveyard' && o.card !== null),
+      );
     case 'attached': {
       // D-139: "enchanted creature", "equipped creature": what the source is attached to, as it is or as it was (CR 113.7a).
       const source =
@@ -1317,11 +1357,17 @@ export function resolveObjects(
           : (state.objects[ctx.source] ?? state.lki[ctx.source]?.object);
       // D-460: "each creature card exiled with this artifact": the cards a filter of cards describes, among those.
       const filter = selector.filter;
+      // CR 108.3 (S.S. Botany Bay): "each creature card you own exiled with it": the owner is read now, as the effect resolves.
+      const readCtx =
+        filter?.owner === undefined
+          ? ctx
+          : { ...ctx, owners: resolvePlayers(state, filter.owner, ctx, targets) };
       return (source?.linkedExile ?? []).filter((id) => {
         const card = state.objects[id];
         return (
           card?.zone === 'exile' &&
-          (filter === undefined || matchesFilter(state, card, { ...filter, zone: 'exile' }, ctx))
+          (filter === undefined ||
+            matchesFilter(state, card, { ...filter, zone: 'exile' }, readCtx))
         );
       });
     }
@@ -1545,6 +1591,15 @@ export function resolvePlayers(
     case 'enteredChosenPlayer': {
       // CR 614.12a, 607.2d (Stuffy Doll): the player the permanent chose as it entered, read from it or from its last-known information; nobody when it has left the game.
       const seat = chosenOf(state, ctx.source)?.player;
+      return seat === undefined || getSeat(state, seat).hasLost ? [] : [seat];
+    }
+    case 'enchantedPlayer': {
+      // CR 303.4m, 113.7a (Fraying Sanity): the player the Aura with the ability is attached to, as it was if it has left.
+      const aura =
+        ctx.source === null
+          ? undefined
+          : (state.objects[ctx.source] ?? state.lki[ctx.source]?.object);
+      const seat = aura?.attachedToPlayer;
       return seat === undefined || getSeat(state, seat).hasLost ? [] : [seat];
     }
     case 'chosenPlayer':
@@ -1844,6 +1899,7 @@ export function isPlayerSelector(sel: ObjectSelector | PlayerSelector): sel is P
     sel.kind === 'playerToYourRight' ||
     sel.kind === 'chosenPlayer' ||
     sel.kind === 'enteredChosenPlayer' ||
+    sel.kind === 'enchantedPlayer' ||
     sel.kind === 'triggerPlayer' ||
     sel.kind === 'discardedThisWay' ||
     sel.kind === 'damagedThisWay' ||

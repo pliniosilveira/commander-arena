@@ -651,6 +651,78 @@ export const STATIC_PREVENT_DAMAGE_TO_SELF_REMOVE_COUNTER = defineRule<IrStatic>
   },
 });
 
+/**
+ * `static.prevent-damage-to-self-remove-that-many-counters`: "If damage would be dealt to ~ while it has a +1/+1 counter on it, prevent that damage, remove that many +1/+1
+ * counters from it, then give each player a rad counter for each +1/+1 counter removed this way." (Bloatfly Swarm; CR 615.1, 615.6, 122.1, 122.1i): the engine's
+ * `preventDamageToThis` that removes as many counters as the damage, while the permanent has one, and gives each player a rad counter for each one removed.
+ */
+export const STATIC_PREVENT_DAMAGE_TO_SELF_REMOVE_THAT_MANY_COUNTERS = defineRule<IrStatic>({
+  id: 'static.prevent-damage-to-self-remove-that-many-counters',
+  family: 'static',
+  leading: ['if'],
+  cites: [
+    'CR 615.1 (Prevention Effects)',
+    'CR 615.6 (Prevention Effects)',
+    'CR 122.1 (Counters)',
+    'CR 122.1i (Counters)',
+    'CR 604.1 (Handling Static Abilities)',
+  ],
+  examples: [
+    'If damage would be dealt to ~ while it has a +1/+1 counter on it, prevent that damage, remove that many +1/+1 counters from it, then give each player a rad counter for each +1/+1 counter removed this way.',
+    'If damage would be dealt to ~ while it has a -1/-1 counter on it, prevent that damage, remove that many -1/-1 counters from it, then give each player a rad counter for each -1/-1 counter removed this way.',
+  ],
+  rejects: [
+    'If damage would be dealt to ~ while it has a +1/+1 counter on it, prevent that damage, remove that many +1/+1 counters from it, then give each player a rad counter for each +1/+1 counter removed this way',
+    'If damage would be dealt to ~ while it has a +1/+1 counter on it, prevent that damage, remove that many +1/+1 counters from it, then give each opponent a rad counter for each +1/+1 counter removed this way.',
+    'If damage would be dealt to ~ while it has a +1/+1 counter on it, prevent that damage, remove that many -1/-1 counters from it, then give each player a rad counter for each +1/+1 counter removed this way.',
+    'If damage would be dealt to ~ while it has a charge counter on it, prevent that damage, remove that many charge counters from it, then give each player a rad counter for each charge counter removed this way.',
+    'If damage would be dealt to ~, prevent that damage, remove that many +1/+1 counters from it, then give each player a rad counter for each +1/+1 counter removed this way.',
+    'If damage would be dealt to ~ while it has a +1/+1 counter on it, prevent that damage, remove that many +1/+1 counters from it, then you get a rad counter for each +1/+1 counter removed this way.',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      literal('if damage would be dealt to '),
+      spanned(literal('~')),
+      literal(' while it has a '),
+      pattern(/([+-]1\/[+-]1) counter on it, prevent that damage, remove that many /iu),
+      pattern(/([+-]1\/[+-]1) counters from it, then give each player a rad counter for each /iu),
+      pattern(/([+-]1\/[+-]1) counter removed this way/iu),
+      PERIOD,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, self, , held, removed, counted] = r.value;
+    const counter = held[1] ?? '';
+    if (counter === '' || removed[1] !== counter || counted[1] !== counter) {
+      return fail(ctx, pos);
+    }
+    return {
+      ok: true,
+      value: staticOf(
+        'static.prevent-damage-to-self-remove-that-many-counters',
+        subjectNoun(
+          'self',
+          '~',
+          self.span,
+          'static.prevent-damage-to-self-remove-that-many-counters',
+        ),
+        [
+          {
+            kind: 'preventDamageToThis',
+            scope: 'all',
+            removeCounter: counter,
+            removeThatMany: true,
+            whileHasCounter: true,
+            giveEachPlayerPerRemoved: 'rad',
+          },
+        ],
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
 const ORDINALS = [
   'first',
   'second',
@@ -805,6 +877,7 @@ export const ANGEL_PROTECTION_RULES = [
   STATIC_PREVENT_ALL_BUT,
   STATIC_PREVENT_HALF,
   STATIC_PREVENT_DAMAGE_TO_SELF_REMOVE_COUNTER,
+  STATIC_PREVENT_DAMAGE_TO_SELF_REMOVE_THAT_MANY_COUNTERS,
   STATIC_CANT_CAST_EARLY,
   STATIC_CANT_CAST_UNLESS_OPPONENT_LOST_LIFE,
 ].map(quietly);

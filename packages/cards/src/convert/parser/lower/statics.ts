@@ -6,6 +6,7 @@
  */
 import {
   type Ability,
+  BASIC_LAND_TYPES,
   CARD_TYPES,
   type CardType,
   type Color,
@@ -14,6 +15,7 @@ import {
   type StaticEffect,
   type StaticSubject,
   SUPERTYPES,
+  type Subtype,
   type Supertype,
 } from '@commander-arena/engine';
 import type { IrAbility, IrNoun, IrStaticEffect, IrStaticPart } from '../ir/types';
@@ -117,14 +119,18 @@ function attachedSubject(noun: IrNoun, ctx: LowerContext): LowerResult<StaticSub
   // an `Enchant permanent` Aura that says "Enchanted creature" gives nothing to a land.
   const types = noun.filter.types ?? [];
   const supertypes = noun.filter.supertypes ?? [];
+  // "Enchanted Forest" (Harold and Bob, First Numens; CR 303.4m, 205.3i): the host must have that basic land type, and be a land.
+  const subtypes = noun.filter.subtypes ?? [];
   const known =
     types.every((t) => (CARD_TYPES as readonly string[]).includes(t)) &&
-    supertypes.every((t) => (SUPERTYPES as readonly string[]).includes(t));
+    supertypes.every((t) => (SUPERTYPES as readonly string[]).includes(t)) &&
+    subtypes.every((t) => Object.hasOwn(BASIC_LAND_TYPES, t));
   if (!known) return failure(noun);
   const value: StaticSubject = {
     kind: 'attached',
     ...(types.length > 0 ? { types: types as CardType[] } : {}),
     ...(supertypes.length > 0 ? { supertypes: supertypes as Supertype[] } : {}),
+    ...(subtypes.length > 0 ? { subtypes: subtypes as Subtype[] } : {}),
   };
   return { ok: true, value, rule: noun.rule };
 }
@@ -254,9 +260,12 @@ function lowerGrantedAbilities(
   // D-286 (CR 702.95b): the pair, for a triggered ability ("each of those creatures has a quoted ability"): `~` in the quotation is the creature that has it.
   // D-603: a typed attached permanent can receive an activated ability; Underworld Connections grants one to an enchanted land.
   // Issue 160 (D-628): and an enchanted creature ("Enchanted creature has \"{T}: Create a 1/1 green Elf Warrior creature token.\"": the creature that has the ability).
+  // In Too Deep (CR 613.1d, 613.1f): an untyped attached permanent that the same statement made a permanent of certain card types (`ctx.attachedBecomes`) too.
   const attachedLandActivated =
     subject.kind === 'attached' &&
-    (subject.types?.includes('land') === true || subject.types?.includes('creature') === true) &&
+    (subject.types?.includes('land') === true ||
+      subject.types?.includes('creature') === true ||
+      (ctx.attachedBecomes !== undefined && ctx.attachedBecomes.length > 0)) &&
     inner.kind === 'activated';
   if (
     subject.kind !== 'this' &&
@@ -284,7 +293,7 @@ function lowerGrantedAbilities(
     grantedToPlaneswalkers
       ? ['planeswalker']
       : attachedLandActivated
-        ? (subject.types ?? ctx.faceTypes)
+        ? (subject.types ?? ctx.attachedBecomes ?? ctx.faceTypes)
         : ctx.faceTypes,
   );
 }
@@ -602,6 +611,22 @@ function effectOf(
         toughness: effect.toughness ? { kind: 'timesAttacked' } : 0,
       });
     case 'ptAmount': {
+      // Hancock, Ghoulish Mayor (CR 122.1, 613.4c): "+X/+X, where X is the number of counters on ~": the counters on the permanent with the ability, as `ptCountersOnSource` reads them.
+      if (
+        effect.amount.kind === 'countersOn' &&
+        effect.amount.of.det === 'self' &&
+        effect.amount.kinds !== true
+      ) {
+        const blocked = missingFeatures(['static:modifyPt', 'amount:countersOnSource']);
+        if (blocked.length > 0) return failure(at, blocked);
+        const counters = countersOnSource(effect.amount.counter);
+        return ok({
+          kind: 'modifyPt',
+          subject,
+          power: effect.power ? counters : 0,
+          toughness: effect.toughness ? counters : 0,
+        });
+      }
       // "+X/+X, where X is the greatest mana value among your commanders" (stage P32, D-147, CR 613.4c): the amount follows the board.
       const amount = lowerStaticAmount(effect.amount, ctx, at.rule);
       if (!amount.ok) return amount;
@@ -685,10 +710,14 @@ function effectOf(
           ...(effect.playersOnly === true ? {} : { planeswalkers: true as const }),
         });
       }
-      if (effect.playersOnly === true) return failure(at);
       // CR 508.1a (D-647): a group of creatures, read for the controller of the permanent as "you"; "other" is not said.
       if (subject.kind !== 'filter' || subject.other === true) return failure(at);
-      return ok({ kind: 'cantAttackYou', creatures: subject.filter, planeswalkers: true });
+      // Queen Mother Ramonda: "can't attack you" bars the player only, not their planeswalkers.
+      return ok({
+        kind: 'cantAttackYou',
+        creatures: subject.filter,
+        ...(effect.playersOnly === true ? {} : { planeswalkers: true as const }),
+      });
     case 'controlByMonarch': {
       // CR 613.1b, 725.1 (Fealty to the Realm): "The monarch controls enchanted creature.": only the creature an Aura is attached to, with no other modifier.
       const plain =
@@ -894,6 +923,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'legendRuleDoesntApply':
     case 'chosenTypeGroups':
     case 'graveyardEncore':
+    case 'graveyardScavenge':
     case 'graveyardUnearth':
       return [...sliverLordNeeds(effect)];
     case 'additionalLandDrops':
@@ -934,6 +964,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:playersSkipExtraTurns'];
     case 'skipsDrawStep':
       return ['static:skipsDrawStep'];
+    case 'radiationGainsLife':
+      return ['static:radiationGainsLife'];
     case 'cantGainLife':
       return ['static:cantGainLife'];
     case 'damageCantBePrevented':
@@ -942,6 +974,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:roomAbilitiesTriggerAgain'];
     case 'damageAsThoughWither':
       return ['static:damageAsThoughWither'];
+    case 'damageNoLifeLoss':
+      return ['static:damageNoLifeLoss'];
     case 'cantActivateChosenName':
       return ['static:cantActivateChosenName'];
     case 'cantActivateLoyaltyAbilities':
@@ -987,6 +1021,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:unspentManaBecomesColorless'];
     case 'surveilLookAdditional':
       return ['static:surveilLookAdditional'];
+    case 'extraVote':
+      return ['static:extraVote'];
     case 'playSurveiledFromGraveyard':
       return ['static:playSurveiledFromGraveyard'];
     case 'playFromGraveyardsPutFromLibraries':
@@ -1168,6 +1204,8 @@ function takesCondition(effect: IrStaticEffect): boolean {
     case 'grantProtection':
     case 'grantAbility':
     case 'attackTax':
+    // CR 508.1a (Queen Mother Ramonda): "As long as you're the monarch, creatures with power 2 or less can't attack you", read where attackers are declared.
+    case 'cantAttackYou':
     case 'castFromGraveyard':
     // Stage P34 (D-152, Celebration): the layers that change types, colors and base power and toughness read a condition that names no characteristic.
     case 'replaceTypes':
@@ -1373,7 +1411,9 @@ function lowerPart(
         e.kind !== 'ptCount' &&
         e.kind !== 'restriction' &&
         // CR 509.1b, 613.11 (Sidar Kondo of Jamuraa): "can't block creatures with power 2 or less" is read where blockers are declared, after the layers.
-        e.kind !== 'cantBeBlockedBy',
+        e.kind !== 'cantBeBlockedBy' &&
+        // CR 508.1a (Queen Mother Ramonda): "creatures with power 2 or less can't attack you" is read where attackers are declared, after the layers.
+        e.kind !== 'cantAttackYou',
     )
   ) {
     return failure(part.subject);
@@ -1399,6 +1439,7 @@ function lowerPart(
   const missing = missingFeatures(needs);
   if (missing.length > 0) return failure(ability, missing);
   const abilities: Ability[] = [];
+  delete ctx.attachedBecomes;
   for (const effect of part.effects) {
     if (condition !== undefined && !takesCondition(effect)) return failure(ability);
     // CR 603.2c (Astrologian's Planisphere): a granted trigger of two events ("Whenever you cast ... and whenever you draw ...") is one granted ability for each event.
@@ -1437,13 +1478,25 @@ function lowerPart(
       continue;
     }
     const lowered = effectOf(effect, subject.value, ability, ctx);
-    if (!lowered.ok) return lowered;
+    if (!lowered.ok) {
+      delete ctx.attachedBecomes;
+      return lowered;
+    }
+    // In Too Deep: what the types were replaced by is the kind of permanent an ability granted after it is given to.
+    if (
+      effect.kind === 'replaceTypes' &&
+      subject.value.kind === 'attached' &&
+      effect.cardTypes.length > 0
+    ) {
+      ctx.attachedBecomes = effect.cardTypes;
+    }
     abilities.push({
       kind: 'static',
       static: lowered.value,
       ...(condition === undefined ? {} : { condition }),
     });
   }
+  delete ctx.attachedBecomes;
   return { ok: true, value: abilities, rule: ability.rule };
 }
 

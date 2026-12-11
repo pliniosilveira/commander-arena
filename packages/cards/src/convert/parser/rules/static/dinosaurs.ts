@@ -375,6 +375,9 @@ export const STATIC_PT_AMOUNT = defineRule<IrStatic>({
     // Issue 128 (Knowledge Is Power, CR 613.4c, 611.3a): a group of permanents gets the bonus.
     'Creatures you control get +X/+X, where X is the greatest mana value among your commanders.',
     "Creatures you control get +X/+X, where X is the number of cards you've drawn this turn.",
+    // Hancock, Ghoulish Mayor (CR 613.4c, 122.1): "each" is one creature at a time.
+    "Each other creature you control that's a Zombie or Mutant gets +X/+X, where X is the number of counters on ~.",
+    'Each creature you control gets +X/+0, where X is the number of artifacts you control.',
   ],
   rejects: [
     'Equipped creature gets +X/+X, where X is the greatest mana value among your commanders',
@@ -387,16 +390,26 @@ export const STATIC_PT_AMOUNT = defineRule<IrStatic>({
     'Equipped creature get +X/+X, where X is the greatest mana value among your commanders.',
     'Creatures you control gets +X/+X, where X is the greatest mana value among your commanders.',
     'Equipped creature gets +X/+Y, where X is the greatest mana value among your commanders.',
+    'Each creature you control get +X/+X, where X is the number of artifacts you control.',
   ],
   parse: (ctx, pos) => {
     const subject = quiet(
       family<IrNoun>('noun', {
-        only: ['noun.self', 'noun.attached-permanent', 'noun.plain-permanents'],
+        only: [
+          'noun.self',
+          'noun.attached-permanent',
+          'noun.plain-permanents',
+          // Hancock, Ghoulish Mayor (CR 613.4c): "Each other creature you control that's a Zombie or Mutant gets +X/+X, where X is the number of counters on ~."
+          'noun.each-permanent',
+          'noun.each-creature-that-is-subtype-or-subtype',
+        ],
       }),
     )(ctx, pos);
     if (!subject.ok) return subject;
+    // "Each creature" is one permanent at a time and takes "gets"; "Creatures you control" is plural and takes "get".
+    const eachOne = subject.value.rule.startsWith('noun.each-');
     const stats = pattern(
-      subject.value.det === 'each'
+      subject.value.det === 'each' && !eachOne
         ? / get \+(X|0)\/\+(X|0), (?=where X is )/u
         : / gets \+(X|0)\/\+(X|0), (?=where X is )/u,
     )(ctx, subject.pos);

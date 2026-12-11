@@ -346,6 +346,70 @@ export const EFFECT_LOSES_ABILITIES = defineRule<Clauses>({
 });
 
 /**
+ * `effect.lead-loses-abilities`: "Until end of turn, target creature loses all abilities and has base power and toughness 1/1." (Obscura Confluence; CR 613.1f, 613.4b, 611.2a): the
+ * same two continuous effects as `effect.loses-abilities`, with the duration said first. The target is one noun for both parts (CR 115.1). Not read: a second duration, a subject
+ * that is not a target, another change after "and", no duration word before the comma.
+ */
+export const EFFECT_LEAD_LOSES_ABILITIES = defineRule<Clauses>({
+  id: 'effect.lead-loses-abilities',
+  family: 'effect',
+  leading: ['until'],
+  cites: [
+    'CR 613.1f (Interaction of Continuous Effects)',
+    'CR 613.4b (Interaction of Continuous Effects)',
+    'CR 611.2a (Continuous Effects)',
+  ],
+  examples: [
+    'Until end of turn, target creature loses all abilities',
+    'Until end of turn, target creature loses all abilities and has base power and toughness 1/1',
+    'Until end of turn, target creature you control loses all abilities and has base power and toughness 0/1',
+  ],
+  rejects: [
+    'Until end of turn, target creature loses all abilities until end of turn',
+    'Until end of turn, target creature loses all abilities and has base power and toughness 1/1 until end of turn',
+    'Until end of turn, target creature loses all abilities and has flying',
+    'Until end of turn, target creature loses all abilities and has base power and toughness +1/+1',
+    'Until end of turn, ~ loses all abilities',
+    'Until end of turn target creature loses all abilities',
+    'Until your next turn, target creature loses all abilities',
+    'Until end of turn, target creatures lose all abilities',
+    'Until end of turn, target creature loses all other abilities',
+  ],
+  parse: (ctx, pos) => {
+    const rule = 'effect.lead-loses-abilities';
+    const r = sequence(
+      family<IrDuration>('duration'),
+      literal(', '),
+      family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
+      LOSES,
+      optional(
+        map(
+          sequence(literal(' and has '), BASE_PT(rule)),
+          ([, pt]): Becoming => ({
+            colors: null,
+            types: null,
+            basePt: pt,
+            span: pt.span,
+          }),
+        ),
+        null,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [duration, , subject, loses, also] = r.value;
+    const lose = makeClause(rule, 'loseAllAbilities', { objects: subject }, loses.span);
+    const clauses: IrClause[] =
+      also === null
+        ? [{ ...lose, duration }]
+        : [
+            { ...lose, duration, connector: 'and' },
+            { ...becomesClause(rule, subject, also), duration },
+          ];
+    return { ok: true, value: clauses, pos: r.pos };
+  },
+});
+
+/**
  * `effect.becomes`: "target creature becomes a blue Frog until end of turn", "~ becomes a Frog
  * with base power and toughness 0/1 until end of turn", "target creature becomes red until end of
  * turn" (CR 613.1d, 613.1e, 205.1a, 105.3). A creature type replaces the creature types and leaves
@@ -1069,6 +1133,7 @@ export const EFFECT_HAVE_BECOMES = defineRule<Clauses>({
 
 export const BECOMES_RULES = [
   EFFECT_LOSES_ABILITIES,
+  EFFECT_LEAD_LOSES_ABILITIES,
   EFFECT_BECOMES,
   EFFECT_EACH_BECOMES,
   EFFECT_GROUP_BECOME_CREATURES,

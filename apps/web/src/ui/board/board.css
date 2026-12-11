@@ -473,7 +473,7 @@
 .board-zone.board-zone-creatures,
 .board-zone.board-back-others,
 .board-zone.board-back-lands {
-  min-width: calc(600px * var(--text-scale, 1));
+  min-width: calc(900px * var(--text-scale, 1));
   min-height: calc(280px * var(--text-scale, 1));
 }
 
@@ -1020,8 +1020,7 @@
 }
 
 /* Auras and Equipment attached to a permanent (`Attached.tsx`): the host's tile, and behind it one
-   card per attachment, each higher than the one in front of it, so the top of every attachment (its
-   printed title and the top of its art) shows above the host. */
+   card per attachment, each shifted right so half of it shows beside the host. */
 .board-stack {
   position: relative;
   flex: none;
@@ -1040,8 +1039,7 @@
 
 .board-attach {
   position: absolute;
-  left: 0;
-  width: var(--w);
+  top: 0;
   display: flex;
   align-items: flex-start;
   gap: 4px;
@@ -1055,8 +1053,8 @@
   cursor: default;
   background: var(--bg-raised);
   border: 1px solid var(--line);
-  border-radius: 8px 8px 0 0;
-  box-shadow: 0 -2px 6px rgb(0 0 0 / 0.35);
+  border-radius: 8px;
+  box-shadow: 2px 0 6px rgb(0 0 0 / 0.35);
 }
 
 .board-attach.is-clickable {
@@ -1230,9 +1228,7 @@
   /* 108px in a short window; a taller window gives the hand more, and a card shows that much of
      itself (Hand.tsx `shown`): 120px at 1003, the most (128px) from 1067 (issue 137). */
   height: clamp(108px, 12vh, 128px);
-  /* The left 96px are the Log and Settings buttons (styles.css `.log-toggle`): the cards start, and
-     scroll, to the right of them. */
-  padding: 0 12px 0 96px;
+  padding: 0 12px;
   background: linear-gradient(0deg, var(--bg-sunken), var(--bg));
   /* its width is the unit (cqw) of the empty room at the ends of the fan */
   container-type: inline-size;
@@ -2152,7 +2148,7 @@
 
 /* ---- The land row: one line, equal basic lands overlapped sideways (LandRow.tsx, lands.ts) ---- */
 
-/* The columns hang from the top of the line: a land with an Aura is taller than the others. */
+/* The columns hang from the top of the line. */
 .board-row-land .board-row-scroll {
   align-items: flex-start;
 }
@@ -2448,6 +2444,13 @@ button.board-pile {
   cursor: pointer;
 }
 
+/* The exile pile while a card in exile may be cast or played: outlined, as the "Play from exile" button says. */
+button.board-pile.has-playable {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: 0 0 10px var(--accent);
+}
+
 button.board-pile:hover,
 button.board-pile:focus-visible {
   outline: 2px solid var(--accent);
@@ -2605,22 +2608,8 @@ button.board-pile:focus-visible {
 /* The slot of a commander that is out of the command zone (on the battlefield, in a graveyard...):
    empty, outlined as a place for a card. */
 .board-cmdr-slot {
+  /* The commander is elsewhere: the slot shows the back of a card (`.board-pile-back` inside it). */
   background: none;
-  border: 1.5px dashed color-mix(in srgb, var(--text-dim) 30%, transparent);
-}
-
-/* A mat on the right of the table has the strip of a mat on the left mirrored: the life at the outer
-   edge, the zones at the edge closer to the middle of the table, in the reverse order (exile innermost),
-   so the two sides of the table are symmetrical. */
-.u-col-2 .board-strip,
-.u-col-2 .board-piles,
-.u-col-2 .board-command.board-zone {
-  flex-direction: row-reverse;
-}
-
-.u-col-2 .board-command.board-zone {
-  margin-left: 0;
-  margin-right: auto;
 }
 
 /*
@@ -2982,4 +2971,11 @@ button.board-pcard:focus-visible {
   background: var(--bg-raised);
   border: 1px solid var(--accent);
   border-radius: 8px;
+}
+
+/* The card of the stack's top inside the stack panel: the panel's own width, under the stack's items. */
+.board-preview-inline {
+  flex: none;
+  margin-top: var(--gap);
+  overflow: visible;
 }

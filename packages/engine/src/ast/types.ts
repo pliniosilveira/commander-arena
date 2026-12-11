@@ -415,7 +415,16 @@ export type Amount =
    * that are in one of these zones count, as the card is now (the object on the battlefield, or the card in the command zone); a commander anywhere else does not. Not in a static ability's
    * power or toughness.
    */
-  | { readonly kind: 'commanderManaValue'; readonly zones?: readonly ('battlefield' | 'command')[] }
+  | {
+      readonly kind: 'commanderManaValue';
+      readonly zones?: readonly ('battlefield' | 'command')[];
+      /**
+       * Command Chair (CR 903.3, 108.3, 202.3: "the greatest mana value among commanders you control"): not the commanders the controller owns but every commander, of any player, that is a
+       * permanent the controller controls now (control read with `controllerOf`, CR 613.1b); a commander in the command zone or any other zone is not controlled by anyone. 0 with none.
+       * Not with `zones`, and not in a static ability's power or toughness (control is a layer 2 result).
+       */
+      readonly controlled?: true;
+    }
   /** The value a `chooseCommanderValue` effect earlier in the same sequence had its controller choose (Stinging Study, CR 608.2d). */
   | { readonly kind: 'chosenValue' }
   /**
@@ -692,10 +701,22 @@ export type Amount =
    */
   | { readonly kind: 'experienceCounters' }
   /**
+   * "~ costs {1} less to cast for each counter among players and permanents" (Lumbering Megasloth; CR 122.1, 601.2f): the counters of every kind that the players still in the
+   * game have (the poison, energy, experience and rad counters the engine keeps on a player), added together, read as the amount is read. Counters on permanents are counted by
+   * an `aggregate` of `stat: 'counters'`; the card adds the two with a `sum`. A state amount, valid wherever an amount of an effect is and in a cost reduction.
+   */
+  | { readonly kind: 'countersOnPlayers' }
+  /**
    * "Where X is the amount of {E} you have" (CR 107.14, 122.1, Razorfield Ripper): the energy counters the controller of the spell or ability has now (`SeatState.energy`, 0 when
    * they have none), read as the instruction runs (the ruling: once, as the ability resolves). Valid wherever an amount of an effect is; not in a static ability.
    */
   | { readonly kind: 'energyCounters' }
+  /**
+   * "For each rad counter you have", "the total number of rad counters among players" (CR 122.1i, 728.1, 608.2c; Mariposa Military Base, Vault 12: The Necropolis): the rad counters the players
+   * `players` names (`you`, `eachPlayer`, ...) have between them, each player still in the game counted with their own total (`SeatState.rad`), read as the instruction runs or, for a cost
+   * reduction, as the cost is determined (CR 601.2f). Not for a static ability's power or toughness.
+   */
+  | { readonly kind: 'radCounters'; readonly players: PlayerSelector }
   /**
    * "Where X is that excess damage" after "if that creature was dealt excess damage this turn" (CR 120.10, Overclocked Electromancer): the excess damage the creature the combat damage
    * of a `dealsCombatDamage` trigger with `to: 'creature'` was dealt to has been dealt this turn (`TurnLog.excessDamage`, by the id it had as it was dealt the damage, so it is read
@@ -741,6 +762,11 @@ export type Amount =
   | {
       readonly kind: 'cardsToGraveyardThisTurn';
       readonly from: readonly ('hand' | 'library')[];
+      /**
+       * Fraying Sanity, "the number of cards put into their graveyard from anywhere this turn": every zone counts (`from` is then empty) and the owner is the enchanted player
+       * (CR 303.4m) instead of the controller. Only with `enchantedPlayer`; the enchanted player is read as the amount is, from the Aura or its last-known information.
+       */
+      readonly anywhere?: 'enchantedPlayer';
     }
   /**
    * "For each creature sacrificed this way" (CR 118.8, 701.21a, 707.10, D-491, Plumb the Forbidden): the number of permanents sacrificed to pay the additional cost of the
@@ -936,7 +962,7 @@ export type DungeonRoom = DungeonRooms[DungeonId];
 export type RoomAbilityKey = { [D in DungeonId]: `${D}:${DungeonRooms[D]}` }[DungeonId];
 
 /** What two players are compared by in "has more [life | cards in hand | creatures] than you" (D-131). */
-export type PlayerStat = 'life' | 'cardsInHand' | 'creatures' | 'lands';
+export type PlayerStat = 'life' | 'cardsInHand' | 'creatures' | 'lands' | 'radCounters';
 
 /** The `countOf` amount alone: the only counted shape a static ability or a characteristic-defining ability reads. */
 export type CountAmount = Extract<Amount, { readonly kind: 'countOf' }>;
@@ -1104,6 +1130,11 @@ export type DefinedPtAmount =
    * `notesExiledManaValue` ability noted this turn, 0 when it noted none (and anywhere but the battlefield, where nothing is noted). A characteristic-defining ability only.
    */
   | { readonly kind: 'greatestNoted' }
+  /**
+   * "~'s power and toughness are each equal to the number of differently named lands you control" (Lt. Arex, Ever-Adapting; CR 201.2, 604.3, 208.2a): the distinct names the battlefield
+   * permanents `filter` matches have, each counted once, read through layers 1, 4 and 5 (a name is changed by a copy effect only, so the count cannot loop). A characteristic-defining ability only.
+   */
+  | Extract<Amount, { readonly kind: 'differentNamesAmong' }>
   | { readonly kind: 'times'; readonly factor: number; readonly of: CountAmount }
   | { readonly kind: 'sum'; readonly of: readonly (CountAmount | StaticPtSumPart)[] };
 
@@ -1217,6 +1248,12 @@ export interface ObjectFilter {
    * refused in a static ability, as `putFromBattlefieldThisTurn` is.
    */
   readonly putFromLibraryThisTurn?: true;
+  /**
+   * "That was milled this turn" (Raul, Tato Farmer, The Master; CR 701.17a Mill, CR 404.1, 400.7): the card is in a graveyard and was put into it, during this turn, by the instruction "mill"
+   * (a card put there from a library by another effect is not milled). Read from the turn log (`TurnLog.milled`) where the filter is matched, so a card that moved on and came back is a new
+   * object and does not count; refused in a static ability, as `putFromBattlefieldThisTurn` is.
+   */
+  readonly milledThisTurn?: true;
   /**
    * "Spells you cast from anywhere other than your hand" (CR 601.2a, 601.2f, D-235): the spell on the stack was cast from a zone other than the hand (the graveyard, exile, the command
    * zone, the library). Read from the spell itself as it is cast, so only a spell is matched; in a cost reduction (`costReduction.spells`) it is read as the cost is determined.
@@ -1609,6 +1646,12 @@ export interface ObjectFilter {
    */
   readonly equipped?: boolean;
   /**
+   * "Creatures you control with a Communicator attached to them" (CR 301.5, 303.4, 701.3, 205.3: Starfleet Communicator): the permanent has at least one permanent attached to it that has
+   * this subtype (a subtype of the attachment as the layers give it: "Aura", "Equipment", "Communicator", ...). Read where the filter is matched against the game, as `equipped`
+   * (the Equipment's subtype through layers 1, 4 and 5).
+   */
+  readonly hasAttached?: string;
+  /**
    * "Each creature that's enchanted by an Aura you control" (CR 303.4e, D-647): the permanent has at least one Aura attached to it that is controlled by the player the filter is read
    * for ("you": the controller of the source of the ability). An Aura an opponent controls does not count (the same words as the Auras that modify a creature, CR 700.9). Read from
    * the attachments (the Aura's subtype through layers 1, 4 and 5). Only `true`; with `enchanted: false` it is a contradiction (`validateCard`).
@@ -1634,6 +1677,12 @@ export interface ObjectFilter {
    * (a static ability's subject, a count a static ability reads), as `powerLessThanSource` is.
    */
   readonly powerAboveBase?: true;
+  /**
+   * "Whenever a Zombie or Mutant you control dies, if its power was different from its base power" (Jason Bright, Glowing Prophet, CR 208.4b, 603.4): the object's power as it is now
+   * (or as it last was, CR 113.7a) is not its base power, the power layer 7b leaves before counters and "+N/+N" effects: more or less. An object with no power matches nothing. Refused
+   * wherever `derive` matches filters, as `powerAboveBase` is.
+   */
+  readonly powerDiffersFromBase?: true;
   /**
    * "Creatures you control with base power 0" (CR 208.4b): the object's base power, the power layer 7b leaves before counters and "+N/+N" effects, is this whole number. An object with no power
    * matches nothing. Read from the object as it is, or as it last was when it has left (CR 113.7a). Refused where `derive` matches filters, as `powerAboveBase` is, except in the count of a
@@ -1662,6 +1711,12 @@ export interface ObjectFilter {
    * (as `controlledBy` is). An object with no power, or a reference that names nothing, matches nothing.
    */
   readonly powerGreaterThan?: ObjectRef;
+  /**
+   * "Choose another attacking creature with lesser power" (CR 208.1, 608.2c, 608.2d; Kamiz, Obscura Oculus): the object's power as it is now is less than the power of the object this
+   * reference names, read as the effect runs (after the instructions before it, so a +1/+1 counter that connive put on that object counts). Read only in the filter of a `chooseObjects`
+   * effect, which knows the targets; the object itself is never less than itself. An object with no power, or a reference that names nothing, matches nothing.
+   */
+  readonly powerLessThan?: ObjectRef;
   /**
    * "Destroy all creatures with power greater than or equal to the chosen number" (Expel the Interlopers, CR 208.1, 608.2c): the object's power as it is now is at least the
    * number a `chooseNumber` effect earlier in the same resolution had its controller choose. Read only in the filter of an `each` selector of an effect after that `chooseNumber`.
@@ -1954,6 +2009,13 @@ export type ObjectRef =
    */
   | { readonly kind: 'sacrificedCost' }
   /**
+   * "Return that card to the battlefield under its owner's control" in an activated ability whose cost sacrificed a permanent (The Guardian of Forever; CR 400.7j: "If the cost of a spell or
+   * ability causes an object to move to a public zone, that spell or ability's effects can find that object"; CR 602.2b, 701.21a): the card each permanent sacrificed to pay the cost became in
+   * its owner's graveyard, found as the effect resolves, while it is still there (a card that left since is a new object, and a token has ceased to exist, CR 111.8, so neither is named).
+   * Valid only as the object of a `moveToZone`, in an activated ability whose cost sacrifices something (`validateCard`).
+   */
+  | { readonly kind: 'sacrificedCostCard' }
+  /**
    * "That creature", for the object an `addCounters` with `perObject` is putting counters on right now (Canopy Gargantuan: "put a number of +1/+1 counters on each other creature you control
    * equal to that creature's toughness", CR 608.2c): read in an amount only (`validateCard`), as the permanent as it is as that placement is worked out.
    */
@@ -2156,6 +2218,12 @@ export type PlayerSelector =
    * Valid only on a face with an `asEntersChoose` of `player`.
    */
   | { readonly kind: 'enteredChosenPlayer' }
+  /**
+   * "Enchanted player" (Fraying Sanity, CR 303.4m, 303.4, 113.7a): the player the Aura with the ability is attached to, read from the Aura or from its last-known information once it
+   * has left the battlefield. Nobody when it is attached to no player (it is no longer on the battlefield) or the player has left the game. Only in an ability of an Aura that enchants
+   * a player (`validateCard` checks the face has the Aura subtype and an `enchant` of a player).
+   */
+  | { readonly kind: 'enchantedPlayer' }
   /**
    * "That player", "that creature's controller", "its controller" in a triggered ability (D-133): the player the
    * event that caused the trigger is about. For `drawn` the player who drew; for `dealsCombatDamage` to a player the
@@ -2463,6 +2531,14 @@ export interface TargetSpec {
    */
   readonly totalPowerAtMost?: number;
   /**
+   * "Destroy any number of target artifacts and/or enchantments with total mana value X or less" (Rampaging Yao Guai, CR 115.1, 601.2c, 202.3): the targets of this slot (`anyNumber`,
+   * objects) have total mana value of at most this amount, read as the targets are chosen (a number, or the X of a spell or of the enters trigger of the permanent itself, CR 107.3m),
+   * each target's mana value as the object has it now (a token or a copy counts as its own characteristics, CR 202.3). As the spell or ability resolves the total is read again: if
+   * it is more than the limit the whole selection of this slot is illegal (CR 608.2b). With `divide`, `countX`, `onePerOpponent`, `differentControllers`, `totalPowerAtMost` or
+   * `upToThatMany` it is refused.
+   */
+  readonly totalManaValueAtMost?: Amount;
+  /**
    * "Choose any number of target creatures with equal toughness" (V.A.T.S.; CR 115.1, 601.2c, 608.2b): every target of this slot has the same toughness as each other, read as the
    * targets are chosen (a slot of one target is always equal). As the spell or ability resolves the toughness is read again: if the targets still legal no longer all have the same one,
    * the whole selection of this slot is illegal and none of them is affected (CR 608.2b). `what` is an `object` filter of permanents; goes with `anyNumber` and not with `divide`,
@@ -2524,7 +2600,7 @@ export interface TargetSpec {
   /**
    * "Tap up to X target nonland permanents, where X is the number of cards looked at while scrying this way" (CR 603.3d, 701.22, D-513): the slot takes up to as many targets as
    * the number the trigger event carries (`triggerDamage`: the cards looked at by the scry, or the X announced for the cycling cost of "When you cycle this card", CR 702.29a), none to that many; the number is fixed as the ability is put on the stack, and the
-   * engine writes it into `max` (and a `min` of 0) of the ability that goes on the stack. Only a slot of a triggered ability whose trigger is `scries` or `cycled`, with `min` and `max` left out.
+   * engine writes it into `max` (and a `min` of 0) of the ability that goes on the stack. Only a slot of a triggered ability whose trigger is `scries`, `cycled` or `milled` (the cards milled the trigger names), with `min` and `max` left out.
    */
   readonly upToTriggerAmount?: true;
   /**
@@ -3220,7 +3296,8 @@ export type TokenPreset =
   | 'Junk'
   | 'Mutagen'
   | 'Blood'
-  | 'Powerstone';
+  | 'Powerstone'
+  | 'Vibranium';
 
 export type TokenSpec =
   | { readonly kind: 'preset'; readonly preset: TokenPreset }
@@ -3550,6 +3627,18 @@ export interface SearchDestination {
 }
 
 /**
+ * An amount of counters of one kind a permanent enters the battlefield with (`moveToZone.withCountersAmount`, CR 122.6, 614.1c), the amount read once as the instruction runs. `ifType` and
+ * `ifSubtype` limit it as they do for an `EntryCounter` (Chief Montgomery Scott: "It enters with X additional +1/+1 counters on it if it's a creature and X additional charge counters on it if
+ * it's a Spacecraft"): the counters are put on only when the permanent has the card type or the subtype as it enters; not both.
+ */
+export interface CountersAmount {
+  readonly counter: string;
+  readonly amount: Amount;
+  readonly ifType?: 'creature' | 'planeswalker';
+  readonly ifSubtype?: string;
+}
+
+/**
  * Counters a permanent enters the battlefield with (CR 122.6, 614.1c): `count` of the kind, and with `ifType` only when the permanent has that card type as it enters (Semester's End: "an
  * additional +1/+1 counter on it if it's a creature and an additional loyalty counter on it if it's a planeswalker", the characteristics of each permanent as it returns).
  */
@@ -3659,6 +3748,12 @@ export type Effect =
        * `perPlayer`, `perOpponent`, `fromMoved` or `damageSource`.
        */
       readonly fromChosen?: string;
+      /**
+       * "Each of X target creatures you control connive. You may have any number of them phase out." (Change of Plans, CR 608.2d, 115.1): the candidates are only the objects the target
+       * slot with this id named that are still on the battlefield as the choice is made (the choice is made as the effect resolves, after what came before it, and is not a target again).
+       * The controller chooses; with `anyNumber`, none, some or all. Not with `chooser`, `perVote`, `perChoice`, `perPlayer`, `perOpponent`, `fromMoved`, `fromChosen` or `damageSource`.
+       */
+      readonly fromTarget?: string;
       /**
        * "Proliferate, then choose any number of permanents you control that had a counter put on them this way" (Ripples of Potential, CR 608.2d, 701.34a): the controller chooses none, some
        * or all of the candidates, so `count` is not a limit (write 1). Not with `exactly`.
@@ -3830,12 +3925,15 @@ export type Effect =
    * `triggerCard` to the owner's hand (the card the permanent became, if it is still in the graveyard; a token that died has ceased to exist, CR 111.8), or, with `targets`
    * (Heroic Sacrifice: "When that creature dies this turn, put its counters on up to one target creature you control and draw a card.", CR 603.7, 603.3d, 603.10a, 122.1), any effect of
    * the delayed ability: it has targets of its own, chosen as it goes on the stack, and reads the permanent that died as `triggerSubject`, as it last existed (a `putCountersOf` of its
-   * counters).
+   * counters). `interveningIf` (Fight for the Throne: "When the creature an opponent controls dies this turn, if you control your commander, you become the monarch.", CR 603.4): the
+   * delayed ability triggers only if the condition is true as the permanent dies, and does nothing if it is false again as it resolves; with no `targets` the effect may then be any
+   * effect that names no target.
    */
   | {
       readonly kind: 'delayedDies';
       readonly objects: ObjectSelector;
       readonly targets?: readonly TargetSpec[];
+      readonly interveningIf?: Condition;
       readonly effect: Effect;
     }
   /**
@@ -4472,6 +4570,11 @@ export type Effect =
   | {
       readonly kind: 'exileOwnGraveyardCard';
       readonly players: PlayerSelector;
+      /**
+       * "{T}: Each opponent exiles a card from their graveyard. You may exile a card from your graveyard." with "creature card you own exiled with it" read by another ability (S.S. Botany
+       * Bay, CR 607.2a): the permanent the ability belongs to remembers each card exiled as exiled with it (`linkedExile`), whoever owns it. Only in an ability of a permanent.
+       */
+      readonly linked?: true;
       /**
        * "That player exiles an instant or sorcery card from their graveyard" (Wildfire Devils, CR 701.13): only the cards this filter matches are offered (`zone` is the graveyard, no controller
        * or owner: the cards are the chooser's own). A player with no such card exiles nothing.
@@ -5127,8 +5230,22 @@ export type Effect =
        * may be cast only when this filter describes it as it was revealed (in a library); a land card is never cast.
        */
       readonly ifMatches?: ObjectFilter;
-      /** "If you don't cast it, put it on the bottom of your library": where the card goes when it is not cast, instead of into the hand. */
-      readonly otherwiseTo?: 'bottom';
+      /**
+       * "You may cast that card without paying its mana cost if that spell's mana value is equal to or less than the number of differently named lands you control" (Commander Spock,
+       * CR 701.20a, 608.2g, 202.3e): the card may be cast only when it is not a land and its mana value (an {X} counts as 0) is at most this amount, read as the effect runs.
+       */
+      readonly manaValueAtMost?: Amount;
+      /**
+       * "If it's a land card, you may put it onto the battlefield tapped" (Commander Spock, CR 701.20a, 608.2d, 110.2a): a land card revealed is offered to the controller, who may put it onto the
+       * battlefield tapped, under their control; declining leaves it on top. A card that is not a land is offered for the cast as before.
+       */
+      readonly landEntersTapped?: true;
+      /**
+       * "If you don't cast it, put it on the bottom of your library": where the card goes when it is not cast, instead of into the hand. `draw` ("If that card is still on top of your library,
+       * draw a card", Commander Spock, CR 121.1, 608.2c): the card is not moved by the effect itself; when it was neither cast nor put onto the battlefield and is still the top card of the
+       * library, the controller draws a card (the draw itself, with every replacement and trigger of a draw).
+       */
+      readonly otherwiseTo?: 'bottom' | 'draw';
     }
 
   /**
@@ -5298,6 +5415,18 @@ export type Effect =
   | {
       readonly kind: 'delayedAttacksTurn';
       readonly filter: ObjectFilter;
+      readonly effect: Effect;
+    }
+  /**
+   * "Whenever that creature attacks the monarch this turn, it gains double strike and trample until end of turn." (Okoye, Mighty and Adored; CR 603.7, 603.7c, 508.1, 508.1b, 514.2): for
+   * each permanent `objects` names as the effect resolves, a delayed triggered ability of the controller of the spell or ability that triggers each time that permanent is declared as an
+   * attacker of a player who holds `designation` (the monarch), as the declaration is made, until the end of the turn (CR 514.2). It is about that object only (CR 603.7c). The permanent
+   * that attacked is its `triggerSubject`; a permanent that is not on the battlefield as the effect resolves makes none. `effect` names no target.
+   */
+  | {
+      readonly kind: 'delayedAttacksPlayerWith';
+      readonly objects: ObjectSelector;
+      readonly designation: Designation;
       readonly effect: Effect;
     }
   /**
@@ -5569,6 +5698,13 @@ export type Effect =
        * own, chosen as it goes on the stack at each cast (CR 603.3d), and an effect that reads them (`putCounters` on a `{ kind: 'target', id }`). With no legal target it is removed.
        */
       readonly targets?: readonly TargetSpec[];
+      /**
+       * "Until the end of defending player's next turn, that player gets two rad counters whenever they cast a spell" (Nuka-Nuke Launcher, CR 603.7, 603.7c, 500.1, 514.2, 122.1i): the delayed
+       * ability waits for the spells cast by the defending player of the attack the ability that made it is about (not by its controller), at every cast, until the end of that player's next turn
+       * (the turn it was made in is not counted; `DelayedTrigger.untilEndOfTurnOf`). The player is fixed as it is made (CR 603.7c) and is the "triggerPlayer" of what it does, which is `gainRad`
+       * (`repeat` and no `targets`; `validateCard` checks it). It is read in the effect of a triggered ability that has a defending player (`attacks`).
+       */
+      readonly castBy?: 'defendingPlayer';
     }
   /**
    * "Copy the next loyalty ability you activate this turn when you activate it", "Until end of turn, whenever you activate an ability of a planeswalker of that type, copy that ability", "When
@@ -5902,14 +6038,14 @@ export type Effect =
        * "Return a creature card from your graveyard to the battlefield with a number of +1/+1 counters on it equal to that result" (Grave Endeavor; CR 122.6, 614.1c, 608.2h): as
        * `withCounters` with `amount` counters of the kind, the amount read once as the instruction runs; none when it is 0. Only with `to` `battlefield`, and not with `withCounters`.
        */
-      readonly withCountersAmount?: { readonly counter: string; readonly amount: Amount };
+      readonly withCountersAmount?: CountersAmount | readonly CountersAmount[];
       /**
        * "Return this card from your graveyard to the battlefield attached to target creature you control with power 1 or less" (CR 303.4f, 303.4g,
        * D-207): the Aura card enters the battlefield already attached to the target the effect names, which is not a choice of its controller. Only
        * with `to` `battlefield`; a `target` of the ability, an object. A card that cannot enchant it stays where it is (CR 303.4g).
        * `moved` ("... to the battlefield attached to that token", "... attached to that creature"; issue 89, CR 303.4f, 303.4i, 400.7j): the object an earlier effect of the
        * same sequence made or put onto the battlefield, or, in a `reflexive` ability with `carriesMoved`, the one the resolution that created it made. An Aura it cannot enchant
-       * stays where it is; an Equipment enters unattached when the object is not a creature (rules text unchecked, see docs/ROADMAP.md); nothing named is nothing moved.
+       * stays where it is; anything else enters unattached when it could not legally be attached to it (CR 301.5e, 303.4h), and so when nothing is named, except for a `choose` of cards, which then moves nothing.
        * In a `delayedTrigger` the object is the one that was named as the ability was created.
        */
       readonly attachTo?:
@@ -5936,6 +6072,18 @@ export type Effect =
        * `to` `battlefield`, and not with `attachTo`.
        */
       readonly hostTypes?: readonly CardType[];
+      /**
+       * "Return it to the battlefield. It's an Aura enchantment with enchant Forest you control and \"Enchanted Forest has '{T}: Add three mana of any one color.'\" ~ loses all other abilities."
+       * (Harold and Bob, First Numens; CR 303.4f, 303.4g, 613.1d, 613.1f, 400.7): each card put onto the battlefield by this effect enters as an Aura enchantment: its card types are
+       * replaced by enchantment and its subtypes by Aura (supertypes, name and colors stay, CR 205.1a), it loses every ability it has and has the enchant ability `enchant` and the
+       * `abilities` instead, as continuous effects of the new permanent in that order (layers 4 and 6, one timestamp each, for as long as it stays on the battlefield). What it enchants is
+       * chosen as it enters, among the permanents `enchant` allows for the player it enters under (CR 303.4f); with none it stays where it is (CR 303.4g). Only with `to` `battlefield`,
+       * and not with `attachTo`, `hostTypes`, `faceDownAs`, `transformed` or `putWithSource`.
+       */
+      readonly asAura?: {
+        readonly enchant: Extract<Keyword, { readonly kind: 'enchant' }>;
+        readonly abilities: readonly Ability[];
+      };
       /**
        * "You may exile any number of non-Angel creatures you control until this creature leaves the battlefield" (Glorious Protector, CR 610.3, 608.2d): the permanents chosen as the effect
        * resolves (a `choose` selector with `anyNumber` and `optional`, among the battlefield permanents the controller controls) are exiled and return to the battlefield under their
@@ -6194,6 +6342,11 @@ export type Effect =
        * "Remove all charge counters from this artifact" (Coalition Relic, issue 114; CR 122.1): only the counters of this kind come off, the others stay. Left out, every kind.
        */
       readonly counter?: string;
+      /**
+       * "Remove all but one +1/+1 counter from it" (Lily Bowen; CR 122.1, 608.2c): that many counters of each kind the effect removes stay on the permanent, the rest come off
+       * (a permanent with that many or fewer loses none of that kind). The number the later "for each counter removed this way" counts is the ones that came off. A whole number of 1 or more.
+       */
+      readonly keep?: number;
     }
   /**
    * "Remove all counters from target opponent" (CR 122.1): every poison, energy and experience counter of each player the selector names; the number removed is what `thisWay`
@@ -6353,8 +6506,11 @@ export type Effect =
    * "Up to one target creature you control connives" (CR 701.50a, 701.50b, D-209): each creature the selector names that is still on the battlefield: its
    * controller draws a card, then discards a card (their choice); if the card discarded is a nonland card, they put a +1/+1 counter on it. A creature that left is
    * not conniving (nothing happens: the engine reads no last-known controller of it).
+   * `count` (CR 701.50d, 701.50e; Mask of the Schemer, "connives X"): connive N, which is a variant of connive: the controller draws N cards, discards N cards, then puts +1/+1 counters on the
+   * permanent equal to the number of nonland cards discarded. It is read as the effect runs, once for the whole effect (every permanent named connives that many); 0 or less is no connive at all
+   * (CR 701.50e: no event, nothing triggers). Without it, the permanent connives once (CR 701.50a).
    */
-  | { readonly kind: 'connive'; readonly objects: ObjectSelector }
+  | { readonly kind: 'connive'; readonly objects: ObjectSelector; readonly count?: Amount }
   | {
       readonly kind: 'addMana';
       readonly mana: ManaProduction;
@@ -6395,6 +6551,11 @@ export type Effect =
        * each object `objects` names, with the object `eachObject` reading that very object. A creature that gets no counters (an amount of 0) is skipped. Not with `perController`.
        */
       readonly perObject?: true;
+      /**
+       * The counter of an evolve ability (CR 702.100a, 702.100b): the creature "evolves" when this effect really puts a +1/+1 counter on it, which raises the `evolved` event once
+       * for each object that got one. Only the expansion of the Evolve keyword sets it; `counter` is `+1/+1`.
+       */
+      readonly evolves?: true;
     }
   /**
    * "For each kind of counter on target permanent or player, give that permanent or player another counter of that kind", "for each kind of counter among creatures you control, put a counter of that
@@ -7753,9 +7914,14 @@ export type Effect =
       readonly kind: 'castCard';
       /**
        * A target, or `this` (Sproutback Trudge: "At the beginning of your end step, if you gained life this turn, you may cast this creature from your graveyard", CR 113.6b,
-       * 608.2g): the card with the ability, in the graveyard it works from (only in a triggered ability with `functionsIn: 'graveyard'`).
+       * 608.2g): the card with the ability, in the graveyard it works from (only in a triggered ability with `functionsIn: 'graveyard'`). Or `triggerSubject` (Oskar, Rubbish Reclaimer:
+       * "Whenever you discard a nonland card, you may cast it from your graveyard", CR 701.9a, 608.2g): the card a `discarded` trigger is about, while it is still in the graveyard it went to
+       * (a card discarded with madness is in exile and is not offered).
        */
-      readonly object: Extract<ObjectRef, { readonly kind: 'target' | 'this' | 'moved' }>;
+      readonly object: Extract<
+        ObjectRef,
+        { readonly kind: 'target' | 'this' | 'moved' | 'triggerSubject' }
+      >;
       readonly anyManaType?: true;
       readonly exileInstead?: true;
       /**
@@ -8936,12 +9102,19 @@ export type Trigger =
   /**
    * "Whenever a player mills one or more creature cards" (CR 701.17a, 603.2c, 701.17: Mill): once each time the player `who` names (relative to the controller of the ability) mills
    * cards (one `mill` instruction for one player is one event, however many cards) and at least one of the cards matches `filter` (read against the card in the graveyard, so no zone,
-   * controller or owner; left out, any card). A library that is empty mills nothing and triggers nothing. `triggerPlayer` is the player who milled.
+   * controller or owner; left out, any card). A library that is empty mills nothing and triggers nothing. `triggerPlayer` is the player who milled. `triggerDamage` ("that many", "X
+   * target creatures, where X is the number of nonland cards milled this way", CR 603.3d) is how many of the cards the instruction milled the filter names (all of them with no filter).
+   * `perCard` ("Whenever a player mills a nonland card", Glowing One): once for each card milled that the filter names (CR 603.2c: each such card is an event of its own; it has
+   * `triggerDamage` 1) instead of once for the instruction. `together` ("Whenever one or more nonland cards are milled", Mirelurk Queen; with `who` `any`): once for all the cards
+   * milled by every player in one batch of events (the cards the players of one "each player mills" instruction mill at once), as the one or more of CR 603.2c; `triggerPlayer` is the
+   * first player who milled. Not both.
    */
   | {
       readonly kind: 'milled';
       readonly who: 'you' | 'opponent' | 'any';
       readonly filter?: ObjectFilter;
+      readonly perCard?: true;
+      readonly together?: true;
     }
   /**
    * "Whenever you roll a die's highest natural result" (CR 706.1a, 706.2, 603.2; Galadriel group 3): once each time the player `who` names (relative to the controller of
@@ -8975,6 +9148,11 @@ export type Trigger =
    * `clashWon`): the card they revealed had a greater mana value than every other card revealed.
    */
   | { readonly kind: 'winsClash'; readonly who: 'you' | 'opponent' | 'any' }
+  /**
+   * "Whenever you become the monarch" (CR 725.3, 603.2; Custodi Lich): once each time the designation moves to the player `who` names (relative to the controller of this ability): the event
+   * `monarchChanged` with that player as `to`. A player who already is the monarch does not become it again (no event); the monarch that leaves the game passes it on (CR 725.4), which is a move too.
+   */
+  | { readonly kind: 'becomesMonarch'; readonly who: 'you' | 'opponent' | 'any' }
   /**
    * "Whenever players finish voting" (CR 701.38a, 603.2, Erestor of the Council, Model of Unity): once each time every player has voted in a vote (the event `votesRevealed`, for a vote of any
    * spell or ability and of any controller), after the spell or ability that made them vote has finished resolving. The votes are the record the ability reads (`eachOpponentWhoVoted`,
@@ -9031,6 +9209,12 @@ export type Trigger =
    * to connive (CR 701.50b: it is read as it was). `triggerSubject` is the conniving permanent.
    */
   | { readonly kind: 'connives'; readonly what: TriggerSubject }
+  /**
+   * "Whenever ~ evolves" (CR 702.100b, 603.2): a creature evolved (the event `evolved`), when one or more +1/+1 counters were put on it as a result of its evolve ability resolving, once
+   * for each resolution. A +1/+1 counter put on it by anything else does not trigger it, and neither does an evolve that put none (the creature had left the battlefield, or the
+   * counter was prevented). `triggerSubject` is the creature that evolved.
+   */
+  | { readonly kind: 'evolves'; readonly what: TriggerSubject }
   /**
    * "Whenever a permanent you control is turned face up", "When this creature is turned face up", "Whenever you turn a permanent face up" (CR 701.40b, 708.8, 603.2, 116.2b): a face-down
    * permanent that is turned face up (the special action, the event `turnedFaceUp`). It is the same object afterwards (CR 708.8), so `what` is read as the permanent is now, face up, with
@@ -10240,6 +10424,13 @@ export type Keyword =
    */
   | { readonly kind: 'encore'; readonly cost: readonly Cost[] }
   /**
+   * CR 702.97a (Scavenge): "Scavenge [cost]" means "[Cost], Exile this card from your graveyard: Put a number of +1/+1 counters equal to the power of the card you exiled on target
+   * creature. Activate only as a sorcery." An activated ability that functions from the graveyard; the engine expands the keyword (`rules/derive-keywords.ts`) into that ability with the
+   * `exileThis` cost and an `addCounters` of the power the card last had in the graveyard (CR 608.2h, 113.7a). Mana only, no X. Several instances on one card are several abilities
+   * (a card with a printed Scavenge that is given another has both, CR 702.97a: each is its own activated ability).
+   */
+  | { readonly kind: 'scavenge'; readonly cost: readonly Cost[] }
+  /**
    * CR 702.129a (Eternalize, D-384): "Eternalize [cost]" means "[Cost], Exile this card from your graveyard: Create a token that's a copy of this card, except it's black, it's 4/4,
    * it has no mana cost, and it's a Zombie in addition to its other types. Activate only as a sorcery." An activated ability that functions from the graveyard; the engine expands
    * the keyword (`rules/derive-keywords.ts`) into that ability: the `exileThis` cost and a `createToken` of a `copyOf` `this` with the exceptions `setColors`, `setPt`,
@@ -10814,6 +11005,12 @@ export type Condition =
    */
   | { readonly kind: 'completedDungeon'; readonly player: PlayerSelector }
   /**
+   * "As long as defending player has a rad counter" (Nightkin Ambusher; CR 122.1i, 728.1, 508.5): one of the players `player` names (`you`, `eachOpponent`, `defendingPlayer`: the player the
+   * permanent of the ability is attacking, or the one it attacked when it left combat) has one or more rad counters (`SeatState.rad`) and is still in the game. A static ability may use it
+   * (a count of the player's own, which no layer changes), and so may a conditional effect or an intervening "if".
+   */
+  | { readonly kind: 'playerHasRadCounters'; readonly player: PlayerSelector }
+  /**
    * "Activate only if this Class is level 1" (CR 716.2a, 716.2d, D-235): the source permanent is at level `level` now; a permanent with no level is at level 1.
    * Read for the permanent the ability belongs to (an activated ability's `activateOnlyIf`).
    */
@@ -10910,6 +11107,13 @@ export type Condition =
    * (`validateCard`).
    */
   | { readonly kind: 'attackedHasMoreLifeThanYou' }
+  /**
+   * "Whenever equipped creature attacks the monarch" (The Spear of Bashenga) and "Whenever a creature attacks one of your opponents, if that player is the monarch" (M'Baku, Jabari
+   * Chieftain; CR 725.1, 508.1b, 603.2, 603.4): the player the creature was declared as attacking (as a player, not through a planeswalker or a battle) has the designation `designation`
+   * as the condition is read: as the attack is declared, and for the intervening "if" again as the ability resolves (the player stays with the ability, `StackData.triggerAttacked`). Only the
+   * `triggerCondition` or the `interveningIf` of an `attacks` trigger with `at: 'opponent'` or `'player'` (`validateCard`).
+   */
+  | { readonly kind: 'attackedPlayerHasDesignation'; readonly designation: Designation }
   /**
    * "If this is the second time this ability has resolved this turn" (Galadriel group 1, Elrond, Lord of Rivendell; CR 608.2c, 603.4): the triggered ability this
    * effect belongs to, counted with every other time it has begun to resolve this turn for the same permanent (a resolution is counted as it begins, so this one is
@@ -11034,6 +11238,12 @@ export type Condition =
    * declare blockers step on) it is false, so a `cantCastThis` with its negation is the restriction.
    */
   | { readonly kind: 'beforeBlockers' }
+  /**
+   * "Activate only during your turn, before attackers are declared." (Loyal Retainers; CR 508.1, 602.5b): true in the untap, upkeep, draw and precombat main steps and the beginning of combat step
+   * of any turn: every step before the declare attackers step, in which the active player declares attackers as the step begins. Read where the condition is read (an activation restriction
+   * as the ability is activated); with `yourTurn` in an `and` it is the controller's own turn.
+   */
+  | { readonly kind: 'beforeAttackers' }
   /**
    * "Whenever a land you control enters, if it's your main phase, ..." (D-187, CR 505.1): true while the game is in the precombat or the postcombat
    * main phase of a turn of the condition's controller. Read where the condition is read, so as an `interveningIf` it holds when the event happens and
@@ -11186,6 +11396,11 @@ export type Condition =
    * `true` of the object itself, not of "a permanent of yours" (that is `enteredThisTurn`).
    */
   | { readonly kind: 'thisEnteredThisTurn' }
+  /**
+   * "As long as this creature is monstrous" (Fleecemane Lion, CR 701.37b, 611.3a): the permanent the condition belongs to has the monstrous designation (it became monstrous by
+   * monstrosity and is still the same object, CR 701.37b, 400.7). Reads the designation only, which no layer changes, so a static ability may use it in any layer.
+   */
+  | { readonly kind: 'thisMonstrous' }
   /**
    * "If an opponent was dealt 7 or more damage this turn" (D-151, CR 120.3): the damage the players the selector names were dealt this turn, by
    * any source, combat or not, as it was dealt after prevention (the damage of the whole turn so far, from every source): `opponent` is true
@@ -11494,6 +11709,12 @@ export type Replacement =
    * `payLife` costs are supported.
    */
   | { readonly kind: 'entersTappedUnlessPays'; readonly cost: readonly Cost[] }
+  /**
+   * "You may have ~ enter tapped. If you do, you get two rad counters." (CR 614.1d, 614.12, 122.1i; Mariposa Military Base): the question of `entersTappedUnlessPays` the other
+   * way round. The controller is asked before it enters; accepting makes it enter tapped and gives them `rad` rad counters as it enters, declining enters it untapped. Nothing is asked
+   * when it enters tapped anyway (the choice would change nothing) or untapped by an effect that overrides it. `rad` is a whole number of 1 or more.
+   */
+  | { readonly kind: 'entersTappedMayGainRad'; readonly rad: number }
   /**
    * "As this land enters, you may reveal a Mountain or Plains card from your hand. If you don't, this land enters tapped" and "you may behold a Jace"
    * (CR 614.1c, 614.12, 701.20, 701.4, D-208, the checklands of the Vraska deck's set): the controller is asked before it enters (the question of
@@ -11982,9 +12203,21 @@ export type Replacement =
   | {
       readonly kind: 'countersPlus';
       readonly what: ObjectFilter;
-      readonly counter: string;
+      /**
+       * "If one or more counters would be put on an artifact or creature you control, that many plus one of each of those kinds of counters are put on that permanent instead."
+       * (Winding Constrictor; CR 614.1a, 122.6): left out, the effect names every kind of counter, and each kind that would be put on the permanent is `extra` more. A putting of
+       * counters of several kinds at once (a permanent that enters with two kinds) gets `extra` more of each kind.
+       */
+      readonly counter?: string;
       readonly extra: number;
     }
+  /**
+   * "If you would get one or more counters, you get that many plus one of each of those kinds of counters instead." (Winding Constrictor; CR 614.1a, 122.1, 122.6, 614.5): a replacement
+   * effect of a permanent on the battlefield for every getting of counters by its controller (energy, experience, rad and poison counters: an effect that gives them, infect and toxic
+   * damage, proliferate, doubling the counters a player has): each kind the player would get is `extra` more. Each such effect applies once to one getting (CR 614.5), so two make two more.
+   * Counters a player has are not changed. It is the ability of the permanent (lost with "loses all abilities") and applies to its controller only.
+   */
+  | { readonly kind: 'playerCountersPlus'; readonly extra: number }
   /**
    * "If one or more +1/+1 counters would be put on a creature you control, twice that many +1/+1 counters are put on that creature instead." (Branching Evolution; CR 614.1a, 122.6,
    * 614.5): as `countersPlus` (the same permanents, the same places that put counters, the ability of the permanent), but the number put on is multiplied by two. Each such effect
@@ -12188,9 +12421,10 @@ export type Replacement =
    * to the bottom in the order the controller chooses. A replaced draw is not a draw (CR 121.1): nothing that triggers on drawing triggers, the cards drawn this turn do not change, and an
    * empty library loses nothing (no card was to be drawn). When several optional replacements apply to one draw (this and dredge, or a second one), the controller chooses which to apply
    * first, by answering each question in turn, and the mandatory replacements (`drawInstead`, `drawRedirect`) apply when none is accepted (CR 616.1). It is the ability of the permanent: lost
-   * with "loses all abilities".
+   * with "loses all abilities". With `bottom: 'random'` (Pavel Chekov, "put all other cards revealed this way on the bottom of your library in a random order") the cards go to the bottom
+   * in an order from the seeded generator and the owner is not asked to arrange them.
    */
-  | { readonly kind: 'drawRevealUntil' }
+  | { readonly kind: 'drawRevealUntil'; readonly bottom?: 'random' }
   /**
    * "Umbra armor" (CR 702.89a, D-417): "If enchanted permanent would be destroyed, instead remove all damage marked on it and destroy this Aura." A
    * replacement effect of an Aura on the battlefield for the destruction of the permanent it is attached to: by the effect `destroy`, or by the
@@ -12225,6 +12459,8 @@ export type StaticSubject =
       readonly types?: readonly CardType[];
       /** The host must have every one of these supertypes ("Enchanted legendary creature"). */
       readonly supertypes?: readonly Supertype[];
+      /** The host must have every one of these subtypes ("Enchanted Forest", CR 205.3i, 303.4m), read from its characteristics before layers 6 and 7 as its types are. */
+      readonly subtypes?: readonly Subtype[];
       /**
        * "~ and enchanted creature each get +1/+1" (a bestow card, CR 702.103): the permanent the ability belongs to as well as the one it is attached to, whatever it is
        * (it is a creature when it is not attached). Only for a modification of power and toughness (`validateCard` refuses the rest).
@@ -12475,6 +12711,12 @@ export type StaticEffect =
    * cards can never be worse (the extra cards go back on top in the order they lay in, which is what not looking would have left), so the engine always shows them.
    */
   | { readonly kind: 'surveilLookAdditional'; readonly count: number }
+  /**
+   * "While voting, you may vote an additional time." (Tivit, Seller of Secrets; CR 701.38d, 604.1): in every vote (`vote`) in which the controller of the permanent votes, they may cast
+   * one more vote for each such ability they control (so two of them allow up to three votes). The extra votes are optional, the first vote is not, and all of a player's votes are made
+   * together, before the next player votes. It changes no choice other than a vote: a choice that is not a vote (`eachPlayerChooses`) is unaffected.
+   */
+  | { readonly kind: 'extraVote' }
   /**
    * "You may look at the top card of your library any time." (CR 401.5, D-125): while the permanent is on the
    * battlefield with the ability, its controller may look at the top card of their own library. Nothing is
@@ -12797,7 +13039,7 @@ export type StaticEffect =
       readonly activators: 'opponents';
       /**
        * The object the activation targets. Absent (Tithe Taker, "abilities your opponents activate cost {1} more to activate unless they're mana abilities", CR 601.2f, 602.2b): every
-       * activated ability that is not a mana ability, whatever it targets, is taxed; it is worked out with the cost as the ability is put on the stack (`adjustedAbility`).
+       * activated ability that is not a mana ability, whatever it targets, is taxed; it is added to the total cost before the reductions (`abilityManaCost`, CR 601.2f).
        */
       readonly targeting?: ObjectFilter;
       readonly amount: number;
@@ -12873,7 +13115,7 @@ export type StaticEffect =
       readonly amount: Amount;
       /**
        * "This effect can't reduce the mana in that cost to less than one mana" (issue 345, Agatha of the Vile Cauldron, CR 601.2f, 118.7): the reduction of this static ability leaves
-       * at least this many mana in the cost (a generic number counts its value, any other symbol one, X none). With it `objects` may name creatures on the battlefield
+       * at least this many mana in the cost (a generic number counts its value, any other symbol one, an {X} the value announced, CR 107.3a). With it `objects` may name creatures on the battlefield
        * (`zone: 'battlefield'`) as well as cards in a graveyard.
        */
       readonly minTotal?: number;
@@ -13129,6 +13371,12 @@ export type StaticEffect =
    */
   | { readonly kind: 'cantGainLife'; readonly who: 'opponents' | 'players' }
   /**
+   * "Damage doesn't cause you to lose life." (CR 120.3a, 604.1; Archon of Coronation, with the condition "as long as you're the monarch"): while the permanent has the ability (and its
+   * condition holds), damage dealt to its controller does not cause that player to lose life. The damage is still dealt: every other result stays (lifelink, triggers, commander damage,
+   * the monarch moving, damage "dealt to you this turn"). Read as damage is dealt from the abilities of the permanents on the battlefield after the layers (`rules/player-protection.ts`).
+   */
+  | { readonly kind: 'damageNoLifeLoss' }
+  /**
    * "If an opponent would begin an extra turn, that player skips that turn instead." (CR 614.10, 500.7; Trouble in Pairs): while the permanent has the ability, an extra turn of an
    * opponent of its controller that would begin is skipped: it is taken off the turns waiting and does not begin (`turnSkipped` event), and the turn order goes on with the next extra turn
    * waiting or with the next player. An extra turn is created whether or not the permanent is there; only the turn about to begin is skipped (CR 614.10: once a turn has started it
@@ -13146,6 +13394,13 @@ export type StaticEffect =
    * longer be skipped (CR 614.10). Read from the abilities of the permanents on the battlefield after the layers (`rules/skip-turns.ts`); a permanent that lost its abilities skips nothing.
    */
   | { readonly kind: 'skipsDrawStep' }
+  /**
+   * "You gain life rather than lose life from radiation." (CR 728.1, 728.1a, 614.1a; Strong, the Brutish Thespian): while the permanent has the ability, the life its controller would lose
+   * from the inherent triggered ability of rad counters, 1 for each nonland card milled, is gained instead (a gain of 1 life each time, which the replacement effects of life gain change like
+   * any other gain). The mill and the rad counters removed do not change. Life lost any other way is not affected. Read from the abilities of the permanents on the battlefield after the layers
+   * (`rules/rad.ts`); a permanent that lost its abilities changes nothing. No condition.
+   */
+  | { readonly kind: 'radiationGainsLife' }
   /**
    * "Each opponent can't draw more than one card each turn." (CR 121.2b, 604.1; Narset, Parter of Veils): while the permanent has the ability, no player `who` names (the opponents of its
    * controller, or every player) draws more than `max` cards in a turn. It applies to individual card draws, so an instruction to draw several cards draws up to the limit and the
@@ -13289,6 +13544,22 @@ export type StaticEffect =
        * either way). The counter is a power and toughness counter, `+1/+1` or `-1/-1`.
        */
       readonly removeCounter?: string;
+      /**
+       * "...prevent that damage, remove that many +1/+1 counters from it" (Bloatfly Swarm, CR 615.1, 122.1): with `removeCounter`, the event removes as many of
+       * that counter as the damage it prevents (no more than the permanent has) in place of one. It does so even when the damage can't be prevented (CR 615.12).
+       */
+      readonly removeThatMany?: true;
+      /**
+       * "...then give each player a rad counter for each +1/+1 counter removed this way": with `removeCounter`, each player still in the game gets one counter of this
+       * kind for each counter the event removed (a replacement effect on counters a player gets, Winding Constrictor, applies to each).
+       */
+      readonly giveEachPlayerPerRemoved?: 'rad';
+      /**
+       * "If equipped creature would be dealt damage, prevent that damage and put that many +1/+1 counters on it." (Panther Habit, CR 615.1, 615.5, 122.6): the additional effect of the
+       * prevention, which happens as the damage is prevented: the controller of the permanent with the ability puts as many counters of this kind (a power and toughness counter,
+       * `+1/+1` or `-1/-1`) on the permanent the damage would have been dealt to (the permanent itself, or the one it is attached to) as the damage the prevention prevented. Not with `removeCounter`.
+       */
+      readonly countersPrevented?: string;
     }
   /**
    * "Prevent all combat damage that would be dealt by this creature" and "Prevent all noncombat damage that would be dealt to you and other permanents you control"
@@ -13311,8 +13582,11 @@ export type StaticEffect =
         | 'dealtToYouAndYourPlaneswalkers'
         | 'dealtToYouAndYourPermanents'
         | 'dealtToYourOther'
-        | 'dealtToYour';
+        | 'dealtToYour'
+        | 'dealtToYouOnly';
       /**
+       * `dealtToYouOnly` ("If a source an opponent controls would deal damage to you, prevent 1 of that damage", Heart-Shaped Herb, CR 615.1, 120.3): the recipient is the controller of the
+       * permanent with the ability as a player, and no permanent.
        * `dealtToYour` ("Prevent all combat damage that would be dealt to attacking artifact creatures you control", Losheel, Clockwork Scholar, CR 615.1, 120.2, 611.2c): like
        * `dealtToYourOther`, but this permanent is covered too when `recipients` matches it. The filter is read as each damage event would be dealt, so it may name `attacking`.
        * `dealtToYourOther` ("If a source would deal damage to another Dinosaur you control, prevent all but 1 of that damage", Temple Altisaur, CR 615.1, 120.3, 109.4): the recipient is a
@@ -13325,6 +13599,17 @@ export type StaticEffect =
        * touched. Left out, all of it is prevented. A whole number of 1 or more.
        */
       readonly keep?: number;
+      /**
+       * "Prevent 1 of that damage" (Heart-Shaped Herb, CR 615.1, 615.7): at most `prevent` of the damage of an event is prevented (all of it when it is less), and the rest is dealt. Applied
+       * once to an event (CR 614.5), as `keep` is. A whole number of 1 or more; not with `keep` or `half`.
+       */
+      readonly prevent?: number;
+      /**
+       * "If a source an opponent controls would deal damage to you, ..." (Heart-Shaped Herb, CR 615.1, 120.3, 609.7): only the damage whose source `sources` matches applies, read for the source
+       * as it is, or as it last was when it has left (CR 113.7a), in the zone it is in (a spell on the stack is a source, CR 609.7), as `damageBonus` reads `sources`, with `controller` read
+       * for the controller of the permanent with the ability ("an opponent" is `controller: 'opponent'`). Left out, any source.
+       */
+      readonly sources?: ObjectFilter;
       /**
        * "Prevent half that damage, rounded up" (Gisela, Blade of Goldnight, CR 615.1, 107.1a): half of the damage of an event, rounded up, is prevented and the rest is dealt. Applied
        * once to an event (CR 614.5), whatever else changes the amount before or after it. Not with `keep`.
@@ -13403,6 +13688,12 @@ export type StaticEffect =
        * `TurnLog.graveyardedElsewhere`, so a card that moved on and came back is a new object and does not count). Only with `cast`, and not with `land`.
        */
       readonly putElsewhereThisTurn?: true;
+      /**
+       * "Once during each of your turns, you may cast a spell from among cards in your graveyard that were milled this turn." (Raul, Trouble Shooter; CR 701.17a, 601.2a, 404.1, 400.7): only
+       * a card milled into the graveyard this turn (read from `TurnLog.milled`: a card put there from a library by another effect is not milled, and a card that moved on and came
+       * back is a new object). Only with `cast`, and not with `land` or `putElsewhereThisTurn`.
+       */
+      readonly milledThisTurn?: true;
       /**
        * "Once during each of your turns, you may cast an instant or sorcery spell from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead." (Kess,
        * Dissident Mage; CR 601.2a, 614.1a): a spell cast from the graveyard with this permission carries the rider `StackData.exileInstead`. A card with a permission of its own to be cast from
@@ -13612,7 +13903,15 @@ export type StaticEffect =
       readonly kind: 'grantUnearthToGraveyardCards';
       readonly what: ObjectFilter;
       readonly cost: readonly Cost[];
-    };
+    }
+  /**
+   * "Each creature card in your graveyard has scavenge. The scavenge cost is equal to its mana cost." (Young Deathclaws, CR 702.97a, 702.1a, 613.1f, 604.3, 118.9): as
+   * `grantEncoreToGraveyardCards` with `cost` `manaCost`, a static ability of a permanent on the battlefield that gives the cards of its controller's graveyard that `what` matches (the
+   * cards as they are in the graveyard) a Scavenge ability whose cost is the card's own mana cost, symbol by symbol. An {X} in it counts as 0 away from the stack (CR 202.3); a card with no
+   * mana cost gets none (its cost could not be paid, CR 118.6). It works from the graveyard only and is read as the cards are looked at; a card that has a Scavenge of its own has both
+   * abilities (the printed cost is unchanged). A permanent that lost all its abilities gives nothing (CR 613.1f).
+   */
+  | { readonly kind: 'grantScavengeToGraveyardCards'; readonly what: ObjectFilter };
 
 // ---- Abilities (CR 113)
 

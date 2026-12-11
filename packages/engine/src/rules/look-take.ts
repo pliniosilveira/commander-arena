@@ -298,7 +298,7 @@ export function runLookTake(state: GameState, res: ResolutionContext, ins: LookT
                   i.kind === 'move'
                     ? ins.unlinked === true
                       ? { ...i, faceDown: true as const }
-                      : { ...i, linkTo: res.source, faceDown: true as const }
+                      : { ...i, linkTo: res.source, faceDown: true as const, lookedBy: ins.seat }
                     : i,
                 );
   // Dihada (CR 608.2c): "for each card put into your graveyard this way" counts only the rest, so the cards taken are not what `moved` names.

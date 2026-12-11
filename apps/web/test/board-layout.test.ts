@@ -1,7 +1,7 @@
 import type { GameView, ObjectView, SeatView } from '@commander-arena/engine';
 import { describe, expect, test } from 'vitest';
 import { attacksOf } from '../src/ui/board/AttackArrows';
-import { peekHeight, pileHeight, splitAttachments } from '../src/ui/board/attach';
+import { peekWidth, pileWidth, splitAttachments } from '../src/ui/board/attach';
 import { groupEqual } from '../src/ui/board/group';
 import { handStep, layoutRow } from '../src/ui/board/layout';
 import { rowSpec } from '../src/ui/board/Row';
@@ -399,11 +399,11 @@ describe('attachments are drawn under their host (CR 301.5, 303.4)', () => {
     expect(attached.size).toBe(0);
   });
 
-  test('each attachment shows its top above the host: the pile grows taller, never wider', () => {
-    expect(peekHeight(163)).toBe(65);
-    expect(pileHeight(163, 0)).toBe(163);
-    expect(pileHeight(163, 1)).toBe(163 + 65);
-    expect(pileHeight(163, 3)).toBe(163 + 3 * 65);
+  test('each attachment shows half of itself beside the host: the pile grows wider, never taller', () => {
+    expect(peekWidth(120)).toBe(60);
+    expect(pileWidth(120, 0)).toBe(120);
+    expect(pileWidth(120, 1)).toBe(120 + 60);
+    expect(pileWidth(120, 3)).toBe(120 + 3 * 60);
     // A tile has the shape of a whole card: taller than wide.
     const plain = rowSpec();
     expect(plain.tileW).toBeLessThan(plain.tileH);
@@ -458,10 +458,9 @@ describe('seatTone', () => {
     const view = { viewer: 0, seats: seats() };
     expect([0, 1, 2, 3].map((s) => seatTone(view, s))).toEqual(['me', 'opp1', 'opp2', 'opp3']);
   });
-  test('an opponent who lost leaves the table: the others take the colours of the mats left', () => {
+  test('an opponent who lost keeps their mat and colour, and the others keep theirs', () => {
     const view = { viewer: 0, seats: seats([1]) };
-    expect([2, 3].map((s) => seatTone(view, s))).toEqual(['opp1', 'opp2']);
-    expect(seatTone(view, 1)).toBe('opp1');
+    expect([1, 2, 3].map((s) => seatTone(view, s))).toEqual(['opp1', 'opp2', 'opp3']);
   });
 });
 

@@ -178,3 +178,28 @@ describe('a lure: all creatures able to block it do so (CR 509.1c)', () => {
     ]);
   });
 });
+
+describe('the requirements as far as the limits and costs let them be (CR 509.1c)', () => {
+  test('"No more than one creature can block each combat": one of the two creatures that must block blocks', () => {
+    const d = {
+      ...decision(
+        [{ id: 1 }],
+        [
+          { blocker: 2, canBlock: [1], must: true },
+          { blocker: 3, canBlock: [1], must: true },
+        ],
+      ),
+      maxBlockers: 1,
+    };
+    expect(withinBlockBudget(d, [])).toHaveLength(1);
+  });
+
+  test('while blocking costs mana no requirement adds a block: no player is required to pay a cost to block', () => {
+    const d = {
+      ...decision([{ id: 1 }], [{ blocker: 2, canBlock: [1], must: true }]),
+      blockCost: { cost: ['1'], affordable: 1, source: id(9) },
+    };
+    expect(withRequiredBlocks(d, [])).toEqual([]);
+    expect(withinBlockBudget(d, [])).toEqual([]);
+  });
+});

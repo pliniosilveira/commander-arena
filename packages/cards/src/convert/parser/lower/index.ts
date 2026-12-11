@@ -51,6 +51,7 @@ import { LOCKE_NEEDS } from './locke';
 import { MELD_NEEDS } from './meld';
 import { MODAL_NEEDS, MODE_CHOICE_NEEDS, MODE_COST_NEEDS } from './modal';
 import { NOUN_EXTRA_NEEDS, SELECTOR_NEEDS } from './nouns';
+import { PHASE_OUT_SOME_NEEDS } from './phase-out-some';
 import { PLANESWALKER_NEEDS } from './planeswalker';
 import { PLAYER_CHOICES_NEEDS } from './player-choices';
 import { PLAYER_PUTS_GRAVEYARD_CARD_NEEDS } from './player-puts-graveyard-card';
@@ -236,6 +237,7 @@ export const DECLARED_NEEDS: readonly FeatureRef[] = [
     ...TROYAN_G4_NEEDS,
     ...KORVOLD_NEEDS,
     ...COUNCIL_VOTES_NEEDS,
+    ...PHASE_OUT_SOME_NEEDS,
     ...SECRET_VOTES_NEEDS,
     ...SECRET_CHOICES_NEEDS,
     ...SECRET_PLAYER_NEEDS,
@@ -284,6 +286,7 @@ export const DECLARED_NEEDS: readonly FeatureRef[] = [
     'token:Mutagen',
     'token:Blood',
     'token:Powerstone',
+    'token:Vibranium',
     'token:custom',
     'token:copyOf',
     'token:copyExceptions',

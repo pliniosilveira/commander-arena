@@ -150,6 +150,15 @@ const INSTANT_OR_SORCERY_SPELL: Parser<IrFilter> = (ctx, pos) => {
   };
 };
 
+const ANY_SPELL_WORDS = 'a spell';
+
+/** Raul, Trouble Shooter: "a spell", a spell of any kind; read only where the words after it say which cards of the graveyard it is cast from (`milled this turn`). */
+const ANY_SPELL: Parser<IrFilter> = (ctx, pos) => {
+  const r = pattern(/a spell(?![\p{L}\p{N}])/iu)(ctx, pos);
+  if (!r.ok) return r;
+  return { ok: true, value: { raw: ANY_SPELL_WORDS }, pos: r.pos };
+};
+
 /**
  * `static.graveyard-play-once-each-turn`: "Once during each of your turns, you may play a land from your graveyard or cast a permanent spell with mana value 3 or less from
  * your graveyard. If you do, it gains "When this permanent is put into a graveyard from the battlefield, exile it and you gain 2 life."" (Serra Paragon) and "Once during each
@@ -187,8 +196,17 @@ export const STATIC_GRAVEYARD_PLAY = defineRule<IrStatic>({
     'Once during each of your turns, you may cast a creature spell from among cards in your graveyard that were put there from anywhere other than the battlefield this turn.',
     // Kess, Dissident Mage: an instant or sorcery, exiled instead of going to the graveyard.
     'Once during each of your turns, you may cast an instant or sorcery spell from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead.',
+    // Raul, Trouble Shooter (CR 701.17a): only the cards milled this turn.
+    'Once during each of your turns, you may cast a spell from among cards in your graveyard that were milled this turn.',
+    'Once during each of your turns, you may cast a creature spell from among cards in your graveyard that were milled this turn.',
   ],
   rejects: [
+    'Once during each of your turns, you may cast a spell from your graveyard.',
+    'Once during each of your turns, you may cast a spell from among cards in your graveyard that were milled this turn',
+    'Once during each of your turns, you may cast a spell from among cards in your graveyard that were milled.',
+    'Once during each of your turns, you may cast a spell from among cards in an opponent’s graveyard that were milled this turn.',
+    'Once during each of your turns, you may play a land from among cards in your graveyard that were milled this turn.',
+    'Once during each of your turns, you may cast a spell from among cards in your graveyard that were milled this turn and put there from anywhere other than the battlefield this turn.',
     'Once during each of your turns, you may play a land from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead.',
     'Once during each of your turns, you may cast an instant or sorcery spell from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead',
     'Once during each of your turns, you may cast an instant or sorcery spell from your graveyard. If a spell cast this way would be put into a graveyard, exile it instead.',
@@ -238,6 +256,7 @@ export const STATIC_GRAVEYARD_PLAY = defineRule<IrStatic>({
     let exileOthers: number | undefined;
     let sacrifice: IrFilter | undefined;
     let putElsewhere = false;
+    let milled = false;
     if (land.ok) {
       hasLand = true;
       at = land.pos;
@@ -254,16 +273,28 @@ export const STATIC_GRAVEYARD_PLAY = defineRule<IrStatic>({
     } else {
       const verb = literal('cast ')(ctx, at);
       if (!verb.ok) return verb;
-      const spell = choice(INSTANT_OR_SORCERY_SPELL, GRAVEYARD_SPELL)(ctx, verb.pos);
+      const spell = choice(INSTANT_OR_SORCERY_SPELL, GRAVEYARD_SPELL, ANY_SPELL)(ctx, verb.pos);
       if (!spell.ok) return spell;
       cast = spell.value;
       // CR 404.1 (Banon): "from among cards in your graveyard that were put there from anywhere other than the battlefield this turn".
       const among = literal(
         ' from among cards in your graveyard that were put there from anywhere other than the battlefield this turn',
       )(ctx, spell.pos);
-      const yard = among.ok ? among : literal(' from your graveyard')(ctx, spell.pos);
+      // Raul, Trouble Shooter (CR 701.17a, 404.1): "from among cards in your graveyard that were milled this turn".
+      const milledAmong = literal(' from among cards in your graveyard that were milled this turn')(
+        ctx,
+        spell.pos,
+      );
+      const yard = among.ok
+        ? among
+        : milledAmong.ok
+          ? milledAmong
+          : literal(' from your graveyard')(ctx, spell.pos);
       if (!yard.ok) return yard;
+      // "a spell" names no kind of card: the permission has to say which cards of the graveyard it reads.
+      if (spell.value.raw === ANY_SPELL_WORDS && !milledAmong.ok) return fail(ctx, pos);
       putElsewhere = among.ok;
+      milled = milledAmong.ok;
       at = yard.pos;
       // Issue 102 (Kotis, CR 601.2f): "by exiling three other cards from your graveyard in addition to paying its other costs".
       const extra = pattern(
@@ -342,6 +373,7 @@ export const STATIC_GRAVEYARD_PLAY = defineRule<IrStatic>({
             ...(exileOthers === undefined ? {} : { exileOthers }),
             ...(sacrifice === undefined ? {} : { sacrifice }),
             ...(putElsewhere ? { putElsewhereThisTurn: true as const } : {}),
+            ...(milled ? { milledThisTurn: true as const } : {}),
             ...(exileInstead ? { exileInstead: true as const } : {}),
           },
         ],

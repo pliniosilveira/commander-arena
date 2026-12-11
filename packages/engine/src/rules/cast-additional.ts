@@ -493,8 +493,18 @@ function exileChosen(
   if (!casting) return fail('No cast in progress');
   const moved = exileObjects(state, chosen);
   if (moved === null) return fail('Those cards cannot be exiled');
+  // CR 607.2a, 702.138a: the cards an escape cost exiles are exiled with the permanent the spell becomes ("cards exiled with this creature", Skyway Robber): the spell remembers them.
+  const spellOnStack = moved.state.objects[casting.object];
+  const next =
+    spellOnStack?.stack?.alt === 'escape'
+      ? patchObject(moved.state, casting.object, {
+          stack: {
+            ...spellOnStack.stack,
+            escapeExiled: [...(spellOnStack.stack.escapeExiled ?? []), ...moved.exiled],
+          },
+        })
+      : moved.state;
   // The cards of an additional cost that names a kind of card are asked for after the escape exile (`payGraveyardCost`), and then the spell goes on.
-  const next = moved.state;
   const nextCasting = next.casting;
   if (nextCasting?.extra?.exileGraveyardAsked === true) {
     const { exileGraveyardAsked: _asked, ...extra } = nextCasting.extra;

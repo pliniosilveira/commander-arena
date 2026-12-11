@@ -44,6 +44,33 @@ export const SYNTHETIC_RAD_LIST: readonly CardDefinition[] = [
     oracleText: 'Double the number of each kind of counter you have.',
     spell: { effect: { kind: 'doublePlayerCounters', player: { kind: 'you' } } },
   }),
+  // CR 614.1d, 122.1i: the land that may enter tapped for rad counters, and a permanent spell with the same replacement (the question comes as it resolves).
+  singleFace({
+    name: 'SYNTHETIC Rad Land',
+    manaCost: null,
+    types: ['land'],
+    colors: [],
+    colorIdentity: [],
+    oracleText:
+      'You may have this land enter tapped. If you do, you get two rad counters. {T}: Add {C}.',
+    abilities: [
+      { kind: 'replacement', replacement: { kind: 'entersTappedMayGainRad', rad: 2 } },
+      {
+        kind: 'mana',
+        cost: [{ kind: 'tap' }],
+        production: { kind: 'fixed', mana: ['C'] },
+      },
+    ],
+  }),
+  singleFace({
+    name: 'SYNTHETIC Rad Rock',
+    manaCost: ['1'],
+    types: ['artifact'],
+    colors: [],
+    colorIdentity: [],
+    oracleText: 'You may have this artifact enter tapped. If you do, you get one rad counter.',
+    abilities: [{ kind: 'replacement', replacement: { kind: 'entersTappedMayGainRad', rad: 1 } }],
+  }),
   singleFace({
     name: 'SYNTHETIC Rad Filler',
     manaCost: ['2'],

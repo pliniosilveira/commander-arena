@@ -433,6 +433,88 @@ export const STATIC_GRAVEYARD_CARDS_HAVE_ENCORE_MANA_COST = defineRule<IrStatic>
   },
 });
 
+const SCAVENGE_FROM_MANA_COST = 'static.graveyard-cards-have-scavenge-mana-cost';
+
+/**
+ * `static.graveyard-cards-have-scavenge-mana-cost`: "Each creature card in your graveyard has scavenge. The scavenge cost is equal to its mana cost." (Young Deathclaws; CR 702.97a: Scavenge,
+ * CR 702.1a: the example of this very wording, CR 118.9, 613.1f, 604.3). The cards of the graveyard of the controller of the permanent that are every type named have a Scavenge ability whose
+ * cost is the card's own mana cost, for as long as the permanent is on the battlefield. The two sentences are one statement: the second says the cost of what the first gives. The engine's
+ * `grantScavengeToGraveyardCards`. Not read: another zone, another keyword, another cost, a quality of the cards beyond their card types, the first sentence alone, cards of another player.
+ */
+export const STATIC_GRAVEYARD_CARDS_HAVE_SCAVENGE_MANA_COST = defineRule<IrStatic>({
+  id: SCAVENGE_FROM_MANA_COST,
+  family: 'static',
+  leading: ['each'],
+  cites: [
+    'CR 702.97a (Scavenge)',
+    'CR 702.1a (General)',
+    'CR 118.9 (Alternative Costs)',
+    'CR 613.1f (Interaction of Continuous Effects)',
+    'CR 604.3 (Handling Static Abilities)',
+  ],
+  examples: [
+    'Each creature card in your graveyard has scavenge. The scavenge cost is equal to its mana cost.',
+    "Each artifact creature card in your graveyard has scavenge. The scavenge cost is equal to the card's mana cost.",
+    'Each creature card in your graveyard has scavenge. Its scavenge cost is equal to its mana cost.',
+  ],
+  rejects: [
+    'Each creature card in your graveyard has scavenge.',
+    'Each creature card in your graveyard has scavenge. The scavenge cost is equal to its mana cost',
+    'Each creature card in your graveyard has scavenge. The scavenge cost is equal to its mana value.',
+    'Each creature card in your graveyard has scavenge. The scavenge cost is equal to {2}.',
+    'Each creature card in your hand has scavenge. The scavenge cost is equal to its mana cost.',
+    "Each creature card in an opponent's graveyard has scavenge. The scavenge cost is equal to its mana cost.",
+    'Each creature card in your graveyard has encore. The scavenge cost is equal to its mana cost.',
+    'Each creature card in your graveyard has scavenge. The encore cost is equal to its mana cost.',
+    'Each creature card in your graveyard has scavenge until end of turn. The scavenge cost is equal to its mana cost.',
+    'Each creature card in your graveyard has scavenge and flying. The scavenge cost is equal to its mana cost.',
+  ],
+  parse: (ctx, pos) => {
+    const lead = literal('each ')(ctx, pos);
+    if (!lead.ok) return lead;
+    const cards = pattern(TYPE_ADJECTIVES)(ctx, lead.pos);
+    if (!cards.ok) return cards;
+    const tail = pattern(
+      new RegExp(
+        ` has scavenge\\. (?:its|the) scavenge cost is equal to ${OWN_MANA_COST.source}\\.`,
+        'iu',
+      ),
+    )(ctx, cards.pos);
+    if (!tail.ok) return tail;
+    const types = (cards.value[1] ?? '').toLowerCase().split(' ');
+    const noun: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter: { types, card: true, raw: ctx.text.slice(lead.pos, cards.pos) },
+      upTo: false,
+      plural: true,
+      other: false,
+      span: { start: lead.pos, end: cards.pos },
+      rule: SCAVENGE_FROM_MANA_COST,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject: {
+          kind: 'noun',
+          det: 'you',
+          filter: { raw: 'You' },
+          upTo: false,
+          plural: false,
+          other: false,
+          span: { start: pos, end: pos + 4 },
+          rule: SCAVENGE_FROM_MANA_COST,
+        },
+        effects: [{ kind: 'graveyardScavenge', cards: noun }],
+        span: { start: pos, end: tail.pos },
+        rule: SCAVENGE_FROM_MANA_COST,
+      },
+      pos: tail.pos,
+    };
+  },
+});
+
 const MIRACLE_OWN_COST = 'static.nonland-cards-in-hand-have-miracle-cost';
 
 /**
@@ -526,5 +608,6 @@ export const MANA_COST_KEYWORD_GRANT_STATIC_RULES = [
   STATIC_SUBTYPE_CARDS_HAVE_RETRACE,
   STATIC_SUBTYPE_CARDS_HAVE_MADNESS,
   STATIC_GRAVEYARD_CARDS_HAVE_ENCORE_MANA_COST,
+  STATIC_GRAVEYARD_CARDS_HAVE_SCAVENGE_MANA_COST,
   STATIC_NONLAND_CARDS_HAVE_MIRACLE_COST,
 ];

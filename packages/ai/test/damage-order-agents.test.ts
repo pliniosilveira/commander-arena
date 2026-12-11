@@ -419,3 +419,51 @@ describe('a redirection among the choices (D-192): every agent answers, the heur
     ).toEqual({ kind: 'chooseOption', option: 'shield:ce1' });
   });
 });
+
+describe('the damage a shield prevents when two creatures attack at once (CR 615.7)', () => {
+  const BRACE3 = 'SYNTHETIC Brace Three';
+  const ANGEL = 'Serra Angel';
+  const HAWK = "Healer's Hawk";
+
+  /** Seat 1 has a 3 shield on itself; Serra Angel (4) and Healer's Hawk (1, lifelink) attack it: 5 damage, so seat 1 chooses. */
+  function shieldQuestion(): ScenarioGame {
+    const g = scenario()
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(ANGEL, HAWK)
+      .seat(1)
+      .library(...LIBRARY)
+      .battlefield('Plains')
+      .hand(BRACE3)
+      .at('precombatMain', { active: 0, priority: 1 })
+      .build();
+    g.act(1).cast(BRACE3, { pay: true });
+    g.passAll();
+    g.advanceTo('declareAttackers');
+    g.act(0).attack([ANGEL, HAWK]);
+    g.advanceTo('declareBlockers');
+    if (g.state.pending?.kind === 'declareBlockers') g.act(1).noBlocks();
+    g.advanceTo('combatDamage');
+    g.expect.pending('chooseOption', 1);
+    return g;
+  }
+
+  test.each([
+    ['casual', () => new CasualAgent({ seed: 3 })],
+    ['greedy', () => new GreedyAgent({ seed: 3 })],
+    ['heuristic', () => new HeuristicAgent({ seed: 3 })],
+    ['random', () => new RandomLegalAgent({ seed: 3 })],
+  ] as const)('%s: a legal answer', async (_name, make) => {
+    const g = shieldQuestion();
+    const a = await decide(g, make());
+    expect(a.kind).toBe('chooseOption');
+    expectLegal(g, a);
+  });
+
+  test("the heuristic agent puts the lifelink Hawk's damage first: the same damage taken, and no life for the opponent", async () => {
+    const g = shieldQuestion();
+    const a = await decide(g, new HeuristicAgent({ seed: 3 }));
+    const hawk = question(g).replacement?.choices.find((c) => c.objectName === HAWK);
+    expect(a).toEqual({ kind: 'chooseOption', option: hawk?.option });
+  });
+});

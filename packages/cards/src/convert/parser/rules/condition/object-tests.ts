@@ -1,0 +1,136 @@
+/**
+ * Conditions about the object a trigger or an earlier instruction names (Mutant Menace deck): "that creature has a +1/+1 counter on it" (Marcus, Mutant Mayor) and "its power was different
+ * from its base power" (Jason Bright, Glowing Prophet). Both are read as the `objectMatches` condition against a filter; the binding pass names the object.
+ */
+import { pattern } from '../../combinators';
+import type { IrCondition, IrNoun } from '../../ir/types';
+import { defineRule } from '../registry';
+
+/**
+ * `condition.object-has-counter`: "that creature has a +1/+1 counter on it" (Marcus, Mutant Mayor; CR 122.1, 608.2c, 603.10a): the object the text names (the
+ * creature a trigger is about, or an object an earlier instruction named, as it is or as it last was) has a counter, of the kind named or of any kind. Read as the `objectMatches`
+ * condition against a filter with `hasCounter`. Not read: a number of counters ("two or more"), "no counters", the plural, a possessive, "it" (`condition.this-has-counter`), a permanent that is not "that creature".
+ */
+export const CONDITION_OBJECT_HAS_COUNTER = defineRule<IrCondition>({
+  id: 'condition.object-has-counter',
+  family: 'condition',
+  leading: ['that'],
+  cites: ['CR 122.1 (Counters)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  examples: [
+    'that creature has a +1/+1 counter on it',
+    'that permanent has a stun counter on it',
+    'That creature has a -1/-1 counter on it',
+  ],
+  rejects: [
+    'it has a +1/+1 counter on it',
+    'that creature has a counter',
+    'that creature has two +1/+1 counters on it',
+    'that creature has no counters on it',
+    'that creatures have a +1/+1 counter on it',
+    'the creature you control has a +1/+1 counter on it',
+    'it has a +1/+1 counter on ~',
+    'that creature has a +1/+1 counter on it and flying',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /(that (?:creature|permanent)) has an? (?:([+-]\d+\/[+-]\d+|[a-z]+) )?counter on it(?=[,.]|$)/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const kind = r.value[2];
+    // "a counter" has no kind; a lone word before "counter" is its kind ("a stun counter"), never "a creature counter".
+    const counter: true | string = kind === undefined ? true : kind.toLowerCase();
+    const lead = (r.value[1] ?? '').toLowerCase();
+    const id = 'condition.object-has-counter';
+    const noun: IrNoun = {
+      kind: 'noun',
+      det: 'anaphor',
+      filter: { raw: lead },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos, end: pos + lead.length },
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: {
+          kind: 'objectMatches',
+          who: noun,
+          filter: { hasCounter: counter, raw: ctx.text.slice(pos, r.pos) },
+        },
+        span: { start: pos, end: r.pos },
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
+ * `condition.its-power-differs-from-base`: "its power was different from its base power", "its power is different from its base power" (Jason Bright, Glowing Prophet; CR 208.4b,
+ * 603.4, 603.10a, 113.7a): the power of the object the trigger is about, as it is or as it last was once it has left the battlefield, is not its base power, the power before counters and
+ * the effects that only modify it. Read as the `objectMatches` condition against a filter with `powerDiffersFromBase`. Not read: another stat, "greater", "equal", a power that is not
+ * its own ("that creature's power"), words after it.
+ */
+export const CONDITION_ITS_POWER_DIFFERS_FROM_BASE = defineRule<IrCondition>({
+  id: 'condition.its-power-differs-from-base',
+  family: 'condition',
+  leading: ['its'],
+  cites: [
+    'CR 208.4b (Power/Toughness)',
+    'CR 603.4 (Handling Triggered Abilities)',
+    'CR 113.7a (Abilities)',
+  ],
+  examples: [
+    'its power was different from its base power',
+    'its power is different from its base power',
+    'Its power was different from its base power',
+  ],
+  rejects: [
+    'its toughness was different from its base toughness',
+    'its power was greater than its base power',
+    'its power was different from its power',
+    'its power was different from base power',
+    'its power was different from its base power and',
+    "that creature's power was different from its base power",
+    'its power was not its base power',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /its power (?:was|is) different from its base power(?![\p{L}\p{N}])(?=[,.]|$)/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const id = 'condition.its-power-differs-from-base';
+    const noun: IrNoun = {
+      kind: 'noun',
+      det: 'anaphor',
+      filter: { raw: 'it' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos, end: pos + 3 },
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: {
+          kind: 'objectMatches',
+          who: noun,
+          filter: { powerDiffersFromBase: true, raw: ctx.text.slice(pos, r.pos) },
+        },
+        span: { start: pos, end: r.pos },
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+export const OBJECT_TEST_CONDITION_RULES = [
+  CONDITION_OBJECT_HAS_COUNTER,
+  CONDITION_ITS_POWER_DIFFERS_FROM_BASE,
+];

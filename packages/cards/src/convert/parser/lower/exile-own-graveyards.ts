@@ -99,8 +99,45 @@ export function noteExiledOwnGraveyards(
   }
 }
 
+/**
+ * "Target player returns a creature card from their graveyard to their hand" (Obscura Confluence; CR 608.2d, 400.3): each player the subject names, as themselves, chooses a card of the
+ * kind in their own graveyard (a card must be chosen when they have one) and puts it into their hand. The engine's `forEachPlayer` that runs as each player, around a `moveToZone` of a chosen card.
+ */
+export const PLAYER_RETURNS_OWN_CARD: Lowering<IrClause, Effects> = {
+  head: 'playerReturnsOwnCard',
+  id: 'lower.player-returns-own-card',
+  needs: ['effect:forEachPlayer', 'effect:moveToZone', 'selector:choose'],
+  lower(clause, ctx) {
+    const who = arg(clause, 'player');
+    const what = arg(clause, 'objects');
+    if (who?.kind !== 'noun' || what?.kind !== 'noun') return failure(clause);
+    const players = playerSelectorOf(who, ctx);
+    if (!players.ok) return players;
+    const filter = lowerFilter(what);
+    if (!filter.ok) return filter;
+    if (filter.value.zone !== 'graveyard') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'forEachPlayer',
+          players: players.value,
+          runsAs: 'each',
+          effect: {
+            kind: 'moveToZone',
+            objects: { kind: 'choose', filter: filter.value, count: 1 },
+            to: 'hand',
+          },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const EXILE_OWN_GRAVEYARD_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   EXILE_OWN_GRAVEYARD_CARDS,
   EXILE_OWN_GRAVEYARD_CARD,
   PUT_EXILED_CARDS_THIS_WAY,
+  PLAYER_RETURNS_OWN_CARD,
 ];
