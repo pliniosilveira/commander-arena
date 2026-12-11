@@ -1,17 +1,8 @@
 {
   "name": "Robe of Stars",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "Astral Projection — {1}{W}: Equipped creature phases out.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "effect.gain-your-choice-of-keywords"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "625e0fdb"
+  "ast": "1c760f35"
 }

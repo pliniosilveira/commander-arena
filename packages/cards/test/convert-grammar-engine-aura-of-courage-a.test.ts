@@ -102,3 +102,48 @@ describe('Robe of Stars: {1}{W}: the equipped creature phases out (CR 702.26a)',
     g.expect.invariants();
   });
 });
+
+const AVENGER = 'Holy Avenger';
+describe('Holy Avenger: combat damage by the equipped creature may put an Aura card from the hand onto it', () => {
+  const imported = card(AVENGER);
+  test('the real card is read', () => {
+    expect(imported.support.unparsed).toEqual([]);
+    expect(imported.support.status).toBe('supported');
+  });
+  const avenger = real(AVENGER);
+  const curiosity = real('Curiosity');
+  const board = (hand: readonly string[]) =>
+    scenario()
+      .seat(0)
+      .life(20)
+      .define(avenger)
+      .define(curiosity)
+      .hand(...hand)
+      .battlefield('Grizzly Bears')
+      .battlefield(AVENGER, { attachedTo: 'Grizzly Bears' })
+      .library('Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains')
+      .seat(1)
+      .life(20)
+      .library('Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains')
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+  test('combat damage by the equipped creature puts the Aura from the hand onto the battlefield attached to it (CR 303.4f)', () => {
+    const g = board(['Curiosity']);
+    g.advanceTo('declareAttackers');
+    g.act(0).attack('Grizzly Bears');
+    g.advanceTo('firstStrikeDamage', { attack: false });
+    g.passAll();
+    g.act(0).accept();
+    g.expect.zone('Curiosity', 'battlefield');
+    g.expect.attached('Curiosity', 'Grizzly Bears');
+    g.expect.invariants();
+  });
+  for (const text of [
+    'Whenever equipped creature deals combat damage, you may put an Equipment card from your hand onto the battlefield attached to it.',
+    'Whenever equipped creature deals combat damage, you may put an Aura card from your graveyard onto the battlefield attached to it.',
+  ]) {
+    test(`SYNTHETIC: ${text}`, () => {
+      expect(card(AVENGER, text).support.status).toBe('unsupported');
+    });
+  }
+});

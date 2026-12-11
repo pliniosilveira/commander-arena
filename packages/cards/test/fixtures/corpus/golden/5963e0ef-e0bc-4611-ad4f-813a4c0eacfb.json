@@ -1,17 +1,8 @@
 {
   "name": "Mishra's Factory",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "{1}: ~ becomes a 2/2 Assembly-Worker artifact creature until end of turn. It's still a land.",
-      "reason": "unrecognised",
-      "slot": "effect",
-      "closestRule": "effect.becomes-land-creature-keywords-trailing"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "7b094c4d"
+  "ast": "ec325414"
 }

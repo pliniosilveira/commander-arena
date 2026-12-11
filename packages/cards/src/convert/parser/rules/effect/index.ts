@@ -2664,6 +2664,8 @@ export const EFFECT_RULES = [
   ...TRANSFORM_RULES,
   ...ATTACH_RULES,
   ...LIBRARY_RULES,
+  // Before the general put-from-hand rule, which would read only the start of "... onto the battlefield attached to it" (Holy Avenger).
+  ...AURA_PER_TOKEN_EFFECT_RULES,
   ...PUT_RULES,
   ...PUT_ANY_GRAVEYARD_RULES,
   ...RECURSION_EFFECT_RULES,
@@ -2689,6 +2691,5 @@ export const EFFECT_RULES = [
   // Virtue and Valor deck, group B (Retether): "Only creatures can be enchanted this way.", the rider of a return of Aura cards.
   ...ENCHANT_ONLY_RIDER_EFFECT_RULES,
   // Virtue and Valor deck, group B (Liberated Livestock): "For each of those tokens, you may put an Aura card from your hand and/or graveyard onto the battlefield attached to it."
-  ...AURA_PER_TOKEN_EFFECT_RULES,
   ...OBSCURA_G2_LATE_EFFECT_RULES,
 ];
