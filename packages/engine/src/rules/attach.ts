@@ -289,7 +289,7 @@ export function illegalAuras(state: GameState): GameObject[] {
 }
 
 /**
- * CR 303.7 (Role), 704.5y: a permanent enchanted by two or more Role Auras controlled by the same player keeps the one with the latest timestamp; the others are put into their owners'
+ * CR 303.7 (Role), 704.5z: a permanent enchanted by two or more Role Auras controlled by the same player keeps the one with the latest timestamp; the others are put into their owners'
  * graveyards (rule numbers from the audit row DEV-17 and the card rulings; the rule text was not available to this build, so this is unverified). Roles controlled by different players
  * on the same permanent all stay.
  */
