@@ -72,6 +72,15 @@ function act(state: GameState, seat: SeatId, action: Action): GameState {
   return r.state;
 }
 
+/** `seat` takes a mulligan: it declares one, the other seat keeps when it is asked in the same round (CR 103.5), and the mulligan is taken. */
+function mulligan(state: GameState, seat: SeatId): GameState {
+  let next = act(state, seat, { kind: 'takeMulligan' });
+  for (let d = next.pending; d?.kind === 'mulligan' && d.seat !== seat; d = next.pending) {
+    next = act(next, d.seat, { kind: 'keepHand' });
+  }
+  return next;
+}
+
 const ask = (agent: Agent, state: GameState, seat: SeatId) =>
   agent.decide(getView(state, seat), decisionOf(state, seat), CTX);
 
@@ -110,7 +119,7 @@ describe("Claude's mulligan", () => {
   test('keep after a mulligan: the bottom cards come from the same answer, without a second call', async () => {
     const start = newGame();
     const seat = start.seat;
-    const state = act(start.state, seat, { kind: 'takeMulligan' });
+    const state = mulligan(start.state, seat);
     const { advisor, requests } = mulliganAdvisor([keep((r) => [r.hand[6]?.id ?? ''])]);
     const agent = new PlannedAgent({
       executor: new StubExecutor(),
@@ -143,7 +152,7 @@ describe("Claude's mulligan", () => {
     const agent = new PlannedAgent({ executor: new StubExecutor(), advisor });
     agent.prepare(getView(state, seat), decisionOf(state, seat), CTX);
     expect(await ask(agent, state, seat)).toEqual({ kind: 'takeMulligan' });
-    const again = act(state, seat, { kind: 'takeMulligan' });
+    const again = mulligan(state, seat);
     expect(await ask(agent, again, seat)).toEqual({ kind: 'keepHand' });
     expect(requests).toHaveLength(2);
   });
@@ -180,7 +189,7 @@ describe("Claude's mulligan", () => {
     const seat = start.seat;
     const state =
       _name === 'a wrong bottom count'
-        ? act(act(start.state, seat, { kind: 'takeMulligan' }), seat, { kind: 'takeMulligan' })
+        ? mulligan(mulligan(start.state, seat), seat)
         : start.state;
     const { advisor } = mulliganAdvisor([answer]);
     const executor = new StubExecutor();
@@ -193,7 +202,7 @@ describe("Claude's mulligan", () => {
   test('a disagreement on the bottom cards is recorded with the card names', async () => {
     const start = newGame();
     const seat = start.seat;
-    const state = act(start.state, seat, { kind: 'takeMulligan' });
+    const state = mulligan(start.state, seat);
     const { advisor, requests } = mulliganAdvisor([keep((r) => [r.hand[6]?.id ?? ''])]);
     // The shadow keeps too, but would put the first card on the bottom.
     const shadow = fixedAgent((d) =>

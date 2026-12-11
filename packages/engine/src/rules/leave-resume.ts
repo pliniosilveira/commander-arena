@@ -11,6 +11,8 @@
  * - A choice that is not about a cost, asked by the resolution of a spell or ability of another player still in the game (CR 800.4g): the resolution goes on from the
  *   instruction that asked. It asks the question again: a question about what they owned finds nothing left to choose from (CR 800.4a) and is skipped, any other is
  *   made by another player the controller chooses (rules/stand-in.ts).
+ * - A decision of the mulligan process (CR 103.5: whether to take a mulligan, the cards to put on the bottom) or of the opening-hand actions (CR 103.6): the other players
+ *   go on with the process, then the first turn begins (CR 103.8, 800.4k: the next player in turn order takes it when the starting player has left).
  * - Anything else (priority, their own spell or ability being put on the stack): the next player in turn order still in the game receives priority (CR 800.4a, 800.4j).
  */
 import type { PendingDecision } from '../state/decisions';
@@ -19,6 +21,7 @@ import { getSeat } from '../state/ops';
 import type { GameState } from '../state/types';
 import { resumeBlockers } from './combat-flow';
 import { afterDiscard, afterResolution } from './flow';
+import { nextDeclaration, resumeOpeningHand } from './mulligan';
 import { grantPriority, type Outcome } from './priority';
 import { continueResolution } from './stack';
 import { isCostQuestion } from './stand-in';
@@ -32,6 +35,11 @@ export function goOnAfterLeaving(
 ): Outcome {
   // What the leaving triggered (an initiative handed on, CR 726.4) waits to go on the stack, as at any other point where the game goes on.
   const state = collectTriggers(input, prior);
+  // CR 103.5, 103.6: the game has not begun; the others go on with the mulligans or the opening-hand actions.
+  if (asked?.kind === 'mulligan' || asked?.kind === 'mulliganBottom') return nextDeclaration(state);
+  if (asked?.kind === 'confirmOptional' && asked.purpose === 'openingHand') {
+    return resumeOpeningHand(state, asked);
+  }
   const res = state.resolution;
   const head = res?.queue[0];
   if (
