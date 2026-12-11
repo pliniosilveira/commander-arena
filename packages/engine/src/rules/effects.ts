@@ -6,7 +6,9 @@
  * path: a card using any other kind is rejected by validateCard before it can be supported.
  */
 import type {
+  CountersAmount,
   Effect,
+  EntryCounter,
   ManaAbility,
   ObjectFilter,
   ObjectRef,
@@ -1978,11 +1980,22 @@ function runEffect(
       // enters with that many counters, none for 0.
       if (effect.withCountersAmount !== undefined) {
         const { withCountersAmount: entering, ...rest } = effect;
-        const count = amountOf(state, entering.amount, ctx, targets);
+        // Chief Montgomery Scott (CR 122.6, 614.1c): one amount of counters for each kind, each limited to the card type or subtype it names as the permanent enters.
+        const entries: EntryCounter[] = [];
+        for (const each of Array.isArray(entering) ? entering : [entering as CountersAmount]) {
+          const count = amountOf(state, each.amount, ctx, targets);
+          if (count <= 0) continue;
+          entries.push({
+            counter: each.counter,
+            count,
+            ...(each.ifType === undefined ? {} : { ifType: each.ifType }),
+            ...(each.ifSubtype === undefined ? {} : { ifSubtype: each.ifSubtype }),
+          });
+        }
         return runEffect(
           state,
           res,
-          count > 0 ? { ...rest, withCounters: { counter: entering.counter, count } } : rest,
+          entries.length > 0 ? { ...rest, withCounters: entries } : rest,
           targets,
           flow,
         );
@@ -3346,7 +3359,9 @@ function runEffect(
           // Issue 103 (CR 903.9, 603.7c): "Return it to the command zone at the beginning of the next end step", bound to the permanent as it is now.
           (effect.effect.kind === 'moveToZone' && effect.effect.to === 'command') ||
           // CR 603.7c, 400.7j (Zara): "Return that creature to its owner's hand at the beginning of the next end step", bound to the permanent as it is now.
-          (effect.effect.kind === 'moveToZone' && effect.effect.to === 'hand')) &&
+          (effect.effect.kind === 'moveToZone' && effect.effect.to === 'hand') ||
+          // U.S.S. Farragut (CR 603.7c, 401.3): "put it on the bottom of your library at the beginning of the next end step", bound to the permanent as it is now.
+          (effect.effect.kind === 'moveToZone' && effect.effect.to === 'library')) &&
         effect.effect.objects.kind === 'moved'
       ) {
         const ids = (res.lastMoved ?? []).filter((id) => state.objects[id]?.zone === 'battlefield');
@@ -3399,6 +3414,60 @@ function runEffect(
             ],
           });
         }
+      }
+      // The Guardian of Forever (CR 603.7c, 400.7j): "Return that card to the battlefield under its owner's control at the beginning of the next end step", about the card the cost of the
+      // ability sacrificed as it is now, in its owner's graveyard (`boundObjects` with the zone): one that is not there when the ability triggers is a new object and is not found.
+      if (
+        effect.effect.kind === 'moveToZone' &&
+        effect.effect.to === 'battlefield' &&
+        effect.effect.objects.kind === 'sacrificedCostCard'
+      ) {
+        const ids = resolveObjects(state, effect.effect.objects, ctx, targets).filter(
+          (id) => state.objects[id]?.zone === 'graveyard',
+        );
+        if (ids.length === 0) return done(state);
+        const ability: TriggeredAbility = {
+          kind: 'triggered',
+          trigger,
+          effect: {
+            ...effect.effect,
+            objects: { kind: 'boundObjects', ids, zone: 'graveyard' },
+          },
+        };
+        return done({
+          ...state,
+          delayedTriggers: [
+            ...state.delayedTriggers,
+            { source: res.source, controller: res.controller, ability },
+          ],
+        });
+      }
+      // U.S.S. Farragut (CR 603.7c, 603.12, 401.3): "At the beginning of the next end step, put it on the bottom of your library. When you do, draw a card.": the same bound put of the
+      // permanents the effect before it put onto the battlefield, then the reflexive ability (`ifMoved`) the put creates when it moved one; one that left since is a new object (CR 400.7).
+      if (
+        effect.effect.kind === 'sequence' &&
+        effect.effect.effects[0]?.kind === 'moveToZone' &&
+        effect.effect.effects[0].to === 'library' &&
+        effect.effect.effects[0].objects.kind === 'moved'
+      ) {
+        const [put, ...after] = effect.effect.effects;
+        const ids = (res.lastMoved ?? []).filter((id) => state.objects[id]?.zone === 'battlefield');
+        if (put === undefined || ids.length === 0) return done(state);
+        const ability: TriggeredAbility = {
+          kind: 'triggered',
+          trigger,
+          effect: {
+            kind: 'sequence',
+            effects: [{ ...put, objects: { kind: 'boundObjects', ids } }, ...after],
+          },
+        };
+        return done({
+          ...state,
+          delayedTriggers: [
+            ...state.delayedTriggers,
+            { source: res.source, controller: res.controller, ability },
+          ],
+        });
       }
       // Vanish into Memory (CR 603.7c, 400.7, 608.2c): "return that card to the battlefield under its owner's control. If you do, discard cards equal to that creature's toughness": one
       // ability for each card the exile before it moved, about that card as it is now (its subject); what follows the return reads the permanent it became (`moved` in the ability).
@@ -5632,6 +5701,8 @@ function runEffect(
         position: 'top' as const,
         seat,
         countsNonland: true as const,
+        // CR 607.2a (S.S. Botany Bay): the permanent whose ability exiles the card remembers it.
+        ...(effect.linked === true && res.source !== null ? { linkTo: res.source } : {}),
         chosen: null,
       });
       const [first, ...later] = seats;
@@ -6557,6 +6628,11 @@ function runEffect(
                   : { below: amountOf(state, effect.manaValueBelow, ctx, targets) }),
                 ...(effect.ifMatches === undefined ? {} : { matches: effect.ifMatches }),
                 ...(effect.otherwiseTo === 'bottom' ? { bottom: true as const } : {}),
+                ...(effect.otherwiseTo === 'draw' ? { draw: true as const } : {}),
+                ...(effect.manaValueAtMost === undefined
+                  ? {}
+                  : { atMost: amountOf(state, effect.manaValueAtMost, ctx, targets) }),
+                ...(effect.landEntersTapped === true ? { landTapped: true as const } : {}),
               },
             },
           },

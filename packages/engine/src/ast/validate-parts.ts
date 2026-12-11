@@ -20,6 +20,7 @@ import type {
   ChooseSelector,
   Condition,
   Cost,
+  CountersAmount,
   Effect,
   EntryCounter,
   ModeChoice,
@@ -701,6 +702,9 @@ export function checkFilter(
       'equipped must be a boolean (true: has an Equipment, false: has none)',
     );
   }
+  if (f.hasAttached !== undefined && (typeof f.hasAttached !== 'string' || f.hasAttached === '')) {
+    issue(out, `${path}.hasAttached`, 'hasAttached must be the subtype of the attached permanent');
+  }
   if (f.notOwnedByYou !== undefined && f.notOwnedByYou !== true) {
     issue(out, `${path}.notOwnedByYou`, 'notOwnedByYou must be true');
   }
@@ -734,6 +738,7 @@ export function checkFilter(
     (f.attachedTo !== undefined ||
       f.enchanted !== undefined ||
       f.equipped !== undefined ||
+      f.hasAttached !== undefined ||
       f.enchantedByYou === true ||
       f.enchantedByOther === true ||
       f.hostOfSource === true) &&
@@ -2377,6 +2382,17 @@ export function checkRef(
         );
       }
       break;
+    case 'sacrificedCostCard':
+      // CR 400.7j (The Guardian of Forever): the card the cost of the activated ability sacrificed; read as the object of a move, never as a player.
+      if (expect === 'player') issue(out, path, "'sacrificedCostCard' is a card, not a player");
+      if (scope.sacrificedCost !== true) {
+        issue(
+          out,
+          path,
+          "'sacrificedCostCard' needs an activated ability whose cost sacrifices a permanent",
+        );
+      }
+      break;
     case 'exiledThisResolution':
       // CR 400.7, 608.2c: the card the resolution that gave the ability exiled; where it may be written is checked for the whole face (`validate-exiled-ref.ts`).
       if (expect === 'player') {
@@ -2416,21 +2432,22 @@ export function checkRef(
       }
       // D-460: "each creature card exiled with this artifact": the cards of the link a filter of cards in exile describes.
       if (ref.filter !== undefined) {
-        checkFilter(ref.filter, `${path}.filter`, out);
+        checkFilter(ref.filter, `${path}.filter`, out, scope);
         if (
           filterSome(
             ref.filter,
             (f) =>
               f.zone !== undefined ||
               f.controller !== undefined ||
-              f.owner !== undefined ||
+              // S.S. Botany Bay (CR 108.3): "each creature card you own exiled with it": the owner is the controller of the ability, and no one else.
+              (f.owner !== undefined && kindOf(f.owner) !== 'you') ||
               f.stackKind !== undefined,
           )
         ) {
           issue(
             out,
             `${path}.filter`,
-            'the cards exiled with a permanent are described by what they are: no zone, controller, owner or stackKind',
+            'the cards exiled with a permanent are described by what they are: no zone, controller, owner other than you, or stackKind',
           );
         }
       }
@@ -3840,6 +3857,10 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
           'the zones of a commander are the battlefield and the command zone',
         );
       }
+      // CR 903.3 (Command Chair): the commanders the controller controls are permanents, so no zone is named beside it.
+      if (a.controlled !== undefined && (a.controlled !== true || a.zones !== undefined)) {
+        issue(out, `${path}.controlled`, 'controlled is true and names no zones');
+      }
       break;
     case 'commanderCasts':
       // CR 903.8: "they've cast": the player a selector names, which may be a target of the effect.
@@ -4499,7 +4520,8 @@ function checkCountOnly(
     | 'greatestPowerAmong'
     | 'greatestManaValueAmong'
     | 'cardTypesAmong'
-    | 'countersAmong' = 'countOf',
+    | 'countersAmong'
+    | 'differentNamesAmong' = 'countOf',
   /** D-149: a "+N/+N" count (layer 7c) may name a keyword, read after layer 6; a characteristic-defining ability (layer 7a) may not. */
   allowKeywords = false,
 ): void {
@@ -4525,7 +4547,9 @@ function checkCountOnly(
   }
   checkFilter(amount.filter, `${path}.filter`, out);
   if (
-    (kind === 'colorsAmong' || kind === 'greatestManaValueAmong') &&
+    (kind === 'colorsAmong' ||
+      kind === 'greatestManaValueAmong' ||
+      kind === 'differentNamesAmong') &&
     filterSome(amount.filter, (f) => f.zone !== undefined && f.zone !== 'battlefield')
   ) {
     issue(
@@ -4533,7 +4557,9 @@ function checkCountOnly(
       `${path}.filter.zone`,
       kind === 'colorsAmong'
         ? 'only permanents on the battlefield have their colors counted'
-        : 'only the mana value of permanents on the battlefield is read (CR 613.8)',
+        : kind === 'differentNamesAmong'
+          ? 'only permanents on the battlefield have their names counted'
+          : 'only the mana value of permanents on the battlefield is read (CR 613.8)',
     );
   }
   if (
@@ -4700,6 +4726,9 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
     if ((amount as { zones?: unknown }).zones !== undefined) {
       issue(out, path, 'a static power or toughness reads every commander, not those in a zone');
     }
+    if ((amount as { controlled?: unknown }).controlled !== undefined) {
+      issue(out, path, 'a static power or toughness does not read the commanders it controls');
+    }
     if (!plain) {
       issue(out, path, 'a characteristic-defining ability counts objects, not a commander');
     }
@@ -4748,6 +4777,18 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
       issue(out, `${path}.counter`, 'counter is the name of a kind of counter');
     }
     checkCountOnly(amount, path, out, 'countersAmong', false);
+    return;
+  }
+  // CR 201.2, 604.3 (Lt. Arex): "the number of differently named lands you control": a characteristic-defining ability only, of permanents on the battlefield.
+  if (amount?.kind === 'differentNamesAmong') {
+    if (plain) {
+      issue(
+        out,
+        path,
+        'a count of names is the amount of a characteristic-defining ability, not a plain static power/toughness modifier',
+      );
+    }
+    checkCountOnly(amount, path, out, 'differentNamesAmong', false);
     return;
   }
   // CR 202.3, 613.4c (Glint Raker): "the greatest mana value among artifacts you control": plain (+X/+X) only, of permanents on the battlefield.
@@ -7803,6 +7844,10 @@ function checkLibraryFilter(
 
 /** The effects a `may` effect wraps: each one tells the engine whether it did something (`StepOutcome.performed`, D-135). */
 export const MAY_EFFECT_KINDS = [
+  // S.S. Botany Bay (CR 701.13, 608.2d): "You may exile a card from your graveyard."
+  'exileOwnGraveyardCard',
+  // T'Pring, Never Parted (CR 701.14, 608.2c): "you may have the chosen creatures fight each other": a fight that happened is something done (`performed`).
+  'fight',
   // D-206 (CR 701.3): "you may attach it to target creature you control. If you do, ...".
   'attach',
   'discard',
@@ -10041,6 +10086,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         scope.thisWay?.includes('exiledCreatures') === true,
         scope.graveyardCardTrigger === true,
       );
+      // The Guardian of Forever (CR 400.7j, 603.7c): the delayed return of the card the cost sacrificed names a cost that sacrificed something.
+      if (e.effect?.kind === 'moveToZone' && kindOf(e.effect.objects) === 'sacrificedCostCard') {
+        checkObjectSelector(e.effect.objects as ObjectRef, `${path}.effect.objects`, scope, out);
+      }
       // Foe-Razer Regent (CR 603.7c): the permanent the trigger is about exists only in an ability with such a subject.
       if (e.effect?.kind === 'addCounters' && kindOf(e.effect.objects) === 'triggerSubject') {
         checkSubjectRef(
@@ -11768,13 +11817,29 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             'withCountersAmount is only valid with to battlefield and no withCounters',
           );
         }
-        if (
-          typeof e.withCountersAmount?.counter !== 'string' ||
-          e.withCountersAmount.counter === ''
-        ) {
-          issue(out, `${path}.withCountersAmount.counter`, 'counter name must be non-empty');
-        }
-        checkAmount(e.withCountersAmount?.amount, `${path}.withCountersAmount.amount`, scope, out);
+        const amounts: readonly CountersAmount[] = Array.isArray(e.withCountersAmount)
+          ? e.withCountersAmount
+          : [e.withCountersAmount as CountersAmount];
+        amounts.forEach((each, k) => {
+          const at = Array.isArray(e.withCountersAmount)
+            ? `${path}.withCountersAmount[${k}]`
+            : `${path}.withCountersAmount`;
+          if (typeof each?.counter !== 'string' || each.counter === '') {
+            issue(out, `${at}.counter`, 'counter name must be non-empty');
+          }
+          checkAmount(each?.amount, `${at}.amount`, scope, out);
+          if (each?.ifType !== undefined && !isOneOf(each.ifType, ['creature', 'planeswalker'])) {
+            issue(out, `${at}.ifType`, 'ifType is creature or planeswalker');
+          }
+          if (each?.ifSubtype !== undefined) {
+            if (typeof each.ifSubtype !== 'string' || each.ifSubtype === '') {
+              issue(out, `${at}.ifSubtype`, 'ifSubtype is a subtype');
+            }
+            if (each.ifType !== undefined) {
+              issue(out, `${at}.ifSubtype`, 'ifSubtype does not go with ifType');
+            }
+          }
+        });
       }
       if (e.tapped !== undefined && (e.to !== 'battlefield' || typeof e.tapped !== 'boolean')) {
         issue(
@@ -12978,6 +13043,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'exileOwnGraveyardCard':
       // D-231: "each player exiles a card from their graveyard": the players of the selector, each choosing among their own cards.
       checkPlayerSelector(e.players, `${path}.players`, scope, out);
+      // CR 607.2a (S.S. Botany Bay): the cards are remembered by the permanent whose ability exiles them.
+      if (e.linked !== undefined) {
+        if (e.linked !== true) issue(out, `${path}.linked`, 'linked must be true when present');
+        if (scope.owner !== 'ability') {
+          issue(
+            out,
+            `${path}.linked`,
+            'cards exiled with this permanent: an ability of a permanent',
+          );
+        }
+      }
       if (
         e.filter !== undefined &&
         (e.filter.zone !== 'graveyard' ||

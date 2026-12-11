@@ -173,7 +173,7 @@ import { EXILE_OWNER_CAST_EFFECT_RULES } from './exile-owner-cast';
 import { EXILE_SPELL_RULES } from './exile-spell';
 import { EXILE_TOP_INSTEAD_EFFECT_RULES } from './exile-top-instead';
 import { EXILE_TOP_UNTIL_ANOTHER_EFFECT_RULES } from './exile-top-until-another';
-import { EXILE_UNTIL_CAST_EFFECT_RULES } from './exile-until-cast';
+import { EXILE_TOP_X_CAST_EFFECT_RULES, EXILE_UNTIL_CAST_EFFECT_RULES } from './exile-until-cast';
 import { EXILE_UNTIL_PUT_REST_BOTTOM_EFFECT_RULES } from './exile-until-put-rest-bottom';
 import { EXILE_UNTIL_TARGET_RULES } from './exile-until-target';
 import { EXILECAST1_EFFECT_RULES } from './exilecast1';
@@ -262,6 +262,8 @@ import { LAND_CREATURE_COLORED_KEYWORDS_EFFECT_RULES } from './land-creature-col
 import { LAND_CREATURE_COLORLESS_EFFECT_RULES } from './land-creature-colorless';
 import { LAND_CREATURE_KEYWORDS_EFFECT_RULES } from './land-creature-keywords';
 import { LAND_CREATURE_UNBLOCKABLE_EFFECT_RULES } from './land-creature-unblockable';
+import { LANDING_PARTY_EFFECT_RULES } from './landing-party';
+import { LANDING_PARTY_D_EFFECT_RULES } from './landing-party-d';
 import { LEAD_BASE_PT_EFFECT_RULES } from './lead-base-pt';
 import { LEAD_BASE_PT_GAINS_EFFECT_RULES } from './lead-base-pt-gains';
 import { LEAD_GAIN_NEXT_TURN_EFFECT_RULES } from './lead-gain-next-turn';
@@ -1946,6 +1948,8 @@ export const EFFECT_RULES = [
   // Grand Larceny deck, group A: "look at the top card of that player's library, then exile it face down" and "you may play that card for as long as it remains exiled, and ..." start like the plain look, exile and may-play rules, and are tried first.
   ...IMPULSE_EXILE_EFFECT_RULES,
   // Grand Larceny deck, group B: "that player exiles the top card of their library", "target opponent chooses X cards from their hand", "look at that player's hand" and the rest start like the plain player, look and may rules, and are tried first.
+  // Lieutenant Nyota Uhura: before `effect.player-exiles-top-of-their-library`, whose phrase is a prefix of the three sentences.
+  ...EXILE_TOP_X_CAST_EFFECT_RULES,
   ...GRAND_LARCENY_B_EFFECT_RULES,
   // The Omenkeel: "that player exiles that many cards from the top of their library" and "you may play lands from among those cards for as long as they remain exiled".
   ...OMENKEEL_EFFECT_RULES,
@@ -1995,6 +1999,8 @@ export const EFFECT_RULES = [
   // Gisa deck, group 4 (issue 41, D-459, D-460): "Exile it at the beginning of the next end step." and "Put each creature card exiled with ~ onto the battlefield ..." start like a plain
   // exile and a plain put, and "It gains haste." like a gain: tried first.
   ...GISA_G4_EFFECT_RULES,
+  // Landing Party deck, group D (U.S.S. Farragut): "put it on the bottom of your library" starts like the plain put rules and is tried first.
+  ...LANDING_PARTY_D_EFFECT_RULES,
   // Veloci-Ramp-Tor deck, group B (issue 137): "Put target card ... exiled with ~ into its owner's graveyard." starts like the plain put rules and is tried first.
   ...VELOCI_B_EFFECT_RULES,
   // Ahoy Mateys deck, group 3: "Exile that token at end of combat.", "Look at defending player's hand. You may put ... tapped and attacking ..." and "Return that creature to its owner's hand at the beginning of the next end step." start like the plain exile, look and return rules, and are tried first.
@@ -2451,6 +2457,8 @@ export const EFFECT_RULES = [
   // From Cute to Brute deck, group F2 (Cosima): "return ~ to the battlefield with X +1/+1 counters on it".
   ...COSIMA_F2_EFFECT_RULES,
   ...OPPONENT_REVEALS_PUT_EFFECT_RULES,
+  // Landing Party deck: Chief Montgomery Scott, before `effect.put-from-hand`, whose phrase is a prefix of the two sentences.
+  ...LANDING_PARTY_EFFECT_RULES,
   // Issue 144 (Throne of Eldraine): the two sentences that restrict mana to the chosen color.
   ...THRONE_EFFECT_RULES,
   // CR 106.6 (Jegantha, the Wellspring): "This mana can't be spent to pay generic mana costs."

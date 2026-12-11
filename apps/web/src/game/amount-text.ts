@@ -71,6 +71,7 @@ function possessive(ref: ObjectRef, ctx: AmountContext): string {
     case 'removedFromCombat':
       return 'their';
     case 'sacrificedCost':
+    case 'sacrificedCostCard':
       // D-133: the permanent sacrificed to pay the cost ("the sacrificed creature's power").
       return "the sacrificed creature's";
     case 'sacrificed':
@@ -131,6 +132,7 @@ function objectPronoun(ref: ObjectRef, ctx: AmountContext): string {
     case 'convokers':
       return 'each creature that convoked this spell';
     case 'sacrificedCost':
+    case 'sacrificedCostCard':
     case 'sacrificed':
       return 'the sacrificed creature';
     case 'attached':

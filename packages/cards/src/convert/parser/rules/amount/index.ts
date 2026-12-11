@@ -12,6 +12,7 @@ import { COUNTERS_EVERYWHERE_AMOUNT_RULES } from './counters-everywhere';
 import { CREATURE_CARDS_AMONG_AMOUNT_RULES } from './creature-cards-among';
 import { DAMAGED_PLAYERS_AMOUNT_RULES } from './damaged-players';
 import { DEALT_DAMAGE_AMOUNT_RULES } from './dealt-damage-this-way';
+import { DIFFERENT_NAMES_AMOUNT_RULES } from './different-names';
 import { DISCARDED_TYPES_AMOUNT_RULES } from './discarded-types';
 import { AMOUNT_FOR_EACH_AURA_ATTACHED, AMOUNT_FOR_EACH_STILL_EXILED } from './dragons';
 import { ENERGY_PAID_AMOUNT_RULES } from './energy-paid';
@@ -598,6 +599,7 @@ export const AMOUNT_RULES = [
   AMOUNT_DAMAGE_DEALT_THIS_WAY,
   // Galadriel deck, group 2 (D-539): two counts added; before `amount.for-each`, which would stop after the first.
   ...GALADRIEL_G2_AMOUNT_RULES,
+  ...DIFFERENT_NAMES_AMOUNT_RULES,
   ...COUNT_AMOUNT_RULES,
   ...FOR_EACH_VALUE_RULES,
   AMOUNT_TIMES_KICKED,

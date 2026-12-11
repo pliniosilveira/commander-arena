@@ -6,7 +6,7 @@
 import type { Ability, Effect } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
 import { withoutZone } from '../rules/noun/phrases';
-import { arg, type Effects, failure, operand } from './clauses';
+import { amountArg, arg, type Effects, failure, operand } from './clauses';
 import { missingFeatures } from './features';
 import { lowerFilter, playerSelectorOf } from './nouns';
 import { lowerTokenAbility } from './tokens';
@@ -125,7 +125,51 @@ const THAT_PLAYER_EXILES_UNTIL_CAST: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Target opponent exiles the top X cards of their library, where X is the number of differently named lands you control. You may cast an instant or sorcery spell from among them without
+ * paying its mana cost. Then that player puts the rest on the bottom of their library in a random order." (Lieutenant Nyota Uhura; CR 701.13, 608.2g, 118.9, 401.4): the engine's
+ * `exileTop` of the library of the one player the ability targets, the `castFree` of an instant or sorcery among the cards exiled (`moved`), asked of the controller, and the cards still
+ * exiled (the others moved to a stack are new objects) put on the bottom of their owner's library in a random order.
+ */
+const PLAYER_EXILES_TOP_CAST_BOTTOM: Lowering<IrClause, Effects> = {
+  head: 'playerExilesTopCastBottom',
+  id: 'lower.player-exiles-top-cast-bottom',
+  needs: [
+    'effect:exileTop',
+    'effect:castFree',
+    'effect:moveToZone',
+    'selector:moved',
+    'selector:target',
+  ],
+  lower(clause, ctx) {
+    const player = operand(clause, 'player');
+    if (player?.kind !== 'noun') return failure(clause);
+    const from = playerSelectorOf(player, ctx);
+    if (!from.ok) return from;
+    if (from.value.kind !== 'target') return failure(clause);
+    const count = amountArg(clause, 'count', ctx);
+    if (!count.ok) return count;
+    const effects: Effect[] = [
+      { kind: 'exileTop', count: count.value, from: from.value },
+      {
+        kind: 'castFree',
+        objects: { kind: 'moved' },
+        filter: { anyOf: [{ types: ['instant'] }, { types: ['sorcery'] }] },
+      },
+      {
+        kind: 'moveToZone',
+        objects: { kind: 'moved' },
+        to: 'library',
+        position: 'bottom',
+        random: true,
+      },
+    ];
+    return { ok: true, value: effects, rule: clause.rule };
+  },
+};
+
 export const EXILE_UNTIL_CAST_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   EXILE_UNTIL_CAST_FREE,
   THAT_PLAYER_EXILES_UNTIL_CAST,
+  PLAYER_EXILES_TOP_CAST_BOTTOM,
 ];
