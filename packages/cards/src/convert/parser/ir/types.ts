@@ -1472,6 +1472,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'opponentsEndStep' }
     // Eternal Dragon (CR 503.1): "during your upkeep"
     | { readonly kind: 'yourUpkeep' }
+    // Loyal Retainers (CR 508.1): "before attackers are declared"
+    | { readonly kind: 'beforeAttackers' }
     // Desert (CR 511.1): "during the end of combat step"
     | { readonly kind: 'endOfCombatStep' }
     // Evendo Brushrazer (CR 701.21a): "you've sacrificed a nontoken permanent this turn": `types` the card types the permanent had, `token` false for "nontoken"

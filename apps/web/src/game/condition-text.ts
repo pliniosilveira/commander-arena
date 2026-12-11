@@ -528,6 +528,9 @@ function wordsOf(condition: Condition, negate: boolean, ctx: AmountContext): str
     case 'beforeBlockers':
       // CR 509.1 (Berserker's Frenzy): "if it's before combat or during combat before blockers are declared".
       return `it's ${negate ? 'not ' : ''}before combat or during combat before blockers are declared`;
+    case 'beforeAttackers':
+      // CR 508.1 (Loyal Retainers): "before attackers are declared".
+      return `it's ${negate ? 'not ' : ''}before attackers are declared`;
     case 'yourMainPhase':
       // D-187 (CR 505.1): "if it's your main phase".
       return `it's ${negate ? 'not ' : ''}your main phase`;

@@ -31,10 +31,13 @@ export const NOUN_THAT_OBJECT = defineRule<IrNoun>({
     // Captain America, Team Leader (CR 205.3m): the creature the trigger is about, said by its creature type.
     'that Hero',
     'that Elf',
+    // Hammer of Nazahn (CR 205.3g): the Equipment the trigger is about.
+    'that Equipment',
   ],
   rejects: [
     'that',
     'that Heroes',
+    'that Equipments',
     'that Banana',
     'that hero',
     'that creatures',
@@ -54,7 +57,7 @@ export const NOUN_THAT_OBJECT = defineRule<IrNoun>({
     choice(
       pattern(
         new RegExp(
-          `that (?:creature|permanent|land|artifact|enchantment|planeswalker)${BOUNDARY}(?!['’])`,
+          `that (?:creature|permanent|land|artifact|enchantment|planeswalker|Equipment)${BOUNDARY}(?!['’])`,
           'iu',
         ),
       ),

@@ -41,6 +41,14 @@ const NEW_TARGETS = quiet(
   ),
 );
 
+/**
+ * ". You may choose a new target for the copy": the singular sentence (Ancestral Communion, CR 707.10c), read only of the spell itself ("copy ~"), whose own text says how many targets there
+ * are. Not followed by more of the same sentence.
+ */
+const NEW_TARGET_ONE = quiet(
+  pattern(/\. you may choose a new target for the copy(?![\p{L}\p{N}])(?!,| and\b| then\b)/iu),
+);
+
 /** " twice": two copies (Mister Fantastic, CR 707.10); only of a target ability of the controller on the stack. */
 const TWICE = quiet(pattern(/ twice(?![\p{L}\p{N}])/iu));
 
@@ -143,6 +151,23 @@ const AND_NEW_TARGETS = quiet(
   pattern(/,? and you may choose new targets for the copy(?![\p{L}\p{N}])(?!,| and\b| then\b)/iu),
 );
 
+/**
+ * "~": the spell with the cast trigger, said by its own name (Ancestral Communion: "When you cast ~ while you control your commander, copy ~"): the same anaphor as "it" for the binding
+ * pass, which makes it the spell of the trigger; the lowering refuses it anywhere that did not. Only before the end of the sentence.
+ */
+const SELF_SPELL = node<RegExpExecArray, IrNoun>(
+  'effect.copy-spell',
+  pattern(/~(?=\.|$)/u),
+  () => ({
+    kind: 'noun',
+    det: 'anaphor',
+    filter: { raw: 'it' },
+    upTo: false,
+    plural: false,
+    other: false,
+  }),
+);
+
 /** "it": the spell whose casting triggered the ability (Quandrix Unlimited group E); the lowering refuses it anywhere the binding pass did not make it that spell. */
 const IT_SPELL = node<RegExpExecArray, IrNoun>(
   'effect.copy-spell',
@@ -198,6 +223,10 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
     // Quandrix Unlimited group E (Owlin Spiralmancer): "it" is the spell of the cast trigger.
     'copy it',
     'copy it. you may choose new targets for the copy',
+    // Ancestral Communion (CR 707.10, 707.10c): the spell with the cast trigger, said by its name, and a single new target.
+    'copy ~',
+    'copy ~. you may choose new targets for the copy',
+    'copy ~. you may choose a new target for the copy',
     'copy it and you may choose new targets for the copy',
     'copy that spell if it targets a permanent or player, and you may choose new targets for the copy',
     "copy that spell if it targets a permanent or player, and you may choose new targets for the copy. if you don't copy a spell this way, draw a card",
@@ -225,6 +254,14 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
     'copy target triggered ability you control twice and you may choose new targets for the copies',
     'copy that spell twice',
     'copy target instant or sorcery spell. you may choose a new target for the copy',
+    'copy it. you may choose a new target for the copy',
+    'copy that spell. you may choose a new target for the copy',
+    'copy ~. you may choose a new target for the copies',
+    'copy ~. you may choose a new target for the copy. you may choose a new target for the copy',
+    'copy ~ twice',
+    'copy ~ and you may choose a new target for the copy',
+    'copy ~ for each creature you control',
+    'copy ~ itself',
     'copy target instant or sorcery spell you don’t control',
     'copy target instant or sorcery spell with mana value X or less',
     'copy target instant spell, sorcery spell, activated ability, or triggered ability',
@@ -274,7 +311,9 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
               const stackObject = TARGET_STACK_OBJECT(c, p);
               if (stackObject.ok) return stackObject;
               const that = THAT_SPELL(c, p);
-              return that.ok ? that : IT_SPELL(c, p);
+              if (that.ok) return that;
+              const self = SELF_SPELL(c, p);
+              return self.ok ? self : IT_SPELL(c, p);
             },
             optional(TWICE, null),
             optional(THEN_RETURN, null),
@@ -282,14 +321,31 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
             optional(AND_NEW_TARGETS, null),
             CLAUSE_END,
             optional(NEW_TARGETS, null),
+            optional(NEW_TARGET_ONE, null),
             optional(COPY_TARGETS_TOKEN, null),
             optional(ELSE_DRAW, null),
             optional(PERMANENT_GAINS, null),
           ),
         ),
         ({ value }) => {
-          const [, spell, twice, returnIt, ifTargets, andNew, , nextNew, onToken, elseDraw, gains] =
-            value;
+          const [
+            ,
+            spell,
+            twice,
+            returnIt,
+            ifTargets,
+            andNew,
+            ,
+            nextNew,
+            nextOne,
+            onToken,
+            elseDraw,
+            gains,
+          ] = value;
+          // Ancestral Communion (CR 707.10c): the singular permission is said of the spell itself only, once, and not beside the plural one.
+          if (nextOne !== null && (!ctx.text.startsWith('copy ~', pos) || nextNew !== null)) {
+            return false;
+          }
           // Mister Fantastic (CR 707.10): "twice" is said of a target ability on the stack, and the copies are then "the copies" (a single copy "the copy").
           if (twice !== null) {
             if (
@@ -338,9 +394,21 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
         },
       ),
       ({ value, span }): Clauses => {
-        const [, spell, twice, returnIt, ifTargets, andNew, , nextNew, onToken, elseDraw, gains] =
-          value;
-        const newTargets = andNew ?? nextNew;
+        const [
+          ,
+          spell,
+          twice,
+          returnIt,
+          ifTargets,
+          andNew,
+          ,
+          nextNew,
+          nextOne,
+          onToken,
+          elseDraw,
+          gains,
+        ] = value;
+        const newTargets = andNew ?? nextNew ?? nextOne;
         return [
           makeClause(
             'effect.copy-spell',

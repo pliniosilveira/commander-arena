@@ -130,11 +130,16 @@ export const EFFECT_LOOK_TOP_LAND_ELSE_HAND = defineRule<Clauses>({
   examples: [
     "Look at the top card of your library. If it's a land card, you may put it onto the battlefield tapped. If you don't put the card onto the battlefield, put it into your hand",
     'look at the top card of your library. if it’s a creature card, you may put it onto the battlefield tapped. if you don’t put the card onto the battlefield, put it into your hand',
+    // N'Yami-Class Mother Ship (CR 608.2c, 110.4a): a permanent card put onto the battlefield untapped, the card named again as "it".
+    "look at the top card of your library. If it's a permanent card, you may put it onto the battlefield. If you don't put it onto the battlefield, put it into your hand",
+    "look at the top card of your library. If it's a land card, you may put it onto the battlefield tapped. If you don't put it onto the battlefield, put it into your hand",
   ],
   rejects: [
     "look at the top card of your library. if it's a land card, you may put it onto the battlefield tapped",
-    "look at the top card of your library. if it's a land card, you may put it onto the battlefield. if you don't put the card onto the battlefield, put it into your hand",
     "look at the top card of your library. if it's a land card, you may reveal it and put it onto the battlefield tapped. if you don't put the card onto the battlefield, put it into your hand",
+    "look at the top card of your library. if it's a land card, you may reveal it and put it onto the battlefield. if you don't put it onto the battlefield, put it into your hand",
+    "look at the top card of your library. if it's a land card, put it onto the battlefield. if you don't put it onto the battlefield, put it into your hand",
+    "look at the top card of your library. if it's a land card, you may put it onto the battlefield untapped. if you don't put it onto the battlefield, put it into your hand",
     "look at the top card of your library. if it's a land card, you may put it onto the battlefield tapped. if you don't put the card onto the battlefield, put it on the bottom of your library",
     "look at the top card of your library. if it's a land card, you may put it into your hand. if you don't put the card onto the battlefield, put it into your hand",
     "look at the top two cards of your library. if it's a land card, you may put it onto the battlefield tapped. if you don't put the card onto the battlefield, put it into your hand",
@@ -147,12 +152,15 @@ export const EFFECT_LOOK_TOP_LAND_ELSE_HAND = defineRule<Clauses>({
       TAKEN_CARD,
       pattern(
         new RegExp(
-          `, you may put it onto the battlefield tapped\\. if you don['’]t put the card onto the battlefield, put it into your hand${BOUNDARY}`,
+          `, you may put it onto the battlefield( tapped)?\\. if you don['’]t put (?:the card|it) onto the battlefield, put it into your hand${BOUNDARY}`,
           'iu',
         ),
       ),
     ),
-    ([, take]) => ({ verb: 'lookTopElseHand', args: { take } }),
+    ([, take, tail]) => ({
+      verb: tail[1] === undefined ? 'lookTopElseHandUntapped' : 'lookTopElseHand',
+      args: { take },
+    }),
   ),
 });
 

@@ -2185,6 +2185,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'duringStep',
     // Berserker's Frenzy: "Cast this spell only before combat or during combat before blockers are declared" (`beforeBlockers`).
     'beforeBlockers',
+    // Loyal Retainers: "Activate only during your turn, before attackers are declared" (`beforeAttackers`).
+    'beforeAttackers',
     // D-187: "if it's your main phase" (`yourMainPhase`).
     'yourMainPhase',
     // Issue 144: "If it's your combat phase" (`yourCombatPhase`).
@@ -4042,6 +4044,8 @@ export const CONDITION_KINDS = [
   'duringStep',
   /** "Cast this spell only before combat or during combat before blockers are declared" (CR 509.1, Berserker's Frenzy): the engine's `beforeBlockers`. */
   'beforeBlockers',
+  /** "Activate only during your turn, before attackers are declared" (CR 508.1, 602.5b, Loyal Retainers): the engine's `beforeAttackers`. */
+  'beforeAttackers',
   /** "None of those creatures attacked you" (CR 508.1b, D-149): the engine's `attackersAttackedYou`. */
   'attackersAttackedYou',
   /** "If two or more of those creatures are attacking you and/or planeswalkers you control" (CR 508.1b, 603.4, D-643): the engine's `attackersAtYouAtLeast`. */

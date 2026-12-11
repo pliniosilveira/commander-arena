@@ -462,6 +462,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Dungeons of Death deck (issue 184, Eternal Dragon): the restriction of the upkeep.
   'restriction.during-your-upkeep': permanent((e) => `{1}: Draw a card. ${e}`),
   'restriction.during-end-of-combat-step': permanent((e) => `{1}: Draw a card. ${e}`),
+  'restriction.during-your-turn-before-attackers': permanent((e) => `{1}: Draw a card. ${e}`),
+  // Ancestral Communion: "copy ~" is the spell of its own cast trigger.
+  'effect.copy-spell': permanent((e) => `When you cast this spell, ${e}.`),
   'restriction.opponents-only': permanent((e) => `{1}: Draw a card. ${e}`),
   'cost.reveal-this': permanent((e) => `{B}, ${e}: Draw a card.`),
   // Stalking Leonin: the cost of the ability that reveals the player the permanent chose secretly.
@@ -978,6 +981,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.pt-amount': asIs,
   'trigger.attacks-while': whenever,
   'trigger.cast-while': whenever,
+  'trigger.cast-self-while': permanent((e) => `When ${e}, you gain 1 life.`),
   'condition.dont-control-a': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   'condition.object-has-keyword': spell(
     (e) =>

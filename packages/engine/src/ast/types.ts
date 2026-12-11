@@ -10977,6 +10977,12 @@ export type Condition =
    */
   | { readonly kind: 'beforeBlockers' }
   /**
+   * "Activate only during your turn, before attackers are declared." (Loyal Retainers; CR 508.1, 602.5b): true in the untap, upkeep, draw and precombat main steps and the beginning of combat step
+   * of any turn: every step before the declare attackers step, in which the active player declares attackers as the step begins. Read where the condition is read (an activation restriction
+   * as the ability is activated); with `yourTurn` in an `and` it is the controller's own turn.
+   */
+  | { readonly kind: 'beforeAttackers' }
+  /**
    * "Whenever a land you control enters, if it's your main phase, ..." (D-187, CR 505.1): true while the game is in the precombat or the postcombat
    * main phase of a turn of the condition's controller. Read where the condition is read, so as an `interveningIf` it holds when the event happens and
    * again as the ability resolves (CR 603.4); the stack empties before a phase ends (CR 117.4), so that is the same phase.

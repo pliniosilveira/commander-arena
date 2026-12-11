@@ -200,6 +200,7 @@ describe('the dimensions', () => {
       'duringStep',
       // Berserker's Frenzy: "Cast this spell only before combat or during combat before blockers are declared".
       'beforeBlockers',
+      'beforeAttackers',
       'yourMainPhase',
       'yourCombatPhase',
       // D-206: during your turn, a card left your graveyard this turn, mana spent, cast from a zone.
