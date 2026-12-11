@@ -93,12 +93,12 @@ Without any snapshot the menu says "No precon is installed yet" and Start is dis
 
 ## The golden corpus (`pnpm corpus:extract`)
 
-`packages/cards/test/fixtures/corpus/golden.jsonl` holds real cards, one JSON object per line (name, oracle id, faces with mana cost, type line and Oracle text, source), and `golden.expected.json` what the parser does with each (D-066). CI runs it without network access. It starts with the text already in the repository: the engine's real-card fixtures (hand-written from Oracle text, `source` says so, no oracle id) and the Korvold request. To add real cards, put their names in a text file (one per line, `#` for comments) and run, where Scryfall's bulk file is available:
+`packages/cards/test/fixtures/corpus/golden.jsonl` holds real cards, one JSON object per line (name, oracle id, faces with mana cost, type line and Oracle text, source), and `golden/`, one file per card, what the parser does with each (D-066). CI runs it without network access. It starts with the text already in the repository: the engine's real-card fixtures (hand-written from Oracle text, `source` says so, no oracle id) and the Korvold request. To add real cards, put their names in a text file (one per line, `#` for comments) and run, where Scryfall's bulk file is available:
 
 ```sh
 pnpm corpus:extract --file .cache/corpus/oracle_cards-<updated_at>.jsonl.gz --names <names file>
 pnpm corpus:extract --file <file> --names deck.txt --acceptance   # the cards of your own deck
-UPDATE_GOLDEN=1 pnpm exec vitest run packages/cards/test/golden.test.ts   # then review the diff of golden.expected.json
+UPDATE_GOLDEN=1 pnpm exec vitest run packages/cards/test/golden.test.ts   # then review the diff of golden/
 ```
 
 A card already in the file (same oracle id) is replaced by the fresh data; names not found in the bulk file are listed and the exit code is 1. Cards are split 75/25 into training and hold-out by the last hex digit of the oracle id (`0` to `b`, `c` to `f`); acceptance cards are outside the split. The test prints training and hold-out coverage; a hold-out share more than 5 points under training means rules are being written to examples, so widen rules instead of adding them.
@@ -114,7 +114,7 @@ A support issue opened with the import screen's "Ask for support on GitHub" butt
 
 ```bash
 pnpm corpus:from-issue --body issue-144.md --issue 144
-UPDATE_GOLDEN=1 pnpm exec vitest run packages/cards/test/golden.test.ts   # then review the diff of golden.expected.json
+UPDATE_GOLDEN=1 pnpm exec vitest run packages/cards/test/golden.test.ts   # then review the diff of golden/
 ```
 
 The cards are added as acceptance cards (a card already in the file, same oracle id, is replaced), with the source "app import (Scryfall API), issue #144". No bulk file and no network are needed, so a cloud session can do it from the issue alone.

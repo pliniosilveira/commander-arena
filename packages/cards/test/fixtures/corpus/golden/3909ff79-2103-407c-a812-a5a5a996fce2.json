@@ -1,0 +1,17 @@
+{
+  "name": "Fandaniel, Telophoroi Ascian",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "At the beginning of your end step, each opponent may sacrifice a nontoken creature of their choice. Each opponent who doesn't loses 2 life for each instant and sorcery card in your graveyard.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "effect.player"
+    }
+  ],
+  "reasons": [],
+  "ast": "6833a9e4"
+}

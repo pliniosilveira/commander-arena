@@ -1,0 +1,8 @@
+{
+  "name": "Shellshock",
+  "group": "acceptance",
+  "status": "supported",
+  "unparsed": [],
+  "reasons": [],
+  "ast": "141c57c7"
+}

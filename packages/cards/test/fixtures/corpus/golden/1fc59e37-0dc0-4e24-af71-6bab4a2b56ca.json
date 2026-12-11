@@ -1,0 +1,17 @@
+{
+  "name": "Gnarling Targ",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "Whenever you attack, Klingons and Warriors you control get +2/+0 and gain trample until end of turn.",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "ability.triggered"
+    }
+  ],
+  "reasons": [],
+  "ast": "3c1f4218"
+}

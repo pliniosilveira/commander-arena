@@ -1,0 +1,17 @@
+{
+  "name": "Teferi, Temporal Archmage",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 2,
+      "text": "−10: You get an emblem with \"You may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant.\"",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "effect.get-emblem"
+    }
+  ],
+  "reasons": [],
+  "ast": "7c12731f"
+}

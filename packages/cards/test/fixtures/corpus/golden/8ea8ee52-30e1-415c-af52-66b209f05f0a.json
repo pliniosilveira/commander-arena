@@ -1,0 +1,17 @@
+{
+  "name": "K't'inga-Class Battle Cruiser",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Whenever ~ enters or attacks, one or two target Klingons and/or Warriors you control gain flying until end of turn.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "noun.target-permanent"
+    }
+  ],
+  "reasons": [],
+  "ast": "6caed8e7"
+}
