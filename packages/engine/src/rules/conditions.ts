@@ -815,6 +815,15 @@ export function evaluateCondition(
         state.turn.step === 'beginningOfCombat' ||
         state.turn.step === 'declareAttackers'
       );
+    case 'beforeAttackers':
+      // CR 508.1 (Declare Attackers Step), 602.5b (Loyal Retainers): the declaration is the turn-based action that begins the declare attackers step, so every step ahead of it is "before attackers are declared".
+      return (
+        state.turn.step === 'untap' ||
+        state.turn.step === 'upkeep' ||
+        state.turn.step === 'draw' ||
+        state.turn.step === 'precombatMain' ||
+        state.turn.step === 'beginningOfCombat'
+      );
     case 'yourMainPhase':
       // CR 505.1 (D-187): the precombat main phase or the postcombat main phase, of a turn of the controller.
       return (

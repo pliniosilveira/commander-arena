@@ -1372,6 +1372,11 @@ export function lowerCondition(
       const blocked = missingFeatures(['condition:yourUpkeep']);
       return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'yourUpkeep' });
     }
+    case 'beforeAttackers': {
+      // CR 508.1, 602.5b (Loyal Retainers): every step ahead of the declare attackers step, read as the ability is activated.
+      const blocked = missingFeatures(['condition:beforeAttackers']);
+      return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'beforeAttackers' });
+    }
     case 'endOfCombatStep': {
       // CR 511.1, 602.5b (Desert): the end of combat step of any turn, read as the ability is activated.
       const blocked = missingFeatures(['condition:endOfCombatStep']);
@@ -1683,6 +1688,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:thisDiscardedThisTurn',
   'condition:yourTurn',
   'condition:yourUpkeep',
+  'condition:beforeAttackers',
   'condition:endOfCombatStep',
   'condition:manaSpentAtLeast',
   'condition:manaSpentLessThanManaValue',

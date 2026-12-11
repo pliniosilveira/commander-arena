@@ -5555,6 +5555,7 @@ export function checkCondition(
     case 'playedLandThisTurn':
     case 'yourMainPhase':
     case 'beforeBlockers':
+    case 'beforeAttackers':
     case 'yourTurn':
     case 'opponentsEndStep':
     case 'yourUpkeep':

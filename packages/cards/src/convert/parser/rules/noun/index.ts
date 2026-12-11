@@ -588,6 +588,9 @@ export const NOUN_TARGET_GRAVEYARD_CARD = defineRule<IrNoun>({
     "target non-Zombie creature card from an opponent's graveyard",
     // Persist (CR 205.4): a creature card that is not legendary.
     'target nonlegendary creature card from your graveyard',
+    // Loyal Retainers (CR 205.4): a creature card that is legendary.
+    'target legendary creature card from your graveyard',
+    'two target legendary creature cards from your graveyard',
     // Aberrant Return (CR 115.1, 601.2c): at least one and at most three, from any graveyards.
     'one, two, or three target creature cards from graveyards',
     'one, two, or three target creature cards from your graveyard',
@@ -629,6 +632,7 @@ export const NOUN_TARGET_GRAVEYARD_CARD = defineRule<IrNoun>({
     'one, two, three target creature cards from graveyards',
     'one, two, or four target creature cards from graveyards',
     'target nonlegendary nonlegendary creature card from your graveyard',
+    'target legendary legendary creature card from your graveyard',
     'target nonlegendary creature or planeswalker card from your graveyard',
     'target nonlegendary Dragon creature card or Ugin planeswalker card from your graveyard',
     'target Plant or Treefolk card from your graveyard',
@@ -1304,8 +1308,13 @@ export const NOUN_ALL_PERMANENTS = defineRule<IrNoun>({
     'all creatures other than ~',
     'all other permanents except for lands and tokens',
     'all permanents except for lands and tokens',
+    // Scourglass (CR 110.1, 205.2a): the permanents that are neither artifacts nor lands.
+    'all permanents except for artifacts and lands',
   ],
   rejects: [
+    'all permanents except for artifacts',
+    'all creatures except for artifacts and lands',
+    'all other permanents except for artifacts and lands and tokens',
     'all other creatures other than ~',
     'all creatures except for lands and tokens',
     'all nonland permanents except for lands and tokens',
@@ -1340,7 +1349,11 @@ export const NOUN_ALL_PERMANENTS = defineRule<IrNoun>({
           ),
           // Elspeth Tirel (CR 110.1, 111.1): "all other permanents except for lands and tokens", the nonland nontoken permanents; said of bare permanents only.
           optional(
-            map(literal(' except for lands and tokens'), () => true),
+            choice(
+              map(literal(' except for lands and tokens'), () => 'tokens' as const),
+              // Scourglass: "all permanents except for artifacts and lands", the nonartifact nonland permanents.
+              map(literal(' except for artifacts and lands'), () => 'artifacts' as const),
+            ),
             false,
           ),
         ),
@@ -1355,7 +1368,12 @@ export const NOUN_ALL_PERMANENTS = defineRule<IrNoun>({
           ),
       ),
       ([, other, filter, otherThanSelf, except]) => ({
-        filter: except ? { ...filter, notTypes: ['land'], token: false } : filter,
+        filter:
+          except === 'artifacts'
+            ? { ...filter, notTypes: ['artifact', 'land'] }
+            : except
+              ? { ...filter, notTypes: ['land'], token: false }
+              : filter,
         other: other || otherThanSelf,
       }),
     ),
