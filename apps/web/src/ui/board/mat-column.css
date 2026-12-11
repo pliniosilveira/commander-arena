@@ -148,15 +148,18 @@
   max-width: 100%;
 }
 
-/* The count of a pile is big enough to read at a glance. */
+/* The count of a pile sits in the middle of the pile and is big enough to read at a glance. */
 :root .u-mat .board-pile-count {
-  right: 2px;
-  bottom: 2px;
+  top: 50%;
+  left: 50%;
+  right: auto;
+  bottom: auto;
+  transform: translate(-50%, -50%);
   min-width: 0;
-  padding: 0 6px;
-  font-size: calc(27px * var(--text-scale, 1));
+  padding: 2px 12px;
+  font-size: calc(44px * var(--text-scale, 1));
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 1.1;
 }
 
 /* The words and numbers of the column are 50 percent larger, as its cards are. */
