@@ -11,7 +11,7 @@ import {
   LAND_TYPES,
   SUPERTYPES,
 } from '../characteristics';
-import { FILTERABLE_KEYWORDS } from './features';
+import { FILTERABLE_KEYWORDS, GRANTABLE_KEYWORDS } from './features';
 import type {
   Ability,
   Amount,
@@ -997,7 +997,7 @@ export function checkFilter(
     issue(out, `${path}.enteredUnderYourControl`, 'needs enteredThisTurn');
   }
   // CR 115.9a (D-181): "with a single target" is about a spell or ability on the stack.
-  if (f.singleTarget === true && f.zone !== 'stack') {
+  if (f.singleTarget === true && f.zone !== 'stack' && f.stackKind === undefined) {
     issue(
       out,
       `${path}.singleTarget`,
@@ -1854,7 +1854,8 @@ export function declareTargets(
           p,
           'X targets have no min, max, divide, onePerOpponent, upToThatMany, anyNumber or kicker or gift condition',
         );
-      } else if (what?.kind !== 'object') {
+      } else if (what?.kind !== 'object' && !(what?.kind === 'anyTarget' && spec.min === 0)) {
+        // Crackle with Power (CR 115.1, 601.2c): "each of up to X targets" may be any target, a player too, but only as "up to" (`min` 0); "X target ..." is of objects.
         issue(out, `${p}.what`, 'X targets are objects (cards or permanents), not players');
       }
     }
@@ -3597,6 +3598,28 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
           Object.keys(a.filter as object).length > 0
         ) {
           issue(out, `${path}.filter`, 'an aggregate of the chosen objects has an empty filter');
+        }
+      }
+      // Command the Dreadhorde (CR 202.3, 608.2b): "the total mana value of those cards": the targets of one slot of the ability or spell; the filter is then empty.
+      if (a.targets !== undefined) {
+        if (typeof a.targets !== 'string') {
+          issue(out, `${path}.targets`, "'targets' names a target slot of the ability or spell");
+        } else {
+          checkRef({ kind: 'target', id: a.targets }, 'object', `${path}.targets`, scope, out);
+        }
+        if (a.chosen !== undefined) {
+          issue(
+            out,
+            `${path}.targets`,
+            'an aggregate reads the chosen objects or the targets of a slot, not both',
+          );
+        }
+        if (
+          a.filter !== undefined &&
+          a.filter !== null &&
+          Object.keys(a.filter as object).length > 0
+        ) {
+          issue(out, `${path}.filter`, 'an aggregate of the targets of a slot has an empty filter');
         }
       }
       break;
@@ -7614,11 +7637,13 @@ function checkAuraTokenAttachment(
   }
   if (e.attachTo?.kind === 'triggerSubject') {
     checkSubjectRef(e.attachTo, 'permanent', `${path}.attachTo`, scope, out);
+  } else if (e.attachTo?.kind === 'moved') {
+    checkRef(e.attachTo, 'object', `${path}.attachTo`, scope, out);
   } else if (e.attachTo?.kind !== 'target') {
     issue(
       out,
       `${path}.attachTo`,
-      'the object an Aura token is attached to is a target or the permanent that triggered the ability',
+      'the object an Aura token is attached to is a target, the permanent that triggered the ability or the object an earlier effect moved',
     );
   } else {
     checkRef(e.attachTo, 'object', `${path}.attachTo`, scope, out);
@@ -11042,17 +11067,37 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           e.forEach !== undefined ||
           e.copier !== undefined ||
           e.newTarget !== undefined ||
-          kindOf(e.spell) !== 'triggerSubject'
+          (kindOf(e.spell) !== 'triggerSubject' && kindOf(e.spell) !== 'target')
         ) {
           issue(
             out,
             `${path}.permanentGains`,
-            'permanentGains is a list of abilities of the one copy of the spell of the trigger (triggerSubject), with no count, forEach, copier or newTarget',
+            'permanentGains is a list of abilities of the one copy of the spell of the trigger (triggerSubject) or of a target spell, with no count, forEach, copier or newTarget',
           );
         } else {
           e.permanentGains.forEach((a, i) => {
             scope.checkAbility(a, `${path}.permanentGains[${i}]`, out);
           });
+        }
+      }
+      // Spinerock Tyrant (CR 707.10, 613.1f): the keywords the spell of the trigger and its one copy gain.
+      if (e.bothGain !== undefined) {
+        if (
+          !Array.isArray(e.bothGain) ||
+          e.bothGain.length === 0 ||
+          e.bothGain.some((k) => !GRANTABLE_KEYWORDS.includes(k?.kind)) ||
+          e.forEach !== undefined ||
+          e.copier !== undefined ||
+          e.newTarget !== undefined ||
+          e.chooseAndPay !== undefined ||
+          e.chooseOne !== undefined ||
+          kindOf(e.spell) !== 'triggerSubject'
+        ) {
+          issue(
+            out,
+            `${path}.bothGain`,
+            'bothGain is a list of keywords without parameters for the spell of the trigger (triggerSubject) and its copy, with no forEach, copier, newTarget, chooseAndPay or chooseOne',
+          );
         }
       }
       if (
@@ -14543,6 +14588,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       if (e.duration !== 'untilEndOfTurn') {
         issue(out, `${path}.duration`, 'the escape is gained until end of turn');
+      }
+      break;
+    case 'gainFlashbackToTarget':
+      // CR 702.34a, 611.2a: "target instant or sorcery card in your graveyard gains flashback until end of turn": a target card, for the rest of the turn.
+      if (kindOf(e.objects) !== 'target') {
+        issue(out, `${path}.objects`, 'flashback is given to a target card');
+      } else {
+        checkRef(e.objects as ObjectRef, 'object', `${path}.objects`, scope, out);
+      }
+      if (e.duration !== 'untilEndOfTurn') {
+        issue(out, `${path}.duration`, 'the flashback is gained until end of turn');
       }
       break;
     case 'gainJumpStart':

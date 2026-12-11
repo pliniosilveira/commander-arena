@@ -102,6 +102,16 @@ export interface LowerContext {
    */
   manifestedCreature: boolean;
   /**
+   * True right after one `moveToZone` that put one object onto the battlefield (Not Dead After All, CR 400.7j, 303.7): "then create a Wicked Role token attached to it" names the new object
+   * the return made, the engine's `moved`. Any other instruction makes it false. Filled by `lowerSentences` as each clause is lowered.
+   */
+  returnedToBattlefield: boolean;
+  /**
+   * The id of the target slot of an "any number of target ... cards in graveyards" that a "choose" sentence added (Command the Dreadhorde, CR 115.1, 202.3): "the total mana value of those
+   * cards" is the total of that slot's targets. Null before such a sentence, and again after a mill (which "those cards" would name instead).
+   */
+  chosenCardsSlot: string | null;
+  /**
    * True right after an instruction that made the tokens the engine's `moved` names (D-643, Prismari group 1: `createToken`, `createCopies`, `populate`): "They gain haste.",
    * "The token created this way gains haste.", "Exile them at the beginning of the next end step." and "Sacrifice those tokens." are about exactly those tokens, and are lowered only
    * then. Any later instruction that moves, destroys, exiles or sacrifices something else makes it false again. Filled by `lowerSentences` as each clause is lowered.
@@ -698,6 +708,8 @@ export function newContext(
     removed: new Set(),
     madeAToken: false,
     manifestedCreature: false,
+    returnedToBattlefield: false,
+    chosenCardsSlot: null,
     tokensMade: false,
     lastToken: null,
     lowered: 0,

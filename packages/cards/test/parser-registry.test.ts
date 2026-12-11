@@ -745,6 +745,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Quandrix Unlimited deck, group D2: the rounding of "half X" is written next to the X.
   'amount.half-x': spell((e) => `You gain ${e} life.`),
   'amount.twice-x': spell((e) => `You gain ${e} life.`),
+  // Crackle with Power (CR 107.3a): read as the amount of a damage clause.
+  'amount.times-x': spell((e) => `~ deals ${e} damage to each opponent.`),
   'amount.article': spell((e) => `Draw ${e} card.`),
   'amount.power-of': spell((e) => `Exile target creature. You gain life ${e}.`),
   'amount.that-spells-mana-value': permanent(
@@ -1042,6 +1044,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P32 (D-145, D-147): the Dinosaurs slice. Escalate and the statics are lines of their own; the trigger follows "Whenever"; the
   // conditions follow "if" (an intervening "if", or the sentence about a creature that deals damage); the nouns are operands.
   'keyword.escalate': asIs,
+  'keyword.entwine': asIs,
   'static.cant-attack-block-unless': asIs,
   'static.creatures-with-less-power-cant-block': asIs,
   'static.attached-becomes': asIs,
@@ -1300,6 +1303,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.damage-bonus': asIs,
   'replacement.damage-bonus-noncombat': asIs,
   'replacement.damage-bonus-another': asIs,
+  'replacement.damage-bonus-power': asIs,
   'replacement.damage-double': asIs,
   'replacement.damage-double-any': asIs,
   'replacement.damage-double-opponents': asIs,
@@ -2475,6 +2479,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.conditional-each-is-creature-mana-value': asIs,
   // Bruna deck, Ajani (D-268).
   'noun.each-type-union': spell((e) => `Exile ${e}.`),
+  // Fear, Fire, Foes! (CR 109.4): the group after a target noun of the same effect.
+  'noun.each-other-of-same-controller': spell(
+    (e) => `~ deals 2 damage to target creature and 1 damage to ${e}.`,
+  ),
   // Squirreled Away deck, group 4 (Garruk, Cursed Huntsman).
   'noun.each-planeswalker-type': spell((e) => `Put a loyalty counter on ${e}.`),
   // D-270: a target of two zones, read by `exile`.
@@ -2624,6 +2632,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'noun.any-number-target-graveyard-cards': permanent(
     (e) => `{2}, Exile ~: Shuffle ${e} into your library.`,
+  ),
+  // Command the Dreadhorde (issue 948): the cards of every graveyard, chosen and then put onto the battlefield.
+  'noun.any-number-target-cards-in-graveyards': spell(
+    (e) => `Choose ${e.toLowerCase()}. Put them onto the battlefield under your control.`,
   ),
   // Lorehold Spirit deck, group 2 (issue 86): a card of your graveyard that is none of two types, "card exiled with ~" and the three sentences of the free cast, and the votes counted.
   'noun.target-nonmatching-graveyard-card': permanent(

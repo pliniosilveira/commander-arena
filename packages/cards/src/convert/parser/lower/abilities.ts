@@ -87,6 +87,7 @@ const KEYWORD_RULE = {
   ward: 'keyword.ward',
   replicate: 'keyword.replicate',
   escalate: 'keyword.escalate',
+  entwine: 'keyword.entwine',
   buyback: 'keyword.buyback',
   offspring: 'keyword.offspring',
   squad: 'keyword.squad',
@@ -113,6 +114,7 @@ type CostedKeyword =
   | 'ward'
   | 'replicate'
   | 'escalate'
+  | 'entwine'
   | 'buyback'
   | 'offspring'
   | 'squad'
@@ -388,6 +390,7 @@ function lowerCostedKeyword(
     name === 'echo' ||
     name === 'cumulativeUpkeep' ||
     name === 'buyback' ||
+    name === 'entwine' ||
     name === 'offspring' ||
     name === 'squad' ||
     name === 'plot' ||
@@ -915,6 +918,7 @@ export function lowerKeyword(
     ability.name === 'cumulativeUpkeep' ||
     ability.name === 'replicate' ||
     ability.name === 'escalate' ||
+    ability.name === 'entwine' ||
     ability.name === 'buyback' ||
     ability.name === 'offspring' ||
     ability.name === 'squad' ||
@@ -1104,9 +1108,10 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     // CR 614.1a, 120.3 (Tannuk deck, issue 347): the damage a source the controller controls would deal to an opponent or their permanents is more by this number.
     const amount = event.args.amount;
     const sources = event.args.sources;
+    // Hawkeye, Young Avenger: "plus X, where X is ~'s power", the power of the permanent with the ability as the replacement applies.
+    const plusPower = event.args.plusPower?.kind === 'flag' && event.args.plusPower.value;
     if (
-      amount?.kind !== 'number' ||
-      amount.value < 1 ||
+      (!plusPower && (amount?.kind !== 'number' || amount.value < 1)) ||
       sources?.kind !== 'noun' ||
       event.condition !== undefined
     ) {
@@ -1125,7 +1130,11 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     return built({
       kind: 'damageBonus',
       sources: filter,
-      amount: amount.value,
+      amount: plusPower
+        ? { kind: 'thisPower' as const }
+        : amount?.kind === 'number'
+          ? amount.value
+          : 0,
       ...(noncombat ? { noncombatOnly: true as const } : {}),
       ...(playersOnly ? { opponentPlayersOnly: true as const } : {}),
     });
@@ -2255,6 +2264,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:hideaway',
   'keyword:vanishing',
   'keyword:escalate',
+  'keyword:entwine',
   'keyword:replicate',
   'keyword:buyback',
   'keyword:offspring',

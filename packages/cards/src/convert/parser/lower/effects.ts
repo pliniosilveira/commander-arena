@@ -206,6 +206,7 @@ import { HYLDA_G3_LOWERINGS } from './hylda-g3';
 import { IMPULSE_EXILE_LOWERINGS } from './impulse-exile';
 import { JESKAI_CASTFREE_LOWERINGS } from './jeskai-castfree';
 import { JESKAI_FLASHBACK_LOWERINGS } from './jeskai-flashback';
+import { JUDITH_MANA_LOWERINGS } from './judith-mana';
 import { KAMIZ_LOWERINGS } from './kamiz';
 import { KEEP_DESTROY_REST_LOWERINGS } from './keep-destroy-rest';
 import { KEEPS_UP_TO_LOWERINGS } from './keeps-up-to';
@@ -314,7 +315,7 @@ import { SHARE_KEYWORDS_LOWERINGS } from './share-keywords';
 import { SHELL_GAME_LOWERINGS } from './shell-game';
 import { SHREDDER_LOWERINGS } from './shredder';
 import { SLIVER_D_LOWERINGS } from './sliver-d';
-import { SPELL_GAINS_KEYWORD } from './spell-keyword-grant';
+import { SPELL_GAINS_KEYWORD, SPELL_GAINS_KEYWORDS } from './spell-keyword-grant';
 import { SPELLS_CANT_BE_COUNTERED_THIS_TURN_LOWERINGS } from './spells-cant-be-countered-this-turn';
 import { SQUIRRELED_G4_LOWERINGS } from './squirreled-g4';
 import { STACK_SPELLS_D_LOWERINGS } from './stack-spells-d';
@@ -2227,6 +2228,21 @@ const ADD_MANA: Lowering<IrClause, Effects> = {
     // ends. A choice of mana would be chosen later than the sentence says, so only fixed mana.
     const staysFlag = arg(clause, 'stays');
     const stays = staysFlag?.kind === 'flag' && staysFlag.value;
+    // "Until end of combat, you don't lose this mana as steps end." (Avatar Roku, Firebender, CR 500.5a, 106.4): fixed symbols only, kept through the steps of combat.
+    const combatFlag = arg(clause, 'staysCombat');
+    if (combatFlag?.kind === 'flag' && combatFlag.value) {
+      const blockedCombat = missingFeatures(['selector:manaStaysThroughCombat']);
+      if (blockedCombat.length > 0) return failure(clause, blockedCombat);
+      if (spec.what.kind !== 'symbols' || arg(clause, 'times') !== undefined)
+        return failure(clause);
+      const produced = lowerMana(spec);
+      if (produced === null || produced.kind !== 'fixed') return failure(clause);
+      return {
+        ok: true,
+        value: [{ kind: 'addMana', mana: { ...produced, staysUntilEndOfCombat: true as const } }],
+        rule: clause.rule,
+      };
+    }
     if (stays) {
       const blockedStays = missingFeatures(['selector:manaStays']);
       if (blockedStays.length > 0) return failure(clause, blockedStays);
@@ -3913,11 +3929,36 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
     const blocked = missingFeatures([`token:${name}`]);
     if (blocked.length > 0) return { ok: false, needs: blocked, ...at };
     // CR 111.10, 303.7: a Role token is an Aura token; the engine creates it only attached to the target the text names (`createToken.attachTo`).
-    let attachTo: { kind: 'target'; id: string } | { kind: 'triggerSubject' } | undefined;
+    let attachTo:
+      | { kind: 'target'; id: string }
+      | { kind: 'triggerSubject' }
+      | { kind: 'moved' }
+      | undefined;
     const host = arg(clause, 'attachTo');
     if (name.endsWith(' Role')) {
       // "attached to that creature" (Gylwain, CR 303.7, 603.6a): the permanent whose entering triggered the ability, the engine's `triggerSubject`.
       const toTrigger = host?.kind === 'noun' && host.rule === 'noun.that-object';
+      // "..., then create a Wicked Role token attached to it" (Not Dead After All, CR 400.7j): the object the one return before it put onto the battlefield, the engine's `moved`.
+      const toReturned =
+        host?.kind === 'noun' && host.rule === 'noun.it' && ctx.returnedToBattlefield;
+      if (toReturned && count.value === 1) {
+        const gated = missingFeatures(['selector:moved']);
+        if (gated.length > 0) return { ok: false, needs: gated, ...at };
+        return {
+          ok: true,
+          value: [
+            {
+              kind: 'createToken',
+              token: { kind: 'preset', preset: name },
+              count: 1,
+              ...entersTapped,
+              ...by,
+              attachTo: { kind: 'moved' },
+            },
+          ],
+          rule: clause.rule,
+        };
+      }
       if (host?.kind !== 'noun' || (host.det !== 'target' && !toTrigger) || count.value !== 1) {
         return { ok: false, needs: [], ...at };
       }
@@ -4380,6 +4421,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   COUNTER_THAT_SPELL,
   RETURN_THAT_SPELL,
   SPELL_GAINS_KEYWORD,
+  SPELL_GAINS_KEYWORDS,
   EXILE_ON_RESOLVE,
   TAP_FOR_EACH_OPPONENT,
   EXILE_PILE_SHUFFLE_BACK,
@@ -4639,6 +4681,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...PARTY_LOWERINGS,
   ...NEXT_SPELL_LOWERINGS,
   ...KENRITH_LOWERINGS,
+  ...JUDITH_MANA_LOWERINGS,
   ...PUT_MILLED_LOWERINGS,
   ...QUICK_DRAW_LOWERINGS,
   ...MISHRA_E2_LOWERINGS,

@@ -342,6 +342,15 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
         ? true
         : ctx.manifestedCreature && (e.kind === 'addCounters' || e.kind === 'turnFaceUp'),
     );
+    // CR 400.7j: "return it to the battlefield, then create a Role token attached to it": the object that one return made.
+    // A mill after the choice makes "those cards" the milled ones (`amount.milled-value-this-way`).
+    if (lowered.value.some((e) => e.kind === 'mill')) ctx.chosenCardsSlot = null;
+    ctx.returnedToBattlefield =
+      lowered.value.length === 1 &&
+      lowered.value[0]?.kind === 'moveToZone' &&
+      lowered.value[0].to === 'battlefield' &&
+      (lowered.value[0].objects.kind === 'triggerCard' ||
+        lowered.value[0].objects.kind === 'target');
     noteTokensMade(lowered.value, ctx);
     noteMoved(lowered.value, ctx);
     noteExiledOwnGraveyards(clause, lowered.value, ctx);
@@ -4289,7 +4298,13 @@ function countsWhatHappened(
     case 'milledLand':
     case 'milledValue':
       // Stage P52 (D-210): "equal to the total mana value of those cards": the cards a mill before it milled.
-      return earlier.verb === 'mill';
+      // Command the Dreadhorde (CR 202.3, 608.2c): or the cards an "any number of target ... cards in graveyards" sentence before it chose (the lowering reads them as that slot's targets).
+      return (
+        earlier.verb === 'mill' ||
+        (earlier.verb === 'chooseTarget' &&
+          earlier.args.what?.kind === 'noun' &&
+          earlier.args.what.rule === 'noun.any-number-target-cards-in-graveyards')
+      );
     case 'cardsRevealed':
       // Audacious Reshapers (CR 701.20a, 608.2c): "the number of cards revealed this way": a `revealUntil` before it in the same text.
       return earlier.verb === 'revealUntil';

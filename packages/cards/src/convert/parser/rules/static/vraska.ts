@@ -35,6 +35,8 @@ export const STATIC_DURING_YOUR_TURN = defineRule<IrStatic>({
     'During your turn, artifacts you control are Foods in addition to their other types.',
     'During your turn, artifacts you control are Foods in addition to their other types and have "{2}, {T}, Sacrifice this artifact: You gain 3 life."',
     // Bello, Bard of the Brambles (CR 613.6): a group that is creatures of a stated size as well, with what they have.
+    // Return the Past (CR 702.34a, 118.9): the cards of the controller's graveyard have flashback, with the cost equal to their mana cost, while it is the controller's turn.
+    'During your turn, each instant and sorcery card in your graveyard has flashback. Its flashback cost is equal to its mana cost.',
     'During your turn, each non-Equipment artifact and non-Aura enchantment you control with mana value 4 or greater is a 4/4 Elemental creature in addition to its other types and has indestructible, haste, and "Whenever ~ deals combat damage to a player, draw a card."',
   ],
   rejects: [
@@ -68,6 +70,8 @@ export const STATIC_DURING_YOUR_TURN = defineRule<IrStatic>({
             'static.each-is-creature',
             'static.each',
             'static.permanents',
+            // Return the Past (CR 702.34a, 613.1f): "During your turn, each instant and sorcery card in your graveyard has flashback. Its flashback cost is equal to its mana cost."
+            'static.graveyard-cards-have-flashback',
           ],
         })(ctx, lead.pos);
     if (!inner.ok) return inner;

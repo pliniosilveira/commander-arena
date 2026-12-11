@@ -249,6 +249,8 @@ export function restrictionPhrase(subject: RestrictionSubject): Parser<IrStaticE
       ),
       phrase("doesn['’]t untap during your untap step", 'doesntUntap'),
       phrase("can['’]t be countered", 'cantBeCountered'),
+      // Display of Power, Choreographed Sparks: "This spell can't be copied."
+      phrase("can['’]t be copied", 'cantBeCopied'),
       // CR 509.1c (Nacatl War-Pride): "~ must be blocked by exactly one creature if able", said of `~` itself.
       phrase('must be blocked by exactly one creature if able', 'mustBeBlockedByExactlyOne'),
     );

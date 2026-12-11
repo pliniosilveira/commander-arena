@@ -97,6 +97,13 @@ const CHOOSE_TARGET: Lowering<IrClause, Effects> = {
       } else {
         const selector = objectSelectorOf(item, ctx, {});
         if (!selector.ok) return selector;
+        // Command the Dreadhorde: "the total mana value of those cards" of the sentences after is the total of the targets of this slot.
+        if (
+          item.rule === 'noun.any-number-target-cards-in-graveyards' &&
+          selector.value.kind === 'target'
+        ) {
+          ctx.chosenCardsSlot = selector.value.id;
+        }
       }
     }
     return { ok: true, value: [], rule: clause.rule };

@@ -6,8 +6,16 @@
  * targets for the copy" is `newTargets: 'may'`, its absence `'no'`. Which spells can be copied from where is
  * `validateCard`'s refusal (a trigger that is not about a cast, a target slot the ability does not declare).
  */
-import type { Ability, Amount, Effect, ObjectFilter, ObjectRef } from '@commander-arena/engine';
+import type {
+  Ability,
+  Amount,
+  Effect,
+  Keyword,
+  ObjectFilter,
+  ObjectRef,
+} from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
+import { grantedKeyword } from '../rules/keyword/vocabulary';
 import { amountArg, arg, type Effects, failure } from './clauses';
 import { missingFeatures } from './features';
 import { lowerFilter, objectRefOf } from './nouns';
@@ -114,7 +122,11 @@ export const COPY_SPELL: Lowering<IrClause, Effects> = {
     let permanentGains: readonly Ability[] | undefined;
     const quoted = arg(clause, 'quoted');
     if (quoted !== undefined) {
-      if (quoted.kind !== 'quoted' || spell.kind !== 'triggerSubject' || count !== undefined) {
+      if (
+        quoted.kind !== 'quoted' ||
+        (spell.kind !== 'triggerSubject' && spell.kind !== 'target') ||
+        count !== undefined
+      ) {
         return failure(clause);
       }
       if (forEach !== undefined || newTarget !== undefined) return failure(clause);
@@ -123,6 +135,30 @@ export const COPY_SPELL: Lowering<IrClause, Effects> = {
       const ability = lowerTokenAbility(quoted, ['permanent'], [], ctx);
       if (!ability.ok) return ability;
       permanentGains = [{ kind: 'keyword', keyword: { kind: 'haste' } }, ability.value];
+    }
+    // "If you do, those spells gain wither." (Spinerock Tyrant, CR 707.10, 613.1f): the keywords the spell of the trigger and its copy have.
+    let bothGain: readonly Keyword[] | undefined;
+    const gained = arg(clause, 'bothGain');
+    if (gained !== undefined) {
+      if (
+        gained.kind !== 'keywordList' ||
+        spell.kind !== 'triggerSubject' ||
+        count !== undefined ||
+        forEach !== undefined ||
+        newTarget !== undefined ||
+        permanentGains !== undefined
+      ) {
+        return failure(clause);
+      }
+      const missing = missingFeatures(['effect:copySpell', 'ability:copySpellBothGain']);
+      if (missing.length > 0) return failure(clause, missing);
+      const keywords: Keyword[] = [];
+      for (const name of gained.names) {
+        const keyword = grantedKeyword(name);
+        if (keyword === undefined || Object.keys(keyword).length !== 1) return failure(clause);
+        keywords.push(keyword);
+      }
+      bothGain = keywords;
     }
     // "..., then return it to its owner's hand" (Narset's Reversal, CR 400.3): after the copy the target spell leaves the stack for its owner's hand.
     const returnIt = arg(clause, 'returnIt');
@@ -183,6 +219,7 @@ export const COPY_SPELL: Lowering<IrClause, Effects> = {
           ...(copier === undefined ? {} : { copier }),
           ...(newTarget === undefined ? {} : { newTarget }),
           ...(permanentGains === undefined ? {} : { permanentGains }),
+          ...(bothGain === undefined ? {} : { bothGain }),
         },
         ...(returnIt === undefined
           ? []

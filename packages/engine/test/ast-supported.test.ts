@@ -15,6 +15,7 @@ const EXECUTABLE_KEYWORDS = [
   'doubleStrike', // scenario-06
   'enchant', // scenario-xx-auras
   'equip', // scenario-xx-equipment
+  'entwine', // scenario-xx-entwine
   'escalate', // scenario-xx-escalate
   'firstStrike', // scenario-06
   'flash', // scenario-xx-flash
@@ -287,6 +288,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   jobSelect: { kind: 'jobSelect' },
   forMirrodin: { kind: 'forMirrodin' },
   escalate: { kind: 'escalate', cost: [{ kind: 'mana', symbols: ['1'] }] },
+  entwine: { kind: 'entwine', cost: [{ kind: 'mana', symbols: ['2'] }] },
   hideaway: { kind: 'hideaway', count: 3 },
   vanishing: { kind: 'vanishing', count: 3 },
   dethrone: { kind: 'dethrone' },
@@ -362,30 +364,32 @@ describe('supported feature gate', () => {
                   : // D-145: escalate belongs to a modal spell, Hideaway to a permanent (CR 702.120a, 702.75a).
                     kind === 'escalate'
                     ? syntheticCard('SYNTHETIC Escalating Charm')
-                    : kind === 'hideaway'
-                      ? syntheticCard('SYNTHETIC Hidden Cache')
-                      : // CR 702.145: daybound and nightbound belong to the faces of a transforming card.
-                        kind === 'daybound' || kind === 'nightbound'
-                        ? syntheticCard('SYNTHETIC Dayfang Cub // Nightfang Wolf')
-                        : // D-151: read ahead belongs to a Saga with chapter abilities (CR 702.155b).
-                          kind === 'aftermath'
-                          ? syntheticCard('SYNTHETIC Rite // Toll')
-                          : kind === 'fuse'
-                            ? // CR 702.102a: fuse belongs to a split card.
-                              syntheticCard('SYNTHETIC Flare // Rust')
-                            : kind === 'readAhead'
-                              ? syntheticCard('SYNTHETIC Reading Rite')
-                              : kind === 'reconfigure'
-                                ? // CR 702.151: an Equipment creature.
-                                  syntheticCard('SYNTHETIC Reconfigure Blade')
-                                : kind === 'levelUp'
-                                  ? // CR 702.87b: level up belongs to a leveler card.
-                                    syntheticCard('SYNTHETIC Leveler')
-                                  : kind === 'rebound' || kind === 'cipher' || kind === 'paradigm'
-                                    ? sorceryWithKeyword(KEYWORD_SAMPLES[kind] as Keyword)
-                                    : kind === 'ravenous'
-                                      ? xCardWithKeyword(KEYWORD_SAMPLES[kind] as Keyword)
-                                      : cardWithKeyword(KEYWORD_SAMPLES[kind] as Keyword);
+                    : kind === 'entwine'
+                      ? syntheticCard('SYNTHETIC Entwined Charm')
+                      : kind === 'hideaway'
+                        ? syntheticCard('SYNTHETIC Hidden Cache')
+                        : // CR 702.145: daybound and nightbound belong to the faces of a transforming card.
+                          kind === 'daybound' || kind === 'nightbound'
+                          ? syntheticCard('SYNTHETIC Dayfang Cub // Nightfang Wolf')
+                          : // D-151: read ahead belongs to a Saga with chapter abilities (CR 702.155b).
+                            kind === 'aftermath'
+                            ? syntheticCard('SYNTHETIC Rite // Toll')
+                            : kind === 'fuse'
+                              ? // CR 702.102a: fuse belongs to a split card.
+                                syntheticCard('SYNTHETIC Flare // Rust')
+                              : kind === 'readAhead'
+                                ? syntheticCard('SYNTHETIC Reading Rite')
+                                : kind === 'reconfigure'
+                                  ? // CR 702.151: an Equipment creature.
+                                    syntheticCard('SYNTHETIC Reconfigure Blade')
+                                  : kind === 'levelUp'
+                                    ? // CR 702.87b: level up belongs to a leveler card.
+                                      syntheticCard('SYNTHETIC Leveler')
+                                    : kind === 'rebound' || kind === 'cipher' || kind === 'paradigm'
+                                      ? sorceryWithKeyword(KEYWORD_SAMPLES[kind] as Keyword)
+                                      : kind === 'ravenous'
+                                        ? xCardWithKeyword(KEYWORD_SAMPLES[kind] as Keyword)
+                                        : cardWithKeyword(KEYWORD_SAMPLES[kind] as Keyword);
       expect(validateCard(card), kind).toEqual([]);
     }
     for (const kind of NOT_EXECUTABLE_KEYWORDS) {

@@ -114,6 +114,8 @@ export const EFFECT_ADD_MANA_STAYS = defineRule<Clauses>({
     'add {R}{R}. until end of turn, you don’t lose this mana as steps and phases end',
     "Add {R} for each card in target opponent's hand. Until end of turn, you don't lose this mana as steps and phases end",
     "add two mana of any one color. until end of turn, you don't lose this mana as steps and phases end",
+    // Avatar Roku, Firebender (CR 500.5a): through the steps of combat.
+    "add six {R}. until end of combat, you don't lose this mana as steps end",
   ],
   rejects: [
     "add {R} for each card in target opponent's hand. until end of turn, you don't lose this mana",
@@ -123,13 +125,16 @@ export const EFFECT_ADD_MANA_STAYS = defineRule<Clauses>({
     "add {R} for each card in target opponent's hand. you don't lose this mana as steps and phases end",
     "add {R} for each card in target opponent's hand. until end of turn, you don't lose this mana as steps end",
     "add {R} for each card in target opponent's hand",
+    "add six {R}. until end of combat, you don't lose this mana as steps and phases end",
+    "add six {R}. until end of combat, you don't lose this mana",
+    "add six {R}. until your next turn, you don't lose this mana as steps end",
   ],
   parse: (ctx, pos) => {
     const id = 'effect.add-mana-stays';
     // Only a text that carries the second sentence is this rule's: any other "Add ..." is left to
     // the rules that read it, so their diagnostics (the closest rule) stay as they were.
     if (
-      !/\. until end of turn, you don['’]t lose this mana as steps and phases end/iu.test(
+      !/\. until end of (?:turn, you don['’]t lose this mana as steps and phases|combat, you don['’]t lose this mana as steps) end/iu.test(
         ctx.text.slice(pos),
       )
     )
@@ -141,18 +146,23 @@ export const EFFECT_ADD_MANA_STAYS = defineRule<Clauses>({
     const stays = spanned(
       pattern(
         new RegExp(
-          `\\. until end of turn, you don['’]t lose this mana as steps and phases end${BOUNDARY}`,
+          `\\. until end of (turn, you don['’]t lose this mana as steps and phases|combat, you don['’]t lose this mana as steps) end${BOUNDARY}`,
           'iu',
         ),
       ),
     )(ctx, added.pos);
     if (!stays.ok) return fail(ctx, pos);
+    // Avatar Roku, Firebender (CR 500.5a): "until end of combat" keeps the mana through the steps of combat only.
+    const combat = /^\. until end of combat/iu.test(ctx.text.slice(added.pos));
     const span = { start: pos, end: stays.pos };
     const clause: IrClause = {
       ...only,
       span,
       rule: id,
-      args: { ...only.args, stays: flag(id, true, stays.value.span) },
+      args: {
+        ...only.args,
+        [combat ? 'staysCombat' : 'stays']: flag(id, true, stays.value.span),
+      },
     };
     return { ok: true, value: [clause], pos: stays.pos };
   },

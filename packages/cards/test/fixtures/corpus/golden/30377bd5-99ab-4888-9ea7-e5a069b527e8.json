@@ -1,17 +1,8 @@
 {
   "name": "Return the Favor",
   "group": "training",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "Spree\n• {1} — Copy target instant spell, sorcery spell, activated ability, or triggered ability. You may choose new targets for the copy.\n• {1} — Change the target of target spell or ability with a single target.",
-      "reason": "unrecognised",
-      "slot": "effect",
-      "closestRule": "effect.copy-spell"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "6cbfd10d"
+  "ast": "1e3147dc"
 }

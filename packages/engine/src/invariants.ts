@@ -9,6 +9,7 @@ import { PLANESWALKER_TYPES } from './data/planeswalker-types';
 import type { ObjectId } from './ids';
 import {
   buybackCostOf,
+  entwineCostOf,
   flashbackCostOf,
   kickerAndOrCostsOf,
   kickerLikeCostOf,
@@ -252,7 +253,9 @@ export function checkInvariants(state: GameState): string[] {
     const modes = obj.stack?.chosenModes ?? [];
     if (modes.length > 0 || modal !== null) {
       const choosing = state.casting?.object === id || state.triggering?.awaiting === id;
-      const limit = Math.max(modal?.choose.max ?? 0, modal?.choose.maxIf?.max ?? 0);
+      // CR 702.42a (Entwine): all the modes may be chosen instead of just one.
+      const entwined = entwineCostOf(face ?? null) !== null ? (modal?.modes.length ?? 0) : 0;
+      const limit = Math.max(modal?.choose.max ?? 0, modal?.choose.maxIf?.max ?? 0, entwined);
       const repeats = modal?.choose.repeatable === true;
       const inRange = modes.every(
         (m, i) =>

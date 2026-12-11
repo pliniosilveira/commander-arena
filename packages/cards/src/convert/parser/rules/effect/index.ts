@@ -193,6 +193,7 @@ import { FEATHER_G3_EFFECT_RULES } from './feather-g3';
 import { FEDERATION_D_EFFECT_RULES } from './federation-d';
 import { FEDERATION_F_EFFECT_RULES } from './federation-f';
 import { FINALE_EFFECT_RULES } from './finale';
+import { FLAMESHAPE_EFFECT_RULES } from './flameshape';
 import { FLASH_PERMISSION_EFFECT_RULES } from './flash-permission';
 import { FLEET_E_EFFECT_RULES } from './fleet-e';
 import { FLICKER_RULES } from './flicker';
@@ -253,6 +254,8 @@ import { IRMA_EFFECT_RULES } from './irma';
 import { IXHEL_EFFECT_RULES } from './ixhel';
 import { JESKAI_CASTFREE_EFFECT_RULES } from './jeskai-castfree';
 import { JESKAI_FLASHBACK_EFFECT_RULES } from './jeskai-flashback';
+import { JUDITH_MANA_EFFECT_RULES } from './judith-mana';
+import { JUDITH_REANIMATE_EFFECT_RULES } from './judith-reanimate';
 import { KAMIZ_EFFECT_RULES } from './kamiz';
 import { KEEP_DESTROY_REST_EFFECT_RULES } from './keep-destroy-rest';
 import { KEEPS_UP_TO_EFFECT_RULES } from './keeps-up-to';
@@ -1983,6 +1986,8 @@ export const EFFECT_UNTAP = tapRule('untap');
 export const EFFECT_RULES = [
   // Eldrazi Incursion deck, group G (Ugin, the Ineffable): "exile the top card of your library face down and look at it" starts like the plain exile of the top card, and is tried first.
   ...ELDRAZI_INCURSION_G_EFFECT_RULES,
+  // Judith deck (Flameshape): "look at the top two cards of your library and exile them face down" and "for as long as they remain exiled, you may play them if you control a Wizard" start like the plain look and may-play rules, and are tried first.
+  ...FLAMESHAPE_EFFECT_RULES,
   // Stalking Leonin: "secretly choose an opponent" and "exile target creature that's attacking you if it's controlled by the chosen player" start like the plain choose and exile rules, and are tried first.
   ...SECRET_PLAYER_EFFECT_RULES,
   // Finale of Promise (issue 121): the four sentences of its one instruction start like a plain "you may cast", and are tried first.
@@ -2206,6 +2211,8 @@ export const EFFECT_RULES = [
   ...DEFENDER_RAD_ON_CAST_EFFECT_RULES,
   // Will Kenrith (issue 167): "Until your next turn, up to two target creatures each have base power and toughness 0/3 and lose all abilities" and "... spells that player casts cost {2} less to cast".
   ...KENRITH_EFFECT_RULES,
+  // Rowan, Scion of War (issue 948): "Spells you cast this turn that are black and/or red cost {X} less to cast, where X is the amount of life you lost this turn."
+  ...JUDITH_MANA_EFFECT_RULES,
   // Leyline Dowser (issue 121): "You may put an instant or sorcery card milled this way into your hand."
   ...PUT_MILLED_EFFECT_RULES,
   // Arcane Bombardment (issue 121): exile at random, copy what the permanent exiled.
@@ -2411,6 +2418,8 @@ export const EFFECT_RULES = [
   ...ENTERS_WITH_ADDITIONAL_EFFECT_RULES,
   // The Reaper, King No More: "put that card onto the battlefield under your control", before the plain put of counters.
   ...PUT_THAT_CARD_EFFECT_RULES,
+  // Command the Dreadhorde: "put them onto the battlefield under your control", the cards an earlier sentence chose from graveyards.
+  ...JUDITH_REANIMATE_EFFECT_RULES,
   // Burning Curiosity: "exile the top three cards instead".
   ...EXILE_TOP_INSTEAD_EFFECT_RULES,
   // Avacyn's Judgment: "it deals X damage divided as you choose among those permanents and/or players instead".

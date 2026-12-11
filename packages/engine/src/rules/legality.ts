@@ -288,7 +288,10 @@ export function mayPlayFromExile(
           (e.change.whenAttackedWithCommander !== true ||
             attackedWithCommanderThisTurn(state, seat)) &&
           // Neyali, Suns' Vanguard (CR 111.1): "during any turn you attacked with a token".
-          (e.change.whenAttackedWithToken !== true || attackedWithTokenThisTurn(state, seat)),
+          (e.change.whenAttackedWithToken !== true || attackedWithTokenThisTurn(state, seat)) &&
+          // Flameshape (CR 601.2, 611.2b): "you may play them if you control a Wizard": the condition holds as the card is cast or played.
+          (e.change.onlyIf === undefined ||
+            evaluateCondition(state, e.change.onlyIf, { controller: seat, source: obj.id })),
       ))
   );
 }

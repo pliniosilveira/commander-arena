@@ -94,7 +94,7 @@ import {
 } from './control-effects';
 import { valuesToCopy } from './copiable';
 import { runCopyFromCards, startCopyFromCards } from './copy-card';
-import { copiedSpell, copyInstructions } from './copy-source';
+import { copiedSpell, copyInstructions, grantKeywordsToSpells } from './copy-source';
 import { counterBonuses, counterCountOn } from './counter-bonus';
 import { bakeCounterKind, counterKindScope } from './counter-kinds';
 import { counterRemovalLocked } from './counter-lock';
@@ -151,7 +151,7 @@ import { runExileRandomFromHand } from './exile-random-hand';
 import { runExileUntilFound } from './exile-until-found';
 import { runExplore } from './explore';
 import { fightOnce, isFightingCreature, runFightPairs } from './fight';
-import { runGainFlashbackFromManaCost } from './flashback-grant';
+import { runGainFlashbackFromManaCost, runGainFlashbackToTarget } from './flashback-grant';
 import { runMayCastEachType } from './free-cast-effect';
 import { runEndGoad, runGoad } from './goad';
 import { landCardsToGraveyard } from './graveyard-lands';
@@ -230,7 +230,7 @@ import { runRegenerate } from './regenerate';
 import { runRemoveFromCombat } from './remove-from-combat';
 import { runReplaceEnchant } from './replace-enchant';
 import { reselectAttackInstructions, runReselectAttack } from './reselect-attack';
-import { canBeCountered } from './restrictions';
+import { canBeCountered, hasRestriction } from './restrictions';
 import { runRevealPayLife, runRevealTopPayLife } from './reveal-pay-life';
 import { runRevealTop } from './reveal-top';
 import { runRevealTopBranches } from './reveal-top-branches';
@@ -2704,12 +2704,36 @@ function runEffect(
             ? res.controller
             : undefined;
       if (effect.copier === 'opponent' && opponent === undefined) return done(state);
+      // Spinerock Tyrant (CR 707.10, 613.1f): "If you do, those spells gain wither": the spell of the trigger has the keywords as the copy is made (the copy gets them as it is
+      // put onto the stack, `rules/copy-spell.ts`). A spell that can't be copied is not copied, so it gains nothing.
+      const gainers =
+        effect.bothGain === undefined || copies <= 0
+          ? []
+          : spells.filter((id) => {
+              const spell = copiedSpell(state, id);
+              return (
+                spell !== null &&
+                state.objects[id]?.zone === 'stack' &&
+                !hasRestriction(state, spell, 'cantBeCopied')
+              );
+            });
+      const granted =
+        effect.bothGain === undefined || gainers.length === 0
+          ? state
+          : grantKeywordsToSpells(state, gainers, effect.bothGain);
       return {
         ...done(
-          state,
+          granted,
           [],
           spells.flatMap((id) =>
-            copyInstructions(id, copies, effect.newTargets, opponent, effect.permanentGains),
+            copyInstructions(
+              id,
+              copies,
+              effect.newTargets,
+              opponent,
+              effect.permanentGains,
+              effect.bothGain,
+            ),
           ),
         ),
         performed: copies > 0 ? spells.length : 0,
@@ -4337,6 +4361,9 @@ function runEffect(
     case 'gainFlashbackFromManaCost':
       // CR 702.34a, 611.2c: "Each instant and sorcery card in your graveyard gains flashback until end of turn" (rules/flashback-grant.ts).
       return runGainFlashbackFromManaCost(state, res, effect);
+    case 'gainFlashbackToTarget':
+      // CR 702.34a, 611.2c: "target instant or sorcery card in your graveyard gains flashback until end of turn" (rules/flashback-grant.ts).
+      return runGainFlashbackToTarget(state, res, effect, ctx, targets);
     case 'gainJumpStart':
       // CR 702.133a, 611.2c (Filigree Racer): "target instant or sorcery card in your graveyard gains jump-start until end of turn" (rules/jump-start-grant.ts).
       return runGainJumpStart(state, res, effect, ctx, targets);

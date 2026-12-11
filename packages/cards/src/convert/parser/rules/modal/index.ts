@@ -10,7 +10,7 @@
  * "Choose any number —" (CR 700.2b) is read as 0 to all of the modes; only a triggered ability may choose none, so a spell with it is refused by the lowering.
  *
  * Not read, because the engine does not run them (D-114): "Choose three —" on its own, "Choose X —", a choice made by another player (CR 700.2e), a mode with a cost before its
- * effect (CR 700.2h: Spree, and Escalate and Entwine, whose keyword lines have no rule) and pawprint modes (CR 700.2i).
+ * effect (CR 700.2h: Spree, and Escalate, whose keyword line has no rule here) and pawprint modes (CR 700.2i).
  */
 import { literal, pattern, sequence } from '../../combinators';
 import type { IrCondition, IrModeChoice, IrModeHeader } from '../../ir/types';

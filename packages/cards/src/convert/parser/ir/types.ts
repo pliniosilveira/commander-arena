@@ -198,7 +198,8 @@ export interface IrNoun extends IrNode {
   readonly otherTarget?: true;
   /**
    * "another target creature that player controls" after "target creature an opponent controls" (Breaking of the Fellowship, CR 115.1, 115.3): with `otherTarget`, the target is controlled by the
-   * controller of the target of the slot just before it (the engine's `TargetSpec.sameControllerAs`).
+   * controller of the target of the slot just before it (the engine's `TargetSpec.sameControllerAs`). On an `each` noun ("each other creature with the same controller", Fear, Fire, Foes!): the
+   * group is controlled by the controller of that target and leaves it out (the engine's `each` with `controlledBy` and `except`).
    */
   readonly sameControllerAsPrevious?: true;
   /**
@@ -2623,6 +2624,8 @@ export type IrRestrictionKind =
   | 'attacksOpponentWithMostLife'
   | 'doesntUntap'
   | 'cantBeCountered'
+  // "This spell can't be copied" (Display of Power): the spell's own ability, like cantBeCountered.
+  | 'cantBeCopied'
   // "can't be blocked by more than one creature" (stage P29, D-133, CR 509.1b)
   | 'cantBeBlockedByMoreThanOne'
   // "~ can't be blocked except by three or more creatures" (Hosts of Mordor deck, CR 509.1b): like menace, with three blockers.

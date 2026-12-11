@@ -307,6 +307,11 @@ export type Amount =
        * under this id (each as it is now, or as it last was if it has left the battlefield), not the ones the filter finds; the filter is then empty.
        */
       readonly chosen?: string;
+      /**
+       * "~ deals damage to you equal to the total mana value of those cards" (Command the Dreadhorde, CR 202.3, 608.2b-c): the objects are the targets, still legal as the effect runs, of the
+       * slot of the ability or spell with this id (each as it is now, a card in a graveyard with its printed characteristics), not the ones the filter finds; the filter is then empty.
+       */
+      readonly targets?: string;
     }
   /**
    * "The greatest power among those creatures" (CR 508.1, 603.2; D-149's attack batch): over the creatures the attack event of this `attackBatch` trigger declared as attackers,
@@ -2630,6 +2635,8 @@ export interface TargetSpec {
    * number of legal targets, and with X = 0 the slot has no target (the spell is cast and does nothing for it). Only a slot of a spell's own text or of a mode of it (modes are chosen before X, CR 601.2b; not an
    * ability or a trigger), of a face whose costs have an X; `min`, `max`, `anyNumber`, `divide`, `onePerOpponent` and `upToThatMany` are left out.
    * A copy of the spell keeps the X (CR 707.10) and so the count.
+   * With `min: 0` the slot takes up to X targets (Crackle with Power, "each of up to X targets", CR 115.1, 601.2b-c): any number from none to X, and X is not limited by the targets
+   * there are; only then may `what` be `anyTarget` (a player too), otherwise it is an `object` filter.
    */
   readonly countX?: true;
 }
@@ -4535,6 +4542,17 @@ export type Effect =
       readonly duration: 'untilEndOfTurn';
     }
   /**
+   * "Target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost." (CR 702.34a, 118.9, 611.2a, 611.2c): each card `objects`
+   * names (a target) that is in its owner's graveyard, owned by the controller of this effect, as the effect resolves has flashback until the end of the turn, with the cost equal to its own
+   * mana cost, as `gainFlashbackFromManaCost` gives it to a group. A card that leaves the graveyard is a new object without it (CR 400.7). Only an instant or a sorcery can be cast with it.
+   * `duration` is `untilEndOfTurn`.
+   */
+  | {
+      readonly kind: 'gainFlashbackToTarget';
+      readonly objects: ObjectSelector;
+      readonly duration: 'untilEndOfTurn';
+    }
+  /**
    * "Target instant or sorcery card in your graveyard gains jump-start until end of turn" (Filigree Racer; CR 702.133a, 611.2a, 611.2c): each card `objects` names (a target) that is
    * in its owner's graveyard, owned by the controller of this effect, as the effect resolves has jump-start until the end of the turn: its owner may cast it from there by discarding a
    * card in addition to its other costs, at the timing of its type, and it is exiled whenever it leaves the stack (as a printed jump-start, `Keyword` `jumpStart`). A card that leaves
@@ -5205,6 +5223,12 @@ export type Effect =
        * exactly `loseLife` of the `ownerOf` the spell, an amount of the `manaValueOf` the spell. Needs `lasts` `endOfTurn`.
        */
       readonly whenCast?: Effect;
+      /**
+       * "For as long as they remain exiled, you may play them if you control a Wizard." (Flameshape, CR 601.2, 305.1, 611.2b): the permission can be used only while the condition holds,
+       * read for the player each time the card is cast or played (`rules/legality.ts`, `mayPlayFromExile`), not once as the effect resolves. A `controlsAtLeast` condition (the
+       * permanents the player controls on the battlefield). Needs `lasts` `whileExiled`.
+       */
+      readonly onlyIf?: Condition;
     }
   /**
    * CR 702.85a (Cascade), D-120: the controller exiles cards from the top of their library until they exile a
@@ -5274,7 +5298,11 @@ export type Effect =
       readonly kind: 'playerSpellsCostLess';
       readonly player: PlayerSelector;
       readonly spells: ObjectFilter;
-      readonly amount: number;
+      /**
+       * A whole number of generic mana, or an amount read once as the effect resolves (CR 608.2h, 611.2c): "Spells you cast this turn that are black and/or red cost {X} less to cast,
+       * where X is the amount of life you lost this turn" (Rowan, Scion of War) fixes X at resolution, later life loss does not raise it. Below zero counts as none.
+       */
+      readonly amount: Amount;
       readonly duration: 'untilYourNextTurn' | 'endOfTurn';
     }
   /**
@@ -5575,9 +5603,15 @@ export type Effect =
       /**
        * "If it's a permanent spell, the copy gains haste and \"At the beginning of the end step, sacrifice this permanent.\"" (Nalfeshnee, CR 707.10f, 608.3f, 613.1f): the abilities the
        * permanent a copy of a permanent spell becomes (a token) has for as long as it stays on the battlefield. A copy of an instant or a sorcery spell never becomes a permanent and gives
-       * nothing. Only with one copy made by the effect of a trigger about a cast spell (no `count`, `forEach`, `copier` or `newTarget`).
+       * nothing. Only with one copy made by the effect of a trigger about a cast spell, or of a target spell (Choreographed Sparks) (no `count`, `forEach`, `copier` or `newTarget`).
        */
       readonly permanentGains?: readonly Ability[];
+      /**
+       * "... you may copy it. If you do, those spells gain wither." (Spinerock Tyrant, CR 707.10, 613.1f): the spell of the trigger (`triggerSubject`) and each copy this effect makes gain these
+       * keywords (without parameters) for as long as they are spells on the stack. Only when a copy is made: a spell that can't be copied gains nothing. Only with the spell of the
+       * trigger, and no `forEach`, `copier`, `newTarget`, `chooseAndPay` or `chooseOne`.
+       */
+      readonly bothGain?: readonly Keyword[];
       /**
        * "You may choose any number of other creatures that spell could target and pay {2} for each of those creatures. If you do, for each of those creatures, copy that spell. The copy
        * targets that creature." (Feather, Radiant Arbiter; CR 707.10, 707.10e, 115.3, 601.2h, 118.3): the controller of the ability chooses none, some or all of the permanents `filter`
@@ -8353,7 +8387,12 @@ export type Effect =
       readonly attachTo?:
         | { readonly kind: 'target'; readonly id: string }
         /** "Create a Royal Role token attached to that creature" (Gylwain, CR 303.7, 603.6a): the permanent whose entering triggered the ability (a trigger about a permanent). */
-        | { readonly kind: 'triggerSubject' };
+        | { readonly kind: 'triggerSubject' }
+        /**
+         * "Return it to the battlefield tapped under its owner's control, then create a Wicked Role token attached to it" (Not Dead After All, CR 303.7, 400.7j): the new object that the
+         * `moveToZone` before it in the same sequence put onto the battlefield; with none (it did not return, or is no longer there) no token is made.
+         */
+        | { readonly kind: 'moved' };
       /**
        * "Create a 2/2 colorless Spirit creature token. When that token leaves the battlefield, put the exiled card into your hand." (Ugin, the Ineffable; CR 603.7, 603.7c, 603.7e,
        * 603.6c): for each token created, a delayed triggered ability of the controller of the effect, about that token only, that triggers the first time it leaves the battlefield
@@ -9829,6 +9868,7 @@ export type Trigger =
  *   Galactus, Devourer of Worlds), as the attack is declared; only a static ability gives it;
  * - `doesntUntap`: it doesn't untap during its controller's untap step (CR 502.3);
  * - `cantBeCountered`: a spell that can't be countered (CR 101.2, 701.6, 113.6g);
+ * - `cantBeCopied`: a spell that can't be copied (CR 707.10 (unverified: the rule for "can't be copied"); Display of Power: "This spell can't be copied."): no effect puts a copy of it on the stack;
  * - `cantActivateAbilities`: its activated abilities, mana abilities and loyalty abilities included, can't be activated (CR 602.5, 605.1a; Galadriel group 3:
  *   "Its activated abilities can't be activated this turn"). Only an effect gives it (`restrict`, until end of turn).
  * An object gets one from a static ability (`StaticEffect` `restriction`, which "loses all abilities"
@@ -9855,6 +9895,7 @@ export type Restriction =
   | 'attacksOpponentWithMostLife'
   | 'doesntUntap'
   | 'cantBeCountered'
+  | 'cantBeCopied'
   | 'cantActivateAbilities';
 
 // ---- Keywords (CR 702). Parameters where the keyword takes them.
@@ -10703,6 +10744,12 @@ export type Keyword =
    * Mana only, no {X}. On a face whose spell text is modal and lets more than one mode be chosen (`validateCard`).
    */
   | { readonly kind: 'escalate'; readonly cost: readonly Cost[] }
+  /**
+   * CR 702.42a (Entwine; number unverified, no CR text in this checkout): "Entwine [cost]" means "You may choose all modes of this spell instead of just one. If you do, you pay an
+   * additional [cost]." A static ability of a modal spell that works on the stack: the set of every mode is offered next to the sets the spell's own choice allows, and costs the entwine
+   * cost more (CR 601.2f). Mana only, no {X}. On a face whose spell text is modal (`validateCard`).
+   */
+  | { readonly kind: 'entwine'; readonly cost: readonly Cost[] }
   /**
    * CR 702.92a (Living weapon, D-139): "When this Equipment enters, create a 0/0 black Phyrexian Germ creature token, then attach this
    * Equipment to it." A triggered ability the engine writes itself (`rules/derive-keywords.ts`); only on an Equipment (`validateCard`).
@@ -12469,7 +12516,11 @@ export type Replacement =
   | {
       readonly kind: 'damageBonus';
       readonly sources: ObjectFilter;
-      readonly amount: number;
+      /**
+       * How much more: a number, or `{ kind: 'thisPower' }` for "plus X, where X is Hawkeye's power" (CR 614.1a): the power the permanent with the ability has as the
+       * replacement applies (layer 7 as it is then, never less than 0), not the source's.
+       */
+      readonly amount: number | { readonly kind: 'thisPower' };
       /** "If a source you control would deal noncombat damage to an opponent, it deals that much damage plus 2 instead" (Spiked Corridor, CR 120.2b): only damage that is not combat damage. */
       readonly noncombatOnly?: true;
       /** The same card: only damage dealt to an opponent of the controller, not to a permanent an opponent controls (CR 102.2). */

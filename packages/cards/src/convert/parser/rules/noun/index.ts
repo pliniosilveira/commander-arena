@@ -75,6 +75,7 @@ import {
   HYLDA_G2_TARGET_NOUN_RULES,
 } from './hylda-g2';
 import { HYLDA_G3_NOUN_RULES } from './hylda-g3';
+import { JUDITH_REANIMATE_NOUN_RULES } from './judith-reanimate';
 import { KLINGON_FURY_NOUN_RULES } from './klingon-fury';
 import { KORVOLD_EARLY_NOUN_RULES, KORVOLD_NOUN_RULES } from './korvold';
 import { LIBRARY_NOUN_RULES } from './library';
@@ -1716,6 +1717,7 @@ export const NOUN_RULES = [
   ...HASHATON_G10_NOUN_RULES,
   // Lorehold Spirit deck, group 1 (issue 86): "any number of target cards from your graveyard", read by `effect.shuffle-cards-into-library` only.
   ...LOREHOLD_G1_NOUN_RULES,
+  ...JUDITH_REANIMATE_NOUN_RULES,
   // Lorehold Spirit deck, group 2 (issue 86): "target noncreature, nonland card from your graveyard" (read by `effect.exile` only) and "target card exiled with ~" (read by
   // `effect.cast-exiled-with-self` only).
   ...LOREHOLD_G2_NOUN_RULES,

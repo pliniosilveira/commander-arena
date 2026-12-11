@@ -96,6 +96,63 @@ export const SYNTHETIC_DAMAGE_BONUS_LIST: readonly CardDefinition[] = [
       },
     ],
   }),
+  // "If a source you control would deal noncombat damage to an opponent or a permanent an opponent controls, instead it deals that much damage plus X, where X is this creature's power."
+  singleFace({
+    name: 'SYNTHETIC Archer Marshal',
+    manaCost: ['3', 'R'],
+    types: ['creature'],
+    subtypes: ['Human', 'Archer'],
+    colors: ['R'],
+    colorIdentity: ['R'],
+    power: 2,
+    toughness: 4,
+    oracleText:
+      "If a source you control would deal noncombat damage to an opponent or a permanent an opponent controls, instead it deals that much damage plus X, where X is this creature's power.",
+    abilities: [
+      {
+        kind: 'replacement',
+        replacement: {
+          kind: 'damageBonus',
+          sources: { controller: 'you' },
+          amount: { kind: 'thisPower' },
+          noncombatOnly: true,
+        },
+      },
+    ],
+  }),
+  // "If a Wizard you control would deal damage to a permanent or player, it deals double that damage instead." (`damageDouble` of the Wizards on the battlefield)
+  singleFace({
+    name: 'SYNTHETIC Star Mage',
+    manaCost: ['2', 'B', 'R'],
+    types: ['creature'],
+    subtypes: ['Avatar', 'Wizard'],
+    colors: ['B', 'R'],
+    colorIdentity: ['B', 'R'],
+    power: 4,
+    toughness: 6,
+    oracleText:
+      'If a Wizard you control would deal damage to a permanent or player, it deals double that damage instead.',
+    abilities: [
+      {
+        kind: 'replacement',
+        replacement: {
+          kind: 'damageDouble',
+          sources: { subtypes: ['Wizard'], zone: 'battlefield', controller: 'you' },
+        },
+      },
+    ],
+  }),
+  singleFace({
+    name: 'SYNTHETIC Apprentice Wizard',
+    manaCost: ['1', 'U'],
+    types: ['creature'],
+    subtypes: ['Human', 'Wizard'],
+    colors: ['U'],
+    colorIdentity: ['U'],
+    power: 1,
+    toughness: 1,
+    oracleText: '',
+  }),
   singleFace({
     name: 'SYNTHETIC Forge Banner',
     manaCost: ['1', 'R', 'R'],

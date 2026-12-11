@@ -2,9 +2,10 @@
  * Replacement rule of the Tannuk deck (issue 347): "If a red source you control would deal damage to an opponent or a permanent an opponent controls, it
  * deals that much damage plus 2 instead." (CR 614.1a: "instead" makes it a replacement effect of the permanent; CR 120.3: the same source deals more damage).
  */
-import { literal, type Parser, pattern, satisfy, sequence } from '../../combinators';
+import { fail, literal, type Parser, pattern, satisfy, sequence } from '../../combinators';
 import type { IrAbility, IrClause, IrFilter, IrNoun } from '../../ir/types';
 import { quantity } from '../amount/index';
+import { readCreatureType } from '../noun/creature-types';
 import { defineRule, quietly, spanned } from '../registry';
 import { replacement } from './shared';
 
@@ -264,6 +265,60 @@ export const REPLACEMENT_DAMAGE_BONUS_ANOTHER = defineRule<IrAbility>({
 });
 
 /**
+ * `replacement.damage-bonus-power`: "If a source you control would deal noncombat damage to an opponent or a permanent an opponent controls, instead it deals that much damage plus X,
+ * where X is ~'s power." (Hawkeye, Young Avenger; CR 614.1a, 120.2b, 120.3, 102.2, 616.1): the engine's `damageBonus` of every source the controller controls, only for damage that is
+ * not combat damage, whose extra damage is the power of the permanent with the ability as the replacement applies (`amount: { kind: 'thisPower' }`). Not read: a source of a color,
+ * type or another player, other recipients, combat damage, another X, and a missing period.
+ */
+export const REPLACEMENT_DAMAGE_BONUS_POWER = defineRule<IrAbility>({
+  id: 'replacement.damage-bonus-power',
+  family: 'replacement',
+  leading: ['if'],
+  cites: [
+    'CR 614.1a (Replacement Effects)',
+    'CR 120.2b (Damage)',
+    'CR 120.3 (Damage)',
+    'CR 102.2 (Players)',
+    'CR 616.1 (Interaction of Replacement and/or Prevention Effects)',
+  ],
+  examples: [
+    "If a source you control would deal noncombat damage to an opponent or a permanent an opponent controls, instead it deals that much damage plus X, where X is ~'s power.",
+  ],
+  rejects: [
+    "If a source you control would deal noncombat damage to an opponent or a permanent an opponent controls, instead it deals that much damage plus X, where X is ~'s power",
+    "If a source would deal noncombat damage to an opponent or a permanent an opponent controls, instead it deals that much damage plus X, where X is ~'s power.",
+    "If a red source you control would deal noncombat damage to an opponent or a permanent an opponent controls, instead it deals that much damage plus X, where X is ~'s power.",
+    "If a source you control would deal damage to an opponent or a permanent an opponent controls, instead it deals that much damage plus X, where X is ~'s power.",
+    "If a source you control would deal noncombat damage to an opponent, instead it deals that much damage plus X, where X is ~'s power.",
+    "If a source you control would deal noncombat damage to an opponent or a permanent an opponent controls, instead it deals that much damage plus X, where X is ~'s toughness.",
+    "If a source you control would deal noncombat damage to an opponent or a permanent an opponent controls, instead it deals that much damage plus 2, where X is ~'s power.",
+    "If a source you control would deal noncombat damage to an opponent or a permanent an opponent controls, instead it deals that much damage plus X, where X is ~'s power. Draw a card.",
+  ],
+  parse: (ctx, pos) => {
+    const id = 'replacement.damage-bonus-power';
+    const body = literal(
+      "if a source you control would deal noncombat damage to an opponent or a permanent an opponent controls, instead it deals that much damage plus x, where x is ~'s power.",
+    )(ctx, pos);
+    if (!body.ok) return body;
+    const span = { start: pos, end: body.pos };
+    const flag = { kind: 'flag' as const, value: true, span, rule: id };
+    const event: IrClause = {
+      kind: 'clause',
+      verb: 'damageBonus',
+      args: {
+        sources: damageSources({ raw: 'source', controller: 'you' }, span, id),
+        plusPower: flag,
+        noncombatOnly: flag,
+      },
+      optional: false,
+      span,
+      rule: id,
+    };
+    return { ok: true, value: replacement(id, span, event), pos: body.pos };
+  },
+});
+
+/**
  * `replacement.damage-double`: "If a source you control would deal damage to a permanent or player, it deals double that damage to that permanent or player
  * instead." (Angrath's Marauders; CR 614.1a, 120.3, 616.1), and the same for a source of a color or card type ("a red source you control"). The engine's
  * `damageDouble`. "If a creature you control would deal damage to a permanent or player, it deals double that damage instead." (Gratuitous Violence) is the same
@@ -285,8 +340,14 @@ export const REPLACEMENT_DAMAGE_DOUBLE = defineRule<IrAbility>({
     'If a source you control would deal damage to a permanent or player, it deals double that damage to that permanent or player instead.',
     'If a red source you control would deal damage to a permanent or player, it deals double that damage to that permanent or player instead.',
     'If a creature you control would deal damage to a permanent or player, it deals double that damage instead.',
+    'If a Wizard you control would deal damage to a permanent or player, it deals double that damage instead.',
   ],
   rejects: [
+    'If a Wizard would deal damage to a permanent or player, it deals double that damage instead.',
+    'If a Wizard you control would deal combat damage to a permanent or player, it deals double that damage instead.',
+    'If a Wizards you control would deal damage to a permanent or player, it deals double that damage instead.',
+    'If a Wizard you control would deal damage to a permanent or player, it deals double that damage instead',
+    'If a Wizard an opponent controls would deal damage to a permanent or player, it deals double that damage instead.',
     'If a creature you control would deal damage to a permanent or player, it deals double that damage instead',
     'If a creature would deal damage to a permanent or player, it deals double that damage instead.',
     'If a creature an opponent controls would deal damage to a permanent or player, it deals double that damage instead.',
@@ -327,6 +388,33 @@ export const REPLACEMENT_DAMAGE_DOUBLE = defineRule<IrAbility>({
         rule: id,
       };
       return { ok: true, value: replacement(id, span, event), pos: creature.pos };
+    }
+    // "a Wizard you control" (Trance Kuja, CR 205.3m, 109.2): a creature type is a permanent on the battlefield, as "a creature you control" is.
+    const typed = pattern(
+      /n? ([A-Z][\p{L}'’-]*) you control would deal damage to a permanent or player, it deals double that damage instead\./u,
+    )(ctx, head.pos);
+    if (typed.ok) {
+      const reading = readCreatureType(typed.value[1] ?? '');
+      if (reading === undefined || reading.plural === true) return fail(ctx, pos);
+      const span = { start: pos, end: typed.pos };
+      const noun = { start: sourceStart, end: typed.pos };
+      const filter: IrFilter = {
+        raw: reading.type,
+        subtypes: [reading.type],
+        controller: 'you',
+      };
+      const event: IrClause = {
+        kind: 'clause',
+        verb: 'damageDouble',
+        args: {
+          sources: damageSources(filter, noun, id),
+          permanents: { kind: 'flag', value: true, span: noun, rule: id },
+        },
+        optional: false,
+        span,
+        rule: id,
+      };
+      return { ok: true, value: replacement(id, span, event), pos: typed.pos };
     }
     const plain = literal(' source you control')(ctx, head.pos);
     let sources: IrNoun;
@@ -511,6 +599,7 @@ export const DAMAGE_BONUS_REPLACEMENT_RULES = [
   REPLACEMENT_DAMAGE_BONUS,
   REPLACEMENT_DAMAGE_BONUS_NONCOMBAT,
   REPLACEMENT_DAMAGE_BONUS_ANOTHER,
+  REPLACEMENT_DAMAGE_BONUS_POWER,
   REPLACEMENT_DAMAGE_DOUBLE,
   REPLACEMENT_DAMAGE_DOUBLE_ANY,
   REPLACEMENT_DAMAGE_DOUBLE_OPPONENTS,

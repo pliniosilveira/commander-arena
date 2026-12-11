@@ -1215,7 +1215,7 @@ function walkAbility(
           'discard',
           'exileFromGraveyard',
         ]);
-      } else if (a.keyword.kind === 'buyback') {
+      } else if (a.keyword.kind === 'buyback' || a.keyword.kind === 'entwine') {
         // CR 702.27a: the buyback cost, an additional cost paid as the spell is cast; mana only, no X (Galadriel group 3).
         activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana']);
       } else if (a.keyword.kind === 'suspend') {

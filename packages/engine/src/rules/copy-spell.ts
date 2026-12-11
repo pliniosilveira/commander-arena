@@ -41,9 +41,10 @@ import type { GameObject, GameState, ResolutionContext } from '../state/types';
 import { becameTargetEvents } from './becomes-target';
 import { type CopyCandidateQuery, copyCandidates } from './copy-candidates';
 import { extraCopiesFor } from './copy-extra';
-import { type CopySpellInstruction, copiedSpell } from './copy-source';
+import { type CopySpellInstruction, copiedSpell, grantKeywordsToSpells } from './copy-source';
 import { modalOfAbility, modalOfSpellText, specModes } from './modes';
 import { canPayUnless } from './pay-unless';
+import { hasRestriction } from './restrictions';
 import { type SelectContext, sameTarget } from './select';
 import { done, type StepOutcome } from './step-outcome';
 import { targetChoiceSpecs } from './target-choice';
@@ -308,13 +309,21 @@ function makeCopy(
 ): StepOutcome {
   const original = copiedSpell(state, ins.spell);
   if (ins.count <= 0 || original === null) return done(state);
+  // "This spell can't be copied." (Display of Power; CR 707.10 unverified for the exact subrule): no effect puts a copy of such a spell on the stack. A "can't" takes precedence
+  // (CR 101.2), and a copy of a spell is read from last-known information once it has left the stack, which keeps its abilities.
+  if (original.stack?.kind === 'spell' && hasRestriction(state, original, 'cantBeCopied')) {
+    return done(state);
+  }
   const [id, s1] = allocateObjectId(state);
   const [timestamp, s2] = allocateTimestamp(s1);
   // D-438 (CR 707.10): "that player copies that spell": the copy belongs to the player who has it put onto the stack.
   const copier = ins.controller ?? res.controller;
   const copy = copyObject(original, id, timestamp, copier, ins.retarget, ins.gains);
   if (copy === null) return done(state);
-  const next = addToZone(setObject(s2, copy), 'stack', null, id);
+  const placed = addToZone(setObject(s2, copy), 'stack', null, id);
+  // Spinerock Tyrant (CR 707.10, 613.1f): "those spells gain wither": the copy has the keywords too.
+  const next =
+    ins.copyKeywords === undefined ? placed : grantKeywordsToSpells(placed, [id], ins.copyKeywords);
   const events: GameEvent[] = [
     { kind: 'spellCopied', seat: copier, original: ins.spell, copy: id },
   ];
