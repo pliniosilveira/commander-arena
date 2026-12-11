@@ -301,7 +301,7 @@ for (const [width, height] of [
   [1440, 900],
   [1280, 720],
 ] as const) {
-  test(`the info column of a mat is at the outer edge at ${width} wide: life, counts, then the command zone and the piles one under the other`, async ({
+  test(`the info column of a mat is at the outer edge at ${width} wide: life, the commander with its counts, the library, then the graveyard and the exile`, async ({
     page,
   }) => {
     await show(page, 3, width, height);
@@ -337,14 +337,23 @@ for (const [width, height] of [
     const exile = await box('[data-zone-name="Exile"]');
     if (!life || !counts || !chip || !library || !graveyard || !exile)
       throw new Error('missing boxes');
-    // From the top, one card wide: life, the counts, the command zone, the library, the graveyard
-    // and the exile. An empty graveyard and exile keep their places.
-    expect(life.y + life.height).toBeLessThanOrEqual(counts.y + 1);
-    expect(counts.y + counts.height).toBeLessThanOrEqual(chip.y + 1);
+    // Two cards wide, from the top: life; the commander with the counts and the cast and cost beside
+    // it; the library in the middle; the graveyard and the exile side by side. An empty graveyard and
+    // exile keep their places.
+    const stripBox = await strip.boundingBox();
+    const stats = await box('.board-cmdr-stats');
+    if (!stripBox) throw new Error('missing strip');
+    expect(life.y + life.height).toBeLessThanOrEqual(chip.y + 1);
+    expect(counts.x).toBeGreaterThanOrEqual(chip.x + chip.width - 1);
+    expect(Math.abs(counts.y - chip.y)).toBeLessThan(3);
+    if (stats) expect(stats.y).toBeGreaterThanOrEqual(counts.y + counts.height - 1);
     expect(chip.y + chip.height).toBeLessThanOrEqual(library.y + 1);
     expect(library.y + library.height).toBeLessThanOrEqual(graveyard.y + 1);
-    expect(graveyard.y + graveyard.height).toBeLessThanOrEqual(exile.y + 1);
-    expect(Math.abs(chip.x - library.x)).toBeLessThan(3);
+    expect(Math.abs(graveyard.y - exile.y)).toBeLessThan(3);
+    expect(graveyard.x + graveyard.width).toBeLessThanOrEqual(exile.x + 1);
+    expect(
+      Math.abs(library.x + library.width / 2 - (stripBox.x + stripBox.width / 2)),
+    ).toBeLessThan(4);
     // No card backs next to the hand count; the chip is the card alone, as wide as a pile.
     await expect(strip.locator('.board-backs')).toBeHidden();
     const pile = await box('[data-zone-name="Library"] .board-pile');

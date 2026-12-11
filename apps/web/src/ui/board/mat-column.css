@@ -2,16 +2,18 @@
  * The info column of a mat (`PlayerStrip.tsx`): the player's name, life, counts, cards, commander and
  * piles stand in a column at the outer edge of the mat, the side of the screen its column of mats is on
  * (left for the left column, right for the right one, left for a single column), and the battlefield
- * takes the rest. From the top: life, counts, the player's cards, the commander with its cast count
- * and cost, then the library, graveyard and exile, one card wide. The column is the same on every mat, yours and the opponents'.
+ * takes the rest. Two cards wide, from the top: life; the commander on the left with the counts (hand,
+ * mana pool), the cast count and the cost on the right; the library in the middle; the graveyard and
+ * the exile side by side. The column is the same on every mat, yours and the opponents'.
  *
  * The rules start with `:root` so they win over the plain rules of board.css whatever the order the
  * style sheets load in.
  */
 
 :root .u-mat {
-  --col-pile-w: calc(168px * var(--text-scale, 1));
-  --col-w: calc(264px * var(--text-scale, 1));
+  --col-pile-w: calc(124px * var(--text-scale, 1));
+  --col-gap: 10px;
+  --col-w: calc(var(--col-pile-w) * 2 + var(--col-gap) + 28px);
   flex-direction: row;
 }
 
@@ -25,13 +27,14 @@
   flex: none;
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(2, var(--col-pile-w));
+  justify-content: center;
   justify-items: center;
   align-content: start;
-  gap: 12px 6px;
+  gap: 14px var(--col-gap);
   width: var(--col-w);
   min-height: 0;
-  padding: 18px 16px;
+  padding: 16px 14px;
   overflow-x: clip;
   overflow-y: auto;
   scrollbar-width: thin;
@@ -81,7 +84,7 @@
   flex-wrap: wrap;
 }
 
-/* Counts (hand, pool, land plays), one under the other. */
+/* Counts (hand, pool, land plays). */
 :root .u-mat .board-counts {
   display: flex;
   flex-wrap: wrap;
@@ -120,7 +123,12 @@
   border: 0;
 }
 :root .u-mat .board-command.board-zone {
+  grid-column: 1 / -1;
   width: 100%;
+}
+/* The library in the middle, the graveyard and the exile side by side under it. */
+:root .u-mat .board-pile-zone:first-child {
+  grid-column: 1 / -1;
 }
 :root .u-mat .board-command.board-zone,
 :root .u-mat .board-pile-zone,
@@ -133,33 +141,57 @@
   font-size: calc(13px * var(--text-scale, 1));
   letter-spacing: 0.06em;
 }
-:root .u-mat .board-cmdr-list {
-  flex-direction: column;
-}
 :root .u-mat .board-cmdr {
   max-width: none;
 }
-:root .u-mat .board-cmdr-side {
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  align-self: auto;
-  gap: 8px;
-  max-width: none;
+:root .u-mat .board-cmdr-row {
+  display: grid;
+  grid-template-columns: repeat(2, var(--col-pile-w));
+  column-gap: var(--col-gap);
+  align-items: start;
+  justify-content: center;
   width: 100%;
 }
-/* Cast and cost side by side, the cost with the room the wider column gives it. */
+:root .u-mat .board-cmdr-list {
+  grid-column: 1;
+  grid-row: 1;
+  flex-direction: column;
+}
+/* On the right of the commander: the counts, the info button, the cast count and the cost. */
+:root .u-mat .board-cmdr-side {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  align-self: start;
+  gap: 8px;
+  max-width: none;
+  min-width: 0;
+  width: 100%;
+}
+:root .u-mat .board-cmdr-side .board-counts {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+/* Cast and cost, each a label and its value on one line. */
 :root .u-mat .board-cmdr-stats {
-  flex-direction: row;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 2px 6px;
+  gap: 4px 6px;
+  width: 100%;
 }
 :root .u-mat .board-cmdr-stats .board-cmdr-stat-label:not(:first-child) {
   margin-top: 0;
-  margin-left: 10px;
+}
+:root .u-mat .board-cmdr-stats .board-cmdr-stat-value:last-child {
+  grid-column: 1 / -1;
 }
 :root .u-mat .board-companion {
+  grid-column: 1 / -1;
+  grid-row: 2;
   max-width: 100%;
 }
 
