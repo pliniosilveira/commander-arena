@@ -3,7 +3,7 @@
   "name": "Landing Party",
   "blurb": "A Commander precon led by Commander Spock.",
   "source": "oracle_cards-2026-11-24T22-02-02-009-00-00.jsonl.gz",
-  "decklist": "Commander\n1x Commander Spock\n\nMainboard\n1x Amanda Grayson, Logic's Link\n1x Ancient Greenwarden\n1x Arcane Signet\n1x Augur of Autumn\n1x Austere Command\n1x Balance of Terror\n1x Beast Within\n1x Brainstorm\n1x Canopy Vista\n1x Captain Kirk, Boldly Going\n1x Chief Kyle, Transporter Tech\n1x Chief Montgomery Scott\n1x Christine Chapel, Combat Medic\n1x Cold-Blooded Crew\n1x Colossal Clone Master\n1x Command Chair\n1x Command Tower\n1x Cultivate\n1x Earth, Sector 001\n1x Echo of Eons\n1x Evolving Wilds\n1x Exotic Orchard\n1x Exploration\n1x Fabled Passage\n1x Farseek\n1x Fleet Captain Christopher Pike\n1x Fortified Village\n1x Giant Space Amoeba\n1x Glacial Fortress\n1x Growth Spiral\n1x Guardian Project\n1x Harmonize\n1x Heroic Intervention\n1x Hinterland Harbor\n1x Irrigated Farmland\n1x Janice Rand, Essential Aide\n1x Jefferies Tube\n1x Lieutenant Hikaru Sulu\n1x Lieutenant Nyota Uhura\n1x Lotus Cobra\n1x Lt. Arex, Ever-Adapting\n1x M'Ress, Crew Coordinator\n1x McCoy, Not a Bricklayer\n1x Merciful Mandate\n1x Mosswort Bridge\n1x Mutavault\n1x Nature's Lore\n1x Path of Ancestry\n1x Path to Exile\n1x Pavel Chekov, First Posting\n1x Planet Killer\n1x Ponder\n1x Port Town\n1x Prairie Stream\n1x Rain-Slicked Copse\n1x Rampant Growth\n1x Reality Shift\n1x Reliquary Tower\n1x Risa\n1x S.S. Botany Bay\n1x Sam Kirk, Xenoanthropologist\n1x Satyr Wayfinder\n1x Scattered Groves\n1x Scute Swarm\n1x Sea of Clouds\n1x Seaside Citadel\n1x Shore Leave Planet\n1x Shuttlecraft Galileo\n1x Sodden Verdure\n1x Sol Ring\n1x Starfleet Communicator\n1x Starship Enterprise\n1x Sun Titan\n1x Sunpetal Grove\n1x Syndicate Liquidators\n1x T'Pring, Never Parted\n1x Temple of Enlightenment\n1x Temple of Mystery\n1x Temple of Plenty\n1x Temple of the False God\n1x Temporal Tribulation\n1x Terramorphic Expanse\n1x The Guardian of Forever\n1x Tireless Tracker\n1x Tranquil Landscape\n1x Tribble Cluster\n1x U.S.S. Defiant, Mirror Migrant\n1x U.S.S. Farragut, Bold Explorer\n1x Vineglimmer Snarl\n1x Vulcan\n1x Wrath of God\n2x Island\n2x Plains\n4x Forest\n",
+  "decklist": "Commander\n1x Commander Spock (trc) 2\n\nMainboard\n1x Amanda Grayson, Logic's Link (trc) 77\n1x Ancient Greenwarden (trc) 457\n1x Arcane Signet (trc) 485\n1x Augur of Autumn (trc) 458\n1x Austere Command (trc) 418\n1x Balance of Terror (trc) 10\n1x Beast Within (trc) 459\n1x Brainstorm (trc) 434\n1x Canopy Vista (trc) 515\n1x Captain Kirk, Boldly Going (trc) 85\n1x Chief Kyle, Transporter Tech (trc) 87\n1x Chief Montgomery Scott (trc) 88\n1x Christine Chapel, Combat Medic (trc) 78\n1x Cold-Blooded Crew (trk) 189\n1x Colossal Clone Master (trc) 38\n1x Command Chair (trc) 111\n1x Command Tower (trc) 521\n1x Cultivate (trc) 460\n1x Earth, Sector 001 (trk) 281\n1x Echo of Eons (trc) 437\n1x Evolving Wilds (trc) 527\n1x Exotic Orchard (trc) 528\n1x Exploration (trc) 461\n1x Fabled Passage (trc) 529\n1x Farseek (trc) 462\n1x Fleet Captain Christopher Pike (trc) 41\n1x Fortified Village (trc) 532\n1x Giant Space Amoeba (trc) 43\n1x Glacial Fortress (trc) 535\n1x Growth Spiral (trc) 476\n1x Guardian Project (trc) 463\n1x Harmonize (trc) 464\n1x Heroic Intervention (trc) 465\n1x Hinterland Harbor (trc) 537\n1x Irrigated Farmland (trc) 538\n1x Janice Rand, Essential Aide (trc) 79\n1x Jefferies Tube (trc) 114\n1x Lieutenant Hikaru Sulu (trc) 80\n1x Lieutenant Nyota Uhura (trc) 46\n1x Lotus Cobra (trc) 466\n1x Lt. Arex, Ever-Adapting (trc) 98\n1x M'Ress, Crew Coordinator (trc) 26\n1x McCoy, Not a Bricklayer (trc) 99\n1x Merciful Mandate (trc) 25\n1x Mosswort Bridge (trc) 541\n1x Mutavault (trc) 542\n1x Nature's Lore (trc) 467\n1x Path of Ancestry (trc) 545\n1x Path to Exile (trc) 425\n1x Pavel Chekov, First Posting (trc) 101\n1x Planet Killer (trc) 117\n1x Ponder (trc) 440\n1x Port Town (trc) 547\n1x Prairie Stream (trc) 548\n1x Rain-Slicked Copse (trc) 550\n1x Rampant Growth (trc) 468\n1x Reality Shift (trc) 442\n1x Reliquary Tower (trc) 551\n1x Risa (trk) 293\n1x S.S. Botany Bay (trc) 120\n1x Sam Kirk, Xenoanthropologist (trc) 49\n1x Satyr Wayfinder (trc) 469\n1x Scattered Groves (trc) 553\n1x Scute Swarm (trc) 470\n1x Sea of Clouds (trc) 555\n1x Seaside Citadel (trc) 556\n1x Shore Leave Planet (trc) 130\n1x Shuttlecraft Galileo (trc) 28\n1x Sodden Verdure (trc) 561\n1x Sol Ring (trc) 499\n1x Starfleet Communicator (trc) 121\n1x Starship Enterprise (trc) 122\n1x Sun Titan (trc) 428\n1x Sunpetal Grove (trc) 565\n1x Syndicate Liquidators (trk) 218\n1x T'Pring, Never Parted (trc) 106\n1x Temple of Enlightenment (trc) 566\n1x Temple of Mystery (trc) 568\n1x Temple of Plenty (trc) 569\n1x Temple of the False God (trc) 570\n1x Temporal Tribulation (trc) 51\n1x Terramorphic Expanse (trc) 571\n1x The Guardian of Forever (trc) 112\n1x Tireless Tracker (trc) 471\n1x Tranquil Landscape (trc) 573\n1x Tribble Cluster (trc) 32\n1x U.S.S. Defiant, Mirror Migrant (trc) 124\n1x U.S.S. Farragut, Bold Explorer (trc) 127\n1x Vineglimmer Snarl (trc) 577\n1x Vulcan (trk) 305\n1x Wrath of God (trc) 433\n2x Island (trk) 319\n2x Plains (trk) 317\n4x Forest (trk) 326",
   "set": "Star Trek Commander",
   "year": 2026,
   "cards": [
@@ -3774,5 +3774,482 @@
       "gameChanger": false,
       "relatedParts": []
     }
-  ]
+  ],
+  "printingArt": {
+    "trc/10": {
+      "name": "Balance of Terror",
+      "normal": "https://cards.scryfall.io/normal/front/2/f/2fc3e03e-29bd-4d69-b1c1-438183f39eb5.jpg?1793281149",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/f/2fc3e03e-29bd-4d69-b1c1-438183f39eb5.jpg?1793281149"
+    },
+    "trc/101": {
+      "name": "Pavel Chekov, First Posting",
+      "normal": "https://cards.scryfall.io/normal/front/4/0/4015cb79-b698-4f3b-85b7-083cc4ab1e3c.jpg?1793281273",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/0/4015cb79-b698-4f3b-85b7-083cc4ab1e3c.jpg?1793281273"
+    },
+    "trc/106": {
+      "name": "T'Pring, Never Parted",
+      "normal": "https://cards.scryfall.io/normal/front/c/8/c80275f8-eac0-4541-a62c-1bd77f3591dd.jpg?1793281275",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/8/c80275f8-eac0-4541-a62c-1bd77f3591dd.jpg?1793281275"
+    },
+    "trc/111": {
+      "name": "Command Chair",
+      "normal": "https://cards.scryfall.io/normal/front/e/4/e46c4bbc-d4b3-44ae-bf91-cad01a66f302.jpg?1792507982",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/4/e46c4bbc-d4b3-44ae-bf91-cad01a66f302.jpg?1792507982"
+    },
+    "trc/112": {
+      "name": "The Guardian of Forever",
+      "normal": "https://cards.scryfall.io/normal/front/b/6/b682a918-4f3a-41ce-90d9-f7acca9acfde.jpg?1793281284",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/6/b682a918-4f3a-41ce-90d9-f7acca9acfde.jpg?1793281284"
+    },
+    "trc/114": {
+      "name": "Jefferies Tube",
+      "normal": "https://cards.scryfall.io/normal/front/6/b/6b81db51-ae7e-4f4b-9071-afabc72f61c0.jpg?1793281286",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/b/6b81db51-ae7e-4f4b-9071-afabc72f61c0.jpg?1793281286"
+    },
+    "trc/117": {
+      "name": "Planet Killer",
+      "normal": "https://cards.scryfall.io/normal/front/3/e/3e488b00-6488-4342-b71e-edd9137b8a01.jpg?1793281296",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/e/3e488b00-6488-4342-b71e-edd9137b8a01.jpg?1793281296"
+    },
+    "trc/120": {
+      "name": "S.S. Botany Bay",
+      "normal": "https://cards.scryfall.io/normal/front/6/7/67ab2c2a-0bc7-4672-bf50-53c96e126859.jpg?1793282641",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/7/67ab2c2a-0bc7-4672-bf50-53c96e126859.jpg?1793282641"
+    },
+    "trc/121": {
+      "name": "Starfleet Communicator",
+      "normal": "https://cards.scryfall.io/normal/front/a/c/ac87fcef-019e-45d4-bc8a-0ccb3adaa3b5.jpg?1792507985",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/c/ac87fcef-019e-45d4-bc8a-0ccb3adaa3b5.jpg?1792507985"
+    },
+    "trc/122": {
+      "name": "Starship Enterprise",
+      "normal": "https://cards.scryfall.io/normal/front/6/6/66fa6995-4857-466d-8068-508f2904805b.jpg?1794300078",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/6/66fa6995-4857-466d-8068-508f2904805b.jpg?1794300078"
+    },
+    "trc/124": {
+      "name": "U.S.S. Defiant, Mirror Migrant",
+      "normal": "https://cards.scryfall.io/normal/front/6/c/6c347d57-4a92-42eb-b703-d4bec298e94b.jpg?1793281306",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/c/6c347d57-4a92-42eb-b703-d4bec298e94b.jpg?1793281306"
+    },
+    "trc/127": {
+      "name": "U.S.S. Farragut, Bold Explorer",
+      "normal": "https://cards.scryfall.io/normal/front/b/f/bfbef056-cf8b-46f8-892e-30742fd78707.jpg?1793281307",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/f/bfbef056-cf8b-46f8-892e-30742fd78707.jpg?1793281307"
+    },
+    "trc/130": {
+      "name": "Shore Leave Planet",
+      "normal": "https://cards.scryfall.io/normal/front/5/4/54cbe3ca-9a18-4297-aff4-9d13670fefb0.jpg?1793021044",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/4/54cbe3ca-9a18-4297-aff4-9d13670fefb0.jpg?1793021044"
+    },
+    "trc/2": {
+      "name": "Commander Spock",
+      "normal": "https://cards.scryfall.io/normal/front/c/f/cf114392-a38d-4117-aa41-911d6dc1051b.jpg?1792551005",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/f/cf114392-a38d-4117-aa41-911d6dc1051b.jpg?1792551005"
+    },
+    "trc/25": {
+      "name": "Merciful Mandate",
+      "normal": "https://cards.scryfall.io/normal/front/3/0/30bfd653-fd11-415e-906d-b005edd3b811.jpg?1793196885",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/0/30bfd653-fd11-415e-906d-b005edd3b811.jpg?1793196885"
+    },
+    "trc/26": {
+      "name": "M'Ress, Crew Coordinator",
+      "normal": "https://cards.scryfall.io/normal/front/8/7/870e5f5c-502e-42d8-92cb-827ea09a83f4.jpg?1793281169",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/7/870e5f5c-502e-42d8-92cb-827ea09a83f4.jpg?1793281169"
+    },
+    "trc/28": {
+      "name": "Shuttlecraft Galileo",
+      "normal": "https://cards.scryfall.io/normal/front/a/4/a4242f45-75c1-4b23-9174-bd0fe70fa039.jpg?1793281180",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/4/a4242f45-75c1-4b23-9174-bd0fe70fa039.jpg?1793281180"
+    },
+    "trc/32": {
+      "name": "Tribble Cluster",
+      "normal": "https://cards.scryfall.io/normal/front/f/0/f00ed9b5-a8dc-4774-af85-ea6be45ac9f3.jpg?1793281181",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/0/f00ed9b5-a8dc-4774-af85-ea6be45ac9f3.jpg?1793281181"
+    },
+    "trc/38": {
+      "name": "Colossal Clone Master",
+      "normal": "https://cards.scryfall.io/normal/front/1/e/1eadfff4-1e89-4ff2-a91c-d45389b80d69.jpg?1793281192",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/e/1eadfff4-1e89-4ff2-a91c-d45389b80d69.jpg?1793281192"
+    },
+    "trc/41": {
+      "name": "Fleet Captain Christopher Pike",
+      "normal": "https://cards.scryfall.io/normal/front/5/9/5991e424-e91f-4b6d-b6bb-17dbc1cec67e.jpg?1793281193",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/9/5991e424-e91f-4b6d-b6bb-17dbc1cec67e.jpg?1793281193"
+    },
+    "trc/418": {
+      "name": "Austere Command",
+      "normal": "https://cards.scryfall.io/normal/front/2/b/2b0b3a09-6964-4615-bfc5-4835d07cf6f8.jpg?1793281318",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/b/2b0b3a09-6964-4615-bfc5-4835d07cf6f8.jpg?1793281318"
+    },
+    "trc/425": {
+      "name": "Path to Exile",
+      "normal": "https://cards.scryfall.io/normal/front/c/b/cba7cf86-a9e7-4022-bb46-d9b0f136f3ca.jpg?1793197463",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/b/cba7cf86-a9e7-4022-bb46-d9b0f136f3ca.jpg?1793197463"
+    },
+    "trc/428": {
+      "name": "Sun Titan",
+      "normal": "https://cards.scryfall.io/normal/front/f/0/f03f6cab-3800-4b90-921a-01f384cef35f.jpg?1793281319",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/0/f03f6cab-3800-4b90-921a-01f384cef35f.jpg?1793281319"
+    },
+    "trc/43": {
+      "name": "Giant Space Amoeba",
+      "normal": "https://cards.scryfall.io/normal/front/9/2/92791a77-c508-4411-8d5d-abc5c9f881a2.jpg?1793281203",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/2/92791a77-c508-4411-8d5d-abc5c9f881a2.jpg?1793281203"
+    },
+    "trc/433": {
+      "name": "Wrath of God",
+      "normal": "https://cards.scryfall.io/normal/front/1/e/1eac116d-bc78-4585-8b97-2775c3d0bdb4.jpg?1793281330",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/e/1eac116d-bc78-4585-8b97-2775c3d0bdb4.jpg?1793281330"
+    },
+    "trc/434": {
+      "name": "Brainstorm",
+      "normal": "https://cards.scryfall.io/normal/front/1/e/1ede3080-8c47-48a0-b757-92c3fa91fac0.jpg?1793281332",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/e/1ede3080-8c47-48a0-b757-92c3fa91fac0.jpg?1793281332"
+    },
+    "trc/437": {
+      "name": "Echo of Eons",
+      "normal": "https://cards.scryfall.io/normal/front/b/5/b5d7a598-374a-4f3c-a9d3-9f350cf0acb2.jpg?1793281341",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/5/b5d7a598-374a-4f3c-a9d3-9f350cf0acb2.jpg?1793281341"
+    },
+    "trc/440": {
+      "name": "Ponder",
+      "normal": "https://cards.scryfall.io/normal/front/0/c/0cb673af-dae0-478c-a5d3-b697338f6c0e.jpg?1793281344",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/c/0cb673af-dae0-478c-a5d3-b697338f6c0e.jpg?1793281344"
+    },
+    "trc/442": {
+      "name": "Reality Shift",
+      "normal": "https://cards.scryfall.io/normal/front/f/d/fd88231c-f193-4f11-8f1f-ff8d66ed9d8a.jpg?1793281352",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/d/fd88231c-f193-4f11-8f1f-ff8d66ed9d8a.jpg?1793281352"
+    },
+    "trc/457": {
+      "name": "Ancient Greenwarden",
+      "normal": "https://cards.scryfall.io/normal/front/8/9/89c97b40-ce0b-4b1d-87d2-2619e8950685.jpg?1793281356",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/9/89c97b40-ce0b-4b1d-87d2-2619e8950685.jpg?1793281356"
+    },
+    "trc/458": {
+      "name": "Augur of Autumn",
+      "normal": "https://cards.scryfall.io/normal/front/f/3/f3016946-2641-48fb-a77b-9c028592e8f2.jpg?1793281363",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/3/f3016946-2641-48fb-a77b-9c028592e8f2.jpg?1793281363"
+    },
+    "trc/459": {
+      "name": "Beast Within",
+      "normal": "https://cards.scryfall.io/normal/front/1/9/1929cf4b-0d18-4f7d-a631-621a378ff015.jpg?1793281367",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/9/1929cf4b-0d18-4f7d-a631-621a378ff015.jpg?1793281367"
+    },
+    "trc/46": {
+      "name": "Lieutenant Nyota Uhura",
+      "normal": "https://cards.scryfall.io/normal/front/4/f/4f932b20-3f3e-4f59-ab82-46733e3f54b9.jpg?1793281206",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/f/4f932b20-3f3e-4f59-ab82-46733e3f54b9.jpg?1793281206"
+    },
+    "trc/460": {
+      "name": "Cultivate",
+      "normal": "https://cards.scryfall.io/normal/front/a/7/a78f5d3f-74d6-4ec1-89c4-e24639d3f4ba.jpg?1793281380",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/7/a78f5d3f-74d6-4ec1-89c4-e24639d3f4ba.jpg?1793281380"
+    },
+    "trc/461": {
+      "name": "Exploration",
+      "normal": "https://cards.scryfall.io/normal/front/1/8/188bd186-18f8-4e61-8f85-9487126a1c4d.jpg?1793281375",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/8/188bd186-18f8-4e61-8f85-9487126a1c4d.jpg?1793281375"
+    },
+    "trc/462": {
+      "name": "Farseek",
+      "normal": "https://cards.scryfall.io/normal/front/d/d/dde15e36-ad2d-4438-9b51-78a04bc80779.jpg?1793281387",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/d/dde15e36-ad2d-4438-9b51-78a04bc80779.jpg?1793281387"
+    },
+    "trc/463": {
+      "name": "Guardian Project",
+      "normal": "https://cards.scryfall.io/normal/front/5/e/5e45740f-a38a-4c73-9f81-0741aa98767b.jpg?1793281390",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/e/5e45740f-a38a-4c73-9f81-0741aa98767b.jpg?1793281390"
+    },
+    "trc/464": {
+      "name": "Harmonize",
+      "normal": "https://cards.scryfall.io/normal/front/4/e/4e9c9e24-7f41-402c-b346-e553cee90c58.jpg?1793281397",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/e/4e9c9e24-7f41-402c-b346-e553cee90c58.jpg?1793281397"
+    },
+    "trc/465": {
+      "name": "Heroic Intervention",
+      "normal": "https://cards.scryfall.io/normal/front/2/e/2ed6abbe-3ec0-48a9-94ad-e62660a63de0.jpg?1793281401",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/e/2ed6abbe-3ec0-48a9-94ad-e62660a63de0.jpg?1793281401"
+    },
+    "trc/466": {
+      "name": "Lotus Cobra",
+      "normal": "https://cards.scryfall.io/normal/front/b/1/b1e2b879-b697-4907-9207-fdee78c7d5f0.jpg?1793281410",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/1/b1e2b879-b697-4907-9207-fdee78c7d5f0.jpg?1793281410"
+    },
+    "trc/467": {
+      "name": "Nature's Lore",
+      "normal": "https://cards.scryfall.io/normal/front/6/a/6a55cafa-cb5c-482c-b3c9-1b1f4f0c698d.jpg?1793281413",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/a/6a55cafa-cb5c-482c-b3c9-1b1f4f0c698d.jpg?1793281413"
+    },
+    "trc/468": {
+      "name": "Rampant Growth",
+      "normal": "https://cards.scryfall.io/normal/front/0/9/099c081d-06ae-4ca5-ab3b-f70d01509258.jpg?1793281421",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/9/099c081d-06ae-4ca5-ab3b-f70d01509258.jpg?1793281421"
+    },
+    "trc/469": {
+      "name": "Satyr Wayfinder",
+      "normal": "https://cards.scryfall.io/normal/front/e/6/e64c5e9b-e73d-4721-8816-eca02eb6b828.jpg?1793281424",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/6/e64c5e9b-e73d-4721-8816-eca02eb6b828.jpg?1793281424"
+    },
+    "trc/470": {
+      "name": "Scute Swarm",
+      "normal": "https://cards.scryfall.io/normal/front/5/0/50a6e8fd-180c-40f8-b03b-3b2d5a2c7277.jpg?1793281433",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/0/50a6e8fd-180c-40f8-b03b-3b2d5a2c7277.jpg?1793281433"
+    },
+    "trc/471": {
+      "name": "Tireless Tracker",
+      "normal": "https://cards.scryfall.io/normal/front/b/0/b0da1ea2-6a42-4551-a6ae-5a7ddb70b56b.jpg?1793281436",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/0/b0da1ea2-6a42-4551-a6ae-5a7ddb70b56b.jpg?1793281436"
+    },
+    "trc/476": {
+      "name": "Growth Spiral",
+      "normal": "https://cards.scryfall.io/normal/front/4/e/4e518ba7-371d-4996-bebb-9f618e02db63.jpg?1793281444",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/e/4e518ba7-371d-4996-bebb-9f618e02db63.jpg?1793281444"
+    },
+    "trc/485": {
+      "name": "Arcane Signet",
+      "normal": "https://cards.scryfall.io/normal/front/7/9/795df2ee-fbfc-4961-852c-e3ec50cc52da.jpg?1793021117",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/9/795df2ee-fbfc-4961-852c-e3ec50cc52da.jpg?1793021117"
+    },
+    "trc/49": {
+      "name": "Sam Kirk, Xenoanthropologist",
+      "normal": "https://cards.scryfall.io/normal/front/b/2/b2ffe160-1860-41ba-86a5-487211889804.jpg?1793281216",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/2/b2ffe160-1860-41ba-86a5-487211889804.jpg?1793281216"
+    },
+    "trc/499": {
+      "name": "Sol Ring",
+      "normal": "https://cards.scryfall.io/normal/front/f/c/fc817e07-c1f3-469f-9cf7-0945dea7400f.jpg?1793021181",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/c/fc817e07-c1f3-469f-9cf7-0945dea7400f.jpg?1793021181"
+    },
+    "trc/51": {
+      "name": "Temporal Tribulation",
+      "normal": "https://cards.scryfall.io/normal/front/f/b/fb698205-d546-4c69-8594-d9a096b4f92b.jpg?1793156091",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/b/fb698205-d546-4c69-8594-d9a096b4f92b.jpg?1793156091"
+    },
+    "trc/515": {
+      "name": "Canopy Vista",
+      "normal": "https://cards.scryfall.io/normal/front/d/b/dbded07b-46d4-4efe-9ab1-00b8b1ae8e5a.jpg?1793281447",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/b/dbded07b-46d4-4efe-9ab1-00b8b1ae8e5a.jpg?1793281447"
+    },
+    "trc/521": {
+      "name": "Command Tower",
+      "normal": "https://cards.scryfall.io/normal/front/a/7/a73297d2-580c-4174-a427-265f6916d09f.jpg?1793021256",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/7/a73297d2-580c-4174-a427-265f6916d09f.jpg?1793021256"
+    },
+    "trc/527": {
+      "name": "Evolving Wilds",
+      "normal": "https://cards.scryfall.io/normal/front/6/e/6e01ec28-d815-47a8-ab0f-d383a4736ebe.jpg?1793021295",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/e/6e01ec28-d815-47a8-ab0f-d383a4736ebe.jpg?1793021295"
+    },
+    "trc/528": {
+      "name": "Exotic Orchard",
+      "normal": "https://cards.scryfall.io/normal/front/0/a/0a4a51a3-fb8b-4611-8f94-fbcab547423c.jpg?1793021293",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/a/0a4a51a3-fb8b-4611-8f94-fbcab547423c.jpg?1793021293"
+    },
+    "trc/529": {
+      "name": "Fabled Passage",
+      "normal": "https://cards.scryfall.io/normal/front/5/e/5ea98881-83bf-4daa-9d53-9e638340ea2e.jpg?1793112001",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/e/5ea98881-83bf-4daa-9d53-9e638340ea2e.jpg?1793112001"
+    },
+    "trc/532": {
+      "name": "Fortified Village",
+      "normal": "https://cards.scryfall.io/normal/front/b/0/b0a062a6-fec2-48f8-9e13-f2126791c768.jpg?1793281454",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/0/b0a062a6-fec2-48f8-9e13-f2126791c768.jpg?1793281454"
+    },
+    "trc/535": {
+      "name": "Glacial Fortress",
+      "normal": "https://cards.scryfall.io/normal/front/d/3/d306154a-7adb-4b35-b0cf-9c8d2fc1f72f.jpg?1793021313",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/3/d306154a-7adb-4b35-b0cf-9c8d2fc1f72f.jpg?1793021313"
+    },
+    "trc/537": {
+      "name": "Hinterland Harbor",
+      "normal": "https://cards.scryfall.io/normal/front/b/e/be99af65-ca51-48f4-a004-baf21e267cc8.jpg?1793281457",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/e/be99af65-ca51-48f4-a004-baf21e267cc8.jpg?1793281457"
+    },
+    "trc/538": {
+      "name": "Irrigated Farmland",
+      "normal": "https://cards.scryfall.io/normal/front/f/9/f94855f6-9aa8-4635-a1c1-8713f9d7aa13.jpg?1793021319",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/9/f94855f6-9aa8-4635-a1c1-8713f9d7aa13.jpg?1793021319"
+    },
+    "trc/541": {
+      "name": "Mosswort Bridge",
+      "normal": "https://cards.scryfall.io/normal/front/f/b/fbf2148a-e8d8-453f-9901-2941bf0d15d4.jpg?1793281466",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/b/fbf2148a-e8d8-453f-9901-2941bf0d15d4.jpg?1793281466"
+    },
+    "trc/542": {
+      "name": "Mutavault",
+      "normal": "https://cards.scryfall.io/normal/front/0/6/064a2fe8-0867-420f-b35c-71c3231a73ed.jpg?1793281468",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/6/064a2fe8-0867-420f-b35c-71c3231a73ed.jpg?1793281468"
+    },
+    "trc/545": {
+      "name": "Path of Ancestry",
+      "normal": "https://cards.scryfall.io/normal/front/4/a/4ac05a29-0722-4d8b-80e9-a46c38491c14.jpg?1793021342",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/a/4ac05a29-0722-4d8b-80e9-a46c38491c14.jpg?1793021342"
+    },
+    "trc/547": {
+      "name": "Port Town",
+      "normal": "https://cards.scryfall.io/normal/front/3/3/33cdd576-d115-48c0-a903-dcd0ed8ee5ab.jpg?1793021344",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/3/33cdd576-d115-48c0-a903-dcd0ed8ee5ab.jpg?1793021344"
+    },
+    "trc/548": {
+      "name": "Prairie Stream",
+      "normal": "https://cards.scryfall.io/normal/front/d/d/dd3d841f-9bac-4b4d-bf21-2dfadd1397fc.jpg?1793021358",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/d/dd3d841f-9bac-4b4d-bf21-2dfadd1397fc.jpg?1793021358"
+    },
+    "trc/550": {
+      "name": "Rain-Slicked Copse",
+      "normal": "https://cards.scryfall.io/normal/front/5/d/5d54b198-53cb-4fe3-9683-72c68341262c.jpg?1793281476",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/d/5d54b198-53cb-4fe3-9683-72c68341262c.jpg?1793281476"
+    },
+    "trc/551": {
+      "name": "Reliquary Tower",
+      "normal": "https://cards.scryfall.io/normal/front/1/3/13caa07e-3b72-4ee2-92c6-f119d02341f9.jpg?1793112056",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/3/13caa07e-3b72-4ee2-92c6-f119d02341f9.jpg?1793112056"
+    },
+    "trc/553": {
+      "name": "Scattered Groves",
+      "normal": "https://cards.scryfall.io/normal/front/5/1/51fda0ad-4495-4d1c-8de6-ade0b62f4d8a.jpg?1793281478",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/1/51fda0ad-4495-4d1c-8de6-ade0b62f4d8a.jpg?1793281478"
+    },
+    "trc/555": {
+      "name": "Sea of Clouds",
+      "normal": "https://cards.scryfall.io/normal/front/f/7/f74c8ecf-cc03-40b5-9fad-15a2952727f7.jpg?1793281488",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/7/f74c8ecf-cc03-40b5-9fad-15a2952727f7.jpg?1793281488"
+    },
+    "trc/556": {
+      "name": "Seaside Citadel",
+      "normal": "https://cards.scryfall.io/normal/front/3/a/3a2bb545-87c2-4c09-b56d-8f2a2bf9f9e5.jpg?1793281488",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/a/3a2bb545-87c2-4c09-b56d-8f2a2bf9f9e5.jpg?1793281488"
+    },
+    "trc/561": {
+      "name": "Sodden Verdure",
+      "normal": "https://cards.scryfall.io/normal/front/0/f/0fc67df2-8bd9-427d-94c5-14c733d9dcd2.jpg?1793281498",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/f/0fc67df2-8bd9-427d-94c5-14c733d9dcd2.jpg?1793281498"
+    },
+    "trc/565": {
+      "name": "Sunpetal Grove",
+      "normal": "https://cards.scryfall.io/normal/front/1/0/10133c76-755c-413d-a515-f1c31c053eae.jpg?1795410975",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/0/10133c76-755c-413d-a515-f1c31c053eae.jpg?1795410975"
+    },
+    "trc/566": {
+      "name": "Temple of Enlightenment",
+      "normal": "https://cards.scryfall.io/normal/front/f/8/f8509382-b2f1-4b1d-98e5-4f622bebd9a4.jpg?1795411060",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/8/f8509382-b2f1-4b1d-98e5-4f622bebd9a4.jpg?1795411060"
+    },
+    "trc/568": {
+      "name": "Temple of Mystery",
+      "normal": "https://cards.scryfall.io/normal/front/d/6/d6389dee-0095-4e35-98fb-ba36aec8b8c4.jpg?1793281512",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/6/d6389dee-0095-4e35-98fb-ba36aec8b8c4.jpg?1793281512"
+    },
+    "trc/569": {
+      "name": "Temple of Plenty",
+      "normal": "https://cards.scryfall.io/normal/front/e/e/ee59cd8e-490f-4382-a4e9-c6e2341897f1.jpg?1793281523",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/e/ee59cd8e-490f-4382-a4e9-c6e2341897f1.jpg?1793281523"
+    },
+    "trc/570": {
+      "name": "Temple of the False God",
+      "normal": "https://cards.scryfall.io/normal/front/c/d/cd5e9799-00e1-41a9-b5b9-5d5164c71561.jpg?1793281644",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/d/cd5e9799-00e1-41a9-b5b9-5d5164c71561.jpg?1793281644"
+    },
+    "trc/571": {
+      "name": "Terramorphic Expanse",
+      "normal": "https://cards.scryfall.io/normal/front/5/8/58ebd718-982d-4370-b4af-ef49b978d97d.jpg?1793021389",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/8/58ebd718-982d-4370-b4af-ef49b978d97d.jpg?1793021389"
+    },
+    "trc/573": {
+      "name": "Tranquil Landscape",
+      "normal": "https://cards.scryfall.io/normal/front/2/2/228a8488-f2f2-4a60-b9ec-60cb5649c15c.jpg?1793281524",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/2/228a8488-f2f2-4a60-b9ec-60cb5649c15c.jpg?1793281524"
+    },
+    "trc/577": {
+      "name": "Vineglimmer Snarl",
+      "normal": "https://cards.scryfall.io/normal/front/c/c/cc43a85a-9b96-442b-acd1-cbf114a0543c.jpg?1793281535",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/c/cc43a85a-9b96-442b-acd1-cbf114a0543c.jpg?1793281535"
+    },
+    "trc/77": {
+      "name": "Amanda Grayson, Logic's Link",
+      "normal": "https://cards.scryfall.io/normal/front/a/0/a07593d8-957d-4a85-9672-f3fabf576fd5.jpg?1793281218",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/0/a07593d8-957d-4a85-9672-f3fabf576fd5.jpg?1793281218"
+    },
+    "trc/78": {
+      "name": "Christine Chapel, Combat Medic",
+      "normal": "https://cards.scryfall.io/normal/front/f/2/f2efcab5-3aad-4edd-87d1-289978e8855e.jpg?1786395991",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/2/f2efcab5-3aad-4edd-87d1-289978e8855e.jpg?1786395991"
+    },
+    "trc/79": {
+      "name": "Janice Rand, Essential Aide",
+      "normal": "https://cards.scryfall.io/normal/front/9/2/92925156-ffd3-4f8a-8592-ccbd935ab894.jpg?1793281231",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/2/92925156-ffd3-4f8a-8592-ccbd935ab894.jpg?1793281231"
+    },
+    "trc/80": {
+      "name": "Lieutenant Hikaru Sulu",
+      "normal": "https://cards.scryfall.io/normal/front/5/c/5c404561-b2e4-4f27-b1a9-486c05ed5870.jpg?1793282341",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/c/5c404561-b2e4-4f27-b1a9-486c05ed5870.jpg?1793282341"
+    },
+    "trc/85": {
+      "name": "Captain Kirk, Boldly Going",
+      "normal": "https://cards.scryfall.io/normal/front/6/b/6b5d9bd2-cc78-4c30-b6ee-65b76c60a588.jpg?1794300042",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/b/6b5d9bd2-cc78-4c30-b6ee-65b76c60a588.jpg?1794300042"
+    },
+    "trc/87": {
+      "name": "Chief Kyle, Transporter Tech",
+      "normal": "https://cards.scryfall.io/normal/front/7/a/7a310a62-836b-4ed9-99b1-a09c9079ab43.jpg?1793281245",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/a/7a310a62-836b-4ed9-99b1-a09c9079ab43.jpg?1793281245"
+    },
+    "trc/88": {
+      "name": "Chief Montgomery Scott",
+      "normal": "https://cards.scryfall.io/normal/front/9/e/9e26096a-88a1-4086-9fa7-7be932b2885c.jpg?1793281250",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/e/9e26096a-88a1-4086-9fa7-7be932b2885c.jpg?1793281250"
+    },
+    "trc/98": {
+      "name": "Lt. Arex, Ever-Adapting",
+      "normal": "https://cards.scryfall.io/normal/front/1/6/16787d1c-3a1c-4c72-a986-9cea0371fd75.jpg?1793281261",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/6/16787d1c-3a1c-4c72-a986-9cea0371fd75.jpg?1793281261"
+    },
+    "trc/99": {
+      "name": "McCoy, Not a Bricklayer",
+      "normal": "https://cards.scryfall.io/normal/front/b/1/b19d93bc-dfa9-466c-9ebb-44e28ac3d8ff.jpg?1794300023",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/1/b19d93bc-dfa9-466c-9ebb-44e28ac3d8ff.jpg?1794300023"
+    },
+    "trk/189": {
+      "name": "Cold-Blooded Crew",
+      "normal": "https://cards.scryfall.io/normal/front/4/f/4f2d1830-baea-4735-b029-cb8c0b538d83.jpg?1785981563",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/f/4f2d1830-baea-4735-b029-cb8c0b538d83.jpg?1785981563"
+    },
+    "trk/218": {
+      "name": "Syndicate Liquidators",
+      "normal": "https://cards.scryfall.io/normal/front/1/8/18bb2edd-8dee-4714-a707-6542b6ebbd53.jpg?1786005573",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/8/18bb2edd-8dee-4714-a707-6542b6ebbd53.jpg?1786005573"
+    },
+    "trk/281": {
+      "name": "Earth, Sector 001",
+      "normal": "https://cards.scryfall.io/normal/front/5/2/5278d354-97c4-4c21-a902-2f9252b151eb.jpg?1792632943",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/2/5278d354-97c4-4c21-a902-2f9252b151eb.jpg?1792632943"
+    },
+    "trk/293": {
+      "name": "Risa",
+      "normal": "https://cards.scryfall.io/normal/front/c/8/c89e7680-9868-4fea-9aaf-6af03bfa0692.jpg?1792632968",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/8/c89e7680-9868-4fea-9aaf-6af03bfa0692.jpg?1792632968"
+    },
+    "trk/305": {
+      "name": "Vulcan",
+      "normal": "https://cards.scryfall.io/normal/front/f/c/fc3fe0da-8d93-4f1c-9aad-c2fdc9fe34fc.jpg?1792632981",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/c/fc3fe0da-8d93-4f1c-9aad-c2fdc9fe34fc.jpg?1792632981"
+    },
+    "trk/317": {
+      "name": "Plains",
+      "normal": "https://cards.scryfall.io/normal/front/8/a/8ab0f4c0-b331-4c57-b68f-2e24bb5ba06c.jpg?1785981632",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/a/8ab0f4c0-b331-4c57-b68f-2e24bb5ba06c.jpg?1785981632"
+    },
+    "trk/319": {
+      "name": "Island",
+      "normal": "https://cards.scryfall.io/normal/front/f/3/f3cc07cd-cc79-4745-b0b7-eade60175cc3.jpg?1785981645",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/3/f3cc07cd-cc79-4745-b0b7-eade60175cc3.jpg?1785981645"
+    },
+    "trk/326": {
+      "name": "Forest",
+      "normal": "https://cards.scryfall.io/normal/front/4/f/4fae200d-5757-4924-8cf4-ab2a5ef2ccc0.jpg?1785981689",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/f/4fae200d-5757-4924-8cf4-ab2a5ef2ccc0.jpg?1785981689"
+    }
+  }
 }
