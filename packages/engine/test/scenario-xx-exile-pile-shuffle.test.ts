@@ -45,9 +45,9 @@ describe('the card is valid', () => {
     expect(messages({ kind: 'exilePileShuffleBack', objects: { kind: 'this' }, count: 2 })).toMatch(
       /thisCard/,
     );
-    expect(messages({ kind: 'exilePileShuffleBack', objects: { kind: 'thisCard' }, count: 0 })).toMatch(
-      /positive/,
-    );
+    expect(
+      messages({ kind: 'exilePileShuffleBack', objects: { kind: 'thisCard' }, count: 0 }),
+    ).toMatch(/positive/);
   });
 });
 

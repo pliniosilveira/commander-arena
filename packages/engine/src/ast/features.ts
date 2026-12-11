@@ -297,6 +297,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'mayCastChosenFromGraveyard',
     // Issue 102 (Tasigur): "return a nonland card of an opponent's choice from your graveyard to your hand" (`ChooseSelector.chosenBy`).
     'chosenByOpponent',
+    // Neyam Shai Murad (CR 608.2d, 603.2): "that player chooses a permanent card in your graveyard" (`ChooseSelector.chosenBy` 'triggerPlayer').
+    'chosenByTriggerPlayer',
     // Roots of Wisdom (CR 608.2c): "return a land card from your graveyard to your hand. If you can't, ..." (`ChooseSelector.startsDid`).
     'chooseStartsDid',
     // Bounty of Skemfar (CR 701.20, 608.2c): "You may put up to one land card from among them onto the battlefield tapped and up to one Elf card from among them into your hand" (`lookAtTop` with `take.alsoHand`).
@@ -3230,6 +3232,8 @@ export const ABILITY_FEATURES = [
   'mayCastChosenFromGraveyard',
   /** "A card of an opponent's choice from your graveyard" (issue 102, CR 608.2d): the engine's `ChooseSelector.chosenBy`. */
   'chosenByOpponent',
+  /** "That player chooses a permanent card in your graveyard" (Neyam Shai Murad, CR 608.2d): the engine's `ChooseSelector.chosenBy` 'triggerPlayer'. */
+  'chosenByTriggerPlayer',
   /** "If you can't" after a return from the graveyard that must be made (Roots of Wisdom, CR 608.2c): the engine's `ChooseSelector.startsDid`. */
   'chooseStartsDid',
   /** "... and up to one Elf card from among them into your hand" (Bounty of Skemfar, CR 701.20): the engine's `lookAtTop` with `take.alsoHand`. */
@@ -4945,6 +4949,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   castFreeManaValueOfTarget: true,
   mayCastChosenFromGraveyard: true,
   chosenByOpponent: true,
+  chosenByTriggerPlayer: true,
   chooseStartsDid: true,
   lookTakeAlsoHand: true,
   spellXAtMost: true,

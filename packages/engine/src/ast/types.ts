@@ -3441,8 +3441,13 @@ export interface ChooseSelector {
    * card, among the cards the controller owns in the zone the filter names (the opponent is asked; the cards are the controller's). With more than two players the controller has no
    * say in which opponent: it is the first one in turn order who is still in the game, as for `opponentChoosesCard`. Only for `moveToZone`, with `filter.zone` `graveyard` and `controller` `you`,
    * not with `optional`, `fromMoved`, `alsoGraveyard` or `anyNumber`.
+   *
+   * `'triggerPlayer'` ("that player chooses a permanent card in your graveyard, then you put it onto the battlefield under your control", Neyam Shai Murad; CR 608.2d, 603.2, 110.2a):
+   * the player the event of the trigger is about (the player dealt the combat damage) chooses the card among the controller's own, with a `chooseMove` decision asked of that player; the
+   * controller of the effect moves it (onto the battlefield it enters under their control, CR 110.2a). With that player no longer in the game nothing is chosen. Only in the effect of a
+   * triggered ability whose event is about a player (`validateCard`).
    */
-  readonly chosenBy?: 'opponent';
+  readonly chosenBy?: 'opponent' | 'triggerPlayer';
   /**
    * "Mill three cards, then return a land card or Elf card from your graveyard to your hand. If you can't, draw a card" (Roots of Wisdom, CR 608.2c, 608.2d): the choice is the instruction
    * "If you can't" reads, so what `didPrevious` counts starts again at 0 as it is made (the cards the mill before it moved are not "done" for it) and only the card returned counts. A

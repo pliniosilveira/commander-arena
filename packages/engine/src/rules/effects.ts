@@ -143,6 +143,7 @@ import { runGainEscape, runGainEscapeFromManaCost } from './escape-grant';
 import { runExchangeLifeWithPt } from './exchange-life';
 import { runExileAnyNumber } from './exile-any-number';
 import { markExileOnResolve } from './exile-on-resolve';
+import { runExilePileShuffleBack } from './exile-pile-shuffle';
 import { runExilePiles, startExilePiles } from './exile-piles';
 import { runExileRandomFromHand } from './exile-random-hand';
 import { runExileUntilFound } from './exile-until-found';
@@ -252,7 +253,6 @@ import {
   resolvePlayers,
   type SelectContext,
 } from './select';
-import { runExilePileShuffleBack } from './exile-pile-shuffle';
 import { runShareKeywords } from './share-keywords';
 import { runWarpReveal, startShuffleOwned } from './shuffle-owned';
 import { recordTogether } from './simultaneous';
@@ -1999,6 +1999,13 @@ function runEffect(
           return { ...done(state), lastMoved: [] };
         }
         const sel = effect.objects;
+        // CR 608.2d, 800.4a (Neyam Shai Murad): "that player chooses": a player who is no longer in the game chooses nothing.
+        if (
+          sel.chosenBy === 'triggerPlayer' &&
+          (ctx.triggerPlayer === undefined || getSeat(state, ctx.triggerPlayer).hasLost)
+        ) {
+          return { ...done(state), lastMoved: [] };
+        }
         // CR 303.4f, 303.4g (Liberated Livestock): "... onto the battlefield attached to it": the object it names, which must still be on the battlefield; the cards that cannot enter attached to it
         // are not offered (`runChooseMove`).
         let attachedTo: ObjectId | undefined;
@@ -2134,6 +2141,10 @@ function runEffect(
               // Issue 102, 509 (Tasigur): "of an opponent's choice": the opponent the controller chose (`chooseOpponent`, CR 801.5a), the only one when one is left.
               ...(sel.chosenBy === 'opponent' && opponentOf(state, res) !== undefined
                 ? { decider: opponentOf(state, res) as SeatId }
+                : {}),
+              // CR 608.2d, 603.2 (Neyam Shai Murad): "that player chooses a permanent card in your graveyard": the player the trigger is about is asked.
+              ...(sel.chosenBy === 'triggerPlayer' && ctx.triggerPlayer !== undefined
+                ? { decider: ctx.triggerPlayer }
                 : {}),
               count: amountOf(state, sel.count ?? 1, ctx, targets),
               to: effect.to,

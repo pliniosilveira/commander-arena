@@ -716,3 +716,4 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Nuka-Nuke Launcher: `delayedCast` with `castBy` supports only the defending player's rad counters.
 - Returning a card as an Aura (`asAura`, Harold and Bob) applies Aura characteristics right after it enters; only the dies-trigger "return it" form is read.
 - CR 613.6: a type or color static whose source has a later-layer static with the same subject (Gemcutter Buccaneer) stops wholly when the source loses all abilities: the AST cannot tell one printed ability from two.
+- Two replacements of losing the game, or of a card entering, that both apply are not ordered by the affected player (CR 616.1); the oldest permanent applies, as `loseGameInstead` does.

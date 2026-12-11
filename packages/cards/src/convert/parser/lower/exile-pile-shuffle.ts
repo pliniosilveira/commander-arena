@@ -18,9 +18,7 @@ export const EXILE_PILE_SHUFFLE_BACK: Lowering<IrClause, readonly Effect[]> = {
     }
     return {
       ok: true,
-      value: [
-        { kind: 'exilePileShuffleBack', objects: { kind: 'thisCard' }, count: count.value },
-      ],
+      value: [{ kind: 'exilePileShuffleBack', objects: { kind: 'thisCard' }, count: count.value }],
       rule: clause.rule,
     };
   },

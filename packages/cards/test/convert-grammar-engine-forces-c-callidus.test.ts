@@ -57,7 +57,14 @@ describe('Callidus Assassin in a game', () => {
       .battlefield(BEARS, { count: 2 })
       .battlefield(ELVES)
       .library(...FILLER);
-    return (seats === 3 ? b.seat(2).battlefield(BEARS).library(...FILLER) : b)
+    return (
+      seats === 3
+        ? b
+            .seat(2)
+            .battlefield(BEARS)
+            .library(...FILLER)
+        : b
+    )
       .at('precombatMain', { active: 0, turn: 3 })
       .build();
   };

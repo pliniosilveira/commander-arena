@@ -12,9 +12,9 @@ import type { GameEvent } from '../state/events';
 import { getSeat, patchSeat } from '../state/ops';
 import type { GameState } from '../state/types';
 import { controllerOf } from './control';
+import { askingFlow } from './damage-order';
 import { derive } from './derive';
 import { gainLifeOf, loseLifeOf } from './effect-support';
-import { askingFlow } from './damage-order';
 import { moveObject } from './zones';
 
 /** The permanents of `seat` with a `loseGameInstead` replacement, oldest first, each with the life total it sets. */

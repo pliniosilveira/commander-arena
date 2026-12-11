@@ -419,6 +419,16 @@ const EXILE_PILE_END =
   /(?:^|, )exile it and the top [a-z0-9]+ cards of your library in a face-down pile\.$/i;
 
 /**
+ * "You may have that player return target permanent card from their graveyard to their hand. If you do, that player chooses a permanent card in your graveyard, then you put it onto the
+ * battlefield under your control." (Neyam Shai Murad, CR 608.2c, 608.2d): "that player" and "it" of the second sentence are those of the first, so the two are read as one
+ * (`effect.may-have-player-return-then-chosen-put`).
+ */
+const CHOSEN_PUT_SENTENCE =
+  /^if you do, that player chooses a permanent card in your graveyard, then you put it onto the battlefield under your control\.$/i;
+const PLAYER_RETURN_END =
+  /(?:^|, )(?:you may )?have that player return target permanent card from their graveyard to their hand\.$/i;
+
+/**
  * "Copy that spell if it targets a permanent or player, and you may choose new targets for the copy. If you don't copy a spell this way, draw a card." (Shiko and Narset, Unified, CR 608.2c): the
  * second sentence is the "otherwise" of the condition of the first, so the two are read as one (`effect.copy-spell`).
  */
@@ -484,6 +494,7 @@ function newTargetsOf(text: string, before: Span | undefined, span: Span): boole
   if (RETURN_EXILED_SENTENCE.test(said)) return EXILE_ON_RESOLVE.test(beforeText);
   if (STEAL_WHEN_YOU_DO_SENTENCE.test(said)) return TAP_FOR_EACH_OPPONENT.test(beforeText);
   if (SHUFFLE_PILE_SENTENCE.test(said)) return EXILE_PILE_END.test(beforeText);
+  if (CHOSEN_PUT_SENTENCE.test(said)) return PLAYER_RETURN_END.test(beforeText);
   if (NOT_COPIED_SENTENCE.test(said)) return COPY_IF_TARGETS.test(beforeText);
   if (COPY_TARGETS_TOKEN_SENTENCE.test(said)) return COPY_THAT_SPELL_END.test(beforeText);
   if (COPY_GAINS_SENTENCE.test(said)) return COPY_WITH_NEW_TARGETS_END.test(beforeText);

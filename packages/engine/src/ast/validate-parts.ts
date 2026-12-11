@@ -6766,6 +6766,25 @@ function checkChooseMove(
   if (sel.atLeastOne !== undefined) {
     issue(out, `${path}.atLeastOne`, 'atLeastOne belongs to a sacrifice choice (D-187)');
   }
+  // CR 608.2d, 603.2 (Neyam Shai Murad): "that player chooses a permanent card in your graveyard": the player the trigger is about chooses among the controller's own graveyard cards.
+  if (sel.chosenBy === 'triggerPlayer') {
+    if (
+      scope.triggerPlayer !== true ||
+      sel.filter?.zone !== 'graveyard' ||
+      sel.filter?.controller !== 'you' ||
+      sel.optional !== undefined ||
+      sel.fromMoved !== undefined ||
+      sel.alsoGraveyard !== undefined ||
+      sel.anyNumber !== undefined ||
+      sel.players !== undefined
+    ) {
+      issue(
+        out,
+        `${path}.chosenBy`,
+        "chosenBy 'triggerPlayer' is for a card of the controller's graveyard in a triggered ability whose event is about a player, with no optional, fromMoved, alsoGraveyard, anyNumber or players",
+      );
+    }
+  }
   // CR 608.2d (Dispersal): a choice with `players` is made by each player the selector names, among their own permanents, and may be limited to the ties for the greatest value.
   if (sel.players !== undefined) {
     checkPlayerSelector(sel.players, `${path}.players`, scope, out);

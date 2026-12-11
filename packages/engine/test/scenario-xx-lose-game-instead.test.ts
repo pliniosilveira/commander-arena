@@ -22,7 +22,10 @@ describe('the cards are valid', () => {
       faces: card.faces.map((face) => ({
         ...face,
         abilities: [
-          { kind: 'replacement' as const, replacement: { kind: 'loseGameInstead' as const, lifeTotal: 0 } },
+          {
+            kind: 'replacement' as const,
+            replacement: { kind: 'loseGameInstead' as const, lifeTotal: 0 },
+          },
         ],
       })),
     };
