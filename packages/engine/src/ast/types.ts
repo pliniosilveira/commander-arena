@@ -12375,7 +12375,11 @@ export type Replacement =
   | {
       readonly kind: 'damageBonus';
       readonly sources: ObjectFilter;
-      readonly amount: number;
+      /**
+       * How much more: a number, or `{ kind: 'thisPower' }` for "plus X, where X is Hawkeye's power" (CR 614.1a): the power the permanent with the ability has as the
+       * replacement applies (layer 7 as it is then, never less than 0), not the source's.
+       */
+      readonly amount: number | { readonly kind: 'thisPower' };
       /** "If a source you control would deal noncombat damage to an opponent, it deals that much damage plus 2 instead" (Spiked Corridor, CR 120.2b): only damage that is not combat damage. */
       readonly noncombatOnly?: true;
       /** The same card: only damage dealt to an opponent of the controller, not to a permanent an opponent controls (CR 102.2). */

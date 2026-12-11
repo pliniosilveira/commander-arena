@@ -157,7 +157,19 @@ export function bonusApplied(state: GameState, bonus: DamageBonus, amount: numbe
   const a = derive(state, owner).abilities[bonus.index];
   if (a?.kind !== 'replacement') return amount;
   if (a.replacement.kind === 'damageDouble') return amount * 2;
-  return a.replacement.kind === 'damageBonus' ? amount + a.replacement.amount : amount;
+  return a.replacement.kind === 'damageBonus'
+    ? amount + bonusAmount(state, owner, a.replacement.amount)
+    : amount;
+}
+
+/** The extra damage of a `damageBonus`: its number, or the power of the permanent with the ability as it is now (Hawkeye, Young Avenger; CR 614.1a). */
+function bonusAmount(
+  state: GameState,
+  owner: GameObject,
+  amount: number | { readonly kind: 'thisPower' },
+): number {
+  if (typeof amount === 'number') return amount;
+  return Math.max(0, derive(state, owner).power ?? 0);
 }
 
 /** The words of a card for the bonus, as the player ordering the effects reads them (CR 616.1): how much more damage, or "double". */
@@ -167,5 +179,8 @@ export function bonusWords(state: GameState, bonus: DamageBonus): string {
   const a = owner === undefined ? undefined : derive(state, owner).abilities[bonus.index];
   if (a?.kind === 'replacement' && a.replacement.kind === 'damageDouble')
     return 'Deal double damage';
-  return `Deal ${a?.kind === 'replacement' && a.replacement.kind === 'damageBonus' ? a.replacement.amount : 0} more damage`;
+  if (owner !== undefined && a?.kind === 'replacement' && a.replacement.kind === 'damageBonus') {
+    return `Deal ${bonusAmount(state, owner, a.replacement.amount)} more damage`;
+  }
+  return 'Deal 0 more damage';
 }
