@@ -24,6 +24,7 @@ import { SYNTHETIC_ATTACK_BATCH_LIST } from './synthetic-attack-batch';
 import { SYNTHETIC_ATTACK_LIMIT_LIST } from './synthetic-attack-limits';
 import { SYNTHETIC_ATTACK_MAGNET_LIST } from './synthetic-attack-magnet';
 import { SYNTHETIC_AVENGERS_TRIGGERS_LIST } from './synthetic-avengers-triggers';
+import { SYNTHETIC_BARD_MISC_LIST } from './synthetic-bard-misc';
 import { SYNTHETIC_BATCH_LIST } from './synthetic-batch';
 import { SYNTHETIC_BIG_DISCOUNT_LIST } from './synthetic-big-discount';
 import { SYNTHETIC_BITE_EXCESS_LIST } from './synthetic-bite-excess';
@@ -726,6 +727,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_DAYNIGHT_LIST,
   ...SYNTHETIC_LIFE_COST_LIST,
   ...SYNTHETIC_COPY_ABILITY_LIST,
+  ...SYNTHETIC_BARD_MISC_LIST,
 ];
 
 export const SYNTHETIC_CARDS: Readonly<Record<string, CardDefinition>> = Object.fromEntries(

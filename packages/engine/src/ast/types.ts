@@ -5134,6 +5134,12 @@ export type Effect =
        * matched stay in exile, and only the matching card is what `moved` names afterwards ("that card"). Not with `outcome` or `restToBottom`.
        */
       readonly onlyFound?: true;
+      /**
+       * "Each opponent exiles cards from the top of their library until that player has exiled cards with total mana value 20 or greater." (Tasha's Hideous Laughter, CR 701.13, 202.3, 608.2c): a
+       * player stops after the exile that brings the total mana value of the cards they have exiled this way to this number or more (or when their library is empty); every card counts, so
+       * `filter` is `{}`. A positive whole number. Not with `outcome`, `restToBottom` or `onlyFound`.
+       */
+      readonly totalManaValue?: number;
     }
   /**
    * "Target opponent chooses X cards from their hand. Look at those cards." and "Look at that player's hand." (Extract Brain, Silent-Blade Oni; CR 608.2d, 402.3): `player` names one

@@ -9988,6 +9988,24 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // D-660 (CR 701.13, 101.4): each player the selector names exiles from their own library until a card the filter describes (a card in a library).
       checkPlayerSelector(e.players, `${path}.players`, scope, out);
       checkLibraryFilter(e.filter, `${path}.filter`, out, scope);
+      // Tasha's Hideous Laughter (CR 701.13, 202.3): until the cards exiled add up to a mana value; every card counts, so the filter is empty and nothing else changes the cards kept.
+      if (e.totalManaValue !== undefined) {
+        if (!Number.isInteger(e.totalManaValue) || e.totalManaValue < 1) {
+          issue(out, `${path}.totalManaValue`, 'totalManaValue is a positive whole number');
+        }
+        if (
+          Object.keys(e.filter).length > 0 ||
+          e.outcome !== undefined ||
+          e.restToBottom === true ||
+          e.onlyFound === true
+        ) {
+          issue(
+            out,
+            `${path}.totalManaValue`,
+            'totalManaValue counts every card: no filter, outcome, restToBottom or onlyFound',
+          );
+        }
+      }
       // Venture Forth (CR 701.13, 401.4): the card found goes onto the battlefield, the rest to the bottom of the library; the library is the controller's own.
       if (e.outcome !== undefined) {
         const battlefield = e.outcome.found === 'battlefield' && e.outcome.rest === 'bottomRandom';

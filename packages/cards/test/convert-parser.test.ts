@@ -1095,6 +1095,7 @@ describe('unmatched abilities', () => {
       'effect.each-player-exiles-until-nonland',
       'effect.opponent-chooses-nonland-exiled',
       'effect.delayed-combat-damage-copy-exiled',
+      'effect.each-player-exiles-until-total-mana-value',
       'effect.tap-per-opponent',
       'effect.tap-up-to-x-scried',
       'effect.add-counters-per-player',
