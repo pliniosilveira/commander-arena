@@ -1955,6 +1955,7 @@ describe('unmatched abilities', () => {
       'effect.add-counters-two-groups',
       'effect.add-counters',
       'effect.double-counters',
+      'effect.remove-counter-chosen',
       'effect.double-player-counters',
       'effect.add-counters-number-of',
       'effect.add-counters-kinds',
