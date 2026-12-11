@@ -165,6 +165,35 @@ export const SYNTHETIC_COPY_LIST: readonly CardDefinition[] = [
       },
     },
   }),
+  // "Copy target instant spell, sorcery spell, activated ability, or triggered ability. You may choose new targets for the copy." (Return the Favor shape; CR 707.10, 113.3b, 113.3c)
+  singleFace({
+    name: 'SYNTHETIC Favor Twin',
+    manaCost: ['1', 'U'],
+    types: ['instant'],
+    colors: ['U'],
+    colorIdentity: ['U'],
+    oracleText:
+      'Copy target instant spell, sorcery spell, activated ability, or triggered ability. You may choose new targets for the copy.',
+    spell: {
+      targets: [
+        {
+          id: 't1',
+          what: {
+            kind: 'object',
+            filter: {
+              zone: 'stack',
+              anyOf: [
+                { stackKind: 'spell', types: ['instant'] },
+                { stackKind: 'spell', types: ['sorcery'] },
+                { stackKind: 'ability' },
+              ],
+            },
+          },
+        },
+      ],
+      effect: { kind: 'copySpell', spell: T1, newTargets: 'may' },
+    },
+  }),
   // "Copy target instant or sorcery spell." (the copy has the same targets)
   singleFace({
     name: 'SYNTHETIC Exact Twin',

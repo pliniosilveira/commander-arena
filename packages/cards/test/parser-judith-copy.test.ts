@@ -134,3 +134,31 @@ describe('Choreographed Sparks: copy a creature spell, and the copy has haste an
     expect(parsed.unparsed).not.toEqual([]);
   });
 });
+
+describe('"Copy target instant spell, sorcery spell, activated ability, or triggered ability." (Return the Favor, CR 707.10, 113.3b, 113.3c)', () => {
+  test('is a copy of one target on the stack that is an instant, a sorcery or an ability, with new targets', () => {
+    const parsed = readAll(
+      'Copy target instant spell, sorcery spell, activated ability, or triggered ability. You may choose new targets for the copy.',
+      'instant',
+    );
+    expect(parsed.spell).toEqual({
+      targets: [
+        {
+          id: 't1',
+          what: {
+            kind: 'object',
+            filter: {
+              zone: 'stack',
+              anyOf: [
+                { stackKind: 'spell', types: ['instant'] },
+                { stackKind: 'spell', types: ['sorcery'] },
+                { stackKind: 'ability' },
+              ],
+            },
+          },
+        },
+      ],
+      effect: { kind: 'copySpell', spell: { kind: 'target', id: 't1' }, newTargets: 'may' },
+    });
+  });
+});

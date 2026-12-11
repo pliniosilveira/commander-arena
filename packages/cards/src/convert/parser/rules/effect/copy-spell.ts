@@ -143,6 +143,36 @@ const TARGET_SPELLS = node<RegExpExecArray, IrNoun>(
 );
 
 /**
+ * "target instant spell, sorcery spell, activated ability, or triggered ability" (Return the Favor, CR 707.10, 113.3b, 113.3c): any instant or sorcery spell, or any activated or triggered ability, of
+ * any controller. An ability on the stack is an activated or a triggered ability (the engine's `stackKind` 'ability'), so the last two words are one member.
+ */
+const TARGET_SPELL_OR_ABILITY = node<RegExpExecArray, IrNoun>(
+  'effect.copy-spell',
+  pattern(
+    new RegExp(
+      `target instant spell, sorcery spell, activated ability, or triggered ability${BOUNDARY}`,
+      'iu',
+    ),
+  ),
+  (m) => ({
+    kind: 'noun',
+    det: 'target',
+    filter: {
+      zone: 'stack',
+      anyOf: [
+        { stackKind: 'spell', types: ['instant'], raw: 'instant spell' },
+        { stackKind: 'spell', types: ['sorcery'], raw: 'sorcery spell' },
+        { stackKind: 'ability', raw: 'activated or triggered ability' },
+      ],
+      raw: m[0],
+    },
+    upTo: false,
+    plural: false,
+    other: false,
+  }),
+);
+
+/**
  * "target activated or triggered ability you control", "target triggered ability you control" and "target permanent spell you control" (Lithoform Engine, Strionic Resonator; CR 707.10,
  * 113.3b, 113.3c, 405.1): a stack object of the controller that is an ability (`stackKind` 'ability': an activated or a triggered ability; 'triggeredAbility': one that a trigger put there,
  * CR 603.3) or a spell that will enter the battlefield as a permanent (neither an instant nor a sorcery, CR 110.4a). "You control" is required: the copies of the objects of other players
@@ -297,6 +327,9 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
     'copy it. if you do, those spells gain wither',
     'copy it. if you do, those spells gain wither. you may choose new targets for the copy',
     'copy that spell. if you do, those spells gain deathtouch and lifelink',
+    // Return the Favor (CR 707.10, 113.3b, 113.3c): a spell or an ability of any controller.
+    'copy target instant spell, sorcery spell, activated ability, or triggered ability. you may choose new targets for the copy',
+    'copy target instant spell, sorcery spell, activated ability, or triggered ability',
     // Display of Power (CR 115.1, 707.10, 707.10c): a copy of each of any number of target spells.
     'copy any number of target instant and/or sorcery spells',
     'copy any number of target instant and/or sorcery spells. you may choose new targets for the copies',
@@ -337,7 +370,6 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
     'copy ~ itself',
     'copy target instant or sorcery spell you don’t control',
     'copy target instant or sorcery spell with mana value X or less',
-    'copy target instant spell, sorcery spell, activated ability, or triggered ability',
     'copy target activated ability you control',
     'copy target triggered ability',
     'copy target permanent spell',
@@ -379,6 +411,8 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
           sequence(
             literal('copy '),
             (c, p) => {
+              const either = TARGET_SPELL_OR_ABILITY(c, p);
+              if (either.ok) return either;
               const target = TARGET_SPELL(c, p);
               if (target.ok) return target;
               const targets = TARGET_SPELLS(c, p);
