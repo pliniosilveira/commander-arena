@@ -361,12 +361,17 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const blocked = missingFeatures(['trigger:milled']);
       if (blocked.length > 0) return failure(t, blocked);
       const kind = t.subject?.filter;
+      // Glowing One, Mirelurk Queen (CR 603.2c): once for each card milled, or once for the cards every player milled together.
+      const mode = {
+        ...(t.perCard === true ? { perCard: true as const } : {}),
+        ...(t.together === true ? { together: true as const } : {}),
+      };
       if (t.subject === undefined || (kind?.types === undefined && kind?.notTypes === undefined)) {
-        return ok({ kind: 'milled', who });
+        return ok({ kind: 'milled', who, ...mode });
       }
       const filter = lowerFilter(t.subject);
       if (!filter.ok) return filter;
-      return ok({ kind: 'milled', who, filter: filter.value });
+      return ok({ kind: 'milled', who, filter: filter.value, ...mode });
     }
     case 'rollsHighest': {
       // "Whenever you roll a die's highest natural result" (Galadriel deck, group 3, CR 706.1a, 706.2): the player is relative to the controller of the ability.
@@ -2155,6 +2160,18 @@ function lowerTriggeredAbility(
         (t.kind === 'putIntoGraveyard' && t.batch !== true && t.self !== true),
     );
   ctx.scryTrigger = triggers.every((t) => t.kind === 'scries');
+  // CR 701.17a: every trigger is "cards are milled" of one kind of card, the number of which the event carries.
+  const milledKinds = new Set(
+    triggers.map((t) =>
+      t.kind !== 'milled'
+        ? null
+        : t.filter?.notTypes?.[0] !== undefined
+          ? `non${t.filter.notTypes[0]}`
+          : (t.filter?.types?.[0] ?? ''),
+    ),
+  );
+  const [milledKind] = milledKinds.size === 1 ? [...milledKinds] : [null];
+  ctx.milledTrigger = milledKind ?? null;
   ctx.excessDamageTrigger =
     triggers.length > 0 && triggers.every((t) => t.kind === 'dealtDamage' && t.excess === true);
   ctx.combatDamageToCreatureTrigger =

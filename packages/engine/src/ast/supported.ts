@@ -408,8 +408,9 @@ function walkEffect(
           effect.kind === 'loseAllAbilities' ||
           // Vronos, Masked Inquisitor (CR 509.1b, 611.2a): "gains ... 'This creature can't be blocked.'" with no end.
           (effect.kind === 'restrict' && effect.restriction === 'cantBeBlocked') ||
-          // Issue 159: "It's a black Zombie in addition to its other colors and types" (a Zombie from a graveyard keeps being one).
-          (effect.kind === 'setColors' && effect.additive === true))
+          // Issue 159: "It's a black Zombie in addition to its other colors and types" (a Zombie from a graveyard keeps being one); The Master, Transcendent (CR 105.3, 613.1e):
+          // "It's a green Mutant with base power and toughness 3/3" replaces the colors for good.
+          effect.kind === 'setColors')
       ) {
         return;
       }

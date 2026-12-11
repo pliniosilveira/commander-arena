@@ -59,6 +59,8 @@ export const SELECTOR_NEEDS: Readonly<Partial<Record<IrNoun['det'], FeatureRef>>
   playerToRight: 'selector:playerToYourRight',
   // "the chosen player" of "As ~ enters, choose a player" (Stuffy Doll).
   enteredChosenPlayer: 'selector:enteredChosenPlayer',
+  // "enchanted player" of an Aura that enchants a player (Fraying Sanity).
+  enchantedPlayer: 'selector:enchantedPlayer',
   // Stage P33 (D-150): "this card".
   thisCard: 'selector:thisCard',
   // Stage P52 (D-210): "each player who discarded a card this way".
@@ -420,6 +422,10 @@ function lowerFilterAt(
   if (filter.putFromLibraryThisTurn === true) {
     if (inner) return bad([]);
     parts.push('selector:putFromLibraryThisTurn');
+  }
+  if (filter.milledThisTurn === true) {
+    if (inner) return bad([]);
+    parts.push('selector:milledThisTurn');
   }
   // D-235: "spells you cast from anywhere other than your hand" (CR 601.2a), a spell on the stack.
   if (filter.notCastFromHand === true) {
@@ -878,6 +884,7 @@ function lowerFilterAt(
       ? { discardedOrFromLibraryThisTurn: true as const }
       : {}),
     ...(filter.putFromLibraryThisTurn === true ? { putFromLibraryThisTurn: true as const } : {}),
+    ...(filter.milledThisTurn === true ? { milledThisTurn: true as const } : {}),
     ...(filter.notCastFromHand === true ? { notCastFromHand: true as const } : {}),
     ...(filter.castFromHand === true ? { castFromHand: true as const } : {}),
     ...(filter.castFromGraveyard === true ? { castFromGraveyard: true as const } : {}),
@@ -1589,6 +1596,7 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         if (!anyNumberTarget || noun.differentControllers !== true) return failure(noun, []);
       }
       let upToAmount: Amount | undefined;
+      let upToMilledAmount = false;
       if (upToEnteredX) {
         const blocked = missingFeatures(['selector:upToAmount', 'amount:enteredX']);
         if (blocked.length > 0) return failure(noun, blocked);
@@ -1607,6 +1615,18 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         if (!lowered.ok) return lowered;
         if (defined !== null) defined.used = true;
         upToAmount = lowered.value;
+        // The Wise Mothman (CR 603.3d, 701.17a): "up to X target creatures, where X is the number of nonland cards milled this way" is the number the milled event carries, as it is
+        // for a scry: the slot takes up to as many targets as that.
+        if (
+          typeof lowered.value === 'object' &&
+          lowered.value.kind === 'triggerDamage' &&
+          ctx.milledTrigger !== null
+        ) {
+          const blocked = missingFeatures(['selector:upToTriggerAmount']);
+          if (blocked.length > 0) return failure(noun, blocked);
+          upToAmount = undefined;
+          upToMilledAmount = true;
+        }
       }
       if (countX) {
         const blocked = missingFeatures(['selector:countX']);
@@ -1652,7 +1672,7 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
               }
             : upToAmount !== undefined
               ? { id, what: { kind: 'object', filter: filter.value }, upToAmount }
-              : noun.upToTriggerAmount === true || upToCycleX
+              : noun.upToTriggerAmount === true || upToCycleX || upToMilledAmount
                 ? { id, what: { kind: 'object', filter: filter.value }, upToTriggerAmount: true }
                 : noun.upToThatMany === true
                   ? {
@@ -2272,6 +2292,12 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
       const blocked = gate(noun, need === undefined ? [] : [need]);
       return blocked ?? ok({ kind: 'enteredChosenPlayer' });
     }
+    case 'enchantedPlayer': {
+      // Fraying Sanity (CR 303.4m): the player the Aura with the ability is attached to; only an Aura can enchant a player.
+      if (!(ctx.faceSubtypes ?? []).includes('Aura')) return failure(noun, []);
+      const blocked = gate(noun, need === undefined ? [] : [need]);
+      return blocked ?? ok({ kind: 'enchantedPlayer' });
+    }
     case 'damagedThisWay': {
       // CR 120.3, 608.2c (Chandra, Fire of Kaladesh): the players the `dealDamage` of the same text really dealt damage to; `validateCard` refuses it with no damage before it.
       const blocked = gate(noun, need === undefined ? [] : [need]);
@@ -2569,6 +2595,8 @@ export function recipientOf(
     noun.det === 'defendingPlayer' ||
     // Stuffy Doll (CR 614.12a): "it deals that much damage to the chosen player".
     noun.det === 'enteredChosenPlayer' ||
+    // Fraying Sanity (CR 303.4m): "enchanted player mills X cards".
+    noun.det === 'enchantedPlayer' ||
     (noun.det === 'anaphor' && /^that (?:player|opponent)$/iu.test(noun.filter.raw)) ||
     (noun.det === 'target' && noun.filter.player !== undefined);
   if (asPlayer) return playerSelectorOf(noun, ctx);

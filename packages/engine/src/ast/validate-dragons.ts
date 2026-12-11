@@ -1308,6 +1308,21 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
           );
         }
       }
+      if (s.milledThisTurn !== undefined) {
+        if (s.milledThisTurn !== true) {
+          issue(out, `${path}.milledThisTurn`, 'milledThisTurn must be true when present');
+        } else if (
+          s.cast === undefined ||
+          s.land === true ||
+          s.putElsewhereThisTurn !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.milledThisTurn`,
+            'milledThisTurn is only for a permission to cast, and not with putElsewhereThisTurn',
+          );
+        }
+      }
       if (s.land !== undefined && s.land !== true)
         issue(out, `${path}.land`, 'land must be true when present');
       if (s.entersTapped !== undefined && s.entersTapped !== true) {

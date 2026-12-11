@@ -676,6 +676,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.return-parity-graveyard-card': spell((e) => `${cap(e)}.`),
   'effect.may-cast-any-graveyard': spell((e) => `${cap(e).replace('. when', '. When')}.`),
   'noun.target-card-in-a-graveyard': spell((e) => `You may cast ${e} this turn.`),
+  // The Mutant Menace deck, group "milled": the cards milled this turn, a mill trigger of each card or of the whole batch, and the player an Aura enchants.
+  'noun.target-card-in-a-graveyard-milled': spell((e) => `Put ${e} onto the battlefield.`),
+  'noun.enchanted-player': permanent((e) => `At the beginning of your upkeep, ${e} mills a card.`),
+  'trigger.milled-each-card': whenever,
+  'trigger.milled-together': whenever,
   'noun.player-graveyard': spell((e) => `Exile ${e}.`),
   // Federation Fleet deck, group F (Stonespeaker Crystal).
   'noun.any-number-target-players-graveyards': spell((e) => `Exile ${e}.`),

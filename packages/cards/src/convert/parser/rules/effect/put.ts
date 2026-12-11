@@ -227,6 +227,9 @@ export const EFFECT_PUT_BATTLEFIELD = defineRule<Clauses>({
     'put one, two, or three target creature cards from graveyards onto the battlefield under your control',
     "put target creature card from a graveyard onto the battlefield under its owner's control",
     'put all creature cards from your graveyard onto the battlefield',
+    // Tato Farmer, The Master, Transcendent (CR 701.17a): a card of any graveyard that was milled this turn.
+    'put target land card in a graveyard that was milled this turn onto the battlefield tapped under your control',
+    'put target creature card in a graveyard that was milled this turn onto the battlefield under your control',
     // From the Catacombs (CR 122.6): the card enters with a counter on it.
     'put target creature card from a graveyard onto the battlefield under your control with a corpse counter on it',
     'put target creature card from a graveyard onto the battlefield with a +1/+1 counter on it',
@@ -242,13 +245,19 @@ export const EFFECT_PUT_BATTLEFIELD = defineRule<Clauses>({
     'put target creature card from a graveyard onto the battlefield with two +1/+1 counters on it',
     'put target creature card from a graveyard onto the battlefield with a corpse counter on it and draw a card',
     'put target creature card from a graveyard onto the battlefield with a corpse counter',
+    'put target creature card in a graveyard that was milled this turn onto the battlefield with a corpse counter',
+    'put target creature card in a graveyard onto the battlefield under your control',
   ],
   parse: single(
     BATTLEFIELD_RULE,
     map(
       sequence(
         literal('put '),
-        operands(GRAVEYARD_OPERANDS, BATTLEFIELD_RULE),
+        operands(
+          // Tato Farmer, The Master, Transcendent (CR 701.17a): one card of any graveyard that was milled this turn.
+          [...GRAVEYARD_OPERANDS, 'noun.target-card-in-a-graveyard-milled'],
+          BATTLEFIELD_RULE,
+        ),
         ONTO_THE_BATTLEFIELD,
       ),
       ([, objects, to]) => ({ objects, to }),

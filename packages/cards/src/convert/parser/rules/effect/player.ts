@@ -428,8 +428,9 @@ const experienceAction: Action = (subject, you, rule) =>
   );
 
 /**
- * "get three rad counters", "gets a rad counter" (CR 122.1i, 728.1: the player puts that many rad counters on themselves): the engine's `gainRad`. Not read: an amount that is not a
- * number ("that many"), a singular noun after a number, another kind of counter.
+ * "get three rad counters", "gets a rad counter", "get that many rad counters" (CR 122.1i, 728.1: the player puts that many rad counters on themselves): the engine's `gainRad`. "That
+ * many" is the amount of the event that caused the trigger (`triggerDamage`, as for {E}). Not read: another amount that is not a number, a singular noun after a number, another kind
+ * of counter.
  */
 const radAction: Action = (subject, you, rule) =>
   map(
@@ -437,13 +438,17 @@ const radAction: Action = (subject, you, rule) =>
       sequence(
         verbWord('get', you),
         choice(
-          map(pattern(/a rad counter(?![\p{L}\p{N}])/iu), () => 1),
+          map(pattern(/a rad counter(?![\p{L}\p{N}])/iu), (): number | 'thatMany' => 1),
           map(
             sequence(
               satisfy(quantity, (n) => n >= 2),
               pattern(/ rad counters(?![\p{L}\p{N}])/iu),
             ),
-            ([n]) => n,
+            ([n]): number | 'thatMany' => n,
+          ),
+          map(
+            pattern(/that many rad counters(?![\p{L}\p{N}])/iu),
+            (): number | 'thatMany' => 'thatMany',
           ),
         ),
       ),
@@ -452,7 +457,13 @@ const radAction: Action = (subject, you, rule) =>
       actionClause(
         rule,
         'gainRad',
-        { player: subject, amount: { kind: 'number', value: value[1], span } },
+        {
+          player: subject,
+          amount:
+            value[1] === 'thatMany'
+              ? { kind: 'triggerDamage', span }
+              : { kind: 'number', value: value[1], span },
+        },
         span,
       ),
   );
@@ -757,6 +768,8 @@ const createAction: Action = (subject, you, rule) =>
 
 /** The nouns that can be the subject of a player verb: a player or players, or the controller of an earlier object. */
 export const PLAYER_SUBJECTS = [
+  // Fraying Sanity: "enchanted player mills X cards, where X is ...".
+  'noun.enchanted-player',
   // Stage P52 (D-210): "each player who discarded a card this way draws a card".
   'noun.each-player-discarded',
   // CR 701.21a: "each player who can't discards a card" after a sacrifice.
@@ -834,6 +847,7 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'any',
     'for',
     'the',
+    'enchanted',
     "~'s",
     '~’s',
   ],
@@ -949,6 +963,7 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'each player puts all cards they exiled this way onto the battlefield',
     'each player exiles all creature cards from their graveyard, then sacrifices all creatures they control, then puts all cards they exiled this way onto the battlefield',
     'target player mills two cards',
+    'enchanted player mills X cards',
     'each opponent mills X cards',
     'you mill three cards',
     'each opponent draws a card',
@@ -981,6 +996,7 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     // CR 122.1i, 728.1: rad counters.
     'you get three rad counters',
     'target player gets a rad counter',
+    'they get that many rad counters',
     'target player loses all rad counters',
     'each opponent loses all rad counters',
     // Bloodroot Apothecary (CR 122.1, 704.5c): poison counters.
@@ -1028,6 +1044,8 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'each opponent loses the game and you win the game',
     'you get an experience counters',
     'you get three rad counter',
+    'you get that many rad counter',
+    'you get that many rad',
     'you get 1 rad counters',
     'you get rad counters',
     'you get an rad counter',
@@ -1549,6 +1567,30 @@ export const EFFECT_LIFE = defineRule<Clauses>({
   parse: (ctx, pos) =>
     map(
       lifeAction(impliedYou('effect.life', pos), true, 'effect.life'),
+      (clause): Clauses => [clause],
+    )(ctx, pos),
+});
+
+/**
+ * `effect.rad`: "get two rad counters" with no subject: you get them (CR 122.1i, 728.1). It is how "you may get two rad counters" says it, after the words that already name the
+ * player. Not read: a subject, "that many" is read as the amount of the event that caused the trigger, another kind of counter.
+ */
+export const EFFECT_RAD = defineRule<Clauses>({
+  id: 'effect.rad',
+  family: 'effect',
+  leading: ['get'],
+  cites: ['CR 122.1i (Counters)', 'CR 728.1 (Radiation)'],
+  examples: ['get two rad counters', 'get a rad counter', 'get that many rad counters'],
+  rejects: [
+    'gets two rad counters',
+    'get two rad counter',
+    'get one rad counters',
+    'get two poison counters',
+    'get rad counters',
+  ],
+  parse: (ctx, pos) =>
+    map(
+      radAction(impliedYou('effect.rad', pos), true, 'effect.rad'),
       (clause): Clauses => [clause],
     )(ctx, pos),
 });

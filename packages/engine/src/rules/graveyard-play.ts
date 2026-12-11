@@ -148,6 +148,10 @@ export function graveyardPlayPermission(
     ) {
       continue;
     }
+    // CR 701.17a, 404.1, 400.7 (Raul): "that were milled this turn".
+    if (source.milledThisTurn === true && !(state.turnLog.milled ?? []).includes(obj.id)) {
+      continue;
+    }
     if (
       matchesFilter(
         state,

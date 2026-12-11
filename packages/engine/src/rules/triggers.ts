@@ -273,6 +273,27 @@ function isFirstSurveil(state: GameState, events: readonly GameEvent[], index: n
   return recorded - inBatch + earlierInBatch <= 0;
 }
 
+/**
+ * CR 701.17a: the cards among `cards` (as the objects they became in the graveyard) that a `milled` trigger's filter names, as each is in the graveyard (or as it last was); all of them
+ * when the trigger names no filter. The filter names a kind of card only (`validateCard`), so whose ability it is does not matter.
+ */
+function milledNamed(
+  state: GameState,
+  trigger: Extract<Trigger, { kind: 'milled' }>,
+  cards: readonly ObjectId[],
+  seat: SeatId,
+): ObjectId[] {
+  const filter = trigger.filter;
+  if (filter === undefined) return [...cards];
+  return cards.filter((id) => {
+    const card = objectOrLki(state, id);
+    return (
+      card !== null &&
+      matchesFilter(state, card, { ...filter, zone: card.zone }, { controller: seat, source: id })
+    );
+  });
+}
+
 /** The trigger occurrences an event contains for a trigger kind. */
 function occurrences(
   state: GameState,
@@ -647,11 +668,38 @@ function occurrences(
             },
           ]
         : [];
-    case 'milled':
-      // CR 701.17a, 603.2c: one occurrence for the cards one player milled in one instruction; the filter reads them in `matches`.
-      return event.kind === 'milled'
-        ? [{ subject: null, seat: event.seat, player: event.seat, cards: event.objects }]
-        : [];
+    case 'milled': {
+      if (event.kind !== 'milled') return [];
+      // CR 603.2c ("Whenever one or more nonland cards are milled", Mirelurk Queen): one occurrence for the cards every player milled in this batch of events, at the first of them.
+      if (trigger.together === true) {
+        if (batch.events.findIndex((e) => e.kind === 'milled') !== batch.index) return [];
+        const cards = batch.events.flatMap((e) => (e.kind === 'milled' ? e.objects : []));
+        const named = milledNamed(state, trigger, cards, event.seat);
+        return [
+          { subject: null, seat: event.seat, player: event.seat, cards, damage: named.length },
+        ];
+      }
+      // CR 603.2c ("Whenever a player mills a nonland card", Glowing One): each card the filter names is an event of its own.
+      if (trigger.perCard === true) {
+        return milledNamed(state, trigger, event.objects, event.seat).map((card) => ({
+          subject: null,
+          seat: event.seat,
+          player: event.seat,
+          cards: [card],
+          damage: 1,
+        }));
+      }
+      // CR 701.17a, 603.2c: one occurrence for the cards one player milled in one instruction; the filter reads them in `matches`, and the cards it names are "that many".
+      return [
+        {
+          subject: null,
+          seat: event.seat,
+          player: event.seat,
+          cards: event.objects,
+          damage: milledNamed(state, trigger, event.objects, event.seat).length,
+        },
+      ];
+    }
     case 'rollsHighest':
       // CR 706.1a, 706.2 (Galadriel group 3): a die rolled whose natural result is the highest its sides allow (the engine has no modifier of a roll, so the result is natural).
       return event.kind === 'dieRolled' && event.result === event.sides

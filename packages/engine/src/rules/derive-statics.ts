@@ -264,6 +264,8 @@ export interface GraveyardPlaySource {
   readonly sacrifice?: ObjectFilter;
   /** Banon, the Returners' Leader: only a card put into the graveyard this turn from a zone other than the battlefield may be cast with this permission. */
   readonly putElsewhereThisTurn?: true;
+  /** Raul, Trouble Shooter: only a card milled into the graveyard this turn may be cast with this permission. */
+  readonly milledThisTurn?: true;
   /** Kess, Dissident Mage: a spell cast with this permission is exiled instead of going to a graveyard (CR 614.1a). */
   readonly exileInstead?: true;
   /** `playFromGraveyardsPutFromLibraries` (Coram): one land and one spell a turn (`TurnLog.graveyardSlots`), from the graveyard of any player, a card put there from a library this turn. */
@@ -641,6 +643,7 @@ function graveyardPlaysOf(
         ...(a.static.exileOthers === undefined ? {} : { exileOthers: a.static.exileOthers }),
         ...(a.static.sacrifice === undefined ? {} : { sacrifice: a.static.sacrifice }),
         ...(a.static.putElsewhereThisTurn === true ? { putElsewhereThisTurn: true as const } : {}),
+        ...(a.static.milledThisTurn === true ? { milledThisTurn: true as const } : {}),
         ...(a.static.exileInstead === true ? { exileInstead: true as const } : {}),
       });
     }
