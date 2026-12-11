@@ -3583,6 +3583,24 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
           issue(out, `${path}.filter`, 'an aggregate of the chosen objects has an empty filter');
         }
       }
+      // Command the Dreadhorde (CR 202.3, 608.2b): "the total mana value of those cards": the targets of one slot of the ability or spell; the filter is then empty.
+      if (a.targets !== undefined) {
+        if (typeof a.targets !== 'string') {
+          issue(out, `${path}.targets`, "'targets' names a target slot of the ability or spell");
+        } else {
+          checkRef({ kind: 'target', id: a.targets }, 'object', `${path}.targets`, scope, out);
+        }
+        if (a.chosen !== undefined) {
+          issue(out, `${path}.targets`, "an aggregate reads the chosen objects or the targets of a slot, not both");
+        }
+        if (
+          a.filter !== undefined &&
+          a.filter !== null &&
+          Object.keys(a.filter as object).length > 0
+        ) {
+          issue(out, `${path}.filter`, 'an aggregate of the targets of a slot has an empty filter');
+        }
+      }
       break;
     case 'cardTypesAmong':
       // D-518: the distinct card types among the cards a filter matches in a zone outside the battlefield and the stack.

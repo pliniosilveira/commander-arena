@@ -307,6 +307,11 @@ export type Amount =
        * under this id (each as it is now, or as it last was if it has left the battlefield), not the ones the filter finds; the filter is then empty.
        */
       readonly chosen?: string;
+      /**
+       * "~ deals damage to you equal to the total mana value of those cards" (Command the Dreadhorde, CR 202.3, 608.2b-c): the objects are the targets, still legal as the effect runs, of the
+       * slot of the ability or spell with this id (each as it is now, a card in a graveyard with its printed characteristics), not the ones the filter finds; the filter is then empty.
+       */
+      readonly targets?: string;
     }
   /**
    * "The greatest power among those creatures" (CR 508.1, 603.2; D-149's attack batch): over the creatures the attack event of this `attackBatch` trigger declared as attackers,
