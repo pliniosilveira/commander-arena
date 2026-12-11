@@ -203,6 +203,7 @@ import { HYLDA_G3_LOWERINGS } from './hylda-g3';
 import { IMPULSE_EXILE_LOWERINGS } from './impulse-exile';
 import { JESKAI_CASTFREE_LOWERINGS } from './jeskai-castfree';
 import { JESKAI_FLASHBACK_LOWERINGS } from './jeskai-flashback';
+import { KAMIZ_LOWERINGS } from './kamiz';
 import { KEEP_DESTROY_REST_LOWERINGS } from './keep-destroy-rest';
 import { KEEPS_UP_TO_LOWERINGS } from './keeps-up-to';
 import { KEFKA_LOWERINGS } from './kefka';
@@ -242,6 +243,7 @@ import {
   playerSelectorOf,
   recipientOf,
 } from './nouns';
+import { OBSCURA_G2_LOWERINGS } from './obscura-g2';
 import { OPPONENT_REVEALS_PUT_LOWERINGS } from './opponent-reveals-put';
 import { OWNER_SHUFFLE_EXILE_LOWERINGS } from './owner-shuffle-exile';
 import {
@@ -253,6 +255,7 @@ import { PARTY_LOWERINGS } from './party';
 import { PARTY_TIME_LIBRARY_LOWERINGS } from './party-time-library';
 import { peaceOfferingLowerings } from './peace-offering';
 import { lookTopMayRevealCreateLowering } from './peace-offering-fisher';
+import { PHASE_OUT_SOME_LOWERINGS } from './phase-out-some';
 import { PILES_LOWERINGS } from './piles';
 import { PLANESWALKER_LOWERINGS } from './planeswalker';
 import { PLAYER_CHOICES_LOWERINGS, perChooserYouAndThatPlayerEachLowering } from './player-choices';
@@ -4322,6 +4325,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   // Issue 89 (Animate Dead): the Aura that returns the card it enchants.
   ...AURA_GRAVEYARD_LOWERINGS,
   ...VRASKA_LOWERINGS,
+  // Kamiz, Obscura Oculus (CR 608.2d): "choose another attacking creature with lesser power".
+  ...KAMIZ_LOWERINGS,
   ...BECOME_COPY_GRAVEYARD_LOWERINGS,
   ...HASHATON_G5_LOWERINGS,
   ...HOFRI_LOWERINGS,
@@ -4417,6 +4422,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...COPY_LOYALTY_LOWERINGS,
   ...GROUP_BECOMES_COPY_LOWERINGS,
   ...BECOME_COPY_EXCEPT_TYPES_LOWERINGS,
+  ...OBSCURA_G2_LOWERINGS,
   ...VRONOS_LOWERINGS,
   // D-517, D-519: "Those creatures don't untap during ... next untap step", "Until your next turn, creatures ... enter tapped".
   ...HYLDA_G2_LOWERINGS,
@@ -4439,6 +4445,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...GRAND_LARCENY_C_LOWERINGS,
   ...DRAGON_LOWERINGS,
   ...EXILE_OWN_GRAVEYARD_LOWERINGS,
+  ...PHASE_OUT_SOME_LOWERINGS,
   ...KORVOLD_LOWERINGS,
   ...COUNCIL_VOTES_LOWERINGS,
   ...SECRET_VOTES_LOWERINGS,

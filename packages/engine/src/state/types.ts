@@ -899,6 +899,11 @@ export interface StackData {
    */
   readonly exiledAsCost?: readonly ObjectId[];
   /**
+   * For a spell cast for its escape cost (CR 702.138a): the other cards the cost exiled from the graveyard, as they are in exile (new objects, CR 400.7). The permanent the spell becomes
+   * has them as its `linkedExile` ("cards exiled with this creature", CR 607.2a).
+   */
+  readonly escapeExiled?: readonly ObjectId[];
+  /**
    * For a spell whose additional cost revealed a card of the hand (`Cost` `behold` with `handOnly`, Calamity of the Titans; CR 701.20a, 608.2h): the mana value and power of the card as it
    * was revealed, which the amount `revealedCard` reads as the spell resolves. Absent for every other object.
    */
@@ -1546,6 +1551,8 @@ export type Instruction =
       readonly ofPlayer?: { readonly seat: SeatId; readonly first: boolean };
       /** `chooseObjects.fromChosen` (Benthic Anomaly): the candidates are only the objects remembered under this id. */
       readonly fromChosen?: string;
+      /** `chooseObjects.fromTarget` (Change of Plans): the candidates are only these objects (the ones the target slot named), when they are still on the battlefield. */
+      readonly fromTargetObjects?: readonly ObjectId[];
       /** The effect runs as the player asked by a `playersMay` (`runsAs: 'chooser'`, CR 608.2d): the filter is read for `seat` as "you". */
       readonly asChooser?: true;
       readonly anyNumber?: true;
@@ -1895,6 +1902,8 @@ export type Instruction =
    */
   | {
       readonly kind: 'conniveNext';
+      /** CR 701.50d: how many cards each connive draws and discards (1 for the plain connive of CR 701.50a). */
+      readonly count: number;
       readonly pending: readonly { readonly object: ObjectId; readonly seat: SeatId }[];
       readonly chosen: readonly ObjectId[] | null;
     }
@@ -2436,7 +2445,7 @@ export type Instruction =
       readonly leave?: number;
       /** "Discards their hand" (`discard.hand`, CR 701.9a): the whole hand of `seat` as the instruction comes up; `count` is unread. */
       readonly hand?: true;
-      /** The creature that connives (CR 701.50a, D-209): a nonland card discarded puts a +1/+1 counter on it, if it is still on the battlefield. */
+      /** The creature that connives (CR 701.50a, 701.50d, D-209): each nonland card discarded puts a +1/+1 counter on it, if it is still on the battlefield. */
       readonly conniver?: ObjectId;
       readonly chosen: readonly ObjectId[] | null;
       /**
@@ -2767,6 +2776,8 @@ export type Instruction =
       readonly other?: true;
       /** `voteFor.upToOne`: a voter may vote for none of the permanents (`NO_VOTE_OPTION`). */
       readonly upToOne?: true;
+      /** CR 701.38d: the players who said no to an additional vote (`extraVote`), whose votes are all cast. */
+      readonly declined?: readonly SeatId[];
       /** `eachPlayerChooses` (CR 101.4): not a vote (CR 701.38c), asked of exactly these players, in this order (the active player first), and nothing is revealed at the end. */
       readonly voters?: readonly SeatId[];
       /** `eachPlayerChooses.controllerChooses`: the controller of the effect answers for each of `voters` (`VoteQuestion.forSeat`). */

@@ -372,6 +372,7 @@ function lowerFilterAt(
   if (filter.attacking === true) parts.push('selector:attacking');
   if (filter.notAttacking === true) parts.push('selector:notAttacking');
   if (filter.blocking === true) parts.push('selector:blocking');
+  if (filter.unblocked === true) parts.push('selector:unblocked');
   if (filter.powerLessThanSource === true) parts.push('selector:powerLessThanSource');
   if (filter.manaValueBelowSourcePower === true) parts.push('selector:manaValueBelow');
   if (filter.manaValueBelowRevealedCard === true)
@@ -837,6 +838,7 @@ function lowerFilterAt(
     ...(filter.attacking === true ? { attacking: true as const } : {}),
     ...(filter.notAttacking === true ? { notAttacking: true as const } : {}),
     ...(filter.blocking === true ? { blocking: true as const } : {}),
+    ...(filter.unblocked === true ? { unblocked: true as const } : {}),
     ...(filter.powerLessThanSource === true ? { powerLessThanSource: true as const } : {}),
     ...(filter.manaValueBelowSourcePower === true
       ? { manaValueBelow: { kind: 'powerOf' as const, of: { kind: 'this' as const } } }
@@ -1474,6 +1476,19 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         void _lesser;
         subject = { ...subject, filter: rest };
         lesserThanSubject = true;
+      }
+      // Jailbreak (CR 202.3, 603.12): "target permanent card with equal or lesser mana value from your graveyard" in the reflexive ability of the permanent an instruction before it put onto the
+      // battlefield: at most its mana value, as it is or as it last was (`manaValueAtMost` of `moved`, which the ability carries).
+      if (noun.filter.manaValueAtMostMoved === true) {
+        const blockedMoved = missingFeatures(['selector:manaValueAtMost', 'amount:manaValueOf']);
+        if (blockedMoved.length > 0) return failure(noun, blockedMoved);
+        if (!ctx.afterMoved || noun.filter.zone !== 'graveyard' || atMost !== undefined) {
+          return failure(noun, []);
+        }
+        const { manaValueAtMostMoved: _moved, ...rest } = subject.filter;
+        void _moved;
+        subject = { ...subject, filter: rest };
+        atMost = { kind: 'manaValueOf', of: { kind: 'moved' } };
       }
       // Reunion of the House (CR 115.1, 208.1): "any number of target creature cards with total power 10 or less": the limit is the slot's, not the filter's.
       let totalPower: number | undefined;

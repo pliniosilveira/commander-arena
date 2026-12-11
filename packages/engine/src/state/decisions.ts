@@ -1299,6 +1299,8 @@ export interface VoteQuestion {
   readonly cast: readonly VoteCast[];
   /** A secret vote: `cast` is left empty on purpose. */
   readonly secret?: true;
+  /** CR 701.38d (Tivit, Seller of Secrets): this is an additional vote of the player, who has voted already: `noVote` among the options says no more votes. */
+  readonly additional?: true;
   /** Not a vote but a choice every player named makes in turn (`eachPlayerChooses`, CR 101.4, 701.38c): `cast` holds the choices already made, which later players see. */
   readonly choice?: true;
   /** "For each player, choose friend or foe" (`eachPlayerChooses.controllerChooses`, CR 101.4): the player the choice of `seat` is for; the answer is recorded as theirs. Absent when each player chooses for themselves. */

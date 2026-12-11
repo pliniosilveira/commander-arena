@@ -383,6 +383,7 @@ describe('the dimensions', () => {
       'opponentsCantWin',
       'cantAttackItsOwner',
       'cantGainLife',
+      'damageNoLifeLoss',
       'cantActivateLoyaltyAbilities',
       // CR 614.10: "If an opponent would begin an extra turn, that player skips that turn instead."
       'opponentsSkipExtraTurns',
@@ -408,6 +409,7 @@ describe('the dimensions', () => {
       'unspentManaBecomesColorless',
       // Enhanced Surveillance: "You may look at an additional two cards each time you surveil."
       'surveilLookAdditional',
+      'extraVote',
       'castFromTopOfLibrary',
       'playFromGraveyardOnceEachTurn',
       // Eye of Duskmantle: play lands and cast spells from among the cards you surveilled this turn, for life.

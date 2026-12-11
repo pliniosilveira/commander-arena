@@ -36,7 +36,7 @@ import { gainLife } from './life-gain';
 import { keepsOneLoyalty } from './loyalty-floor';
 import { commanderCardOf } from './melded';
 import { lifeTotalIsLocked } from './player-lock';
-import { playerHasProtectionFrom } from './player-protection';
+import { damageCausesNoLifeLoss, playerHasProtectionFrom } from './player-protection';
 import { hasProtectionFrom } from './protection';
 import { commanderDamageKey } from './sba';
 import { createTokens } from './tokens';
@@ -393,7 +393,8 @@ export function dealDamageAsking(
         from: seat.poison,
         to: seat.poison + amount,
       });
-    } else if (!lifeTotalIsLocked(state, to.seat)) {
+    } else if (!lifeTotalIsLocked(state, to.seat) && !damageCausesNoLifeLoss(state, to.seat)) {
+      // CR 120.3a: the damage causes life loss, unless an effect says it doesn't (Archon of Coronation); every other result of the damage still happens.
       state = loseLifeBy(state, to.seat, amount);
       events.push({ kind: 'lifeChanged', seat: to.seat, from: seat.life, to: seat.life - amount });
     }

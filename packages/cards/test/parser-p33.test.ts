@@ -1190,7 +1190,6 @@ describe('exiling until the source leaves, a slot for each opponent, and a choic
     'For each opponent, destroy target creature that player controls.',
     'Exile target creature card from a graveyard until ~ leaves the battlefield.',
     'Exile all creatures until ~ leaves the battlefield.',
-    'Destroy target artifact, enchantment, or creature with mana value 3 or less.',
     'Exile target creature or planeswalker with power 4 or greater.',
     'Exile target artifact or enchantment with power 4 or greater.',
     'Exile target artifact, enchantment, or creature with power 4 or greater or toughness 3.',

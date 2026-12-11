@@ -48,7 +48,31 @@ const CAST_LINKED_HERO_OR_NONCREATURE: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "You may cast an artifact, instant, or sorcery spell from among cards exiled with ~ without paying its mana cost." (Skyway Robber; CR 608.2g, 118.9, 607.2a): the engine's `castFree` of
+ * the `linkedExile` cards of the permanent (for an escaped permanent, the cards its escape cost exiled), of which only an artifact, an instant or a sorcery is offered. The controller may
+ * decline.
+ */
+const CAST_LINKED_ARTIFACT_INSTANT_OR_SORCERY: Lowering<IrClause, Effects> = {
+  head: 'castLinkedArtifactInstantOrSorcery',
+  id: 'lower.cast-linked-artifact-instant-or-sorcery',
+  needs: ['effect:castFree'],
+  acceptsOptional: true,
+  lower(clause) {
+    // The engine asks the controller whether to cast, which is a "may": a cast with no "you may" is a duty, and is not lowered.
+    const may = arg(clause, 'may');
+    if (may?.kind !== 'flag' || (!may.value && !clause.optional)) return failure(clause);
+    const effect: Effect = {
+      kind: 'castFree',
+      objects: { kind: 'linkedExile' },
+      filter: { anyOf: [{ types: ['artifact'] }, { types: ['instant'] }, { types: ['sorcery'] }] },
+    };
+    return { ok: true, value: [effect], rule: clause.rule };
+  },
+};
+
 export const AVENGERS_TRIGGERS_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  CAST_LINKED_ARTIFACT_INSTANT_OR_SORCERY,
   LOOK_TOP_EXILE_FACE_DOWN_LINKED,
   CAST_LINKED_HERO_OR_NONCREATURE,
 ];

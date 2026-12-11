@@ -3040,6 +3040,52 @@ function lowerAfterExile(
 }
 
 /**
+ * "Return target permanent card in an opponent's graveyard to the battlefield under their control. When that permanent enters, return up to one target permanent card with equal or lesser mana
+ * value from your graveyard to the battlefield." (Jailbreak; CR 603.12, 400.7, 202.3): the engine's `reflexive` ability with `ifMoved` and `carriesMoved`, created when the card put onto the
+ * battlefield by the instruction before it entered; its targets are its own and "that permanent" is the permanent that entered (`moved`). It is the last sentence of the text and follows a
+ * `moveToZone` of a target card to the battlefield. Any other shape is refused, never guessed.
+ */
+function lowerAfterEnters(
+  sentence: IrSentence,
+  sentences: readonly IrSentence[],
+  i: number,
+  steps: Step[],
+  ctx: LowerContext,
+): StepResult {
+  const refused = (needs?: readonly FeatureRef[]): StepResult => ({
+    stopped: needs === undefined ? refuse(sentence) : { ...refuse(sentence), needs },
+  });
+  if (
+    i !== sentences.length - 1 ||
+    sentence.condition !== undefined ||
+    sentence.where !== undefined ||
+    sentence.instead === true ||
+    sentence.otherwise === true ||
+    sentence.delayed !== undefined ||
+    sentence.mayBy !== undefined ||
+    sentence.clauses.some((c) => c.optional || c.condition !== undefined)
+  ) {
+    return refused();
+  }
+  const returns = steps
+    .flatMap((s) => s.effects)
+    .some((e) => e.kind === 'moveToZone' && e.to === 'battlefield' && e.objects.kind === 'target');
+  if (!returns) return refused();
+  const blocked = missingFeatures(['effect:reflexive']);
+  if (blocked.length > 0) return refused(blocked);
+  ctx.afterMoved = true;
+  const effect = lowerReflexive(sentence, ctx);
+  ctx.afterMoved = false;
+  if (!effect.ok) return { stopped: effect };
+  if (effect.value.kind !== 'reflexive') return refused();
+  steps.push({
+    effects: [{ ...effect.value, ifMoved: true, carriesMoved: true }],
+    replaceable: false,
+  });
+  return { last: i };
+}
+
+/**
  * "Reveal cards from the top of your library until you reveal a creature card. Put that card into your hand and the rest on the bottom of your library in a random order. When you reveal a
  * creature card this way, put X +1/+1 counters on target creature you control, where X is the mana value of that card." (Yuna's Whistle; CR 603.12, 701.20, 202.3): the engine's `reflexive` ability
  * with `ifMoved`, `ifMovedMatches` of the card type the words name and `carriesMoved`, created when the card found is of that type; its targets are its own and "that card" is the card found. It is the
@@ -4841,6 +4887,8 @@ function lowerStep(
     return lowerAfterDiscard(sentence, sentences, i, steps, ctx);
   // "When you exile a card this way, ..." (Cait Sith, Fortune Teller, CR 603.12): the reflexive ability of the exile of the top card before it.
   if (sentence.afterExile === true) return lowerAfterExile(sentence, sentences, i, steps, ctx);
+  // "When that permanent enters, ..." (Jailbreak, CR 603.12): the reflexive ability of the card the sentence before it put onto the battlefield.
+  if (sentence.afterEnters === true) return lowerAfterEnters(sentence, sentences, i, steps, ctx);
   // "When you do, if it has four or more quest counters on it, ..." (Earthbender Ascension, CR 603.12, 603.4): the reflexive ability of the counter put before it.
   if (sentence.afterCounters !== undefined)
     return lowerAfterCounters(sentence, sentences, i, steps, ctx);

@@ -209,16 +209,21 @@ export function votePrompt(
   const choice = vote?.choice === true;
   // CR 101.4 (Zndrsplt's Judgment): "For each player, choose friend or foe": the controller answers for each player in turn.
   const forSeat = vote?.forSeat;
+  // CR 701.38d (Tivit, Seller of Secrets): an additional vote; `noVote` says no more votes, so it is not one of the words voted for.
+  const additional = vote?.additional === true;
+  const words = additional ? options.filter((o) => o !== 'noVote') : options;
   const question =
     vote?.choices === undefined
       ? forSeat === undefined
-        ? `${choice ? 'Choose' : 'Vote for'} ${optionList(options)}.`
+        ? `${additional ? 'You may vote an additional time: ' : ''}${choice ? 'Choose' : additional ? 'vote for' : 'Vote for'} ${optionList(words)}.`
         : `Choose ${optionList(options)} for ${forSeat === seat ? 'yourself' : 'Opponent'}.`
       : vote.choices.some((c) => c.kind === 'object')
         ? // `voteFor.upToOne` (Vault 11: Voter's Dilemma): the extra option `noVote` lets a voter vote for none.
-          options.includes('noVote')
-          ? 'Vote for up to one creature.'
-          : 'Vote for a creature.'
+          additional
+          ? 'You may vote an additional time for a creature.'
+          : options.includes('noVote')
+            ? 'Vote for up to one creature.'
+            : 'Vote for a creature.'
         : 'Vote for a player.';
   const secret = vote?.secret === true ? ' The votes are secret until everyone has voted.' : '';
   const cast = vote?.cast ?? [];
@@ -347,7 +352,11 @@ export function namedOptionRows(
     return d.options.map((option, i) => {
       const choice = choices[i];
       // `voteFor.upToOne`: the last option votes for no creature.
-      if (option === 'noVote') return { option, label: 'No vote', detail: 'Vote for no creature' };
+      if (option === 'noVote') {
+        return d.vote?.additional === true
+          ? { option, label: 'No more votes', detail: 'Do not vote an additional time' }
+          : { option, label: 'No vote', detail: 'Vote for no creature' };
+      }
       if (choice === undefined) return { option, label: option, detail: null };
       return choice.kind === 'player'
         ? { option, label: seatWord(choice.seat), detail: null }
@@ -403,7 +412,12 @@ export function namedOptionRows(
     isCardTypeChoice(d) ||
     isProtectionCardTypeChoice(d)
   ) {
-    return d.options.map((option) => ({ option, label: capitalised(option), detail: null }));
+    return d.options.map((option) =>
+      // CR 701.38d (Tivit, Seller of Secrets): an additional vote of words can be declined.
+      option === 'noVote' && d.vote?.additional === true
+        ? { option, label: 'No more votes', detail: 'Do not vote an additional time' }
+        : { option, label: capitalised(option), detail: null },
+    );
   }
   if (isCounterPickChoice(d)) {
     return d.options.map((option) => ({ option, label: option, detail: null }));

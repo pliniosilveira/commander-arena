@@ -407,6 +407,8 @@ export interface IrFilter {
   readonly notAttacking?: true;
   /** "blocking creatures" (CR 509.1g): creatures declared as blockers that are still in combat. */
   readonly blocking?: true;
+  /** "unblocked creatures" (Inkfathom Witch, CR 509.1h): attackers no creature blocked, once the blockers are declared. */
+  readonly unblocked?: true;
   /**
    * "monocolored", "multicolored", "that are one or more colors" (stage P31, CR 105.2): the number of colors the object has, compared
    * with a whole number.
@@ -428,6 +430,11 @@ export interface IrFilter {
    * value is less than the one that permanent had on the battlefield (its last-known information, once it has left). Read in the target of the effect of a dies trigger only.
    */
   readonly lesserThanTriggerSubject?: true;
+  /**
+   * "target permanent card with equal or lesser mana value from your graveyard" (Jailbreak, CR 202.3, 603.12): the card's mana value is at most that of the permanent the instruction before
+   * the reflexive ability put onto the battlefield (the engine's `manaValueAtMost` of the `moved` object). Read in the target of that reflexive ability only.
+   */
+  readonly manaValueAtMostMoved?: true;
   /** A target's mana value is at most an amount read as the spell resolves (Drown in the Loch, CR 202.3). */
   readonly manaValueAtMostAmount?: IrAmount;
   /** "with mana value equal to that spell's mana value" (Krile Baldesion, CR 202.3): with `manaValueAtMostAmount`, the mana value is exactly the amount (the engine's `manaValueExact`). */
@@ -2233,6 +2240,11 @@ export interface IrSentence extends IrNode {
    */
   readonly afterExile?: true;
   /**
+   * "When that permanent enters, ..." (Jailbreak, CR 603.12, 400.7): a reflexive triggered ability created when the permanent put onto the battlefield by the instruction before it in the same
+   * text entered, carrying it. Not `reflexive`: the lowering reads it alone, and refuses it where no such instruction came before.
+   */
+  readonly afterEnters?: true;
+  /**
    * "When you reveal a creature card this way, ..." (Yuna's Whistle, CR 603.12, 701.20): a reflexive triggered ability created when the "reveal cards until" instruction before it found a card of
    * the card type the words name (kept here in lower case). Not `reflexive`: the lowering reads it alone, and refuses it where no such reveal came before.
    */
@@ -3065,6 +3077,8 @@ export type IrStaticEffect =
   | { readonly kind: 'damageCantBePrevented' }
   /** "All damage is dealt as though its source had wither." (CR 702.80a, 120.3d): the permanent changes a rule of the game. */
   | { readonly kind: 'damageAsThoughWither' }
+  /** "Damage doesn't cause you to lose life." (Archon of Coronation, CR 120.3a). The subject is `you`, the controller of the permanent. */
+  | { readonly kind: 'damageNoLifeLoss' }
   /** "Activated abilities of sources with the chosen name can't be activated." (Phyrexian Revoker, CR 602.5, 607.2d): the permanent changes a rule of the game, for the name it chose as it entered. */
   | { readonly kind: 'cantActivateChosenName' }
   | { readonly kind: 'cantActivateLoyaltyAbilities' }
@@ -3200,6 +3214,8 @@ export type IrStaticEffect =
   | { readonly kind: 'unspentManaBecomesColorless' }
   /** "You may look at an additional two cards each time you surveil." (Enhanced Surveillance, CR 701.25a): each surveil of the controller looks at `count` more cards. The subject is `you`. */
   | { readonly kind: 'surveilLookAdditional'; readonly count: number }
+  /** "While voting, you may vote an additional time." (Tivit, Seller of Secrets, CR 701.38d): the controller casts one more vote in each vote. The subject is `you`. */
+  | { readonly kind: 'extraVote' }
   /**
    * "You may play lands and cast spells from among cards in your graveyard you've surveilled this turn. If you cast a spell this way, you pay life equal to its mana value rather than paying
    * its mana cost." (Eye of Duskmantle, CR 701.25a, 601.2a, 118.9): the controller plays and casts the cards a surveil of theirs put into the graveyard this turn, paying life for the spells.
