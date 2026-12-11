@@ -20,10 +20,17 @@ const EXILE_UNTIL_TOTAL_MANA_VALUE: Lowering<IrClause, Effects> = {
       return failure(clause);
     }
     const opponents = arg(clause, 'opponents');
+    const self = arg(clause, 'self');
     const effect: Effect = {
       kind: 'exileUntilFound',
+      // Improvisation Capstone: the clause names no player ("exile cards from the top of your library"), so the controller alone.
       players: {
-        kind: opponents?.kind === 'flag' && opponents.value ? 'eachOpponent' : 'eachPlayer',
+        kind:
+          self?.kind === 'flag' && self.value
+            ? 'you'
+            : opponents?.kind === 'flag' && opponents.value
+              ? 'eachOpponent'
+              : 'eachPlayer',
       },
       filter: {},
       totalManaValue: total.value,

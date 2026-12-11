@@ -64,6 +64,45 @@ export const EFFECT_EACH_PLAYER_EXILES_UNTIL_TOTAL_MANA_VALUE = defineRule<Claus
   },
 });
 
+const SELF_TOTAL_ID = 'effect.you-exile-until-total-mana-value';
+
+/**
+ * `effect.you-exile-until-total-mana-value`: "exile cards from the top of your library until you exile cards with total mana value 4 or greater" (Improvisation Capstone; CR 701.13,
+ * 202.3): the same engine instruction as the rule above for the controller alone. Not read: another comparison ("or less"), a number that is not written in digits, 0, a trailing
+ * instruction in the same clause ("and ...", "then ..."); the next sentence is read by its own rule.
+ */
+export const EFFECT_YOU_EXILE_UNTIL_TOTAL_MANA_VALUE = defineRule<Clauses>({
+  id: SELF_TOTAL_ID,
+  family: 'effect',
+  leading: ['exile'],
+  cites: ['CR 701.13 (Exile)', 'CR 202.3 (Mana Value)'],
+  examples: [
+    'exile cards from the top of your library until you exile cards with total mana value 4 or greater',
+    'Exile cards from the top of your library until you exile cards with total mana value 10 or greater',
+  ],
+  rejects: [
+    'exile cards from the top of your library until you exile cards with total mana value 4 or less',
+    'exile cards from the top of your library until you exile cards with total mana value 0 or greater',
+    'exile cards from the top of your library until you exile cards with total mana value X or greater',
+    'exile cards from the top of your library until you exile a nonland card',
+    'exile cards from the top of your library until you exile cards with total mana value 4 or greater and draw a card',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /exile cards from the top of your library until you exile cards with total mana value ([1-9]\d*) or greater(?![\p{L}\p{N}])(?!\s+(?:and|then)(?![\p{L}\p{N}]))/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    const clause: IrClause = makeClause(
+      SELF_TOTAL_ID,
+      'exileUntilTotalManaValue',
+      { total: number(Number(r.value[1]), span), self: flag(SELF_TOTAL_ID, true, span) },
+      span,
+    );
+    return { ok: true, value: [clause], pos: r.pos };
+  },
+});
+
 const COPY_ID = 'effect.copy-ability-creature-source';
 
 /** ". You may choose new targets for the copy": the next sentence, taken with the clause. */
@@ -158,5 +197,6 @@ export const EFFECT_COPY_ABILITY_CREATURE_SOURCE = defineRule<Clauses>({
 
 export const BARD_MISC_EFFECT_RULES = [
   quietly(EFFECT_EACH_PLAYER_EXILES_UNTIL_TOTAL_MANA_VALUE),
+  quietly(EFFECT_YOU_EXILE_UNTIL_TOTAL_MANA_VALUE),
   quietly(EFFECT_COPY_ABILITY_CREATURE_SOURCE),
 ];
