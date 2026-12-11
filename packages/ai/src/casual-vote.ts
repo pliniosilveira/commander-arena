@@ -39,7 +39,13 @@ export function chooseColorWord(view: GameView, d: ChooseOptionDecision): Action
   return { kind: 'chooseOption', option: best };
 }
 
-export function chooseVote(d: ChooseOptionDecision): Action {
+export function chooseVote(decision: ChooseOptionDecision): Action {
+  // CR 701.38d (Tivit, Seller of Secrets: "you may vote an additional time"): an additional vote for a word of the card is taken, as the first was (`noVote` only says no more votes; a vote is
+  // worth casting, since the options have no cost). Without the decline option the rule below is the one of every vote.
+  const d: ChooseOptionDecision =
+    decision.vote?.additional === true && decision.vote.choices === undefined
+      ? { ...decision, options: decision.options.filter((o) => o !== 'noVote') }
+      : decision;
   const first = d.options[0];
   if (first === undefined) throw new Error('a vote with no options');
   // `voteFor.upToOne` (Vault 11: Voter's Dilemma, "votes for up to one creature"): the last option, `noVote`, votes for none. A vote for a creature is a vote to lose it, so the agent

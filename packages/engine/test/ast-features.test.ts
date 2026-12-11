@@ -408,6 +408,7 @@ describe('the dimensions', () => {
       'unspentManaBecomesColorless',
       // Enhanced Surveillance: "You may look at an additional two cards each time you surveil."
       'surveilLookAdditional',
+      'extraVote',
       'castFromTopOfLibrary',
       'playFromGraveyardOnceEachTurn',
       // Eye of Duskmantle: play lands and cast spells from among the cards you surveilled this turn, for life.

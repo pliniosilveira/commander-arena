@@ -6,6 +6,7 @@
 import type { GameEvent } from '../state/events';
 import type { GameState, Instruction } from '../state/types';
 import { continueResolution, type ResolveOutcome } from './stack';
+import { NO_VOTE_OPTION } from './vote-options';
 
 /** Null when no vote is waiting for this answer, or the option is not one of those offered. */
 export function answerResolutionVote(state: GameState, option: string): ResolveOutcome | null {
@@ -16,12 +17,16 @@ export function answerResolutionVote(state: GameState, option: string): ResolveO
     return null;
   }
   if (!d.options.includes(option)) return null;
-  const updated: Instruction = {
-    ...head,
-    cast: [...head.cast, { seat: d.vote?.forSeat ?? d.seat, option }],
-  };
+  // CR 701.38d (Tivit): "no more" to an additional vote is not a vote; the player's votes are all cast.
+  const declines = d.vote?.additional === true && option === NO_VOTE_OPTION;
+  const updated: Instruction = declines
+    ? { ...head, declined: [...(head.declined ?? []), d.seat] }
+    : {
+        ...head,
+        cast: [...head.cast, { seat: d.vote?.forSeat ?? d.seat, option }],
+      };
   const events: GameEvent[] =
-    head.secret === true
+    head.secret === true || declines
       ? []
       : [
           {

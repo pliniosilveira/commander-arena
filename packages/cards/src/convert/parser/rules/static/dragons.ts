@@ -164,6 +164,43 @@ export const STATIC_SURVEIL_LOOK_ADDITIONAL = defineRule<IrStatic>({
 });
 
 /**
+ * `static.extra-vote`: "While voting, you may vote an additional time." (Tivit, Seller of Secrets; CR 701.38d, 604.1): the controller of the permanent may cast one more vote in every vote
+ * they take part in, which the engine reads from the ability of each permanent they control (several add up). Not read: a count other than one additional vote, "an opponent may", a
+ * missing "While voting", another condition.
+ */
+export const STATIC_EXTRA_VOTE = defineRule<IrStatic>({
+  id: 'static.extra-vote',
+  family: 'static',
+  leading: ['while'],
+  cites: ['CR 701.38d (Vote)', 'CR 604.1 (Handling Static Abilities)'],
+  examples: ['While voting, you may vote an additional time.'],
+  rejects: [
+    'While voting, you may vote an additional time',
+    'While voting, you may vote two additional times.',
+    'While voting, an opponent may vote an additional time.',
+    'You may vote an additional time.',
+    'While voting, you may vote an additional time. Draw a card.',
+    'While voting, you may vote one additional time.',
+    'While voting, you may vote an additional time each turn.',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/while voting, you may vote an additional time\./iu)(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject: youNoun('static.extra-vote', pos),
+        effects: [{ kind: 'extraVote' }],
+        span: { start: pos, end: r.pos },
+        rule: 'static.extra-vote',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `static.play-surveiled-graveyard`: "You may play lands and cast spells from among cards in your graveyard you've surveilled this turn. If you cast a spell this way, you pay life equal to its
  * mana value rather than paying its mana cost." (Eye of Duskmantle; CR 701.25a, 601.2a, 305.1, 118.9: the cards a surveil of the controller put into the graveyard this turn, played at the
  * timing of their types, the spells paid for with life). Both sentences, as the card prints them. Not read: another player's graveyard, another span than "this turn", only lands or only
@@ -484,6 +521,7 @@ export const SELF_BECOMES_UNIT: Parser<StaticUnit> = (ctx, pos) => {
 export const DRAGON_STATIC_RULES = [
   STATIC_UNSPENT_MANA,
   STATIC_SURVEIL_LOOK_ADDITIONAL,
+  STATIC_EXTRA_VOTE,
   STATIC_PLAY_SURVEILED_GRAVEYARD,
   STATIC_PLAY_LIBRARY_GRAVEYARDS,
   STATIC_CAST_FROM_TOP,

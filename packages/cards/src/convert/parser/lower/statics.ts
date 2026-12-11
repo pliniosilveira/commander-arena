@@ -982,6 +982,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:unspentManaBecomesColorless'];
     case 'surveilLookAdditional':
       return ['static:surveilLookAdditional'];
+    case 'extraVote':
+      return ['static:extraVote'];
     case 'playSurveiledFromGraveyard':
       return ['static:playSurveiledFromGraveyard'];
     case 'playFromGraveyardsPutFromLibraries':

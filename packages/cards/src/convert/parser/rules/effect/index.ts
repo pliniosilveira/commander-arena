@@ -335,6 +335,7 @@ import { PAY_X_PLUS_EFFECT_RULES } from './pay-x-plus';
 import { PAY_X_REFLEXIVE_EFFECT_RULES } from './pay-x-reflexive';
 import { PEACE_OFFERING_EFFECT_RULES } from './peace-offering';
 import { PEACE_OFFERING_FISHER_EFFECT_RULES } from './peace-offering-fisher';
+import { PHASE_OUT_SOME_EFFECT_RULES } from './phase-out-some';
 import { PILES_EFFECT_RULES } from './piles';
 import { PLANESWALKER_EFFECT_RULES } from './planeswalker';
 import { PLANESWALKER_PARTY_EFFECT_RULES } from './planeswalker-party';
@@ -2403,6 +2404,8 @@ export const EFFECT_RULES = [
   ...EXILE_UNTIL_TARGET_RULES,
   // Aerial Extortionist (issue 128): before `effect.exile`, which would read only its first sentence.
   ...EXILE_OWNER_CAST_EFFECT_RULES,
+  // Change of Plans: "you may have any number of them phase out", before `effect.player` reads "you".
+  ...PHASE_OUT_SOME_EFFECT_RULES,
   // Before `effect.exile`, which would read "exile all creatures" and leave " and graveyards".
   EFFECT_EXILE_ALL_AND_GRAVEYARDS,
   EFFECT_EXILE,

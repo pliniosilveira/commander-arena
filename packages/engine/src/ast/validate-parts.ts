@@ -8366,6 +8366,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         e.perPlayer === undefined &&
         e.perOpponent === undefined &&
         e.fromChosen === undefined &&
+        e.fromTarget === undefined &&
         e.damageSource !== true &&
         // Kamiz (CR 608.2d): "choose another attacking creature with lesser power" is forced, among the attackers of any player.
         !(e.filter.controller === undefined && e.filter.attacking === true) &&
@@ -8443,6 +8444,28 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             out,
             `${path}.fromChosen`,
             'fromChosen goes with no chooser, perVote, perChoice, perPlayer, fromMoved or damageSource',
+          );
+        }
+      }
+      // CR 608.2d (Change of Plans): "any number of them": among the objects a target slot of this spell or ability named.
+      if (e.fromTarget !== undefined) {
+        if (typeof e.fromTarget !== 'string')
+          issue(out, `${path}.fromTarget`, 'fromTarget is a target id');
+        else checkTargetRef(e.fromTarget, 'object', `${path}.fromTarget`, scope, out);
+        if (
+          e.chooser !== undefined ||
+          e.perVote !== undefined ||
+          e.perChoice !== undefined ||
+          e.perPlayer !== undefined ||
+          e.perOpponent !== undefined ||
+          e.fromMoved !== undefined ||
+          e.fromChosen !== undefined ||
+          e.damageSource !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.fromTarget`,
+            'fromTarget goes with no chooser, perVote, perChoice, perPlayer, perOpponent, fromMoved, fromChosen or damageSource',
           );
         }
       }
