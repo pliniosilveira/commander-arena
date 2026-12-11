@@ -1251,6 +1251,16 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'exploreAgain' });
   }
+  if (event.verb === 'loseGameInstead') {
+    // CR 104.3, 614.1a, 119.5 (The Golden Throne): the controller would lose the game; the permanent is exiled and their life total becomes the number.
+    const amount = event.args.amount;
+    if (amount?.kind !== 'number' || amount.value < 1 || event.condition !== undefined) {
+      return failure(ability);
+    }
+    const blocked = gate(ability, ['ability:replacement', 'replacement:loseGameInstead']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'loseGameInstead', lifeTotal: amount.value });
+  }
   if (event.verb === 'lifeGainDouble') {
     if (event.condition !== undefined || Object.keys(event.args).length > 0)
       return failure(ability);

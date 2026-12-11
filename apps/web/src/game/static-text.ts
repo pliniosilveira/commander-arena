@@ -530,6 +530,10 @@ export function replacementWording(replacement: Replacement, noun = 'permanent')
   if (replacement.kind === 'exploreAgain') {
     return 'If a creature you control would explore, instead it explores, then it explores again';
   }
+  // CR 104.3, 614.1a, 119.5 (The Golden Throne): the loss of the game its controller would have.
+  if (replacement.kind === 'loseGameInstead') {
+    return `If you would lose the game, instead exile this permanent and your life total becomes ${replacement.lifeTotal}`;
+  }
   // CR 614.1a, 122.1 (Aether Refinery, Izzet Generatorium): the energy its controller gets.
   if (replacement.kind === 'energyGainDouble') {
     return 'If you would get one or more {E}, you get twice that many {E} instead';

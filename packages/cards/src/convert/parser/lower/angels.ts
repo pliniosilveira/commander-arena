@@ -594,6 +594,7 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'replacement:coinFlipTwice',
   'replacement:manaDouble',
   'replacement:exploreAgain',
+  'replacement:loseGameInstead',
   'static:blockTax',
   'castAlternative:tapPermanents',
   'manaProduction:chosenColor',

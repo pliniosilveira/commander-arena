@@ -3457,8 +3457,13 @@ export interface ChooseSelector {
    * card, among the cards the controller owns in the zone the filter names (the opponent is asked; the cards are the controller's). With more than two players the controller has no
    * say in which opponent: it is the first one in turn order who is still in the game, as for `opponentChoosesCard`. Only for `moveToZone`, with `filter.zone` `graveyard` and `controller` `you`,
    * not with `optional`, `fromMoved`, `alsoGraveyard` or `anyNumber`.
+   *
+   * `'triggerPlayer'` ("that player chooses a permanent card in your graveyard, then you put it onto the battlefield under your control", Neyam Shai Murad; CR 608.2d, 603.2, 110.2a):
+   * the player the event of the trigger is about (the player dealt the combat damage) chooses the card among the controller's own, with a `chooseMove` decision asked of that player; the
+   * controller of the effect moves it (onto the battlefield it enters under their control, CR 110.2a). With that player no longer in the game nothing is chosen. Only in the effect of a
+   * triggered ability whose event is about a player (`validateCard`).
    */
-  readonly chosenBy?: 'opponent';
+  readonly chosenBy?: 'opponent' | 'triggerPlayer';
   /**
    * "Mill three cards, then return a land card or Elf card from your graveyard to your hand. If you can't, draw a card" (Roots of Wisdom, CR 608.2c, 608.2d): the choice is the instruction
    * "If you can't" reads, so what `didPrevious` counts starts again at 0 as it is made (the cards the mill before it moved are not "done" for it) and only the card returned counts. A
@@ -7414,6 +7419,13 @@ export type Effect =
   | { readonly kind: 'ownerPutsOnLibrary'; readonly objects: ObjectSelector }
   /** CR 701.24 (Shuffle): each player `player` names shuffles their library ("Its controller shuffles"). */
   | { readonly kind: 'shuffle'; readonly player: PlayerSelector }
+  /**
+   * "Exile it and the top six cards of your library in a face-down pile. If you do, shuffle that pile and put it back on top of your library." (Triumph of Saint Katherine; CR 406.3,
+   * 701.24, 401.4, 603.10a): `objects` (only `thisCard`, the card the permanent became in the graveyard) and the top `count` cards of the controller's library are exiled face down
+   * together, shuffled, and put back on top of the library. All or nothing: with the card no longer in a graveyard or fewer than `count` cards in the library nothing is exiled and
+   * nothing happens. `count` is a positive whole number. See rules/exile-pile-shuffle.ts.
+   */
+  | { readonly kind: 'exilePileShuffleBack'; readonly objects: ObjectRef; readonly count: number }
   /**
    * "Roll a four-sided die" (CR 706.1, D-271): the controller of the effect rolls one die of `sides` sides, a whole number from 2 up (CR 706.1a: a die has N
    * equally likely outcomes, numbered 1 to N). The natural result (CR 706.2: the engine has no modifiers of a roll) is drawn from the seeded generator of the
@@ -12065,6 +12077,14 @@ export type Replacement =
    * that is not a creature, and a creature of another player, is not replaced. It is the ability of the permanent (lost with "loses all abilities").
    */
   | { readonly kind: 'exploreAgain' }
+  /**
+   * "If you would lose the game, instead exile ~ and your life total becomes 1." (The Golden Throne; CR 104.3, 614.1a, 119.5, 614.5): a replacement effect of a permanent on the
+   * battlefield: when its controller would lose the game to a state-based action (0 or less life, a draw from an empty library, ten poison counters, 21 commander damage; CR 704.5a,
+   * 704.5b, 704.5c, 704.6c) or to an effect that makes them lose (CR 104.3e), that permanent is exiled and their life total becomes `lifeTotal` instead; they don't lose. A player who
+   * concedes (CR 104.3a) and a loss with no replacement is not replaced. Ten poison counters or 21 commander damage still stand after it, so the player loses at the next check
+   * unless another such replacement applies (each applies once, CR 614.5). It is the ability of the permanent (lost with "loses all abilities") and applies to its controller only.
+   */
+  | { readonly kind: 'loseGameInstead'; readonly lifeTotal: number }
   /**
    * "If you would get one or more {E}, you get twice that many {E} instead." (`energyGainDouble`, Aether Refinery) and "..., you get that many plus one {E} instead."
    * (`energyGainBonus`, Izzet Generatorium) (CR 107.14, 122.1, 614.1a, 614.5, 616.1): a replacement effect of a permanent on the battlefield for every getting of energy counters by

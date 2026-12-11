@@ -6779,6 +6779,25 @@ function checkChooseMove(
   if (sel.atLeastOne !== undefined) {
     issue(out, `${path}.atLeastOne`, 'atLeastOne belongs to a sacrifice choice (D-187)');
   }
+  // CR 608.2d, 603.2 (Neyam Shai Murad): "that player chooses a permanent card in your graveyard": the player the trigger is about chooses among the controller's own graveyard cards.
+  if (sel.chosenBy === 'triggerPlayer') {
+    if (
+      scope.triggerPlayer !== true ||
+      sel.filter?.zone !== 'graveyard' ||
+      sel.filter?.controller !== 'you' ||
+      sel.optional !== undefined ||
+      sel.fromMoved !== undefined ||
+      sel.alsoGraveyard !== undefined ||
+      sel.anyNumber !== undefined ||
+      sel.players !== undefined
+    ) {
+      issue(
+        out,
+        `${path}.chosenBy`,
+        "chosenBy 'triggerPlayer' is for a card of the controller's graveyard in a triggered ability whose event is about a player, with no optional, fromMoved, alsoGraveyard, anyNumber or players",
+      );
+    }
+  }
   // CR 608.2d (Dispersal): a choice with `players` is made by each player the selector names, among their own permanents, and may be limited to the ties for the greatest value.
   if (sel.players !== undefined) {
     checkPlayerSelector(sel.players, `${path}.players`, scope, out);
@@ -14295,6 +14314,15 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'shuffle':
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      break;
+    case 'exilePileShuffleBack':
+      // Triumph of Saint Katherine (CR 406.3, 701.24): the card the ability's permanent became in the graveyard, and the top cards of the controller's library.
+      if (kindOf(e.objects) !== 'thisCard' || scope.owner !== 'ability') {
+        issue(out, `${path}.objects`, "only 'thisCard' in an ability is exiled with the pile");
+      }
+      if (!isCount(e.count) || e.count < 1) {
+        issue(out, `${path}.count`, 'the cards of the pile are a positive whole number');
+      }
       break;
     case 'noMaxHandSizeUntilYourNextTurn':
     case 'noMaxHandSizeForGame':
