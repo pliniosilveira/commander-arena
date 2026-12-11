@@ -16,6 +16,7 @@ import { ClaudeEntry, OpponentChoice, useClaudeChoice } from './ClaudeEntry';
 import { DeckDialog } from './DeckDialog';
 import { GameHistoryCard } from './GameHistoryCard';
 import { InviteCard } from './InviteCard';
+import { JokeBox } from './JokeBox';
 import {
   defaultDecks,
   type MenuForm,
@@ -35,16 +36,6 @@ import {
 import { ResumeCard } from './ResumeCard';
 import { SupportBox } from './SupportBox';
 import './screens.css';
-
-export const HOW_TO_PLAY: readonly string[] = [
-  'Click a card in your hand to play a land or cast a spell. The game pays for it automatically unless you turn on manual mana payment.',
-  'Hover a card to read it in the panel on the left. A click on the panel or any action closes it.',
-  'Space passes priority or resolves what is on the stack. The game passes for you when you have nothing to do, except at the stops in Settings.',
-  'Click the current step in the panel at the right to add or remove a stop there. Full Control stops at every priority.',
-  'Pass Turn (P) skips the rest of your turn: combat, the later steps and your second main phase. It stops for a question, or for an opponent spell aimed at you or that you can answer; Esc cancels it. Full Control still stops at every step.',
-  'Attack and block by clicking creatures and then confirming. Only legal choices can be clicked.',
-  'Arrows on the screen point from a spell on the stack to its targets.',
-];
 
 export function Menu() {
   const actions = useActions();
@@ -198,14 +189,51 @@ export function Menu() {
             </fieldset>
           </div>
         </div>
+        <div className="scr-play-options">
+          <div className="scr-play-toggles">
+            <label className="scr-check">
+              <input
+                type="checkbox"
+                checked={form.freeMulligan ?? true}
+                onChange={(e) => setForm({ ...form, freeMulligan: e.target.checked })}
+              />
+              Free first mulligan
+            </label>
+            <ThemeToggle />
+          </div>
+          <div className="scr-seed">
+            <label htmlFor="scr-seed-input">Seed</label>
+            <input
+              id="scr-seed-input"
+              className="scr-input"
+              inputMode="numeric"
+              placeholder="random"
+              value={form.seed}
+              aria-invalid={!seedValid}
+              aria-describedby="scr-seed-help"
+              onChange={(e) => setForm({ ...form, seed: e.target.value })}
+            />
+            <button
+              type="button"
+              className="scr-btn"
+              onClick={() => setForm({ ...form, seed: String(randomSeed()) })}
+            >
+              Roll seed
+            </button>
+            <span id="scr-seed-help" className={seedValid ? 'scr-help' : 'scr-help scr-error'}>
+              {seedValid
+                ? 'The same seed and decks replay the same shuffle.'
+                : 'Use a whole number from 0 to 4294967295.'}
+            </span>
+          </div>
+          <ClaudeEntry />
+        </div>
         {!installed && (
           <p className="scr-note scr-no-precon" role="note">
             No precon is installed yet. You can still import your own deck.
           </p>
         )}
       </section>
-
-      <ClaudeEntry />
 
       <section className="scr-card" aria-labelledby="scr-decks-h">
         <h2 id="scr-decks-h">My decks</h2>
@@ -271,51 +299,7 @@ export function Menu() {
         </div>
       </section>
 
-      <div className="scr-start-row">
-        <div className="scr-seed">
-          <label htmlFor="scr-seed-input">Seed</label>
-          <input
-            id="scr-seed-input"
-            className="scr-input"
-            inputMode="numeric"
-            placeholder="random"
-            value={form.seed}
-            aria-invalid={!seedValid}
-            aria-describedby="scr-seed-help"
-            onChange={(e) => setForm({ ...form, seed: e.target.value })}
-          />
-          <button
-            type="button"
-            className="scr-btn"
-            onClick={() => setForm({ ...form, seed: String(randomSeed()) })}
-          >
-            Roll seed
-          </button>
-          <span id="scr-seed-help" className={seedValid ? 'scr-help' : 'scr-help scr-error'}>
-            {seedValid
-              ? 'The same seed and decks replay the same shuffle.'
-              : 'Use a whole number from 0 to 4294967295.'}
-          </span>
-        </div>
-        <label className="scr-check">
-          <input
-            type="checkbox"
-            checked={form.freeMulligan ?? true}
-            onChange={(e) => setForm({ ...form, freeMulligan: e.target.checked })}
-          />
-          Free first mulligan
-        </label>
-        <ThemeToggle />
-      </div>
-
-      <details className="scr-howto">
-        <summary>How to play this build</summary>
-        <ul>
-          {HOW_TO_PLAY.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
-      </details>
+      <JokeBox />
 
       <GameHistoryCard />
 

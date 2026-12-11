@@ -31,7 +31,7 @@ import { manaValue, type PaymentPlan, type PaymentSource } from '../mana';
 import type { ManaColor } from '../mana/types';
 import { definitionOf, getSeat, patchSeat, printedCard } from '../state/ops';
 import type { GameObject, GameState, StackData } from '../state/types';
-import { grantedEnergyOf, grantedEvokeOf } from './alt-cost-grant';
+import { grantedBlitzOf, grantedEnergyOf, grantedEvokeOf } from './alt-cost-grant';
 import {
   alternativeOf,
   buybackCostOf,
@@ -283,6 +283,8 @@ function reductionFor(
   for (const source of costReductionSources(state)) {
     // Issue 115: a reduction of colored mana only takes no generic mana (`colorReductionFor`).
     if (source.colors !== undefined) continue;
+    // CR 702.152a, 601.2f ("Blitz costs you pay cost {1} less"): a reduction for the blitz cost only.
+    if (source.forAlternative !== undefined && source.forAlternative !== alternative) continue;
     // The filter describes a spell being cast: it is on the stack (CR 601.2a).
     const ctx: SelectContext = {
       controller: controllerOf(state, source.object),
@@ -504,7 +506,10 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
             // CR 702.74a, 118.9: the evoke cost a static ability gave the spell as it was cast (rules/alt-cost-grant.ts).
             (alternative === 'evoke'
               ? (grantedEvokeOf(state, seat, spell, zone)?.cost ?? null)
-              : null))
+              : // CR 702.152a, 118.9: the blitz cost a static ability gave the spell, equal to its mana cost.
+                alternative === 'blitz'
+                ? (grantedBlitzOf(state, seat, spell, zone)?.cost ?? null)
+                : null))
           : null;
   // CR 702.33a, 107.3a ("Kicker {X}"): a kicked spell announces the X of its kicker cost too.
   const perX = spellXCost(
@@ -1261,10 +1266,16 @@ export function alternativeCostsOf(state: GameState, obj: GameObject): Alternati
     zone === 'hand' && alternativeOf(face ?? null, 'evoke') === null
       ? grantedEvokeOf(state, obj.owner, spell, zone)
       : null;
+  // CR 702.152a, 118.9: the blitz a static ability gives the spell as it is cast from the hand or the command zone is listed as a printed one is.
+  const grantedBlitz =
+    (zone === 'hand' || zone === 'command') && alternativeOf(face ?? null, 'blitz') === null
+      ? grantedBlitzOf(state, obj.owner, spell, zone)
+      : null;
   for (const alt of [
     ...(face?.alternativeCosts ?? []),
     ...(granted === null ? [] : [granted]),
     ...(grantedEvoke === null ? [] : [grantedEvoke]),
+    ...(grantedBlitz === null ? [] : [grantedBlitz]),
   ]) {
     // Madness and miracle are cast only as their ability resolves (CR 702.35a, 702.94a), never from a hand: no cast option, so no cost to show.
     if (!isNamedAlternative(alt.kind) || alt.kind === 'madness' || alt.kind === 'miracle') continue;
@@ -1291,13 +1302,15 @@ export function alternativeCostsOf(state: GameState, obj: GameObject): Alternati
         kicked: false,
         excluded: obj.id,
       });
+    const blitzDiscard =
+      alt.kind === 'blitz' ? (alternativeOf(face ?? null, 'blitz')?.discard ?? 0) : 0;
     out.push({
       kind: alt.kind,
       cost: symbols,
       ...(exile > 0 ? { exile } : {}),
       ...(tap === null ? {} : { tap }),
       ...(alt.kind === 'payLife' ? { life: alt.life } : {}),
-      ...(alt.kind === 'blitz' && (alt.discard ?? 0) > 0 ? { discard: alt.discard } : {}),
+      ...(blitzDiscard > 0 ? { discard: blitzDiscard } : {}),
       ...(exileFromHandRequired === true && exileFromHand !== null ? { exileFromHand } : {}),
       ...((alt.kind === 'sacrificeFromGraveyard' || alt.kind === 'sacrificePermanents') &&
       sacrifice !== null

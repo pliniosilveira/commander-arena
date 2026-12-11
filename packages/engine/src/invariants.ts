@@ -602,7 +602,8 @@ export function checkInvariants(state: GameState): string[] {
         !(obj.stack.alt === 'escape' && obj.stack.escapeGrant !== undefined) &&
         !(obj.stack.alt === 'miracle' && obj.stack.miracleGrant !== undefined) &&
         !(obj.stack.alt === 'madness' && obj.stack.madnessGrant === true) &&
-        !(obj.stack.alt === 'evoke' && obj.stack.evokeGrant !== undefined)
+        !(obj.stack.alt === 'evoke' && obj.stack.evokeGrant !== undefined) &&
+        !(obj.stack.alt === 'blitz' && obj.stack.blitzGrant === true)
       ) {
         problems.push(
           `${id} was cast for its ${obj.stack.alt} cost but has no such alternative cost`,
@@ -628,7 +629,8 @@ export function checkInvariants(state: GameState): string[] {
             !(obj.alt === 'unearth' && obj.unearthGranted === true)
           : face?.alternativeCosts?.some((a) => a.kind === obj.alt) !== true &&
             !(obj.alt === 'escape' && obj.escapeGranted === true) &&
-            !(obj.alt === 'evoke' && obj.evokeGranted === true))
+            !(obj.alt === 'evoke' && obj.evokeGranted === true) &&
+            !(obj.alt === 'blitz' && obj.blitzGranted === true))
       ) {
         problems.push(`${id} remembers its ${obj.alt} cost but has no such alternative cost`);
       }

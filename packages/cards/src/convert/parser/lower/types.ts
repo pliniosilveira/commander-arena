@@ -145,6 +145,8 @@ export interface LowerContext {
     readonly selector: PlayerSelector;
     readonly needs: readonly FeatureRef[];
   } | null;
+  /** Jolene (CR 508.1b, 603.2c): the trigger is about a player attacking one or more of your opponents, so there is no one "that opponent": the words are not read. */
+  noThatOpponent: boolean;
   /** "that's tapped and attacking" of a trigger about the creatures you control attacking (CR 508.4): the player the declaration attacked, the engine's `triggerAttackedPlayer`; null for any other trigger. */
   attackBatchPlayer: {
     readonly selector: PlayerSelector;
@@ -238,6 +240,11 @@ export interface LowerContext {
   coinTallied: boolean;
   /** True once "You choose target creature an opponent controls, and that opponent chooses target creature" gave the ability its two slots, t1 and t2 (Mogg Assassin, CR 602.2b). */
   eachSideTargets: boolean;
+  /**
+   * Turf War (CR 603.4, 109.4): the intervening "if" "that player controls one or more lands with contested counters on them" counted these permanents of the player of the event,
+   * which "one of those lands" after it is. Null before such a condition.
+   */
+  thoseControlled: ObjectFilter | null;
   /** Risky Move: an earlier instruction of the ability chose a creature and an opponent (`chosenCreature`, the chosen player), which "that opponent gains control of that creature" reads. */
   chosenCreatureAndOpponent: boolean;
   /** "If you lose a flip, ~ has no effect" (Fiery Gambit, CR 705.2): the instructions after it run only when the last flip was not lost. */
@@ -488,6 +495,11 @@ export interface LowerContext {
    * (`tk1`), which the engine's `moved` names for the instructions that follow, until another instruction moves or makes objects. Null before one token and after.
    */
   madeToken: string | null;
+  /**
+   * What "that creature" means in an amount after "you may return another creature you control to its owner's hand, then put ... counters equal to that creature's power" (First Responder,
+   * CR 608.2h, 113.7a, 400.7): the reference the binding pass gave the permanent the return chose, which the engine's `movedFrom` names (the object as it last was where it was). Null otherwise.
+   */
+  movedFromRef: string | null;
   /** The mention of the last "tap any number of untapped ..." lowered (Urge to Feed, CR 608.2c): "each of those Vampires" of that mention names the permanents the tap tapped (the engine's `tappedThisWay`). Null before one. */
   tappedRef: string | null;
   /**
@@ -564,6 +576,8 @@ export interface LowerContext {
   lastWasDrawOffer: boolean;
   /** The last instruction lowered was a `lookAtTop` whose `moved` names only the cards its rest put into the graveyard (`movedIsRest`, Dihada). */
   lastLookRestMoved: boolean;
+  /** The last instruction lowered was a `moveToZone` of cards into exile: "for each card exiled this way" counts the cards it moved (`movedCount`, Grime Gorger). */
+  lastMovedToExile: boolean;
   /**
    * True when the last instruction lowered was a `castFree` that remembers the spells it cast (Kefka, Dancing Mad, issue 97): "each player who owns a spell you cast this way" reads them. Set after
    * every instruction, so it holds only right after that cast.
@@ -697,6 +711,7 @@ export function newContext(
     declinedPlayer: false,
     askedActs: false,
     attackedPlayer: null,
+    noThatOpponent: false,
     attackBatchPlayer: null,
     eachAttackedPlayer: null,
     enchantedPlayerTrigger: false,
@@ -739,6 +754,7 @@ export function newContext(
     sacrificedRef: null,
     eachRef: null,
     madeToken: null,
+    movedFromRef: null,
     tappedRef: null,
     chosenExiled: false,
     milled: false,
@@ -756,6 +772,7 @@ export function newContext(
     lastEffectKind: null,
     lastWasDrawOffer: false,
     lastLookRestMoved: false,
+    lastMovedToExile: false,
     lastCastRemembered: false,
     lastCounteredGroup: null,
     gainedGroup: false,
@@ -792,6 +809,7 @@ export function newContext(
     numberChosen: false,
     coinTallied: false,
     eachSideTargets: false,
+    thoseControlled: null,
     chosenCreatureAndOpponent: false,
     noEffectOnLoss: false,
     eachMentions: new Map(),

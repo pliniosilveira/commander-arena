@@ -1845,6 +1845,19 @@ const CHOOSE_CREATURES_AND_PAY =
 const IF_YOU_DO_COPY_FOR_EACH = /^if you do, for each of those creatures, copy that spell\.$/i;
 const THE_COPY_TARGETS_THAT_CREATURE = /^the copy targets that creature\.$/i;
 
+/**
+ * "..., repeat the following process for each opponent in turn order. Reveal the top card of your library. That player may pay life equal to that card's mana value. If they do, exile that
+ * card. Otherwise, put it into your hand." (Protection Racket, CR 701.20a, 119.4, 101.4): five sentences, one instruction (`effect.repeat-process-reveal-pay-life`); the first follows the
+ * comma of a trigger.
+ */
+const REPEAT_PROCESS_EACH_OPPONENT =
+  /(?:^|, )repeat the following process for each opponent in turn order\.$/i;
+const REVEAL_YOUR_TOP_CARD = /^reveal the top card of your library\.$/i;
+const THAT_PLAYER_MAY_PAY_LIFE_MV =
+  /^that player may pay life equal to that card['’]s mana value\.$/i;
+const IF_THEY_DO_EXILE_THAT_CARD = /^if they do, exile that card\.$/i;
+const OTHERWISE_PUT_IT_INTO_YOUR_HAND = /^otherwise, put it into your hand\.$/i;
+
 function joinLookAtTop(text: string, spans: Span[]): Span[] {
   const out: Span[] = [];
   for (let i = 0; i < spans.length; i++) {
@@ -1852,6 +1865,23 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     const said = (span: Span | undefined, re: RegExp) =>
       span !== undefined && re.test(text.slice(span.start, span.end));
     const e = spans[i + 4];
+    // Protection Racket: the process repeated for each opponent, with its four steps.
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      c !== undefined &&
+      d !== undefined &&
+      e !== undefined &&
+      said(a, REPEAT_PROCESS_EACH_OPPONENT) &&
+      said(b, REVEAL_YOUR_TOP_CARD) &&
+      said(c, THAT_PLAYER_MAY_PAY_LIFE_MV) &&
+      said(d, IF_THEY_DO_EXILE_THAT_CARD) &&
+      said(e, OTHERWISE_PUT_IT_INTO_YOUR_HAND)
+    ) {
+      out.push({ start: a.start, end: e.end });
+      i += 4;
+      continue;
+    }
     // Vault 11: Voter's Dilemma: the vote for up to one creature, the draw if nobody was voted for and the destruction otherwise.
     if (
       a !== undefined &&

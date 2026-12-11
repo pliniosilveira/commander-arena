@@ -421,6 +421,9 @@ function wordsOf(condition: Condition, negate: boolean, ctx: AmountContext): str
     case 'thisDealtDamageThisTurn':
       // CR 120.3 (Chandra, Fire of Kaladesh): the damage this source dealt this turn.
       return `this ${negate ? "hasn't dealt" : 'has dealt'} ${condition.atLeast} or more damage this turn`;
+    case 'thisDealtCombatDamageToPlayerThisTurn':
+      // CR 510.2 (Wave of Rats): this creature dealt combat damage to a player this turn.
+      return `this creature ${negate ? "didn't deal" : 'dealt'} combat damage to a player this turn`;
     case 'attackedWithCreaturesThisTurn':
       // Issue 279 (CR 508.1): "you attacked with three or more creatures this turn".
       return `you ${negate ? "haven't" : 'have'} attacked with ${condition.atLeast} or more creatures this turn`;

@@ -10,7 +10,7 @@ import type { CardType } from '../characteristics';
 import type { ObjectId, SeatId } from '../ids';
 import { definitionOf, getObject, getSeat, opponentsOf, zoneList } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
-import { grantedEnergyOf, grantedEvokeOf } from './alt-cost-grant';
+import { grantedBlitzOf, grantedEnergyOf, grantedEvokeOf } from './alt-cost-grant';
 import {
   alternativeOf,
   flashbackCostOf,
@@ -881,6 +881,9 @@ export function alternativeCostAllowed(
     // CR 702.74a, 118.9: an evoke cost a static ability gives a spell as it is cast from the hand (`grantAlternativeCostToSpells`, rules/alt-cost-grant.ts).
     if (kind === 'evoke')
       return grantedEvokeOf(state, seat, castAs(obj, seat, face), obj.zone) !== null;
+    // CR 702.152a, 118.9: a blitz cost a static ability gives a spell as it is cast from the hand or the command zone (rules/alt-cost-grant.ts).
+    if (kind === 'blitz')
+      return grantedBlitzOf(state, seat, castAs(obj, seat, face), obj.zone) !== null;
     return (
       kind === 'escape' && grantedEscapeOf(state, face === 0 ? obj : asFace(obj, face)) !== null
     );

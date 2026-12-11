@@ -370,7 +370,9 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
       resolution: {
         ...res,
         queue: [...out.front, ...res.queue.slice(1)],
-        ...(out.lastMoved === undefined ? {} : { lastMoved: out.lastMoved }),
+        ...(out.lastMoved === undefined
+          ? {}
+          : { lastMoved: out.lastMoved, lastMovedFrom: out.lastMovedFrom ?? [] }),
         ...exiledBy(out),
         ...(out.milledCards === undefined ? {} : { milledCards: out.milledCards }),
         ...(out.revealedCards === undefined

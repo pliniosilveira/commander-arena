@@ -393,6 +393,7 @@ function objectText(what: ObjectSelector, ability: WithTargets, self: string): s
       return eachText(what.except === undefined ? what.filter : { ...what.filter, other: true });
     }
     case 'moved':
+    case 'movedFrom':
     case 'boundObjects':
       // D-639: the engine's own form of `moved` inside a delayed ability.
       return 'it';
@@ -675,6 +676,7 @@ function recipientText(
     case 'this':
     case 'thisSpell':
     case 'moved':
+    case 'movedFrom':
     case 'putCountersOn':
     case 'putIntoGraveyardThisWay':
     case 'removedFromCombat':
@@ -726,6 +728,7 @@ const RESTRICTION_EFFECT: Readonly<Record<Restriction, string>> = {
   attacksOpponentWithMostLife: 'attacks the opponent with the most life if able',
   mustBeBlocked: 'must be blocked if able',
   mustBeBlockedByExactlyOne: 'must be blocked by exactly one creature if able',
+  mustBeBlockedByAll: 'all creatures able to block it do so',
   mustBlock: 'must block this turn if able',
   doesntUntap: "doesn't untap",
   cantBeCountered: "can't be countered",

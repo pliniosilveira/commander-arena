@@ -1273,6 +1273,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'thisAndOthersAttackedThisCombat'; readonly others: number }
     // Chandra, Fire of Kaladesh (CR 120.3): "~ has dealt 3 or more damage this turn"
     | { readonly kind: 'thisDealtDamageThisTurn'; readonly atLeast: number }
+    // Wave of Rats (CR 510.2, 603.10a): "it dealt combat damage to a player this turn": the permanent the ability belongs to
+    | { readonly kind: 'thisDealtCombatDamageToPlayerThisTurn'; readonly itWritten?: true }
     // Agent Frank Horrigan (CR 508.1): "it attacked this turn", the permanent itself was declared as an attacker this turn
     | { readonly kind: 'thisAttackedThisTurn' }
     // D-271 (CR 706.2, 706.3a): "the result is 1", "the result is 4 or more": the die the roll before it in the same text rolled
@@ -1339,6 +1341,9 @@ export interface IrCondition extends IrNode {
     // "that player controls more lands than you" (stage P68, D-229, CR 603.4): the controller of the permanent the event is about has more of the stat; with a
     // trigger about a player (a step of an opponent's turn) the lowering reads it of that player instead (`triggerPlayerHasMore`)
     | { readonly kind: 'subjectControllerHasMore'; readonly stat: 'lands' | 'creatures' }
+    // "that player controls one or more lands with contested counters on them" (Turf War, CR 603.4, 109.4): the player the event of the trigger is about controls at least `count`
+    // permanents of the kind `of` names (a plural noun with no controller of its own)
+    | { readonly kind: 'thatPlayerControlsAtLeast'; readonly of: IrNoun; readonly count: number }
     // "it isn't that player's turn" (Tataru Taru, CR 603.4, 500.1): the player the event of a trigger is about is (or, negated, is not) the active player
     | { readonly kind: 'thatPlayersTurn'; readonly negated: boolean }
     // "that player attacked you during their last turn" (O-Kagachi, CR 508.6, 603.4): the player the event of a trigger is about declared attackers at the controller in their last turn
@@ -2495,6 +2500,8 @@ export interface IrTrigger extends IrNode {
   readonly attackedInitiativeHolder?: true;
   /** 'attackBatch' "Whenever an opponent attacks another one of your opponents" (Karazikar, CR 508.1b, 508.6): an opponent of the controller other than the attacker was declared as attacked as a player. */
   readonly attackedOtherOpponent?: true;
+  /** 'playerAttacksOpponent' "Whenever a player attacks one or more of your opponents" (Jolene, CR 508.1b, 603.2c): once for the declaration, whichever opponents of the controller it attacks. */
+  readonly oneOrMore?: true;
   /** 'exerted' "If ~ hasn't been exerted this turn, you may exert it as it attacks" (Combat Celebrant, CR 701.43b): the exert is offered only to a creature not yet exerted this turn. */
   readonly unlessExertedThisTurn?: true;
   /** 'attackBatch' "Whenever ~ and at least two other creatures attack" (Frontline Medic, CR 508.1): the permanent with the ability is one of the attackers counted. */
@@ -2616,6 +2623,8 @@ export type IrRestrictionKind =
   | 'mustBeBlocked'
   // "~ must be blocked by exactly one creature if able" (Nacatl War-Pride, CR 509.1c): only of `~` itself.
   | 'mustBeBlockedByExactlyOne'
+  // "All creatures able to block ~ do so." (Treeshaker Chimera, CR 509.1c): only of `~` itself.
+  | 'mustBeBlockedByAll'
   | 'mustBlock'
   // "Enchanted creature ... is goaded" (issue 201, CR 701.15): only of the permanent an Aura or Equipment is attached to.
   | 'goaded'
@@ -3036,6 +3045,16 @@ export type IrStaticEffect =
    * `you`), cast from the hand, are given an evoke cost `cost` (a mana cost) as they are cast.
    */
   | { readonly kind: 'spellEvoke'; readonly cost: IrCost }
+  /**
+   * "Each creature spell you cast with mana value 4 or greater has blitz. The blitz cost is equal to its mana cost." (Henzie "Toolbox" Torre, CR 702.152a, 118.9, 613.1f): the creature spells
+   * the subject names (a noun with the controller `you`, and a mana value comparison) may be cast for a blitz cost equal to their mana cost.
+   */
+  | { readonly kind: 'spellBlitz' }
+  /**
+   * "Blitz costs you pay cost {1} less for each time you've cast your commander from the command zone this game." (Henzie "Toolbox" Torre, CR 702.152a, 601.2f, 118.7): `amount` generic mana
+   * less on the blitz costs the controller pays, whatever spell they are for. The statement's subject is `~` (the permanent with the ability).
+   */
+  | { readonly kind: 'blitzCostReduction'; readonly amount: IrAmount }
   /**
    * "Creature spells you cast gain offspring {2} as you cast them." (Zinnia, Valley's Voice; CR 702.175a, 601.2b, 613.1f): the spells the subject names (a noun with the controller `you`)
    * are given an offspring cost `cost` (a mana cost) as they are cast.
@@ -3702,6 +3721,8 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'shortfall',
   'exiledStillThere',
   'movedCount',
+  // Grime Gorger (CR 608.2c): "for each card exiled this way" in an effect; `lowerClauses` refuses it unless the instruction before it exiled cards.
+  'exiledAsCost',
   'coinFlipsWon',
   'aurasAttachedToIt',
   'manaSpent',

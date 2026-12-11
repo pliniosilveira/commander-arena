@@ -5,4 +5,4 @@
  * the commits to `packages/engine/src/` between two bumps (`git log -p -- packages/engine/src/version.ts`
  * finds the bumps). Keep this file to the one constant line that the bump rewrites.
  */
-export const ENGINE_VERSION = 288;
+export const ENGINE_VERSION = 289;

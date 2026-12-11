@@ -1,10 +1,20 @@
 /**
  * Noun rule of the Quandrix deck (Secrets of Strixhaven Commander): "all creature tokens", the permanents of a type that are tokens.
  */
-import { literal, many, optional, type Parser, sequence } from '../../combinators';
+import {
+  choice,
+  literal,
+  many,
+  map,
+  optional,
+  type Parser,
+  pattern,
+  sequence,
+} from '../../combinators';
 import type { IrFilter, IrNoun } from '../../ir/types';
 import { defineRule, node, quietly } from '../registry';
 import {
+  BOUNDARY,
   CONTROL_SUFFIX,
   type FilterParts,
   MODIFIER,
@@ -18,7 +28,7 @@ const ID = 'noun.all-tokens';
 
 /**
  * `noun.all-tokens`: "all creature tokens", "all nonblack creature tokens you control" (CR 111.1, 110.1, 205.2a: a token is a permanent with the card types its
- * description gives it, so "creature tokens" are the creatures that are tokens). One or more permanent types in the singular, then "tokens"; the modifiers of a
+ * description gives it, so "creature tokens" are the creatures that are tokens). One or more permanent types in the singular, then "tokens" (or "tokens" alone, Aether Snap: every token); the modifiers of a
  * permanent phrase come before and the controller after. A creature type ("Goblin tokens"), "all" with a count and "other" are other phrases and stay unread.
  */
 export const NOUN_ALL_TOKENS = defineRule<IrNoun>({
@@ -29,6 +39,9 @@ export const NOUN_ALL_TOKENS = defineRule<IrNoun>({
   examples: [
     'all creature tokens',
     'all artifact tokens',
+    'all tokens',
+    'all nonblack tokens',
+    'all tokens you control',
     'all nonblack creature tokens',
     'all creature tokens you control',
     'all artifact creature tokens an opponent controls',
@@ -36,7 +49,8 @@ export const NOUN_ALL_TOKENS = defineRule<IrNoun>({
   rejects: [
     'all creature token',
     'all creatures tokens',
-    'all tokens',
+    'all tokenss',
+    'all token',
     'all Goblin tokens',
     'all other creature tokens',
     'all nontoken creatures',
@@ -49,12 +63,15 @@ export const NOUN_ALL_TOKENS = defineRule<IrNoun>({
       const r = sequence(
         literal('all '),
         many(MODIFIER),
-        typeWords(PERMANENT_TYPES, false),
-        literal(' tokens'),
+        // Aether Snap: "all tokens", every token on the battlefield whatever its types (no type word).
+        choice(
+          map(sequence(typeWords(PERMANENT_TYPES, false), literal(' tokens')), ([t]) => t),
+          map(pattern(new RegExp(`tokens${BOUNDARY}`, 'iu')), (): string[] => []),
+        ),
         optional(CONTROL_SUFFIX, undefined),
       )(ctx, pos);
       if (!r.ok) return r;
-      const [, modifiers, types, , controller] = r.value;
+      const [, modifiers, types, controller] = r.value;
       const parts = modifiers.reduce<FilterParts>((acc, m) => m(acc), {
         ...NO_PARTS,
         types,

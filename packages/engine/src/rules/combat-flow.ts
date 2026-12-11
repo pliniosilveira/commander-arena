@@ -271,6 +271,10 @@ function blockDecision(
         ? { mustBeBlocked: true as const }
         : {}),
       ...(exactlyOneBlocker(state, a.object) ? { mustBeBlockedByExactlyOne: true as const } : {}),
+      // CR 509.1c (Treeshaker Chimera): "All creatures able to block this creature do so."
+      ...(hasRestriction(state, getObject(state, a.object), 'mustBeBlockedByAll')
+        ? { mustBeBlockedByAll: true as const }
+        : {}),
     }));
   // D-149, CR 509.1d: what blocking costs, when something taxes it.
   const tax = blockTax(state);

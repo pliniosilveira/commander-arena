@@ -1844,6 +1844,11 @@ export interface RefOptions {
    */
   readonly sacrificed?: boolean;
   /**
+   * "That creature" may be the permanent an offered return of the same text returned (First Responder, CR 608.2h, 113.7a, 400.7): the engine's `movedFrom`, read in an amount ("counters
+   * equal to that creature's power") as the permanent last was on the battlefield.
+   */
+  readonly movedFrom?: boolean;
+  /**
    * "Those creatures" may be a group of "each" an earlier clause of the text named (D-517, CR 608.2c): the selector that clause lowered, read again as this effect runs (the
    * same group, since nothing between them changes who is in it). Only for the clauses that say it ("those creatures don't untap during ...").
    */
@@ -1892,6 +1897,20 @@ export function objectRefOf(
       gate(noun, ['selector:eachObject']) ?? {
         ok: true,
         value: { kind: 'eachObject' },
+        rule: noun.rule,
+      }
+    );
+  }
+  if (
+    options.movedFrom === true &&
+    noun.det === 'anaphor' &&
+    ctx.movedFromRef !== null &&
+    noun.ref === ctx.movedFromRef
+  ) {
+    return (
+      gate(noun, ['selector:movedFrom']) ?? {
+        ok: true,
+        value: { kind: 'movedFrom' },
         rule: noun.rule,
       }
     );
@@ -2646,6 +2665,10 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
       if (noun.ref === 'chosen') {
         if (!ctx.choseAPlayer) return failure(noun, []);
         return gate(noun, ['selector:chosenPlayer']) ?? ok({ kind: 'chosenPlayer' });
+      }
+      // Jolene: "that opponent" after "attacks one or more of your opponents" names no one player: not read.
+      if (/^that opponent$/iu.test(noun.filter.raw.trim()) && ctx.noThatOpponent) {
+        return failure(noun, []);
       }
       // D-648: "that opponent" of a trigger about a player attacking one of your opponents is the player attacked (any other trigger: the player the trigger names, below).
       if (/^that opponent$/iu.test(noun.filter.raw.trim()) && ctx.attackedPlayer !== null) {

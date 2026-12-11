@@ -197,6 +197,10 @@ function spellXCostOfMana(
   // CR 702.34a, 107.3a: a flashback cost equal to the mana cost (a card given flashback, not one that prints it) has the {X} of the mana cost, which is announced as for any cast.
   const flashbackOfManaCost = alternative === 'flashback' && flashbackCostOf(face) === null;
   if (flashbackOfManaCost) return { mana: printed, life, ...extra };
+  // CR 702.152a, 107.3a: a blitz cost equal to the mana cost (a card given blitz, not one that prints it) has the {X} of the mana cost, which is announced as for any cast.
+  if (alternative === 'blitz' && namedAlternativeCostOf(face, 'blitz') === null) {
+    return { mana: printed, life, ...extra };
+  }
   // D-667 (CR 702.81a): a retrace cast pays the mana cost, so an {X} in it is announced as for any cast.
   if (
     alternative !== undefined &&
