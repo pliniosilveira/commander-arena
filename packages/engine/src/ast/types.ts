@@ -6407,6 +6407,11 @@ export type Effect =
        * each object `objects` names, with the object `eachObject` reading that very object. A creature that gets no counters (an amount of 0) is skipped. Not with `perController`.
        */
       readonly perObject?: true;
+      /**
+       * The counter of an evolve ability (CR 702.100a, 702.100b): the creature "evolves" when this effect really puts a +1/+1 counter on it, which raises the `evolved` event once
+       * for each object that got one. Only the expansion of the Evolve keyword sets it; `counter` is `+1/+1`.
+       */
+      readonly evolves?: true;
     }
   /**
    * "For each kind of counter on target permanent or player, give that permanent or player another counter of that kind", "for each kind of counter among creatures you control, put a counter of that
@@ -9050,6 +9055,12 @@ export type Trigger =
    * to connive (CR 701.50b: it is read as it was). `triggerSubject` is the conniving permanent.
    */
   | { readonly kind: 'connives'; readonly what: TriggerSubject }
+  /**
+   * "Whenever ~ evolves" (CR 702.100b, 603.2): a creature evolved (the event `evolved`), when one or more +1/+1 counters were put on it as a result of its evolve ability resolving, once
+   * for each resolution. A +1/+1 counter put on it by anything else does not trigger it, and neither does an evolve that put none (the creature had left the battlefield, or the
+   * counter was prevented). `triggerSubject` is the creature that evolved.
+   */
+  | { readonly kind: 'evolves'; readonly what: TriggerSubject }
   /**
    * "Whenever a permanent you control is turned face up", "When this creature is turned face up", "Whenever you turn a permanent face up" (CR 701.40b, 708.8, 603.2, 116.2b): a face-down
    * permanent that is turned face up (the special action, the event `turnedFaceUp`). It is the same object afterwards (CR 708.8), so `what` is read as the permanent is now, face up, with

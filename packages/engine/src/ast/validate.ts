@@ -1683,6 +1683,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
     case 'explores':
     case 'fights':
     case 'connives':
+    case 'evolves':
     case 'turnedFaceUp':
     case 'blocks':
     case 'becomesBlocked':
@@ -2635,6 +2636,7 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
     case 'explores':
     case 'fights':
     case 'connives':
+    case 'evolves':
     case 'turnedFaceUp':
     case 'blocks':
     case 'becomesBlocked':

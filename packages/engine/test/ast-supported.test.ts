@@ -453,6 +453,7 @@ describe('supported feature gate', () => {
         'entersBatch',
         'entersBattlefield',
         'entersCausesTrigger',
+        'evolves',
         // Glorybringer: "When you do" after exerting.
         'exerted',
         // CR 702.154a: the linked "when you do" of Enlist.

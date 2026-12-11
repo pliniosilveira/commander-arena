@@ -659,7 +659,13 @@ const EVOLVE_ABILITY: Ability = {
     what: { types: ['creature'], controller: 'you', other: true },
   },
   interveningIf: { kind: 'subjectGreaterPt' },
-  effect: { kind: 'addCounters', objects: { kind: 'this' }, counter: '+1/+1', count: 1 },
+  effect: {
+    kind: 'addCounters',
+    objects: { kind: 'this' },
+    counter: '+1/+1',
+    count: 1,
+    evolves: true,
+  },
 };
 
 /**
