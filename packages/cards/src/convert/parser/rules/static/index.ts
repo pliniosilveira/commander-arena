@@ -79,6 +79,7 @@ import { PERMANENT_ABILITY_COST_STATIC_RULES } from './permanent-ability-cost';
 import { PLAY_RULE_STATIC_RULES } from './play-rules';
 import { POWER_LESS_GOADED_STATIC_RULES } from './power-less-goaded';
 import { PREVENT_COUNTERS_STATIC_RULES } from './prevent-counters';
+import { PREVENT_N_STATIC_RULES } from './prevent-n';
 import { PRISMARI_G1_STATIC_RULES } from './prismari-g1';
 import { PT_COUNT_STATIC_RULES } from './pt-count';
 import { PT_COUNTERS_ON_SOURCE_STATIC_RULES } from './pt-counters-on-source';
@@ -276,6 +277,8 @@ export const STATIC_RULES = [
   ...VELOCI_B_STATIC_RULES,
   // Teenage Mutant Ninja Turtles Commander deck (Vigor): "If damage would be dealt to another creature you control, prevent that damage. Put a +1/+1 counter on that creature for each 1 damage prevented this way."
   ...PREVENT_COUNTERS_STATIC_RULES,
+  // Heart-Shaped Herb: "If a source an opponent controls would deal damage to you, prevent 1 of that damage."
+  ...PREVENT_N_STATIC_RULES,
   // Food and Fellowship deck, group B (Sam): "Activated abilities of Foods you control cost {1} less to activate."
   ...PERMANENT_ABILITY_COST_STATIC_RULES,
   // Prismari deck, group 1 (D-641): "~ costs {2}{R} more to cast for each target beyond the first.".

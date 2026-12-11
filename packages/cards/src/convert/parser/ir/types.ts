@@ -3110,11 +3110,16 @@ export type IrStaticEffect =
         | 'dealtToYouAndYourPlaneswalkers'
         | 'dealtToYouAndYourPermanents'
         | 'dealtToYourOther'
-        | 'dealtToYour';
+        | 'dealtToYour'
+        | 'dealtToYouOnly';
       /** `dealtToYour` (Losheel, "attacking artifact creatures you control": this permanent too) and `dealtToYourOther` (Temple Altisaur, "another Dinosaur you control"): what the other permanent is, with no zone, controller or owner. */
       readonly recipients?: IrFilter;
       /** "Prevent all but 1 of that damage" (Ajani Steadfast's emblem): the damage left. */
       readonly keep?: number;
+      /** "Prevent 1 of that damage" (Heart-Shaped Herb): at most this much of the damage is prevented. */
+      readonly prevent?: number;
+      /** "If a source an opponent controls would deal damage to you" (Heart-Shaped Herb): the filter the source of the damage matches. */
+      readonly sources?: IrFilter;
       /** "Prevent half that damage, rounded up" (Gisela, Blade of Goldnight). */
       readonly half?: true;
       /** "Put a +1/+1 counter on that creature for each 1 damage prevented this way" (Vigor): the counter put on the recipient. */

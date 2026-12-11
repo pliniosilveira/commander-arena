@@ -1399,6 +1399,37 @@ const RETURN: Lowering<IrClause, Effects> = {
           rule: clause.rule,
         };
       }
+      // Heart-Shaped Herb (CR 701.21a, 400.7j, 608.2c): "You may sacrifice a creature. If you do, return that card to the battlefield under its owner's control": the card
+      // the one permanent sacrificed before became in a graveyard (a token left none). The engine's choice among the cards the sacrifice put there takes the only one.
+      const sacrificedBefore =
+        chosen.ref !== undefined && ctx.sacrificedRef !== null && ctx.sacrificedRef === chosen.ref;
+      if (
+        sacrificedBefore &&
+        zone === 'battlefield' &&
+        operand(clause, 'attachTo') === undefined &&
+        to.tapped !== true
+      ) {
+        const blocked = missingFeatures(['ability:chooseAmongSacrificed', 'selector:choose']);
+        if (blocked.length > 0) return failure(clause, blocked);
+        return {
+          ok: true,
+          value: [
+            {
+              kind: 'moveToZone',
+              objects: {
+                kind: 'choose',
+                filter: { zone: 'graveyard', controller: 'you' },
+                fromSacrificed: true,
+                fromAnyGraveyard: true,
+              },
+              to: 'battlefield',
+              controller: to.whose ?? 'you',
+              ...(to.counters === undefined ? {} : { withCounters: { ...to.counters } }),
+            },
+          ],
+          rule: clause.rule,
+        };
+      }
       if (spec?.what.kind !== 'object' || spec.what.filter.zone !== 'graveyard') {
         return failure(clause);
       }

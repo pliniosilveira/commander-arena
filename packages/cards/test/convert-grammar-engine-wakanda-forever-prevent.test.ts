@@ -299,3 +299,178 @@ describe('Storm: "Whenever a creature with flying attacks you, ~ deals damage eq
     g.expect.zone('Serra Angel', 'battlefield');
   });
 });
+
+describe('Heart-Shaped Herb: "If a source an opponent controls would deal damage to you, prevent 1 of that damage." (CR 615.1, 120.3, 609.7)', () => {
+  const NAME = 'SYNTHETIC Parsed Herb';
+  const herb = parsed(
+    NAME,
+    'Artifact',
+    'If a source an opponent controls would deal damage to you, prevent 1 of that damage.',
+    { manaCost: '{4}' },
+  );
+
+  test('the lowering is a prevention of 1 of the damage to the controller, from sources of opponents', () => {
+    expect(herb.faces[0]?.abilities).toEqual([
+      {
+        kind: 'static',
+        static: {
+          kind: 'preventDamageAround',
+          scope: 'all',
+          events: 'dealtToYouOnly',
+          prevent: 1,
+          sources: { controller: 'opponent' },
+        },
+      },
+    ]);
+  });
+
+  const build = (opts: { seats?: 2 | 3; herbs?: number } = {}) => {
+    const seats = opts.seats ?? 2;
+    let b = scenario({ seats })
+      .define(herb)
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(...Array.from({ length: opts.herbs ?? 1 }, () => NAME), BEARS);
+    for (let s = 1; s < seats; s++) {
+      b = b
+        .seat(s as 1 | 2)
+        .library(...LIBRARY)
+        .hand('Lightning Bolt')
+        .battlefield('Mountain', BEARS, 'Llanowar Elves');
+    }
+    return b.at('precombatMain', { active: 1 }).build();
+  };
+
+  test('a spell of an opponent deals 1 less damage to you', () => {
+    const g = build();
+    g.act(1).cast('Lightning Bolt', { targets: [{ player: 0 }], pay: true });
+    g.passAll();
+    g.expect.life(0, 38);
+  });
+
+  test('1 damage is all prevented (nothing is dealt, so no life is lost)', () => {
+    const g = build();
+    g.advanceTo('declareAttackers');
+    g.act(1).attack(['Llanowar Elves'], { player: 0 });
+    g.passAll();
+    g.advanceTo('endOfCombat');
+    g.expect.life(0, 40);
+  });
+
+  test('each event is prevented on its own: two attackers of 2 deal 1 each', () => {
+    const g = build();
+    g.advanceTo('declareAttackers');
+    g.act(1).attack([BEARS, 'Llanowar Elves'], { player: 0 });
+    g.passAll();
+    g.advanceTo('endOfCombat');
+    // The 2 damage of the Bears is 1 after the prevention, the 1 damage of the Elves is 0.
+    g.expect.life(0, 39);
+  });
+
+  test('your own sources are not prevented', () => {
+    const g = scenario({ seats: 2 })
+      .define(herb)
+      .seat(0)
+      .library(...LIBRARY)
+      .hand('Lightning Bolt')
+      .battlefield(NAME, 'Mountain')
+      .seat(1)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast('Lightning Bolt', { targets: [{ player: 0 }], pay: true });
+    g.passAll();
+    g.expect.life(0, 37);
+  });
+
+  test('damage to a creature you control is not prevented', () => {
+    const g = build();
+    g.act(1).cast('Lightning Bolt', { targets: [`${BEARS}[0]`], pay: true });
+    g.passAll();
+    g.expect.zone(BEARS, 'graveyard');
+  });
+
+  test('damage to another player is not prevented', () => {
+    const g = build({ seats: 3 });
+    g.act(1).cast('Lightning Bolt', { targets: [{ player: 2 }], pay: true });
+    g.passAll();
+    g.expect.life(2, 37);
+    g.expect.life(0, 40);
+  });
+
+  test('works against every opponent: a source of the third player is prevented too', () => {
+    const g = scenario({ seats: 3 })
+      .define(herb)
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(NAME)
+      .seat(1)
+      .library(...LIBRARY)
+      .seat(2)
+      .library(...LIBRARY)
+      .hand('Lightning Bolt')
+      .battlefield('Mountain')
+      .at('precombatMain', { active: 2 })
+      .build();
+    g.act(2).cast('Lightning Bolt', { targets: [{ player: 0 }], pay: true });
+    g.passAll();
+    g.expect.life(0, 38);
+  });
+
+  test('two of them prevent 2 (CR 614.5: each applies once to an event)', () => {
+    const g = build({ herbs: 2 });
+    g.act(1).cast('Lightning Bolt', { targets: [{ player: 0 }], pay: true });
+    g.passAll();
+    g.expect.life(0, 39);
+  });
+});
+
+describe('Heart-Shaped Herb: "{2}, {T}, Sacrifice this artifact: You may sacrifice a creature. If you do, return that card to the battlefield under its owner\'s control with three +1/+1 counters on it and you become the monarch." (CR 701.21a, 400.7j, 608.2c, 122.6, 725.1)', () => {
+  const NAME = 'SYNTHETIC Parsed Herb Activated';
+  const herb = parsed(
+    NAME,
+    'Artifact',
+    "{2}, {T}, Sacrifice this artifact: You may sacrifice a creature. If you do, return that card to the battlefield under its owner's control with three +1/+1 counters on it and you become the monarch.",
+    { manaCost: '{4}' },
+  );
+
+  const build = (seats: 2 | 3 = 2) => {
+    let b = scenario({ seats })
+      .define(herb)
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(NAME, 'Island', 'Island', BEARS);
+    for (let s = 1; s < seats; s++) b = b.seat(s as 1 | 2).library(...LIBRARY);
+    return b.at('precombatMain', { active: 0 }).build();
+  };
+
+  test('sacrificing a creature returns it with three +1/+1 counters and makes you the monarch', () => {
+    const g = build();
+    g.act(0).activate(NAME, { pay: true });
+    g.passAll();
+    expect(g.state.pending?.kind).toBeDefined();
+    g.act(0).accept();
+    g.expect.zone(BEARS, 'battlefield', { seat: 0 });
+    g.expect.noObject(NAME, { zone: 'battlefield' });
+    expect(g.state.monarch).toBe(0);
+    g.expect.counters(BEARS, { '+1/+1': 3 });
+  });
+
+  test('declining the sacrifice returns nothing and does not make you the monarch', () => {
+    const g = build();
+    g.act(0).activate(NAME, { pay: true });
+    g.passAll();
+    g.act(0).decline();
+    g.expect.zone(BEARS, 'battlefield', { seat: 0 });
+    expect(g.state.monarch).not.toBe(0);
+  });
+
+  test('the same at three seats', () => {
+    const g = build(3);
+    g.act(0).activate(NAME, { pay: true });
+    g.passAll();
+    g.act(0).accept();
+    expect(g.state.monarch).toBe(0);
+    g.expect.zone(BEARS, 'battlefield', { seat: 0 });
+  });
+});

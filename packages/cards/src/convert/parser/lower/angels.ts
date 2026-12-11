@@ -404,6 +404,22 @@ export function lowerAngelStatic(
         ) {
           return failure(ability);
         }
+        // Heart-Shaped Herb: "a source an opponent controls": the filter the source of each damage event is read against (as the damage would be dealt, so no zone).
+        let sources: ObjectFilter | undefined;
+        if (effect.sources !== undefined) {
+          const lowered = lowerFilter({
+            kind: 'noun',
+            det: 'a',
+            filter: effect.sources,
+            upTo: false,
+            plural: false,
+            other: false,
+            span: ability.span,
+            rule: ability.rule,
+          });
+          if (!lowered.ok) return lowered;
+          sources = lowered.value;
+        }
         abilities.push({
           kind: 'static',
           static: {
@@ -412,6 +428,8 @@ export function lowerAngelStatic(
             events: effect.events,
             ...(recipients === undefined ? {} : { recipients }),
             ...(effect.keep === undefined ? {} : { keep: effect.keep }),
+            ...(effect.prevent === undefined ? {} : { prevent: effect.prevent }),
+            ...(sources === undefined ? {} : { sources }),
             ...(effect.half === true ? { half: true as const } : {}),
             ...(effect.countersPrevented === undefined
               ? {}

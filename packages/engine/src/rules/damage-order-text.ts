@@ -69,6 +69,10 @@ export function modifierText(
         prevention.recipients === undefined ? '' : describeFilter(prevention.recipients);
       return `Prevent all ${SCOPE_WORDS[prevention.scope]} that would be dealt to ${words === '' ? 'permanents' : words} its controller controls (${nameOf(state, prevention.object)})`;
     }
+    if (prevention.around === 'dealtToYouOnly') {
+      const how = prevention.prevent === undefined ? 'all' : `${prevention.prevent} of the`;
+      return `Prevent ${how} ${SCOPE_WORDS[prevention.scope]} that would be dealt to its controller (${nameOf(state, prevention.object)})`;
+    }
     if (prevention.around === 'dealtToYouAndYourOtherPermanents') {
       return `Prevent all ${SCOPE_WORDS[prevention.scope]} that would be dealt to its controller and their other permanents (${nameOf(state, prevention.object)})`;
     }
