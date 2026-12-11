@@ -720,6 +720,35 @@ export function lowerCondition(
       }
       return ok({ kind: 'paired' });
     }
+    case 'blockingOrBlockedBy': {
+      // "As long as it's blocking or blocked by a Goblin or Orc" (Sting, the Glinting Dagger, CR 506.4, 509.1g): the combat in progress, read for a static ability only (a static ability
+      // is read all the time, so the creature it names is the permanent itself or the one it is attached to).
+      const blocked = missingFeatures(['condition:blockingOrBlockedBy']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (ctx?.staticCondition !== true) return failure(c, []);
+      const of =
+        test.who === 'self' || ctx.staticSubjectIsSelf === true
+          ? ({ kind: 'this' } as const)
+          : ctx.staticSubjectIsAttached === true
+            ? ({ kind: 'attached' } as const)
+            : null;
+      // "~ is blocking ..." in a statement about the permanent it is attached to, or "it" with another subject: no antecedent the engine could read.
+      if (of === null || (test.who === 'self' && ctx.staticSubjectIsSelf !== true)) {
+        return failure(c, []);
+      }
+      const noun: IrNoun = {
+        kind: 'noun',
+        det: 'a',
+        filter: test.filter,
+        upTo: false,
+        plural: false,
+        other: false,
+        span: c.span,
+        rule: c.rule,
+      };
+      const filter = lowerFilter(noun);
+      return filter.ok ? ok({ kind: 'blockingOrBlockedBy', of, filter: filter.value }) : filter;
+    }
     case 'attachedTo': {
       // "As long as this Equipment is attached to a creature" (stage P37, D-180, CR 301.5): the permanent this one is attached to, against a
       // filter; "it" is the permanent of an ability about itself, as for `thisMatches`.
@@ -1754,6 +1783,8 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:thisIsRingBearer',
   'condition:ringTemptedAtLeast',
   'condition:paired',
+  // CR 506.4, 509.1g (Sting, the Glinting Dagger): "as long as it's blocking or blocked by a Goblin or Orc".
+  'condition:blockingOrBlockedBy',
   // D-427 (Danitha group 3): "as long as ~ entered this turn".
   'condition:thisEnteredThisTurn',
   // CR 701.37b: "as long as ~ is monstrous".

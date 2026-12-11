@@ -1347,6 +1347,13 @@ export interface IrCondition extends IrNode {
     // "~ is paired with another creature" (D-286, CR 702.95b): the permanent the ability is on is paired
     // (`who` is the word the text used for the permanent: `~`, or "it", which is the source only in an ability about it)
     | { readonly kind: 'paired'; readonly who: 'self' | 'it' }
+    // "it's blocking or blocked by a Goblin or Orc" (Sting, the Glinting Dagger, CR 506.4, 509.1g): the creature the text names (`who`: `~` or "it", which is the permanent the statement
+    // is about) is blocking a creature that `filter` describes, or is blocked by one
+    | {
+        readonly kind: 'blockingOrBlockedBy';
+        readonly who: 'self' | 'it';
+        readonly filter: IrFilter;
+      }
     // "~ is attached to a creature" (stage P37, D-180, CR 301.5, 303.4): the permanent this one is attached to, against a filter (`creature`); D-427 (Danitha group 3):
     // "enchanted creature is green" says the same of the permanent an Aura enchants (`via`: the word, "enchanted" for an Aura, "equipped" for an Equipment)
     | {

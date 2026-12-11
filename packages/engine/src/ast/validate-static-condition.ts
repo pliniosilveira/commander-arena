@@ -301,6 +301,18 @@ function walk(c: Condition, path: string, out: AstIssue[]): void {
         );
       }
       return;
+    case 'blockingOrBlockedBy': {
+      // CR 506.4, 509.1g (Sting, the Glinting Dagger): the combat in progress is no characteristic, and the other creature is read through layers 1, 4 and 5 only.
+      const problem = filterProblem(c.filter);
+      if (problem !== null) {
+        issue(
+          out,
+          `${path}.filter`,
+          `a static ability's condition cannot read ${problem}: it would depend on the layer it applies in (CR 613.8)`,
+        );
+      }
+      return;
+    }
     case 'yourTurn': // D-206: the active player, which no layer changes
     case 'sacrificedThisTurn': // CR 701.21a: the turn log, which no layer changes
     case 'thisEnteredThisTurn': // D-423: the turn log, which no layer changes

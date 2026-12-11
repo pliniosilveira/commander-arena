@@ -11541,6 +11541,17 @@ export type Condition =
    */
   | { readonly kind: 'thisAttackedThisTurn' }
   /**
+   * "Equipped creature has first strike as long as it's blocking or blocked by a Goblin or Orc" (Sting, the Glinting Dagger; CR 506.4, 509.1g, 509.1h, 611.3a): the creature `of` names
+   * (the permanent the ability belongs to, or the one it is attached to) is in the combat in progress as a blocker of a creature that `filter` describes, or as an attacker that a creature
+   * `filter` describes is blocking now. A blocker or an attacker that has left the battlefield or been removed from combat no longer counts (CR 506.4). The other creature is read through
+   * layers 1, 4 and 5 (`typeViewOf`: its types, subtypes and colors, not its keywords or power), which no layer 6 or 7 effect changes (CR 613.8), so a static ability may read it.
+   */
+  | {
+      readonly kind: 'blockingOrBlockedBy';
+      readonly of: { readonly kind: 'this' } | { readonly kind: 'attached' };
+      readonly filter: ObjectFilter;
+    }
+  /**
    * "As long as you discarded this card this turn" (Mayhem, CR 702.187b): the card the condition belongs to, as the object it is now, was discarded this turn by the player the condition
    * is read for (`TurnLog.discards`). A card that left its zone since is a new object and was not discarded (CR 400.7). Reads the turn log only. Only on a card's own ability that
    * works in a graveyard (`castFromGraveyard`).
