@@ -406,6 +406,21 @@ export function evaluateCondition(
       }
       return false;
     }
+    case 'movedShareColorNonland': {
+      // CR 105.1, 608.2c (Sphinx's Tutelage): two of the nonland cards an earlier instruction moved have a color in common, as they are (or last were). A colorless card has none.
+      const seen = new Set<string>();
+      for (const id of ctx.moved ?? []) {
+        const card = objectOrLki(state, id);
+        if (card === null) continue;
+        const view = derive(state, card);
+        if (view.types.includes('land')) continue;
+        for (const color of view.colors) {
+          if (seen.has(color)) return true;
+        }
+        for (const color of view.colors) seen.add(color);
+      }
+      return false;
+    }
     case 'spellCouldTarget':
       // CR 603.4, 707.10e (Exterminator Magmarch): the callers that read an intervening "if" of a cast trigger give the check (`spellCouldTargetCheck`, `rules/copy-candidates.ts`): the legality
       // of a target is read with the code of casting, which reads conditions itself. Anywhere else the condition is not true.

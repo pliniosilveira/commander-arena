@@ -307,6 +307,7 @@ const LEAD_CONDITIONS = [
   'condition.each-opponent-chose',
   // Death Toll deck, group B: "If two cards that share all their card types were milled this way, sacrifice ~." after a mill.
   'condition.two-milled-cards-share-all-types',
+  'condition.two-milled-nonland-cards-share-color',
   // Death Toll deck, group D: "If a creature is destroyed this way, you gain life equal to its toughness." after a destroy.
   'condition.destroyed-this-way',
   // Saw in Half: "If that creature dies this way, ..." after a destroy.

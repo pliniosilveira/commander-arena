@@ -10905,6 +10905,12 @@ export type Condition =
    */
   | { readonly kind: 'movedShareAllCardTypes' }
   /**
+   * "If two nonland cards that share a color were milled this way" (CR 105.1, 608.2c, Sphinx's Tutelage): among the cards the earlier effects of this resolution moved (`moved`),
+   * at least two are not lands and have a color in common (a colorless card has none, so it shares nothing). A card of `moved` that is no longer there is read as it last was;
+   * with fewer than two nonland cards the test is false. Only in a `conditional` effect that follows a moving effect in its sequence, or the test of a `repeatWhile`.
+   */
+  | { readonly kind: 'movedShareColorNonland' }
+  /**
    * "If that card's mana value is less than or equal to the number of experience counters you have" (CR 202.3, 608.2c, Meren of Clan Nel Toth): the mana value of the
    * object `of` names (a target, the object that was moved or the one that caused the trigger; as it is, or as it last was, CR 608.2h; an {X} counts 0 anywhere but on
    * the stack, CR 202.3e) is at most `amount`, a state amount read now. False when `of` names nothing. Only in a `conditional` effect.

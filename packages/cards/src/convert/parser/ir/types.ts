@@ -1502,6 +1502,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'movedTotalManaValue'; readonly atMost: number }
     // Death Toll deck, group B (CR 205.2a, 608.2c): "two cards that share all their card types were milled this way": the cards the instruction before it milled; lowered only after a mill.
     | { readonly kind: 'movedShareAllCardTypes' }
+    // Sphinx's Tutelage (CR 105.1, 608.2c): "two nonland cards that share a color were milled this way"; lowered only after a mill.
+    | { readonly kind: 'movedShareColorNonland' }
     | { readonly kind: 'cardLeftYourGraveyard'; readonly types?: readonly string[] }
     // Ahoy Mateys deck, group 5: "you descended this turn".
     | { readonly kind: 'descendedThisTurn' }

@@ -2153,6 +2153,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'movedAtLeast',
     // CR 205.2a: "If two cards that share all their card types were milled this way" (`movedShareAllCardTypes`).
     'movedShareAllCardTypes',
+    // CR 105.1: "If two nonland cards that share a color were milled this way" (`movedShareColorNonland`).
+    'movedShareColorNonland',
     // CR 202.3, 608.2c: "If that card's mana value is less than or equal to the number of experience counters you have" (`manaValueAtMostAmount`).
     'manaValueAtMostAmount',
     // CR 202.3, 608.2c: "if the exiled card's mana value is 4 or greater" (`manaValueAtLeastAmount`).
@@ -3994,6 +3996,8 @@ export const CONDITION_KINDS = [
   'movedAtLeast',
   /** "If two cards that share all their card types were milled this way" (CR 205.2a, 608.2c): the engine's `movedShareAllCardTypes`. */
   'movedShareAllCardTypes',
+  /** "If two nonland cards that share a color were milled this way" (CR 105.1, 608.2c): the engine's `movedShareColorNonland`. */
+  'movedShareColorNonland',
   /** "If that card's mana value is less than or equal to the number of experience counters you have" (CR 202.3, 608.2c): the engine's `manaValueAtMostAmount`. */
   'manaValueAtMostAmount',
   /** "If the exiled card's mana value is 4 or greater" (CR 202.3, 608.2c): the engine's `manaValueAtLeastAmount`. */

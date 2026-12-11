@@ -1806,6 +1806,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.two-milled-cards-share-all-types': spell(
     (e) => `Mill two cards. If ${e}, you gain 1 life.`,
   ),
+  'condition.two-milled-nonland-cards-share-color': spell(
+    (e) => `Mill two cards. If ${e}, you gain 1 life.`,
+  ),
   // Prismari deck, group 3 (D-662): a delayed ability for the turn, after the exile of a card.
   'effect.delayed-combat-damage-copy-exiled': permanent(
     (e) => `Whenever you attack, target creature gains deathtouch until end of turn. ${cap(e)}.`,

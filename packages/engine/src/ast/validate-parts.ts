@@ -5669,6 +5669,7 @@ export function checkCondition(
     case 'movedTotalManaValue':
     case 'movedAtLeast':
     case 'movedShareAllCardTypes':
+    case 'movedShareColorNonland':
     case 'manaValueAtMostAmount':
     case 'manaValueAtLeastAmount':
     case 'powerAtMostAmount':
@@ -7924,7 +7925,8 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
       break;
     }
     case 'movedShareAllCardTypes':
-      // CR 205.2a (Demonic Covenant): the cards an earlier moving effect of the sequence moved, compared by their card types.
+    case 'movedShareColorNonland':
+      // CR 205.2a (Demonic Covenant), CR 105.1 (Sphinx's Tutelage): the cards an earlier moving effect of the sequence moved, compared by their card types.
       checkRef({ kind: 'moved' }, 'object', `${path}`, scope, out);
       break;
     case 'ringBearerChosen':
@@ -9280,7 +9282,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             'the test of a repeated clash reads who won it (clashWon)',
           );
         }
-      } else if (e.condition?.kind !== 'objectMatches' || kindOf(e.condition.of) !== 'moved') {
+      } else if (
+        e.condition?.kind !== 'movedShareColorNonland' &&
+        (e.condition?.kind !== 'objectMatches' || kindOf(e.condition.of) !== 'moved')
+      ) {
         issue(
           out,
           `${path}.condition`,

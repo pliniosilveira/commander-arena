@@ -1847,11 +1847,20 @@ function lowerRepeatWhile(
     sentence.delayed !== undefined ||
     sentence.mayBy !== undefined ||
     clauses.some((c) => c.optional || c.condition !== undefined) ||
-    process === undefined ||
-    ctx.targets.length > 0
+    process === undefined
   ) {
     return refuse(sentence);
   }
+  // CR 608.2c, 115.10 (Sphinx's Tutelage): "target opponent mills two cards. If ..., repeat this process.": the target was chosen once, when the ability was put on the stack, and each
+  // pass mills that same player; so a target is allowed when the only thing the process does with it is the mill that ends it. Any other choice of targets would be asked again.
+  const processLast = process.effects[process.effects.length - 1];
+  const targetedMill =
+    ctx.targets.length === 1 &&
+    steps.length === 1 &&
+    process.effects.length === 1 &&
+    processLast?.kind === 'mill' &&
+    processLast.player.kind === 'target';
+  if (ctx.targets.length > 0 && !targetedMill) return refuse(sentence);
   // Each pass takes cards out of a library, so the repeat ends (`validateCard` asks the same): a mill, or cards drawn before a clash (CR 701.30d, Hoarder's Greed).
   const processEffects = process.effects;
   const endsInMillOrClash =

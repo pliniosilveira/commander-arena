@@ -1272,6 +1272,13 @@ export function lowerCondition(
       if (blocked.length > 0) return failure(c, blocked);
       return ok({ kind: 'movedShareAllCardTypes' });
     }
+    case 'movedShareColorNonland': {
+      // CR 105.1, 608.2c (Sphinx's Tutelage): the cards an instruction before this one milled (`moved`); no other cards are named.
+      if (ctx?.lastEffectKind !== 'mill') return failure(c, []);
+      const blocked = missingFeatures(['condition:movedShareColorNonland']);
+      if (blocked.length > 0) return failure(c, blocked);
+      return ok({ kind: 'movedShareColorNonland' });
+    }
     case 'triggerSpellManaValue': {
       // CR 202.3, 608.2h (D-646): "that spell" is the spell that caused the trigger, read as it is on the stack or as it last was; in any other text no spell is named, so it is not lowered.
       if (ctx?.castTrigger !== true) return failure(c, []);
