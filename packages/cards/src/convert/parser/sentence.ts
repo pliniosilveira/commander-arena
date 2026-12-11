@@ -432,6 +432,8 @@ const TRAILING_CONDITIONS = [
   'condition.this-tapped',
   // Cryptic Pursuit: "exile it if it's an instant or sorcery card" (CR 608.2c): the test of the object "it" names, as `trailingTapped` makes the tapped test.
   'condition.it-matches',
+  // Marcus, Mutant Mayor: "draw a card if that creature has a +1/+1 counter on it" (CR 122.1, 608.2c): the test of the creature the trigger is about.
+  'condition.object-has-counter',
   // Selvala, Heart of the Wilds: "its controller may draw a card if its power is greater than each other creature's power" (CR 608.2c).
   'condition.its-stat-greater-than-each-other',
   // Shelinda, Yevon Acolyte: "put a +1/+1 counter on that creature if its power is less than ~'s power" (CR 608.2c).
@@ -1032,7 +1034,8 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
     // leading test says the same as it does at the end of the sentence, that it replaces the sentence before it.
     let otherwise = false;
     if (options.conditional && condition === undefined && !reflexive) {
-      const word = literal('otherwise, ')(ctx, at);
+      // Marcus, Mutant Mayor (CR 608.2c): "If it doesn't, put a +1/+1 counter on it." after "draw a card if that creature has a +1/+1 counter on it" is the other case of that test, as "otherwise" is.
+      const word = pattern(/(?:otherwise|if it doesn['’]t), /iu)(ctx, at);
       if (word.ok) {
         otherwise = true;
         at = word.pos;

@@ -1889,6 +1889,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'restrictBlockers',
     // D-431: "with power greater than its base power" (`ObjectFilter.powerAboveBase`).
     'powerAboveBase',
+    // Jason Bright (CR 208.4b): "its power was different from its base power" (`ObjectFilter.powerDiffersFromBase`).
+    'powerDiffersFromBase',
     // "Creatures you control with base power 0" (`ObjectFilter.basePowerIs`).
     'basePowerIs',
     // "Creatures you control with base power and toughness 2/2" (`ObjectFilter.baseToughnessIs`).
@@ -1979,6 +1981,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'everyController',
     // Reunion of the House (CR 115.1, 208.1): "any number of target creature cards with total power 10 or less" (`TargetSpec.totalPowerAtMost`).
     'totalPowerAtMost',
+    // Rampaging Yao Guai (CR 115.1, 202.3): "any number of target artifacts and/or enchantments with total mana value X or less" (`TargetSpec.totalManaValueAtMost`).
+    'totalManaValueAtMost',
     // V.A.T.S. (CR 115.1, 601.2c, 608.2b): "any number of target creatures with equal toughness" (`TargetSpec.equalToughness`).
     'equalToughness',
     // CR 115.1, 608.2b: "up to three target cards from their graveyard" after "target player" (`TargetSpec.ownedByTarget`).
@@ -3697,6 +3701,8 @@ export const SELECTOR_KINDS = [
   'restrictBlockers',
   /** "With power greater than its base power" (CR 208.4b, D-431): the engine's `ObjectFilter.powerAboveBase`. */
   'powerAboveBase',
+  /** "If its power was different from its base power" (CR 208.4b, Jason Bright): the engine's `ObjectFilter.powerDiffersFromBase`. */
+  'powerDiffersFromBase',
   /** "With base power 0" (CR 208.4b): the engine's `ObjectFilter.basePowerIs`. */
   'basePowerIs',
   /** "With base power and toughness 2/2" (CR 208.4b): the engine's `ObjectFilter.baseToughnessIs`. */
@@ -3794,6 +3800,8 @@ export const SELECTOR_KINDS = [
   'everyController',
   /** "Any number of target creature cards with total power 10 or less" (CR 115.1, 208.1, Reunion of the House): the engine's `TargetSpec.totalPowerAtMost`. */
   'totalPowerAtMost',
+  /** "Any number of target artifacts and/or enchantments with total mana value X or less" (CR 115.1, 202.3, Rampaging Yao Guai): the engine's `TargetSpec.totalManaValueAtMost`. */
+  'totalManaValueAtMost',
   /** "Any number of target creatures with equal toughness" (CR 115.1, 601.2c, 608.2b, V.A.T.S.): the engine's `TargetSpec.equalToughness`. */
   'equalToughness',
   /** "Target player shuffles up to three target cards from their graveyard into their library" (CR 115.1, 608.2b): the engine's `TargetSpec.ownedByTarget`. */

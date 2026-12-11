@@ -88,6 +88,8 @@ const ALL_RECIPIENTS = [
   'noun.plain-permanents',
   // D-455 (Fleeting Flight): "Prevent all combat damage that would be dealt to it this turn", the creature an earlier sentence named.
   'noun.it',
+  // Mutational Advantage: "those permanents", the group an earlier sentence gave hexproof and indestructible.
+  'noun.those-creatures',
 ] as const;
 
 /** Recipients of "the next N damage": one player, one target, or each of a group of creatures. */

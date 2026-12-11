@@ -5,6 +5,7 @@
  * Angel spell." (CR 106.6). The lowering of the ability that holds them reads them; anywhere else they are read and not run.
  */
 import {
+  choice,
   fail,
   literal,
   map,
@@ -67,8 +68,16 @@ export const EFFECT_PROLIFERATE_TIMES = defineRule<Clauses>({
   family: 'effect',
   leading: ['proliferate'],
   cites: ['CR 701.34 (Proliferate)', 'CR 701.34a (Proliferate)', 'CR 107.3 (Variables)'],
-  examples: ['proliferate X times', 'Proliferate X times', 'proliferate three times'],
+  examples: [
+    'proliferate X times',
+    'Proliferate X times',
+    'proliferate three times',
+    // Agent Frank Horrigan (CR 701.34a): "twice" is two times.
+    'proliferate twice',
+  ],
   rejects: [
+    'proliferate twice and draw a card',
+    'proliferate thrice',
     'proliferate X',
     'proliferate times',
     'proliferate X times and draw a card',
@@ -77,10 +86,21 @@ export const EFFECT_PROLIFERATE_TIMES = defineRule<Clauses>({
   ],
   parse: single(
     'effect.proliferate-times',
-    sequence(
-      literal('proliferate '),
-      family<IrAmount>('amount', { only: ['amount.number', 'amount.x'] }),
-      literal(' times'),
+    choice(
+      sequence(
+        literal('proliferate '),
+        family<IrAmount>('amount', { only: ['amount.number', 'amount.x'] }),
+        literal(' times'),
+      ),
+      // "Proliferate twice" (Agent Frank Horrigan): two times, the number said as a word.
+      map(
+        spanned(pattern(new RegExp(`proliferate twice${BOUNDARY}`, 'iu'))),
+        ({ span }): readonly [string, IrAmount, string] => [
+          'twice',
+          { kind: 'number', value: 2, span },
+          '',
+        ],
+      ),
     ),
     ([, times]) => ({ verb: 'proliferate', args: { times } }),
   ),

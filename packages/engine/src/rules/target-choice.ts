@@ -14,6 +14,7 @@ import { controllerOf } from './control';
 import type { SlotMode } from './modes';
 import {
   legalTargets,
+  manaValueLimitOf,
   matchesFilter,
   type SelectContext,
   sameTarget,
@@ -277,6 +278,9 @@ export function targetChoiceSpecs(
       ...(spec.differentFrom === undefined ? {} : { differentFrom: spec.differentFrom }),
       ...(spec.sameControllerAs === undefined ? {} : { sameControllerAs: spec.sameControllerAs }),
       ...(spec.totalPowerAtMost === undefined ? {} : { totalPowerAtMost: spec.totalPowerAtMost }),
+      ...(spec.totalManaValueAtMost === undefined
+        ? {}
+        : { totalManaValueAtMost: manaValueLimitOf(state, spec.totalManaValueAtMost, ctx) }),
       ...(spec.equalToughness === true ? { equalToughness: true as const } : {}),
       ...(spec.ownedByTarget === undefined ? {} : { ownedBy: spec.ownedByTarget }),
       ...(slotMode?.differentFrom === undefined && spec.alsoDifferentFrom === undefined
@@ -384,6 +388,16 @@ export function targetAnswerError(
       }, 0);
       if (total > spec.totalPowerAtMost) {
         return `The targets must have total power ${spec.totalPowerAtMost} or less`;
+      }
+    }
+    // CR 115.1, 202.3 (Rampaging Yao Guai): "with total mana value X or less": the mana values of the targets chosen for the slot add up to no more than the limit.
+    if (spec.totalManaValueAtMost !== undefined) {
+      const total = picks.reduce((sum, t) => {
+        const found = spec.legal.find((l) => sameTarget(l, t));
+        return sum + (found?.kind === 'object' ? (found.manaValue ?? 0) : 0);
+      }, 0);
+      if (total > spec.totalManaValueAtMost) {
+        return `The targets must have total mana value ${spec.totalManaValueAtMost} or less`;
       }
     }
     // CR 115.1, 601.2c (V.A.T.S.): "with equal toughness": the targets chosen for the slot all have the same toughness.

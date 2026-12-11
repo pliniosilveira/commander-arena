@@ -399,13 +399,15 @@ export const EFFECT_INVESTIGATE_TIMES = defineRule<Clauses>({
     'investigate three times',
     'investigate X times',
     'investigate an additional time',
+    // Piper Wright: the number is the combat damage the trigger is about (the lowering of the trigger reads it, or refuses it elsewhere).
+    'investigate that many times',
   ],
   rejects: [
     'investigate',
     'investigate once',
     'investigate times',
     'investigate X',
-    'investigate that many times',
+    'investigate that much times',
     'investigate a Clue',
   ],
   parse: (ctx, pos) => {
@@ -422,7 +424,7 @@ export const EFFECT_INVESTIGATE_TIMES = defineRule<Clauses>({
     } else {
       const times = sequence(
         literal(' '),
-        family<IrAmount>('amount', { only: ['amount.number', 'amount.x'] }),
+        family<IrAmount>('amount', { only: ['amount.number', 'amount.x', 'amount.that-many'] }),
         literal(' times'),
       )(ctx, word.pos);
       if (!times.ok) return times;

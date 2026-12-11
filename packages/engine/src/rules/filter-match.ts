@@ -838,6 +838,14 @@ export function matchesFilterWith(
     }
     if (!(d.power > base)) return false;
   }
+  // CR 208.4b (Jason Bright): "its power was different from its base power": the power the object has now is not its base power.
+  if (filter.powerDiffersFromBase === true) {
+    const base = d.basePower;
+    if (base === null || base === undefined || d.power === null || d.power === undefined) {
+      return false;
+    }
+    if (d.power === base) return false;
+  }
   // CR 208.4b: "with base power 0": the base power the object has before counters and effects that only modify it.
   if (filter.basePowerIs !== undefined) {
     const base = d.basePower;

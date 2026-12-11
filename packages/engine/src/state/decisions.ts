@@ -235,6 +235,8 @@ export interface TargetChoiceSpec {
   readonly sameGroup?: true;
   /** "Any number of target creature cards with total power 10 or less" (`TargetSpec.totalPowerAtMost`, CR 208.1): the targets of this slot have total power of at most this; each `legal` target says its `power`. */
   readonly totalPowerAtMost?: number;
+  /** "Any number of target artifacts and/or enchantments with total mana value X or less" (`TargetSpec.totalManaValueAtMost`, CR 202.3): the targets of this slot have total mana value of at most this (the amount read as the targets are chosen); each `legal` target says its `manaValue`. */
+  readonly totalManaValueAtMost?: number;
   /** "Any number of target creatures with equal toughness" (`TargetSpec.equalToughness`, V.A.T.S.): the targets of this slot all have the same toughness; each `legal` target says its `toughness`. */
   readonly equalToughness?: true;
   /** "Up to three target cards from their graveyard" (`TargetSpec.ownedByTarget`): every target of this slot is a card of the graveyard of the player chosen for the slot with this id (its `group`). */

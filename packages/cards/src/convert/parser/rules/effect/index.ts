@@ -767,6 +767,7 @@ export const EFFECT_DESTROY = defineRule<Clauses>({
   cites: ['CR 701.8 (Destroy)'],
   examples: [
     'destroy target creature',
+    'destroy any number of target artifacts and/or enchantments with total mana value X or less',
     'destroy all nonland permanents',
     'destroy each creature',
     'destroy each creature you don’t control that was dealt damage this turn',
@@ -804,6 +805,8 @@ export const EFFECT_DESTROY = defineRule<Clauses>({
             // Maelstrom Pulse (CR 201.2, 608.2c): the target and every other permanent with its name.
             'noun.target-permanent-and-same-name-permanents',
             ...SELF_OR_PERMANENT_OPERANDS,
+            // Rampaging Yao Guai (CR 115.1, 202.3): "destroy any number of target artifacts and/or enchantments with total mana value X or less".
+            'noun.any-number-targets-total-mana-value',
             'noun.target-permanent-of-that-player',
             // "destroy target nonland permanent of that player's choice that one of your opponents controls" (Bladegriff Prototype, CR 603.3d).
             'noun.target-permanent-of-that-players-choice',

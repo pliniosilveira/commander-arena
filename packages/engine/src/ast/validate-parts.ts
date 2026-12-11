@@ -554,6 +554,7 @@ export function checkFilter(
     'powerLessThanSource',
     'powerGreaterThanSource',
     'powerAboveBase',
+    'powerDiffersFromBase',
     'putFromBattlefieldThisTurn',
     'putIntoGraveyardThisTurn',
     'discardedOrFromLibraryThisTurn',
@@ -1312,6 +1313,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.powerLessThanSource === true ||
   f.powerGreaterThanSource === true ||
   f.powerAboveBase === true ||
+  f.powerDiffersFromBase === true ||
   f.basePowerIs !== undefined ||
   f.baseToughnessIs !== undefined ||
   f.basePowerOrToughnessIs !== undefined ||
@@ -1902,12 +1904,68 @@ export function declareTargets(
         spec.countX !== undefined ||
         spec.onePerOpponent !== undefined ||
         spec.differentControllers !== undefined ||
+        spec.totalManaValueAtMost !== undefined ||
         spec.upToThatMany !== undefined
       ) {
         issue(
           out,
           `${p}.totalPowerAtMost`,
           'a total power limit goes with any number of targets, and not with divide, countX, onePerOpponent, differentControllers or upToThatMany',
+        );
+      }
+    }
+    if (spec.totalManaValueAtMost !== undefined) {
+      // Rampaging Yao Guai (CR 115.1, 202.3): "any number of target artifacts and/or enchantments with total mana value X or less".
+      const limit = spec.totalManaValueAtMost as { kind?: string } | number;
+      if (typeof limit === 'number') {
+        if (!Number.isInteger(limit) || limit < 0) {
+          issue(
+            out,
+            `${p}.totalManaValueAtMost`,
+            'totalManaValueAtMost must be a whole number, 0 or more',
+          );
+        }
+      } else if (limit?.kind === 'enteredX') {
+        // CR 107.3m: the X of the spell the permanent came from, in its own enters trigger.
+        if (!upToEntersX) {
+          issue(
+            out,
+            `${p}.totalManaValueAtMost`,
+            "'enteredX' needs a triggered ability whose trigger is this permanent entering the battlefield",
+          );
+        }
+      } else if (limit?.kind === 'x') {
+        // CR 107.3a: the X announced for the spell or the ability (checked with the face).
+        if (countXAllowed !== true && !xFilterAllowed) {
+          issue(
+            out,
+            `${p}.totalManaValueAtMost`,
+            'the X of the limit is read only by a spell or an activated ability that announces an X',
+          );
+        }
+      } else {
+        issue(
+          out,
+          `${p}.totalManaValueAtMost`,
+          'the limit is a whole number, the X of the spell or ability or the X of the spell this permanent came from',
+        );
+      }
+      if (what?.kind !== 'object') {
+        issue(out, `${p}.what`, 'a total mana value limit is for objects (cards or permanents)');
+      }
+      if (
+        spec.anyNumber !== true ||
+        spec.divide !== undefined ||
+        spec.countX !== undefined ||
+        spec.onePerOpponent !== undefined ||
+        spec.differentControllers !== undefined ||
+        spec.totalPowerAtMost !== undefined ||
+        spec.upToThatMany !== undefined
+      ) {
+        issue(
+          out,
+          `${p}.totalManaValueAtMost`,
+          'a total mana value limit goes with any number of targets, and not with divide, countX, onePerOpponent, differentControllers, totalPowerAtMost or upToThatMany',
         );
       }
     }
