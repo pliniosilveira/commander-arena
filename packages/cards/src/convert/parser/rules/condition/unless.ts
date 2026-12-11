@@ -91,6 +91,10 @@ export const CONDITION_UNLESS_PAYS = defineRule<IrCondition>({
     'unless that player sacrifices a land or pays 1 life',
     // Enchanter's Bane: the permanent the instruction named.
     'unless that player sacrifices it',
+    // Painful Quandary (CR 701.9, 118.12a): the player the instruction was said of discards a card of their choice.
+    'unless they discard a card',
+    'unless that player discards a card',
+    'unless they discard two cards',
   ],
   rejects: [
     'unless they sacrifice it',
@@ -121,7 +125,12 @@ export const CONDITION_UNLESS_PAYS = defineRule<IrCondition>({
     'unless that player pays X life',
     'unless that player pays life',
     'unless that player pays',
-    'unless that player discards a card',
+    'unless they discards a card',
+    'unless that player discard a card',
+    'unless that player discards',
+    'unless that player discards a creature card',
+    'unless that player discards 0 cards',
+    'unless you discard a card',
     'unless any opponent pays {1}',
     'unless an opponent pays {1}',
     'unless its owner pays {1}',
@@ -288,6 +297,45 @@ export const CONDITION_UNLESS_PAYS = defineRule<IrCondition>({
           rule: 'condition.unless-pays',
         },
         pos: sacrificed.pos,
+      };
+    }
+    // Painful Quandary (CR 701.9, 118.12a, 118.3): "unless they discard a card", "unless that player discards a card": the payment is cards of the hand, the player's choice; a
+    // player with too few cards is not asked (the engine's `unlessPays` with a `discard` cost, as Ward—Discard).
+    const discarded = sequence(
+      choice(
+        map(spanned(literal('unless they discard ')), ({ span }) => anaphor(span, 'they')),
+        map(spanned(literal('unless that player discards ')), ({ span }) =>
+          anaphor(span, 'that player'),
+        ),
+      ),
+      satisfy(
+        spanned(family<IrAmount>('amount', { only: ['amount.number', 'amount.article'] })),
+        ({ value }) => value.kind === 'number' && value.value >= 1,
+      ),
+      pattern(/ cards?(?![\p{L}\p{N}])/iu),
+    )(ctx, pos);
+    if (discarded.ok) {
+      const [who, amount] = discarded.value;
+      return {
+        ok: true,
+        value: {
+          kind: 'condition',
+          test: {
+            kind: 'unlessPays',
+            who,
+            cost: [
+              {
+                kind: 'discard',
+                amount: amount.value,
+                span: amount.span,
+                rule: 'condition.unless-pays',
+              },
+            ],
+          },
+          span: { start: pos, end: discarded.pos },
+          rule: 'condition.unless-pays',
+        },
+        pos: discarded.pos,
       };
     }
     const r = sequence(
