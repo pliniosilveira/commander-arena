@@ -146,6 +146,7 @@ const asChapter = permanent((e) => `${e} — You gain 1 life.`);
 const atStep = permanent((e) => `At ${e}, you gain 1 life.`);
 
 const EMBED: Readonly<Record<string, Embed>> = {
+  'keyword.enchant-creature-planeswalker-or-clue': asIs,
   'replacement.life-gain-double': asIs,
   // Issue 114 (Aether Refinery, Izzet Generatorium): the energy a player gets.
   'replacement.energy-gain-double': asIs,

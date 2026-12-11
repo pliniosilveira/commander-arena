@@ -55,6 +55,8 @@ export interface FilterParts {
   readonly attackingOrBlocking: boolean;
   /** "blocking" (CR 509.1g): a creature declared as a blocker that is still in combat. */
   readonly blocking: boolean;
+  /** "unblocked" (CR 509.1h): an attacking creature no creature blocked, once the blockers are declared (Inkfathom Witch). */
+  readonly unblocked: boolean;
   /** "historic" (stage P68, D-230, CR 700.6): an artifact, a legendary permanent or a Saga. */
   readonly historic: boolean;
   /** "modified" (D-416, CR 700.9): a permanent with a counter, an Equipment or an Aura its controller controls. */
@@ -98,6 +100,7 @@ export const NO_PARTS: FilterParts = {
   attacking: false,
   attackingOrBlocking: false,
   blocking: false,
+  unblocked: false,
   historic: false,
   modified: false,
   goaded: false,
@@ -187,6 +190,7 @@ export const MODIFIER: Parser<Modifier> = choice(
   word('attacking or blocking', (p) => ({ ...p, attackingOrBlocking: true })),
   word('attacking', (p) => ({ ...p, attacking: true })),
   word('blocking', (p) => ({ ...p, blocking: true })),
+  word('unblocked', (p) => ({ ...p, unblocked: true })),
   word('monocolored', (p) => ({ ...p, colorCount: { cmp: 'equal', value: 1 } })),
   word('multicolored', (p) => ({ ...p, colorCount: { cmp: 'atLeast', value: 2 } })),
   // CR 700.12 (outlaw): "outlaw creature", "non-outlaw creature"; outlaw is no creature type, so it is not a `NON_SUBTYPE`.
@@ -297,6 +301,7 @@ export function toFilter(
     ...(p.attacking ? { attacking: true as const } : {}),
     ...(p.attackingOrBlocking ? { attackingOrBlocking: true as const } : {}),
     ...(p.blocking ? { blocking: true as const } : {}),
+    ...(p.unblocked ? { unblocked: true as const } : {}),
     ...(p.historic ? { historic: true as const } : {}),
     ...(p.modified ? { modified: true as const } : {}),
     ...(p.goaded ? { goaded: true as const } : {}),

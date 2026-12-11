@@ -243,6 +243,7 @@ import {
   playerSelectorOf,
   recipientOf,
 } from './nouns';
+import { OBSCURA_G2_LOWERINGS } from './obscura-g2';
 import { OPPONENT_REVEALS_PUT_LOWERINGS } from './opponent-reveals-put';
 import { OWNER_SHUFFLE_EXILE_LOWERINGS } from './owner-shuffle-exile';
 import {
@@ -4420,6 +4421,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...COPY_LOYALTY_LOWERINGS,
   ...GROUP_BECOMES_COPY_LOWERINGS,
   ...BECOME_COPY_EXCEPT_TYPES_LOWERINGS,
+  ...OBSCURA_G2_LOWERINGS,
   ...VRONOS_LOWERINGS,
   // D-517, D-519: "Those creatures don't untap during ... next untap step", "Until your next turn, creatures ... enter tapped".
   ...HYLDA_G2_LOWERINGS,
