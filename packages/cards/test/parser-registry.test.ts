@@ -814,6 +814,12 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P29 (D-133): the subjects of triggers and statics, "that player", "that much", the costs that tap permanents, the
   // conditions of a static ability, the death replacement and the permission to cast from the graveyard.
   'trigger.attacks-you': whenever,
+  // The Spear of Bashenga (CR 725.1, 508.1b): "equipped creature attacks the monarch".
+  'trigger.attacks-the-monarch': whenever,
+  // M'Baku, Jabari Chieftain (CR 725.1, 603.4): the intervening "if" of an attack on one of the controller's opponents.
+  'condition.attacked-player-is-monarch': permanent(
+    (e) => `Whenever a creature attacks one of your opponents, if ${e}, you gain 1 life.`,
+  ),
   'trigger.dealt-damage': whenever,
   'noun.that-player': permanent((e) => `Whenever an opponent draws a card, ${e} loses 1 life.`),
   'noun.that-attacking-player': permanent(

@@ -25,6 +25,8 @@ const CONDITIONAL_STATICS: readonly StaticEffect['kind'][] = [
   'preventDamageToThis',
   // D-133: read where the attackers are declared, with `evaluateCondition` (`rules/attack-tax.ts`).
   'attackTax',
+  // CR 508.1a (Queen Mother Ramonda): "As long as you're the monarch, creatures with power 2 or less can't attack you": read where the attackers are declared (`rules/attack-bans.ts`), after the layers.
+  'cantAttackYou',
   // D-133: read as the spell is cast, with `evaluateCondition` (`rules/legality.ts`).
   'castFromGraveyard',
   // D-149: "You can't cast ~ during your first, second, or third turns of the game": read as the spell is cast (`rules/cast-restrictions.ts`).

@@ -32,6 +32,7 @@ import { noteExiledOwnGraveyards } from './exile-own-graveyards';
 import { type FeatureRef, missingFeatures } from './features';
 import { lowerMayPlayRider } from './flint-riders';
 import { linkImprintExiles } from './maestros-g3';
+import { lowerThatCreatureAttacksMonarch, lowerThatCreatureDies } from './monarch-delayed';
 import { lowerFilter, playerSelectorOf } from './nouns';
 import { lowerThoseRestriction } from './riders-b';
 import type { LowerContext, LowerFailure, LowerResult } from './types';
@@ -4971,6 +4972,16 @@ function lowerStep(
     }
     if (step === 'combatDamageThatCreatureTurn') {
       return lowerCombatDamageThatCreatureTurn(sentence, i, steps, ctx);
+    }
+    if (step === 'thatCreatureAttacksMonarchTurn' || step === 'thatCreatureDiesTurn') {
+      const deps = { lowerClauses, refuse, oneEffect };
+      const delayedEffect =
+        step === 'thatCreatureDiesTurn'
+          ? lowerThatCreatureDies(sentence, ctx, deps)
+          : lowerThatCreatureAttacksMonarch(sentence, ctx, deps);
+      if ('failed' in delayedEffect) return stop(delayedEffect.failed);
+      steps.push({ effects: [delayedEffect.effect], replaceable: false });
+      return { last: i };
     }
     if (step === 'combatDamageUntilNextTurn') {
       return lowerCombatDamageUntilNextTurn(

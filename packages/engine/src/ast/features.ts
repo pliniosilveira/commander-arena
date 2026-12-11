@@ -733,6 +733,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'delayedBlocksTurn',
     // Indulge: "whenever a creature you control attacks this turn, ..." (CR 603.7, 508.1).
     'delayedAttacksTurn',
+    // Okoye, Mighty and Adored (CR 603.7, 603.7c, 508.1b): "Whenever that creature attacks the monarch this turn, ...".
+    'delayedAttacksPlayerWith',
     'delayedCombatDamage',
     // Together Forever (CR 603.7, 603.7c): "When that creature dies this turn, return that card to its owner's hand."
     'delayedDies',
@@ -2223,6 +2225,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attackedPlayerPoisoned',
     // Namor: "attacks a player who has more life than you" (`attackedHasMoreLifeThanYou`).
     'attackedHasMoreLifeThanYou',
+    // The Spear of Bashenga, M'Baku: "attacks the monarch", "if that player is the monarch" (`attackedPlayerHasDesignation`).
+    'attackedPlayerHasDesignation',
     // Galadriel group 1: "if this is the second time this ability has resolved this turn", "if you chose a creature other than ~ as your Ring-bearer".
     'abilityResolvedTimes',
     'ringBearerChosen',
@@ -4058,6 +4062,8 @@ export const CONDITION_KINDS = [
   'attackedPlayerPoisoned',
   /** "Whenever ~ attacks a player who has more life than you" (CR 603.2; Namor): the engine's `attackedHasMoreLifeThanYou`. */
   'attackedHasMoreLifeThanYou',
+  /** "Whenever equipped creature attacks the monarch", "if that player is the monarch" (CR 725.1, 603.2, 603.4; The Spear of Bashenga, M'Baku): the engine's `attackedPlayerHasDesignation`. */
+  'attackedPlayerHasDesignation',
   /** "If this is the second time this ability has resolved this turn" (CR 608.2c, Galadriel group 1): the engine's `abilityResolvedTimes`. */
   'abilityResolvedTimes',
   /** "If you chose a creature other than ~ as your Ring-bearer" (CR 701.54a, Galadriel group 1): the engine's `ringBearerChosen`. */
@@ -5113,6 +5119,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   delayedEntersTurn: true,
   delayedBlocksTurn: true,
   delayedAttacksTurn: true,
+  delayedAttacksPlayerWith: true,
   delayedCombatDamage: true,
   delayedDies: true,
   forEachPlayer: true,

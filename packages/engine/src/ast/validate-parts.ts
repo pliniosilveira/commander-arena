@@ -5622,6 +5622,12 @@ export function checkCondition(
     case 'attackedHasMoreLifeThanOtherOpponent':
       // D-648: no parameters; where it may stand (the intervening "if" of a playerAttacksOpponent trigger) is checked with the trigger (validate.ts).
       break;
+    case 'attackedPlayerHasDesignation':
+      // CR 725.1: a designation a player has; where it may stand (an `attacks` trigger at a player) is checked with the trigger (validate.ts).
+      if (!isOneOf(c.designation, DESIGNATIONS)) {
+        issue(out, `${path}.designation`, `unknown designation ${JSON.stringify(c.designation)}`);
+      }
+      break;
     case 'attackersAtYouAtLeast':
       // D-643: read from the declaration of the attack event; where it may stand (the intervening "if" of an attackBatch trigger) is checked with the trigger (validate.ts).
       if (!isCount(c.count) || c.count < 1) {
@@ -10241,12 +10247,40 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         e.effect.to !== 'hand' ||
         kindOf(e.effect.objects) !== 'triggerCard'
       ) {
-        issue(
-          out,
-          `${path}.effect`,
-          "a delayedDies without targets returns the card the permanent became to its owner's hand: a moveToZone of 'triggerCard' to 'hand'",
-        );
+        // Fight for the Throne (CR 603.4, 603.7): "..., if you control your commander, you become the monarch.": without targets, any effect that names none and reads at most the
+        // permanent that died, with the intervening "if" the ability checks as it triggers and as it resolves; without that test only the return to hand is a delayed ability that
+        // names no target.
+        if (e.interveningIf === undefined) {
+          issue(
+            out,
+            `${path}.effect`,
+            "a delayedDies without targets returns the card the permanent became to its owner's hand: a moveToZone of 'triggerCard' to 'hand'",
+          );
+        } else {
+          checkEffect(
+            e.effect,
+            `${path}.effect`,
+            { ...scope, targets: new Map(), triggerSubject: 'permanent' },
+            out,
+          );
+        }
       }
+      if (e.interveningIf !== undefined) {
+        checkCondition(e.interveningIf, `${path}.interveningIf`, out);
+      }
+      break;
+    case 'delayedAttacksPlayerWith':
+      // CR 603.7, 603.7c, 508.1b (Okoye): the creature is named as the effect resolves; what the delayed ability does names no target and may name the creature that attacked.
+      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      if (!isOneOf(e.designation, DESIGNATIONS)) {
+        issue(out, `${path}.designation`, `designation is one of ${DESIGNATIONS.join(', ')}`);
+      }
+      checkEffect(
+        e.effect,
+        `${path}.effect`,
+        { ...scope, targets: new Map(), triggerSubject: 'permanent' },
+        out,
+      );
       break;
     case 'delayedCombatDamage':
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);

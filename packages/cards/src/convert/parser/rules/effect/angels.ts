@@ -152,6 +152,8 @@ export function perOpponentNoun(
   controllerWord: 'player' | 'opponent' = 'player',
   // Desecrate Reality (CR 202.3): "... that player controls with an even mana value", read only where the caller asks for it.
   allowParity = false,
+  // King Solomon's Frogs (CR 202.3): "... that player controls with mana value 3 or greater", read only where the caller asks for it.
+  allowManaValue = false,
 ) {
   // "that opponent controls" is read by the permanent phrase itself, as the controller of the player the text names (`triggerPlayer`); "that player controls" is left to this function.
   const phrase = spanned(
@@ -178,12 +180,18 @@ export function perOpponentNoun(
     : null;
   if (parity !== null && !parity.ok) return parity;
   const parityWord = parity?.value?.[1]?.toLowerCase();
-  const end = parity?.ok === true && parity.value !== undefined ? parity.pos : that.pos;
+  const parityEnd = parity?.ok === true && parity.value !== undefined ? parity.pos : that.pos;
+  const manaValue = allowManaValue
+    ? pattern(new RegExp(` with mana value (\\d+) or greater${BOUNDARY}`, 'iu'))(ctx, parityEnd)
+    : null;
+  const end = manaValue?.ok === true ? manaValue.pos : parityEnd;
+  const atLeast = manaValue?.ok === true ? Number(manaValue.value[1]) : undefined;
   const filter: IrFilter = {
     ...phrase.value.value,
     zone: 'battlefield',
     controller: 'opponent',
     ...(parityWord === 'odd' || parityWord === 'even' ? { manaValueParity: parityWord } : {}),
+    ...(atLeast === undefined ? {} : { manaValue: { cmp: 'atLeast' as const, value: atLeast } }),
   };
   const nounAt =
     from +
@@ -229,8 +237,14 @@ export const EFFECT_EXILE_PER_OPPONENT = defineRule<Clauses>({
     'for each opponent, exile up to one target nonland permanent that player controls until ~ leaves the battlefield',
     'for each opponent, exile up to one target creature that player controls',
     'for each opponent, exile up to one target artifact or enchantment that player controls until ~ leaves the battlefield',
+    // King Solomon's Frogs (CR 202.3).
+    'for each opponent, exile up to one target permanent that player controls with mana value 3 or greater',
   ],
   rejects: [
+    'for each opponent, exile up to one target permanent that player controls with mana value 3',
+    'for each opponent, exile up to one target permanent that player controls with mana value 3 or less',
+    'for each opponent, exile up to one target permanent that player controls with mana value 3 or greater or less',
+    'for each opponent, exile up to one target permanent that player controls with mana value x or greater',
     'for each opponent, exile target creature that player controls',
     'for each opponent, exile up to two target creatures that player controls',
     'for each opponent, exile up to one target creature',
@@ -247,7 +261,7 @@ export const EFFECT_EXILE_PER_OPPONENT = defineRule<Clauses>({
     const id = 'effect.exile-per-opponent';
     const head = literal('for each opponent, exile up to one target ')(ctx, pos);
     if (!head.ok) return head;
-    const noun = perOpponentNoun(ctx, pos, 'exile', head.pos, id, false, 'player', true);
+    const noun = perOpponentNoun(ctx, pos, 'exile', head.pos, id, false, 'player', true, true);
     if (!noun.ok) return noun;
     const until = UNTIL_SOURCE_LEAVES(ctx, noun.pos);
     const end = until.ok ? until.pos : noun.pos;

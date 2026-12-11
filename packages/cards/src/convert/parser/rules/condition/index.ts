@@ -94,6 +94,7 @@ import { MANA_VALUE_AT_LEAST_CONDITION_RULES } from './mana-value-at-least';
 import { MARDU_SURGE_CONDITION_RULES } from './mardu-surge';
 import { MELD_CONDITION_RULES } from './meld';
 import { MIND_FLAYARRRS_G8_CONDITION_RULES } from './mind-flayarrrs-g8';
+import { MONARCH_CONDITION_RULES } from './monarch';
 import { NIV_CONDITION_RULES } from './niv';
 import { NO_COUNTERS_CONDITION_RULES } from './no-counters';
 import { NOT_CAST_CONDITION_RULES } from './not-cast';
@@ -663,6 +664,7 @@ export const CONDITION_RULES = [
   ...LAND_KIND_CONDITION_RULES,
   // Stage P33 (D-150): "you control three or more lands with the same name" before the plain count, whose phrase is a prefix of it.
   ...ANGEL_CONDITION_RULES,
+  ...MONARCH_CONDITION_RULES,
   // Ever-Watching Threshold: "they attacked you and/or a planeswalker you control", the intervening "if" of "an opponent attacks".
   ...THEY_ATTACKED_YOU_CONDITION_RULES,
   // Kytheon: "~ and at least two other creatures attacked this combat".

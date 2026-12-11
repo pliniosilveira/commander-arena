@@ -11,6 +11,7 @@ import { controllerOf } from './control';
 import { derive } from './derive';
 import { hasRestriction } from './restrictions';
 import { matchesFilter } from './select';
+import { staticConditionHolds } from './static-conditions';
 
 /** The attack targets that `attacker` may not be declared attacking, among `targets`: the players and the planeswalkers of the controllers of the permanents that keep it off. */
 export function withoutBannedTargets(
@@ -25,6 +26,8 @@ export function withoutBannedTargets(
     const source = getObject(state, id);
     for (const a of derive(state, source).abilities) {
       if (a.kind !== 'static' || a.static.kind !== 'cantAttackYou') continue;
+      // CR 604.1 (Queen Mother Ramonda): "As long as you're the monarch, ...": the ability restricts only while its condition holds.
+      if (a.condition !== undefined && !staticConditionHolds(state, a.condition, source)) continue;
       const protectedSeat = controllerOf(state, source);
       const ctx = { controller: protectedSeat, source: id };
       if (!matchesFilter(state, obj, { ...a.static.creatures, zone: 'battlefield' }, ctx)) continue;
