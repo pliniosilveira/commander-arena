@@ -1,5 +1,5 @@
 // The Landing Party deck (group B): real cards of the golden corpus go through the grammar with no override (NO_OVERRIDES) and are played through applyAction.
-// Pins: CR 702.41a (affinity for a creature type), CR 207.2c (landfall), CR 122.1 (counters), CR 903.3 and 202.3 (the mana value of the commanders a player controls), CR 106.1b (mana of one color). SYNTHETIC cards (names start with "SYNTHETIC") stand in for the board.
+// Pins: CR 702.41a (affinity for a creature type), CR 207.2c (landfall), CR 122.1 (counters), CR 903.3 and 202.3 (the mana value of the commanders a player controls), CR 106.1b (mana of one color), CR 701.23a-d and 701.24 (search a library and/or a graveyard, shuffle only a library that was searched), CR 201.2 (a card named X). SYNTHETIC cards (names start with "SYNTHETIC") stand in for the board.
 import { readFileSync } from 'node:fs';
 import { type CardDefinition, validateCard } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
@@ -191,5 +191,98 @@ describe('Command Chair: mana equal to the greatest mana value among commanders 
     expect(() => g.act(0).tapForMana(chair.name, { ability: 2, color: 'G' })).toThrow(
       /cannot make G mana/,
     );
+  });
+});
+
+describe('Captain Kirk, Boldly Going: search your library and/or graveyard for a basic land card or a card named Starship Enterprise', () => {
+  const kirk = real('Captain Kirk, Boldly Going');
+  // SYNTHETIC stand-ins for the cards he can find and the creature his lord effect pumps; "Starship Enterprise" is the name the real text asks for.
+  const enterprise = parsed('Starship Enterprise', 'Legendary Artifact', '', { manaCost: '{5}' });
+  const ship = parsed('SYNTHETIC Little Ship', 'Artifact Creature — Spacecraft', '', {
+    manaCost: '{2}',
+    power: '2',
+    toughness: '2',
+  });
+
+  test('valid; Spacecraft creatures you control get +3/+3, his own side only', () => {
+    expect(validateCard(kirk)).toEqual([]);
+    const g = scenario()
+      .define(kirk)
+      .define(ship)
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(kirk.name, ship.name)
+      .seat(1)
+      .library(...LIBRARY)
+      .battlefield(ship.name)
+      .at('precombatMain', { active: 0, turn: 1 })
+      .build();
+    expect(g.find({ name: ship.name, zone: 'battlefield', seat: 0 })).toHaveLength(1);
+    g.expect.pt({ name: ship.name, seat: 0 }, 5, 5);
+    g.expect.pt({ name: ship.name, seat: 1 }, 2, 2);
+  });
+
+  const cast = (setup: (b: ReturnType<typeof scenario>) => ReturnType<typeof scenario>) => {
+    const g = setup(scenario({ seats: 3 }).define(kirk).define(enterprise).seat(0))
+      .hand(kirk.name)
+      .battlefield('Forest', 'Plains', 'Island', 'Island')
+      .seat(1)
+      .library(...LIBRARY)
+      .seat(2)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, turn: 1 })
+      .build();
+    g.act(0).cast(kirk.name, { pay: true });
+    g.passAll();
+    return g;
+  };
+
+  test('a card named Starship Enterprise from the library goes to the hand, revealed, and the library is shuffled', () => {
+    const g = cast((b) => b.library('Forest', enterprise.name, 'Swamp'));
+    g.act(0).chooseCards(g.id(enterprise.name));
+    g.expect.zone(enterprise.name, 'hand', { seat: 0 });
+    g.expect.eventLog(
+      [
+        { kind: 'librarySearched', seat: 0, found: 1 },
+        { kind: 'libraryShuffled', seat: 0 },
+      ],
+      { since: 0 },
+    );
+    g.expect.invariants();
+  });
+
+  test('a basic land card from the graveyard goes to the hand and the library is not shuffled', () => {
+    const g = cast((b) => b.library(...LIBRARY).graveyard('Forest'));
+    g.act(0).chooseCards(g.id({ name: 'Forest', zone: 'graveyard' }));
+    g.expect.zone('Forest', 'hand', { seat: 0 });
+    g.expect.noEvent({ kind: 'libraryShuffled' }, { since: 0 });
+    g.expect.invariants();
+  });
+
+  test('a nonbasic land and other cards are not offered', () => {
+    const g = cast((b) => b.library('Command Tower', 'Grizzly Bears').graveyard('Lightning Bolt'));
+    // nothing matches, so there is nothing to find (CR 701.23b, 701.23c): the search ends with no choice asked
+    g.expect.handSize(0, 0);
+    g.expect.zone('Command Tower', 'library', { seat: 0 });
+  });
+
+  test('attacking searches again', () => {
+    const g = scenario({ seats: 3 })
+      .define(kirk)
+      .define(enterprise)
+      .seat(0)
+      .library('Swamp', enterprise.name)
+      .battlefield(kirk.name)
+      .seat(1)
+      .library(...LIBRARY)
+      .seat(2)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.advanceTo('declareAttackers');
+    g.act(0).declareAttackers([{ attacker: { name: kirk.name }, target: { player: 2 } }]);
+    g.passAll();
+    g.act(0).chooseCards(g.id(enterprise.name));
+    g.expect.zone(enterprise.name, 'hand', { seat: 0 });
   });
 });

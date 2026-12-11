@@ -615,11 +615,9 @@ function lowerFilterAt(
     if (inner || noun.det !== 'each') return bad([]);
     parts.push('selector:powerX');
   }
-  // Issue 104 (CR 201.2): "a card named X" of a library search, read where the filter is matched against the game; never a member of a choice.
-  if (filter.named !== undefined) {
-    if (inner) return bad([]);
-    parts.push('selector:named');
-  }
+  // Issue 104 (CR 201.2): "a card named X" of a library search, read where the filter is matched against the game. As a member of an `anyOf` ("a basic land card or a card named
+  // Starship Enterprise") it is matched the same way, and `validateCard` refuses it wherever the filter is not matched against the game (a static ability).
+  if (filter.named !== undefined) parts.push('selector:named');
   // D-262: "that share a land type" is a condition on the cards found together, which a filter of one card cannot say: the search lowering takes it off first.
   if (filter.sharedLandType === true) return bad([]);
   // CR 202.3: "any number of ... with total mana value 6 or less" is also about the cards found together (the search lowering takes it off first).
