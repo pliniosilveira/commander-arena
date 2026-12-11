@@ -39,6 +39,7 @@ import {
   animateAppliesTo,
   linkedCardOf,
   linkedCardsOf,
+  outlivesLossOfAbilities,
   topCardOf,
 } from './derive-group-types';
 import type { StaticGrant } from './derive-layers';
@@ -927,11 +928,13 @@ function buildIndex(state: GameState): BoardIndex {
     const printed = given.length === 0 ? kept : [...kept, ...given];
     // CR 613.6: a static `animate` began to apply in layer 4, so its parts in layers 6 and 7b apply whether or not the permanent lost its abilities in layer 6.
     // So does the layer 7b part of "has the power, toughness and creature types of the last creature card exiled with it", whose types are layer 4
-    // (`derive-group-types.ts`), unless the permanent is a land that lost its rules text in layer 4 (CR 305.7).
+    // (`derive-group-types.ts`, `outlivesLossOfAbilities`), unless the permanent is a land that lost its rules text in layer 4 (CR 305.7).
     const animating = animateModifiers(own);
     const persisting =
       lostAll && !landLostRulesText(state, id)
-        ? staticModifiers(own).filter((m) => m.kind === 'takeFromLinkedExile')
+        ? staticModifiers(own).filter(
+            (m) => m.kind === 'takeFromLinkedExile' && outlivesLossOfAbilities(own, m.subject),
+          )
         : NO_MODIFIERS;
     const extra =
       persisting.length === 0

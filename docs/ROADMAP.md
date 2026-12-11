@@ -718,3 +718,4 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Struggle for Project Purity: "that many" counts only the creatures attacking you, not those attacking another player.
 - Nuka-Nuke Launcher: `delayedCast` with `castBy` supports only the defending player's rad counters.
 - Returning a card as an Aura (`asAura`, Harold and Bob) applies Aura characteristics right after it enters; only the dies-trigger "return it" form is read.
+- CR 613.6: a type or color static whose source has a later-layer static with the same subject (Gemcutter Buccaneer) stops wholly when the source loses all abilities: the AST cannot tell one printed ability from two.

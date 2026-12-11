@@ -80,6 +80,8 @@ describe('CR 613: an Aura that remakes a creature and gives it one keyword', () 
     expect(keywords).toEqual(['indestructible']);
   });
 
+  // The Aura losing all its abilities stands in for the Aura going. By CR 613.6 its type part, begun in layer 4, would keep applying with the rest of that one ability; the AST
+  // cannot tell its statics from separate abilities, so all of them stop (a known limit, docs/ROADMAP.md).
   test('the Aura goes: it is the Angel again', () => {
     const g = enchanted();
     const aura = g.id(AURA);

@@ -10,7 +10,7 @@
  * or `derive-count`: `derive-view` depends on this file. The scan is made once per game state, as `derive-statics.ts` does.
  */
 
-import type { Condition, ObjectFilter, StaticEffect, StaticSubject } from '../ast/types';
+import type { Ability, Condition, ObjectFilter, StaticEffect, StaticSubject } from '../ast/types';
 import type { CardType, Color } from '../characteristics';
 import { isNonCreatureSubtype, type Subtype } from '../characteristics';
 import { CREATURE_TYPES } from '../data/creature-types';
@@ -22,6 +22,7 @@ import { copiableValues } from './copiable';
 import { applyTypeLayer } from './derive-layers';
 import { effectsOn } from './effects-on';
 import { type FilterSubject, matchesFilterWith } from './filter-match';
+import { hasLostAbilities } from './lost-abilities';
 import { landLostRulesText } from './lost-abilities-core';
 import { manaValueOfCost } from './mana-value';
 import { subjectAffects } from './static-subject';
@@ -143,6 +144,60 @@ const PERMANENT_TYPES: readonly CardType[] = [
 const NONE: readonly ContinuousEffect[] = [];
 const cache = new WeakMap<object, Index>();
 
+/** The static abilities whose effects apply in layer 4 or 5 only (with `takeFromLinkedExile`, whose layer 7b part goes with it, `derive-statics.ts`), and `animate`. */
+const TYPE_AND_COLOR_KINDS: ReadonlySet<StaticEffect['kind']> = new Set<StaticEffect['kind']>([
+  'allCreatureTypes',
+  'giveChosenCreatureType',
+  'giveTypesToCardsOffBattlefield',
+  'giveTypesToPermanentSpells',
+  'setTypes',
+  'loseTypes',
+  'setColors',
+  'takeFromLinkedExile',
+  'animate',
+]);
+
+/**
+ * CR 613.6, for a permanent that lost all abilities in layer 6: of the sources it gave from `first` on, keep the static `animate`s (one ability in every layer) and the effects of
+ * layers 4 and 5 that no static ability of a later layer with the same subject comes with. The parser stores one printed ability with parts in several layers ("Treasures you
+ * control are Equipment ... and have ...", Gemcutter Buccaneer; "Enchanted creature is an Insect artifact creature ... and has indestructible", Darksteel Mutation) as several
+ * statics with one subject, and two printed abilities the same way: whether the later parts still apply cannot be told, so such a group stops as a whole (docs/ROADMAP.md).
+ */
+function keepUnambiguous(
+  sources: TypeSource[],
+  first: number,
+  abilities: readonly Ability[],
+): void {
+  let at = first;
+  for (let i = first; i < sources.length; i++) {
+    const source = sources[i];
+    if (source === undefined) continue;
+    if (source.animate === undefined && !outlivesLossOfAbilities(abilities, source.subject))
+      continue;
+    sources[at] = source;
+    at += 1;
+  }
+  sources.length = at;
+}
+
+/**
+ * Whether an effect of layer 4 or 5 with `subject` among a permanent's `abilities` keeps applying once the permanent lost all abilities in layer 6 (CR 613.6): when no static
+ * ability of a later layer has the same subject (`keepUnambiguous`). Read for the layer 7b part of `takeFromLinkedExile` too (`derive-statics.ts`).
+ */
+export function outlivesLossOfAbilities(
+  abilities: readonly Ability[],
+  subject: StaticSubject,
+): boolean {
+  const key = JSON.stringify(subject);
+  return !abilities.some(
+    (a) =>
+      a.kind === 'static' &&
+      !TYPE_AND_COLOR_KINDS.has(a.static.kind) &&
+      'subject' in a.static &&
+      JSON.stringify(a.static.subject) === key,
+  );
+}
+
 function scan(state: GameState): Index {
   const sources: TypeSource[] = [];
   for (const id of state.battlefield) {
@@ -152,7 +207,9 @@ function scan(state: GameState): Index {
     // applies these. Only a loss in an earlier layer stops them: a copy or text-changing effect (layers 1 and 3) already shaped the abilities read here, and a
     // land whose land types were set lost its rules text in layer 4 itself (CR 305.7).
     const lost = landLostRulesText(state, id);
-    for (const a of textValuesOf(state, object).abilities) {
+    const abilities = textValuesOf(state, object).abilities;
+    const first = sources.length;
+    for (const a of abilities) {
       if (a.kind !== 'static') continue;
       const s = a.static;
       const condition = a.condition === undefined ? {} : { condition: a.condition };
@@ -239,6 +296,9 @@ function scan(state: GameState): Index {
           what: { kind: 'linked', from: s.from, also: s.alsoSubtypes ?? [] },
         });
       }
+    }
+    if (!lost && sources.length > first && hasLostAbilities(state, id)) {
+      keepUnambiguous(sources, first, abilities);
     }
   }
   return {
