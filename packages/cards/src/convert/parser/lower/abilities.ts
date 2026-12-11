@@ -1638,7 +1638,7 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
         : {}),
     });
   }
-  if (event.verb === 'drawInstead') {
+  if (event.verb === 'drawInstead' || event.verb === 'drawInsteadAlways') {
     // "If you would draw a card except the first one you draw in each of your draw steps, draw two cards instead." (Hashaton deck group 3, D-379, CR 614.1a, 614.11,
     // 504.1): the engine's `drawInstead` of the permanent, with the number of cards the text says.
     const amount = event.args.amount;
@@ -1647,7 +1647,12 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     }
     const blocked = gate(ability, ['ability:replacement', 'replacement:drawInstead']);
     if (blocked !== null) return blocked;
-    return built({ kind: 'drawInstead', count: amount.value, exceptFirstInDrawStep: true });
+    // "If you would draw a card, draw two cards instead." (Thought Reflection, CR 614.1a, 614.11): no exception, every draw is replaced.
+    return built(
+      event.verb === 'drawInstead'
+        ? { kind: 'drawInstead', count: amount.value, exceptFirstInDrawStep: true }
+        : { kind: 'drawInstead', count: amount.value },
+    );
   }
   if (event.verb === 'drawRedirect') {
     // "If an opponent would draw a card except the first one they draw in each of their draw steps, instead that player skips that draw and you draw a card." (Notion Thief, CR

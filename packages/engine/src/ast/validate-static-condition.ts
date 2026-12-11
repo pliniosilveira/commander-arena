@@ -61,6 +61,7 @@ const PLAIN_CONDITIONS: readonly Condition['kind'][] = [
   'cardsInLibrary',
   'controlCommander',
   'yourTurn',
+  'maxSpeed', // CR 702.179e: the speed of the controller, which no layer changes
   'and',
   'or',
   'not',
@@ -130,6 +131,9 @@ function plainOnly(
       `${owner} may only have a condition that reads no characteristic (a life total, a turn, what entered or what damage was dealt this turn, the cards in a zone, a commander), not ${kindOf(c)}`,
     );
     return;
+  }
+  if (c.kind === 'maxSpeed' && c.player?.kind !== 'you') {
+    issue(out, `${path}.player`, `${owner} may only read the speed of its controller (you)`);
   }
   if (c.kind === 'and' || c.kind === 'or') {
     for (const [i, t] of (c.terms ?? []).entries())

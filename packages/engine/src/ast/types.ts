@@ -12089,14 +12089,20 @@ export type Replacement =
    * question of CR 903.9b is asked for each) and all of them are made before the sequence the replaced draw belonged to goes on (CR 614.11a). It is applied
    * even when the library has no cards (CR 614.11): each of the new draws then draws from an empty library. Every such effect applies once to one draw
    * (CR 614.5: it does not replace the draws it made), so two of them make four draws, and a draw that a `skipDraw` replaces is skipped first (CR 616.1:
-   * the engine chooses that order; the player is not asked). `exceptFirstInDrawStep` is required (always `true`): the first draw of each of the controller's
-   * draw steps (CR 504.1) is not replaced; a replacement of every draw with no such exception is not built (`docs/ROADMAP.md`). It is the ability of the
+   * the engine chooses that order; the player is not asked). With `exceptFirstInDrawStep` (always `true`) the first draw of each of the controller's
+   * draw steps (CR 504.1) is not replaced; without it every draw is, and the draw of the draw step is then made as `count` draws (`rules/flow.ts`). It is the ability of the
    * permanent: lost with "loses all abilities".
    */
   | {
       readonly kind: 'drawInstead';
       readonly count: number;
-      readonly exceptFirstInDrawStep: true;
+      /** The exception of the card above. Absent: "If you would draw a card, draw two cards instead." (Thought Reflection, CR 614.1a, 614.11) replaces every draw, the first of the draw step too. */
+      readonly exceptFirstInDrawStep?: true;
+      /**
+       * "Max speed — If you would draw a card, draw two cards instead." (Vnwxt, Verbose Host; CR 702.178a, 614.1a): the replacement works only while the condition holds for the controller of
+       * the permanent, read as the draw would happen (a plain condition: `PLAIN_CONDITIONS` of `validate-static-condition.ts`, here `maxSpeed` of `you`).
+       */
+      readonly while?: Condition;
     }
   /**
    * "If an opponent would draw a card except the first one they draw in each of their draw steps, instead that player skips that draw and you draw a card." (Notion Thief, CR 614.1a,
