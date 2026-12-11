@@ -2130,6 +2130,7 @@ describe('unmatched abilities', () => {
       'noun.target-spell-or-ability-targeting-your-permanent',
       'noun.target-spell-mana-value-of-discarded',
       'noun.target-spell-activated-or-triggered-ability',
+      'noun.target-instant-sorcery-spell-or-ability',
       'noun.target-spell',
       'noun.target-spell-or-creature',
       'noun.target-spell-or-permanent',
