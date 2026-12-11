@@ -243,7 +243,10 @@ describe('removeCounters of the chosen kind (Thrull Parasite)', () => {
         creature(
           etb({
             kind: 'sequence',
-            effects: [choose, { ...removeChosen, counterKind: { kind: 'iterated' } } as Effect],
+            effects: [
+              choose,
+              { ...removeChosen, counterKind: { kind: 'iterated' } } as unknown as Effect,
+            ],
           }),
         ),
       ).length,
