@@ -20,6 +20,7 @@ import type {
   ChooseSelector,
   Condition,
   Cost,
+  CountersAmount,
   Effect,
   EntryCounter,
   ModeChoice,
@@ -4519,7 +4520,8 @@ function checkCountOnly(
     | 'greatestPowerAmong'
     | 'greatestManaValueAmong'
     | 'cardTypesAmong'
-    | 'countersAmong' = 'countOf',
+    | 'countersAmong'
+    | 'differentNamesAmong' = 'countOf',
   /** D-149: a "+N/+N" count (layer 7c) may name a keyword, read after layer 6; a characteristic-defining ability (layer 7a) may not. */
   allowKeywords = false,
 ): void {
@@ -4545,7 +4547,9 @@ function checkCountOnly(
   }
   checkFilter(amount.filter, `${path}.filter`, out);
   if (
-    (kind === 'colorsAmong' || kind === 'greatestManaValueAmong') &&
+    (kind === 'colorsAmong' ||
+      kind === 'greatestManaValueAmong' ||
+      kind === 'differentNamesAmong') &&
     filterSome(amount.filter, (f) => f.zone !== undefined && f.zone !== 'battlefield')
   ) {
     issue(
@@ -4553,7 +4557,9 @@ function checkCountOnly(
       `${path}.filter.zone`,
       kind === 'colorsAmong'
         ? 'only permanents on the battlefield have their colors counted'
-        : 'only the mana value of permanents on the battlefield is read (CR 613.8)',
+        : kind === 'differentNamesAmong'
+          ? 'only permanents on the battlefield have their names counted'
+          : 'only the mana value of permanents on the battlefield is read (CR 613.8)',
     );
   }
   if (
@@ -4771,6 +4777,18 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
       issue(out, `${path}.counter`, 'counter is the name of a kind of counter');
     }
     checkCountOnly(amount, path, out, 'countersAmong', false);
+    return;
+  }
+  // CR 201.2, 604.3 (Lt. Arex): "the number of differently named lands you control": a characteristic-defining ability only, of permanents on the battlefield.
+  if (amount?.kind === 'differentNamesAmong') {
+    if (plain) {
+      issue(
+        out,
+        path,
+        'a count of names is the amount of a characteristic-defining ability, not a plain static power/toughness modifier',
+      );
+    }
+    checkCountOnly(amount, path, out, 'differentNamesAmong', false);
     return;
   }
   // CR 202.3, 613.4c (Glint Raker): "the greatest mana value among artifacts you control": plain (+X/+X) only, of permanents on the battlefield.
@@ -11799,13 +11817,29 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             'withCountersAmount is only valid with to battlefield and no withCounters',
           );
         }
-        if (
-          typeof e.withCountersAmount?.counter !== 'string' ||
-          e.withCountersAmount.counter === ''
-        ) {
-          issue(out, `${path}.withCountersAmount.counter`, 'counter name must be non-empty');
-        }
-        checkAmount(e.withCountersAmount?.amount, `${path}.withCountersAmount.amount`, scope, out);
+        const amounts: readonly CountersAmount[] = Array.isArray(e.withCountersAmount)
+          ? e.withCountersAmount
+          : [e.withCountersAmount as CountersAmount];
+        amounts.forEach((each, k) => {
+          const at = Array.isArray(e.withCountersAmount)
+            ? `${path}.withCountersAmount[${k}]`
+            : `${path}.withCountersAmount`;
+          if (typeof each?.counter !== 'string' || each.counter === '') {
+            issue(out, `${at}.counter`, 'counter name must be non-empty');
+          }
+          checkAmount(each?.amount, `${at}.amount`, scope, out);
+          if (each?.ifType !== undefined && !isOneOf(each.ifType, ['creature', 'planeswalker'])) {
+            issue(out, `${at}.ifType`, 'ifType is creature or planeswalker');
+          }
+          if (each?.ifSubtype !== undefined) {
+            if (typeof each.ifSubtype !== 'string' || each.ifSubtype === '') {
+              issue(out, `${at}.ifSubtype`, 'ifSubtype is a subtype');
+            }
+            if (each.ifType !== undefined) {
+              issue(out, `${at}.ifSubtype`, 'ifSubtype does not go with ifType');
+            }
+          }
+        });
       }
       if (e.tapped !== undefined && (e.to !== 'battlefield' || typeof e.tapped !== 'boolean')) {
         issue(

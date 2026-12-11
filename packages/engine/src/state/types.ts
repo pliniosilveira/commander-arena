@@ -2648,6 +2648,12 @@ export type Instruction =
           readonly matches?: ObjectFilter;
           /** The card that is not cast goes on the bottom of the library instead of into the hand. */
           readonly bottom?: true;
+          /** Commander Spock: the card may be cast only when its mana value is at most this (read as the effect ran). */
+          readonly atMost?: number;
+          /** Commander Spock: a land card revealed may be put onto the battlefield tapped (the question of the `ask` stage). */
+          readonly landTapped?: true;
+          /** Commander Spock: a card still on top of the library, neither cast nor put onto the battlefield, is drawn. */
+          readonly draw?: true;
         };
       };
     }

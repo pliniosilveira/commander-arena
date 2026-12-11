@@ -124,9 +124,42 @@ const PUT_ANY_NUMBER_FROM_HAND: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "You may put up to three land cards from your hand onto the battlefield tapped." (Lt. Arex, Ever-Adapting, CR 608.2d, 110.2a): the engine's `moveToZone` of an optional `choose`
+ * selector of the cards of the kind in the controller's hand, with the stated number as the most; they enter under their control.
+ */
+const PUT_UP_TO_FROM_HAND: Lowering<IrClause, Effects> = {
+  head: 'putUpToFromHand',
+  id: 'lower.put-up-to-from-hand',
+  needs: ['effect:moveToZone', 'selector:choose'],
+  acceptsOptional: true,
+  lower(clause, ctx) {
+    const card = arg(clause, 'card');
+    const tapped = arg(clause, 'tapped');
+    if (card?.kind !== 'noun' || tapped?.kind !== 'flag') return failure(clause);
+    const filter = lowerFilter(card);
+    if (!filter.ok) return filter;
+    const limit = amountArg(clause, 'limit', ctx);
+    if (!limit.ok) return limit;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'moveToZone',
+          objects: { kind: 'choose', filter: filter.value, count: limit.value, optional: true },
+          to: 'battlefield',
+          ...(tapped.value ? { tapped: true } : {}),
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const DEATH_TOLL_C_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REVEAL_PUT_ALL_HAND,
   LOOK_TAKE_ONE_GRAVEYARD,
   REVEAL_TAKE_ONE_GRAVEYARD,
   PUT_ANY_NUMBER_FROM_HAND,
+  PUT_UP_TO_FROM_HAND,
 ];

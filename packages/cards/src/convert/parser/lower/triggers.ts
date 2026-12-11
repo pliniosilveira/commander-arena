@@ -2699,6 +2699,8 @@ function lowerTriggeredAbility(
       c.verb === 'fightChosen' ||
       // Issue 103: "you may put a commander you own from the command zone onto the battlefield": the engine's choice of none or one card is the question.
       c.verb === 'putCommanderFromCommandZone' ||
+      // Lt. Arex, Ever-Adapting (CR 608.2d): "you may put up to three land cards from your hand onto the battlefield tapped": the engine's choice of none up to the number is the offer.
+      c.verb === 'putUpToFromHand' ||
       // Issue 102 (Teval, the Balanced Scale): "Then you may return a land card from your graveyard to the battlefield tapped": the engine's choice of none or one card is the offer.
       (c.verb === 'putFromZone' && sentences.length > 1) ||
       // D-411: "you may put a land card from among them into your hand": the engine's choice of none or one card is the question.
