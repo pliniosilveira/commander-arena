@@ -1104,9 +1104,10 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     // CR 614.1a, 120.3 (Tannuk deck, issue 347): the damage a source the controller controls would deal to an opponent or their permanents is more by this number.
     const amount = event.args.amount;
     const sources = event.args.sources;
+    // Hawkeye, Young Avenger: "plus X, where X is ~'s power", the power of the permanent with the ability as the replacement applies.
+    const plusPower = event.args.plusPower?.kind === 'flag' && event.args.plusPower.value;
     if (
-      amount?.kind !== 'number' ||
-      amount.value < 1 ||
+      (!plusPower && (amount?.kind !== 'number' || amount.value < 1)) ||
       sources?.kind !== 'noun' ||
       event.condition !== undefined
     ) {
@@ -1125,7 +1126,7 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     return built({
       kind: 'damageBonus',
       sources: filter,
-      amount: amount.value,
+      amount: plusPower ? { kind: 'thisPower' as const } : (amount?.kind === 'number' ? amount.value : 0),
       ...(noncombat ? { noncombatOnly: true as const } : {}),
       ...(playersOnly ? { opponentPlayersOnly: true as const } : {}),
     });
