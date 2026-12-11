@@ -142,9 +142,8 @@
 :root .u-mat .board-cmdr-side {
   flex-direction: row;
   flex-wrap: wrap;
-  align-items: flex-start;
-  align-self: auto;
   align-items: center;
+  align-self: auto;
   gap: 8px;
   max-width: none;
   width: 100%;
