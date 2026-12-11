@@ -310,7 +310,9 @@ function CommandBox({
               isHere(o) ? (
                 <CommanderChip key={o.id} object={o} />
               ) : (
-                <span key={o.id} className="board-cmdr-card board-cmdr-slot" aria-hidden="true" />
+                <span key={o.id} className="board-cmdr-card board-cmdr-slot" aria-hidden="true">
+                  <span className="board-pile-back" />
+                </span>
               ),
             )
           )}
