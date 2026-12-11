@@ -244,6 +244,7 @@ import { rememberSecretChoice, secretChoiceOf } from './secret-choice';
 import {
   apnapOrder,
   matchesFilter,
+  powerOfObject,
   resolveObjects,
   resolvePlayers,
   type SelectContext,
@@ -446,7 +447,14 @@ export function runInstruction(
         ? new Set((res.lastMoved ?? []).filter((id) => state.objects[id]?.zone === 'battlefield'))
         : instruction.fromChosen !== undefined
           ? new Set(contextOf(state, res).chosenObjects?.[instruction.fromChosen] ?? [])
-          : null;
+          : instruction.fromTargetObjects !== undefined
+            ? // CR 608.2d (Change of Plans): "any number of them": only the targets that are still on the battlefield.
+              new Set(
+                instruction.fromTargetObjects.filter(
+                  (id) => state.objects[id]?.zone === 'battlefield',
+                ),
+              )
+            : null;
     // CR 609.7a (Deflecting Palm): "a source of your choice" is a permanent or a spell on the stack, the filter read in the zone each is in.
     const zones: readonly Zone[] =
       instruction.damageSource === true
@@ -1418,6 +1426,21 @@ function runEffect(
         [chooser] = resolvePlayers(state, effect.chooser, ctx, targets);
         if (chooser === undefined) return done(state);
       }
+      // CR 208.1, 608.2c (Kamiz, Obscura Oculus): "with lesser power" than the object the reference names, read now (after the instructions before it): a power the candidates must stay under.
+      let filter = effect.filter;
+      if (filter.powerLessThan !== undefined) {
+        const limit =
+          resolveObjects(state, filter.powerLessThan, ctx, targets)
+            .map((id) => powerOfObject(state, id))
+            .find((p) => p !== null) ?? null;
+        const { powerLessThan: _ref, ...rest } = filter;
+        void _ref;
+        // No power to compare with: nothing can be chosen (a limit no power is under).
+        filter = {
+          ...rest,
+          power: { cmp: 'atMost', value: limit === null ? Number.MIN_SAFE_INTEGER : limit - 1 },
+        };
+      }
       return done(
         state,
         [],
@@ -1425,7 +1448,7 @@ function runEffect(
           {
             kind: 'chooseObjects',
             id: effect.id,
-            filter: effect.filter,
+            filter,
             count: effect.count,
             ...(effect.exactly === true ? { exactly: true as const } : {}),
             ...(chooser === undefined ? {} : { seat: chooser }),
@@ -1434,6 +1457,16 @@ function runEffect(
             ...(effect.fromMoved === true ? { fromMoved: true as const } : {}),
             ...(effect.damageSource === true ? { damageSource: true as const } : {}),
             ...(effect.fromChosen === undefined ? {} : { fromChosen: effect.fromChosen }),
+            ...(effect.fromTarget === undefined
+              ? {}
+              : {
+                  fromTargetObjects: resolveObjects(
+                    state,
+                    { kind: 'target', id: effect.fromTarget },
+                    ctx,
+                    targets,
+                  ),
+                }),
             ...(effect.atRandom === true ? { atRandom: true as const } : {}),
             chosen: null,
           },
@@ -5227,10 +5260,13 @@ function runEffect(
 
     case 'connive': {
       // CR 701.50a, 701.50b, 701.50c (D-209, D-223): each permanent named connives, the players in APNAP order choosing among theirs (rules/connive.ts).
+      // CR 701.50d, 701.50e: connive N draws and discards N and puts a counter for each nonland card discarded; connive 0 is no connive at all.
+      const count = effect.count === undefined ? 1 : amountOf(state, effect.count, ctx, targets);
+      if (count <= 0) return done(state);
       return done(
         state,
         [],
-        conniveInstruction(state, resolveObjects(state, effect.objects, ctx, targets)),
+        conniveInstruction(state, resolveObjects(state, effect.objects, ctx, targets), count),
       );
     }
 
@@ -5716,7 +5752,10 @@ function runEffect(
     case 'castCard': {
       // CR 608.2g, 608.2b (D-350): "you may cast target [card] from a graveyard": the target, if it is still a legal one (rules/cast-card.ts).
       // A slot of several targets (one for each opponent) is asked about card by card, in the order the targets were chosen (CR 608.2g).
-      const cards = resolveObjects(state, effect.object, ctx, targets);
+      // CR 701.9a, 400.7 (Oskar): "cast it from your graveyard" names the card the discard trigger is about, if it still lies in the graveyard (not in exile for madness, not moved since).
+      const cards = resolveObjects(state, effect.object, ctx, targets).filter(
+        (id) => effect.object.kind !== 'triggerSubject' || state.objects[id]?.zone === 'graveyard',
+      );
       if (cards.length === 0) return { ...done(state), resetPerformed: true };
       // CR 608.2c: "If you don't" reads whether a spell was cast by this instruction, not what an effect before it did.
       return {

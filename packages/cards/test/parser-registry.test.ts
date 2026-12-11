@@ -146,6 +146,7 @@ const asChapter = permanent((e) => `${e} — You gain 1 life.`);
 const atStep = permanent((e) => `At ${e}, you gain 1 life.`);
 
 const EMBED: Readonly<Record<string, Embed>> = {
+  'keyword.enchant-creature-planeswalker-or-clue': asIs,
   'replacement.life-gain-double': asIs,
   // Issue 114 (Aether Refinery, Izzet Generatorium): the energy a player gets.
   'replacement.energy-gain-double': asIs,
@@ -1043,6 +1044,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.cast-only-during-step': asIs,
   // Hashaton deck, group 2 (D-363 to D-365): the static is a line of its own; the amount follows "loses life"; the cost follows "you may" in a life gain trigger.
   'static.opponents-cant-gain-life': asIs,
+  'static.damage-no-life-loss': asIs,
   'static.opponents-skip-extra-turns': asIs,
   'static.players-skip-extra-turns': asIs,
   'static.skip-your-draw-step': asIs,
@@ -1229,6 +1231,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.unspent-mana': asIs,
   // Revenant Recon deck, surveil group: Enhanced Surveillance and Eye of Duskmantle say the whole ability, and the two triggers are those of Unshakable Tail and Watcher of Hours.
   'static.surveil-look-additional': asIs,
+  'static.extra-vote': asIs,
   'static.play-surveiled-graveyard': asIs,
   'trigger.enters-and-upkeep': permanent((e) => `When ${e}, you gain 1 life.`),
   'trigger.remove-counter-exiled': whenever,
@@ -1627,6 +1630,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.win-coin-flip': whenever,
   // Marvo, Deep Operative (CR 701.30d): "you win a clash" follows "Whenever".
   'trigger.win-clash': whenever,
+  // Custodi Lich (CR 725.3): "you become the monarch" follows "Whenever".
+  'trigger.become-monarch': whenever,
   // Share the Spoils (CR 104.3): "an opponent loses the game" follows "Whenever".
   'trigger.lose-game': whenever,
   // Secret council (Erestor of the Council, Model of Unity): "players finish voting" follows "Whenever"; the sentences read the record of the vote that finished.
@@ -2290,6 +2295,24 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.mana-rider-scry': permanent((e) => `{T}: Add {G}. ${cap(e)}.`),
   // Group 3-c (D-354): the cast of a card of a graveyard is read in the body of a trigger (a second rider sentence is joined to the first).
   'effect.cast-graveyard-card': permanent((e) => `When ~ enters, ${e}.`),
+  // Wrexial, the Risen Deep: the player of the event is "that player".
+  'effect.cast-that-players-graveyard-card-free': permanent(
+    (e) => `Whenever ~ deals combat damage to a player, ${e}.`,
+  ),
+  // Oskar, Rubbish Reclaimer: the card a discard trigger is about.
+  'effect.may-cast-discarded-card-from-graveyard': permanent(
+    (e) => `Whenever you discard a nonland card, ${e}.`,
+  ),
+  // Skyway Robber: the cards a permanent exiled.
+  'effect.cast-artifact-instant-or-sorcery-from-linked': permanent(
+    (e) => `Whenever ~ deals combat damage to a player, ${e}.`,
+  ),
+  // Jailbreak: the card returned, and the reflexive ability of the permanent that entered.
+  'effect.return-card-in-opponent-graveyard-under-their-control': spell((e) => `${cap(e)}.`),
+  'effect.return-card-with-equal-or-lesser-mana-value': spell(
+    (e) =>
+      `Return target permanent card in an opponent's graveyard to the battlefield under their control. When that permanent enters, ${e}.`,
+  ),
   'effect.cast-per-opponent-graveyard-free': permanent((e) => `When ~ enters, ${e}.`),
   // Issue 144 (Goblin Dark-Dwellers, Glimpse the Impossible, Conspicuous Snoop).
   'effect.cast-own-graveyard-card-free': permanent((e) => `When ~ enters, ${e}.`),

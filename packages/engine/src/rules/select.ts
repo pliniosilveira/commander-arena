@@ -791,6 +791,17 @@ export function manaValueLimitOf(
       : (state.lki[ctx.source]?.characteristics.manaCost ?? null);
     return manaValueOfCost(cost, live ?? state.lki[ctx.source]?.object);
   }
+  // CR 603.12, 202.3 (Jailbreak): "with equal or lesser mana value" than the permanent the effect before the reflexive ability put onto the battlefield, as it is or as it last was.
+  if (amount.kind === 'manaValueOf' && amount.of.kind === 'moved') {
+    const first = ctx.moved?.[0];
+    if (first === undefined) return 0;
+    const live = state.objects[first];
+    const cost =
+      live?.zone === 'battlefield'
+        ? derive(state, live).manaCost
+        : (state.lki[first]?.characteristics.manaCost ?? null);
+    return manaValueOfCost(cost, live ?? state.lki[first]?.object);
+  }
   // CR 603.3d, 202.3: the mana value of the spell that caused the trigger, as it is on the stack (or as it last was).
   if (amount.kind === 'manaValueOf' && ctx.triggerSubject !== undefined) {
     const live = state.objects[ctx.triggerSubject];
@@ -872,7 +883,7 @@ function attackersOfOpponentPlayers(state: GameState, seat: SeatId): readonly Ob
 }
 
 /** The power an object has now, or had when it last existed; null for an object with none. */
-function powerOfObject(state: GameState, id: ObjectId): number | null {
+export function powerOfObject(state: GameState, id: ObjectId): number | null {
   const live = state.objects[id];
   return live === undefined ? (state.lki[id]?.power ?? null) : derive(state, live).power;
 }

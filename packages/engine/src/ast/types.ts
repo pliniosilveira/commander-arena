@@ -1663,6 +1663,12 @@ export interface ObjectFilter {
    */
   readonly powerGreaterThan?: ObjectRef;
   /**
+   * "Choose another attacking creature with lesser power" (CR 208.1, 608.2c, 608.2d; Kamiz, Obscura Oculus): the object's power as it is now is less than the power of the object this
+   * reference names, read as the effect runs (after the instructions before it, so a +1/+1 counter that connive put on that object counts). Read only in the filter of a `chooseObjects`
+   * effect, which knows the targets; the object itself is never less than itself. An object with no power, or a reference that names nothing, matches nothing.
+   */
+  readonly powerLessThan?: ObjectRef;
+  /**
    * "Destroy all creatures with power greater than or equal to the chosen number" (Expel the Interlopers, CR 208.1, 608.2c): the object's power as it is now is at least the
    * number a `chooseNumber` effect earlier in the same resolution had its controller choose. Read only in the filter of an `each` selector of an effect after that `chooseNumber`.
    * An object with no power matches nothing.
@@ -3638,6 +3644,12 @@ export type Effect =
        * `perPlayer`, `perOpponent`, `fromMoved` or `damageSource`.
        */
       readonly fromChosen?: string;
+      /**
+       * "Each of X target creatures you control connive. You may have any number of them phase out." (Change of Plans, CR 608.2d, 115.1): the candidates are only the objects the target
+       * slot with this id named that are still on the battlefield as the choice is made (the choice is made as the effect resolves, after what came before it, and is not a target again).
+       * The controller chooses; with `anyNumber`, none, some or all. Not with `chooser`, `perVote`, `perChoice`, `perPlayer`, `perOpponent`, `fromMoved`, `fromChosen` or `damageSource`.
+       */
+      readonly fromTarget?: string;
       /**
        * "Proliferate, then choose any number of permanents you control that had a counter put on them this way" (Ripples of Potential, CR 608.2d, 701.34a): the controller chooses none, some
        * or all of the candidates, so `count` is not a limit (write 1). Not with `exactly`.
@@ -6333,8 +6345,11 @@ export type Effect =
    * "Up to one target creature you control connives" (CR 701.50a, 701.50b, D-209): each creature the selector names that is still on the battlefield: its
    * controller draws a card, then discards a card (their choice); if the card discarded is a nonland card, they put a +1/+1 counter on it. A creature that left is
    * not conniving (nothing happens: the engine reads no last-known controller of it).
+   * `count` (CR 701.50d, 701.50e; Mask of the Schemer, "connives X"): connive N, which is a variant of connive: the controller draws N cards, discards N cards, then puts +1/+1 counters on the
+   * permanent equal to the number of nonland cards discarded. It is read as the effect runs, once for the whole effect (every permanent named connives that many); 0 or less is no connive at all
+   * (CR 701.50e: no event, nothing triggers). Without it, the permanent connives once (CR 701.50a).
    */
-  | { readonly kind: 'connive'; readonly objects: ObjectSelector }
+  | { readonly kind: 'connive'; readonly objects: ObjectSelector; readonly count?: Amount }
   | {
       readonly kind: 'addMana';
       readonly mana: ManaProduction;
@@ -7733,9 +7748,14 @@ export type Effect =
       readonly kind: 'castCard';
       /**
        * A target, or `this` (Sproutback Trudge: "At the beginning of your end step, if you gained life this turn, you may cast this creature from your graveyard", CR 113.6b,
-       * 608.2g): the card with the ability, in the graveyard it works from (only in a triggered ability with `functionsIn: 'graveyard'`).
+       * 608.2g): the card with the ability, in the graveyard it works from (only in a triggered ability with `functionsIn: 'graveyard'`). Or `triggerSubject` (Oskar, Rubbish Reclaimer:
+       * "Whenever you discard a nonland card, you may cast it from your graveyard", CR 701.9a, 608.2g): the card a `discarded` trigger is about, while it is still in the graveyard it went to
+       * (a card discarded with madness is in exile and is not offered).
        */
-      readonly object: Extract<ObjectRef, { readonly kind: 'target' | 'this' | 'moved' }>;
+      readonly object: Extract<
+        ObjectRef,
+        { readonly kind: 'target' | 'this' | 'moved' | 'triggerSubject' }
+      >;
       readonly anyManaType?: true;
       readonly exileInstead?: true;
       /**
@@ -8955,6 +8975,11 @@ export type Trigger =
    * `clashWon`): the card they revealed had a greater mana value than every other card revealed.
    */
   | { readonly kind: 'winsClash'; readonly who: 'you' | 'opponent' | 'any' }
+  /**
+   * "Whenever you become the monarch" (CR 725.3, 603.2; Custodi Lich): once each time the designation moves to the player `who` names (relative to the controller of this ability): the event
+   * `monarchChanged` with that player as `to`. A player who already is the monarch does not become it again (no event); the monarch that leaves the game passes it on (CR 725.4), which is a move too.
+   */
+  | { readonly kind: 'becomesMonarch'; readonly who: 'you' | 'opponent' | 'any' }
   /**
    * "Whenever players finish voting" (CR 701.38a, 603.2, Erestor of the Council, Model of Unity): once each time every player has voted in a vote (the event `votesRevealed`, for a vote of any
    * spell or ability and of any controller), after the spell or ability that made them vote has finished resolving. The votes are the record the ability reads (`eachOpponentWhoVoted`,
@@ -12439,6 +12464,12 @@ export type StaticEffect =
    */
   | { readonly kind: 'surveilLookAdditional'; readonly count: number }
   /**
+   * "While voting, you may vote an additional time." (Tivit, Seller of Secrets; CR 701.38d, 604.1): in every vote (`vote`) in which the controller of the permanent votes, they may cast
+   * one more vote for each such ability they control (so two of them allow up to three votes). The extra votes are optional, the first vote is not, and all of a player's votes are made
+   * together, before the next player votes. It changes no choice other than a vote: a choice that is not a vote (`eachPlayerChooses`) is unaffected.
+   */
+  | { readonly kind: 'extraVote' }
+  /**
    * "You may look at the top card of your library any time." (CR 401.5, D-125): while the permanent is on the
    * battlefield with the ability, its controller may look at the top card of their own library. Nothing is
    * revealed: the other players never learn it. It shows in the controller's view (`SeatView.libraryTop`),
@@ -13089,6 +13120,12 @@ export type StaticEffect =
    * permanents on the battlefield after the layers (`rules/player-protection.ts`); a permanent that lost its abilities protects nobody. No condition.
    */
   | { readonly kind: 'cantGainLife'; readonly who: 'opponents' | 'players' }
+  /**
+   * "Damage doesn't cause you to lose life." (CR 120.3a, 604.1; Archon of Coronation, with the condition "as long as you're the monarch"): while the permanent has the ability (and its
+   * condition holds), damage dealt to its controller does not cause that player to lose life. The damage is still dealt: every other result stays (lifelink, triggers, commander damage,
+   * the monarch moving, damage "dealt to you this turn"). Read as damage is dealt from the abilities of the permanents on the battlefield after the layers (`rules/player-protection.ts`).
+   */
+  | { readonly kind: 'damageNoLifeLoss' }
   /**
    * "If an opponent would begin an extra turn, that player skips that turn instead." (CR 614.10, 500.7; Trouble in Pairs): while the permanent has the ability, an extra turn of an
    * opponent of its controller that would begin is skipped: it is taken off the turns waiting and does not begin (`turnSkipped` event), and the turn order goes on with the next extra turn

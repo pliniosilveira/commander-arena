@@ -62,6 +62,58 @@ export const EFFECT_MAY_CAST_THAT_CARD = defineRule<Clauses>({
   ),
 });
 
+const CAST_DISCARDED = 'effect.may-cast-discarded-card-from-graveyard';
+
+/**
+ * `effect.may-cast-discarded-card-from-graveyard`: "you may cast it from your graveyard", "you may cast that card from your graveyard" (Oskar, Rubbish Reclaimer; CR 701.9a, 608.2g, 601.2:
+ * the card a player discarded is in the graveyard, and an ability the discard triggered may let it be cast from there as it resolves, with no timing restriction, paying its mana cost).
+ * "It" is the card the trigger is about, which the lowering checks (a trigger about one discarded card). The engine's `castCard` of that card, which asks the controller itself, so "you may"
+ * is that question. Not read: no "you may", another zone or owner, "this turn", "without paying its mana cost", another card, a second instruction joined to it.
+ */
+export const EFFECT_MAY_CAST_DISCARDED_CARD_FROM_GRAVEYARD = defineRule<Clauses>({
+  id: CAST_DISCARDED,
+  family: 'effect',
+  leading: ['you', 'cast'],
+  cites: [
+    'CR 701.9a (Discard)',
+    'CR 608.2g (Resolving Spells and Abilities)',
+    'CR 601.2 (Casting Spells)',
+  ],
+  examples: [
+    'you may cast it from your graveyard',
+    'you may cast that card from your graveyard',
+    // The sentence parser takes "you may" as the clause's optional mark when it can.
+    'cast it from your graveyard',
+  ],
+  rejects: [
+    'you may cast it',
+    'you may cast it from a graveyard',
+    'you may cast it from your hand',
+    'you may cast it from an opponent’s graveyard',
+    'you may cast it from your graveyard this turn',
+    'you may cast it from your graveyard without paying its mana cost',
+    'you may cast it from your graveyard and draw a card',
+    'you may cast those cards from your graveyard',
+    'you may cast another card from your graveyard',
+    'you may cast ~ from your graveyard',
+  ],
+  parse: single(
+    CAST_DISCARDED,
+    sequence(
+      optional(literal('you may '), null),
+      literal('cast '),
+      operands(['noun.it', 'noun.that-card'], CAST_DISCARDED),
+      literal(' from your graveyard'),
+      // Nothing joined to the clause: a join says a second instruction, which is not read.
+      pattern(/(?=\.|$)/u),
+    ),
+    ([may, , objects]) => ({
+      verb: 'castDiscardedFromGraveyard',
+      args: { objects, may: flag(CAST_DISCARDED, may !== null, objects.span) },
+    }),
+  ),
+});
+
 const CAST_THIS_FROM_GRAVEYARD = 'effect.may-cast-this-from-graveyard';
 
 /**
@@ -273,6 +325,7 @@ export const GRAVEYARD_CAST_EFFECT_RULES = [
   EFFECT_CANT_CAST_UNTIL_YOUR_NEXT_TURN,
   EFFECT_MAY_CAST_THAT_CARD,
   EFFECT_MAY_CAST_THIS_FROM_GRAVEYARD,
+  EFFECT_MAY_CAST_DISCARDED_CARD_FROM_GRAVEYARD,
   EFFECT_MAY_CAST_IT_AS_ADVENTURE,
   EFFECT_MAY_CAST_IT_FROM_GRAVEYARD_THIS_TURN,
   EFFECT_CANT_CAST_ADDITIONAL_SPELLS,

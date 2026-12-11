@@ -399,6 +399,8 @@ export interface LowerContext {
   thisWay: 'sacrificed' | 'discarded';
   /** True while the reflexive ability of "When you discard a card this way" is lowered (Summon: Kujata): "that card's mana value" is the mana value of the card the discard before it discarded. */
   discardedCardValue: boolean;
+  /** True while the reflexive ability of "When that permanent enters, ..." is lowered (Jailbreak): "equal or lesser mana value" compares with the permanent the instruction before it put onto the battlefield. */
+  afterMoved: boolean;
   /** True while the sentences of a text whose later instruction compares the cards discarded this way (Scythe Specter: "the greatest mana value among cards discarded this way") are lowered: each player chooses in turn, and the chosen cards are discarded together (CR 101.4). */
   discardTogether: boolean;
   /** True in the body of a triggered ability whose every event is life being gained (D-256, CR 119.9): `triggerDamage` is the life gained. */
@@ -407,6 +409,8 @@ export interface LowerContext {
   lifePaidTrigger: boolean;
   /** True in the body of a triggered ability whose every event is one card put into a graveyard (Lorcan, CR 603.2, 404.1): "it" is that card, the engine's `triggerCard`, and its mana value the engine's `triggerSubject`. */
   graveyardCardTrigger: boolean;
+  /** True in the body of a triggered ability whose every event is one card discarded by you (Oskar, Rubbish Reclaimer, CR 701.9a, 603.2): "it" is that card, the engine's `triggerSubject`, in the graveyard it went to. */
+  discardedCardTrigger: boolean;
   /**
    * True in the body of a triggered ability whose every event is a permanent sacrificed or one card put into a graveyard (Desert Warfare, CR 603.2, 701.21, 404.1): "that card" is the card
    * of the event, the engine's `triggerCard` (the card the sacrificed permanent became, or the card put into the graveyard).
@@ -613,6 +617,11 @@ export interface LowerContext {
    */
   namedInQuotes: boolean;
   /**
+   * The card types an Aura or Equipment makes the permanent it is attached to (In Too Deep, CR 613.1d: "Enchanted permanent is a colorless Clue artifact with \"{2}, Sacrifice ~: Draw a card\""):
+   * set while the effects of one static statement are lowered, after the one that replaces the types, so an activated ability it grants is lowered for a permanent of those types. Unset elsewhere.
+   */
+  attachedBecomes?: readonly string[];
+  /**
    * The card's own name, or '' when it is not known: the text of a mode of a modal spell is shown to
    * the player with `~` replaced by it (stage P19).
    */
@@ -676,10 +685,12 @@ export function newContext(
     mayPlayLasts: null,
     thisWay: 'sacrificed',
     discardedCardValue: false,
+    afterMoved: false,
     discardTogether: false,
     lifeGainTrigger: false,
     lifePaidTrigger: false,
     graveyardCardTrigger: false,
+    discardedCardTrigger: false,
     graveyardCardOfEvent: false,
     spellGrant: false,
     scryTrigger: false,

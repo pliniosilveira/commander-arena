@@ -23,6 +23,7 @@ import { LIVING_WEAPON_KEYWORD_RULES } from './living-weapon';
 import { MIND_FLAYARRRS_G8_KEYWORD_RULES } from './mind-flayarrrs-g8';
 import { NINJUTSU_KEYWORD_RULES } from './ninjutsu';
 import { numberedKeyword } from './numbered';
+import { OBSCURA_G2_KEYWORD_RULES } from './obscura-g2';
 import { OFFERING_RULES } from './offering';
 import { OFFSPRING_KEYWORD_RULES } from './offspring';
 import { PARTNER_CHARACTER_SELECT_KEYWORD_RULES } from './partner-character-select';
@@ -484,6 +485,8 @@ export const KEYWORD_RULES = [
   ...TYPECYCLING_RULES,
   // Ahoy Mateys deck, group 10 (Arm-Mounted Anchor): "Equip {2}. This ability costs {2} less to activate if ..." starts like the plain equip, which reads a prefix of it: tried first.
   ...AHOY_G10_KEYWORD_RULES,
+  // Obscura Operation deck, group 2 (In Too Deep): before `keyword.enchant`, whose shorter reading of "Enchant creature" would stop at the comma.
+  ...OBSCURA_G2_KEYWORD_RULES,
   ...ATTACHMENT_KEYWORD_RULES,
   // Counter Intelligence deck, group 2: "Equip—Pay {3} or remove a counter from ~."
   ...COUNTER_INTELLIGENCE_G2_KEYWORD_RULES,

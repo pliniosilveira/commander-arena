@@ -53,6 +53,11 @@ export interface AbilitySkeleton {
   /** triggered: "if ..." right after the trigger (CR 603.4, an intervening if). */
   readonly interveningIf?: Span;
   /**
+   * triggered, `~ escapes with "Whenever ..."` (Skyway Robber, CR 702.138c): the ability is one the permanent has only if it escaped, which the lowering reads as the ability's
+   * intervening "if it escaped".
+   */
+  readonly escapesWith?: true;
+  /**
    * triggered, a Saga's chapter line (CR 714.2): "I — ...", "I, II — ...". The trigger is the
    * numeral list and there is no trigger word; the sentences are what follows the em dash.
    */
@@ -118,6 +123,8 @@ const REPLACEMENT_TRANSFORMS = /^as ~ transforms into\b/i;
 const REPLACEMENT_ENTER_AS_COPY = /^you may have ~ enter (?:tapped )?as a copy of\b/i;
 /** "~ escapes with two +1/+1 counters on it." (D-482, CR 702.138c): the replacement effect of a permanent that escaped. */
 const REPLACEMENT_ESCAPES = /^~ escapes with\b/i;
+/** `~ escapes with "Whenever ~ deals combat damage to a player, ...."` (Skyway Robber, CR 702.138c): a triggered ability in quotes, the whole text. */
+const ESCAPES_WITH_TRIGGERED = /^~ escapes with "((?:whenever|when|at) [^"]+\.)"$/iu;
 /** "Umbra armor" (CR 702.89a, D-417): the keyword line of an Aura, which is a replacement effect of the permanent it enchants. */
 const REPLACEMENT_UMBRA_ARMOR = /^umbra armor$/i;
 /** "If ~ was kicked, it enters with ...": a conditional replacement of the permanent itself. */
@@ -1148,6 +1155,13 @@ const CAST_FROM_OPPONENT_GRAVEYARD_FREE =
   /(?:^|, )you may cast target [^.,]* cards? from an opponent['’]s graveyard without paying its mana cost\.$/i;
 const EXILE_THAT_SPELL_INSTEAD_THEIR =
   /^if that spell would be put into their graveyard, exile it instead\.$/i;
+
+/**
+ * "Whenever ~ deals combat damage to a player, you may cast target instant or sorcery card from that player's graveyard without paying its mana cost. If that spell would be put into a
+ * graveyard, exile it instead." (Wrexial, the Risen Deep, CR 614.1a): the second sentence is a rider of the cast the first allows (`effect.cast-that-players-graveyard-card-free`).
+ */
+const CAST_FROM_THAT_PLAYERS_GRAVEYARD_FREE =
+  /(?:^|, )you may cast target [^.,]* cards? from that player['’]s graveyard without paying its mana cost\.$/i;
 
 /**
  * "For each opponent, you may cast up to one target instant or sorcery card from that player's graveyard without paying its mana cost. If a spell cast this way would be put into a
@@ -2519,6 +2533,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, CAST_TARGET_FROM_GRAVEYARD) && said(b, EXILE_THAT_SPELL_INSTEAD)) ||
         (said(a, CAST_PER_OPPONENT_FREE) && said(b, EXILE_A_SPELL_CAST_THIS_WAY_INSTEAD)) ||
         (said(a, CAST_FROM_OPPONENT_GRAVEYARD_FREE) && said(b, EXILE_THAT_SPELL_INSTEAD_THEIR)) ||
+        (said(a, CAST_FROM_THAT_PLAYERS_GRAVEYARD_FREE) && said(b, EXILE_THAT_SPELL_INSTEAD)) ||
         (said(a, MAY_CAST_FROM_YOUR_GRAVEYARD) && said(b, EXILE_THAT_SPELL_INSTEAD_YOUR)) ||
         (said(a, CAST_FROM_YOUR_GRAVEYARD_FREE) && said(b, EXILE_THAT_SPELL_INSTEAD_YOUR)) ||
         (said(a, CAST_FROM_YOUR_GRAVEYARD_PAID) && said(b, EXILE_THAT_SPELL_INSTEAD_YOUR)) ||
@@ -3076,6 +3091,15 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
     const by = boast[0].length;
     const inner = segment(text.slice(by), face);
     if (inner.head === 'activated') return { ...shifted(inner, text, by), boast: true };
+  }
+  // CR 702.138c (Skyway Robber): `~ escapes with "Whenever ...."`: the permanent that escaped has the triggered ability in quotes.
+  const escapesWith = ESCAPES_WITH_TRIGGERED.exec(text);
+  if (escapesWith !== null) {
+    const by = escapesWith[0].length - (escapesWith[1]?.length ?? 0) - 1;
+    const inner = segment(escapesWith[1] ?? '', face);
+    if (inner.head === 'triggered' && inner.interveningIf === undefined && inner.chapter !== true) {
+      return { ...shifted(inner, text, by), escapesWith: true };
+    }
   }
   const whole = { start: 0, end: text.length };
   const base = { text, face, whole, ...EMPTY };

@@ -248,9 +248,12 @@ function lowerGrantedAbilities(
   // D-286 (CR 702.95b): the pair, for a triggered ability ("each of those creatures has a quoted ability"): `~` in the quotation is the creature that has it.
   // D-603: a typed attached permanent can receive an activated ability; Underworld Connections grants one to an enchanted land.
   // Issue 160 (D-628): and an enchanted creature ("Enchanted creature has \"{T}: Create a 1/1 green Elf Warrior creature token.\"": the creature that has the ability).
+  // In Too Deep (CR 613.1d, 613.1f): an untyped attached permanent that the same statement made a permanent of certain card types (`ctx.attachedBecomes`) too.
   const attachedLandActivated =
     subject.kind === 'attached' &&
-    (subject.types?.includes('land') === true || subject.types?.includes('creature') === true) &&
+    (subject.types?.includes('land') === true ||
+      subject.types?.includes('creature') === true ||
+      (ctx.attachedBecomes !== undefined && ctx.attachedBecomes.length > 0)) &&
     inner.kind === 'activated';
   if (
     subject.kind !== 'this' &&
@@ -278,7 +281,7 @@ function lowerGrantedAbilities(
     grantedToPlaneswalkers
       ? ['planeswalker']
       : attachedLandActivated
-        ? (subject.types ?? ctx.faceTypes)
+        ? (subject.types ?? ctx.attachedBecomes ?? ctx.faceTypes)
         : ctx.faceTypes,
   );
 }
@@ -936,6 +939,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:roomAbilitiesTriggerAgain'];
     case 'damageAsThoughWither':
       return ['static:damageAsThoughWither'];
+    case 'damageNoLifeLoss':
+      return ['static:damageNoLifeLoss'];
     case 'cantActivateChosenName':
       return ['static:cantActivateChosenName'];
     case 'cantActivateLoyaltyAbilities':
@@ -981,6 +986,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:unspentManaBecomesColorless'];
     case 'surveilLookAdditional':
       return ['static:surveilLookAdditional'];
+    case 'extraVote':
+      return ['static:extraVote'];
     case 'playSurveiledFromGraveyard':
       return ['static:playSurveiledFromGraveyard'];
     case 'playFromGraveyardsPutFromLibraries':
@@ -1397,6 +1404,7 @@ function lowerPart(
   const missing = missingFeatures(needs);
   if (missing.length > 0) return failure(ability, missing);
   const abilities: Ability[] = [];
+  delete ctx.attachedBecomes;
   for (const effect of part.effects) {
     if (condition !== undefined && !takesCondition(effect)) return failure(ability);
     // CR 603.2c (Astrologian's Planisphere): a granted trigger of two events ("Whenever you cast ... and whenever you draw ...") is one granted ability for each event.
@@ -1435,13 +1443,25 @@ function lowerPart(
       continue;
     }
     const lowered = effectOf(effect, subject.value, ability, ctx);
-    if (!lowered.ok) return lowered;
+    if (!lowered.ok) {
+      delete ctx.attachedBecomes;
+      return lowered;
+    }
+    // In Too Deep: what the types were replaced by is the kind of permanent an ability granted after it is given to.
+    if (
+      effect.kind === 'replaceTypes' &&
+      subject.value.kind === 'attached' &&
+      effect.cardTypes.length > 0
+    ) {
+      ctx.attachedBecomes = effect.cardTypes;
+    }
     abilities.push({
       kind: 'static',
       static: lowered.value,
       ...(condition === undefined ? {} : { condition }),
     });
   }
+  delete ctx.attachedBecomes;
   return { ok: true, value: abilities, rule: ability.rule };
 }
 

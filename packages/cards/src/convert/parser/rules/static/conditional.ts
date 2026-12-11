@@ -14,6 +14,7 @@ import { defineRule, family } from '../registry';
 import { OTHER_PERMANENTS_ENTER_UNIT } from './archelos';
 import { SELF_BECOMES_UNIT } from './dragons';
 import { endsInQuote, predicate, type StaticUnit, unit } from './grants';
+import { DAMAGE_NO_LIFE_LOSS_UNIT } from './hashaton-group-2';
 import { SELF_ISNT_CREATURE_UNIT } from './hofri';
 import { OPPONENTS_CANT_CAST_UNIT } from './korvold';
 
@@ -219,6 +220,8 @@ const ANY_UNIT: Parser<StaticUnit> = choice(
   PAIR_UNIT,
   // Stage P37 (D-180): "your opponents can't cast spells during your turn".
   OPPONENTS_CANT_CAST_UNIT,
+  // Archon of Coronation (CR 120.3a): "damage doesn't cause you to lose life".
+  DAMAGE_NO_LIFE_LOSS_UNIT,
   ATTACHED_UNIT,
   PLAY_FROM_TOP_UNIT,
   CAST_TYPE_FROM_TOP_UNIT,

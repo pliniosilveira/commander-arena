@@ -33,6 +33,8 @@ const CONDITIONAL_STATICS: readonly StaticEffect['kind'][] = [
   'cantCastThis',
   // D-179: "As long as this Equipment is attached to a creature, your opponents can't cast spells during your turn": read as a spell is cast.
   'opponentsCantCastOnYourTurn',
+  // CR 120.3a, 611.3a (Archon of Coronation): "As long as you're the monarch, damage doesn't cause you to lose life": read as damage is dealt (`rules/player-protection.ts`), with `staticConditionHolds`.
+  'damageNoLifeLoss',
   // D-151 (Celebration): "As long as two or more nonland permanents entered ... this turn, ~ is a Dragon with base power and toughness 4/4": the
   // layer 4 and 7b effects of the permanent, with a condition that reads no characteristic (`PLAIN_CONDITIONS`).
   'setTypes',

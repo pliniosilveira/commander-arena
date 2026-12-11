@@ -683,6 +683,11 @@ function occurrences(
         event.won !== (trigger.lost === true)
         ? [{ subject: null, seat: event.seat, player: event.seat }]
         : [];
+    case 'becomesMonarch':
+      // CR 725.3 (Custodi Lich): the player the designation moved to.
+      return event.kind === 'monarchChanged' && event.to !== null
+        ? [{ subject: null, seat: event.to, player: event.to }]
+        : [];
     case 'winsClash':
       // CR 701.30d (Marvo, Deep Operative): the player who won the clash.
       return event.kind === 'clashWon'
@@ -1451,6 +1456,7 @@ function matches(
     case 'rollsDice':
     case 'winsCoinFlip':
     case 'winsClash':
+    case 'becomesMonarch':
     case 'losesGame':
       // CR 104.3 (Share the Spoils): the player who lost the game, relative to the controller of this ability.
       // CR 701.22, 701.25 (D-513): the player who scried or surveilled, relative to the controller of this ability. CR 706.1a: the player who rolled the die.
@@ -1972,6 +1978,7 @@ function isRelevant(event: GameEvent): boolean {
     case 'diceRolled': // CR 706.1 (Vrondiss): "whenever you roll one or more dice"
     case 'coinFlipped': // CR 705.2 (Setzer): "whenever you win a coin flip"
     case 'clashWon': // CR 701.30d (Marvo, Deep Operative): "whenever you win a clash"
+    case 'monarchChanged': // CR 725.3 (Custodi Lich): "whenever you become the monarch"
     case 'playerLost': // CR 104.3 (Share the Spoils): "whenever an opponent loses the game"
     case 'tokenCreated':
     case 'died':
