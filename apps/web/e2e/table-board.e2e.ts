@@ -185,10 +185,10 @@ test('the table board has no scroll buttons, a smaller hand and a narrower flow 
   // A card of the hand is 85 percent of the 1v1 board's: 122 px at the default text size (1.2).
   const card = await page.locator('.board-hand-card').first().boundingBox();
   expect(card?.width ?? 0).toBeCloseTo(0.85 * 122 * 1.2, -1);
-  // The flow cell is about 8 of 30 columns of the board (it was 2 of 6).
+  // The flow cell is about 6.4 of 30 columns of the board (it was 8, and 2 of 6 before).
   const board = await page.locator('.table-board').boundingBox();
   const flow = await page.getByTestId('table-flow').boundingBox();
-  expect((flow?.width ?? 0) / (board?.width ?? 1)).toBeCloseTo(8 / 30, 1);
+  expect((flow?.width ?? 0) / (board?.width ?? 1)).toBeCloseTo(6.4 / 30, 1);
   await page.screenshot({ path: 'test-results/table-polish.png' });
 });
 

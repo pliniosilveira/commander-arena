@@ -62,7 +62,6 @@ export function TableBoard({ flow }: { flow?: ReactNode }) {
   const opponents = view.seats.filter((s) => s.id !== view.viewer);
   if (me === undefined) return null;
   const areas = tableAreas(opponents.length);
-  const cell = (key: string): CSSProperties => ({ gridArea: key });
   const open = zone === null ? null : zoneContents(view, zone, looked);
   const myField = (
     <>
@@ -156,7 +155,7 @@ export function TableBoard({ flow }: { flow?: ReactNode }) {
         }
       >
         <Universe cols={opponents.length === 1 ? 1 : 2} mySeat={me.id} mats={mats} />
-        <div className="table-me-fixed" style={cell('me')} ref={fixedRef}>
+        <div className="table-me-fixed" ref={fixedRef}>
           {myHand}
         </div>
         <aside
