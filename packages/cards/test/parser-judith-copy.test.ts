@@ -14,7 +14,7 @@ describe('"This spell can\'t be copied."', () => {
   test('is a static ability of the spell itself', () => {
     const parsed = readAll("This spell can't be copied.\nDestroy target creature.", 'instant');
     expect(parsed.abilities).toEqual([cantBeCopied]);
-    expect(parsed.spell?.effect.kind).toBe('destroy');
+    expect(parsed.spell?.effect?.kind).toBe('destroy');
   });
 
   test('on a creature it is "~ can\'t be copied."', () => {
