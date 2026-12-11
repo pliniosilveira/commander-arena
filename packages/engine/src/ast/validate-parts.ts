@@ -7493,11 +7493,13 @@ function checkAuraTokenAttachment(
   }
   if (e.attachTo?.kind === 'triggerSubject') {
     checkSubjectRef(e.attachTo, 'permanent', `${path}.attachTo`, scope, out);
+  } else if (e.attachTo?.kind === 'moved') {
+    checkRef(e.attachTo, 'object', `${path}.attachTo`, scope, out);
   } else if (e.attachTo?.kind !== 'target') {
     issue(
       out,
       `${path}.attachTo`,
-      'the object an Aura token is attached to is a target or the permanent that triggered the ability',
+      'the object an Aura token is attached to is a target, the permanent that triggered the ability or the object an earlier effect moved',
     );
   } else {
     checkRef(e.attachTo, 'object', `${path}.attachTo`, scope, out);

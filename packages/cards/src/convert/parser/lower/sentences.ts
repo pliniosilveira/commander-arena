@@ -330,6 +330,13 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
         ? true
         : ctx.manifestedCreature && (e.kind === 'addCounters' || e.kind === 'turnFaceUp'),
     );
+    // CR 400.7j: "return it to the battlefield, then create a Role token attached to it": the object that one return made.
+    ctx.returnedToBattlefield =
+      lowered.value.length === 1 &&
+      lowered.value[0]?.kind === 'moveToZone' &&
+      lowered.value[0].to === 'battlefield' &&
+      (lowered.value[0].objects.kind === 'triggerCard' ||
+        lowered.value[0].objects.kind === 'target');
     noteTokensMade(lowered.value, ctx);
     noteMoved(lowered.value, ctx);
     noteExiledOwnGraveyards(clause, lowered.value, ctx);
