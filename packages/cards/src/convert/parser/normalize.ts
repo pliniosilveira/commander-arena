@@ -191,6 +191,16 @@ function granterInQuotes(text: string, options: NormalizeOptions): string {
   );
 }
 
+/**
+ * "... tokens with \"This token can't block,\" where X is this creature's power." (Tribble Cluster): Oracle text puts the comma that follows a quotation inside the quote. The quoted
+ * ability ends with a period and the comma that defines X follows the closing quote, as it does when the quotation is not in the way.
+ */
+const COMMA_IN_QUOTE_BEFORE_WHERE_X = /,(["”]) (?=where X is )/gu;
+
+function commaOutsideQuote(text: string): string {
+  return text.replace(COMMA_IN_QUOTE_BEFORE_WHERE_X, '.$1, ');
+}
+
 export function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -399,7 +409,7 @@ export function normalizeOracleText(text: string, options: NormalizeOptions): st
     out = out.replace(re, '~');
   }
   out = out.replace(SELF_NOUN_RE, '~');
-  out = tokenSelfInQuotes(tokenEntersWith(out));
+  out = tokenSelfInQuotes(tokenEntersWith(commaOutsideQuote(out)));
   let spree = false;
   return out
     .split('\n')
