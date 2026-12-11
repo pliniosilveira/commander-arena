@@ -1,5 +1,5 @@
 {
-  "parserVersion": 292,
+  "parserVersion": 293,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -757,6 +757,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "34586933"
+    },
+    "068699a9-dd5c-428b-96eb-fd085dda71e9": {
+      "name": "Mezzio Mugger",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "4d2335a5"
     },
     "068cbbe3-43c3-425e-80ec-d1ce5c02ea9b": {
       "name": "Radiant Destiny",
@@ -2664,6 +2672,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "de917214"
+    },
+    "1a1a16e5-ce4f-42b8-a1c6-05dd635d83cc": {
+      "name": "Aether Snap",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "c06bc48e"
     },
     "1a2ab12a-5778-40df-a2ec-2733a7121cb4": {
       "name": "Brenard, Ginger Sculptor",
@@ -7296,6 +7312,14 @@
       "reasons": [],
       "ast": "b0d02ea1"
     },
+    "469d820d-b7a6-414a-af18-71c1b1e42da5": {
+      "name": "Dodgy Jalopy",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "cb015d30"
+    },
     "46b01055-4839-4b95-aa53-b954e9669e03": {
       "name": "Summoner's Sending",
       "group": "acceptance",
@@ -7839,6 +7863,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "0dfcc154"
+    },
+    "4b51edb1-37cc-4993-a8a5-2eb5f79fa191": {
+      "name": "Protection Racket",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "f271770b"
     },
     "4b6512aa-535e-4edf-8797-43df2b8463de": {
       "name": "Slithermuse",
@@ -8706,6 +8738,14 @@
       "reasons": [],
       "ast": "50e236bd"
     },
+    "5320f5a6-8066-47d4-aa0a-4c879f39d413": {
+      "name": "Henzie \"Toolbox\" Torre",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "cfd93f84"
+    },
     "53236dd7-845a-444c-96d5-f41ed7325d8f": {
       "name": "Rhystic Study",
       "group": "holdout",
@@ -9490,6 +9530,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "4ebad09f"
+    },
+    "5b079914-1302-40b5-8060-7c3e5b6e9eae": {
+      "name": "Next of Kin",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "5f852f20"
     },
     "5b15dcac-38dc-4957-bc01-40153ea07559": {
       "name": "Silhana Ledgewalker",
@@ -10283,6 +10331,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "8f8794f9"
+    },
+    "62d394e1-6e7d-4703-8fd8-494f0f043876": {
+      "name": "The Beamtown Bullies",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "b93d8199"
     },
     "62f6baba-da3b-45b8-a3c1-efb75763cca8": {
       "name": "Tiller Engine",
@@ -12085,6 +12141,14 @@
       "reasons": [],
       "ast": "6457331e"
     },
+    "7271c442-2bd1-4d78-a049-b28bd5ee6876": {
+      "name": "Grime Gorger",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "558957f2"
+    },
     "7273118b-08af-41cd-a316-6bf61dc45b6c": {
       "name": "Thrill-Kill Disciple",
       "group": "acceptance",
@@ -12837,6 +12901,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "99c241ce"
+    },
+    "7a0aa9ea-610e-4910-b66d-fdac69e88adf": {
+      "name": "Industrial Advancement",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "5855bbf7"
     },
     "7a0bc265-6b40-48d6-a588-c9624df7d1bc": {
       "name": "Cruelclaw's Heist",
@@ -13623,6 +13695,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "684c66a0"
+    },
+    "8215f4a2-7131-426b-ad9c-6427caabd715": {
+      "name": "Jolene, the Plunder Queen",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "04bcfaf0"
     },
     "821e8648-222c-4b33-a8bd-e8bfff7dcd9e": {
       "name": "Quistis Trepe",
@@ -14490,6 +14570,14 @@
       "reasons": [],
       "ast": "120c79ad"
     },
+    "8b119b69-4794-443e-aa13-747c125b5b1b": {
+      "name": "Treeshaker Chimera",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "e877ac1e"
+    },
     "8b1aa532-4f19-407e-83a5-13b3160ad8c2": {
       "name": "Chittering Witch",
       "group": "acceptance",
@@ -14882,6 +14970,14 @@
       "reasons": [],
       "ast": "81cf60e8"
     },
+    "8e1b84d7-b0ae-4e9d-bc1a-c84832fea9f9": {
+      "name": "Turf War",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "648d0079"
+    },
     "8e22bf51-1b1b-459b-af78-91188b6e3f09": {
       "name": "Jolly Gerbils",
       "group": "acceptance",
@@ -15042,6 +15138,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "9d0de40e"
+    },
+    "8f5aed57-d0f3-4fa8-826c-0d94fa143f08": {
+      "name": "First Responder",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "e654251d"
     },
     "8f6af612-a4a1-4165-ae4d-ff6353cbaf8d": {
       "name": "Roots of Wisdom",
@@ -16763,6 +16867,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "cb017ece"
+    },
+    "9f0bd777-f79d-47cd-83e3-85b80d5e7942": {
+      "name": "Riveteers Confluence",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "897a03fa"
     },
     "9f2d2fda-f098-4375-8fe9-63f929e3928c": {
       "name": "God-Pharaoh's Gift",
@@ -21410,6 +21522,14 @@
       "reasons": [],
       "ast": "c6e5fd37"
     },
+    "cb7baa46-7963-4d45-9a6e-e3c34db3c0e6": {
+      "name": "Life's Legacy",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "d0d05178"
+    },
     "cb814e16-acf7-41d5-a357-1323dcc369f3": {
       "name": "Devoted Druid",
       "group": "acceptance",
@@ -21585,6 +21705,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "056e39f5"
+    },
+    "ccb0f59b-7947-4563-9e16-5d23246f4232": {
+      "name": "Wave of Rats",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "8b83cded"
     },
     "ccb39f4a-2684-4eb7-9066-aad81ae08962": {
       "name": "Massacre Girl, Known Killer",
@@ -26326,6 +26454,14 @@
       "reasons": [],
       "ast": "115e8de2"
     },
+    "fa0a4765-5799-4464-88b6-6d1b15889eb5": {
+      "name": "Bellowing Mauler",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "d87c6c59"
+    },
     "fa3335be-80b1-49d7-9809-5bef13be79f4": {
       "name": "Armory Automaton",
       "group": "acceptance",
@@ -26703,6 +26839,14 @@
       "reasons": [],
       "ast": "f2d6a008"
     },
+    "fd55d686-510e-4b6c-b8eb-458ee7c19fff": {
+      "name": "Caldaia Guardian",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "a14bd0d6"
+    },
     "fd949f82-fc10-4e37-8aa9-6c7569fe3c55": {
       "name": "Akroma's Will",
       "group": "acceptance",
@@ -26971,8 +27115,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 3065,
-      "total": 3090
+      "supported": 3083,
+      "total": 3108
     }
   }
 }
