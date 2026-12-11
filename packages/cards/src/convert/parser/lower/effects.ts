@@ -881,8 +881,11 @@ const DAMAGE: Lowering<IrClause, Effects> = {
         continue;
       }
       // "the player or planeswalker it's attacking" (stage P31, D-140): what the creature attacks.
+      // Storm, Queen of Wakanda (CR 120.3, 603.2): "~ deals damage equal to her power to that creature" in a trigger about another creature: the object whose event started it.
       const recipient =
-        item.det === 'attackedBy' ? attackedByOf(item, ctx) : recipientOf(item, ctx);
+        item.det === 'attackedBy'
+          ? attackedByOf(item, ctx)
+          : recipientOf(item, ctx, { triggerSubject: item.det === 'triggerSubject' });
       if (!recipient.ok) return recipient;
       effects.push({
         kind: 'dealDamage',

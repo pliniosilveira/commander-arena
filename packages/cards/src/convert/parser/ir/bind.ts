@@ -521,7 +521,8 @@ class Binder {
                   (this.clauseVerb === 'grantKeyword' ||
                     this.clauseVerb === 'grantAbilityPermanently') &&
                   /^it$/iu.test(noun.filter.raw.trim()))) &&
-            (a.selfIt !== true || /^its?$/iu.test(noun.filter.raw.trim())) &&
+            // Storm, Queen of Wakanda: "~ deals damage equal to her power to that creature": a card the text names by a person's pronoun ("he", "she", `amount.power-of`) is the source too.
+            (a.selfIt !== true || /^(?:its?|he|she)$/iu.test(noun.filter.raw.trim())) &&
             (a.biteRecipient !== true || !/^it$/iu.test(noun.filter.raw.trim())) &&
             (a.copySource !== true || /^it$/iu.test(noun.filter.raw.trim())) &&
             (a.thatCardOnly !== true ||

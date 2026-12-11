@@ -233,3 +233,69 @@ describe('Panther Habit: "If equipped creature would be dealt damage, prevent th
     g.expect.counters('host', { '+1/+1': 3 });
   });
 });
+
+describe('Storm: "Whenever a creature with flying attacks you, ~ deals damage equal to her power to that creature." (CR 120.3, 603.2, 508.1b)', () => {
+  const NAME = 'SYNTHETIC Parsed Storm';
+  const storm = parsed(
+    NAME,
+    'Legendary Creature — Mutant Noble Hero',
+    'Flying\nWhenever ~ attacks, until end of turn, another target attacking creature gains flying and gets +X/+0, where X is ~’s power.\nWhenever a creature with flying attacks you, ~ deals damage equal to her power to that creature.',
+    { manaCost: '{2}{W}{W}', colors: ['W'], power: '4', toughness: '4' },
+  );
+
+  test('the lowering is the damage of this permanent’s power to the attacking creature', () => {
+    const triggered = (storm.faces[0]?.abilities ?? []).flatMap((a) =>
+      a.kind === 'triggered' ? [a] : [],
+    );
+    expect(triggered[1]?.trigger).toEqual({
+      kind: 'attacks',
+      what: { types: ['creature'], keywords: ['flying'] },
+      at: 'you',
+    });
+    expect(triggered[1]?.effect).toEqual({
+      kind: 'dealDamage',
+      amount: { kind: 'powerOf', of: { kind: 'this' } },
+      to: { kind: 'triggerSubject' },
+    });
+  });
+
+  const build = (seats: 2 | 3 = 2) => {
+    let b = scenario({ seats })
+      .define(storm)
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(NAME);
+    b = b
+      .seat(1)
+      .library(...LIBRARY)
+      .battlefield('Serra Angel', BEARS);
+    if (seats === 3) b = b.seat(2).library(...LIBRARY);
+    return b.at('precombatMain', { active: 1 }).build();
+  };
+
+  test('a flying creature attacking you is dealt damage equal to her power', () => {
+    const g = build();
+    g.advanceTo('declareAttackers');
+    g.act(1).attack(['Serra Angel'], { player: 0 });
+    g.passAll();
+    g.expect.zone('Serra Angel', 'graveyard');
+  });
+
+  test('a creature without flying attacking you is not dealt damage', () => {
+    const g = build();
+    g.advanceTo('declareAttackers');
+    g.act(1).attack([BEARS], { player: 0 });
+    g.passAll();
+    g.expect.damage(BEARS, 0);
+    g.expect.zone(BEARS, 'battlefield');
+  });
+
+  test('a flying creature attacking another player is not dealt damage (CR 508.1b)', () => {
+    const g = build(3);
+    g.advanceTo('declareAttackers');
+    g.act(1).attack(['Serra Angel'], { player: 2 });
+    g.passAll();
+    g.expect.damage('Serra Angel', 0);
+    g.expect.zone('Serra Angel', 'battlefield');
+  });
+});
