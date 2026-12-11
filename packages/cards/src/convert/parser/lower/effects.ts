@@ -3522,6 +3522,38 @@ const DOUBLE_COUNTERS: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Remove a counter from target nonland permanent" (Thrull Parasite, CR 122.1, 608.2d): the engine's `chooseCounterKind` of the kinds on the one permanent the operand names, then a
+ * `removeCounters` of the kind chosen. The operand is one object; a list of them is refused.
+ */
+const REMOVE_COUNTER_CHOSEN: Lowering<IrClause, Effects> = {
+  head: 'removeCounterChosen',
+  id: 'lower.remove-counter-chosen',
+  needs: ['effect:chooseCounterKind', 'effect:removeCounters'],
+  lower(clause, ctx) {
+    const operandNoun = operand(clause, 'objects');
+    if (operandNoun === undefined || itemsOf(operandNoun).length !== 1) return failure(clause);
+    const [item] = itemsOf(operandNoun);
+    if (item === undefined) return failure(clause);
+    const selector = objectSelectorOf(item, ctx);
+    if (!selector.ok) return selector;
+    return {
+      ok: true,
+      value: [
+        { kind: 'chooseCounterKind', from: { kind: 'on', objects: selector.value } },
+        {
+          kind: 'removeCounters',
+          objects: selector.value,
+          counter: '',
+          count: 1,
+          counterKind: { kind: 'chosen' },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "Create a Treasure token", "create two 1/1 white Soldier creature tokens" (CR 111.2, 111.10).
  * A predefined token the engine cannot run is reported with `token:<name>`.
  */
@@ -4169,6 +4201,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   SACRIFICE,
   ADD_COUNTERS,
   DOUBLE_COUNTERS,
+  REMOVE_COUNTER_CHOSEN,
   CREATE_TOKEN,
   CREATE_TOKEN_INSTEAD_WITH_TREASURE,
   ROLL_DIE_PLUS_PER_TREASURE_MANA,

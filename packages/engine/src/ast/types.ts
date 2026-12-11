@@ -7460,6 +7460,11 @@ export type Effect =
       readonly objects: ObjectSelector;
       readonly counter: string;
       readonly count: Amount;
+      /**
+       * "Remove a counter from target nonland permanent" (Thrull Parasite; CR 122.1, 608.2d): the kind is the one a `chooseCounterKind` earlier in the same sequence chose (the controller
+       * picks among the kinds the permanent has as the effect resolves). `counter` is then the empty string. A permanent with no counter loses none.
+       */
+      readonly counterKind?: Extract<CounterKindRef, { kind: 'chosen' }>;
     }
   /**
    * "Target creature becomes a copy of target creature until end of turn" (CR 707.2, 613.2a): a

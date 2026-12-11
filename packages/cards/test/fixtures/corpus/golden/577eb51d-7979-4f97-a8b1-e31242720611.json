@@ -1,17 +1,8 @@
 {
   "name": "Thrull Parasite",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "{T}, Pay 2 life: Remove a counter from target nonland permanent.",
-      "reason": "unrecognised",
-      "slot": "effect",
-      "closestRule": "effect.remove-counters-self"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "56659d60"
+  "ast": "c541bf6c"
 }
