@@ -332,6 +332,17 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
           { kind: 'concede' },
         ];
       }
+      // CR 701.67a: the sets of artifacts and creatures to tap for a waterbend cost that leave a cost the mana can pay (the decision lists them), the cost taken back with `cancel`.
+      if (d.purpose === 'waterbendCost') {
+        return [
+          ...(d.choices ?? [[]]).map((objects) => ({
+            kind: 'choosePermanents' as const,
+            objects: [...objects],
+          })),
+          { kind: 'cancel' as const },
+          { kind: 'concede' },
+        ];
+      }
       // Every choice of between `min` and `max` of the legal permanents (CR 608.2d), up to a limit:
       // any legal choice is accepted, but a choice among dozens of permanents cannot be listed. A
       // crew cost (CR 702.122a) lists the subsets with enough total power instead.

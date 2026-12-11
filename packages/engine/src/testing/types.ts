@@ -242,6 +242,7 @@ export interface CastHandle {
     | 'bounce'
     | 'blight'
     | 'untap'
+    | 'waterbend'
     | 'removeCounters'
     | 'cast';
   /**

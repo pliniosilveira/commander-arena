@@ -46,6 +46,7 @@ import {
   payRemoveCounters,
 } from './activate-remove-counters';
 import { answerUntapPermanentsCost, payUntap } from './activate-untap';
+import { answerWaterbendCost, payWaterbend } from './activate-waterbend';
 import {
   activationExileDecision,
   activationLinkedExileDecision,
@@ -381,12 +382,26 @@ export function payCosts(entering: GameState, events: GameEvent[]): Result {
   if (removedCount !== null) paid.state = rememberCountersRemoved(paid.state, removedCount);
   if (paid.rolled !== undefined) paid.state = rememberDieRolled(paid.state, paid.rolled);
   if (costs.life > 0) paid.state = rememberLifePaid(paid.state, costs.life);
+  // CR 701.67a, 601.2h: the permanents tapped for a waterbend cost are chosen before the mana, so the mana comes from the sources still untapped.
+  return payWaterbend(paid.state, events, payAfterImmediate);
+}
+
+/** The answer to the waterbend question (CR 701.67a): the caller checked it against the decision's candidates and count. */
+export function answerWaterbend(state: GameState, objects: readonly ObjectId[]): Result {
+  return answerWaterbendCost(state, objects, payAfterImmediate);
+}
+
+/** After the costs that need no choice and the permanents tapped for a waterbend cost: the permanents to tap, the mana, then the rest. */
+function payAfterImmediate(state: GameState, events: GameEvent[]): Result {
+  const going = inProgress(state);
+  if (!going) return fail('No activation is in progress');
+  const { costs } = going;
   // D-625 (CR 601.2h): the permanents to tap are chosen first when there is mana to pay too, so the mana comes from the sources still untapped.
   if (costs.tapPermanents !== null && costs.mana.length > 0) {
-    return payTap(paid.state, events, costs.tapPermanents);
+    return payTap(state, events, costs.tapPermanents);
   }
-  if (costs.mana.length === 0) return payRest(paid.state, events);
-  return askMana(paid.state, events);
+  if (costs.mana.length === 0) return payRest(state, events);
+  return askMana(state, events);
 }
 
 /** The mana of the cost (CR 601.2g-h): a `payMana` decision for the player. */

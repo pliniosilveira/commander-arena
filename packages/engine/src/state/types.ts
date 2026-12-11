@@ -1449,6 +1449,7 @@ export interface CastingContext {
     | 'bounce'
     | 'blight'
     | 'untap'
+    | 'waterbend'
     | 'removeCounters';
   /** True once the offering question (CR 702.48a) has been asked or settled for this cast, so it is asked once. */
   readonly offeringAsked?: true;
@@ -1583,6 +1584,11 @@ export interface ActivationContext {
   readonly countersLeft?: number;
   /** The one permanent a cost "Remove X counters from an artifact or creature you control" takes all its counters from (`fromOne`): left out until the first counter has been picked. */
   readonly removedFrom?: ObjectId;
+  /**
+   * CR 701.67a, 701.67b: the artifacts and creatures tapped for the generic mana of a waterbend cost of the ability, set once the activator has answered (0 for none); absent until then.
+   * The mana of the cost left to pay is what `activationCosts` reads with this many generic mana taken off.
+   */
+  readonly waterbent?: number;
 }
 
 export type Instruction =
