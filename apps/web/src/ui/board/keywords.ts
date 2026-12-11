@@ -107,6 +107,7 @@ const LABELS: Readonly<Record<string, readonly [short: string, full: string]>> =
   fuse: ['Fus', 'Fuse'],
   // Ascend on a permanent (D-264, CR 702.131b).
   ascend: ['Asc', 'Ascend'],
+  storied: ['Sty', 'Storied'],
   soulbond: ['Sbd', 'Soulbond'],
   // Start your engines! (issue 144, CR 702.179a).
   startYourEngines: ['Eng', 'Start your engines!'],

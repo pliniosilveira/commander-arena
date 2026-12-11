@@ -116,8 +116,81 @@ export const EFFECT_EXILE_CHOSEN_HAND_CARD = defineRule<Clauses>({
   ),
 });
 
+const HAND_NONLAND_BY_VALUE = 'effect.exile-chosen-hand-nonland-card-by-mana-value';
+
+/**
+ * `effect.exile-chosen-hand-nonland-card-by-mana-value`: "exile a nonland card with mana value 3 or less from your hand" (Jace Reawakened; CR 406.1, 608.2d, 402.1, 202.3: the player
+ * chooses a card of their own hand as the effect resolves; "or less" is at most, "or greater" at least, none is equal). The engine's `moveToZone` to exile of a `choose` in the
+ * controller's hand with the card's mana value; the card exiled is what "it" names afterwards ("If you do, it becomes plotted"). Not read: a target, another player's hand, another kind of
+ * card ("a creature card"), no number, a number in words or an X, more than one card, "at random", "that card".
+ */
+export const EFFECT_EXILE_CHOSEN_HAND_NONLAND_CARD_BY_MANA_VALUE = defineRule<Clauses>({
+  id: HAND_NONLAND_BY_VALUE,
+  family: 'effect',
+  leading: ['exile'],
+  cites: [
+    'CR 406.1 (Exile)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 402.1 (Hand)',
+    'CR 202.3 (Mana Cost and Color)',
+  ],
+  examples: [
+    'exile a nonland card with mana value 3 or less from your hand',
+    'exile a nonland card with mana value 2 from your hand',
+    'exile a nonland card with mana value 4 or greater from your hand',
+  ],
+  rejects: [
+    'exile a nonland card from your hand',
+    'exile a card with mana value 3 or less from your hand',
+    'exile a creature card with mana value 3 or less from your hand',
+    'exile target nonland card with mana value 3 or less from your hand',
+    'exile two nonland cards with mana value 3 or less from your hand',
+    "exile a nonland card with mana value 3 or less from an opponent's hand",
+    'exile a nonland card with mana value 3 or less from your graveyard',
+    'exile a nonland card with mana value three or less from your hand',
+    'exile a nonland card with mana value X or less from your hand',
+    'exile a nonland card with mana value 3 or less from your hand at random',
+    'exile that nonland card with mana value 3 or less from your hand',
+  ],
+  parse: single(
+    HAND_NONLAND_BY_VALUE,
+    spanned(
+      pattern(
+        /exile a nonland card with mana value (\d{1,3})(?: or (less|greater|more))? from your hand(?=[.,;:]|$)/iu,
+      ),
+    ),
+    (phrase): { verb: string; args: Record<string, IrNoun> } => {
+      const [, amount, word = ''] = phrase.value;
+      const cmp = word.toLowerCase() === 'less' ? 'atMost' : word === '' ? 'equal' : 'atLeast';
+      return {
+        verb: 'exileChosenCard',
+        args: {
+          objects: {
+            kind: 'noun',
+            det: 'a',
+            filter: {
+              raw: 'card',
+              zone: 'hand',
+              controller: 'you',
+              card: true,
+              notTypes: ['land'],
+              manaValue: { cmp, value: Number(amount) },
+            },
+            upTo: false,
+            plural: false,
+            other: false,
+            span: phrase.span,
+            rule: HAND_NONLAND_BY_VALUE,
+          },
+        },
+      };
+    },
+  ),
+});
+
 /** Quiet: a line this rule does not read ("Exile target creature card from a graveyard", "Exile a creature card from your hand") must stop where it always did. */
 export const GRAVEYARD_COPY_EFFECT_RULES = [
   quietly(EFFECT_EXILE_CHOSEN_GRAVEYARD_CARD),
   quietly(EFFECT_EXILE_CHOSEN_HAND_CARD),
+  quietly(EFFECT_EXILE_CHOSEN_HAND_NONLAND_CARD_BY_MANA_VALUE),
 ];

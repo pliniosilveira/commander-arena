@@ -718,6 +718,31 @@ export const KEYWORD_MAYHEM = defineRule<readonly IrKeyword[]>({
   parse: altCostKeyword('keyword.mayhem', 'mayhem'),
 });
 
+/**
+ * `keyword.sneak`: "Sneak {U}" (Donatello's Technique; rule number UNVERIFIED, the CR text is not in the repository): cast the spell for the cost if an unblocked attacker the caster controls is
+ * returned to its owner's hand, in the declare blockers step of the caster's turn. The engine owns the timing and the return (`rules/sneak.ts`); the line has a plain mana cost, and
+ * `validateCard` refuses it on a card that is not an instant or a sorcery.
+ */
+export const KEYWORD_SNEAK = defineRule<readonly IrKeyword[]>({
+  id: 'keyword.sneak',
+  family: 'keyword',
+  leading: ['sneak'],
+  cites: ['CR 118.9 (Alternative Costs)', 'CR 601.2b (Casting Spells)'],
+  examples: ['Sneak {U}', 'Sneak {2}{B}', 'sneak {R}'],
+  rejects: [
+    'Sneak',
+    'Sneak {X}{U}',
+    'Sneak {U/B}',
+    'Sneak {U}.',
+    'Sneak—Pay 2 life.',
+    'Sneak {U}, sneak {1}',
+    'Sneak {U} and flying',
+    'Sneaks {U}',
+    'Blitz {U}',
+  ],
+  parse: altCostKeyword('keyword.sneak', 'sneak'),
+});
+
 export const ALT_COST_KEYWORD_RULES = [
   KEYWORD_OVERLOAD,
   KEYWORD_EVOKE,
@@ -738,4 +763,5 @@ export const ALT_COST_KEYWORD_RULES = [
   KEYWORD_BLITZ,
   KEYWORD_BLITZ_DISCARD,
   KEYWORD_MAYHEM,
+  KEYWORD_SNEAK,
 ];

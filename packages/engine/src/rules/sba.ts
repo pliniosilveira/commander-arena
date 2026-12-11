@@ -38,6 +38,7 @@ import { derive } from './derive';
 import { settleDestruction } from './destroy-replacement';
 import { replacementSources } from './die-replacement';
 import { completeDungeons } from './dungeon';
+import { gainEnduringStories } from './enduring-story';
 import { initiativeAfterLoss } from './initiative';
 import { leaveGame } from './leave-game';
 import { exemptFromLegendRule, type LegendCandidate, legendRuleDecision } from './legend-rule';
@@ -144,6 +145,12 @@ export function checkStateBasedActions(input: GameState): SbaResult {
   const blessed = gainCitysBlessings(state);
   if (blessed !== null) {
     return { state: blessed.state, events: blessed.events, performed: true, decision: null };
+  }
+
+  // Storied: "if you control three or more artifacts, legendaries, and/or Sagas, you have an enduring story", checked here as Ascend is.
+  const storied = gainEnduringStories(state);
+  if (storied !== null) {
+    return { state: storied.state, events: storied.events, performed: true, decision: null };
   }
 
   // CR 702.145c, 702.145d, 702.145f, 702.145g: day and night follow the permanents with daybound and nightbound; the next pass goes on with the new state.

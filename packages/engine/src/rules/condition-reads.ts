@@ -10,6 +10,7 @@ import type { ObjectId, SeatId } from '../ids';
 import { getObject, getSeat, objectsInZone, opponentsOf } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
+import { hasMaxSpeed } from './designations';
 import { devotionOf } from './devotion';
 import { commanderCardOf } from './melded';
 
@@ -339,6 +340,8 @@ export function plainConditionHolds(
         controlsOwnershipCountHolds(state, controller, condition)
       );
     }
+    case 'maxSpeed': // CR 702.179e (speed is 4): the speed of the controller (the validator allows only `you` here), which no layer changes
+      return condition.player.kind === 'you' && hasMaxSpeed(state, controller);
     case 'lifeTotal':
       return lifeTotalHolds(state, controller, condition);
     case 'lifeBelowHalfStarting':

@@ -25,6 +25,7 @@ export function checkDelayedTrigger(
   auraDiesTrigger = false,
   thisWayAvailable = false,
   graveyardCardTrigger = false,
+  returnedToHandAvailable = false,
 ): void {
   if (!isOneOf(e.at?.step, [...TRIGGER_STEPS, 'nextMain', 'nextMainThisTurn'])) {
     issue(out, `${path}.at.step`, `unknown step ${JSON.stringify(e.at?.step)}`);
@@ -98,6 +99,28 @@ export function checkDelayedTrigger(
         out,
         `${path}.effect`,
         "a delayed cast names the card an effect before it exiled ('moved'), with exileInstead only",
+      );
+    }
+    return;
+  }
+  // The Eagles Are Coming! (CR 603.7c, 608.2c, 111.7): "At the beginning of the next upkeep, create a 4/4 ... token for each creature returned to your hand this way": a plain creation of
+  // tokens by the controller whose number is what a `moveToZone` before it put into a hand (`thisWay` `returnedToHand`), fixed as the delayed ability is created.
+  if (kind === 'createToken') {
+    const make = inner as Extract<Effect, { kind: 'createToken' }>;
+    const counted =
+      typeof make.count === 'object' &&
+      make.count !== null &&
+      make.count.kind === 'thisWay' &&
+      make.count.what === 'returnedToHand';
+    if (
+      !returnedToHandAvailable ||
+      !counted ||
+      Object.keys(make).some((k) => !['kind', 'token', 'count'].includes(k))
+    ) {
+      issue(
+        out,
+        `${path}.effect`,
+        'a delayed creation of tokens makes as many as the objects an effect before it returned to a hand (thisWay returnedToHand), with nothing else',
       );
     }
     return;

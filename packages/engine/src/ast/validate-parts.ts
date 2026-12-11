@@ -3080,6 +3080,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   exiledPowerOwn: 'an exile effect',
   destroyedCreaturesOfAffected: 'a destroy effect',
   exiledCreatures: 'an exile effect',
+  returnedToHand: 'a moveToZone effect to a hand',
   exiledCreatureCards: 'an exile effect',
   discardedTypeCount: 'a discard effect',
   chosenStillOnBattlefield: 'a controllersMayExile effect',
@@ -3120,6 +3121,11 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
     e.objects.filter?.zone === 'graveyard'
   ) {
     return ['returned'];
+  }
+  // The Eagles Are Coming! (CR 608.2c): "for each creature returned to your hand this way": what a `moveToZone` of objects to a hand put there.
+  // Only objects named by a selector are counted, not a card the controller chooses (`chooseMove` does not count them).
+  if (e?.kind === 'moveToZone' && e.to === 'hand' && e.objects?.kind !== 'choose') {
+    return ['returnedToHand'];
   }
   if (e?.kind === 'draw') return ['playersDrew', 'cardsDrawn'];
   if (e?.kind === 'tap') return ['tapped'];
@@ -3289,6 +3295,8 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'enteredThisTurn':
     case 'diedThisTurn':
     case 'timesSquadPaid':
+    // CR 121.1, 603.4 (Lyra, Tolarian Archangel): "if you've drawn three or more cards this turn": the controller's own count, read as the ability triggers and resolves.
+    case 'cardsDrawnThisTurn':
       checkAmount(a, path, NO_SCOPE, out);
       break;
     case 'countersOn':
@@ -3959,9 +3967,18 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       ) {
         issue(out, `${path}.from`, 'from names the hand and/or the library');
       }
+      if (a.player !== undefined) {
+        // Cruel Calculations (CR 404.1): the player whose graveyard it is, one player (a target, 'you', ...).
+        checkPlayerSelector(a.player, `${path}.player`, scope, out);
+        checkSinglePlayer(a.player, `${path}.player`, 'cardsToGraveyardThisTurn', out);
+      }
       for (const key of Object.keys(a)) {
-        if (key !== 'kind' && key !== 'from' && key !== 'anywhere') {
-          issue(out, `${path}.${key}`, 'cards put into a graveyard this turn reads only the zones');
+        if (key !== 'kind' && key !== 'from' && key !== 'anywhere' && key !== 'player') {
+          issue(
+            out,
+            `${path}.${key}`,
+            'cards put into a graveyard this turn reads only the zones and the player',
+          );
         }
       }
       break;
@@ -4700,6 +4717,21 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
     }
     return;
   }
+  // CR 404.1 (Master's Councillors): "for each graveyard with seven or more cards in it": plain (+N/+N) only.
+  if (amount?.kind === 'graveyardsWithAtLeast') {
+    if (!plain) {
+      issue(out, path, 'a characteristic-defining ability counts objects, not graveyards');
+    }
+    const atLeast = (a as { atLeast?: unknown }).atLeast;
+    if (typeof atLeast !== 'number' || !Number.isSafeInteger(atLeast) || atLeast < 1) {
+      issue(out, `${path}.atLeast`, 'atLeast is a whole number of 1 or more');
+    }
+    const factor = (a as { factor?: unknown }).factor;
+    if (factor !== undefined && (!Number.isSafeInteger(factor) || factor === 0)) {
+      issue(out, `${path}.factor`, 'factor is a whole number other than 0');
+    }
+    return;
+  }
   // Issue 128 (Knowledge Is Power, CR 121.1): "the number of cards you've drawn this turn": plain (+N/+N) only, the controller's own count now.
   if (amount?.kind === 'cardsDrawnThisTurn') {
     if (!plain) {
@@ -5048,6 +5080,12 @@ export function checkCost(
           `${path}.filter`,
           'an untap cost names permanents by type, subtype, color and the like: no stackKind or owner',
         );
+      }
+      break;
+    case 'waterbend':
+      // CR 118.8: "you may waterbend {6}": a positive number of generic mana.
+      if (!isCount(cost.amount) || cost.amount < 1) {
+        issue(out, `${path}.amount`, 'the generic mana of a waterbend must be a positive integer');
       }
       break;
     case 'blight':
@@ -5565,7 +5603,7 @@ function namesSeveralPlayers(player: PlayerSelector | undefined): boolean {
   );
 }
 
-export const DESIGNATIONS = ['monarch', 'citysBlessing', 'initiative'];
+export const DESIGNATIONS = ['monarch', 'citysBlessing', 'initiative', 'enduringStory'];
 
 /** The players a condition names: no target and no trigger subject to read there (D-131). */
 function checkConditionPlayers(sel: PlayerSelector, path: string, out: Out): void {
@@ -5794,6 +5832,7 @@ export function checkCondition(
     case 'movedTotalManaValue':
     case 'movedAtLeast':
     case 'movedShareAllCardTypes':
+    case 'movedShareColorNonland':
     case 'manaValueAtMostAmount':
     case 'manaValueAtLeastAmount':
     case 'powerAtMostAmount':
@@ -8062,7 +8101,8 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
       break;
     }
     case 'movedShareAllCardTypes':
-      // CR 205.2a (Demonic Covenant): the cards an earlier moving effect of the sequence moved, compared by their card types.
+    case 'movedShareColorNonland':
+      // CR 205.2a (Demonic Covenant), CR 105.1 (Sphinx's Tutelage): the cards an earlier moving effect of the sequence moved, compared by their card types.
       checkRef({ kind: 'moved' }, 'object', `${path}`, scope, out);
       break;
     case 'ringBearerChosen':
@@ -9469,7 +9509,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             'the test of a repeated clash reads who won it (clashWon)',
           );
         }
-      } else if (e.condition?.kind !== 'objectMatches' || kindOf(e.condition.of) !== 'moved') {
+      } else if (
+        e.condition?.kind !== 'movedShareColorNonland' &&
+        (e.condition?.kind !== 'objectMatches' || kindOf(e.condition.of) !== 'moved')
+      ) {
         issue(
           out,
           `${path}.condition`,
@@ -10085,6 +10128,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         scope.auraDiesTrigger === true,
         scope.thisWay?.includes('exiledCreatures') === true,
         scope.graveyardCardTrigger === true,
+        scope.thisWay?.includes('returnedToHand') === true,
       );
       // The Guardian of Forever (CR 400.7j, 603.7c): the delayed return of the card the cost sacrificed names a cost that sacrificed something.
       if (e.effect?.kind === 'moveToZone' && kindOf(e.effect.objects) === 'sacrificedCostCard') {
@@ -10207,6 +10251,24 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // D-660 (CR 701.13, 101.4): each player the selector names exiles from their own library until a card the filter describes (a card in a library).
       checkPlayerSelector(e.players, `${path}.players`, scope, out);
       checkLibraryFilter(e.filter, `${path}.filter`, out, scope);
+      // Tasha's Hideous Laughter (CR 701.13, 202.3): until the cards exiled add up to a mana value; every card counts, so the filter is empty and nothing else changes the cards kept.
+      if (e.totalManaValue !== undefined) {
+        if (!Number.isInteger(e.totalManaValue) || e.totalManaValue < 1) {
+          issue(out, `${path}.totalManaValue`, 'totalManaValue is a positive whole number');
+        }
+        if (
+          Object.keys(e.filter).length > 0 ||
+          e.outcome !== undefined ||
+          e.restToBottom === true ||
+          e.onlyFound === true
+        ) {
+          issue(
+            out,
+            `${path}.totalManaValue`,
+            'totalManaValue counts every card: no filter, outcome, restToBottom or onlyFound',
+          );
+        }
+      }
       // Venture Forth (CR 701.13, 401.4): the card found goes onto the battlefield, the rest to the bottom of the library; the library is the controller's own.
       if (e.outcome !== undefined) {
         const battlefield = e.outcome.found === 'battlefield' && e.outcome.rest === 'bottomRandom';

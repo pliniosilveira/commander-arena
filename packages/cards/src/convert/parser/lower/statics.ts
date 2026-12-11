@@ -37,6 +37,7 @@ import { lowerAmount, lowerDefinedPt, lowerStaticAmount, lowerStaticPtStep } fro
 import { isAngelStatic, lowerAngelStatic } from './angels';
 import { isAnimateStatic, lowerAnimateStatic } from './animate';
 import { withoutZone } from './attachments';
+import { lowerGrantedNoMaximumHandSize } from './bard-misc';
 import { lowerCondition } from './conditions';
 import { lowerCost } from './costs';
 import { bindAttachedIt, lowerAbilityCostReduction } from './danitha-g3';
@@ -454,6 +455,13 @@ function effectOf(
       }
       // D-149 (CR 604.1, 613.1f): "Creatures you control with flying have \"Spells your opponents cast that target this creature cost {2} more to cast.\"": a group has the tax as its own.
       if (inner.kind === 'static') {
+        // Nerd Rage (CR 402.2, 613.1f): "Enchanted creature has \"You have no maximum hand size\"".
+        const noMaximum = lowerGrantedNoMaximumHandSize(quoted, subject, at);
+        if (noMaximum !== null) {
+          return noMaximum.ok
+            ? ok({ kind: 'grantAbility', subject, ability: noMaximum.value })
+            : noMaximum;
+        }
         if (subject.kind !== 'filter' || ctx.namedInQuotes) return failure(at);
         const tax = lowerGrantedCostIncrease(quoted, at);
         return tax.ok ? ok({ kind: 'grantAbility', subject, ability: tax.value }) : tax;
@@ -839,6 +847,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:castAsThoughFlash', 'ability:flashManaCost'];
     case 'opponentsCantCastSpells':
       return ['static:opponentsCantCastSpells'];
+    case 'castLimitPerTurn':
+      return ['static:castLimitPerTurn'];
     case 'takeFromLinkedExile':
       return ['static:takeFromLinkedExile'];
     case 'grantActivatedAbilitiesOfTopCard':
@@ -1454,6 +1464,8 @@ function lowerPart(
     if (
       effect.kind === 'grantAbility' &&
       effect.ability.ability.kind === 'static' &&
+      // Nerd Rage (CR 402.2, 613.1f): "You have no maximum hand size" is not a "+N/+N" or a keyword of a group; `effectOf` reads it.
+      effect.ability.ability.statement.effects[0]?.kind !== 'noMaxHandSize' &&
       (subject.value.kind === 'attached' || subject.value.kind === 'this')
     ) {
       const each = lowerGrantedGroupStatics(effect.ability, ability, ctx, lowerStatic);
@@ -2356,7 +2368,8 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
     first.kind === 'castAsThoughFlash' ||
     first.kind === 'takeFromLinkedExile' ||
     first.kind === 'grantActivatedAbilitiesOfTopCard' ||
-    first.kind === 'opponentsCantCastSpells'
+    first.kind === 'opponentsCantCastSpells' ||
+    first.kind === 'castLimitPerTurn'
   ) {
     if (more.length > 0) return failure(ability);
     return lowerOwnStatic(ability, first, ctx);
@@ -2443,7 +2456,8 @@ function lowerOwnStatic(
         | 'castAsThoughFlash'
         | 'takeFromLinkedExile'
         | 'grantActivatedAbilitiesOfTopCard'
-        | 'opponentsCantCastSpells';
+        | 'opponentsCantCastSpells'
+        | 'castLimitPerTurn';
     }
   >,
   ctx: LowerContext,
@@ -2479,6 +2493,22 @@ function lowerOwnStatic(
             spells: spells.value,
             ...(effect.during === undefined ? {} : { during: effect.during }),
           },
+        },
+      ],
+      rule: ability.rule,
+    };
+  }
+  if (effect.kind === 'castLimitPerTurn') {
+    // CR 101.2 (Deafening Silence): "Each player can't cast more than one noncreature spell each turn": every player, each on their own count.
+    if (subject.det !== 'each' || ability.statement.condition !== undefined) {
+      return failure(ability);
+    }
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'static',
+          static: { kind: 'castLimitPerTurn', notOfTypes: effect.notOfTypes, max: effect.max },
         },
       ],
       rule: ability.rule,
@@ -2694,6 +2724,7 @@ export const STATIC_NEEDS: readonly FeatureRef[] = [
   'static:setPt',
   'static:castAsThoughFlash',
   'static:opponentsCantCastSpells',
+  'static:castLimitPerTurn',
   'static:takeFromLinkedExile',
   'static:grantActivatedAbilitiesOfTopCard',
   'static:grantActivatedAbilitiesOfLinkedExile',

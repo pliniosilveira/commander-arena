@@ -382,6 +382,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'optionalSacrifice',
     // "As an additional cost to cast this spell, you may blight 1" (`Cost` `blight` with `optional`, CR 118.8, 701.68a), and "Ward—Blight 2" (CR 702.21a).
     'optionalBlight',
+    // "As an additional cost to cast this spell, you may waterbend {6}" (`Cost` `waterbend` with `optional`, CR 118.8, 601.2b): asked as the spell is cast, taps artifacts and creatures for its generic mana.
+    'optionalWaterbend',
     // D-583: "{T}, Sacrifice one or more artifacts: ..." (`Cost` `sacrifice` with `anyNumber` and `atLeastOne` in an activated ability, CR 602.2b, 701.21a).
     'sacrificeOneOrMore',
     // "Sacrifice a Swamp and a Forest: ..." (`Cost` `sacrifice` with `alongside`, CR 701.21a, 118.3): a different permanent for each part.
@@ -873,6 +875,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // D-151: "exile the top card of your library. You may play that card this turn" (CR 701.13, 601.2, 305.1).
     'exileTop',
     'mayPlay',
+    // CR 702.170a-d (Jace Reawakened): "If you do, it becomes plotted."
+    'becomePlotted',
     // D-151: "After this phase, there is an additional combat phase" (CR 500.8).
     'extraCombat',
     // D-356: "there is an additional beginning phase after this phase" (CR 500.8).
@@ -1213,6 +1217,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'compleated',
     // D-264: Ascend on a permanent (CR 702.131b).
     'ascend',
+    // Storied: the enduring story designation (`rules/enduring-story.ts`).
+    'storied',
     // CR 702.179a: Start your engines!, the speed of a player (`rules/speed.ts`).
     'startYourEngines',
     // D-286: soulbond (CR 702.95a): two triggered abilities the engine builds for a creature; printed only.
@@ -1608,6 +1614,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'tapPermanents',
     // D-407 (CR 701.68): "Blight 1" as the cost of an activated ability.
     'blight',
+    // CR 118.8: "you may waterbend {6}", the optional additional cost of a spell (run only there).
+    'waterbend',
     // CR 701.26b: "Untap two tapped creatures you control" as the cost of an activated ability.
     'untapPermanents',
     // D-139: "Put a page counter on this artifact" and "Return an artifact you control to its owner's hand" as costs.
@@ -2196,6 +2204,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'movedAtLeast',
     // CR 205.2a: "If two cards that share all their card types were milled this way" (`movedShareAllCardTypes`).
     'movedShareAllCardTypes',
+    // CR 105.1: "If two nonland cards that share a color were milled this way" (`movedShareColorNonland`).
+    'movedShareColorNonland',
     // CR 202.3, 608.2c: "If that card's mana value is less than or equal to the number of experience counters you have" (`manaValueAtMostAmount`).
     'manaValueAtMostAmount',
     // CR 202.3, 608.2c: "if the exiled card's mana value is 4 or greater" (`manaValueAtLeastAmount`).
@@ -2554,6 +2564,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'opponentsCantCastOnYourTurn',
     // D-282: "Your opponents can't cast spells with mana value 3 or less."
     'opponentsCantCastSpells',
+    // CR 101.2: "Each player can't cast more than one noncreature spell each turn."
+    'castLimitPerTurn',
     // D-185: "Creature spells you control can't be countered."
     'spellsCantBeCountered',
     // D-192: "Damage isn't removed from this creature during cleanup steps."
@@ -2700,6 +2712,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'opponentsBelowHalfStartingLife',
     // CR 104.3, 800.4a (Rampant Frogantua): "for each player who has lost the game" (a static ability's +N/+N).
     'playersLost',
+    // CR 404.1 (Master's Councillors): "for each graveyard with seven or more cards in it" (a static ability's +N/+N).
+    'graveyardsWithAtLeast',
     // CR 122.1 (Mycosynth Fiend): "for each poison counter your opponents have" (a static ability's +N/+N, an effect's amount).
     'opponentsPoisonCounters',
     'affected',
@@ -2840,6 +2854,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'blitz',
     // CR 702.113: Awaken.
     'awaken',
+    // Sneak (rule number UNVERIFIED: the CR text is not in the repository).
+    'sneak',
     // D-128: Madness (CR 702.35) and Foretell (CR 702.143).
     'madness',
     // D-274: Miracle (CR 702.94).
@@ -3314,6 +3330,8 @@ export const ABILITY_FEATURES = [
   'optionalSacrifice',
   /** "As an additional cost to cast this spell, you may blight 1" (CR 118.8, 701.68a): a `blight` cost with `optional` in a face's `additionalCosts`, chosen as the cost is paid; `additionalCostPaid` reads it. */
   'optionalBlight',
+  /** "As an additional cost to cast this spell, you may waterbend {6}" (CR 118.8, 601.2b): a `waterbend` cost with `optional` in a face's `additionalCosts`, asked as the spell is cast; `additionalCostPaid` reads it. */
+  'optionalWaterbend',
   /** "{T}, Sacrifice one or more artifacts: ..." (D-583, CR 602.2b, 701.21a, 118.3): a `sacrifice` cost with `anyNumber` and `atLeastOne` in an activated ability, chosen as the cost is paid; `sacrificedAsCost` counts what was sacrificed. */
   'sacrificeOneOrMore',
   /** "Sacrifice a Swamp and a Forest" (CR 701.21a, 118.3, 602.2b): a `sacrifice` cost with `alongside` in an activated ability, one different permanent for each part, chosen as the cost is paid. */
@@ -4074,6 +4092,8 @@ export const CONDITION_KINDS = [
   'movedAtLeast',
   /** "If two cards that share all their card types were milled this way" (CR 205.2a, 608.2c): the engine's `movedShareAllCardTypes`. */
   'movedShareAllCardTypes',
+  /** "If two nonland cards that share a color were milled this way" (CR 105.1, 608.2c): the engine's `movedShareColorNonland`. */
+  'movedShareColorNonland',
   /** "If that card's mana value is less than or equal to the number of experience counters you have" (CR 202.3, 608.2c): the engine's `manaValueAtMostAmount`. */
   'manaValueAtMostAmount',
   /** "If the exiled card's mana value is 4 or greater" (CR 202.3, 608.2c): the engine's `manaValueAtLeastAmount`. */
@@ -4427,6 +4447,8 @@ export const STATIC_KINDS = [
   'opponentsCantCastOnYourTurn',
   /** "Your opponents can't cast spells with mana value 3 or less" (CR 101.2, D-282): the engine's `opponentsCantCastSpells`. */
   'opponentsCantCastSpells',
+  /** "Each player can't cast more than one noncreature spell each turn" (CR 101.2, Deafening Silence): the engine's `castLimitPerTurn`. */
+  'castLimitPerTurn',
   /** "Creature spells you control can't be countered" (CR 101.2, 701.6a, D-185): the engine's `spellsCantBeCountered`. */
   'spellsCantBeCountered',
   /** "Creatures can't block unless their controller pays {1} for each of those creatures" (CR 509.1d, D-149): `blockTax`. */
@@ -4631,6 +4653,8 @@ export const AMOUNT_KINDS = [
   'opponentsBelowHalfStartingLife',
   /** "For each player who has lost the game" (CR 104.3, 800.4a): the engine's `playersLost`, a static ability's +N/+N. */
   'playersLost',
+  /** "For each graveyard with seven or more cards in it" (CR 404.1, Master's Councillors): the engine's `graveyardsWithAtLeast`, a static ability's +N/+N. */
+  'graveyardsWithAtLeast',
   /** "For each poison counter your opponents have" (CR 122.1, 102.2): the engine's `opponentsPoisonCounters`, a static ability's +N/+N or an effect's amount. */
   'opponentsPoisonCounters',
   /** "For each poison counter its controller has" (CR 122.1, Phyresis Outbreak): the engine's `affectedControllerPoison`, a `modifyPt` effect's amount. */
@@ -4803,6 +4827,7 @@ export const CAST_ALTERNATIVE_KINDS = [
   'impending',
   'blitz',
   'awaken',
+  'sneak',
   // "Rather than pay the mana cost of the next spell you cast this turn, you may pay life equal to that spell's mana value": granted by an effect, not listed on a face.
   'lifeForMana',
   // Issue 105 (Nissa, Worldsoul Speaker): energy rather than the mana cost, granted by a static ability of a permanent.
@@ -4991,6 +5016,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   discardManaValueOfTarget: true,
   optionalSacrifice: true,
   optionalBlight: true,
+  optionalWaterbend: true,
   sacrificeOneOrMore: true,
   sacrificeEach: true,
   reflexiveModal: true,
@@ -5282,6 +5308,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   controllersMayExile: true,
   exileTop: true,
   mayPlay: true,
+  becomePlotted: true,
   extraCombat: true,
   extraBeginningPhase: true,
   enterAttacking: true,
@@ -5486,6 +5513,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   canBeCommander: true,
   compleated: true,
   ascend: true,
+  storied: true,
   startYourEngines: true,
   soulbond: true,
   daybound: true,
@@ -5656,6 +5684,7 @@ const COST_TABLE: KindTable<Cost['kind']> = {
   removeCountersAnyNumber: true,
   untapPermanents: true,
   blight: true,
+  waterbend: true,
   exileFromGraveyard: true,
   putLinkedExileInGraveyard: true,
   putOpponentExileInGraveyard: true,

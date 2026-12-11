@@ -70,6 +70,7 @@ export type SimpleKeyword = Extract<
   | 'unleash'
   | 'sunburst'
   | 'ascend'
+  | 'storied'
   | 'soulbond'
   | 'daybound'
   | 'nightbound'
@@ -183,6 +184,8 @@ export const SIMPLE_KEYWORDS: readonly (readonly [string, SimpleKeyword])[] = [
   ['sunburst', 'sunburst'],
   // D-264 (CR 702.131b): Ascend on a permanent is a printed static ability that gives the city's blessing; the engine does not let it be granted.
   ['ascend', 'ascend'],
+  // Storied (Dain): printed on a permanent (the reminder text is stripped before the line is read); the engine gives the enduring story with the state-based actions and does not let it be granted.
+  ['storied', 'storied'],
   // D-286 (CR 702.95a): Soulbond is printed on a creature and stands for two triggered abilities the engine builds; it can not be granted (the engine's
   // GRANTABLE_KEYWORDS leaves it out, so no list that grants a keyword reads it).
   ['soulbond', 'soulbond'],
