@@ -84,6 +84,33 @@ export const SYNTHETIC_COPY_LIST: readonly CardDefinition[] = [
     ],
     spell: { targets: [ANY_TARGET], effect: damage(2, T1) },
   }),
+  // "Whenever you cast an instant or sorcery spell with a single target, you may copy it. If you do, those spells gain wither. You may choose new targets for the copy." (CR 707.10, 613.1f)
+  singleFace({
+    name: 'SYNTHETIC Wither Echo',
+    manaCost: ['1', 'R'],
+    types: ['enchantment'],
+    colors: ['R'],
+    colorIdentity: ['R'],
+    oracleText:
+      'Whenever you cast an instant or sorcery spell with a single target, you may copy it. If you do, those spells gain wither. You may choose new targets for the copy.',
+    abilities: [
+      {
+        kind: 'triggered',
+        trigger: {
+          kind: 'castSpell',
+          filter: { ...INSTANT_OR_SORCERY, singleTarget: true },
+          by: 'you',
+        },
+        optional: true,
+        effect: {
+          kind: 'copySpell',
+          spell: { kind: 'triggerSubject' },
+          newTargets: 'may',
+          bothGain: [{ kind: 'wither' }],
+        },
+      },
+    ],
+  }),
   // "Copy target instant or sorcery spell." (the copy has the same targets)
   singleFace({
     name: 'SYNTHETIC Exact Twin',

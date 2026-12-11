@@ -291,6 +291,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'lookRevealCastFree',
     // Nalfeshnee (CR 707.10f, 613.1f): "If it's a permanent spell, the copy gains haste and ..." (`copySpell.permanentGains`).
     'copySpellPermanentGains',
+    // Spinerock Tyrant (CR 707.10, 613.1f): "you may copy it. If you do, those spells gain wither" (`copySpell.bothGain`).
+    'copySpellBothGain',
     // Issue 97 (Summon: Esper Valigarmanda): "You may cast an instant or sorcery card exiled with this Saga, and mana of any type can be spent to cast that spell" as an ability resolves (`castFree` with `paying`).
     'castPayingFromLinkedExile',
     // Counterpoint (CR 608.2g, 202.3, 608.2h): "cast a spell from your graveyard with mana value less than or equal to that spell's mana value without paying its mana cost" (`castFree` of a `choose` from the graveyard whose `manaValueAtMost` reads the mana value of a target).
@@ -3263,6 +3265,8 @@ export const ABILITY_FEATURES = [
   'lookRevealCastFree',
   /** "If it's a permanent spell, the copy gains haste and \"At the beginning of the end step, sacrifice this permanent.\"" (Nalfeshnee, CR 707.10f, 613.1f): the engine's `copySpell.permanentGains`. */
   'copySpellPermanentGains',
+  /** "You may copy it. If you do, those spells gain wither" (Spinerock Tyrant, CR 707.10, 613.1f): the engine's `copySpell.bothGain`. */
+  'copySpellBothGain',
   /** "You may cast an instant or sorcery card exiled with this Saga, and mana of any type can be spent to cast that spell" (issue 97, CR 608.2g, 609.4b): the engine's `castFree` with `paying` and `anyManaType`. */
   'castPayingFromLinkedExile',
   /** "Cast a spell from your graveyard with mana value less than or equal to that spell's mana value without paying its mana cost" (Counterpoint, CR 608.2g, 202.3, 608.2h): the engine's `castFree` of a graveyard `choose` with the mana value of a target as its limit. */
@@ -5006,6 +5010,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   mayPlayOneLifeForMana: true,
   mayPlayConditional: true,
   copySpellPermanentGains: true,
+  copySpellBothGain: true,
   castPayingFromLinkedExile: true,
   castFreeManaValueOfTarget: true,
   mayCastChosenFromGraveyard: true,

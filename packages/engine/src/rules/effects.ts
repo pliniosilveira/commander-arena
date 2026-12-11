@@ -94,7 +94,7 @@ import {
 } from './control-effects';
 import { valuesToCopy } from './copiable';
 import { runCopyFromCards, startCopyFromCards } from './copy-card';
-import { copiedSpell, copyInstructions } from './copy-source';
+import { copiedSpell, copyInstructions, grantKeywordsToSpells } from './copy-source';
 import { counterBonuses, counterCountOn } from './counter-bonus';
 import { bakeCounterKind, counterKindScope } from './counter-kinds';
 import { counterRemovalLocked } from './counter-lock';
@@ -230,7 +230,7 @@ import { runRegenerate } from './regenerate';
 import { runRemoveFromCombat } from './remove-from-combat';
 import { runReplaceEnchant } from './replace-enchant';
 import { reselectAttackInstructions, runReselectAttack } from './reselect-attack';
-import { canBeCountered } from './restrictions';
+import { canBeCountered, hasRestriction } from './restrictions';
 import { runRevealTop } from './reveal-top';
 import { runRevealTopBranches } from './reveal-top-branches';
 import { runRevealTopCard } from './reveal-top-card';
@@ -2662,12 +2662,36 @@ function runEffect(
             ? res.controller
             : undefined;
       if (effect.copier === 'opponent' && opponent === undefined) return done(state);
+      // Spinerock Tyrant (CR 707.10, 613.1f): "If you do, those spells gain wither": the spell of the trigger has the keywords as the copy is made (the copy gets them as it is
+      // put onto the stack, `rules/copy-spell.ts`). A spell that can't be copied is not copied, so it gains nothing.
+      const gainers =
+        effect.bothGain === undefined || copies <= 0
+          ? []
+          : spells.filter((id) => {
+              const spell = copiedSpell(state, id);
+              return (
+                spell !== null &&
+                state.objects[id]?.zone === 'stack' &&
+                !hasRestriction(state, spell, 'cantBeCopied')
+              );
+            });
+      const granted =
+        effect.bothGain === undefined || gainers.length === 0
+          ? state
+          : grantKeywordsToSpells(state, gainers, effect.bothGain);
       return {
         ...done(
-          state,
+          granted,
           [],
           spells.flatMap((id) =>
-            copyInstructions(id, copies, effect.newTargets, opponent, effect.permanentGains),
+            copyInstructions(
+              id,
+              copies,
+              effect.newTargets,
+              opponent,
+              effect.permanentGains,
+              effect.bothGain,
+            ),
           ),
         ),
         performed: copies > 0 ? spells.length : 0,

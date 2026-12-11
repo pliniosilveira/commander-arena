@@ -5557,6 +5557,12 @@ export type Effect =
        */
       readonly permanentGains?: readonly Ability[];
       /**
+       * "... you may copy it. If you do, those spells gain wither." (Spinerock Tyrant, CR 707.10, 613.1f): the spell of the trigger (`triggerSubject`) and each copy this effect makes gain these
+       * keywords (without parameters) for as long as they are spells on the stack. Only when a copy is made: a spell that can't be copied gains nothing. Only with the spell of the
+       * trigger, and no `forEach`, `copier`, `newTarget`, `chooseAndPay` or `chooseOne`.
+       */
+      readonly bothGain?: readonly Keyword[];
+      /**
        * "You may choose any number of other creatures that spell could target and pay {2} for each of those creatures. If you do, for each of those creatures, copy that spell. The copy
        * targets that creature." (Feather, Radiant Arbiter; CR 707.10, 707.10e, 115.3, 601.2h, 118.3): the controller of the ability chooses none, some or all of the permanents `filter`
        * names (read for them, with the source of the ability as the source: "other" leaves it out) that are a legal target for each instance of the word "target" the spell's targets stand for

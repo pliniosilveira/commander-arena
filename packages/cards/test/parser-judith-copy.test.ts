@@ -3,7 +3,7 @@
 // for "can't be copied" is unverified (the CR text is absent from this checkout).
 import type { Ability } from '@commander-arena/engine';
 import { describe, expect, test } from 'vitest';
-import { readAll, THIS } from './parser-p5-helpers';
+import { read, readAll, THIS } from './parser-p5-helpers';
 
 const cantBeCopied: Ability = {
   kind: 'static',
@@ -19,5 +19,47 @@ describe('"This spell can\'t be copied."', () => {
 
   test('on a creature it is "~ can\'t be copied."', () => {
     expect(readAll("~ can't be copied.", 'creature').abilities).toEqual([cantBeCopied]);
+  });
+});
+
+describe('"Whenever you cast an instant or sorcery spell with a single target, you may copy it. If you do, those spells gain wither."', () => {
+  const text =
+    'Whenever you cast an instant or sorcery spell with a single target, you may copy it. If you do, those spells gain wither. You may choose new targets for the copy.';
+
+  test('is a copy of the spell of the trigger that gives wither to both, with new targets', () => {
+    const [ability] = readAll(text, 'creature').abilities;
+    expect(ability).toEqual({
+      kind: 'triggered',
+      trigger: {
+        kind: 'castSpell',
+        filter: {
+          stackKind: 'spell',
+          singleTarget: true,
+          anyOf: [{ types: ['instant'] }, { types: ['sorcery'] }],
+        },
+        by: 'you',
+      },
+      effect: {
+        kind: 'copySpell',
+        spell: { kind: 'triggerSubject' },
+        newTargets: 'may',
+        bothGain: [{ kind: 'wither' }],
+      },
+      optional: true,
+    });
+  });
+
+  test('the same without the sentence about new targets keeps the same targets', () => {
+    const [ability] = readAll(
+      text.replace(' You may choose new targets for the copy.', ''),
+      'creature',
+    ).abilities;
+    expect(ability?.kind === 'triggered' && ability.effect).toMatchObject({ newTargets: 'no' });
+  });
+
+  test('a spell of two targets is not this trigger', () => {
+    const parsed = read(text.replace(' with a single target', ' with two targets'), 'creature');
+    expect(parsed.abilities).toEqual([]);
+    expect(parsed.unparsed).toHaveLength(1);
   });
 });

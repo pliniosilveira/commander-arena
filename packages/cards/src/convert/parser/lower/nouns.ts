@@ -655,7 +655,7 @@ function lowerFilterAt(
   }
   // D-181 (stage P38): "with a single target" (CR 115.9a), a spell or ability on the stack (a target slot, never a member of a choice).
   if (filter.singleTarget === true) {
-    if (inner || filter.zone !== 'stack') return bad([]);
+    if (inner || (filter.zone !== 'stack' && filter.stackKind === undefined)) return bad([]);
     parts.push('selector:singleTarget');
   }
   // D-206 (stage P49): "that targets a creature" (CR 115.1, 601.2c), a spell on the stack (a cast trigger's filter or a target slot).
