@@ -52,10 +52,9 @@ describe('Board, the active player (D-153)', () => {
     expect(html).toMatch(/board-strip board-strip-me is-active is-active-area/);
     expect(html).toMatch(/board-strip board-strip-opp is-idle-area/);
     expect(html).toMatch(/board-hand is-active-area/);
-    // The badges stay: "Turn" on the active strip and "Priority" on the one that holds it, which is
-    // the other one here: the highlight follows the turn, not priority.
-    expect(html).toContain('board-flag-turn');
-    expect(html).toContain('board-flag-priority');
+    // The strip has no "Turn" and "Priority" badges: the border marks the turn.
+    expect(html).not.toContain('board-flag-turn');
+    expect(html).not.toContain('board-flag-priority');
   });
 
   test("the opponent's turn moves the highlight to their area and takes it off the hand", async () => {

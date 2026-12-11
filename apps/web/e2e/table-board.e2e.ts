@@ -330,27 +330,36 @@ for (const [width, height] of [
     const strip = opponentMats(page).first().locator('.board-strip');
     const box = (selector: string) => strip.locator(selector).first().boundingBox();
     const life = await box('.board-life');
-    const counts = await box('.board-counts');
+    const counts = await box('.board-cmdr-side');
     const chip = await box('.board-command .board-cmdr');
     const library = await box('[data-zone-name="Library"]');
     const graveyard = await box('[data-zone-name="Graveyard"]');
     const exile = await box('[data-zone-name="Exile"]');
     if (!life || !counts || !chip || !library || !graveyard || !exile)
       throw new Error('missing boxes');
-    // Two cards wide, from the top: life; the commander with the counts and the cast and cost beside
-    // it; the library in the middle; the graveyard and the exile side by side. An empty graveyard and
-    // exile keep their places.
+    // Two cards wide, from the top: life with the hand count in its box; the commander with the cast
+    // and cost beside it; the library in the middle; the graveyard and the exile side by side, at the
+    // bottom of the column. An empty graveyard and exile keep their places. No turn and priority badges.
+    const hand = await box('.board-life .board-life-hand');
+    if (!hand) throw new Error('missing hand');
+    expect(hand.y).toBeGreaterThanOrEqual(life.y - 1);
+    expect(hand.y + hand.height).toBeLessThanOrEqual(life.y + life.height + 1);
+    await expect(strip.locator('.board-flag-turn, .board-flag-priority')).toHaveCount(0);
     const stripBox = await strip.boundingBox();
     const stats = await box('.board-cmdr-stats');
     if (!stripBox) throw new Error('missing strip');
     expect(life.y + life.height).toBeLessThanOrEqual(chip.y + 1);
     expect(counts.x).toBeGreaterThanOrEqual(chip.x + chip.width - 1);
     expect(Math.abs(counts.y - chip.y)).toBeLessThan(3);
-    if (stats) expect(stats.y).toBeGreaterThanOrEqual(counts.y + counts.height - 1);
+    if (stats) expect(stats.x).toBeGreaterThanOrEqual(chip.x + chip.width - 1);
     expect(chip.y + chip.height).toBeLessThanOrEqual(library.y + 1);
     expect(library.y + library.height).toBeLessThanOrEqual(graveyard.y + 1);
     expect(Math.abs(graveyard.y - exile.y)).toBeLessThan(3);
     expect(graveyard.x + graveyard.width).toBeLessThanOrEqual(exile.x + 1);
+    // The graveyard and the exile end at the bottom of the column, over its padding.
+    expect(stripBox.y + stripBox.height - (graveyard.y + graveyard.height)).toBeLessThan(
+      stripBox.height * 0.1,
+    );
     expect(
       Math.abs(library.x + library.width / 2 - (stripBox.x + stripBox.width / 2)),
     ).toBeLessThan(4);

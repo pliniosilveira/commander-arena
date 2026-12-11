@@ -188,20 +188,22 @@ export function ZonePiles({
       <Zone name="Library" className="board-pile-zone">
         <LibraryPile seat={seat} view={view} />
       </Zone>
-      <Zone name="Graveyard" className="board-pile-zone">
-        <OpenPile
-          cards={graveyard}
-          label={`Open ${who} graveyard, ${graveyard.length} cards`}
-          onOpen={() => onOpenZone({ kind: 'graveyard', seat: seat.id })}
-        />
-      </Zone>
-      <Zone name="Exile" className="board-pile-zone board-exile">
-        <OpenPile
-          cards={exile}
-          label={`Open ${who} exile, ${exile.length} cards`}
-          onOpen={() => onOpenZone({ kind: 'exile', seat: seat.id })}
-        />
-      </Zone>
+      <div className="board-pile-pair">
+        <Zone name="Graveyard" className="board-pile-zone">
+          <OpenPile
+            cards={graveyard}
+            label={`Open ${who} graveyard, ${graveyard.length} cards`}
+            onOpen={() => onOpenZone({ kind: 'graveyard', seat: seat.id })}
+          />
+        </Zone>
+        <Zone name="Exile" className="board-pile-zone board-exile">
+          <OpenPile
+            cards={exile}
+            label={`Open ${who} exile, ${exile.length} cards`}
+            onOpen={() => onOpenZone({ kind: 'exile', seat: seat.id })}
+          />
+        </Zone>
+      </div>
     </div>
   );
 }

@@ -396,11 +396,6 @@ export function PlayerStrip({
   } as CSSProperties;
   const counts = (
     <div className="board-counts">
-      <span className="board-count-item" title="Cards in hand">
-        <span className="board-stat-label">Hand</span>
-        <b>{seat.handCount}</b>
-        {!mine && <HandBacks count={seat.handCount} />}
-      </span>
       {mine && seat.hand?.some((o) => o.keywords.includes('storm')) === true && (
         <span
           className="board-count-item"
@@ -459,9 +454,12 @@ export function PlayerStrip({
         </span>
         <span className="board-life-total">{seat.life}</span>
         <span className="board-seat-flags">
-          {active && <span className="board-flag board-flag-turn">Turn</span>}
-          {priority && <span className="board-flag board-flag-priority">Priority</span>}
           {seat.hasLost && <span className="board-flag board-flag-warn">Lost</span>}
+        </span>
+        <span className="board-count-item board-life-hand" title="Cards in hand">
+          <span className="board-stat-label">Hand</span>
+          <b>{seat.handCount}</b>
+          {!mine && <HandBacks count={seat.handCount} />}
         </span>
       </button>
       {renaming && (

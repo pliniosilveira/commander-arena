@@ -11,7 +11,7 @@
  */
 
 :root .u-mat {
-  --col-pile-w: calc(124px * var(--text-scale, 1));
+  --col-pile-w: calc(152px * var(--text-scale, 1));
   --col-gap: 10px;
   --col-w: calc(var(--col-pile-w) * 2 + var(--col-gap) + 28px);
   flex-direction: row;
@@ -26,12 +26,10 @@
   order: -1;
   flex: none;
   box-sizing: border-box;
-  display: grid;
-  grid-template-columns: repeat(2, var(--col-pile-w));
-  justify-content: center;
-  justify-items: center;
-  align-content: start;
-  gap: 14px var(--col-gap);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
   width: var(--col-w);
   min-height: 0;
   padding: 16px 14px;
@@ -54,8 +52,7 @@
 
 /* Everything but the command zone and the piles takes the whole width of the column. */
 :root .u-mat .board-strip > :not(.board-command, .board-piles) {
-  grid-column: 1 / -1;
-  justify-self: stretch;
+  align-self: stretch;
 }
 
 /* The cards of the column are smaller than the ones of the battlefield: two side by side. */
@@ -69,7 +66,23 @@
 :root .u-mat .board-life {
   width: 100%;
   min-width: 0;
-  padding: 4px 8px;
+  padding: 4px 10px;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "name flags"
+    "life hand";
+}
+/* The hand count shares the box of the life total, at its right. */
+:root .u-mat .board-life-hand {
+  grid-area: hand;
+  justify-self: end;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+:root .u-mat .board-life-hand b {
+  font-size: calc(30px * var(--text-scale, 1));
+  line-height: 1;
 }
 :root .u-mat .board-life-total {
   font-size: calc(48px * var(--text-scale, 1));
@@ -84,7 +97,10 @@
   flex-wrap: wrap;
 }
 
-/* Counts (hand, pool, land plays). */
+/* Counts (storm count, land plays, mana pool). */
+:root .u-mat .board-counts:empty {
+  display: none;
+}
 :root .u-mat .board-counts {
   display: flex;
   flex-wrap: wrap;
@@ -105,9 +121,6 @@
 
 /* The command zone and the piles stand one under the other, without outlines: the name of a zone
    stays over it. */
-:root .u-mat .board-piles {
-  display: contents;
-}
 :root .u-mat .board-command.board-zone,
 :root .u-mat .board-pile-zone {
   flex-direction: column;
@@ -123,12 +136,24 @@
   border: 0;
 }
 :root .u-mat .board-command.board-zone {
-  grid-column: 1 / -1;
   width: 100%;
 }
-/* The library in the middle, the graveyard and the exile side by side under it. */
-:root .u-mat .board-pile-zone:first-child {
-  grid-column: 1 / -1;
+/* The library under the commander; the graveyard and the exile side by side, at the bottom of the column. */
+:root .u-mat .board-piles {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+:root .u-mat .board-piles > .board-pile-zone {
+  align-self: center;
+}
+:root .u-mat .board-pile-pair {
+  display: grid;
+  grid-template-columns: repeat(2, var(--col-pile-w));
+  column-gap: var(--col-gap);
+  margin-top: auto;
 }
 :root .u-mat .board-command.board-zone,
 :root .u-mat .board-pile-zone,
