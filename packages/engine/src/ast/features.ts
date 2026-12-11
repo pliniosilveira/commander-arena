@@ -733,6 +733,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'delayedBlocksTurn',
     // Indulge: "whenever a creature you control attacks this turn, ..." (CR 603.7, 508.1).
     'delayedAttacksTurn',
+    // Okoye, Mighty and Adored (CR 603.7, 603.7c, 508.1b): "Whenever that creature attacks the monarch this turn, ...".
+    'delayedAttacksPlayerWith',
     'delayedCombatDamage',
     // Together Forever (CR 603.7, 603.7c): "When that creature dies this turn, return that card to its owner's hand."
     'delayedDies',
@@ -5106,6 +5108,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   delayedEntersTurn: true,
   delayedBlocksTurn: true,
   delayedAttacksTurn: true,
+  delayedAttacksPlayerWith: true,
   delayedCombatDamage: true,
   delayedDies: true,
   forEachPlayer: true,

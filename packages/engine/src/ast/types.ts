@@ -3808,12 +3808,15 @@ export type Effect =
    * `triggerCard` to the owner's hand (the card the permanent became, if it is still in the graveyard; a token that died has ceased to exist, CR 111.8), or, with `targets`
    * (Heroic Sacrifice: "When that creature dies this turn, put its counters on up to one target creature you control and draw a card.", CR 603.7, 603.3d, 603.10a, 122.1), any effect of
    * the delayed ability: it has targets of its own, chosen as it goes on the stack, and reads the permanent that died as `triggerSubject`, as it last existed (a `putCountersOf` of its
-   * counters).
+   * counters). `interveningIf` (Fight for the Throne: "When the creature an opponent controls dies this turn, if you control your commander, you become the monarch.", CR 603.4): the
+   * delayed ability triggers only if the condition is true as the permanent dies, and does nothing if it is false again as it resolves; with no `targets` the effect may then be any
+   * effect that names no target.
    */
   | {
       readonly kind: 'delayedDies';
       readonly objects: ObjectSelector;
       readonly targets?: readonly TargetSpec[];
+      readonly interveningIf?: Condition;
       readonly effect: Effect;
     }
   /**
@@ -5268,6 +5271,18 @@ export type Effect =
   | {
       readonly kind: 'delayedAttacksTurn';
       readonly filter: ObjectFilter;
+      readonly effect: Effect;
+    }
+  /**
+   * "Whenever that creature attacks the monarch this turn, it gains double strike and trample until end of turn." (Okoye, Mighty and Adored; CR 603.7, 603.7c, 508.1, 508.1b, 514.2): for
+   * each permanent `objects` names as the effect resolves, a delayed triggered ability of the controller of the spell or ability that triggers each time that permanent is declared as an
+   * attacker of a player who holds `designation` (the monarch), as the declaration is made, until the end of the turn (CR 514.2). It is about that object only (CR 603.7c). The permanent
+   * that attacked is its `triggerSubject`; a permanent that is not on the battlefield as the effect resolves makes none. `effect` names no target.
+   */
+  | {
+      readonly kind: 'delayedAttacksPlayerWith';
+      readonly objects: ObjectSelector;
+      readonly designation: Designation;
       readonly effect: Effect;
     }
   /**

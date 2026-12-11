@@ -100,3 +100,53 @@ describe('"As long as you\'re the monarch, creatures with power 2 or less can\'t
     }
   });
 });
+
+describe('"As long as ~ is untapped, creatures with power 2 or less can\'t attack you." (any condition of a static ability, CR 604.1, 611.3a)', () => {
+  const sentry = singleFaceCard({
+    name: 'SYNTHETIC Untapped Sentry',
+    manaCost: ['2'],
+    types: ['creature'],
+    subtypes: ['Human'],
+    colors: [],
+    colorIdentity: [],
+    power: 1,
+    toughness: 4,
+    oracleText: "As long as ~ is untapped, creatures with power 2 or less can't attack you.",
+    abilities: [
+      {
+        kind: 'static',
+        static: {
+          kind: 'cantAttackYou',
+          creatures: { types: ['creature'], power: { cmp: 'atMost', value: 2 } },
+        },
+        condition: { kind: 'thisMatches', filter: { tapped: false } },
+      },
+    ],
+  });
+  const table = (tapped: boolean) =>
+    scenario({ seats: 3 })
+      .seat(0)
+      .define(sentry)
+      .library(...LIBRARY)
+      .battlefield('SYNTHETIC Untapped Sentry', { tapped })
+      .seat(1)
+      .library(...LIBRARY)
+      .seat(2)
+      .library(...LIBRARY)
+      .battlefield(BEARS)
+      .at('precombatMain', { active: 2 })
+      .build();
+
+  test('it holds while the sentry is untapped and stops when it is tapped', () => {
+    const untapped = table(false);
+    untapped.advanceTo('declareAttackers', { attack: false });
+    expect(
+      untapped.act(2).try.declareAttackers([{ attacker: BEARS, target: { player: 0 } }]).ok,
+    ).toBe(false);
+    const tapped = table(true);
+    tapped.advanceTo('declareAttackers', { attack: false });
+    expect(
+      tapped.act(2).try.declareAttackers([{ attacker: BEARS, target: { player: 0 } }]).ok,
+    ).toBe(true);
+  });
+});
