@@ -1181,7 +1181,8 @@ export function evaluateCondition(
         (state.turnLog.countersPutOn ?? []).some(
           (e) =>
             e.object === ctx.source &&
-            (condition.counter === undefined || e.counter === condition.counter),
+            (condition.counter === undefined || e.counter === condition.counter) &&
+            (condition.by === undefined || e.by === ctx.controller),
         )
       );
     case 'subjectPowerLessThanThis': {

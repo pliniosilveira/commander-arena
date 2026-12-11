@@ -10902,7 +10902,15 @@ export type Condition =
    * kind when left out), was put on the permanent that has the ability this turn by anyone (or by no player, as a wither source does), as the turn log recorded it
    * (`TurnLog.countersPutOn`). Counters put on it in an earlier turn, or on another permanent, do not count.
    */
-  | { readonly kind: 'counterPutOnThisThisTurn'; readonly counter?: string }
+  | {
+      readonly kind: 'counterPutOnThisThisTurn';
+      readonly counter?: string;
+      /**
+       * "As long as you've put one or more +1/+1 counters on ~ this turn" (Beast, Erudite Aerialist; CR 122.6, 611.3a): only the counters the controller of the permanent put on it (a
+       * `counterAdded` event of that player, `TurnLog.countersPutOn[].by`), not those another player or no player put. Left out: by anyone.
+       */
+      readonly by?: 'you';
+    }
   /**
    * "Put a +1/+1 counter on that creature if its power is less than ~'s power. Otherwise, put a +1/+1 counter on ~." (Shelinda, Yevon Acolyte; CR 208.1, 608.2c, 113.7a): the power of the
    * permanent whose event caused the trigger (as it is now, or as it last was once it has left) is less than the power of the permanent that has the ability (as it is, or as it last was).

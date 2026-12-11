@@ -85,6 +85,7 @@ import { sacrificeCandidates, tapCandidates } from './sacrifice';
 import { matchesFilter, type SelectContext } from './select';
 import { playerSpellDiscount } from './spell-discount';
 import { spellSpendTarget } from './spend-target';
+import { staticConditionHolds } from './static-conditions';
 import { hasX, largestPayableX, reduceGeneric, spellXCost, withX, type XCost } from './x-value';
 
 /** How a spell is cast instead of from the hand or the command zone: see `PriorityOption`. */
@@ -282,6 +283,13 @@ function reductionFor(
   for (const source of costReductionSources(state)) {
     // Issue 115: a reduction of colored mana only takes no generic mana (`colorReductionFor`).
     if (source.colors !== undefined) continue;
+    // CR 601.2f, 604.2 (Gran-Gran): "... as long as there are three or more Lesson cards in your graveyard", read as the cost is determined.
+    if (
+      source.condition !== undefined &&
+      !staticConditionHolds(state, source.condition, source.object)
+    ) {
+      continue;
+    }
     // The filter describes a spell being cast: it is on the stack (CR 601.2a).
     const ctx: SelectContext = {
       controller: controllerOf(state, source.object),

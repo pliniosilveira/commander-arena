@@ -89,6 +89,8 @@ const STATIC_CONDITIONS = [
   'condition.life-gained-this-turn',
   // Agent Frank Horrigan (CR 508.1): "it attacked this turn".
   'condition.self-attacked-this-turn',
+  // Beast, Erudite Aerialist (CR 122.6, 611.3a): "you've put one or more +1/+1 counters on ~ this turn", a read of the turn log.
+  'condition.you-put-counters-on-self-this-turn',
 ] as const;
 
 export const STATIC_CONDITION: Parser<IrCondition> = family<IrCondition>('condition', {
@@ -267,7 +269,8 @@ function hostPronounUnit(via: 'enchanted' | 'equipped'): Parser<StaticUnit> {
  * (issue 145). A pronoun with no such condition before it is not read.
  */
 const SELF_PRONOUN_UNIT: Parser<StaticUnit> = (ctx, pos) => {
-  const it = pattern(/it(?= )/iu)(ctx, pos);
+  // Beast, Erudite Aerialist: a card the text calls by a person's pronoun ("he has flying").
+  const it = pattern(/(?:it|he|she)(?= )/iu)(ctx, pos);
   if (!it.ok) return it;
   const r = predicate('selfGrant')(ctx, it.pos);
   if (!r.ok) return r;
@@ -598,6 +601,8 @@ export const STATIC_CONDITIONAL_PREFIX = defineRule<IrStatic>({
       condition?.rule === 'condition.this-enchanted-by-count' ||
       // Fleecemane Lion: after "As long as ~ is monstrous", "it" is ~.
       condition?.rule === 'condition.this-monstrous' ||
+      // Beast, Erudite Aerialist: after "As long as you've put one or more +1/+1 counters on ~ this turn", "he" (or "it") is ~.
+      condition?.rule === 'condition.you-put-counters-on-self-this-turn' ||
       (condition?.rule === 'condition.this-has-counter' &&
         condition.test.kind === 'thisMatches' &&
         condition.test.who === 'self');

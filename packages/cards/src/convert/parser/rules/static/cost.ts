@@ -165,7 +165,25 @@ const PERIOD = literal('.');
 interface ReductionTail {
   readonly amount: IrAmount;
   readonly colors?: readonly ('W' | 'U' | 'B' | 'R' | 'G')[];
+  /** Gran-Gran: " as long as there are three or more Lesson cards in your graveyard" (CR 601.2f, 604.2). */
+  readonly condition?: IrCondition;
 }
+
+/** The conditions of "... cost {1} less to cast as long as ..." of a permanent: read as the total cost is determined, with the condition of a static ability. */
+const PERMANENT_REDUCTION_CONDITIONS = [
+  // Gran-Gran: "as long as there are three or more Lesson cards in your graveyard".
+  'condition.amount-count',
+  'condition.control-at-least',
+  'condition.control-a',
+] as const;
+
+const AS_LONG_AS: Parser<IrCondition> = map(
+  sequence(
+    literal(' as long as '),
+    family<IrCondition>('condition', { only: PERMANENT_REDUCTION_CONDITIONS }),
+  ),
+  ([, condition]) => condition,
+);
 
 /**
  * "{W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay." (Morophon, the Boundless, issue 115; CR 118.7, 601.2f): colored mana symbols, each
@@ -706,6 +724,9 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
     // Morophon, the Boundless (issue 115, CR 118.7): one mana of each color, colored mana only.
     'Spells of the chosen type you cast cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay.',
     'Creature spells you cast cost {G} less to cast. This effect reduces only the amount of colored mana you pay.',
+    // Gran-Gran (CR 601.2f, 604.2): a reduction of the permanent that holds only while a condition does.
+    'Noncreature spells you cast cost {1} less to cast as long as there are three or more Lesson cards in your graveyard.',
+    'Creature spells you cast cost {2} less to cast as long as you control an artifact.',
   ],
   rejects: [
     'Colorless blue spells you cast cost {2} less to cast.',
@@ -760,6 +781,10 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
     'Aura spells your opponents cast that target enchanted creature cost {3} less to cast.',
     'Aura spells you cast that target enchanted creature of the chosen type cost {3} less to cast.',
     'Aura spells you cast that target enchanted creatures cost {3} less to cast.',
+    'Noncreature spells you cast cost {1} less to cast as long as there are three or more Lesson cards in your graveyard',
+    'Noncreature spells you cast cost {1} less to cast as long as',
+    'Noncreature spells you cast cost {1} less to cast if there are three or more Lesson cards in your graveyard.',
+    "Noncreature spells you cast cost {1} less to cast as long as there are three or more Lesson cards in an opponent's graveyard.",
   ],
   parse: (ctx, pos) => {
     // The subject and "you cast cost" are read as one: a line that merely starts like a subject
@@ -767,7 +792,13 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
     const r = sequence(
       quiet(sequence(spellSubject(), CAST_HEAD)),
       choice<ReductionTail>(
-        map(sequence(reduction(), PERIOD), ([amount]) => ({ amount })),
+        map(
+          sequence(reduction(), optional(AS_LONG_AS, undefined), PERIOD),
+          ([amount, condition]) => ({
+            amount,
+            ...(condition === undefined ? {} : { condition }),
+          }),
+        ),
         // Morophon, the Boundless (issue 115, CR 118.7): "cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay.": colored mana only.
         COLORED_REDUCTION,
       ),
@@ -788,7 +819,7 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
           aimed,
         },
       ],
-      { amount, colors },
+      { amount, colors, condition },
     ] = r.value;
     const subjectEnd = pos + filter.raw.length;
     const subject: IrNoun = {
@@ -820,9 +851,10 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
       amount,
       ...(colors === undefined ? {} : { colors }),
     };
+    const read = statement('static.spells-cost-reduction', subject, effect, pos, r.pos);
     return {
       ok: true,
-      value: statement('static.spells-cost-reduction', subject, effect, pos, r.pos),
+      value: condition === undefined ? read : { ...read, condition },
       pos: r.pos,
     };
   },

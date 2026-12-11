@@ -1459,7 +1459,8 @@ export interface IrCondition extends IrNode {
         readonly types: readonly string[];
       }
     // Wakka, Devoted Guardian (CR 122.6, 603.4): "a counter was put on ~ this turn": a counter (of the kind, when named) put on the permanent with the ability this turn by anyone
-    | { readonly kind: 'counterPutOnSelf'; readonly counter?: string }
+    // Beast, Erudite Aerialist (CR 122.6, 611.3a): `byYou` is "you've put one or more +1/+1 counters on ~ this turn": only the counters the controller put.
+    | { readonly kind: 'counterPutOnSelf'; readonly counter?: string; readonly byYou?: true }
     // Shelinda, Yevon Acolyte (CR 208.1, 608.2c): "its power is less than ~'s power": the power of the permanent the trigger is about against the permanent with the ability
     | { readonly kind: 'subjectPowerLessThanSelf' }
     // "it doesn't have the same name as another creature you control or a creature card in your graveyard" (Guardian Project, CR 201.2): the permanent the trigger is about has the name of another
