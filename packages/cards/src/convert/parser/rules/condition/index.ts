@@ -97,6 +97,7 @@ import { MIND_FLAYARRRS_G8_CONDITION_RULES } from './mind-flayarrrs-g8';
 import { NIV_CONDITION_RULES } from './niv';
 import { NO_COUNTERS_CONDITION_RULES } from './no-counters';
 import { NOT_CAST_CONDITION_RULES } from './not-cast';
+import { OBJECT_TEST_CONDITION_RULES } from './object-tests';
 import { PARTY_CONDITION_RULES } from './party';
 import { PLAYED_LAND_CONDITION_RULES } from './played-land';
 import { PRISMARI_G2_CONDITION_RULES } from './prismari-g2';
@@ -731,6 +732,7 @@ export const CONDITION_RULES = [
   ...RING_TEMPTED_CONDITION_RULES,
   // Stage P32 (D-147): "you don't control another Dinosaur", "the creature you control has trample".
   ...DINOSAUR_CONDITION_RULES,
+  ...OBJECT_TEST_CONDITION_RULES,
   ...EXACT_PT_CONDITION_RULES,
   // Jeskai free-cast cards (issue 100): "you cast it".
   ...JESKAI_CASTFREE_CONDITION_RULES,

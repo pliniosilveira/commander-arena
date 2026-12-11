@@ -82,6 +82,8 @@ const STATIC_CONDITIONS = [
   'condition.devotion',
   // Oathsworn Vampire (CR 119.3, 611.3a): "You may cast this card from your graveyard if you gained life this turn."
   'condition.life-gained-this-turn',
+  // Agent Frank Horrigan (CR 508.1): "it attacked this turn".
+  'condition.self-attacked-this-turn',
 ] as const;
 
 export const STATIC_CONDITION: Parser<IrCondition> = family<IrCondition>('condition', {

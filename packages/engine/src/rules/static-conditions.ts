@@ -135,6 +135,8 @@ export function staticConditionHolds(
         ? state.seats.some((s) => s.id !== you && s.lifeLostThisTurn >= condition.atLeast)
         : state.seats.some((s) => !s.hasLost && s.lifeLostThisTurn >= condition.atLeast);
     }
+    case 'thisAttackedThisTurn': // CR 508.1 (Agent Frank Horrigan): the turn log, which no layer changes
+      return state.turnLog.attacked.includes(source.id);
     case 'spellsCastThisTurn': // CR 601.2i (Lyse Hext): the turn log, which no layer changes
       return spellsCastThisTurnHolds(state, controllerOf(state, source), condition);
     case 'lifeGainedThisTurn': // D-252: the turn log, which no layer changes

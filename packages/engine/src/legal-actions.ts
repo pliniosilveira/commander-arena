@@ -260,6 +260,12 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
                   (spec.totalPowerAtMost === undefined ||
                     picks.reduce((sum, t) => sum + (t.kind === 'object' ? (t.power ?? 0) : 0), 0) <=
                       spec.totalPowerAtMost) &&
+                  // CR 202.3: "with total mana value X or less".
+                  (spec.totalManaValueAtMost === undefined ||
+                    picks.reduce(
+                      (sum, t) => sum + (t.kind === 'object' ? (t.manaValue ?? 0) : 0),
+                      0,
+                    ) <= spec.totalManaValueAtMost) &&
                   // CR 115.1: "with equal toughness".
                   (spec.equalToughness !== true ||
                     picks.every(

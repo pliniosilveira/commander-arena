@@ -37,12 +37,30 @@ describe('investigate N times', () => {
     });
   });
 
+  test('"Whenever ~ deals combat damage to a player, investigate that many times" counts the damage', () => {
+    const read = readAll(
+      'Whenever ~ deals combat damage to a player, investigate that many times.',
+      'creature',
+      [],
+    );
+    expect(read.abilities).toHaveLength(1);
+    expect(read.abilities[0]).toMatchObject({
+      kind: 'triggered',
+      effect: {
+        kind: 'createToken',
+        token: CLUE,
+        count: { kind: 'triggerDamage' },
+        investigate: true,
+      },
+    });
+  });
+
+  test('"that many times" after nothing that counted stays unread', () => {
+    expect(dropped('Investigate that many times.', 'instant', [])).toBeTruthy();
+  });
+
   test('near misses stay unread', () => {
-    for (const text of [
-      'Investigate times.',
-      'Investigate that many times.',
-      'Investigate a Clue.',
-    ]) {
+    for (const text of ['Investigate times.', 'Investigate a Clue.']) {
       expect(dropped(text, 'instant', []), text).toBeTruthy();
     }
   });

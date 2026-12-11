@@ -141,6 +141,8 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:everyController',
   // V.A.T.S.: "any number of target creatures with equal toughness" (`TargetSpec.equalToughness`).
   'selector:equalToughness',
+  // Rampaging Yao Guai: "any number of target artifacts and/or enchantments with total mana value X or less" (`TargetSpec.totalManaValueAtMost`).
+  'selector:totalManaValueAtMost',
   // Waste Management: "up to two target cards from a single graveyard" (`TargetSpec.singleGraveyard`).
   'selector:singleGraveyard',
   // Ringsight: "a card that shares a color with a legendary creature you control" (`ObjectFilter.sharesColorWith`).
@@ -207,6 +209,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:isSource',
   'selector:targetsOnly',
   'selector:powerAboveBase',
+  'selector:powerDiffersFromBase',
   'selector:basePowerIs',
   'selector:baseToughnessIs',
   'selector:basePowerOrToughnessIs',
@@ -577,6 +580,7 @@ function lowerFilterAt(
   }
   // D-431: "with power greater than its base power" (CR 208.4b), read from the object where the filter is matched against the game.
   if (filter.powerAboveBase === true) parts.push('selector:powerAboveBase');
+  if (filter.powerDiffersFromBase === true) parts.push('selector:powerDiffersFromBase');
   if (filter.basePowerIs !== undefined) parts.push('selector:basePowerIs');
   if (filter.baseToughnessIs !== undefined) parts.push('selector:baseToughnessIs');
   if (filter.basePowerOrToughnessIs !== undefined) parts.push('selector:basePowerOrToughnessIs');
@@ -930,6 +934,7 @@ function lowerFilterAt(
     ...(filter.facing === undefined ? {} : { facing: filter.facing }),
     ...(filter.sameNameAsSource === true ? { sameNameAsSource: true as const } : {}),
     ...(filter.powerAboveBase === true ? { powerAboveBase: true as const } : {}),
+    ...(filter.powerDiffersFromBase === true ? { powerDiffersFromBase: true as const } : {}),
     ...(filter.basePowerIs === undefined ? {} : { basePowerIs: filter.basePowerIs }),
     ...(filter.baseToughnessIs === undefined ? {} : { baseToughnessIs: filter.baseToughnessIs }),
     ...(filter.basePowerOrToughnessIs === undefined
@@ -1572,6 +1577,29 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         // Only a slot of any number of objects says it.
         if (!anyNumberTarget) return failure(noun, []);
       }
+      // Rampaging Yao Guai (CR 115.1, 202.3, 107.3m): "any number of target artifacts and/or enchantments with total mana value X or less": the limit is the slot's. X is the
+      // X of the spell it is read in, or, in the enters trigger of the permanent itself, the X of the spell the permanent came from.
+      let totalMana: Amount | undefined;
+      if (noun.totalManaValueAtMost !== undefined) {
+        const blocked = missingFeatures(['selector:totalManaValueAtMost']);
+        if (blocked.length > 0) return failure(noun, blocked);
+        if (!anyNumberTarget) return failure(noun, []);
+        if (noun.totalManaValueAtMost === 'x') {
+          // A sentence that defines X ("where X is ...") is not read here.
+          if (ctx.xIs !== null) return failure(noun, []);
+          if (ctx.triggeredBody) {
+            if (!ctx.entersX) return failure(noun, []);
+            const blockedEntered = missingFeatures(['amount:enteredX']);
+            if (blockedEntered.length > 0) return failure(noun, blockedEntered);
+            totalMana = { kind: 'enteredX' };
+          } else {
+            ctx.usesX = true;
+            totalMana = { kind: 'x' };
+          }
+        } else {
+          totalMana = noun.totalManaValueAtMost;
+        }
+      }
       if (noun.perOpponentPoisonAtLeast !== undefined) {
         const blocked = missingFeatures(['selector:opponentsWithPoison']);
         if (blocked.length > 0) return failure(noun, blocked);
@@ -1635,6 +1663,7 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
               what: { kind: 'object', filter: filter.value },
               anyNumber: true,
               ...(totalPower === undefined ? {} : { totalPowerAtMost: totalPower }),
+              ...(totalMana === undefined ? {} : { totalManaValueAtMost: totalMana }),
               ...(noun.differentControllers === true
                 ? { differentControllers: true as const }
                 : {}),

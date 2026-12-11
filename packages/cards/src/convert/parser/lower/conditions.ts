@@ -284,6 +284,11 @@ export function lowerCondition(
         ? failure(c, blocked)
         : ok({ kind: 'thisDealtDamageThisTurn', atLeast: test.atLeast });
     }
+    case 'thisAttackedThisTurn': {
+      // CR 508.1 (Agent Frank Horrigan): the source itself was declared as an attacker this turn, from the turn log.
+      const blocked = missingFeatures(['condition:thisAttackedThisTurn']);
+      return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'thisAttackedThisTurn' });
+    }
     case 'coinFlipWon':
     case 'coinFlipLost': {
       // CR 705.2: whether the controller won the coin the text flipped before this condition; one with no flip before it in the text is not one of the text.

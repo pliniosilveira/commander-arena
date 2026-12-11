@@ -949,11 +949,24 @@ export function legalTargets(
           t.kind === 'object' ? { ...t, toughness: toughnessOfObject(state, t.id) ?? 0 } : t,
         )
       : targets;
-  if (spec.totalPowerAtMost === undefined) return withToughness;
+  // CR 202.3 (Rampaging Yao Guai): the mana value each object has now, for the total of the targets chosen.
+  const withManaValue =
+    spec.totalManaValueAtMost === undefined
+      ? withToughness
+      : withToughness.map((t) =>
+          t.kind === 'object' ? { ...t, manaValue: manaValueOfObject(state, t.id) } : t,
+        );
+  if (spec.totalPowerAtMost === undefined) return withManaValue;
   // CR 208.1 (Reunion of the House): the power each object has now, for the total of the targets chosen.
-  return withToughness.map((t) =>
+  return withManaValue.map((t) =>
     t.kind === 'object' ? { ...t, power: powerOfObject(state, t.id) ?? 0 } : t,
   );
+}
+
+/** The mana value an object has now (CR 202.3), 0 for one that is gone; a token or a copy counts as its own characteristics (CR 111.4, 707.2). */
+function manaValueOfObject(state: GameState, id: ObjectId): number {
+  const live = state.objects[id];
+  return live === undefined ? 0 : manaValueOfCost(derive(state, live).manaCost, live);
 }
 
 function legalTargetsOf(state: GameState, spec: TargetSpec, ctx: SelectContext): ChosenTarget[] {
@@ -1167,6 +1180,14 @@ export function stillLegalTargets(
         .filter((o) => o.specId === t.specId)
         .map((o) => (o.kind === 'object' ? toughnessOfObject(state, o.id) : null));
       if (toughnesses.some((n) => n !== toughnesses[0])) return false;
+    }
+    // CR 608.2b, 202.3 (Rampaging Yao Guai): "with total mana value X or less" is read again now, with the X the ability was put on the stack with.
+    if (slot?.totalManaValueAtMost !== undefined) {
+      const manaLimit = manaValueLimitOf(state, slot.totalManaValueAtMost, ctx);
+      const manaTotal = legal
+        .filter((o) => o.specId === t.specId)
+        .reduce((sum, o) => sum + (o.kind === 'object' ? manaValueOfObject(state, o.id) : 0), 0);
+      if (manaTotal > manaLimit) return false;
     }
     const limit = slot?.totalPowerAtMost;
     if (limit === undefined) return true;

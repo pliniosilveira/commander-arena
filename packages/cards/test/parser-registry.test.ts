@@ -401,6 +401,17 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.self-has-dealt-damage-this-turn': permanent(
     (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
   ),
+  // Agent Frank Horrigan (CR 508.1, 611.3a): the permanent attacked this turn, as the condition of a static ability.
+  'condition.self-attacked-this-turn': permanent((e) => `~ has indestructible as long as ${e}.`),
+  // Marcus, Mutant Mayor (CR 122.1, 608.2c): the creature a trigger is about has a counter.
+  'condition.object-has-counter': permanent(
+    (e) =>
+      `Whenever a creature you control deals combat damage to a player, draw a card if ${e}. If it doesn't, put a +1/+1 counter on it.`,
+  ),
+  // Jason Bright, Glowing Prophet (CR 208.4b, 603.4): an intervening "if" about the creature that died.
+  'condition.its-power-differs-from-base': permanent(
+    (e) => `Whenever a Zombie or Mutant you control dies, if ${e}, draw a card.`,
+  ),
   'condition.control-commander': permanent(
     (e) => `If ${e}, you may cast ~ without paying its mana cost.`,
   ),
@@ -690,6 +701,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.all-permanents': spell((e) => `Destroy ${e}.`),
   'noun.all-tokens': spell((e) => `Destroy ${e}.`),
   'noun.each-permanent': spell((e) => `Destroy ${e}.`),
+  // Rampaging Yao Guai (CR 115.1, 202.3): any number of targets with a total mana value limit.
+  'noun.any-number-targets-total-mana-value': spell((e) => `Destroy ${e}.`),
   'amount.number': spell((e) => `Draw ${e} cards.`),
   'amount.x': spell((e) => `Draw ${e} cards.`),
   // Quandrix Unlimited deck, group D2: the rounding of "half X" is written next to the X.

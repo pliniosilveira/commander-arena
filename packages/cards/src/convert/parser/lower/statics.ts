@@ -596,6 +596,22 @@ function effectOf(
         toughness: effect.toughness ? { kind: 'timesAttacked' } : 0,
       });
     case 'ptAmount': {
+      // Hancock, Ghoulish Mayor (CR 122.1, 613.4c): "+X/+X, where X is the number of counters on ~": the counters on the permanent with the ability, as `ptCountersOnSource` reads them.
+      if (
+        effect.amount.kind === 'countersOn' &&
+        effect.amount.of.det === 'self' &&
+        effect.amount.kinds !== true
+      ) {
+        const blocked = missingFeatures(['static:modifyPt', 'amount:countersOnSource']);
+        if (blocked.length > 0) return failure(at, blocked);
+        const counters = countersOnSource(effect.amount.counter);
+        return ok({
+          kind: 'modifyPt',
+          subject,
+          power: effect.power ? counters : 0,
+          toughness: effect.toughness ? counters : 0,
+        });
+      }
       // "+X/+X, where X is the greatest mana value among your commanders" (stage P32, D-147, CR 613.4c): the amount follows the board.
       const amount = lowerStaticAmount(effect.amount, ctx, at.rule);
       if (!amount.ok) return amount;

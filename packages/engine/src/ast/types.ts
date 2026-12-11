@@ -1635,6 +1635,12 @@ export interface ObjectFilter {
    */
   readonly powerAboveBase?: true;
   /**
+   * "Whenever a Zombie or Mutant you control dies, if its power was different from its base power" (Jason Bright, Glowing Prophet, CR 208.4b, 603.4): the object's power as it is now
+   * (or as it last was, CR 113.7a) is not its base power, the power layer 7b leaves before counters and "+N/+N" effects: more or less. An object with no power matches nothing. Refused
+   * wherever `derive` matches filters, as `powerAboveBase` is.
+   */
+  readonly powerDiffersFromBase?: true;
+  /**
    * "Creatures you control with base power 0" (CR 208.4b): the object's base power, the power layer 7b leaves before counters and "+N/+N" effects, is this whole number. An object with no power
    * matches nothing. Read from the object as it is, or as it last was when it has left (CR 113.7a). Refused where `derive` matches filters, as `powerAboveBase` is, except in the count of a
    * "+N/+N" static ability (Zinnia, Valley's Voice: "+X/+0, where X is the number of other creatures you control with base power 1"), which reads the base values of the objects it counts
@@ -2453,6 +2459,14 @@ export interface TargetSpec {
    * `onePerOpponent`, `differentControllers` or `upToThatMany` it is refused.
    */
   readonly totalPowerAtMost?: number;
+  /**
+   * "Destroy any number of target artifacts and/or enchantments with total mana value X or less" (Rampaging Yao Guai, CR 115.1, 601.2c, 202.3): the targets of this slot (`anyNumber`,
+   * objects) have total mana value of at most this amount, read as the targets are chosen (a number, or the X of a spell or of the enters trigger of the permanent itself, CR 107.3m),
+   * each target's mana value as the object has it now (a token or a copy counts as its own characteristics, CR 202.3). As the spell or ability resolves the total is read again: if
+   * it is more than the limit the whole selection of this slot is illegal (CR 608.2b). With `divide`, `countX`, `onePerOpponent`, `differentControllers`, `totalPowerAtMost` or
+   * `upToThatMany` it is refused.
+   */
+  readonly totalManaValueAtMost?: Amount;
   /**
    * "Choose any number of target creatures with equal toughness" (V.A.T.S.; CR 115.1, 601.2c, 608.2b): every target of this slot has the same toughness as each other, read as the
    * targets are chosen (a slot of one target is always equal). As the spell or ability resolves the toughness is read again: if the targets still legal no longer all have the same one,

@@ -119,6 +119,11 @@ interface Antecedent {
    * a +1/+1 counter on her") is the permanent that became the copy, never the creature copied. "It" keeps meaning the nearest object.
    */
   readonly copySource?: true;
+  /**
+   * A group a keyword grant named ("Permanents you control with counters on them gain hexproof ..."; Mutational Advantage): giving a keyword changes no member of the group, so a
+   * damage prevention of the next sentence ("Prevent all damage that would be dealt to those permanents") selects the same objects again.
+   */
+  readonly keywordGroup?: true;
   /** The recipient of a bite ("Target creature you control deals damage equal to its power to any other target"): "it" of the sentence after it is the creature that dealt the damage, never this. */
   readonly biteRecipient?: true;
 }
@@ -619,7 +624,10 @@ class Binder {
     const antecedent = found.noun;
     // CR 608.2c (Unbreakable Formation): "those creatures" of a line after the one that named the group select the same objects again, so the pronoun becomes the group's
     // own noun, and is the antecedent of what follows it in this line.
-    if (found.groupLine === true) {
+    if (
+      found.groupLine === true ||
+      (found.keywordGroup === true && this.clauseVerb === 'preventDamage')
+    ) {
       this.mentionCount += 1;
       const again: IrNoun = {
         ...antecedent,
@@ -773,7 +781,13 @@ class Binder {
       }
       // Several players at once are not one antecedent: their members, bound above, are.
       if (out.det !== 'players') {
-        this.antecedents.push({ noun: out, kind: isPlayerNoun(out) ? 'player' : 'object' });
+        this.antecedents.push({
+          noun: out,
+          kind: isPlayerNoun(out) ? 'player' : 'object',
+          ...(this.clauseVerb === 'grantKeyword' && out.plural
+            ? { keywordGroup: true as const }
+            : {}),
+        });
       }
     }
     this.byKey.set(key(noun.span), out);
