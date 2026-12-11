@@ -583,6 +583,11 @@ interface Step {
   readonly replaceable: boolean;
   /** The target slots (`ctx.targets[from]` up to `to`) the sentence of a replaceable step declared (stage P38, D-182). */
   readonly slots?: readonly [number, number];
+  /**
+   * The targets an earlier instruction had already removed before this step (`ctx.removed`): an "instead" sentence replaces the step, so its own "exile it" names the
+   * target as it still is, not one this step destroyed ("Destroy target attacking creature. If that creature is a Demon, exile it instead.", CR 614.1a, 400.7).
+   */
+  readonly removedBefore?: ReadonlySet<string>;
 }
 
 /** Whether an effect (any JSON) names the target slot `id`. */
@@ -5406,9 +5411,11 @@ function lowerStep(
   }
   if (sentence.condition === undefined) {
     const slotsFrom = ctx.targets.length;
+    const removedBefore = new Set(ctx.removed);
     const lowered = lowerClauses(sentence.clauses, ctx);
     if (!lowered.ok) return stop(lowered);
     steps.push({
+      removedBefore,
       effects: lowered.value,
       // "Roll a d6. If the result is 6, draw a card instead." (D-271, CR 706.3b, 608.2c): a roll is not replaced by the sentence after it, which reads its
       // result: as the else of that sentence the roll would run after the test, with no result to read.
@@ -5553,7 +5560,7 @@ function lowerStep(
         ? ellipticalExileTop(sentence, first, previous, ctx)
         : sentence.clauses.length === 1 && isSearchInstead(first)
           ? ellipticalSearch(sentence, first, previous)
-          : lowerClauses(sentence.clauses, ctx);
+          : lowerReplacement(sentence, previous, ctx);
   if (!replacement.ok) return stop(replacement);
   // "If this spell was kicked, exile target nonland permanent instead.": the slots of each way (CR 702.33g, 601.2c).
   if (
@@ -5579,6 +5586,24 @@ function lowerStep(
   steps.pop();
   steps.push({ effects: [effect], replaceable: false });
   return { last: i };
+}
+
+/**
+ * The clauses of an "instead" sentence (CR 614.1a): they replace the step before them, so a target that step removed is still there for them to name ("exile it instead").
+ * What the step removed stays removed for the sentences after both.
+ */
+function lowerReplacement(
+  sentence: IrSentence,
+  previous: Step,
+  ctx: LowerContext,
+): LowerResult<Effects> {
+  if (previous.removedBefore === undefined) return lowerClauses(sentence.clauses, ctx);
+  const after = new Set(ctx.removed);
+  ctx.removed.clear();
+  for (const id of previous.removedBefore) ctx.removed.add(id);
+  const lowered = lowerClauses(sentence.clauses, ctx);
+  for (const id of after) ctx.removed.add(id);
+  return lowered;
 }
 
 /** A word that names the controller of the ability in its text (CR 608.2d): "you", "your", "you've", "yourself". */
