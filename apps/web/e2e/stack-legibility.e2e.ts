@@ -12,7 +12,6 @@ import { settled } from './harness/settle';
  */
 const primary = (page: Page) => page.locator('[data-dec-primary]');
 const stack = (page: Page) => page.getByRole('region', { name: 'Stack', exact: true });
-const preview = (page: Page) => page.getByRole('complementary', { name: 'Card preview' });
 
 /** Presses on, a click at a time on a settled page, until the opponent's spell waits on the stack. */
 async function untilOpponentSpell(page: Page): Promise<void> {
@@ -42,7 +41,7 @@ test("the opponent's spell waits for the player, with its card in the preview, a
   await untilOpponentSpell(page);
 
   const item = stack(page).locator('.pnl-theirs').first();
-  const name = (await item.locator('.pnl-stack-name').textContent()) ?? '';
+  const name = (await item.locator('.pnl-stack-name, [data-stack-name]').textContent()) ?? '';
   const id = await item.getAttribute('data-object-id');
   expect(name).not.toBe('');
   // The game waits: nothing passes by itself while the page is settled, and the button says so.
@@ -50,8 +49,9 @@ test("the opponent's spell waits for the player, with its card in the preview, a
   await page.waitForTimeout(400);
   await expect(item).toBeVisible();
   // Issue 82: the preview shows that card with no hover, inside the stack panel.
-  await expect(preview(page)).toHaveAttribute('data-preview-stack', 'true');
-  await expect(preview(page).locator(`[data-preview-id="${id}"]`)).toContainText(name);
+  const top = stack(page).locator('[data-preview-stack]');
+  await expect(top).toBeVisible();
+  await expect(top.locator(`[data-preview-id="${id}"]`)).toContainText(name);
 
   await primary(page).click();
   await settled(page);

@@ -5,7 +5,7 @@ import { abilityTypeLine, activatedStackIds } from '../../game/activation';
 import { stackLabel } from '../../game/saga';
 import { CastBadges } from '../board/CardFace';
 import { useHoverPreview } from '../board/hover';
-import { StackTopPreview } from '../board/PreviewPanel';
+import { StackTop, stackTopObject } from '../board/PreviewPanel';
 import { type SeatTone, seatTone } from '../board/seat-tone';
 import { withX } from '../decisions/cast-cost';
 import { typeLine } from '../format';
@@ -38,6 +38,9 @@ function StackItem({
   index: ReadonlyMap<ObjectId, ObjectView>;
 }) {
   const hover = useHoverPreview(item.id);
+  const view = useApp((st) => st.snapshot?.view ?? null);
+  // The card on top of the stack is drawn in its item, with what it says (no second panel for it).
+  const card = top && view !== null ? stackTopObject(view) : null;
   const mine = item.controller === viewer;
   // An ability is shown under its source's name, but it is not the card (CR 113.7a). Whether it
   // was activated or triggered comes from the log (game/activation.ts).
@@ -61,36 +64,8 @@ function StackItem({
     : item.types.length > 0
       ? typeLine(item)
       : 'Ability';
-  return (
-    <li
-      data-seat-tone={tone}
-      className={`pnl-stack-item ${mine ? 'pnl-mine' : 'pnl-theirs'}${top ? ' pnl-top' : ''}${triggered ? ' pnl-triggered' : ''}`}
-      data-object-id={item.id}
-      // biome-ignore lint/a11y/noNoninteractiveTabindex: focusing an item previews it for keyboard users
-      tabIndex={0}
-      {...(inherent ? {} : hover)}
-    >
-      <div className="pnl-stack-head">
-        <span className="pnl-stack-name">{stackLabel(item)}</span>
-        {triggered ? null : (
-          <ManaCost
-            cost={
-              item.x === undefined || item.manaCost === null
-                ? item.manaCost
-                : withX(item.manaCost, item.x)
-            }
-          />
-        )}
-      </div>
-      <div className="pnl-stack-meta">
-        <span>
-          {kind} <CastBadges object={item} />
-        </span>
-        <span className="pnl-stack-who">
-          {top ? 'Top · ' : ''}
-          {seatName(item.controller, viewer, seatCount)}
-        </span>
-      </div>
+  const words = (
+    <>
       {when === null ? null : (
         <div className="pnl-stack-when">
           {sayX(`${when}${gist === '' ? '' : `, ${gist.charAt(0).toLowerCase()}${gist.slice(1)}`}`)}
@@ -128,6 +103,54 @@ function StackItem({
           {shares ?? targets.join(', ')}
         </div>
       )}
+    </>
+  );
+  return (
+    <li
+      data-seat-tone={tone}
+      className={`pnl-stack-item ${mine ? 'pnl-mine' : 'pnl-theirs'}${top ? ' pnl-top' : ''}${triggered ? ' pnl-triggered' : ''}`}
+      data-object-id={item.id}
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: focusing an item previews it for keyboard users
+      tabIndex={0}
+      {...(inherent || card !== null ? {} : hover)}
+    >
+      {card === null ? (
+        <>
+          <div className="pnl-stack-head">
+            <span className="pnl-stack-name">{stackLabel(item)}</span>
+            {triggered ? null : (
+              <ManaCost
+                cost={
+                  item.x === undefined || item.manaCost === null
+                    ? item.manaCost
+                    : withX(item.manaCost, item.x)
+                }
+              />
+            )}
+          </div>
+          <div className="pnl-stack-meta">
+            <span>
+              {kind} <CastBadges object={item} />
+            </span>
+            <span className="pnl-stack-who">
+              {top ? 'Top · ' : ''}
+              {seatName(item.controller, viewer, seatCount)}
+            </span>
+          </div>
+        </>
+      ) : (
+        // The top item with a card: the card says its name, cost and type, so only who controls it is written.
+        <div className="pnl-stack-meta">
+          <span className="pnl-visually-hidden" data-stack-name>
+            {stackLabel(item)}
+          </span>
+          <CastBadges object={item} />
+          <span className="pnl-stack-who">
+            Top · {seatName(item.controller, viewer, seatCount)}
+          </span>
+        </div>
+      )}
+      {card === null ? words : <StackTop object={card}>{words}</StackTop>}
     </li>
   );
 }
@@ -169,7 +192,6 @@ export function StackPanel() {
           ))}
         </ol>
       )}
-      <StackTopPreview />
       <StackArrows items={shown} />
     </section>
   );

@@ -703,3 +703,14 @@ button.pnl-step:hover {
     font-size: 8.5px;
   }
 }
+
+/* The top of the stack carries its card: the card is as wide as the item, and what it says sits under it. */
+.pnl-stack-top-body {
+  --preview-card-w: 100%;
+  margin-top: 4px;
+}
+.pnl-stack-top-body > .pnl-stack-when,
+.pnl-stack-top-body > .pnl-stack-modes,
+.pnl-stack-top-body > .pnl-stack-targets {
+  margin-top: 4px;
+}

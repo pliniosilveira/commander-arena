@@ -9,8 +9,8 @@
  * Not available from the engine's view yet, so not drawn (do not fake): the "modified" marker
  * against printed P/T and which abilities were lost.
  */
-import type { ObjectId, ObjectView } from '@commander-arena/engine';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import type { GameView, ObjectId, ObjectView } from '@commander-arena/engine';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { activatedStackIds } from '../../game/activation';
 import { alternativeBadge } from '../../game/alt-cost';
 import { chosenLabel } from '../../game/chosen';
@@ -113,7 +113,13 @@ export function MeldList({ object }: { object: ObjectView }) {
   );
 }
 
-function PreviewDetails({ object }: { object: ObjectView }) {
+function PreviewDetails({
+  object,
+  hideState = false,
+}: {
+  object: ObjectView;
+  hideState?: boolean;
+}) {
   const view = useApp((s) => s.snapshot?.view ?? null);
   const defined = useDefinedPt(object.id);
   const playRules = useStaticNotes(object.id);
@@ -417,8 +423,12 @@ function PreviewDetails({ object }: { object: ObjectView }) {
           </dd>
         </>
       )}
-      <dt>State</dt>
-      <dd>{facts.join('. ')}.</dd>
+      {hideState ? null : (
+        <>
+          <dt>State</dt>
+          <dd>{facts.join('. ')}.</dd>
+        </>
+      )}
     </dl>
   );
 }
@@ -519,34 +529,35 @@ function previewSide(pointerX: number): 'left' | 'right' {
 }
 
 /**
- * The card on top of the stack, shown inside the stack panel on the right (not at the left edge): its
- * picture, what it does on the stack, and its state. Nothing is drawn when the stack is empty or its top
- * is an ability with no card (the monarch's, the Ring's). A hover is the left panel's business.
+ * The object on top of the stack when it has a card to show, or null (the stack is empty, or its top is
+ * an ability with no card: the monarch's, the Ring's). A hover is the left panel's business.
  */
-export function StackTopPreview() {
-  const view = useApp((s) => s.snapshot?.view ?? null);
+export function stackTopObject(view: GameView): ObjectView | null {
+  const top = view.stack.at(-1);
+  if (top === undefined) return null;
+  return previewChoice(view, null).id === top.id ? findObject(view, top.id) : null;
+}
+
+/**
+ * The top of the stack inside the stack panel: the card's picture, then `children` (what the item says on
+ * the stack: its trigger, effect, modes and targets), then the card's current numbers and faces. The name,
+ * cost and type line are not repeated (the card shows them) and neither is the state line (the item
+ * already says who controls it).
+ */
+export function StackTop({ object, children }: { object: ObjectView; children?: ReactNode }) {
   const log = useApp((s) => s.log);
   const activated = useMemo(() => activatedStackIds(log), [log]);
-  const top = view?.stack.at(-1);
-  if (view === null || top === undefined) return null;
-  const object = previewChoice(view, null).id === top.id ? findObject(view, top.id) : null;
-  if (object === null) return null;
   const real = realCardOf(object);
   return (
-    <aside
-      className="board-preview board-preview-inline"
-      aria-label="Card preview"
-      aria-live="polite"
-      data-preview-stack
-    >
+    <div className="pnl-stack-top-body" data-preview-stack>
       <div className="board-preview-card" data-preview-id={object.id}>
         <CardFace object={real ?? object} variant="full" activated={activated.has(object.id)} />
       </div>
-      <StackWords object={object} />
-      <PreviewDetails object={object} />
+      {children}
+      <PreviewDetails object={object} hideState />
       <FaceList object={object} />
       <MeldList object={object} />
-    </aside>
+    </div>
   );
 }
 
@@ -621,7 +632,7 @@ export function PreviewPanel() {
     );
   }
   // Nothing to read: the panel floats over the board, so it is not drawn at all.
-  // The card on top of the stack is shown in the stack panel (`StackTopPreview`), not here.
+  // The card on top of the stack is shown in the stack panel (`StackTop`), not here.
   if (object === null || source === 'stack') return null;
   const flipped = other !== null && flippedId === object.id;
   const shown = flipped && other !== null ? asFace(object, other) : object;
