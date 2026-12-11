@@ -993,6 +993,7 @@ describe('unmatched abilities', () => {
       'effect.choose-linked-exile-become-copy',
       'effect.convokers-connive',
       'effect.each-player-reveals-token-for-nonland',
+      'effect.you-recruit',
       'effect.target-opponent-may-also-copy-that-spell',
       'effect.choose-one-copy-spell-targets-chosen',
       'effect.tempting-offer-copy-spell',
