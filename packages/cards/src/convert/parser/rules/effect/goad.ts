@@ -268,7 +268,6 @@ export const EFFECT_EXPLORE = defineRule<Clauses>({
     '~ explores twice',
     'it explores it',
     'they explore',
-    'her explores',
   ],
   parse: single(
     'effect.explore',
