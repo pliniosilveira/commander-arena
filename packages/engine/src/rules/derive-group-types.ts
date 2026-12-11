@@ -22,7 +22,6 @@ import { copiableValues } from './copiable';
 import { applyTypeLayer } from './derive-layers';
 import { effectsOn } from './effects-on';
 import { type FilterSubject, matchesFilterWith } from './filter-match';
-import { hasLostAbilities } from './lost-abilities';
 import { landLostRulesText } from './lost-abilities-core';
 import { manaValueOfCost } from './mana-value';
 import { subjectAffects } from './static-subject';
@@ -149,16 +148,16 @@ function scan(state: GameState): Index {
   for (const id of state.battlefield) {
     const object = state.objects[id];
     if (object === undefined) continue;
-    const lost = hasLostAbilities(state, id);
+    // CR 613.6: an effect that begins to apply in layer 4 or 5 keeps applying in the later layers, so a permanent that loses its abilities in layer 6 still
+    // applies these. Only a loss in an earlier layer stops them: a copy or text-changing effect (layers 1 and 3) already shaped the abilities read here, and a
+    // land whose land types were set lost its rules text in layer 4 itself (CR 305.7).
+    const lost = landLostRulesText(state, id);
     for (const a of textValuesOf(state, object).abilities) {
       if (a.kind !== 'static') continue;
       const s = a.static;
       const condition = a.condition === undefined ? {} : { condition: a.condition };
       if (s.kind === 'animate') {
-        // CR 613.6: the effect begins in layer 4, before any effect of layer 6 takes the ability away, so "loses all abilities" does not stop it. A land whose land
-        // types were set (CR 305.7) lost the ability in layer 4 itself and applies nothing.
-        if (landLostRulesText(state, id) || (a.functionsIn ?? 'battlefield') !== 'battlefield')
-          continue;
+        if (lost || (a.functionsIn ?? 'battlefield') !== 'battlefield') continue;
         sources.push({
           object,
           subject: s.subject,

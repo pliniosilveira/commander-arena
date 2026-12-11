@@ -48,6 +48,7 @@ import { type FilterContext, type FilterSubject, matchesFilterWith } from './fil
 import { boundToGranter } from './granter';
 import { intrinsicManaAbilities } from './land-types';
 import { hasLostAbilities } from './lost-abilities';
+import { landLostRulesText } from './lost-abilities-core';
 import { isCommanderCardId } from './melded';
 import { staticConditionHolds } from './static-conditions';
 import { subjectAffects, subjectContextOf } from './static-subject';
@@ -920,15 +921,26 @@ function buildIndex(state: GameState): BoardIndex {
     if (object === undefined) continue;
     // CR 613.1f: a permanent that lost all abilities has no static ability left to apply.
     const own = printedAbilities(state, object);
-    const kept = hasLostAbilities(state, id) ? [] : own;
+    const lostAll = hasLostAbilities(state, id);
+    const kept = lostAll ? [] : own;
     const given = hasGrantedAbilities ? givenStaticAbilities(state, id) : [];
     const printed = given.length === 0 ? kept : [...kept, ...given];
     // CR 613.6: a static `animate` began to apply in layer 4, so its parts in layers 6 and 7b apply whether or not the permanent lost its abilities in layer 6.
+    // So does the layer 7b part of "has the power, toughness and creature types of the last creature card exiled with it", whose types are layer 4
+    // (`derive-group-types.ts`), unless the permanent is a land that lost its rules text in layer 4 (CR 305.7).
     const animating = animateModifiers(own);
+    const persisting =
+      lostAll && !landLostRulesText(state, id)
+        ? staticModifiers(own).filter((m) => m.kind === 'takeFromLinkedExile')
+        : NO_MODIFIERS;
+    const extra =
+      persisting.length === 0
+        ? animating
+        : animating.length === 0
+          ? persisting
+          : [...animating, ...persisting];
     const modifiers =
-      animating.length === 0
-        ? staticModifiers(printed)
-        : [...staticModifiers(printed), ...animating];
+      extra.length === 0 ? staticModifiers(printed) : [...staticModifiers(printed), ...extra];
     if (modifiers.length > 0)
       sources.push({ object, modifiers, context: subjectContextOf(state, object) });
     if (printed.some(givesCostIncrease)) hasCostIncrease = true;
