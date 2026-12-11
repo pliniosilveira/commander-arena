@@ -4,6 +4,7 @@
  */
 import {
   type Action,
+  type AttackTarget,
   type DecisionHandlers,
   type GameView,
   handleDecision,
@@ -18,7 +19,7 @@ import { ManaCost } from '../mana';
 import { ThinkingStatus } from './ActionBar';
 import { ArrangePanel } from './ArrangePanel';
 import { AttackTargetDialog } from './AttackTargetDialog';
-import { setAttackTarget } from './attack';
+import { countAttackersAble, countAttackersAt, sendAttackers, setAttackTarget } from './attack';
 import { attackTaxDetail, taxRows, taxRowText, taxRowWarning } from './attack-tax';
 import { BarButtons } from './BarButtons';
 import { blockCostRow, blockCostText, blockCostWarning, blockTaxDetail } from './block-tax';
@@ -540,39 +541,84 @@ export function DockPanel(props: OverlayProps): ReactNode {
           </section>
         );
       if (multi.length === 0) return costs;
+      const groupTargets = multi.reduce<AttackTarget[]>((all, { candidate }) => {
+        for (const t of candidate.targets)
+          if (!all.some((a) => sameAttackTarget(a, t))) all.push(t);
+        return all;
+      }, []);
       return (
         <>
           {costs}
           <section className="dec-panel dec-attack-targets" aria-label="Attack targets">
             <h3 className="dec-panel-title">Who is attacked</h3>
-            {multi.map(({ pick, candidate }) => {
-              const selectedIndex = candidate.targets.findIndex((t) =>
-                sameAttackTarget(t, pick.target),
-              );
-              const name = nameOf(index, pick.attacker);
-              return (
-                <label key={pick.attacker} className="dec-attack-row">
-                  <span>{name}</span>
-                  <select
-                    value={selectedIndex}
-                    onChange={(e) => {
-                      const target = candidate.targets[Number(e.target.value)];
-                      if (target === undefined) return;
-                      update((u) => ({
-                        ...u,
-                        attacks: setAttackTarget(u.attacks, d.candidates, pick.attacker, target),
-                      }));
-                    }}
-                  >
-                    {candidate.targets.map((t, i) => (
-                      <option key={t.kind === 'player' ? `p${t.seat}` : t.object} value={i}>
-                        {attackTargetLabel(t, index, view.viewer, view.seats.length)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              );
-            })}
+            {multi.length > 1 ? (
+              <div className="dec-attack-group" data-attack-group>
+                <p className="dec-sub dec-left">
+                  Send several at once: how many of your {ui.attacks.length} attackers hit each
+                  target.
+                </p>
+                {groupTargets.map((t) => {
+                  const able = countAttackersAble(ui.attacks, d.candidates, t);
+                  const label = attackTargetLabel(t, index, view.viewer, view.seats.length);
+                  return (
+                    <label
+                      key={t.kind === 'player' ? `p${t.seat}` : t.object}
+                      className="dec-attack-row"
+                    >
+                      <span>{label}</span>
+                      <input
+                        type="number"
+                        className="dec-attack-count"
+                        aria-label={`Attackers sent at ${label}`}
+                        min={0}
+                        max={able}
+                        value={countAttackersAt(ui.attacks, t)}
+                        onChange={(e) => {
+                          const n = Number(e.target.value);
+                          if (!Number.isFinite(n)) return;
+                          const other = groupTargets.find((g) => !sameAttackTarget(g, t)) ?? null;
+                          update((u) => ({
+                            ...u,
+                            attacks: sendAttackers(u.attacks, d.candidates, t, n, other),
+                          }));
+                        }}
+                      />
+                      <span className="dec-attack-of">of {able}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            ) : null}
+            <div className="dec-attack-rows">
+              {multi.map(({ pick, candidate }) => {
+                const selectedIndex = candidate.targets.findIndex((t) =>
+                  sameAttackTarget(t, pick.target),
+                );
+                const name = nameOf(index, pick.attacker);
+                return (
+                  <label key={pick.attacker} className="dec-attack-row">
+                    <span>{name}</span>
+                    <select
+                      value={selectedIndex}
+                      onChange={(e) => {
+                        const target = candidate.targets[Number(e.target.value)];
+                        if (target === undefined) return;
+                        update((u) => ({
+                          ...u,
+                          attacks: setAttackTarget(u.attacks, d.candidates, pick.attacker, target),
+                        }));
+                      }}
+                    >
+                      {candidate.targets.map((t, i) => (
+                        <option key={t.kind === 'player' ? `p${t.seat}` : t.object} value={i}>
+                          {attackTargetLabel(t, index, view.viewer, view.seats.length)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                );
+              })}
+            </div>
           </section>
         </>
       );
