@@ -11243,6 +11243,12 @@ export type Condition =
    */
   | { readonly kind: 'thisDealtDamageThisTurn'; readonly atLeast: number }
   /**
+   * "If it dealt combat damage to a player this turn" (Wave of Rats; CR 510.2, 603.4, 603.10a, 400.7): the permanent the condition belongs to dealt combat damage to a player in some combat
+   * damage step of this turn (`TurnLog.combatDamaged`, by the id it had as it dealt the damage; damage that was entirely prevented is not there). As the intervening "if" of a "when this creature
+   * dies" ability it is read through the id the creature had on the battlefield, so it looks back at the creature as it last existed; a permanent that left and came back is a new object and has dealt none.
+   */
+  | { readonly kind: 'thisDealtCombatDamageToPlayerThisTurn' }
+  /**
    * "If you've cast a spell from a graveyard or activated an ability of a card in a graveyard this turn" (issue 159, CR 601.2a, 602.2, 603.4): the controller of the condition has
    * cast a spell from a graveyard this turn, or activated an ability of a card that was in a graveyard as it was activated (`TurnLog.castSpells` and `TurnLog.activated`, the
    * `fromGraveyard` marks). Reads the turn log only, so it is read as the event happens and again as the ability resolves.

@@ -6093,6 +6093,9 @@ export function checkCondition(
         `${c.kind} reads the die rolled earlier in the same resolution: it is only valid in a conditional effect after a rollDie of the same sequence`,
       );
       break;
+    case 'thisDealtCombatDamageToPlayerThisTurn':
+      // CR 510.2, 603.10a: the permanent the ability belongs to dealt combat damage to a player this turn; nothing to check.
+      break;
     case 'thisDealtDamageThisTurn':
       // CR 120.3 (Chandra, Fire of Kaladesh): the damage the permanent the ability belongs to has dealt this turn.
       if (!isCount(c.atLeast) || c.atLeast < 1) {

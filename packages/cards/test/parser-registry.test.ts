@@ -401,6 +401,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.self-has-dealt-damage-this-turn': permanent(
     (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
   ),
+  // Wave of Rats (CR 510.2, 603.10a): "it" is the creature of its own dies ability.
+  'condition.self-dealt-combat-damage-to-player-this-turn': permanent(
+    (e) => `When ~ dies, if ${e}, you gain 1 life.`,
+  ),
   'condition.control-commander': permanent(
     (e) => `If ${e}, you may cast ~ without paying its mana cost.`,
   ),
