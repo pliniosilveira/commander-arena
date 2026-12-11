@@ -641,6 +641,14 @@ export interface GameView {
   readonly pending: PendingDecision | null;
   readonly decidingSeat: SeatId | null;
   /**
+   * The mulligan process while it goes on (CR 103.5, `GameState.mulliganRound`): who has kept, and who has declared a mulligan in the current round. A declaration is
+   * public. Absent once every player has kept.
+   */
+  readonly mulliganRound?: {
+    readonly kept: readonly SeatId[];
+    readonly declared: readonly SeatId[];
+  };
+  /**
    * The cards a pending `chooseCards` or `arrangeCards` decision of the viewer offers, in the
    * decision's order (the cards looked at, top first, for an arrangement). A search shows its
    * matching library cards to its searcher alone (CR 701.23a) and a scry or surveil the top of the
@@ -1267,6 +1275,7 @@ export function getView(state: GameState, viewer: SeatId): GameView {
           : pending
         : null,
     decidingSeat: pending?.seat ?? null,
+    ...(state.mulliganRound === undefined ? {} : { mulliganRound: state.mulliganRound }),
     ...(choosing !== null && choosing.seat === viewer
       ? { pendingCards: choosing.cards.map((id) => objectView(state, id, viewer)) }
       : {}),
