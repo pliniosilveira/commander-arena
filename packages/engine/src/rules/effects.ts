@@ -4562,6 +4562,13 @@ function runEffect(
         );
         next = put.state;
         events.push(...put.events);
+        // CR 702.100b (Evolve): the creature evolves when a +1/+1 counter was really put on it as its evolve ability resolved.
+        if (
+          effect.evolves === true &&
+          put.events.some((e) => e.kind === 'counterAdded' && e.object === id)
+        ) {
+          events.push({ kind: 'evolved', seat: ctx.controller, object: id });
+        }
       }
       // Federation Fleet group D (CR 122.6, 608.2c): "If you put two or more +1/+1 counters on creatures this way" counts the counters really put (a replacement or a prevention
       // may change or stop them), one `counterAdded` event for each placement.

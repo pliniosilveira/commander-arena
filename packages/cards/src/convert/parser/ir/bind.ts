@@ -1403,6 +1403,8 @@ const SELF_EVENTS: ReadonlySet<string> = new Set([
   'fights',
   // CR 701.50f: the permanent has just connived and is still the object "it" names (it may have left; the engine reads it as it was).
   'connives',
+  // CR 702.100b: the creature has just evolved and is still the object "it" names (it may have left; the engine reads it as it was).
+  'evolves',
   // CR 701.40b, 708.8: the permanent has just been turned face up, and is on the battlefield.
   'turnedFaceUp',
   'finalChapterResolves',

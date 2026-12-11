@@ -783,6 +783,15 @@ export function describeEvent(
         [event.object],
         'CR 701.50f',
       );
+    case 'evolved':
+      // CR 702.100b: the +1/+1 counter has its own line; this one says which creature evolved.
+      return line(
+        'detail',
+        `${label(event.object)} evolved.`,
+        event.seat,
+        [event.object],
+        'CR 702.100b',
+      );
     case 'explored':
       // CR 701.44a: the reveal has its own line; this one says which permanent explored and what it found.
       return line(

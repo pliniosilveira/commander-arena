@@ -570,6 +570,8 @@ export type GameEvent =
    * and the counter of CR 701.50a were done, even if some or all of them were impossible.
    */
   | { readonly kind: 'connived'; readonly seat: SeatId; readonly object: ObjectId }
+  /** CR 702.100b (Evolve): the creature `object`, controlled by `seat`, evolved: a +1/+1 counter was put on it as its evolve ability resolved. */
+  | { readonly kind: 'evolved'; readonly seat: SeatId; readonly object: ObjectId }
   /** CR 701.60a: the creature became suspected (the designation was set; a creature that was suspected already does not become suspected again, CR 701.60d). */
   | { readonly kind: 'becameSuspected'; readonly object: ObjectId }
   /** CR 719.3a, 719.3b: a Case became solved (the designation was set). */
