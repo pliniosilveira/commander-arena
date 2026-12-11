@@ -192,16 +192,17 @@ test('Behold: the dock lists the cards of the hand and the permanents you contro
   expect(errors).toEqual([]);
 });
 
-test('A card exiled to be played: a tile at the left of the battlefield says "Cast from exile" or "Play from exile", and a click plays it', async ({
+test('A card exiled to be played: a "Play from exile" button opens the exile pile, and a click on the card plays it', async ({
   page,
 }) => {
   test.setTimeout(420_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const rite = 'SYNTHETIC Impulse Rite';
+  // One button for the cards of exile; it opens the exile pile, where the playable card carries its badge.
   const chip = page
     .getByRole('region', { name: 'Playable from other zones' })
-    .locator('.board-exile-play');
+    .locator('.board-exile-open');
   // The deck is Mountains and Rites, so the top card is nearly always a land; the Rite is cast while the land drop of the turn is still
   // there, so the land it exiles can be played. A seed that exiles a card that cannot be played now is not the one: the next is tried.
   let reached = false;
@@ -233,17 +234,21 @@ test('A card exiled to be played: a tile at the left of the battlefield says "Ca
   await page.mouse.move(700, 300);
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
 
-  await expect(chip.first().locator('.board-exile-play-label')).toHaveText(
-    /^(Cast|Play) from exile$/,
-  );
+  await expect(chip.first().locator('.board-exile-play-name')).toHaveText('Play from exile');
+  await expect(page.locator('button.board-pile.has-playable')).toHaveCount(1);
   await expect(logText(page)).toContainText('is exiled from the top of your library.');
   // The card that was lifted under the pointer settles back (a transition).
   await page.waitForTimeout(700);
   await page.screenshot({ path: `${SHOTS}/impulse-chip.png` });
 
   // The card is in exile with a permission: one click casts the spell or plays the land.
-  const name = (await chip.first().locator('.board-exile-play-name').textContent()) ?? '';
   await chip.first().click();
+  const exileList = page.getByRole('dialog', { name: /exile$/ });
+  await expect(exileList.locator('.board-ibadge')).toHaveText(/^(Cast|Play) from exile$/);
+  const name =
+    (await exileList.locator('.board-zone-card.is-clickable').first().getAttribute('aria-label')) ??
+    '';
+  await exileList.locator('.board-zone-card.is-clickable').first().click();
   await settled(page);
   await expect(page.getByRole('region', { name: 'Playable from other zones' })).toBeHidden();
   await expect(logText(page)).toContainText(new RegExp(`You (cast|play) ${name}`));

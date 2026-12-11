@@ -18,7 +18,11 @@ import { controllerOf } from './control';
 import { counterKindsAmongOf, playerCounterTotal } from './counter-kinds';
 import { countersOfKind } from './counters-of-kind';
 import { derive } from './derive';
-import { commandersCastCount, commandersManaValue } from './derive-count';
+import {
+  commandersCastCount,
+  commandersControlledManaValue,
+  commandersManaValue,
+} from './derive-count';
 import { devotionOf } from './devotion';
 import { energyPaidOrLostThisTurn } from './energy';
 import { timesKickedOf } from './kicks';
@@ -811,7 +815,9 @@ export function stateAmountOf(
     case 'commanderColors':
       return commanderIdentity(state, ctx.controller).length;
     case 'commanderManaValue':
-      return commandersManaValue(state, ctx.controller, amount.zones);
+      return amount.controlled === true
+        ? commandersControlledManaValue(state, ctx.controller)
+        : commandersManaValue(state, ctx.controller, amount.zones);
     case 'chosenValue':
       // CR 608.2d (Stinging Study): the value the controller chose as the sequence resolved.
       return ctx.chosenValue ?? 0;

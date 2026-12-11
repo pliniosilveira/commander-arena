@@ -117,6 +117,63 @@ export function retargetAll(
   });
 }
 
+/** How many of the chosen attackers attack this target now. */
+export function countAttackersAt(picks: readonly AttackPick[], target: AttackTarget): number {
+  return picks.filter((p) => sameAttackTarget(p.target, target)).length;
+}
+
+/** How many of the chosen attackers the engine lets attack this target, whoever they attack now. */
+export function countAttackersAble(
+  picks: readonly AttackPick[],
+  candidates: Candidates,
+  target: AttackTarget,
+): number {
+  return picks.filter((p) =>
+    candidateOf(candidates, p.attacker)?.targets.some((t) => sameAttackTarget(t, target)),
+  ).length;
+}
+
+/**
+ * Group aiming: makes exactly `count` of the chosen attackers attack `target` (clamped to the ones that may). Attackers already at the target
+ * stay first; more are taken from the other chosen attackers that may attack it, in the order chosen, and extra ones at the target are
+ * sent to `fallback` (or left alone when they cannot go there). Individual targets of the rest are not touched.
+ */
+export function sendAttackers(
+  picks: readonly AttackPick[],
+  candidates: Candidates,
+  target: AttackTarget,
+  count: number,
+  fallback: AttackTarget | null,
+): readonly AttackPick[] {
+  const able = (p: AttackPick) =>
+    candidateOf(candidates, p.attacker)?.targets.some((t) => sameAttackTarget(t, target)) === true;
+  const want = Math.max(
+    0,
+    Math.min(Math.floor(count), countAttackersAble(picks, candidates, target)),
+  );
+  const there = picks.filter((p) => sameAttackTarget(p.target, target));
+  let needed = want - there.length;
+  const keep = new Set(there.slice(0, want).map((p) => p.attacker));
+  const out = picks.map((p) => {
+    if (sameAttackTarget(p.target, target)) {
+      if (keep.has(p.attacker)) return p;
+      const back =
+        fallback === null
+          ? null
+          : defaultAttackTarget(candidateOf(candidates, p.attacker)?.targets ?? [], fallback);
+      return back === null || sameAttackTarget(back, target)
+        ? p
+        : { attacker: p.attacker, target: back };
+    }
+    if (needed > 0 && able(p)) {
+      needed -= 1;
+      return { attacker: p.attacker, target };
+    }
+    return p;
+  });
+  return out;
+}
+
 /** "Attack with all": every candidate attacks, at the preferred target where it can. */
 export function allOut(
   candidates: Candidates,

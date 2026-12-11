@@ -233,7 +233,7 @@ test('the strip shows the command zone: the commander card, and the tax that ope
   await expect(chip.locator('.board-cmdr-card')).toBeVisible();
   await expect(chip.getByRole('img', { name: /mana/ })).toHaveCount(0);
   await expect(strip.locator('[data-commander-info]')).toBeVisible();
-  await expect(strip.getByText('Command', { exact: true })).toBeVisible();
+  await expect(strip.getByText('Commander', { exact: true })).toBeVisible();
   // The commander damage taken sits with the life total, not twice.
   await expect(strip.getByText('Cmdr dmg')).toHaveCount(0);
 

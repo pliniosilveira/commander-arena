@@ -561,7 +561,8 @@ export function replacementWording(replacement: Replacement, noun = 'permanent')
   if (replacement.kind === 'drawRedirect') return drawRedirectWording();
   if (replacement.kind === 'drawSplit') return drawSplitWording();
   // CR 614.1a, 616.1 (Abundance): "If you would draw a card, you may instead choose land or nonland and reveal cards ...".
-  if (replacement.kind === 'drawRevealUntil') return drawRevealWording();
+  if (replacement.kind === 'drawRevealUntil')
+    return drawRevealWording(replacement.bottom === 'random');
   // D-378 (CR 614.1a, 614.5): "If one or more tokens would be created under your control, twice that many of those tokens are created instead".
   if (replacement.kind === 'tokensInstead' && replacement.mode === 'double') {
     return 'If one or more tokens would be created under your control, twice that many of those tokens are created instead';

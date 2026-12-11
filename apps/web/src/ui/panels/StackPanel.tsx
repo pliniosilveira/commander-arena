@@ -1,10 +1,11 @@
 /** The stack (SPEC 10 "Stack panel"): top item first, with arrows from each item to its targets. */
 import type { ObjectId, ObjectView, SeatId } from '@commander-arena/engine';
-import { useMemo } from 'react';
+import { Fragment, useMemo } from 'react';
 import { abilityTypeLine, activatedStackIds } from '../../game/activation';
 import { stackLabel } from '../../game/saga';
 import { CastBadges } from '../board/CardFace';
 import { useHoverPreview } from '../board/hover';
+import { StackTopPreview } from '../board/PreviewPanel';
 import { type SeatTone, seatTone } from '../board/seat-tone';
 import { withX } from '../decisions/cast-cost';
 import { typeLine } from '../format';
@@ -155,16 +156,19 @@ export function StackPanel() {
       ) : (
         <ol className="pnl-stack-list">
           {shown.map((item, i) => (
-            <StackItem
-              key={item.id}
-              item={item}
-              top={i === 0}
-              viewer={view.viewer}
-              seatCount={view.seats.length}
-              tone={seatTone(view, item.controller)}
-              index={index}
-              activated={activated.has(item.id)}
-            />
+            <Fragment key={item.id}>
+              <StackItem
+                item={item}
+                top={i === 0}
+                viewer={view.viewer}
+                seatCount={view.seats.length}
+                tone={seatTone(view, item.controller)}
+                index={index}
+                activated={activated.has(item.id)}
+              />
+              {/* Right under the top item, so a long stack never pushes the card out of sight. */}
+              {i === 0 ? <StackTopPreview asListItem /> : null}
+            </Fragment>
           ))}
         </ol>
       )}

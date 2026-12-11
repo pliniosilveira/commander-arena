@@ -467,6 +467,11 @@ export interface LowerContext {
    */
   searched: string | null;
   /**
+   * The reference of the noun the last "put a creature card from your hand onto the battlefield" put (U.S.S. Farragut, CR 400.3, 401.3): the card came from the controller's own hand,
+   * so "put it on the bottom of your library" is the same as the owner's. Null before one; "it" is read so only while `searched` is still this reference.
+   */
+  putFromHandRef: string | null;
+  /**
    * What "that token" and "it" mean after "create a 2/2 red Dwarf creature token" (stage P48, D-205, CR 111.2, 400.7j): the reference the binding pass gave the token
    * (`tk1`), which the engine's `moved` names for the instructions that follow, until another instruction moves or makes objects. Null before one token and after.
    */
@@ -716,6 +721,7 @@ export function newContext(
     drewBefore: null,
     putCounters: [],
     searched: null,
+    putFromHandRef: null,
     sacrificedRef: null,
     eachRef: null,
     madeToken: null,

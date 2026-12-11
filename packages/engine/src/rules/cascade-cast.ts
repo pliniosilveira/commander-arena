@@ -13,6 +13,8 @@ import type { GameEvent } from '../state/events';
 import type { GameState, Instruction } from '../state/types';
 import type { CascadeInstruction } from './cascade';
 import { beginCast } from './cast';
+import { derive } from './derive';
+import { moveInstructions } from './effect-support';
 import { fail, ok, type Result } from './result';
 import { continueResolution, type ResolveOutcome } from './stack';
 
@@ -60,6 +62,26 @@ export function acceptCascade(state: GameState): Result {
   const res = state.resolution;
   if (asking === null || res === null || asking.head.found === null) {
     return fail('Cascade is not asking');
+  }
+  // Commander Spock (CR 608.2d, 110.2a): a land card revealed is put onto the battlefield tapped, under the controller's control, instead of being cast.
+  const foundCard = state.objects[asking.head.found];
+  if (
+    asking.head.variant?.revealTop?.landTapped === true &&
+    foundCard !== undefined &&
+    derive(state, foundCard).types.includes('land')
+  ) {
+    const queue: readonly Instruction[] = [
+      ...moveInstructions([asking.head.found], 'battlefield', 'top', true, 'you'),
+      { ...asking.head, stage: 'bottom', found: null },
+      ...asking.rest,
+    ];
+    const accepted: GameEvent = {
+      kind: 'optionalAnswered',
+      seat: res.controller,
+      source: res.source,
+      accepted: true,
+    };
+    return ok({ ...state, pending: null, resolution: { ...res, queue } }, [accepted]);
   }
   const begun = beginCast(state, res.controller, asking.head.found, 'free', 0, true);
   if (!begun.ok) return begun;

@@ -13,6 +13,7 @@ import { midPossessiveOf } from '../../game/seat-name';
 import { useInteraction } from '../interaction';
 import { Art } from './art';
 import { CostDisplay } from './CardFace';
+import { exilePlayable } from './exile-play';
 import { useHoverPreview } from './hover';
 import { opponentLabel } from './table-label';
 import { Zone } from './Zone';
@@ -130,6 +131,8 @@ interface OpenPileProps {
   readonly cards: readonly ObjectView[];
   readonly label: string;
   readonly onOpen: () => void;
+  /** Something in this pile may be cast or played now: the pile is outlined. */
+  readonly playable?: boolean;
 }
 
 /** The graveyard or the exile: the newest card face up; a click opens the zone. */
@@ -154,11 +157,12 @@ function PileButton({
   onOpen,
   top,
   hover,
+  playable = false,
 }: OpenPileProps & { top: ObjectView | undefined; hover: object }) {
   return (
     <button
       type="button"
-      className="board-pile board-zone-btn"
+      className={`board-pile board-zone-btn${playable ? ' has-playable' : ''}`}
       style={pileStyle(cards.length)}
       aria-label={label}
       onClick={onOpen}
@@ -188,6 +192,10 @@ export function ZonePiles({
   const who = opponentLabel(view, seat.id);
   const graveyard = seat.graveyard;
   const exile = view.exile.filter((o) => o.owner === seat.id);
+  const ix = useInteraction();
+  // The viewer's own exile pile is outlined while a card in exile may be cast or played (the button over the battlefield opens it).
+  const playsFromExile =
+    seat.id === view.viewer && exilePlayable(view, ix.clickable).cards.length > 0;
   return (
     <div className="board-piles" data-piles-seat={seat.id}>
       <Zone name="Library" className="board-pile-zone">
@@ -205,6 +213,7 @@ export function ZonePiles({
           <OpenPile
             cards={exile}
             label={`Open ${who} exile, ${exile.length} cards`}
+            playable={playsFromExile}
             onOpen={() => onOpenZone({ kind: 'exile', seat: seat.id })}
           />
         </Zone>

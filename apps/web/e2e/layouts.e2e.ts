@@ -33,8 +33,9 @@ const untapped = (page: Page) =>
   page.locator('[data-field-seat="0"] .board-tile:not(.is-tapped)', { hasText: LANDS });
 const untappedOf = (page: Page, name: string) =>
   page.locator('[data-field-seat="0"] .board-tile:not(.is-tapped)', { hasText: name });
+/** The one button over the battlefield for the cards of exile that can be cast or played now. */
 const exileChip = (page: Page) =>
-  page.getByRole('region', { name: 'Playable from other zones' }).locator('.board-exile-play');
+  page.getByRole('region', { name: 'Playable from other zones' }).locator('.board-exile-open');
 
 /** Plays on until `ready` holds, playing lands and keeping everything else in the hand. */
 async function playUntil(page: Page, ready: () => Promise<boolean>): Promise<void> {
@@ -128,9 +129,13 @@ test('an Adventure card: cast the Adventure, see it go on an adventure, then cas
 
   // Play on until the owl is castable from exile: a chip row appears above the hand.
   await playUntil(page, async () => (await exileChip(page).count()) > 0);
-  await expect(exileChip(page)).toContainText('Wise Owl');
-  await expect(exileChip(page)).toContainText('Cast from exile');
-  await exileChip(page).first().click();
+  await expect(exileChip(page)).toContainText('Play from exile');
+  // The exile pile is outlined too, and the button opens it: the card is there, badged and clickable.
+  await expect(page.locator('button.board-pile.has-playable')).toHaveCount(1);
+  await exileChip(page).click();
+  const exileList = page.getByRole('dialog', { name: /exile$/ });
+  await expect(exileList.locator('.board-ibadge')).toHaveText('Cast from exile');
+  await exileList.getByLabel('Wise Owl').click();
   await expect(logText(page)).toContainText('You cast Wise Owl.');
   await expect(mine(page, 'Wise Owl').first()).toBeVisible();
   await expect(exileChip(page)).toHaveCount(0);

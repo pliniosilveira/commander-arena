@@ -287,7 +287,7 @@ function hasAuraAttached(
   obj: GameObject,
   ctx: FilterContext,
   by?: SeatId,
-  subtype: 'Aura' | 'Equipment' = 'Aura',
+  subtype = 'Aura',
   excluding?: ObjectId | null,
 ): boolean | null {
   const describeOther = ctx.describeOther;
@@ -379,6 +379,13 @@ export function matchesFilterWith(
   if (
     filter.equipped !== undefined &&
     hasAuraAttached(state, obj, ctx, undefined, 'Equipment') !== filter.equipped
+  ) {
+    return false;
+  }
+  // CR 301.5, 303.4, 701.3 (Starfleet Communicator): "with a Communicator attached to it": a permanent with that subtype is attached to it.
+  if (
+    filter.hasAttached !== undefined &&
+    hasAuraAttached(state, obj, ctx, undefined, filter.hasAttached) !== true
   ) {
     return false;
   }
