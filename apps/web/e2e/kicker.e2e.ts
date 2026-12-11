@@ -96,7 +96,9 @@ test('a graveyard card is cast with flashback from the chip above the hand; it i
   await expect(logText(page)).toContainText('You cast SYNTHETIC Flash Gain with flashback.');
   const stack = page.getByRole('region', { name: 'Stack', exact: true });
   await expect(stack).toContainText('SYNTHETIC Flash Gain');
-  await expect(stack.getByText('flashback', { exact: true })).toBeVisible();
+  await expect(
+    stack.locator('.pnl-stack-item').getByText('flashback', { exact: true }),
+  ).toBeVisible();
 
   await primary(page).click();
   await leaveHand(page);

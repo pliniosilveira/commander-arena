@@ -103,9 +103,9 @@ test('an X burn spell: the dialog offers the right maximum, X is typed and stepp
   await expect(logText(page)).toContainText('You cast SYNTHETIC X Burn with X = 3.');
   const stack = page.getByRole('region', { name: 'Stack', exact: true });
   await expect(stack).toContainText('SYNTHETIC X Burn');
-  await expect(stack.locator('[data-x="3"]')).toHaveText('X = 3');
+  await expect(stack.locator('.pnl-stack-item [data-x="3"]')).toHaveText('X = 3');
   // The cost on the stack is what was paid: {3}{R}.
-  await expect(stack.getByLabel('3 mana')).toBeVisible();
+  await expect(stack.locator('.pnl-stack-item').getByLabel('3 mana')).toBeVisible();
   // Issues 82 and 107: the spell on the stack is previewed with the X written into its text. The
   // player's own cast closed the preview of the top of the stack (#594), so it is read by hovering the item.
   const preview = page.getByRole('complementary', { name: 'Card preview' });
@@ -190,7 +190,9 @@ test('"pay X life": each X costs 1 life, the prompt says so, and the life and th
   await expect(logText(page)).toContainText('You cast SYNTHETIC Blood Burn with X = 5.');
   await expect(life(page, 0)).toHaveText(String(mine - 5));
   await expect(
-    page.getByRole('region', { name: 'Stack', exact: true }).locator('[data-x="5"]'),
+    page
+      .getByRole('region', { name: 'Stack', exact: true })
+      .locator('.pnl-stack-item [data-x="5"]'),
   ).toBeVisible();
 
   await primary(page).click();

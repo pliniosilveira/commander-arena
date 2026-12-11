@@ -75,7 +75,8 @@ test('a Saga shows "Lore 1 / 3" when it enters and its chapter I ability is labe
 
   // Hovering the Saga reads it in the preview panel: the chapter lines and the badge.
   await saga.hover();
-  const preview = page.getByRole('complementary', { name: 'Card preview' });
+  // The hover preview, not the stack's top card (the chapter ability is on the stack), which is also a "Card preview".
+  const preview = page.locator('.preview-panel[aria-label="Card preview"]');
   await expect(preview).toContainText('Lore 1 / 3');
   await expect(preview).toContainText('I — You gain 1 life.');
   await expect(preview).toContainText('III — You gain 4 life.');

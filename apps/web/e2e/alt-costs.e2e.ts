@@ -83,7 +83,9 @@ test('Overload: the menu lists "Cast X" and "Overload {3}{R}{R}"; the log and th
 
   await expect(logText(page)).toContainText(`You cast ${name} for its overload cost.`);
   await expect(stack(page)).toContainText(name);
-  await expect(stack(page).getByText('overloaded', { exact: true })).toBeVisible();
+  await expect(
+    stack(page).locator('.pnl-stack-item').getByText('overloaded', { exact: true }),
+  ).toBeVisible();
   // Overloaded, it has no targets: nothing asked for them and the spell is on the stack.
   await expect(page.getByRole('region', { name: 'Targets' })).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -116,7 +118,9 @@ test('Evoke: "Evoke {W}" is asked about, the sacrifice trigger is worded on the 
   await menu.getByRole('button', { name: 'Evoke {W}' }).click();
 
   await expect(logText(page)).toContainText(`You cast ${name} for its evoke cost.`);
-  await expect(stack(page).getByText('evoked', { exact: true })).toBeVisible();
+  await expect(
+    stack(page).locator('.pnl-stack-item').getByText('evoked', { exact: true }),
+  ).toBeVisible();
 
   // Resolve the spell: the creature enters and the sacrifice trigger waits on the stack.
   await settled(page);
@@ -163,7 +167,9 @@ test('Dash: "Dash {1}{R}" casts with haste, the badges say dashed and the creatu
   await menu.getByRole('button', { name: 'Dash {1}{R}' }).click();
 
   await expect(logText(page)).toContainText(`You cast ${name} for its dash cost.`);
-  await expect(stack(page).getByText('dashed', { exact: true })).toBeVisible();
+  await expect(
+    stack(page).locator('.pnl-stack-item').getByText('dashed', { exact: true }),
+  ).toBeVisible();
   await settled(page);
   await primary(page).click();
   await settled(page);

@@ -63,7 +63,7 @@ function Game() {
             <Board />
           </DecisionLayer>
         </div>
-        <aside className="turn-panel" aria-label="Turn" data-testid="turn-panel">
+        <aside className="turn-panel" aria-label="Turn" data-testid="turn-panel" data-turn-panel>
           <div className="game-dock-slot" ref={setDockSlot} />
           <StackPanel />
         </aside>

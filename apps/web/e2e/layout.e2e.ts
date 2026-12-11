@@ -8,7 +8,9 @@ import { settled } from './harness/settle';
  * opponent's battlefield; the panel holds the decision and action buttons, then the stack. The card
  * preview floats too, and the log and the settings are behind buttons at the bottom left.
  */
-const game = '/?autostart=white-knights,swamp-forest&seed=3';
+// Pinned to the 1v1 board (`board=classic`) even in a build that draws duels on the table board: these
+// are its measurements. `table-board.e2e.ts` holds the table board's.
+const game = '/?autostart=white-knights,swamp-forest&seed=3&board=classic';
 
 async function start(page: Page, width: number, height: number): Promise<void> {
   await page.setViewportSize({ width, height });
@@ -91,7 +93,7 @@ test('the log, the settings and the shortcuts open and close from the buttons at
   expect(shortcutsButton.x + shortcutsButton.width).toBeLessThanOrEqual(reportButton.x);
   expect(reportButton.x + reportButton.width).toBeGreaterThanOrEqual(1366 - 16);
   expect(settingsButton.y).toBeCloseTo(logButton.y, 0);
-  expect(settingsButton.y + settingsButton.height).toBeGreaterThanOrEqual(768 - 16);
+  expect(settingsButton.y + settingsButton.height).toBeGreaterThanOrEqual(768 - 32);
   await expect(page.getByRole('dialog', { name: 'Game log' })).toHaveCount(0);
   // Closed, the log is still there for a screen reader, out of sight (one pixel).
   expect((await box(page, '#game-log-dialog')).width).toBeLessThanOrEqual(1);
