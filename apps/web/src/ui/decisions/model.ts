@@ -26,6 +26,7 @@ import {
   attackButtonLabel,
   attackedSeats,
   clickAttackCandidate,
+  heldAttackers,
   isRequiredAttacker,
   mustAttackText,
   retargetAll,
@@ -871,7 +872,7 @@ function handlers(
                 d.candidates,
                 id,
                 u.preferredTarget,
-                d.mustAttack,
+                heldAttackers(d),
               ),
             }));
           },
@@ -898,10 +899,10 @@ function handlers(
                   () =>
                     update((u) => ({
                       ...u,
-                      attacks: u.attacks.filter((p) => d.mustAttack.includes(p.attacker)),
+                      attacks: u.attacks.filter((p) => heldAttackers(d).includes(p.attacker)),
                       aiming: null,
                     })),
-                  { disabled: ui.attacks.every((p) => d.mustAttack.includes(p.attacker)) },
+                  { disabled: ui.attacks.every((p) => heldAttackers(d).includes(p.attacker)) },
                 )
               : button(
                   'all-out',
