@@ -293,13 +293,19 @@ button {
   }
 }
 
-/* The log: a button at the bottom left and, open, a dialog above it over the board. */
-.log-toggle {
+/* The row of buttons at the bottom right (Log, Settings, Shortcuts, Report issue). It sits above the
+   board's modal dialogs (the zone viewer, z-index 100, and the game-over backdrop, 80), so a problem
+   seen in one of them can be reported without closing it. Each button's dialog opens above the row. */
+.dock-bar {
   position: absolute;
-  left: 8px;
-  /* The log's button is above the settings' one (`.settings-toggle`, bottom: 8px). */
-  bottom: 44px;
-  z-index: 35;
+  right: 8px;
+  bottom: 8px;
+  z-index: 101;
+  display: flex;
+  gap: 6px;
+}
+/* The buttons of the row; their dialogs. */
+.log-toggle {
   padding: 3px 12px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -314,16 +320,16 @@ button {
 }
 .log-dialog {
   position: absolute;
-  left: 8px;
-  bottom: 80px;
+  right: 0;
+  bottom: calc(100% + 8px);
   z-index: 36;
   display: flex;
   flex-direction: column;
   /* Twice the width the log had in the column; as tall as about half of the screen. */
   width: calc(var(--info-width) * 2);
   max-width: calc(100% - 16px);
-  height: 50%;
-  max-height: calc(100% - 88px);
+  height: 50vh;
+  max-height: calc(100vh - 88px);
   padding: var(--gap);
   background: var(--bg-raised);
   border: 1px solid var(--line);
@@ -346,7 +352,7 @@ button {
   right: 8px;
   z-index: 30;
   width: var(--info-width);
-  max-height: calc(100% - 81px);
+  max-height: calc(100% - 117px);
   display: flex;
   flex-direction: column;
   gap: var(--gap);
@@ -413,10 +419,6 @@ button {
   border: 0;
   box-shadow: none;
 }
-.settings-toggle {
-  left: 8px;
-  bottom: 8px;
-}
 .settings-dialog {
   /* Above the card preview (45): the top of the stack's card is shown by itself, takes the pointer,
      and must not cover a setting the player is about to click. */
@@ -426,20 +428,47 @@ button {
   overflow-y: auto;
 }
 
-/* The report button: at the bottom right; its dialog opens above it. Both sit above the board's modal
-   dialogs (the zone viewer, z-index 100, and the game-over backdrop, 80), so a problem seen in one of
-   them can be reported without closing it. */
-.report-toggle {
-  left: auto;
-  right: 8px;
-  bottom: 8px;
-  z-index: 101;
+/* The shortcuts: a small dialog listing the keys. */
+.shortcuts-dialog {
+  z-index: 46;
+  height: auto;
+  width: min(360px, calc(100% - 16px));
+  gap: 8px;
 }
+.shortcuts-title {
+  margin: 0;
+  font-size: 14px;
+}
+.shortcuts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+}
+.shortcuts-row {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 8px;
+  align-items: baseline;
+}
+.shortcuts-row dt,
+.shortcuts-row dd {
+  margin: 0;
+}
+.shortcuts-row kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* The report dialog, above the other dialogs of the row. */
 .report-dialog {
   z-index: 102;
-  left: auto;
-  right: 8px;
-  bottom: 44px;
   height: auto;
   width: min(420px, calc(100% - 16px));
   gap: 8px;
