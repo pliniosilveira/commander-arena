@@ -283,6 +283,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'castFreeTotalManaValue',
     // Grand Larceny deck, group B (Nashi, Moon Sage's Scion): "you may play one of those cards. If you cast a spell this way, pay life equal to its mana value rather than paying its mana cost" (`mayPlay.oneOf`, `mayPlay.lifeForMana`).
     'mayPlayOneLifeForMana',
+    // Judith deck (Flameshape, CR 601.2, 611.2b): "For as long as they remain exiled, you may play them if you control a Wizard" (`mayPlay.onlyIf`).
+    'mayPlayConditional',
     // Grand Larceny deck, group B (Silent-Blade Oni, Extract Brain): "You may cast a spell from among those cards without paying its mana cost" after looking at a hand (`castFree.fromHand`).
     'castFreeFromHand',
     // Sunbird's Invocation (CR 701.20a, 608.2g): "Reveal the top X cards of your library ... You may cast a spell ... from among cards revealed this way without paying its mana cost" (`lookAtTop` with `revealAll` and `take.to` `castFree`).
@@ -788,6 +790,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'gainFlashbackFromManaCost',
     // Filigree Racer: "target instant or sorcery card in your graveyard gains jump-start until end of turn" (CR 702.133a).
     'gainJumpStart',
+    // "Target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost." (CR 702.34a).
+    'gainFlashbackToTarget',
     // Ahoy Mateys deck: "until end of turn, each creature card in your graveyard gains escape" (CR 702.138a).
     'gainEscape',
     // Desdemona, Freedom's Edge: "target creature card in your graveyard gains escape until end of turn. The escape cost is equal to its mana cost plus exile two other cards" (CR 702.138a).
@@ -3248,6 +3252,8 @@ export const ABILITY_FEATURES = [
   'castFreeTotalManaValue',
   /** "Until end of turn, you may play one of those cards. If you cast a spell this way, pay life equal to its mana value rather than paying its mana cost" (Nashi, Moon Sage's Scion, CR 118.9, 601.2): the engine's `mayPlay.oneOf` and `mayPlay.lifeForMana`. */
   'mayPlayOneLifeForMana',
+  /** "For as long as they remain exiled, you may play them if you control a Wizard" (Flameshape, CR 601.2, 611.2b): the engine's `mayPlay.onlyIf`. */
+  'mayPlayConditional',
   /** "You may cast a spell from among those cards without paying its mana cost" after "look at that player's hand" (Silent-Blade Oni, Extract Brain, CR 608.2g, 402.3): the engine's `castFree.fromHand`. */
   'castFreeFromHand',
   /** "Reveal the top X cards of your library. You may cast a spell with mana value X or less from among cards revealed this way without paying its mana cost" (Sunbird's Invocation, CR 701.20a, 608.2g): the engine's `lookAtTop` with `revealAll` and `take.to` `castFree`. */
@@ -4995,6 +5001,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   castFreeFromHand: true,
   lookRevealCastFree: true,
   mayPlayOneLifeForMana: true,
+  mayPlayConditional: true,
   copySpellPermanentGains: true,
   castPayingFromLinkedExile: true,
   castFreeManaValueOfTarget: true,
@@ -5284,6 +5291,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   gainActivatedAbilitiesOf: true,
   gainFlashbackFromManaCost: true,
   gainJumpStart: true,
+  gainFlashbackToTarget: true,
   gainEscape: true,
   gainEscapeFromManaCost: true,
   lookAtTop: true,

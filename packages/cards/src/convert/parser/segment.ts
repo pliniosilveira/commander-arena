@@ -1281,7 +1281,7 @@ const THEN_THAT_PLAYER_BOTTOM_RANDOM =
  * flashback the first gives costs, so the two are one instruction (`effect.gain-flashback-from-mana-cost`).
  */
 const GAINS_FLASHBACK =
-  /^each [^.,]* cards? in your graveyard gains flashback until end of turn\.$/i;
+  /^(?:each|target) [^.,]* cards? in your graveyard gains flashback until end of turn\.$/i;
 const FLASHBACK_COST_IS_MANA_COST = /^the flashback cost is equal to its mana cost\.$/i;
 /**
  * "Target creature card in your graveyard that's an artifact or that has mana value 3 or less gains escape until end of turn. The escape cost is equal to its mana cost plus exile two other

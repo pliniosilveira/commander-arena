@@ -1860,7 +1860,7 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   // Issue 133 (CR 704.5j, 613.1d, 702.141a): the legend rule that does not apply, a chosen type for groups, Encore for the cards of a graveyard.
   if (isSliverLordStatic(first)) return lowerSliverLordStatic(ability);
   // CR 702.34a, 118.9, 613.1f: "Each instant and sorcery card in your graveyard has flashback. The flashback cost is equal to that card's mana cost."
-  if (isGraveyardFlashbackStatic(first)) return lowerGraveyardFlashbackStatic(ability);
+  if (isGraveyardFlashbackStatic(first)) return lowerGraveyardFlashbackStatic(ability, ctx);
   // CR 702.94a, 702.138a, 118.9: "Each enchantment card in your hand has miracle. Its miracle cost is equal to its mana cost reduced by {4}.", the escape of a graveyard.
   if (isManaCostKeywordGrantStatic(first)) return lowerManaCostKeywordGrantStatic(ability);
   // Desert Bloom deck, group G5 (Dune Chanter, CR 613.1d): "Lands you control and land cards you own that aren't on the battlefield are Deserts in addition to their other types."

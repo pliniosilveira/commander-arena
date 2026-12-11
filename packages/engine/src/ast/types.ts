@@ -4504,6 +4504,17 @@ export type Effect =
       readonly duration: 'untilEndOfTurn';
     }
   /**
+   * "Target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost." (CR 702.34a, 118.9, 611.2a, 611.2c): each card `objects`
+   * names (a target) that is in its owner's graveyard, owned by the controller of this effect, as the effect resolves has flashback until the end of the turn, with the cost equal to its own
+   * mana cost, as `gainFlashbackFromManaCost` gives it to a group. A card that leaves the graveyard is a new object without it (CR 400.7). Only an instant or a sorcery can be cast with it.
+   * `duration` is `untilEndOfTurn`.
+   */
+  | {
+      readonly kind: 'gainFlashbackToTarget';
+      readonly objects: ObjectSelector;
+      readonly duration: 'untilEndOfTurn';
+    }
+  /**
    * "Target instant or sorcery card in your graveyard gains jump-start until end of turn" (Filigree Racer; CR 702.133a, 611.2a, 611.2c): each card `objects` names (a target) that is
    * in its owner's graveyard, owned by the controller of this effect, as the effect resolves has jump-start until the end of the turn: its owner may cast it from there by discarding a
    * card in addition to its other costs, at the timing of its type, and it is exiled whenever it leaves the stack (as a printed jump-start, `Keyword` `jumpStart`). A card that leaves
@@ -5166,6 +5177,12 @@ export type Effect =
        * exactly `loseLife` of the `ownerOf` the spell, an amount of the `manaValueOf` the spell. Needs `lasts` `endOfTurn`.
        */
       readonly whenCast?: Effect;
+      /**
+       * "For as long as they remain exiled, you may play them if you control a Wizard." (Flameshape, CR 601.2, 305.1, 611.2b): the permission can be used only while the condition holds,
+       * read for the player each time the card is cast or played (`rules/legality.ts`, `mayPlayFromExile`), not once as the effect resolves. A `controlsAtLeast` condition (the
+       * permanents the player controls on the battlefield). Needs `lasts` `whileExiled`.
+       */
+      readonly onlyIf?: Condition;
     }
   /**
    * CR 702.85a (Cascade), D-120: the controller exiles cards from the top of their library until they exile a

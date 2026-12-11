@@ -192,6 +192,7 @@ import { FEATHER_G3_EFFECT_RULES } from './feather-g3';
 import { FEDERATION_D_EFFECT_RULES } from './federation-d';
 import { FEDERATION_F_EFFECT_RULES } from './federation-f';
 import { FINALE_EFFECT_RULES } from './finale';
+import { FLAMESHAPE_EFFECT_RULES } from './flameshape';
 import { FLASH_PERMISSION_EFFECT_RULES } from './flash-permission';
 import { FLEET_E_EFFECT_RULES } from './fleet-e';
 import { FLICKER_RULES } from './flicker';
@@ -1977,6 +1978,8 @@ export const EFFECT_UNTAP = tapRule('untap');
 export const EFFECT_RULES = [
   // Eldrazi Incursion deck, group G (Ugin, the Ineffable): "exile the top card of your library face down and look at it" starts like the plain exile of the top card, and is tried first.
   ...ELDRAZI_INCURSION_G_EFFECT_RULES,
+  // Judith deck (Flameshape): "look at the top two cards of your library and exile them face down" and "for as long as they remain exiled, you may play them if you control a Wizard" start like the plain look and may-play rules, and are tried first.
+  ...FLAMESHAPE_EFFECT_RULES,
   // Stalking Leonin: "secretly choose an opponent" and "exile target creature that's attacking you if it's controlled by the chosen player" start like the plain choose and exile rules, and are tried first.
   ...SECRET_PLAYER_EFFECT_RULES,
   // Finale of Promise (issue 121): the four sentences of its one instruction start like a plain "you may cast", and are tried first.

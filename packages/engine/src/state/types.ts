@@ -7,6 +7,7 @@
  */
 import type {
   Ability,
+  Condition,
   Cost,
   CounterKindSource,
   DoorValues,
@@ -3460,6 +3461,8 @@ export type ContinuousChange =
       readonly whenAttackedWithCommander?: true;
       /** "During any turn you attacked with a token, you may play that card" (`mayPlay.duringTurnsAttackedWithToken`, Neyali, Suns' Vanguard): usable only in a turn the seat declared a token as an attacker. */
       readonly whenAttackedWithToken?: true;
+      /** "... you may play them if you control a Wizard" (`mayPlay.onlyIf`, Flameshape): usable only while the condition holds for the seat, read each time the card is cast or played. */
+      readonly onlyIf?: Condition;
       /**
        * "You may cast that card this turn without paying its mana cost" (`mayCast.free`, Lorehold group 2, CR 118.9): the card is cast for no mana cost, as the alternative cost `free`
        * (the plain cast, paying the mana cost, is not allowed by this permission). With `castOnly` (Lorehold group 2), or without it (`mayPlay.free`, Lobelia, Defender of Bag End: a land card

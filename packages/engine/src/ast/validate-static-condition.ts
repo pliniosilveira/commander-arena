@@ -520,6 +520,20 @@ export function checkStaticCondition(
     checkCondition(condition, `${path}.condition`, out);
     return;
   }
+  // CR 702.34a, 611.3a (Return the Past): "During your turn, each instant and sorcery card in your graveyard has flashback": read as casting is decided
+  // (`rules/flashback-grant.ts`, with `staticConditionHolds`), which no layer changes. Only the controller's own turn.
+  if (s?.kind === 'grantFlashbackToGraveyardCards') {
+    if (kindOf(condition) !== 'yourTurn') {
+      issue(
+        out,
+        `${path}.condition`,
+        'a grantFlashbackToGraveyardCards static ability takes only the condition yourTurn',
+      );
+      return;
+    }
+    checkCondition(condition, `${path}.condition`, out);
+    return;
+  }
   if (!CONDITIONAL_STATICS.includes(s?.kind)) {
     issue(
       out,
