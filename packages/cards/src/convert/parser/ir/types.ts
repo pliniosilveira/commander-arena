@@ -1328,6 +1328,8 @@ export interface IrCondition extends IrNode {
       }
     // "~ entered this turn" (D-427, CR 400.7): the permanent itself entered the battlefield this turn
     | { readonly kind: 'thisEnteredThisTurn' }
+    // "~ is monstrous" (Fleecemane Lion, CR 701.37b): the permanent itself has the monstrous designation
+    | { readonly kind: 'thisMonstrous' }
     // "it's untapped", "~ is untapped": this permanent against a filter (stage P29, D-133)
     // (`who` is the word the text used for the permanent: `~`, or "it", which is the source only in an ability about it)
     | { readonly kind: 'thisMatches'; readonly filter: IrFilter; readonly who?: 'self' | 'it' }
@@ -3095,6 +3097,8 @@ export type IrStaticEffect =
       readonly scope: 'all' | 'combat' | 'noncombat';
       /** "..., prevent that damage and remove a +1/+1 counter from it." (issue 159): the counter removed for each damage event prevented. */
       readonly removeCounter?: string;
+      /** "..., prevent that damage and put that many +1/+1 counters on it." (Panther Habit): the counter put on the permanent for the damage prevented. */
+      readonly countersPrevented?: string;
     }
   /**
    * "Prevent all combat damage that would be dealt by ~." and "Prevent all noncombat damage that would be dealt to you and other permanents you control." (Planeswalker
@@ -3109,11 +3113,16 @@ export type IrStaticEffect =
         | 'dealtToYouAndYourPlaneswalkers'
         | 'dealtToYouAndYourPermanents'
         | 'dealtToYourOther'
-        | 'dealtToYour';
+        | 'dealtToYour'
+        | 'dealtToYouOnly';
       /** `dealtToYour` (Losheel, "attacking artifact creatures you control": this permanent too) and `dealtToYourOther` (Temple Altisaur, "another Dinosaur you control"): what the other permanent is, with no zone, controller or owner. */
       readonly recipients?: IrFilter;
       /** "Prevent all but 1 of that damage" (Ajani Steadfast's emblem): the damage left. */
       readonly keep?: number;
+      /** "Prevent 1 of that damage" (Heart-Shaped Herb): at most this much of the damage is prevented. */
+      readonly prevent?: number;
+      /** "If a source an opponent controls would deal damage to you" (Heart-Shaped Herb): the filter the source of the damage matches. */
+      readonly sources?: IrFilter;
       /** "Prevent half that damage, rounded up" (Gisela, Blade of Goldnight). */
       readonly half?: true;
       /** "Put a +1/+1 counter on that creature for each 1 damage prevented this way" (Vigor): the counter put on the recipient. */

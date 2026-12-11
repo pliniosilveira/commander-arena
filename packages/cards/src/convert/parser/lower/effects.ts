@@ -881,8 +881,11 @@ const DAMAGE: Lowering<IrClause, Effects> = {
         continue;
       }
       // "the player or planeswalker it's attacking" (stage P31, D-140): what the creature attacks.
+      // Storm, Queen of Wakanda (CR 120.3, 603.2): "~ deals damage equal to her power to that creature" in a trigger about another creature: the object whose event started it.
       const recipient =
-        item.det === 'attackedBy' ? attackedByOf(item, ctx) : recipientOf(item, ctx);
+        item.det === 'attackedBy'
+          ? attackedByOf(item, ctx)
+          : recipientOf(item, ctx, { triggerSubject: item.det === 'triggerSubject' });
       if (!recipient.ok) return recipient;
       effects.push({
         kind: 'dealDamage',
@@ -1390,6 +1393,37 @@ const RETURN: Lowering<IrClause, Effects> = {
               to: 'battlefield',
               controller: to.whose ?? 'you',
               ...(to.tapped === true ? { tapped: true } : {}),
+              ...(to.counters === undefined ? {} : { withCounters: { ...to.counters } }),
+            },
+          ],
+          rule: clause.rule,
+        };
+      }
+      // Heart-Shaped Herb (CR 701.21a, 400.7j, 608.2c): "You may sacrifice a creature. If you do, return that card to the battlefield under its owner's control": the card
+      // the one permanent sacrificed before became in a graveyard (a token left none). The engine's choice among the cards the sacrifice put there takes the only one.
+      const sacrificedBefore =
+        chosen.ref !== undefined && ctx.sacrificedRef !== null && ctx.sacrificedRef === chosen.ref;
+      if (
+        sacrificedBefore &&
+        zone === 'battlefield' &&
+        operand(clause, 'attachTo') === undefined &&
+        to.tapped !== true
+      ) {
+        const blocked = missingFeatures(['ability:chooseAmongSacrificed', 'selector:choose']);
+        if (blocked.length > 0) return failure(clause, blocked);
+        return {
+          ok: true,
+          value: [
+            {
+              kind: 'moveToZone',
+              objects: {
+                kind: 'choose',
+                filter: { zone: 'graveyard', controller: 'you' },
+                fromSacrificed: true,
+                fromAnyGraveyard: true,
+              },
+              to: 'battlefield',
+              controller: to.whose ?? 'you',
               ...(to.counters === undefined ? {} : { withCounters: { ...to.counters } }),
             },
           ],

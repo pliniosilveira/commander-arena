@@ -5785,6 +5785,9 @@ export function checkCondition(
         issue(out, `${path}.times`, 'ringTemptedAtLeast times is a whole number of 1 or more');
       }
       break;
+    case 'thisMonstrous':
+      // CR 701.37b: the permanent the condition belongs to is monstrous; no operand.
+      break;
     case 'thisEnteredThisTurn':
       // D-423 (CR 400.7): the permanent the condition belongs to entered this turn; no operand.
       break;

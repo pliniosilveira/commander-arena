@@ -496,6 +496,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.combat-damage-batch-subtypes': whenever,
   'replacement.damage-double-counters': asIs,
   'static.prevent-to-other-put-counters': asIs,
+  'static.prevent-to-attached-put-counters': asIs,
+  'static.prevent-n-from-opponent-source': asIs,
   'trigger.enters-and-token-damage': permanent((e) => `When ${e}, you gain 1 life.`),
   'effect.exile-instead-when-leaving': permanent(
     (e) => `{T}: Return target creature card from your graveyard to the battlefield. ${cap(e)}.`,
@@ -2075,6 +2077,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.other-attached-to-host': permanent((e) => `As long as ${e}, it has first strike.`),
   'condition.host-is-creature': permanent((e) => `As long as ${e}, it gets +1/+1.`),
   'condition.this-enchanted-by-count': permanent((e) => `As long as ${e}, it has flying.`),
+  'condition.this-monstrous': permanent((e) => `As long as ${e}, it has flying.`),
   'condition.this-entered-this-turn': permanent(
     (e) => `As long as ${e}, enchanted creature has hexproof.`,
   ),

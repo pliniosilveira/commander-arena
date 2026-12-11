@@ -1096,7 +1096,8 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
                         ? pattern(
                             condition === undefined
                               ? // Temur Sabertooth (CR 608.2d): "You may return another creature you control to its owner's hand. If you do, ...".
-                                /(?=you may (?:search |return that card to the battlefield |return (?:an?|another) [^.]*? you control to its owner['’]s hand\.))/iu
+                                // Heart-Shaped Herb (CR 608.2c, 701.21a): "You may sacrifice a creature. If you do, ...".
+                                /(?=you may (?:search |return that card to the battlefield |return (?:an?|another) [^.]*? you control to its owner['’]s hand\.|sacrifice (?:an?|another) [^.]*?\.))/iu
                               : /(?=you may (?:add|search ))/iu,
                           )(c, p)
                         : undefined;

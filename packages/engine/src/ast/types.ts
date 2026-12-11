@@ -11135,6 +11135,11 @@ export type Condition =
    */
   | { readonly kind: 'thisEnteredThisTurn' }
   /**
+   * "As long as this creature is monstrous" (Fleecemane Lion, CR 701.37b, 611.3a): the permanent the condition belongs to has the monstrous designation (it became monstrous by
+   * monstrosity and is still the same object, CR 701.37b, 400.7). Reads the designation only, which no layer changes, so a static ability may use it in any layer.
+   */
+  | { readonly kind: 'thisMonstrous' }
+  /**
    * "If an opponent was dealt 7 or more damage this turn" (D-151, CR 120.3): the damage the players the selector names were dealt this turn, by
    * any source, combat or not, as it was dealt after prevention (the damage of the whole turn so far, from every source): `opponent` is true
    * when some one opponent of the condition's controller was dealt at least `atLeast`, `you` when the controller was. Reads the turn log only.
@@ -13223,6 +13228,12 @@ export type StaticEffect =
        * either way). The counter is a power and toughness counter, `+1/+1` or `-1/-1`.
        */
       readonly removeCounter?: string;
+      /**
+       * "If equipped creature would be dealt damage, prevent that damage and put that many +1/+1 counters on it." (Panther Habit, CR 615.1, 615.5, 122.6): the additional effect of the
+       * prevention, which happens as the damage is prevented: the controller of the permanent with the ability puts as many counters of this kind (a power and toughness counter,
+       * `+1/+1` or `-1/-1`) on the permanent the damage would have been dealt to (the permanent itself, or the one it is attached to) as the damage the prevention prevented. Not with `removeCounter`.
+       */
+      readonly countersPrevented?: string;
     }
   /**
    * "Prevent all combat damage that would be dealt by this creature" and "Prevent all noncombat damage that would be dealt to you and other permanents you control"
@@ -13245,8 +13256,11 @@ export type StaticEffect =
         | 'dealtToYouAndYourPlaneswalkers'
         | 'dealtToYouAndYourPermanents'
         | 'dealtToYourOther'
-        | 'dealtToYour';
+        | 'dealtToYour'
+        | 'dealtToYouOnly';
       /**
+       * `dealtToYouOnly` ("If a source an opponent controls would deal damage to you, prevent 1 of that damage", Heart-Shaped Herb, CR 615.1, 120.3): the recipient is the controller of the
+       * permanent with the ability as a player, and no permanent.
        * `dealtToYour` ("Prevent all combat damage that would be dealt to attacking artifact creatures you control", Losheel, Clockwork Scholar, CR 615.1, 120.2, 611.2c): like
        * `dealtToYourOther`, but this permanent is covered too when `recipients` matches it. The filter is read as each damage event would be dealt, so it may name `attacking`.
        * `dealtToYourOther` ("If a source would deal damage to another Dinosaur you control, prevent all but 1 of that damage", Temple Altisaur, CR 615.1, 120.3, 109.4): the recipient is a
@@ -13259,6 +13273,17 @@ export type StaticEffect =
        * touched. Left out, all of it is prevented. A whole number of 1 or more.
        */
       readonly keep?: number;
+      /**
+       * "Prevent 1 of that damage" (Heart-Shaped Herb, CR 615.1, 615.7): at most `prevent` of the damage of an event is prevented (all of it when it is less), and the rest is dealt. Applied
+       * once to an event (CR 614.5), as `keep` is. A whole number of 1 or more; not with `keep` or `half`.
+       */
+      readonly prevent?: number;
+      /**
+       * "If a source an opponent controls would deal damage to you, ..." (Heart-Shaped Herb, CR 615.1, 120.3, 609.7): only the damage whose source `sources` matches applies, read for the source
+       * as it is, or as it last was when it has left (CR 113.7a), in the zone it is in (a spell on the stack is a source, CR 609.7), as `damageBonus` reads `sources`, with `controller` read
+       * for the controller of the permanent with the ability ("an opponent" is `controller: 'opponent'`). Left out, any source.
+       */
+      readonly sources?: ObjectFilter;
       /**
        * "Prevent half that damage, rounded up" (Gisela, Blade of Goldnight, CR 615.1, 107.1a): half of the damage of an event, rounded up, is prevented and the rest is dealt. Applied
        * once to an event (CR 614.5), whatever else changes the amount before or after it. Not with `keep`.
