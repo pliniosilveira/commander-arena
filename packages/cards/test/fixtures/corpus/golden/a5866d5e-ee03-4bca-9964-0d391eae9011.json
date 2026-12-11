@@ -1,0 +1,17 @@
+{
+  "name": "The Promise of Kahless",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "You may sacrifice a Klingon or Warrior. If you do, return all other Klingon and Warrior creature cards from your graveyard to the battlefield.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "noun.a-permanent"
+    }
+  ],
+  "reasons": [],
+  "ast": "1ef95c28"
+}

@@ -1,0 +1,8 @@
+{
+  "name": "Reconnaissance Partition",
+  "group": "acceptance",
+  "status": "supported",
+  "unparsed": [],
+  "reasons": [],
+  "ast": "dabc92e5"
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Rank open `deck-support:ready` issues by unsupported-card count (fewest first).
 # Cards already supported on main are not counted.
-# Read-only: lists issues from the public GitHub API, comments on nothing.
+# Read-only: lists issues from the public GitHub API and fetches main into this clone, comments on nothing.
 set -euo pipefail
 repo="${1:-pliniosilveira/commander-arena}"
 page=1
@@ -12,10 +12,11 @@ while :; do
   all=$(jq -s 'add' <(echo "$all") <(echo "$chunk"))
   page=$((page + 1))
 done
-# Cards the engine supports today (golden corpus on main). The issue text is a snapshot from
-# the day it was written, so a card supported since then must not count as unsupported.
-supported=$(curl -sf "https://raw.githubusercontent.com/$repo/main/packages/cards/test/fixtures/corpus/golden.expected.json" \
-  | jq -c '[.cards[] | select(.status == "supported") | .name]')
+# Cards the engine supports today (golden corpus on main, one file per card, read from a fetch of main
+# into this clone). The issue text is a snapshot from the day it was written, so a card supported since then must not count as unsupported.
+git fetch -q "https://github.com/$repo.git" main
+supported=$(git archive FETCH_HEAD packages/cards/test/fixtures/corpus/golden | tar -xO \
+  | jq -sc '[.[] | select(.status == "supported") | .name]')
 jq -r --argjson sup "$supported" '
   map(select(.pull_request | not))
   | map(

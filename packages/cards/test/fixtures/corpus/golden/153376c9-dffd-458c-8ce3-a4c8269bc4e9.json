@@ -1,0 +1,17 @@
+{
+  "name": "Smothering Tithe",
+  "group": "training",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Whenever an opponent draws a card, that player may pay {2}. If the player doesn't, you create a Treasure token.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "effect.player"
+    }
+  ],
+  "reasons": [],
+  "ast": "5dd824a2"
+}

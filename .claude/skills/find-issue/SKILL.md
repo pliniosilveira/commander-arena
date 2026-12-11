@@ -87,7 +87,7 @@ The failing scenario (DSL code, at most about 30 lines) or the seed and command,
 Who is affected: which cards or situations, and whether the game state ends up wrong, the game crashes, or support is overstated.
 
 ## Proposed fix
-The general fix, in prose, at the primitive or rule level (no card-name special cases). Name the files to change, the tests to add, and any risk (golden or derive digests that would need regenerating, `ENGINE_VERSION`). If the fix is an S-class gap, say so.
+The general fix, in prose, at the primitive or rule level (no card-name special cases). Name the files to change, the tests to add, and any risk (golden card files that would change, behaviour that the derive digests would show). If the fix is an S-class gap, say so.
 
 ## Not checked
 What you could not verify (CR text not available, a path not read, and so on).

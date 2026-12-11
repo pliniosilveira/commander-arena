@@ -1,0 +1,25 @@
+{
+  "name": "Nissa, Who Shakes the World",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "+1: Put three +1/+1 counters on up to one target noncreature land you control. Untap it. It becomes a 0/0 Elemental creature with vigilance and haste that's still a land.",
+      "reason": "unrecognised",
+      "slot": "duration",
+      "closestRule": "effect.it-becomes-land-creature-keywords"
+    },
+    {
+      "face": 0,
+      "ability": 2,
+      "text": "−8: You get an emblem with \"Lands you control have indestructible.\" Search your library for any number of Forest cards, put them onto the battlefield tapped, then shuffle.",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "effect.get-emblem"
+    }
+  ],
+  "reasons": [],
+  "ast": "da20a2cf"
+}

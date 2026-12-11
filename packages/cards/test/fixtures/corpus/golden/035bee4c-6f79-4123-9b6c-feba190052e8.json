@@ -1,0 +1,17 @@
+{
+  "name": "Curzon Dax, Bound by Blood",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Whenever another Klingon or Warrior you control dies, ~ deals 1 damage to each opponent.",
+      "reason": "unrecognised",
+      "slot": "trigger",
+      "closestRule": "trigger.or"
+    }
+  ],
+  "reasons": [],
+  "ast": "d63b78bb"
+}

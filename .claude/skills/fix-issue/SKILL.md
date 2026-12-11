@@ -34,7 +34,7 @@ A `possible-issue` is **not yet confirmed**. Reproduce it before you change code
 - Add tests for what the fix touches, including the mirror case of the bug, and keep every existing test passing. Never skip or weaken a test.
 - Run what the change touches: `pnpm test:focus -- <touched tests>`, the typecheck of the changed package, `pnpm lint`, `pnpm format`. Not `pnpm test:pr`: the pull request's CI runs it.
 - Docs, only as `AGENTS.md` allows: edit the row of `docs/RULES_COVERAGE.md` if a rule's status changed; one line in `docs/ROADMAP.md` for a new limit you found, and delete the line the fix resolves. No test counts. Mind the word ceilings of `tools/docs/docs.test.ts`.
-- If the fix changes game behavior, bump `ENGINE_VERSION` (and `PARSER_VERSION` if the parser changed) and regenerate the golden snapshot and the derive digests once, as the last commits after merging `main` in (`docs/CARD_SUPPORT_PLAYBOOK.md` step 9); never by hand.
+- Never bump `ENGINE_VERSION` or `PARSER_VERSION` and never regenerate the derive digests: `versions.yml` does it after the merge. If the fix changes what the parser makes of a golden card, regenerate the golden card files once, as the last commit after merging `main` in (`docs/CARD_SUPPORT_PLAYBOOK.md` step 9); never by hand.
 - Fix **only** this issue. Another bug you notice goes in a new `possible-issue` (or a comment), not in this pull request.
 
 ## Step 3: pull request

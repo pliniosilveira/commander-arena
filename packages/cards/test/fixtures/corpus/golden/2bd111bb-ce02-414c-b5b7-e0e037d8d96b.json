@@ -1,0 +1,17 @@
+{
+  "name": "Bolas's Citadel",
+  "group": "training",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "You may play lands and cast spells from the top of your library. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost.",
+      "reason": "unrecognised",
+      "slot": "static",
+      "closestRule": "static.conditional-suffix"
+    }
+  ],
+  "reasons": [],
+  "ast": "0cddcf4b"
+}

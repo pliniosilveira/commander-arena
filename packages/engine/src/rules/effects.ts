@@ -2033,13 +2033,14 @@ function runEffect(
         }
         const sel = effect.objects;
         // CR 303.4f, 303.4g (Liberated Livestock): "... onto the battlefield attached to it": the object it names, which must still be on the battlefield; the cards that cannot enter attached to it
-        // are not offered (`runChooseMove`).
+        // are not offered (`runChooseMove`). CR 301.5e, 303.4i: when that object is gone, an Aura is not offered and any other card enters unattached (`attachGone`).
         let attachedTo: ObjectId | undefined;
+        let attachGone = false;
         if (effect.attachTo !== undefined && effect.to === 'battlefield') {
           [attachedTo] = resolveObjects(state, effect.attachTo, ctx, targets).filter(
             (id) => state.objects[id]?.zone === 'battlefield',
           );
-          if (attachedTo === undefined) return { ...done(state), lastMoved: [] };
+          attachGone = attachedTo === undefined;
         }
         // CR 608.2d, 101.4 (Dispersal): "each opponent returns a nonland permanent they control ... to its owner's hand": each player the selector names chooses among their own
         // permanents, in APNAP order, and the permanents chosen move together once the last has chosen.
@@ -2178,6 +2179,7 @@ function runEffect(
               ...(sel.alsoGraveyard === true ? { alsoGraveyard: true as const } : {}),
               ...(sel.alsoCommand === true ? { alsoCommand: true as const } : {}),
               ...(attachedTo === undefined ? {} : { attachTo: attachedTo }),
+              ...(attachGone ? { attachGone: true as const } : {}),
               // "Put a creature card from defending player's hand": the hand of the one player the selector names (nothing to choose when it names none).
               ...(sel.fromHandOf === undefined
                 ? {}

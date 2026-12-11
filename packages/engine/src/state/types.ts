@@ -2115,6 +2115,11 @@ export type Instruction =
        * attachment where that is not possible); an Aura then enters attached to it, with no question.
        */
       readonly attachTo?: ObjectId;
+      /**
+       * The cards were to enter attached to an object (`moveToZone.attachTo`) that was gone as the effect resolved (CR 301.5e, 303.4i): an Aura is not a candidate (it would stay where
+       * it is), and any other card enters unattached. Absent when the object is there (`attachTo`) or the effect names none.
+       */
+      readonly attachGone?: true;
       /** Moving a card chosen from the hand or the graveyard onto the battlefield (D-139): how it enters. */
       readonly tapped?: boolean;
       readonly controller?: 'owner' | 'you';
@@ -4031,8 +4036,11 @@ export interface TurnLog {
   readonly lifeGained: readonly SeatId[];
   /** The life each player has gained this turn, by seat (D-252, CR 119.3): the sum of every life gain after replacement, for "if you gained 3 or more life this turn". */
   readonly lifeGainedTotal: readonly number[];
-  /** Each triggered ability that has triggered this turn (D-149): "this ability triggers only once each turn" (CR 603.2). */
-  readonly triggered: readonly { readonly object: ObjectId; readonly abilityIndex: number }[];
+  /**
+   * Each triggered ability that has triggered this turn (D-149): "this ability triggers only once each turn" (CR 603.2): the source and the fingerprint of the ability
+   * (`rules/ability-key.ts`), not its place in the list of abilities, which moves when an ability before it is lost (CR 613.1f; CR 602.5b by analogy).
+   */
+  readonly triggered: readonly { readonly object: ObjectId; readonly ability: string }[];
   /**
    * The players whose inherent speed ability (CR 702.179d: "This ability triggers only once each turn") has triggered this turn. Absent until one did, so the state of a game with no
    * speed is as it was.
@@ -4045,11 +4053,12 @@ export interface TurnLog {
   readonly combatPhases?: number;
   /**
    * Each triggered ability whose controller has taken the action it represents this turn (D-256): "Do this only once each turn" (CR 603.2h): the
-   * source permanent, the ability on it and the player who took the action (the source's controller as the ability resolved).
+   * source permanent, the fingerprint of the ability on it (`rules/ability-key.ts`: the same when an ability before it is lost, CR 613.1f) and the player who took the action
+   * (the source's controller as the ability resolved).
    */
   readonly actionTaken: readonly {
     readonly object: ObjectId;
-    readonly abilityIndex: number;
+    readonly ability: string;
     readonly seat: SeatId;
   }[];
   /**
@@ -4313,6 +4322,14 @@ export interface GameState {
   readonly cards: Readonly<Record<CardId, CardInstance>>;
   readonly objects: Readonly<Record<ObjectId, GameObject>>;
   readonly seats: readonly SeatState[];
+  /**
+   * The mulligan process while it goes on (CR 103.5, `rules/setup.ts`): the players who have kept their opening hand (`kept`), and those who declared a mulligan in the
+   * current round of declarations (`declared`), who take it together once every player still to keep has declared. Absent once every player has kept.
+   */
+  readonly mulliganRound?: {
+    readonly kept: readonly SeatId[];
+    readonly declared: readonly SeatId[];
+  };
   /**
    * The monarch (CR 725.1, D-127): the player with the designation, or null while no effect has made anyone the
    * monarch (or when the monarch left the game and no player could take over, CR 725.4). One at most (CR 725.3).

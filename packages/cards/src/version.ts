@@ -1,10 +1,11 @@
 /**
- * Bump on every change to what the parser reads or to how a card's support is decided: cached
- * support reports (`SupportReport.parserVersion`, IndexedDB) and `golden.expected.json` are
- * recomputed when it changes. Rule ids are part of that contract: renaming one needs a bump,
- * because ids appear in reports.
+ * Raised by one after a merge to main that changed `packages/cards/src/` (what the parser reads, how a
+ * card's support is decided, rule ids, which appear in reports): `.github/workflows/versions.yml`
+ * (`tools/versions/bump.ts`) bumps it, never a pull request, because every two pull requests that
+ * bumped it conflicted. Cached support reports (`SupportReport.parserVersion`, IndexedDB) are
+ * recomputed when it changes.
  *
- * What each version added: `git log -p -- packages/cards/src/version.ts`.
- * Keep this file to the one constant: a comment per version made every parser pull request conflict.
+ * What each version added: the commits to `packages/cards/src/` between two bumps.
+ * Keep this file to the one constant line that the bump rewrites.
  */
-export const PARSER_VERSION = 293;
+export const PARSER_VERSION = 292;

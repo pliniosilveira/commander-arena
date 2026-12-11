@@ -523,7 +523,7 @@ function previewSide(pointerX: number): 'left' | 'right' {
  * picture, what it does on the stack, and its state. Nothing is drawn when the stack is empty or its top
  * is an ability with no card (the monarch's, the Ring's). A hover is the left panel's business.
  */
-export function StackTopPreview() {
+export function StackTopPreview({ asListItem = false }: { asListItem?: boolean }) {
   const view = useApp((s) => s.snapshot?.view ?? null);
   const log = useApp((s) => s.log);
   const activated = useMemo(() => activatedStackIds(log), [log]);
@@ -532,7 +532,7 @@ export function StackTopPreview() {
   const object = previewChoice(view, null).id === top.id ? findObject(view, top.id) : null;
   if (object === null) return null;
   const real = realCardOf(object);
-  return (
+  const preview = (
     <aside
       className="board-preview board-preview-inline"
       aria-label="Card preview"
@@ -548,6 +548,8 @@ export function StackTopPreview() {
       <MeldList object={object} />
     </aside>
   );
+  // Inside the stack's list the aside needs a list item around it.
+  return asListItem ? <li className="pnl-stack-preview">{preview}</li> : preview;
 }
 
 export function PreviewPanel() {

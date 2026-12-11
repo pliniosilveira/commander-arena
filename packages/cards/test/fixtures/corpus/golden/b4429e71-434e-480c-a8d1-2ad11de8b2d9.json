@@ -1,0 +1,8 @@
+{
+  "name": "Convert to Slime",
+  "group": "acceptance",
+  "status": "supported",
+  "unparsed": [],
+  "reasons": [],
+  "ast": "14af731c"
+}
