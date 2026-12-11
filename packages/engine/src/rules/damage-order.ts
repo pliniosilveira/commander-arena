@@ -31,9 +31,10 @@ import type { ObjectId, SeatId } from '../ids';
 import type { DamageRecipient } from '../state/combat-types';
 import type { ChooseOptionDecision, DamageReplacementChoice } from '../state/decisions';
 import type { GameEvent } from '../state/events';
-import { patchObject } from '../state/ops';
+import { patchObject, seatsInOrder } from '../state/ops';
 import type { GameState } from '../state/types';
 import { controllerOf } from './control';
+import { counterRemovalLocked } from './counter-lock';
 import { bonusApplied, bonusesFor, bonusKey } from './damage-bonus';
 import type { DamageEvent, DamageModifier } from './damage-modifier';
 import { markSpent } from './damage-once';
@@ -50,6 +51,7 @@ import {
   shieldApplies,
   staticPreventions,
 } from './prevention';
+import { gainRadCounters } from './rad';
 import { sourceInfo } from './source-info';
 
 /** The stable key of a modifier: the answer to the question asks for it, so it must not change between a question and its replay. */
@@ -214,23 +216,37 @@ const laneEvents = (current: Settling): readonly GameEvent[] =>
         },
       ];
 
-/** The counter a static prevention removes as it prevents the event (issue 159), with the event of it; null when it removes none or the permanent has none. */
+/** What a static prevention takes off the permanent as it prevents the event (issue 159), with the events of it; null when it removes none or the permanent has none. */
 function counterRemoval(
   current: Settling,
   prevention: StaticPrevention,
-): { readonly state: GameState; readonly event: GameEvent } | null {
+): { readonly state: GameState; readonly events: readonly GameEvent[] } | null {
   const { removeCounter } = prevention;
   const obj = current.state.objects[prevention.object];
   if (removeCounter === undefined || obj === undefined || (obj.counters[removeCounter] ?? 0) < 1) {
     return null;
   }
+  // CR 122.1: an effect that stops counters from being removed (counter-lock.ts) stops this removal too, and the counters it would have given with it.
+  if (counterRemovalLocked(current.state, obj, removeCounter)) return null;
   const { [removeCounter]: had = 0, ...others } = obj.counters;
-  return {
-    state: patchObject(current.state, obj.id, {
-      counters: had > 1 ? { ...others, [removeCounter]: had - 1 } : others,
-    }),
-    event: { kind: 'counterRemoved', object: obj.id, counter: removeCounter, count: 1 },
-  };
+  // CR 122.1, 615.1 (Bloatfly Swarm): "remove that many +1/+1 counters" takes as many as the damage, no more than there are; otherwise one counter for each event.
+  const removed = prevention.removeThatMany === true ? Math.min(had, current.amount) : 1;
+  if (removed < 1) return null;
+  let state = patchObject(current.state, obj.id, {
+    counters: had > removed ? { ...others, [removeCounter]: had - removed } : others,
+  });
+  const events: GameEvent[] = [
+    { kind: 'counterRemoved', object: obj.id, counter: removeCounter, count: removed },
+  ];
+  if (prevention.giveEachPlayerPerRemoved === 'rad') {
+    // "...then give each player a rad counter for each +1/+1 counter removed this way" (CR 122.1i): every player still in the game, each as the player who gets them.
+    for (const seat of seatsInOrder(state, controllerOf(state, obj))) {
+      const got = gainRadCounters(state, seat, removed);
+      state = got.state;
+      events.push(...got.events);
+    }
+  }
+  return { state, events };
 }
 
 /** Applies one modifier (the file comment): the result is what is left of the event and the shields after it. */
@@ -281,7 +297,7 @@ export function applyModifier(current: Settling, modifier: DamageModifier): Sett
       ...current,
       ...(removal === null
         ? {}
-        : { state: removal.state, events: [...current.events, removal.event] }),
+        : { state: removal.state, events: [...current.events, ...removal.events] }),
       applied: current.applied + 1,
       used: [...current.used, modifier.key],
     };
@@ -305,7 +321,7 @@ export function applyModifier(current: Settling, modifier: DamageModifier): Sett
       ...current,
       ...(removal === null
         ? {}
-        : { state: removal.state, events: [...current.events, removal.event] }),
+        : { state: removal.state, events: [...current.events, ...removal.events] }),
       amount: kept,
       prevented: current.prevented + current.amount - kept,
       applied: current.applied + 1,

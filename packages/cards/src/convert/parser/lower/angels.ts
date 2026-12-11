@@ -345,7 +345,20 @@ export function lowerAngelStatic(
             subject: attached ? { kind: 'attached' } : { kind: 'this' },
             scope: effect.scope,
             ...(effect.removeCounter === undefined ? {} : { removeCounter: effect.removeCounter }),
+            ...(effect.removeThatMany === undefined ? {} : { removeThatMany: true as const }),
+            ...(effect.giveEachPlayerPerRemoved === undefined
+              ? {}
+              : { giveEachPlayerPerRemoved: effect.giveEachPlayerPerRemoved }),
           },
+          // Bloatfly Swarm: "while it has a +1/+1 counter on it", read where the damage would be dealt (the condition of the ability).
+          ...(effect.whileHasCounter === true && effect.removeCounter !== undefined
+            ? {
+                condition: {
+                  kind: 'thisMatches' as const,
+                  filter: { hasCounter: effect.removeCounter },
+                },
+              }
+            : {}),
         });
         break;
       }

@@ -664,6 +664,18 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
       if (s.removeCounter !== undefined && !isOneOf(s.removeCounter, ['+1/+1', '-1/-1'])) {
         issue(out, `${path}.removeCounter`, 'removeCounter is a +1/+1 or a -1/-1 counter');
       }
+      if (
+        (s.removeThatMany !== undefined || s.giveEachPlayerPerRemoved !== undefined) &&
+        s.removeCounter === undefined
+      ) {
+        issue(out, `${path}`, 'removeThatMany and giveEachPlayerPerRemoved need a removeCounter');
+      }
+      if (s.removeThatMany !== undefined && s.removeThatMany !== true) {
+        issue(out, `${path}.removeThatMany`, 'removeThatMany is true or absent');
+      }
+      if (s.giveEachPlayerPerRemoved !== undefined && s.giveEachPlayerPerRemoved !== 'rad') {
+        issue(out, `${path}.giveEachPlayerPerRemoved`, 'giveEachPlayerPerRemoved is "rad"');
+      }
       return true;
     case 'preventDamageAround':
       if (!isOneOf(s.scope, ['all', 'combat', 'noncombat'])) {

@@ -3092,6 +3092,12 @@ export type IrStaticEffect =
       readonly scope: 'all' | 'combat' | 'noncombat';
       /** "..., prevent that damage and remove a +1/+1 counter from it." (issue 159): the counter removed for each damage event prevented. */
       readonly removeCounter?: string;
+      /** "..., remove that many +1/+1 counters from it" (Bloatfly Swarm): as many counters as the damage prevented. With `removeCounter`. */
+      readonly removeThatMany?: true;
+      /** "... while it has a +1/+1 counter on it" (Bloatfly Swarm): the prevention works only while the permanent has a counter of the `removeCounter` kind. */
+      readonly whileHasCounter?: true;
+      /** "..., then give each player a rad counter for each +1/+1 counter removed this way" (Bloatfly Swarm). With `removeThatMany`. */
+      readonly giveEachPlayerPerRemoved?: 'rad';
     }
   /**
    * "Prevent all combat damage that would be dealt by ~." and "Prevent all noncombat damage that would be dealt to you and other permanents you control." (Planeswalker

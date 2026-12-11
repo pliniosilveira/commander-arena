@@ -13233,6 +13233,16 @@ export type StaticEffect =
        * either way). The counter is a power and toughness counter, `+1/+1` or `-1/-1`.
        */
       readonly removeCounter?: string;
+      /**
+       * "...prevent that damage, remove that many +1/+1 counters from it" (Bloatfly Swarm, CR 615.1, 122.1): with `removeCounter`, the event removes as many of
+       * that counter as the damage it prevents (no more than the permanent has) in place of one. It does so even when the damage can't be prevented (CR 615.12).
+       */
+      readonly removeThatMany?: true;
+      /**
+       * "...then give each player a rad counter for each +1/+1 counter removed this way": with `removeCounter`, each player still in the game gets one counter of this
+       * kind for each counter the event removed (a replacement effect on counters a player gets, Winding Constrictor, applies to each).
+       */
+      readonly giveEachPlayerPerRemoved?: 'rad';
     }
   /**
    * "Prevent all combat damage that would be dealt by this creature" and "Prevent all noncombat damage that would be dealt to you and other permanents you control"

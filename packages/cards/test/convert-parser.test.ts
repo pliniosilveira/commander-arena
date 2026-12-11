@@ -2446,6 +2446,7 @@ describe('unmatched abilities', () => {
       'static.prevent-all-but',
       'static.prevent-half',
       'static.prevent-damage-to-self-remove-counter',
+      'static.prevent-damage-to-self-remove-that-many-counters',
       'static.cant-cast-early',
       'static.cant-cast-unless-opponent-lost-life',
       'static.cast-only-during-step',
