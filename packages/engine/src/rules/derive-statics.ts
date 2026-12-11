@@ -42,7 +42,7 @@ import {
   outlivesLossOfAbilities,
   topCardOf,
 } from './derive-group-types';
-import type { StaticGrant } from './derive-layers';
+import { equipmentCounterPtBonus, type StaticGrant } from './derive-layers';
 import { typeViewOf } from './derive-view';
 import { emblemsOf } from './emblem';
 import { type FilterContext, type FilterSubject, matchesFilterWith } from './filter-match';
@@ -1811,6 +1811,18 @@ export function staticEffectsOn(
       );
     for (const { source, mod } of entriesFor(index.afterGoad, target.id)) {
       apply(source, mod, { ...base, goaded });
+    }
+  }
+  // Layer 7c (CR 613.4c): counters on an Equipment that give its creature a bonus (hone). The effect comes from the counter, not an ability, so it
+  // works whatever the Equipment's abilities, and only while the Equipment is attached to the target.
+  if (base.layer6Only !== true) {
+    for (const id of index.attachments.get(target.id) ?? NONE) {
+      const attached = state.objects[id];
+      if (attached === undefined || attached.zone !== 'battlefield') continue;
+      if (!copiableValues(state, attached).characteristics.subtypes.includes('Equipment')) continue;
+      const bonus = equipmentCounterPtBonus(attached.counters);
+      power += bonus.power;
+      toughness += bonus.toughness;
     }
   }
   const host = target.attachedTo === null ? undefined : state.objects[target.attachedTo];
