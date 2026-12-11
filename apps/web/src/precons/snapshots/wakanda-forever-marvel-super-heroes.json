@@ -3,7 +3,7 @@
   "name": "Wakanda Forever",
   "blurb": "A Commander precon led by T'Challa, the Black Panther.",
   "source": "oracle_cards-2026-11-24T22-02-02-009-00-00.jsonl.gz",
-  "decklist": "Commander\n1x T'Challa, the Black Panther\n\nMainboard\n12x Forest\n12x Plains\n1x Ancestral Communion\n1x Arcane Signet\n1x Bast, Panther Goddess\n1x Beast Within\n1x Birds of Paradise\n1x Bountiful Promenade\n1x Canopy Vista\n1x Command Tower\n1x Conduit of Worlds\n1x Coveted Jewel\n1x Dispatch\n1x Divine Visitation\n1x Dora Milaje Elite\n1x Everett K. Ross, Hapless Attaché\n1x Evolving Wilds\n1x Fight for the Throne\n1x Fleecemane Lion\n1x Fortified Village\n1x Generous Gift\n1x Gilded Lotus\n1x Greater Good\n1x Hammer of Nazahn\n1x Harmonize\n1x Hatut Zeraze Strike Force\n1x Heart-Shaped Herb\n1x Helm of the Host\n1x Ingenious Smith\n1x Kimoyo Beads\n1x King Solomon's Frogs\n1x Loyal Guardian\n1x Loyal Retainers\n1x M'Baku, Jabari Chieftain\n1x Martial Coup\n1x Metalwork Colossus\n1x Meteor Golem\n1x Midnight Angel Armor\n1x Mind's Eye\n1x N'Yami-Class Mother Ship\n1x Nakia, Wakandan Operative\n1x Nature's Lore\n1x Okoye, Mighty and Adored\n1x Overwhelming Stampede\n1x Palace Jailer\n1x Panther Habit\n1x Panther Robot\n1x Path of Ancestry\n1x Queen Mother Ramonda\n1x Razorverge Thicket\n1x Royal Talon Fighter Jet\n1x Scattered Groves\n1x Scavenger Grounds\n1x Scourglass\n1x Shuri's Fabricator\n1x Shuri, the Black Panther\n1x Sol Ring\n1x Solemn Simulacrum\n1x Storm, Queen of Wakanda\n1x Sungrass Prairie\n1x Sunpetal Grove\n1x Sword of the Animist\n1x T'Chaka, Venerable King\n1x Terramorphic Expanse\n1x The Great Mound\n1x The Spear of Bashenga\n1x Thran Dynamo\n1x Throne of the High City\n1x Trading Post\n1x Valorous Stance\n1x Vanquish the Horde\n1x Vibranium Mining Mech\n1x Vibranium Strike Gauntlets\n1x W'Kabi, Shield of the Nation\n1x Wakanda Forever!\n1x Whispersilk Cloak\n1x Zuri, Warrior of Wakanda\n",
+  "decklist": "Commander\n1x T'Challa, the Black Panther (msc) 881\n\nMainboard\n12x Forest (msh) 296\n12x Plains (msc) 868\n1x Ancestral Communion (msc) 64\n1x Arcane Signet (msc) 194\n1x Bast, Panther Goddess (msc) 75\n1x Beast Within (msc) 169\n1x Birds of Paradise (msc) 170\n1x Bountiful Promenade (msc) 226\n1x Canopy Vista (msc) 227\n1x Command Tower (msc) 236\n1x Conduit of Worlds (msc) 171\n1x Coveted Jewel (msc) 196\n1x Dispatch (msc) 130\n1x Divine Visitation (msc) 131\n1x Dora Milaje Elite (msc) 12\n1x Everett K. Ross, Hapless Attaché (msc) 13\n1x Evolving Wilds (msc) 240\n1x Fight for the Throne (msc) 65\n1x Fleecemane Lion (msc) 282\n1x Fortified Village (msc) 245\n1x Generous Gift (msc) 133\n1x Gilded Lotus (msc) 199\n1x Greater Good (msc) 174\n1x Hammer of Nazahn (msc) 286\n1x Harmonize (msc) 175\n1x Hatut Zeraze Strike Force (msc) 15\n1x Heart-Shaped Herb (msc) 105\n1x Helm of the Host (msc) 200\n1x Ingenious Smith (msc) 135\n1x Kimoyo Beads (msc) 109\n1x King Solomon's Frogs (msc) 20\n1x Loyal Guardian (msc) 176\n1x Loyal Retainers (msc) 136\n1x M'Baku, Jabari Chieftain (msc) 67\n1x Martial Coup (msc) 138\n1x Metalwork Colossus (msc) 204\n1x Meteor Golem (msc) 205\n1x Midnight Angel Armor (msc) 22\n1x Mind's Eye (msc) 288\n1x N'Yami-Class Mother Ship (msc) 110\n1x Nakia, Wakandan Operative (msc) 69\n1x Nature's Lore (msc) 177\n1x Okoye, Mighty and Adored (msc) 89\n1x Overwhelming Stampede (msc) 178\n1x Palace Jailer (msc) 140\n1x Panther Habit (msc) 112\n1x Panther Robot (msc) 113\n1x Path of Ancestry (msc) 254\n1x Queen Mother Ramonda (msc) 23\n1x Razorverge Thicket (msc) 259\n1x Royal Talon Fighter Jet (msc) 24\n1x Scattered Groves (msc) 262\n1x Scavenger Grounds (msc) 263\n1x Scourglass (msc) 276\n1x Shuri's Fabricator (msc) 114\n1x Shuri, the Black Panther (msc) 95\n1x Sol Ring (msc) 214\n1x Solemn Simulacrum (msc) 215\n1x Storm, Queen of Wakanda (msc) 97\n1x Sungrass Prairie (msc) 270\n1x Sunpetal Grove (msc) 272\n1x Sword of the Animist (msc) 289\n1x T'Chaka, Venerable King (msc) 98\n1x Terramorphic Expanse (msc) 828\n1x The Great Mound (msc) 120\n1x The Spear of Bashenga (msc) 25\n1x Thran Dynamo (msc) 290\n1x Throne of the High City (msc) 274\n1x Trading Post (msc) 224\n1x Valorous Stance (msc) 145\n1x Vanquish the Horde (msc) 146\n1x Vibranium Mining Mech (msc) 117\n1x Vibranium Strike Gauntlets (msc) 118\n1x W'Kabi, Shield of the Nation (msc) 70\n1x Wakanda Forever! (msc) 71\n1x Whispersilk Cloak (msc) 225\n1x Zuri, Warrior of Wakanda (msc) 72",
   "set": "Marvel Super Heroes Commander",
   "year": 2026,
   "cards": [
@@ -3110,5 +3110,397 @@
       "gameChanger": false,
       "relatedParts": []
     }
-  ]
+  ],
+  "printingArt": {
+    "msc/105": {
+      "name": "Heart-Shaped Herb",
+      "normal": "https://cards.scryfall.io/normal/front/1/7/1725b91a-bac4-4f91-b2b5-bb66086b54a3.jpg?1796744832",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/7/1725b91a-bac4-4f91-b2b5-bb66086b54a3.jpg?1796744832"
+    },
+    "msc/109": {
+      "name": "Kimoyo Beads",
+      "normal": "https://cards.scryfall.io/normal/front/1/1/1138096a-0d7c-461b-af83-3c90f681722d.jpg?1783903258",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/1/1138096a-0d7c-461b-af83-3c90f681722d.jpg?1783903258"
+    },
+    "msc/110": {
+      "name": "N'Yami-Class Mother Ship",
+      "normal": "https://cards.scryfall.io/normal/front/3/a/3ae767c5-fc28-4d9f-9e5a-ee28735f4054.jpg?1783903258",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/a/3ae767c5-fc28-4d9f-9e5a-ee28735f4054.jpg?1783903258"
+    },
+    "msc/112": {
+      "name": "Panther Habit",
+      "normal": "https://cards.scryfall.io/normal/front/1/1/111f2e18-43b7-4a80-b53a-ed1cc14e500d.jpg?1783903257",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/1/111f2e18-43b7-4a80-b53a-ed1cc14e500d.jpg?1783903257"
+    },
+    "msc/113": {
+      "name": "Panther Robot",
+      "normal": "https://cards.scryfall.io/normal/front/8/b/8bb7185d-fc07-4f2f-9762-aa7e7c287cba.jpg?1783903257",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/b/8bb7185d-fc07-4f2f-9762-aa7e7c287cba.jpg?1783903257"
+    },
+    "msc/114": {
+      "name": "Shuri's Fabricator",
+      "normal": "https://cards.scryfall.io/normal/front/a/c/ace834f0-7f64-4716-8599-f96f674e61a1.jpg?1783903257",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/c/ace834f0-7f64-4716-8599-f96f674e61a1.jpg?1783903257"
+    },
+    "msc/117": {
+      "name": "Vibranium Mining Mech",
+      "normal": "https://cards.scryfall.io/normal/front/2/2/2212e15b-5deb-4ab8-9f6f-7991e750e21a.jpg?1783903254",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/2/2212e15b-5deb-4ab8-9f6f-7991e750e21a.jpg?1783903254"
+    },
+    "msc/118": {
+      "name": "Vibranium Strike Gauntlets",
+      "normal": "https://cards.scryfall.io/normal/front/2/b/2b47e8b0-471c-4429-8273-d114fdf95e13.jpg?1783903253",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/b/2b47e8b0-471c-4429-8273-d114fdf95e13.jpg?1783903253"
+    },
+    "msc/12": {
+      "name": "Dora Milaje Elite",
+      "normal": "https://cards.scryfall.io/normal/front/1/d/1d1e00e3-7f3c-4a49-859b-398283c38e61.jpg?1783903300",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/d/1d1e00e3-7f3c-4a49-859b-398283c38e61.jpg?1783903300"
+    },
+    "msc/120": {
+      "name": "The Great Mound",
+      "normal": "https://cards.scryfall.io/normal/front/1/1/11b3f96c-138e-431e-a1d6-5ebae4cb6b2f.jpg?1783903254",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/1/11b3f96c-138e-431e-a1d6-5ebae4cb6b2f.jpg?1783903254"
+    },
+    "msc/13": {
+      "name": "Everett K. Ross, Hapless Attaché",
+      "normal": "https://cards.scryfall.io/normal/front/d/d/dd33edfe-578f-4b24-bd27-5a965b6c14ad.jpg?1783903300",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/d/dd33edfe-578f-4b24-bd27-5a965b6c14ad.jpg?1783903300"
+    },
+    "msc/130": {
+      "name": "Dispatch",
+      "normal": "https://cards.scryfall.io/normal/front/9/9/99d30a21-b003-4a17-a4c5-97811f230896.jpg?1783903251",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/9/99d30a21-b003-4a17-a4c5-97811f230896.jpg?1783903251"
+    },
+    "msc/131": {
+      "name": "Divine Visitation",
+      "normal": "https://cards.scryfall.io/normal/front/d/a/dabd95db-b4ca-446b-bb68-6f52cec9ed2a.jpg?1783903248",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/a/dabd95db-b4ca-446b-bb68-6f52cec9ed2a.jpg?1783903248"
+    },
+    "msc/133": {
+      "name": "Generous Gift",
+      "normal": "https://cards.scryfall.io/normal/front/c/3/c3f9b454-97e9-4c77-b37a-e974221ae385.jpg?1783903247",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/3/c3f9b454-97e9-4c77-b37a-e974221ae385.jpg?1783903247"
+    },
+    "msc/135": {
+      "name": "Ingenious Smith",
+      "normal": "https://cards.scryfall.io/normal/front/2/9/2962e4d3-3f01-47d4-abe3-75658700c132.jpg?1783903251",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/9/2962e4d3-3f01-47d4-abe3-75658700c132.jpg?1783903251"
+    },
+    "msc/136": {
+      "name": "Loyal Retainers",
+      "normal": "https://cards.scryfall.io/normal/front/3/0/3092e715-36cf-4b41-95c1-cf271646db39.jpg?1783903247",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/0/3092e715-36cf-4b41-95c1-cf271646db39.jpg?1783903247"
+    },
+    "msc/138": {
+      "name": "Martial Coup",
+      "normal": "https://cards.scryfall.io/normal/front/a/0/a0660e74-6973-41d7-a20b-8d71fed1495a.jpg?1783903247",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/0/a0660e74-6973-41d7-a20b-8d71fed1495a.jpg?1783903247"
+    },
+    "msc/140": {
+      "name": "Palace Jailer",
+      "normal": "https://cards.scryfall.io/normal/front/3/a/3a8c2a84-e0f2-4611-af3d-42f4578ad4e3.jpg?1783903243",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/a/3a8c2a84-e0f2-4611-af3d-42f4578ad4e3.jpg?1783903243"
+    },
+    "msc/145": {
+      "name": "Valorous Stance",
+      "normal": "https://cards.scryfall.io/normal/front/f/7/f726d332-6961-403d-83f8-25c997f4dffc.jpg?1783903241",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/7/f726d332-6961-403d-83f8-25c997f4dffc.jpg?1783903241"
+    },
+    "msc/146": {
+      "name": "Vanquish the Horde",
+      "normal": "https://cards.scryfall.io/normal/front/f/3/f392782b-7464-4617-b421-6b5d0e2880fc.jpg?1783903241",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/3/f392782b-7464-4617-b421-6b5d0e2880fc.jpg?1783903241"
+    },
+    "msc/15": {
+      "name": "Hatut Zeraze Strike Force",
+      "normal": "https://cards.scryfall.io/normal/front/d/9/d96a9ecd-86a3-49ae-851c-ce93b0dca6af.jpg?1783903298",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/9/d96a9ecd-86a3-49ae-851c-ce93b0dca6af.jpg?1783903298"
+    },
+    "msc/169": {
+      "name": "Beast Within",
+      "normal": "https://cards.scryfall.io/normal/front/4/0/400b43aa-c1d2-4435-b863-061f43889422.jpg?1783903232",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/0/400b43aa-c1d2-4435-b863-061f43889422.jpg?1783903232"
+    },
+    "msc/170": {
+      "name": "Birds of Paradise",
+      "normal": "https://cards.scryfall.io/normal/front/4/9/492c2f9a-51e7-4e0f-9899-23bf43ea988b.jpg?1783903230",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/9/492c2f9a-51e7-4e0f-9899-23bf43ea988b.jpg?1783903230"
+    },
+    "msc/171": {
+      "name": "Conduit of Worlds",
+      "normal": "https://cards.scryfall.io/normal/front/8/3/8380eb8d-d1c3-4f96-b3b9-54845188c1d1.jpg?1783903232",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/3/8380eb8d-d1c3-4f96-b3b9-54845188c1d1.jpg?1783903232"
+    },
+    "msc/174": {
+      "name": "Greater Good",
+      "normal": "https://cards.scryfall.io/normal/front/9/d/9dd8b16f-3dfd-4e04-a2e9-ec87d0e007c9.jpg?1783903229",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/d/9dd8b16f-3dfd-4e04-a2e9-ec87d0e007c9.jpg?1783903229"
+    },
+    "msc/175": {
+      "name": "Harmonize",
+      "normal": "https://cards.scryfall.io/normal/front/b/d/bd7138fb-6aa7-455e-b1f7-ca08d747277d.jpg?1783903229",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/d/bd7138fb-6aa7-455e-b1f7-ca08d747277d.jpg?1783903229"
+    },
+    "msc/176": {
+      "name": "Loyal Guardian",
+      "normal": "https://cards.scryfall.io/normal/front/6/d/6d81eda0-2520-4531-815a-8dea27306776.jpg?1783903229",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/d/6d81eda0-2520-4531-815a-8dea27306776.jpg?1783903229"
+    },
+    "msc/177": {
+      "name": "Nature's Lore",
+      "normal": "https://cards.scryfall.io/normal/front/7/a/7afc4a15-5ff8-457a-aa62-803b2d78d912.jpg?1783903228",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/a/7afc4a15-5ff8-457a-aa62-803b2d78d912.jpg?1783903228"
+    },
+    "msc/178": {
+      "name": "Overwhelming Stampede",
+      "normal": "https://cards.scryfall.io/normal/front/6/9/6996b9c4-e78c-4970-91c7-9025a0a4f670.jpg?1783903228",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/9/6996b9c4-e78c-4970-91c7-9025a0a4f670.jpg?1783903228"
+    },
+    "msc/194": {
+      "name": "Arcane Signet",
+      "normal": "https://cards.scryfall.io/normal/front/e/c/ec924d56-d1d9-4226-9e73-cfcc5ab4f708.jpg?1783903223",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/c/ec924d56-d1d9-4226-9e73-cfcc5ab4f708.jpg?1783903223"
+    },
+    "msc/196": {
+      "name": "Coveted Jewel",
+      "normal": "https://cards.scryfall.io/normal/front/0/6/06a7ad3b-87d4-47f0-9450-facac00dfe97.jpg?1783903221",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/6/06a7ad3b-87d4-47f0-9450-facac00dfe97.jpg?1783903221"
+    },
+    "msc/199": {
+      "name": "Gilded Lotus",
+      "normal": "https://cards.scryfall.io/normal/front/2/8/28e619e6-ecc1-49c3-8fa9-ce42becdb9ba.jpg?1783903220",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/8/28e619e6-ecc1-49c3-8fa9-ce42becdb9ba.jpg?1783903220"
+    },
+    "msc/20": {
+      "name": "King Solomon's Frogs",
+      "normal": "https://cards.scryfall.io/normal/front/6/9/6908808f-e47e-4acb-a405-41b8018a5729.jpg?1796744845",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/9/6908808f-e47e-4acb-a405-41b8018a5729.jpg?1796744845"
+    },
+    "msc/200": {
+      "name": "Helm of the Host",
+      "normal": "https://cards.scryfall.io/normal/front/7/0/70ffc71f-328d-421d-926b-6f2e45ffb812.jpg?1783903218",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/0/70ffc71f-328d-421d-926b-6f2e45ffb812.jpg?1783903218"
+    },
+    "msc/204": {
+      "name": "Metalwork Colossus",
+      "normal": "https://cards.scryfall.io/normal/front/d/7/d7e2d686-1fbc-449a-9af4-f00a71ff7911.jpg?1783903217",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/7/d7e2d686-1fbc-449a-9af4-f00a71ff7911.jpg?1783903217"
+    },
+    "msc/205": {
+      "name": "Meteor Golem",
+      "normal": "https://cards.scryfall.io/normal/front/a/1/a1a1cfec-72ca-499b-b621-fa2d8502ea20.jpg?1783903217",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/1/a1a1cfec-72ca-499b-b621-fa2d8502ea20.jpg?1783903217"
+    },
+    "msc/214": {
+      "name": "Sol Ring",
+      "normal": "https://cards.scryfall.io/normal/front/a/7/a739dd30-1fce-49db-99fb-15e346f4f2db.jpg?1783903212",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/7/a739dd30-1fce-49db-99fb-15e346f4f2db.jpg?1783903212"
+    },
+    "msc/215": {
+      "name": "Solemn Simulacrum",
+      "normal": "https://cards.scryfall.io/normal/front/d/a/daafd816-f7c1-4630-9e5c-a1e5db570a35.jpg?1783903212",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/a/daafd816-f7c1-4630-9e5c-a1e5db570a35.jpg?1783903212"
+    },
+    "msc/22": {
+      "name": "Midnight Angel Armor",
+      "normal": "https://cards.scryfall.io/normal/front/5/b/5b5b87ba-c6cc-4f25-a5c9-22464a41de65.jpg?1783903298",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/b/5b5b87ba-c6cc-4f25-a5c9-22464a41de65.jpg?1783903298"
+    },
+    "msc/224": {
+      "name": "Trading Post",
+      "normal": "https://cards.scryfall.io/normal/front/0/3/03499a72-e865-46ff-bcb2-75e53e4b600e.jpg?1783903208",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/3/03499a72-e865-46ff-bcb2-75e53e4b600e.jpg?1783903208"
+    },
+    "msc/225": {
+      "name": "Whispersilk Cloak",
+      "normal": "https://cards.scryfall.io/normal/front/a/3/a3f31ac4-09ca-4712-a311-50d28824bfad.jpg?1783903208",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/3/a3f31ac4-09ca-4712-a311-50d28824bfad.jpg?1783903208"
+    },
+    "msc/226": {
+      "name": "Bountiful Promenade",
+      "normal": "https://cards.scryfall.io/normal/front/f/0/f0b11ba3-68ba-4067-af40-2a55e31b395e.jpg?1783903209",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/0/f0b11ba3-68ba-4067-af40-2a55e31b395e.jpg?1783903209"
+    },
+    "msc/227": {
+      "name": "Canopy Vista",
+      "normal": "https://cards.scryfall.io/normal/front/3/6/369e6485-fbc7-45f9-ac9d-2e26dd94f2d5.jpg?1783903209",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/6/369e6485-fbc7-45f9-ac9d-2e26dd94f2d5.jpg?1783903209"
+    },
+    "msc/23": {
+      "name": "Queen Mother Ramonda",
+      "normal": "https://cards.scryfall.io/normal/front/6/b/6b971f0b-42de-46bc-8e26-51eb5be447ec.jpg?1796744797",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/b/6b971f0b-42de-46bc-8e26-51eb5be447ec.jpg?1796744797"
+    },
+    "msc/236": {
+      "name": "Command Tower",
+      "normal": "https://cards.scryfall.io/normal/front/e/f/ef8ac50e-251b-411b-aee9-e5102843d1ed.jpg?1783903205",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/f/ef8ac50e-251b-411b-aee9-e5102843d1ed.jpg?1783903205"
+    },
+    "msc/24": {
+      "name": "Royal Talon Fighter Jet",
+      "normal": "https://cards.scryfall.io/normal/front/e/9/e94da91d-6c76-4909-91e3-2f8d97398654.jpg?1783903295",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/9/e94da91d-6c76-4909-91e3-2f8d97398654.jpg?1783903295"
+    },
+    "msc/240": {
+      "name": "Evolving Wilds",
+      "normal": "https://cards.scryfall.io/normal/front/c/0/c0318a48-30e4-4ef7-be3d-5e561c5ce428.jpg?1783903203",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/0/c0318a48-30e4-4ef7-be3d-5e561c5ce428.jpg?1783903203"
+    },
+    "msc/245": {
+      "name": "Fortified Village",
+      "normal": "https://cards.scryfall.io/normal/front/1/5/15f81ac6-a550-4782-a3a9-22d7fef1c206.jpg?1783903201",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/5/15f81ac6-a550-4782-a3a9-22d7fef1c206.jpg?1783903201"
+    },
+    "msc/25": {
+      "name": "The Spear of Bashenga",
+      "normal": "https://cards.scryfall.io/normal/front/b/8/b8cc0703-f626-4d42-90bb-1a26e331a9de.jpg?1796744863",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/8/b8cc0703-f626-4d42-90bb-1a26e331a9de.jpg?1796744863"
+    },
+    "msc/254": {
+      "name": "Path of Ancestry",
+      "normal": "https://cards.scryfall.io/normal/front/8/3/836b8f52-10d2-4716-9f7b-38fb23bc68de.jpg?1783903197",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/3/836b8f52-10d2-4716-9f7b-38fb23bc68de.jpg?1783903197"
+    },
+    "msc/259": {
+      "name": "Razorverge Thicket",
+      "normal": "https://cards.scryfall.io/normal/front/d/f/df1233de-4449-4c32-944b-e19bed666324.jpg?1783903196",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/f/df1233de-4449-4c32-944b-e19bed666324.jpg?1783903196"
+    },
+    "msc/262": {
+      "name": "Scattered Groves",
+      "normal": "https://cards.scryfall.io/normal/front/6/b/6bd38442-854d-43b1-a80c-9d841c3a304d.jpg?1783903194",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/b/6bd38442-854d-43b1-a80c-9d841c3a304d.jpg?1783903194"
+    },
+    "msc/263": {
+      "name": "Scavenger Grounds",
+      "normal": "https://cards.scryfall.io/normal/front/9/f/9fbe68ba-ffe5-4fe0-ac0a-0b3221e4f395.jpg?1783903197",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/f/9fbe68ba-ffe5-4fe0-ac0a-0b3221e4f395.jpg?1783903197"
+    },
+    "msc/270": {
+      "name": "Sungrass Prairie",
+      "normal": "https://cards.scryfall.io/normal/front/8/4/841f369e-6532-469c-8565-78094b33a3d9.jpg?1783903191",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/4/841f369e-6532-469c-8565-78094b33a3d9.jpg?1783903191"
+    },
+    "msc/272": {
+      "name": "Sunpetal Grove",
+      "normal": "https://cards.scryfall.io/normal/front/e/8/e83092ee-4a90-4eac-915f-3fd01b7d9bd0.jpg?1783903191",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/8/e83092ee-4a90-4eac-915f-3fd01b7d9bd0.jpg?1783903191"
+    },
+    "msc/274": {
+      "name": "Throne of the High City",
+      "normal": "https://cards.scryfall.io/normal/front/6/a/6aac7a6d-90c7-4fe7-b6d3-f63a7170ee96.jpg?1783903190",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/a/6aac7a6d-90c7-4fe7-b6d3-f63a7170ee96.jpg?1783903190"
+    },
+    "msc/276": {
+      "name": "Scourglass",
+      "normal": "https://cards.scryfall.io/normal/front/b/d/bd961730-9e55-418e-904d-0443b1bf1114.jpg?1783903189",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/d/bd961730-9e55-418e-904d-0443b1bf1114.jpg?1783903189"
+    },
+    "msc/282": {
+      "name": "Fleecemane Lion",
+      "normal": "https://cards.scryfall.io/normal/front/1/3/13a8b618-6e8f-46cf-b456-dffa35831a67.jpg?1783903188",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/3/13a8b618-6e8f-46cf-b456-dffa35831a67.jpg?1783903188"
+    },
+    "msc/286": {
+      "name": "Hammer of Nazahn",
+      "normal": "https://cards.scryfall.io/normal/front/e/1/e1aae864-cad1-48b2-bb33-8c2dbb53f5ec.jpg?1783903189",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/1/e1aae864-cad1-48b2-bb33-8c2dbb53f5ec.jpg?1783903189"
+    },
+    "msc/288": {
+      "name": "Mind's Eye",
+      "normal": "https://cards.scryfall.io/normal/front/7/0/708ad400-fa01-4473-aa9e-ba3db965b521.jpg?1783903186",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/0/708ad400-fa01-4473-aa9e-ba3db965b521.jpg?1783903186"
+    },
+    "msc/289": {
+      "name": "Sword of the Animist",
+      "normal": "https://cards.scryfall.io/normal/front/f/f/ff890d40-710d-4b28-b303-37f4b7adcf42.jpg?1783903185",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/f/ff890d40-710d-4b28-b303-37f4b7adcf42.jpg?1783903185"
+    },
+    "msc/290": {
+      "name": "Thran Dynamo",
+      "normal": "https://cards.scryfall.io/normal/front/8/7/873d52a8-f10e-4116-8511-bf63aeb2e413.jpg?1783903185",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/7/873d52a8-f10e-4116-8511-bf63aeb2e413.jpg?1783903185"
+    },
+    "msc/64": {
+      "name": "Ancestral Communion",
+      "normal": "https://cards.scryfall.io/normal/front/a/d/ad4224f8-ee83-4833-99a1-71e3ecbe9718.jpg?1783903279",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/d/ad4224f8-ee83-4833-99a1-71e3ecbe9718.jpg?1783903279"
+    },
+    "msc/65": {
+      "name": "Fight for the Throne",
+      "normal": "https://cards.scryfall.io/normal/front/6/d/6da747ef-4d8f-49a2-8682-52ab87e6ad6e.jpg?1796744819",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/d/6da747ef-4d8f-49a2-8682-52ab87e6ad6e.jpg?1796744819"
+    },
+    "msc/67": {
+      "name": "M'Baku, Jabari Chieftain",
+      "normal": "https://cards.scryfall.io/normal/front/2/e/2e330643-5714-4724-a65c-0873ce9cc5a6.jpg?1796744751",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/e/2e330643-5714-4724-a65c-0873ce9cc5a6.jpg?1796744751"
+    },
+    "msc/69": {
+      "name": "Nakia, Wakandan Operative",
+      "normal": "https://cards.scryfall.io/normal/front/6/c/6cd88c80-a445-4f88-95e3-e370620c90fc.jpg?1796744765",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/c/6cd88c80-a445-4f88-95e3-e370620c90fc.jpg?1796744765"
+    },
+    "msc/70": {
+      "name": "W'Kabi, Shield of the Nation",
+      "normal": "https://cards.scryfall.io/normal/front/9/f/9fb292a4-cf71-4aeb-b92e-eab2e3177653.jpg?1783903276",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/f/9fb292a4-cf71-4aeb-b92e-eab2e3177653.jpg?1783903276"
+    },
+    "msc/71": {
+      "name": "Wakanda Forever!",
+      "normal": "https://cards.scryfall.io/normal/front/8/b/8b893d46-25f0-4c6a-b9a3-ff25277be918.jpg?1783903274",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/b/8b893d46-25f0-4c6a-b9a3-ff25277be918.jpg?1783903274"
+    },
+    "msc/72": {
+      "name": "Zuri, Warrior of Wakanda",
+      "normal": "https://cards.scryfall.io/normal/front/b/8/b8225b51-d5a4-4b46-9a10-b581362b6a11.jpg?1783903275",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/8/b8225b51-d5a4-4b46-9a10-b581362b6a11.jpg?1783903275"
+    },
+    "msc/75": {
+      "name": "Bast, Panther Goddess",
+      "normal": "https://cards.scryfall.io/normal/front/c/5/c53a05f1-8e95-4a39-b2a3-a21d3d19b5b3.jpg?1783903277",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/5/c53a05f1-8e95-4a39-b2a3-a21d3d19b5b3.jpg?1783903277"
+    },
+    "msc/828": {
+      "name": "Terramorphic Expanse",
+      "normal": "https://cards.scryfall.io/normal/front/7/1/719704eb-04b2-4e2f-9954-50f77dd9bf08.jpg?1783903000",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/1/719704eb-04b2-4e2f-9954-50f77dd9bf08.jpg?1783903000"
+    },
+    "msc/868": {
+      "name": "Plains",
+      "normal": "https://cards.scryfall.io/normal/front/9/8/9815dc61-22d7-4ca8-acc4-4d991d5205b9.jpg?1783902986",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/8/9815dc61-22d7-4ca8-acc4-4d991d5205b9.jpg?1783902986"
+    },
+    "msc/881": {
+      "name": "T'Challa, the Black Panther",
+      "normal": "https://cards.scryfall.io/normal/front/d/5/d5a3537f-ac0a-4517-8a89-92abe8c0b8d0.jpg?1783902980",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/5/d5a3537f-ac0a-4517-8a89-92abe8c0b8d0.jpg?1783902980"
+    },
+    "msc/89": {
+      "name": "Okoye, Mighty and Adored",
+      "normal": "https://cards.scryfall.io/normal/front/1/8/18ee486e-dc25-4de7-a71f-f11fdf100176.jpg?1796744785",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/8/18ee486e-dc25-4de7-a71f-f11fdf100176.jpg?1796744785"
+    },
+    "msc/95": {
+      "name": "Shuri, the Black Panther",
+      "normal": "https://cards.scryfall.io/normal/front/b/b/bb9efb2e-3fe8-4f21-82c5-e089d835bdd5.jpg?1783903265",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/b/bb9efb2e-3fe8-4f21-82c5-e089d835bdd5.jpg?1783903265"
+    },
+    "msc/97": {
+      "name": "Storm, Queen of Wakanda",
+      "normal": "https://cards.scryfall.io/normal/front/0/a/0a61d843-2a7c-459c-9018-1ee4488c90a9.jpg?1783903263",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/a/0a61d843-2a7c-459c-9018-1ee4488c90a9.jpg?1783903263"
+    },
+    "msc/98": {
+      "name": "T'Chaka, Venerable King",
+      "normal": "https://cards.scryfall.io/normal/front/2/8/28deeaf6-c32b-41f1-b94f-0ae303377ea0.jpg?1796744738",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/8/28deeaf6-c32b-41f1-b94f-0ae303377ea0.jpg?1796744738"
+    },
+    "msh/296": {
+      "name": "Forest",
+      "normal": "https://cards.scryfall.io/normal/front/c/9/c9d637ac-e0d3-4c62-9f00-08270f3c1e91.jpg?1783902875",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/9/c9d637ac-e0d3-4c62-9f00-08270f3c1e91.jpg?1783902875"
+    }
+  }
 }
