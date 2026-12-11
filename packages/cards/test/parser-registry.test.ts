@@ -1032,6 +1032,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P32 (D-145, D-147): the Dinosaurs slice. Escalate and the statics are lines of their own; the trigger follows "Whenever"; the
   // conditions follow "if" (an intervening "if", or the sentence about a creature that deals damage); the nouns are operands.
   'keyword.escalate': asIs,
+  'keyword.entwine': asIs,
   'static.cant-attack-block-unless': asIs,
   'static.creatures-with-less-power-cant-block': asIs,
   'static.attached-becomes': asIs,

@@ -1350,6 +1350,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'forMirrodin',
     // D-145: Escalate (CR 702.120) and Hideaway (CR 702.75).
     'escalate',
+    'entwine',
     'hideaway',
     // CR 702.63 (Vanishing).
     'vanishing',
@@ -5613,6 +5614,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   jobSelect: true,
   forMirrodin: true,
   escalate: true,
+  entwine: true,
   hideaway: true,
   vanishing: true,
   readAhead: true,
