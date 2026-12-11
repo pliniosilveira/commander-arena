@@ -378,6 +378,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `At the beginning of your upkeep, you may ${e}. If you do, draw a card.`,
   ),
   'noun.target-spell-activated-or-triggered-ability': spell((e) => `Counter ${e}.`),
+  'noun.target-instant-sorcery-spell-or-ability': spell((e) => `Counter ${e}.`),
   'static.triggers-additional-time-entering-types': asIs,
   'static.triggers-additional-time-entering-land': asIs,
   'static.pay-energy-alt-cost-permanents': asIs,
