@@ -89,6 +89,3 @@ Mainboard
 5x Forest
 5x Island
 5x Swamp
-
----
-

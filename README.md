@@ -35,7 +35,7 @@ What exists today:
 - **The table.** Every player's battlefield is a mat in their colour on one table that you move over, so cards always keep their full size: a full mat grows instead. Its battlefield is outlined in zones (creatures, artifacts and enchantments, lands), and its info column, at the outer edge of the mat, holds the life, the command zone, with the commander's card, its tax and the commander damage it dealt, and the library, graveyard and exile as piles of cards; an empty graveyard or exile keeps its place. While you choose an opponent (a target, the player an attack goes to), a click anywhere on their ground chooses them. Every step of the turn is in a bar above your hand. Your hand, a large card preview, the stack with arrows to what each spell targets, red arrows from each attacker to the player or planeswalker it attacks (faint once blocked; click an attacker, then a player or planeswalker to aim it on its own, Shift-click to send every attacker there), a game log, and a question on screen for every decision the rules ask of you. Auras and Equipment lie behind the card they are attached to, their top showing above it. Cards and tokens show their real pictures, and every card is framed in its colours (a land in the colours of its mana).
 - **Optional sign-in.** Sign in with Google, Discord or GitHub to keep your saved decks on all your devices; your name then shows on your side of the table. Nothing else changes, and the game works the same without an account. The [privacy page](https://commander-arena.plinio89s.workers.dev/privacy.html) says what is stored and how to delete it.
 - **Play with friends (test version).** Signed in, make a table and send its link; friends need no account. Up to four players, with or without AI players. The lobby shows who is connected and lets you set the turn order, remove a player and play again with the same friends after a game.
-- **One hundred and three ready-made decks**, listed below. You can switch off the ones you don't want offered.
+- **One hundred and four ready-made decks**, listed below. You can switch off the ones you don't want offered.
 
 What does not exist yet: a host who reloads their page during a game getting the table back, games with more than four players, an opponent that plans several turns ahead, and animation beyond combat damage and deaths. `docs/ROADMAP.md` has the full list.
 
@@ -154,6 +154,7 @@ The ready-made decks work without any setup:
 | Turtle Power! | A Commander precon led by Heroes in a Half Shell. |
 | The Fantastic Four | A Commander precon led by Mister Fantastic. |
 | Hail, Caesar | A Commander precon led by Caesar, Legion's Emperor. |
+| Mutant Menace | A Commander precon led by The Wise Mothman. |
 
 ## Playing with your own deck
 
