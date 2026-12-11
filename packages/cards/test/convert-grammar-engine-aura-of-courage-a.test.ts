@@ -77,3 +77,28 @@ describe("texts that are not Mishra's Factory are dropped, never half run (SYNTH
     });
   }
 });
+
+const ROBE = 'Robe of Stars';
+
+describe('Robe of Stars: {1}{W}: the equipped creature phases out (CR 702.26a)', () => {
+  const robe = real(ROBE);
+  test('the creature it is attached to phases out, and the Equipment with it', () => {
+    const g = scenario()
+      .seat(0)
+      .life(20)
+      .define(robe)
+      .battlefield('Grizzly Bears')
+      .battlefield(ROBE, { attachedTo: 'Grizzly Bears' })
+      .battlefield('Plains', 'Plains')
+      .library('Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains')
+      .seat(1)
+      .life(20)
+      .library('Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains')
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0).activate(ROBE, { ability: 1, pay: true });
+    g.passAll();
+    g.expect.zone('Grizzly Bears', 'phased');
+    g.expect.invariants();
+  });
+});
