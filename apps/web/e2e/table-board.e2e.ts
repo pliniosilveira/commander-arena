@@ -138,8 +138,7 @@ test('big boards: every zone stays on its mat, and the camera brings every mat o
     }),
   );
   expect(outside).toEqual([]);
-  // The whole table: it fits the view, and the flow cell lies over the corner of the mat below on
-  // the right. A scroll with Shift (the wheel alone zooms) as far as it goes brings that corner out.
+  // The whole table: it fits the view, which ends where the flow column begins. A scroll with Shift (the wheel alone zooms) as far as it goes brings that corner out.
   await wholeTable(page);
   const view = await page.locator('.u-view').boundingBox();
   if (view === null) throw new Error('no view');
@@ -161,7 +160,7 @@ test('big boards: every zone stays on its mat, and the camera brings every mat o
     .toBe('reachable');
 });
 
-test('the flow cell holds the turn box and the decision dock, at the bottom right', async ({
+test('the flow cell holds the turn box and the decision dock, in a column at the right', async ({
   page,
 }) => {
   await show(page, 3);
@@ -173,7 +172,7 @@ test('the flow cell holds the turn box and the decision dock, at the bottom righ
   const board = await page.locator('.table-board').boundingBox();
   if (box === null || hand === null || board === null) throw new Error('no boxes');
   expect(box.x).toBeGreaterThanOrEqual(hand.x + hand.width - 1);
-  expect(box.y).toBeGreaterThanOrEqual(board.y + board.height / 2 - 2);
+  expect(box.height).toBeGreaterThan(board.height - 12);
   await page.screenshot({ path: 'test-results/table-flow.png' });
 });
 
@@ -221,8 +220,8 @@ test('with only one opponent left the others do not move to take their room', as
     .nth(1)
     .evaluate((el) => (el as HTMLElement).offsetWidth);
   const board = await page.locator('.table-board').boundingBox();
-  // Still one of two columns: nowhere near the whole row.
-  expect(opp / (board?.width ?? 1)).toBeLessThan(0.7);
+  // Still one of two columns of the room left of the flow column (22 of the 30 columns), not the whole row.
+  expect(opp / (board?.width ?? 1)).toBeLessThan(0.55);
 });
 
 test('the strip shows the command zone: the commander card, and the tax that opens the popup', async ({

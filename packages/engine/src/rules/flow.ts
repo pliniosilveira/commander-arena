@@ -285,8 +285,12 @@ export function beginStep(input: GameState, step: StepId): Outcome {
     case 'draw': {
       // CR 504.1; CR 103.8a: in a two-player game the starting player skips the draw step of their first turn. D-356: an additional beginning phase
       // (`addedAfter` is set while an added phase goes on) has a draw step that is not the first one of that turn, so it does draw.
+      // CR 800.4j: a turn whose player has left the game goes on without an active player, so nobody draws.
       const skip =
-        state.seats.length === 2 && state.turn.number === 1 && state.turn.addedAfter === undefined;
+        (state.seats.length === 2 &&
+          state.turn.number === 1 &&
+          state.turn.addedAfter === undefined) ||
+        getSeat(state, active).hasLost;
       if (!skip) {
         // CR 702.52a, 614.1a, 616.1 (Dredge, Abundance): a card with dredge in the graveyard or a permanent that reveals instead may replace the draw; the step waits for the answer
         // (`answerDredgeDraw`), asked about each in turn so that the player chooses which applies.

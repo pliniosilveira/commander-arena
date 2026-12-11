@@ -1,10 +1,10 @@
 /**
  * The cells of the table board's own grid (docs/MORE_OPPONENTS_INVESTIGATION.md, "Board plan"): your
- * hand at the bottom left (22 of 30 columns) and the flow cell (turn, stack, decision) at the bottom
- * right (the other 8). The mats of the players are not placed here but by `Universe.tsx`: the first
- * opponent above on the left, the second above on the right, the third below on the right, with you
- * below on the left; a mat keeps its place for the whole game. A pure function of the opponent
- * count. One opponent in a game of two is today's board (`Board.tsx`).
+ * hand at the bottom left (22 of 30 columns) and the flow cell (turn, stack, decision), a column at
+ * the right edge for the full height, the other 8. The mats of the players are not placed here but
+ * by `Universe.tsx`: the first opponent above on the left, the second above on the right, the third
+ * below on the right, with you below on the left; a mat keeps its place for the whole game. A pure
+ * function of the opponent count. One opponent in a game of two is today's board (`Board.tsx`).
  */
 
 export type TableCellKey = 'opp1' | 'opp2' | 'opp3' | 'me' | 'flow';

@@ -95,6 +95,7 @@ import {
 } from './rules/graveyard-play';
 import { initiativeAfterLoss } from './rules/initiative';
 import { leaveGame } from './rules/leave-game';
+import { goOnAfterLeaving } from './rules/leave-resume';
 import { canPlayLand } from './rules/legality';
 import { applyLegendRule } from './rules/legend-rule';
 import { linkedExileTurnUse, markLinkedExileTurnUse } from './rules/linked-exile-play';
@@ -163,6 +164,7 @@ import {
   answerResolutionUnlessPayment,
   continueResolution,
 } from './rules/stack';
+import { answerResolutionStandIn } from './rules/stand-in-answer';
 import type { PutResult } from './rules/trigger-stack';
 import {
   answerTriggerModes,
@@ -366,6 +368,9 @@ function playLand(
 }
 
 function concede(state: GameState, seat: SeatId): Result {
+  const asked = state.pending;
+  // A spell being cast or a trigger being put on the stack when they left is not a question of the resolution (rules/leave-resume.ts).
+  const midCast = state.casting !== null || state.triggering !== null;
   // CR 104.3a: a player can concede at any time and loses immediately.
   const next = patchSeat({ ...state, pending: null, casting: null, triggering: null }, seat, {
     hasLost: true,
@@ -388,9 +393,10 @@ function concede(state: GameState, seat: SeatId): Result {
   const end = evaluateGameEnd(initiative.state);
   events.push(...end.events);
   if (end.state.result) return ok(end.state, events);
-  // CR 800.4j: the game goes on without the seat that left; the next seat in turn order gets priority.
-  const granted = grantPriority({ ...end.state, resolution: null }, seat, events);
-  return ok(granted.state, [...events, ...granted.events]);
+  // CR 800.4: the game goes on without the seat that left, from where it asked them (CR 800.4f: a cost they were asked about is not paid; CR 800.4j: the next
+  // seat in turn order gets priority).
+  const resumed = goOnAfterLeaving(end.state, asked, events, midCast);
+  return ok(resumed.state, [...events, ...resumed.events]);
 }
 
 function resumeAfterSbaDecision(state: GameState, prior: readonly GameEvent[] = []): Result {
@@ -651,6 +657,11 @@ function answerChooseOption(
     // CR 701.30b: the opponent the controller chose to clash with.
     if (!d.options.includes(option)) return fail('That is not one of the options');
     return finishResolutionAnswer(answerResolutionClashOpponent(state, option));
+  }
+  if (d.purpose === 'standIn') {
+    // CR 800.4g: the player the controller chose to make the choice of a player who has left the game.
+    if (!d.options.includes(option)) return fail('That is not one of the options');
+    return finishResolutionAnswer(answerResolutionStandIn(state, option));
   }
   if (d.purpose === 'chooseOpponent') {
     // CR 608.2d, 801.5b: the opponent the controller chose for "an opponent separates / chooses / copies ...".
@@ -1013,6 +1024,12 @@ export function applyAction(state: GameState, seat: SeatId, action: Action): App
   if (d === null) return fail('The engine is not waiting for a decision');
   if (d.seat !== seat) return fail('It is not your decision');
   if (action.kind === 'concede') return withCount(concede(state, seat));
+  // CR 800.4g, 800.4i: a stand-in makes the choice of a player who has left the game; the answer is taken as theirs, so the question is answered as it was asked of them.
+  if (d.onBehalfOf !== undefined) {
+    const { onBehalfOf: left, ...rest } = d;
+    const asked = { ...rest, seat: left } as PendingDecision;
+    return withCount(resumeResolution(dispatch({ ...state, pending: asked }, left, asked, action)));
+  }
 
   const result = dispatch(state, seat, d, action);
   return withCount(resumeResolution(result));

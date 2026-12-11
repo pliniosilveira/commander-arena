@@ -4,6 +4,7 @@
  * to the rest of the spell or ability). Kept apart from `stack.ts`, which holds the other answers, to stay small.
  */
 import type { GameEvent } from '../state/events';
+import { seatsInOrder } from '../state/ops';
 import type { GameState, Instruction } from '../state/types';
 import { continueResolution, type ResolveOutcome } from './stack';
 
@@ -19,6 +20,10 @@ export function answerResolutionVote(state: GameState, option: string): ResolveO
   const updated: Instruction = {
     ...head,
     cast: [...head.cast, { seat: d.vote?.forSeat ?? d.seat, option }],
+    // CR 701.38a, 800.4g: the voters are the players in the game as the vote begins, so one who leaves before voting is still asked (and another player votes for them).
+    ...(head.voters === undefined && head.order === undefined
+      ? { order: seatsInOrder(state, res.controller) }
+      : {}),
   };
   const events: GameEvent[] =
     head.secret === true

@@ -275,6 +275,8 @@ export function runCounterUnlessPays(
   } else {
     payer = instruction.seat;
   }
+  // CR 800.4f: a cost that a player who has left the game would pay, or choose whether to pay, is not paid, at any stage of the payment; nobody is asked.
+  if (getSeat(state, payer).hasLost) return notPaid(state, instruction);
   if (instruction.stage === 'ask') {
     // CR 118.3: a cost that cannot be paid is not paid, so nobody is asked.
     if (

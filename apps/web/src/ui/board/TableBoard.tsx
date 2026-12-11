@@ -1,7 +1,7 @@
 /**
  * The board for three or more players (docs/MORE_OPPONENTS_INVESTIGATION.md, "Board plan"): every
  * player's mat on one table the player moves over (`Universe.tsx`), two above and two below; your
- * hand under the table at the bottom left, and the flow cell at the bottom right, which holds the
+ * hand under the table at the bottom left, and the flow cell, a column at the right edge, which holds the
  * turn box, the stack and the decision dock. It composes the pieces of the 1v1 board (`Field`,
  * `PlayerStrip`, `Hand`).
  */
@@ -33,7 +33,7 @@ import { ZoneViewer } from './ZoneViewer';
 /** The cards of your hand are 15 percent smaller than on the 1v1 board: the table board needs the room. */
 const HAND_CARD_SCALE = 0.85;
 
-/** `flow` fills the flow cell at the bottom right: the turn box, the decision dock and the stack (`TableGame`). */
+/** `flow` fills the flow cell, a column at the right edge beside the table: the turn box, the decision dock and the stack (`TableGame`). */
 export function TableBoard({ flow }: { flow?: ReactNode }) {
   const view = useApp((s) => s.snapshot?.view ?? null);
   const [zone, setZone] = useState<ZoneRef | null>(null);
@@ -161,7 +161,6 @@ export function TableBoard({ flow }: { flow?: ReactNode }) {
         </div>
         <aside
           className="table-cell table-flow"
-          style={cell('flow')}
           data-testid="table-flow"
           data-covers-table
           aria-label="Turn"

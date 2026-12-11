@@ -1629,6 +1629,15 @@ export function describeEvent(
         [],
         'CR 700.3',
       );
+    // CR 800.4g: "You choose Opponent 3 to make the choice of Opponent 1, who left the game (Fact or Fiction)." Public: the player chosen is the one asked next.
+    case 'standInChosen':
+      return line(
+        'major',
+        `${who(event.seat)} ${verb(event.seat, 'choose', 'chooses')} ${event.by === viewer ? 'you' : who(event.by)} to make the choice of ${who(event.for)}, who left the game (${label(event.source)}).`,
+        event.seat,
+        [],
+        'CR 800.4g',
+      );
     case 'pileChosen':
       return line(
         'major',

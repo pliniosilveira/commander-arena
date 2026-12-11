@@ -21,8 +21,12 @@
 }
 
 .table-board > .table-flow {
-  position: relative;
+  position: absolute;
   z-index: 25;
+  top: var(--tbl-gap);
+  right: 4px;
+  bottom: var(--tbl-gap);
+  width: var(--flow-w);
 }
 
 /* ---- Table mats -------------------------------------------------------------------------------- */
@@ -65,6 +69,8 @@
 :root .table-board {
   gap: var(--tbl-gap);
   padding: var(--tbl-pad);
+  /* The column's width: 8 of the 30 columns of the board (`table-areas.ts`). */
+  --flow-w: calc((100% - 8px) * 8 / 30);
 }
 
 /* One colour per player: yours, and one for each opponent in the order they sit (`seat-tone.ts`);
@@ -146,7 +152,8 @@
   background: none;
 }
 
-/* The flow cell of the table board is a panel lying on the table, like the mats. */
+/* The flow cell of the table board is a column on the right, its full height, beside the table
+   (not over it): the turn box, the decision dock and the stack. */
 :root .table-board > .table-flow {
   border: 1px solid var(--tbl-edge);
   border-radius: var(--tbl-radius);

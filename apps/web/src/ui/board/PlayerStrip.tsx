@@ -354,7 +354,8 @@ export function PlayerStrip({
   const clickable = ix.clickableSeats.has(seat.id);
   const selected = ix.selectedSeats.has(seat.id);
   const dimmed = ix.dimOthers && !clickable && !selected;
-  const active = view.activeSeat === seat.id;
+  // CR 800.4j: a player who left the game on their own turn is no longer the active player.
+  const active = view.activeSeat === seat.id && view.noActivePlayer !== true;
   const priority = view.prioritySeat === seat.id;
   // A renamed opponent's strip shows the new name at once.
   useSyncExternalStore(subscribeSeatNames, seatNamesVersion, seatNamesVersion);

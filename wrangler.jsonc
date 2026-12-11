@@ -2,12 +2,16 @@
   // Cloudflare static-asset deploy (D-049). The Cloudflare project must be named "commander-arena".
   // Build command:   pnpm install --frozen-lockfile && pnpm --filter @commander-arena/web build
   // Deploy command:  npx wrangler deploy
+  // Never deploy `wrangler.tables.jsonc` from this build: Workers Builds deploys every config under this Worker's name, so it
+  // replaced the site with the tables code (2026-12-10). The tables Worker is deployed by hand (see that file).
   // Preview command: npx wrangler versions upload
   "name": "commander-arena",
   "compatibility_date": "2026-10-01",
   // The server routes: Archidekt deck import (issue 308) and the optional accounts (SPEC 4.4), in apps/web/worker. Files of the
   // build are served before it runs.
   "main": "./apps/web/worker/index.ts",
+  // Every uploaded version (a branch build, a pull request) gets a preview URL of its own, so a change can be tried before it merges.
+  "preview_urls": true,
   "assets": { "directory": "./apps/web/dist", "binding": "ASSETS" },
   // Sign-in works only on this origin: the providers accept only the redirect addresses registered with them, so preview
   // versions, on hosts of their own, show no sign-in. For `wrangler dev`, set AUTH_ORIGIN=http://localhost:8787 in `.dev.vars`.
@@ -16,10 +20,21 @@
   "vars": { "AUTH_ORIGIN": "https://commander-arena.plinio89s.workers.dev" },
   // The accounts' database (`npx wrangler d1 create commander-arena`). The id names it; access needs the Cloudflare account.
   // Multiplayer tables (SPEC 4.5): one Durable Object per table passes the WebRTC connection setup between the host and its guests
-  // (apps/web/worker/tables). SQLite-backed, the only kind the Workers Free plan offers. The migration runs on the next deploy.
+  // (apps/web/worker/tables). The class lives in the Worker `commander-arena-tables` (`wrangler.tables.jsonc`): Cloudflare makes no
+  // preview URL for a Worker that implements a Durable Object. The migrations record what Cloudflare applied to this Worker: v1
+  // made `TableObject` here, v2 renamed it `TableRoom` (the tables config, deployed here by mistake under this name), v3 deletes
+  // it (no table is carried over). No binding may name the class in the deploy that deletes it, so `TABLES` came back in a later deploy.
   // The TURN relay's key is not here: `npx wrangler secret put TURN_KEY_ID` and `TURN_KEY_API_TOKEN`. Without them there is no relay.
-  "durable_objects": { "bindings": [{ "name": "TABLES", "class_name": "TableObject" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["TableObject"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["TableObject"] },
+    { "tag": "v2", "renamed_classes": [{ "from": "TableObject", "to": "TableRoom" }] },
+    { "tag": "v3", "deleted_classes": ["TableRoom"] }
+  ],
+  "durable_objects": {
+    "bindings": [
+      { "name": "TABLES", "class_name": "TableRoom", "script_name": "commander-arena-tables" }
+    ]
+  },
   "d1_databases": [
     {
       "binding": "DB",
