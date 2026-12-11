@@ -501,6 +501,10 @@ export function confirmOptional(d: ConfirmOptionalDecision, view: GameView): Act
     // the creature, is worth the mana, so the agent pays it (a mana cost only: `validateCard` has no other).
     return { kind: 'acceptOptional' };
   }
+  if (d.purpose === 'waterbend') {
+    // CR 118.8 (waterbend): the engine asks only when the whole cost with it can be paid, so the mana or the permanents to tap are there; the better spell is worth it, so the agent pays.
+    return { kind: 'acceptOptional' };
+  }
   if (d.purpose === 'costChoice') return chooseAdditionalCost(d, view);
   // CR 103.6: "begin the game with this card on the battlefield?" (a Leyline): a free permanent, so the agent always takes it.
   if (d.purpose === 'openingHand') return { kind: 'acceptOptional' };

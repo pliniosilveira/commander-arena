@@ -213,6 +213,9 @@ export const KEYWORD_LINE = defineRule<readonly IrKeyword[]>({
     // D-264 (CR 702.131b): Ascend on a permanent.
     'Ascend',
     'ascend',
+    // Storied: the enduring story (the reminder text is stripped before the line is read).
+    'Storied',
+    'storied',
     // D-286 (CR 702.95a): Soulbond, alone and in a list (its reminder text is stripped before the line is read).
     'Soulbond',
     'soulbond',
@@ -289,6 +292,8 @@ export const KEYWORD_LINE = defineRule<readonly IrKeyword[]>({
     'Flying,',
     'Prowessx',
     'Ascendx',
+    'Storied 1',
+    'Storiedx',
     'Ascend 1',
     'Daybound.',
     'Daybound 1',

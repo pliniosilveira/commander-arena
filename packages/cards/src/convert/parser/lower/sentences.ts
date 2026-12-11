@@ -839,6 +839,51 @@ function lowerChooseTokenPair(
 }
 
 /**
+ * "Until end of turn, whenever ~ deals combat damage to a player, draw two cards." (Lyra, Tolarian Archangel; CR 603.7, 603.7c, 510.2, 514.2): what a delayed triggered ability does, for the
+ * permanent with the ability (the engine's `delayedCombatDamage` of `this`, until the end of the turn), once for each player it damages. A permanent's own ability (an activated or a triggered
+ * one, never the text of a spell, whose "~" is no permanent) that does not take the permanent away; the sentence names no target of its own, and a "you may" or a "where X" in it is not read
+ * inside it.
+ */
+function lowerCombatDamageSelfPlayerTurn(
+  sentence: IrSentence,
+  i: number,
+  steps: Step[],
+  ctx: LowerContext,
+): StepResult {
+  const stop = (failed: LowerFailure): StepResult => ({ stopped: failed });
+  const blocked = missingFeatures(['effect:delayedCombatDamage']);
+  if (blocked.length > 0) return stop({ ...refuse(sentence), needs: blocked });
+  if (
+    ctx.owner !== 'ability' ||
+    ctx.selfGone ||
+    sentence.condition !== undefined ||
+    sentence.where !== undefined ||
+    sentence.reflexive === true ||
+    sentence.instead === true ||
+    sentence.clauses.some((c) => c.optional || c.condition !== undefined)
+  ) {
+    return stop(refuse(sentence));
+  }
+  const before = ctx.targets.length;
+  const inner = lowerClauses(sentence.clauses, ctx);
+  if (!inner.ok) return stop(inner);
+  // What the ability does reads nothing the ability chose (CR 603.7c): no target of its own.
+  if (ctx.targets.length !== before) return stop(refuse(sentence));
+  steps.push({
+    effects: [
+      {
+        kind: 'delayedCombatDamage',
+        objects: { kind: 'this' },
+        until: 'endOfTurn',
+        effect: oneEffect(inner.value),
+      },
+    ],
+    replaceable: false,
+  });
+  return { last: i };
+}
+
+/**
  * "Until end of turn, whenever he deals combat damage to an opponent, he deals that much damage to each other opponent." (Human Torch; CR 603.7, 603.7c, 510.2, 514.2): what a delayed
  * triggered ability does, for the creature with the ability (the engine's `delayedCombatDamage` of `this`, `to` `opponent`, until the end of the turn). "That much" is the combat damage the
  * creature dealt (`triggerDamage`) and "each other opponent" the opponents but the one it damaged. A triggered ability only (the creature is the one whose ability it is); the sentence names no
@@ -1810,11 +1855,20 @@ function lowerRepeatWhile(
     sentence.delayed !== undefined ||
     sentence.mayBy !== undefined ||
     clauses.some((c) => c.optional || c.condition !== undefined) ||
-    process === undefined ||
-    ctx.targets.length > 0
+    process === undefined
   ) {
     return refuse(sentence);
   }
+  // CR 608.2c, 115.10 (Sphinx's Tutelage): "target opponent mills two cards. If ..., repeat this process.": the target was chosen once, when the ability was put on the stack, and each
+  // pass mills that same player; so a target is allowed when the only thing the process does with it is the mill that ends it. Any other choice of targets would be asked again.
+  const processLast = process.effects[process.effects.length - 1];
+  const targetedMill =
+    ctx.targets.length === 1 &&
+    steps.length === 1 &&
+    process.effects.length === 1 &&
+    processLast?.kind === 'mill' &&
+    processLast.player.kind === 'target';
+  if (ctx.targets.length > 0 && !targetedMill) return refuse(sentence);
   // Each pass takes cards out of a library, so the repeat ends (`validateCard` asks the same): a mill, or cards drawn before a clash (CR 701.30d, Hoarder's Greed).
   const processEffects = process.effects;
   const endsInMillOrClash =
@@ -4088,6 +4142,11 @@ function countsWhatHappened(
     case 'discarded':
       // Issue 244 (Syphon Mind): "for each card discarded this way": the cards a `discard` before it made the players discard.
       return earlier.verb === 'discard';
+    case 'returnedToHand': {
+      // The Eagles Are Coming! (CR 608.2c): "for each creature returned to your hand this way": a return to the hand before it, of a target slot.
+      const to = earlier.args.to;
+      return earlier.verb === 'return' && to?.kind === 'zoneSpec' && to.zone === 'hand';
+    }
     case 'returned':
       // Revival Experiment (CR 608.2c): "for each card returned this way": the cards the return of one card per permanent type before it put onto the battlefield.
       return earlier.verb === 'returnOnePerPermanentType';
@@ -5178,6 +5237,9 @@ function lowerStep(
         steps,
         ctx,
       );
+    }
+    if (step === 'combatDamageSelfPlayerTurn') {
+      return lowerCombatDamageSelfPlayerTurn(sentence, i, steps, ctx);
     }
     // Human Torch: only what a payment bought (`lowerMayPay`) is read; on its own the sentence is not.
     if (step === 'combatDamageSelfOpponentTurn') return stop(refuse(sentence));

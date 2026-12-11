@@ -940,6 +940,7 @@ const ADDITIONAL_COST: Parser<IrCost> = choice(
       'cost.exile-any-hand',
       'cost.exile-graveyard-cards',
       'cost.blight',
+      'cost.waterbend',
     ],
   }),
   // CR 118.3, 601.2b (New Blood): "tap an untapped Vampire you control", one permanent chosen as the spell is cast; a spell is not on the battlefield, so no "another" and no count.
@@ -1001,6 +1002,8 @@ export const STATIC_ADDITIONAL_COST = defineRule<IrStatic>({
     // Lorwyn Eclipsed (CR 701.68a, 118.8): the optional blight of a spell's additional cost.
     'As an additional cost to cast ~, you may blight 1.',
     'As an additional cost to cast ~, you may blight 2.',
+    // Avatar (CR 118.8): the optional waterbend of a spell's additional cost.
+    'As an additional cost to cast ~, you may waterbend {6}.',
     // Hashaton group 10 (D-386): "discard X cards", announced like "pay X life".
     'As an additional cost to cast ~, discard X cards.',
     // Stage P38 (D-182): a choice of two ways.
@@ -1028,6 +1031,8 @@ export const STATIC_ADDITIONAL_COST = defineRule<IrStatic>({
     'As an additional cost to cast ~, you may blight X.',
     'As an additional cost to cast ~, you may blight 1 and discard a card.',
     'As an additional cost to cast ~, you may blight 1',
+    'As an additional cost to cast ~, you may waterbend {6}',
+    'As an additional cost to cast ~, you may waterbend {6} and discard a card.',
     'As an additional cost to cast ~, sacrifice a creature and discard a card or pay {2}.',
     'As an additional cost to cast ~, sacrifice a creature or discard a card or pay {2}.',
     'As an additional cost to cast ~, sacrifice a creature, discard a card, or pay 4 life, or pay {2}.',
@@ -1058,7 +1063,8 @@ export const STATIC_ADDITIONAL_COST = defineRule<IrStatic>({
       ctx.text.startsWith('you may ', optionalAt) &&
       !ctx.text.startsWith('you may exile any number of ', optionalAt) &&
       !ctx.text.startsWith('you may blight ', optionalAt) &&
-      !/^you may exile an? /u.test(ctx.text.slice(optionalAt))
+      !/^you may exile an? /u.test(ctx.text.slice(optionalAt)) &&
+      !ctx.text.startsWith('you may waterbend ', optionalAt)
     ) {
       return fail(ctx, optionalAt);
     }
@@ -1104,6 +1110,7 @@ export const STATIC_ADDITIONAL_COST = defineRule<IrStatic>({
       (costs.length !== 1 ||
         (costs[0]?.kind !== 'exileFromHand' &&
           costs[0]?.kind !== 'blight' &&
+          costs[0]?.kind !== 'waterbend' &&
           // Redemptor Dreadnought (CR 118.8, 601.2b): "you may exile a creature card from your graveyard".
           costs[0]?.kind !== 'exile'))
     ) {

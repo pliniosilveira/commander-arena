@@ -627,6 +627,13 @@ function activationCostIssues(
       message: 'an optional blight is run only as an additional cost to cast a spell',
     });
   }
+  if (costs.some((c) => c.kind === 'waterbend')) {
+    // CR 118.8: "you may waterbend {6}" is the optional additional cost of a spell (`CardFace.additionalCosts`); the engine does not run it in an ability's cost.
+    out.push({
+      path,
+      message: 'a waterbend is run only as an additional cost to cast a spell',
+    });
+  }
   if (
     allowed?.includes('blight') === true &&
     costs.some((c) => c.kind === 'blight') &&

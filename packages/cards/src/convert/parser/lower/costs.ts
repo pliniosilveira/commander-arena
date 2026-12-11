@@ -41,6 +41,8 @@ export interface CostOptions {
   readonly ward?: boolean;
   /** "As an additional cost to cast ~, you may blight 1" (CR 118.8, 701.68a): the optional blight of a spell's additional cost; nowhere else. */
   readonly optionalBlight?: boolean;
+  /** "As an additional cost to cast ~, you may waterbend {6}" (CR 118.8): the optional waterbend of a spell's additional cost; nowhere else. */
+  readonly optionalWaterbend?: boolean;
   /** The cost of a Flashback keyword (CR 702.34a, 118.9): "Sacrifice three creatures" is paid as the spell is cast, by the engine's alternative cost; nowhere else but an activated ability. */
   readonly flashback?: boolean;
 }
@@ -112,6 +114,14 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
       return options.ordinary === true || options.ward === true
         ? ok({ kind: 'blight', count: cost.count })
         : failure(cost);
+    case 'waterbend': {
+      // CR 118.8: "you may waterbend {6}" as an additional cost to cast a spell; the cast is possible without paying it. Nowhere else.
+      if (options.optionalWaterbend !== true) return failure(cost);
+      const blocked = missingFeatures(['cost:waterbend', 'ability:optionalWaterbend']);
+      return blocked.length > 0
+        ? failure(cost, blocked)
+        : ok({ kind: 'waterbend', amount: cost.amount, optional: true });
+    }
     case 'exert':
       // CR 701.43a (issue 144): the cost of a mana ability only; an ordinary activated ability's `costKinds` does not list it, so that reading is refused with its feature.
       return ok({ kind: 'exert' });
@@ -502,6 +512,7 @@ export const COST_NEEDS: readonly FeatureRef[] = [
   'cost:untapPermanents',
   'cost:exilePermanent',
   'cost:blight',
+  'cost:waterbend',
   'cost:payLife',
   'cost:payXLife',
   'cost:discardX',

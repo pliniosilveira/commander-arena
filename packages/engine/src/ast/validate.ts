@@ -1439,6 +1439,24 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
             'a granted cost increase has no condition and works on the battlefield',
           );
         }
+      } else if (s.ability?.kind === 'static' && s.ability.static?.kind === 'noMaximumHandSize') {
+        // Nerd Rage (CR 402.2, 604.1, 613.1f): "Enchanted creature has \"You have no maximum hand size\"": the permanent the Aura or Equipment is attached to has the static ability; it
+        // has no condition and works on the battlefield.
+        checkAbility(s.ability, `${path}.ability`, out);
+        if (s.subject?.kind !== 'attached') {
+          issue(
+            out,
+            `${path}.subject`,
+            'a granted "no maximum hand size" is given to the permanent an Aura or Equipment is attached to',
+          );
+        }
+        if (s.ability.condition !== undefined || s.ability.functionsIn !== undefined) {
+          issue(
+            out,
+            `${path}.ability`,
+            'a granted "no maximum hand size" has no condition and works on the battlefield',
+          );
+        }
       } else if (
         s.ability?.kind === 'static' &&
         (s.ability.static?.kind === 'modifyPt' || s.ability.static?.kind === 'grantKeyword')
@@ -1512,7 +1530,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         issue(
           out,
           `${path}.ability`,
-          `a static ability can grant a mana, an activated, a triggered ability, a cost increase, a "+N/+N" or a keyword to a group, not ${kindOf(s.ability)}`,
+          `a static ability can grant a mana, an activated, a triggered ability, a cost increase, "no maximum hand size", a "+N/+N" or a keyword to a group, not ${kindOf(s.ability)}`,
         );
       }
       break;
@@ -1524,6 +1542,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
     case 'castAsThoughFlash':
     case 'spellsCantBeCountered':
     case 'opponentsCantCastSpells':
+    case 'castLimitPerTurn':
       checkArtifactsStatic(s, path, out);
       break;
     case 'restrictionUnless':
@@ -2866,11 +2885,13 @@ function checkReturnedAsCost(face: CardFace, path: string, out: AstIssue[]): voi
 }
 
 /**
- * CR 118.8, 701.68a: the condition `additionalCostPaid` reads whether a spell paid the optional blight of its additional cost, so the face lists one and only the spell's own text reads it.
+ * CR 118.8, 701.68a: the condition `additionalCostPaid` reads whether a spell paid the optional blight or waterbend of its additional cost, so the face lists one and only the spell's own text reads it.
  */
 function checkAdditionalCostPaid(face: CardFace, path: string, out: AstIssue[]): void {
   const reads = (node: unknown) => effectHas(node, 'additionalCostPaid');
-  const optional = (face.additionalCosts ?? []).some((c) => c?.kind === 'blight');
+  const optional = (face.additionalCosts ?? []).some(
+    (c) => c?.kind === 'blight' || c?.kind === 'waterbend',
+  );
   face.abilities.forEach((a, i) => {
     if (reads(a)) {
       issue(
@@ -2884,7 +2905,7 @@ function checkAdditionalCostPaid(face: CardFace, path: string, out: AstIssue[]):
     issue(
       out,
       path,
-      'additionalCostPaid reads whether the additional cost of a spell was paid: the face needs an optional blight cost (CR 701.68a)',
+      'additionalCostPaid reads whether the additional cost of a spell was paid: the face needs an optional blight or waterbend cost (CR 701.68a)',
     );
   }
 }

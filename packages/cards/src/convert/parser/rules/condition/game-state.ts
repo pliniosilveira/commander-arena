@@ -49,7 +49,7 @@ function numberCompare(wide = false): Parser<IrComparison> {
 }
 
 const DESIGNATION =
-  /(?:(you(?:['’]re| are)(?: not)?|you aren['’]t|an opponent is|a player is) the monarch|(you have|you don['’]t have|an opponent has|a player has) the city['’]s blessing|(you have|you don['’]t have|an opponent has|a player has) the initiative|(there is no) monarch)(?![\p{L}\p{N}])/iu;
+  /(?:(you(?:['’]re| are)(?: not)?|you aren['’]t|an opponent is|a player is) the monarch|(you have|you don['’]t have|an opponent has|a player has) the city['’]s blessing|(you have|you don['’]t have|an opponent has|a player has) the initiative|(there is no) monarch|(you have|you don['’]t have|an opponent has|a player has) an enduring story)(?![\p{L}\p{N}])/iu;
 
 /**
  * `condition.designation`: "you're the monarch", "you are the monarch", "an opponent is the monarch", "a player is
@@ -86,6 +86,9 @@ export const CONDITION_DESIGNATION = defineRule<IrCondition>({
     'you don’t have the city’s blessing',
     "an opponent has the city's blessing",
     "a player has the city's blessing",
+    // Storied (Dain): the enduring story.
+    'you have an enduring story',
+    "you don't have an enduring story",
     // Sarevok's Tome (CR 726.1): the initiative.
     'you have the initiative',
     'an opponent has the initiative',
@@ -113,6 +116,9 @@ export const CONDITION_DESIGNATION = defineRule<IrCondition>({
     "an opponent doesn't have the city's blessing",
     "each opponent has the city's blessing",
     'you have the blessing',
+    'you have enduring story',
+    'you have an enduring story for the rest of the game',
+    'you have an enduring stories',
     'you have initiative',
     'the initiative',
   ],
@@ -122,11 +128,14 @@ export const CONDITION_DESIGNATION = defineRule<IrCondition>({
     const blessing = r.value.value[2] !== undefined;
     // Sarevok's Tome (CR 726.1): "you have the initiative", the designation of at most one player.
     const initiative = r.value.value[3] !== undefined;
+    // Storied (Dain): "you have an enduring story", the designation of any number of players.
+    const story = r.value.value[5] !== undefined;
     const words = (
       r.value.value[1] ??
       r.value.value[2] ??
       r.value.value[3] ??
       r.value.value[4] ??
+      r.value.value[5] ??
       ''
     ).toLowerCase();
     const det = words.startsWith('you')
@@ -148,7 +157,13 @@ export const CONDITION_DESIGNATION = defineRule<IrCondition>({
     const has = condition('condition.designation', pos, r.pos, {
       kind: 'designation',
       who,
-      designation: blessing ? 'citysBlessing' : initiative ? 'initiative' : 'monarch',
+      designation: blessing
+        ? 'citysBlessing'
+        : initiative
+          ? 'initiative'
+          : story
+            ? 'enduringStory'
+            : 'monarch',
     });
     const negative = /(?: not|aren['’]t|don['’]t have|there is no)$/.test(words);
     return {

@@ -963,6 +963,9 @@ export interface ConfirmOptionalDecision extends DecisionBase {
     // CR 702.175a, 601.2b: "pay the offspring cost?", asked as a spell with offspring is cast, only when the whole cost with it can be paid; `source` is the spell on the
     // stack, `cost` the offspring cost. Accepting pays it, declining casts the spell without it, and `cancel` rewinds the cast, as for the kicker.
     | 'offspring'
+    // CR 118.8, 601.2b: "you may waterbend {6}" as the optional additional cost of a spell, asked only when the whole cost with it can be paid; `cost` is the waterbend cost. Accepting
+    // adds it to the cost and lets the caster tap artifacts and creatures for it, declining casts the spell without it, and `cancel` rewinds the cast, as for the kicker.
+    | 'waterbend'
     | 'exileMore'
     | 'exert'
     | 'clash'
@@ -1640,7 +1643,7 @@ export interface ChoosePayOptionsDecision extends DecisionBase {
   readonly kind: 'choosePayOptions';
   /** The spell being cast, on the stack. */
   readonly source: ObjectId;
-  readonly mechanism: 'convoke' | 'improvise' | 'delve';
+  readonly mechanism: 'convoke' | 'improvise' | 'delve' | 'waterbend';
   /** The mana still to pay (CR 601.2f), as mana symbols, which these resources reduce. */
   readonly cost: readonly string[];
   /** The untapped creatures or artifacts, or the graveyard cards, that may be used, in object order. */

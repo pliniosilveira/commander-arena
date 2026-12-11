@@ -575,6 +575,8 @@ export interface SeatView {
   readonly ringTempted?: number;
   /** This player has the city's blessing (CR 702.131c, D-264): public, kept for the rest of the game. Absent until they get it. */
   readonly citysBlessing?: true;
+  /** This player has an enduring story (Storied): public, kept for the rest of the game. Absent until they get it. */
+  readonly enduringStory?: true;
   /** The dungeon this player is in and the room their venture marker is on (CR 309.4, 701.49): public. Absent while they are in none. */
   readonly dungeon?: DungeonView;
   /** This player's speed (CR 702.179b): 1 to 4. Public. Absent until they have one. */
@@ -1195,6 +1197,7 @@ export function getView(state: GameState, viewer: SeatId): GameView {
       ...companionViewOf(state, s.id),
       ...(s.ring === undefined ? {} : { ringTempted: s.ring.tempted }),
       ...(s.citysBlessing === true ? { citysBlessing: true as const } : {}),
+      ...(s.enduringStory === true ? { enduringStory: true as const } : {}),
       ...(s.dungeon === undefined ? {} : { dungeon: dungeonViewOf(s.dungeon) }),
       ...(s.speed === undefined ? {} : { speed: s.speed }),
       ...(s.energy === undefined ? {} : { energy: s.energy }),

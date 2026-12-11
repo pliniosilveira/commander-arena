@@ -1016,6 +1016,8 @@ export type GameEvent =
     }
   /** `seat` got the city's blessing (CR 702.131b, D-264): they controlled ten or more permanents, one of them with Ascend. Once per player. */
   | { readonly kind: 'citysBlessingGained'; readonly seat: SeatId }
+  /** `seat` got an enduring story (Storied): they controlled three permanents that are artifacts, legendary and/or Sagas, one of them with Storied. Once per player. */
+  | { readonly kind: 'enduringStoryGained'; readonly seat: SeatId }
   /** `seat` had speed `from` (0: none, CR 702.179b) and has `to` (CR 702.179a, 702.179c, 702.179d). */
   | {
       readonly kind: 'speedChanged';

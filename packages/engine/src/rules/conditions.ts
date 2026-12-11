@@ -228,9 +228,9 @@ export function evaluateCondition(
       );
     }
     case 'additionalCostPaid': {
-      // CR 118.8, 701.68a: "if this spell's additional cost was paid" (the optional blight): the spell carries the fact on the stack, or its last-known information does once it has left (CR 113.7a).
+      // CR 118.8, 701.68a: "if this spell's additional cost was paid" (the optional blight or waterbend): the spell carries the fact on the stack, or its last-known information does once it has left (CR 113.7a).
       const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
-      return source?.stack?.blighted === true;
+      return source?.stack?.blighted === true || source?.stack?.waterbent === true;
     }
     case 'sacrificedAsCost': {
       // CR 118.8, 603.4 (D-491): "if you sacrificed one or more creatures to cast it": the spell carries the sacrificed permanents on the stack, or its last-known information
@@ -403,6 +403,21 @@ export function evaluateCondition(
         const key = [...derive(state, card).types].sort().join(',');
         if (seen.has(key)) return true;
         seen.add(key);
+      }
+      return false;
+    }
+    case 'movedShareColorNonland': {
+      // CR 105.1, 608.2c (Sphinx's Tutelage): two of the nonland cards an earlier instruction moved have a color in common, as they are (or last were). A colorless card has none.
+      const seen = new Set<string>();
+      for (const id of ctx.moved ?? []) {
+        const card = objectOrLki(state, id);
+        if (card === null) continue;
+        const view = derive(state, card);
+        if (view.types.includes('land')) continue;
+        for (const color of view.colors) {
+          if (seen.has(color)) return true;
+        }
+        for (const color of view.colors) seen.add(color);
       }
       return false;
     }

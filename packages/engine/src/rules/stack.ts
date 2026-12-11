@@ -445,6 +445,13 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                         (res.thisWay?.landCardsToGraveyard ?? 0) +
                         (out.thisWay.landCardsToGraveyard ?? 0),
                     }),
+                ...(res.thisWay?.returnedToHand === undefined &&
+                out.thisWay.returnedToHand === undefined
+                  ? {}
+                  : {
+                      returnedToHand:
+                        (res.thisWay?.returnedToHand ?? 0) + (out.thisWay.returnedToHand ?? 0),
+                    }),
                 ...(res.thisWay?.countersPut === undefined && out.thisWay.countersPut === undefined
                   ? {}
                   : {

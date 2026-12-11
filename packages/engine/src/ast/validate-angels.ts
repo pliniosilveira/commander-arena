@@ -576,17 +576,14 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
       return true;
     }
     case 'drawInstead':
-      // D-379 (CR 614.1a, 614.11): the draws of the controller are replaced by more draws, all but the first of each draw step (the only form the engine runs).
+      // D-379 (CR 614.1a, 614.11): the draws of the controller are replaced by more draws, all but the first of each draw step or every one; `while` is read as the draw would happen.
       if (!Number.isInteger(r.count) || r.count < 2) {
         issue(out, `${path}.count`, 'the draws made instead are a whole number of two or more');
       }
-      if (r.exceptFirstInDrawStep !== true) {
-        issue(
-          out,
-          `${path}.exceptFirstInDrawStep`,
-          'only a replacement of every draw but the first of the draw step is run',
-        );
+      if (r.exceptFirstInDrawStep !== undefined && r.exceptFirstInDrawStep !== true) {
+        issue(out, `${path}.exceptFirstInDrawStep`, 'exceptFirstInDrawStep is true when present');
       }
+      if (r.while !== undefined) checkPlainCondition(r.while, `${path}.while`, out);
       return true;
     case 'drawRedirect':
       // CR 614.1a, 614.11 (Notion Thief): the draws of the opponents but the first of each of their draw steps (the only form the engine runs).
