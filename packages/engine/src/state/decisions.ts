@@ -949,6 +949,8 @@ export interface ConfirmOptionalDecision extends DecisionBase {
     | 'suspend'
     | 'madness'
     | 'miracleReveal'
+    // CR 701.20a, 121.1 (Inquisitor Eisenhorn): "you may reveal the first card you draw each turn as you draw it": asked like `miracleReveal` (the same moment, `subject` the card in the hand, hidden until the answer, `source` the same card) when the card has no miracle, and with no `cost`. Accepting reveals it (public) and the abilities that trigger from a reveal as you draw go on the stack; declining reveals nothing.
+    | 'revealDrawn'
     | 'dredge'
     // CR 614.1a, 616.1 (Abundance): "you may instead choose land or nonland and reveal cards ...": asked, as dredge is, of the player about to draw, once for each such permanent they control; `subject` and `source` are the permanent. Accepting asks `drawRevealKind`; declining asks about the next replacement and, with none left, draws. `cancel` is refused.
     | 'drawReveal'

@@ -1071,6 +1071,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'removesCounterWhileExiled',
     // CR 701.30d (Marvo, Deep Operative): "Whenever you win a clash".
     'winsClash',
+    // CR 701.20a (Inquisitor Eisenhorn): "Whenever you reveal an instant or sorcery card this way".
+    'revealsDrawn',
     // CR 725.3 (Custodi Lich): "Whenever you become the monarch".
     'becomesMonarch',
     // CR 104.3 (Share the Spoils): "whenever an opponent loses the game".
@@ -2426,6 +2428,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cantAttackYou',
     // D-125: "You may choose not to untap ~ during your untap step."
     'optionalUntap',
+    // CR 701.20a, 121.1 (Inquisitor Eisenhorn): "You may reveal the first card you draw each turn as you draw it."
+    'revealFirstDraw',
     // CR 701.43d: "You may exert ~ as it attacks."
     'exertOnAttack',
     // Galadriel group 3: "This creature saddles Mounts and crews Vehicles as though its power were 2 greater." (CR 702.122a, 702.171a).
@@ -4331,6 +4335,8 @@ export const STATIC_KINDS = [
   'cantAttackYou',
   /** "You may choose not to untap ~ during your untap step." (CR 502.3, D-125). */
   'optionalUntap',
+  /** "You may reveal the first card you draw each turn as you draw it." (CR 701.20a, 121.1). */
+  'revealFirstDraw',
   /** "You may exert ~ as it attacks." (CR 701.43d, 508.1g). */
   'exertOnAttack',
   /** "This creature saddles Mounts and crews Vehicles as though its power were 2 greater." (CR 702.122a, 702.171a, Galadriel group 3). */
@@ -5402,6 +5408,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   winsCoinFlip: true,
   removesCounterWhileExiled: true,
   winsClash: true,
+  revealsDrawn: true,
   becomesMonarch: true,
   losesGame: true,
   interveningIf: true,

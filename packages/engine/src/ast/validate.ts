@@ -1165,6 +1165,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
     case 'lookAtTopOfLibrary':
     case 'revealTopOfLibrary':
     case 'optionalUntap':
+    case 'revealFirstDraw':
       break;
     case 'exertOnAttack':
       if (s.unlessExertedThisTurn !== undefined && s.unlessExertedThisTurn !== true) {
@@ -2150,6 +2151,27 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
             out,
             `${path}.filter`,
             'the card discarded is read where it went: the filter names no zone, controller or owner',
+          );
+        }
+      }
+      break;
+    case 'revealsDrawn':
+      // CR 701.20a (Inquisitor Eisenhorn): whose reveal; the card is read in its owner's hand, so no zone, controller or owner.
+      if (!isOneOf(t.who, ['you', 'opponent', 'any'])) {
+        issue(out, `${path}.who`, `unknown player ${JSON.stringify(t.who)}`);
+      }
+      if (t.filter !== undefined) {
+        checkFilter(t.filter, `${path}.filter`, out);
+        if (
+          filterSome(
+            t.filter,
+            (f) => f.zone !== undefined || f.controller !== undefined || f.owner !== undefined,
+          )
+        ) {
+          issue(
+            out,
+            `${path}.filter`,
+            'the card revealed is read in the hand it was drawn into: the filter names no zone, controller or owner',
           );
         }
       }
