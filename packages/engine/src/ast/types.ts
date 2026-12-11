@@ -5175,6 +5175,12 @@ export type Effect =
        * exactly `loseLife` of the `ownerOf` the spell, an amount of the `manaValueOf` the spell. Needs `lasts` `endOfTurn`.
        */
       readonly whenCast?: Effect;
+      /**
+       * "For as long as they remain exiled, you may play them if you control a Wizard." (Flameshape, CR 601.2, 305.1, 611.2b): the permission can be used only while the condition holds,
+       * read for the player each time the card is cast or played (`rules/legality.ts`, `mayPlayFromExile`), not once as the effect resolves. A `controlsAtLeast` condition (the
+       * permanents the player controls on the battlefield). Needs `lasts` `whileExiled`.
+       */
+      readonly onlyIf?: Condition;
     }
   /**
    * CR 702.85a (Cascade), D-120: the controller exiles cards from the top of their library until they exile a

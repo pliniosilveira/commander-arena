@@ -13,6 +13,7 @@ import { isCount, isOneOf, kindOf, triggerHasPlayer } from './validate-base';
 import {
   type AstIssue,
   checkAmount,
+  checkCondition,
   checkEffect,
   checkEnumList,
   checkFilter,
@@ -310,6 +311,21 @@ export function checkDragonsEffect(
       // Lorehold group 1: "you may cast it this turn".
       if (e.castOnly !== undefined && e.castOnly !== true) {
         issue(out, `${path}.castOnly`, 'castOnly must be true when present');
+      }
+      // Flameshape (CR 601.2, 611.2b): "you may play them if you control a Wizard": the permanents the player controls, read as the card is cast or played, for as long as it stays exiled.
+      if (e.onlyIf !== undefined) {
+        if (e.onlyIf.kind !== 'controlsAtLeast') {
+          issue(
+            out,
+            `${path}.onlyIf`,
+            'a condition on a play permission counts permanents you control',
+          );
+        } else {
+          checkCondition(e.onlyIf, `${path}.onlyIf`, out);
+        }
+        if (e.lasts !== 'whileExiled') {
+          issue(out, `${path}.onlyIf`, 'a conditional permission lasts while the cards are exiled');
+        }
       }
       // Issue 101 (CR 903.3, 508.1): "during any turn you attacked with a commander": the permission is used in some turns only, so it lasts while the cards are exiled, and it is to play.
       if (e.duringTurnsAttackedWithCommander !== undefined) {
