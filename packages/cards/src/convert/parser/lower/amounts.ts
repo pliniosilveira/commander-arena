@@ -1073,6 +1073,7 @@ export function lowerAmount(
       // Read by a pump effect's count only (`lowerCountedPtStep`): as another instruction's amount it names no object the engine reads.
       return { ok: false, needs: [], at: amount.span, rule };
     case 'playersLost':
+    case 'graveyardsWithAtLeast':
       // Read by a static ability's "+N/+N for each" only (`lowerStaticPtStep`): as an instruction's amount it is not a number the engine reads.
       return { ok: false, needs: [], at: amount.span, rule };
     case 'playerCount': {
@@ -1462,6 +1463,20 @@ export function lowerStaticPtStep(
       rule,
     };
   }
+  // CR 404.1, 613.4c (Master's Councillors): "+2/+0 for each graveyard with seven or more cards in it": the engine's `graveyardsWithAtLeast`; the step is the factor.
+  if (count.kind === 'graveyardsWithAtLeast') {
+    const missing = missingFeatures(['amount:graveyardsWithAtLeast']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
+    return {
+      ok: true,
+      value: {
+        kind: 'graveyardsWithAtLeast',
+        atLeast: count.atLeast,
+        ...(step === 1 ? {} : { factor: step }),
+      },
+      rule,
+    };
+  }
   // D-539 (CR 613.4c): "+1/+1 for each land you control and each land card in your graveyard": the sum of counts; a step other than 1 of a sum is not a multiple the engine reads.
   if (count.kind === 'sum') {
     return step === 1
@@ -1766,6 +1781,7 @@ export const AMOUNT_NEEDS = [
   'amount:extreme',
   'amount:opponentCount',
   'amount:playersLost',
+  'amount:graveyardsWithAtLeast',
   'amount:opponentsPoisonCounters',
   'amount:affectedControllerPoison',
   'amount:playerCount',

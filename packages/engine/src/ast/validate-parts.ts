@@ -4581,6 +4581,21 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
     }
     return;
   }
+  // CR 404.1 (Master's Councillors): "for each graveyard with seven or more cards in it": plain (+N/+N) only.
+  if (amount?.kind === 'graveyardsWithAtLeast') {
+    if (!plain) {
+      issue(out, path, 'a characteristic-defining ability counts objects, not graveyards');
+    }
+    const atLeast = (a as { atLeast?: unknown }).atLeast;
+    if (typeof atLeast !== 'number' || !Number.isSafeInteger(atLeast) || atLeast < 1) {
+      issue(out, `${path}.atLeast`, 'atLeast is a whole number of 1 or more');
+    }
+    const factor = (a as { factor?: unknown }).factor;
+    if (factor !== undefined && (!Number.isSafeInteger(factor) || factor === 0)) {
+      issue(out, `${path}.factor`, 'factor is a whole number other than 0');
+    }
+    return;
+  }
   // Issue 128 (Knowledge Is Power, CR 121.1): "the number of cards you've drawn this turn": plain (+N/+N) only, the controller's own count now.
   if (amount?.kind === 'cardsDrawnThisTurn') {
     if (!plain) {

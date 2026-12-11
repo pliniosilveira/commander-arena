@@ -2642,6 +2642,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'opponentsBelowHalfStartingLife',
     // CR 104.3, 800.4a (Rampant Frogantua): "for each player who has lost the game" (a static ability's +N/+N).
     'playersLost',
+    // CR 404.1 (Master's Councillors): "for each graveyard with seven or more cards in it" (a static ability's +N/+N).
+    'graveyardsWithAtLeast',
     // CR 122.1 (Mycosynth Fiend): "for each poison counter your opponents have" (a static ability's +N/+N, an effect's amount).
     'opponentsPoisonCounters',
     'affected',
@@ -4534,6 +4536,8 @@ export const AMOUNT_KINDS = [
   'opponentsBelowHalfStartingLife',
   /** "For each player who has lost the game" (CR 104.3, 800.4a): the engine's `playersLost`, a static ability's +N/+N. */
   'playersLost',
+  /** "For each graveyard with seven or more cards in it" (CR 404.1, Master's Councillors): the engine's `graveyardsWithAtLeast`, a static ability's +N/+N. */
+  'graveyardsWithAtLeast',
   /** "For each poison counter your opponents have" (CR 122.1, 102.2): the engine's `opponentsPoisonCounters`, a static ability's +N/+N or an effect's amount. */
   'opponentsPoisonCounters',
   /** "For each poison counter its controller has" (CR 122.1, Phyresis Outbreak): the engine's `affectedControllerPoison`, a `modifyPt` effect's amount. */

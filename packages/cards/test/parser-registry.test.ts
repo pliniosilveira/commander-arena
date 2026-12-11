@@ -2676,6 +2676,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
   ),
   'amount.for-each-player-lost': permanent((e) => `~ gets +10/+10 ${e}.`),
+  // Master's Councillors (CR 404.1, 613.4c).
+  'amount.for-each-graveyard-with-cards': permanent((e) => `~ gets +2/+0 ${e}.`),
   // Corrupting Influence deck, group 1.
   'amount.for-each-opponents-poison': permanent((e) => `~ gets +1/+1 ${e}.`),
   'amount.for-each-its-controller-poison': spell(

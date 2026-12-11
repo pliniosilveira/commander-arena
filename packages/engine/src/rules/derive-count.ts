@@ -516,6 +516,12 @@ export function staticAmountOf(
   // CR 104.3, 800.4a (Rampant Frogantua): every player who has lost the game, the controller included, as the characteristics are worked out.
   if (amount.kind === 'playersLost')
     return state.seats.filter((seat) => seat.hasLost).length * (amount.factor ?? 1);
+  // CR 404.1, 613.4c (Master's Councillors): the graveyards of every player that hold `atLeast` cards or more, as the characteristics are worked out.
+  if (amount.kind === 'graveyardsWithAtLeast')
+    return (
+      state.seats.filter((seat) => seat.graveyard.length >= amount.atLeast).length *
+      (amount.factor ?? 1)
+    );
   if (amount.kind === 'commanderManaValue')
     return commandersManaValue(state, controllerOf(state, source));
   if (amount.kind === 'commanderCasts')

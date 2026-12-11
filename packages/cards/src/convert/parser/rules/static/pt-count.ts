@@ -46,6 +46,8 @@ export const FOR_EACH = family<IrAmount>('amount', {
     'amount.for-each-opponent-below-half-life',
     // Rampant Frogantua (CR 104.3, 800.4a): the players who have lost the game.
     'amount.for-each-player-lost',
+    // Master's Councillors (CR 404.1): the graveyards that hold a number of cards.
+    'amount.for-each-graveyard-with-cards',
     // Mycosynth Fiend (CR 122.1, 102.2): the poison counters the opponents have between them.
     'amount.for-each-opponents-poison',
   ],
@@ -148,6 +150,8 @@ export const STATIC_PT_COUNT = defineRule<IrStatic>({
     // Heroes' Podium (issue 165, CR 613.4c): "each" in the singular, "other" read for each creature of the group.
     'Each legendary creature you control gets +1/+1 for each other legendary creature you control.',
     'Each creature you control gets +1/+0 for each artifact you control.',
+    // Master's Councillors (CR 404.1, 613.4c): the graveyards of every player that hold seven or more cards.
+    '~ gets +2/+0 for each graveyard with seven or more cards in it.',
   ],
   rejects: [
     '~ gets +1/+1 for each artifact you control',

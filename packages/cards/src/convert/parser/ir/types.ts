@@ -901,6 +901,8 @@ export type IrAmount =
   | { readonly kind: 'opponentCount'; readonly span: Span }
   // "for each player who has lost the game" (CR 104.3, 800.4a): the players, the controller included, who have lost; read by a static ability's +N/+N only
   | { readonly kind: 'playersLost'; readonly span: Span }
+  // "for each graveyard with seven or more cards in it" (Master's Councillors, CR 404.1): the graveyards of all players that hold that many cards; read by a static ability's +N/+N only
+  | { readonly kind: 'graveyardsWithAtLeast'; readonly atLeast: number; readonly span: Span }
   // "for each poison counter your opponents have" (CR 122.1, 102.2): the poison counters the opponents have between them
   | { readonly kind: 'opponentsPoison'; readonly span: Span }
   // "for each poison counter its controller has" (Phyresis Outbreak, CR 122.1): the controller's poison counters, for each creature a pump affects
@@ -3539,6 +3541,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'commanderColors',
   'opponentCount',
   'playersLost',
+  'graveyardsWithAtLeast',
   'opponentsPoison',
   'affectedControllerPoison',
   'playerCount',
