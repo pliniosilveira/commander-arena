@@ -40,7 +40,7 @@ export function settle(input: GameState, prior: readonly GameEvent[] = []): Sett
       if (released.paused) {
         return { state, events, performed: true, decision: null, paused: true };
       }
-      state = collectTriggers(state, released.events);
+      // The return runs as a resolution, which noted what its events triggered (`continueResolution`).
     }
     // CR 800.4c: a permanent whose control effect has ended while its default controller is out of the game is exiled as the effect ends, before anything else.
     const orphaned = exileHeldByLeftPlayers(state);

@@ -1565,10 +1565,11 @@ function runEffect(
         ],
       );
     case 'sequence':
+      // CR 608.2c: one instruction after the other; each is a `step`, so the triggers of the ones before are checked before it runs (`continueResolution`).
       return done(
         state,
         [],
-        effect.effects.map((e) => ({ kind: 'effect' as const, effect: e })),
+        effect.effects.map((e) => ({ kind: 'effect' as const, effect: e, step: true as const })),
       );
 
     case 'dealDamage':
