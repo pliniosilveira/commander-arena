@@ -56,6 +56,7 @@ import { NUMBER_OF_OPPONENTS_WHO_CONTROL } from './opponents-who-control';
 import { NUMBER_OF_OPPONENTS_WITH_POISON } from './opponents-with-poison';
 import { PARTY_SIZE_VALUE } from './party';
 import { NUMBER_OF_PLAYERS_WHO } from './players-who';
+import { RAD_COUNTERS_VALUE } from './rad';
 import { SPELL_COLORS_AMOUNT } from './spells-cast-each';
 import { VOTES_AMOUNT } from './votes';
 
@@ -859,6 +860,8 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     ENERGY_YOU_HAVE,
     // Azlask, the Swelling Scourge (issue 115, CR 122.1): "the number of experience counters you have".
     EXPERIENCE_YOU_HAVE,
+    // Vault 12: The Necropolis (CR 122.1i, 728.1): "the total number of rad counters among players".
+    RAD_COUNTERS_VALUE,
   );
 
 /** "half <atom>, rounded down" (CR 107.1a: the text always says how it rounds). */

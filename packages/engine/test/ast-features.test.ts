@@ -166,6 +166,7 @@ describe('the dimensions', () => {
       'amountGreaterThan',
       'playerHasDesignation',
       'maxSpeed',
+      'playerHasRadCounters',
       'completedDungeon',
       // D-235: "Activate only if this Class is level N".
       'classLevelIs',
@@ -389,6 +390,7 @@ describe('the dimensions', () => {
       // CR 614.10 (Gerrard's Hourglass Pendant): "If a player would begin an extra turn, that player skips that turn instead."
       'playersSkipExtraTurns',
       'skipsDrawStep',
+      'radiationGainsLife',
       'drawLimit',
       'combatCreatureLimit',
       'damageCantBePrevented',

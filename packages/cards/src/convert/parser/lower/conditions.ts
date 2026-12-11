@@ -665,6 +665,13 @@ export function lowerCondition(
         const { cmp, value } = test.cardsInHand;
         terms.push({ kind: 'triggerPlayerStat', stat: 'cardsInHand', compare: { cmp, value } });
       }
+      if (test.radCounters !== undefined) {
+        // CR 122.1i, 728.1, 608.2c (Vexing Radgull): the rad counters the player the event is about has as the instruction comes up.
+        const blocked = missingFeatures(['condition:triggerPlayerStat']);
+        if (blocked.length > 0) return failure(c, blocked);
+        const { cmp, value } = test.radCounters;
+        terms.push({ kind: 'triggerPlayerStat', stat: 'radCounters', compare: { cmp, value } });
+      }
       if (test.controlsCommander === true) {
         // CR 903.3d, 608.2c (Crimson Honor Guard): the player the event is about controls a commander, as the instruction comes up (never as the intervening "if" of the trigger).
         if (ctx.interveningCondition === true) return failure(c, []);
@@ -849,6 +856,14 @@ export function lowerCondition(
         player: player.value,
         designation: test.designation,
       });
+    }
+    case 'hasRadCounter': {
+      // CR 122.1i, 728.1, 508.5 (Nightkin Ambusher): the player (the defending player, you, an opponent) has a rad counter.
+      const blocked = missingFeatures(['condition:playerHasRadCounters']);
+      if (blocked.length > 0) return failure(c, blocked);
+      const player = playerSelectorOf(test.who, ctx ?? newContext('ability', []));
+      if (!player.ok) return player;
+      return ok({ kind: 'playerHasRadCounters', player: player.value });
     }
     case 'completedDungeon': {
       // CR 309.7, 701.49c (Sarevok's Tome): the player has completed a dungeon at some time.
@@ -1640,6 +1655,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:amountIsPrime',
   'condition:amountGreaterThan',
   'condition:playerHasDesignation',
+  'condition:playerHasRadCounters',
   'condition:objectMatches',
   'condition:manaValueAtMostAmount',
   'condition:manaValueAtLeastAmount',

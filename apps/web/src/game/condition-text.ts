@@ -75,6 +75,7 @@ const OPPONENT_AHEAD: Readonly<Record<PlayerStat, string>> = {
   cardsInHand: 'an opponent has more cards in hand than you',
   creatures: 'an opponent controls more creatures than you',
   lands: 'an opponent controls more lands than you',
+  radCounters: 'an opponent has more rad counters than you',
 };
 
 /** "you control a Zombie", "you control 3 or more artifacts", "you don't control a Zombie" (D-133). */

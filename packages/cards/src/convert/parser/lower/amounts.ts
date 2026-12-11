@@ -556,6 +556,12 @@ export function lowerAmount(
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'experienceCounters' }, rule };
     }
+    case 'radCounters': {
+      // CR 122.1i, 728.1 (Mariposa Military Base, Vault 12: The Necropolis): the rad counters of the controller or of every player, read as the instruction runs or as the cost is determined.
+      const blocked = needs('radCounters');
+      if (blocked !== null) return blocked;
+      return { ok: true, value: { kind: 'radCounters', players: { kind: amount.players } }, rule };
+    }
     case 'energyCounters': {
       // CR 107.14, 122.1 (Razorfield Ripper): the energy counters the controller has now, read as the instruction runs; `validateCard` refuses it in a static ability.
       const blocked = needs('energyCounters');
@@ -1272,10 +1278,11 @@ export function lowerPtTerm(
 ): LowerResult<PtAmount> {
   if (typeof term === 'number') return { ok: true, value: term, rule };
   const x = lowerAmount({ kind: 'x', span: at }, ctx, rule);
-  if (!x.ok || term.sign === 1) return x;
+  const factor = term.sign * (term.factor ?? 1);
+  if (!x.ok || factor === 1) return x;
   const missing = missingFeatures(['amount:times']);
   if (missing.length > 0) return { ok: false, needs: missing, at, rule };
-  return { ok: true, value: { kind: 'times', factor: -1, of: x.value }, rule };
+  return { ok: true, value: { kind: 'times', factor, of: x.value }, rule };
 }
 
 /**
@@ -1719,6 +1726,7 @@ export const AMOUNT_NEEDS = [
   'amount:opponentsAttackedThisTurn',
   'amount:energyPaidOrLostThisTurn',
   'amount:experienceCounters',
+  'amount:radCounters',
   'amount:energyCounters',
   'amount:damagedExcessThisTurn',
   'amount:partySize',

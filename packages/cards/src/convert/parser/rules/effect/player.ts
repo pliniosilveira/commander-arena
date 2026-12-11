@@ -428,34 +428,59 @@ const experienceAction: Action = (subject, you, rule) =>
   );
 
 /**
- * "get three rad counters", "gets a rad counter" (CR 122.1i, 728.1: the player puts that many rad counters on themselves): the engine's `gainRad`. Not read: an amount that is not a
- * number ("that many"), a singular noun after a number, another kind of counter.
+ * "get three rad counters", "gets a rad counter", "get X rad counters", "get half X rad counters, rounded up" and "get a number of rad counters equal to its power" (CR 122.1i, 728.1: the
+ * player puts that many rad counters on themselves; Contaminated Drink, Feral Ghoul, Nuclear Fallout): the engine's `gainRad`. `normalizeOracleText` writes the rounding right after the "X"
+ * ("half X, rounded up rad counters"). Not read: an amount that is not a number ("that many"), a singular noun after a number, another kind of counter.
  */
-const radAction: Action = (subject, you, rule) =>
-  map(
-    spanned(
-      sequence(
-        verbWord('get', you),
-        choice(
-          map(pattern(/a rad counter(?![\p{L}\p{N}])/iu), () => 1),
-          map(
-            sequence(
-              satisfy(quantity, (n) => n >= 2),
-              pattern(/ rad counters(?![\p{L}\p{N}])/iu),
+const radAction: Action = (subject, you, rule) => {
+  const counters = pattern(/ rad counters(?![\p{L}\p{N}])/iu);
+  const amount: Parser<IrAmount> = choice(
+    map(
+      spanned(
+        sequence(
+          verbWord('get', you),
+          choice(
+            map(pattern(/a rad counter(?![\p{L}\p{N}])/iu), () => 1),
+            map(
+              sequence(
+                satisfy(quantity, (n) => n >= 2),
+                counters,
+              ),
+              ([n]) => n,
             ),
-            ([n]) => n,
           ),
         ),
       ),
+      ({ value, span }): IrAmount => ({ kind: 'number', value: value[1], span }),
     ),
-    ({ value, span }) =>
-      actionClause(
-        rule,
-        'gainRad',
-        { player: subject, amount: { kind: 'number', value: value[1], span } },
-        span,
+    // Nuclear Fallout (CR 107.3a): "each player gets X rad counters", the X the spell announced.
+    map(
+      sequence(verbWord('get', you), family<IrAmount>('amount', { only: ['amount.x'] }), counters),
+      ([, x]) => x,
+    ),
+    // Contaminated Drink (CR 107.1a, 107.3a): "you get half X rad counters, rounded up".
+    map(
+      sequence(
+        verbWord('get', you),
+        family<IrAmount>('amount', { only: ['amount.half-x'] }),
+        counters,
       ),
+      ([, half]) => half,
+    ),
+    // Feral Ghoul (CR 608.2h): "each opponent gets a number of rad counters equal to its power".
+    map(
+      sequence(
+        verbWord('get', you),
+        pattern(/a number of rad counters /iu),
+        family<IrAmount>('amount', { only: EQUAL_AMOUNTS }),
+      ),
+      ([, , equal]) => equal,
+    ),
   );
+  return map(spanned(amount), ({ value, span }) =>
+    actionClause(rule, 'gainRad', { player: subject, amount: value }, span),
+  );
+};
 
 /** "loses all rad counters" (CR 122.1i, 728.1, Survivor's Med Kit): the engine's `removeAllRadCounters`. Not read: some of them, one kind of counter that is not rad, a missing "all". */
 const radLoseAllAction: Action = (subject, you, rule) =>
@@ -981,6 +1006,10 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     // CR 122.1i, 728.1: rad counters.
     'you get three rad counters',
     'target player gets a rad counter',
+    'you get X rad counters',
+    'each player gets X rad counters',
+    'you get half X, rounded up rad counters',
+    'each opponent gets a number of rad counters equal to its power',
     'target player loses all rad counters',
     'each opponent loses all rad counters',
     // Bloodroot Apothecary (CR 122.1, 704.5c): poison counters.
@@ -1031,6 +1060,10 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'you get 1 rad counters',
     'you get rad counters',
     'you get an rad counter',
+    'you get X rad counter',
+    'you get half X rad counters',
+    'you get a number of rad counters',
+    'you get a number of experience counters equal to its power',
     'target player loses all rad counter',
     'target player loses rad counters',
     'target player loses two rad counters',

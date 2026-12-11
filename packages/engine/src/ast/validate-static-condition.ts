@@ -312,11 +312,14 @@ function walk(c: Condition, path: string, out: AstIssue[]): void {
       return;
     case 'completedDungeon': // CR 309.7: the dungeons a player completed, which no layer changes
     case 'maxSpeed': // CR 702.179e: the speed of a player, which no layer changes
+    case 'playerHasRadCounters': // CR 122.1i, 728.1: the rad counters of a player, which no layer changes
     case 'playerHasDesignation':
       if (
         !['you', 'eachPlayer', 'eachOpponent', 'all', 'controllerOf', 'ownerOf'].includes(
           kindOf(c.player),
-        )
+        ) &&
+        // CR 508.5 (Nightkin Ambusher): "as long as defending player has a rad counter", the player the permanent attacks.
+        !(c.kind === 'playerHasRadCounters' && kindOf(c.player) === 'defendingPlayer')
       ) {
         issue(
           out,
