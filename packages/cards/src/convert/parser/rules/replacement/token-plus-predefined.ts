@@ -73,16 +73,16 @@ export const REPLACEMENT_TOKENS_PLUS_PREDEFINED = defineRule<IrAbility>({
 });
 
 /** The predefined tokens (CR 111.10) of the engine's presets that a "plus an additional" replacement may name. */
-const ADDITIONAL_PREDEFINED = new Set([
-  'Treasure',
-  'Food',
-  'Clue',
-  'Gold',
-  'Map',
-  'Junk',
-  'Blood',
-  'Powerstone',
-]);
+const ADDITIONAL_PREDEFINED: Readonly<Record<string, NonNullable<IrToken['predefined']>>> = {
+  Treasure: 'Treasure',
+  Food: 'Food',
+  Clue: 'Clue',
+  Gold: 'Gold',
+  Map: 'Map',
+  Junk: 'Junk',
+  Blood: 'Blood',
+  Powerstone: 'Powerstone',
+};
 
 /**
  * `replacement.predefined-tokens-plus-additional`: "If you would create one or more Treasure tokens, instead create those tokens plus an additional Treasure token." (Jolene,
@@ -123,11 +123,12 @@ export const REPLACEMENT_PREDEFINED_TOKENS_PLUS_ADDITIONAL = defineRule<IrAbilit
     )(ctx, pos);
     if (!head.ok) return head;
     const name = head.value[1] ?? '';
-    if (!ADDITIONAL_PREDEFINED.has(name) || head.value[2] !== name) return fail(ctx, pos);
+    const predefined = ADDITIONAL_PREDEFINED[name];
+    if (predefined === undefined || head.value[2] !== name) return fail(ctx, pos);
     const span = { start: pos, end: head.pos };
     const token: IrToken = {
       kind: 'token',
-      predefined: name,
+      predefined,
       count: { kind: 'number', value: 1, span },
       span,
       rule: id,
