@@ -306,6 +306,7 @@ import { NIV_GROUP_2B_B_EFFECT_RULES } from './niv-group-2b-b';
 import { NIV_GROUP_3_A_EFFECT_RULES } from './niv-group-3-a';
 import { NIV_GROUP_3_C_EFFECT_RULES } from './niv-group-3-c';
 import { OBSCURA_G2_EFFECT_RULES, OBSCURA_G2_LATE_EFFECT_RULES } from './obscura-g2';
+import { OBSCURA_G3_EFFECT_RULES } from './obscura-g3';
 import { OMENKEEL_EFFECT_RULES } from './omenkeel';
 import {
   type Clauses,
@@ -2307,6 +2308,8 @@ export const EFFECT_RULES = [
   ...OWN_GRAVEYARD_CAST_EFFECT_RULES,
   ...CHOOSE_OPPONENT_LIBRARY_CARD_EFFECT_RULES,
   ...OPPONENT_GRAVEYARD_CAST_EFFECT_RULES,
+  // Obscura Operation deck, group 3 (Jailbreak).
+  ...OBSCURA_G3_EFFECT_RULES,
   ...HASHATON_G7_EFFECT_RULES,
   // D-367: "amass Zombies 1".
   ...HASHATON_GROUP_4_EFFECT_RULES,

@@ -5704,7 +5704,10 @@ function runEffect(
     case 'castCard': {
       // CR 608.2g, 608.2b (D-350): "you may cast target [card] from a graveyard": the target, if it is still a legal one (rules/cast-card.ts).
       // A slot of several targets (one for each opponent) is asked about card by card, in the order the targets were chosen (CR 608.2g).
-      const cards = resolveObjects(state, effect.object, ctx, targets);
+      // CR 701.9a, 400.7 (Oskar): "cast it from your graveyard" names the card the discard trigger is about, if it still lies in the graveyard (not in exile for madness, not moved since).
+      const cards = resolveObjects(state, effect.object, ctx, targets).filter(
+        (id) => effect.object.kind !== 'triggerSubject' || state.objects[id]?.zone === 'graveyard',
+      );
       if (cards.length === 0) return { ...done(state), resetPerformed: true };
       // CR 608.2c: "If you don't" reads whether a spell was cast by this instruction, not what an effect before it did.
       return {

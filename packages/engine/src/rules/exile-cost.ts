@@ -62,15 +62,22 @@ export function exileCostDecision(
 export function exileObjects(
   state: GameState,
   chosen: readonly ObjectId[],
-): { readonly state: GameState; readonly events: GameEvent[] } | null {
+): {
+  readonly state: GameState;
+  readonly events: GameEvent[];
+  /** The cards as they are in exile now (new objects, CR 400.7), in the order chosen. */
+  readonly exiled: ObjectId[];
+} | null {
   let next = state;
   const events: GameEvent[] = [];
+  const exiled: ObjectId[] = [];
   for (const id of chosen) {
     if (next.objects[id]?.zone !== 'graveyard') return null;
     const moved = moveObject(next, { object: id, to: 'exile' });
     if (moved.kind !== 'done') return null;
     next = moved.state;
     events.push(...moved.events);
+    if (moved.newObject !== null) exiled.push(moved.newObject);
   }
-  return { state: next, events };
+  return { state: next, events, exiled };
 }

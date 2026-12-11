@@ -115,7 +115,9 @@ export function checkDinosaursFace(face: CardFace, path: string, out: AstIssue[]
           // D-230: a token that copies a creature and remembers the cards the effect before it exiled holds the link itself.
           JSON.stringify(a.effect ?? null).includes('"linkExiled":true'))),
   );
-  if (readsLinked && !exilesLinked) {
+  // CR 607.2a, 702.138a (Skyway Robber): the cards an escape cost exiles are exiled with the permanent the spell becomes (`StackData.escapeExiled`).
+  const escapes = (face.alternativeCosts ?? []).some((a) => a?.kind === 'escape');
+  if (readsLinked && !exilesLinked && !escapes) {
     issue(
       out,
       `${path}.abilities`,

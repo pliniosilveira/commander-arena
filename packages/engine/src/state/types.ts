@@ -899,6 +899,11 @@ export interface StackData {
    */
   readonly exiledAsCost?: readonly ObjectId[];
   /**
+   * For a spell cast for its escape cost (CR 702.138a): the other cards the cost exiled from the graveyard, as they are in exile (new objects, CR 400.7). The permanent the spell becomes
+   * has them as its `linkedExile` ("cards exiled with this creature", CR 607.2a).
+   */
+  readonly escapeExiled?: readonly ObjectId[];
+  /**
    * For a spell whose additional cost revealed a card of the hand (`Cost` `behold` with `handOnly`, Calamity of the Titans; CR 701.20a, 608.2h): the mana value and power of the card as it
    * was revealed, which the amount `revealedCard` reads as the spell resolves. Absent for every other object.
    */
