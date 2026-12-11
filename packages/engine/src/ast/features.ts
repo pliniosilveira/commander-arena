@@ -1347,6 +1347,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'entersTapped',
     'entersWithCounters',
     'entersTappedUnlessPays',
+    // CR 614.1d, 122.1i (Mariposa Military Base): "You may have ~ enter tapped. If you do, you get two rad counters."
+    'entersTappedMayGainRad',
     'entersTappedUnlessReveals',
     // D-214: "This creature enters prepared." (CR 722.3a).
     'entersPrepared',
@@ -5503,6 +5505,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   entersTapped: true,
   entersWithCounters: true,
   entersTappedUnlessPays: true,
+  entersTappedMayGainRad: true,
   entersTappedUnlessReveals: true,
   entersPrepared: true,
   asTurnedFaceUp: true,

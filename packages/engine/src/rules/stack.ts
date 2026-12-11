@@ -1465,7 +1465,11 @@ export function answerResolutionEntersPaid(state: GameState, paid: boolean): Res
   const res = state.resolution;
   const d = state.pending;
   // D-208, D-211: the question of a land that reveals a card has no cost, only the words of the reveal.
-  if (!res || d?.kind !== 'confirmOptional' || (d.cost === undefined && d.reveal === undefined)) {
+  if (
+    !res ||
+    d?.kind !== 'confirmOptional' ||
+    (d.cost === undefined && d.reveal === undefined && d.mayTapForRad === undefined)
+  ) {
     return null;
   }
   const head = res.queue[0];

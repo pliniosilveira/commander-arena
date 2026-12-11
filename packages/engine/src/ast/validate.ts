@@ -449,6 +449,12 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
         );
       }
       break;
+    case 'entersTappedMayGainRad':
+      // CR 122.1i: the rad counters the controller gets for choosing to enter tapped.
+      if (!Number.isInteger(r.rad) || r.rad < 1) {
+        issue(out, `${path}.rad`, 'the rad counters must be a whole number of 1 or more');
+      }
+      break;
     case 'entersTappedUnlessPays':
       // CR 119.4: paying life is the only payment a shock land asks for.
       checkCosts(r.cost, `${path}.cost`, out);

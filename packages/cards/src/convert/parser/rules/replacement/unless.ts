@@ -6,7 +6,7 @@
  */
 import { literal, pattern, satisfy, sequence } from '../../combinators';
 import type { IrAbility, IrAmount, IrClause, IrCondition } from '../../ir/types';
-import { quantity } from '../amount/index';
+import { positiveCount, quantity } from '../amount/index';
 import { defineRule, family, spanned } from '../registry';
 import { ENTERS, replacement } from './shared';
 
@@ -158,8 +158,63 @@ export const REPLACEMENT_ENTERS_TAPPED_IF = defineRule<IrAbility>({
   },
 });
 
+/**
+ * `replacement.may-enter-tapped-for-rad`: "You may have ~ enter tapped. If you do, you get two rad counters." (Mariposa Military Base; CR 614.1d "As [this permanent] enters",
+ * 122.1i rad counters). An optional enters-tapped replacement with a consequence for choosing it: the engine's `entersTappedMayGainRad`. The number is a whole number of at
+ * least one ("a rad counter" is one). Not read: another consequence, another kind of counter, "if you don't", a condition, a missing period.
+ */
+export const REPLACEMENT_MAY_ENTER_TAPPED_FOR_RAD = defineRule<IrAbility>({
+  id: 'replacement.may-enter-tapped-for-rad',
+  family: 'replacement',
+  leading: ['you'],
+  cites: [
+    'CR 614.1d (Replacement Effects)',
+    'CR 614.12 (Replacement Effects)',
+    'CR 122.1i (Counters)',
+  ],
+  examples: [
+    'You may have ~ enter tapped. If you do, you get two rad counters.',
+    'You may have ~ enter the battlefield tapped. If you do, you get two rad counters.',
+    'You may have ~ enter tapped. If you do, you get a rad counter.',
+    'You may have ~ enter tapped. If you do, you get three rad counters.',
+  ],
+  rejects: [
+    'You may have ~ enter tapped.',
+    'You may have ~ enter tapped. If you do, you get two rad counters',
+    'You may have ~ enter tapped. If you do, you get two energy counters.',
+    'You may have ~ enter tapped. If you do, you get zero rad counters.',
+    'You may have ~ enter tapped. If you do, you gain 2 life.',
+    'You may have ~ enter tapped. If you do, you get two rad counters and you gain 2 life.',
+    "You may have ~ enter tapped. If you don't, you get two rad counters.",
+    'You may have ~ enter untapped. If you do, you get two rad counters.',
+    'You have ~ enter tapped. If you do, you get two rad counters.',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      pattern(/you may have ~ enter(?: the battlefield)? tapped\. if you do, you get /i),
+      spanned(positiveCount),
+      pattern(/ rad counters?\./i),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, count] = r.value;
+    const id = 'replacement.may-enter-tapped-for-rad';
+    const span = { start: pos, end: r.pos };
+    const amount: IrAmount = { kind: 'number', value: count.value, span: count.span };
+    const event: IrClause = {
+      kind: 'clause',
+      verb: 'entersTappedMayGainRad',
+      args: { amount },
+      optional: false,
+      span,
+      rule: id,
+    };
+    return { ok: true, value: replacement(id, span, event), pos: r.pos };
+  },
+});
+
 export const UNLESS_RULES = [
   REPLACEMENT_ENTERS_TAPPED_UNLESS,
   REPLACEMENT_ENTERS_TAPPED_IF,
   REPLACEMENT_ENTERS_TAPPED_UNLESS_PAYS,
+  REPLACEMENT_MAY_ENTER_TAPPED_FOR_RAD,
 ];

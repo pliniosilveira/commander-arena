@@ -11502,6 +11502,12 @@ export type Replacement =
    */
   | { readonly kind: 'entersTappedUnlessPays'; readonly cost: readonly Cost[] }
   /**
+   * "You may have ~ enter tapped. If you do, you get two rad counters." (CR 614.1d, 614.12, 122.1i; Mariposa Military Base): the question of `entersTappedUnlessPays` the other
+   * way round. The controller is asked before it enters; accepting makes it enter tapped and gives them `rad` rad counters as it enters, declining enters it untapped. Nothing is asked
+   * when it enters tapped anyway (the choice would change nothing) or untapped by an effect that overrides it. `rad` is a whole number of 1 or more.
+   */
+  | { readonly kind: 'entersTappedMayGainRad'; readonly rad: number }
+  /**
    * "As this land enters, you may reveal a Mountain or Plains card from your hand. If you don't, this land enters tapped" and "you may behold a Jace"
    * (CR 614.1c, 614.12, 701.20, 701.4, D-208, the checklands of the Vraska deck's set): the controller is asked before it enters (the question of
    * `entersTappedUnlessPays`, with no cost, and the words `words` for the dialog); revealing makes it enter untapped and reveals a card of the hand the

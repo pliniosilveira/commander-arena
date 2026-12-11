@@ -1301,6 +1301,14 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       cost: [{ kind: 'payLife', amount: amount.value }],
     });
   }
+  if (event.verb === 'entersTappedMayGainRad') {
+    // CR 614.1d, 122.1i (Mariposa Military Base): "You may have ~ enter tapped. If you do, you get two rad counters."
+    const amount = event.args.amount;
+    if (amount?.kind !== 'number' || amount.value < 1) return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:entersTappedMayGainRad']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'entersTappedMayGainRad', rad: amount.value });
+  }
   if (event.verb === 'entersPrepared') {
     // CR 722.3a (stage P56, D-214): the designation and the copy of the prepare spell; the engine checks the layout.
     const blocked = gate(ability, ['ability:replacement', 'replacement:entersPrepared']);
@@ -2219,6 +2227,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:exileInsteadOfGraveyard',
   'replacement:exileUnlessCastWithMana',
   'replacement:entersTappedUnlessPays',
+  'replacement:entersTappedMayGainRad',
   'replacement:entersTappedUnlessReveals',
   'replacement:asEntersChoose',
   'replacement:asEntersRemoveCounters',

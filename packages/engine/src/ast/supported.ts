@@ -1223,6 +1223,7 @@ function walkAbility(
       }
       if (
         (a.replacement.kind === 'entersTappedUnlessPays' ||
+          a.replacement.kind === 'entersTappedMayGainRad' ||
           a.replacement.kind === 'entersTappedUnlessReveals') &&
         owner === 'token'
       ) {

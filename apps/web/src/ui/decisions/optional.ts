@@ -394,6 +394,16 @@ export function optionalAsk(d: ConfirmOptionalDecision, index: Index, seatCount 
       cancellable: false,
     };
   }
+  // "You may have ~ enter tapped. If you do, you get two rad counters" (CR 614.1d, 122.1i).
+  if (d.mayTapForRad !== undefined) {
+    const n = d.mayTapForRad.rad;
+    return {
+      prompt: `Have ${d.sourceName} enter tapped? If you do, you get ${n === 1 ? 'a rad counter' : `${n} rad counters`}.`,
+      yes: 'Enter tapped',
+      no: 'Enter untapped',
+      cancellable: false,
+    };
+  }
   if (d.purpose === 'ward') {
     // Declining is the answer "no", so there is no Cancel: nothing is rewound (the spell resolved
     // its way here) and the engine refuses `cancel` for this question.
