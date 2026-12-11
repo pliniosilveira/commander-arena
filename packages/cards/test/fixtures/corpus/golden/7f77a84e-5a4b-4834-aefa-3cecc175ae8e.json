@@ -1,0 +1,25 @@
+{
+  "name": "Jace, the Mind Sculptor",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "+2: Look at the top card of target player's library. You may put that card on the bottom of that player's library.",
+      "reason": "unrecognised",
+      "slot": "amount",
+      "closestRule": "effect.look-take-one-graveyard"
+    },
+    {
+      "face": 0,
+      "ability": 3,
+      "text": "−12: Exile all cards from target player's library, then that player shuffles their hand into their library.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "noun.all-graveyard-cards"
+    }
+  ],
+  "reasons": [],
+  "ast": "2a57fc43"
+}

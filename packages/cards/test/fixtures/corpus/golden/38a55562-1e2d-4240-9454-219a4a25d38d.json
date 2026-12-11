@@ -1,0 +1,17 @@
+{
+  "name": "Lord Windgrace",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "+2: Discard a card, then draw a card. If a land card is discarded this way, draw an additional card.",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "ability.activated"
+    }
+  ],
+  "reasons": [],
+  "ast": "550879fb"
+}

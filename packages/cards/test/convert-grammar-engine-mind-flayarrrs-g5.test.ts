@@ -104,9 +104,9 @@ describe("Captain N'ghathrod", () => {
   const ELVES = 'Llanowar Elves';
   // SYNTHETIC helpers: one mills a target player, one makes a target player discard.
   const MILL = 'SYNTHETIC Mill Two';
-  const mill = parsed(MILL, 'Sorcery', 'Target player mills two cards.');
+  const mill = parsed(MILL, 'Sorcery', 'Target player mills two cards.', { manaCost: '{0}' });
   const DISCARD = 'SYNTHETIC Discard One';
-  const discard = parsed(DISCARD, 'Sorcery', 'Target player discards a card.');
+  const discard = parsed(DISCARD, 'Sorcery', 'Target player discards a card.', { manaCost: '{0}' });
   const none = [] as string[];
 
   test('the card is valid', () => {

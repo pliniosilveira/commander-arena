@@ -72,6 +72,7 @@ export function TableBoard({ flow }: { flow?: ReactNode }) {
         roles={roles}
         attachments={attachments}
         exile={exile}
+        onOpenZone={setZone}
       />
       <PlayerStrip view={view} seat={me} onOpenZone={setZone} onOpenCommander={setCommanderSeat} />
     </>

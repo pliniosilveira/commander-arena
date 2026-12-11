@@ -51,6 +51,7 @@ export { faceDownLabel } from './rules/face-down';
 export { KEYWORD_COUNTERS } from './rules/keyword-counters';
 export { printedFaceOf } from './rules/layouts';
 export { baseSpecId } from './rules/modes';
+export { firstMulliganFree, mulliganDecisionOf } from './rules/mulligan';
 export type { PartyMember, PartySlot } from './rules/party';
 export {
   assignParty,
@@ -61,7 +62,7 @@ export {
 } from './rules/party';
 export { distinctAssignments } from './rules/sacrifice-groups';
 export type { DeckConfig, GameConfig, StartingEmblem } from './rules/setup';
-export { createGame, firstMulliganFree, mulliganDecisionOf } from './rules/setup';
+export { createGame } from './rules/setup';
 export { sharesLandType } from './rules/share-type';
 export type * from './state/actions';
 export type * from './state/combat-types';

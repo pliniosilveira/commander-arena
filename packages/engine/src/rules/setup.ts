@@ -1,23 +1,14 @@
 /**
  * Starting the game (CR 103, 903.6, 903.7): decks, commanders, the starting player, life totals and
- * the London mulligan.
+ * the opening hands; the London mulligan and the opening-hand actions are in `rules/mulligan.ts`.
  */
 import type { Ability } from '../ast/types';
 import type { CardDefinition } from '../cards/definition';
 import type { CardId, ObjectId, SeatId } from '../ids';
 import { cardId, objectId } from '../ids';
 import { createRng, nextInt, shuffle } from '../rng';
-import type { MulliganDecision } from '../state/decisions';
 import type { GameEvent } from '../state/events';
-import {
-  addToZone,
-  definitionOf,
-  getObject,
-  getSeat,
-  patchSeat,
-  removeFromZone,
-  zoneList,
-} from '../state/ops';
+import { patchSeat, zoneList } from '../state/ops';
 import {
   type CardInstance,
   DEFAULT_SETTINGS,
@@ -29,10 +20,8 @@ import {
 } from '../state/types';
 import { ENGINE_VERSION } from '../version';
 import { createEmblem } from './emblem';
-import { startTurn } from './flow';
+import { askMulligan, drawOpeningHand } from './mulligan';
 import type { Outcome } from './priority';
-import { setPending } from './set-pending';
-import { moveObject } from './zones';
 
 export interface DeckConfig {
   /** All 100 cards, including the commander(s). */
@@ -63,8 +52,6 @@ export interface StartingEmblem {
   readonly abilities: readonly Ability[];
   readonly text: string;
 }
-
-const OPENING_HAND = 7;
 
 function emptySeat(id: SeatId): SeatState {
   return {
@@ -224,192 +211,7 @@ export function createGame(config: GameConfig): Outcome {
     events.push(...made.events);
   }
   for (const s of state.seats) state = drawOpeningHand(state, s.id);
+  // CR 103.5: the starting player declares first.
+  state = { ...state, mulliganRound: { kept: [], declared: [] } };
   return { state: askMulligan(state, starter), events };
-}
-
-function drawOpeningHand(input: GameState, seat: SeatId): GameState {
-  let state = input;
-  for (let i = 0; i < OPENING_HAND; i += 1) {
-    const top = zoneList(state, 'library', seat)[0];
-    if (top === undefined) break;
-    state = moveTopToHand(state, seat, top);
-  }
-  return state;
-}
-
-/** Setup moves are not game actions: a plain re-zoning without events or replacement effects. */
-function moveTopToHand(state: GameState, seat: SeatId, id: ObjectId): GameState {
-  const obj = getObject(state, id);
-  let next = removeFromZone(state, obj);
-  next = { ...next, objects: { ...next.objects, [id]: { ...obj, zone: 'hand' } } };
-  return addToZone(next, 'hand', seat, id);
-}
-
-/**
- * CR 103.5c: in a multiplayer game the first mulligan is free; in two-player it is a house rule. Exported so that a
- * host can tell an agent the mulligan rules of the game (the Claude opponent, issue 624) from this one source.
- */
-export function firstMulliganFree(state: GameState): boolean {
-  return state.settings.freeFirstMulligan || state.seats.length > 2;
-}
-
-function bottomCountFor(state: GameState, seat: SeatId): number {
-  const taken = getSeat(state, seat).mulligans;
-  return Math.max(0, taken - (firstMulliganFree(state) ? 1 : 0));
-}
-
-/**
- * The mulligan decision `seat` faces with its current hand. Exported so that a host can show an agent the decision of a
- * seat that is not asked yet (its opening hand is dealt before the first decision and does not change until it is asked).
- * Its `id` is only the next free one, a preview: the decision gets its own when it is asked.
- */
-export function mulliganDecisionOf(state: GameState, seat: SeatId): MulliganDecision {
-  const s = getSeat(state, seat);
-  return {
-    id: `d${state.nextDecisionNumber}`,
-    kind: 'mulligan',
-    seat,
-    hand: s.hand,
-    bottomCount: bottomCountFor(state, seat),
-    // CR 103.5: a player can take mulligans until their opening hand would be zero cards, so the
-    // next mulligan must leave at most seven cards to put on the bottom (CR 103.5c: a free first
-    // mulligan puts none and does not count toward that number).
-    canMulligan: Math.max(0, s.mulligans + 1 - (firstMulliganFree(state) ? 1 : 0)) <= OPENING_HAND,
-  };
-}
-
-function askMulligan(state: GameState, seat: SeatId): GameState {
-  return setPending(state, mulliganDecisionOf(state, seat));
-}
-
-/** The seat after `seat` that has not yet kept, in turn order from the starting player; or null. */
-function nextMulliganSeat(state: GameState, seat: SeatId): SeatId | null {
-  const next = seat + 1 === state.seats.length ? 0 : seat + 1;
-  return next === state.turn.activeSeat ? null : next;
-}
-
-export function takeMulligan(input: GameState, seat: SeatId): Outcome {
-  let state = input;
-  const s = getSeat(state, seat);
-  // CR 103.5 (London mulligan): shuffle the hand into the library and draw a fresh seven.
-  for (const id of s.hand) {
-    const obj = getObject(state, id);
-    state = removeFromZone(state, obj);
-    state = { ...state, objects: { ...state.objects, [id]: { ...obj, zone: 'library' } } };
-    state = addToZone(state, 'library', seat, id, 'bottom');
-  }
-  const [shuffled, rng] = shuffle(zoneList(state, 'library', seat), state.rng);
-  state = patchSeat({ ...state, rng }, seat, { library: shuffled, mulligans: s.mulligans + 1 });
-  state = drawOpeningHand(state, seat);
-  return {
-    state: askMulligan({ ...state, pending: null }, seat),
-    events: [{ kind: 'mulliganTaken', seat, count: s.mulligans + 1 }],
-  };
-}
-
-export function keepHand(state: GameState, seat: SeatId): Outcome {
-  const events: GameEvent[] = [{ kind: 'handKept', seat }];
-  const bottom = bottomCountFor(state, seat);
-  const cleared: GameState = { ...state, pending: null };
-  if (bottom > 0) {
-    const s = getSeat(cleared, seat);
-    return {
-      state: setPending(cleared, { kind: 'mulliganBottom', seat, count: bottom, hand: s.hand }),
-      events,
-    };
-  }
-  // Keep the events of what follows (the first turn beginning when everyone has kept).
-  const after = afterKeep(cleared, seat);
-  return { state: after.state, events: [...events, ...after.events] };
-}
-
-export function bottomCards(state: GameState, seat: SeatId, objects: readonly ObjectId[]): Outcome {
-  let next: GameState = { ...state, pending: null };
-  for (const id of objects) {
-    const obj = getObject(next, id);
-    next = removeFromZone(next, obj);
-    next = { ...next, objects: { ...next.objects, [id]: { ...obj, zone: 'library' } } };
-    next = addToZone(next, 'library', seat, id, 'bottom');
-  }
-  return afterKeep(next, seat);
-}
-
-function afterKeep(state: GameState, seat: SeatId): Outcome {
-  const next = nextMulliganSeat(state, seat);
-  if (next !== null) return { state: askMulligan(state, next), events: [] };
-  // Everyone kept: the opening-hand options are offered (CR 103.6), then the starting player takes the first turn (CR 103.8).
-  return askOpeningHand(state, null);
-}
-
-/** CR 103.6: whether the card in a hand may begin the game on the battlefield (its face has `beginGameOnBattlefield`). */
-function mayBeginOnBattlefield(state: GameState, id: ObjectId): boolean {
-  const obj = getObject(state, id);
-  if (obj.card === null) return false;
-  const face = definitionOf(state, obj.card).faces[0];
-  return (
-    face?.abilities.some(
-      (a) => a.kind === 'static' && a.static.kind === 'beginGameOnBattlefield',
-    ) === true
-  );
-}
-
-/**
- * CR 103.6: the next opening-hand question after `after` (the card just asked about, or null for the first): starting with the starting player and going in turn order, each
- * player is asked about each card in their hand that may begin on the battlefield, one card at a time. A declined card stays in the hand, so the place is found by the order
- * (seat from the starting player, then object id), not by what is left. When nothing is left the first turn begins.
- */
-function askOpeningHand(state: GameState, after: { seat: SeatId; id: ObjectId } | null): Outcome {
-  const start = state.turn.activeSeat;
-  const count = state.seats.length;
-  const rank = (seat: SeatId): number => (seat - start + count) % count;
-  for (let k = 0; k < count; k += 1) {
-    const seat = (start + k) % count;
-    const ids = [...getSeat(state, seat).hand]
-      .filter((id) => mayBeginOnBattlefield(state, id))
-      .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-    for (const id of ids) {
-      if (
-        after !== null &&
-        (rank(seat) < rank(after.seat) || (seat === after.seat && id <= after.id))
-      ) {
-        continue;
-      }
-      const obj = getObject(state, id);
-      const card = obj.card === null ? null : definitionOf(state, obj.card);
-      return {
-        state: setPending(state, {
-          kind: 'confirmOptional',
-          seat,
-          source: id,
-          sourceName: card?.name ?? '',
-          sourceOracleText: card?.faces[0]?.oracleText ?? '',
-          purpose: 'openingHand',
-        }),
-        events: [],
-      };
-    }
-  }
-  return startTurn({ ...state, pending: null, turn: { ...state.turn, number: 0 } }, start);
-}
-
-/** The answer to "begin the game with this card on the battlefield?" (CR 103.6): accepting puts it onto the battlefield, then the next question or the first turn. */
-export function answerOpeningHand(state: GameState, accept: boolean): Outcome | null {
-  const d = state.pending;
-  if (d?.kind !== 'confirmOptional' || d.purpose !== 'openingHand') return null;
-  let next: GameState = { ...state, pending: null };
-  const events: GameEvent[] = [];
-  if (accept) {
-    const moved = moveObject(next, {
-      object: d.source,
-      to: 'battlefield',
-      tapped: false,
-      commanderChoice: null,
-      toSeat: d.seat,
-    });
-    if (moved.kind !== 'done') return null;
-    next = moved.state;
-    events.push(...moved.events);
-  }
-  const after = askOpeningHand(next, { seat: d.seat, id: d.source });
-  return { state: after.state, events: [...events, ...after.events] };
 }

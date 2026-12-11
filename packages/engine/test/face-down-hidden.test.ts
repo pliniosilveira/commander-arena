@@ -366,6 +366,7 @@ const EVENT_CARD_FIELDS: Readonly<Record<GameEvent['kind'], readonly string[]>> 
   turnBegan: [],
   stepBegan: [],
   zoneChanged: ['card'],
+  permanentLeftGame: [],
   melded: ['cards'],
   mutated: ['card'],
   meldFailed: [],

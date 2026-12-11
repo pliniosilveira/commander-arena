@@ -1,0 +1,8 @@
+{
+  "name": "Volatile Fault",
+  "group": "acceptance",
+  "status": "supported",
+  "unparsed": [],
+  "reasons": [],
+  "ast": "de0677e3"
+}

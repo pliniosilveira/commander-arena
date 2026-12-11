@@ -18,7 +18,7 @@
  */
 import type { Ability, NamedAlternativeKind, PermanentAlternativeKind } from '../ast/types';
 import type { ContinuousEffect, GameObject, GameState, TriggeredAbility } from '../state/types';
-import { controlledSince, controllerOf } from './control';
+import { controlledSince, controllerOf, controlStampOf } from './control';
 
 /** The alternative cost a permanent remembers having been cast for, if it is one that matters on the battlefield. */
 export function permanentAlternative(
@@ -182,7 +182,7 @@ export function alternativeAbilitiesOf(state: GameState, obj: GameObject): reado
   const suspendHaste =
     obj.alt === 'suspend' &&
     controllerOf(state, obj) === obj.controller && // stored controller: the player it entered under, who cast it
-    controlledSince(state, obj) <= obj.timestamp;
+    controlledSince(state, obj) <= controlStampOf(obj);
   return obj.alt === 'dash' || obj.alt === 'unearth' || suspendHaste || obj.riotHaste === true
     ? [DASH_HASTE_ABILITY]
     : [];

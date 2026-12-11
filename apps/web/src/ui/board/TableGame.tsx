@@ -7,9 +7,7 @@
 import { useState } from 'react';
 import { DecisionLayer } from '../decisions/DecisionLayer';
 import { DockSlotContext } from '../decisions/dock-slot';
-import { LogDock } from '../panels/LogDock';
-import { ReportDock } from '../panels/ReportDock';
-import { SettingsDock } from '../panels/SettingsDock';
+import { DockBar } from '../panels/DockBar';
 import { StackPanel } from '../panels/StackPanel';
 import { TurnTracker } from '../panels/TurnTracker';
 import { ConnectionBanner } from '../screens/ConnectionBanner';
@@ -42,9 +40,7 @@ export function TableGame() {
         </div>
       </DockSlotContext.Provider>
       <PreviewPanel />
-      <LogDock />
-      <SettingsDock />
-      <ReportDock />
+      <DockBar />
       <HonestyBanner />
       <GameOver />
       <ConnectionBanner />

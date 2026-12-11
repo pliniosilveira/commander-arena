@@ -11,7 +11,7 @@ import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { definitionOf, printedCard } from '../state/ops';
 import type { AsAura, GameObject, GameState, Instruction, ResolutionContext } from '../state/types';
-import { auraTargetSpec } from './attach';
+import { auraTargetSpec, canEnterAttached, entersAsAura } from './attach';
 import { derive } from './derive';
 import { hasProtectionFrom } from './protection';
 import { matchesFilter } from './select';
@@ -112,6 +112,8 @@ function hostsFor(
       host !== undefined &&
       (hostsAmong === undefined || hostsAmong.includes(id)) &&
       matchesFilter(state, host, filter, { controller: seat, source: obj.id }) &&
+      // CR 303.4f, 702.16: a legal object by the enchant ability and the other effects that apply, so not one with protection from the Aura.
+      !hasProtectionFrom(state, host, obj.id) &&
       // Retether (CR 303.4f): "Only creatures can be enchanted this way."
       (hostTypes === undefined || derive(state, host).types.some((t) => hostTypes.includes(t)))
     );
@@ -197,12 +199,13 @@ export function runAuraEntry(
 
 /**
  * The instructions `moves` (to the battlefield) for cards that enter attached to the permanent `host` under `seat`'s control, by `entryAttachment`: a card that can be attached enters
- * attached to it, one that stays where it is is left out, any other enters as it would anyway (CR 303.4f, 303.4g).
+ * attached to it, one that stays where it is is left out, any other enters as it would anyway (CR 303.4f, 303.4g). A `host` that is gone (undefined, or no longer on the
+ * battlefield) leaves every Aura where it is and lets any other card enter unattached (CR 301.5e, 303.4i).
  */
 export function withNamedHost(
   state: GameState,
   moves: readonly Instruction[],
-  host: GameObject,
+  host: GameObject | undefined,
   seat: SeatId,
 ): Instruction[] {
   return moves.flatMap((m): Instruction[] => {
@@ -210,36 +213,29 @@ export function withNamedHost(
     const card = state.objects[m.object];
     if (card === undefined) return [m];
     const how = entryAttachment(state, card, host, m.controller === 'owner' ? card.owner : seat);
-    return how === 'stay' ? [] : how === 'attach' ? [{ ...m, attachTo: host.id }] : [m];
+    if (how === 'stay') return [];
+    return how === 'attach' && host !== undefined ? [{ ...m, attachTo: host.id }] : [m];
   });
 }
 
 /**
- * CR 303.4f, 303.4g, 303.4i, 301.5 (issue 89): what happens to the card `obj` that an effect puts onto the battlefield "attached to" the permanent `host` under `seat`'s control: an Aura
- * enters attached when its enchant ability allows `host` (hexproof and shroud do not matter, protection does) and otherwise stays where it is; an Equipment enters attached to a creature and
- * unattached to anything else (the rules text for that was not available: docs/ROADMAP.md); a card that is neither enters as it would anyway.
+ * CR 303.4f, 303.4g, 303.4h, 303.4i, 301.5e (issue 89): what happens to the card `obj` that an effect puts onto the battlefield "attached to" the permanent `host` under `seat`'s
+ * control: it enters attached when it could legally be attached to `host` (`canEnterAttached`: the legality of the state-based actions, so protection counts and hexproof and
+ * shroud do not); otherwise an Aura stays where it is and anything else (an Equipment, or a card that cannot be attached at all) enters unattached. A `host` that is gone
+ * (undefined, or no longer on the battlefield) is one nothing can be attached to.
  */
 export function entryAttachment(
   state: GameState,
   obj: GameObject,
-  host: GameObject,
+  host: GameObject | undefined,
   seat: SeatId,
 ): 'attach' | 'unattached' | 'stay' {
-  if (host.zone !== 'battlefield') return 'stay';
-  const enchant = enchantFilterOfCard(state, obj);
-  if (enchant !== null) {
-    if (enchant.filter.kind !== 'object' || host.id === obj.id) return 'stay';
-    const filter = { ...enchant.filter.filter, zone: 'battlefield' as const };
-    return matchesFilter(state, host, filter, { controller: seat, source: obj.id }) &&
-      !hasProtectionFrom(state, host, obj.id)
-      ? 'attach'
-      : 'stay';
+  if (
+    host !== undefined &&
+    host.zone === 'battlefield' &&
+    canEnterAttached(state, obj, host, seat)
+  ) {
+    return 'attach';
   }
-  const card = printedCard(obj);
-  const face =
-    card === null || obj.token !== null ? null : (definitionOf(state, card).faces[0] ?? null);
-  if (face?.subtypes.includes('Equipment') === true) {
-    return derive(state, host).types.includes('creature') ? 'attach' : 'unattached';
-  }
-  return 'unattached';
+  return entersAsAura(state, obj, seat) ? 'stay' : 'unattached';
 }

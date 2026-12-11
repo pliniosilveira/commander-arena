@@ -124,6 +124,11 @@ interface Antecedent {
    * damage prevention of the next sentence ("Prevent all damage that would be dealt to those permanents") selects the same objects again.
    */
   readonly keywordGroup?: true;
+  /**
+   * The permanent the cost of an activated ability sacrificed (The Guardian of Forever, "{4}, Sacrifice another nontoken creature: Return that card to the battlefield ...", CR 400.7j, 602.2b):
+   * only "that card" may mean it (the card the permanent became in the graveyard), never "it" or "that creature", which stay unbound as they were.
+   */
+  readonly costCard?: true;
   /** The recipient of a bite ("Target creature you control deals damage equal to its power to any other target"): "it" of the sentence after it is the creature that dealt the damage, never this. */
   readonly biteRecipient?: true;
 }
@@ -399,6 +404,30 @@ class Binder {
     });
   }
 
+  /**
+   * The permanent the cost of an activated ability sacrificed, as an antecedent of "that card" only (CR 400.7j: the effects of the ability can find the card it became in the graveyard):
+   * the pronoun then takes the determiner `sacrificed`.
+   */
+  seedSacrificedCostCard(costs: Extract<IrAbility, { kind: 'activated' }>['costs']): void {
+    for (const cost of costs) {
+      if (
+        cost.kind === 'sacrifice' &&
+        cost.what.det !== 'self' &&
+        cost.count === undefined &&
+        cost.what.count === undefined &&
+        !cost.what.plural &&
+        cost.also === undefined
+      ) {
+        this.antecedents.push({
+          noun: { ...cost.what, det: 'sacrificed', plural: false, ref: 'sacrificedCostCard' },
+          kind: 'object',
+          costCard: true,
+        });
+        return;
+      }
+    }
+  }
+
   /** The last group of "each" objects this binder met, which a later spell line may name as "those creatures" (CR 608.2c). */
   lastGroupNoun(): IrNoun | undefined {
     return [...this.antecedents]
@@ -531,6 +560,7 @@ class Binder {
                     this.clauseVerb === 'grantAbilityPermanently') &&
                   /^it$/iu.test(noun.filter.raw.trim()))) &&
             // Storm, Queen of Wakanda: "~ deals damage equal to her power to that creature": a card the text names by a person's pronoun ("he", "she", `amount.power-of`) is the source too.
+            (a.costCard !== true || /^that card$/iu.test(noun.filter.raw.trim())) &&
             (a.selfIt !== true || /^(?:its?|he|she)$/iu.test(noun.filter.raw.trim())) &&
             (a.biteRecipient !== true || !/^it$/iu.test(noun.filter.raw.trim())) &&
             (a.copySource !== true || /^it$/iu.test(noun.filter.raw.trim())) &&
@@ -1603,9 +1633,11 @@ export function bind(ability: IrAbility, options: BindOptions = {}): BindResult 
           (c.kind === 'sacrifice' && c.what.det === 'self' && c.also === undefined),
       );
       if (costs !== undefined) binder.seed(selfNoun(costs), 'triggerSubject', true);
+      binder.seedSacrificedCostCard(ability.costs);
       if (ability.modal !== undefined) {
         const seedSelf = (b: Binder) => {
           if (costs !== undefined) b.seed(selfNoun(costs), 'triggerSubject', true);
+          b.seedSacrificedCostCard(ability.costs);
         };
         const modal = bindModes(ability.modal, scope, verbs, seedSelf);
         if (!modal.ok) return modal.failure;

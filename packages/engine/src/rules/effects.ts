@@ -6,7 +6,9 @@
  * path: a card using any other kind is rejected by validateCard before it can be supported.
  */
 import type {
+  CountersAmount,
   Effect,
+  EntryCounter,
   ManaAbility,
   ObjectFilter,
   ObjectRef,
@@ -155,6 +157,7 @@ import { landCardsToGraveyard } from './graveyard-lands';
 import { runGraveyardPair, startGraveyardPair } from './graveyard-pair';
 import { runHandCards, startHandCards } from './hand-cards';
 import { runHeldByCounter } from './held-by-counter';
+import { hideawayFields } from './hideaway-look';
 import { bakeStillExiled, runExileTop, runMayPlay } from './impulse';
 import { takeInitiative } from './initiative';
 import { runGainJumpStart } from './jump-start-grant';
@@ -984,7 +987,8 @@ export function runInstruction(
       instruction.linkTo !== undefined && result.newObject !== null && instruction.to === 'exile'
         ? rememberInEmblems(linkedOwn, instruction.linkTo, movedObjects)
         : linkedOwn;
-    // CR 702.75a (D-145): a card exiled face down by Hideaway is visible to the controller of the permanent that exiled it.
+    // CR 702.75a (D-145): a card exiled face down by Hideaway is visible to the controller of the permanent that exiled it; CR 406.3: the player who looked at it and that
+    // controller may go on looking at it until it leaves exile (`rules/hideaway-look.ts`).
     // CR 406.3 (D-187): a card an effect exiled face down, with no one to look at it, is only marked.
     const hidden =
       instruction.faceDown === true
@@ -996,7 +1000,7 @@ export function runInstruction(
                 instruction.lookBy !== undefined
                   ? { exiledFaceDown: true as const, lookers: [instruction.lookBy] }
                   : instruction.linkTo !== undefined
-                    ? { hideaway: instruction.linkTo }
+                    ? hideawayFields(linked, instruction.linkTo, instruction.lookedBy)
                     : { exiledFaceDown: true as const },
               ),
             linked,
@@ -1563,10 +1567,11 @@ function runEffect(
         ],
       );
     case 'sequence':
+      // CR 608.2c: one instruction after the other; each is a `step`, so the triggers of the ones before are checked before it runs (`continueResolution`).
       return done(
         state,
         [],
-        effect.effects.map((e) => ({ kind: 'effect' as const, effect: e })),
+        effect.effects.map((e) => ({ kind: 'effect' as const, effect: e, step: true as const })),
       );
 
     case 'dealDamage':
@@ -1975,11 +1980,22 @@ function runEffect(
       // enters with that many counters, none for 0.
       if (effect.withCountersAmount !== undefined) {
         const { withCountersAmount: entering, ...rest } = effect;
-        const count = amountOf(state, entering.amount, ctx, targets);
+        // Chief Montgomery Scott (CR 122.6, 614.1c): one amount of counters for each kind, each limited to the card type or subtype it names as the permanent enters.
+        const entries: EntryCounter[] = [];
+        for (const each of Array.isArray(entering) ? entering : [entering as CountersAmount]) {
+          const count = amountOf(state, each.amount, ctx, targets);
+          if (count <= 0) continue;
+          entries.push({
+            counter: each.counter,
+            count,
+            ...(each.ifType === undefined ? {} : { ifType: each.ifType }),
+            ...(each.ifSubtype === undefined ? {} : { ifSubtype: each.ifSubtype }),
+          });
+        }
         return runEffect(
           state,
           res,
-          count > 0 ? { ...rest, withCounters: { counter: entering.counter, count } } : rest,
+          entries.length > 0 ? { ...rest, withCounters: entries } : rest,
           targets,
           flow,
         );
@@ -1996,13 +2012,14 @@ function runEffect(
         }
         const sel = effect.objects;
         // CR 303.4f, 303.4g (Liberated Livestock): "... onto the battlefield attached to it": the object it names, which must still be on the battlefield; the cards that cannot enter attached to it
-        // are not offered (`runChooseMove`).
+        // are not offered (`runChooseMove`). CR 301.5e, 303.4i: when that object is gone, an Aura is not offered and any other card enters unattached (`attachGone`).
         let attachedTo: ObjectId | undefined;
+        let attachGone = false;
         if (effect.attachTo !== undefined && effect.to === 'battlefield') {
           [attachedTo] = resolveObjects(state, effect.attachTo, ctx, targets).filter(
             (id) => state.objects[id]?.zone === 'battlefield',
           );
-          if (attachedTo === undefined) return { ...done(state), lastMoved: [] };
+          attachGone = attachedTo === undefined;
         }
         // CR 608.2d, 101.4 (Dispersal): "each opponent returns a nonland permanent they control ... to its owner's hand": each player the selector names chooses among their own
         // permanents, in APNAP order, and the permanents chosen move together once the last has chosen.
@@ -2140,6 +2157,7 @@ function runEffect(
               ...(sel.startsDid === true ? { startsDid: true as const } : {}),
               ...(sel.alsoGraveyard === true ? { alsoGraveyard: true as const } : {}),
               ...(attachedTo === undefined ? {} : { attachTo: attachedTo }),
+              ...(attachGone ? { attachGone: true as const } : {}),
               // "Put a creature card from defending player's hand": the hand of the one player the selector names (nothing to choose when it names none).
               ...(sel.fromHandOf === undefined
                 ? {}
@@ -2265,16 +2283,14 @@ function runEffect(
           : faced;
       // CR 303.4f (D-149): an Aura card put onto the battlefield chooses what it enchants as it enters.
       // CR 303.4g, 303.4i (D-207): "attached to target creature ...": the effect names the object, so the Aura does not choose; it enters attached to the target
-      // when that is still a legal object to enchant, and stays where it is when the target is gone.
+      // when that is still a legal object to enchant, and stays where it is when it is not or the target is gone.
       if (effect.attachTo !== undefined && effect.to === 'battlefield') {
         const [host] = resolveObjects(state, effect.attachTo, ctx, targets).filter(
           (id) => state.objects[id]?.zone === 'battlefield',
         );
         const hostObject = host === undefined ? undefined : state.objects[host];
-        if (host === undefined || hostObject === undefined) {
-          return { ...done(state), lastMoved: [] };
-        }
-        // Issue 89 (CR 303.4g, 303.4i): an Aura the object cannot be enchanted by stays where it is; an Equipment enters unattached when it is no creature (`rules/aura-entry.ts`).
+        // Issue 89 (CR 301.5e, 303.4h, 303.4i): an Aura that cannot be attached to the object stays where it is; an Equipment, or any other card, enters unattached,
+        // also when the object is gone (`rules/aura-entry.ts`).
         return moving(
           state,
           moves.flatMap((m): Instruction[] => {
@@ -2287,7 +2303,11 @@ function runEffect(
               hostObject,
               m.controller === 'owner' ? card.owner : res.controller,
             );
-            return how === 'stay' ? [] : how === 'attach' ? [{ ...m, attachTo: host }] : [m];
+            return how === 'stay'
+              ? []
+              : how === 'attach' && host !== undefined
+                ? [{ ...m, attachTo: host }]
+                : [m];
           }),
         );
       }
@@ -3341,7 +3361,9 @@ function runEffect(
           // Issue 103 (CR 903.9, 603.7c): "Return it to the command zone at the beginning of the next end step", bound to the permanent as it is now.
           (effect.effect.kind === 'moveToZone' && effect.effect.to === 'command') ||
           // CR 603.7c, 400.7j (Zara): "Return that creature to its owner's hand at the beginning of the next end step", bound to the permanent as it is now.
-          (effect.effect.kind === 'moveToZone' && effect.effect.to === 'hand')) &&
+          (effect.effect.kind === 'moveToZone' && effect.effect.to === 'hand') ||
+          // U.S.S. Farragut (CR 603.7c, 401.3): "put it on the bottom of your library at the beginning of the next end step", bound to the permanent as it is now.
+          (effect.effect.kind === 'moveToZone' && effect.effect.to === 'library')) &&
         effect.effect.objects.kind === 'moved'
       ) {
         const ids = (res.lastMoved ?? []).filter((id) => state.objects[id]?.zone === 'battlefield');
@@ -3394,6 +3416,60 @@ function runEffect(
             ],
           });
         }
+      }
+      // The Guardian of Forever (CR 603.7c, 400.7j): "Return that card to the battlefield under its owner's control at the beginning of the next end step", about the card the cost of the
+      // ability sacrificed as it is now, in its owner's graveyard (`boundObjects` with the zone): one that is not there when the ability triggers is a new object and is not found.
+      if (
+        effect.effect.kind === 'moveToZone' &&
+        effect.effect.to === 'battlefield' &&
+        effect.effect.objects.kind === 'sacrificedCostCard'
+      ) {
+        const ids = resolveObjects(state, effect.effect.objects, ctx, targets).filter(
+          (id) => state.objects[id]?.zone === 'graveyard',
+        );
+        if (ids.length === 0) return done(state);
+        const ability: TriggeredAbility = {
+          kind: 'triggered',
+          trigger,
+          effect: {
+            ...effect.effect,
+            objects: { kind: 'boundObjects', ids, zone: 'graveyard' },
+          },
+        };
+        return done({
+          ...state,
+          delayedTriggers: [
+            ...state.delayedTriggers,
+            { source: res.source, controller: res.controller, ability },
+          ],
+        });
+      }
+      // U.S.S. Farragut (CR 603.7c, 603.12, 401.3): "At the beginning of the next end step, put it on the bottom of your library. When you do, draw a card.": the same bound put of the
+      // permanents the effect before it put onto the battlefield, then the reflexive ability (`ifMoved`) the put creates when it moved one; one that left since is a new object (CR 400.7).
+      if (
+        effect.effect.kind === 'sequence' &&
+        effect.effect.effects[0]?.kind === 'moveToZone' &&
+        effect.effect.effects[0].to === 'library' &&
+        effect.effect.effects[0].objects.kind === 'moved'
+      ) {
+        const [put, ...after] = effect.effect.effects;
+        const ids = (res.lastMoved ?? []).filter((id) => state.objects[id]?.zone === 'battlefield');
+        if (put === undefined || ids.length === 0) return done(state);
+        const ability: TriggeredAbility = {
+          kind: 'triggered',
+          trigger,
+          effect: {
+            kind: 'sequence',
+            effects: [{ ...put, objects: { kind: 'boundObjects', ids } }, ...after],
+          },
+        };
+        return done({
+          ...state,
+          delayedTriggers: [
+            ...state.delayedTriggers,
+            { source: res.source, controller: res.controller, ability },
+          ],
+        });
       }
       // Vanish into Memory (CR 603.7c, 400.7, 608.2c): "return that card to the battlefield under its owner's control. If you do, discard cards equal to that creature's toughness": one
       // ability for each card the exile before it moved, about that card as it is now (its subject); what follows the return reads the permanent it became (`moved` in the ability).
@@ -4876,19 +4952,13 @@ function runEffect(
         return { ...done(next, events, front), lastMoved: created, performed: created.length };
       }
       // CR 303.4f, 303.4g (issue 89): "create an Aura token attached to target creature": the Aura enters attached to the object the effect names, which is not a choice of its
-      // controller; when that object is not one its enchant ability allows (or is gone) the Aura does not enter, and a token that never was in a zone is not created.
+      // controller; when it could not legally be attached to that object (its enchant ability, protection; CR 303.4i) or the object is gone, the token is not created.
       let attachHost: ObjectId | undefined;
       if (effect.attachTo !== undefined) {
         attachHost = resolveObjects(state, effect.attachTo, ctx, targets)[0];
         if (
           attachHost === undefined ||
-          !auraTokenCanEnterAttached(
-            state,
-            creators[0] ?? res.controller,
-            described,
-            res.object,
-            attachHost,
-          )
+          !auraTokenCanEnterAttached(state, creators[0] ?? res.controller, described, attachHost)
         ) {
           return done(state);
         }
@@ -5633,6 +5703,8 @@ function runEffect(
         position: 'top' as const,
         seat,
         countsNonland: true as const,
+        // CR 607.2a (S.S. Botany Bay): the permanent whose ability exiles the card remembers it.
+        ...(effect.linked === true && res.source !== null ? { linkTo: res.source } : {}),
         chosen: null,
       });
       const [first, ...later] = seats;
@@ -6558,6 +6630,11 @@ function runEffect(
                   : { below: amountOf(state, effect.manaValueBelow, ctx, targets) }),
                 ...(effect.ifMatches === undefined ? {} : { matches: effect.ifMatches }),
                 ...(effect.otherwiseTo === 'bottom' ? { bottom: true as const } : {}),
+                ...(effect.otherwiseTo === 'draw' ? { draw: true as const } : {}),
+                ...(effect.manaValueAtMost === undefined
+                  ? {}
+                  : { atMost: amountOf(state, effect.manaValueAtMost, ctx, targets) }),
+                ...(effect.landEntersTapped === true ? { landTapped: true as const } : {}),
               },
             },
           },

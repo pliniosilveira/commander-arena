@@ -1,0 +1,27 @@
+{
+  "name": "Tamiyo, Compleated Sage",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 2,
+      "text": "−X: Exile target nonland permanent card with mana value X from your graveyard. Create a token that's a copy of that card.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "token.copy-except-additive-colored"
+    },
+    {
+      "face": 0,
+      "ability": 3,
+      "text": "−7: Create ~'s Notebook, a legendary colorless Book artifact token with \"Spells you cast cost {2} less to cast\" and \"{T}: Draw a card.\"",
+      "reason": "unrecognised",
+      "slot": "token",
+      "closestRule": "effect.create-token"
+    }
+  ],
+  "reasons": [
+    "Unknown mana symbol \"G/U/P\" (hybrid Phyrexian symbols (CR 107.4f) are not representable in ManaCost yet)"
+  ],
+  "ast": "46a1105c"
+}

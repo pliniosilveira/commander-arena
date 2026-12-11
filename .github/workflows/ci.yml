@@ -8,11 +8,16 @@ name: CI
 # exhaustive unit suite and browser tests every night when `main`
 # has a new commit (D-250), and by hand. The final job keeps the name `check`, so a branch
 # protection rule that requires it keeps working.
+#
+# A changed derive digest only prints a note here, because pull requests no longer regenerate them
+# (`versions.yml` does, after an engine bump, and pushes that to main, which runs this). The static job
+# fails a pull request that bumps a version or regenerates the digests (`tools/versions/guard.ts`).
 
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -28,11 +33,18 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # A pull request is checked out as its merge commit; its first parent is the base, which
+          # the versions guard compares with.
+          fetch-depth: 2
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
+      - name: The pull request leaves the versions and the derive digests to versions.yml
+        if: ${{ github.event_name == 'pull_request' }}
+        run: node tools/versions/guard.ts --base HEAD^1 --head HEAD
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm lint

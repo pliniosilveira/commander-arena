@@ -19,8 +19,12 @@ function real(name: string): CardDefinition {
 }
 
 const HIPPOCAMP = real('Wavebreak Hippocamp');
-const FIRST_SPELL = parsed('SYNTHETIC First Instant', 'Instant', 'You gain 1 life.');
-const SECOND_SPELL = parsed('SYNTHETIC Second Instant', 'Instant', 'You gain 1 life.');
+const FIRST_SPELL = parsed('SYNTHETIC First Instant', 'Instant', 'You gain 1 life.', {
+  manaCost: '{0}',
+});
+const SECOND_SPELL = parsed('SYNTHETIC Second Instant', 'Instant', 'You gain 1 life.', {
+  manaCost: '{0}',
+});
 const SPELLS = [FIRST_SPELL, SECOND_SPELL] as const;
 const LIBRARY = Array.from({ length: 20 }, () => 'Island');
 

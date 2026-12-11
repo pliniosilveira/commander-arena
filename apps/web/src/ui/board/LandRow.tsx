@@ -7,7 +7,7 @@ import type { ObjectView } from '@commander-arena/engine';
 import { type CSSProperties, useMemo } from 'react';
 import { useTextScale } from '../panels/text-size';
 import { HostStack } from './Attached';
-import { pileHeight } from './attach';
+import { pileWidth } from './attach';
 import { CARD_ASPECT, TILE_HEIGHT } from './card-image';
 import { clusterWidth, groupLands, type LandColumn, type LandSpec, layoutLands } from './lands';
 import type { RowProps } from './row-shape';
@@ -35,12 +35,12 @@ function LandColumnView({
   step: number;
 } & Pick<RowProps, 'roles' | 'attachments'>) {
   const count = column.objects.length;
-  // A land with an Aura is alone in its column, with the Aura behind it, its top above the land.
+  // A land with an Aura is alone in its column, with the Aura behind it, half of it showing at the right.
   const only = column.objects[0];
   const under = count === 1 && only !== undefined ? attachments.get(only.id) : undefined;
   const style = {
-    width: clusterWidth(count, width, step),
-    height: pileHeight(tile, under?.length ?? 0),
+    width: under === undefined ? clusterWidth(count, width, step) : pileWidth(width, under.length),
+    height: tile,
   } as CSSProperties;
   return (
     <span
@@ -58,8 +58,8 @@ function LandColumnView({
           data-front={i === 0 ? '' : undefined}
           style={{
             left: i * step,
-            width,
-            height: pileHeight(tile, under?.length ?? 0),
+            width: under === undefined ? width : pileWidth(width, under.length),
+            height: tile,
             zIndex: count - i,
           }}
         >

@@ -120,20 +120,6 @@ export function Universe({
           );
         })}
       </div>
-      <div className="u-controls">
-        <button type="button" onClick={() => camera.zoomBy(1 / 1.25)} title="Zoom out (key -)">
-          −
-        </button>
-        <button type="button" onClick={camera.toggleZoom} title="Key Z">
-          {camera.zoomedOut ? 'Cards at full size' : 'Whole table'} <kbd>Z</kbd>
-        </button>
-        <button type="button" onClick={() => camera.zoomBy(1.25)} title="Zoom in (key +)">
-          +
-        </button>
-        <button type="button" onClick={camera.toMyMat} title="Key H">
-          My mat <kbd>H</kbd>
-        </button>
-      </div>
     </div>
   );
 }

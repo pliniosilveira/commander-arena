@@ -82,6 +82,12 @@ describe('Ink Fog: a shield that makes a token for each 1 damage prevented (CR 6
     attackWindow(g, [V33, V22]);
     g.act(1).cast(`${INK_SHIELD}[0]`, { pay: true });
     g.passAll();
+    g.advanceTo('combatDamage');
+    // CR 615.7: 5 damage from two sources at once against a shield of 3: the defending player chooses whose damage it prevents; the 3/3's first.
+    const d = g.state.pending;
+    if (d?.kind !== 'chooseOption') throw new Error('expected the shield question');
+    expect(d.seat).toBe(1);
+    g.act(1).chooseOption(d.options[0] ?? '');
     g.advanceTo('endOfCombat');
     expect(inklings(g, 1)).toHaveLength(3);
     g.expect.life(1, 8);

@@ -127,11 +127,17 @@ export interface GameObject {
   /** True if any source of marked damage had deathtouch (CR 704.5h). */
   readonly damagedByDeathtouch: boolean;
   /**
-   * Timestamp (CR 613.7) assigned when the object came under its current controller's control.
-   * An object is summoning sick (CR 302.6) while this is later than its controller's
-   * `turnStartTimestamp`.
+   * Timestamp (CR 613.7): given as the object enters a zone (CR 613.7d) and again as an Aura or Equipment becomes attached (613.7e), as a
+   * permanent turns face up or face down (613.7f) and as it transforms (613.7g). It orders the effects of layers; who controls the permanent
+   * since when is `controlStamp` (CR 302.6).
    */
   readonly timestamp: number;
+  /**
+   * When this permanent came under the control of the player it entered under (CR 302.6), present only once it got a newer `timestamp` without a
+   * change of control (attached, turned face up or down, transformed: CR 613.7e to 613.7g); absent, it is `timestamp`. A summoning sick creature stays
+   * sick and one that is not stays able to attack whatever its layer timestamp does (`rules/control.ts`, `controlledSince`).
+   */
+  readonly controlStamp?: number;
   /**
    * When control of this permanent last went back to someone because a control-changing effect ended (D-189, CR 302.6, 613.1b): a timestamp
    * from the state-wide counter. The permanent has not been under that controller's control since before then, so it is summoning sick again if
@@ -216,8 +222,11 @@ export interface GameObject {
    * `rules/rooms.ts`. Absent for every other object and for a Room with both halves locked.
    */
   readonly unlockedDoors?: readonly number[];
-  /** The indices of this object's exhaust abilities that have been activated (issue 345, CR 702.177a: "Activate only once"); a new object after a zone change starts with none. */
-  readonly exhaustUsed?: readonly number[];
+  /**
+   * The exhaust abilities of this object that have been activated (issue 345, CR 702.177a: "Activate only once"), by their fingerprint (`rules/ability-key.ts`, CR 602.5b:
+   * the limit stays with the ability wherever it stands in the object's list); a new object after a zone change starts with none.
+   */
+  readonly exhaustUsed?: readonly string[];
   /**
    * The monstrous designation (CR 701.37b, D-445): set by the monstrosity action, kept until the permanent leaves the battlefield. It has no rules meaning but to be a marker, is not an
    * ability and is not a copiable value; a new object after any zone change (CR 400.7) is not monstrous.
@@ -349,8 +358,9 @@ export interface GameObject {
   readonly assimilatedBy?: ObjectId;
   /**
    * Present on a card in exile that a Hideaway ability exiled face down (CR 702.75a, D-145): the permanent whose ability exiled it, whose
-   * controller may look at it for as long as that permanent is still on the battlefield as the same object (nobody may when it left). It is
-   * the exile object's own: a new object after any zone change (CR 400.7) has none. Absent otherwise.
+   * controller may look at it for as long as that permanent is still on the battlefield as the same object. The players who have been allowed to
+   * look (the one who looked as it was exiled, each controller of the permanent) are in `lookers` and may go on looking until it leaves exile
+   * (CR 406.3, `rules/hideaway-look.ts`). It is the exile object's own: a new object after any zone change (CR 400.7) has none. Absent otherwise.
    */
   readonly hideaway?: ObjectId;
   /**
@@ -359,7 +369,7 @@ export interface GameObject {
    * change (CR 400.7), including the one that casting it makes, has none (a card turns face up as it is cast or played, CR 406.3a). Absent otherwise.
    */
   readonly exiledFaceDown?: true;
-  /** The players who may look at a card exiled face down (CR 406.3, D-187: "you may look at and play those cards"), until it leaves exile. Absent when no one may. */
+  /** The players who may look at a card exiled face down (CR 406.3, D-187: "you may look at and play those cards"; Hideaway, `hideaway`), until it leaves exile. Absent when no one may. */
   readonly lookers?: readonly SeatId[];
   /**
    * Present on a card in exile that its owner foretold (CR 702.143a, D-128): the number of the turn in which it was
@@ -1536,6 +1546,13 @@ export interface ActivationContext {
    */
   readonly x: number;
   /**
+   * The mana of the total cost (CR 601.2f, 602.2b), locked in once X is announced and the targets are chosen (`rules/activate-adjust.ts`, `abilityManaCost`): the mana cost
+   * with X as generic mana, plus the increases, minus the reductions. Absent until then; what the payment asks for once it is set.
+   */
+  readonly mana?: readonly string[];
+  /** The fingerprint of the ability as the object has it (`rules/ability-key.ts`), for its activation limits (CR 602.5b); absent for an ability with none. */
+  readonly limitKey?: string;
+  /**
    * The counters of a cost "Remove two +1/+1 counters from among creatures you control" still to remove (CR 118.3, 122.1): left out until the first of them has been asked for, then what
    * is still owed. Absent when the cost has no such part.
    */
@@ -1663,6 +1680,11 @@ export type Instruction =
       readonly as?: SeatId;
       /** The player whose `playersMay` answer declined this `otherwise` effect (D-576). */
       readonly declinedBy?: SeatId;
+      /**
+       * One instruction of a `sequence` (CR 608.2c: the instructions are followed in the order written): what the instructions before it did has happened,
+       * so `continueResolution` checks those events for triggers against the game as it is now, before this one runs (CR 603.2, 603.4, 603.7a, 603.8, 603.10).
+       */
+      readonly step?: true;
     }
   /**
    * One player's "may" of a `playersMay` effect (D-210): `seat` is asked (a `confirmOptional`, answered by that player); when they accept, `effect` runs, as
@@ -2075,6 +2097,11 @@ export type Instruction =
        * attachment where that is not possible); an Aura then enters attached to it, with no question.
        */
       readonly attachTo?: ObjectId;
+      /**
+       * The cards were to enter attached to an object (`moveToZone.attachTo`) that was gone as the effect resolved (CR 301.5e, 303.4i): an Aura is not a candidate (it would stay where
+       * it is), and any other card enters unattached. Absent when the object is there (`attachTo`) or the effect names none.
+       */
+      readonly attachGone?: true;
       /** Moving a card chosen from the hand or the graveyard onto the battlefield (D-139): how it enters. */
       readonly tapped?: boolean;
       readonly controller?: 'owner' | 'you';
@@ -2632,6 +2659,12 @@ export type Instruction =
           readonly matches?: ObjectFilter;
           /** The card that is not cast goes on the bottom of the library instead of into the hand. */
           readonly bottom?: true;
+          /** Commander Spock: the card may be cast only when its mana value is at most this (read as the effect ran). */
+          readonly atMost?: number;
+          /** Commander Spock: a land card revealed may be put onto the battlefield tapped (the question of the `ask` stage). */
+          readonly landTapped?: true;
+          /** Commander Spock: a card still on top of the library, neither cast nor put onto the battlefield, is drawn. */
+          readonly draw?: true;
         };
       };
     }
@@ -2910,6 +2943,8 @@ export type Instruction =
        * down and look at it").
        */
       readonly lookBy?: SeatId;
+      /** With `faceDown` and `linkTo` and no `lookBy` (Hideaway, CR 702.75a, 406.3): the player who looked at the card before exiling it, who may go on looking at it (`lookers`). */
+      readonly lookedBy?: SeatId;
       /** The land is played (CR 305.1, 305.2a: it counts as the player's land play), as an effect allows (`castFree` with `play`, D-145). */
       readonly playAsLand?: true;
       /**
@@ -3897,6 +3932,11 @@ export interface TurnLog {
   readonly activated: readonly {
     readonly object: ObjectId;
     readonly abilityIndex: number;
+    /**
+     * The fingerprint of the ability (`rules/ability-key.ts`) when it has an activation limit ("Activate only once each turn", "no more than twice each turn"): CR 602.5b, the
+     * limit stays with the ability even when an ability before it is lost and its index moves. Absent for an ability with no such limit.
+     */
+    readonly ability?: string;
     readonly loyalty?: true;
     /** The player who activated the loyalty ability (The Chain Veil: "if you didn't activate a loyalty ability of a planeswalker this turn"). */
     readonly activator?: SeatId;
@@ -3962,8 +4002,11 @@ export interface TurnLog {
   readonly lifeGained: readonly SeatId[];
   /** The life each player has gained this turn, by seat (D-252, CR 119.3): the sum of every life gain after replacement, for "if you gained 3 or more life this turn". */
   readonly lifeGainedTotal: readonly number[];
-  /** Each triggered ability that has triggered this turn (D-149): "this ability triggers only once each turn" (CR 603.2). */
-  readonly triggered: readonly { readonly object: ObjectId; readonly abilityIndex: number }[];
+  /**
+   * Each triggered ability that has triggered this turn (D-149): "this ability triggers only once each turn" (CR 603.2): the source and the fingerprint of the ability
+   * (`rules/ability-key.ts`), not its place in the list of abilities, which moves when an ability before it is lost (CR 613.1f; CR 602.5b by analogy).
+   */
+  readonly triggered: readonly { readonly object: ObjectId; readonly ability: string }[];
   /**
    * The players whose inherent speed ability (CR 702.179d: "This ability triggers only once each turn") has triggered this turn. Absent until one did, so the state of a game with no
    * speed is as it was.
@@ -3976,11 +4019,12 @@ export interface TurnLog {
   readonly combatPhases?: number;
   /**
    * Each triggered ability whose controller has taken the action it represents this turn (D-256): "Do this only once each turn" (CR 603.2h): the
-   * source permanent, the ability on it and the player who took the action (the source's controller as the ability resolved).
+   * source permanent, the fingerprint of the ability on it (`rules/ability-key.ts`: the same when an ability before it is lost, CR 613.1f) and the player who took the action
+   * (the source's controller as the ability resolved).
    */
   readonly actionTaken: readonly {
     readonly object: ObjectId;
-    readonly abilityIndex: number;
+    readonly ability: string;
     readonly seat: SeatId;
   }[];
   /**
@@ -4244,6 +4288,14 @@ export interface GameState {
   readonly cards: Readonly<Record<CardId, CardInstance>>;
   readonly objects: Readonly<Record<ObjectId, GameObject>>;
   readonly seats: readonly SeatState[];
+  /**
+   * The mulligan process while it goes on (CR 103.5, `rules/setup.ts`): the players who have kept their opening hand (`kept`), and those who declared a mulligan in the
+   * current round of declarations (`declared`), who take it together once every player still to keep has declared. Absent once every player has kept.
+   */
+  readonly mulliganRound?: {
+    readonly kept: readonly SeatId[];
+    readonly declared: readonly SeatId[];
+  };
   /**
    * The monarch (CR 725.1, D-127): the player with the designation, or null while no effect has made anyone the
    * monarch (or when the monarch left the game and no player could take over, CR 725.4). One at most (CR 725.3).

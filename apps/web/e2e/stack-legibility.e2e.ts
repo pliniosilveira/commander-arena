@@ -49,8 +49,8 @@ test("the opponent's spell waits for the player, with its card in the preview, a
   await expect(primary(page)).toHaveText('Resolve');
   await page.waitForTimeout(400);
   await expect(item).toBeVisible();
-  // Issue 82: the preview shows that card with no hover, and says it is the top of the stack.
-  await expect(preview(page).locator('[data-preview-stack]')).toBeVisible();
+  // Issue 82: the preview shows that card with no hover, inside the stack panel.
+  await expect(preview(page)).toHaveAttribute('data-preview-stack', 'true');
   await expect(preview(page).locator(`[data-preview-id="${id}"]`)).toContainText(name);
 
   await primary(page).click();

@@ -865,6 +865,35 @@ export const DELAYED_RETURN: Lowering<IrClause, Effects> = {
         rule: clause.rule,
       };
     }
+    // The Guardian of Forever (CR 400.7j, 602.2b, 603.7c, 110.2a): "{4}, Sacrifice another nontoken creature: Return that card to the battlefield under its owner's control at the beginning of the
+    // next end step.": "that card" is the card the cost sacrificed (the binding pass gives it `det` `sacrificed`), found in the graveyard at the end step as the engine's `sacrificedCostCard`.
+    if (what.det === 'sacrificed') {
+      if (
+        ctx.sacrificedRef !== null ||
+        to.whose !== 'owner' ||
+        to.tapped === true ||
+        to.endStepOf !== undefined ||
+        clause.optional
+      ) {
+        return failure(clause);
+      }
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'delayedTrigger',
+            at: { step: 'endStep', whose: 'each' },
+            effect: {
+              kind: 'moveToZone',
+              objects: { kind: 'sacrificedCostCard' },
+              to: 'battlefield',
+              controller: 'owner',
+            },
+          },
+        ],
+        rule: clause.rule,
+      };
+    }
     // Lae'zel's Acrobatics: after an exile of a whole group (`ctx.exiledAll`), "those cards" name no target (the binding pass gives them the mention of the group) and are `moved`.
     const ofGroup = ctx.exiledAll && what.det === 'anaphor' && what.plural;
     if (

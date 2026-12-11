@@ -36,7 +36,7 @@ import type { ContinuousEffect, GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
 import { copiableValues } from './copiable';
 import { alternativeAbilitiesOf } from './derive-alt';
-import { characteristicPtOf } from './derive-count';
+import { characteristicPtOf, grantedPtSets, stillHas } from './derive-count';
 import { expandKeywords, keywordKindsOf, OFFSPRING_ABILITY } from './derive-keywords';
 import {
   applyAbilityLayer,
@@ -309,12 +309,6 @@ function finish(
           power: defined.power ?? input.power,
           toughness: defined.toughness ?? input.toughness,
         };
-  // Layer 7b of static abilities (D-139): "base power and toughness 5/3" is a `setPt` with its permanent's timestamp, in order with the
-  // ones resolved spells made (CR 613.7).
-  const ptWith = (power: number, toughness: number, sets: readonly StaticSet[] = []) =>
-    creature
-      ? applyPtLayers(ptBase, withStaticSets(obj, effects, sets), counters, power, toughness)
-      : NO_PT;
   // Layer 6 (CR 613.1f) starts from the printed abilities and the expansions of their keywords,
   // which are appended, so every ability keeps the index it had (triggers and activations refer
   // to indexes). Grants and "loses all abilities" follow in timestamp order.
@@ -335,6 +329,33 @@ function finish(
     own.length === 0 ? printed : [...printed, ...own],
   );
   const start = land.gained.length === 0 ? counted : [...counted, ...land.gained];
+  // CR 604.3a, 613.4b, 613.7: a power and toughness ability a resolved effect gave the object sets them in layer 7b at that effect's timestamp, while the object still has it
+  // after layer 6 (`abilitiesNow`, asked only when there is such an effect).
+  const ptEffects = (abilitiesNow: () => readonly Ability[]) =>
+    grantedPtSets(state, obj, effects, (ability) => stillHas(abilitiesNow(), ability));
+  // Layer 7b of static abilities (D-139): "base power and toughness 5/3" is a `setPt` with its permanent's timestamp, in order with the
+  // ones resolved spells made (CR 613.7).
+  const ptAfter = (
+    power: number,
+    toughness: number,
+    sets: readonly StaticSet[],
+    abilitiesNow: () => readonly Ability[],
+  ) =>
+    creature
+      ? applyPtLayers(
+          ptBase,
+          withStaticSets(obj, ptEffects(abilitiesNow), sets),
+          counters,
+          power,
+          toughness,
+        )
+      : NO_PT;
+  const ptWith = (
+    power: number,
+    toughness: number,
+    sets: readonly StaticSet[] = [],
+    grants: readonly StaticGrant[] = [],
+  ) => ptAfter(power, toughness, sets, () => applyAbilityLayer(start, grants, effects));
   const staticBase: StaticBase = {
     ...input,
     types: line.types,
@@ -384,7 +405,16 @@ function finish(
     effects,
   );
   // CR 208.4b (D-431): the base power and toughness are what layer 7b leaves, before any counter or "+N/+N" effect of layer 7c.
-  const baseValues = creature ? basePtOf(ptBase, withStaticSets(obj, effects, fx.sets)) : NO_PT;
+  const baseValues = creature
+    ? basePtOf(
+        ptBase,
+        withStaticSets(
+          obj,
+          ptEffects(() => abilities),
+          fx.sets,
+        ),
+      )
+    : NO_PT;
   const typed: Derived = {
     ...input,
     name: applyNameEffects(input.name, effects),
@@ -407,10 +437,11 @@ function finish(
   // `keywordsAfterLayer6` stops here: the keywords are in `abilities`, nothing of layer 7 is read.
   if (layer6Only) return typed;
   // Layers 7b and 7c (CR 613.4b, 613.4c).
-  const pt = ptWith(
+  const pt = ptAfter(
     fx.power + (given?.power ?? 0),
     fx.toughness + (given?.toughness ?? 0),
     fx.sets,
+    () => abilities,
   );
   if (pt.power === typed.power && pt.toughness === typed.toughness) return typed;
   return { ...typed, power: pt.power, toughness: pt.toughness };

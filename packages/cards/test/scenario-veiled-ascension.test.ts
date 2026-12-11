@@ -7,7 +7,9 @@ import { real } from './agatha-helpers';
 import { parsed } from './convert-grammar-helpers';
 
 const VEIL = real('Veiled Ascension');
-const CLOAKER = parsed('SYNTHETIC Veil Cloaker', 'Sorcery', 'Cloak the top card of your library.');
+const CLOAKER = parsed('SYNTHETIC Veil Cloaker', 'Sorcery', 'Cloak the top card of your library.', {
+  manaCost: '{0}',
+});
 const BEARS = 'Grizzly Bears';
 const LANDS = (n: number) => Array.from({ length: n }, () => 'Plains');
 

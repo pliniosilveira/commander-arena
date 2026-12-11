@@ -1,0 +1,17 @@
+{
+  "name": "Lord of the Nazgûl",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "Wraiths you control have protection from Ring-bearers.",
+      "reason": "unrecognised",
+      "slot": "static",
+      "closestRule": "static.permanents"
+    }
+  ],
+  "reasons": [],
+  "ast": "1e8fa4c9"
+}

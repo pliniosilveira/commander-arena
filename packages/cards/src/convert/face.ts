@@ -120,7 +120,10 @@ function stationBox(
   )
     return null;
   const said = [...stored.oracleText.matchAll(/creature at (\d+)\+/giu)];
-  const only = said.length === 1 ? said[0] : undefined;
+  // Some prints give the Station keyword without any reminder text: a card with exactly one station symbol line then has only one symbol the box can belong to (CR 721.2b).
+  const bare = said.length === 0 && /^Station$/mu.test(stored.oracleText);
+  const symbols = bare ? [...stored.oracleText.matchAll(/^(\d+)\+ \|/gmu)] : said;
+  const only = symbols.length === 1 ? symbols[0] : undefined;
   if (only?.[1] === undefined) {
     return {
       problem:

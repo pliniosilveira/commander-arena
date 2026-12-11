@@ -247,14 +247,14 @@ test('an Adventure card in exile: the chip row, the zone list badge and the card
   const strip = renderToStaticMarkup(
     <StoreProvider store={live(session.store)}>
       <DecisionLayer>
-        <ExilePlayStrip view={view} />
+        <ExilePlayStrip view={view} onOpenZone={() => {}} />
         <OtherZonesStrip view={view} />
       </DecisionLayer>
     </StoreProvider>,
   );
   expect(strip).toContain('aria-label="Playable from other zones"');
-  expect(strip).toContain('aria-label="Cast from exile: Wise Owl"');
-  expect(strip).toContain('board-exile-play-name">Wise Owl<');
+  expect(strip).toContain('aria-label="Play from exile: 1 card"');
+  expect(strip).not.toContain('board-exile-play-name">Wise Owl<');
 
   const list = renderToStaticMarkup(
     <StoreProvider store={live(session.store)}>

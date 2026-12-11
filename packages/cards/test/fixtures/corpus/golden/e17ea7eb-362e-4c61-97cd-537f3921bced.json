@@ -1,0 +1,8 @@
+{
+  "name": "Deploy the Gatewatch",
+  "group": "acceptance",
+  "status": "supported",
+  "unparsed": [],
+  "reasons": [],
+  "ast": "221f68f8"
+}

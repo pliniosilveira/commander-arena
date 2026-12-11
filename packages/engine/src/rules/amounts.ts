@@ -18,7 +18,11 @@ import { controllerOf } from './control';
 import { counterKindsAmongOf, playerCounterTotal } from './counter-kinds';
 import { countersOfKind } from './counters-of-kind';
 import { derive } from './derive';
-import { commandersCastCount, commandersManaValue } from './derive-count';
+import {
+  commandersCastCount,
+  commandersControlledManaValue,
+  commandersManaValue,
+} from './derive-count';
 import { devotionOf } from './devotion';
 import { energyPaidOrLostThisTurn } from './energy';
 import { timesKickedOf } from './kicks';
@@ -605,7 +609,13 @@ export function amountOf(
   // CR 509.1h, 506.4 (She-Hulk, Wallbreaker): the creatures blocking the attacker the trigger is about, those still on the battlefield, as the instruction runs.
   if (amount.kind === 'blockersOfTriggerSubject') {
     const attacker = ctx.triggerSubject;
-    if (attacker === undefined) return 0;
+    // CR 506.4: an attacker removed from combat is blocked by nothing, though its blockers stay blocking creatures (CR 509.1g).
+    if (
+      attacker === undefined ||
+      !(state.combat?.attackers ?? []).some((a) => a.object === attacker)
+    ) {
+      return 0;
+    }
     return (state.combat?.blocks ?? []).filter(
       (b) => b.attacker === attacker && state.objects[b.blocker]?.zone === 'battlefield',
     ).length;
@@ -805,7 +815,9 @@ export function stateAmountOf(
     case 'commanderColors':
       return commanderIdentity(state, ctx.controller).length;
     case 'commanderManaValue':
-      return commandersManaValue(state, ctx.controller, amount.zones);
+      return amount.controlled === true
+        ? commandersControlledManaValue(state, ctx.controller)
+        : commandersManaValue(state, ctx.controller, amount.zones);
     case 'chosenValue':
       // CR 608.2d (Stinging Study): the value the controller chose as the sequence resolved.
       return ctx.chosenValue ?? 0;

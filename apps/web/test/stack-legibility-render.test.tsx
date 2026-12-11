@@ -1,6 +1,6 @@
 /**
- * Stack legibility (issues 82, 105, 107): the preview panel shows the top of the stack when nothing is
- * pinned or hovered, a new object on the stack takes the preview from a hover, and the announced X is
+ * Stack legibility (issues 82, 105, 107): the stack panel shows the top of the stack (the preview panel at
+ * the left shows a hovered card), a new object on the stack takes the preview from a hover, and the announced X is
  * written into the text of a spell or ability on the stack. Static markup (no DOM in these tests); the
  * real page is covered by `e2e/stack-legibility.e2e.ts` and `e2e/x.e2e.ts`.
  */
@@ -88,20 +88,18 @@ test('previewChoice: hovered while visible, then the top of the stack', () => {
   expect(previewChoice(inherent, null)).toEqual({ id: null, source: 'none' });
 });
 
-test('with nothing hovered the preview shows the spell on the stack, with its X written in the text (issues 82, 107)', async () => {
+test('with nothing hovered the stack panel shows the spell on top, with its X written in the text (issues 82, 107)', async () => {
   const store = await burnOnTheStack(3);
   const view = store.getState().snapshot?.view as GameView;
   const spell = view.stack.find((o) => o.name === 'SYNTHETIC X Burn');
   expect(spell?.x).toBe(3);
-  // The player's own actions (the cast, the payment) closed the preview of the top of the stack.
+  // The card on top of the stack is drawn inside the stack panel, not in the panel at the left edge.
   expect(renderWith(store, <PreviewPanel />)).toBe('');
-  store.setState((st) => ({ preview: { ...st.preview, dismissedStack: null } }));
-  const html = renderWith(store, <PreviewPanel />);
+  const html = renderWith(store, <StackPanel />);
   expect(html).toContain(`data-preview-id="${spell?.id}"`);
   expect(html).toContain('data-preview-stack');
-  expect(html).toContain('Top of the stack');
   expect(html).toContain('Deals X (3) damage to any target.');
-  // A hovered card wins and the flag goes.
+  // A hovered card is shown at the left, and the stack's card stays where it is.
   const other = view.battlefield[0] ?? view.seats[0]?.hand?.[0];
   if (other === undefined) throw new Error('no other card');
   store.getState().hover(other.id);

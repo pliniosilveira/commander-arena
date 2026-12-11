@@ -415,7 +415,16 @@ export type Amount =
    * that are in one of these zones count, as the card is now (the object on the battlefield, or the card in the command zone); a commander anywhere else does not. Not in a static ability's
    * power or toughness.
    */
-  | { readonly kind: 'commanderManaValue'; readonly zones?: readonly ('battlefield' | 'command')[] }
+  | {
+      readonly kind: 'commanderManaValue';
+      readonly zones?: readonly ('battlefield' | 'command')[];
+      /**
+       * Command Chair (CR 903.3, 108.3, 202.3: "the greatest mana value among commanders you control"): not the commanders the controller owns but every commander, of any player, that is a
+       * permanent the controller controls now (control read with `controllerOf`, CR 613.1b); a commander in the command zone or any other zone is not controlled by anyone. 0 with none.
+       * Not with `zones`, and not in a static ability's power or toughness (control is a layer 2 result).
+       */
+      readonly controlled?: true;
+    }
   /** The value a `chooseCommanderValue` effect earlier in the same sequence had its controller choose (Stinging Study, CR 608.2d). */
   | { readonly kind: 'chosenValue' }
   /**
@@ -1121,6 +1130,11 @@ export type DefinedPtAmount =
    * `notesExiledManaValue` ability noted this turn, 0 when it noted none (and anywhere but the battlefield, where nothing is noted). A characteristic-defining ability only.
    */
   | { readonly kind: 'greatestNoted' }
+  /**
+   * "~'s power and toughness are each equal to the number of differently named lands you control" (Lt. Arex, Ever-Adapting; CR 201.2, 604.3, 208.2a): the distinct names the battlefield
+   * permanents `filter` matches have, each counted once, read through layers 1, 4 and 5 (a name is changed by a copy effect only, so the count cannot loop). A characteristic-defining ability only.
+   */
+  | Extract<Amount, { readonly kind: 'differentNamesAmong' }>
   | { readonly kind: 'times'; readonly factor: number; readonly of: CountAmount }
   | { readonly kind: 'sum'; readonly of: readonly (CountAmount | StaticPtSumPart)[] };
 
@@ -1632,6 +1646,12 @@ export interface ObjectFilter {
    */
   readonly equipped?: boolean;
   /**
+   * "Creatures you control with a Communicator attached to them" (CR 301.5, 303.4, 701.3, 205.3: Starfleet Communicator): the permanent has at least one permanent attached to it that has
+   * this subtype (a subtype of the attachment as the layers give it: "Aura", "Equipment", "Communicator", ...). Read where the filter is matched against the game, as `equipped`
+   * (the Equipment's subtype through layers 1, 4 and 5).
+   */
+  readonly hasAttached?: string;
+  /**
    * "Each creature that's enchanted by an Aura you control" (CR 303.4e, D-647): the permanent has at least one Aura attached to it that is controlled by the player the filter is read
    * for ("you": the controller of the source of the ability). An Aura an opponent controls does not count (the same words as the Auras that modify a creature, CR 700.9). Read from
    * the attachments (the Aura's subtype through layers 1, 4 and 5). Only `true`; with `enchanted: false` it is a contradiction (`validateCard`).
@@ -1979,6 +1999,13 @@ export type ObjectRef =
    * (`validateCard`); for a cost of "sacrifice two artifacts" the first one is read.
    */
   | { readonly kind: 'sacrificedCost' }
+  /**
+   * "Return that card to the battlefield under its owner's control" in an activated ability whose cost sacrificed a permanent (The Guardian of Forever; CR 400.7j: "If the cost of a spell or
+   * ability causes an object to move to a public zone, that spell or ability's effects can find that object"; CR 602.2b, 701.21a): the card each permanent sacrificed to pay the cost became in
+   * its owner's graveyard, found as the effect resolves, while it is still there (a card that left since is a new object, and a token has ceased to exist, CR 111.8, so neither is named).
+   * Valid only as the object of a `moveToZone`, in an activated ability whose cost sacrifices something (`validateCard`).
+   */
+  | { readonly kind: 'sacrificedCostCard' }
   /**
    * "That creature", for the object an `addCounters` with `perObject` is putting counters on right now (Canopy Gargantuan: "put a number of +1/+1 counters on each other creature you control
    * equal to that creature's toughness", CR 608.2c): read in an amount only (`validateCard`), as the permanent as it is as that placement is worked out.
@@ -3578,6 +3605,18 @@ export interface SearchDestination {
 }
 
 /**
+ * An amount of counters of one kind a permanent enters the battlefield with (`moveToZone.withCountersAmount`, CR 122.6, 614.1c), the amount read once as the instruction runs. `ifType` and
+ * `ifSubtype` limit it as they do for an `EntryCounter` (Chief Montgomery Scott: "It enters with X additional +1/+1 counters on it if it's a creature and X additional charge counters on it if
+ * it's a Spacecraft"): the counters are put on only when the permanent has the card type or the subtype as it enters; not both.
+ */
+export interface CountersAmount {
+  readonly counter: string;
+  readonly amount: Amount;
+  readonly ifType?: 'creature' | 'planeswalker';
+  readonly ifSubtype?: string;
+}
+
+/**
  * Counters a permanent enters the battlefield with (CR 122.6, 614.1c): `count` of the kind, and with `ifType` only when the permanent has that card type as it enters (Semester's End: "an
  * additional +1/+1 counter on it if it's a creature and an additional loyalty counter on it if it's a planeswalker", the characteristics of each permanent as it returns).
  */
@@ -4510,6 +4549,11 @@ export type Effect =
       readonly kind: 'exileOwnGraveyardCard';
       readonly players: PlayerSelector;
       /**
+       * "{T}: Each opponent exiles a card from their graveyard. You may exile a card from your graveyard." with "creature card you own exiled with it" read by another ability (S.S. Botany
+       * Bay, CR 607.2a): the permanent the ability belongs to remembers each card exiled as exiled with it (`linkedExile`), whoever owns it. Only in an ability of a permanent.
+       */
+      readonly linked?: true;
+      /**
        * "That player exiles an instant or sorcery card from their graveyard" (Wildfire Devils, CR 701.13): only the cards this filter matches are offered (`zone` is the graveyard, no controller
        * or owner: the cards are the chooser's own). A player with no such card exiles nothing.
        */
@@ -5156,8 +5200,22 @@ export type Effect =
        * may be cast only when this filter describes it as it was revealed (in a library); a land card is never cast.
        */
       readonly ifMatches?: ObjectFilter;
-      /** "If you don't cast it, put it on the bottom of your library": where the card goes when it is not cast, instead of into the hand. */
-      readonly otherwiseTo?: 'bottom';
+      /**
+       * "You may cast that card without paying its mana cost if that spell's mana value is equal to or less than the number of differently named lands you control" (Commander Spock,
+       * CR 701.20a, 608.2g, 202.3e): the card may be cast only when it is not a land and its mana value (an {X} counts as 0) is at most this amount, read as the effect runs.
+       */
+      readonly manaValueAtMost?: Amount;
+      /**
+       * "If it's a land card, you may put it onto the battlefield tapped" (Commander Spock, CR 701.20a, 608.2d, 110.2a): a land card revealed is offered to the controller, who may put it onto the
+       * battlefield tapped, under their control; declining leaves it on top. A card that is not a land is offered for the cast as before.
+       */
+      readonly landEntersTapped?: true;
+      /**
+       * "If you don't cast it, put it on the bottom of your library": where the card goes when it is not cast, instead of into the hand. `draw` ("If that card is still on top of your library,
+       * draw a card", Commander Spock, CR 121.1, 608.2c): the card is not moved by the effect itself; when it was neither cast nor put onto the battlefield and is still the top card of the
+       * library, the controller draws a card (the draw itself, with every replacement and trigger of a draw).
+       */
+      readonly otherwiseTo?: 'bottom' | 'draw';
     }
 
   /**
@@ -5944,14 +6002,14 @@ export type Effect =
        * "Return a creature card from your graveyard to the battlefield with a number of +1/+1 counters on it equal to that result" (Grave Endeavor; CR 122.6, 614.1c, 608.2h): as
        * `withCounters` with `amount` counters of the kind, the amount read once as the instruction runs; none when it is 0. Only with `to` `battlefield`, and not with `withCounters`.
        */
-      readonly withCountersAmount?: { readonly counter: string; readonly amount: Amount };
+      readonly withCountersAmount?: CountersAmount | readonly CountersAmount[];
       /**
        * "Return this card from your graveyard to the battlefield attached to target creature you control with power 1 or less" (CR 303.4f, 303.4g,
        * D-207): the Aura card enters the battlefield already attached to the target the effect names, which is not a choice of its controller. Only
        * with `to` `battlefield`; a `target` of the ability, an object. A card that cannot enchant it stays where it is (CR 303.4g).
        * `moved` ("... to the battlefield attached to that token", "... attached to that creature"; issue 89, CR 303.4f, 303.4i, 400.7j): the object an earlier effect of the
        * same sequence made or put onto the battlefield, or, in a `reflexive` ability with `carriesMoved`, the one the resolution that created it made. An Aura it cannot enchant
-       * stays where it is; an Equipment enters unattached when the object is not a creature (rules text unchecked, see docs/ROADMAP.md); nothing named is nothing moved.
+       * stays where it is; anything else enters unattached when it could not legally be attached to it (CR 301.5e, 303.4h), and so when nothing is named, except for a `choose` of cards, which then moves nothing.
        * In a `delayedTrigger` the object is the one that was named as the ability was created.
        */
       readonly attachTo?:
@@ -12298,9 +12356,10 @@ export type Replacement =
    * to the bottom in the order the controller chooses. A replaced draw is not a draw (CR 121.1): nothing that triggers on drawing triggers, the cards drawn this turn do not change, and an
    * empty library loses nothing (no card was to be drawn). When several optional replacements apply to one draw (this and dredge, or a second one), the controller chooses which to apply
    * first, by answering each question in turn, and the mandatory replacements (`drawInstead`, `drawRedirect`) apply when none is accepted (CR 616.1). It is the ability of the permanent: lost
-   * with "loses all abilities".
+   * with "loses all abilities". With `bottom: 'random'` (Pavel Chekov, "put all other cards revealed this way on the bottom of your library in a random order") the cards go to the bottom
+   * in an order from the seeded generator and the owner is not asked to arrange them.
    */
-  | { readonly kind: 'drawRevealUntil' }
+  | { readonly kind: 'drawRevealUntil'; readonly bottom?: 'random' }
   /**
    * "Umbra armor" (CR 702.89a, D-417): "If enchanted permanent would be destroyed, instead remove all damage marked on it and destroy this Aura." A
    * replacement effect of an Aura on the battlefield for the destruction of the permanent it is attached to: by the effect `destroy`, or by the
@@ -12907,7 +12966,7 @@ export type StaticEffect =
       readonly activators: 'opponents';
       /**
        * The object the activation targets. Absent (Tithe Taker, "abilities your opponents activate cost {1} more to activate unless they're mana abilities", CR 601.2f, 602.2b): every
-       * activated ability that is not a mana ability, whatever it targets, is taxed; it is worked out with the cost as the ability is put on the stack (`adjustedAbility`).
+       * activated ability that is not a mana ability, whatever it targets, is taxed; it is added to the total cost before the reductions (`abilityManaCost`, CR 601.2f).
        */
       readonly targeting?: ObjectFilter;
       readonly amount: number;
@@ -12983,7 +13042,7 @@ export type StaticEffect =
       readonly amount: Amount;
       /**
        * "This effect can't reduce the mana in that cost to less than one mana" (issue 345, Agatha of the Vile Cauldron, CR 601.2f, 118.7): the reduction of this static ability leaves
-       * at least this many mana in the cost (a generic number counts its value, any other symbol one, X none). With it `objects` may name creatures on the battlefield
+       * at least this many mana in the cost (a generic number counts its value, any other symbol one, an {X} the value announced, CR 107.3a). With it `objects` may name creatures on the battlefield
        * (`zone: 'battlefield'`) as well as cards in a graveyard.
        */
       readonly minTotal?: number;

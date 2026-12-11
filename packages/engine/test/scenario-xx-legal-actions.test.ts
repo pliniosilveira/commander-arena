@@ -280,7 +280,10 @@ describe('SPEC 4.2: each other decision accepts only its own answers', () => {
     expectRefused(state, 1 - seat, { kind: 'keepHand' }, /not your decision/);
     const mulliganed = applyAction(state, seat, { kind: 'takeMulligan' });
     if (!mulliganed.ok) throw new Error(mulliganed.error);
-    const kept = applyAction(mulliganed.state, seat, { kind: 'keepHand' });
+    // CR 103.5: the other player declares before the mulligan is taken.
+    const otherKept = applyAction(mulliganed.state, 1 - seat, { kind: 'keepHand' });
+    if (!otherKept.ok) throw new Error(otherKept.error);
+    const kept = applyAction(otherKept.state, seat, { kind: 'keepHand' });
     if (!kept.ok) throw new Error(kept.error);
     expect(kept.state.pending?.kind).toBe('mulliganBottom');
     expectRefused(kept.state, seat, { kind: 'keepHand' }, /Choose cards to put on the bottom/);

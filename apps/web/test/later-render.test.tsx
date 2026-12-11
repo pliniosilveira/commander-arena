@@ -49,15 +49,16 @@ async function reach(
 describe('a face-down foretold card of the opponent', () => {
   const GIANT = 'SYNTHETIC Foretell Giant';
 
-  test('is a card back in the strip and the exile viewer, named nowhere', async () => {
+  test('is a card back in the exile viewer only, named nowhere', async () => {
     const store = await reach(OPPONENT, 'synthetic-foretell', (v) =>
       v.exile.some((o) => o.faceDown === true),
     );
     const view = store.getState().snapshot?.view;
     if (view === undefined) throw new Error('no view');
     const html = render(store, <Board />);
-    expect(html).toContain('Face-down card');
-    expect(html).toContain('Suspended and foretold cards in exile');
+    // No chip above the hand for a hidden face-down card: the exile pile and viewer carry it.
+    expect(html).not.toContain('board-exile-chip');
+    expect(html).not.toContain('Suspended and foretold cards in exile');
     expect(html).not.toContain(GIANT);
 
     const viewer = render(

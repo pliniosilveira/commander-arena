@@ -266,15 +266,17 @@ test('Foretell: the button, our own card face down, cast for the foretell cost f
   await expect(viewer.locator('[data-exile-mark="Foretold"]')).toHaveCount(1);
   await expect(viewer.getByText('Yours')).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.locator('.board-exile-play', { hasText: 'Cast for' })).toHaveCount(0);
+  const open = page.locator('.board-exile-open');
+  await expect(open).toHaveCount(0);
 
-  // From a later turn: "Cast for {1}{G}" above the hand, one click casts it.
-  const chip = page.locator('.board-exile-play', { hasText: 'Cast for {1}{G}' });
-  await playUntil(page, async () => (await noDialog(page)) && (await chip.count()) > 0);
-  await expect(chip.first()).toHaveAttribute('aria-label', `Cast for {1}{G}: ${giant}`);
+  // From a later turn: the "Play from exile" button opens the exile pile, where the card says "Cast for {1}{G}"; one click casts it.
+  await playUntil(page, async () => (await noDialog(page)) && (await open.count()) > 0);
   // Full Control, so the spell stays on the stack for us to read.
   await toggleSetting(page, 'Full Control');
-  await chip.first().click();
+  await open.click();
+  const exileList = page.getByRole('dialog', { name: /exile$/ });
+  await expect(exileList.locator('.board-ibadge', { hasText: 'Cast for {1}{G}' })).toBeVisible();
+  await exileList.getByLabel(giant).click();
   await settled(page);
   if ((await bar(page).getByRole('button', { name: 'Auto-pay' }).count()) > 0) {
     await bar(page).getByRole('button', { name: 'Auto-pay' }).click();
@@ -293,14 +295,18 @@ test('Foretell, the other side: a face-down card, and nothing on the page names 
   page.on('pageerror', (e) => errors.push(e.message));
   const giant = 'SYNTHETIC Foretell Giant';
   await start(page, 'swamp-forest', 'synthetic-foretell', 1);
-  const chip = exileStrip(page).locator('.board-exile-chip.is-opponent');
-  await playUntil(page, async () => (await noDialog(page)) && (await chip.count()) > 0);
+  const pile = page.getByRole('button', { name: /^Open Opponent exile/ });
+  await playUntil(
+    page,
+    async () =>
+      (await noDialog(page)) && (await logText(page).innerText()).includes('foretold a card'),
+  );
 
-  // The strip, the log, the exile viewer and the preview: a card back, the opponent's, no name.
-  await expect(chip.first()).toHaveAttribute('aria-label', /^Face-down card \(face down\)/);
+  // The log, the exile viewer and the preview: a card back, the opponent's, no name; the strip has no chip for it.
+  await expect(exileStrip(page).locator('.board-exile-chip.is-opponent')).toHaveCount(0);
   await expect(logText(page)).toContainText('Opponent foretold a card.');
   await expect(page.locator('body')).not.toContainText(giant);
-  await page.getByRole('button', { name: /^Open Opponent exile/ }).click();
+  await pile.click();
   const viewer = page.getByRole('dialog', { name: /exile$/ });
   const back = viewer.getByRole('button', { name: 'Face-down card (face down)' });
   await expect(back).toHaveCount(1);

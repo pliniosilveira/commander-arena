@@ -647,6 +647,13 @@ export function afterDiscard(input: GameState, prior: readonly GameEvent[] = [])
       state = patchObject(state, id, { damage: 0, damagedByDeathtouch: false });
     }
   }
+  // CR 514.2: phased-out permanents included. CR 702.26b: a phased-out permanent's own abilities do nothing meanwhile, so none of them keeps its damage.
+  for (const id of state.phased ?? []) {
+    const obj = getObject(state, id);
+    if (obj.damage !== 0 || obj.damagedByDeathtouch) {
+      state = patchObject(state, id, { damage: 0, damagedByDeathtouch: false });
+    }
+  }
   const expired = expireEndOfTurnEffects(state);
   state = expired.state;
   // CR 514.2, 603.7 (D-336): a delayed triggered ability of "this turn" ("when you next cast an instant or sorcery spell this turn") ends with the turn.
@@ -752,7 +759,10 @@ export function passPriority(input: GameState, seat: SeatId): Outcome {
   return join({ state, events }, endStep(state));
 }
 
-/** After a resolution the active player receives priority (CR 117.3b). */
+/**
+ * After a resolution the active player receives priority (CR 117.3b). The resolution's events (`prior`) were checked for triggers as it went
+ * (`continueResolution`), so they are not checked again here.
+ */
 export function afterResolution(state: GameState, prior: readonly GameEvent[] = []): Outcome {
   // CR 724.2c to 724.2f: an effect ended the combat phase: state-based actions with no priority, then the next phase.
   if (state.turn.endingCombat === true) return endCombatPhaseNow(state, prior);
@@ -760,7 +770,7 @@ export function afterResolution(state: GameState, prior: readonly GameEvent[] = 
     ...state,
     turn: { ...state.turn, passedInSuccession: [] },
   };
-  return grantPriority(cleared, cleared.turn.activeSeat, prior);
+  return grantPriority(cleared, cleared.turn.activeSeat);
 }
 
 /** CR 724.2c to 724.2f: ends the combat phase an effect ended, skipping the end of combat step; what triggered since waits for the next phase. */
