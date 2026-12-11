@@ -7,9 +7,9 @@
  */
 import type { Effect } from '../ast/types';
 import type { GameEvent } from '../state/events';
-import { definitionOf, setObject } from '../state/ops';
+import { allocateTimestamp, definitionOf, setObject } from '../state/ops';
 import type { ChosenTarget, GameState } from '../state/types';
-import { controllerOf } from './control';
+import { controllerOf, restampPatch } from './control';
 import { isFaceDown, withFaceDown } from './face-down';
 import { isDoubleFaced } from './layouts';
 import { resolveObjects, type SelectContext } from './select';
@@ -31,7 +31,12 @@ export function runTurnFaceDown(
     if (isFaceDown(obj)) continue; // CR 708.2b
     if (obj.meldedWith !== undefined || isDoubleFaced(definitionOf(next, obj.card))) continue; // CR 712.16
     if (obj.merged !== undefined) continue; // CR 730.2f, 730.2j: a merged permanent is not turned face down (docs/ROADMAP.md)
-    next = setObject(next, withFaceDown(next, obj, 'morph'));
+    // CR 613.7f: turned face down, it gets a new timestamp; its controller has controlled it as long as before (CR 302.6).
+    const [stamp, stamped] = allocateTimestamp(next);
+    next = setObject(stamped, {
+      ...withFaceDown(stamped, obj, 'morph'),
+      ...restampPatch(obj, stamp),
+    });
     events.push({ kind: 'turnedFaceDown', seat: controllerOf(next, obj), object: id });
     turned += 1;
   }

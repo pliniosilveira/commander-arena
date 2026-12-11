@@ -9,9 +9,9 @@
 import type { Effect } from '../ast/types';
 import type { ObjectId } from '../ids';
 import type { GameEvent } from '../state/events';
-import { definitionOf, objectsInZone, setObject } from '../state/ops';
+import { allocateTimestamp, definitionOf, objectsInZone, setObject } from '../state/ops';
 import type { ChosenTarget, GameState, Instruction, ResolutionContext } from '../state/types';
-import { controllerOf } from './control';
+import { controllerOf, restampPatch } from './control';
 import { faceDownBy, withoutFaceDown } from './face-down';
 import { matchesFilter, resolveObjects, type SelectContext } from './select';
 import { done, type StepOutcome } from './step-outcome';
@@ -144,7 +144,9 @@ function turnUp(state: GameState, ids: readonly ObjectId[]): StepOutcome {
       card: obj.card,
       cost: [],
     });
-    next = setObject(next, withoutFaceDown(obj));
+    // CR 613.7f: turned face up, it gets a new timestamp; its controller has controlled it as long as before (CR 302.6).
+    const [stamp, stamped] = allocateTimestamp(next);
+    next = setObject(stamped, { ...withoutFaceDown(obj), ...restampPatch(obj, stamp) });
     // CR 701.40b, 708.8 (Hooded Hydra): "As ~ is turned face up, put five +1/+1 counters on it."
     next = markTurnedUp(next, id);
     const asUp = putTurnedUpCounters(next, id, controllerOf(next, obj));

@@ -127,11 +127,17 @@ export interface GameObject {
   /** True if any source of marked damage had deathtouch (CR 704.5h). */
   readonly damagedByDeathtouch: boolean;
   /**
-   * Timestamp (CR 613.7) assigned when the object came under its current controller's control.
-   * An object is summoning sick (CR 302.6) while this is later than its controller's
-   * `turnStartTimestamp`.
+   * Timestamp (CR 613.7): given as the object enters a zone (CR 613.7d) and again as an Aura or Equipment becomes attached (613.7e), as a
+   * permanent turns face up or face down (613.7f) and as it transforms (613.7g). It orders the effects of layers; who controls the permanent
+   * since when is `controlStamp` (CR 302.6).
    */
   readonly timestamp: number;
+  /**
+   * When this permanent came under the control of the player it entered under (CR 302.6), present only once it got a newer `timestamp` without a
+   * change of control (attached, turned face up or down, transformed: CR 613.7e to 613.7g); absent, it is `timestamp`. A summoning sick creature stays
+   * sick and one that is not stays able to attack whatever its layer timestamp does (`rules/control.ts`, `controlledSince`).
+   */
+  readonly controlStamp?: number;
   /**
    * When control of this permanent last went back to someone because a control-changing effect ended (D-189, CR 302.6, 613.1b): a timestamp
    * from the state-wide counter. The permanent has not been under that controller's control since before then, so it is summoning sick again if

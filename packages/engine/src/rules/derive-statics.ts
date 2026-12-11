@@ -39,6 +39,7 @@ import {
   animateAppliesTo,
   linkedCardOf,
   linkedCardsOf,
+  outlivesLossOfAbilities,
   topCardOf,
 } from './derive-group-types';
 import type { StaticGrant } from './derive-layers';
@@ -48,6 +49,7 @@ import { type FilterContext, type FilterSubject, matchesFilterWith } from './fil
 import { boundToGranter } from './granter';
 import { intrinsicManaAbilities } from './land-types';
 import { hasLostAbilities } from './lost-abilities';
+import { landLostRulesText } from './lost-abilities-core';
 import { isCommanderCardId } from './melded';
 import { staticConditionHolds } from './static-conditions';
 import { subjectAffects, subjectContextOf } from './static-subject';
@@ -920,15 +922,28 @@ function buildIndex(state: GameState): BoardIndex {
     if (object === undefined) continue;
     // CR 613.1f: a permanent that lost all abilities has no static ability left to apply.
     const own = printedAbilities(state, object);
-    const kept = hasLostAbilities(state, id) ? [] : own;
+    const lostAll = hasLostAbilities(state, id);
+    const kept = lostAll ? [] : own;
     const given = hasGrantedAbilities ? givenStaticAbilities(state, id) : [];
     const printed = given.length === 0 ? kept : [...kept, ...given];
     // CR 613.6: a static `animate` began to apply in layer 4, so its parts in layers 6 and 7b apply whether or not the permanent lost its abilities in layer 6.
+    // So does the layer 7b part of "has the power, toughness and creature types of the last creature card exiled with it", whose types are layer 4
+    // (`derive-group-types.ts`, `outlivesLossOfAbilities`), unless the permanent is a land that lost its rules text in layer 4 (CR 305.7).
     const animating = animateModifiers(own);
+    const persisting =
+      lostAll && !landLostRulesText(state, id)
+        ? staticModifiers(own).filter(
+            (m) => m.kind === 'takeFromLinkedExile' && outlivesLossOfAbilities(own, m.subject),
+          )
+        : NO_MODIFIERS;
+    const extra =
+      persisting.length === 0
+        ? animating
+        : animating.length === 0
+          ? persisting
+          : [...animating, ...persisting];
     const modifiers =
-      animating.length === 0
-        ? staticModifiers(printed)
-        : [...staticModifiers(printed), ...animating];
+      extra.length === 0 ? staticModifiers(printed) : [...staticModifiers(printed), ...extra];
     if (modifiers.length > 0)
       sources.push({ object, modifiers, context: subjectContextOf(state, object) });
     if (printed.some(givesCostIncrease)) hasCostIncrease = true;
@@ -1333,10 +1348,15 @@ export interface StaticBase extends FilterSubject {
   readonly skipPowerGoad?: boolean;
   /** The power of another object after layer 7, before the goad of a group that compares power with its source (CR 613.4); left out where no such goad is read. */
   readonly powerBeforeGoadOf?: (other: GameObject) => number | null;
+  /**
+   * `grants` are the layer 6 grants of static abilities found so far: with them the target's abilities are worked out, to know whether it still has a power and toughness
+   * ability a resolved effect gave it (layer 7b, CR 604.3a, 613.4b).
+   */
   readonly ptWith: (
     power: number,
     toughness: number,
     sets?: readonly StaticSet[],
+    grants?: readonly StaticGrant[],
   ) => { readonly power: number | null; readonly toughness: number | null };
 }
 
@@ -1742,7 +1762,7 @@ export function staticEffectsOn(
       const { source, mod, pt, keywords, noAbilities } = entry;
       const applied = apply(source, mod, {
         ...base,
-        ...(pt ? base.ptWith(power, toughness, sets) : {}),
+        ...(pt ? base.ptWith(power, toughness, sets, grants) : {}),
         ...(keywords ? { keywords: base.keywordsWith(grants) } : {}),
         ...(noAbilities ? { noAbilities: base.noAbilitiesWith(grants) } : {}),
       });
@@ -1758,7 +1778,7 @@ export function staticEffectsOn(
     for (const { source, mod, pt, noAbilities } of entriesFor(index.late, target.id)) {
       apply(source, mod, {
         ...base,
-        ...(pt ? base.ptWith(power, toughness, sets) : {}),
+        ...(pt ? base.ptWith(power, toughness, sets, grants) : {}),
         keywords: keywordsNow,
         ...(noAbilities ? { noAbilities: base.noAbilitiesWith(grants) } : {}),
       });
@@ -1771,7 +1791,7 @@ export function staticEffectsOn(
       const sourcePower = base.powerBeforeGoadOf?.(source.object) ?? null;
       apply({ ...source, context: { ...source.context, sourcePower } }, mod, {
         ...base,
-        ...base.ptWith(power, toughness, sets),
+        ...base.ptWith(power, toughness, sets, grants),
       });
     }
   }

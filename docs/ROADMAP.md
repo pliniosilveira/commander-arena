@@ -39,7 +39,6 @@ Supported play can differ from the CR here. Code comments point to this table.
 | The order of paying costs is fixed (targets, tap and no-choice costs, mana, sacrifice, discard, exile); a permanent that taps for mana and is also sacrificed works only by manual payment | 601.2h | `rules/cast.ts`, `activate.ts` | rare |
 | Abilities that trigger from another ability triggering are not put on the stack first | 603.3b | `rules/trigger-stack.ts` | none |
 | A split spell on the stack uses the printed cost, not the mana value of the half cast | 202.3d | `rules/mana-value.ts` | none |
-| A transforming permanent keeps its timestamp (the field also drives summoning sickness) | 613.7g | `rules/transform.ts` | none |
 | A token copy of a double-faced permanent is single-faced | 707.8a | `rules/copiable.ts` | none |
 | Tokens are named by their subtypes ("Soldier"), not "Soldier Token" | 111.4 | parser lowering of `createToken` | every token maker (cosmetic) |
 | Unearth's haste is a derived keyword, so a later "loses all abilities" removes it | 702.84a | `rules/derive-alt.ts` | none |
@@ -716,3 +715,4 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Struggle for Project Purity: "that many" counts only the creatures attacking you, not those attacking another player.
 - Nuka-Nuke Launcher: `delayedCast` with `castBy` supports only the defending player's rad counters.
 - Returning a card as an Aura (`asAura`, Harold and Bob) applies Aura characteristics right after it enters; only the dies-trigger "return it" form is read.
+- CR 613.6: a type or color static whose source has a later-layer static with the same subject (Gemcutter Buccaneer) stops wholly when the source loses all abilities: the AST cannot tell one printed ability from two.

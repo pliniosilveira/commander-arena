@@ -291,6 +291,35 @@ function keywordKindOf(ability: Ability): string | null {
   return ability.kind === 'keyword' ? ability.keyword.kind : null;
 }
 
+/** One step of layer 6 (`applyAbilityLayer`), in timestamp order. */
+interface LayerSixStep {
+  readonly timestamp: number;
+  /** The ability given; null with no `losesKeyword` for "loses all abilities". */
+  readonly grant: Ability | null;
+  /** CR 613.1f (`replaceEnchant`): the enchant ability taken away at this timestamp, as `grant` is given. */
+  readonly loses?: Ability;
+  /** CR 613.1f (`loseKeyword`): the keyword taken away at this timestamp, whatever gave it. */
+  readonly losesKeyword?: Keyword['kind'];
+}
+
+/** The steps of layer 6 that made each list `applyAbilityLayer` returned, kept by the identity of the list (a list is never changed). */
+const stepsOf = new WeakMap<readonly Ability[], readonly LayerSixStep[]>();
+
+/**
+ * CR 613.7a: the timestamp of the effect that gave `ability` to an object whose abilities after layer 6 are `abilities` (the list `applyAbilityLayer` returned, or `derive`
+ * gives): the grant that added it after the last "loses all abilities". Null for an ability the object has without a grant (printed, or copied).
+ */
+export function grantTimestampOf(abilities: readonly Ability[], ability: Ability): number | null {
+  const steps = stepsOf.get(abilities);
+  if (steps === undefined) return null;
+  let at: number | null = null;
+  for (const step of steps) {
+    if (step.grant === null && step.losesKeyword === undefined) at = null;
+    else if (step.grant === ability && at === null) at = step.timestamp;
+  }
+  return at;
+}
+
 /**
  * Layer 6 (CR 613.1f, 613.7): starting from the abilities the object has printed (with the
  * expansions of its keywords), the keyword grants of static abilities and of continuous effects
@@ -304,15 +333,7 @@ export function applyAbilityLayer(
   grants: readonly StaticGrant[],
   effects: readonly ContinuousEffect[],
 ): readonly Ability[] {
-  type Step = {
-    readonly timestamp: number;
-    readonly grant: Ability | null;
-    /** CR 613.1f (`replaceEnchant`): the enchant ability taken away at this timestamp, as `grant` is given. */
-    readonly loses?: Ability;
-    /** CR 613.1f (`loseKeyword`): the keyword taken away at this timestamp, whatever gave it. */
-    readonly losesKeyword?: Keyword['kind'];
-  };
-  const steps: Step[] = grants.map((g) => ({
+  const steps: LayerSixStep[] = grants.map((g) => ({
     timestamp: g.timestamp,
     grant: g.ability,
     ...(g.loses === undefined ? {} : { losesKeyword: g.loses }),
@@ -387,17 +408,21 @@ export function applyAbilityLayer(
         : [...abilities, step.grant];
     }
   }
-  if (noHexproofShroud || cantHave.size > 0) {
-    return abilities.filter(
-      (a) =>
-        !(
-          a.kind === 'keyword' &&
-          ((noHexproofShroud && (a.keyword.kind === 'hexproof' || a.keyword.kind === 'shroud')) ||
-            cantHave.has(a.keyword.kind))
-        ),
-    );
-  }
-  return abilities;
+  const out =
+    noHexproofShroud || cantHave.size > 0
+      ? abilities.filter(
+          (a) =>
+            !(
+              a.kind === 'keyword' &&
+              ((noHexproofShroud &&
+                (a.keyword.kind === 'hexproof' || a.keyword.kind === 'shroud')) ||
+                cantHave.has(a.keyword.kind))
+            ),
+        )
+      : abilities;
+  // CR 613.7a: what gave each ability, and when, for `grantTimestampOf`. Not for the printed list itself, which no step changed.
+  if (out !== printed) stepsOf.set(out, steps);
+  return out;
 }
 
 // ---- Layer 7 (CR 613.4)
