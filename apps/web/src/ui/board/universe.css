@@ -80,34 +80,6 @@
   flex-wrap: wrap-reverse;
 }
 
-/* The buttons of the camera, at the top left of the view, off the board. */
-.u-controls {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  z-index: 5;
-  display: flex;
-  gap: 6px;
-  cursor: default;
-}
-.u-controls button {
-  padding: 3px 10px;
-  font-size: calc(12px * var(--text-scale, 1));
-  color: var(--text);
-  background: color-mix(in srgb, var(--bg-raised) 85%, transparent);
-  border: 1px solid var(--tbl-edge);
-  border-radius: 999px;
-  cursor: pointer;
-}
-.u-controls kbd {
-  margin-left: 4px;
-  padding: 0 4px;
-  font-size: 0.85em;
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  opacity: 0.8;
-}
-
 /* Who attacks whom: a red arrow from each attacker to the life of the player it attacks
    (`AttackArrows.tsx`), faint once the attacker is blocked, and a red ring around the attacked mat. */
 /* Doubled class: `.pnl-arrows` (z-index 60, panels.css) may come later in the built stylesheet. */
