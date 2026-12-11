@@ -12346,7 +12346,13 @@ export type StaticEffect =
       readonly kind: 'grantAlternativeCostToSpells';
       readonly what: ObjectFilter;
       readonly from: 'hand';
-      readonly alt: { readonly kind: 'evoke'; readonly cost: readonly Cost[] };
+      readonly alt:
+        | { readonly kind: 'evoke'; readonly cost: readonly Cost[] }
+        // "Each creature spell you cast with mana value 4 or greater has blitz. The blitz cost is equal to its mana cost." (Henzie "Toolbox" Torre, CR 702.152a, 118.9, 613.1f): the spell
+        // may be cast for a blitz cost equal to its own mana cost (an {X} in it is announced, CR 107.3a), from the hand or the command zone (`from` names the hand; a commander is cast
+        // from the command zone as from the hand, CR 903.8), unless the card has a blitz cost of its own. The spell is cast as one with a printed blitz cost is (`CastAlternative` `blitz`
+        // with no discard); the permanent it becomes has the blitzed permanent's haste, dies trigger and sacrifice (`StackData.blitzGrant`, `GameObject.blitzGranted`). `what` is a creature filter.
+        | { readonly kind: 'blitz'; readonly manaCost: true };
     }
   /**
    * "You may pay eight {E} rather than pay the mana cost for permanent spells you cast." (Nissa, Worldsoul Speaker, issue 105; CR 118.9, 601.2b, 107.14, 613.1f): a static ability of a
@@ -12745,8 +12751,10 @@ export type StaticEffect =
       /**
        * "Flashback {8}{W}{W}. This spell costs {X} less to cast this way" (Visions of Glory, CR 702.34a, 118.9, 601.2f): the spell's own reduction applies only while the spell is cast for the
        * alternative cost named (`flashback`), not when it is cast from the hand for its mana cost. Only the spell's own reduction (`spells: this`).
+       * `blitz` ("Blitz costs you pay cost {1} less for each time you've cast your commander from the command zone this game", Henzie "Toolbox" Torre, CR 702.152a, 601.2f, 118.7): the
+       * reduction of a permanent (`spells` is a filter, never `this`) applies only to a spell that is cast for its blitz cost, the one printed or the one granted.
        */
-      readonly forAlternative?: 'flashback';
+      readonly forAlternative?: 'flashback' | 'blitz';
       /**
        * Eminence (issue 81, The Ur-Sphinx; CR 113.6, 903.8): "As long as ~ is in the command zone or on the battlefield": the reduction also applies while the card with it is one
        * of its owner's commanders in the command zone, with that player as "you". Only with a filter of spells, not `this`.

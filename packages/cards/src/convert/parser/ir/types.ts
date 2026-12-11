@@ -2945,6 +2945,16 @@ export type IrStaticEffect =
    */
   | { readonly kind: 'spellEvoke'; readonly cost: IrCost }
   /**
+   * "Each creature spell you cast with mana value 4 or greater has blitz. The blitz cost is equal to its mana cost." (Henzie "Toolbox" Torre, CR 702.152a, 118.9, 613.1f): the creature spells
+   * the subject names (a noun with the controller `you`, and a mana value comparison) may be cast for a blitz cost equal to their mana cost.
+   */
+  | { readonly kind: 'spellBlitz' }
+  /**
+   * "Blitz costs you pay cost {1} less for each time you've cast your commander from the command zone this game." (Henzie "Toolbox" Torre, CR 702.152a, 601.2f, 118.7): `amount` generic mana
+   * less on the blitz costs the controller pays, whatever spell they are for. The statement's subject is `~` (the permanent with the ability).
+   */
+  | { readonly kind: 'blitzCostReduction'; readonly amount: IrAmount }
+  /**
    * "Creature spells you cast gain offspring {2} as you cast them." (Zinnia, Valley's Voice; CR 702.175a, 601.2b, 613.1f): the spells the subject names (a noun with the controller `you`)
    * are given an offspring cost `cost` (a mana cost) as they are cast.
    */

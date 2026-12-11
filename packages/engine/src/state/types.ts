@@ -292,6 +292,11 @@ export interface GameObject {
    */
   readonly evokeGranted?: true;
   /**
+   * Present on a permanent that entered from a spell cast for a blitz cost a static ability gave it (`grantAlternativeCostToSpells` `blitz`; `StackData.blitzGrant`): its `alt` of
+   * `blitz` has no blitz cost on its face to show for it. Absent otherwise.
+   */
+  readonly blitzGranted?: true;
+  /**
    * Present on a permanent returned by an Unearth that a static ability gave its card in the graveyard (`grantUnearthToGraveyardCards`): its `alt` of `unearth` has no unearth keyword
    * on its face to show for it. Absent otherwise.
    */
@@ -676,6 +681,12 @@ export interface StackData {
    * Absent for a card with a printed evoke cost and for every other spell.
    */
   readonly evokeGrant?: { readonly cost: readonly Cost[] };
+  /**
+   * True when a card was cast for a blitz cost a static ability gave its spell as it was cast (`grantAlternativeCostToSpells` `blitz`, CR 702.152a, 118.9): the cost is the card's mana cost,
+   * which the card lists no blitz cost for. Kept on the spell so the permanent still has the blitzed permanent's abilities when the permanent that gave the cost has left. Absent for a
+   * card with a printed blitz cost and for every other spell.
+   */
+  readonly blitzGrant?: true;
   /**
    * True when cast from the graveyard by its retrace ability (CR 702.81a, D-667): the mana cost was paid and a land card was discarded as an additional cost. The spell goes to the
    * graveyard as any spell does when it leaves the stack. Absent otherwise, and for an ability.

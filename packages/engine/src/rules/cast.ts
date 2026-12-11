@@ -54,7 +54,7 @@ import {
   toActivationX,
 } from './activate';
 import { planForActivation } from './activate-costs';
-import { energyGrantFor, evokeGrantData } from './alt-cost-grant';
+import { blitzGrantData, energyGrantFor, evokeGrantData } from './alt-cost-grant';
 import {
   buybackCostOf,
   escalateCostOf,
@@ -395,6 +395,10 @@ export function beginCast(
       // CR 702.74a, 118.9: the evoke cost a static ability gave the spell as it was cast (`grantAlternativeCostToSpells`), kept so the permanent still has it when the source has left.
       ...(alternative === 'evoke'
         ? evokeGrantData(state, seat, castAs(obj, seat, face), zone)
+        : {}),
+      // CR 702.152a, 118.9: the blitz cost a static ability gave the spell as it was cast, kept so the permanent still has the blitzed permanent's abilities when the source has left.
+      ...(alternative === 'blitz'
+        ? blitzGrantData(state, seat, castAs(obj, seat, face), zone)
         : {}),
       ...((resolving && alternative !== 'madness' && alternative !== 'miracle') ||
       freeUse !== null ||
