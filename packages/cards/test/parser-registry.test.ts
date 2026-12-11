@@ -1996,6 +1996,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Danitha deck, group 5 (D-407, D-408): the blight cost of an ordinary ability, and the spell's own permission to be cast as though it had flash (a line of its own).
   'cost.blight': permanent((e) => `{1}, ${e}: Draw a card.`),
+  'cost.waterbend': permanent((e) => `{1}, ${e}: Draw a card.`),
   'static.cast-self-as-though-flash': asIs,
   'static.cast-self-flash-sacrifice-at-cleanup': asIs,
   // Tegwyll's Scouring (issue 138): the permission is a line of a spell.

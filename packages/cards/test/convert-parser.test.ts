@@ -477,6 +477,7 @@ describe('unmatched abilities', () => {
       'cost.pay-life-that-much',
       'cost.discard-x',
       'cost.blight',
+      'cost.waterbend',
       'cost.pay-x-life',
       'cost.remove-counters',
       'cost.exert',

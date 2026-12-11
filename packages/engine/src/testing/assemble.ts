@@ -418,6 +418,7 @@ export function assemble(
         ? { companion: { definition: companions.get(id) ?? 0, brought: false } }
         : {}),
       ...(s.citysBlessing ? { citysBlessing: true as const } : {}),
+      ...(s.enduringStory ? { enduringStory: true as const } : {}),
       ...(s.speed === null ? {} : { speed: s.speed }),
       ...(s.dungeon === null
         ? {}

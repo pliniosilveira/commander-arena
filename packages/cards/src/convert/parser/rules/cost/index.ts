@@ -41,6 +41,7 @@ import { SECRET_PLAYER_COST_RULES } from './secret-player';
 import { TAP_PERMANENTS_X_COST_RULES } from './tap-permanents-x';
 import { UNBOUND_B_COST_RULES } from './unbound-b';
 import { UNTAP_PERMANENTS_COST_RULES } from './untap-permanents';
+import { WATERBEND_COST_RULES } from './waterbend';
 
 /** `cost.tap`: "{T}" (CR 107.5 the tap symbol, 602.5a: tapping as a cost). */
 export const COST_TAP = defineRule<IrCost>({
@@ -1073,6 +1074,8 @@ export const COST_RULES = [
   ...HASHATON_G10_COST_RULES,
   // Danitha deck, group 5 (D-407): Blight 1, a cost of an activated ability.
   ...DANITHA_G5_COST_RULES,
+  // "Waterbend {6}", the optional additional cost of a spell.
+  ...WATERBEND_COST_RULES,
   COST_PAY_X_LIFE,
   COST_REMOVE_COUNTERS,
   COST_EXERT,

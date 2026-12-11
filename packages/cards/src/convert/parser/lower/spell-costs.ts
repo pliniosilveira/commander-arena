@@ -108,6 +108,13 @@ function lowerAdditional(
         ? { ok: true, value: { ...NONE, additionalCosts: [blight.value] }, rule: ability.rule }
         : blight;
     }
+    // CR 118.8: "As an additional cost to cast ~, you may waterbend {6}."
+    if (only.kind === 'waterbend') {
+      const bend = lowerCost(only, { optionalWaterbend: true });
+      return bend.ok
+        ? { ok: true, value: { ...NONE, additionalCosts: [bend.value] }, rule: ability.rule }
+        : bend;
+    }
     if (only.kind !== 'exileFromHand') return failure(ability);
     const cost = additional(only);
     if (!cost.ok) return cost;

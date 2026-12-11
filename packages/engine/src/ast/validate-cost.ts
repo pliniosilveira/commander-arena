@@ -25,6 +25,7 @@ export const ADDITIONAL_COST_KINDS: readonly Cost['kind'][] = [
   'exileFromHand',
   'exileFromGraveyard',
   'blight',
+  'waterbend',
   'mana',
   'tapPermanents',
 ];
@@ -46,6 +47,7 @@ export function checkAdditionalCosts(costs: readonly Cost[], path: string, out: 
   let xDiscard = 0;
   let beholds = 0;
   let blights = 0;
+  let waterbends = 0;
   let graveyardExiles = 0;
   let taps = 0;
   costs.forEach((cost, i) => {
@@ -163,6 +165,17 @@ export function checkAdditionalCosts(costs: readonly Cost[], path: string, out: 
           );
         }
         break;
+      case 'waterbend':
+        waterbends += 1;
+        // CR 118.8: "you may waterbend {6}" is the one form of a spell's additional waterbend; a mandatory one is not run.
+        if (cost.optional !== true) {
+          issue(
+            out,
+            p,
+            'a waterbend as an additional cost of a spell is optional ("you may waterbend {6}")',
+          );
+        }
+        break;
       case 'tapPermanents':
         taps += 1;
         // CR 118.3, 601.2b (New Blood): "tap an untapped Vampire you control" is one permanent, chosen as the spell is cast (the engine's `CastCost.tap`); a spell is not on the battlefield, so no "another".
@@ -195,6 +208,7 @@ export function checkAdditionalCosts(costs: readonly Cost[], path: string, out: 
   if (xLife > 1) issue(out, path, 'more than one "pay X life" cost is not supported');
   if (beholds > 1) issue(out, path, 'more than one behold cost is not supported');
   if (blights > 1) issue(out, path, 'more than one blight cost is not supported');
+  if (waterbends > 1) issue(out, path, 'more than one waterbend cost is not supported');
   if (taps > 1) issue(out, path, 'more than one tap cost is not supported');
   if (graveyardExiles > 1) issue(out, path, 'more than one graveyard exile cost is not supported');
   // D-386: "discard X cards" is the one discard cost of the spell (the discard of N cards pays into the same cards).

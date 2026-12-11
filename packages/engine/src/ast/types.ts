@@ -899,9 +899,9 @@ export type ThisWayKind =
 
 /**
  * A designation a player can have (CR 725.1, D-131): the monarch (one player at most, `GameState.monarch`) and the city's blessing (CR 702.131c, D-264:
- * any number of players, `SeatState.citysBlessing`) and the initiative (CR 726.1, one player at most, `GameState.initiative`).
+ * any number of players, `SeatState.citysBlessing`) and the initiative (CR 726.1, one player at most, `GameState.initiative`) and the enduring story (Storied: any number of players, `SeatState.enduringStory`).
  */
-export type Designation = 'monarch' | 'citysBlessing' | 'initiative';
+export type Designation = 'monarch' | 'citysBlessing' | 'initiative' | 'enduringStory';
 
 /**
  * A dungeon card a player can venture into (CR 309, 701.49): Undercity, the one that "venture into Undercity" and the initiative name (CR 701.49d, 726.2), and the three dungeons of
@@ -2767,6 +2767,14 @@ export type Cost =
    * control as they pay (a `choosePermanent` decision of purpose `blight`), and one who controls none that can take the counters can't pay (CR 701.68b), so it is countered.
    */
   | { readonly kind: 'blight'; readonly count: number; readonly optional?: true }
+  /**
+   * "As an additional cost to cast this spell, you may waterbend {6}" (CR 118.8, 601.2b): the one form of a spell's additional cost (`CardFace.additionalCosts`) with `optional`.
+   * "Waterbend [cost]" means "pay [cost]; for each generic mana in it you may tap an untapped artifact or creature you control rather than pay that mana" (Scryfall rulings, unverified:
+   * the CR text of the action was not available); `amount` is the generic mana. The caster is asked whether to pay it as the spell is cast (a `confirmOptional` of purpose `waterbend`,
+   * only when the whole cost with it can be paid); when paid, `amount` generic mana joins the cost, the caster may tap up to `amount` untapped artifacts and creatures (summoning sickness
+   * does not matter) for it (a `choosePayOptions` of mechanism `waterbend`), and the spell remembers it (`StackData.waterbent`), which `additionalCostPaid` reads. Only a spell's additional cost.
+   */
+  | { readonly kind: 'waterbend'; readonly amount: number; readonly optional?: true }
   /**
    * "Discard a card", "discard two cards" (CR 701.9, 118.8): the paying player chooses `count` cards
    * from their hand (the whole hand when it holds exactly that many), with a `chooseCards` decision
@@ -10082,6 +10090,12 @@ export type Keyword =
    */
   | { readonly kind: 'ascend' }
   /**
+   * Storied (a keyword ability that is a static ability, no CR number checked): "If you control three or more artifacts, legendaries, and/or Sagas, you have an enduring story for the rest of the
+   * game." The engine checks it with the state-based actions (`rules/enduring-story.ts`) for the controller of a permanent that has it: they get the designation `enduringStory` once they control three
+   * permanents each of which is an artifact, legendary or a Saga (one permanent counts once however many it is). Printed only: it cannot be granted.
+   */
+  | { readonly kind: 'storied' }
+  /**
    * CR 702.179a (Start your engines!): a static ability, "If a player controls a permanent with start your engines! and that player has no speed, their speed becomes 1"
    * (a state-based action, CR 704.5aa, `rules/speed.ts`). The speed itself is the designation `SeatState.speed`. Printed only: it cannot be granted.
    */
@@ -10693,7 +10707,7 @@ export type Condition =
    */
   | { readonly kind: 'foretold' }
   /**
-   * "If this spell's additional cost was paid" (CR 118.8, 601.2b, 608.2c, 701.68a): the spell was cast with the optional additional cost of its face paid (a `blight` cost with `optional`).
+   * "If this spell's additional cost was paid" (CR 118.8, 601.2b, 608.2c, 701.68a): the spell was cast with the optional additional cost of its face paid (a `blight` or `waterbend` cost with `optional`).
    * Read from the spell as it resolves, or from its last-known information once it has left (CR 113.7a). Only the effect of a spell whose face has such a cost (`validateCard`).
    */
   | { readonly kind: 'additionalCostPaid' }

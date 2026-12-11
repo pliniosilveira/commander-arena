@@ -100,6 +100,7 @@ import { answerKickerAndOr, askKicker, castHasKickerAndOr } from './cast-kicker-
 import { answerOffspring as answerOffspringWith, toOffspring } from './cast-offspring';
 import { isUnlimitedOnceCast } from './cast-once';
 import { leastAllowedX } from './cast-restrictions';
+import { answerWaterbend, toWaterbend } from './cast-waterbend';
 import { commanderCreatureTypes } from './commander-identity';
 import { controllerOf } from './control';
 import { crimeEvents } from './crime';
@@ -158,6 +159,7 @@ import {
   payOptionsDecision,
   remainders,
   usePayOptions,
+  waterbendAmountOf,
 } from './pay-options';
 import {
   playPermissionAnyColor,
@@ -943,7 +945,17 @@ export function answerBuyback(state: GameState, accept: boolean): Result {
 
 /** The cast goes on after the offspring question: to the gift, the cost choice, X and the targets. */
 function afterOffspring(state: GameState, events: GameEvent[]): Result {
+  return toWaterbend(state, events, afterWaterbend);
+}
+
+/** The cast goes on after the waterbend question: to the gift, the cost choice, X and the targets. */
+function afterWaterbend(state: GameState, events: GameEvent[]): Result {
   return toGift(state, events, toCostChoice);
+}
+
+/** The answer to "waterbend {N}?" (CR 118.8, 601.2b); `rules/cast-waterbend.ts`. */
+export function answerWaterbendChoice(state: GameState, accept: boolean): Result {
+  return answerWaterbend(state, accept, afterWaterbend);
 }
 
 /** The answer to "pay the offspring cost?" (CR 702.175a, 601.2b); `rules/cast-offspring.ts`. */
@@ -1442,6 +1454,9 @@ function askPayOptions(
       casting.object,
       mechanism,
       casting.totalCost,
+      mechanism === 'waterbend'
+        ? (waterbendAmountOf(faceOf(state, getObject(state, casting.object))) ?? 0)
+        : undefined,
     );
     if (base === null) continue;
     const after = left.slice(i + 1);

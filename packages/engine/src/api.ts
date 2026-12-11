@@ -49,6 +49,7 @@ import {
   answerReplicas,
   answerSquads,
   answerTargets,
+  answerWaterbendChoice,
   answerX,
   beginCast,
   cancelCast,
@@ -491,6 +492,8 @@ function answerConfirm(
   if (d.purpose === 'buyback') return answerBuyback(state, accept);
   // CR 702.175a, 601.2b: "pay the offspring cost?" is asked while the spell is being cast.
   if (d.purpose === 'offspring') return answerOffspring(state, accept);
+  // CR 118.8, 601.2b: "waterbend {N}?" (the optional additional cost of a spell) is asked while the spell is being cast.
+  if (d.purpose === 'waterbend') return answerWaterbendChoice(state, accept);
   // CR 118.8, 601.2b (D-181): "sacrifice an artifact or creature or pay {4}": which way, asked while the spell is being cast.
   if (d.purpose === 'costChoice') return answerCostChoice(state, accept);
   // CR 103.6: "begin the game with this card on the battlefield?", asked after the mulligans and before the first turn.
@@ -1483,7 +1486,8 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
           d.purpose === 'gift' ||
           d.purpose === 'costChoice' ||
           d.purpose === 'buyback' ||
-          d.purpose === 'offspring') &&
+          d.purpose === 'offspring' ||
+          d.purpose === 'waterbend') &&
         action.kind === 'cancel'
       ) {
         return cancelCast(state);

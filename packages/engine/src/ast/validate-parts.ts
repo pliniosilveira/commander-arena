@@ -5082,6 +5082,12 @@ export function checkCost(
         );
       }
       break;
+    case 'waterbend':
+      // CR 118.8: "you may waterbend {6}": a positive number of generic mana.
+      if (!isCount(cost.amount) || cost.amount < 1) {
+        issue(out, `${path}.amount`, 'the generic mana of a waterbend must be a positive integer');
+      }
+      break;
     case 'blight':
       // D-407 (CR 701.68a): "Blight 1": a positive number of -1/-1 counters.
       if (!isCount(cost.count) || cost.count < 1) {
@@ -5597,7 +5603,7 @@ function namesSeveralPlayers(player: PlayerSelector | undefined): boolean {
   );
 }
 
-export const DESIGNATIONS = ['monarch', 'citysBlessing', 'initiative'];
+export const DESIGNATIONS = ['monarch', 'citysBlessing', 'initiative', 'enduringStory'];
 
 /** The players a condition names: no target and no trigger subject to read there (D-131). */
 function checkConditionPlayers(sel: PlayerSelector, path: string, out: Out): void {

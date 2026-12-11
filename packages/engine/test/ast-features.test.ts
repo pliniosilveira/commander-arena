@@ -72,6 +72,8 @@ describe('the dimensions', () => {
       'tapPermanents',
       // D-407: "Blight 1" as the cost of an activated ability.
       'blight',
+      // CR 118.8: "you may waterbend {6}", the optional additional cost of a spell.
+      'waterbend',
       'untapPermanents',
       // D-139: "Put a page counter on this artifact", "Return an artifact you control to its owner's hand".
       'putCounters',

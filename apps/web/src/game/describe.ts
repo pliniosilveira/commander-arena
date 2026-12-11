@@ -1957,6 +1957,15 @@ export function describeEvent(
         [],
         'CR 731.1',
       );
+    case 'enduringStoryGained':
+      // Storied: the player controls three artifacts, legendaries and/or Sagas, one with Storied, so they have the designation for the rest of the game.
+      return line(
+        'major',
+        `${who(event.seat)} ${verb(event.seat, 'get', 'gets')} an enduring story.`,
+        event.seat,
+        [],
+        null,
+      );
     case 'citysBlessingGained':
       // CR 702.131b (D-264): Ascend gave the player the designation, for the rest of the game.
       return line(

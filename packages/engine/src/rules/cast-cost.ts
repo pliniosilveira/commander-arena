@@ -76,7 +76,7 @@ import type { PlanOptions } from './mana-sources';
 import { nextSpellReduction } from './next-spell';
 import { offeringCostOf, offeringOf, reduceByManaCost } from './offering';
 import { instantSpeedManaOf } from './own-flash';
-import { payMechanismsOf, payOptionSources } from './pay-options';
+import { payMechanismsOf, payOptionSources, waterbendAmountOf } from './pay-options';
 import { energyOf } from './pay-unless';
 import { playPermissionAnyColor, playPermissionAnyType } from './play-permission-color';
 import { playPermissionLess } from './play-permission-cost';
@@ -134,6 +134,8 @@ export interface SpellCost {
   readonly exileFromHandRequired?: true;
   /** "You may blight 1" (CR 118.8, 701.68a): the -1/-1 counters of the optional blight additional cost, asked once the mana is paid; absent for none. The spell is castable without paying it. */
   readonly blight?: number;
+  /** CR 118.8 ("you may waterbend {6}"): the generic mana of the waterbend cost the spell pays, included in `symbols`; artifacts and creatures may be tapped for up to that many of them. Absent when it is not paid. */
+  readonly waterbend?: number;
   /** The permanents tapped as part of the cost, or null (the `tapPermanents` alternative cost, D-149). */
   readonly tap: TapRequirement | null;
   /** D-351 (CR 609.4b): mana of any type can be spent on the spell, so any mana pays any symbol of `symbols`. */
@@ -325,6 +327,8 @@ export interface CostRequest {
   readonly bought?: boolean;
   /** Whether the offspring cost is paid (CR 702.175a): left out, what the spell on the stack says (`StackData.offspringPaid`); false for a card that is not on the stack yet. */
   readonly offspring?: boolean;
+  /** Whether the optional waterbend cost is paid (CR 118.8): left out, what the spell on the stack says (`StackData.waterbent`); false for a card that is not on the stack yet. */
+  readonly waterbent?: boolean;
   /** The card's own object while it is still in its zone (see `reductionFor`). */
   readonly excluded?: ObjectId;
   /** The X announced for the spell (CR 107.3a, 601.2b): 0 when it has none or none was announced yet. */
@@ -594,6 +598,10 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
       ? offspringCostFor(state, spell, face)
       : null;
   if (offspring !== null) symbols.push(...manaSymbolsOf(offspring));
+  // CR 118.8: the optional waterbend cost is paid once when the caster chose to: its generic mana joins the total cost (the taps that pay for it are asked with the other payment options).
+  const waterbend =
+    (request.waterbent ?? spell.stack?.waterbent === true) ? waterbendAmountOf(face) : null;
+  if (waterbend !== null) symbols.push(String(waterbend));
   // CR 702.120a (D-145): an escalate cost is paid for each mode chosen beyond the first, as an additional cost.
   const escalate = escalateCostOf(face);
   const modes = request.modes ?? spell.stack?.chosenModes.length ?? 0;
@@ -880,6 +888,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     exileFromHand,
     ...(evokeExile === undefined ? {} : { exileFromHandRequired: true as const }),
     ...(blight === 0 ? {} : { blight }),
+    ...(waterbend === null ? {} : { waterbend }),
     tap,
     ...(anyType ? { anyType: true as const } : {}),
     ...(anyColor ? { anyColor: true as const } : {}),
@@ -1146,7 +1155,11 @@ export function canPaySpellCost(
   const paid = cost.life > 0 ? patchSeat(state, seat, { life: life - cost.life }) : state;
   // D-120: Convoke, Improvise and Delve pay part of the total cost with creatures, artifacts and graveyard
   // cards, so they count as sources of the payment here (the caster chooses them as the cost is paid).
-  const mechanisms = payMechanismsOf(state, spell, faceOfSpell(state, spell));
+  const printed = payMechanismsOf(state, spell, faceOfSpell(state, spell));
+  const mechanisms =
+    cost.waterbend === undefined || printed.includes('waterbend')
+      ? printed
+      : [...printed, 'waterbend' as const];
   const extra = mechanisms.length === 0 ? undefined : payOptionSources(state, seat, mechanisms);
   return (
     castManaPlan(
