@@ -380,7 +380,7 @@ describe('what stays unread: X where the engine has no X (CR 107.3, 107.3j)', ()
     expect(parsed.unparsed).toEqual([]);
     expect(dropped('X can’t be 0.', 'sorcery')).toMatchObject({
       reason: 'unrecognised',
-      closestRule: 'none',
+      closestRule: 'amount.x',
     });
   });
 });
