@@ -930,6 +930,8 @@ export interface StackData {
   readonly blighted?: true;
   /** For a spell cast with the optional waterbend of its additional cost paid (CR 118.8): true, which the condition `additionalCostPaid` reads and the cost of the spell counts. Absent otherwise. */
   readonly waterbent?: true;
+  /** For a spell cast with the optional collect evidence of its additional cost paid (CR 701.59a, 701.59c): true, which the condition `additionalCostPaid` reads ("if evidence was collected"). Absent otherwise. */
+  readonly evidenced?: true;
   /**
    * For a reflexive triggered ability (CR 603.12, D-177): the ids of the permanents the resolution that created it had sacrificed, which the
    * `sacrificed` reference reads (from last-known information: they are gone). Absent for every other object.
@@ -1523,6 +1525,9 @@ export interface CastingContext {
     /** The number of -1/-1 counters of an optional blight additional cost ("you may blight 1"), asked once the mana is paid; absent for none. `blightAsked` is set while the question is pending. */
     readonly blight?: number;
     readonly blightAsked?: true;
+    /** The total mana value of an optional collect evidence additional cost ("you may collect evidence 8"), asked once the mana is paid; absent for none. `evidenceAsked` is set while the question is pending (the answer then goes to this cost and not to an exile cost). */
+    readonly collectEvidence?: number;
+    readonly evidenceAsked?: true;
     /** The untapped permanents to tap as part of the cost (the `tapPermanents` alternative cost, D-149), or null. */
     readonly tap?: { readonly filter: ObjectFilter; readonly count: number } | null;
     /**

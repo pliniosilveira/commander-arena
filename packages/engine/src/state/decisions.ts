@@ -775,6 +775,15 @@ export interface ChooseCardsDecision extends DecisionBase {
     readonly types: Readonly<Record<ObjectId, readonly string[]>>;
   };
   /**
+   * For `'exile'` as the cost "you may collect evidence 8" (CR 701.59a, 701.59b, `Cost` `collectEvidence`): the cards chosen from `legal` together must have total mana value at
+   * least `amount`, given the mana value of each card of `legal` (an {X} counts as 0, CR 202.3e); the answer is checked against them. The empty answer (`min` 0) is the player declining
+   * and is always legal. Absent for every other question.
+   */
+  readonly minTotalManaValue?: {
+    readonly amount: number;
+    readonly values: Readonly<Record<ObjectId, number>>;
+  };
+  /**
    * For a move "return any number of permanent cards with different names from your graveyard to the battlefield" (CR 201.2b, `ChooseSelector.differentNames`): the name of each card of
    * `legal` as the engine derives it; no two cards chosen may share a name. The empty answer is always legal. Absent for every other question.
    */

@@ -43,6 +43,8 @@ export interface CostOptions {
   readonly optionalBlight?: boolean;
   /** "As an additional cost to cast ~, you may waterbend {6}" (CR 118.8): the optional waterbend of a spell's additional cost; nowhere else. */
   readonly optionalWaterbend?: boolean;
+  /** "As an additional cost to cast ~, you may collect evidence 8" (CR 701.59a, 118.8): the optional collect evidence of a spell's additional cost; nowhere else. */
+  readonly optionalEvidence?: boolean;
   /** The cost of a Flashback keyword (CR 702.34a, 118.9): "Sacrifice three creatures" is paid as the spell is cast, by the engine's alternative cost; nowhere else but an activated ability. */
   readonly flashback?: boolean;
 }
@@ -128,6 +130,14 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
       return blocked.length > 0
         ? failure(cost, blocked)
         : ok({ kind: 'waterbend', amount: cost.amount, optional: true });
+    }
+    case 'collectEvidence': {
+      // CR 118.8, 701.59a: "you may collect evidence 8" as an additional cost to cast a spell; the cast is possible without paying it. Nowhere else.
+      if (options.optionalEvidence !== true) return failure(cost);
+      const blocked = missingFeatures(['cost:collectEvidence', 'ability:optionalCollectEvidence']);
+      return blocked.length > 0
+        ? failure(cost, blocked)
+        : ok({ kind: 'collectEvidence', amount: cost.amount, optional: true });
     }
     case 'exert':
       // CR 701.43a (issue 144): the cost of a mana ability only; an ordinary activated ability's `costKinds` does not list it, so that reading is refused with its feature.
@@ -520,6 +530,7 @@ export const COST_NEEDS: readonly FeatureRef[] = [
   'cost:exilePermanent',
   'cost:blight',
   'cost:waterbend',
+  'cost:collectEvidence',
   'cost:payLife',
   'cost:payXLife',
   'cost:discardX',

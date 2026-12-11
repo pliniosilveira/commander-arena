@@ -5095,6 +5095,16 @@ export function checkCost(
         );
       }
       break;
+    case 'collectEvidence':
+      // CR 701.59a: "collect evidence 8": a positive whole number for the total mana value.
+      if (!isCount(cost.amount) || cost.amount < 1) {
+        issue(
+          out,
+          `${path}.amount`,
+          'the total mana value of collect evidence must be a positive integer',
+        );
+      }
+      break;
     case 'waterbend':
       // CR 118.8: "you may waterbend {6}": a positive number of generic mana.
       if (!isCount(cost.amount) || cost.amount < 1) {

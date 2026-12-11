@@ -16,6 +16,7 @@ import { chooseCardTypeCover } from './casual-card-types';
 import { chooseCardsToLose } from './casual-choices';
 import { chooseCostDiscard, isWardDiscard } from './casual-costs';
 import { chooseAnyNumberToDiscard, chooseBehold } from './casual-dragons';
+import { chooseEvidenceCover } from './casual-evidence';
 import { chooseFreeCast } from './casual-free';
 import { choosePutOnTop } from './casual-library';
 import { chooseLeastWorthCard } from './casual-pair';
@@ -238,6 +239,8 @@ export function chooseCardsFromZone(view: GameView, d: ChooseCardsDecision): Act
   if (d.purpose === 'discard' && d.min === 0 && d.forCost !== true && d.orSingle === undefined) {
     return chooseAnyNumberToDiscard(view, d);
   }
+  // CR 701.59a: "you may collect evidence 8": the cheapest set of graveyard cards that reaches the total mana value.
+  if (d.minTotalManaValue !== undefined) return chooseEvidenceCover(d);
   // CR 205.2a: "any number of cards from your graveyard with four or more card types among them": the smallest set that reaches the minimum.
   if (d.minCardTypes !== undefined) return chooseCardTypeCover(view, d);
   if (d.purpose === 'move' || d.purpose === 'lookTake') return chooseToTake(view, d);
