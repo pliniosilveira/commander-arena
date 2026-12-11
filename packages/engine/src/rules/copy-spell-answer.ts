@@ -81,7 +81,7 @@ export function answerCopyTargets(
 
 /**
  * The answer to the question of `chooseNewTargets` (CR 115.7d, Boltbender): the spell or ability takes the targets (a target left as it is keeps its share, CR 115.7f), a
- * `targetChanged` event follows for each target that is not the one it had and the new objects become targets (Ward and the like), and the resolution goes on.
+ * `targetChanged` event follows for each target that is not the one it had and the new objects and players become targets (Ward and the like), and the resolution goes on.
  */
 function answerNewTargets(
   state: GameState,
@@ -105,13 +105,12 @@ function answerNewTargets(
     const from = dropped[i];
     if (from !== undefined) {
       events.push({ kind: 'targetChanged', seat: res.controller, object: subject.id, from, to });
+      // CR 115.7d, 115.7b: only a target that changed becomes a target, an object or a player; the targets left as they were are not chosen again.
+      const by = controllerOf(state, subject);
       if (to.kind === 'object') {
-        events.push({
-          kind: 'becameTarget',
-          object: to.id,
-          by: subject.id,
-          seat: controllerOf(state, subject),
-        });
+        events.push({ kind: 'becameTarget', object: to.id, by: subject.id, seat: by });
+      } else if (to.kind === 'player') {
+        events.push({ kind: 'playerBecameTarget', player: to.seat, by: subject.id, seat: by });
       }
     }
   }

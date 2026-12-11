@@ -1,0 +1,17 @@
+{
+  "name": "Indelicate Healer",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Whenever ~ or another Klingon or Warrior you control enters, creatures you control gain lifelink until end of turn.",
+      "reason": "unrecognised",
+      "slot": "trigger",
+      "closestRule": "trigger.or-subjects"
+    }
+  ],
+  "reasons": [],
+  "ast": "46b821af"
+}

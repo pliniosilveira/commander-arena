@@ -1,0 +1,17 @@
+{
+  "name": "Hedge Shredder",
+  "group": "training",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "Whenever one or more land cards are put into your graveyard from your library, put them onto the battlefield tapped.",
+      "reason": "unrecognised",
+      "slot": "amount",
+      "closestRule": "effect.put-that-number-counters"
+    }
+  ],
+  "reasons": [],
+  "ast": "f85a8b6b"
+}

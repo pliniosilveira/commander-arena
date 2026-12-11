@@ -51,6 +51,7 @@ import type {
   StepId,
   TriggeredAbility,
 } from '../state/types';
+import { abilityKey } from './ability-key';
 import { amountOf, statOf } from './amounts';
 import { chosenOf } from './chosen';
 import { evaluateCondition } from './conditions';
@@ -2969,7 +2970,8 @@ function findDelayedTriggers(
 
 /**
  * "This ability triggers only once each turn" (CR 603.2, D-149): of the triggers found, drops those of an ability with `oncePerTurn` that
- * has triggered this turn already (or earlier in this very batch) and records the ones that go on.
+ * has triggered this turn already (or earlier in this very batch) and records the ones that go on. Both limits name the ability by its fingerprint
+ * (`abilityKey`), not its place in the list of abilities, which moves when an ability before it is lost (CR 613.1f; CR 602.5b by analogy).
  */
 function limitOncePerTurn(
   state: GameState,
@@ -2983,7 +2985,7 @@ function limitOncePerTurn(
       t.source === null ||
       !state.turnLog.actionTaken.some(
         (a) =>
-          a.object === t.source && a.abilityIndex === t.abilityIndex && a.seat === t.controller,
+          a.object === t.source && a.seat === t.controller && a.ability === abilityKey(t.ability),
       ),
   );
   if (!afterAction.some((t) => t.ability.oncePerTurn === true)) {
@@ -2994,8 +2996,9 @@ function limitOncePerTurn(
   for (const t of afterAction) {
     if (t.ability.oncePerTurn === true && t.source !== null) {
       const source = t.source;
-      if (seen.some((s) => s.object === source && s.abilityIndex === t.abilityIndex)) continue;
-      seen.push({ object: source, abilityIndex: t.abilityIndex });
+      const ability = abilityKey(t.ability);
+      if (seen.some((s) => s.object === source && s.ability === ability)) continue;
+      seen.push({ object: source, ability });
     }
     kept.push(t);
   }

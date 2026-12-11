@@ -311,12 +311,14 @@ export function runChooseMove(
         };
       }),
     );
-    // CR 303.4f, 303.4g (Liberated Livestock): "... onto the battlefield attached to it": the host is named, so the Aura does not choose.
+    // CR 303.4f, 303.4g (Liberated Livestock): "... onto the battlefield attached to it": the host is named, so the Aura does not choose. CR 301.5e, 303.4i: a host that is gone
+    // (`attachGone`, or one that left since) leaves an Aura where it is and lets any other card enter unattached.
+    const named = instruction.attachTo !== undefined || instruction.attachGone === true;
     const namedHost =
       instruction.attachTo === undefined ? undefined : together.state.objects[instruction.attachTo];
     const entries =
       instruction.to === 'battlefield'
-        ? namedHost !== undefined && namedHost.zone === 'battlefield'
+        ? named
           ? withNamedHost(together.state, together.instructions, namedHost, chooser)
           : withAuraEntries(together.state, together.instructions)
         : together.instructions;
@@ -400,15 +402,13 @@ export function runChooseMove(
   )
     .filter((id) => !chosenBefore.includes(id))
     .filter((id) => {
-      // CR 303.4f, 303.4g (Liberated Livestock): an Aura that cannot be attached to the permanent the card enters attached to is not offered ("it stays where it is").
+      // CR 303.4f, 303.4g (Liberated Livestock): an Aura that cannot be attached to the permanent the card enters attached to is not offered ("it stays where it is"); CR 303.4i:
+      // nor when that permanent is gone (`attachGone`).
+      if (instruction.attachTo === undefined && instruction.attachGone !== true) return true;
       const host =
         instruction.attachTo === undefined ? undefined : state.objects[instruction.attachTo];
       const card = state.objects[id];
-      return (
-        host === undefined ||
-        card === undefined ||
-        entryAttachment(state, card, host, chooser) !== 'stay'
-      );
+      return card === undefined || entryAttachment(state, card, host, chooser) !== 'stay';
     });
   // CR 402.3 (hands): "look at defending player's hand ... you may put a creature card from it": the whole hand is looked at, so with cards in it the controller is
   // shown it even when none can be chosen; an empty hand shows nothing.
