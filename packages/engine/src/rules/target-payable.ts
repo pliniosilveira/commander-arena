@@ -10,7 +10,7 @@ import type { TargetSpec } from '../ast/types';
 import type { ObjectId } from '../ids';
 import { patchObject } from '../state/ops';
 import type { CastingContext, GameState } from '../state/types';
-import { mayIncreaseByTargets, mayReduceByTargets, reducedForTargets } from './activate-adjust';
+import { abilityManaCost, mayIncreaseByTargets, mayReduceByTargets } from './activate-adjust';
 import { costRefusal } from './activate-costs';
 import {
   alternativeOfStack,
@@ -112,16 +112,27 @@ export function payableEquipTargets(
   const source = before.objects[activation.source];
   if (spec === undefined || source === undefined) return null;
   const ability = activation.ability;
+  // CR 601.2f, 602.2b: the mana of the total cost with these targets, X in it (`abilityManaCost`).
+  const manaFor = (targets: readonly ObjectId[]) => (x: number) =>
+    abilityManaCost(before, casting.seat, source, ability, x, targets);
   const payableWithout =
-    costRefusal(before, casting.seat, source, ability.cost, activation.x) === null;
+    costRefusal(before, casting.seat, source, ability.cost, activation.x, false, manaFor([])) ===
+    null;
   if (payableWithout && !increased) return null;
   const ids: ObjectId[] = [];
   for (const target of legalTargets(before, spec, ctx)) {
     if (target.kind !== 'object') continue;
-    const reduced = reducedForTargets(before, casting.seat, ability, [target.id]);
-    // An Equip reduction helps only a target that changes the cost; a target no static ability changes costs what the ability does.
-    if (reduced === ability && !payableWithout) continue;
-    if (costRefusal(before, casting.seat, source, reduced.cost, activation.x) === null) {
+    if (
+      costRefusal(
+        before,
+        casting.seat,
+        source,
+        ability.cost,
+        activation.x,
+        false,
+        manaFor([target.id]),
+      ) === null
+    ) {
       ids.push(target.id);
     }
   }

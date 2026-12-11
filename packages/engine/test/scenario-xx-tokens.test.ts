@@ -125,7 +125,7 @@ describe('token details', () => {
   test('"enters tapped" and "enters with counters" of a token apply as it enters (CR 614.12)', () => {
     const maker = singleFaceCard({
       name: 'SYNTHETIC Odd Token Maker',
-      manaCost: null,
+      manaCost: ['0'],
       types: ['sorcery'],
       colors: [],
       colorIdentity: [],
@@ -161,7 +161,7 @@ describe('token details', () => {
       },
     });
     const g = scenario().define(maker).seat(0).hand('SYNTHETIC Odd Token Maker').seat(1).build();
-    g.act(0).cast('SYNTHETIC Odd Token Maker');
+    g.act(0).cast('SYNTHETIC Odd Token Maker', { pay: true });
     g.passAll();
     g.expect.tapped('Construct', true);
     g.expect.counters('Construct', { '+1/+1': 2 });
@@ -178,7 +178,7 @@ describe('token details', () => {
   test('a 0/0 token with no counters dies at once (CR 704.5f) and triggers "dies"', () => {
     const maker = singleFaceCard({
       name: 'SYNTHETIC Doomed Token Maker',
-      manaCost: null,
+      manaCost: ['0'],
       types: ['sorcery'],
       colors: [],
       colorIdentity: [],
@@ -214,7 +214,7 @@ describe('token details', () => {
       .battlefield('SYNTHETIC Mourner')
       .seat(1)
       .build();
-    g.act(0).cast('SYNTHETIC Doomed Token Maker');
+    g.act(0).cast('SYNTHETIC Doomed Token Maker', { pay: true });
     g.pass();
     g.pass();
     g.expect.noObject('Wisp');

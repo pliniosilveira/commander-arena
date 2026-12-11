@@ -4,7 +4,8 @@
  * `collectTriggers` reads the events a batch of game changes produced and adds a `PendingTrigger`
  * for every triggered ability whose trigger event they contain (CR 603.2). The pending triggers
  * wait in `GameState.pendingTriggers` until `putTriggersOnStack` (trigger-stack.ts) puts them on the
- * stack the next time a player would receive priority (CR 603.3).
+ * stack the next time a player would receive priority (CR 603.3). A resolving spell or ability hands its events over before each
+ * instruction of its text runs (CR 608.2c, `continueResolution`), so `state` is the game right after them, not after the whole spell.
  *
  * Which objects are checked, and how they look (CR 603.10):
  * - Normally the objects that exist immediately after the event, so an enters ability sees the

@@ -170,7 +170,7 @@ describe('what overrides the choice', () => {
     // A land that a spell puts onto the battlefield tapped enters tapped whatever its controller would choose (`request.tapped`): nothing to choose, nothing to gain.
     const tappedRecall = singleFace({
       name: 'SYNTHETIC Tapped Recall',
-      manaCost: null,
+      manaCost: ['0'],
       types: ['sorcery'],
       colors: [],
       colorIdentity: [],
@@ -202,7 +202,7 @@ describe('what overrides the choice', () => {
       .graveyard(LAND)
       .seat(1)
       .build();
-    g.act(0).cast('SYNTHETIC Tapped Recall', { targets: [LAND] });
+    g.act(0).cast('SYNTHETIC Tapped Recall', { targets: [LAND], pay: true });
     g.passAll();
     g.expect.pending('priority', 0);
     g.expect.tapped(LAND, true);

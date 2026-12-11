@@ -13,7 +13,7 @@
 import type { ObjectId } from '../ids';
 import type { GameEvent } from '../state/events';
 import type { ActivationContext, CastingContext, GameState } from '../state/types';
-import { breakDown } from './activate-costs';
+import { activationCosts } from './activate-costs';
 import { fail, ok, type Result } from './result';
 import { setPending } from './set-pending';
 import { collectTriggers } from './triggers';
@@ -36,7 +36,7 @@ export function payUntap(state: GameState, events: GameEvent[], next: AfterUntap
   const going = inProgress(state);
   if (!going) return fail('No activation is in progress');
   const { casting, activation } = going;
-  const costs = breakDown(activation.ability.cost, activation.x);
+  const costs = activationCosts(activation);
   if (costs === null || costs.untapPermanents === null) return next(state, events);
   const { filter, count } = costs.untapPermanents;
   const legal = untapCandidates(state, casting.seat, activation.source, filter);
@@ -95,7 +95,7 @@ export function answerUntapPermanentsCost(
   if (activation == null || state.casting?.stage !== 'untap') {
     return fail('No permanents are being chosen to untap for a cost');
   }
-  const costs = breakDown(activation.ability.cost, activation.x);
+  const costs = activationCosts(activation);
   if (costs === null || costs.untapPermanents === null) {
     return fail('The ability has no untap cost');
   }

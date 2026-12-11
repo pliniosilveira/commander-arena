@@ -155,12 +155,19 @@ function hasFirstOrDoubleStrike(state: GameState, obj: GameObject): boolean {
   return hasKeyword(state, obj, 'firstStrike') || hasKeyword(state, obj, 'doubleStrike');
 }
 
-/** The creatures in combat that have first strike or double strike right now (CR 510.4). */
+/**
+ * The blocking creatures still in combat (CR 509.1g): every declared blocker on the battlefield that is a creature, whether or not the creature it blocks is still in
+ * combat (one that blocks nothing assigns no damage, CR 510.1d, but is still a blocking creature).
+ */
+function blockingCreatures(state: GameState): ObjectId[] {
+  return [...new Set((state.combat?.blocks ?? []).map((b) => b.blocker))].filter(
+    (id) => liveCreature(state, id) !== null,
+  );
+}
+
+/** The attacking and blocking creatures that have first strike or double strike right now (CR 510.4). */
 export function firstStrikersNow(state: GameState): ObjectId[] {
-  const ids = [
-    ...attackersInCombat(state).map((a) => a.object),
-    ...blocksInCombat(state).map((b) => b.blocker),
-  ];
+  const ids = [...attackersInCombat(state).map((a) => a.object), ...blockingCreatures(state)];
   return ids.filter((id) => hasFirstOrDoubleStrike(state, getObject(state, id)));
 }
 

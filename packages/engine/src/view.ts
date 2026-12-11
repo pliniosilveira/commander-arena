@@ -809,14 +809,19 @@ function hideawayLooker(state: GameState, obj: GameObject): SeatId | null {
 
 /**
  * True when `viewer` may not look at the card `obj` in exile (it is shown as "Face-down card"): a foretold card is known to its owner alone
- * (CR 702.143a, D-128), and a card Hideaway exiled face down may be looked at only by the player who controls the permanent that exiled it, for
- * as long as that permanent is on the battlefield; nobody else, and nobody once it left (CR 702.75a, D-145). `determinize` reads it too.
+ * (CR 702.143a, D-128), and a card Hideaway exiled face down may be looked at by the player who controls the permanent that exiled it while it is
+ * on the battlefield (CR 702.75a, D-145) and by every player who has been allowed to look at it, until it leaves exile (CR 406.3, `lookers`);
+ * nobody else. `determinize` reads it too.
  */
 export function isFaceDownTo(state: GameState, obj: GameObject, viewer: SeatId): boolean {
   if (isForetold(obj) && obj.owner !== viewer) return true;
   // CR 406.3 (D-187): a card an effect exiled face down can be examined only by the players that effect allowed to look at it.
   if (obj.exiledFaceDown === true && obj.lookers?.includes(viewer) !== true) return true;
-  return obj.hideaway !== undefined && hideawayLooker(state, obj) !== viewer;
+  return (
+    obj.hideaway !== undefined &&
+    obj.lookers?.includes(viewer) !== true &&
+    hideawayLooker(state, obj) !== viewer
+  );
 }
 
 /** The special actions of a card in a hand (`ObjectView.specialActions`). */

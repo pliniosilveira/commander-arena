@@ -242,7 +242,7 @@ describe('a land put onto the battlefield by a spell asks too (the move is part 
   test('when the effect says "tapped", nothing is asked and nothing is paid', () => {
     const tappedRecall = singleFace({
       name: 'SYNTHETIC Tapped Recall',
-      manaCost: null,
+      manaCost: ['0'],
       types: ['sorcery'],
       colors: [],
       colorIdentity: [],
@@ -274,7 +274,7 @@ describe('a land put onto the battlefield by a spell asks too (the move is part 
       .graveyard(SHOCK)
       .seat(1)
       .build();
-    g.act(0).cast('SYNTHETIC Tapped Recall', { targets: [SHOCK] });
+    g.act(0).cast('SYNTHETIC Tapped Recall', { targets: [SHOCK], pay: true });
     g.passAll();
     g.expect.tapped(SHOCK, true);
     g.expect.life(0, 40);

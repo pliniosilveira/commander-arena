@@ -10,6 +10,7 @@ import { allocateTimestamp, setObject } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { removeAttackedFromCombat, removeFromCombat } from './combat-removal';
 import { controllerOf, controllerWithoutStatics } from './control';
+import { allowHideawayLook } from './hideaway-look';
 import { staticControls } from './static-control';
 
 /** A copy of `obj` without the marker of the controller last seen. */
@@ -52,6 +53,8 @@ export function settleStaticControl(
     }
     state = setObject(state, next);
     if (now === was) continue;
+    // CR 702.75a, 406.3: the new controller may look at the cards it exiled with Hideaway, and goes on being allowed.
+    state = allowHideawayLook(state, id);
     // CR 506.4: a permanent is removed from combat if its controller changes; an attacked planeswalker or battle as well, it stops being attacked (CR 506.4c).
     const left = removeFromCombat(state, id);
     state = left.state;

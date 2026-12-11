@@ -55,13 +55,29 @@ function layerTwo(state: GameState, obj: GameObject, statics: boolean): SeatId {
 }
 
 /**
- * When `obj` last came under the control of the player who controls it now, as a timestamp (CR 302.6: "has been under its controller's control
- * continuously since their most recent turn began"): the later of the time it came under its stored controller's control (`timestamp`), the time
+ * The patch that gives a permanent the new timestamp `timestamp` without a change of control (CR 613.7e: attached; 613.7f: turned face up or down;
+ * 613.7g: transformed). The layer timestamp moves; the time it came under its controller's control (`controlStamp`, CR 302.6) stays.
+ */
+export function restampPatch(
+  obj: GameObject,
+  timestamp: number,
+): { readonly timestamp: number; readonly controlStamp: number } {
+  return { timestamp, controlStamp: controlStampOf(obj) };
+}
+
+/** When `obj` came under the control of the player it entered under (CR 302.6), whatever new layer timestamps it got since (`restampPatch`). */
+export function controlStampOf(obj: GameObject): number {
+  return obj.controlStamp ?? obj.timestamp;
+}
+
+/**
+ * When `obj` last came under the control of the player who controls it now, as a timestamp (CR 302.6, Creatures: it must have been under its
+ * controller's control without a break since that player's most recent turn began): the later of the time it came under its stored controller's control (`controlStampOf`), the time
  * control last went back to somebody as an effect ended (`controlChangedAt`) and the effect, among those on it, that gave control to a player other
  * than the one who had it before. An effect that gives control to the player who has it already changes nothing.
  */
 export function controlledSince(state: GameState, obj: GameObject): number {
-  let since = Math.max(obj.timestamp, obj.controlChangedAt ?? 0);
+  let since = Math.max(controlStampOf(obj), obj.controlChangedAt ?? 0);
   if (obj.zone !== 'battlefield' || state.continuousEffects.length === 0) return since;
   let seat: SeatId = obj.controller;
   for (const e of effectsOn(state, obj.id)) {

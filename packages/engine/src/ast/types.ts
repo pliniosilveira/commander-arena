@@ -5951,7 +5951,7 @@ export type Effect =
        * with `to` `battlefield`; a `target` of the ability, an object. A card that cannot enchant it stays where it is (CR 303.4g).
        * `moved` ("... to the battlefield attached to that token", "... attached to that creature"; issue 89, CR 303.4f, 303.4i, 400.7j): the object an earlier effect of the
        * same sequence made or put onto the battlefield, or, in a `reflexive` ability with `carriesMoved`, the one the resolution that created it made. An Aura it cannot enchant
-       * stays where it is; an Equipment enters unattached when the object is not a creature (rules text unchecked, see docs/ROADMAP.md); nothing named is nothing moved.
+       * stays where it is; anything else enters unattached when it could not legally be attached to it (CR 301.5e, 303.4h), and so when nothing is named, except for a `choose` of cards, which then moves nothing.
        * In a `delayedTrigger` the object is the one that was named as the ability was created.
        */
       readonly attachTo?:
@@ -12907,7 +12907,7 @@ export type StaticEffect =
       readonly activators: 'opponents';
       /**
        * The object the activation targets. Absent (Tithe Taker, "abilities your opponents activate cost {1} more to activate unless they're mana abilities", CR 601.2f, 602.2b): every
-       * activated ability that is not a mana ability, whatever it targets, is taxed; it is worked out with the cost as the ability is put on the stack (`adjustedAbility`).
+       * activated ability that is not a mana ability, whatever it targets, is taxed; it is added to the total cost before the reductions (`abilityManaCost`, CR 601.2f).
        */
       readonly targeting?: ObjectFilter;
       readonly amount: number;
@@ -12983,7 +12983,7 @@ export type StaticEffect =
       readonly amount: Amount;
       /**
        * "This effect can't reduce the mana in that cost to less than one mana" (issue 345, Agatha of the Vile Cauldron, CR 601.2f, 118.7): the reduction of this static ability leaves
-       * at least this many mana in the cost (a generic number counts its value, any other symbol one, X none). With it `objects` may name creatures on the battlefield
+       * at least this many mana in the cost (a generic number counts its value, any other symbol one, an {X} the value announced, CR 107.3a). With it `objects` may name creatures on the battlefield
        * (`zone: 'battlefield'`) as well as cards in a graveyard.
        */
       readonly minTotal?: number;

@@ -3,8 +3,8 @@
 // immediately before the event, so permanents that leave in one event see each other leave), CR 603.2 and 608.2c (a spell's instructions
 // are carried out one after another, in order: a permanent that left in an earlier instruction is not on the battlefield when the later
 // instruction moves another one, so it does not see that one leave).
-// KNOWN DEVIATION (D-160): triggers are collected once for the events of a whole resolution, and a run of consecutive departures is read as
-// one event, so the first test below does not pass today; `test.fails` pins that, and fails (so the line must go) when it is fixed.
+// D-160 (fixed): the triggers of a resolution are checked before each instruction of the text runs (`continueResolution`), so departures
+// from separate instructions are separate events.
 // Cards are SYNTHETIC; defined here.
 import { describe, test } from 'vitest';
 import { scenario } from '../src/testing/index';
@@ -90,7 +90,7 @@ const game = (spell: string) =>
     .build();
 
 describe('permanents that leave in separate instructions of one spell', () => {
-  test.fails('the first one to leave does not see the second leave (CR 603.10a: only simultaneous events are looked back at)', () => {
+  test('the first one to leave does not see the second leave (CR 603.10a: only simultaneous events are looked back at)', () => {
     const g = game(TWO_STEPS);
     g.act(0).cast(TWO_STEPS, { targets: [MOURNING_BEAR, BEARS], pay: true });
     g.passAll();

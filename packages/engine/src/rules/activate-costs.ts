@@ -704,8 +704,19 @@ export function planForActivation(
   seat: SeatId,
   activation: ActivationContext,
 ): PaymentPlan | null {
-  const costs = breakDown(activation.ability.cost, activation.x);
+  const costs = activationCosts(activation);
   return costs === null ? null : planActivationMana(state, seat, activation.source, costs);
+}
+
+/**
+ * The cost of the ability being activated, split by how it is paid (`breakDown`), with the mana of the total cost once it is locked in (CR 601.2f, 602.2b:
+ * `ActivationContext.mana`, the increases and reductions applied to the cost with X in it).
+ */
+export function activationCosts(activation: ActivationContext): CostBreakdown | null {
+  const parts = breakDown(activation.ability.cost, activation.x);
+  return parts === null || activation.mana === undefined
+    ? parts
+    : { ...parts, mana: activation.mana };
 }
 
 /**
@@ -721,15 +732,20 @@ export function costRefusal(
   x?: number,
   /** Ask about the mana and the other costs for `x`, leaving open which X the card exiled from the graveyard ("mana value X") may name: the most X the mana can pay. */
   openFilter = false,
+  /** CR 601.2f, 602.2b: the mana of the total cost for an X (`abilityManaCost`: increases and reductions applied); the mana of `costs` with X as generic mana when absent. */
+  manaAt?: (x: number) => readonly string[],
 ): string | null {
-  const parts = breakDown(costs, x ?? 0);
-  if (parts === null) return 'its cost is not one the engine can pay';
+  const split = breakDown(costs, x ?? 0);
+  if (split === null) return 'its cost is not one the engine can pay';
+  const parts = manaAt === undefined ? split : { ...split, mana: manaAt(x ?? 0) };
   // CR 107.3a, 202.3, 602.2b (Osgir, the Reconstructor): "Exile an artifact card with mana value X from your graveyard". Asked with no X, the cost can be paid when some X works: one a card's
   // mana value names, that the mana pays for.
   if (x === undefined && !openFilter && parts.exileCards?.xFilter === true) {
     const values = exileMatchValues(state, seat, source.id, parts.exileCards.filter);
     if (values.length === 0) return 'you have no matching card in your graveyard to exile';
-    const refusals = values.map((value) => costRefusal(state, seat, source, costs, value));
+    const refusals = values.map((value) =>
+      costRefusal(state, seat, source, costs, value, false, manaAt),
+    );
     return refusals.includes(null) ? null : (refusals[0] ?? null);
   }
   const stuck = immediateRefusal(state, seat, source, parts);

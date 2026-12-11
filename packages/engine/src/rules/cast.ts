@@ -46,7 +46,6 @@ import type { GameObject, GameState, PendingTrigger } from '../state/types';
 import {
   afterManaPaid,
   payCosts,
-  reduceForChosenTargets,
   rememberActivationModes,
   setChosenModes,
   setX,
@@ -2008,7 +2007,7 @@ export function answerTargets(state: GameState, chosen: readonly ChosenTarget[])
     stack: { ...stack, chosenTargets: all },
   });
   // CR 602.2b: an activation goes on from the targets to its costs, a spell to its total cost.
-  return casting.activation ? payCosts(reduceForChosenTargets(next), []) : toPayment(next, []);
+  return casting.activation ? payCosts(next, []) : toPayment(next, []);
 }
 
 export function answerPayment(

@@ -11,6 +11,7 @@ import type { ManaColor } from '../mana/types';
 import type { GameEvent } from '../state/events';
 import { getSeat, loseLifeBy, patchObject } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
+import { abilityKey } from './ability-key';
 import { exileChosen, exileCostCandidates } from './activation-exile';
 import { withArtifactActivation } from './artifact-activations';
 import { evaluateCondition } from './conditions';
@@ -370,10 +371,9 @@ export function canPayPhysicalCosts(
   obj: GameObject,
   ability: ManaAbility,
   seat: SeatId,
-  abilityIndex?: number,
 ): boolean {
   if (lifeCostOf(ability) > 0 && lifeTotalIsLocked(state, seat)) return false;
-  return physicalRefusal(state, obj, ability, seat, abilityIndex) === null;
+  return physicalRefusal(state, obj, ability, seat) === null;
 }
 
 /**
@@ -396,9 +396,19 @@ export function recordManaActivation(
     ...state,
     turnLog: {
       ...state.turnLog,
-      activated: [...state.turnLog.activated, { object, abilityIndex }],
+      // CR 602.5b: kept for the ability, wherever it stands in the object's list of abilities.
+      activated: [
+        ...state.turnLog.activated,
+        { object, abilityIndex, ability: abilityKey(ability) },
+      ],
     },
   };
+}
+
+/** CR 602.5b, 605.1a: whether this ability of the object was activated this turn, wherever it stood in the object's list of abilities then (`rules/ability-key.ts`). */
+function activatedThisTurn(state: GameState, obj: GameObject, ability: ManaAbility): boolean {
+  const key = abilityKey(ability);
+  return state.turnLog.activated.some((a) => a.object === obj.id && a.ability === key);
 }
 
 /** Why the seat cannot use the ability now for a reason `canPayPhysicalCosts` looks at, or null. */
@@ -407,8 +417,6 @@ export function physicalRefusal(
   obj: GameObject,
   ability: ManaAbility,
   seat: SeatId,
-  /** The index of the ability among the object's abilities: needed to read "Activate only once each turn" (CR 602.5b). */
-  abilityIndex?: number,
 ): string | null {
   const name = derive(state, obj).name;
   if (obj.zone !== 'battlefield' || controllerOf(state, obj) !== seat)
@@ -425,11 +433,7 @@ export function physicalRefusal(
     return `${name} is tapped or summoning sick`;
   }
   // CR 602.5b, 605.1a: "Activate only once each turn": this object's ability was not activated yet this turn.
-  if (
-    ability.oncePerTurn === true &&
-    abilityIndex !== undefined &&
-    state.turnLog.activated.some((a) => a.object === obj.id && a.abilityIndex === abilityIndex)
-  ) {
+  if (ability.oncePerTurn === true && activatedThisTurn(state, obj, ability)) {
     return `${name} can be activated only once each turn`;
   }
   const life = lifeCostOf(ability);
