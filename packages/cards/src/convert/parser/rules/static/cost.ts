@@ -997,6 +997,8 @@ export const STATIC_ADDITIONAL_COST = defineRule<IrStatic>({
     // CR 118.8, 406.1 (Skaab Ruinator): cards of a kind exiled from the caster's own graveyard.
     'As an additional cost to cast ~, exile three creature cards from your graveyard.',
     'As an additional cost to cast ~, exile a card from your graveyard.',
+    // Redemptor Dreadnought (CR 118.8, 601.2b, 607.2a): the optional exile of a card of a kind from the caster's graveyard.
+    'As an additional cost to cast ~, you may exile a creature card from your graveyard.',
     // Lorwyn Eclipsed (CR 701.68a, 118.8): the optional blight of a spell's additional cost.
     'As an additional cost to cast ~, you may blight 1.',
     'As an additional cost to cast ~, you may blight 2.',
@@ -1061,6 +1063,7 @@ export const STATIC_ADDITIONAL_COST = defineRule<IrStatic>({
       ctx.text.startsWith('you may ', optionalAt) &&
       !ctx.text.startsWith('you may exile any number of ', optionalAt) &&
       !ctx.text.startsWith('you may blight ', optionalAt) &&
+      !/^you may exile an? /u.test(ctx.text.slice(optionalAt)) &&
       !ctx.text.startsWith('you may waterbend ', optionalAt)
     ) {
       return fail(ctx, optionalAt);
@@ -1107,7 +1110,9 @@ export const STATIC_ADDITIONAL_COST = defineRule<IrStatic>({
       (costs.length !== 1 ||
         (costs[0]?.kind !== 'exileFromHand' &&
           costs[0]?.kind !== 'blight' &&
-          costs[0]?.kind !== 'waterbend'))
+          costs[0]?.kind !== 'waterbend' &&
+          // Redemptor Dreadnought (CR 118.8, 601.2b): "you may exile a creature card from your graveyard".
+          costs[0]?.kind !== 'exile'))
     ) {
       return fail(ctx, pos);
     }

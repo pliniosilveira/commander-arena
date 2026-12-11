@@ -739,6 +739,11 @@ function occurrences(
       return event.kind === 'clashWon'
         ? [{ subject: null, seat: event.seat, player: event.seat }]
         : [];
+    case 'revealsDrawn':
+      // CR 701.20a (Inquisitor Eisenhorn): the player who revealed the card as they drew it; the card is what the filter reads.
+      return event.kind === 'drawRevealed'
+        ? [{ subject: event.object, seat: event.seat, player: event.seat }]
+        : [];
     case 'finalChapterResolves':
       // CR 714.2d (Narci, Fable Singer): the Saga whose final chapter ability finished resolving.
       return event.kind === 'chapterAbilityResolved' && event.final
@@ -1427,6 +1432,15 @@ function matches(
           (subject !== null &&
             matchesFilter(state, subject, { ...trigger.filter, zone: subject.zone }, ctx)))
       );
+    case 'revealsDrawn':
+      if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
+      if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
+      // The card is read where it is, in the hand it was drawn into (it can have left it by now: then its last known information, `subject` is null and a filter fails closed).
+      return (
+        trigger.filter === undefined ||
+        (subject !== null &&
+          matchesFilter(state, subject, { ...trigger.filter, zone: subject.zone }, ctx))
+      );
     case 'discarded':
       if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
       if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
@@ -2038,6 +2052,7 @@ function isRelevant(event: GameEvent): boolean {
     case 'dieRolled': // CR 706.2 (Galadriel group 3): "whenever you roll a die's highest natural result"
     case 'diceRolled': // CR 706.1 (Vrondiss): "whenever you roll one or more dice"
     case 'coinFlipped': // CR 705.2 (Setzer): "whenever you win a coin flip"
+    case 'drawRevealed': // CR 701.20a (Inquisitor Eisenhorn): "whenever you reveal a card this way"
     case 'clashWon': // CR 701.30d (Marvo, Deep Operative): "whenever you win a clash"
     case 'monarchChanged': // CR 725.3 (Custodi Lich): "whenever you become the monarch"
     case 'playerLost': // CR 104.3 (Share the Spoils): "whenever an opponent loses the game"

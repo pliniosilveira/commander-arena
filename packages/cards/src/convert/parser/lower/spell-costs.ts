@@ -108,6 +108,32 @@ function lowerAdditional(
         ? { ok: true, value: { ...NONE, additionalCosts: [blight.value] }, rule: ability.rule }
         : blight;
     }
+    // CR 118.8, 601.2b, 607.2a (Redemptor Dreadnought): "you may exile a creature card from your graveyard": one card of the kind, or none, exiled with the permanent the spell becomes.
+    if (only.kind === 'exile') {
+      const exiled = additional(only);
+      if (!exiled.ok) return exiled;
+      if (
+        exiled.value.kind !== 'exileFromGraveyard' ||
+        exiled.value.count !== 1 ||
+        exiled.value.countX === true
+      ) {
+        return failure(ability);
+      }
+      const blockedExile = missingFeatures([
+        'cost:exileFromGraveyard',
+        'ability:optionalGraveyardExile',
+      ]);
+      return blockedExile.length > 0
+        ? failure(ability, blockedExile)
+        : {
+            ok: true,
+            value: {
+              ...NONE,
+              additionalCosts: [{ ...exiled.value, optional: true, linked: true }],
+            },
+            rule: ability.rule,
+          };
+    }
     // CR 118.8: "As an additional cost to cast ~, you may waterbend {6}."
     if (only.kind === 'waterbend') {
       const bend = lowerCost(only, { optionalWaterbend: true });

@@ -874,6 +874,7 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
   leading: [
     'you',
     'target',
+    'another',
     'each',
     'its',
     'that',
@@ -907,6 +908,8 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
   examples: [
     'you become the monarch',
     'target player becomes the monarch',
+    // Cybernetica Datasmith (CR 115.1, 115.3): "Another target player creates a 4/4 ... token", a player other than the one the sentence before it targeted.
+    'another target player draws a card',
     'target opponent becomes the monarch',
     'you take the initiative',
     'target player takes the initiative',

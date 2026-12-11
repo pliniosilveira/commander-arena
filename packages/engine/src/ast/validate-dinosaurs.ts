@@ -116,7 +116,10 @@ export function checkDinosaursFace(face: CardFace, path: string, out: AstIssue[]
           JSON.stringify(a.effect ?? null).includes('"linkExiled":true'))),
   );
   // CR 607.2a, 702.138a (Skyway Robber): the cards an escape cost exiles are exiled with the permanent the spell becomes (`StackData.escapeExiled`).
-  const escapes = (face.alternativeCosts ?? []).some((a) => a?.kind === 'escape');
+  // CR 607.2a (Redemptor Dreadnought): and the card an optional additional cost exiles from the graveyard with `linked` (`StackData.escapeExiled` too).
+  const escapes =
+    (face.alternativeCosts ?? []).some((a) => a?.kind === 'escape') ||
+    (face.additionalCosts ?? []).some((c) => c?.kind === 'exileFromGraveyard' && c.linked === true);
   if (readsLinked && !exilesLinked && !escapes) {
     issue(
       out,

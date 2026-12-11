@@ -521,7 +521,7 @@ function answerConfirm(
   }
   // CR 702.94a (D-274): "you may reveal this card from your hand as you draw it": asked of the player who drew it, in the draw step (no
   // resolution) or between two draws of a resolving spell or ability.
-  if (d.purpose === 'miracleReveal') {
+  if (d.purpose === 'miracleReveal' || d.purpose === 'revealDrawn') {
     if (state.resolution === null && d.subject !== undefined) {
       const r = answerMiracleDraw(state, d.subject, accept);
       return ok(r.state, r.events);

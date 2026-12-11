@@ -12,6 +12,7 @@ import { getSeat, patchSeat } from '../state/ops';
 import type { GameState } from '../state/types';
 import { initiativeAfterLoss } from './initiative';
 import { leaveGame } from './leave-game';
+import { replaceLoss } from './lose-replacement';
 import { monarchAfterLoss } from './monarch';
 import { cannotLoseGame } from './player-protection';
 
@@ -25,13 +26,22 @@ export function loseTheGame(
   const losing = seats.filter(
     (seat) => !getSeat(state, seat).hasLost && !cannotLoseGame(state, seat),
   );
+  const lost: SeatId[] = [];
   for (const seat of losing) {
+    // CR 614.1a, 104.3e (The Golden Throne): "If you would lose the game, instead ...".
+    const replaced = replaceLoss(state, seat);
+    if (replaced !== null) {
+      state = replaced.state;
+      events.push(...replaced.events);
+      continue;
+    }
+    lost.push(seat);
     state = patchSeat(state, seat, { hasLost: true, drewFromEmptyLibrary: false });
     events.push({ kind: 'playerLost', seat, reason: 'effect' });
   }
-  if (losing.length > 0) {
+  if (lost.length > 0) {
     // CR 800.4a: they leave the game together, once all are marked.
-    const left = leaveGame(state, losing);
+    const left = leaveGame(state, lost);
     state = left.state;
     events.push(...left.events);
     const handed = monarchAfterLoss(state);

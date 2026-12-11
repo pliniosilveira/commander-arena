@@ -2728,7 +2728,17 @@ export type Cost =
    * together with a mana cost (the player could tap the permanents for mana first, see docs/ROADMAP.md), another tap cost
    * or `tapCreatures`; it differs from `tapCreatures` (Crew), which counts total power.
    */
-  | { readonly kind: 'tapPermanents'; readonly filter: ObjectFilter; readonly count: number }
+  | {
+      readonly kind: 'tapPermanents';
+      readonly filter: ObjectFilter;
+      readonly count: number;
+      /**
+       * "Tap X untapped creatures you control" (Belisarius Cawl, CR 107.3a, 118.3, 602.2b): the player taps as many permanents as the X announced for the ability, so X is chosen
+       * as the ability is activated (up to the untapped permanents they can tap) and `count` is 0. Only the cost of an ordinary activated ability (not a mana ability, whose
+       * X is the `tapPermanentsX` cost, and not a spell's cost).
+       */
+      readonly countX?: true;
+    }
   /**
    * "Tap X untapped tokens you control" (Hazel of the Rootbloom, CR 118.3, 107.3, 602.2b, 605.3b): the player taps any number of untapped permanents they control that match `filter`,
    * as part of the cost of a mana ability; X is the number they tap, which they choose as the ability is activated (a mana ability never uses the stack, so X is not announced: it is
@@ -2884,6 +2894,12 @@ export type Cost =
        * ability of a permanent.
        */
       readonly linked?: true;
+      /**
+       * "As an additional cost to cast this spell, you may exile a creature card from your graveyard" (Redemptor Dreadnought; CR 118.8, 601.2b, 601.2h): the caster may exile `count` (1)
+       * cards of the kind `filter` names from their graveyard as the cost is paid, or none: the spell is castable without. Only an additional cost of a spell, with a `count` of 1. With
+       * `linked` the card is exiled with the permanent the spell becomes (CR 607.2a: "a card exiled with it").
+       */
+      readonly optional?: true;
     }
   /**
    * "Put a creature card exiled with ~ into its owner's graveyard" (Shelob, Dread Weaver; CR 607.2a, 118.3, 602.2b, 400.7): as the cost of an activated ability of a permanent, the
@@ -3495,8 +3511,13 @@ export interface ChooseSelector {
    * card, among the cards the controller owns in the zone the filter names (the opponent is asked; the cards are the controller's). With more than two players the controller has no
    * say in which opponent: it is the first one in turn order who is still in the game, as for `opponentChoosesCard`. Only for `moveToZone`, with `filter.zone` `graveyard` and `controller` `you`,
    * not with `optional`, `fromMoved`, `alsoGraveyard` or `anyNumber`.
+   *
+   * `'triggerPlayer'` ("that player chooses a permanent card in your graveyard, then you put it onto the battlefield under your control", Neyam Shai Murad; CR 608.2d, 603.2, 110.2a):
+   * the player the event of the trigger is about (the player dealt the combat damage) chooses the card among the controller's own, with a `chooseMove` decision asked of that player; the
+   * controller of the effect moves it (onto the battlefield it enters under their control, CR 110.2a). With that player no longer in the game nothing is chosen. Only in the effect of a
+   * triggered ability whose event is about a player (`validateCard`).
    */
-  readonly chosenBy?: 'opponent';
+  readonly chosenBy?: 'opponent' | 'triggerPlayer';
   /**
    * "Mill three cards, then return a land card or Elf card from your graveyard to your hand. If you can't, draw a card" (Roots of Wisdom, CR 608.2c, 608.2d): the choice is the instruction
    * "If you can't" reads, so what `didPrevious` counts starts again at 0 as it is made (the cards the mill before it moved are not "done" for it) and only the card returned counts. A
@@ -7502,6 +7523,13 @@ export type Effect =
   /** CR 701.24 (Shuffle): each player `player` names shuffles their library ("Its controller shuffles"). */
   | { readonly kind: 'shuffle'; readonly player: PlayerSelector }
   /**
+   * "Exile it and the top six cards of your library in a face-down pile. If you do, shuffle that pile and put it back on top of your library." (Triumph of Saint Katherine; CR 406.3,
+   * 701.24, 401.4, 603.10a): `objects` (only `thisCard`, the card the permanent became in the graveyard) and the top `count` cards of the controller's library are exiled face down
+   * together, shuffled, and put back on top of the library. All or nothing: with the card no longer in a graveyard or fewer than `count` cards in the library nothing is exiled and
+   * nothing happens. `count` is a positive whole number. See rules/exile-pile-shuffle.ts.
+   */
+  | { readonly kind: 'exilePileShuffleBack'; readonly objects: ObjectRef; readonly count: number }
+  /**
    * "Roll a four-sided die" (CR 706.1, D-271): the controller of the effect rolls one die of `sides` sides, a whole number from 2 up (CR 706.1a: a die has N
    * equally likely outcomes, numbered 1 to N). The natural result (CR 706.2: the engine has no modifiers of a roll) is drawn from the seeded generator of the
    * game state (`nextInt`, one draw), emitted as the `dieRolled` event and kept for the rest of the resolution of this spell or ability: the condition
@@ -9158,6 +9186,16 @@ export type Trigger =
    */
   | { readonly kind: 'winsClash'; readonly who: 'you' | 'opponent' | 'any' }
   /**
+   * "Whenever you reveal an instant or sorcery card this way" (CR 701.20a, 603.2; Inquisitor Eisenhorn): once each time the player `who` names (relative to the controller of this
+   * ability) reveals a card as they draw it (the event `drawRevealed`, made by the static ability `revealFirstDraw` or by Miracle's reveal). `filter` is read against the card revealed,
+   * as it is in its owner's hand (the filter has no zone, controller or owner); `triggerSubject` is that card.
+   */
+  | {
+      readonly kind: 'revealsDrawn';
+      readonly who: 'you' | 'opponent' | 'any';
+      readonly filter?: ObjectFilter;
+    }
+  /**
    * "Whenever you become the monarch" (CR 725.3, 603.2; Custodi Lich): once each time the designation moves to the player `who` names (relative to the controller of this ability): the event
    * `monarchChanged` with that player as `to`. A player who already is the monarch does not become it again (no event); the monarch that leaves the game passes it on (CR 725.4), which is a move too.
    */
@@ -9979,6 +10017,12 @@ export type Keyword =
    * carry it.
    */
   | { readonly kind: 'protection'; readonly from: 'multicolored' }
+  /**
+   * "Protection from everything" (CR 702.16j; Vexilus Praetor: "Commanders you control have protection from everything"): protection from every object, whatever its characteristics,
+   * and from a damage source the engine knows nothing about. Read where protection is read (`rules/protection.ts`): nothing can target, block, enchant or equip it, and all
+   * damage to it is prevented. Only a printed keyword or a static `grantKeyword` may carry it.
+   */
+  | { readonly kind: 'protection'; readonly from: 'everything' }
   /**
    * "Protection from mana value 3 or greater" (CR 702.16a, 202.3; Mistmeadow Skulk): protection from every source whose mana value compares as stated: `atLeast` ("N or
    * greater"), `atMost` ("N or less") or `equal` ("mana value N"). The mana value of a source is read as it is, or as it last was (CR 113.7a, 608.2h): a spell on the stack
@@ -12159,6 +12203,14 @@ export type Replacement =
    */
   | { readonly kind: 'exploreAgain' }
   /**
+   * "If you would lose the game, instead exile ~ and your life total becomes 1." (The Golden Throne; CR 104.3, 614.1a, 119.5, 614.5): a replacement effect of a permanent on the
+   * battlefield: when its controller would lose the game to a state-based action (0 or less life, a draw from an empty library, ten poison counters, 21 commander damage; CR 704.5a,
+   * 704.5b, 704.5c, 704.6c) or to an effect that makes them lose (CR 104.3e), that permanent is exiled and their life total becomes `lifeTotal` instead; they don't lose. A player who
+   * concedes (CR 104.3a) and a loss with no replacement is not replaced. Ten poison counters or 21 commander damage still stand after it, so the player loses at the next check
+   * unless another such replacement applies (each applies once, CR 614.5). It is the ability of the permanent (lost with "loses all abilities") and applies to its controller only.
+   */
+  | { readonly kind: 'loseGameInstead'; readonly lifeTotal: number }
+  /**
    * "If you would get one or more {E}, you get twice that many {E} instead." (`energyGainDouble`, Aether Refinery) and "..., you get that many plus one {E} instead."
    * (`energyGainBonus`, Izzet Generatorium) (CR 107.14, 122.1, 614.1a, 614.5, 616.1): a replacement effect of a permanent on the battlefield for every getting of energy counters by
    * its controller: an effect that gives energy, proliferate and the doubling of a player's counters alike. Each applies once to an event (CR 614.5), so two doublers make four times
@@ -12808,6 +12860,12 @@ export type StaticEffect =
    * is the ability of the permanent itself; one that also keeps itself from untapping (\`doesntUntap\`) is not asked.
    */
   | { readonly kind: 'optionalUntap' }
+  /**
+   * "You may reveal the first card you draw each turn as you draw it." (CR 701.20a, 121.1, 603.2; Inquisitor Eisenhorn): the first card its controller draws in a turn is offered
+   * for a reveal as it is drawn (the question `revealDrawn`, asked at the moment of Miracle's, `rules/miracle.ts`): accepting reveals it (public) and the event `drawRevealed`
+   * triggers `revealsDrawn`; declining reveals nothing. Read from the abilities of the permanents a player controls: one question however many permanents have it.
+   */
+  | { readonly kind: 'revealFirstDraw' }
   /**
    * "You may exert ~ as it attacks." (CR 701.43d, 508.1g): an optional cost to attack. As the creature is declared as an attacker its controller is asked whether
    * to exert it; if they do, it does not untap during their next untap step (CR 701.43a: the engine makes the `restrict` of `doesntUntap` that lasts until

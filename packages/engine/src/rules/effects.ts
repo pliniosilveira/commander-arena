@@ -145,6 +145,7 @@ import { runGainEscape, runGainEscapeFromManaCost } from './escape-grant';
 import { runExchangeLifeWithPt } from './exchange-life';
 import { runExileAnyNumber } from './exile-any-number';
 import { markExileOnResolve } from './exile-on-resolve';
+import { runExilePileShuffleBack } from './exile-pile-shuffle';
 import { runExilePiles, startExilePiles } from './exile-piles';
 import { runExileRandomFromHand } from './exile-random-hand';
 import { runExileUntilFound } from './exile-until-found';
@@ -2020,6 +2021,13 @@ function runEffect(
           return { ...done(state), lastMoved: [] };
         }
         const sel = effect.objects;
+        // CR 608.2d, 800.4a (Neyam Shai Murad): "that player chooses": a player who is no longer in the game chooses nothing.
+        if (
+          sel.chosenBy === 'triggerPlayer' &&
+          (ctx.triggerPlayer === undefined || getSeat(state, ctx.triggerPlayer).hasLost)
+        ) {
+          return { ...done(state), lastMoved: [] };
+        }
         // CR 303.4f, 303.4g (Liberated Livestock): "... onto the battlefield attached to it": the object it names, which must still be on the battlefield; the cards that cannot enter attached to it
         // are not offered (`runChooseMove`). CR 301.5e, 303.4i: when that object is gone, an Aura is not offered and any other card enters unattached (`attachGone`).
         let attachedTo: ObjectId | undefined;
@@ -2156,6 +2164,10 @@ function runEffect(
               // Issue 102, 509 (Tasigur): "of an opponent's choice": the opponent the controller chose (`chooseOpponent`, CR 801.5a), the only one when one is left.
               ...(sel.chosenBy === 'opponent' && opponentOf(state, res) !== undefined
                 ? { decider: opponentOf(state, res) as SeatId }
+                : {}),
+              // CR 608.2d, 603.2 (Neyam Shai Murad): "that player chooses a permanent card in your graveyard": the player the trigger is about is asked.
+              ...(sel.chosenBy === 'triggerPlayer' && ctx.triggerPlayer !== undefined
+                ? { decider: ctx.triggerPlayer }
                 : {}),
               count: amountOf(state, sel.count ?? 1, ctx, targets),
               to: effect.to,
@@ -5101,6 +5113,9 @@ function runEffect(
       // D-216: a shuffle is something the controller did, for the `may` that offered it.
       return { ...done(next, events), performed: shuffled };
     }
+
+    case 'exilePileShuffleBack':
+      return runExilePileShuffleBack(state, res, effect, ctx, targets);
 
     case 'clash': {
       // CR 701.30b: the controller clashes with an opponent, in stages (rules/clash.ts); who won is what `clashWon` reads.

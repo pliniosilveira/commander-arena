@@ -580,15 +580,18 @@ function exileChosen(
   events: GameEvent[],
   chosen: readonly ObjectId[],
   finish: Finish,
+  linked = false,
 ): Result {
   const casting = state.casting;
   if (!casting) return fail('No cast in progress');
   const moved = exileObjects(state, chosen);
   if (moved === null) return fail('Those cards cannot be exiled');
   // CR 607.2a, 702.138a: the cards an escape cost exiles are exiled with the permanent the spell becomes ("cards exiled with this creature", Skyway Robber): the spell remembers them.
+  // The same for an additional cost that links what it exiles (Redemptor Dreadnought: "a card exiled with it").
   const spellOnStack = moved.state.objects[casting.object];
+  const linksCards = linked || casting.extra?.exileGraveyardLinked === true;
   const next =
-    spellOnStack?.stack?.alt === 'escape'
+    spellOnStack?.stack != null && (spellOnStack.stack.alt === 'escape' || linksCards)
       ? patchObject(moved.state, casting.object, {
           stack: {
             ...spellOnStack.stack,
@@ -599,7 +602,11 @@ function exileChosen(
   // The cards of an additional cost that names a kind of card are asked for after the escape exile (`payGraveyardCost`), and then the spell goes on.
   const nextCasting = next.casting;
   if (nextCasting?.extra?.exileGraveyardAsked === true) {
-    const { exileGraveyardAsked: _asked, ...extra } = nextCasting.extra;
+    const {
+      exileGraveyardAsked: _asked,
+      exileGraveyardLinked: _linked,
+      ...extra
+    } = nextCasting.extra;
     return payAdditionalExile(
       { ...next, casting: { ...nextCasting, extra } },
       [...events, ...moved.events],
@@ -621,25 +628,40 @@ function payGraveyardCost(state: GameState, events: GameEvent[], finish: Finish)
     return payAdditionalExile(state, events, finish);
   }
   const cards = exilableFor(state, casting.seat, casting.object, cost.filter);
-  if (cards.length < cost.count) return fail('You do not have enough cards to exile');
   const { exileGraveyard: _cost, ...rest } = casting.extra;
-  if (cards.length === cost.count) {
-    const paid = { ...state, casting: { ...casting, extra: rest } };
-    return exileChosen(paid, events, cards, finish);
+  // CR 118.8, 601.2b (Redemptor Dreadnought): "you may exile a creature card from your graveyard" is no requirement for casting the spell: with none to exile nothing is asked, and the caster
+  // may decline.
+  if (cost.optional === true && cards.length < cost.count) {
+    return payAdditionalExile({ ...state, casting: { ...casting, extra: rest } }, events, finish);
   }
+  if (cards.length < cost.count) return fail('You do not have enough cards to exile');
+  if (cards.length === cost.count && cost.optional !== true) {
+    const paid = { ...state, casting: { ...casting, extra: rest } };
+    return exileChosen(paid, events, cards, finish, cost.linked === true);
+  }
+  const prompt =
+    cost.optional === true
+      ? `You may exile ${cost.count === 1 ? 'a' : String(cost.count)} ${(cost.filter.types ?? []).join(' or ')} ${cost.count === 1 ? 'card' : 'cards'} from your graveyard.`
+      : exileKindPrompt(cost.count, cost.filter);
+  const decision = {
+    ...exileCostDecision(casting.seat, casting.object, cards, cost.count, prompt),
+    ...(cost.optional === true ? { min: 0 } : {}),
+  };
   return pause(
     {
       ...state,
-      casting: { ...casting, stage: 'exile', extra: { ...rest, exileGraveyardAsked: true } },
+      casting: {
+        ...casting,
+        stage: 'exile',
+        extra: {
+          ...rest,
+          exileGraveyardAsked: true,
+          ...(cost.linked === true ? { exileGraveyardLinked: true as const } : {}),
+        },
+      },
     },
     events,
-    exileCostDecision(
-      casting.seat,
-      casting.object,
-      cards,
-      cost.count,
-      exileKindPrompt(cost.count, cost.filter),
-    ),
+    decision,
   );
 }
 

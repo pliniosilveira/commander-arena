@@ -26,6 +26,7 @@ import {
   plainKeyword,
   typecyclingFilter,
 } from '../rules/keyword/vocabulary';
+import { CREATURE_TYPES } from '../rules/noun/creature-types';
 import { lowerAmount } from './amounts';
 import { lowerEnchant, lowerEnchantPlayer } from './attachments';
 import { lowerCondition } from './conditions';
@@ -788,6 +789,30 @@ function lowerProtection(ability: IrKeyword): LowerResult<readonly Ability[]> {
       rule: 'keyword.line',
     };
   }
+  if (ability.subtypes !== undefined && ability.colors === undefined) {
+    // CR 702.16a, 205.3m (Cybernetica Datasmith): protection from sources that have a creature type.
+    const subtypes = ability.subtypes.filter((t) => CREATURE_TYPES.has(t));
+    if (subtypes.length === 0 || subtypes.length !== ability.subtypes.length) {
+      return failure(ability);
+    }
+    const blockedSubtypes = gate(ability, ['ability:keyword', 'keyword:protection']);
+    if (blockedSubtypes !== null) return blockedSubtypes;
+    return {
+      ok: true,
+      value: [{ kind: 'keyword', keyword: { kind: 'protection', from: 'subtype', subtypes } }],
+      rule: 'keyword.line',
+    };
+  }
+  if (ability.quality === 'everything' && ability.colors === undefined) {
+    // CR 702.16j: protection from each object.
+    const blockedEverything = gate(ability, ['ability:keyword', 'keyword:protection']);
+    if (blockedEverything !== null) return blockedEverything;
+    return {
+      ok: true,
+      value: [{ kind: 'keyword', keyword: { kind: 'protection', from: 'everything' } }],
+      rule: 'keyword.line',
+    };
+  }
   if (ability.quality === 'multicolored' && ability.colors === undefined) {
     // CR 702.16a, 105.2: protection from sources of two or more colors.
     const blockedQuality = gate(ability, ['ability:keyword', 'keyword:protection']);
@@ -1225,6 +1250,16 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     const blocked = gate(ability, ['ability:replacement', 'replacement:exploreAgain']);
     if (blocked !== null) return blocked;
     return built({ kind: 'exploreAgain' });
+  }
+  if (event.verb === 'loseGameInstead') {
+    // CR 104.3, 614.1a, 119.5 (The Golden Throne): the controller would lose the game; the permanent is exiled and their life total becomes the number.
+    const amount = event.args.amount;
+    if (amount?.kind !== 'number' || amount.value < 1 || event.condition !== undefined) {
+      return failure(ability);
+    }
+    const blocked = gate(ability, ['ability:replacement', 'replacement:loseGameInstead']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'loseGameInstead', lifeTotal: amount.value });
   }
   if (event.verb === 'lifeGainDouble') {
     if (event.condition !== undefined || Object.keys(event.args).length > 0)

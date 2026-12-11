@@ -31,6 +31,7 @@ const DIALOG_LABELS: Readonly<
   suspend: 'Suspend',
   madness: 'Madness',
   miracleReveal: 'Miracle: reveal',
+  revealDrawn: 'Reveal the card you drew',
   dredge: 'Dredge',
   drawReveal: 'Reveal instead of drawing',
   miracle: 'Miracle',

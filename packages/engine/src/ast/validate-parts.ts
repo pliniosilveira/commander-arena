@@ -796,7 +796,10 @@ export function checkFilter(
       // Arcane Endeavor (CR 706.3): "less than or equal to the other result", a result of the dice rolled earlier in the resolution (the castFree check reads the roll before it).
       (limitKey === 'manaValueAtMost' &&
         (a?.kind === 'dieResult' || a?.kind === 'otherDieResult')) ||
-      countOfTargetControllerGraveyard;
+      countOfTargetControllerGraveyard ||
+      // CR 608.2h (Epistolary Librarian): "mana value X or less, where X is the number of attacking creatures": a count of the objects a filter names as the effect resolves, the
+      // filter naming no target, no object an earlier instruction moved, no trigger subject and no X.
+      (limitKey === 'manaValueAtMost' && a?.kind === 'countOf' && countReadsOnlyTheGame(a));
     if (!ok) {
       issue(
         out,
@@ -1393,6 +1396,11 @@ export const readsKeywords = (f: ObjectFilter): boolean =>
   f.noManaAbilities !== undefined;
 
 /** `diceResultCount` counts the dice whose result is even, or exactly a die result from 1. */
+/** A `countOf` that reads only the game as the effect runs: its filter has no target, no moved object, no trigger subject and no X (the shape `manaValueAtMost` takes, D-230). */
+function countReadsOnlyTheGame(amount: unknown): boolean {
+  return !/"kind":"(target|moved|triggerSubject|x|thisWay|chosen)"/u.test(JSON.stringify(amount));
+}
+
 function diceMatchOk(m: unknown): boolean {
   if (typeof m !== 'object' || m === null) return false;
   const r = m as { even?: unknown; equals?: unknown };
@@ -4987,7 +4995,12 @@ export function checkCost(
       // D-133: "Tap three untapped Zombies you control": a count of 1 or more, permanents the player controls, on the
       // battlefield, that are untapped (the engine adds that itself).
       checkFilter(cost.filter, `${path}.filter`, out);
-      if (!isCount(cost.count) || cost.count < 1) {
+      if (cost.countX === true) {
+        // CR 107.3a: the number is the X announced, so no number of its own.
+        if (cost.count !== 0) {
+          issue(out, `${path}.count`, 'a cost that taps X permanents has a count of 0');
+        }
+      } else if (!isCount(cost.count) || cost.count < 1) {
         issue(out, `${path}.count`, 'the number of permanents to tap must be a positive integer');
       }
       if (filterSome(cost.filter, (f) => f.controller === 'opponent')) {
@@ -6845,6 +6858,25 @@ function checkChooseMove(
   }
   if (sel.atLeastOne !== undefined) {
     issue(out, `${path}.atLeastOne`, 'atLeastOne belongs to a sacrifice choice (D-187)');
+  }
+  // CR 608.2d, 603.2 (Neyam Shai Murad): "that player chooses a permanent card in your graveyard": the player the trigger is about chooses among the controller's own graveyard cards.
+  if (sel.chosenBy === 'triggerPlayer') {
+    if (
+      scope.triggerPlayer !== true ||
+      sel.filter?.zone !== 'graveyard' ||
+      sel.filter?.controller !== 'you' ||
+      sel.optional !== undefined ||
+      sel.fromMoved !== undefined ||
+      sel.alsoGraveyard !== undefined ||
+      sel.anyNumber !== undefined ||
+      sel.players !== undefined
+    ) {
+      issue(
+        out,
+        `${path}.chosenBy`,
+        "chosenBy 'triggerPlayer' is for a card of the controller's graveyard in a triggered ability whose event is about a player, with no optional, fromMoved, alsoGraveyard, anyNumber or players",
+      );
+    }
   }
   // CR 608.2d (Dispersal): a choice with `players` is made by each player the selector names, among their own permanents, and may be limited to the ties for the greatest value.
   if (sel.players !== undefined) {
@@ -14420,6 +14452,15 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'shuffle':
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      break;
+    case 'exilePileShuffleBack':
+      // Triumph of Saint Katherine (CR 406.3, 701.24): the card the ability's permanent became in the graveyard, and the top cards of the controller's library.
+      if (kindOf(e.objects) !== 'thisCard' || scope.owner !== 'ability') {
+        issue(out, `${path}.objects`, "only 'thisCard' in an ability is exiled with the pile");
+      }
+      if (!isCount(e.count) || e.count < 1) {
+        issue(out, `${path}.count`, 'the cards of the pile are a positive whole number');
+      }
       break;
     case 'noMaxHandSizeUntilYourNextTurn':
     case 'noMaxHandSizeForGame':

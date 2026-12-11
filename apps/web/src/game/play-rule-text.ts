@@ -38,6 +38,8 @@ export function staticWording(effect: StaticEffect): string | null {
     }
     case 'optionalUntap':
       return 'You may choose not to untap this permanent during your untap step';
+    case 'revealFirstDraw':
+      return 'You may reveal the first card you draw each turn as you draw it';
     case 'crewSaddleBonus':
       return `This creature saddles Mounts and crews Vehicles as though its power were ${effect.amount} greater`;
     case 'untapInOthersUntapStep':

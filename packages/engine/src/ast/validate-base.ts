@@ -78,6 +78,7 @@ export function triggerHasPlayer(t: Trigger): boolean {
     case 'rollsDice':
     case 'winsCoinFlip':
     case 'winsClash':
+    case 'revealsDrawn':
     case 'becomesMonarch':
     case 'losesGame':
       return true;

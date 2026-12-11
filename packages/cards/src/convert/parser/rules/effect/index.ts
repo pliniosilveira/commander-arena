@@ -171,6 +171,7 @@ import { ESPERS_EFFECT_RULES } from './espers';
 import { EFFECT_EXILE_ALL_AND_GRAVEYARDS } from './exile-all-graveyards';
 import { EXILE_COUNTERS_EFFECT_RULES } from './exile-counters';
 import { EXILE_OWNER_CAST_EFFECT_RULES } from './exile-owner-cast';
+import { EXILE_PILE_SHUFFLE_EFFECT_RULES } from './exile-pile-shuffle';
 import { EXILE_SPELL_RULES } from './exile-spell';
 import { EXILE_TOP_INSTEAD_EFFECT_RULES } from './exile-top-instead';
 import { EXILE_TOP_UNTIL_ANOTHER_EFFECT_RULES } from './exile-top-until-another';
@@ -396,6 +397,7 @@ import { RETURN_AS_AURA_EARLY_EFFECT_RULES } from './return-as-aura';
 import { RETURN_CONTROL_EFFECT_RULES } from './return-control';
 import { RETURN_IT_SELF_ATTACKING_EFFECT_RULES } from './return-it-self-attacking';
 import { RETURN_IT_SELF_GRAVEYARD_EFFECT_RULES } from './return-it-self-graveyard';
+import { RETURN_THEN_CHOSEN_PUT_EFFECT_RULES } from './return-then-chosen-put';
 import { RETURNED_LAND_EFFECT_RULES } from './returned-land';
 import { REVEAL_CHOSEN_TYPE_EFFECT_RULES } from './reveal-chosen-type';
 import { REVEAL_COMPARE_EFFECT_RULES } from './reveal-compare';
@@ -1824,6 +1826,7 @@ export const EFFECT_COUNTER = defineRule<Clauses>({
     // Ahoy Mateys deck, group 10 (Siren Stormtamer): a spell or an ability that targets you or a creature you control.
     'counter target spell or ability that targets you or a creature you control',
     'counter target spell, activated ability, or triggered ability',
+    'counter target instant spell, sorcery spell, activated ability, or triggered ability',
     // Summary Dismissal (CR 701.6a): every activated and triggered ability on the stack.
     'counter all abilities',
   ],
@@ -1849,6 +1852,8 @@ export const EFFECT_COUNTER = defineRule<Clauses>({
           'noun.all-abilities',
           // Issue 105 (Disallow).
           'noun.target-spell-activated-or-triggered-ability',
+          // Sister of Silence.
+          'noun.target-instant-sorcery-spell-or-ability',
           // Ahoy Mateys deck, group 10 (Siren Stormtamer).
           'noun.target-spell-or-ability-targeting-you',
           // Eldrazi Unbound deck, group B (Not of This World).
@@ -2360,6 +2365,8 @@ export const EFFECT_RULES = [
   ...OWN_GRAVEYARD_CAST_EFFECT_RULES,
   ...CHOOSE_OPPONENT_LIBRARY_CARD_EFFECT_RULES,
   ...OPPONENT_GRAVEYARD_CAST_EFFECT_RULES,
+  // Neyam Shai Murad: "You may have that player return target permanent card from their graveyard to their hand. If you do, that player chooses a permanent card in your graveyard, then you put it onto the battlefield under your control."
+  ...RETURN_THEN_CHOSEN_PUT_EFFECT_RULES,
   // Obscura Operation deck, group 3 (Jailbreak).
   ...OBSCURA_G3_EFFECT_RULES,
   ...HASHATON_G7_EFFECT_RULES,
@@ -2416,6 +2423,8 @@ export const EFFECT_RULES = [
   ...CONTROL_EFFECT_RULES,
   // Nihiloor: "For each opponent, tap up to one untapped creature you control. When you do, gain control of ...".
   ...TAP_FOR_EACH_OPPONENT_EFFECT_RULES,
+  // Triumph of Saint Katherine: "Exile it and the top six cards of your library in a face-down pile. If you do, shuffle that pile and put it back on top of your library."
+  ...EXILE_PILE_SHUFFLE_EFFECT_RULES,
   // Stage P44 (D-195): "starting with you, each player votes for profit or security".
   ...VOTE_EFFECT_RULES,
   // Issue 17 (Elven Council): "for each Redhorn Pass vote, ...", "each player returns up to two cards ...".

@@ -168,6 +168,7 @@ import { SYNTHETIC_LOREHOLD_G1_LIST } from './synthetic-lorehold-g1';
 import { SYNTHETIC_LOREHOLD_G2_LIST } from './synthetic-lorehold-g2';
 import { SYNTHETIC_LOREHOLD_G3_LIST } from './synthetic-lorehold-g3';
 import { SYNTHETIC_LOSE_GAME_LIST } from './synthetic-lose-game';
+import { SYNTHETIC_LOSE_REPLACEMENT_LIST, SYNTHETIC_PILE_LIST } from './synthetic-lose-replacement';
 import { SYNTHETIC_MANA_LIST } from './synthetic-mana';
 import { SYNTHETIC_MANA_COST_KEYWORD_GRANT_LIST } from './synthetic-mana-cost-keyword-grant';
 import { SYNTHETIC_MANA_GROUP_F_LIST } from './synthetic-mana-group-f';
@@ -526,6 +527,8 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_LOREHOLD_G2_LIST,
   ...SYNTHETIC_LOREHOLD_G3_LIST,
   ...SYNTHETIC_LOSE_GAME_LIST,
+  ...SYNTHETIC_LOSE_REPLACEMENT_LIST,
+  ...SYNTHETIC_PILE_LIST,
   ...SYNTHETIC_DICE_LIST,
   ...SYNTHETIC_G8_LIST,
   ...SYNTHETIC_RANDOM_MODE_LIST,

@@ -291,7 +291,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Grammar-only import does not read Fandaniel's full may-sacrifice clause, Lord of the Nazgûl's Ring-bearer protection and group base-power clause, Maskwood Nexus's all-creature-types scopes or Sauron's Ransom's hidden-pile clause; these cards use hand-written fixtures.
 - A copy given a keyword it already copies lists it twice (harmless). An "enters as a copy" exception of a color or a card type is not read.
 - Protection from a color applies its prevention before the other prevention effects of a damage event; CR 616.1 lets the affected player choose the order.
-- Protection from a quality that is not a color (a card type, a player, everything) is not read.
+- Protection from a quality other than colors, card types, creature types, mana values, multicolored and everything is not read.
 - "Target player adds one mana of any color": mana that a spell or ability adds to another player's pool carries no restriction or rider.
 - Granting a static ability for good: only "You can't lose the game" and "your opponents can't win the game"; another static ability, a quoted activated or triggered ability, or a duration ("until end of turn") is not built.
 - A sentence that follows a quoted ability in the same ability is not read, except an "Activate ..." or "This ability costs ..." restriction.
@@ -719,3 +719,4 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Nuka-Nuke Launcher: `delayedCast` with `castBy` supports only the defending player's rad counters.
 - Returning a card as an Aura (`asAura`, Harold and Bob) applies Aura characteristics right after it enters; only the dies-trigger "return it" form is read.
 - CR 613.6: a type or color static whose source has a later-layer static with the same subject (Gemcutter Buccaneer) stops wholly when the source loses all abilities: the AST cannot tell one printed ability from two.
+- Two replacements of losing the game, or of a card entering, that both apply are not ordered by the affected player (CR 616.1); the oldest permanent applies, as `loseGameInstead` does.

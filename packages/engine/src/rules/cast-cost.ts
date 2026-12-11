@@ -155,6 +155,10 @@ export interface SpellCost {
 export interface GraveyardExile {
   readonly filter: ObjectFilter;
   readonly count: number;
+  /** "You may exile a creature card from your graveyard" (Redemptor Dreadnought, CR 118.8): the caster may exile none, so the spell is castable without; asked as the cost is paid. */
+  readonly optional?: true;
+  /** CR 607.2a: the cards exiled are exiled with the permanent the spell becomes. */
+  readonly linked?: true;
 }
 
 /** "Tap four untapped creatures you control with flying" (D-149): how many permanents matching the filter are tapped. */
@@ -687,7 +691,12 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
       beholdHandOnly = c.handOnly === true;
     } else if (c.kind === 'exileFromHand') exileFromHand = c.filter;
     else if (c.kind === 'exileFromGraveyard') {
-      exileGraveyard = { filter: c.filter, count: c.count };
+      exileGraveyard = {
+        filter: c.filter,
+        count: c.count,
+        ...(c.optional === true ? { optional: true as const } : {}),
+        ...(c.linked === true ? { linked: true as const } : {}),
+      };
     }
     // CR 118.8, 701.68a: "you may blight 1" is no requirement for casting the spell: it is asked as the cost is paid.
     else if (c.kind === 'blight') blight = c.count;
@@ -1120,6 +1129,7 @@ export function canPaySpellCost(
   if (cost.exile > exilable(state, seat, spell.id).length) return false;
   if (
     cost.exileGraveyard !== undefined &&
+    cost.exileGraveyard.optional !== true &&
     cost.exileGraveyard.count >
       exilableFor(state, seat, spell.id, cost.exileGraveyard.filter).length
   ) {

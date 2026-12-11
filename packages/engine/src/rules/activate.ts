@@ -452,6 +452,8 @@ function payTap(
   const { casting, activation } = going;
   const legal = tapCandidates(state, casting.seat, activation.source, tap.filter);
   if (legal.length < tap.count) return fail('You cannot tap enough permanents');
+  // CR 107.3a: "Tap X untapped creatures you control" with X = 0 taps nothing and asks nothing.
+  if (tap.count === 0) return tapChosen(state, events, [], true);
   if (legal.length === tap.count) return tapChosen(state, events, legal, true);
   return pause({ ...state, casting: { ...casting, stage: 'tap' } }, events, {
     kind: 'choosePermanent',
@@ -476,14 +478,16 @@ function tapChosen(
   if (!casting) return fail('No activation is in progress');
   const going = inProgress(state);
   let next = state;
-  events.push({
-    kind: 'permanentsChosen',
-    seat: casting.seat,
-    source: casting.object,
-    objects: chosen,
-    purpose: 'tap',
-    automatic,
-  });
+  if (chosen.length > 0) {
+    events.push({
+      kind: 'permanentsChosen',
+      seat: casting.seat,
+      source: casting.object,
+      objects: chosen,
+      purpose: 'tap',
+      automatic,
+    });
+  }
   // CR 702.184a, 608.2h: the power each creature has as it is tapped, which the ability reads when it resolves ("equal to the tapped creature's power").
   let tappedPower = 0;
   for (const id of chosen) {

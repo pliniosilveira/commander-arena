@@ -102,6 +102,7 @@ import { PRISMARI_G1_TRIGGER_RULES } from './prismari-g1';
 import { PUT_WITH_TRIGGER_RULES } from './put-with';
 import { QUANDRIX_E_TRIGGER_RULES } from './quandrix-e';
 import { RECURSION_TRIGGER_RULES } from './recursion';
+import { REVEAL_DRAWN_TRIGGER_RULES } from './reveal-drawn';
 import { RIDERS_C_TRIGGER_RULES } from './riders-c';
 import { ROLL_AT_LEAST_TRIGGER_RULES } from './roll-at-least';
 import { ROOM_TRIGGER_RULES } from './room';
@@ -2184,6 +2185,8 @@ export const TRIGGER_RULES = [
   ...ROLL_AT_LEAST_TRIGGER_RULES,
   ...COIN_FLIP_TRIGGER_RULES,
   ...CLASH_TRIGGER_RULES,
+  // Inquisitor Eisenhorn (CR 701.20a): "you reveal an instant or sorcery card this way".
+  ...REVEAL_DRAWN_TRIGGER_RULES,
   // Share the Spoils (CR 104.3): "an opponent loses the game".
   ...LOSE_GAME_TRIGGER_RULES,
   ...VOTING_TRIGGER_RULES,

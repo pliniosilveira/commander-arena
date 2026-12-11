@@ -31,6 +31,7 @@ export type PlayRuleEffect = Extract<
       | 'loyaltyActivationLimit'
       | 'attackTax'
       | 'optionalUntap'
+      | 'revealFirstDraw'
       | 'crewSaddleBonus'
       | 'blockTax'
       | 'untapInOthersStep';
@@ -50,6 +51,7 @@ export function isPlayRule(effect: IrStaticEffect): effect is PlayRuleEffect {
     effect.kind === 'attackTax' ||
     effect.kind === 'blockTax' ||
     effect.kind === 'optionalUntap' ||
+    effect.kind === 'revealFirstDraw' ||
     effect.kind === 'crewSaddleBonus' ||
     effect.kind === 'untapInOthersStep'
   );
@@ -85,6 +87,8 @@ export function playRuleNeeds(effect: PlayRuleEffect): FeatureRef[] {
       return ['static:blockTax', 'cost:mana'];
     case 'optionalUntap':
       return ['static:optionalUntap'];
+    case 'revealFirstDraw':
+      return ['static:revealFirstDraw'];
     case 'crewSaddleBonus':
       return ['static:crewSaddleBonus'];
     case 'untapInOthersStep':
@@ -172,6 +176,9 @@ export function lowerPlayRule(
       });
     case 'optionalUntap':
       return ok({ kind: 'static', static: { kind: 'optionalUntap' } });
+    // "You may reveal the first card you draw each turn as you draw it." (Inquisitor Eisenhorn, CR 701.20a): the permanent's controller.
+    case 'revealFirstDraw':
+      return ok({ kind: 'static', static: { kind: 'revealFirstDraw' } });
     // "~ saddles Mounts and crews Vehicles as though its power were 2 greater." (Galadriel deck group 3, CR 702.122a): the creature itself, a bonus to the power it counts for the cost.
     case 'crewSaddleBonus':
       return ok({ kind: 'static', static: { kind: 'crewSaddleBonus', amount: effect.amount } });
@@ -244,6 +251,7 @@ export const PLAY_RULE_NEEDS: readonly FeatureRef[] = [
   'static:attackTax',
   'static:blockTax',
   'static:optionalUntap',
+  'static:revealFirstDraw',
   'static:crewSaddleBonus',
   'static:untapInOthersUntapStep',
 ];

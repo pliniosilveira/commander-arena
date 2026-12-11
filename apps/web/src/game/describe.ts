@@ -1749,6 +1749,14 @@ export function describeEvent(
         [event.object],
         'CR 702.94a',
       );
+    case 'drawRevealed':
+      return line(
+        'major',
+        `${name(event.object)} was revealed as it was drawn.`,
+        event.seat,
+        [event.object],
+        'CR 701.20a',
+      );
     case 'madnessExiled':
       return line(
         'major',
