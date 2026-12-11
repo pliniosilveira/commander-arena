@@ -26,6 +26,7 @@ const GRANTED_TO_SELF = [...GRANTED, 'characteristicPt'];
 export const GAIN_STATIC_ABILITY: Lowering<IrClause, Effects> = {
   head: 'gainStaticAbility',
   id: 'lower.gain-static-ability',
+  takesDuration: true,
   needs: ['effect:grantAbility'],
   lower(clause, ctx) {
     const subject = operand(clause, 'objects');
@@ -49,7 +50,24 @@ export const GAIN_STATIC_ABILITY: Lowering<IrClause, Effects> = {
     // "Put a +1/+1 counter on target Angel. Create a 3/3 ... token. It gains ...": once a token was made, "it" and "that creature" name the new token
     // (CR 111.1) or are ambiguous, never the earlier target, so the grant would go to another object than the text says.
     if (subject.det === 'anaphor' && ctx.madeAToken) return failure(clause);
-    const bound = bind(quoted.ability, {});
+    // Ms. Marvel, Kamala Khan: "Until end of turn, ~ gains \"~'s base power is equal to ...\"" (CR 604.3a, 613.4b, 611.2a): the given ability sets the base value in layer 7b, and
+    // lasts until the end of the turn; the permanent itself, a characteristic-defining statement only, and no other duration (the engine runs no other).
+    const scope = clause.duration?.scope;
+    if (scope !== undefined && (scope !== 'untilEndOfTurn' || !itself)) return failure(clause);
+    const temporary = scope === 'untilEndOfTurn';
+    const unbased = {
+      ...quoted.ability,
+      statement: {
+        ...quoted.ability.statement,
+        effects: quoted.ability.statement.effects.map((e) => {
+          if (e.kind !== 'definesPt' || e.base !== true) return e;
+          const { base: _base, ...rest } = e;
+          void _base;
+          return rest;
+        }),
+      },
+    };
+    const bound = bind(unbased, {});
     if (!bound.ok || bound.ability.kind !== 'static') return failure(clause);
     const own = newContext('ability', [], [], ctx.cardName);
     // The permanent itself may be given a characteristic-defining ability (issue 345), which the general static lowering reads.
@@ -78,7 +96,8 @@ export const GAIN_STATIC_ABILITY: Lowering<IrClause, Effects> = {
       if (
         ability.kind !== 'static' ||
         ability.condition !== undefined ||
-        !(viaGeneral ? GRANTED_TO_SELF : GRANTED).includes(ability.static.kind)
+        !(viaGeneral ? GRANTED_TO_SELF : GRANTED).includes(ability.static.kind) ||
+        (temporary && ability.static.kind !== 'characteristicPt')
       ) {
         return failure(clause);
       }
@@ -86,7 +105,14 @@ export const GAIN_STATIC_ABILITY: Lowering<IrClause, Effects> = {
     }
     return {
       ok: true,
-      value: [{ kind: 'grantAbility', objects: objects.value, abilities, duration: 'permanent' }],
+      value: [
+        {
+          kind: 'grantAbility',
+          objects: objects.value,
+          abilities,
+          duration: temporary ? 'untilEndOfTurn' : 'permanent',
+        },
+      ],
       rule: clause.rule,
     };
   },

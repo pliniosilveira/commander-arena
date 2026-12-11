@@ -2672,6 +2672,8 @@ export type IrStaticEffect =
    */
   | {
       readonly kind: 'definesPt';
+      /** Ms. Marvel, Kamala Khan: "~'s base power is equal to ..." (CR 613.4b): said of the base value, which only an ability a resolving effect gives may say (layer 7b); a card's own is not read. */
+      readonly base?: true;
       readonly stats: 'both' | 'power' | 'toughness';
       readonly count: IrAmount;
       /** Lhurgoyf: "... and its toughness is equal to that number plus 1": the whole number the toughness adds to the same count (stats is then 'power'). */
