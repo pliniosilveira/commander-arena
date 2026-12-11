@@ -1184,6 +1184,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `Choose any number of target opponents. Create X 1/1 white Soldier creature tokens, where X is the number of creatures ${e.toLowerCase()} control.`,
   ),
+  // Court of Cunning: the players an "any number of target players" of the sentence before chose.
+  'noun.each-of-those-players': permanent(
+    (e) =>
+      `At the beginning of your upkeep, any number of target players each mill two cards. If you're the monarch, ${e.toLowerCase()} mills ten cards instead.`,
+  ),
   'noun.they': permanent((e) => `Whenever an opponent draws a card, ${e} lose 1 life.`),
   // Stage P34 (D-151, D-152): the Dragons slice. The statements and the replacement are lines of their own; the trigger follows "Whenever"; the
   // conditions follow "if" (an intervening "if", the trailing "if" of an activated ability) or "As long as"; the nouns are operands of damage.

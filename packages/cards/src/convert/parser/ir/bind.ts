@@ -185,7 +185,9 @@ function classify(raw: string): Pronoun | null {
     word === 'that opponent' ||
     word === 'they' ||
     // Call the Coppercoats (CR 608.2c): the opponents an earlier "any number of target opponents" chose.
-    word === 'those opponents'
+    word === 'those opponents' ||
+    // Court of Cunning (CR 608.2c): the players an earlier "any number of target players" chose.
+    word === 'each of those players'
   ) {
     return { kind: 'player' };
   }

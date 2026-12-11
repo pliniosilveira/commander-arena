@@ -27,4 +27,37 @@ export const SYNTHETIC_BARD_MISC_LIST: readonly CardDefinition[] = [
       },
     },
   }),
+  // "When this enchantment enters, you become the monarch. At the beginning of your upkeep, any number of target players each mill two cards. If you're the monarch, each of those players mills
+  //  ten cards instead."
+  singleFace({
+    name: 'SYNTHETIC Court of Mills',
+    manaCost: ['1', 'U', 'U'],
+    types: ['enchantment'],
+    colors: ['U'],
+    colorIdentity: ['U'],
+    oracleText:
+      "When this enchantment enters, you become the monarch. At the beginning of your upkeep, any number of target players each mill two cards. If you're the monarch, each of those players mills ten cards instead.",
+    abilities: [
+      {
+        kind: 'triggered',
+        trigger: { kind: 'entersBattlefield', what: { kind: 'this' } },
+        effect: { kind: 'becomeMonarch', player: { kind: 'you' } },
+      },
+      {
+        kind: 'triggered',
+        trigger: { kind: 'upkeep', whose: 'you' },
+        targets: [{ id: 't1', what: { kind: 'player', filter: 'any' }, anyNumber: true }],
+        effect: {
+          kind: 'conditional',
+          condition: {
+            kind: 'playerHasDesignation',
+            player: { kind: 'you' },
+            designation: 'monarch',
+          },
+          effect: { kind: 'mill', player: { kind: 'target', id: 't1' }, count: 10 },
+          else: { kind: 'mill', player: { kind: 'target', id: 't1' }, count: 2 },
+        },
+      },
+    ],
+  }),
 ];

@@ -23,6 +23,7 @@ function real(name: string): CardDefinition {
 
 const PAIRS: readonly (readonly [string, string])[] = [
   ["Tasha's Hideous Laughter", 'SYNTHETIC Total Value Laughter'],
+  ['Court of Cunning', 'SYNTHETIC Court of Mills'],
 ];
 
 describe('the real cards are supported and are the cards of their SYNTHETIC siblings', () => {
@@ -45,6 +46,21 @@ describe('the real cards are supported and are the cards of their SYNTHETIC sibl
         effect: { ...(card.faces[0]?.spell?.effect as object), totalManaValue: 6 },
       }).toEqual(synthetic.faces[0]?.spell);
     }
+  });
+});
+
+describe('the second sentence of Court of Cunning', () => {
+  test('"each of those players" needs a player the text chose before it', () => {
+    const parsed = read('Each of those players mills ten cards.', 'sorcery');
+    expect(parsed.spell ?? null).toBeNull();
+    expect(parsed.unparsed.map((u) => u.reason)).toEqual(['unboundReference']);
+  });
+  test('the instead sentence replaces the first for the chosen players', () => {
+    const parsed = readAll(
+      "At the beginning of your upkeep, any number of target players each mill two cards. If you're the monarch, each of those players mills ten cards instead.",
+      'enchantment',
+    );
+    expect(parsed.abilities).toHaveLength(1);
   });
 });
 

@@ -2069,6 +2069,7 @@ describe('unmatched abilities', () => {
       'noun.the-attacking-player',
       'noun.they',
       'noun.those-opponents',
+      'noun.each-of-those-players',
       'noun.any-number-target-players',
       'noun.x-permanents',
       'noun.each-player-dealt-damage',

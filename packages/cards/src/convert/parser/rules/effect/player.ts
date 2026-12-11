@@ -781,6 +781,8 @@ export const PLAYER_SUBJECTS = [
   'noun.you-and-those-players',
   // D-486: "any number of target players each lose 2 life and sacrifice a creature of their choice".
   'noun.any-number-target-players',
+  // Court of Cunning: "each of those players mills ten cards instead", the players an earlier sentence chose.
+  'noun.each-of-those-players',
   // Will of the Abzan: "any number of target opponents each sacrifice a creature with the greatest power among creatures that player controls and lose 3 life".
   'noun.any-number-target-opponents',
   'noun.each-other-player',
