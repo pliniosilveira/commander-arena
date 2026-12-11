@@ -68,6 +68,7 @@ import { cantBeSacrificed } from './sacrifice-prevention';
 import { finalChapterOf } from './saga';
 import { stillLegalTargets } from './select';
 import { setPending } from './set-pending';
+import { afterInstruction, handOn, runChooseStandIn } from './stand-in';
 import type { StepOutcome } from './step-outcome';
 import { TIME_COUNTER } from './time-counter';
 import { collectTriggers } from './triggers';
@@ -321,12 +322,23 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                       ? runCastFree(state, res, head)
                       : head.kind === 'castCard'
                         ? runCastCard(state, res, head)
-                        : runInstruction(state, res, head, res.legalTargets);
+                        : head.kind === 'chooseStandIn'
+                          ? runChooseStandIn(state, res, head)
+                          : runInstruction(state, res, head, res.legalTargets);
     if (out.needs) {
+      // CR 800.4g: a choice asked of a player who has left the game is made by another player, whom the controller chooses first (rules/stand-in.ts).
+      const handed = handOn(state, res, out.needs);
+      if (handed?.kind === 'choose') {
+        state = { ...state, resolution: { ...res, queue: [handed.instruction, ...res.queue] } };
+        continue;
+      }
       // A player must answer (CR 903.9b, 608.2d, 603.5); the instruction stays at the head of the
       // queue. What triggered so far is noted now, because these events are not scanned again.
       return {
-        state: setPending(collectTriggers(state, events), out.needs),
+        state: setPending(
+          collectTriggers(state, events),
+          handed === null ? out.needs : handed.decision,
+        ),
         events,
         paused: true,
       };
@@ -708,6 +720,13 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
         ...rest
       } = state.resolution;
       state = { ...state, resolution: rest };
+    }
+    // CR 800.4g: the player chosen to make the choice of a player who left makes that one choice (rules/stand-in.ts).
+    if (
+      state.resolution !== null &&
+      (head.kind === 'chooseStandIn' || state.resolution.standIn !== undefined)
+    ) {
+      state = { ...state, resolution: afterInstruction(state.resolution, head) };
     }
     events.push(...out.events);
   }

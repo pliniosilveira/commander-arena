@@ -101,7 +101,8 @@ export function runVote(
   const voted = new Set(instruction.cast.map((c) => c.seat));
   // CR 701.38a: starting with the player named (the controller) and proceeding in turn order. A voter with no choice to vote for (no permanent matches) does not vote.
   // `eachPlayerChooses` (CR 101.4): the players the effect named, in the order it gave; not a vote (CR 701.38c).
-  const voters = instruction.voters ?? seatsInOrder(state, res.controller);
+  // CR 701.38a, 800.4g: once the first vote is cast, the voters are fixed (`order`): one who has left since is asked, and another player votes for them (rules/stand-in.ts).
+  const voters = instruction.voters ?? instruction.order ?? seatsInOrder(state, res.controller);
   const next = voters.find(
     (seat) => !voted.has(seat) && choicesOf(state, res, instruction, seat).options.length > 0,
   );

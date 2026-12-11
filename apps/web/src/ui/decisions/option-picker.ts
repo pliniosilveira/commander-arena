@@ -14,7 +14,14 @@ export function optionPrompt(
     Partial<
       Pick<
         ChooseOptionDecision,
-        'options' | 'riotSoFar' | 'replacement' | 'vote' | 'seat' | 'meldOrder' | 'forCost'
+        | 'options'
+        | 'riotSoFar'
+        | 'replacement'
+        | 'vote'
+        | 'seat'
+        | 'meldOrder'
+        | 'forCost'
+        | 'standInFor'
       >
     >,
 ): string {
@@ -26,6 +33,11 @@ export function optionPrompt(
   if (d.purpose === 'clashOpponent') return `Choose an opponent to clash with (${d.sourceName}).`;
   // CR 608.2d, 801.5b: "an opponent separates / chooses / copies ...": the controller chooses which opponent.
   if (d.purpose === 'chooseOpponent') return `Choose an opponent (${d.sourceName}).`;
+  // CR 800.4g: a player who has left the game had a choice to make; the controller chooses who makes it instead.
+  if (d.purpose === 'standIn') {
+    const left = d.standInFor === undefined ? 'A player' : `Player ${d.standInFor + 1}`;
+    return `${left} left the game before making a choice for ${d.sourceName}. Choose the player who makes it instead.`;
+  }
   // CR 701.49b, 309.5a: the room to move a venture marker into; the options are the names of the rooms.
   if (d.purpose === 'dungeonRoom')
     return `Choose the room to move your venture marker into (${d.sourceName}).`;

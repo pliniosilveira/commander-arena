@@ -1582,6 +1582,18 @@ export type Instruction =
       readonly seat: SeatId;
       readonly chosen: SeatId | null;
     }
+  /**
+   * CR 800.4g: the instruction at the head after this one asks `for`, a player who has left the game, a choice that is not about a cost; `seat`, the controller of the resolving
+   * object, chooses the player who makes it instead, among `candidates` (a `chooseOption` decision of purpose `standIn`). The answer becomes `ResolutionContext.standIn`
+   * (rules/stand-in.ts).
+   */
+  | {
+      readonly kind: 'chooseStandIn';
+      readonly seat: SeatId;
+      readonly for: SeatId;
+      readonly candidates: readonly SeatId[];
+      readonly chosen: SeatId | null;
+    }
   | {
       readonly kind: 'chooseColor';
       readonly chosen: string | null;
@@ -2759,6 +2771,11 @@ export type Instruction =
       readonly voters?: readonly SeatId[];
       /** `eachPlayerChooses.controllerChooses`: the controller of the effect answers for each of `voters` (`VoteQuestion.forSeat`). */
       readonly byController?: true;
+      /**
+       * A vote without `voters` (CR 701.38a): the players who vote, in order, fixed as the first vote is cast. A voter who leaves the game before voting is still one of them, and
+       * another player votes for them (CR 800.4g, rules/stand-in.ts). Absent until the first vote.
+       */
+      readonly order?: readonly SeatId[];
     }
   /**
    * CR 702.94a (Miracle, D-274): the player who drew a card with miracle as the first card of their turn is asked whether to reveal it (`confirmOptional`,
@@ -2946,6 +2963,11 @@ export interface ResolutionContext {
   readonly chosenNumber?: number;
   /** The player a `choosePlayer` instruction of this resolution chose, which the selector `chosenPlayer` ("that player") reads. */
   readonly chosenPlayer?: SeatId;
+  /**
+   * CR 800.4g: the player `by` who makes the choice the instruction at the head asks of `for`, a player who has left the game; the decision is asked of `by`, on behalf of `for`
+   * (`onBehalfOf`). Set as the controller answers the `chooseStandIn` question (or when one player is left to choose), cleared as the next instruction is done (rules/stand-in.ts).
+   */
+  readonly standIn?: { readonly for: SeatId; readonly by: SeatId };
   /** The opponent the controller chose for the effect that is about to start ("an opponent separates ..."), read when it starts and cleared once it did (rules/choose-opponent.ts). */
   readonly chosenOpponent?: SeatId;
   /** Every creature type chosen by a resolving "each player chooses a creature type" (CR 101.4), in the order they were chosen; `chosenCreatureType` is the last. */

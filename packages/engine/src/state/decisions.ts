@@ -24,6 +24,12 @@ export interface EntersSoFar {
 interface DecisionBase {
   readonly id: DecisionId;
   readonly seat: SeatId;
+  /**
+   * CR 800.4g: the player who has left the game the resolving spell or ability asked this choice of; `seat` makes it for them, chosen by the controller of the spell or ability
+   * (a `chooseOption` decision of purpose `standIn`). The answer is taken as theirs: "that player" in the rest of the text is still the player who left (CR 800.4i).
+   * Absent for every other decision.
+   */
+  readonly onBehalfOf?: SeatId;
 }
 
 /** What a seat holding priority may do (CR 117.1). */
@@ -1077,6 +1083,9 @@ export interface ChooseOptionDecision extends DecisionBase {
     | 'playerChoice'
     // CR 608.2d, 801.5b: "an opponent separates / chooses / copies ...": the controller of the effect chooses which opponent (`source` is the spell or ability): the options are `seat:<n>`.
     | 'chooseOpponent'
+    // CR 800.4g: a resolving spell or ability asks a player who has left the game (`standInFor`) a choice that is not about a cost: its controller chooses the player who makes it
+    // instead, an opponent still in the game when the player who left was an opponent; the options are `seat:<n>`, and `source` is the spell or ability.
+    | 'standIn'
     // CR 310.9a, 310.12a: as a battle enters, its controller chooses its protector from among their living opponents: the options are `seat:<n>`, and `source` is the battle.
     | 'protector'
     // CR 309.5a, 701.49b: a player venturing from a room with two arrows leaving it chooses the room to move their venture marker into: the options are the names of the rooms.
@@ -1087,6 +1096,8 @@ export interface ChooseOptionDecision extends DecisionBase {
     // CR 614.1a (Abundance): "choose land or nonland": the options are `land` and `nonland`; `source` is the permanent whose replacement is used, which is on the battlefield. The answer reveals the cards from the top of the library (`rules/draw-reveal.ts`); the question cannot be taken back.
     | 'drawRevealKind';
   readonly options: readonly string[];
+  /** For purpose `'standIn'` (CR 800.4g): the player who has left the game whose choice the player chosen makes. Absent for the other purposes. */
+  readonly standInFor?: SeatId;
   /**
    * For purpose `'counterPick'` (CR 122.1, 122.5, 608.2d, "Remove any number of counters from among permanents on the battlefield", "Move a counter from target permanent onto a second
    * target permanent"): the controller of the resolving spell or ability (`seat`) takes one counter. Each entry is the counter an option stands for, in the order of `options`: the permanent

@@ -37,6 +37,7 @@ export function optionText(
     | 'playerChoice'
     | 'protector'
     | 'chooseOpponent'
+    | 'standIn'
     | 'dungeonRoom'
     | 'dungeon'
     | 'option'
@@ -74,7 +75,8 @@ export function optionText(
     purpose === 'secretOpponent' ||
     purpose === 'opponentControl' ||
     purpose === 'protector' ||
-    purpose === 'chooseOpponent'
+    purpose === 'chooseOpponent' ||
+    purpose === 'standIn'
   ) {
     const seat = /^seat:(\d+)$/.exec(option)?.[1];
     return seat === undefined ? option : `player ${Number(seat) + 1}`;
@@ -105,6 +107,7 @@ export function purposeNoun(
     | 'playerChoice'
     | 'protector'
     | 'chooseOpponent'
+    | 'standIn'
     | 'dungeonRoom'
     | 'dungeon'
     | 'option'
@@ -146,6 +149,7 @@ export function purposeNoun(
   if (purpose === 'cardName') return 'nonland card name';
   if (purpose === 'protector') return 'protector';
   if (purpose === 'chooseOpponent') return 'opponent';
+  if (purpose === 'standIn') return 'player to make the choice';
   if (purpose === 'dungeonRoom') return 'room';
   if (purpose === 'dungeon') return 'dungeon';
   if (purpose === 'option' || purpose === 'effect') return 'option';

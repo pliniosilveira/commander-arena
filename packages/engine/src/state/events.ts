@@ -785,6 +785,14 @@ export type GameEvent =
       readonly faceUp: readonly string[];
       readonly faceDownCount: number;
     }
+  /** CR 800.4g: `seat`, the controller of `source`, chose `by` to make the choice `source` asks of `for`, a player who has left the game. */
+  | {
+      readonly kind: 'standInChosen';
+      readonly seat: SeatId;
+      readonly for: SeatId;
+      readonly by: SeatId;
+      readonly source: ObjectId;
+    }
   /** CR 700.3 (D-303): `seat` chose pile `pile` (1 or 2, as `pilesSeparated` lists them); `names` are its cards, which go where the effect says. */
   | {
       readonly kind: 'pileChosen';
@@ -857,6 +865,7 @@ export type GameEvent =
         | 'clashOpponent'
         | 'playerChoice'
         | 'chooseOpponent'
+        | 'standIn'
         | 'protector'
         | 'dungeonRoom'
         | 'dungeon'

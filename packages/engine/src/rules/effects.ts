@@ -287,6 +287,7 @@ export type EffectInstruction = Exclude<
   | { kind: 'chooseNewTargets' }
   | { kind: 'castFree' }
   | { kind: 'castCard' }
+  | { kind: 'chooseStandIn' }
 >;
 
 export function runInstruction(
