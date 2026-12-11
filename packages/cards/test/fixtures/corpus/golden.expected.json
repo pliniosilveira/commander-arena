@@ -1,5 +1,5 @@
 {
-  "parserVersion": 288,
+  "parserVersion": 289,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -19914,6 +19914,14 @@
       "reasons": [],
       "ast": "d7de68c4"
     },
+    "c34dec60-031a-4cd3-b2e5-db7a02a34d96": {
+      "name": "Sudden Reclamation",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "c426cdc1"
+    },
     "c3974ec7-7af0-4b65-baf6-4c1c4fe8a5c4": {
       "name": "Ajani, Strength of the Pride",
       "group": "acceptance",
@@ -26243,8 +26251,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2974,
-      "total": 2999
+      "supported": 2975,
+      "total": 3000
     }
   }
 }

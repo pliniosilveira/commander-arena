@@ -1,7 +1,7 @@
 /**
  * Where the seats sit on the board for three or more players (docs/MORE_OPPONENTS_INVESTIGATION.md,
  * "Board plan"): the opponents share the top row in equal columns, you take 22 of 30 columns of the
- * bottom row and the flow cell (turn, stack, decision) the other 8 (a fifth narrower than the 2 of 6 it first had). A pure function of the opponent
+ * bottom row and the flow cell (turn, stack, decision), a column at the right edge for the full height, the other 8 (a fifth narrower than the 2 of 6 it first had). A pure function of the opponent
  * count, so a new seat count adds a row to a table, not a component. One opponent is today's board
  * (`Board.tsx`), which this does not describe.
  */

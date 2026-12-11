@@ -57,7 +57,7 @@ import { keptDivisionText } from './copy-division';
 import { divisionComplete } from './damage';
 import { divisionHint, divisionLine, sharesLeft } from './divide';
 import { castBadge } from './flashback';
-import { attackTargetLabel, type Index, nameOf, objectIndex, plural } from './lookup';
+import { attackTargetLabel, type Index, nameOf, objectIndex, plural, seatLabel } from './lookup';
 import {
   modesDetail,
   modesHint,
@@ -281,7 +281,14 @@ export function buildModel(
   ctl: Controller,
 ): DecisionModel {
   const index = objectIndex(view);
-  return handleDecision<DecisionModel>(pending, handlers(view, ui, ctl, index));
+  const model = handleDecision<DecisionModel>(pending, handlers(view, ui, ctl, index));
+  // CR 800.4g: the player makes this choice for a player who has left the game, as the controller of the spell or ability chose.
+  if (pending.onBehalfOf === undefined) return model;
+  const left = seatLabel(pending.onBehalfOf, view.viewer, view.seats.length);
+  return {
+    ...model,
+    bar: { ...model.bar, prompt: `For ${left}, who left the game: ${model.bar.prompt}` },
+  };
 }
 
 function handlers(

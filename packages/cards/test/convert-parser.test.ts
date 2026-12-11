@@ -995,6 +995,7 @@ describe('unmatched abilities', () => {
       'effect.delayed-combat-prepare',
       'effect.create-per-opponent',
       'effect.you-return',
+      'effect.return-two-chosen-cards',
       'effect.sacrificed-return-another',
       'effect.lose-all-player-counters',
       'effect.copy-spell-each',

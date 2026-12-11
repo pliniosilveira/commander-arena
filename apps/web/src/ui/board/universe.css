@@ -25,10 +25,11 @@
   user-select: none;
 }
 
-/* The table board: the view leaves your hand its room at the bottom; the flow cell lies over it. */
+/* The table board: the view leaves your hand its room at the bottom and the flow column its room at
+   the right. */
 .table-board > .u-view {
   position: absolute;
-  inset: 0 0 var(--me-fixed-h) 0;
+  inset: 0 calc(var(--flow-w) + 4px) var(--me-fixed-h) 0;
 }
 
 /* The ground: a grid of mats, each at least half the view (the whole view with one column), and
