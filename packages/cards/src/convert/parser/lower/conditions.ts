@@ -467,6 +467,19 @@ export function lowerCondition(
       if (blocked.length > 0) return failure(c, blocked);
       return ok({ kind, stat: test.stat });
     }
+    case 'thatPlayerControlsAtLeast': {
+      // CR 603.4, 109.4 (Turf War): "that player controls one or more lands with contested counters on them", the player the event of the trigger is about (a player dealt combat
+      // damage); the engine's `triggerPlayerControlsAtLeast`. "Those lands" of the effect after it are the same permanents (`ctx.thoseControlled`).
+      if (ctx?.thatPlayer?.selector.kind !== 'triggerPlayer') return failure(c, []);
+      const blocked = missingFeatures(['condition:triggerPlayerControlsAtLeast']);
+      if (blocked.length > 0) return failure(c, blocked);
+      const filter = lowerFilter(test.of);
+      if (!filter.ok) return filter;
+      if (ctx !== undefined) {
+        ctx.thoseControlled = { ...filter.value, zone: 'battlefield', controller: 'triggerPlayer' };
+      }
+      return ok({ kind: 'triggerPlayerControlsAtLeast', filter: filter.value, count: test.count });
+    }
     case 'damagedDealtExcessThisTurn': {
       // CR 120.10, 603.4 (Overclocked Electromancer): the intervening "if" of a trigger about combat damage to a creature, of that creature.
       if (ctx?.combatDamageToCreatureTrigger !== true || ctx.interveningCondition !== true) {
@@ -1635,6 +1648,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:triggerPlayerIsOpponent',
   'condition:triggerPlayerStat',
   'condition:triggerPlayerControlsCommander',
+  'condition:triggerPlayerControlsAtLeast',
   'condition:thisMatches',
   'condition:escaped',
   'condition:and',

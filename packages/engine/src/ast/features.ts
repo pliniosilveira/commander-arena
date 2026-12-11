@@ -2114,6 +2114,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'triggerPlayerStat',
     // Crimson Honor Guard: "unless they control a commander" in the effect of a trigger about a player.
     'triggerPlayerControlsCommander',
+    // Turf War: "if that player controls one or more lands with contested counters on them" in a trigger about a player.
+    'triggerPlayerControlsAtLeast',
     // Overclocked Electromancer (CR 120.10): "if that creature was dealt excess damage this turn" in a trigger about combat damage to a creature.
     'damagedDealtExcessThisTurn',
     // Kianne, Corrupted Memory: "as long as ~'s power is even", read as a permission to cast is used.
@@ -3956,6 +3958,8 @@ export const CONDITION_KINDS = [
   'triggerPlayerStat',
   /** "Unless they control a commander", the player being the one of the event (CR 903.3d, 608.2c, Crimson Honor Guard): the engine's `triggerPlayerControlsCommander`. */
   'triggerPlayerControlsCommander',
+  /** "If that player controls one or more lands with contested counters on them", the player being the one of the event (CR 603.4, 109.4, Turf War): the engine's `triggerPlayerControlsAtLeast`. */
+  'triggerPlayerControlsAtLeast',
   /** "If that creature was dealt excess damage this turn" (CR 120.10, 603.4, Overclocked Electromancer): the engine's `damagedDealtExcessThisTurn`. */
   'damagedDealtExcessThisTurn',
   /** "If it escaped", "unless it escaped" (CR 702.138b, D-124): the engine's `escaped`. */

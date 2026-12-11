@@ -5484,6 +5484,28 @@ function checkConditionPlayers(sel: PlayerSelector, path: string, out: Out): voi
 
 // ---- Effects
 
+/** The count of `triggerPlayerControlsAtLeast` (CR 603.4, 109.4): permanents on the battlefield the filter matches, of the player of the event, so the filter names no controller and no other zone. */
+function checkTriggerPlayerControls(
+  c: Extract<Condition, { readonly kind: 'triggerPlayerControlsAtLeast' }>,
+  path: string,
+  out: Out,
+): void {
+  checkFilter(c.filter, `${path}.filter`, out);
+  if (c.filter?.zone !== undefined && c.filter.zone !== 'battlefield') {
+    issue(out, `${path}.filter.zone`, 'only permanents on the battlefield can be counted');
+  }
+  if (c.filter?.controller !== undefined) {
+    issue(
+      out,
+      `${path}.filter.controller`,
+      'the player of the event is the one whose permanents are counted',
+    );
+  }
+  if (!isCount(c.count) || c.count < 1) {
+    issue(out, `${path}.count`, 'count must be a positive integer');
+  }
+}
+
 /** A condition (see `Condition`): a count of permanents or opponents, or a combination. */
 /**
  * `triggerPlayer`: the condition is the intervening "if" of a triggered ability whose event is about a player (CR 603.4), which `triggerPlayerStat` may read
@@ -5890,6 +5912,18 @@ export function checkCondition(
     case 'triggerPlayerTurn':
     case 'triggerPlayerAttackedYouLastTurn':
       // Where it may stand (an intervening "if" of a trigger whose event is about a player) is checked with the trigger (validate.ts).
+      break;
+    case 'triggerPlayerControlsAtLeast':
+      // CR 603.4, 109.4 (Turf War): "if that player controls one or more lands with contested counters on them", the intervening "if" of a trigger about a player.
+      if (scope.triggerPlayer === true) {
+        checkTriggerPlayerControls(c, path, out);
+        break;
+      }
+      issue(
+        out,
+        path,
+        'triggerPlayerControlsAtLeast reads the player the event of a trigger is about: it is only valid in a conditional effect or the intervening "if" of such a trigger, not as a static condition or the condition of another trigger',
+      );
       break;
     case 'triggerPlayerStat':
       // CR 603.4, 402.1 (Ghirapur Orrery): "if that player has no cards in hand", the intervening "if" of a trigger about a player, read as the ability triggers and as it resolves.
@@ -8165,6 +8199,18 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
           path,
           'didPrevious ("if you do") needs a "may" effect before it in the sequence (or an effect whose doing it can tell: discard, sacrifice, exile, move, draw, mill)',
         );
+      }
+      break;
+    case 'triggerPlayerControlsAtLeast':
+      // CR 603.2b, 603.4, 109.4 (Turf War): the player the event is about.
+      if (scope.triggerPlayer !== true) {
+        issue(
+          out,
+          path,
+          `${c.kind} reads the player the event is about: it needs a triggered ability whose event is about a player`,
+        );
+      } else {
+        checkTriggerPlayerControls(c, path, out);
       }
       break;
     case 'triggerPlayerIsOpponent':

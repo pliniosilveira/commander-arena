@@ -314,6 +314,7 @@ import { TOKEN_CONTROL_LOWERINGS } from './token-control';
 import { lowerTokenAbility, tokenRulesText } from './tokens';
 import { TRICKY_TERRAIN_MISC_LOWERINGS } from './tricky-terrain-misc';
 import { TROYAN_G4_LOWERINGS } from './troyan-g4';
+import { TURF_WAR_LOWERINGS } from './turf-war';
 import type { LowerContext, LowerFailure, Lowering, LowerResult } from './types';
 import { UNBOUND_I_LOWERINGS } from './unbound-i';
 import { VALKI_LOWERINGS } from './valki';
@@ -4378,6 +4379,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   // Grime Gorger: "Exile up to one card of each card type from defending player's graveyard."
   ...EXILE_ONE_PER_CARD_TYPE_LOWERINGS,
   ...EACH_SIDE_TARGET_LOWERINGS,
+  // Turf War: "That creature's controller gains control of one of those lands of their choice and untaps it."
+  ...TURF_WAR_LOWERINGS,
   ...CHOOSE_CREATURE_AND_OPPONENT_LOWERINGS,
   ...NEXT_COMBAT_DAMAGE_LOWERINGS,
   // Ahoy Mateys deck, group 7: "That creature doesn't untap during its controller's untap step for as long as you control ~."
@@ -4673,9 +4676,11 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
                                       ? 'triggerPlayerTurn'
                                       : test === 'thatPlayerAttackedYouLastTurn'
                                         ? 'triggerPlayerAttackedYouLastTurn'
-                                        : test === 'altCostPaid' || test === 'madnessCostPaid'
-                                          ? 'castForAlternative'
-                                          : test;
+                                        : test === 'thatPlayerControlsAtLeast'
+                                          ? 'triggerPlayerControlsAtLeast'
+                                          : test === 'altCostPaid' || test === 'madnessCostPaid'
+                                            ? 'castForAlternative'
+                                            : test;
     return failure(
       clause,
       kind === 'raw' ||
