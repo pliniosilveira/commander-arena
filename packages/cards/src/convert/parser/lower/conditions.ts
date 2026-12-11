@@ -788,6 +788,11 @@ export function lowerCondition(
       const blocked = missingFeatures(['condition:thisEnteredThisTurn']);
       return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'thisEnteredThisTurn' });
     }
+    case 'thisMonstrous': {
+      // "As long as ~ is monstrous" (CR 701.37b): the designation of the permanent itself.
+      const blocked = missingFeatures(['condition:thisMonstrous']);
+      return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'thisMonstrous' });
+    }
     case 'thisMatches': {
       // "As long as it's untapped" (stage P29, D-133): this permanent against a filter, read as it is now.
       const blocked = missingFeatures(['condition:thisMatches']);
@@ -1699,6 +1704,8 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:paired',
   // D-427 (Danitha group 3): "as long as ~ entered this turn".
   'condition:thisEnteredThisTurn',
+  // CR 701.37b: "as long as ~ is monstrous".
+  'condition:thisMonstrous',
   // D-475 (Gisa deck group 1): "a player was dealt combat damage by a Zombie this turn".
   'condition:combatDamagedBy',
   // Galadriel deck group 1: "this is the second time this ability has resolved this turn", "you chose a creature other than ~ as your Ring-bearer".

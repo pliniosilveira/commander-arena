@@ -2229,6 +2229,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'enteredThisTurn',
     // D-423: "as long as this Aura entered this turn".
     'thisEnteredThisTurn',
+    // CR 701.37b: "as long as this creature is monstrous".
+    'thisMonstrous',
     'playerDealtDamage',
     // D-475: "if a player was dealt combat damage by a Zombie this turn".
     'combatDamagedBy',
@@ -4062,6 +4064,8 @@ export const CONDITION_KINDS = [
   'enteredThisTurn',
   /** "As long as this Aura entered this turn" (CR 400.7, D-423): the engine's `thisEnteredThisTurn`. */
   'thisEnteredThisTurn',
+  /** "As long as this creature is monstrous" (CR 701.37b): the engine's `thisMonstrous`. */
+  'thisMonstrous',
   /** "An opponent was dealt 7 or more damage this turn" (D-151): the engine's `playerDealtDamage`. */
   'playerDealtDamage',
   /** "If a player was dealt combat damage by a Zombie this turn" (CR 120.2a, D-475): the engine's `combatDamagedBy`. */

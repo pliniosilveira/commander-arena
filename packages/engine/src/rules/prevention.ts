@@ -229,6 +229,15 @@ export function staticPreventions(
         index,
         scope: a.static.scope,
         ...(a.static.removeCounter === undefined ? {} : { removeCounter: a.static.removeCounter }),
+        // CR 615.5: "prevent that damage and put that many +1/+1 counters on it": the controller of the permanent puts them on it.
+        ...(a.static.countersPrevented === undefined
+          ? {}
+          : {
+              countersPrevented: {
+                counter: a.static.countersPrevented,
+                controller: controllerOf(state, obj),
+              },
+            }),
       });
     }
   });
@@ -246,7 +255,20 @@ export function staticPreventions(
         (a.static.scope === 'all' || (a.static.scope === 'combat') === combat) &&
         (a.condition === undefined || staticConditionHolds(state, a.condition, attacher))
       ) {
-        found.push({ object: attacher.id, index, scope: a.static.scope });
+        found.push({
+          object: attacher.id,
+          index,
+          scope: a.static.scope,
+          // CR 615.5 (Panther Habit): the Equipment's controller puts the counters on the equipped creature, the permanent the damage would have been dealt to.
+          ...(a.static.countersPrevented === undefined
+            ? {}
+            : {
+                countersPrevented: {
+                  counter: a.static.countersPrevented,
+                  controller: controllerOf(state, attacher),
+                },
+              }),
+        });
       }
     });
   }

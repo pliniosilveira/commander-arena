@@ -11128,6 +11128,11 @@ export type Condition =
    */
   | { readonly kind: 'thisEnteredThisTurn' }
   /**
+   * "As long as this creature is monstrous" (Fleecemane Lion, CR 701.37b, 611.3a): the permanent the condition belongs to has the monstrous designation (it became monstrous by
+   * monstrosity and is still the same object, CR 701.37b, 400.7). Reads the designation only, which no layer changes, so a static ability may use it in any layer.
+   */
+  | { readonly kind: 'thisMonstrous' }
+  /**
    * "If an opponent was dealt 7 or more damage this turn" (D-151, CR 120.3): the damage the players the selector names were dealt this turn, by
    * any source, combat or not, as it was dealt after prevention (the damage of the whole turn so far, from every source): `opponent` is true
    * when some one opponent of the condition's controller was dealt at least `atLeast`, `you` when the controller was. Reads the turn log only.
@@ -13216,6 +13221,12 @@ export type StaticEffect =
        * either way). The counter is a power and toughness counter, `+1/+1` or `-1/-1`.
        */
       readonly removeCounter?: string;
+      /**
+       * "If equipped creature would be dealt damage, prevent that damage and put that many +1/+1 counters on it." (Panther Habit, CR 615.1, 615.5, 122.6): the additional effect of the
+       * prevention, which happens as the damage is prevented: the controller of the permanent with the ability puts as many counters of this kind (a power and toughness counter,
+       * `+1/+1` or `-1/-1`) on the permanent the damage would have been dealt to (the permanent itself, or the one it is attached to) as the damage the prevention prevented. Not with `removeCounter`.
+       */
+      readonly countersPrevented?: string;
     }
   /**
    * "Prevent all combat damage that would be dealt by this creature" and "Prevent all noncombat damage that would be dealt to you and other permanents you control"

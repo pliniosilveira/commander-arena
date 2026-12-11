@@ -1328,6 +1328,8 @@ export interface IrCondition extends IrNode {
       }
     // "~ entered this turn" (D-427, CR 400.7): the permanent itself entered the battlefield this turn
     | { readonly kind: 'thisEnteredThisTurn' }
+    // "~ is monstrous" (Fleecemane Lion, CR 701.37b): the permanent itself has the monstrous designation
+    | { readonly kind: 'thisMonstrous' }
     // "it's untapped", "~ is untapped": this permanent against a filter (stage P29, D-133)
     // (`who` is the word the text used for the permanent: `~`, or "it", which is the source only in an ability about it)
     | { readonly kind: 'thisMatches'; readonly filter: IrFilter; readonly who?: 'self' | 'it' }
@@ -3092,6 +3094,8 @@ export type IrStaticEffect =
       readonly scope: 'all' | 'combat' | 'noncombat';
       /** "..., prevent that damage and remove a +1/+1 counter from it." (issue 159): the counter removed for each damage event prevented. */
       readonly removeCounter?: string;
+      /** "..., prevent that damage and put that many +1/+1 counters on it." (Panther Habit): the counter put on the permanent for the damage prevented. */
+      readonly countersPrevented?: string;
     }
   /**
    * "Prevent all combat damage that would be dealt by ~." and "Prevent all noncombat damage that would be dealt to you and other permanents you control." (Planeswalker

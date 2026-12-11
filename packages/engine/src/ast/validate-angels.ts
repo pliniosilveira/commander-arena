@@ -658,6 +658,22 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
       if (s.removeCounter !== undefined && !isOneOf(s.removeCounter, ['+1/+1', '-1/-1'])) {
         issue(out, `${path}.removeCounter`, 'removeCounter is a +1/+1 or a -1/-1 counter');
       }
+      if (s.countersPrevented !== undefined) {
+        if (!isOneOf(s.countersPrevented, ['+1/+1', '-1/-1'])) {
+          issue(
+            out,
+            `${path}.countersPrevented`,
+            'countersPrevented is a +1/+1 or a -1/-1 counter',
+          );
+        }
+        if (s.removeCounter !== undefined) {
+          issue(
+            out,
+            `${path}.countersPrevented`,
+            'a prevention puts counters on the permanent or removes one, not both',
+          );
+        }
+      }
       return true;
     case 'preventDamageAround':
       if (!isOneOf(s.scope, ['all', 'combat', 'noncombat'])) {

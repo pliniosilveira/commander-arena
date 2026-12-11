@@ -333,6 +333,7 @@ export function lowerAngelStatic(
         const attached = subject.det === 'enchanted' || subject.det === 'equipped';
         if (subject.det !== 'self' && !attached) return failure(ability);
         // "Prevent all damage that would be dealt to enchanted creature": the permanent the Aura or Equipment is attached to, no counter removed (CR 303.4, 301.5).
+        if (effect.countersPrevented !== undefined && effects.length !== 1) return failure(ability);
         if (attached && (effects.length !== 1 || effect.removeCounter !== undefined)) {
           return failure(ability);
         }
@@ -345,6 +346,9 @@ export function lowerAngelStatic(
             subject: attached ? { kind: 'attached' } : { kind: 'this' },
             scope: effect.scope,
             ...(effect.removeCounter === undefined ? {} : { removeCounter: effect.removeCounter }),
+            ...(effect.countersPrevented === undefined
+              ? {}
+              : { countersPrevented: effect.countersPrevented }),
           },
         });
         break;
