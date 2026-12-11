@@ -1092,22 +1092,25 @@ export function runInstruction(
                   ? { controller: 'owner' as const }
                   : {}),
               }
-            : next.kind === 'effect'
-              ? {
-                  ...next,
-                  ...(as === undefined || next.as !== undefined ? {} : { as }),
-                  ...(instruction.declinedBy === undefined || next.declinedBy !== undefined
-                    ? {}
-                    : { declinedBy: instruction.declinedBy }),
-                }
-              : as !== undefined &&
-                  next.kind === 'chooseObjects' &&
-                  next.seat === undefined &&
-                  next.asVoter === undefined
-                ? // CR 608.2d, 101.4 (Agitator Ant: "each player may put two +1/+1 counters on a creature they control"): the objects a player asked chooses are chosen by them,
-                  // among the permanents the filter calls theirs ("you" is the player asked).
-                  { ...next, seat: as, asChooser: true as const }
-                : next,
+            : // CR 101.4, 608.2d (an `unlessPays` inside a `forEachPlayer` that runs as each): what it does when the player does not pay is done as that player.
+              as !== undefined && next.kind === 'unlessPays' && next.as === undefined
+              ? { ...next, as }
+              : next.kind === 'effect'
+                ? {
+                    ...next,
+                    ...(as === undefined || next.as !== undefined ? {} : { as }),
+                    ...(instruction.declinedBy === undefined || next.declinedBy !== undefined
+                      ? {}
+                      : { declinedBy: instruction.declinedBy }),
+                  }
+                : as !== undefined &&
+                    next.kind === 'chooseObjects' &&
+                    next.seat === undefined &&
+                    next.asVoter === undefined
+                  ? // CR 608.2d, 101.4 (Agitator Ant: "each player may put two +1/+1 counters on a creature they control"): the objects a player asked chooses are chosen by them,
+                    // among the permanents the filter calls theirs ("you" is the player asked).
+                    { ...next, seat: as, asChooser: true as const }
+                  : next,
       ),
     };
   }

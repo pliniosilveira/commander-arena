@@ -82,6 +82,8 @@ export const CONDITION_UNLESS_PAYS = defineRule<IrCondition>({
     'unless they sacrifice a creature',
     'unless that player sacrifices a creature',
     'unless that player sacrifices a land of their choice',
+    // Bellowing Mauler (CR 101.4, 118.12a): each player of a group answers for themselves.
+    'unless they sacrifice a nontoken creature of their choice',
     // Indulgent Tormentor (CR 118.12a, 115.1): a target player or opponent, who may pay life instead.
     'unless target opponent sacrifices a creature of their choice or pays 3 life',
     'unless target player sacrifices a creature',

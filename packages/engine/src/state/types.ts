@@ -2577,6 +2577,11 @@ export type Instruction =
       readonly repeat?: true;
       /** An upkeep keyword's payment (D-127): carried into the decisions it asks (`upkeep`). */
       readonly upkeep?: 'echo' | 'cumulativeUpkeep';
+      /**
+       * CR 101.4, 608.2d ("Each player loses 4 life unless they sacrifice a creature"): the player this `unlessPays` runs as, inside a `forEachPlayer` that runs as each; `effect` is run as them
+       * too ("you" in it is that player). Not with `optional`.
+       */
+      readonly as?: SeatId;
     }
   /**
    * CR 702.85a (Cascade, D-120): the resolution of a cascade ability, in stages. `start` exiles cards from the top of the
