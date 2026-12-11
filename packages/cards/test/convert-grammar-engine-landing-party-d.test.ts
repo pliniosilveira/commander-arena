@@ -139,3 +139,133 @@ describe('U.S.S. Farragut, Bold Explorer: a creature from the hand for a turn, t
     expect(dropped(text, 'artifact')).toBeDefined();
   });
 });
+
+describe('The Guardian of Forever: the sacrificed card returns at the next end step', () => {
+  const guardian = real('The Guardian of Forever');
+  const LANDS = ['Plains', 'Plains', 'Plains', 'Plains'] as const;
+
+  const build = (seats = 2) => {
+    const b = scenario({ seats })
+      .define(guardian)
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(guardian.name)
+      .battlefield(...LANDS)
+      .battlefield(BEARS)
+      .seat(1)
+      .library(...LIBRARY);
+    return b;
+  };
+
+  const sacrifice = (g: ReturnType<ReturnType<typeof build>['build']>) =>
+    g.act(0).activate(guardian.name, { ability: 1, pay: true });
+
+  test('the card is valid and has defender (CR 702.3)', () => {
+    expect(validateCard(guardian)).toEqual([]);
+    expect(guardian.faces[0]?.abilities?.[0]).toMatchObject({ kind: 'keyword' });
+  });
+
+  test('it returns the card to the battlefield under its owner’s control at the beginning of the next end step (CR 400.7j, 603.7c)', () => {
+    const g = build().at('precombatMain', { active: 0 }).build();
+    sacrifice(g);
+    g.passAll();
+    g.expect.zone(BEARS, 'graveyard', { seat: 0 });
+    g.expect.stack([]);
+    g.advanceTo('end');
+    g.expect.stack([`${guardian.name} (ability)`]);
+    g.passAll();
+    g.expect.zone(BEARS, 'battlefield', { seat: 0, count: 1 });
+    g.expect.zone(BEARS, 'graveyard', { count: 0 });
+    g.expect.invariants();
+  });
+
+  test('the creature is sacrificed as a cost: it cannot be responded to by saving it, and the Guardian is not a choice (another creature)', () => {
+    const g = scenario()
+      .define(guardian)
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(guardian.name)
+      .battlefield(...LANDS)
+      .seat(1)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.expect.illegal(0, { activate: guardian.name, ability: 1 });
+  });
+
+  test('a card of another player that this player controlled returns under its owner’s control, in a game of three seats (CR 108.3, 110.2a)', () => {
+    const g = build(3)
+      .seat(1)
+      .battlefield(SPIDER, { controller: 0 })
+      .at('precombatMain', { active: 0 })
+      .build();
+    // Two creatures can be sacrificed: the Spider is chosen.
+    g.act(0).activate(guardian.name, { ability: 1, pay: true });
+    g.act(0).choosePermanents(SPIDER);
+    g.passAll();
+    g.expect.zone(SPIDER, 'graveyard', { seat: 1 });
+    g.advanceTo('end');
+    g.passAll();
+    g.expect.zone(SPIDER, 'battlefield', { seat: 1, count: 1 });
+    g.expect.zone(SPIDER, 'battlefield', { seat: 0, count: 0 });
+    g.expect.invariants();
+  });
+
+  test('a card that left the graveyard before the end step is a new object and stays where it is (CR 400.7)', () => {
+    const g = build()
+      .seat(1)
+      .hand('SYNTHETIC Grave Scour')
+      .battlefield('Swamp')
+      .at('precombatMain', { active: 0 })
+      .build();
+    sacrifice(g);
+    g.passAll();
+    g.expect.zone(BEARS, 'graveyard', { seat: 0 });
+    g.act(0).pass();
+    g.act(1).cast('SYNTHETIC Grave Scour', { pay: true, targets: [BEARS] });
+    g.passAll();
+    g.expect.zone(BEARS, 'exile', { seat: 0 });
+    g.advanceTo('end');
+    g.passAll();
+    g.expect.zone(BEARS, 'battlefield', { count: 0 });
+    g.expect.zone(BEARS, 'exile', { seat: 0 });
+  });
+
+  test.each([
+    [
+      'your next end step',
+      '{4}, Sacrifice another nontoken creature: Return that card to the battlefield under its owner’s control at the beginning of your next end step.',
+    ],
+    [
+      'under your control',
+      '{4}, Sacrifice another nontoken creature: Return that card to the battlefield under your control at the beginning of the next end step.',
+    ],
+    [
+      'it of a cost',
+      '{4}, Sacrifice another nontoken creature: Return it to the battlefield under its owner’s control at the beginning of the next end step.',
+    ],
+    [
+      'that card with no sacrifice in the cost',
+      '{4}: Return that card to the battlefield under its owner’s control at the beginning of the next end step.',
+    ],
+    [
+      'more than one card',
+      '{4}, Sacrifice two creatures: Return that card to the battlefield under its owner’s control at the beginning of the next end step.',
+    ],
+  ])('%s is not read', (_what, text) => {
+    const imported = importCard(
+      fromGoldenCard({
+        ...(GOLDEN.find((c) => c.name === 'The Guardian of Forever') as never),
+        faces: [
+          {
+            ...(GOLDEN.find((c) => c.name === 'The Guardian of Forever')?.faces[0] as never),
+            oracleText: text,
+          },
+        ],
+      } as never),
+      undefined,
+      NO_OVERRIDES,
+    );
+    expect(imported.support.status).toBe('unsupported');
+  });
+});

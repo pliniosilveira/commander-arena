@@ -2,6 +2,7 @@
  * Effect rules of group D of the Landing Party deck (U.S.S. Farragut, Bold Explorer; The Guardian of Forever; T'Pring, Never Parted; S.S. Botany Bay).
  *
  * - `effect.put-it-your-library`: "put it on the bottom of your library" (Farragut, CR 401.1, 401.3, 400.3).
+ * - `effect.return-that-card-at-end-step`: "return that card to the battlefield under its owner's control at the beginning of the next end step" (The Guardian of Forever, CR 400.7j, 603.7c).
  */
 import { choice, fail, literal, map, pattern, sequence } from '../../combinators';
 import type { IrArg, IrNoun } from '../../ir/types';
@@ -76,5 +77,60 @@ export const EFFECT_PUT_IT_YOUR_LIBRARY = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.return-that-card-at-end-step`: "Return that card to the battlefield under its owner's control at the beginning of the next end step." (The Guardian of Forever; CR 400.7j: the
+ * effects of an ability whose cost sacrificed a permanent can find the card it became in the graveyard; CR 603.7, 603.7c: a delayed triggered ability about that card; CR 110.2a, 108.3: it
+ * enters under its owner's control). About "that card" only; the binding pass gives it the permanent the cost sacrificed, which the lowering requires. The engine's `delayedTrigger` at the end
+ * step of each turn whose effect moves that card to the battlefield. Not read: another object than "that card", "your next end step", under your control, tapped, another zone, more text.
+ */
+export const EFFECT_RETURN_THAT_CARD_AT_END_STEP = defineRule<Clauses>({
+  id: 'effect.return-that-card-at-end-step',
+  family: 'effect',
+  leading: ['return'],
+  cites: [
+    'CR 400.7j (General)',
+    'CR 603.7 (Delayed Triggered Abilities)',
+    'CR 603.7c (Delayed Triggered Abilities)',
+    'CR 110.2a (Permanents)',
+    'CR 108.3 (Owners and Controllers)',
+  ],
+  examples: [
+    "return that card to the battlefield under its owner's control at the beginning of the next end step",
+    'Return that card to the battlefield under its owner’s control at the beginning of the next end step',
+  ],
+  rejects: [
+    "return that card to the battlefield under its owner's control at the beginning of your next end step",
+    "return that card to the battlefield under its owner's control",
+    'return that card to the battlefield under your control at the beginning of the next end step',
+    "return that card to the battlefield tapped under its owner's control at the beginning of the next end step",
+    "return that card to its owner's hand at the beginning of the next end step",
+    "return it to the battlefield under its owner's control at the beginning of the next end step",
+    "return those cards to the battlefield under their owner's control at the beginning of the next end step",
+    "return that card to the battlefield under its owner's control at the beginning of the next end step and draw a card",
+    "return that card to the battlefield under its owner's control at the beginning of the next end",
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.return-that-card-at-end-step';
+    const r = sequence(
+      literal('return '),
+      family<IrNoun>('noun', { only: ['noun.that-card'] }),
+      pattern(
+        /[ ]to the battlefield under its owner['’]s control at the beginning of the next end step(?![\p{L}\p{N}])/iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    if (!endsSentence(ctx, r.pos)) return fail(ctx, pos);
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: [makeClause(id, 'returnThatCardAtEndStep', { objects: r.value[1] }, span)],
+      pos: r.pos,
+    };
+  },
+});
+
 /** Quiet: a line these rules do not read stops where it always did. */
-export const LANDING_PARTY_D_EFFECT_RULES = [quietly(EFFECT_PUT_IT_YOUR_LIBRARY)];
+export const LANDING_PARTY_D_EFFECT_RULES = [
+  quietly(EFFECT_PUT_IT_YOUR_LIBRARY),
+  quietly(EFFECT_RETURN_THAT_CARD_AT_END_STEP),
+];

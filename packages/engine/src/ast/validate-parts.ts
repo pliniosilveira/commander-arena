@@ -2377,6 +2377,17 @@ export function checkRef(
         );
       }
       break;
+    case 'sacrificedCostCard':
+      // CR 400.7j (The Guardian of Forever): the card the cost of the activated ability sacrificed; read as the object of a move, never as a player.
+      if (expect === 'player') issue(out, path, "'sacrificedCostCard' is a card, not a player");
+      if (scope.sacrificedCost !== true) {
+        issue(
+          out,
+          path,
+          "'sacrificedCostCard' needs an activated ability whose cost sacrifices a permanent",
+        );
+      }
+      break;
     case 'exiledThisResolution':
       // CR 400.7, 608.2c: the card the resolution that gave the ability exiled; where it may be written is checked for the whole face (`validate-exiled-ref.ts`).
       if (expect === 'player') {
@@ -10041,6 +10052,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         scope.thisWay?.includes('exiledCreatures') === true,
         scope.graveyardCardTrigger === true,
       );
+      // The Guardian of Forever (CR 400.7j, 603.7c): the delayed return of the card the cost sacrificed names a cost that sacrificed something.
+      if (e.effect?.kind === 'moveToZone' && kindOf(e.effect.objects) === 'sacrificedCostCard') {
+        checkObjectSelector(e.effect.objects as ObjectRef, `${path}.effect.objects`, scope, out);
+      }
       // Foe-Razer Regent (CR 603.7c): the permanent the trigger is about exists only in an ability with such a subject.
       if (e.effect?.kind === 'addCounters' && kindOf(e.effect.objects) === 'triggerSubject') {
         checkSubjectRef(

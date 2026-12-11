@@ -1300,6 +1300,12 @@ export function resolveObjects(
       // D-133, CR 602.2c: the permanents sacrificed as the cost of the ability that is resolving (gone now: last-known
       // information is read through their old ids).
       return [...(ctx.costSacrificed ?? [])];
+    case 'sacrificedCostCard':
+      // CR 400.7j (The Guardian of Forever): the cost of the ability moved the permanents to a public zone, so the effects of the ability find the cards they became in their owners'
+      // graveyards, while they are still there (a card that left since is a new object, CR 400.7).
+      return (ctx.costSacrificed ?? []).flatMap((id) =>
+        successorsOf(state, id, (o) => o.zone === 'graveyard' && o.card !== null),
+      );
     case 'attached': {
       // D-139: "enchanted creature", "equipped creature": what the source is attached to, as it is or as it was (CR 113.7a).
       const source =

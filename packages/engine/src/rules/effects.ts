@@ -3402,6 +3402,33 @@ function runEffect(
           });
         }
       }
+      // The Guardian of Forever (CR 603.7c, 400.7j): "Return that card to the battlefield under its owner's control at the beginning of the next end step", about the card the cost of the
+      // ability sacrificed as it is now, in its owner's graveyard (`boundObjects` with the zone): one that is not there when the ability triggers is a new object and is not found.
+      if (
+        effect.effect.kind === 'moveToZone' &&
+        effect.effect.to === 'battlefield' &&
+        effect.effect.objects.kind === 'sacrificedCostCard'
+      ) {
+        const ids = resolveObjects(state, effect.effect.objects, ctx, targets).filter(
+          (id) => state.objects[id]?.zone === 'graveyard',
+        );
+        if (ids.length === 0) return done(state);
+        const ability: TriggeredAbility = {
+          kind: 'triggered',
+          trigger,
+          effect: {
+            ...effect.effect,
+            objects: { kind: 'boundObjects', ids, zone: 'graveyard' },
+          },
+        };
+        return done({
+          ...state,
+          delayedTriggers: [
+            ...state.delayedTriggers,
+            { source: res.source, controller: res.controller, ability },
+          ],
+        });
+      }
       // U.S.S. Farragut (CR 603.7c, 603.12, 401.3): "At the beginning of the next end step, put it on the bottom of your library. When you do, draw a card.": the same bound put of the
       // permanents the effect before it put onto the battlefield, then the reflexive ability (`ifMoved`) the put creates when it moved one; one that left since is a new object (CR 400.7).
       if (
