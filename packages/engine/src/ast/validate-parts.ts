@@ -3230,6 +3230,7 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'partySize':
     case 'opponentsPoisonCounters':
     case 'radCounters':
+    case 'countersOnPlayers':
     case 'cardTypesAmong':
     case 'differentManaValuesAmong':
     case 'differentNamesAmong':
@@ -3891,6 +3892,9 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       break;
     case 'experienceCounters':
       // CR 122.1 (Meren of Clan Nel Toth): the controller's own experience counters now; valid wherever an amount of an effect is (statics refuse it in `checkStateAmount`).
+      break;
+    case 'countersOnPlayers':
+      // CR 122.1 (Lumbering Megasloth): every player's counters now; valid wherever an amount of an effect is.
       break;
     case 'energyCounters':
       // CR 107.14, 122.1 (Razorfield Ripper): the controller's own energy counters now, as `experienceCounters` is.
@@ -11095,6 +11099,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // Coalition Relic (issue 114, CR 122.1): "remove all charge counters": the kind, a non-empty name, when the effect names one.
       if (e.counter !== undefined && (typeof e.counter !== 'string' || e.counter === '')) {
         issue(out, `${path}.counter`, 'counter name must be non-empty');
+      }
+      // Lily Bowen: "remove all but one +1/+1 counter": how many stay, a whole number of 1 or more.
+      if (e.keep !== undefined && (!isCount(e.keep) || e.keep < 1)) {
+        issue(out, `${path}.keep`, 'keep is a whole number of 1 or more');
       }
       break;
     case 'counter':

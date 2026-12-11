@@ -692,6 +692,12 @@ export type Amount =
    */
   | { readonly kind: 'experienceCounters' }
   /**
+   * "~ costs {1} less to cast for each counter among players and permanents" (Lumbering Megasloth; CR 122.1, 601.2f): the counters of every kind that the players still in the
+   * game have (the poison, energy, experience and rad counters the engine keeps on a player), added together, read as the amount is read. Counters on permanents are counted by
+   * an `aggregate` of `stat: 'counters'`; the card adds the two with a `sum`. A state amount, valid wherever an amount of an effect is and in a cost reduction.
+   */
+  | { readonly kind: 'countersOnPlayers' }
+  /**
    * "Where X is the amount of {E} you have" (CR 107.14, 122.1, Razorfield Ripper): the energy counters the controller of the spell or ability has now (`SeatState.energy`, 0 when
    * they have none), read as the instruction runs (the ruling: once, as the ability resolves). Valid wherever an amount of an effect is; not in a static ability.
    */
@@ -6195,6 +6201,11 @@ export type Effect =
        * "Remove all charge counters from this artifact" (Coalition Relic, issue 114; CR 122.1): only the counters of this kind come off, the others stay. Left out, every kind.
        */
       readonly counter?: string;
+      /**
+       * "Remove all but one +1/+1 counter from it" (Lily Bowen; CR 122.1, 608.2c): that many counters of each kind the effect removes stay on the permanent, the rest come off
+       * (a permanent with that many or fewer loses none of that kind). The number the later "for each counter removed this way" counts is the ones that came off. A whole number of 1 or more.
+       */
+      readonly keep?: number;
     }
   /**
    * "Remove all counters from target opponent" (CR 122.1): every poison, energy and experience counter of each player the selector names; the number removed is what `thisWay`
@@ -11967,9 +11978,21 @@ export type Replacement =
   | {
       readonly kind: 'countersPlus';
       readonly what: ObjectFilter;
-      readonly counter: string;
+      /**
+       * "If one or more counters would be put on an artifact or creature you control, that many plus one of each of those kinds of counters are put on that permanent instead."
+       * (Winding Constrictor; CR 614.1a, 122.6): left out, the effect names every kind of counter, and each kind that would be put on the permanent is `extra` more. A putting of
+       * counters of several kinds at once (a permanent that enters with two kinds) gets `extra` more of each kind.
+       */
+      readonly counter?: string;
       readonly extra: number;
     }
+  /**
+   * "If you would get one or more counters, you get that many plus one of each of those kinds of counters instead." (Winding Constrictor; CR 614.1a, 122.1, 122.6, 614.5): a replacement
+   * effect of a permanent on the battlefield for every getting of counters by its controller (energy, experience, rad and poison counters: an effect that gives them, infect and toxic
+   * damage, proliferate, doubling the counters a player has): each kind the player would get is `extra` more. Each such effect applies once to one getting (CR 614.5), so two make two more.
+   * Counters a player has are not changed. It is the ability of the permanent (lost with "loses all abilities") and applies to its controller only.
+   */
+  | { readonly kind: 'playerCountersPlus'; readonly extra: number }
   /**
    * "If one or more +1/+1 counters would be put on a creature you control, twice that many +1/+1 counters are put on that creature instead." (Branching Evolution; CR 614.1a, 122.6,
    * 614.5): as `countersPlus` (the same permanents, the same places that put counters, the ability of the permanent), but the number put on is multiplied by two. Each such effect
@@ -13273,6 +13296,16 @@ export type StaticEffect =
        * either way). The counter is a power and toughness counter, `+1/+1` or `-1/-1`.
        */
       readonly removeCounter?: string;
+      /**
+       * "...prevent that damage, remove that many +1/+1 counters from it" (Bloatfly Swarm, CR 615.1, 122.1): with `removeCounter`, the event removes as many of
+       * that counter as the damage it prevents (no more than the permanent has) in place of one. It does so even when the damage can't be prevented (CR 615.12).
+       */
+      readonly removeThatMany?: true;
+      /**
+       * "...then give each player a rad counter for each +1/+1 counter removed this way": with `removeCounter`, each player still in the game gets one counter of this
+       * kind for each counter the event removed (a replacement effect on counters a player gets, Winding Constrictor, applies to each).
+       */
+      readonly giveEachPlayerPerRemoved?: 'rad';
     }
   /**
    * "Prevent all combat damage that would be dealt by this creature" and "Prevent all noncombat damage that would be dealt to you and other permanents you control"

@@ -740,6 +740,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
       `Whenever ~ deals combat damage to a player, that player gets two rad counters if ${e}. Otherwise, proliferate.`,
   ),
   'static.radiation-gains-life': asIs,
+  'amount.for-each-counter-among-players-and-permanents': spell(
+    (e) => `~ costs {1} less to cast ${e}.`,
+  ),
   'amount.for-each-card-drawn': spell((e) => `Draw a card ${e}.`),
   'amount.for-each-card-discarded': spell((e) => `Draw a card ${e}.`),
   'amount.for-each-spell-cast': spell((e) => `Draw a card ${e}.`),
@@ -1030,6 +1033,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P33 (D-149, D-150): the Angels slice. The statements and the replacement are lines of their own; the triggers follow "Whenever";
   // the conditions follow "if" (an intervening "if", a trailing "if" or the "Activate only if" of an ability); the nouns are operands.
   'replacement.counters-plus': asIs,
+  'replacement.counters-plus-each-kind': asIs,
+  'replacement.player-counters-plus': asIs,
   'replacement.counters-double': asIs,
   'replacement.life-gain-bonus': asIs,
   'static.player-hexproof': asIs,
@@ -1046,6 +1051,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.prevent-damage-to-your-group': asIs,
   'static.prevent-half': asIs,
   'static.prevent-damage-to-self-remove-counter': asIs,
+  'static.prevent-damage-to-self-remove-that-many-counters': asIs,
   'static.graveyard-sacrifice-alt-cost': asIs,
   'static.sacrifice-alt-cost': asIs,
   // Issue 144 (Goblin Negotiation): the number of tokens follows "create a number of ... tokens".

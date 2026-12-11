@@ -162,7 +162,131 @@ export const REPLACEMENT_COUNTERS_DOUBLE = defineRule<IrAbility>({
   },
 });
 
+/**
+ * `replacement.counters-plus-each-kind`: "If one or more counters would be put on an artifact or creature you control, that many plus one of each of those kinds of counters are put on
+ * that permanent instead." (Winding Constrictor; CR 614.1a, 122.6, 616.1: every putting of counters of any kind on a permanent of the controller that the phrase names, by an effect or
+ * as the permanent enters, is `extra` more of each kind it puts). The engine's `countersPlus` with no kind. The permanents are the controller's own and one at a time, as in
+ * `replacement.counters-plus`. Not read: a named kind (`replacement.counters-plus`), another player's permanents, a group, "twice that many", "plus X", "plus zero", a missing
+ * "instead", a missing period, a condition, or more after the sentence.
+ */
+export const REPLACEMENT_COUNTERS_PLUS_EACH_KIND = defineRule<IrAbility>({
+  id: 'replacement.counters-plus-each-kind',
+  family: 'replacement',
+  leading: ['if'],
+  cites: [
+    'CR 614.1a (Replacement Effects)',
+    'CR 122.6 (Counters)',
+    'CR 614.5 (Replacement Effects)',
+    'CR 616.1 (Interaction of Replacement and/or Prevention Effects)',
+  ],
+  examples: [
+    'If one or more counters would be put on an artifact or creature you control, that many plus one of each of those kinds of counters are put on that permanent instead.',
+    'If one or more counters would be put on a creature you control, that many plus one of each of those kinds of counters are put on it instead.',
+    'If one or more counters would be put on a permanent you control, that many plus two of each of those kinds of counters are put on that permanent instead.',
+  ],
+  rejects: [
+    'If one or more counters would be put on an artifact or creature you control, that many plus one of each of those kinds of counters are put on that permanent instead',
+    'If one or more counters would be put on an artifact or creature you control, that many plus one of each of those kinds of counters are put on that permanent.',
+    'If one or more counters would be put on an artifact or creature an opponent controls, that many plus one of each of those kinds of counters are put on that permanent instead.',
+    'If one or more counters would be put on an artifact or creature, that many plus one of each of those kinds of counters are put on that permanent instead.',
+    'If one or more counters would be put on artifacts or creatures you control, that many plus one of each of those kinds of counters are put on them instead.',
+    'If one or more counters would be put on a creature you control, that many plus one counters are put on it instead.',
+    'If one or more counters would be put on a creature you control, that many plus one of those kinds of counters are put on it instead.',
+    'If one or more counters would be put on a creature you control, twice that many of each of those kinds of counters are put on it instead.',
+    'If one or more counters would be put on a creature you control, that many plus X of each of those kinds of counters are put on it instead.',
+    'If one or more counters would be put on a creature you control, that many plus 0 of each of those kinds of counters are put on it instead.',
+    'If one or more counters would be put on a creature you control, that many plus one of each of those kinds of counters are put on target creature instead.',
+    'If one or more +1/+1 counters would be put on a creature you control, that many plus one of each of those kinds of counters are put on it instead.',
+    'If one or more counters would be put on a creature you control, that many plus one of each of those kinds of counters are put on it instead. Draw a card.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'replacement.counters-plus-each-kind';
+    const r = sequence(
+      literal('if one or more counters would be put on '),
+      quiet(family<IrNoun>('noun', { only: ['noun.a-permanent'] })),
+      literal(', that many plus '),
+      spanned(satisfy(quantity, (n) => n >= 1)),
+      literal(' of each of those kinds of counters are put on '),
+      pattern(/(?:it|that permanent)(?![\p{L}\p{N}])/iu),
+      pattern(/ instead(?![\p{L}\p{N}])/iu),
+      literal('.'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, what, , extra] = r.value;
+    if (what.filter.controller !== 'you' || what.count !== undefined || what.plural) {
+      return fail(ctx, pos);
+    }
+    const span = { start: pos, end: r.pos };
+    const event: IrClause = {
+      kind: 'clause',
+      verb: 'countersPlus',
+      args: { what, amount: { kind: 'number', value: extra.value, span: extra.span } },
+      optional: false,
+      span,
+      rule: id,
+    };
+    return { ok: true, value: replacement(id, span, event), pos: r.pos };
+  },
+});
+
+/**
+ * `replacement.player-counters-plus`: "If you would get one or more counters, you get that many plus one of each of those kinds of counters instead." (Winding Constrictor; CR 614.1a,
+ * 122.1, 614.5, 616.1: every getting of counters by the controller, whatever the kind they are the player's own (energy, experience, rad, poison), is `extra` more of each kind). The
+ * engine's `playerCountersPlus`. Not read: another player ("an opponent would get"), a named kind of counter, "twice that many", "plus X", "plus zero", a missing "instead", a missing
+ * period, a condition, or more after the sentence.
+ */
+export const REPLACEMENT_PLAYER_COUNTERS_PLUS = defineRule<IrAbility>({
+  id: 'replacement.player-counters-plus',
+  family: 'replacement',
+  leading: ['if'],
+  cites: [
+    'CR 614.1a (Replacement Effects)',
+    'CR 122.1 (Counters)',
+    'CR 614.5 (Replacement Effects)',
+    'CR 616.1 (Interaction of Replacement and/or Prevention Effects)',
+  ],
+  examples: [
+    'If you would get one or more counters, you get that many plus one of each of those kinds of counters instead.',
+    'If you would get one or more counters, you get that many plus two of each of those kinds of counters instead.',
+  ],
+  rejects: [
+    'If you would get one or more counters, you get that many plus one of each of those kinds of counters instead',
+    'If you would get one or more counters, you get that many plus one of each of those kinds of counters.',
+    'If an opponent would get one or more counters, they get that many plus one of each of those kinds of counters instead.',
+    'If you would get one or more poison counters, you get that many plus one of each of those kinds of counters instead.',
+    'If you would get one or more counters, you get twice that many of each of those kinds of counters instead.',
+    'If you would get one or more counters, you get that many plus X of each of those kinds of counters instead.',
+    'If you would get one or more counters, you get that many plus 0 of each of those kinds of counters instead.',
+    'If you would get one or more counters, you get that many plus one counters instead.',
+    'If you would get one or more counters, you get that many plus one of each of those kinds of counters instead. Draw a card.',
+    'If you would get one or more counters, you get that many plus one of each of those kinds of counters instead if you control a Dragon.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'replacement.player-counters-plus';
+    const r = sequence(
+      literal('if you would get one or more counters, you get that many plus '),
+      spanned(satisfy(quantity, (n) => n >= 1)),
+      literal(' of each of those kinds of counters instead'),
+      literal('.'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, extra] = r.value;
+    const span = { start: pos, end: r.pos };
+    const event: IrClause = {
+      kind: 'clause',
+      verb: 'playerCountersPlus',
+      args: { amount: { kind: 'number', value: extra.value, span: extra.span } },
+      optional: false,
+      span,
+      rule: id,
+    };
+    return { ok: true, value: replacement(id, span, event), pos: r.pos };
+  },
+});
+
 export const COUNTERS_PLUS_REPLACEMENT_RULES = [
   REPLACEMENT_COUNTERS_PLUS,
+  REPLACEMENT_COUNTERS_PLUS_EACH_KIND,
+  REPLACEMENT_PLAYER_COUNTERS_PLUS,
   REPLACEMENT_COUNTERS_DOUBLE,
 ].map(quietly);

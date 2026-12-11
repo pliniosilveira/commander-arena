@@ -16,10 +16,11 @@ import type { CardType, Subtype } from '../characteristics';
 import type { ObjectId, SeatId } from '../ids';
 import type { DamageRecipient } from '../state/combat-types';
 import type { GameEvent } from '../state/events';
-import { getSeat, loseLifeBy, patchObject, patchSeat } from '../state/ops';
+import { getSeat, loseLifeBy, patchObject, seatsInOrder } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
 import { counterBonuses } from './counter-bonus';
+import { counterRemovalLocked } from './counter-lock';
 import { counterBlocked, counterBlockers } from './counter-prevention';
 import { putCountersOn } from './counter-put';
 import {
@@ -35,9 +36,11 @@ import { abilitiesHaveKeyword } from './keywords';
 import { gainLife } from './life-gain';
 import { keepsOneLoyalty } from './loyalty-floor';
 import { commanderCardOf } from './melded';
+import { givePoisonCounters } from './player-counters';
 import { lifeTotalIsLocked } from './player-lock';
 import { playerHasProtectionFrom } from './player-protection';
 import { hasProtectionFrom } from './protection';
+import { gainRadCounters } from './rad';
 import { commanderDamageKey } from './sba';
 import { createTokens } from './tokens';
 
@@ -273,6 +276,33 @@ export function dealDamageAsking(
       made = { state: back.state, events: [...made.events, ...back.events] };
       continue;
     }
+    if ('removeCounters' in rider) {
+      // CR 122.1, 122.1d (Bloatfly Swarm): "remove that many +1/+1 counters from it": as many as there are, up to the damage, unless they can't be removed.
+      const obj = made.state.objects[rider.object];
+      const had = obj?.counters[rider.counter] ?? 0;
+      const removed =
+        obj === undefined || counterRemovalLocked(made.state, obj, rider.counter)
+          ? 0
+          : Math.min(had, rider.count);
+      if (obj === undefined || removed < 1) continue;
+      const { [rider.counter]: _had, ...others } = obj.counters;
+      made = {
+        state: patchObject(made.state, obj.id, {
+          counters: had > removed ? { ...others, [rider.counter]: had - removed } : others,
+        }),
+        events: [
+          ...made.events,
+          { kind: 'counterRemoved', object: obj.id, counter: rider.counter, count: removed },
+        ],
+      };
+      if (rider.radEach !== true || rider.controller === undefined) continue;
+      // CR 122.1i: "then give each player a rad counter for each +1/+1 counter removed this way": every player still in the game, each as the player who gets them.
+      for (const seat of seatsInOrder(made.state, rider.controller)) {
+        const got = gainRadCounters(made.state, seat, removed);
+        made = { state: got.state, events: [...made.events, ...got.events] };
+      }
+      continue;
+    }
     if ('counter' in rider) {
       // CR 615.5, 122.6 (Gatta and Luzzu): "put that many +1/+1 counters on it", on the permanent the damage would have been dealt to.
       const put = putCountersOn(
@@ -386,22 +416,19 @@ export function dealDamageAsking(
     const seat = getSeat(state, to.seat);
     if (info?.infect === true) {
       // CR 120.3b, 702.90b: the damage gives poison counters instead of causing life loss.
-      state = patchSeat(state, to.seat, { poison: seat.poison + amount });
-      events.push({
-        kind: 'poisonChanged',
-        seat: to.seat,
-        from: seat.poison,
-        to: seat.poison + amount,
-      });
+      // CR 614.1a (Winding Constrictor): the player gets the poison counters, which an effect of theirs makes more.
+      const poisoned = givePoisonCounters(state, to.seat, amount);
+      state = poisoned.state;
+      events.push(...poisoned.events);
     } else if (!lifeTotalIsLocked(state, to.seat)) {
       state = loseLifeBy(state, to.seat, amount);
       events.push({ kind: 'lifeChanged', seat: to.seat, from: seat.life, to: seat.life - amount });
     }
     if (combat && info !== null && info.toxic > 0) {
       // CR 120.3g, 702.164c: combat damage from a creature with toxic gives poison counters as well.
-      const now = getSeat(state, to.seat).poison;
-      state = patchSeat(state, to.seat, { poison: now + info.toxic });
-      events.push({ kind: 'poisonChanged', seat: to.seat, from: now, to: now + info.toxic });
+      const poisoned = givePoisonCounters(state, to.seat, info.toxic);
+      state = poisoned.state;
+      events.push(...poisoned.events);
     }
     if (combat && info?.commanderCard) {
       const key = commanderDamageKey(to.seat, info.commanderCard);

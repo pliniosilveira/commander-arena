@@ -8,6 +8,7 @@ import { CARDS_REVEALED_AMOUNT_RULES } from './cards-revealed';
 import { CHOSEN_PLAYER_LEAD_AMOUNT_RULES } from './chosen-player-lead';
 import { COUNT_AMOUNT_RULES } from './count';
 import { COUNTERS_AMONG_AMOUNT_RULES } from './counters-among';
+import { COUNTERS_EVERYWHERE_AMOUNT_RULES } from './counters-everywhere';
 import { CREATURE_CARDS_AMONG_AMOUNT_RULES } from './creature-cards-among';
 import { DAMAGED_PLAYERS_AMOUNT_RULES } from './damaged-players';
 import { DEALT_DAMAGE_AMOUNT_RULES } from './dealt-damage-this-way';
@@ -570,6 +571,8 @@ export const AMOUNT_RULES = [
   ...EXPERIENCE_AMOUNT_RULES,
   // Mariposa Military Base, Vault 12: The Necropolis (CR 122.1i, 728.1).
   ...RAD_AMOUNT_RULES,
+  // Lumbering Megasloth: "for each counter among players and permanents".
+  ...COUNTERS_EVERYWHERE_AMOUNT_RULES,
   // Party (CR 700.8): "for each creature in your party".
   ...PARTY_AMOUNT_RULES,
   // Bell Borca, Spectral Sergeant: "equal to the greatest number noted for it this turn".

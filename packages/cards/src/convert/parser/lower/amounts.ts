@@ -569,6 +569,22 @@ export function lowerAmount(
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'radCounters', players: { kind: amount.players } }, rule };
     }
+    case 'countersAmongPlayersAndPermanents': {
+      // CR 122.1, 601.2f (Lumbering Megasloth): every counter on a battlefield permanent and on a player, read as the cost is determined.
+      const blocked = needs('countersOnPlayers') ?? needs('aggregate') ?? needs('sum');
+      if (blocked !== null) return blocked;
+      return {
+        ok: true,
+        value: {
+          kind: 'sum',
+          of: [
+            { kind: 'aggregate', how: 'total', stat: 'counters', filter: {} },
+            { kind: 'countersOnPlayers' },
+          ],
+        },
+        rule,
+      };
+    }
     case 'energyCounters': {
       // CR 107.14, 122.1 (Razorfield Ripper): the energy counters the controller has now, read as the instruction runs; `validateCard` refuses it in a static ability.
       const blocked = needs('energyCounters');

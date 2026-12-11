@@ -1390,6 +1390,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'countersPlus',
     // "..., twice that many +1/+1 counters are put on that creature instead" (Branching Evolution).
     'countersDouble',
+    // "If you would get one or more counters, you get that many plus one of each of those kinds of counters instead" (Winding Constrictor).
+    'playerCountersPlus',
     'othersEnterWithCounters',
     // D-219: "If one or more artifact tokens would be created under your control, ... are created instead".
     'tokensInstead',
@@ -2716,6 +2718,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'experienceCounters',
     // CR 122.1i, 728.1: "for each rad counter you have", "the total number of rad counters among players".
     'radCounters',
+    // CR 122.1: "each counter among players" (Lumbering Megasloth).
+    'countersOnPlayers',
     // CR 107.14: "the amount of {E} you have" (Razorfield Ripper).
     'energyCounters',
     // CR 120.10: "that excess damage" of the creature a combat damage trigger is about (Overclocked Electromancer).
@@ -4638,6 +4642,8 @@ export const AMOUNT_KINDS = [
   'experienceCounters',
   /** "For each rad counter you have", "the total number of rad counters among players" (CR 122.1i, 728.1): the engine's `radCounters`. */
   'radCounters',
+  /** "For each counter among players and permanents" (CR 122.1, 601.2f, Lumbering Megasloth): the engine's `countersOnPlayers` (with an `aggregate` of counters). */
+  'countersOnPlayers',
   /** "The amount of {E} you have" (CR 107.14, 122.1, Razorfield Ripper): the engine's `energyCounters`. */
   'energyCounters',
   /** "That excess damage" of the creature a combat damage trigger is about (CR 120.10, Overclocked Electromancer): the engine's `damagedExcessThisTurn`. */
@@ -5518,6 +5524,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   exploreAgain: true,
   countersPlus: true,
   countersDouble: true,
+  playerCountersPlus: true,
   othersEnterWithCounters: true,
   tokensInstead: true,
   groupEntersUntapped: true,

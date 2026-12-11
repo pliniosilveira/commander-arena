@@ -5378,7 +5378,14 @@ function lowerStep(
   }
   const blocked = missingFeatures(SENTENCE_NEEDS);
   if (blocked.length > 0) return stop({ ...refuse(sentence), needs: blocked });
-  let condition = lowerCondition(sentence.condition, false, ctx);
+  // Lily Bowen (CR 608.2c): "its" in a trailing "if its power is 16 or less" is `~` when every noun the instructions of the sentence name is `~` itself.
+  const namesOnlySelf =
+    sentence.condition.test.kind === 'subjectStat' &&
+    sentence.clauses.every((c) => {
+      const nouns = Object.values(c.args).filter((a) => a?.kind === 'noun');
+      return nouns.length > 0 && nouns.every((n) => n.kind === 'noun' && n.det === 'self');
+    });
+  let condition = lowerCondition(sentence.condition, namesOnlySelf, ctx);
   // Deathbringer Liege (CR 608.2c): "destroy target creature if it's tapped": "it" is the target the clause itself names, which exists only once the clause is lowered.
   const lateTest =
     !condition.ok && sentence.condition.test.kind === 'objectMatches' && sentence.instead !== true;
@@ -5400,7 +5407,7 @@ function lowerStep(
       ctx,
     );
     if (!lowerOnce.ok) return stop(lowerOnce);
-    if (lateTest) condition = lowerCondition(sentence.condition, false, ctx);
+    if (lateTest) condition = lowerCondition(sentence.condition, namesOnlySelf, ctx);
     if (!condition.ok) return stop(condition);
     const [exiled, ...others] = lowerOnce.value;
     if (mayExile && (exiled === undefined || others.length > 0)) return stop(refuse(sentence));

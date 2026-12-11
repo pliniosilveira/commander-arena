@@ -804,6 +804,8 @@ export type IrAmount =
   | { readonly kind: 'experienceCounters'; readonly span: Span }
   // "for each rad counter you have", "the total number of rad counters among players" (Mariposa Military Base, Vault 12: The Necropolis, CR 122.1i, 728.1): the rad counters of the controller or of every player
   | { readonly kind: 'radCounters'; readonly players: 'you' | 'eachPlayer'; readonly span: Span }
+  // "for each counter among players and permanents" (Lumbering Megasloth, CR 122.1): the counters on the battlefield permanents plus those the players have
+  | { readonly kind: 'countersAmongPlayersAndPermanents'; readonly span: Span }
   // "the amount of {E} you have" (Razorfield Ripper, CR 107.14, 122.1): the energy counters the controller has now
   | { readonly kind: 'energyCounters'; readonly span: Span }
   // "the number of creatures in your party" (CR 700.8): the party of the controller, up to one each of Cleric, Rogue, Warrior and Wizard
@@ -3123,6 +3125,12 @@ export type IrStaticEffect =
       readonly scope: 'all' | 'combat' | 'noncombat';
       /** "..., prevent that damage and remove a +1/+1 counter from it." (issue 159): the counter removed for each damage event prevented. */
       readonly removeCounter?: string;
+      /** "..., remove that many +1/+1 counters from it" (Bloatfly Swarm): as many counters as the damage prevented. With `removeCounter`. */
+      readonly removeThatMany?: true;
+      /** "... while it has a +1/+1 counter on it" (Bloatfly Swarm): the prevention works only while the permanent has a counter of the `removeCounter` kind. */
+      readonly whileHasCounter?: true;
+      /** "..., then give each player a rad counter for each +1/+1 counter removed this way" (Bloatfly Swarm). With `removeThatMany`. */
+      readonly giveEachPlayerPerRemoved?: 'rad';
     }
   /**
    * "Prevent all combat damage that would be dealt by ~." and "Prevent all noncombat damage that would be dealt to you and other permanents you control." (Planeswalker
@@ -3555,6 +3563,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'energyPaidOrLostThisTurn',
   'experienceCounters',
   'radCounters',
+  'countersAmongPlayersAndPermanents',
   'energyCounters',
   'partySize',
   'greatestNoted',

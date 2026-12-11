@@ -513,7 +513,17 @@ export function lowerCondition(
       // last was.
       const blocked = missingFeatures(['condition:subjectStat']);
       if (blocked.length > 0) return failure(c, blocked);
-      if (ctx?.interveningCondition !== true) return failure(c, []);
+      if (ctx?.interveningCondition !== true) {
+        // "Double the number of +1/+1 counters on ~ if its power is 16 or less" (Lily Bowen, CR 608.2c, 208.1): a test at the end of a sentence whose instructions name nothing but `~`
+        // (`itIsSelf`, set by the sentence lowering): "its" is the permanent itself, and its stat is read as the instruction comes up (the engine's `thisMatches`).
+        if (!itIsSelf) return failure(c, []);
+        const thisBlocked = missingFeatures(['condition:thisMatches']);
+        if (thisBlocked.length > 0) return failure(c, thisBlocked);
+        return ok({
+          kind: 'thisMatches',
+          filter: { [test.stat]: { cmp: test.compare.cmp, value: test.compare.value } },
+        });
+      }
       return ok({
         kind: 'subjectStat',
         stat: test.stat,
