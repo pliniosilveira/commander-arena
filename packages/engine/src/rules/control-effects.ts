@@ -18,6 +18,7 @@ import { allocateTimestamp, patchObject } from '../state/ops';
 import type { ChosenTarget, ContinuousEffect, EffectEnd, GameState } from '../state/types';
 import { removeAttackedFromCombat, removeFromCombat } from './combat-removal';
 import { controllerOf } from './control';
+import { allowHideawayLook } from './hideaway-look';
 import { apnapOrder, resolveObjects, resolvePlayers, type SelectContext } from './select';
 import { done, type StepOutcome } from './step-outcome';
 
@@ -84,6 +85,8 @@ function controlChanges(
     const to = controllerOf(state, obj);
     if (to === from) continue;
     events.push({ kind: 'controlChanged', object: id, from, to });
+    // CR 702.75a, 406.3: the new controller may look at the cards it exiled with Hideaway, and goes on being allowed.
+    state = allowHideawayLook(state, id);
     // CR 506.4: a permanent is removed from combat if its controller changes.
     const left = removeFromCombat(state, id);
     state = left.state;

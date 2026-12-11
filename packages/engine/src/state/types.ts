@@ -352,8 +352,9 @@ export interface GameObject {
   readonly assimilatedBy?: ObjectId;
   /**
    * Present on a card in exile that a Hideaway ability exiled face down (CR 702.75a, D-145): the permanent whose ability exiled it, whose
-   * controller may look at it for as long as that permanent is still on the battlefield as the same object (nobody may when it left). It is
-   * the exile object's own: a new object after any zone change (CR 400.7) has none. Absent otherwise.
+   * controller may look at it for as long as that permanent is still on the battlefield as the same object. The players who have been allowed to
+   * look (the one who looked as it was exiled, each controller of the permanent) are in `lookers` and may go on looking until it leaves exile
+   * (CR 406.3, `rules/hideaway-look.ts`). It is the exile object's own: a new object after any zone change (CR 400.7) has none. Absent otherwise.
    */
   readonly hideaway?: ObjectId;
   /**
@@ -362,7 +363,7 @@ export interface GameObject {
    * change (CR 400.7), including the one that casting it makes, has none (a card turns face up as it is cast or played, CR 406.3a). Absent otherwise.
    */
   readonly exiledFaceDown?: true;
-  /** The players who may look at a card exiled face down (CR 406.3, D-187: "you may look at and play those cards"), until it leaves exile. Absent when no one may. */
+  /** The players who may look at a card exiled face down (CR 406.3, D-187: "you may look at and play those cards"; Hideaway, `hideaway`), until it leaves exile. Absent when no one may. */
   readonly lookers?: readonly SeatId[];
   /**
    * Present on a card in exile that its owner foretold (CR 702.143a, D-128): the number of the turn in which it was
@@ -1673,6 +1674,11 @@ export type Instruction =
       readonly as?: SeatId;
       /** The player whose `playersMay` answer declined this `otherwise` effect (D-576). */
       readonly declinedBy?: SeatId;
+      /**
+       * One instruction of a `sequence` (CR 608.2c: the instructions are followed in the order written): what the instructions before it did has happened,
+       * so `continueResolution` checks those events for triggers against the game as it is now, before this one runs (CR 603.2, 603.4, 603.7a, 603.8, 603.10).
+       */
+      readonly step?: true;
     }
   /**
    * One player's "may" of a `playersMay` effect (D-210): `seat` is asked (a `confirmOptional`, answered by that player); when they accept, `effect` runs, as
@@ -2920,6 +2926,8 @@ export type Instruction =
        * down and look at it").
        */
       readonly lookBy?: SeatId;
+      /** With `faceDown` and `linkTo` and no `lookBy` (Hideaway, CR 702.75a, 406.3): the player who looked at the card before exiling it, who may go on looking at it (`lookers`). */
+      readonly lookedBy?: SeatId;
       /** The land is played (CR 305.1, 305.2a: it counts as the player's land play), as an effect allows (`castFree` with `play`, D-145). */
       readonly playAsLand?: true;
       /**

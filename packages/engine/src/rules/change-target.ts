@@ -16,7 +16,6 @@ import type { TargetsDecision } from '../state/decisions';
 import type { GameEvent } from '../state/events';
 import { patchObject } from '../state/ops';
 import type { GameObject, GameState, ResolutionContext } from '../state/types';
-import { becameTargetEvents } from './becomes-target';
 import { type ChangeTargetInstruction, hasSingleTarget } from './change-source';
 import { controllerOf } from './control';
 import { targetSpecsOf } from './legality';
@@ -44,7 +43,7 @@ function otherLegalTargets(
 
 /**
  * The object with its target (the one `fromTarget`, or its only one) changed to `to`, the events of the change and of the new target becoming a
- * target.
+ * target (only the new one: CR 115.7b, 702.21a).
  */
 export function withChangedTarget(
   state: GameState,
@@ -68,12 +67,15 @@ export function withChangedTarget(
   const changed = patchObject(state, obj.id, {
     stack: { ...stack, chosenTargets: stack.chosenTargets.map((t) => (t === from ? next : t)) },
   });
+  // CR 115.7b, 702.21a: only the new target becomes a target; the targets left as they were are not chosen again, so they trigger nothing (Ward).
+  const by = controllerOf(state, obj);
+  const became: GameEvent =
+    next.kind === 'player'
+      ? { kind: 'playerBecameTarget', player: next.seat, by: obj.id, seat: by }
+      : { kind: 'becameTarget', object: next.id, by: obj.id, seat: by };
   return {
     state: changed,
-    events: [
-      { kind: 'targetChanged', seat, object: obj.id, from, to: next },
-      ...becameTargetEvents(changed, obj.id, controllerOf(state, obj)),
-    ],
+    events: [{ kind: 'targetChanged', seat, object: obj.id, from, to: next }, became],
   };
 }
 
