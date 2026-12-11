@@ -5,10 +5,10 @@
  * land card, you may put it onto the battlefield tapped. If you don't put the card onto the battlefield, put it into your hand" (Risen Reef). All three are the engine's `lookAtTop`;
  * the sentences are kept together by `splitSentences` (`segment.ts`).
  */
-import { literal, pattern, satisfy, sequence } from '../../combinators';
+import { choice, literal, map, pattern, satisfy, sequence } from '../../combinators';
 import type { IrAmount, IrArg } from '../../ir/types';
 import { BOUNDARY } from '../noun/phrases';
-import { defineRule, family } from '../registry';
+import { defineRule, family, spanned } from '../registry';
 import { TAKEN_CARD } from './library';
 import { type Clauses, single } from './operands';
 
@@ -261,12 +261,13 @@ export const EFFECT_LOOK_TOP_X_MAY_PUT_BATTLEFIELD_REST_BOTTOM = defineRule<Clau
   examples: [
     'look at the top X cards of your library, where X is the greatest mana value among artifacts you control. You may put an artifact card from among them onto the battlefield. Put the rest on the bottom of your library in any order',
     'look at the top X cards of your library, where X is the number of creatures you control. you may put a creature card from among them onto the battlefield. put the rest on the bottom of your library in any order',
+    "look at the top X cards of your library, where X is that creature's mana value. you may put a creature card from among them onto the battlefield. put the rest on the bottom of your library in a random order",
   ],
   rejects: [
     'look at the top X cards of your library, where X is the greatest mana value among artifacts you control. you may put an artifact card from among them onto the battlefield',
     'look at the top X cards of your library, where X is the greatest mana value among artifacts you control. you may put an artifact card from among them onto the battlefield tapped. put the rest on the bottom of your library in any order',
     'look at the top X cards of your library, where X is the greatest mana value among artifacts you control. you may put an artifact card from among them into your hand. put the rest on the bottom of your library in any order',
-    'look at the top X cards of your library, where X is the greatest mana value among artifacts you control. you may put an artifact card from among them onto the battlefield. put the rest on the bottom of your library in a random order',
+    'look at the top X cards of your library, where X is the greatest mana value among artifacts you control. you may put an artifact card from among them onto the battlefield. put the rest on top of your library in a random order',
     'look at the top X cards of your library, where X is the greatest mana value among artifacts you control. you may put an artifact card from among them onto the battlefield. put the rest into your graveyard',
     'look at the top three cards of your library. you may put an artifact card from among them onto the battlefield. put the rest on the bottom of your library in any order',
     'look at the top X cards of target player’s library, where X is the greatest mana value among artifacts you control. you may put an artifact card from among them onto the battlefield. put the rest on the bottom of your library in any order',
@@ -279,13 +280,33 @@ export const EFFECT_LOOK_TOP_X_MAY_PUT_BATTLEFIELD_REST_BOTTOM = defineRule<Clau
       literal('. you may put '),
       TAKEN_CARD,
       pattern(
-        new RegExp(
-          ` from among them onto the battlefield\\. put the rest on the bottom of your library in any order${BOUNDARY}`,
-          'iu',
+        / from among them onto the battlefield\. put the rest on the bottom of your library in /iu,
+      ),
+      // "in any order" (CR 401.4: the owner chooses): `bottomChosen`; "in a random order" (CR 401.4, 701.24): `bottomRandom` from the seeded generator.
+      spanned(
+        choice(
+          map(pattern(new RegExp(`any order${BOUNDARY}`, 'iu')), () => 'chosen' as const),
+          map(pattern(new RegExp(`a random order${BOUNDARY}`, 'iu')), () => 'random' as const),
         ),
       ),
     ),
-    ([, count, , take]) => ({ verb: 'lookTopXMayPutBattlefield', args: { count, take } }),
+    ([, count, , take, , order]) => ({
+      verb: 'lookTopXMayPutBattlefield',
+      args: {
+        count,
+        take,
+        ...(order.value === 'random'
+          ? {
+              randomOrder: {
+                kind: 'flag' as const,
+                value: true,
+                span: order.span,
+                rule: 'effect.look-top-x-may-put-battlefield-rest-bottom',
+              },
+            }
+          : {}),
+      },
+    }),
   ),
 });
 
