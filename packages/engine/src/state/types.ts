@@ -1663,6 +1663,11 @@ export type Instruction =
       readonly as?: SeatId;
       /** The player whose `playersMay` answer declined this `otherwise` effect (D-576). */
       readonly declinedBy?: SeatId;
+      /**
+       * One instruction of a `sequence` (CR 608.2c: the instructions are followed in the order written): what the instructions before it did has happened,
+       * so `continueResolution` checks those events for triggers against the game as it is now, before this one runs (CR 603.2, 603.4, 603.7a, 603.8, 603.10).
+       */
+      readonly step?: true;
     }
   /**
    * One player's "may" of a `playersMay` effect (D-210): `seat` is asked (a `confirmOptional`, answered by that player); when they accept, `effect` runs, as
