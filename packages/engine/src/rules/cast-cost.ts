@@ -188,7 +188,8 @@ export function isNamedAlternative(
     alternative === 'payMana' ||
     alternative === 'impending' ||
     alternative === 'awaken' ||
-    alternative === 'blitz'
+    alternative === 'blitz' ||
+    alternative === 'sneak'
   );
 }
 

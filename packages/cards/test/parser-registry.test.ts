@@ -244,6 +244,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.blitz': asIs,
   'keyword.blitz-discard': asIs,
   'keyword.mayhem': asIs,
+  'keyword.sneak': asIs,
   'static.eminence-cost-reduction': asIs,
   'static.each-spell-cost-reduction': asIs,
   // Stage P25: Echo and Cumulative upkeep are lines of their own.

@@ -34,6 +34,8 @@ import {
   answerCastBlight,
   answerCastDiscard,
   answerCastExile,
+  answerCastReturn,
+  answerCastReturnCommander,
   answerCastSacrifice,
   answerCastTap,
   answerCostChoice,
@@ -427,7 +429,10 @@ function answerCommanderZone(
 ): Result {
   // D-139: a commander a cost returns to its owner's hand asks while the ability is being activated; that goes on with the cost.
   if (state.casting?.bounce !== undefined) {
-    const paid = answerReturnCommander(state, d.object, move);
+    const paid =
+      state.casting.activation === null
+        ? answerCastReturnCommander(state, d.object, move)
+        : answerReturnCommander(state, d.object, move);
     if (paid !== null) return paid;
   }
   // A decision raised in the middle of a resolution (CR 903.9b) resumes that resolution.
@@ -1348,7 +1353,10 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
       if (d.purpose === 'untapCost') return answerUntapCost(state, action.objects);
       // D-139: the permanents returned to their owners' hands to pay "Return an artifact you control to its owner's hand".
       if (d.purpose === 'bounce' || d.purpose === 'exileCost') {
-        return answerReturnCost(state, action.objects);
+        // Sneak: the unblocked attacker a spell's cost returns is chosen as the spell is cast.
+        return state.casting?.activation == null
+          ? answerCastReturn(state, action.objects)
+          : answerReturnCost(state, action.objects);
       }
       if (d.forCost) {
         // The sacrifice of a cost: of an ability being activated, or an additional cost of a spell.

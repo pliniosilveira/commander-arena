@@ -74,6 +74,8 @@ import {
   answerBlightAdditional,
   answerDiscard,
   answerExile,
+  answerReturn,
+  answerReturnCommanderCast,
   answerSacrifice,
   answerTap,
   payAdditionalCosts,
@@ -170,6 +172,7 @@ import { fail, ok, type Result } from './result';
 import { sacrificeCandidates, tapCandidates } from './sacrifice';
 import { matchesFilter } from './select';
 import { setPending } from './set-pending';
+import { SNEAK_RETURN_FILTER } from './sneak';
 import { sourceInfo } from './source-info';
 import { spellSpendTarget } from './spend-target';
 import { striveTargetCap } from './strive';
@@ -1399,6 +1402,7 @@ function toPayment(state: GameState, events: GameEvent[]): Result {
         ...(cost.exileGraveyard === undefined ? {} : { exileGraveyard: cost.exileGraveyard }),
         ...(cost.exileFromHand === null ? {} : { exileFromHand: [...(stack?.exiledAsCost ?? [])] }),
         tap: cost.tap,
+        ...(alternativeOfStack(stack) === 'sneak' ? { returnToHand: SNEAK_RETURN_FILTER } : {}),
         ...(cost.blight === undefined ? {} : { blight: cost.blight }),
       },
     },
@@ -1807,6 +1811,20 @@ function answerEmerge(state: GameState, chosen: readonly ObjectId[]): Result {
   const [creature] = chosen;
   if (creature === undefined) return fail('Choose a creature to sacrifice for the emerge cost');
   return emergeChosen(state, [], creature, false);
+}
+
+/** The answer to the question of the unblocked attacker a sneak cost returns; the caller checked it against the decision. */
+export function answerCastReturn(state: GameState, chosen: readonly ObjectId[]): Result {
+  return answerReturn(state, chosen, finishCast);
+}
+
+/** The owner's answer to CR 903.9b for a commander that a sneak cost returns; null when no such question is pending. */
+export function answerCastReturnCommander(
+  state: GameState,
+  object: ObjectId,
+  toCommandZone: boolean,
+): Result | null {
+  return answerReturnCommanderCast(state, object, toCommandZone, finishCast);
 }
 
 /**

@@ -274,6 +274,7 @@ const ALTERNATIVE_KINDS: readonly AlternativeCost['kind'][] = [
   'payMana',
   'blitz',
   'awaken',
+  'sneak',
 ];
 
 /**

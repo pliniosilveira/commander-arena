@@ -3045,6 +3045,8 @@ export type NamedAlternativeKind =
   | 'blitz'
   // CR 702.113a (Awaken): the `cost` (mana only, no X) is paid instead of the mana cost of an instant or a sorcery, which then also has a target of its own: a land its caster controls.
   | 'awaken'
+  // Sneak (rule number UNVERIFIED: the CR text is not in the repository): the `cost` is paid instead of the mana cost of an instant or a sorcery cast from the hand during the declare blockers step of its caster's turn, and the caster also returns an unblocked attacker they control to its owner's hand as part of it.
+  | 'sneak'
   // CR 702.140a (Mutate): the `cost` (mana, hybrid symbols allowed) is paid instead of the mana cost of a creature spell, which then targets a non-Human creature with the same owner.
   | 'mutate';
 
@@ -3149,6 +3151,9 @@ export type PermanentAlternativeKind =
  * - `awaken` (CR 702.113a, 702.113b, Planar Outburst): the `cost` (mana only, no X) is paid instead of the mana cost of an instant or a sorcery, which then has one more target slot, first: a land
  *   its caster controls (chosen only because the awaken cost was paid), and as the rest of its text has been done it puts `counters` +1/+1 counters on that land and the land becomes a 0/0
  *   Elemental creature with haste for good, still a land. The engine adds the slot and the effect (`rules/awaken.ts`), so the card lists the cost and the number.
+ * - `sneak` (UNVERIFIED rule number; the rulings of Donatello's Technique): the `cost` (mana only, no X) is paid instead of the mana cost of an instant or a sorcery, which may be cast this way only
+ *   from the hand, at a time its caster could play an instant during the declare blockers step of their own turn, and the caster also returns one unblocked attacker they control to its owner's hand as part
+ *   of the cost (the engine adds the return and the timing: `rules/sneak.ts`; the card lists only the cost). Not on a creature card: the creature spell that enters tapped and attacking is not built.
  * The `castSpell` action chooses one with `alternative`; the card is cast from the zones it could be
  * cast from anyway. Additional costs, commander tax and cost reductions still apply to it (CR
  * 118.9d, 601.2f, 903.8). `condition` is read for the player casting, with the card as the source;

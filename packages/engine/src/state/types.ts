@@ -1510,6 +1510,11 @@ export interface CastingContext {
     readonly blightAsked?: true;
     /** The untapped permanents to tap as part of the cost (the `tapPermanents` alternative cost, D-149), or null. */
     readonly tap?: { readonly filter: ObjectFilter; readonly count: number } | null;
+    /**
+     * The sneak cost (UNVERIFIED rule number): one permanent matching this filter, an unblocked attacker the caster controls, is returned to its owner's hand once the mana is paid
+     * (`rules/sneak.ts`, `rules/cast-additional.ts`). Absent for every other cast.
+     */
+    readonly returnToHand?: ObjectFilter;
   };
   /**
    * The cost-payment keywords of the spell (Convoke, Improvise, Delve, D-120) not yet asked about, in order,

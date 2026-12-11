@@ -323,6 +323,7 @@ describe('unmatched abilities', () => {
       'keyword.blitz',
       'keyword.blitz-discard',
       'keyword.mayhem',
+      'keyword.sneak',
       'keyword.emerge',
       'keyword.offering',
       'keyword.echo',

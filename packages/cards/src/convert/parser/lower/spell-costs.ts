@@ -447,6 +447,7 @@ const NAMED_ALTERNATIVES = [
   'impending',
   'awaken',
   'blitz',
+  'sneak',
 ] as const;
 type NamedAlternative = (typeof NAMED_ALTERNATIVES)[number];
 
@@ -567,6 +568,7 @@ export const ALTERNATIVE_COST_NEEDS: readonly FeatureRef[] = [
   'castAlternative:impending',
   'castAlternative:awaken',
   'castAlternative:blitz',
+  'castAlternative:sneak',
   // Snuff Out: "you may pay 4 life rather than pay ~'s mana cost".
   'castAlternative:payLife',
   'cost:mana',
