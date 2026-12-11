@@ -1325,6 +1325,13 @@ export interface DelayedTrigger {
    * not counted); `expireTurnStartEffects`.
    */
   readonly until?: { readonly seat: SeatId; readonly turnsTaken: number };
+  /**
+   * "Until the end of defending player's next turn, that player gets two rad counters whenever they cast a spell" (`delayedCast` with `castBy`, CR 603.7, 514.2): the ability ends in the cleanup step of
+   * the turn of `seat` that is the one numbered `turnsTaken` (counted from its turns begun) or a later one, as `expireEndOfTurnEffects` ends the effects of the same wording.
+   */
+  readonly untilEndOfTurnOf?: { readonly seat: SeatId; readonly turnsTaken: number };
+  /** `delayedCast` with `castBy` (CR 603.2, 603.7c): the ability triggers only for a spell this player casts, fixed as it was created (the defending player). */
+  readonly castBy?: SeatId;
   /** More events the ability waits for besides `ability.trigger` (`delayedCopy`: "cast an instant, cast a sorcery or activate a loyalty ability"): the first of any of them is the one. */
   readonly also?: readonly Trigger[];
   readonly watched?: ObjectId;

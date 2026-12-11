@@ -2,7 +2,7 @@
  * Trigger rules of Mirkwood Trapper: "a player attacks you" and "a player attacks" (CR 508.1, 508.1b, 603.2): the attackers are declared together and the ability triggers once for the
  * declaration, however many creatures it holds. Whoever declares them; "that player" of the body is the one who declared them.
  */
-import { pattern } from '../../combinators';
+import { fail, pattern } from '../../combinators';
 import type { IrTrigger } from '../../ir/types';
 import { defineRule, quietly } from '../registry';
 import { makeNoun } from './subjects';
@@ -114,7 +114,71 @@ export const TRIGGER_PLAYER_ATTACKS_BARE = defineRule<IrTrigger>({
   },
 });
 
+const WITH_ID = 'trigger.player-attacks-you-with-creatures';
+const COUNT_WORDS = ['one', 'two', 'three', 'four', 'five'];
+
+/**
+ * `trigger.player-attacks-you-with-creatures`: "a player attacks you with one or more creatures" (Struggle for Project Purity; CR 508.1b: the creatures counted are those declared as
+ * attacking the controller of the ability as a player, so "that many" is their number; CR 603.2c: once for the declaration). The engine's `attackBatch` of any player with `attackedYou`
+ * and `atLeast`. Not read: "or a planeswalker you control", "and", another subject ("an opponent" has its own rules), a count that is not "N or more", more words.
+ */
+export const TRIGGER_PLAYER_ATTACKS_YOU_WITH_CREATURES = defineRule<IrTrigger>({
+  id: WITH_ID,
+  family: 'trigger',
+  leading: ['a'],
+  cites: [
+    'CR 508.1b (Declare Attackers Step)',
+    'CR 603.2 (Handling Triggered Abilities)',
+    'CR 603.2c (Handling Triggered Abilities)',
+  ],
+  examples: [
+    'a player attacks you with one or more creatures',
+    'a player attacks you with two or more creatures',
+    'a player attacks you with 3 or more creatures',
+  ],
+  rejects: [
+    'a player attacks you with creatures',
+    'a player attacks you with one creature',
+    'a player attacks you with one or more creatures and',
+    'a player attacks you with one or more creatures or',
+    'a player attacks you with one or more creatures or planeswalkers you control',
+    'a player attacks you with zero or more creatures',
+    'a player attacks you with one or more',
+    'an opponent attacks you with one or more creatures',
+    'a player attacks with one or more creatures',
+    'a player attack you with one or more creatures',
+    'each player attacks you with one or more creatures',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /a player attacks you with (\d+|one|two|three|four|five) or more creatures(?![\p{L}\p{N}'’])(?!\s+(?:and|or)(?![\p{L}\p{N}]))/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const word = (r.value[1] ?? '').toLowerCase();
+    const atLeast = COUNT_WORDS.includes(word) ? COUNT_WORDS.indexOf(word) + 1 : Number(word);
+    if (!(atLeast >= 1)) return fail(ctx, pos);
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: {
+        kind: 'trigger',
+        event: 'attackBatch',
+        actor: makeNoun(WITH_ID, { start: pos, end: pos + 'a player'.length }, 'eachPlayer', {
+          raw: 'a player',
+        }),
+        atLeast,
+        attackedYou: true,
+        args: {},
+        span,
+        rule: WITH_ID,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const PLAYER_ATTACKS_TRIGGER_RULES = [
   TRIGGER_PLAYER_ATTACKS_YOU,
+  TRIGGER_PLAYER_ATTACKS_YOU_WITH_CREATURES,
   TRIGGER_PLAYER_ATTACKS_BARE,
 ].map(quietly);

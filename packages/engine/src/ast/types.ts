@@ -5582,6 +5582,13 @@ export type Effect =
        * own, chosen as it goes on the stack at each cast (CR 603.3d), and an effect that reads them (`putCounters` on a `{ kind: 'target', id }`). With no legal target it is removed.
        */
       readonly targets?: readonly TargetSpec[];
+      /**
+       * "Until the end of defending player's next turn, that player gets two rad counters whenever they cast a spell" (Nuka-Nuke Launcher, CR 603.7, 603.7c, 500.1, 514.2, 122.1i): the delayed
+       * ability waits for the spells cast by the defending player of the attack the ability that made it is about (not by its controller), at every cast, until the end of that player's next turn
+       * (the turn it was made in is not counted; `DelayedTrigger.untilEndOfTurnOf`). The player is fixed as it is made (CR 603.7c) and is the "triggerPlayer" of what it does, which is `gainRad`
+       * (`repeat` and no `targets`; `validateCard` checks it). It is read in the effect of a triggered ability that has a defending player (`attacks`).
+       */
+      readonly castBy?: 'defendingPlayer';
     }
   /**
    * "Copy the next loyalty ability you activate this turn when you activate it", "Until end of turn, whenever you activate an ability of a planeswalker of that type, copy that ability", "When
@@ -10253,6 +10260,13 @@ export type Keyword =
    */
   | { readonly kind: 'encore'; readonly cost: readonly Cost[] }
   /**
+   * CR 702.97a (Scavenge): "Scavenge [cost]" means "[Cost], Exile this card from your graveyard: Put a number of +1/+1 counters equal to the power of the card you exiled on target
+   * creature. Activate only as a sorcery." An activated ability that functions from the graveyard; the engine expands the keyword (`rules/derive-keywords.ts`) into that ability with the
+   * `exileThis` cost and an `addCounters` of the power the card last had in the graveyard (CR 608.2h, 113.7a). Mana only, no X. Several instances on one card are several abilities
+   * (a card with a printed Scavenge that is given another has both, CR 702.97a: each is its own activated ability).
+   */
+  | { readonly kind: 'scavenge'; readonly cost: readonly Cost[] }
+  /**
    * CR 702.129a (Eternalize, D-384): "Eternalize [cost]" means "[Cost], Exile this card from your graveyard: Create a token that's a copy of this card, except it's black, it's 4/4,
    * it has no mana cost, and it's a Zombie in addition to its other types. Activate only as a sorcery." An activated ability that functions from the graveyard; the engine expands
    * the keyword (`rules/derive-keywords.ts`) into that ability: the `exileThis` cost and a `createToken` of a `copyOf` `this` with the exceptions `setColors`, `setPt`,
@@ -13635,7 +13649,15 @@ export type StaticEffect =
       readonly kind: 'grantUnearthToGraveyardCards';
       readonly what: ObjectFilter;
       readonly cost: readonly Cost[];
-    };
+    }
+  /**
+   * "Each creature card in your graveyard has scavenge. The scavenge cost is equal to its mana cost." (Young Deathclaws, CR 702.97a, 702.1a, 613.1f, 604.3, 118.9): as
+   * `grantEncoreToGraveyardCards` with `cost` `manaCost`, a static ability of a permanent on the battlefield that gives the cards of its controller's graveyard that `what` matches (the
+   * cards as they are in the graveyard) a Scavenge ability whose cost is the card's own mana cost, symbol by symbol. An {X} in it counts as 0 away from the stack (CR 202.3); a card with no
+   * mana cost gets none (its cost could not be paid, CR 118.6). It works from the graveyard only and is read as the cards are looked at; a card that has a Scavenge of its own has both
+   * abilities (the printed cost is unchanged). A permanent that lost all its abilities gives nothing (CR 613.1f).
+   */
+  | { readonly kind: 'grantScavengeToGraveyardCards'; readonly what: ObjectFilter };
 
 // ---- Abilities (CR 113)
 

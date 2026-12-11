@@ -18,7 +18,7 @@ import {
   patchSeat,
   seatsInOrder,
 } from '../state/ops';
-import type { GameState, PhaseId, StepId } from '../state/types';
+import type { DelayedTrigger, GameState, PhaseId, StepId } from '../state/types';
 import { EMPTY_TURN_LOG } from '../state/types';
 import { bindThoseCreatures } from './added-combat';
 import { beginCombatRecord } from './attack-random-opponent';
@@ -655,6 +655,14 @@ export function afterDiscard(input: GameState, prior: readonly GameEvent[] = [])
       ...state,
       delayedTriggers: state.delayedTriggers.filter((d) => d.untilEndOfTurn !== true),
     };
+  }
+  // CR 514.2, 603.7 (Nuka-Nuke Launcher): a delayed triggered ability that lasts "until the end of defending player's next turn" ends with that turn.
+  const activeSeat = state.turn.activeSeat;
+  const activeTaken = state.seats[activeSeat]?.turnsTaken ?? 0;
+  const endsNow = (d: DelayedTrigger): boolean =>
+    d.untilEndOfTurnOf?.seat === activeSeat && d.untilEndOfTurnOf.turnsTaken <= activeTaken;
+  if (state.delayedTriggers.some(endsNow)) {
+    state = { ...state, delayedTriggers: state.delayedTriggers.filter((d) => !endsNow(d)) };
   }
   // CR 514.3a: if state-based actions or triggers need handling, players get priority and another
   // cleanup step follows. Otherwise the turn ends (CR 514.3).

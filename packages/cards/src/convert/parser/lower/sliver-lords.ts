@@ -17,6 +17,7 @@ const KINDS = [
   'legendRuleDoesntApply',
   'chosenTypeGroups',
   'graveyardEncore',
+  'graveyardScavenge',
   'graveyardUnearth',
 ] as const;
 
@@ -33,6 +34,8 @@ export function sliverLordNeeds(effect: IrStaticEffect): readonly FeatureRef[] {
       return ['static:giveChosenCreatureType'];
     case 'graveyardEncore':
       return ['static:grantEncoreToGraveyardCards'];
+    case 'graveyardScavenge':
+      return ['static:grantScavengeToGraveyardCards'];
     case 'graveyardUnearth':
       return ['static:grantUnearthToGraveyardCards'];
     default:
@@ -44,6 +47,7 @@ export const SLIVER_LORD_NEEDS: readonly FeatureRef[] = [
   'static:legendRuleDoesntApply',
   'static:giveChosenCreatureType',
   'static:grantEncoreToGraveyardCards',
+  'static:grantScavengeToGraveyardCards',
   'static:grantUnearthToGraveyardCards',
 ];
 
@@ -95,6 +99,19 @@ export function lowerSliverLordStatic(ability: Static): LowerResult<readonly Abi
             ...(effect.cost === undefined ? {} : { cost: effect.cost }),
           },
         },
+      ],
+      rule: ability.rule,
+    };
+  }
+  // CR 702.97a, 702.1a (Young Deathclaws): Scavenge with the card's own mana cost.
+  if (effect.kind === 'graveyardScavenge') {
+    if (statement.subject.det !== 'you') return failureOf(ability);
+    const what = cardsOf(effect.cards);
+    if (!what.ok) return what;
+    return {
+      ok: true,
+      value: [
+        { kind: 'static', static: { kind: 'grantScavengeToGraveyardCards', what: what.value } },
       ],
       rule: ability.rule,
     };

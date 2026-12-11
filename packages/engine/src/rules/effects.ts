@@ -3475,6 +3475,34 @@ function runEffect(
       // CR 603.7, 603.7a, 603.7b, 603.7d, 514.2 (D-336): "When you next cast an instant or sorcery spell this turn, copy that spell": a delayed triggered
       // ability of the controller of the spell or ability as it resolved, on a cast by that player of a spell the filter names. It is found after events that
       // happen after this (`findDelayedTriggers`: the cast that made it is already past), triggers once and ends with the turn.
+      // CR 603.7c, 500.1, 514.2 (Nuka-Nuke Launcher): "Until the end of defending player's next turn, that player gets two rad counters whenever they cast a spell": the delayed ability
+      // belongs to the controller but waits for the spells of the defending player, fixed now, at every cast until the end of that player's next turn (this turn not counted).
+      if (effect.castBy === 'defendingPlayer') {
+        const [defender] = resolvePlayers(state, { kind: 'defendingPlayer' }, ctx, targets);
+        if (defender === undefined) return done(state);
+        const watching: TriggeredAbility = {
+          kind: 'triggered',
+          trigger: { kind: 'castSpell', filter: effect.filter, by: 'any' },
+          effect: effect.effect,
+        };
+        return done({
+          ...state,
+          delayedTriggers: [
+            ...state.delayedTriggers,
+            {
+              source: res.source,
+              controller: res.controller,
+              ability: watching,
+              repeat: true,
+              castBy: defender,
+              untilEndOfTurnOf: {
+                seat: defender,
+                turnsTaken: (state.seats[defender]?.turnsTaken ?? 0) + 1,
+              },
+            },
+          ],
+        });
+      }
       const ability: TriggeredAbility = {
         kind: 'triggered',
         trigger: { kind: 'castSpell', filter: effect.filter, by: 'you' },

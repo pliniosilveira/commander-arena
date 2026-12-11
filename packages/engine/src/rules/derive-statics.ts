@@ -336,6 +336,8 @@ export interface EncoreGrantSource {
   readonly unearth?: readonly Cost[];
   /** `grantEncoreToGraveyardCards` with `cost: 'manaCost'` (CR 702.141a): the encore cost is the card's mana cost. */
   readonly fromManaCost?: true;
+  /** `grantScavengeToGraveyardCards` (CR 702.97a): the scavenge cost is the card's mana cost (`fromManaCost` is set too). */
+  readonly scavenge?: true;
 }
 
 /** A static ability of a permanent that stops the legend rule applying to the permanents `what` names (`legendRuleDoesntApply`, CR 704.5j). */
@@ -731,6 +733,10 @@ function encoreGrantsOf(object: GameObject, abilities: readonly Ability[]): Enco
     }
     if (a.kind === 'static' && a.static.kind === 'grantUnearthToGraveyardCards') {
       out.push({ object, what: a.static.what, unearth: a.static.cost });
+    }
+    // CR 702.97a, 702.1a (Young Deathclaws): Scavenge with the card's mana cost.
+    if (a.kind === 'static' && a.static.kind === 'grantScavengeToGraveyardCards') {
+      out.push({ object, what: a.static.what, fromManaCost: true, scavenge: true });
     }
   }
   return out;
@@ -1449,7 +1455,7 @@ function graveyardGrantsOn(state: GameState, target: GameObject, base: StaticBas
       });
       continue;
     }
-    // "Its encore cost is equal to its mana cost" (Wire Surgeons, CR 702.141a, 118.9): the symbols of the card's mana cost, an {X} counting as 0 (CR 202.3); no mana cost, no Encore (CR 118.6).
+    // "Its encore cost is equal to its mana cost" (Wire Surgeons, CR 702.141a, 118.9; Young Deathclaws, CR 702.97a: "The scavenge cost is equal to its mana cost"): the symbols of the card's mana cost, an {X} counting as 0 (CR 202.3); no mana cost, no Encore (CR 118.6).
     if (source.fromManaCost === true) {
       const symbols = (base.manaCost ?? []).filter((s) => s !== 'X');
       if (base.manaCost === undefined || base.manaCost === null || base.manaCost.length === 0) {
@@ -1459,7 +1465,8 @@ function graveyardGrantsOn(state: GameState, target: GameObject, base: StaticBas
         ability: {
           kind: 'keyword',
           keyword: {
-            kind: 'encore',
+            // CR 702.97a (Young Deathclaws), 702.141a (Wire Surgeons): the same cost, for the keyword the permanent gives.
+            kind: source.scavenge === true ? 'scavenge' : 'encore',
             cost: [{ kind: 'mana', symbols: symbols.length === 0 ? ['0'] : symbols }],
           },
         },

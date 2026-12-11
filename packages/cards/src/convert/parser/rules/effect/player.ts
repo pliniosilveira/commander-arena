@@ -430,7 +430,7 @@ const experienceAction: Action = (subject, you, rule) =>
 /**
  * "get three rad counters", "gets a rad counter", "get X rad counters", "get half X rad counters, rounded up" and "get a number of rad counters equal to its power" (CR 122.1i, 728.1: the
  * player puts that many rad counters on themselves; Contaminated Drink, Feral Ghoul, Nuclear Fallout): the engine's `gainRad`. `normalizeOracleText` writes the rounding right after the "X"
- * ("half X, rounded up rad counters"). Not read: an amount that is not a number ("that many"), a singular noun after a number, another kind of counter.
+ * ("half X, rounded up rad counters"). Not read: an amount that is not a number or "that many" or "twice that many", a singular noun after a number, another kind of counter.
  */
 const radAction: Action = (subject, you, rule) => {
   const counters = pattern(/ rad counters(?![\p{L}\p{N}])/iu);
@@ -457,6 +457,19 @@ const radAction: Action = (subject, you, rule) => {
     map(
       spanned(sequence(verbWord('get', you), pattern(/that many rad counters(?![\p{L}\p{N}])/iu))),
       ({ span }): IrAmount => ({ kind: 'triggerDamage', span }),
+    ),
+    // Struggle for Project Purity (CR 508.1b, 603.2c): "that player gets twice that many rad counters": twice the amount of the event that caused the trigger (the lowering of the
+    // trigger turns "that many" into it, and refuses it where no event amount exists).
+    map(
+      spanned(
+        sequence(verbWord('get', you), pattern(/twice that many rad counters(?![\p{L}\p{N}])/iu)),
+      ),
+      ({ span }): IrAmount => ({
+        kind: 'multiple',
+        factor: 2,
+        of: { kind: 'thisWay', what: 'sacrificed', words: [], thatMany: true, span },
+        span,
+      }),
     ),
     // Nuclear Fallout (CR 107.3a): "each player gets X rad counters", the X the spell announced.
     map(
@@ -1020,6 +1033,7 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'you get half X, rounded up rad counters',
     'each opponent gets a number of rad counters equal to its power',
     'they get that many rad counters',
+    'that player gets twice that many rad counters',
     'target player loses all rad counters',
     'each opponent loses all rad counters',
     // Bloodroot Apothecary (CR 122.1, 704.5c): poison counters.
@@ -1075,6 +1089,7 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'you get X rad counter',
     'you get half X rad counters',
     'you get a number of rad counters',
+    'you get twice rad counters',
     'you get a number of experience counters equal to its power',
     'target player loses all rad counter',
     'target player loses rad counters',
