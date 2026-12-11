@@ -542,6 +542,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.other-subtype-permanents': permanent((e) => `${cap(e)} get +1/+1.`),
   'noun.bare-permanent': permanent((e) => `Enchant ${e}`),
   'noun.bare-land-type': permanent((e) => `Enchant ${e}`),
+  'noun.bare-land-type-you-control': permanent((e) => `Enchant ${e}`),
   // "Its controller": the pronoun needs a target before it (CR 109.4).
   'noun.its-controller': spell((e) => `Destroy target creature. ${cap(e)} gains 4 life.`),
   // Issue 279 (Curse of the Swine).

@@ -102,7 +102,8 @@ export function subjectAffects(
     // `Enchant permanent` Aura on a land grants nothing from such a static ability.
     return (
       (subject.types ?? []).every((t) => view.types.includes(t)) &&
-      (subject.supertypes ?? []).every((t) => view.supertypes.includes(t))
+      (subject.supertypes ?? []).every((t) => view.supertypes.includes(t)) &&
+      (subject.subtypes ?? []).every((t) => view.subtypes.includes(t))
     );
   }
   if (subject.kind === 'pair') {

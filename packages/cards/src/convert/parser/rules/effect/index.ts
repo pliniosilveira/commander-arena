@@ -382,6 +382,7 @@ import { RANDOM_TAKEOVER_EFFECT_RULES } from './random-takeover';
 import { RECURSION_EFFECT_RULES } from './recursion';
 import { REGENERATE_RULES } from './regenerate';
 import { RESTRICT_RULES } from './restrict';
+import { RETURN_AS_AURA_EARLY_EFFECT_RULES } from './return-as-aura';
 import { RETURN_CONTROL_EFFECT_RULES } from './return-control';
 import { RETURN_IT_SELF_ATTACKING_EFFECT_RULES } from './return-it-self-attacking';
 import { RETURN_IT_SELF_GRAVEYARD_EFFECT_RULES } from './return-it-self-graveyard';
@@ -2406,6 +2407,8 @@ export const EFFECT_RULES = [
   EFFECT_EXILE,
   // Witherbloom Witchcraft, group C (issue 190): "return it to the battlefield face down under its owner's control. It's a Forest land".
   ...WITHERBLOOM_C_EARLY_EFFECT_RULES,
+  // Harold and Bob, First Numens (Mutant Menace deck): "return it to the battlefield. It's an Aura enchantment with enchant Forest you control and \"...\" ~ loses all other abilities".
+  ...RETURN_AS_AURA_EARLY_EFFECT_RULES,
   // Desecrate Reality (Eldrazi Unbound deck, group B): "return a permanent card with an odd mana value from your graveyard to the battlefield", a rule of its own that `effect.return` reads no part of.
   ...UNBOUND_B_EFFECT_RULES,
   EFFECT_RETURN,

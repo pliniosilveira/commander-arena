@@ -407,6 +407,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'putWithSource',
     // CR 303.4f (Retether): "Only creatures can be enchanted this way": `moveToZone.hostTypes`.
     'moveHostTypes',
+    // CR 303.4f, 613.1d, 613.1f (Harold and Bob, First Numens): "It's an Aura enchantment with enchant Forest you control and \"...\" ~ loses all other abilities": `moveToZone.asAura`.
+    'moveAsAura',
     // CR 303.4f, 303.4g (Liberated Livestock): "you may put an Aura card from your hand and/or graveyard onto the battlefield attached to it": a chosen card with `moveToZone.attachTo`.
     'attachedCardChoice',
     // CR 307.1, 603.7, 514.3a: "If you cast it any time a sorcery couldn't have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step" (Necromancy).
@@ -1482,7 +1484,15 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'producedType',
   ],
   // Quandrix Unlimited group E: `delayedCast` ("When you next cast a spell with {X} in its mana cost this turn, ...", Brass Infiniscope).
-  manaAbilityAlsoKinds: ['dealDamage', 'loseLife', 'gainLife', 'delayedCast', 'conditional'],
+  // Harold and Bob, First Numens (CR 122.1i, 605.3b): `gainRad`, "{T}: Add three mana of any one color. You get two rad counters."
+  manaAbilityAlsoKinds: [
+    'dealDamage',
+    'loseLife',
+    'gainLife',
+    'gainRad',
+    'delayedCast',
+    'conditional',
+  ],
   // Selvala, Explorer Returned (issue 128, CR 605.1a): the extra effects of a `byEffects` production only (validate-mana.ts `checkByEffectsAlso` limits them further).
   manaByEffectsAlsoKinds: ['revealTopBranches', 'draw', 'addMana', 'sequence'],
   // D-139: `each`, "each player sacrifices all permanents they control that ..." (every permanent by its own controller).
@@ -3298,6 +3308,8 @@ export const ABILITY_FEATURES = [
   'putWithSource',
   /** "Return each Aura card from your graveyard to the battlefield. Only creatures can be enchanted this way." (CR 303.4f, Retether): `moveToZone` with `hostTypes`. */
   'moveHostTypes',
+  /** "Return it to the battlefield. It's an Aura enchantment with enchant Forest you control and \"...\"" (CR 303.4f, 613.1d, 613.1f, Harold and Bob, First Numens): a `moveToZone` with `asAura`. */
+  'moveAsAura',
   /** "You may put an Aura card from your hand and/or graveyard onto the battlefield attached to it" (CR 303.4f, Liberated Livestock): a `moveToZone` choice of cards with `attachTo`. */
   'attachedCardChoice',
   /** "If you cast it any time a sorcery couldn't have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step" (Necromancy): `castAsThoughFlash.sacrificeIfCastAtInstantSpeed`. */
@@ -4938,6 +4950,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   enterTransformed: true,
   putWithSource: true,
   moveHostTypes: true,
+  moveAsAura: true,
   attachedCardChoice: true,
   flashSacrificeRider: true,
   flashTapCost: true,

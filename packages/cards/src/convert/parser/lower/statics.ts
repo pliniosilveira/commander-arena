@@ -6,6 +6,7 @@
  */
 import {
   type Ability,
+  BASIC_LAND_TYPES,
   CARD_TYPES,
   type CardType,
   type Color,
@@ -14,6 +15,7 @@ import {
   type StaticEffect,
   type StaticSubject,
   SUPERTYPES,
+  type Subtype,
   type Supertype,
 } from '@commander-arena/engine';
 import type { IrAbility, IrNoun, IrStaticEffect, IrStaticPart } from '../ir/types';
@@ -111,14 +113,18 @@ function attachedSubject(noun: IrNoun, ctx: LowerContext): LowerResult<StaticSub
   // an `Enchant permanent` Aura that says "Enchanted creature" gives nothing to a land.
   const types = noun.filter.types ?? [];
   const supertypes = noun.filter.supertypes ?? [];
+  // "Enchanted Forest" (Harold and Bob, First Numens; CR 303.4m, 205.3i): the host must have that basic land type, and be a land.
+  const subtypes = noun.filter.subtypes ?? [];
   const known =
     types.every((t) => (CARD_TYPES as readonly string[]).includes(t)) &&
-    supertypes.every((t) => (SUPERTYPES as readonly string[]).includes(t));
+    supertypes.every((t) => (SUPERTYPES as readonly string[]).includes(t)) &&
+    subtypes.every((t) => Object.hasOwn(BASIC_LAND_TYPES, t));
   if (!known) return failure(noun);
   const value: StaticSubject = {
     kind: 'attached',
     ...(types.length > 0 ? { types: types as CardType[] } : {}),
     ...(supertypes.length > 0 ? { supertypes: supertypes as Supertype[] } : {}),
+    ...(subtypes.length > 0 ? { subtypes: subtypes as Subtype[] } : {}),
   };
   return { ok: true, value, rule: noun.rule };
 }
