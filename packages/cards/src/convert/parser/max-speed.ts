@@ -1,7 +1,7 @@
 /**
  * "Max speed — [ability]" (issue 144, CR 702.178a): a keyword label that "means 'As long as your speed is 4, this object has "[ability]"'". It is not an ability word (CR 207.2c): the
  * ability after the dash is read as written, and the label puts the condition `maxSpeed` (CR 702.179e) on it: as the `activateOnlyIf` of an activated or a mana ability, as the `condition` of
- * a static ability. Any other kind of ability (a triggered one, a keyword, a replacement) is not read with the label: the engine has no condition for it, and the line is refused as a whole.
+ * a static ability, as the `triggerCondition` of a triggered ability (read as the event happens), and as the `while` of a replacement of a draw. Any other kind of ability (a keyword, a replacement of another kind) is not read with the label: the engine has no condition for it, and the line is refused as a whole.
  */
 import type { Ability, Condition } from '@commander-arena/engine';
 
@@ -27,6 +27,21 @@ function atMaxSpeed(ability: Ability): Ability | null {
       return { ...ability, activateOnlyIf: both(ability.activateOnlyIf) };
     case 'static':
       return { ...ability, condition: both(ability.condition) };
+    case 'triggered':
+      // CR 702.178a: the object has the triggered ability only as long as the player's speed is 4, so the speed is read once, as the event happens (the engine's `triggerCondition`);
+      // an ability that was triggered goes on the stack and resolves whatever the speed is by then (CR 113.7a). A state trigger has no event to read it with.
+      return ability.trigger.kind === 'state'
+        ? null
+        : { ...ability, triggerCondition: both(ability.triggerCondition) };
+    case 'replacement':
+      // CR 702.178a (Vnwxt, Verbose Host): "Max speed — If you would draw a card, draw two cards instead." The replacement works only as long as the speed is 4, which the engine reads as the
+      // draw would happen (`while` of `drawInstead`). No other replacement has the condition.
+      return ability.replacement.kind === 'drawInstead'
+        ? {
+            ...ability,
+            replacement: { ...ability.replacement, while: both(ability.replacement.while) },
+          }
+        : null;
     default:
       return null;
   }

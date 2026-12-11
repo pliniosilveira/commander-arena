@@ -74,6 +74,8 @@ import {
   answerBlightAdditional,
   answerDiscard,
   answerExile,
+  answerReturn,
+  answerReturnCommanderCast,
   answerSacrifice,
   answerTap,
   payAdditionalCosts,
@@ -98,6 +100,7 @@ import { answerKickerAndOr, askKicker, castHasKickerAndOr } from './cast-kicker-
 import { answerOffspring as answerOffspringWith, toOffspring } from './cast-offspring';
 import { isUnlimitedOnceCast } from './cast-once';
 import { leastAllowedX } from './cast-restrictions';
+import { answerWaterbend, toWaterbend } from './cast-waterbend';
 import { commanderCreatureTypes } from './commander-identity';
 import { controllerOf } from './control';
 import { crimeEvents } from './crime';
@@ -156,6 +159,7 @@ import {
   payOptionsDecision,
   remainders,
   usePayOptions,
+  waterbendAmountOf,
 } from './pay-options';
 import {
   playPermissionAnyColor,
@@ -170,6 +174,7 @@ import { fail, ok, type Result } from './result';
 import { sacrificeCandidates, tapCandidates } from './sacrifice';
 import { matchesFilter } from './select';
 import { setPending } from './set-pending';
+import { SNEAK_RETURN_FILTER } from './sneak';
 import { sourceInfo } from './source-info';
 import { spellSpendTarget } from './spend-target';
 import { striveTargetCap } from './strive';
@@ -944,7 +949,17 @@ export function answerBuyback(state: GameState, accept: boolean): Result {
 
 /** The cast goes on after the offspring question: to the gift, the cost choice, X and the targets. */
 function afterOffspring(state: GameState, events: GameEvent[]): Result {
+  return toWaterbend(state, events, afterWaterbend);
+}
+
+/** The cast goes on after the waterbend question: to the gift, the cost choice, X and the targets. */
+function afterWaterbend(state: GameState, events: GameEvent[]): Result {
   return toGift(state, events, toCostChoice);
+}
+
+/** The answer to "waterbend {N}?" (CR 118.8, 601.2b); `rules/cast-waterbend.ts`. */
+export function answerWaterbendChoice(state: GameState, accept: boolean): Result {
+  return answerWaterbend(state, accept, afterWaterbend);
 }
 
 /** The answer to "pay the offspring cost?" (CR 702.175a, 601.2b); `rules/cast-offspring.ts`. */
@@ -1403,6 +1418,7 @@ function toPayment(state: GameState, events: GameEvent[]): Result {
         ...(cost.exileGraveyard === undefined ? {} : { exileGraveyard: cost.exileGraveyard }),
         ...(cost.exileFromHand === null ? {} : { exileFromHand: [...(stack?.exiledAsCost ?? [])] }),
         tap: cost.tap,
+        ...(alternativeOfStack(stack) === 'sneak' ? { returnToHand: SNEAK_RETURN_FILTER } : {}),
         ...(cost.blight === undefined ? {} : { blight: cost.blight }),
       },
     },
@@ -1442,6 +1458,9 @@ function askPayOptions(
       casting.object,
       mechanism,
       casting.totalCost,
+      mechanism === 'waterbend'
+        ? (waterbendAmountOf(faceOf(state, getObject(state, casting.object))) ?? 0)
+        : undefined,
     );
     if (base === null) continue;
     const after = left.slice(i + 1);
@@ -1811,6 +1830,20 @@ function answerEmerge(state: GameState, chosen: readonly ObjectId[]): Result {
   const [creature] = chosen;
   if (creature === undefined) return fail('Choose a creature to sacrifice for the emerge cost');
   return emergeChosen(state, [], creature, false);
+}
+
+/** The answer to the question of the unblocked attacker a sneak cost returns; the caller checked it against the decision. */
+export function answerCastReturn(state: GameState, chosen: readonly ObjectId[]): Result {
+  return answerReturn(state, chosen, finishCast);
+}
+
+/** The owner's answer to CR 903.9b for a commander that a sneak cost returns; null when no such question is pending. */
+export function answerCastReturnCommander(
+  state: GameState,
+  object: ObjectId,
+  toCommandZone: boolean,
+): Result | null {
+  return answerReturnCommanderCast(state, object, toCommandZone, finishCast);
 }
 
 /**

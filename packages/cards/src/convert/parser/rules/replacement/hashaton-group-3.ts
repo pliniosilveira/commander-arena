@@ -14,8 +14,8 @@ const COUNT_WORDS: Readonly<Record<string, number>> = { two: 2, three: 3, four: 
 /**
  * `replacement.draw-instead`: "If you would draw a card except the first one you draw in each of your draw steps, draw two cards instead." (CR 614.1a, 614.11,
  * 614.11a, 504.1: each card the controller of the permanent would draw, but not the first of each of their draw steps, is replaced by two draws, which are made
- * before the sequence goes on; applied even when the library has no cards, CR 614.11). The engine's `drawInstead`. Not read: a replacement of every draw
- * ("If you would draw a card, draw two cards instead": the engine has no form without the exception), another player, another exception ("except the first
+ * before the sequence goes on; applied even when the library has no cards, CR 614.11). The engine's `drawInstead`; without the exception, "If you would draw a card, draw two cards
+ * instead." (Thought Reflection, Vnwxt's "Max speed" ability) replaces every draw, the first of the draw step too. Not read: another player, another exception ("except the first
  * one you draw each turn"), one card, a number the engine does not run, a missing period or "instead".
  */
 export const REPLACEMENT_DRAW_INSTEAD = defineRule<IrAbility>({
@@ -31,13 +31,17 @@ export const REPLACEMENT_DRAW_INSTEAD = defineRule<IrAbility>({
   examples: [
     'If you would draw a card except the first one you draw in each of your draw steps, draw two cards instead.',
     'If you would draw a card except the first one you draw in each of your draw steps, draw three cards instead.',
+    'If you would draw a card, draw two cards instead.',
   ],
   rejects: [
     'If you would draw a card except the first one you draw in each of your draw steps, draw two cards instead',
     'If you would draw a card except the first one you draw in each of your draw steps, draw two cards.',
     'If you would draw a card except the first one you draw in each of your draw steps, draw a card instead.',
     'If you would draw a card except the first one you draw in each of your draw steps, draw seven cards instead.',
-    'If you would draw a card, draw two cards instead.',
+    'If you would draw a card, draw two cards instead',
+    'If you would draw a card, draw a card instead.',
+    'If you would draw a card, skip that draw instead.',
+    'If you would draw a card, draw two cards instead. Draw a card.',
     'If you would draw a card except the first one you draw each turn, draw two cards instead.',
     'If you would draw a card except the first one you draw in your draw step, draw two cards instead.',
     'If an opponent would draw a card except the first one they draw in each of their draw steps, they draw two cards instead.',
@@ -48,22 +52,25 @@ export const REPLACEMENT_DRAW_INSTEAD = defineRule<IrAbility>({
   parse: (ctx, pos) => {
     const id = 'replacement.draw-instead';
     const r = sequence(
-      literal(
-        'if you would draw a card except the first one you draw in each of your draw steps, draw ',
+      spanned(
+        pattern(
+          /if you would draw a card(?:, | except the first one you draw in each of your draw steps, )draw /iu,
+        ),
       ),
       spanned(pattern(/(two|three|four)(?![\p{L}\p{N}])/iu)),
       pattern(/ cards instead(?![\p{L}\p{N}])/iu),
       literal('.'),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [, word] = r.value;
+    const [lead, word] = r.value;
     const span = { start: pos, end: r.pos };
     const count = COUNT_WORDS[(word.value[1] ?? '').toLowerCase()];
     if (count === undefined) return fail(ctx, pos);
     const amount: IrAmount = { kind: 'number', value: count, span: word.span };
     const event: IrClause = {
       kind: 'clause',
-      verb: 'drawInstead',
+      // CR 504.1: with the exception the first draw of each draw step is not replaced; without it every draw is.
+      verb: lead.value[0].includes(' except ') ? 'drawInstead' : 'drawInsteadAlways',
       args: { amount },
       optional: false,
       span,

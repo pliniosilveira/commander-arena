@@ -1947,6 +1947,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
           ? 'your library'
           : `${recipientText(effect.from, ability, self)}'s library`,
       );
+    case 'becomePlotted':
+      // CR 702.170a-d (Jace Reawakened): the card an earlier instruction exiled.
+      return 'It becomes plotted';
     case 'mayPlay':
       // D-151 (CR 601.2, 305.1): alone, the cards are "that card".
       return mayPlayText(effect, false);

@@ -71,6 +71,7 @@ import { hasGrantedFlashCasting } from './player-flash';
 import { preparedPermanentOf } from './prepare';
 import { tapCandidates } from './sacrifice';
 import { matchesFilter } from './select';
+import { sneakCandidates, sneakTimingAllows } from './sneak';
 import { splitSecondOnStack } from './split-second';
 import { landPlaysAllowed } from './statics';
 import {
@@ -1022,8 +1023,13 @@ export function canCast(
     hasX(spellXCostOf(state, spell, once === null ? alternative : 'free')),
   );
   if (least === null) return false;
-  const timing = castTiming(state, seat, spell);
+  // Sneak (rulings of Donatello's Technique): only in the declare blockers step of the caster's turn, whatever the spell's types, and only with an unblocked attacker to return.
+  const timing =
+    alternative === 'sneak'
+      ? { allowed: sneakTimingAllows(state, seat), onlyTargets: null }
+      : castTiming(state, seat, spell);
   if (!timing.allowed) return false;
+  if (alternative === 'sneak' && sneakCandidates(state, seat, obj.id).length === 0) return false;
   // CR 702.170d: a plotted card is cast during its owner's main phase while the stack is empty, whatever its types (flash does not change that), unless another permission lets it
   // be cast now.
   if (

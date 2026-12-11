@@ -1,5 +1,5 @@
 import { type Parser, pattern } from '../../combinators';
-import type { IrAmount } from '../../ir/types';
+import type { IrAmount, IrNoun } from '../../ir/types';
 import { defineRule } from '../registry';
 
 /** Counts use event-time characteristics, not objects currently on the battlefield or in a graveyard. */
@@ -149,6 +149,34 @@ export const HISTORY_VALUE: Parser<IrAmount> = (ctx, pos) => {
         span: { start: pos, end: anywhere.pos },
       },
       pos: anywhere.pos,
+    };
+  }
+  // Cruel Calculations (CR 404.1, 701.17): the cards put into a target player's graveyard from their library this turn.
+  const toTargetGraveyard = pattern(
+    /the number of cards that were put into (target (?:player|opponent))['’]s graveyard from their library this turn(?![\p{L}\p{N}])/iu,
+  )(ctx, pos);
+  if (toTargetGraveyard.ok) {
+    const word = toTargetGraveyard.value[1] ?? '';
+    const start = pos + 'the number of cards that were put into '.length;
+    const of: IrNoun = {
+      kind: 'noun',
+      det: 'target',
+      filter: { player: /opponent$/iu.test(word) ? 'opponent' : 'any', raw: word },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start, end: start + word.length },
+      rule: 'noun.player',
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'cardsToGraveyardThisTurn',
+        from: ['library'],
+        of,
+        span: { start: pos, end: toTargetGraveyard.pos },
+      },
+      pos: toTargetGraveyard.pos,
     };
   }
   // D-646 (Prismari deck group 2, CR 202.3, 601.2i): the greatest mana value among the spells the controller has cast this turn.

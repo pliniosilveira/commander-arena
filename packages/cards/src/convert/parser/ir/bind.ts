@@ -197,7 +197,9 @@ function classify(raw: string): Pronoun | null {
     word === 'that opponent' ||
     word === 'they' ||
     // Call the Coppercoats (CR 608.2c): the opponents an earlier "any number of target opponents" chose.
-    word === 'those opponents'
+    word === 'those opponents' ||
+    // Court of Cunning (CR 608.2c): the players an earlier "any number of target players" chose.
+    word === 'each of those players'
   ) {
     return { kind: 'player' };
   }
@@ -890,6 +892,9 @@ class Binder {
       case 'damageDealtToThisTurn':
       case 'greatestCountOfAnOpponent':
         return { ...amount, of: this.noun(amount.of) };
+      case 'cardsToGraveyardThisTurn':
+        // CR 404.1: "target player's graveyard" names the player whose graveyard it is.
+        return amount.of === undefined ? amount : { ...amount, of: this.noun(amount.of) };
       case 'commanderCasts':
         // CR 903.8: "target player draws ... for each time they've cast a commander": the player is the one the text named before.
         return amount.player === undefined

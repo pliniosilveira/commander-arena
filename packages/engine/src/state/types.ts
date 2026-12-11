@@ -939,6 +939,8 @@ export interface StackData {
    * spell has left the stack). Absent when it was not paid and for every other object.
    */
   readonly blighted?: true;
+  /** For a spell cast with the optional waterbend of its additional cost paid (CR 118.8): true, which the condition `additionalCostPaid` reads and the cost of the spell counts. Absent otherwise. */
+  readonly waterbent?: true;
   /**
    * For a reflexive triggered ability (CR 603.12, D-177): the ids of the permanents the resolution that created it had sacrificed, which the
    * `sacrificed` reference reads (from last-known information: they are gone). Absent for every other object.
@@ -1025,6 +1027,11 @@ export interface SeatState {
    * Any number of players may have it. Absent until the first time. Public.
    */
   readonly citysBlessing?: true;
+  /**
+   * The enduring story (Storied): a designation this player has for the rest of the game, set once they control three permanents that are each an artifact, legendary or a Saga, one of
+   * them with Storied (`rules/enduring-story.ts`). Any number of players may have it. Absent until the first time. Public.
+   */
+  readonly enduringStory?: true;
   /**
    * The dungeon this player is in (CR 309.2, 309.4a, 701.49): the dungeon card they own in the command zone and the room their venture marker is on. Absent while they have none
    * (`rules/dungeon.ts`). A dungeon card is removed from the game as it is completed (CR 309.7, 704.5t). Public.
@@ -1126,6 +1133,11 @@ export interface TurnState {
     /** The kind chosen for a permanent that reveals; absent for dredge. */
     readonly revealKind?: 'land' | 'nonland';
   };
+  /**
+   * Present while the draw of the draw step (CR 504.1) is made as several draws (`drawInstead` with no exception, CR 614.11a) and waits for the answer to CR 903.9b about one of them: how many
+   * draws are left, that one included. Cleared when the draws are made and by every step that begins.
+   */
+  readonly drawStepLeft?: number;
   /** Present, and `true`, while the turn is an extra turn an effect created (CR 500.7). */
   readonly extra?: true;
   /**
@@ -1516,13 +1528,18 @@ export interface CastingContext {
     readonly blightAsked?: true;
     /** The untapped permanents to tap as part of the cost (the `tapPermanents` alternative cost, D-149), or null. */
     readonly tap?: { readonly filter: ObjectFilter; readonly count: number } | null;
+    /**
+     * The sneak cost (UNVERIFIED rule number): one permanent matching this filter, an unblocked attacker the caster controls, is returned to its owner's hand once the mana is paid
+     * (`rules/sneak.ts`, `rules/cast-additional.ts`). Absent for every other cast.
+     */
+    readonly returnToHand?: ObjectFilter;
   };
   /**
    * The cost-payment keywords of the spell (Convoke, Improvise, Delve, D-120) not yet asked about, in order,
    * while the stage is `payOptions`: the one being asked is the pending decision's `mechanism`. Absent
    * when the spell has none or none is left.
    */
-  readonly optionsLeft?: readonly ('convoke' | 'improvise' | 'delve')[];
+  readonly optionsLeft?: readonly ('convoke' | 'improvise' | 'delve' | 'waterbend')[];
   /**
    * True when the spell is cast as the effect of a resolving ability allows (CR 608.2g, Cascade, D-120): no
    * player receives priority after it is cast, and the resolution goes on (rules/cast.ts `finishCast`).
@@ -2939,6 +2956,8 @@ export type Instruction =
       readonly countsNonland?: true;
       /** A card that really goes from a graveyard onto the battlefield is counted as `thisWay` `returned` (`moveToZone` of a `choose` selector). */
       readonly countsReturned?: true;
+      /** An object that really goes into a hand is counted as `thisWay` `returnedToHand`, a token too (The Eagles Are Coming!, CR 608.2c, 111.7). */
+      readonly countsToHand?: true;
       /** A creature that really goes to exile adds `power` to the total of `seat` in `thisWay` `exiledPowerBy` (Oversimplify; both read before the creatures left, CR 608.2h). */
       readonly exiledPower?: { readonly seat: SeatId; readonly power: number };
       /** A creature card that really goes to exile is counted as `thisWay` `exiledCreatureCards` (Grey Host Reinforcements, CR 608.2c). */
@@ -3269,6 +3288,8 @@ export interface ThisWayCounts {
   readonly landCardsToGraveyard?: number;
   /** The creatures that `exile` effects exiled from the battlefield, tokens included (Mass Polymorph: "that many creature cards", CR 608.2c). */
   readonly exiledCreatures?: number;
+  /** The objects `moveToZone` effects put into a hand, tokens included (The Eagles Are Coming!: "for each creature returned to your hand this way", CR 608.2c, 111.7); left out until there is one. */
+  readonly returnedToHand?: number;
   /** The creature cards (tokens never) that `exile` effects exiled, from any zone (Grey Host Reinforcements: "the number of creature cards exiled this way", CR 608.2c). */
   readonly exiledCreatureCards?: number;
   /** The card types of the cards `discard` effects discarded, each once, and how many they are (Occult Epiphany: "for each card type among cards discarded this way", CR 205.2a). */

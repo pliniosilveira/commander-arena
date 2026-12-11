@@ -22,6 +22,7 @@ import { FAE_DOMINION_AMOUNT_RULES } from './fae-dominion';
 import { FEATHER_G1_AMOUNT_RULES } from './feather-g1';
 import { FLINT_AMOUNT_RULES } from './flint';
 import { GALADRIEL_G2_AMOUNT_RULES } from './galadriel-g2';
+import { GRAVEYARDS_WITH_AMOUNT_RULES } from './graveyards-with';
 import { GREATEST_NOTED_AMOUNT_RULES } from './greatest-noted';
 import { HALF_X_AMOUNT_RULES } from './half-x';
 import { HAND_OF_THAT_PLAYER_AMOUNT_RULES } from './hand-of-that-player';
@@ -560,6 +561,8 @@ export const AMOUNT_RULES = [
   ...PLAYERS_WITH_COUNT_AMOUNT_RULES,
   ...OPPONENTS_BELOW_HALF_LIFE_AMOUNT_RULES,
   ...PLAYERS_LOST_AMOUNT_RULES,
+  // Master's Councillors (CR 404.1): "for each graveyard with seven or more cards in it".
+  ...GRAVEYARDS_WITH_AMOUNT_RULES,
   // Corrupting Influence deck, group 1: "for each poison counter your opponents have", "... its controller has".
   ...POISON_COUNTERS_AMOUNT_RULES,
   ...OPPONENTS_WHO_CONTROL_AMOUNT_RULES,

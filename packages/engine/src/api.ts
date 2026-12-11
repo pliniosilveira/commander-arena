@@ -34,6 +34,8 @@ import {
   answerCastBlight,
   answerCastDiscard,
   answerCastExile,
+  answerCastReturn,
+  answerCastReturnCommander,
   answerCastSacrifice,
   answerCastTap,
   answerCostChoice,
@@ -47,6 +49,7 @@ import {
   answerReplicas,
   answerSquads,
   answerTargets,
+  answerWaterbendChoice,
   answerX,
   beginCast,
   cancelCast,
@@ -427,7 +430,10 @@ function answerCommanderZone(
 ): Result {
   // D-139: a commander a cost returns to its owner's hand asks while the ability is being activated; that goes on with the cost.
   if (state.casting?.bounce !== undefined) {
-    const paid = answerReturnCommander(state, d.object, move);
+    const paid =
+      state.casting.activation === null
+        ? answerCastReturnCommander(state, d.object, move)
+        : answerReturnCommander(state, d.object, move);
     if (paid !== null) return paid;
   }
   // A decision raised in the middle of a resolution (CR 903.9b) resumes that resolution.
@@ -486,6 +492,8 @@ function answerConfirm(
   if (d.purpose === 'buyback') return answerBuyback(state, accept);
   // CR 702.175a, 601.2b: "pay the offspring cost?" is asked while the spell is being cast.
   if (d.purpose === 'offspring') return answerOffspring(state, accept);
+  // CR 118.8, 601.2b: "waterbend {N}?" (the optional additional cost of a spell) is asked while the spell is being cast.
+  if (d.purpose === 'waterbend') return answerWaterbendChoice(state, accept);
   // CR 118.8, 601.2b (D-181): "sacrifice an artifact or creature or pay {4}": which way, asked while the spell is being cast.
   if (d.purpose === 'costChoice') return answerCostChoice(state, accept);
   // CR 103.6: "begin the game with this card on the battlefield?", asked after the mulligans and before the first turn.
@@ -1350,7 +1358,10 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
       if (d.purpose === 'untapCost') return answerUntapCost(state, action.objects);
       // D-139: the permanents returned to their owners' hands to pay "Return an artifact you control to its owner's hand".
       if (d.purpose === 'bounce' || d.purpose === 'exileCost') {
-        return answerReturnCost(state, action.objects);
+        // Sneak: the unblocked attacker a spell's cost returns is chosen as the spell is cast.
+        return state.casting?.activation == null
+          ? answerCastReturn(state, action.objects)
+          : answerReturnCost(state, action.objects);
       }
       if (d.forCost) {
         // The sacrifice of a cost: of an ability being activated, or an additional cost of a spell.
@@ -1477,7 +1488,8 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
           d.purpose === 'gift' ||
           d.purpose === 'costChoice' ||
           d.purpose === 'buyback' ||
-          d.purpose === 'offspring') &&
+          d.purpose === 'offspring' ||
+          d.purpose === 'waterbend') &&
         action.kind === 'cancel'
       ) {
         return cancelCast(state);

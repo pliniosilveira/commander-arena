@@ -82,11 +82,16 @@ describe('"Max speed — [ability]" (CR 702.178a)', () => {
     expect(ability?.kind === 'activated' && ability.activateOnlyIf?.kind).toBe('and');
   });
 
-  test('a triggered ability, a keyword or a spell with the label is not read: the engine has no condition for it', () => {
-    expect(dropped('Max speed — Whenever ~ attacks, draw a card.', 'creature').reason).toBe(
-      'notRunnable',
-    );
+  test('a triggered ability has the condition as its trigger condition, read as the event happens', () => {
+    const [ability] = readAll('Max speed — Whenever ~ attacks, draw a card.', 'creature').abilities;
+    expect(ability?.kind === 'triggered' && ability.triggerCondition).toEqual(MAX_SPEED);
+  });
+
+  test('a state trigger, a keyword or another replacement with the label is not read: the engine has no condition for it', () => {
     expect(dropped('Max speed — Flying', 'creature').reason).toBe('notRunnable');
+    expect(
+      dropped('Max speed — If you would draw a card, skip that draw instead.', 'creature').reason,
+    ).not.toBe(undefined);
   });
 
   test('the label is not a flavor word: a line that does not read stays unread (SYNTHETIC)', () => {

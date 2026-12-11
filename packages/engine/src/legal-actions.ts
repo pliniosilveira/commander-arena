@@ -464,6 +464,7 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
         d.purpose === 'costChoice' ||
         d.purpose === 'buyback' ||
         d.purpose === 'offspring' ||
+        d.purpose === 'waterbend' ||
         d.purpose === 'exert'
           ? [{ kind: 'cancel' as const }]
           : []),

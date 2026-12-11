@@ -246,6 +246,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.blitz': asIs,
   'keyword.blitz-discard': asIs,
   'keyword.mayhem': asIs,
+  'keyword.sneak': asIs,
   'static.eminence-cost-reduction': asIs,
   'static.each-spell-cost-reduction': asIs,
   // Stage P25: Echo and Cumulative upkeep are lines of their own.
@@ -1045,6 +1046,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
       `Target creature you control deals damage equal to its power to target creature you don't control. If ${e}, excess damage is dealt to that creature's controller instead.`,
   ),
   'noun.target-commander': spell((e) => `Destroy ${e}.`),
+  'noun.any-number-targets-you-own': spell((e) => `Return ${e} to your hand.`),
   'noun.any-number-targets': spell((e) => `~ deals X damage divided as you choose among ${e}.`),
   'noun.each-of-any-number-targets': spell((e) => `Put a +1/+1 counter on ${e}.`),
   // Prismari deck, group 2 (D-656, D-657): "creatures named ~" is the group of a restriction, "any number of targets" the targets of a divided damage.
@@ -1250,6 +1252,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.those-opponents': spell(
     (e) =>
       `Choose any number of target opponents. Create X 1/1 white Soldier creature tokens, where X is the number of creatures ${e.toLowerCase()} control.`,
+  ),
+  // Court of Cunning: the players an "any number of target players" of the sentence before chose.
+  'noun.each-of-those-players': permanent(
+    (e) =>
+      `At the beginning of your upkeep, any number of target players each mill two cards. If you're the monarch, ${e.toLowerCase()} mills ten cards instead.`,
   ),
   'noun.they': permanent((e) => `Whenever an opponent draws a card, ${e} lose 1 life.`),
   // Stage P34 (D-151, D-152): the Dragons slice. The statements and the replacement are lines of their own; the trigger follows "Whenever"; the
@@ -1568,6 +1575,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.for-each-color': permanent((e) => `Equipped creature gets +1/+1 ${e}.`),
   'static.opponents-cant-cast': asIs,
   'static.opponents-cant-cast-spells': asIs,
+  'static.players-cant-cast-more-than-one-noncreature-spell': asIs,
   'static.opponents-cant-cast-during-combat': asIs,
   'static.group-enters-untapped': asIs,
   'static.group-enters-tapped': asIs,
@@ -1879,6 +1887,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.two-milled-cards-share-all-types': spell(
     (e) => `Mill two cards. If ${e}, you gain 1 life.`,
   ),
+  'condition.two-milled-nonland-cards-share-color': spell(
+    (e) => `Mill two cards. If ${e}, you gain 1 life.`,
+  ),
   // Prismari deck, group 3 (D-662): a delayed ability for the turn, after the exile of a card.
   'effect.delayed-combat-damage-copy-exiled': permanent(
     (e) => `Whenever you attack, target creature gains deathtouch until end of turn. ${cap(e)}.`,
@@ -1994,6 +2005,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Danitha deck, group 5 (D-407, D-408): the blight cost of an ordinary ability, and the spell's own permission to be cast as though it had flash (a line of its own).
   'cost.blight': permanent((e) => `{1}, ${e}: Draw a card.`),
+  'cost.waterbend': permanent((e) => `{1}, ${e}: Draw a card.`),
   'static.cast-self-as-though-flash': asIs,
   'static.cast-self-flash-sacrifice-at-cleanup': asIs,
   // Tegwyll's Scouring (issue 138): the permission is a line of a spell.
@@ -2123,6 +2135,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Issue 140 (Biovisionary, Liliana's Contract, Maze's End): the intervening "if" of a trigger that wins the game.
   'condition.control-named-self': permanent(
     (e) => `At the beginning of the end step, if ${e}, you win the game.`,
+  ),
+  // Lyra, Tolarian Archangel (CR 121.1, 603.4): the intervening "if" of an end step trigger.
+  'condition.drawn-cards-this-turn': permanent(
+    (e) => `At the beginning of each end step, if ${e}, draw a card.`,
   ),
   'condition.control-different-names': permanent(
     (e) => `At the beginning of your upkeep, if ${e}, you win the game.`,
@@ -2773,6 +2789,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
   ),
   'amount.for-each-player-lost': permanent((e) => `~ gets +10/+10 ${e}.`),
+  // Master's Councillors (CR 404.1, 613.4c).
+  'amount.for-each-graveyard-with-cards': permanent((e) => `~ gets +2/+0 ${e}.`),
   // Corrupting Influence deck, group 1.
   'amount.for-each-opponents-poison': permanent((e) => `~ gets +1/+1 ${e}.`),
   'amount.for-each-its-controller-poison': spell(

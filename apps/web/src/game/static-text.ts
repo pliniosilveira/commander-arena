@@ -374,6 +374,14 @@ export function lordWording(effect: StaticEffect, ctx: StaticContext): string | 
         ? null
         : `Your opponents can't cast ${spells}${effect.during === 'combat' ? ' during combat' : ''}`;
     }
+    case 'castLimitPerTurn': {
+      // CR 101.2 (Deafening Silence): "Each player can't cast more than one noncreature spell each turn".
+      const kinds = [
+        ...(effect.ofTypes ?? []),
+        ...(effect.notOfTypes ?? []).map((t) => `non${t}`),
+      ].join(' or ');
+      return `Each player can't cast more than ${effect.max === 1 ? 'one' : effect.max} ${kinds} spell${effect.max === 1 ? '' : 's'} each turn`;
+    }
     case 'castAsThoughFlash': {
       // D-408 (CR 601.3b, 113.6d): the spell's own permission, "You may cast this spell as though it had flash" (its condition is worded by `conditionalWording`).
       // CR 307.1, 603.7, 514.3a (Necromancy): with its rider, which is part of the same ability.

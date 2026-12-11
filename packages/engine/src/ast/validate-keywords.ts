@@ -28,6 +28,7 @@ const PLAIN: readonly Keyword['kind'][] = [
   'partnerCharacterSelect',
   'canBeCommander',
   'ascend',
+  'storied',
   'startYourEngines',
   'soulbond',
   'daybound',

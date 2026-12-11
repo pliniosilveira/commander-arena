@@ -52,7 +52,9 @@ function designationWords(
     ? "the city's blessing"
     : designation === 'initiative'
       ? 'the initiative'
-      : null;
+      : designation === 'enduringStory'
+        ? 'an enduring story'
+        : null;
   if (player.kind === 'you') {
     return had !== null
       ? `you ${negate ? "don't have" : 'have'} ${had}`

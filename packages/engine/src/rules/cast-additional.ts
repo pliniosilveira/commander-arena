@@ -30,11 +30,17 @@ import { beholdCandidates } from './behold';
 import { blightCandidates } from './blight-candidates';
 import { blightChosenEvent, putBlightCounters } from './blight-effect';
 import { discardableFor, exilable, exilableFor } from './cast-cost';
+import { controllerOf } from './control';
 import { derive } from './derive';
 import { discardCostDecision, discardObjects } from './discard-cost';
 import { exileCostDecision, exileKindPrompt, exileObjects } from './exile-cost';
 import { fail, ok, type Result } from './result';
-import { sacrificeCandidates, sacrificePermanent, tapCandidates } from './sacrifice';
+import {
+  controlledCandidates,
+  sacrificeCandidates,
+  sacrificePermanent,
+  tapCandidates,
+} from './sacrifice';
 import { setPending } from './set-pending';
 import { recordObjectsTogether } from './simultaneous';
 import { collectTriggers } from './triggers';
@@ -55,7 +61,7 @@ export function payAdditionalCosts(state: GameState, events: GameEvent[], finish
   const casting = state.casting;
   if (!casting) return fail('No cast in progress');
   const tap = casting.extra?.tap;
-  if (tap == null) return payBehold(state, events, finish);
+  if (tap == null) return payReturn(state, events, finish);
   const legal = tapCandidates(state, casting.seat, casting.object, tap.filter);
   if (legal.length < tap.count) return fail('You cannot tap enough permanents');
   if (legal.length === tap.count) return tapChosen(state, events, legal, true, finish);
@@ -94,7 +100,7 @@ function tapChosen(
     next = patchObject(next, id, { tapped: true });
     events.push({ kind: 'tapped', object: id, by: casting.seat });
   }
-  return payBehold(next, events, finish);
+  return payReturn(next, events, finish);
 }
 
 /** The answer to the tap question of a spell's alternative cost; the caller checked it against the decision. */
@@ -103,6 +109,97 @@ export function answerTap(state: GameState, chosen: readonly ObjectId[], finish:
     return fail('No permanents are being tapped for a spell');
   }
   return tapChosen({ ...state, pending: null }, [], chosen, false, finish);
+}
+
+/**
+ * Sneak (UNVERIFIED rule number, `rules/sneak.ts`): the unblocked attacker the caster returns to its owner's hand as part of the cost, chosen once the mana is paid: with one candidate the
+ * engine chooses it and says so (`permanentsChosen`, `automatic`), with several a `choosePermanent` decision of purpose `bounce` with `forCost` asks. `cancel` rewinds the cast (CR 733).
+ */
+function payReturn(state: GameState, events: GameEvent[], finish: Finish): Result {
+  const casting = state.casting;
+  if (!casting) return fail('No cast in progress');
+  const filter = casting.extra?.returnToHand ?? null;
+  if (filter === null) return payBehold(state, events, finish);
+  const legal = controlledCandidates(state, casting.seat, casting.object, filter);
+  if (legal.length === 0) return fail('You control no unblocked attacker to return');
+  if (legal.length === 1) return returnChosen(state, events, legal, true, finish);
+  return pause({ ...state, casting: { ...casting, stage: 'bounce' } }, events, {
+    kind: 'choosePermanent',
+    seat: casting.seat,
+    source: casting.object,
+    purpose: 'bounce',
+    min: 1,
+    max: 1,
+    legal,
+    forCost: true,
+  });
+}
+
+/** CR 108.3, 118.3: the chosen permanent goes to its owner's hand as a cost; a commander's owner is asked first (CR 903.9b), the rest of the cost waits for the answer. */
+function returnChosen(
+  state: GameState,
+  events: GameEvent[],
+  chosen: readonly ObjectId[],
+  automatic: boolean,
+  finish: Finish,
+  answer: boolean | null = null,
+): Result {
+  const casting = state.casting;
+  if (!casting) return fail('No cast in progress');
+  const [id] = chosen;
+  const obj = id === undefined ? undefined : state.objects[id];
+  if (
+    id === undefined ||
+    obj?.zone !== 'battlefield' ||
+    controllerOf(state, obj) !== casting.seat
+  ) {
+    return fail("That permanent cannot be returned to its owner's hand");
+  }
+  if (answer === null) {
+    events.push({
+      kind: 'permanentsChosen',
+      seat: casting.seat,
+      source: casting.object,
+      objects: chosen,
+      purpose: 'bounce',
+      automatic,
+    });
+  }
+  const moved = moveObject(state, { object: id, to: 'hand', commanderChoice: answer });
+  if (moved.kind === 'needsDecision') {
+    const paused: GameState = {
+      ...state,
+      casting: { ...casting, stage: 'bounce', bounce: { queue: [id] } },
+    };
+    return ok(setPending(collectTriggers(paused, events), moved.decision), events);
+  }
+  events.push(...moved.events);
+  const { bounce: _done, ...rest } = moved.state.casting ?? casting;
+  return payBehold({ ...moved.state, casting: rest }, events, finish);
+}
+
+/** The answer to the question of the permanent a sneak cost returns; the caller checked it against the decision. */
+export function answerReturn(
+  state: GameState,
+  chosen: readonly ObjectId[],
+  finish: Finish,
+): Result {
+  if (state.casting?.stage !== 'bounce' || state.casting.activation !== null) {
+    return fail('No permanent is being returned for a spell');
+  }
+  return returnChosen({ ...state, pending: null }, [], chosen, false, finish);
+}
+
+/** The owner's answer to CR 903.9b for a commander a sneak cost returns: the cost goes on with it in the command zone or in the hand. */
+export function answerReturnCommanderCast(
+  state: GameState,
+  object: ObjectId,
+  toCommandZone: boolean,
+  finish: Finish,
+): Result | null {
+  const queue = state.casting?.bounce?.queue;
+  if (queue === undefined || queue[0] !== object || state.casting?.activation !== null) return null;
+  return returnChosen({ ...state, pending: null }, [], [object], false, finish, toCommandZone);
 }
 
 /** As an additional cost, behold one matching card or permanent; a hand card is revealed. */
