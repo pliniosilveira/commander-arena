@@ -68,7 +68,10 @@ const agentsOf = (input: GameInput) =>
 /** Cards each owner brought, to check conservation against. */
 const deckSizes = (config: GameConfig) => config.decks.map((d) => d.cards.length);
 
-/** Every object that stands for a card, counted by owner across all zone lists. */
+/**
+ * Every card, counted by owner across all zone lists. A merged permanent (CR 730.2, Mutate) is one object represented by
+ * several cards or tokens, each card of `merged` counted; a melded permanent (CR 712.4a) is one object represented by two cards.
+ */
 function cardsByOwner(state: GameState): number[] {
   const counts = state.seats.map(() => 0);
   const zoneLists = [
@@ -82,7 +85,12 @@ function cardsByOwner(state: GameState): number[] {
   for (const list of zoneLists) {
     for (const id of list) {
       const obj = state.objects[id];
-      if (obj?.card !== null && obj !== undefined) counts[obj.owner] = (counts[obj.owner] ?? 0) + 1;
+      if (obj === undefined) continue;
+      const cards =
+        obj.merged !== undefined
+          ? obj.merged.filter((c) => c.card !== null).length
+          : (obj.card === null ? 0 : 1) + (obj.meldedWith === undefined ? 0 : 1);
+      counts[obj.owner] = (counts[obj.owner] ?? 0) + cards;
     }
   }
   return counts;
@@ -155,6 +163,71 @@ function checkStep(step: StepInfo, sizes: number[]): void {
   }
 }
 
+/**
+ * Issue 906: a game in which a mutating creature spell merges under a creature (CR 702.140, 730.2), so two cards are one
+ * object until the merged permanent dies. Kept as a fixed example of the conservation property.
+ */
+const MUTATE_UNDER: GameInput = {
+  seed: 1447601421,
+  agentSeeds: [41976937, 783745060],
+  decks: [
+    {
+      commander: 'Isamaru, Hound of Konda',
+      lands: [
+        'Swamp',
+        'Mountain',
+        'Island',
+        'Island',
+        'Command Tower',
+        'SYNTHETIC Treasure Land',
+        'Command Tower',
+        'Plains',
+      ],
+      spells: [
+        'SYNTHETIC Party Leech',
+        'Serra Angel',
+        'SYNTHETIC Mutate Drake',
+        'SYNTHETIC Grave Scarab',
+        'SYNTHETIC Vanilla Battle',
+        'SYNTHETIC Mourner',
+        'SYNTHETIC Coin Numberer',
+        'SYNTHETIC Blade Angel',
+        'SYNTHETIC Turn-Up Snatcher',
+        'SYNTHETIC Scout Creature',
+      ],
+    },
+    {
+      commander: 'Isamaru, Hound of Konda',
+      lands: [
+        'Forest',
+        'Plains',
+        'Plains',
+        'Plains',
+        'Plains',
+        'Island',
+        'SYNTHETIC Pain Land',
+        'SYNTHETIC Shock Land',
+      ],
+      spells: [
+        'Grizzly Bears',
+        'Grizzly Bears',
+        'Grizzly Bears',
+        'Grizzly Bears',
+        'Grizzly Bears',
+        'SYNTHETIC Flash Hexproof Wisp',
+        'Grizzly Bears',
+        'SYNTHETIC Coin Gambler',
+        'SYNTHETIC Coin Gambler',
+        'SYNTHETIC Parley Cat',
+        'SYNTHETIC Experience Two Beast',
+        'SYNTHETIC Counter Shepherd',
+        'SYNTHETIC Dayfang Cub // Nightfang Wolf',
+        'SYNTHETIC Random Exile Devils',
+      ],
+    },
+  ],
+};
+
 describe('random games between RandomLegalAgents', () => {
   test('invariants, conservation and legal options hold after every action; games end in the cap', async () => {
     await fc.assert(
@@ -167,7 +240,7 @@ describe('random games between RandomLegalAgents', () => {
         expect(capped).toBe(false);
         expect(state.result).not.toBeNull();
       }),
-      { numRuns: 30 },
+      { numRuns: 30, examples: [[MUTATE_UNDER]] },
     );
   }, 120_000);
 
