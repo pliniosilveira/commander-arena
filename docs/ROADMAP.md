@@ -41,7 +41,6 @@ Supported play can differ from the CR here. Code comments point to this table.
 | The maximum rule for conflicting attack requirements is not built | 508.1d | `rules/combat-legality.ts` | Graaz, latent |
 | Abilities that trigger from another ability triggering are not put on the stack first | 603.3b | `rules/trigger-stack.ts` | none |
 | A split spell on the stack uses the printed cost, not the mana value of the half cast | 202.3d | `rules/mana-value.ts` | none |
-| A transforming permanent keeps its timestamp (the field also drives summoning sickness) | 613.7g | `rules/transform.ts` | none |
 | A token copy of a double-faced permanent is single-faced | 707.8a | `rules/copiable.ts` | none |
 | Tokens are named by their subtypes ("Soldier"), not "Soldier Token" | 111.4 | parser lowering of `createToken` | every token maker (cosmetic) |
 | Unearth's haste is a derived keyword, so a later "loses all abilities" removes it | 702.84a | `rules/derive-alt.ts` | none |

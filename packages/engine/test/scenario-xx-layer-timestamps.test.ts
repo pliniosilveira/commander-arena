@@ -206,6 +206,25 @@ describe('CR 302.6: summoning sickness reads continuous control, not the layer t
     g.expect.canAttack('squire', false);
     g.expect.canAttack(BEARS, true);
   });
+
+  test('a permanent turned face up gets a new timestamp (CR 613.7f) and can still attack', () => {
+    const MORPH = 'SYNTHETIC Morph Bear'; // 4/4, morph {1}{G}
+    const g = scenario()
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(MORPH, { faceDown: 'morph', label: 'morph' })
+      .battlefield('Forest', { count: 2 })
+      .seat(1)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0 })
+      .build();
+    const before = g.object('morph').timestamp;
+    g.act(0).turnFaceUp('morph', { pay: true });
+    g.expect.pt('morph', 4, 4);
+    expect(g.object('morph').timestamp).toBeGreaterThan(before);
+    g.advanceTo('declareAttackers', { attack: false });
+    g.expect.canAttack('morph', true);
+  });
 });
 
 describe('CR 604.3a, 613.4b: a power and toughness ability an effect grants applies in layer 7b, in timestamp order', () => {

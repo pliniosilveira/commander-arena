@@ -258,7 +258,7 @@ export function evaluateCondition(
     }
     case 'cameUnderControlSinceLastUpkeep': {
       // CR 702.30a (Echo, D-127): "if this permanent came under your control since the beginning of your last
-      // upkeep". The permanent's timestamp is when it came under its current controller's control (CR 302.6, set as
+      // upkeep". `controlledSince` is when it came under its current controller's control (CR 302.6, set as
       // a permanent enters), and the controller's previous turn began right before its upkeep (CR 502.4). One that
       // is not on the battlefield under that player's control any more (it left or was exchanged for another
       // object, CR 400.7) fails the check, so the ability is removed as it resolves (CR 603.4).
