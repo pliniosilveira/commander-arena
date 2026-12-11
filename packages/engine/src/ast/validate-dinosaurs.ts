@@ -137,6 +137,17 @@ export function checkDinosaursFace(face: CardFace, path: string, out: AstIssue[]
     }
   });
   face.abilities.forEach((a, i) => {
+    if (a?.kind === 'keyword' && a.keyword?.kind === 'entwine') {
+      // CR 702.42a: entwine is a static ability of modal spells: a face whose spell text offers two or more modes.
+      if ((face.spell?.modes?.length ?? 0) < 2) {
+        issue(
+          out,
+          `${path}.abilities[${i}]`,
+          'entwine belongs to a modal spell with two or more modes (CR 702.42a)',
+        );
+      }
+      return;
+    }
     if (a?.kind !== 'keyword' || a.keyword?.kind !== 'escalate') return;
     // CR 702.120a: escalate is a static ability of modal spells: a face whose spell text offers more than one mode.
     const choose = face.spell?.chooseModes;

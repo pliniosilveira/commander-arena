@@ -36,6 +36,7 @@ import {
   alternativeOf,
   buybackCostOf,
   costPerExtraTargetOf,
+  entwineCostOf,
   escalateCostOf,
   evokeExileOf,
   flashbackCostOf,
@@ -612,6 +613,11 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   if (escalate !== null) {
     for (let i = 1; i < modes; i += 1) symbols.push(...manaSymbolsOf(escalate));
   }
+  // CR 702.42a (Entwine): choosing all the modes of the spell is paid with an additional cost.
+  const entwine = entwineCostOf(face);
+  const allModes = face?.spell?.modes?.length ?? 0;
+  if (entwine !== null && allModes >= 2 && modes === allModes)
+    symbols.push(...manaSymbolsOf(entwine));
   // CR 601.2f (D-641): "costs {2}{R} more to cast for each target beyond the first": an increase of the total cost, counted from the targets chosen at CR 601.2c.
   const perTarget = costPerExtraTargetOf(face);
   if (perTarget !== null) {

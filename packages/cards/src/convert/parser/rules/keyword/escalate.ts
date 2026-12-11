@@ -32,4 +32,28 @@ export const KEYWORD_ESCALATE = defineRule<readonly IrKeyword[]>({
   parse: upkeepKeyword('keyword.escalate', 'escalate', 'escalate'),
 });
 
-export const ESCALATE_KEYWORD_RULES = [KEYWORD_ESCALATE];
+/**
+ * `keyword.entwine`: "Entwine {B}" (CR 702.42a: "You may choose all modes of this spell instead of just one. If you do, you pay an additional [cost]"; number unverified here, no CR text in
+ * this checkout). The line follows the modal text; the engine offers the set of every mode and adds the cost. A plain mana cost without {X}; the dash form is not read.
+ */
+export const KEYWORD_ENTWINE = defineRule<readonly IrKeyword[]>({
+  id: 'keyword.entwine',
+  family: 'keyword',
+  leading: ['entwine'],
+  cites: ['CR 702.42a (Entwine)', 'CR 601.2f (Casting Spells)'],
+  examples: ['Entwine {B}', 'Entwine {2}', 'Entwine {1}{G}', 'entwine {U}'],
+  rejects: [
+    'Entwine',
+    'Entwine {X}',
+    'Entwine {W/U}',
+    'Entwine—Sacrifice a land.',
+    'Entwine {B}.',
+    'Entwine {B}, flying',
+    'Entwine {B} {1}',
+    'Entwined {B}',
+    'Flying, entwine {B}',
+  ],
+  parse: upkeepKeyword('keyword.entwine', 'entwine', 'entwine'),
+});
+
+export const ESCALATE_KEYWORD_RULES = [KEYWORD_ESCALATE, KEYWORD_ENTWINE];

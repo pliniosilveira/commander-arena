@@ -10665,6 +10665,12 @@ export type Keyword =
    */
   | { readonly kind: 'escalate'; readonly cost: readonly Cost[] }
   /**
+   * CR 702.42a (Entwine; number unverified, no CR text in this checkout): "Entwine [cost]" means "You may choose all modes of this spell instead of just one. If you do, you pay an
+   * additional [cost]." A static ability of a modal spell that works on the stack: the set of every mode is offered next to the sets the spell's own choice allows, and costs the entwine
+   * cost more (CR 601.2f). Mana only, no {X}. On a face whose spell text is modal (`validateCard`).
+   */
+  | { readonly kind: 'entwine'; readonly cost: readonly Cost[] }
+  /**
    * CR 702.92a (Living weapon, D-139): "When this Equipment enters, create a 0/0 black Phyrexian Germ creature token, then attach this
    * Equipment to it." A triggered ability the engine writes itself (`rules/derive-keywords.ts`); only on an Equipment (`validateCard`).
    */

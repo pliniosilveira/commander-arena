@@ -87,6 +87,7 @@ const KEYWORD_RULE = {
   ward: 'keyword.ward',
   replicate: 'keyword.replicate',
   escalate: 'keyword.escalate',
+  entwine: 'keyword.entwine',
   buyback: 'keyword.buyback',
   offspring: 'keyword.offspring',
   squad: 'keyword.squad',
@@ -113,6 +114,7 @@ type CostedKeyword =
   | 'ward'
   | 'replicate'
   | 'escalate'
+  | 'entwine'
   | 'buyback'
   | 'offspring'
   | 'squad'
@@ -388,6 +390,7 @@ function lowerCostedKeyword(
     name === 'echo' ||
     name === 'cumulativeUpkeep' ||
     name === 'buyback' ||
+    name === 'entwine' ||
     name === 'offspring' ||
     name === 'squad' ||
     name === 'plot' ||
@@ -915,6 +918,7 @@ export function lowerKeyword(
     ability.name === 'cumulativeUpkeep' ||
     ability.name === 'replicate' ||
     ability.name === 'escalate' ||
+    ability.name === 'entwine' ||
     ability.name === 'buyback' ||
     ability.name === 'offspring' ||
     ability.name === 'squad' ||
@@ -2260,6 +2264,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:hideaway',
   'keyword:vanishing',
   'keyword:escalate',
+  'keyword:entwine',
   'keyword:replicate',
   'keyword:buyback',
   'keyword:offspring',

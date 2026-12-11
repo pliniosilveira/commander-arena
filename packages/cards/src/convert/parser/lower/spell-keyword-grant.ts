@@ -4,7 +4,7 @@
  */
 import type { Ability, Effect } from '@commander-arena/engine';
 import type { IrAbility, IrClause, IrStaticEffect } from '../ir/types';
-import { BLOODTHIRST_WORD } from '../rules/keyword/vocabulary';
+import { BLOODTHIRST_WORD, grantedKeyword } from '../rules/keyword/vocabulary';
 import { arg, type Effects, failure } from './clauses';
 import { lowerCost } from './costs';
 import { missingFeatures } from './features';
@@ -228,5 +228,33 @@ export const SPELL_GAINS_KEYWORD: Lowering<IrClause, Effects> = {
       ],
       rule: clause.rule,
     };
+  },
+};
+
+/**
+ * "that spell gains deathtouch and lifelink" (CR 613.1f, 702.2, 702.15, 400.7): the engine's `grantKeyword` of the spell whose casting caused the trigger (`triggerSubject`), once for each
+ * keyword, with the duration `permanent` (the spell is the same object only while it is on the stack). A keyword without parameters; the validation refuses any other place of the pronoun.
+ */
+export const SPELL_GAINS_KEYWORDS: Lowering<IrClause, Effects> = {
+  head: 'spellGainsKeywords',
+  id: 'lower.spellGainsKeywords',
+  needs: ['effect:grantKeyword', 'selector:triggerSubject'],
+  lower(clause) {
+    const noun = arg(clause, 'spell');
+    if (noun?.kind !== 'noun' || noun.det !== 'triggerSubject') return failure(clause);
+    const words = arg(clause, 'keywords');
+    if (words?.kind !== 'keywordList' || words.names.length === 0) return failure(clause);
+    const effects: Effect[] = [];
+    for (const name of words.names) {
+      const keyword = grantedKeyword(name);
+      if (keyword === undefined || Object.keys(keyword).length !== 1) return failure(clause);
+      effects.push({
+        kind: 'grantKeyword',
+        objects: { kind: 'triggerSubject' },
+        keyword,
+        duration: 'permanent',
+      });
+    }
+    return { ok: true, value: effects, rule: clause.rule };
   },
 };

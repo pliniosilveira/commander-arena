@@ -22,6 +22,7 @@ function keywordCost(
     | 'replicate'
     | 'squad'
     | 'escalate'
+    | 'entwine'
     | 'buyback'
     | 'offspring',
 ): readonly Cost[] | null {
@@ -76,6 +77,11 @@ export function replicateCostOf(face: CardFace | null): readonly Cost[] | null {
 /** The squad cost of the face, or null when it has none (CR 702.157a): paid any number of times as the spell is cast. */
 export function squadCostOf(face: CardFace | null): readonly Cost[] | null {
   return keywordCost(face, 'squad');
+}
+
+/** The entwine cost of the face, or null when it has none (CR 702.42a): paid when every mode of the spell is chosen. */
+export function entwineCostOf(face: CardFace | null): readonly Cost[] | null {
+  return keywordCost(face, 'entwine');
 }
 
 /** The escalate cost of the face, or null when it has none (CR 702.120a, D-145): paid for each mode chosen beyond the first. */

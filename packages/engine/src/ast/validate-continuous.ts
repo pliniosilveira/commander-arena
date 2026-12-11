@@ -27,6 +27,7 @@ import {
   checkEnumList,
   checkFilter,
   checkPtAmount,
+  checkSubjectRef,
   filterSome,
   issue,
   type Scope,
@@ -388,7 +389,27 @@ export function checkContinuousEffect(
   const e = node;
   // D-110, D-133: "that creature gets +1/+1" (Exalted), "it gains haste until end of turn": the permanent whose
   // event caused the trigger.
-  checkAffectedObjects(e.objects, `${path}.objects`, scope, out);
+  if (
+    e.kind === 'grantKeyword' &&
+    e.objects?.kind === 'triggerSubject' &&
+    scope.triggerSubject === 'stack'
+  ) {
+    // CR 613.1f, 702.2, 702.15 ("Whenever you cast an instant or sorcery spell, that spell gains deathtouch and lifelink"): the spell the trigger is about, on the stack, has the keyword
+    // for as long as it is that object (CR 400.7); a keyword without parameters, with no duration but the rest of the object's life.
+    checkSubjectRef(e.objects, 'stack', `${path}.objects`, scope, out);
+    if (e.duration !== 'permanent') {
+      issue(
+        out,
+        `${path}.duration`,
+        "a spell on the stack gains a keyword with the duration 'permanent'",
+      );
+    }
+    if (!GRANTABLE_KEYWORDS.includes(e.keyword?.kind)) {
+      issue(out, `${path}.keyword`, 'a spell on the stack gains a keyword without parameters');
+    }
+  } else {
+    checkAffectedObjects(e.objects, `${path}.objects`, scope, out);
+  }
   if (e.kind === 'restrict' && e.duration === 'forAsLongAsYouControlThis') {
     // D-196, CR 611.2b: "for as long as you control this Saga" is a duration of an ability of a permanent.
     if (scope.owner !== 'ability') {
