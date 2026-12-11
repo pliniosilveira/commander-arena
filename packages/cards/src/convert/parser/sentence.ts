@@ -789,6 +789,34 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
         whose: 'you' as const,
       }),
     ),
+    // Okoye, Mighty and Adored (CR 603.7, 603.7c, 508.1b, 514.2): the creature a target before it named, each time it attacks the monarch, this turn; it is the subject of what the sentence does.
+    map(spanned(literal('whenever that creature attacks the monarch this turn, ')), ({ span }) => ({
+      step: 'thatCreatureAttacksMonarchTurn' as const,
+      whose: 'you' as const,
+      spell: {
+        kind: 'noun' as const,
+        det: 'triggerSubject' as const,
+        filter: { raw: 'that creature', types: ['creature' as const] },
+        upTo: false,
+        plural: false,
+        other: false,
+        span,
+        rule: 'sentence.delayed-that-creature-attacks-monarch',
+      },
+    })),
+    // Fight for the Throne (CR 603.7, 603.7c, 603.4, 514.2): "When the creature an opponent controls dies this turn, if you control your commander, ": the creature the target slot of an
+    // opponent's creature before it named, once; the test after the lead is the intervening "if" of the delayed ability.
+    map(
+      sequence(
+        literal('when the creature an opponent controls dies this turn, '),
+        optional(IF_KICKED, null),
+      ),
+      ([, condition]) => ({
+        step: 'thatCreatureDiesTurn' as const,
+        whose: 'you' as const,
+        ...(condition === null ? {} : { interveningIf: condition }),
+      }),
+    ),
     // Human Torch (CR 603.7, 603.7c, 510.2, 514.2): the creature with the ability (`~`, or "he"/"she" of it), each time it deals combat damage to an opponent, this turn.
     map(
       pattern(/until end of turn, whenever (?:~|he|she) deals combat damage to an opponent, /iu),
@@ -1110,7 +1138,8 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
                         ? pattern(
                             condition === undefined
                               ? // Temur Sabertooth (CR 608.2d): "You may return another creature you control to its owner's hand. If you do, ...".
-                                /(?=you may (?:search |return that card to the battlefield |return (?:an?|another) [^.]*? you control to its owner['’]s hand\.))/iu
+                                // Heart-Shaped Herb (CR 608.2c, 701.21a): "You may sacrifice a creature. If you do, ...".
+                                /(?=you may (?:search |return that card to the battlefield |return (?:an?|another) [^.]*? you control to its owner['’]s hand\.|sacrifice (?:an?|another) [^.]*?\.))/iu
                               : /(?=you may (?:add|search ))/iu,
                           )(c, p)
                         : undefined;

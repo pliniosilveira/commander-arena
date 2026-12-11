@@ -1335,6 +1335,8 @@ export interface IrCondition extends IrNode {
       }
     // "~ entered this turn" (D-427, CR 400.7): the permanent itself entered the battlefield this turn
     | { readonly kind: 'thisEnteredThisTurn' }
+    // "~ is monstrous" (Fleecemane Lion, CR 701.37b): the permanent itself has the monstrous designation
+    | { readonly kind: 'thisMonstrous' }
     // "it's untapped", "~ is untapped": this permanent against a filter (stage P29, D-133)
     // (`who` is the word the text used for the permanent: `~`, or "it", which is the source only in an ability about it)
     | { readonly kind: 'thisMatches'; readonly filter: IrFilter; readonly who?: 'self' | 'it' }
@@ -1457,6 +1459,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'attackedHasMoreLife' }
     /** "attacks a player who has more life than you" (Namor, CR 603.2): the player the attack was declared at has more life than the controller; read once, as the attack happens. */
     | { readonly kind: 'attackedHasMoreLifeThanYou' }
+    /** "that player is the monarch" (M'Baku, CR 725.1, 603.4) and "attacks the monarch" (The Spear of Bashenga, CR 603.2): the player the attack was declared at is the monarch. */
+    | { readonly kind: 'attackedIsMonarch' }
     | { readonly kind: 'attackedPlayerPoisoned' } // "one or more players being attacked are poisoned" (Norn's Decree, CR 508.1b)
     /** "another opponent controls one or more nonland permanents that spell could target" (Exterminator Magmarch, CR 603.4, 707.10e): the engine's `spellCouldTarget` with `exceptTargetController`. */
     | { readonly kind: 'spellCouldTargetOtherOpponent' }
@@ -1479,6 +1483,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'opponentsEndStep' }
     // Eternal Dragon (CR 503.1): "during your upkeep"
     | { readonly kind: 'yourUpkeep' }
+    // Loyal Retainers (CR 508.1): "before attackers are declared"
+    | { readonly kind: 'beforeAttackers' }
     // Desert (CR 511.1): "during the end of combat step"
     | { readonly kind: 'endOfCombatStep' }
     // Evendo Brushrazer (CR 701.21a): "you've sacrificed a nontoken permanent this turn": `types` the card types the permanent had, `token` false for "nontoken"
@@ -1916,7 +1922,8 @@ export interface IrToken extends IrNode {
     | 'Junk'
     | 'Mutagen'
     | 'Blood'
-    | 'Powerstone';
+    | 'Powerstone'
+    | 'Vibranium';
   /** The Clue is made by the keyword action "investigate" (CR 701.16a, issue 128), not by "create a Clue token": the engine's `createToken` `investigate`. */
   readonly investigate?: true;
   readonly power?: number;
@@ -2179,7 +2186,16 @@ export interface IrSentence extends IrNode {
       | 'combatDamageThatCreatureTurn'
       // Human Torch (CR 603.7, 603.7c, 510.2, 514.2): "Until end of turn, whenever ~ deals combat damage to an opponent, ": the creature with the ability, for the rest of the turn.
       | 'combatDamageSelfOpponentTurn'
-      | 'combatDamageThoseAttackers';
+      | 'combatDamageThoseAttackers'
+      // Okoye, Mighty and Adored (CR 603.7, 603.7c, 508.1b, 514.2): "Whenever that creature attacks the monarch this turn, ": the creature a target before it named, for the turn.
+      | 'thatCreatureAttacksMonarchTurn'
+      // Fight for the Throne (CR 603.7, 603.7c, 603.4, 514.2): "When the creature an opponent controls dies this turn, if you control your commander, ": the creature the opponent's target slot
+      // before it named, once, with the test of the lead (`interveningIf`) read as it dies.
+      | 'thatCreatureDiesTurn';
+    /**
+     * `thatCreatureDiesTurn`: the intervening "if" of the lead ("if you control your commander,", CR 603.4), read as the permanent dies and again as the ability resolves.
+     */
+    readonly interveningIf?: IrCondition;
     /**
      * `combatDamageUntilNextTurn` (Tamiyo, Field Researcher; CR 603.7, 603.7c, 510.2, 500.1): "Until your next turn, whenever either of those creatures deals combat damage, you draw a
      * card": a delayed ability for each creature the target slot before it chose, until the next turn of the controller. `those` is `several` for "either of those creatures" and `one` for
@@ -3106,6 +3122,8 @@ export type IrStaticEffect =
       readonly scope: 'all' | 'combat' | 'noncombat';
       /** "..., prevent that damage and remove a +1/+1 counter from it." (issue 159): the counter removed for each damage event prevented. */
       readonly removeCounter?: string;
+      /** "..., prevent that damage and put that many +1/+1 counters on it." (Panther Habit): the counter put on the permanent for the damage prevented. */
+      readonly countersPrevented?: string;
     }
   /**
    * "Prevent all combat damage that would be dealt by ~." and "Prevent all noncombat damage that would be dealt to you and other permanents you control." (Planeswalker
@@ -3120,11 +3138,16 @@ export type IrStaticEffect =
         | 'dealtToYouAndYourPlaneswalkers'
         | 'dealtToYouAndYourPermanents'
         | 'dealtToYourOther'
-        | 'dealtToYour';
+        | 'dealtToYour'
+        | 'dealtToYouOnly';
       /** `dealtToYour` (Losheel, "attacking artifact creatures you control": this permanent too) and `dealtToYourOther` (Temple Altisaur, "another Dinosaur you control"): what the other permanent is, with no zone, controller or owner. */
       readonly recipients?: IrFilter;
       /** "Prevent all but 1 of that damage" (Ajani Steadfast's emblem): the damage left. */
       readonly keep?: number;
+      /** "Prevent 1 of that damage" (Heart-Shaped Herb): at most this much of the damage is prevented. */
+      readonly prevent?: number;
+      /** "If a source an opponent controls would deal damage to you" (Heart-Shaped Herb): the filter the source of the damage matches. */
+      readonly sources?: IrFilter;
       /** "Prevent half that damage, rounded up" (Gisela, Blade of Goldnight). */
       readonly half?: true;
       /** "Put a +1/+1 counter on that creature for each 1 damage prevented this way" (Vigor): the counter put on the recipient. */

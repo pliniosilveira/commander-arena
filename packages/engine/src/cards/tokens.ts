@@ -380,6 +380,20 @@ export const TOKEN_PRESETS: Readonly<Record<TokenPreset, TokenDefinition>> = {
       },
     ],
   ),
+  // Wakanda Forever (the reminder text of Dora Milaje Elite): "an artifact with indestructible and '{T}: Add {C}. This mana can't be spent to cast a nonartifact spell.'" The CR text was absent when this was written.
+  Vibranium: artifactToken(
+    'Vibranium',
+    '{T}: Add {C}. This mana can\u2019t be spent to cast a nonartifact spell.',
+    [
+      { kind: 'keyword', keyword: { kind: 'indestructible' } },
+      {
+        kind: 'mana',
+        cost: [{ kind: 'tap' }],
+        production: { kind: 'fixed', mana: ['C'] },
+        spendOnly: { noSpellsWithout: ['artifact'] },
+      },
+    ],
+  ),
   // CR 111.10a: "{T}, Sacrifice this token: Add one mana of any color."
   Treasure: artifactToken('Treasure', '{T}, Sacrifice this token: Add one mana of any color.', [
     {

@@ -1,5 +1,5 @@
 {
-  "parserVersion": 289,
+  "parserVersion": 290,
   "cards": {
     "00037840-6089-42ec-8c5c-281f9f474504": {
       "name": "Nissa, Worldsoul Speaker",
@@ -1864,6 +1864,14 @@
       "reasons": [],
       "ast": "f109871a"
     },
+    "127f6985-c1f4-487f-b5ee-c84524cd6c55": {
+      "name": "Shuri's Fabricator",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "9a6e663a"
+    },
     "12b859f8-36f3-43cd-b537-6e07857b247e": {
       "name": "Bismuth Mindrender",
       "group": "acceptance",
@@ -2818,6 +2826,14 @@
       "reasons": [],
       "ast": "74084e43"
     },
+    "1bea6d02-186e-46d8-b788-d4cc37dbb480": {
+      "name": "Vibranium Mining Mech",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ec97b61a"
+    },
     "1bf6248c-658c-4540-8bee-81af79d349be": {
       "name": "Nalia de'Arnise",
       "group": "acceptance",
@@ -3202,6 +3218,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "14d45e7d"
+    },
+    "20418984-bc6d-42e5-ada6-30b5281925c0": {
+      "name": "Heart-Shaped Herb",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "67bf95da"
     },
     "204a5616-9f19-4d4c-aeb0-d1ec486b9ace": {
       "name": "Gavel of the Righteous",
@@ -4202,6 +4226,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "59d63fca"
+    },
+    "2a9f2d69-328c-46f4-be37-60b85b197b72": {
+      "name": "T'Chaka, Venerable King",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "6d92f947"
     },
     "2abe9303-d498-4aad-b6b2-8b5064bd2ffd": {
       "name": "Rhox Faithmender",
@@ -5454,6 +5486,14 @@
       "reasons": [],
       "ast": "8c4c503a"
     },
+    "36396a14-9d0b-4670-bf8a-5c346fdda197": {
+      "name": "King Solomon's Frogs",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "5b6ab818"
+    },
     "3640c29b-1534-4952-b297-619ade948431": {
       "name": "Roaming Throne",
       "group": "acceptance",
@@ -6520,6 +6560,14 @@
       "reasons": [],
       "ast": "490588c3"
     },
+    "406f1982-5d0c-4dba-9010-28b1c6a3602c": {
+      "name": "Dora Milaje Elite",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "2723b034"
+    },
     "4080f7e3-06d3-4d3d-9929-4e826cb66713": {
       "name": "Herald of Eternal Dawn",
       "group": "training",
@@ -7576,6 +7624,14 @@
       "reasons": [],
       "ast": "55102e1d"
     },
+    "4a9d36eb-db72-459a-8de9-6d04a1d7563c": {
+      "name": "Vibranium Strike Gauntlets",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "a47b9ca7"
+    },
     "4abda0ad-0a2b-4bd9-81c7-56329e62311d": {
       "name": "Stick Together",
       "group": "acceptance",
@@ -8434,6 +8490,14 @@
       "reasons": [],
       "ast": "c3b9f76f"
     },
+    "53129de9-4809-4c8c-9d11-37369899e70a": {
+      "name": "Fight for the Throne",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "50e236bd"
+    },
     "53236dd7-845a-444c-96d5-f41ed7325d8f": {
       "name": "Rhystic Study",
       "group": "holdout",
@@ -8673,6 +8737,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "46103af0"
+    },
+    "55b88d43-ec45-4435-a316-1c8aee249ff0": {
+      "name": "Loyal Retainers",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "07980a77"
     },
     "55bc7f55-f73b-40b5-8912-9bf76c129ccc": {
       "name": "Azlask, the Swelling Scourge",
@@ -9426,6 +9498,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "fc650744"
+    },
+    "5dec1b09-4df0-4e9b-9dca-b80134be3343": {
+      "name": "N'Yami-Class Mother Ship",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "8b4c4bcd"
     },
     "5dedd5a9-bc5d-47bb-9ae1-7d683843d041": {
       "name": "Tezzeret, Betrayer of Flesh",
@@ -10405,6 +10485,14 @@
       "reasons": [],
       "ast": "41a89e88"
     },
+    "66950068-adf4-42d7-ad72-fdb4a0e58922": {
+      "name": "W'Kabi, Shield of the Nation",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "1c185f99"
+    },
     "66961bcb-f588-47a7-b3f3-12f4ac674477": {
       "name": "Inside Information",
       "group": "acceptance",
@@ -10972,6 +11060,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "8729dee6"
+    },
+    "6b78e417-44f8-4ab6-9d3c-e71704fc648e": {
+      "name": "The Great Mound",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "15054d49"
     },
     "6b7b1a71-812d-4ff5-b38b-94d1cf634143": {
       "name": "Diabolic Vision",
@@ -12022,6 +12118,14 @@
       "reasons": [],
       "ast": "723340f2"
     },
+    "75ec25b3-ae91-46be-af8b-2649727638f4": {
+      "name": "Panther Habit",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "1bd8360e"
+    },
     "75ed6946-e7b1-4bf8-a05c-62a2ba5a6c79": {
       "name": "Ral Zarek",
       "group": "acceptance",
@@ -12277,6 +12381,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "e8d37bb6"
+    },
+    "78541a40-c27a-49c0-aa3e-5a48b97065f0": {
+      "name": "Scourglass",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "d742606f"
     },
     "78699161-fc14-4a44-8a15-0f7c08be0343": {
       "name": "Moritte of the Frost",
@@ -14635,6 +14747,14 @@
       "reasons": [],
       "ast": "85ee308a"
     },
+    "8fbfc5b1-2146-4d07-a5fe-5f025da31bd6": {
+      "name": "Okoye, Mighty and Adored",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "871605ab"
+    },
     "90194ff1-db61-463f-b5a3-15cd85311d0e": {
       "name": "Beledros Witherbloom",
       "group": "acceptance",
@@ -16188,6 +16308,14 @@
       "reasons": [],
       "ast": "49f61e6e"
     },
+    "9e4656ba-c375-4ef8-ba1d-5a7b0833242f": {
+      "name": "M'Baku, Jabari Chieftain",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "6ab9c5b7"
+    },
     "9e4fb4b1-9b28-4a49-b4ac-d5549c08594d": {
       "name": "Hydra Broodmaster",
       "group": "acceptance",
@@ -16851,6 +16979,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "d783ad7b"
+    },
+    "a45bb088-16fd-4d91-8fd6-3c52f1c24748": {
+      "name": "Ancestral Communion",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "08937fe6"
     },
     "a46f9136-b904-403e-b263-e99c9a2fe2ec": {
       "name": "Ferrafor, Young Yew",
@@ -17918,6 +18054,14 @@
       "reasons": [],
       "ast": "78e68d12"
     },
+    "ae10eb15-28e7-46d1-9a2e-85763d93febf": {
+      "name": "T'Challa, the Black Panther",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "db7e7b90"
+    },
     "ae120613-97d6-4393-b39d-c3e6c076f5d6": {
       "name": "Deflecting Swat",
       "group": "training",
@@ -18921,6 +19065,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "7dec9d11"
+    },
+    "b8add484-8ed1-4a1c-aff9-dec65d60e4b1": {
+      "name": "Wakanda Forever!",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "222cee94"
     },
     "b8dab16c-681c-4abe-b164-fcfb5dc66678": {
       "name": "Nantuko Cultivator",
@@ -22266,6 +22418,14 @@
       "reasons": [],
       "ast": "85d1603d"
     },
+    "d8e585c5-1de3-4558-8a2f-0d9fb07edad6": {
+      "name": "Storm, Queen of Wakanda",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "eb51e5e5"
+    },
     "d8e6294d-51cc-44ff-8bc6-b0a168e4f423": {
       "name": "Faldorn, Dread Wolf Herald",
       "group": "acceptance",
@@ -23034,6 +23194,14 @@
       "reasons": [],
       "ast": "22296938"
     },
+    "e017e323-e297-40de-bc77-dd49b610cf5a": {
+      "name": "Everett K. Ross, Hapless Attaché",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "a3b7b228"
+    },
     "e025a714-02da-4b0c-8021-cf3e8dc9b19e": {
       "name": "The Locust God",
       "group": "acceptance",
@@ -23362,6 +23530,14 @@
       "reasons": [],
       "ast": "a623951f"
     },
+    "e3955573-3db5-490e-903e-65e0172a9202": {
+      "name": "Hammer of Nazahn",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "feb0c961"
+    },
     "e3afc704-220f-498f-9eaa-0821b17dc24c": {
       "name": "Sakura-Tribe Elder",
       "group": "holdout",
@@ -23369,6 +23545,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "cf8cd556"
+    },
+    "e3c8cdf7-a26a-45eb-9498-99b618cfba99": {
+      "name": "Fleecemane Lion",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "e63f6267"
     },
     "e3cd53c1-86bd-4177-adb0-a1fa693b44c6": {
       "name": "Auntie Ool, Cursewretch",
@@ -23649,6 +23833,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "53ed63d0"
+    },
+    "e7a0b370-913d-4e96-8fb4-5df168405073": {
+      "name": "The Spear of Bashenga",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "878621ac"
     },
     "e7a7ba65-ad14-41d5-889b-9bbeae9ab3f7": {
       "name": "Crippling Fear",
@@ -24926,6 +25118,14 @@
       "reasons": [],
       "ast": "0f956ed6"
     },
+    "f3988b96-9e00-445c-b3e1-6b2df9b13dac": {
+      "name": "Ingenious Smith",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "5a683790"
+    },
     "f398d222-f8e7-4983-9a77-267adef7f551": {
       "name": "Agatha of the Vile Cauldron",
       "group": "acceptance",
@@ -25149,6 +25349,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "be0487d5"
+    },
+    "f5619a13-b229-4202-a217-bf6509706e77": {
+      "name": "Queen Mother Ramonda",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "51f96858"
     },
     "f58117e4-ba85-41b8-8fd5-4245716a84dc": {
       "name": "Prismari Pianist",
@@ -26251,8 +26459,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 2975,
-      "total": 3000
+      "supported": 3001,
+      "total": 3026
     }
   }
 }

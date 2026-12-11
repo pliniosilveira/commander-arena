@@ -94,6 +94,7 @@ import { MANA_VALUE_AT_LEAST_CONDITION_RULES } from './mana-value-at-least';
 import { MARDU_SURGE_CONDITION_RULES } from './mardu-surge';
 import { MELD_CONDITION_RULES } from './meld';
 import { MIND_FLAYARRRS_G8_CONDITION_RULES } from './mind-flayarrrs-g8';
+import { MONARCH_CONDITION_RULES } from './monarch';
 import { NIV_CONDITION_RULES } from './niv';
 import { NO_COUNTERS_CONDITION_RULES } from './no-counters';
 import { NOT_CAST_CONDITION_RULES } from './not-cast';
@@ -125,6 +126,7 @@ import { THE_PLAYER_CONDITION_RULES } from './the-player';
 import { THEY_ARENT_ATTACKING_YOU_CONDITION_RULES } from './they-arent-attacking-you';
 import { THEY_ATTACKED_YOU_CONDITION_RULES } from './they-attacked-you';
 import { THAT_PLAYER_ATTACKED_YOU_LAST_TURN_CONDITION_RULES } from './they-attacked-you-last-turn';
+import { THIS_MONSTROUS_CONDITION_RULES } from './this-monstrous';
 import { UNBOUND_B_CONDITION_RULES } from './unbound-b';
 import { UNBOUND_I_CONDITION_RULES } from './unbound-i';
 import { CONDITION_UNLESS_PAYS, CONDITION_UNLESS_PAYS_REPEAT } from './unless';
@@ -662,6 +664,7 @@ export const CONDITION_RULES = [
   ...LAND_KIND_CONDITION_RULES,
   // Stage P33 (D-150): "you control three or more lands with the same name" before the plain count, whose phrase is a prefix of it.
   ...ANGEL_CONDITION_RULES,
+  ...MONARCH_CONDITION_RULES,
   // Ever-Watching Threshold: "they attacked you and/or a planeswalker you control", the intervening "if" of "an opponent attacks".
   ...THEY_ATTACKED_YOU_CONDITION_RULES,
   // Kytheon: "~ and at least two other creatures attacked this combat".
@@ -778,6 +781,8 @@ export const CONDITION_RULES = [
   ...IF_YOU_CANT_CONDITION_RULES,
   // Issue 26 (the Danitha deck, D-427): "enchanted creature is green", "another Aura is attached to enchanted creature", "~ entered this turn".
   ...DANITHA_G3_CONDITION_RULES,
+  // Fleecemane Lion: "~ is monstrous".
+  ...THIS_MONSTROUS_CONDITION_RULES,
   // Issue 139 (Virtue and Valor): "enchanted permanent is a creature", "~ is enchanted by exactly one Aura".
   ...VIRTUE_AURA_CONDITION_RULES,
   // Issue 89: "it's attacking one of your opponents".

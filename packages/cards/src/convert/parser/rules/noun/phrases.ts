@@ -1681,8 +1681,12 @@ export function graveyardPhrase(
       // "a nonland card from your graveyard" (Tasigur, issue 102): the card is no land card.
       optional(allowNonland ? map(literal('nonland '), () => ['land']) : fail, [] as string[]),
       // "target basic land card from your graveyard" (Groundskeeper, CR 205.4, 205.4a): the supertype basic, said only with the land type.
+      // Loyal Retainers (CR 205.4): "target legendary creature card from your graveyard", the supertype legendary with a card type.
       optional(
-        map(literal('basic '), () => ['basic']),
+        choice(
+          map(literal('basic '), () => ['basic']),
+          map(literal('legendary '), () => ['legendary']),
+        ),
         [] as string[],
       ),
       nonSubtypes,

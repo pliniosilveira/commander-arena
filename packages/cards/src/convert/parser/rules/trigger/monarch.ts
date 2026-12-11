@@ -1,11 +1,68 @@
 /**
- * Trigger rule of the monarch designation (Custodi Lich; CR 725.3): "whenever you become the monarch". What the engine can run is the lowering's business (`lower/triggers.ts`).
+ * Trigger rules of the monarch designation: "equipped creature attacks the monarch" (The Spear of Bashenga; CR 725.1, 508.1b, 508.6, 603.2) and "whenever you become the monarch"
+ * (Custodi Lich; CR 725.3). What the engine can run is the lowering's business (`lower/triggers.ts`).
  */
-import { fail, pattern } from '../../combinators';
+import { fail, pattern, sequence } from '../../combinators';
 import type { IrTrigger } from '../../ir/types';
 import { BOUNDARY } from '../noun/phrases';
 import { defineRule, quietly } from '../registry';
-import { makeNoun } from './subjects';
+import { makeNoun, permanentOrAttachedSubject } from './subjects';
+
+const ID = 'trigger.attacks-the-monarch';
+
+export const TRIGGER_ATTACKS_THE_MONARCH = defineRule<IrTrigger>({
+  id: ID,
+  family: 'trigger',
+  leading: ['~', 'another', 'a', 'an', 'your', 'equipped', 'enchanted'],
+  cites: [
+    'CR 725.1 (The Monarch)',
+    'CR 508.1b (Declare Attackers Step)',
+    'CR 508.6 (Declare Attackers Step)',
+    'CR 603.2 (Handling Triggered Abilities)',
+  ],
+  examples: [
+    'equipped creature attacks the monarch',
+    'a creature you control attacks the monarch',
+    '~ attacks the monarch',
+  ],
+  rejects: [
+    'equipped creature attacks the monarch or',
+    'equipped creature attacks the monarch and',
+    "equipped creature attacks the monarch's planeswalker",
+    'equipped creature attacks a monarch',
+    'equipped creature attacks monarch',
+    'equipped creature attack the monarch',
+    'equipped creature attacks you',
+    'equipped creature attacks the initiative',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      permanentOrAttachedSubject(ID),
+      pattern(/ attacks the monarch(?![\p{L}\p{N}'’]| (?:and|or)(?![\p{L}\p{N}]))/iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: {
+        kind: 'trigger',
+        event: 'attacks',
+        subject: r.value[0],
+        at: 'player',
+        whileCondition: {
+          kind: 'condition',
+          test: { kind: 'attackedIsMonarch' },
+          span,
+          rule: ID,
+        },
+        args: {},
+        span,
+        rule: ID,
+      },
+      pos: r.pos,
+    };
+  },
+});
 
 /**
  * `trigger.become-monarch`: "you become the monarch", "an opponent becomes the monarch", "a player becomes the monarch" (CR 725.3, 603.2: the designation moves to the player; a
@@ -61,4 +118,7 @@ export const TRIGGER_BECOME_MONARCH = defineRule<IrTrigger>({
   },
 });
 
-export const MONARCH_TRIGGER_RULES = [TRIGGER_BECOME_MONARCH].map(quietly);
+export const MONARCH_TRIGGER_RULES = [
+  TRIGGER_ATTACKS_THE_MONARCH,
+  ...[TRIGGER_BECOME_MONARCH].map(quietly),
+];

@@ -523,7 +523,8 @@ class Binder {
                   (this.clauseVerb === 'grantKeyword' ||
                     this.clauseVerb === 'grantAbilityPermanently') &&
                   /^it$/iu.test(noun.filter.raw.trim()))) &&
-            (a.selfIt !== true || /^its?$/iu.test(noun.filter.raw.trim())) &&
+            // Storm, Queen of Wakanda: "~ deals damage equal to her power to that creature": a card the text names by a person's pronoun ("he", "she", `amount.power-of`) is the source too.
+            (a.selfIt !== true || /^(?:its?|he|she)$/iu.test(noun.filter.raw.trim())) &&
             (a.biteRecipient !== true || !/^it$/iu.test(noun.filter.raw.trim())) &&
             (a.copySource !== true || /^it$/iu.test(noun.filter.raw.trim())) &&
             (a.thatCardOnly !== true ||
@@ -1493,6 +1494,15 @@ function seedTrigger(binder: Binder, source: IrTrigger): IrTrigger {
   // CR 508.6 (Calculating Lich): "Whenever a creature attacks one of your opponents, that player loses 1 life": "that player" is the opponent attacked (the lowering reads it
   // as the engine's `triggerAttackedPlayer`).
   if (source.event === 'attacks' && source.at === 'opponent' && subject !== undefined) {
+    binder.seedControllerOfSubject(subject);
+  }
+  // The Spear of Bashenga (CR 508.6): "Whenever equipped creature attacks the monarch, destroy target tapped nonland permanent that player controls": "that player" is the monarch attacked.
+  if (
+    source.event === 'attacks' &&
+    source.at === 'player' &&
+    source.whileCondition?.test.kind === 'attackedIsMonarch' &&
+    subject !== undefined
+  ) {
     binder.seedControllerOfSubject(subject);
   }
   // Norn's Decree (CR 603.2c): "Whenever one or more creatures an opponent controls deal combat damage to you, that opponent gets a poison counter": "that opponent" is the controller of

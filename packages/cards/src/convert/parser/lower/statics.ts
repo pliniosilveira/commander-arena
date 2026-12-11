@@ -682,10 +682,14 @@ function effectOf(
           ...(effect.playersOnly === true ? {} : { planeswalkers: true as const }),
         });
       }
-      if (effect.playersOnly === true) return failure(at);
       // CR 508.1a (D-647): a group of creatures, read for the controller of the permanent as "you"; "other" is not said.
       if (subject.kind !== 'filter' || subject.other === true) return failure(at);
-      return ok({ kind: 'cantAttackYou', creatures: subject.filter, planeswalkers: true });
+      // Queen Mother Ramonda: "can't attack you" bars the player only, not their planeswalkers.
+      return ok({
+        kind: 'cantAttackYou',
+        creatures: subject.filter,
+        ...(effect.playersOnly === true ? {} : { planeswalkers: true as const }),
+      });
     case 'controlByMonarch': {
       // CR 613.1b, 725.1 (Fealty to the Realm): "The monarch controls enchanted creature.": only the creature an Aura is attached to, with no other modifier.
       const plain =
@@ -1165,6 +1169,8 @@ function takesCondition(effect: IrStaticEffect): boolean {
     case 'grantProtection':
     case 'grantAbility':
     case 'attackTax':
+    // CR 508.1a (Queen Mother Ramonda): "As long as you're the monarch, creatures with power 2 or less can't attack you", read where attackers are declared.
+    case 'cantAttackYou':
     case 'castFromGraveyard':
     // Stage P34 (D-152, Celebration): the layers that change types, colors and base power and toughness read a condition that names no characteristic.
     case 'replaceTypes':
@@ -1370,7 +1376,9 @@ function lowerPart(
         e.kind !== 'ptCount' &&
         e.kind !== 'restriction' &&
         // CR 509.1b, 613.11 (Sidar Kondo of Jamuraa): "can't block creatures with power 2 or less" is read where blockers are declared, after the layers.
-        e.kind !== 'cantBeBlockedBy',
+        e.kind !== 'cantBeBlockedBy' &&
+        // CR 508.1a (Queen Mother Ramonda): "creatures with power 2 or less can't attack you" is read where attackers are declared, after the layers.
+        e.kind !== 'cantAttackYou',
     )
   ) {
     return failure(part.subject);

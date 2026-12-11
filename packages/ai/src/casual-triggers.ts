@@ -140,6 +140,8 @@ export function planFor(effect: Effect, id: string): SlotPlan | null {
       return isTarget(effect.to, id) ? help() : null;
     case 'cantBeBlockedByPlayer':
     case 'delayedDies':
+    // Okoye, Mighty and Adored: the creature chosen for "whenever that creature attacks the monarch this turn" is the controller's own gain.
+    case 'delayedAttacksPlayerWith':
       return isTarget(effect.objects, id) ? help() : null;
     case 'modifyPt':
       return isTarget(effect.objects, id)

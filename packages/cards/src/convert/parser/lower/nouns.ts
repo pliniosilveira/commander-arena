@@ -2571,6 +2571,7 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
 export function recipientOf(
   noun: IrNoun,
   ctx: LowerContext,
+  options: RefOptions = {},
 ): LowerResult<ObjectSelector | PlayerSelector> {
   const asPlayer =
     noun.det === 'you' ||
@@ -2587,7 +2588,7 @@ export function recipientOf(
     (noun.det === 'anaphor' && /^that (?:player|opponent)$/iu.test(noun.filter.raw)) ||
     (noun.det === 'target' && noun.filter.player !== undefined);
   if (asPlayer) return playerSelectorOf(noun, ctx);
-  return objectSelectorOf(noun, ctx);
+  return objectSelectorOf(noun, ctx, options);
 }
 
 /**

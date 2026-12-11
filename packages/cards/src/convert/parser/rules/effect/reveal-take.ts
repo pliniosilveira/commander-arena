@@ -3,7 +3,9 @@
  * Gods, Satyr Wayfinder, Vessel of Nascency, Malevolent Rumble; D-396, CR 701.20a): the engine's `lookAtTop` with `revealAll`. The three sentences are one instruction (the
  * second and third only make sense with the cards the first reveals), so `splitSentences` keeps them together (`segment.ts`) and one rule reads the whole.
  */
-import { choice, literal, map, satisfy, sequence } from '../../combinators';
+
+import { KEYWORD_COUNTERS } from '@commander-arena/engine';
+import { choice, literal, map, pattern, satisfy, sequence } from '../../combinators';
 import type { IrArg } from '../../ir/types';
 import { defineRule, family } from '../registry';
 import { TAKEN_CARD, UP_TO_ONE_TAKEN_CARD } from './library';
@@ -140,4 +142,83 @@ export const EFFECT_REVEAL_TAKE_TWO = defineRule<Clauses>({
   ),
 });
 
-export const REVEAL_TAKE_EFFECT_RULES = [EFFECT_REVEAL_TAKE, EFFECT_REVEAL_TAKE_TWO];
+/** The keyword counters of CR 122.1b, by the word that names them ("indestructible", "first strike"), as one alternative of a pattern. */
+const KEYWORD_COUNTER_WORDS = Object.keys(KEYWORD_COUNTERS).join('|');
+
+/**
+ * `effect.reveal-take-counter-hand`: "reveal the top six cards of your library. You may put a permanent card from among them onto the battlefield with an indestructible counter on it.
+ * You may put a permanent card from among them into your hand. Put the rest into your graveyard" (Wakanda Forever!; CR 701.20a Reveal, 608.2d, 122.1b: a keyword counter makes the
+ * permanent have the keyword, 122.6: it enters with the counter). The four sentences are one instruction that `splitSentences` keeps together. The engine's `lookAtTop` with `revealAll`: up to
+ * one card of the first kind onto the battlefield with the counter and, from the cards still there, up to one card of the second kind into the hand (`take.alsoHand`), the rest into the
+ * graveyard. Not read: a count of fewer than two cards or X, another library, a counter that is not a keyword counter, a counter said twice, a card put untapped without the counter, the
+ * cards taken the other way round or put elsewhere, another place for the rest.
+ */
+export const EFFECT_REVEAL_TAKE_COUNTER_HAND = defineRule<Clauses>({
+  id: 'effect.reveal-take-counter-hand',
+  family: 'effect',
+  leading: ['reveal'],
+  cites: [
+    'CR 701.20a (Reveal)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 122.1b (Counters)',
+    'CR 122.6 (Counters)',
+    'CR 404.1 (Graveyard)',
+  ],
+  examples: [
+    'Reveal the top six cards of your library. You may put a permanent card from among them onto the battlefield with an indestructible counter on it. You may put a permanent card from among them into your hand. Put the rest into your graveyard',
+    'reveal the top four cards of your library. you may put a creature card from among them onto the battlefield with a flying counter on it. you may put a land card from among them into your hand. put the rest into your graveyard',
+    'reveal the top four cards of your library. you may put a creature card from among them onto the battlefield with a first strike counter on it. you may put a land card from among them into your hand. put the rest into your graveyard',
+  ],
+  rejects: [
+    'reveal the top six cards of your library. you may put a permanent card from among them onto the battlefield with an indestructible counter on it. you may put a permanent card from among them into your hand',
+    'reveal the top six cards of your library. you may put a permanent card from among them onto the battlefield with an indestructible counter on it. put the rest into your graveyard',
+    'reveal the top six cards of your library. you may put a permanent card from among them onto the battlefield with a +1/+1 counter on it. you may put a permanent card from among them into your hand. put the rest into your graveyard',
+    'reveal the top six cards of your library. you may put a permanent card from among them onto the battlefield with a finality counter on it. you may put a permanent card from among them into your hand. put the rest into your graveyard',
+    'reveal the top six cards of your library. you may put a permanent card from among them onto the battlefield with an indestructible counter and a flying counter on it. you may put a permanent card from among them into your hand. put the rest into your graveyard',
+    'reveal the top six cards of your library. you may put a permanent card from among them onto the battlefield with two indestructible counters on it. you may put a permanent card from among them into your hand. put the rest into your graveyard',
+    'reveal the top six cards of your library. you may put a permanent card from among them onto the battlefield. you may put a permanent card from among them into your hand. put the rest into your graveyard',
+    'reveal the top six cards of your library. you may put a permanent card from among them into your hand. you may put a permanent card from among them onto the battlefield with an indestructible counter on it. put the rest into your graveyard',
+    'reveal the top six cards of your library. you may put a permanent card from among them onto the battlefield with an indestructible counter on it. you may put a permanent card from among them into your hand. put the rest on the bottom of your library in a random order',
+    'reveal the top six cards of your library. you may put a permanent card from among them onto the battlefield with an indestructible counter on it. you may put a permanent card from among them onto the battlefield. put the rest into your graveyard',
+    'reveal the top one card of your library. you may put a permanent card from among them onto the battlefield with an indestructible counter on it. you may put a permanent card from among them into your hand. put the rest into your graveyard',
+    'reveal the top x cards of your library. you may put a permanent card from among them onto the battlefield with an indestructible counter on it. you may put a permanent card from among them into your hand. put the rest into your graveyard',
+    'reveal the top six cards of target player’s library. you may put a permanent card from among them onto the battlefield with an indestructible counter on it. you may put a permanent card from among them into your hand. put the rest into your graveyard',
+  ],
+  parse: single(
+    'effect.reveal-take-counter-hand',
+    sequence(
+      literal('reveal the top '),
+      satisfy(NUMBER, (a) => a.kind === 'number' && a.value >= 2),
+      literal(' cards of your library. you may put '),
+      TAKEN_CARD,
+      pattern(
+        new RegExp(
+          ` from among them onto the battlefield with an? (${KEYWORD_COUNTER_WORDS}) counter on it\\. you may put `,
+          'iu',
+        ),
+      ),
+      TAKEN_CARD,
+      literal(' from among them into your hand. put the rest into your graveyard'),
+    ),
+    ([, count, , take, counter, hand]) => ({
+      verb: 'revealTakeCounterHand',
+      args: {
+        count,
+        take,
+        alsoHand: hand,
+        counter: {
+          kind: 'name' as const,
+          name: (counter[1] ?? '').toLowerCase(),
+          span: take.span,
+          rule: 'effect.reveal-take-counter-hand',
+        },
+      },
+    }),
+  ),
+});
+
+export const REVEAL_TAKE_EFFECT_RULES = [
+  EFFECT_REVEAL_TAKE,
+  EFFECT_REVEAL_TAKE_TWO,
+  EFFECT_REVEAL_TAKE_COUNTER_HAND,
+];

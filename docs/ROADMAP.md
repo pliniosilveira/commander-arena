@@ -142,6 +142,8 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 
 One line per known limit, at most 40 words; delete the line in the change that fixes it. Behaviour follows the Comprehensive Rules; a disagreeing ruling is a bug to report.
 
+- "Before attackers are declared" (Loyal Retainers) is read from the step: a main phase after combat counts as after it, and a skipped combat leaves main 2 as after.
+- "Whenever that creature attacks the monarch this turn" and "When the creature an opponent controls dies this turn, if ..." are read only after one target slot of the matching creature; `attackedPlayerHasDesignation` serves only an attack at a player.
 - Extra votes (Tivit, Seller of Secrets): a voter's additional votes are asked one at a time after the first, not at the same time, so a later vote can see earlier ones.
 - **Info column** scrolls when overfull.
 - Craig Boone, Novac Guard: doubled quest counters trigger the damage once, not per two counters.

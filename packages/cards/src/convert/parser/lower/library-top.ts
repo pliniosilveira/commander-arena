@@ -66,11 +66,12 @@ const LOOK_TOP_X_ONE_ON_TOP: Lowering<IrClause, Effects> = {
 
 /**
  * "Look at the top card of your library. If it's a land card, you may put it onto the battlefield tapped. If you don't put the card onto the battlefield, put it into your hand."
- * (CR 608.2c): one card looked at, put onto the battlefield tapped when it is of the kind and the player chooses, else into the hand, unrevealed (`take.elseAnyToHand`).
+ * (CR 608.2c) and, untapped, "If it's a permanent card, you may put it onto the battlefield. If you don't put it onto the battlefield, put it into your hand." (N'Yami-Class Mother
+ * Ship): one card looked at, put onto the battlefield when it is of the kind and the player chooses, else into the hand, unrevealed (`take.elseAnyToHand`).
  */
-const LOOK_TOP_ELSE_HAND: Lowering<IrClause, Effects> = {
-  head: 'lookTopElseHand',
-  id: 'lower.look-top-else-hand',
+const lookTopElseHand = (tapped: boolean): Lowering<IrClause, Effects> => ({
+  head: tapped ? 'lookTopElseHand' : 'lookTopElseHandUntapped',
+  id: tapped ? 'lower.look-top-else-hand' : 'lower.look-top-else-hand-untapped',
   needs: ['effect:lookAtTop'],
   lower(clause) {
     const take = arg(clause, 'take');
@@ -87,7 +88,7 @@ const LOOK_TOP_ELSE_HAND: Lowering<IrClause, Effects> = {
             filter: filter.value,
             max: 1,
             to: 'battlefield',
-            tapped: true,
+            ...(tapped ? { tapped: true as const } : {}),
             hidden: true,
             elseAnyToHand: true,
           },
@@ -97,7 +98,10 @@ const LOOK_TOP_ELSE_HAND: Lowering<IrClause, Effects> = {
       rule: clause.rule,
     };
   },
-};
+});
+
+const LOOK_TOP_ELSE_HAND = lookTopElseHand(true);
+const LOOK_TOP_ELSE_HAND_UNTAPPED = lookTopElseHand(false);
 
 /**
  * "Look at the top card of your library. If it's a land card, you may put it onto the battlefield tapped." (Explorer's Scope, CR 608.2c, 701.20a): one card looked at, put onto the
@@ -196,5 +200,6 @@ export const LIBRARY_TOP_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   LOOK_TOP_X_MAY_PUT_BATTLEFIELD,
   LOOK_TOP_X_ONE_ON_TOP,
   LOOK_TOP_ELSE_HAND,
+  LOOK_TOP_ELSE_HAND_UNTAPPED,
   LOOK_TOP_MAY_BATTLEFIELD,
 ];

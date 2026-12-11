@@ -788,6 +788,11 @@ export function lowerCondition(
       const blocked = missingFeatures(['condition:thisEnteredThisTurn']);
       return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'thisEnteredThisTurn' });
     }
+    case 'thisMonstrous': {
+      // "As long as ~ is monstrous" (CR 701.37b): the designation of the permanent itself.
+      const blocked = missingFeatures(['condition:thisMonstrous']);
+      return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'thisMonstrous' });
+    }
     case 'thisMatches': {
       // "As long as it's untapped" (stage P29, D-133): this permanent against a filter, read as it is now.
       const blocked = missingFeatures(['condition:thisMatches']);
@@ -1165,6 +1170,13 @@ export function lowerCondition(
       const blocked = missingFeatures(['condition:attackedHasMoreLifeThanYou']);
       return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'attackedHasMoreLifeThanYou' });
     }
+    case 'attackedIsMonarch': {
+      // CR 725.1, 508.1b (The Spear of Bashenga, M'Baku): read for the player an `attacks` trigger at a player is about; `lowerTriggered` checks where it stands, `validateCard` refuses it anywhere else.
+      const blocked = missingFeatures(['condition:attackedPlayerHasDesignation']);
+      return blocked.length > 0
+        ? failure(c, blocked)
+        : ok({ kind: 'attackedPlayerHasDesignation', designation: 'monarch' });
+    }
     case 'attackedPlayerPoisoned': {
       // CR 508.1b, 603.4 (Norn's Decree): read from the declaration of the `attackBatch` trigger the ability belongs to, as its intervening "if"; `validateCard` refuses it anywhere else.
       const blocked = missingFeatures(['condition:attackedPlayerPoisoned']);
@@ -1371,6 +1383,11 @@ export function lowerCondition(
       // CR 503.1 (Eternal Dragon): the upkeep step of a turn of the controller, read as the ability is activated.
       const blocked = missingFeatures(['condition:yourUpkeep']);
       return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'yourUpkeep' });
+    }
+    case 'beforeAttackers': {
+      // CR 508.1, 602.5b (Loyal Retainers): every step ahead of the declare attackers step, read as the ability is activated.
+      const blocked = missingFeatures(['condition:beforeAttackers']);
+      return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'beforeAttackers' });
     }
     case 'endOfCombatStep': {
       // CR 511.1, 602.5b (Desert): the end of combat step of any turn, read as the ability is activated.
@@ -1654,6 +1671,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:attackedHasMoreLifeThanOtherOpponent',
   'condition:attackedPlayerPoisoned',
   'condition:attackedHasMoreLifeThanYou',
+  'condition:attackedPlayerHasDesignation',
   'condition:spellCouldTarget',
   'condition:sameNameAtLeast',
   'condition:attackingMostLife',
@@ -1683,6 +1701,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:thisDiscardedThisTurn',
   'condition:yourTurn',
   'condition:yourUpkeep',
+  'condition:beforeAttackers',
   'condition:endOfCombatStep',
   'condition:manaSpentAtLeast',
   'condition:manaSpentLessThanManaValue',
@@ -1699,6 +1718,8 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:paired',
   // D-427 (Danitha group 3): "as long as ~ entered this turn".
   'condition:thisEnteredThisTurn',
+  // CR 701.37b: "as long as ~ is monstrous".
+  'condition:thisMonstrous',
   // D-475 (Gisa deck group 1): "a player was dealt combat damage by a Zombie this turn".
   'condition:combatDamagedBy',
   // Galadriel deck group 1: "this is the second time this ability has resolved this turn", "you chose a creature other than ~ as your Ring-bearer".

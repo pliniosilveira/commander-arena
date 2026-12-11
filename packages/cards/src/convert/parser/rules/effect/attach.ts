@@ -44,6 +44,7 @@ export const EFFECT_ATTACH = defineRule<Clauses>({
   examples: [
     'attach ~ to target creature you control',
     'attach it to target creature you control',
+    'attach that Equipment to target creature you control',
     'attach ~ to target legendary creature you control',
     'attach ~ to target creature',
     'attach ~ to it',
@@ -82,7 +83,14 @@ export const EFFECT_ATTACH = defineRule<Clauses>({
         // Limit Break deck, group 1 (CR 701.3, 115.1): the Equipment may be targets, "attach up to one target Equipment you control to target Rebel you control",
         // "attach any number of target Equipment to it".
         family<IrNoun>('noun', {
-          only: ['noun.self', 'noun.it', 'noun.target-permanent', 'noun.any-number-targets'],
+          only: [
+            'noun.self',
+            'noun.it',
+            // Hammer of Nazahn (CR 603.3d): "attach that Equipment to target creature you control", the Equipment the trigger is about.
+            'noun.that-object',
+            'noun.target-permanent',
+            'noun.any-number-targets',
+          ],
         }),
         literal(' to '),
         // One object: an Equipment moves to one creature.

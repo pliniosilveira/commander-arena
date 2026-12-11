@@ -353,6 +353,7 @@ export function lowerAngelStatic(
         const attached = subject.det === 'enchanted' || subject.det === 'equipped';
         if (subject.det !== 'self' && !attached) return failure(ability);
         // "Prevent all damage that would be dealt to enchanted creature": the permanent the Aura or Equipment is attached to, no counter removed (CR 303.4, 301.5).
+        if (effect.countersPrevented !== undefined && effects.length !== 1) return failure(ability);
         if (attached && (effects.length !== 1 || effect.removeCounter !== undefined)) {
           return failure(ability);
         }
@@ -365,6 +366,9 @@ export function lowerAngelStatic(
             subject: attached ? { kind: 'attached' } : { kind: 'this' },
             scope: effect.scope,
             ...(effect.removeCounter === undefined ? {} : { removeCounter: effect.removeCounter }),
+            ...(effect.countersPrevented === undefined
+              ? {}
+              : { countersPrevented: effect.countersPrevented }),
           },
         });
         break;
@@ -420,6 +424,22 @@ export function lowerAngelStatic(
         ) {
           return failure(ability);
         }
+        // Heart-Shaped Herb: "a source an opponent controls": the filter the source of each damage event is read against (as the damage would be dealt, so no zone).
+        let sources: ObjectFilter | undefined;
+        if (effect.sources !== undefined) {
+          const lowered = lowerFilter({
+            kind: 'noun',
+            det: 'a',
+            filter: effect.sources,
+            upTo: false,
+            plural: false,
+            other: false,
+            span: ability.span,
+            rule: ability.rule,
+          });
+          if (!lowered.ok) return lowered;
+          sources = lowered.value;
+        }
         abilities.push({
           kind: 'static',
           static: {
@@ -428,6 +448,8 @@ export function lowerAngelStatic(
             events: effect.events,
             ...(recipients === undefined ? {} : { recipients }),
             ...(effect.keep === undefined ? {} : { keep: effect.keep }),
+            ...(effect.prevent === undefined ? {} : { prevent: effect.prevent }),
+            ...(sources === undefined ? {} : { sources }),
             ...(effect.half === true ? { half: true as const } : {}),
             ...(effect.countersPrevented === undefined
               ? {}

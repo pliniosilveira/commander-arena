@@ -50,8 +50,22 @@ describe('"[Group] can\'t attack you or planeswalkers you control." (CR 508.1a)'
     ]);
   });
 
+  // Queen Mother Ramonda (CR 508.1a, 725.1): "can't attack you" without "or planeswalkers you control" is the players only, so it reads as the static with no `planeswalkers` flag.
+  test('without "or planeswalkers you control" it is the players only: each creature that\'s enchanted by an Aura you control can\'t attack you (SYNTHETIC)', () => {
+    expect(
+      creature("Each creature that's enchanted by an Aura you control can't attack you."),
+    ).toEqual([
+      {
+        kind: 'static',
+        static: {
+          kind: 'cantAttackYou',
+          creatures: { types: ['creature'], enchantedByYou: true },
+        },
+      },
+    ]);
+  });
+
   test.each([
-    "Each creature that's enchanted by an Aura you control can't attack you.",
     "Inklings can't attack you or planeswalkers you control",
     "Inklings can't attack you or planeswalkers.",
     "Inklings can't attack or planeswalkers you control.",

@@ -179,6 +179,15 @@ export function restrictionPhrase(subject: RestrictionSubject): Parser<IrStaticE
           ),
         ]
       : []),
+    // CR 508.1a (Queen Mother Ramonda): "Creatures with power 2 or less can't attack you.", said of a group: the player only, not their planeswalkers.
+    ...(subject === 'plural' || subject === 'each'
+      ? [
+          map(
+            pattern(new RegExp(`can['’]t attack you(?! or planeswalkers)${END}`, 'iu')),
+            (): IrStaticEffect => ({ kind: 'cantAttackYou', playersOnly: true }),
+          ),
+        ]
+      : []),
     // CR 508.1a (Fealty to the Realm): "can't attack you", said of the permanent an Aura or Equipment is attached to: the player only, not their planeswalkers.
     ...(subject === 'attached'
       ? [
