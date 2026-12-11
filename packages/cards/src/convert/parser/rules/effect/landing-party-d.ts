@@ -2,9 +2,9 @@
  * Effect rules of group D of the Landing Party deck (U.S.S. Farragut, Bold Explorer; The Guardian of Forever; T'Pring, Never Parted; S.S. Botany Bay).
  *
  * - `effect.put-it-your-library`: "put it on the bottom of your library" (Farragut, CR 401.1, 401.3, 400.3).
- * - `effect.return-that-card-at-end-step`: "return that card to the battlefield under its owner's control at the beginning of the next end step" (The Guardian of Forever, CR 400.7j, 603.7c).
+ * - The Guardian of Forever (CR 400.7j, 603.7c) is read by `effect.return-delayed`; its lowering (`lower/continuous.ts`) reads "that card" of a sacrificed cost.
  */
-import { choice, fail, literal, map, pattern, sequence } from '../../combinators';
+import { choice, fail, literal, map, optional, pattern, sequence } from '../../combinators';
 import type { IrArg, IrNoun } from '../../ir/types';
 import { defineRule, family, quietly, spanned } from '../registry';
 import { type Clauses, makeClause } from './operands';
@@ -78,52 +78,139 @@ export const EFFECT_PUT_IT_YOUR_LIBRARY = defineRule<Clauses>({
 });
 
 /**
- * `effect.return-that-card-at-end-step`: "Return that card to the battlefield under its owner's control at the beginning of the next end step." (The Guardian of Forever; CR 400.7j: the
- * effects of an ability whose cost sacrificed a permanent can find the card it became in the graveyard; CR 603.7, 603.7c: a delayed triggered ability about that card; CR 110.2a, 108.3: it
- * enters under its owner's control). About "that card" only; the binding pass gives it the permanent the cost sacrificed, which the lowering requires. The engine's `delayedTrigger` at the end
- * step of each turn whose effect moves that card to the battlefield. Not read: another object than "that card", "your next end step", under your control, tapped, another zone, more text.
+ * `effect.fight-chosen`: "have the chosen creatures fight each other" (T'Pring, Never Parted; CR 701.14 Fight, 115.1: the two creatures an earlier "choose another target creature you control
+ * and target creature an opponent controls" targeted, the first fighting the second). The "you may" before it is read as for any instruction; the lowering needs exactly those two object
+ * targets declared before it. Not read: one chosen creature, any other group, more words.
  */
-export const EFFECT_RETURN_THAT_CARD_AT_END_STEP = defineRule<Clauses>({
-  id: 'effect.return-that-card-at-end-step',
+export const EFFECT_FIGHT_CHOSEN = defineRule<Clauses>({
+  id: 'effect.fight-chosen',
+  family: 'effect',
+  leading: ['have', 'you'],
+  cites: ['CR 701.14 (Fight)', 'CR 701.14b (Fight)', 'CR 115.1 (Targets)'],
+  examples: [
+    'have the chosen creatures fight each other',
+    'you may have the chosen creatures fight each other',
+  ],
+  rejects: [
+    'have the chosen creatures fight',
+    'have the chosen creature fight each other',
+    'have the chosen creatures fights each other',
+    'have the chosen creatures fight each other and draw a card',
+    'have those creatures fight each other',
+    'have the chosen creatures fight each other this turn',
+    'you may have the chosen creatures fight',
+    'you have the chosen creatures fight each other',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.fight-chosen';
+    const r = sequence(
+      optional(literal('you may '), null),
+      literal('have the chosen creatures fight each other'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    if (!endsSentence(ctx, r.pos)) return fail(ctx, pos);
+    const clause = makeClause(id, 'fightChosen', {}, { start: pos, end: r.pos });
+    return {
+      ok: true,
+      value: [r.value[0] === null ? clause : { ...clause, optional: true }],
+      pos: r.pos,
+    };
+  },
+});
+
+/**
+ * `effect.may-exile-own-graveyard-card`: "you may exile a card from your graveyard" (S.S. Botany Bay; CR 701.13 Exile, 608.2d: the player chooses whether to, and which card, among their
+ * own graveyard). The engine's `may` of `exileOwnGraveyardCard` of the controller. Not read: a kind of card, more than one card, another graveyard, "if you do", more words.
+ */
+export const EFFECT_MAY_EXILE_OWN_GRAVEYARD_CARD = defineRule<Clauses>({
+  id: 'effect.may-exile-own-graveyard-card',
+  family: 'effect',
+  leading: ['you'],
+  cites: ['CR 701.13 (Exile)', 'CR 608.2d (Resolving Spells and Abilities)'],
+  examples: ['you may exile a card from your graveyard'],
+  rejects: [
+    'exile a card from your graveyard',
+    'you may exile two cards from your graveyard',
+    'you may exile a creature card from your graveyard',
+    'you may exile a card from their graveyard',
+    "you may exile a card from target player's graveyard",
+    'you may exile a card from your graveyard and draw a card',
+    'you may exile all cards from your graveyard',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.may-exile-own-graveyard-card';
+    const r = literal('you may exile a card from your graveyard')(ctx, pos);
+    if (!r.ok) return r;
+    if (!endsSentence(ctx, r.pos)) return fail(ctx, pos);
+    return {
+      ok: true,
+      value: [makeClause(id, 'mayExileOwnGraveyardCard', {}, { start: pos, end: r.pos })],
+      pos: r.pos,
+    };
+  },
+});
+
+/** The card types a "each [type] card you own exiled with it" names. */
+const OWNED_LINKED_TYPES = ['creature', 'artifact', 'enchantment', 'land', 'planeswalker'] as const;
+
+/**
+ * `effect.return-owned-linked-exile`: "return each creature card you own exiled with it to the battlefield" (S.S. Botany Bay; CR 607.2a: the cards the linked ability of the permanent
+ * exiled; CR 108.3: only the ones the controller owns; CR 110.2a: a card returned to the battlefield enters under its owner's control, who is the controller). The engine's `moveToZone` of
+ * the `linkedExile` cards of the kind that the controller owns. "It" is the permanent with the ability (the lowering refuses any other). Not read: "a card", a number of cards,
+ * another zone, tapped, "under your control", another owner, "exiled with" another object, more words.
+ */
+export const EFFECT_RETURN_OWNED_LINKED_EXILE = defineRule<Clauses>({
+  id: 'effect.return-owned-linked-exile',
   family: 'effect',
   leading: ['return'],
   cites: [
-    'CR 400.7j (General)',
-    'CR 603.7 (Delayed Triggered Abilities)',
-    'CR 603.7c (Delayed Triggered Abilities)',
-    'CR 110.2a (Permanents)',
+    'CR 607.2a (Linked Abilities)',
     'CR 108.3 (Owners and Controllers)',
+    'CR 110.2a (Permanents)',
   ],
   examples: [
-    "return that card to the battlefield under its owner's control at the beginning of the next end step",
-    'Return that card to the battlefield under its owner’s control at the beginning of the next end step',
+    'return each creature card you own exiled with it to the battlefield',
+    'return each artifact card you own exiled with it to the battlefield',
   ],
   rejects: [
-    "return that card to the battlefield under its owner's control at the beginning of your next end step",
-    "return that card to the battlefield under its owner's control",
-    'return that card to the battlefield under your control at the beginning of the next end step',
-    "return that card to the battlefield tapped under its owner's control at the beginning of the next end step",
-    "return that card to its owner's hand at the beginning of the next end step",
-    "return it to the battlefield under its owner's control at the beginning of the next end step",
-    "return those cards to the battlefield under their owner's control at the beginning of the next end step",
-    "return that card to the battlefield under its owner's control at the beginning of the next end step and draw a card",
-    "return that card to the battlefield under its owner's control at the beginning of the next end",
+    'return each card you own exiled with it to the battlefield',
+    'return a creature card you own exiled with it to the battlefield',
+    'return each creature card exiled with it to the battlefield',
+    'return each creature card you own exiled with it to your hand',
+    'return each creature card you own exiled with it to the battlefield tapped',
+    'return each creature card you own exiled with it to the battlefield under your control',
+    'return each creature card an opponent owns exiled with it to the battlefield',
+    'return each creature card you own exiled with that creature to the battlefield',
+    'return each creature card you own exiled with it to the battlefield and draw a card',
   ],
   parse: (ctx, pos) => {
-    const id = 'effect.return-that-card-at-end-step';
-    const r = sequence(
-      literal('return '),
-      family<IrNoun>('noun', { only: ['noun.that-card'] }),
+    const id = 'effect.return-owned-linked-exile';
+    const types = OWNED_LINKED_TYPES.join('|');
+    const r = spanned(
       pattern(
-        /[ ]to the battlefield under its owner['’]s control at the beginning of the next end step(?![\p{L}\p{N}])/iu,
+        new RegExp(
+          `return each (${types}) card you own exiled with it to the battlefield(?![\\p{L}\\p{N}])`,
+          'iu',
+        ),
       ),
     )(ctx, pos);
     if (!r.ok) return r;
     if (!endsSentence(ctx, r.pos)) return fail(ctx, pos);
-    const span = { start: pos, end: r.pos };
+    const span = r.value.span;
+    const type = (r.value.value[1] ?? '').toLowerCase();
+    const objects: IrNoun = {
+      kind: 'noun',
+      det: 'linkedExile',
+      filter: { raw: `each ${type} card you own exiled with it`, types: [type] },
+      upTo: false,
+      plural: true,
+      other: false,
+      span,
+      rule: id,
+    };
     return {
       ok: true,
-      value: [makeClause(id, 'returnThatCardAtEndStep', { objects: r.value[1] }, span)],
+      value: [makeClause(id, 'returnOwnedLinkedExile', { objects }, span)],
       pos: r.pos,
     };
   },
@@ -132,5 +219,7 @@ export const EFFECT_RETURN_THAT_CARD_AT_END_STEP = defineRule<Clauses>({
 /** Quiet: a line these rules do not read stops where it always did. */
 export const LANDING_PARTY_D_EFFECT_RULES = [
   quietly(EFFECT_PUT_IT_YOUR_LIBRARY),
-  quietly(EFFECT_RETURN_THAT_CARD_AT_END_STEP),
+  quietly(EFFECT_FIGHT_CHOSEN),
+  quietly(EFFECT_MAY_EXILE_OWN_GRAVEYARD_CARD),
+  quietly(EFFECT_RETURN_OWNED_LINKED_EXILE),
 ];

@@ -208,7 +208,6 @@ import { GALADRIEL_G3_EFFECT_RULES } from './galadriel-g3';
 import { GIDEON_EFFECT_RULES } from './gideon';
 import { GISA_G3_EFFECT_RULES } from './gisa-g3';
 import { GISA_G4_EFFECT_RULES } from './gisa-g4';
-import { LANDING_PARTY_D_EFFECT_RULES } from './landing-party-d';
 import { GISA_G5_EFFECT_RULES } from './gisa-g5';
 import { GOAD_EFFECT_RULES } from './goad';
 import { GOAD_DRACONIC_EFFECT_RULES, GOAD_FIRST_EFFECT_RULES } from './goad-draconic';
@@ -263,6 +262,7 @@ import { LAND_CREATURE_COLORED_KEYWORDS_EFFECT_RULES } from './land-creature-col
 import { LAND_CREATURE_COLORLESS_EFFECT_RULES } from './land-creature-colorless';
 import { LAND_CREATURE_KEYWORDS_EFFECT_RULES } from './land-creature-keywords';
 import { LAND_CREATURE_UNBLOCKABLE_EFFECT_RULES } from './land-creature-unblockable';
+import { LANDING_PARTY_D_EFFECT_RULES } from './landing-party-d';
 import { LEAD_BASE_PT_EFFECT_RULES } from './lead-base-pt';
 import { LEAD_BASE_PT_GAINS_EFFECT_RULES } from './lead-base-pt-gains';
 import { LEAD_GAIN_NEXT_TURN_EFFECT_RULES } from './lead-gain-next-turn';

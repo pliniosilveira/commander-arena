@@ -2206,6 +2206,8 @@ export interface IrSentence extends IrNode {
       | 'combatDamageToThatPlayer'
       | 'combatDamageBatch'
       | 'creatureDies'
+      // T'Pring, Never Parted (CR 701.14, 603.7, 603.10a): "Whenever a creature that fought this way dies this turn, ": the creatures an optional fight before it made fight.
+      | 'fightersDie'
       | 'permanentEnters'
       | 'creatureBlocks'
       | 'creatureAttacks'

@@ -168,7 +168,6 @@ import { GALADRIEL_G1_LOWERINGS } from './galadriel-g1';
 import { GALADRIEL_G3_LOWERINGS } from './galadriel-g3';
 import { GIDEON_LOWERINGS } from './gideon';
 import { GISA_G4_LOWERINGS } from './gisa-g4';
-import { LANDING_PARTY_D_LOWERINGS } from './landing-party-d';
 import { GRAND_LARCENY_B_LOWERINGS } from './grand-larceny-b';
 import { GRAND_LARCENY_C_LOWERINGS } from './grand-larceny-c';
 import {
@@ -211,6 +210,7 @@ import { KEFKA_LOWERINGS } from './kefka';
 import { KENRITH_LOWERINGS } from './kenrith';
 import { KIMAHRI_LOWERINGS } from './kimahri';
 import { KORVOLD_LOWERINGS } from './korvold';
+import { LANDING_PARTY_D_LOWERINGS } from './landing-party-d';
 import { LEGENDS_LEGACY_LOWERINGS } from './legends-legacy';
 import { LIBRARY_LOOK_LOWERINGS } from './library-look';
 import { LIBRARY_TOP_LOWERINGS } from './library-top';

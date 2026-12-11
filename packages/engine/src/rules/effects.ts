@@ -5688,6 +5688,8 @@ function runEffect(
         position: 'top' as const,
         seat,
         countsNonland: true as const,
+        // CR 607.2a (S.S. Botany Bay): the permanent whose ability exiles the card remembers it.
+        ...(effect.linked === true && res.source !== null ? { linkTo: res.source } : {}),
         chosen: null,
       });
       const [first, ...later] = seats;

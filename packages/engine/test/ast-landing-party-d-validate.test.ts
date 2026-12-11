@@ -105,7 +105,7 @@ describe('a delayed return of the card a cost sacrificed (The Guardian of Foreve
     controller: 'owner',
   } as Effect);
 
-  const activated = (cost: Ability extends { cost: infer C } ? C : never): Ability =>
+  const activated = (cost: readonly unknown[]): Ability =>
     ({ kind: 'activated', cost, effect: returnIt }) as unknown as Ability;
 
   test('in an ability whose cost sacrifices another creature', () => {
@@ -122,9 +122,7 @@ describe('a delayed return of the card a cost sacrificed (The Guardian of Foreve
   });
 
   test('not in an ability whose cost sacrifices nothing', () => {
-    const found = messages(
-      artifact([activated([{ kind: 'mana', symbols: ['4'] } as never])]),
-    );
+    const found = messages(artifact([activated([{ kind: 'mana', symbols: ['4'] } as never])]));
     expect(found.some((m) => m.includes('sacrificedCostCard'))).toBe(true);
   });
 
@@ -152,5 +150,50 @@ describe('a delayed return of the card a cost sacrificed (The Guardian of Foreve
     expect(messages(wrong({ controller: 'you' })).length).toBeGreaterThan(0);
     expect(messages(wrong({ to: 'hand' })).length).toBeGreaterThan(0);
     expect(messages(wrong({ tapped: true })).length).toBeGreaterThan(0);
+  });
+});
+
+describe('graveyard cards exiled with a permanent (S.S. Botany Bay: CR 607.2a, 108.3, 701.13)', () => {
+  const exiler = (extra: Record<string, unknown> = {}): Effect =>
+    ({ kind: 'exileOwnGraveyardCard', players: { kind: 'eachOpponent' }, ...extra }) as Effect;
+  const returner = (owner: unknown): Effect =>
+    ({
+      kind: 'moveToZone',
+      objects: { kind: 'linkedExile', filter: { types: ['creature'], owner } },
+      to: 'battlefield',
+      controller: 'owner',
+    }) as Effect;
+  const tapper = (effect: Effect): Ability => ({
+    kind: 'activated',
+    cost: [{ kind: 'tap' }],
+    effect,
+  });
+  const reader = (owner: unknown): Ability => landfall(returner(owner));
+
+  test('a linked exile of each opponent, read by the cards you own', () => {
+    const found = messages(artifact([tapper(exiler({ linked: true })), reader({ kind: 'you' })]));
+    expect(found).toEqual([]);
+  });
+
+  test('another owner than you is not read', () => {
+    const found = messages(
+      artifact([tapper(exiler({ linked: true })), reader({ kind: 'eachOpponent' })]),
+    );
+    expect(found.length).toBeGreaterThan(0);
+  });
+
+  test('a spell has no permanent to remember the cards', () => {
+    const card = singleFace({
+      ...base,
+      name: 'SYNTHETIC Test Sorcery',
+      types: ['sorcery'],
+      abilities: [],
+      spell: { effect: exiler({ linked: true }) },
+    } as never);
+    expect(messages(card).some((m) => m.includes('exiled with this permanent'))).toBe(true);
+  });
+
+  test('a reader with nothing that exiles is refused, not guessed', () => {
+    expect(messages(artifact([reader({ kind: 'you' })])).length).toBeGreaterThan(0);
   });
 });

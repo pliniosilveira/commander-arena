@@ -1352,11 +1352,17 @@ export function resolveObjects(
           : (state.objects[ctx.source] ?? state.lki[ctx.source]?.object);
       // D-460: "each creature card exiled with this artifact": the cards a filter of cards describes, among those.
       const filter = selector.filter;
+      // CR 108.3 (S.S. Botany Bay): "each creature card you own exiled with it": the owner is read now, as the effect resolves.
+      const readCtx =
+        filter?.owner === undefined
+          ? ctx
+          : { ...ctx, owners: resolvePlayers(state, filter.owner, ctx, targets) };
       return (source?.linkedExile ?? []).filter((id) => {
         const card = state.objects[id];
         return (
           card?.zone === 'exile' &&
-          (filter === undefined || matchesFilter(state, card, { ...filter, zone: 'exile' }, ctx))
+          (filter === undefined ||
+            matchesFilter(state, card, { ...filter, zone: 'exile' }, readCtx))
         );
       });
     }

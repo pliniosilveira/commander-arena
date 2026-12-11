@@ -1462,6 +1462,8 @@ const MAY_KINDS: ReadonlySet<string> = new Set([
   'addCounters',
   // Yes Man, Personal Securitron (CR 603.12, 613.1b): "Target opponent gains control of ~. When they do, ...": done when a permanent really changed hands.
   'gainControl',
+  // S.S. Botany Bay (CR 701.13, 608.2d): "You may exile a card from your graveyard."
+  'exileOwnGraveyardCard',
 ]);
 
 /**
@@ -1928,6 +1930,34 @@ function lowerLoneMay(
     const [counters, ...others] = put.value;
     if (counters?.kind !== 'addCounters' || others.length > 0) return refuse(sentence);
     return { ok: true, value: [{ kind: 'may', effect: counters }], rule: clause.rule };
+  }
+  // T'Pring, Never Parted (CR 701.14, 608.2d): "You may have the chosen creatures fight each other." before the delayed draw of the creatures that fought: the engine's `may` of the `fight`,
+  // whose doing "if you do" reads (CR 701.14b: nothing fights unless both are still creatures on the battlefield).
+  if (
+    clause?.verb === 'fightChosen' &&
+    clause.optional &&
+    more.length === 0 &&
+    next?.delayed?.step === 'fightersDie'
+  ) {
+    if (
+      sentence.condition !== undefined ||
+      sentence.instead === true ||
+      sentence.where !== undefined ||
+      sentence.reflexive === true ||
+      sentence.delayed !== undefined ||
+      sentence.mayBy !== undefined ||
+      clause.condition !== undefined ||
+      clause.duration !== undefined
+    ) {
+      return refuse(sentence);
+    }
+    const blockedFight = missingFeatures(['effect:may']);
+    if (blockedFight.length > 0) return { ...refuse(sentence), needs: blockedFight };
+    const fight = lowerClauses([{ ...clause, optional: false }], ctx);
+    if (!fight.ok) return fight;
+    const [fightOnly, ...fightRest] = fight.value;
+    if (fightOnly?.kind !== 'fight' || fightRest.length > 0) return refuse(sentence);
+    return { ok: true, value: [{ kind: 'may', effect: fightOnly }], rule: clause.rule };
   }
   // Merciful Mandate (CR 724.2, 608.2d): "If it's a combat phase, you may end the combat phase.": the engine's `may` of `endCombatPhase`, under the test of the phase.
   if (clause?.verb === 'endCombatPhase' && clause.optional && more.length === 0) {
@@ -4354,6 +4384,64 @@ function lowerCreatureDies(
   return { last: i };
 }
 
+/**
+ * "Whenever a creature that fought this way dies this turn, you draw a card." (T'Pring, Never Parted; CR 701.14, 603.7, 603.7c, 603.10a, 608.2c): the sentence before it is the optional
+ * fight of two targets (the engine's `may` of `fight`). Under "if you do" (`didPrevious`: the fight happened, CR 701.14b) a delayed ability is created for each of the two creatures that
+ * triggers when it dies before the end of the turn. What it does is a single draw of the controller, naming no target.
+ */
+function lowerFightersDie(
+  sentence: IrSentence,
+  i: number,
+  steps: Step[],
+  ctx: LowerContext,
+): StepResult {
+  const stop = (failed: LowerFailure): StepResult => ({ stopped: failed });
+  const blocked = missingFeatures(['effect:delayedDies', 'effect:conditional', 'effect:may']);
+  if (blocked.length > 0) return stop({ ...refuse(sentence), needs: blocked });
+  if (
+    sentence.condition !== undefined ||
+    sentence.where !== undefined ||
+    sentence.reflexive === true ||
+    sentence.instead === true ||
+    sentence.clauses.some((c) => c.optional || c.condition !== undefined)
+  ) {
+    return stop(refuse(sentence));
+  }
+  const offer = steps[steps.length - 1]?.effects;
+  const only = offer?.length === 1 ? offer[0] : undefined;
+  if (
+    only?.kind !== 'may' ||
+    only.effect?.kind !== 'fight' ||
+    only.effect.fighters.kind !== 'target' ||
+    only.effect.against.kind !== 'target'
+  ) {
+    return stop(refuse(sentence));
+  }
+  const { fighters, against } = only.effect;
+  const before = ctx.targets.length;
+  const inner = lowerClauses(sentence.clauses, ctx);
+  if (!inner.ok) return stop(inner);
+  if (ctx.targets.length !== before) return stop(refuse(sentence));
+  const draw = oneEffect(inner.value);
+  if (draw.kind !== 'draw' || draw.player.kind !== 'you') return stop(refuse(sentence));
+  steps.push({
+    effects: [
+      {
+        kind: 'conditional',
+        condition: { kind: 'didPrevious' },
+        effect: {
+          kind: 'sequence',
+          effects: [fighters, against].map(
+            (objects): Effect => ({ kind: 'delayedDies', objects, targets: [], effect: draw }),
+          ),
+        },
+      },
+    ],
+    replaceable: false,
+  });
+  return { last: i };
+}
+
 /** What "Whenever a nontoken creature an opponent controls enters this turn, ..." needs of the engine (Theoretical Duplication). */
 export const PERMANENT_ENTERS_NEEDS: readonly FeatureRef[] = ['effect:delayedEntersTurn'];
 
@@ -5056,6 +5144,7 @@ function lowerStep(
       return lowerCombatDamageToThatPlayer(sentence, i, steps, ctx);
     if (step === 'combatDamageBatch') return lowerCombatDamageBatch(sentence, i, steps, ctx);
     if (step === 'creatureDies') return lowerCreatureDies(sentence, i, steps, ctx);
+    if (step === 'fightersDie') return lowerFightersDie(sentence, i, steps, ctx);
     if (step === 'permanentEnters') return lowerPermanentEnters(sentence, i, steps, ctx);
     if (step === 'creatureBlocks') return lowerCreatureBlocks(sentence, i, steps, ctx);
     if (step === 'creatureAttacks') return lowerCreatureAttacks(sentence, i, steps, ctx);

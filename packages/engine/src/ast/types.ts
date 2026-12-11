@@ -4517,6 +4517,11 @@ export type Effect =
       readonly kind: 'exileOwnGraveyardCard';
       readonly players: PlayerSelector;
       /**
+       * "{T}: Each opponent exiles a card from their graveyard. You may exile a card from your graveyard." with "creature card you own exiled with it" read by another ability (S.S. Botany
+       * Bay, CR 607.2a): the permanent the ability belongs to remembers each card exiled as exiled with it (`linkedExile`), whoever owns it. Only in an ability of a permanent.
+       */
+      readonly linked?: true;
+      /**
        * "That player exiles an instant or sorcery card from their graveyard" (Wildfire Devils, CR 701.13): only the cards this filter matches are offered (`zone` is the graveyard, no controller
        * or owner: the cards are the chooser's own). A player with no such card exiles nothing.
        */

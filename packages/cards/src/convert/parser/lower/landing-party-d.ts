@@ -1,9 +1,11 @@
 /**
  * Lowerings of group D of the Landing Party deck (U.S.S. Farragut, Bold Explorer; The Guardian of Forever; T'Pring, Never Parted; S.S. Botany Bay).
  */
-import { arg, type Effects, eachObject, failure, operand } from './clauses';
-import type { Lowering } from './types';
+import type { ObjectFilter } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
+import { arg, type Effects, eachObject, failure, operand } from './clauses';
+import { lowerFilter } from './nouns';
+import type { Lowering } from './types';
 
 /**
  * "Put it on the bottom of your library." (U.S.S. Farragut, CR 401.3, 400.3): the engine's `moveToZone` of the card the instruction before it put onto the battlefield from the
@@ -35,31 +37,78 @@ const PUT_IT_YOUR_LIBRARY: Lowering<IrClause, Effects> = {
 };
 
 /**
- * "Return that card to the battlefield under its owner's control at the beginning of the next end step." (The Guardian of Forever, CR 400.7j, 603.7c, 110.2a): the engine's `delayedTrigger`
- * at the end step of each turn whose effect moves the card the cost of the ability sacrificed (`sacrificedCostCard`) to the battlefield under its owner's control. Only "that card" bound
- * by the binding pass to the permanent a cost sacrificed (`det` `sacrificed`), in an activated ability; refused anywhere else.
+ * "Have the chosen creatures fight each other." (T'Pring, Never Parted, CR 701.14): the engine's `fight` of the two creatures the targets declared before it name, the first fighting the
+ * second. Refused unless exactly two targets, both a creature on the battlefield, were declared.
  */
-const RETURN_THAT_CARD_AT_END_STEP: Lowering<IrClause, Effects> = {
-  head: 'returnThatCardAtEndStep',
-  id: 'lower.return-that-card-at-end-step',
-  needs: ['effect:delayedTrigger', 'effect:moveToZone', 'selector:sacrificedCostCard'],
+const FIGHT_CHOSEN: Lowering<IrClause, Effects> = {
+  head: 'fightChosen',
+  id: 'lower.fight-chosen',
+  needs: ['effect:fight'],
   lower(clause, ctx) {
-    const noun = operand(clause, 'objects');
-    if (noun?.kind !== 'noun' || noun.det !== 'sacrificed' || ctx.sacrificedRef !== null) {
+    const [first, second, ...more] = ctx.targets;
+    if (
+      first === undefined ||
+      second === undefined ||
+      more.length > 0 ||
+      first.what.kind !== 'object' ||
+      second.what.kind !== 'object'
+    ) {
       return failure(clause);
     }
     return {
       ok: true,
       value: [
         {
-          kind: 'delayedTrigger',
-          at: { step: 'endStep', whose: 'each' },
-          effect: {
-            kind: 'moveToZone',
-            objects: { kind: 'sacrificedCostCard' },
-            to: 'battlefield',
-            controller: 'owner',
-          },
+          kind: 'fight',
+          fighters: { kind: 'target', id: first.id },
+          against: { kind: 'target', id: second.id },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
+ * "You may exile a card from your graveyard." (S.S. Botany Bay, CR 701.13, 608.2d): the engine's `may` of `exileOwnGraveyardCard` of the controller.
+ */
+const MAY_EXILE_OWN_GRAVEYARD_CARD: Lowering<IrClause, Effects> = {
+  head: 'mayExileOwnGraveyardCard',
+  id: 'lower.may-exile-own-graveyard-card',
+  needs: ['effect:may', 'effect:exileOwnGraveyardCard'],
+  lower(clause) {
+    return {
+      ok: true,
+      value: [{ kind: 'may', effect: { kind: 'exileOwnGraveyardCard', players: { kind: 'you' } } }],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
+ * "Return each creature card you own exiled with it to the battlefield." (S.S. Botany Bay, CR 607.2a, 108.3, 110.2a): the engine's `moveToZone` of the `linkedExile` cards of the kind that
+ * the controller owns, to the battlefield under their owner's control. "It" must be the permanent with the ability (a trigger whose every event is about `~`).
+ */
+const RETURN_OWNED_LINKED_EXILE: Lowering<IrClause, Effects> = {
+  head: 'returnOwnedLinkedExile',
+  id: 'lower.return-owned-linked-exile',
+  needs: ['effect:moveToZone'],
+  lower(clause, ctx) {
+    const what = operand(clause, 'objects');
+    if (what?.kind !== 'noun' || what.det !== 'linkedExile' || !ctx.itIsSelf) {
+      return failure(clause);
+    }
+    const filter = lowerFilter(what);
+    if (!filter.ok) return filter;
+    const { zone: _zone, controller: _controller, ...card } = filter.value as ObjectFilter;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'moveToZone',
+          objects: { kind: 'linkedExile', filter: { ...card, owner: { kind: 'you' } } },
+          to: 'battlefield',
+          controller: 'owner',
         },
       ],
       rule: clause.rule,
@@ -69,5 +118,7 @@ const RETURN_THAT_CARD_AT_END_STEP: Lowering<IrClause, Effects> = {
 
 export const LANDING_PARTY_D_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   PUT_IT_YOUR_LIBRARY,
-  RETURN_THAT_CARD_AT_END_STEP,
+  FIGHT_CHOSEN,
+  MAY_EXILE_OWN_GRAVEYARD_CARD,
+  RETURN_OWNED_LINKED_EXILE,
 ];
