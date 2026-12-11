@@ -6158,6 +6158,11 @@ export type Effect =
        * "Remove all charge counters from this artifact" (Coalition Relic, issue 114; CR 122.1): only the counters of this kind come off, the others stay. Left out, every kind.
        */
       readonly counter?: string;
+      /**
+       * "Remove all but one +1/+1 counter from it" (Lily Bowen; CR 122.1, 608.2c): that many counters of each kind the effect removes stay on the permanent, the rest come off
+       * (a permanent with that many or fewer loses none of that kind). The number the later "for each counter removed this way" counts is the ones that came off. A whole number of 1 or more.
+       */
+      readonly keep?: number;
     }
   /**
    * "Remove all counters from target opponent" (CR 122.1): every poison, energy and experience counter of each player the selector names; the number removed is what `thisWay`

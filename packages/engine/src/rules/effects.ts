@@ -6201,10 +6201,15 @@ function runEffect(
         for (const [counter, count] of Object.entries(obj.counters)) {
           // Coalition Relic (issue 114, CR 122.1): "remove all charge counters": the counters of the other kinds stay.
           const other = effect.counter !== undefined && counter !== effect.counter;
-          if (count > 0 && (other || counterRemovalLocked(cleared, obj, counter))) {
-            kept[counter] = count;
-          } else if (count > 0)
-            removed.push({ kind: 'counterRemoved', object: id, counter, count });
+          // Lily Bowen (CR 122.1): "remove all but one +1/+1 counter": that many of the kind stay, whatever the permanent has of it.
+          const stays =
+            other || counterRemovalLocked(cleared, obj, counter)
+              ? count
+              : Math.min(count, effect.keep ?? 0);
+          if (stays > 0) kept[counter] = stays;
+          if (count > stays) {
+            removed.push({ kind: 'counterRemoved', object: id, counter, count: count - stays });
+          }
         }
         if (Object.keys(obj.counters).length > 0)
           cleared = patchObject(cleared, id, { counters: kept });

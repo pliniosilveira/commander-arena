@@ -11009,6 +11009,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.counter !== undefined && (typeof e.counter !== 'string' || e.counter === '')) {
         issue(out, `${path}.counter`, 'counter name must be non-empty');
       }
+      // Lily Bowen: "remove all but one +1/+1 counter": how many stay, a whole number of 1 or more.
+      if (e.keep !== undefined && (!isCount(e.keep) || e.keep < 1)) {
+        issue(out, `${path}.keep`, 'keep is a whole number of 1 or more');
+      }
       break;
     case 'counter':
       // CR 701.6 (Planar Chaos): "counter that spell" of a trigger about a spell: the triggering spell (`triggerSubject`); anything else is a selector.

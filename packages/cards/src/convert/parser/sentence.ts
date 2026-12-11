@@ -436,6 +436,8 @@ const TRAILING_CONDITIONS = [
   'condition.its-stat-greater-than-each-other',
   // Shelinda, Yevon Acolyte: "put a +1/+1 counter on that creature if its power is less than ~'s power" (CR 608.2c).
   'condition.its-power-less-than-self',
+  // Lily Bowen: "double the number of +1/+1 counters on ~ if its power is 16 or less" (CR 608.2c); the lowering reads "its" only for an instruction that names nothing but `~`.
+  'condition.its-stat-was',
   // Limit Break deck, group 4 (Vincent, Vengeful Atoner): "it deals that much damage to each other opponent if ~'s power is 7 or greater".
   'condition.this-power',
   // Summoner's Sending: "put a +1/+1 counter on it if the exiled card's mana value is 4 or greater".
