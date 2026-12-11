@@ -29,17 +29,17 @@ import type { GameEvent } from '../state/events';
 import { patchObject } from '../state/ops';
 import type { ActivationContext, CastingContext, GameState, StackAbility } from '../state/types';
 import { pushAbilityObject } from './ability-object';
-import { adjustedAbility, reducedForTargets } from './activate-adjust';
+import { abilityManaCost, settledAbility, workedOutAbility } from './activate-adjust';
 import { answerBlightCost, payBlight } from './activate-blight';
 import { answerBounceCommander, answerBounceCost, payBounce } from './activate-bounce';
 import {
-  breakDown,
+  activationCosts,
   type CostBreakdown,
   costRefusal,
   payImmediateCosts,
   sacrificeGroups,
 } from './activate-costs';
-import { activatedAbilitiesOf, activationRefusal } from './activate-legality';
+import { activatedAbilitiesOf, activationRefusal, limitKeyOf } from './activate-legality';
 import {
   answerRemoveCountersCost,
   answerRemoveCountersPick,
@@ -93,7 +93,7 @@ function inProgress(
   const casting = state.casting;
   const activation = casting?.activation ?? null;
   if (!casting || !activation) return null;
-  const costs = breakDown(activation.ability.cost, activation.x);
+  const costs = activationCosts(activation);
   return costs === null ? null : { casting, activation, costs };
 }
 
@@ -118,9 +118,11 @@ export function beginActivate(
   if (why !== null) return fail(why);
   const entry = activatedAbilitiesOf(state, obj).find((e) => e.abilityIndex === abilityIndex);
   if (entry === undefined) return fail('That object has no such activated ability');
-  // D-135: the ability as it is paid for: amounts of life worked out, the reduction applied.
-  const ability: StackAbility = adjustedAbility(state, seat, obj, entry.ability);
+  // D-135: the ability as it is paid for: amounts of life worked out; its mana is determined once X and the targets are known (`lockInCost`).
+  const ability: StackAbility = workedOutAbility(state, seat, obj, entry.ability);
 
+  // CR 602.5b: the ability as the object has it, by which its activation limits are kept.
+  const key = limitKeyOf(entry.ability);
   const pushed = pushAbilityObject(state, { controller: seat, source, abilityIndex, ability });
   const casting: CastingContext = {
     seat,
@@ -130,7 +132,13 @@ export function beginActivate(
     stage: 'modes',
     totalCost: [],
     commanderTax: 0,
-    activation: { source, abilityIndex, ability, x: 0 },
+    activation: {
+      source,
+      abilityIndex,
+      ability,
+      x: 0,
+      ...(key === undefined ? {} : { limitKey: key }),
+    },
     snapshot: state,
   };
   return toActivationModes({ ...pushed.state, casting }, []);
@@ -234,16 +242,20 @@ export function toActivationX(state: GameState, events: GameEvent[]): Result {
   // CR 107.3a, 202.3, 602.2b (Osgir): "Exile an artifact card with mana value X from your graveyard" makes the X a mana value of such a card, so the cost is not payable for every X
   // below the largest: the mana is asked with the card left open, and the values on offer are those the whole cost can be paid for.
   const exactX = ability.cost.some((c) => c.kind === 'exileFromGraveyard' && c.filter.manaValueX);
+  // CR 601.2f, 107.3a: the reductions apply to the total cost with X in it as generic mana.
+  const manaAt = (x: number) => abilityManaCost(before, seat, obj, ability, x);
   const max = Math.min(
     countLimit,
-    largestPayableX((x) => costRefusal(before, seat, obj, ability.cost, x, exactX) === null),
+    largestPayableX(
+      (x) => costRefusal(before, seat, obj, ability.cost, x, exactX, manaAt) === null,
+    ),
   );
   // CR 107.3a, 602.2b: "X can't be 0" (the legal actions offered the ability only when X = 1 can be paid).
   const least = ability.xNotZero === true ? 1 : 0;
   const values: number[] = [];
   if (exactX) {
     for (let x = least; x <= max; x += 1) {
-      if (costRefusal(before, seat, obj, ability.cost, x) === null) values.push(x);
+      if (costRefusal(before, seat, obj, ability.cost, x, false, manaAt) === null) values.push(x);
     }
     if (values.length === 0) return fail('No card in your graveyard has a mana value X could be');
   }
@@ -330,32 +342,35 @@ export function toActivationTargets(state: GameState, events: GameEvent[] = []):
 }
 
 /**
- * CR 601.2f, 602.2b (D-425): the targets are chosen before the total cost is determined, so a reduction that depends on them ("Equip abilities you activate that target
- * enchanted creature cost {3} less") is applied once they are: the ability on the stack and in the activation takes the reduced cost.
+ * CR 601.2f, 602.2b: the total cost is determined once X is announced and the targets are chosen (D-425: a reduction that depends on the targets, "Equip abilities you activate
+ * that target enchanted creature cost {3} less", applies once they are), from the state as it was when the activation began: its mana is locked in on the activation
+ * (`ActivationContext.mana`) and the ability on the stack and in the activation shows it (`settledAbility`). Done once: an activation that has its mana is left as it is.
  */
-export function reduceForChosenTargets(state: GameState): GameState {
+export function lockInCost(state: GameState): GameState {
   const casting = state.casting;
   const activation = casting?.activation ?? null;
   const object = casting === null ? undefined : state.objects[casting.object];
   const stack = object?.stack ?? null;
-  if (!casting || !activation || stack === null) return state;
+  if (!casting || !activation || stack === null || activation.mana !== undefined) return state;
+  const source = casting.snapshot.objects[activation.source];
+  if (source === undefined) return state;
   const targets = stack.chosenTargets.flatMap((t) => (t.kind === 'object' ? [t.id] : []));
-  const reduced = reducedForTargets(
-    state,
+  const mana = abilityManaCost(
+    casting.snapshot,
     casting.seat,
+    source,
     activation.ability,
+    activation.x,
     targets,
-    activation.source,
   );
-  if (reduced === activation.ability) return state;
-  const withStack = patchObject(state, casting.object, {
-    stack: { ...stack, ability: reduced },
-  });
-  return { ...withStack, casting: { ...casting, activation: { ...activation, ability: reduced } } };
+  const ability = settledAbility(activation.ability, mana);
+  const withStack = patchObject(state, casting.object, { stack: { ...stack, ability } });
+  return { ...withStack, casting: { ...casting, activation: { ...activation, ability, mana } } };
 }
 
 /** The costs that need no mana and no choice, then mana (CR 601.2g-h), then the rest. */
-export function payCosts(state: GameState, events: GameEvent[]): Result {
+export function payCosts(entering: GameState, events: GameEvent[]): Result {
+  const state = lockInCost(entering);
   const going = inProgress(state);
   if (!going) return fail('No activation is in progress');
   const { casting, activation, costs } = going;
@@ -688,7 +703,7 @@ export function answerCrewCost(state: GameState, chosen: readonly ObjectId[]): R
   const needed =
     state.casting?.activation == null
       ? null
-      : breakDown(state.casting.activation.ability.cost, state.casting.activation.x)?.tapCreatures;
+      : activationCosts(state.casting.activation)?.tapCreatures;
   if (needed == null || state.casting?.stage !== 'crew') {
     return fail('No creatures are being chosen for a crew cost');
   }
@@ -906,7 +921,7 @@ export function answerSacrificeCost(state: GameState, chosen: readonly ObjectId[
     return fail('No sacrifice is being chosen for a cost');
   }
   // "Sacrifice ~ and a legendary artifact": the answer names the other parts; the source goes with them.
-  const costs = breakDown(state.casting.activation.ability.cost, state.casting.activation.x);
+  const costs = activationCosts(state.casting.activation);
   const withSource =
     costs?.sacrifice === 'this' ? [state.casting.activation.source, ...chosen] : chosen;
   return sacrificeChosen({ ...state, pending: null }, [], withSource, false);
@@ -1007,6 +1022,8 @@ function finishActivation(state: GameState, events: GameEvent[]): Result {
         {
           object: activation.source,
           abilityIndex: activation.abilityIndex,
+          // CR 602.5b: the ability, for its limits ("Activate only once each turn").
+          ...(activation.limitKey === undefined ? {} : { ability: activation.limitKey }),
           // CR 606.3 (D-200): a loyalty ability of this permanent was activated this turn.
           ...(isLoyaltyAbility(activation.ability.cost)
             ? { loyalty: true as const, activator: casting.seat }
@@ -1026,9 +1043,9 @@ function finishActivation(state: GameState, events: GameEvent[]): Result {
   // CR 702.177a (issue 345): an exhaust ability that has been activated cannot be again; the source may be gone (sacrificed for the cost), and then there is nothing to mark.
   const source = next.objects[activation.source];
   const marked =
-    activation.ability.exhaust === true && source !== undefined
+    activation.ability.exhaust === true && source !== undefined && activation.limitKey !== undefined
       ? patchObject(next, source.id, {
-          exhaustUsed: [...(source.exhaustUsed ?? []), activation.abilityIndex],
+          exhaustUsed: [...(source.exhaustUsed ?? []), activation.limitKey],
         })
       : next;
   const granted = grantPriority(marked, casting.seat, events);

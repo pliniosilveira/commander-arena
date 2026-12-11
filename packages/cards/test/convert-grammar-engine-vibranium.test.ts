@@ -70,6 +70,7 @@ describe('the Vibranium token as the grammar reads it', () => {
       'SYNTHETIC Vibranium Maker',
       'Sorcery',
       'Create a tapped Vibranium token.',
+      { manaCost: '{0}' },
     );
     const g = scenario()
       .define(maker)

@@ -12907,7 +12907,7 @@ export type StaticEffect =
       readonly activators: 'opponents';
       /**
        * The object the activation targets. Absent (Tithe Taker, "abilities your opponents activate cost {1} more to activate unless they're mana abilities", CR 601.2f, 602.2b): every
-       * activated ability that is not a mana ability, whatever it targets, is taxed; it is worked out with the cost as the ability is put on the stack (`adjustedAbility`).
+       * activated ability that is not a mana ability, whatever it targets, is taxed; it is added to the total cost before the reductions (`abilityManaCost`, CR 601.2f).
        */
       readonly targeting?: ObjectFilter;
       readonly amount: number;
@@ -12983,7 +12983,7 @@ export type StaticEffect =
       readonly amount: Amount;
       /**
        * "This effect can't reduce the mana in that cost to less than one mana" (issue 345, Agatha of the Vile Cauldron, CR 601.2f, 118.7): the reduction of this static ability leaves
-       * at least this many mana in the cost (a generic number counts its value, any other symbol one, X none). With it `objects` may name creatures on the battlefield
+       * at least this many mana in the cost (a generic number counts its value, any other symbol one, an {X} the value announced, CR 107.3a). With it `objects` may name creatures on the battlefield
        * (`zone: 'battlefield'`) as well as cards in a graveyard.
        */
       readonly minTotal?: number;
