@@ -310,7 +310,7 @@ import { SHARE_KEYWORDS_LOWERINGS } from './share-keywords';
 import { SHELL_GAME_LOWERINGS } from './shell-game';
 import { SHREDDER_LOWERINGS } from './shredder';
 import { SLIVER_D_LOWERINGS } from './sliver-d';
-import { SPELL_GAINS_KEYWORD } from './spell-keyword-grant';
+import { SPELL_GAINS_KEYWORD, SPELL_GAINS_KEYWORDS } from './spell-keyword-grant';
 import { SPELLS_CANT_BE_COUNTERED_THIS_TURN_LOWERINGS } from './spells-cant-be-countered-this-turn';
 import { SQUIRRELED_G4_LOWERINGS } from './squirreled-g4';
 import { STACK_SPELLS_D_LOWERINGS } from './stack-spells-d';
@@ -4295,6 +4295,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   COUNTER_THAT_SPELL,
   RETURN_THAT_SPELL,
   SPELL_GAINS_KEYWORD,
+  SPELL_GAINS_KEYWORDS,
   EXILE_ON_RESOLVE,
   TAP_FOR_EACH_OPPONENT,
   EXILE_PILE_SHUFFLE_BACK,
