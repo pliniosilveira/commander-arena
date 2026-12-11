@@ -390,6 +390,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'optionalGraveyardExile',
     // "As an additional cost to cast this spell, you may waterbend {6}" (`Cost` `waterbend` with `optional`, CR 118.8, 601.2b): asked as the spell is cast, taps artifacts and creatures for its generic mana.
     'optionalWaterbend',
+    // "Waterbend {6}: Draw a card." (`Cost` `waterbend` without `optional` in an activated ability, CR 701.67a, 602.2b): asked as the ability is activated, taps artifacts and creatures for its generic mana.
+    'activatedWaterbend',
     // D-583: "{T}, Sacrifice one or more artifacts: ..." (`Cost` `sacrifice` with `anyNumber` and `atLeastOne` in an activated ability, CR 602.2b, 701.21a).
     'sacrificeOneOrMore',
     // "Sacrifice a Swamp and a Forest: ..." (`Cost` `sacrifice` with `alongside`, CR 701.21a, 118.3): a different permanent for each part.
@@ -1626,7 +1628,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'tapPermanents',
     // D-407 (CR 701.68): "Blight 1" as the cost of an activated ability.
     'blight',
-    // CR 118.8: "you may waterbend {6}", the optional additional cost of a spell (run only there).
+    // CR 118.8: "you may waterbend {6}", the optional additional cost of a spell, and CR 701.67a "Waterbend {6}" as the cost of an activated ability.
     'waterbend',
     // CR 701.26b: "Untap two tapped creatures you control" as the cost of an activated ability.
     'untapPermanents',
@@ -3352,6 +3354,8 @@ export const ABILITY_FEATURES = [
   'optionalGraveyardExile',
   /** "As an additional cost to cast this spell, you may waterbend {6}" (CR 118.8, 601.2b): a `waterbend` cost with `optional` in a face's `additionalCosts`, asked as the spell is cast; `additionalCostPaid` reads it. */
   'optionalWaterbend',
+  /** "Waterbend {6}: Draw a card." (CR 701.67a, 602.2b): a `waterbend` cost without `optional` in an activated ability, whose generic mana the activator may pay by tapping untapped artifacts and creatures (a `choosePermanent` of purpose `waterbendCost`). */
+  'activatedWaterbend',
   /** "{T}, Sacrifice one or more artifacts: ..." (D-583, CR 602.2b, 701.21a, 118.3): a `sacrifice` cost with `anyNumber` and `atLeastOne` in an activated ability, chosen as the cost is paid; `sacrificedAsCost` counts what was sacrificed. */
   'sacrificeOneOrMore',
   /** "Sacrifice a Swamp and a Forest" (CR 701.21a, 118.3, 602.2b): a `sacrifice` cost with `alongside` in an activated ability, one different permanent for each part, chosen as the cost is paid. */
@@ -5042,6 +5046,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   optionalBlight: true,
   optionalGraveyardExile: true,
   optionalWaterbend: true,
+  activatedWaterbend: true,
   sacrificeOneOrMore: true,
   sacrificeEach: true,
   reflexiveModal: true,

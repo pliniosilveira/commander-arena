@@ -627,11 +627,30 @@ function activationCostIssues(
       message: 'an optional blight is run only as an additional cost to cast a spell',
     });
   }
-  if (costs.some((c) => c.kind === 'waterbend')) {
-    // CR 118.8: "you may waterbend {6}" is the optional additional cost of a spell (`CardFace.additionalCosts`); the engine does not run it in an ability's cost.
+  if (costs.some((c) => c.kind === 'waterbend' && c.optional === true)) {
+    // CR 118.8: "you may waterbend {6}" is the optional additional cost of a spell (`CardFace.additionalCosts`); no ability's cost is optional.
     out.push({
       path,
-      message: 'a waterbend is run only as an additional cost to cast a spell',
+      message: 'an optional waterbend is run only as an additional cost to cast a spell',
+    });
+  }
+  if (
+    costs.filter((c) => c.kind === 'waterbend').length > 1 ||
+    (costs.some((c) => c.kind === 'waterbend') &&
+      costs.some(
+        (c) =>
+          c.kind === 'tapCreatures' ||
+          c.kind === 'tapPermanents' ||
+          c.kind === 'untapPermanents' ||
+          (c.kind === 'removeCounters' &&
+            (c.among !== undefined || c.counter === undefined || c.fromOne === true)),
+      ))
+  ) {
+    // CR 701.67a: `breakDown` pays one waterbend cost, its permanents chosen before the mana, with no order next to the other costs that choose permanents to tap.
+    out.push({
+      path,
+      message:
+        'more than one waterbend cost, or one with a cost that taps other permanents, is not implemented by the engine yet',
     });
   }
   if (

@@ -1993,6 +1993,7 @@ describe('unmatched abilities', () => {
       'effect.becomes-while-counter',
       'effect.becomes-land-type-while-counter',
       'effect.has-base-pt-and-keyword-while-counter',
+      'effect.lead-self-base-pt',
       'effect.have-group-become',
       'effect.lead-group-base-pt',
       'effect.group-base-pt',

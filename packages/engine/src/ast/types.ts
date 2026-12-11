@@ -2779,10 +2779,13 @@ export type Cost =
   | { readonly kind: 'blight'; readonly count: number; readonly optional?: true }
   /**
    * "As an additional cost to cast this spell, you may waterbend {6}" (CR 118.8, 601.2b): the one form of a spell's additional cost (`CardFace.additionalCosts`) with `optional`.
-   * "Waterbend [cost]" means "pay [cost]; for each generic mana in it you may tap an untapped artifact or creature you control rather than pay that mana" (Scryfall rulings, unverified:
-   * the CR text of the action was not available); `amount` is the generic mana. The caster is asked whether to pay it as the spell is cast (a `confirmOptional` of purpose `waterbend`,
+   * "Waterbend [cost]" means "pay [cost]; for each generic mana in it you may tap an untapped artifact or creature you control rather than pay that mana" (CR 701.67a);
+   * `amount` is the generic mana. The caster is asked whether to pay it as the spell is cast (a `confirmOptional` of purpose `waterbend`,
    * only when the whole cost with it can be paid); when paid, `amount` generic mana joins the cost, the caster may tap up to `amount` untapped artifacts and creatures (summoning sickness
-   * does not matter) for it (a `choosePayOptions` of mechanism `waterbend`), and the spell remembers it (`StackData.waterbent`), which `additionalCostPaid` reads. Only a spell's additional cost.
+   * does not matter) for it (a `choosePayOptions` of mechanism `waterbend`), and the spell remembers it (`StackData.waterbent`), which `additionalCostPaid` reads.
+   * CR 701.67a, 701.67b, 602.2b: without `optional`, the cost of an activated ability ("Waterbend {6}: Draw a card."): `amount` generic mana is paid as the ability is activated, and the
+   * activator may tap up to that many untapped artifacts and creatures they control (summoning sickness does not matter, CR 302.6) in place of the mana (a `choosePermanent` of purpose
+   * `waterbendCost`, `forCost`); the taps pay only for the generic mana of the waterbend cost, whatever else the total cost has.
    */
   | { readonly kind: 'waterbend'; readonly amount: number; readonly optional?: true }
   /**

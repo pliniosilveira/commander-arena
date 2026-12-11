@@ -115,8 +115,15 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
         ? ok({ kind: 'blight', count: cost.count })
         : failure(cost);
     case 'waterbend': {
-      // CR 118.8: "you may waterbend {6}" as an additional cost to cast a spell; the cast is possible without paying it. Nowhere else.
-      if (options.optionalWaterbend !== true) return failure(cost);
+      // CR 701.67a, 602.2b: "Waterbend {6}: Draw a card." as the cost of an ordinary activated ability.
+      if (options.optionalWaterbend !== true) {
+        if (options.ordinary !== true) return failure(cost);
+        const unsupported = missingFeatures(['cost:waterbend', 'ability:activatedWaterbend']);
+        return unsupported.length > 0
+          ? failure(cost, unsupported)
+          : ok({ kind: 'waterbend', amount: cost.amount });
+      }
+      // CR 118.8: "you may waterbend {6}" as an additional cost to cast a spell; the cast is possible without paying it.
       const blocked = missingFeatures(['cost:waterbend', 'ability:optionalWaterbend']);
       return blocked.length > 0
         ? failure(cost, blocked)

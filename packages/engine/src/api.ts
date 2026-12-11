@@ -20,6 +20,7 @@ import {
   answerSacrificeCost,
   answerTapCost,
   answerUntapCost,
+  answerWaterbend,
   beginActivate,
 } from './rules/activate';
 import { activationRefusal } from './rules/activate-legality';
@@ -1352,6 +1353,8 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
       }
       // CR 118.3, 122.1: the permanent a counter is removed from to pay "Remove two +1/+1 counters from among creatures you control".
       if (d.purpose === 'removeCountersCost') return answerRemoveCounters(state, action.objects);
+      // CR 701.67a: the artifacts and creatures tapped for the generic mana of a waterbend cost.
+      if (d.purpose === 'waterbendCost') return answerWaterbend(state, action.objects);
       // CR 701.26b: the permanents untapped to pay "Untap two tapped creatures you control".
       if (d.purpose === 'untapCost') return answerUntapCost(state, action.objects);
       // D-139: the permanents returned to their owners' hands to pay "Return an artifact you control to its owner's hand".
