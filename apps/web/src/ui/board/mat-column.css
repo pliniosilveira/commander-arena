@@ -10,7 +10,7 @@
  */
 
 :root .u-mat {
-  --col-pile-w: calc(96px * var(--text-scale, 1));
+  --col-pile-w: calc(144px * var(--text-scale, 1));
   --col-w: calc(var(--col-pile-w) + 20px);
   flex-direction: row;
 }
@@ -68,7 +68,7 @@
   padding: 4px 8px;
 }
 :root .u-mat .board-life-total {
-  font-size: calc(32px * var(--text-scale, 1));
+  font-size: calc(48px * var(--text-scale, 1));
 }
 :root .u-mat .board-seat-name {
   overflow: hidden;
@@ -126,7 +126,7 @@
 :root .u-mat .board-strip .board-zone-name {
   padding: 0;
   text-align: center;
-  font-size: calc(9px * var(--text-scale, 1));
+  font-size: calc(13px * var(--text-scale, 1));
   letter-spacing: 0.06em;
 }
 :root .u-mat .board-cmdr-list {
@@ -154,7 +154,26 @@
   bottom: 2px;
   min-width: 0;
   padding: 0 6px;
-  font-size: calc(18px * var(--text-scale, 1));
+  font-size: calc(27px * var(--text-scale, 1));
   font-weight: 700;
   line-height: 1.25;
+}
+
+/* The words and numbers of the column are 50 percent larger, as its cards are. */
+:root .u-mat .board-seat-name {
+  font-size: calc(16px * var(--text-scale, 1));
+}
+:root .u-mat .board-count-item b {
+  font-size: calc(22px * var(--text-scale, 1));
+}
+:root .u-mat .board-stat-label,
+:root .u-mat .board-cmdr-stats {
+  font-size: calc(16px * var(--text-scale, 1));
+}
+:root .u-mat .board-cmdr-stats .mana-cost {
+  font-size: calc(16px * var(--text-scale, 1));
+}
+:root .u-mat .board-cmdr-tax {
+  width: 27px;
+  height: 27px;
 }
