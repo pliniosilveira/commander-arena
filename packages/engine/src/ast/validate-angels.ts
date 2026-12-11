@@ -602,7 +602,14 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
       // CR 614.1a, 614.11 (Alms Collector): no parameters.
       return true;
     case 'drawRevealUntil':
-      // CR 614.1a (Abundance): no parameters; the controller's choices are made as it is used.
+      // CR 614.1a (Abundance): the controller's choices are made as it is used; `bottom` is only 'random' (Pavel Chekov) or absent (the owner orders the cards, CR 401.4).
+      if (r.bottom !== undefined && r.bottom !== 'random') {
+        issue(
+          out,
+          `${path}.bottom`,
+          "the order of the cards put on the bottom is 'random' or absent",
+        );
+      }
       return true;
     case 'groupEntersUntapped':
     case 'groupEntersTapped':

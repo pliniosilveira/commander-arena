@@ -2710,8 +2710,12 @@ function lowerTriggeredAbility(
       // Summon: Esper Valigarmanda (issue 97): the engine's `castFree` with `paying` asks (and may be declined).
       c.verb === 'castExiledWithPaying' ||
       c.verb === 'putMovedOntoBattlefield' ||
+      // T'Pring, Never Parted (CR 701.14, 608.2d): "you may have the chosen creatures fight each other": the engine's `may` of the fight asks, and the delayed draw after it reads whether it was done.
+      c.verb === 'fightChosen' ||
       // Issue 103: "you may put a commander you own from the command zone onto the battlefield": the engine's choice of none or one card is the question.
       c.verb === 'putCommanderFromCommandZone' ||
+      // Lt. Arex, Ever-Adapting (CR 608.2d): "you may put up to three land cards from your hand onto the battlefield tapped": the engine's choice of none up to the number is the offer.
+      c.verb === 'putUpToFromHand' ||
       // Issue 102 (Teval, the Balanced Scale): "Then you may return a land card from your graveyard to the battlefield tapped": the engine's choice of none or one card is the offer.
       (c.verb === 'putFromZone' && sentences.length > 1) ||
       // D-411: "you may put a land card from among them into your hand": the engine's choice of none or one card is the question.

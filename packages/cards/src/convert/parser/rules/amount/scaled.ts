@@ -41,6 +41,8 @@ export const EQUAL_AMOUNTS = [
   // Grothama, All-Devouring: "draw cards equal to the amount of damage dealt to ~ this turn by sources they controlled".
   'amount.damage-dealt-to-this-by-their-sources',
   'amount.number-of',
+  // Christine Chapel (CR 201.2): "gain life equal to the number of differently named lands you control".
+  'amount.number-of-different-names',
   'amount.power-of',
   'amount.mana-value-of',
   // Stage P52 (D-210): "equal to the total mana value of those cards" after a mill.

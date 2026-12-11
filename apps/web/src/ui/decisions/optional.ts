@@ -184,13 +184,18 @@ export function mayPayPrompt(
 export function cascadeKind(
   d: Pick<ConfirmOptionalDecision, 'source'>,
   index: Index,
-): { readonly kind: 'cascade' | 'discover' | 'cast' | 'spell'; readonly limit?: number } {
+): {
+  readonly kind: 'cascade' | 'discover' | 'cast' | 'spell' | 'revealDraw';
+  readonly limit?: number;
+} {
   const source = index.get(d.source);
   // A source the view does not hold keeps Cascade's words (the question has always been Cascade's, D-120).
   if (source === undefined) return { kind: 'cascade' };
   const effect = source.ability?.effect;
   if (effect === undefined) return { kind: 'spell' };
   if (findEffect(effect, 'cascade') !== null) return { kind: 'cascade' };
+  // "Reveal the top card ... if it's a land card, you may put it onto the battlefield tapped; if it is still on top, draw a card" (Commander Spock): declining leaves it on top.
+  if (findEffect(effect, 'revealTopCast')?.otherwiseTo === 'draw') return { kind: 'revealDraw' };
   const found = findEffect(effect, 'exileUntilCast');
   // "Discover X, where X is its toughness" has no number in the card: the limit is worked out as the ability resolves.
   if (found?.foundAtMost !== undefined) {
@@ -222,12 +227,16 @@ export function cascadePrompt(
       return `Cast ${card} without paying its mana cost (its mana value is ${ask.limit} or less), or put it into your hand?`;
     case 'spell':
       return `Cast ${card} without paying its mana cost, or put it into your hand?`;
+    case 'revealDraw':
+      return `Cast ${card} without paying its mana cost, or put it onto the battlefield tapped if it is a land? Declining leaves it on top of your library, and you draw it.`;
   }
 }
 
 /** The button that declines the cascade question: "Don't cast it" for Cascade, "Put it into your hand" for the others (D-151). */
 export function cascadeDecline(d: Pick<ConfirmOptionalDecision, 'source'>, index: Index): string {
-  return cascadeKind(d, index).kind === 'cascade' ? "Don't cast it" : 'Put it into your hand';
+  const kind = cascadeKind(d, index).kind;
+  if (kind === 'revealDraw') return 'Leave it';
+  return kind === 'cascade' ? "Don't cast it" : 'Put it into your hand';
 }
 
 /**

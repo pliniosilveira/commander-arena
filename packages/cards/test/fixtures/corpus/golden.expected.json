@@ -301,6 +301,14 @@
       "reasons": [],
       "ast": "d201376b"
     },
+    "02583549-b618-4d41-9f46-209a99e30cd7": {
+      "name": "Chief Kyle, Transporter Tech",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "98ebc52b"
+    },
     "025939a0-424a-41bf-8fc9-2ef9ea5485f7": {
       "name": "Fire Covenant",
       "group": "acceptance",
@@ -927,6 +935,14 @@
       "reasons": [],
       "ast": "7c12731f"
     },
+    "07f9c121-8a12-4f28-ae89-ec71f073b9ba": {
+      "name": "Chief Montgomery Scott",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "0e6178d5"
+    },
     "07fe0fb5-cf34-4ba4-a3f3-ac0cc919bf91": {
       "name": "Ghost of Ramirez DePietro",
       "group": "acceptance",
@@ -1206,6 +1222,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "3e23e728"
+    },
+    "0b035f3c-ba21-4a73-b4df-11a7e8c19056": {
+      "name": "Balance of Terror",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "8b0c883f"
     },
     "0b55eac6-a745-4bf4-8926-5ce83bc38d7d": {
       "name": "Treasure Map // Treasure Cove",
@@ -1519,14 +1543,6 @@
       "unparsed": [],
       "reasons": [],
       "ast": "4d9e427e"
-    },
-    "0ea6d165-2c30-41a4-8829-6d0510afc03f": {
-      "name": "And They Shall Know No Fear",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "8c30a1bf"
     },
     "0ec5a688-a884-410c-adee-ab784789d6e8": {
       "name": "Green Slime",
@@ -1928,13 +1944,13 @@
       "reasons": [],
       "ast": "7b0041d1"
     },
-    "12cc97ec-5d03-4434-a31b-51e77d208466": {
-      "name": "Grey Knight Paragon",
+    "12e4e6b6-e684-49df-9373-d1e057664272": {
+      "name": "Shuttlecraft Galileo",
       "group": "acceptance",
       "status": "supported",
       "unparsed": [],
       "reasons": [],
-      "ast": "9710eeca"
+      "ast": "77c016c6"
     },
     "131096a3-2d53-4ec2-96d3-fcb58e698a13": {
       "name": "Vraska, Golgari Queen",
@@ -1983,6 +1999,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "93e2c117"
+    },
+    "13d4a70f-c48c-4739-8f3e-5f0302c5484c": {
+      "name": "Amanda Grayson, Logic's Link",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "0994df2e"
     },
     "14104a52-c4e8-4755-8196-7fa5c5a35f36": {
       "name": "Duneblast",
@@ -2882,6 +2906,14 @@
       "reasons": [],
       "ast": "dc3ff6fe"
     },
+    "1c1caf0f-9ee8-4eaa-b8e7-309ba9be9282": {
+      "name": "Tribble Cluster",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "781515b1"
+    },
     "1c36ed3a-c806-47e5-83f9-e44999c67fe5": {
       "name": "Primordial Hydra",
       "group": "acceptance",
@@ -3435,6 +3467,14 @@
       "reasons": [],
       "ast": "8e0211f4"
     },
+    "2130193c-3518-4a7d-9cb3-ea65aec845b4": {
+      "name": "Janice Rand, Essential Aide",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "36f090d8"
+    },
     "213fbbdd-f1bc-4bba-9124-7b26e9a706c8": {
       "name": "Goblin Lackey",
       "group": "acceptance",
@@ -3691,14 +3731,6 @@
       "reasons": [],
       "ast": "6c142d26"
     },
-    "23a265ef-d651-4d8d-94dd-0072f83541f9": {
-      "name": "Cybernetica Datasmith",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "5ad14bba"
-    },
     "23bf0648-7097-41df-a539-1d36ac42cf9c": {
       "name": "Depthshaker Titan",
       "group": "acceptance",
@@ -3706,6 +3738,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "95dbf786"
+    },
+    "23d3e5fe-3f82-44cf-91a1-6646a12a0255": {
+      "name": "Echo of Eons",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "47549cd2"
     },
     "23d7d8ba-5237-4ffc-bd5f-b07ff9ec73af": {
       "name": "Turntimber Sower",
@@ -4163,14 +4203,6 @@
       "reasons": [],
       "ast": "a8ba60df"
     },
-    "2951671b-ac01-4e65-857f-0b7b7c7478ce": {
-      "name": "Reaver Titan",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "4daf99b4"
-    },
     "295cd8e1-0830-46c1-9957-556afd4bcee6": {
       "name": "Aetheric Amplifier",
       "group": "acceptance",
@@ -4202,6 +4234,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "c4373f51"
+    },
+    "29775eb6-f658-4839-a434-2fa063069f1c": {
+      "name": "T'Pring, Never Parted",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "c5d9d3b0"
     },
     "2987c385-011a-4032-a516-a46d1e9dc9e8": {
       "name": "Crib Swap",
@@ -5206,6 +5246,14 @@
       "reasons": [],
       "ast": "6ba692c1"
     },
+    "330e8a18-d224-4416-b59d-02b749c3a674": {
+      "name": "Christine Chapel, Combat Medic",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "a27ffc22"
+    },
     "331b6834-6bb4-40fa-b80b-22d67b34734f": {
       "name": "Sidar Kondo of Jamuraa",
       "group": "acceptance",
@@ -5261,14 +5309,6 @@
       "unparsed": [],
       "reasons": [],
       "ast": "8cbf83ec"
-    },
-    "3362dec2-b157-4a00-8abf-0d7b5a14c6f8": {
-      "name": "Launch the Fleet",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "abc927bd"
     },
     "339a7418-9a29-4eae-a3c2-ea590d175936": {
       "name": "Imprisoned in the Moon",
@@ -6136,6 +6176,14 @@
       "reasons": [],
       "ast": "22e9899a"
     },
+    "3b2e3deb-1f21-4311-b8a9-4153089ac5ff": {
+      "name": "U.S.S. Farragut, Bold Explorer",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "25493db0"
+    },
     "3b577179-10d0-43f1-ac17-9dd2d12c965d": {
       "name": "Littjara Mirrorlake",
       "group": "acceptance",
@@ -6183,14 +6231,6 @@
       "unparsed": [],
       "reasons": [],
       "ast": "2940f265"
-    },
-    "3ba19659-461f-482c-b882-b4fca7d5d1f8": {
-      "name": "Assault Intercessor",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "08b328dc"
     },
     "3bb518ff-399b-4ce7-b9ad-a1d563dd7792": {
       "name": "Arch of Orazca",
@@ -6832,14 +6872,6 @@
       "reasons": [],
       "ast": "7a3f811f"
     },
-    "4240dab9-ace7-490d-97c3-489a9fd52038": {
-      "name": "Callidus Assassin",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "11018b53"
-    },
     "42410e81-f4a6-4501-82e4-6e745934976c": {
       "name": "Death Kiss",
       "group": "acceptance",
@@ -7352,6 +7384,14 @@
       "reasons": [],
       "ast": "c9623fa0"
     },
+    "473aba5a-5c87-4294-a556-f8aca0e5fe39": {
+      "name": "Pavel Chekov, First Posting",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "9d6bd0ae"
+    },
     "473da1b6-232b-4428-a66d-30262246b47a": {
       "name": "Emeria Shepherd",
       "group": "training",
@@ -7704,14 +7744,6 @@
       "reasons": [],
       "ast": "ec7576d5"
     },
-    "4a3a25ae-61f5-4bcd-ae3d-4b31feaa83d8": {
-      "name": "Inquisitorial Rosette",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "376b6027"
-    },
     "4a3fdb8e-4699-4bd9-84e6-3cc7fea0e1ef": {
       "name": "The Ur-Sphinx",
       "group": "acceptance",
@@ -7911,6 +7943,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "fe4c2ef0"
+    },
+    "4c2c8cc6-bb90-468a-867b-db56f4eb7e59": {
+      "name": "Planet Killer",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "e258a684"
     },
     "4c340b82-22e1-445a-b236-82471b442031": {
       "name": "Frontline Heroism",
@@ -8433,6 +8473,14 @@
       "reasons": [],
       "ast": "0ae9d4f4"
     },
+    "5144361a-0308-49b8-96e6-c948d4beae09": {
+      "name": "The Guardian of Forever",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "b7fa3c28"
+    },
     "5146b291-1170-481f-a4b9-709dd5c4b09c": {
       "name": "Overgrown Zealot",
       "group": "acceptance",
@@ -8472,6 +8520,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "862017e8"
+    },
+    "51a2671b-677e-434c-9f1a-d768fe1190c9": {
+      "name": "Lt. Arex, Ever-Adapting",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "6f636f59"
     },
     "51b47053-d169-4627-982f-f29b8630d75f": {
       "name": "Sigil of Sleep",
@@ -8528,6 +8584,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "1db8c4ec"
+    },
+    "5228fffe-6347-4177-bccb-b15621c7159c": {
+      "name": "Captain Kirk, Boldly Going",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "c87d97ab"
     },
     "524e5098-9c6d-43ad-80cb-52fd6d14ef53": {
       "name": "Priest of the Crossing",
@@ -8673,14 +8737,6 @@
       "unparsed": [],
       "reasons": [],
       "ast": "1b87f5e0"
-    },
-    "53643dd7-183b-4062-b7a3-e7723d23bdb0": {
-      "name": "Company Commander",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "e3b52443"
     },
     "5370ee80-0354-454f-a16e-ec133e432ecb": {
       "name": "Breaching Dragonstorm",
@@ -8969,6 +9025,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "e60a1055"
+    },
+    "565cfa73-8c6b-4296-bcb8-388de8c960ff": {
+      "name": "Lieutenant Hikaru Sulu",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "1d28fe6d"
     },
     "5669ea7c-c4fc-494c-896b-4bce9b494817": {
       "name": "Curse of the Swine",
@@ -9980,6 +10044,14 @@
       "reasons": [],
       "ast": "d627c29b"
     },
+    "60644afe-9645-45a1-9eac-70f327daa6a7": {
+      "name": "Commander Spock",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "1fd43f54"
+    },
     "6067b8d0-5b00-402c-967d-e35a1304fafc": {
       "name": "Nissa, Leyline Tamer",
       "group": "acceptance",
@@ -10445,14 +10517,6 @@
       "reasons": [],
       "ast": "b3a533fa"
     },
-    "6503ed78-6499-47f6-856b-ee1003ce4a4f": {
-      "name": "Celestine, the Living Saint",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "4806b66b"
-    },
     "651c967c-8f71-4eb5-b22f-545e55ea050e": {
       "name": "Carnelian Orb of Dragonkind",
       "group": "holdout",
@@ -10604,14 +10668,6 @@
       "unparsed": [],
       "reasons": [],
       "ast": "88d8b82b"
-    },
-    "65db1ec4-70b9-45f9-a2c2-01f6c8e8fd89": {
-      "name": "Sicarian Infiltrator",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "8828df24"
     },
     "65ea7eb1-751b-4ecd-83cb-e9b6015ec194": {
       "name": "Soaring Lightbringer",
@@ -11245,14 +11301,6 @@
       "reasons": [],
       "ast": "1f820eec"
     },
-    "6b336228-92c0-4f14-a479-1f97aaeae018": {
-      "name": "Belisarius Cawl",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "4973c8e7"
-    },
     "6b3cc59a-7ea5-4eb5-9bf9-5a9c07f80e2b": {
       "name": "Mutavault",
       "group": "acceptance",
@@ -11701,14 +11749,6 @@
       "reasons": [],
       "ast": "5998ac9c"
     },
-    "6f8a4998-35c7-4e30-a9e7-7d4ec933238a": {
-      "name": "Triumph of Saint Katherine",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "9a8226d3"
-    },
     "6f9ecfc4-85bd-4171-9031-dbe0e39e0135": {
       "name": "Profane Command",
       "group": "acceptance",
@@ -11860,6 +11900,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "a052bd84"
+    },
+    "7132b0ad-7bab-4379-ad82-a9af289f835e": {
+      "name": "Command Chair",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "528b8ddf"
     },
     "71355b51-e70e-47b0-8460-933af3567141": {
       "name": "Craterclaw Colossus",
@@ -12229,14 +12277,6 @@
       "reasons": [],
       "ast": "184c08f5"
     },
-    "74cd099c-8476-4f75-bc1a-8b166f696163": {
-      "name": "Ultramarines Honour Guard",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "e8210217"
-    },
     "74d3277a-38e5-4732-afed-084a56148f20": {
       "name": "Mana Drain",
       "group": "training",
@@ -12405,14 +12445,6 @@
       "unparsed": [],
       "reasons": [],
       "ast": "488b637c"
-    },
-    "7662af07-1ebc-4545-bffd-7a2e0c513b71": {
-      "name": "Defenders of Humanity",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "faad0a84"
     },
     "76678885-3674-443d-b9a2-2a460cf6aac0": {
       "name": "Panharmonicon",
@@ -13166,14 +13198,6 @@
       "reasons": [],
       "ast": "c00662fa"
     },
-    "7d679591-f8ea-4c4c-ab98-7b9e3438cf57": {
-      "name": "Primaris Eliminator",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "ef3298d3"
-    },
     "7d6ccd0b-df16-40b2-930b-bcde0b6ef73f": {
       "name": "Journey to Eternity // Atzal, Cave of Eternity",
       "group": "acceptance",
@@ -13358,14 +13382,6 @@
       "unparsed": [],
       "reasons": [],
       "ast": "55dc5da8"
-    },
-    "7f0544e3-965f-4b12-baaf-d7dfea8d4d41": {
-      "name": "Birth of the Imperium",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "1b67f6ad"
     },
     "7f268b15-ac92-4e98-821b-78d15d9285d9": {
       "name": "Loyal Apprentice",
@@ -13639,6 +13655,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "b5c5792b"
+    },
+    "8284c6ae-d86e-4f72-81da-7d3f9861fd12": {
+      "name": "S.S. Botany Bay",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "ce9c5a43"
     },
     "8294539d-7982-4ec9-8392-99eed78542f5": {
       "name": "Battle for Bretagard",
@@ -14786,14 +14810,6 @@
       "reasons": [],
       "ast": "385260cf"
     },
-    "8d90ffb5-63da-48d5-a5a2-7b61062556f6": {
-      "name": "Exterminatus",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "f83bba06"
-    },
     "8da29533-f389-4bc2-ab9b-b469f893a362": {
       "name": "Cactus Preserve",
       "group": "acceptance",
@@ -15563,14 +15579,6 @@
       "reasons": [],
       "ast": "c9be3892"
     },
-    "9466cfc1-a8fe-44a0-abd2-5d2dfe7110e0": {
-      "name": "Neyam Shai Murad",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "ce94d666"
-    },
     "94723d61-3e29-4180-91bc-df37c4086a66": {
       "name": "Willowdusk, Essence Seer",
       "group": "acceptance",
@@ -15602,6 +15610,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "8dc5ed12"
+    },
+    "94fee2cf-7604-48fa-9d3c-03ca4af0edfd": {
+      "name": "Colossal Clone Master",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "bfdf1428"
     },
     "95175d35-c815-47bd-8e69-427972b567b6": {
       "name": "Felix Five-Boots",
@@ -16266,6 +16282,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "0dab19c0"
+    },
+    "9b627fa4-af4c-482b-b1cf-2ad15938602c": {
+      "name": "Starship Enterprise",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "42b7f860"
     },
     "9b6d3dcf-aa5a-4516-bd48-a0723e86bfd1": {
       "name": "Door of Destinies",
@@ -17565,14 +17589,6 @@
       "unparsed": [],
       "reasons": [],
       "ast": "fc94a5f0"
-    },
-    "a68f41a2-37ee-46e1-bf3c-164c78b003ca": {
-      "name": "The Golden Throne",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "df6345ed"
     },
     "a6a7af21-e52c-4f7f-a57f-bd365d075966": {
       "name": "Superior Foes of Spider-Man",
@@ -19074,14 +19090,6 @@
       "reasons": [],
       "ast": "861ce866"
     },
-    "b48e7e87-3adf-417d-b93b-bf67ad6cbf1d": {
-      "name": "Arco-Flagellant",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "665db7e5"
-    },
     "b4d23acf-ff1f-4a6a-9ede-2667a99e9665": {
       "name": "Multiple Choice",
       "group": "acceptance",
@@ -19313,14 +19321,6 @@
       "unparsed": [],
       "reasons": [],
       "ast": "0c6da243"
-    },
-    "b7c48f87-bdef-4cef-a1c4-5b4d0b7a26cd": {
-      "name": "Vanguard Suppressor",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "33e96fc6"
     },
     "b7ebd207-43e3-49eb-86ca-b5987ef9e22f": {
       "name": "Lys Alana Scarblade",
@@ -19818,14 +19818,6 @@
       "reasons": [],
       "ast": "abb835fc"
     },
-    "bcd48403-7c4b-4b57-8a28-4007b36fe4d7": {
-      "name": "Redemptor Dreadnought",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "7b43d2b7"
-    },
     "bce7e45d-b2c5-43aa-91a6-3a3c24f30850": {
       "name": "Bruna, the Fading Light",
       "group": "training",
@@ -20137,14 +20129,6 @@
       "unparsed": [],
       "reasons": [],
       "ast": "086d2306"
-    },
-    "c00074ec-5b31-44d3-b69b-e2bf6f6a2477": {
-      "name": "Commissar Severina Raine",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "ae165d32"
     },
     "c0128941-240a-4ca1-9816-b32f47523fdb": {
       "name": "Fealty to the Realm",
@@ -20946,6 +20930,14 @@
       "reasons": [],
       "ast": "5bbfa373"
     },
+    "c7c529c4-08eb-480b-a699-0d783215419b": {
+      "name": "U.S.S. Defiant, Mirror Migrant",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "08ef9fcb"
+    },
     "c7ee1b21-d02e-49ef-95d6-d6dbf2f886ae": {
       "name": "Eldrazi Monument",
       "group": "acceptance",
@@ -21409,14 +21401,6 @@
       "unparsed": [],
       "reasons": [],
       "ast": "09331d63"
-    },
-    "cb4f65b0-2841-42bf-8e18-d04a3b9f1a76": {
-      "name": "Epistolary Librarian",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "d1b8aafc"
     },
     "cb68d1e4-36aa-4a00-b671-8959e7d526d4": {
       "name": "Lunar Convocation",
@@ -22202,14 +22186,6 @@
       "reasons": [],
       "ast": "b041ae31"
     },
-    "d29551ab-e314-4872-9fc5-fe9a442dc8a9": {
-      "name": "Zephyrim",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "3cb6bebf"
-    },
     "d2aa50d2-d22d-495e-afc9-23a51c8c8f32": {
       "name": "Assault on Osgiliath",
       "group": "acceptance",
@@ -22514,6 +22490,14 @@
       "reasons": [],
       "ast": "59d167bd"
     },
+    "d5560aaa-7459-498f-b3c5-e096d8c75b51": {
+      "name": "Starfleet Communicator",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "d68859f8"
+    },
     "d55cb52d-b35c-4602-a518-cd51f155a2d1": {
       "name": "Human Torch",
       "group": "acceptance",
@@ -22521,6 +22505,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "c43b9a06"
+    },
+    "d55f0074-2772-48b1-8d60-ca2da52d4c9d": {
+      "name": "Lieutenant Nyota Uhura",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "f179f200"
     },
     "d55f6c70-321f-4fb4-bd33-0850ae1a7c36": {
       "name": "Narset's Reversal",
@@ -22593,14 +22585,6 @@
       "unparsed": [],
       "reasons": [],
       "ast": "03c0137c"
-    },
-    "d64a4ad2-c80e-4a7f-93f2-b702916dba07": {
-      "name": "Thunderhawk Gunship",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "658c1805"
     },
     "d65728cf-e9ce-46d8-a890-e1295b18cfbe": {
       "name": "Endless Detour",
@@ -23218,14 +23202,6 @@
       "reasons": [],
       "ast": "f8fa3342"
     },
-    "dafbb927-3d9d-4be7-b427-f6564b295161": {
-      "name": "The Flesh Is Weak",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "b4f96db9"
-    },
     "daff70a4-a990-47c9-b6ef-2c379272c8a3": {
       "name": "Dragonlord Atarka",
       "group": "acceptance",
@@ -23233,22 +23209,6 @@
       "unparsed": [],
       "reasons": [],
       "ast": "ac191059"
-    },
-    "db07a3f9-c6d1-4cae-a899-12b3e8d94018": {
-      "name": "Inquisitor Eisenhorn",
-      "group": "acceptance",
-      "status": "unsupported",
-      "unparsed": [
-        {
-          "face": 0,
-          "ability": 0,
-          "text": "You may reveal the first card you draw each turn as you draw it. Whenever you reveal an instant or sorcery card this way, create Cherubael, a legendary 4/4 black Demon creature token with flying.",
-          "reason": "unrecognised",
-          "closestRule": "none"
-        }
-      ],
-      "reasons": [],
-      "ast": "cd9f78e2"
     },
     "db1ea6e0-4076-49dd-92f7-7e6d7eb65a27": {
       "name": "Endbringer",
@@ -23489,14 +23449,6 @@
       "unparsed": [],
       "reasons": [],
       "ast": "ef3b396a"
-    },
-    "ddff34d8-715b-4d6a-8ced-7ff5c4c911bc": {
-      "name": "Deny the Witch",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "aea756ee"
     },
     "de1ca6ed-b275-4f62-ba05-f31b3659b352": {
       "name": "Windgrace's Judgment",
@@ -23745,6 +23697,14 @@
       "unparsed": [],
       "reasons": [],
       "ast": "5c260d28"
+    },
+    "e0a9a7a2-c996-4e3e-817d-9283be690c39": {
+      "name": "Fleet Captain Christopher Pike",
+      "group": "acceptance",
+      "status": "supported",
+      "unparsed": [],
+      "reasons": [],
+      "ast": "4cca27f8"
     },
     "e0aa6ce0-ca31-433b-ac6c-32b8675cdb71": {
       "name": "Spellskite",
@@ -24033,14 +23993,6 @@
       "unparsed": [],
       "reasons": [],
       "ast": "feb0c961"
-    },
-    "e3a65df1-ba3a-4635-a321-8cab9a1f0740": {
-      "name": "Vexilus Praetor",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "c5f55b34"
     },
     "e3afc704-220f-498f-9eaa-0821b17dc24c": {
       "name": "Sakura-Tribe Elder",
@@ -26374,14 +26326,6 @@
       "reasons": [],
       "ast": "115e8de2"
     },
-    "fa25d142-e6ba-4fc9-81e2-114c32afc030": {
-      "name": "Space Marine Devastator",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "bb39db9f"
-    },
     "fa3335be-80b1-49d7-9809-5bef13be79f4": {
       "name": "Armory Automaton",
       "group": "acceptance",
@@ -26678,14 +26622,6 @@
       "unparsed": [],
       "reasons": [],
       "ast": "28d4986c"
-    },
-    "fcc38b0b-d54a-4ecf-96f7-e09709227735": {
-      "name": "Sister of Silence",
-      "group": "acceptance",
-      "status": "supported",
-      "unparsed": [],
-      "reasons": [],
-      "ast": "bd6d448c"
     },
     "fcc9f3bc-0bc3-4189-a4d0-9698594b99a8": {
       "name": "Enchanted River's Grasp",
@@ -27035,8 +26971,8 @@
       "total": 56
     },
     "acceptance": {
-      "supported": 3071,
-      "total": 3097
+      "supported": 3065,
+      "total": 3090
     }
   }
 }

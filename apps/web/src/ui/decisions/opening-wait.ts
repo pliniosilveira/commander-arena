@@ -1,12 +1,14 @@
 /**
- * The screen of a player who waits while the others decide on their opening hand (the mulligans are asked in turn order, so at a
- * table of several people everyone but one waits). Pure: it reads the view and tells each seat's place in that order.
+ * The screen of a player who waits while the others decide on their opening hand (CR 103.5: in each round the players still to keep
+ * declare in turn order, then the declared mulligans are taken together, so at a table of several people everyone but one waits). Pure:
+ * it reads the view's `mulliganRound` and tells each seat's state.
  */
 import type { GameView, SeatId } from '@commander-arena/engine';
 import type { PlayerSeat } from '../../game/protocol';
 import { midNameOf, seatNameOf } from '../../game/seat-name';
 
-export type OpeningState = 'kept' | 'deciding' | 'waiting';
+/** `mulligan`: declared a mulligan this round, taken once everyone still to keep has declared. */
+export type OpeningState = 'kept' | 'deciding' | 'mulligan' | 'waiting';
 
 export interface OpeningRow {
   readonly seat: SeatId;
@@ -23,10 +25,18 @@ export interface OpeningWait {
   readonly deciding: string;
 }
 
+/** The words of a row's state. */
+export const OPENING_STATE_TEXT: Readonly<Record<OpeningState, string>> = {
+  kept: 'kept',
+  deciding: 'deciding',
+  mulligan: 'takes a mulligan',
+  waiting: 'waiting',
+};
+
 /**
  * Null unless the game has not begun (turn 0), nothing is asked of the viewer and the table has several people (`players`):
- * with the AI alone against one person the wait is too short to show. The seats before the one deciding, from the starting
- * player on, have kept; the ones after it wait their turn.
+ * with the AI alone against one person the wait is too short to show. The rows go in turn order from the starting player and
+ * leave out the players who have left the game; once every player has kept (the opening-hand actions, CR 103.6) all are kept.
  */
 export function openingWait(
   view: GameView,
@@ -34,26 +44,36 @@ export function openingWait(
 ): OpeningWait | null {
   if (players === undefined || view.result !== null || view.turn !== 0) return null;
   if (view.pending !== null || view.decidingSeat === null) return null;
+  const deciding = view.decidingSeat;
   const count = view.seats.length;
-  const order = Array.from({ length: count }, (_, i) => (view.activeSeat + i) % count);
-  const at = order.indexOf(view.decidingSeat);
-  if (at < 0) return null;
+  const order = Array.from({ length: count }, (_, i) => (view.activeSeat + i) % count).filter(
+    (seat) => view.seats[seat]?.hasLost !== true,
+  );
+  if (!order.includes(deciding)) return null;
+  const round = view.mulliganRound;
+  const stateOf = (seat: SeatId): OpeningState => {
+    if (seat === deciding) return 'deciding';
+    if (round === undefined || round.kept.includes(seat)) return 'kept';
+    return round.declared.includes(seat) ? 'mulligan' : 'waiting';
+  };
   const nameOf = (seat: SeatId): string =>
     seat === view.viewer
       ? 'You'
       : (players.find((p) => p.seat === seat)?.name ?? seatNameOf(seat, view.viewer, count));
   const rows = order.map(
-    (seat, i): OpeningRow => ({
+    (seat): OpeningRow => ({
       seat,
       name: nameOf(seat),
       mine: seat === view.viewer,
-      state: i < at ? 'kept' : i === at ? 'deciding' : 'waiting',
+      state: stateOf(seat),
       mulligans: view.seats[seat]?.mulligans ?? 0,
     }),
   );
   const mine = rows.find((r) => r.mine)?.state ?? 'waiting';
-  const deciding =
-    players.find((p) => p.seat === view.decidingSeat)?.name ??
-    midNameOf(view.decidingSeat, view.viewer, count);
-  return { rows, mine, deciding };
+  return {
+    rows,
+    mine,
+    deciding:
+      players.find((p) => p.seat === deciding)?.name ?? midNameOf(deciding, view.viewer, count),
+  };
 }

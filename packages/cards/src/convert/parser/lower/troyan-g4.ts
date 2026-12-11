@@ -4,7 +4,7 @@
  * turn, for each nonland card type, you may cast a spell of that type from among the exiled cards without paying its mana cost."
  */
 import type { IrClause } from '../ir/types';
-import { arg, type Effects, failure } from './clauses';
+import { amountArg, arg, type Effects, failure } from './clauses';
 import { type FeatureRef, missingFeatures } from './features';
 import { lowerFilter } from './nouns';
 import type { Lowering } from './types';
@@ -50,6 +50,33 @@ export const REVEAL_TOP_CAST_SHARED_TYPE: Lowering<IrClause, Effects> = {
     ],
     rule: clause.rule,
   }),
+};
+
+/**
+ * "Reveal the top card of your library. You may cast that card without paying its mana cost if that spell's mana value is equal to or less than the number of differently named lands you
+ * control. If it's a land card, you may put it onto the battlefield tapped. If that card is still on top of your library, draw a card." (Commander Spock; CR 701.20a, 608.2g, 110.2a, 121.1):
+ * the engine's `revealTopCast` with the limit as `manaValueAtMost`, a land card offered for the battlefield, tapped, and the draw of a card that is still on top.
+ */
+export const REVEAL_TOP_CAST_AT_MOST_LAND_DRAW: Lowering<IrClause, Effects> = {
+  head: 'revealTopCastAtMostLandDraw',
+  id: 'lower.reveal-top-cast-at-most-land-draw',
+  needs: ['effect:revealTopCast'],
+  lower(clause, ctx) {
+    const limit = amountArg(clause, 'limit', ctx);
+    if (!limit.ok) return limit;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'revealTopCast',
+          manaValueAtMost: limit.value,
+          landEntersTapped: true,
+          otherwiseTo: 'draw',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
 };
 
 /**
@@ -116,6 +143,7 @@ export const PUT_FROM_AMONG_EXILED: Lowering<IrClause, Effects> = {
 export const TROYAN_G4_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REVEAL_TOP_CAST,
   REVEAL_TOP_CAST_SHARED_TYPE,
+  REVEAL_TOP_CAST_AT_MOST_LAND_DRAW,
   MAY_CAST_EACH_TYPE,
   PUT_FROM_AMONG_EXILED,
 ];

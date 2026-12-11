@@ -3,10 +3,10 @@
  * cast that card without paying its mana cost. If you cast a creature spell this way, it gains haste and "At the beginning of the end step, sacrifice this creature."".
  */
 import { literal, optional, pattern, satisfy, sequence } from '../../combinators';
-import type { IrNoun } from '../../ir/types';
+import type { IrAmount, IrNoun } from '../../ir/types';
 import { defineRule, family, spanned } from '../registry';
 import { readQuotedAbility } from '../static/quoted';
-import { type Clauses, single } from './operands';
+import { type Clauses, makeClause, single } from './operands';
 
 /**
  * `effect.exile-until-cast-free`: "Exile cards from the top of your library until you exile a nonland card. You may cast that card without paying its mana cost." (Sarevok's Tome, CR 701.13,
@@ -275,6 +275,72 @@ export const EFFECT_THAT_PLAYER_EXILES_UNTIL_CAST_FOR_LIFE = defineRule<Clauses>
     }),
   ),
 });
+
+/**
+ * `effect.target-player-exiles-top-x-cast-bottom`: "target opponent exiles the top X cards of their library, where X is the number of differently named lands you control. You may cast an
+ * instant or sorcery spell from among them without paying its mana cost. Then that player puts the rest on the bottom of their library in a random order." (Lieutenant Nyota Uhura; CR 701.13,
+ * 608.2g, 118.9, 401.4, 201.2): the three sentences are one instruction, kept together by the segmenter. The engine's `exileTop` of the library of the one player the ability targets, the
+ * `castFree` by the controller of an instant or sorcery card of the cards exiled, and a `moveToZone` of the cards still exiled to the bottom of that library in a random order. Not read:
+ * another number of cards, another kind of spell, another player, no "you may", another place for the rest.
+ */
+export const EFFECT_TARGET_PLAYER_EXILES_TOP_X_CAST_BOTTOM = defineRule<Clauses>({
+  id: 'effect.target-player-exiles-top-x-cast-bottom',
+  family: 'effect',
+  leading: ['target'],
+  cites: [
+    'CR 701.13 (Exile)',
+    'CR 608.2g (Resolving Spells and Abilities)',
+    'CR 118.9 (Alternative Costs)',
+    'CR 401.4 (Library)',
+    'CR 201.2 (Name)',
+  ],
+  examples: [
+    'target opponent exiles the top X cards of their library, where X is the number of differently named lands you control. You may cast an instant or sorcery spell from among them without paying its mana cost. Then that player puts the rest on the bottom of their library in a random order',
+  ],
+  rejects: [
+    'target opponent exiles the top X cards of their library, where X is the number of differently named lands you control. You may cast an instant or sorcery spell from among them without paying its mana cost',
+    'target opponent exiles the top X cards of their library, where X is the number of differently named lands you control. You may cast a spell from among them without paying its mana cost. Then that player puts the rest on the bottom of their library in a random order',
+    'target opponent exiles the top X cards of their library, where X is the number of differently named lands you control. Cast an instant or sorcery spell from among them without paying its mana cost. Then that player puts the rest on the bottom of their library in a random order',
+    'target opponent exiles the top X cards of their library, where X is the number of lands you control. You may cast an instant or sorcery spell from among them without paying its mana cost. Then that player puts the rest on the bottom of their library in a random order',
+    'target opponent exiles the top X cards of their library, where X is the number of differently named lands you control. You may cast an instant or sorcery spell from among them without paying its mana cost. Then that player puts the rest into their graveyard',
+    'target opponent exiles the top X cards of their library, where X is the number of differently named lands you control. You may cast an instant or sorcery spell from among them without paying its mana cost. Then that player puts the rest on top of their library in a random order',
+    'each opponent exiles the top X cards of their library, where X is the number of differently named lands you control. You may cast an instant or sorcery spell from among them without paying its mana cost. Then that player puts the rest on the bottom of their library in a random order',
+    'target opponent exiles the top X cards of their library, where X is the number of differently named lands you control. You may cast an instant or sorcery spell from among them without paying its mana cost. Then that player puts the rest on the bottom of their library in a random order. Draw a card',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.target-player-exiles-top-x-cast-bottom';
+    const r = sequence(
+      satisfy(
+        family<IrNoun>('noun', { only: ['noun.player'] }),
+        (noun) => noun.det === 'target' && noun.anyNumber !== true,
+      ),
+      literal(' exiles the top X cards of their library, where X is '),
+      family<IrAmount>('amount', { only: ['amount.number-of-different-names'] }),
+      literal(
+        '. you may cast an instant or sorcery spell from among them without paying its mana cost. ',
+      ),
+      pattern(
+        /then that player puts the rest on the bottom of their library in a random order(?![\p{L}\p{N}])/iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          id,
+          'playerExilesTopCastBottom',
+          { player: r.value[0], count: r.value[2] },
+          { start: pos, end: r.pos },
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
+/** Registered before `effect.player-exiles-top-of-their-library`, whose phrase is a prefix of this one's. */
+export const EXILE_TOP_X_CAST_EFFECT_RULES = [EFFECT_TARGET_PLAYER_EXILES_TOP_X_CAST_BOTTOM];
 
 export const EXILE_UNTIL_CAST_EFFECT_RULES = [
   EFFECT_THAT_PLAYER_EXILES_UNTIL_CAST_FOR_LIFE,

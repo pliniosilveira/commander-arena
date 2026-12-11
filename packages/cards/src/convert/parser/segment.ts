@@ -908,10 +908,11 @@ const FOR_EACH_EXILED_COPY_IT =
 /**
  * "Reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield tapped and the rest on the
  * bottom of your library in a random order." (stage P32, D-147): two sentences that are one instruction (what is revealed until, and where
- * the card found and the rest go), kept together so `effect.reveal-until` reads them as one. Only both in a row.
+ * the card found and the rest go), kept together so `effect.reveal-until` reads them as one. Only both in a row. The first may follow one "put a ... counter ..., then" of its own
+ * (Janice Rand, Essential Aide: "put a +1/+1 counter on it, then reveal cards ...").
  */
 const REVEAL_UNTIL =
-  /^(?:then if this is the (?:first|second|third|fourth) time this ability has resolved this turn, |if you do, )?(?:you may )?reveal cards from the top of your library until you reveal [^.]*\.$/i;
+  /^(?:then if this is the (?:first|second|third|fourth) time this ability has resolved this turn, |if you do, |put an? [^.,]*, then )?(?:you may )?reveal cards from the top of your library until you reveal [^.]*\.$/i;
 const PUT_THAT_CARD =
   /^put (?:that card|those [\p{L}]+ cards|all [\p{L}]+ cards revealed this way) [^.]*\.$/iu;
 /**
@@ -1425,6 +1426,15 @@ const EACH_PUT_REVEALED_INTO_HAND = /^you each put the card you revealed into yo
  * are read as one instruction (`effect.reveal-top-then`; the first may follow the comma of a trigger or of "scry N, then").
  */
 const REVEAL_TOP_CARD = /(?:^|, )(?:then )?(?:you may )?reveal the top card of your library\.$/i;
+const MAY_CAST_THAT_CARD_AT_MOST =
+  /^you may cast that card without paying its mana cost if that spell['’]s mana value is equal to or less than [^.]*\.$/i;
+const IF_LAND_MAY_PUT_TAPPED =
+  /^if it['’]s a land card, you may put it onto the battlefield tapped\.$/i;
+const IF_STILL_ON_TOP_DRAW = /^if that card is still on top of your library, draw a card\.$/i;
+const MAY_PUT_CREATURE_OR_SPACECRAFT =
+  /(?:^|: )you may put a creature or spacecraft card from your hand onto the battlefield\.$/i;
+const ENTERS_WITH_COUNTERS_BY_KIND =
+  /^it enters with X additional [^.]* counters on it if it['’]s an? [^.]*, where X is [^.]*\.$/i;
 const IF_REVEALED_CARD =
   /^if (?:it['’]s an? [^.,]* card|an? [^.,]* card is revealed this way), [^.]*\.$/i;
 /**
@@ -1481,6 +1491,17 @@ const MAY_PUT_NONLAND_MV_X =
   /^you may put a nonland permanent card with mana value X or less from among them onto the battlefield under your control\.$/i;
 const THAT_PLAYER_PUTS_REST_BOTTOM =
   /^that player puts the rest on the bottom of their library in a random order\.$/i;
+/**
+ * "Target opponent exiles the top X cards of their library, where X is the number of differently named lands you control. You may cast an instant or sorcery spell from among them without
+ * paying its mana cost. Then that player puts the rest on the bottom of their library in a random order." (Lieutenant Nyota Uhura, CR 701.13, 608.2g, 401.4): three sentences that are one
+ * instruction, kept together for `effect.target-player-exiles-top-x-cast-bottom`.
+ */
+const TARGET_PLAYER_EXILES_TOP_X_WHERE =
+  /(?:^|: )target (?:opponent|player) exiles the top X cards of their library, where X is [^.]*\.$/i;
+const THEN_THAT_PLAYER_PUTS_REST_BOTTOM =
+  /^then that player puts the rest on the bottom of their library in a random order\.$/i;
+const MAY_CAST_INSTANT_SORCERY_FROM_AMONG =
+  /^you may cast an instant or sorcery spell from among them without paying its mana cost\.$/i;
 const FOR_EACH_REVEALED_THIS_WAY = /^for each [^.]*? card revealed this way, [^.]*\.$/i;
 /** "Otherwise, put that card into your hand." (Coiling Oracle, issue 310, CR 608.2c): the third sentence of the instruction of `REVEAL_TOP_CARD`, the card that is not of the kind goes into the hand. */
 const OTHERWISE_PUT_INTO_HAND =
@@ -1869,6 +1890,30 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     ) {
       out.push({ start: a.start, end: e.end });
       i += 4;
+      continue;
+    }
+    // Chief Montgomery Scott: the creature or Spacecraft card put onto the battlefield and the counters it enters with.
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, MAY_PUT_CREATURE_OR_SPACECRAFT) &&
+      said(b, ENTERS_WITH_COUNTERS_BY_KIND)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+      continue;
+    }
+    // Commander Spock: the reveal, the free cast within the limit, the land put onto the battlefield and the draw of a card still on top.
+    if (
+      a !== undefined &&
+      d !== undefined &&
+      said(a, REVEAL_TOP_CARD) &&
+      said(b, MAY_CAST_THAT_CARD_AT_MOST) &&
+      said(c, IF_LAND_MAY_PUT_TAPPED) &&
+      said(d, IF_STILL_ON_TOP_DRAW)
+    ) {
+      out.push({ start: a.start, end: d.end });
+      i += 3;
       continue;
     }
     // Durnan of the Yawning Portal: the look, the offer of a creature card, the rest, the permission and undaunted.
@@ -2401,6 +2446,15 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(a, OPPONENT_REVEALS_TOP_X) &&
       said(b, MAY_PUT_NONLAND_MV_X) &&
       said(c, THAT_PLAYER_PUTS_REST_BOTTOM)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, TARGET_PLAYER_EXILES_TOP_X_WHERE) &&
+      said(b, MAY_CAST_INSTANT_SORCERY_FROM_AMONG) &&
+      said(c, THEN_THAT_PLAYER_PUTS_REST_BOTTOM)
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;

@@ -612,13 +612,9 @@ function occurrences(
           ]
         : [];
     case 'leavesBattlefield':
-      // CR 603.6c: a permanent moved from the battlefield to another zone (a token too).
+      // CR 603.6c: a permanent moved from the battlefield to another zone (a token too), or left the game with its owner (no zone: an ability that names one does not see it).
       // D-277 (CR 712.21): one melded permanent leaves, however many cards it becomes.
-      return event.kind === 'zoneChanged' &&
-        event.fromZone === 'battlefield' &&
-        event.component !== true
-        ? [{ subject: event.from, seat: null, toZone: event.toZone }]
-        : [];
+      return leftBattlefieldOccurrences(event);
     case 'upkeep':
       return event.kind === 'stepBegan' && event.step === 'upkeep'
         ? [{ subject: null, seat: event.seat, player: event.seat }]
@@ -794,11 +790,7 @@ function occurrences(
     case 'leavesBatch':
       // CR 603.2c, 603.6c (Oni-Cult Anvil): every permanent that left the battlefield in these events is an occurrence; `findTriggers` keeps the first one that the filter names.
       // D-277 (CR 712.21): one melded permanent leaves, however many cards it becomes.
-      return event.kind === 'zoneChanged' &&
-        event.fromZone === 'battlefield' &&
-        event.component !== true
-        ? [{ subject: event.from, seat: null, toZone: event.toZone }]
-        : [];
+      return leftBattlefieldOccurrences(event);
     case 'leftGraveyard':
       // CR 400.7, 603.2c (D-229): a card that left a graveyard for another zone, by the player who owns it ("your graveyard"); the card as it was there is what a filter reads.
       return event.kind === 'zoneChanged' &&
@@ -2023,8 +2015,23 @@ function matches(
   }
 }
 
+/**
+ * CR 603.6c: the permanent a leaves-the-battlefield ability sees leave in `event`: one that moved from the battlefield to another zone (`toZone`), or a phased-in one that left
+ * the game because its owner did (CR 800.4a), which went to no zone.
+ */
+function leftBattlefieldOccurrences(event: GameEvent): Occurrence[] {
+  if (event.kind === 'permanentLeftGame') return [{ subject: event.object, seat: null }];
+  return event.kind === 'zoneChanged' &&
+    event.fromZone === 'battlefield' &&
+    event.component !== true
+    ? [{ subject: event.from, seat: null, toZone: event.toZone }]
+    : [];
+}
+
 function isRelevant(event: GameEvent): boolean {
   switch (event.kind) {
+    case 'permanentLeftGame':
+      return true; // CR 603.6c: a permanent left the game with its owner
     case 'zoneChanged':
       // Entering (CR 603.6a) or leaving (CR 603.6c) the battlefield; D-229: leaving a graveyard, or exiled from a library or a graveyard.
       return (
@@ -2168,6 +2175,9 @@ function battlefieldBefore(state: GameState, events: readonly GameEvent[]): Obje
       if (e.fromZone === 'battlefield' && e.component !== true) members.push(e.from);
     } else if (e?.kind === 'tokenCreated') {
       members = members.filter((m) => m !== e.object);
+    } else if (e?.kind === 'permanentLeftGame') {
+      // CR 603.6c, 800.4a: it was on the battlefield before it left the game with its owner.
+      members.push(e.object);
     } else if (e?.kind === 'phasedOut') {
       // CR 702.26d, 603.2: a permanent that phased out was on the battlefield for the events before.
       members.push(...e.objects.filter((m) => !members.includes(m)));
@@ -2198,6 +2208,7 @@ function byAge(a: ObjectId, b: ObjectId): number {
 function leavesBattlefield(event: GameEvent): boolean {
   return (
     (event.kind === 'zoneChanged' && event.fromZone === 'battlefield') ||
+    event.kind === 'permanentLeftGame' ||
     event.kind === 'died' ||
     event.kind === 'sacrificed'
   );
@@ -2335,6 +2346,8 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
       }
     } else if (event.kind === 'tokenCreated') {
       members = [...members, event.object].sort(byAge);
+    } else if (event.kind === 'permanentLeftGame') {
+      members = members.filter((m) => m !== event.object);
     } else if (event.kind === 'phasedOut') {
       // CR 702.26b: from here on it is treated as though it does not exist, and its abilities trigger on nothing.
       members = members.filter((m) => !event.objects.includes(m));

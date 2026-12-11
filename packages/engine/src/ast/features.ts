@@ -1771,6 +1771,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'enchanted',
     // Limit Break deck, group 1: "equipped creature" (`ObjectFilter.equipped`).
     'equipped',
+    // Starfleet Communicator: "creatures you control with a Communicator attached to them" (`ObjectFilter.hasAttached`).
+    'hasAttached',
     // D-647: "each creature that's enchanted by an Aura you control" (`ObjectFilter.enchantedByYou`).
     'enchantedByYou',
     // Virtue and Valor (Daybreak Coronet): "Enchant creature with another Aura attached to it" (`ObjectFilter.enchantedByOther`).
@@ -1983,6 +1985,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'triggerPlayer',
     // D-133: "the sacrificed creature" (the permanent sacrificed to pay the cost of this ability).
     'sacrificedCost',
+    // CR 400.7j (The Guardian of Forever): "return that card" after a cost that sacrificed a permanent (`ObjectRef` `sacrificedCostCard`).
+    'sacrificedCostCard',
     // D-177: "that creature" after a sacrifice of the same ability ("you may sacrifice another creature. When you do, ... that creature's power").
     'sacrificed',
     // CR 608.2c (Canopy Gargantuan): "that creature" in the count of counters put on each creature (`ObjectRef` `eachObject`, `addCounters.perObject`).
@@ -3587,6 +3591,8 @@ export const SELECTOR_KINDS = [
   'enchanted',
   /** "Equipped creature", "creatures that are equipped" (CR 301.5, Limit Break deck group 1): the engine's `ObjectFilter.equipped`. */
   'equipped',
+  /** "Creatures with a Communicator attached to them" (CR 301.5, 303.4, 701.3, Starfleet Communicator): the engine's `ObjectFilter.hasAttached`. */
+  'hasAttached',
   /** "Enchanted by an Aura you control" (CR 303.4e, D-647): the engine's `ObjectFilter.enchantedByYou`. */
   'enchantedByYou',
   /** "With another Aura attached to it" (CR 303.4a, 702.5a, Daybreak Coronet): the engine's `ObjectFilter.enchantedByOther`. */
@@ -3838,6 +3844,8 @@ export const SELECTOR_KINDS = [
   'triggerPlayer',
   /** "The sacrificed creature's power" (D-133): the engine's `ObjectRef` `sacrificedCost`. */
   'sacrificedCost',
+  /** "Return that card to the battlefield under its owner's control" after a cost that sacrificed a permanent (CR 400.7j, The Guardian of Forever): the engine's `ObjectRef` `sacrificedCostCard`. */
+  'sacrificedCostCard',
   /** "That creature's power" after the ability sacrificed it (CR 603.12, 608.2h, D-177): the engine's `ObjectRef` `sacrificed`. */
   'sacrificed',
   /** "Put a number of +1/+1 counters on each creature equal to that creature's toughness" (CR 608.2c, Canopy Gargantuan): the engine's `ObjectRef` `eachObject` and `addCounters.perObject`. */

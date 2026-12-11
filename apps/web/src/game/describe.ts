@@ -1683,6 +1683,15 @@ export function describeEvent(
         [],
         'CR 104',
       );
+    case 'permanentLeftGame':
+      // CR 800.4a, 603.6c: a permanent leaves the game with its owner, which a "leaves the battlefield" ability sees.
+      return line(
+        'detail',
+        `${name(event.object)} leaves the game with its owner.`,
+        event.owner,
+        [event.object],
+        'CR 800.4a',
+      );
     case 'conceded':
       return line(
         'major',

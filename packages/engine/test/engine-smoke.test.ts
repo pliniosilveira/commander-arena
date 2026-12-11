@@ -50,8 +50,10 @@ function playRandomGame(seed: number, maxActions = 20_000) {
 
 // A whole random game is thousands of actions, and the second test below plays two of them. Alone
 // they pass in time, but with the whole suite running in parallel the default 5 s limit is not
-// enough. The games and the assertions stay as they are; only the limit is raised.
-const GAME_TIMEOUT_MS = 30_000;
+// enough. The games and the assertions stay as they are; only the limit is raised. A random game can
+// last until a library runs out (about 185 turns, some 8,000 actions); one such game takes about 7 s
+// alone and four to five times that on CI, so the limit leaves room for two of them.
+const GAME_TIMEOUT_MS = 120_000;
 
 describe('engine smoke', () => {
   test(

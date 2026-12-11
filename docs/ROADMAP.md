@@ -141,6 +141,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 
 - "Before attackers are declared" (Loyal Retainers) is read from the step: a main phase after combat counts as after it, and a skipped combat leaves main 2 as after.
 - "Whenever that creature attacks the monarch this turn" and "When the creature an opponent controls dies this turn, if ..." are read only after one target slot of the matching creature; `attackedPlayerHasDesignation` serves only an attack at a player.
+- "The number of differently named lands you control" (Strange new worlds cards) counts battlefield permanents of one named controller only; other zones, no controller and "or" groups are not read.
 - Extra votes (Tivit, Seller of Secrets): a voter's additional votes are asked one at a time after the first, not at the same time, so a later vote can see earlier ones.
 - **Info column** scrolls when overfull.
 - Craig Boone, Novac Guard: doubled quest counters trigger the damage once, not per two counters.

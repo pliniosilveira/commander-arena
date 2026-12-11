@@ -10,7 +10,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
 import { GameHost } from '../src/game/host';
 import { createAppStore } from '../src/store';
-import { pileHeight, splitAttachments } from '../src/ui/board/attach';
+import { pileWidth, splitAttachments } from '../src/ui/board/attach';
 import { Board } from '../src/ui/board/Board';
 import { PreviewPanel } from '../src/ui/board/PreviewPanel';
 import { BattlefieldRow } from '../src/ui/board/Row';
@@ -145,12 +145,12 @@ describe('a battlefield row with attachments', () => {
     expect(html).not.toContain('board-stack');
   });
 
-  test('a host with attachments is taller by the top of each one, and no wider', () => {
+  test('a host with attachments is wider by half a card for each one, and no taller', () => {
     const html = row('creature', [hostView], [hostView, aura, boots]);
     const [, w, h, width, height] =
       html.match(/board-stack" style="--w:(\d+)px;--h:(\d+)px;width:(\d+)px;height:(\d+)px/) ?? [];
-    expect(width).toBe(w);
-    expect(Number(height)).toBe(pileHeight(Number(h), 2));
+    expect(height).toBe(h);
+    expect(Number(width)).toBe(pileWidth(Number(w), 2));
   });
 
   test('clicking the host and an attachment are separate: each reads the interaction for its own id', () => {
@@ -179,7 +179,7 @@ describe('a battlefield row with attachments', () => {
     expect(button(html, aura.id)).toContain('is-dimmed');
   });
 
-  test('a tapped host keeps its attachments above it, and the pile keeps the width of the tile', () => {
+  test('a tapped host keeps its attachments beside it, and the pile keeps the height of the tile', () => {
     const tapped = { ...hostView, tapped: true };
     const { byHost } = splitAttachments([tapped, aura, boots]);
     const html = renderWith(
@@ -187,10 +187,12 @@ describe('a battlefield row with attachments', () => {
       <BattlefieldRow kind="creature" objects={[tapped]} roles={new Map()} attachments={byHost} />,
     );
     expect(button(html, host.id)).toContain('is-tapped');
-    // The tile is tilted, not turned: the pile is as wide as a tile and as tall as the tile and
-    // the two tops above it.
-    expect(html).toMatch(/class="board-stack" style="--w:(\d+)px;--h:(\d+)px;width:\1px;height:/);
-    expect(button(html, aura.id)).toContain('top:0');
+    // The tile is tilted, not turned: the pile is as tall as a tile and as wide as the tile and
+    // the visible halves of the two attachments.
+    expect(html).toMatch(
+      /class="board-stack" style="--w:(\d+)px;--h:(\d+)px;width:\d+px;height:\2px/,
+    );
+    expect(button(html, aura.id)).toContain('left:');
   });
 });
 

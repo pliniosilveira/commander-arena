@@ -21,7 +21,7 @@ import { CREATURE_TYPES as TABLE } from '@commander-arena/engine';
  * never edited by hand). Each one is verified against the real type line and Oracle text of a card of the golden corpus ("Officers you control", "a legendary Trill");
  * remove an entry once `pnpm creature-types:generate` lists it.
  */
-export const UNLISTED_CREATURE_TYPES: readonly string[] = ['Officer', 'Trill'];
+export const UNLISTED_CREATURE_TYPES: readonly string[] = ['Officer', 'Trill', 'Vulcan'];
 
 /** Every creature type of CR 205.3m, as the rules spell it (C’tan and Shi’ar with a typographic apostrophe), and the unlisted ones above. */
 export const CREATURE_TYPES: ReadonlySet<string> = new Set([...TABLE, ...UNLISTED_CREATURE_TYPES]);

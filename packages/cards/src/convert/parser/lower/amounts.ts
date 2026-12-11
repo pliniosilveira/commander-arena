@@ -952,6 +952,7 @@ export function lowerAmount(
         value: {
           kind: 'commanderManaValue',
           ...(amount.zones === undefined ? {} : { zones: amount.zones }),
+          ...(amount.controlled === true ? { controlled: true as const } : {}),
         },
         rule,
       };
@@ -1534,7 +1535,8 @@ export function lowerStaticAmount(
 ): LowerResult<StaticPtAmount> {
   if (amount.kind === 'commanderManaValue') {
     // A static power or toughness reads every commander, not those in a zone (the engine refuses it).
-    if (amount.zones !== undefined) return { ok: false, needs: [], at: amount.span, rule };
+    if (amount.zones !== undefined || amount.controlled === true)
+      return { ok: false, needs: [], at: amount.span, rule };
     const lowered = lowerAmount(amount, ctx, rule);
     return lowered.ok ? { ok: true, value: { kind: 'commanderManaValue' }, rule } : lowered;
   }
@@ -1691,6 +1693,20 @@ export function lowerDefinedPt(
       value: { kind: 'countersAmong', filter: filter.value, counter: count.counter },
       rule,
     };
+  }
+  // CR 201.2, 604.3 (Lt. Arex, Ever-Adapting): "the number of differently named lands you control", the engine's `differentNamesAmong` of battlefield permanents, read through layers 1, 4 and 5.
+  if (count.kind === 'differentNamesAmong') {
+    const missing = missingFeatures(['amount:differentNamesAmong']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
+    if (
+      (count.of.filter.zone !== undefined && count.of.filter.zone !== 'battlefield') ||
+      staticCannotRead(count.of.filter, false)
+    ) {
+      return { ok: false, needs: [], at: count.span, rule };
+    }
+    const filter = countFilter(count.of);
+    if (!filter.ok) return filter;
+    return { ok: true, value: { kind: 'differentNamesAmong', filter: filter.value }, rule };
   }
   // CR 205.2a, 604.3 (Nighthawk Scavenger): "the number of card types among cards in your opponents' graveyards", alone or after a whole number ("1 plus", the printed `1+*`).
   if (count.kind === 'cardTypesAmong') return cardTypesInDefinedPt(count, ctx, rule);

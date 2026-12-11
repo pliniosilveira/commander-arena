@@ -19,10 +19,6 @@ export const undoEnabled = (page: Page): Promise<boolean> =>
 
 /** Presses the Undo button of the Settings dialog. */
 export async function clickUndo(page: Page): Promise<void> {
-  // The card of the stack's top is previewed over the left edge (z-index above the Settings dialog) and
-  // takes the pointer; a tap on it closes the preview, as a player would do to reach the dialog.
-  const preview = page.locator('[data-stack-preview="true"] .board-preview-card');
-  if (await preview.isVisible()) await preview.click();
   await withSettings(page, () => undoButton(page).click());
 }
 
@@ -36,7 +32,9 @@ export async function toggleSetting(
 
 /** Opens the log dialog, shows every line (detail lines too) and closes the dialog again. */
 export async function showAllLogLines(page: Page): Promise<void> {
-  const toggle = page.locator('.log-toggle:not(.settings-toggle):not(.report-toggle)');
+  const toggle = page.locator(
+    '.log-toggle:not(.settings-toggle):not(.report-toggle):not(.shortcuts-toggle)',
+  );
   // A reveal stays in the preview panel, drawn above the log dialog, until a tap closes it (#594): tap it away before the log's buttons.
   const reveal = page.locator('.board-preview[data-dismissable="true"]');
   if ((await reveal.count()) > 0) await reveal.click();

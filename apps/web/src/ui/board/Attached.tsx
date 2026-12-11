@@ -1,8 +1,7 @@
 /**
  * A permanent with Auras and Equipment attached (CR 301.5, 303.4): the host's tile, and behind it
- * one card per attachment, each a little higher than the one in front of it, so the top of every
- * attachment (its printed title and the top of its art) shows above the host, as cards laid over
- * each other on a table. An attachment is hovered and clicked like any tile (an Equipment's click
+ * one whole card per attachment, each shifted right so half of it shows beside the host, as cards
+ * laid beside each other on a table. An attachment is hovered and clicked like any tile (an Equipment's click
  * opens its Equip ability), and clicking the host is unchanged: it targets or selects the host.
  */
 import type { ObjectView } from '@commander-arena/engine';
@@ -10,7 +9,7 @@ import type { CSSProperties } from 'react';
 import { useDraggable } from '../dnd/DragProvider';
 import { useInteraction } from '../interaction';
 import { Art } from './art';
-import { peekHeight, pileHeight } from './attach';
+import { peekWidth, pileWidth } from './attach';
 import { showsCardImage } from './card-image';
 import { useHoverPreview } from './hover';
 import { bandBackground, type CombatRole } from './resolve';
@@ -19,14 +18,16 @@ import { Tile } from './Tile';
 function AttachCard({
   object: o,
   host,
-  top,
+  left,
   z,
+  width,
   height,
 }: {
   object: ObjectView;
   host: ObjectView;
-  top: number;
+  left: number;
   z: number;
+  width: number;
   height: number;
 }) {
   const hover = useHoverPreview(o.id);
@@ -60,7 +61,7 @@ function AttachCard({
       aria-pressed={selected}
       tabIndex={clickable ? 0 : -1}
       title={`${o.name}, attached to ${host.name}`}
-      style={{ top, height, zIndex: z }}
+      style={{ left, width, height, zIndex: z }}
       draggable={drag.draggable}
       onDragStart={drag.onDragStart}
       onDragEnd={drag.onDragEnd}
@@ -97,30 +98,30 @@ export function HostStack({
   h: number;
   role?: CombatRole | undefined;
 }) {
-  const peek = peekHeight(h);
-  const above = attachments.length * peek;
+  const peek = peekWidth(w);
   const style = {
     '--w': `${w}px`,
     '--h': `${h}px`,
-    width: w,
-    height: pileHeight(h, attachments.length),
+    width: pileWidth(w, attachments.length),
+    height: h,
   } as CSSProperties;
   return (
     <span className="board-stack" style={style} data-host-id={host.id}>
       {/* The host comes first, for the keyboard and the reader; the z-index lays it over the pile. */}
-      <span className="board-stack-host" style={{ top: above, zIndex: attachments.length + 1 }}>
+      <span className="board-stack-host" style={{ zIndex: attachments.length + 1 }}>
         <Tile object={host} w={w} h={h} role={role} />
       </span>
-      {/* The oldest attachment stands highest; each newer one lies over it. */}
+      {/* Each attachment lies behind the host, half of it showing at the right; a newer one sits
+          further right, over the one before it. */}
       {attachments.map((a, i) => (
         <AttachCard
           key={a.id}
           object={a}
           host={host}
-          top={i * peek}
-          z={i + 1}
-          // Each card reaches under the next one, so the pile reads as cards, not as bars.
-          height={peek + Math.min(h, Math.round(peek * 0.6))}
+          left={(i + 1) * peek}
+          z={attachments.length - i}
+          width={w}
+          height={h}
         />
       ))}
     </span>
