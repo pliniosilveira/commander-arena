@@ -12298,9 +12298,10 @@ export type Replacement =
    * to the bottom in the order the controller chooses. A replaced draw is not a draw (CR 121.1): nothing that triggers on drawing triggers, the cards drawn this turn do not change, and an
    * empty library loses nothing (no card was to be drawn). When several optional replacements apply to one draw (this and dredge, or a second one), the controller chooses which to apply
    * first, by answering each question in turn, and the mandatory replacements (`drawInstead`, `drawRedirect`) apply when none is accepted (CR 616.1). It is the ability of the permanent: lost
-   * with "loses all abilities".
+   * with "loses all abilities". With `bottom: 'random'` (Pavel Chekov, "put all other cards revealed this way on the bottom of your library in a random order") the cards go to the bottom
+   * in an order from the seeded generator and the owner is not asked to arrange them.
    */
-  | { readonly kind: 'drawRevealUntil' }
+  | { readonly kind: 'drawRevealUntil'; readonly bottom?: 'random' }
   /**
    * "Umbra armor" (CR 702.89a, D-417): "If enchanted permanent would be destroyed, instead remove all damage marked on it and destroy this Aura." A
    * replacement effect of an Aura on the battlefield for the destruction of the permanent it is attached to: by the effect `destroy`, or by the
