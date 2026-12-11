@@ -1789,6 +1789,7 @@ export const EFFECT_COUNTER = defineRule<Clauses>({
     // Ahoy Mateys deck, group 10 (Siren Stormtamer): a spell or an ability that targets you or a creature you control.
     'counter target spell or ability that targets you or a creature you control',
     'counter target spell, activated ability, or triggered ability',
+    'counter target instant spell, sorcery spell, activated ability, or triggered ability',
     // Summary Dismissal (CR 701.6a): every activated and triggered ability on the stack.
     'counter all abilities',
   ],
@@ -1814,6 +1815,8 @@ export const EFFECT_COUNTER = defineRule<Clauses>({
           'noun.all-abilities',
           // Issue 105 (Disallow).
           'noun.target-spell-activated-or-triggered-ability',
+          // Sister of Silence.
+          'noun.target-instant-sorcery-spell-or-ability',
           // Ahoy Mateys deck, group 10 (Siren Stormtamer).
           'noun.target-spell-or-ability-targeting-you',
           // Eldrazi Unbound deck, group B (Not of This World).
