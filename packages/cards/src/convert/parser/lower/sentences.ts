@@ -242,6 +242,17 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
     if (clause.args.sameSource !== undefined && !sameSourceHolds(clauses, i)) {
       return { ok: false, needs: [], at: clause.span, rule: clause.rule };
     }
+    // CR 608.2c (Grime Gorger): "for each card exiled this way" counts the cards the instruction before it exiled; after anything else it names nothing (the amount of a cost reduction
+    // is read by the static ability's own lowering), so the clause is refused.
+    if (
+      Object.values(clause.args).some((a) => a.kind === 'exiledAsCost') &&
+      !(
+        ctx.lastEffectKind === 'exile' ||
+        (ctx.lastEffectKind === 'moveToZone' && ctx.lastMovedToExile)
+      )
+    ) {
+      return { ok: false, needs: [], at: clause.span, rule: clause.rule };
+    }
     const lowered = lowerClause(clause, ctx);
     if (!lowered.ok) return lowered;
     // CR 608.2d (Stinging Study): the commander mana value is chosen once, before the first effect that reads it.
@@ -286,6 +297,7 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
     const lastLowered = lowered.value[lowered.value.length - 1];
     // Dihada (CR 608.2c): "for each card put into your graveyard this way" after a reveal whose rest went into the graveyard.
     ctx.lastLookRestMoved = lastLowered?.kind === 'lookAtTop' && lastLowered.movedIsRest === true;
+    ctx.lastMovedToExile = lastLowered?.kind === 'moveToZone' && lastLowered.to === 'exile';
     ctx.lastCounteredGroup =
       lastLowered?.kind === 'addCounters' && lastLowered.objects.kind === 'each'
         ? lastLowered.objects

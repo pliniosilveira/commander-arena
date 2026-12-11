@@ -423,7 +423,7 @@ export function runChooseMove(
   // CR 205.2a: "any number of cards ... with four or more card types among them": with no way to reach that many card types among the candidates nothing can be chosen,
   // so nothing is asked (and "if you do" reads that nothing was done).
   const typesOf: Record<ObjectId, readonly string[]> = {};
-  if (instruction.minCardTypes !== undefined) {
+  if (instruction.minCardTypes !== undefined || instruction.onePerCardType === true) {
     const seen = new Set<string>();
     for (const id of legal) {
       const obj = state.objects[id];
@@ -431,7 +431,7 @@ export function runChooseMove(
       typesOf[id] = types;
       for (const t of types) seen.add(t);
     }
-    if (seen.size < instruction.minCardTypes) {
+    if (instruction.minCardTypes !== undefined && seen.size < instruction.minCardTypes) {
       return { ...done(state), lastMoved: [], ...restart };
     }
   }
@@ -473,6 +473,8 @@ export function runChooseMove(
         ...(instruction.minCardTypes === undefined
           ? {}
           : { minCardTypes: { count: instruction.minCardTypes, types: typesOf } }),
+        // CR 205.2a (Grime Gorger): "up to one card of each card type": the card types the answer may not repeat.
+        ...(instruction.onePerCardType === true ? { onePerCardType: typesOf } : {}),
         // CR 201.2b (Eerie Ultimatum): "with different names": the names the answer may not repeat.
         ...(instruction.differentNames === true
           ? {
@@ -505,7 +507,9 @@ export function runChooseMove(
                         ? `any number of cards with ${instruction.minCardTypes} or more card types among them`
                         : instruction.differentNames === true
                           ? 'any number of cards with different names'
-                          : `${optional ? 'up to ' : ''}${max} card${max === 1 ? '' : 's'}`
+                          : instruction.onePerCardType === true
+                            ? 'up to one card of each card type'
+                            : `${optional ? 'up to ' : ''}${max} card${max === 1 ? '' : 's'}`
                     } ${
                       instruction.among !== undefined && zone === 'exile'
                         ? 'from among the cards exiled this way'

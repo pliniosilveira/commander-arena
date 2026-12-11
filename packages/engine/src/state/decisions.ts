@@ -773,6 +773,11 @@ export interface ChooseCardsDecision extends DecisionBase {
    */
   readonly distinctNames?: Readonly<Record<ObjectId, string>>;
   /**
+   * For a move "exile up to one card of each card type from defending player's graveyard" (CR 205.2a, `ChooseSelector.onePerCardType`): the card types of each card of `legal` as
+   * the engine derives them; no card type may be shared by two cards chosen (a supertype or a subtype is no card type). The empty answer is always legal. Absent for every other question.
+   */
+  readonly onePerCardType?: Readonly<Record<ObjectId, readonly string[]>>;
+  /**
    * For `'reveal'` (D-225, CR 614.12, 701.20a: "As this land enters, you may reveal a Mountain or Plains card from your hand"): the player who accepted chooses which
    * of the cards of `legal` (all in their hand, more than one) to reveal; exactly one (`min` = `max` = 1), and `source` is the land that is entering (or the spell
    * or ability that creates it, for a token). `face` is the face of a modal double-faced land being played. Absent for every other question.

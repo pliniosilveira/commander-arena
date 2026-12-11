@@ -538,6 +538,8 @@ export interface LowerContext {
   lastWasDrawOffer: boolean;
   /** The last instruction lowered was a `lookAtTop` whose `moved` names only the cards its rest put into the graveyard (`movedIsRest`, Dihada). */
   lastLookRestMoved: boolean;
+  /** The last instruction lowered was a `moveToZone` of cards into exile: "for each card exiled this way" counts the cards it moved (`movedCount`, Grime Gorger). */
+  lastMovedToExile: boolean;
   /**
    * True when the last instruction lowered was a `castFree` that remembers the spells it cast (Kefka, Dancing Mad, issue 97): "each player who owns a spell you cast this way" reads them. Set after
    * every instruction, so it holds only right after that cast.
@@ -719,6 +721,7 @@ export function newContext(
     lastEffectKind: null,
     lastWasDrawOffer: false,
     lastLookRestMoved: false,
+    lastMovedToExile: false,
     lastCastRemembered: false,
     lastCounteredGroup: null,
     gainedGroup: false,

@@ -989,7 +989,11 @@ export function lowerAmount(
     case 'exiledAsCost': {
       // Crypt Incursion (CR 608.2c): "Exile all creature cards from target player's graveyard. You gain 3 life for each card exiled this way.": after an exile instruction of the same
       // text, the cards exiled this way are the ones that instruction moved (the engine's `moved`), not cards exiled to pay an additional cost.
-      if (ctx.lastEffectKind === 'exile') {
+      // Grime Gorger (CR 608.2c): the same after a `moveToZone` of cards chosen into exile ("exile up to one card of each card type ... for each card exiled this way").
+      if (
+        ctx.lastEffectKind === 'exile' ||
+        (ctx.lastEffectKind === 'moveToZone' && ctx.lastMovedToExile)
+      ) {
         const moved = needs('movedCount');
         return moved ?? { ok: true, value: { kind: 'movedCount' }, rule };
       }

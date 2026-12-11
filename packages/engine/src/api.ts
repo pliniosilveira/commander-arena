@@ -25,7 +25,7 @@ import {
 import { activationRefusal } from './rules/activate-legality';
 import { isArrangement } from './rules/arrange';
 import { protectorChosenEvent, setProtector } from './rules/battle-protector';
-import { coversCardTypes } from './rules/card-types-choice';
+import { coversCardTypes, onePerCardType } from './rules/card-types-choice';
 import { acceptCascade, declineCascade } from './rules/cascade-cast';
 import {
   answerBuyback,
@@ -996,6 +996,8 @@ function validCardsChoice(
   if (d.shareLandType !== undefined && !sharesLandType(chosen, d.shareLandType)) return false;
   // CR 205.2a: "with four or more card types among them": the cards chosen together have that many different card types, or none are chosen.
   if (d.minCardTypes !== undefined && !coversCardTypes(chosen, d.minCardTypes)) return false;
+  // CR 205.2a (Grime Gorger): "up to one card of each card type": no two cards chosen share a card type.
+  if (d.onePerCardType !== undefined && !onePerCardType(chosen, d.onePerCardType)) return false;
   // CR 201.2b (Eerie Ultimatum): "with different names": no two cards chosen share a name.
   if (
     d.distinctNames !== undefined &&
