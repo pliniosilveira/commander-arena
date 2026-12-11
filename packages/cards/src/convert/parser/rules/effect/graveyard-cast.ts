@@ -269,7 +269,46 @@ export const EFFECT_CANT_CAST_UNTIL_YOUR_NEXT_TURN = defineRule<Clauses>({
   ),
 });
 
+const OPPONENTS_CANT_CAST = 'effect.opponents-cant-cast-spells-this-turn';
+
+/**
+ * `effect.opponents-cant-cast-spells-this-turn`: "your opponents can't cast spells this turn" (Silence; CR 101.2: "can't" beats "can"; CR 611.2a: the effect of a resolving spell
+ * lasts for the time it says and applies to the opponents the controller has as it resolves; CR 601.2: a spell cast earlier is unaffected). The engine's `playerCantCastSpells` for
+ * each opponent until end of turn. Not read: "target opponent", "each opponent", "players" and "you" (other groups), another duration, a kind of spell, "additional", a second
+ * instruction joined to it.
+ */
+export const EFFECT_OPPONENTS_CANT_CAST_SPELLS_THIS_TURN = defineRule<Clauses>({
+  id: OPPONENTS_CANT_CAST,
+  family: 'effect',
+  leading: ['your'],
+  cites: ['CR 101.2 (Golden Rules)', 'CR 611.2a (Continuous Effects)', 'CR 601.2 (Casting Spells)'],
+  examples: [
+    "your opponents can't cast spells this turn",
+    'your opponents can’t cast spells this turn',
+    "Your opponents can't cast spells this turn",
+  ],
+  rejects: [
+    "your opponents can't cast spells",
+    "your opponents can't cast spells this game",
+    "your opponents can't cast spells until end of turn",
+    "your opponents can't cast spells until your next turn",
+    "your opponents can't cast additional spells this turn",
+    "your opponents can't cast creature spells this turn",
+    "your opponents can't cast spells this turn and you draw a card",
+    "target opponent can't cast spells this turn",
+    "each opponent can't cast spells this turn",
+    "you can't cast spells this turn",
+    'your opponents can cast spells this turn',
+  ],
+  parse: single(
+    OPPONENTS_CANT_CAST,
+    pattern(new RegExp(`your opponents can['’]t cast spells this turn${BOUNDARY}`, 'iu')),
+    () => ({ verb: 'opponentsCantCastSpellsThisTurn', args: {} }),
+  ),
+});
+
 export const GRAVEYARD_CAST_EFFECT_RULES = [
+  EFFECT_OPPONENTS_CANT_CAST_SPELLS_THIS_TURN,
   EFFECT_CANT_CAST_UNTIL_YOUR_NEXT_TURN,
   EFFECT_MAY_CAST_THAT_CARD,
   EFFECT_MAY_CAST_THIS_FROM_GRAVEYARD,

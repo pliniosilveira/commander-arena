@@ -9,7 +9,7 @@ import { CARD_TYPES } from '../characteristics';
 import type { ObjectFilter, StaticEffect } from './types';
 import { checkStaticSubject } from './validate-attach';
 import { isOneOf, kindOf } from './validate-base';
-import { type AstIssue, checkFilter, filterSome, issue } from './validate-parts';
+import { type AstIssue, checkEnumList, checkFilter, filterSome, issue } from './validate-parts';
 
 /** CR 702.92a: Living weapon belongs to an Equipment (it attaches "this Equipment" to the Germ). */
 function checkLivingWeapon(face: CardFace, path: string, out: AstIssue[]): void {
@@ -327,6 +327,23 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
         issue(out, `${path}.during`, 'opponentsCantCastSpells during must be "combat"');
       }
       return true;
+    case 'castLimitPerTurn': {
+      // Deafening Silence (CR 101.2): "Each player can't cast more than one noncreature spell each turn".
+      const named = [s.ofTypes, s.notOfTypes].filter((t) => t !== undefined);
+      if (named.length === 0) {
+        issue(out, path, 'castLimitPerTurn needs ofTypes or notOfTypes');
+      }
+      for (const [key, list] of [
+        ['ofTypes', s.ofTypes],
+        ['notOfTypes', s.notOfTypes],
+      ] as const) {
+        if (list !== undefined) checkEnumList(out, `${path}.${key}`, list, CARD_TYPES, 'card type');
+      }
+      if (!Number.isInteger(s.max) || s.max < 0) {
+        issue(out, `${path}.max`, 'castLimitPerTurn max must be a whole number of at least 0');
+      }
+      return true;
+    }
     case 'castAsThoughFlash':
       if (s.spells === undefined || s.spells === null || typeof s.spells !== 'object') {
         issue(out, `${path}.spells`, 'castAsThoughFlash needs a filter of the spells, or `this`');

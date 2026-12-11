@@ -260,6 +260,7 @@ import { PLAYER_CHOOSES_ATTACKER_LOWERINGS } from './player-chooses-attacker';
 import { PLAYER_MANA_ABILITY_LOWERINGS } from './player-mana-ability';
 import { PLAYER_PROTECTION_COLOR_LOWERINGS } from './player-protection-color';
 import { PLAYERS_PUT_FROM_HAND_LOWERINGS } from './players-put-from-hand';
+import { PLOTTED_LOWERINGS } from './plotted';
 import { POPULATE_LOWERINGS } from './populate';
 import { PREPARE_LOWERINGS } from './prepare';
 import { PREVENT_DAMAGE } from './prevent';
@@ -4533,6 +4534,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...GRAVECAST_LOWERINGS,
   ...GRAVEYARD_CAST_LOWERINGS,
   ...CANT_GAIN_LIFE_LOWERINGS,
+  ...PLOTTED_LOWERINGS,
   ...ANIMATE_FOR_GOOD_LOWERINGS,
   ...HASHATON_G7_LOWERINGS,
   ...HASHATON_GROUP_4_LOWERINGS,

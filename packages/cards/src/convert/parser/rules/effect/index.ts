@@ -352,6 +352,7 @@ import { PLAYER_CHOOSES_ATTACKER_EFFECT_RULES } from './player-chooses-attacker'
 import { PLAYER_MANA_ABILITY_EFFECT_RULES } from './player-mana-ability';
 import { PLAYER_PROTECTION_COLOR_EFFECT_RULES } from './player-protection-color';
 import { PLAYERS_PUT_FROM_HAND_EFFECT_RULES } from './players-put-from-hand';
+import { PLOTTED_EFFECT_RULES } from './plotted';
 import { POPULATE_EFFECT_RULES } from './populate';
 import { PREPARE_EFFECT_RULES } from './prepare';
 import { PREVENT_RULES } from './prevent';
@@ -2290,6 +2291,7 @@ export const EFFECT_RULES = [
   ...GRAVECAST_EFFECT_RULES,
   ...GRAVEYARD_CAST_EFFECT_RULES,
   ...CANT_GAIN_LIFE_EFFECT_RULES,
+  ...PLOTTED_EFFECT_RULES,
   ...ANIMATE_FOR_GOOD_EFFECT_RULES,
   ...SEARCH_INSTEAD_EFFECT_RULES,
   // First Flight deck: "for each opponent, you may cast up to one target instant or sorcery card from that player's graveyard without paying its mana cost".

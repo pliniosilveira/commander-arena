@@ -810,6 +810,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:castAsThoughFlash', 'ability:flashManaCost'];
     case 'opponentsCantCastSpells':
       return ['static:opponentsCantCastSpells'];
+    case 'castLimitPerTurn':
+      return ['static:castLimitPerTurn'];
     case 'takeFromLinkedExile':
       return ['static:takeFromLinkedExile'];
     case 'grantActivatedAbilitiesOfTopCard':
@@ -2303,7 +2305,8 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
     first.kind === 'castAsThoughFlash' ||
     first.kind === 'takeFromLinkedExile' ||
     first.kind === 'grantActivatedAbilitiesOfTopCard' ||
-    first.kind === 'opponentsCantCastSpells'
+    first.kind === 'opponentsCantCastSpells' ||
+    first.kind === 'castLimitPerTurn'
   ) {
     if (more.length > 0) return failure(ability);
     return lowerOwnStatic(ability, first, ctx);
@@ -2390,7 +2393,8 @@ function lowerOwnStatic(
         | 'castAsThoughFlash'
         | 'takeFromLinkedExile'
         | 'grantActivatedAbilitiesOfTopCard'
-        | 'opponentsCantCastSpells';
+        | 'opponentsCantCastSpells'
+        | 'castLimitPerTurn';
     }
   >,
   ctx: LowerContext,
@@ -2426,6 +2430,22 @@ function lowerOwnStatic(
             spells: spells.value,
             ...(effect.during === undefined ? {} : { during: effect.during }),
           },
+        },
+      ],
+      rule: ability.rule,
+    };
+  }
+  if (effect.kind === 'castLimitPerTurn') {
+    // CR 101.2 (Deafening Silence): "Each player can't cast more than one noncreature spell each turn": every player, each on their own count.
+    if (subject.det !== 'each' || ability.statement.condition !== undefined) {
+      return failure(ability);
+    }
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'static',
+          static: { kind: 'castLimitPerTurn', notOfTypes: effect.notOfTypes, max: effect.max },
         },
       ],
       rule: ability.rule,
@@ -2641,6 +2661,7 @@ export const STATIC_NEEDS: readonly FeatureRef[] = [
   'static:setPt',
   'static:castAsThoughFlash',
   'static:opponentsCantCastSpells',
+  'static:castLimitPerTurn',
   'static:takeFromLinkedExile',
   'static:grantActivatedAbilitiesOfTopCard',
   'static:grantActivatedAbilitiesOfLinkedExile',

@@ -1514,6 +1514,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
     case 'castAsThoughFlash':
     case 'spellsCantBeCountered':
     case 'opponentsCantCastSpells':
+    case 'castLimitPerTurn':
       checkArtifactsStatic(s, path, out);
       break;
     case 'restrictionUnless':
