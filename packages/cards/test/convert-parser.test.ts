@@ -2312,6 +2312,7 @@ describe('unmatched abilities', () => {
       'amount.for-each-other-spell-cast',
       'amount.experience-counters',
       'amount.for-each-experience-counter',
+      'amount.for-each-counter-among-players-and-permanents',
       'amount.for-each-party-creature',
       'amount.greatest-noted',
       'amount.number',

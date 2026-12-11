@@ -8,6 +8,7 @@ import { CARDS_REVEALED_AMOUNT_RULES } from './cards-revealed';
 import { CHOSEN_PLAYER_LEAD_AMOUNT_RULES } from './chosen-player-lead';
 import { COUNT_AMOUNT_RULES } from './count';
 import { COUNTERS_AMONG_AMOUNT_RULES } from './counters-among';
+import { COUNTERS_EVERYWHERE_AMOUNT_RULES } from './counters-everywhere';
 import { CREATURE_CARDS_AMONG_AMOUNT_RULES } from './creature-cards-among';
 import { DAMAGED_PLAYERS_AMOUNT_RULES } from './damaged-players';
 import { DEALT_DAMAGE_AMOUNT_RULES } from './dealt-damage-this-way';
@@ -567,6 +568,8 @@ export const AMOUNT_RULES = [
   AMOUNT_FOR_EACH_OTHER_SPELL_CAST,
   // Meren of Clan Nel Toth: "the number of experience counters you have".
   ...EXPERIENCE_AMOUNT_RULES,
+  // Lumbering Megasloth: "for each counter among players and permanents".
+  ...COUNTERS_EVERYWHERE_AMOUNT_RULES,
   // Party (CR 700.8): "for each creature in your party".
   ...PARTY_AMOUNT_RULES,
   // Bell Borca, Spectral Sergeant: "equal to the greatest number noted for it this turn".

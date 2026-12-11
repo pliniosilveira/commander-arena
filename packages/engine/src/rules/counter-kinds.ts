@@ -6,7 +6,7 @@
 import type { Amount, CounterKindSource, Effect, ObjectFilter } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import { getSeat, objectsInZone } from '../state/ops';
-import type { ChosenTarget, GameState } from '../state/types';
+import type { ChosenTarget, GameState, SeatState } from '../state/types';
 import { matchesFilter, resolveObjects, type SelectContext } from './select';
 
 /** The distinct kinds of counter, with at least one counter, that the objects have between them, in the alphabetical order of their names. */
@@ -29,6 +29,11 @@ export function playerCounterKinds(state: GameState, seat: SeatId): readonly str
     ...(s.poison > 0 ? ['poison'] : []),
     ...((s.rad ?? 0) > 0 ? ['rad'] : []),
   ];
+}
+
+/** Every counter a player has, of the kinds the engine keeps on a player, added together (CR 122.1; Lumbering Megasloth). */
+export function playerCounterTotal(seat: SeatState): number {
+  return (seat.energy ?? 0) + (seat.experience ?? 0) + seat.poison + (seat.rad ?? 0);
 }
 
 /** The permanents a filter matches. */

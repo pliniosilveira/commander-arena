@@ -16,10 +16,11 @@ import type { CardType, Subtype } from '../characteristics';
 import type { ObjectId, SeatId } from '../ids';
 import type { DamageRecipient } from '../state/combat-types';
 import type { GameEvent } from '../state/events';
-import { getSeat, loseLifeBy, patchObject } from '../state/ops';
+import { getSeat, loseLifeBy, patchObject, seatsInOrder } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
 import { counterBonuses } from './counter-bonus';
+import { counterRemovalLocked } from './counter-lock';
 import { counterBlocked, counterBlockers } from './counter-prevention';
 import { putCountersOn } from './counter-put';
 import {
@@ -39,6 +40,7 @@ import { givePoisonCounters } from './player-counters';
 import { lifeTotalIsLocked } from './player-lock';
 import { playerHasProtectionFrom } from './player-protection';
 import { hasProtectionFrom } from './protection';
+import { gainRadCounters } from './rad';
 import { commanderDamageKey } from './sba';
 import { createTokens } from './tokens';
 
@@ -272,6 +274,33 @@ export function dealDamageAsking(
       const back = dealDamageAsking(made.state, rider.origin, target, rider.count, false, flow);
       if (back.kind === 'asked') return back;
       made = { state: back.state, events: [...made.events, ...back.events] };
+      continue;
+    }
+    if ('removeCounters' in rider) {
+      // CR 122.1, 122.1d (Bloatfly Swarm): "remove that many +1/+1 counters from it": as many as there are, up to the damage, unless they can't be removed.
+      const obj = made.state.objects[rider.object];
+      const had = obj?.counters[rider.counter] ?? 0;
+      const removed =
+        obj === undefined || counterRemovalLocked(made.state, obj, rider.counter)
+          ? 0
+          : Math.min(had, rider.count);
+      if (obj === undefined || removed < 1) continue;
+      const { [rider.counter]: _had, ...others } = obj.counters;
+      made = {
+        state: patchObject(made.state, obj.id, {
+          counters: had > removed ? { ...others, [rider.counter]: had - removed } : others,
+        }),
+        events: [
+          ...made.events,
+          { kind: 'counterRemoved', object: obj.id, counter: rider.counter, count: removed },
+        ],
+      };
+      if (rider.radEach !== true || rider.controller === undefined) continue;
+      // CR 122.1i: "then give each player a rad counter for each +1/+1 counter removed this way": every player still in the game, each as the player who gets them.
+      for (const seat of seatsInOrder(made.state, rider.controller)) {
+        const got = gainRadCounters(made.state, seat, removed);
+        made = { state: got.state, events: [...made.events, ...got.events] };
+      }
       continue;
     }
     if ('counter' in rider) {

@@ -692,6 +692,12 @@ export type Amount =
    */
   | { readonly kind: 'experienceCounters' }
   /**
+   * "~ costs {1} less to cast for each counter among players and permanents" (Lumbering Megasloth; CR 122.1, 601.2f): the counters of every kind that the players still in the
+   * game have (the poison, energy, experience and rad counters the engine keeps on a player), added together, read as the amount is read. Counters on permanents are counted by
+   * an `aggregate` of `stat: 'counters'`; the card adds the two with a `sum`. A state amount, valid wherever an amount of an effect is and in a cost reduction.
+   */
+  | { readonly kind: 'countersOnPlayers' }
+  /**
    * "Where X is the amount of {E} you have" (CR 107.14, 122.1, Razorfield Ripper): the energy counters the controller of the spell or ability has now (`SeatState.energy`, 0 when
    * they have none), read as the instruction runs (the ruling: once, as the ability resolves). Valid wherever an amount of an effect is; not in a static ability.
    */

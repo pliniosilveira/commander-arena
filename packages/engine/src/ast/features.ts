@@ -2704,6 +2704,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'energyPaidOrLostThisTurn',
     // CR 122.1: "the number of experience counters you have".
     'experienceCounters',
+    // CR 122.1: "each counter among players" (Lumbering Megasloth).
+    'countersOnPlayers',
     // CR 107.14: "the amount of {E} you have" (Razorfield Ripper).
     'energyCounters',
     // CR 120.10: "that excess damage" of the creature a combat damage trigger is about (Overclocked Electromancer).
@@ -4612,6 +4614,8 @@ export const AMOUNT_KINDS = [
   'energyPaidOrLostThisTurn',
   /** "The number of experience counters you have" (CR 122.1): the engine's `experienceCounters`. */
   'experienceCounters',
+  /** "For each counter among players and permanents" (CR 122.1, 601.2f, Lumbering Megasloth): the engine's `countersOnPlayers` (with an `aggregate` of counters). */
+  'countersOnPlayers',
   /** "The amount of {E} you have" (CR 107.14, 122.1, Razorfield Ripper): the engine's `energyCounters`. */
   'energyCounters',
   /** "That excess damage" of the creature a combat damage trigger is about (CR 120.10, Overclocked Electromancer): the engine's `damagedExcessThisTurn`. */

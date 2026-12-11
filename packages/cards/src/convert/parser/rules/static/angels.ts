@@ -693,7 +693,7 @@ export const STATIC_PREVENT_DAMAGE_TO_SELF_REMOVE_THAT_MANY_COUNTERS = defineRul
     const [, self, , held, removed, counted] = r.value;
     const counter = held[1] ?? '';
     if (counter === '' || removed[1] !== counter || counted[1] !== counter) {
-      return fail(pos, 'the counters named in the three places are one kind');
+      return fail(ctx, pos);
     }
     return {
       ok: true,

@@ -14,6 +14,7 @@ const BOLT = 'Lightning Bolt';
 const BLAST = 'SYNTHETIC Seven Blast';
 const NO_PREVENT = 'SYNTHETIC Everlasting Gall';
 const CONSTRICTOR = 'SYNTHETIC Rad Snake';
+const LOCK = 'SYNTHETIC Stubborn Idol';
 
 const swarm = singleFace({
   name: SWARM,
@@ -67,6 +68,21 @@ const noPrevent = singleFace({
   abilities: [{ kind: 'static', static: { kind: 'damageCantBePrevented' } }],
 });
 
+const lock = singleFace({
+  name: LOCK,
+  manaCost: ['2'],
+  types: ['artifact'],
+  colors: [],
+  colorIdentity: [],
+  oracleText: "+1/+1 counters can't be removed from creatures.",
+  abilities: [
+    {
+      kind: 'static',
+      static: { kind: 'cantRemoveCounters', counter: '+1/+1', permanents: { types: ['creature'] } },
+    },
+  ],
+});
+
 const constrictor = singleFace({
   name: CONSTRICTOR,
   manaCost: ['B', 'G'],
@@ -88,6 +104,7 @@ const table = (counters: number, opts: { mine?: string[]; theirs?: string[] } = 
     .define(blast)
     .define(noPrevent)
     .define(constrictor)
+    .define(lock)
     .seat(0)
     .library(...LIBRARY)
     .hand(BOLT, BLAST)
@@ -179,5 +196,16 @@ describe('damage to the swarm while it has a +1/+1 counter', () => {
     g.act(0).cast(BOLT, { targets: [SWARM], pay: true });
     g.passAll();
     expect(rads(g)).toEqual([3, 4, 3, 3]);
+  });
+});
+
+describe("counters that can't be removed (CR 122.1)", () => {
+  test('the damage is still prevented, but no counter comes off and no rad counter is given', () => {
+    const g = table(5, { mine: [LOCK] });
+    g.act(0).cast(BOLT, { targets: [SWARM], pay: true });
+    g.passAll();
+    expect(plus(g)).toBe(5);
+    g.expect.damage(SWARM, 0);
+    expect(rads(g)).toEqual([0, 0, 0, 0]);
   });
 });

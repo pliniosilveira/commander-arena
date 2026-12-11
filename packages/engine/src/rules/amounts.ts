@@ -15,7 +15,7 @@ import { getSeat, objectsInZone, opponentsOf, seatsInOrder } from '../state/ops'
 import type { ChosenTarget, GameState, ThisWayCounts } from '../state/types';
 import { commanderIdentity } from './commander-identity';
 import { controllerOf } from './control';
-import { counterKindsAmongOf } from './counter-kinds';
+import { counterKindsAmongOf, playerCounterTotal } from './counter-kinds';
 import { countersOfKind } from './counters-of-kind';
 import { derive } from './derive';
 import { commandersCastCount, commandersManaValue } from './derive-count';
@@ -69,6 +69,7 @@ type StateAmount = Extract<
       | 'opponentsAttackedThisTurn'
       | 'energyPaidOrLostThisTurn'
       | 'experienceCounters'
+      | 'countersOnPlayers'
       | 'energyCounters'
       | 'damagedExcessThisTurn'
       | 'partySize'
@@ -155,6 +156,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'opponentsAttackedThisTurn' ||
     amount.kind === 'energyPaidOrLostThisTurn' ||
     amount.kind === 'experienceCounters' ||
+    amount.kind === 'countersOnPlayers' ||
     amount.kind === 'energyCounters' ||
     amount.kind === 'damagedExcessThisTurn' ||
     amount.kind === 'partySize' ||
@@ -923,6 +925,12 @@ export function stateAmountOf(
       return ctx.triggerDamagedObject === undefined
         ? 0
         : (state.turnLog.excessDamage?.[ctx.triggerDamagedObject] ?? 0);
+    case 'countersOnPlayers':
+      // CR 122.1 (Lumbering Megasloth): every counter the players still in the game have, of every kind the engine keeps on a player, added together.
+      return state.seats.reduce(
+        (sum, seat) => (seat.hasLost ? sum : sum + playerCounterTotal(seat)),
+        0,
+      );
     case 'energyCounters':
       // CR 107.14, 122.1 (Razorfield Ripper): the energy counters the controller of the effect has now (`SeatState.energy`).
       return getSeat(state, ctx.controller).energy ?? 0;

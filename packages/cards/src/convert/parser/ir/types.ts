@@ -795,6 +795,8 @@ export type IrAmount =
   | { readonly kind: 'energyPaidOrLostThisTurn'; readonly span: Span }
   // "the number of experience counters you have" (Meren of Clan Nel Toth, CR 122.1): the experience counters the controller has now
   | { readonly kind: 'experienceCounters'; readonly span: Span }
+  // "for each counter among players and permanents" (Lumbering Megasloth, CR 122.1): the counters on the battlefield permanents plus those the players have
+  | { readonly kind: 'countersAmongPlayersAndPermanents'; readonly span: Span }
   // "the amount of {E} you have" (Razorfield Ripper, CR 107.14, 122.1): the energy counters the controller has now
   | { readonly kind: 'energyCounters'; readonly span: Span }
   // "the number of creatures in your party" (CR 700.8): the party of the controller, up to one each of Cleric, Rogue, Warrior and Wizard
@@ -3527,6 +3529,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'opponentsAttackedThisTurn',
   'energyPaidOrLostThisTurn',
   'experienceCounters',
+  'countersAmongPlayersAndPermanents',
   'energyCounters',
   'partySize',
   'greatestNoted',

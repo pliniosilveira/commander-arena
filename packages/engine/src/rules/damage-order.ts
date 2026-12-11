@@ -31,10 +31,9 @@ import type { ObjectId, SeatId } from '../ids';
 import type { DamageRecipient } from '../state/combat-types';
 import type { ChooseOptionDecision, DamageReplacementChoice } from '../state/decisions';
 import type { GameEvent } from '../state/events';
-import { patchObject, seatsInOrder } from '../state/ops';
+import { patchObject } from '../state/ops';
 import type { GameState } from '../state/types';
 import { controllerOf } from './control';
-import { counterRemovalLocked } from './counter-lock';
 import { bonusApplied, bonusesFor, bonusKey } from './damage-bonus';
 import type { DamageEvent, DamageModifier } from './damage-modifier';
 import { markSpent } from './damage-once';
@@ -51,7 +50,6 @@ import {
   shieldApplies,
   staticPreventions,
 } from './prevention';
-import { gainRadCounters } from './rad';
 import { sourceInfo } from './source-info';
 
 /** The stable key of a modifier: the answer to the question asks for it, so it must not change between a question and its replay. */
@@ -176,7 +174,21 @@ export interface ReflectRider {
   readonly count: number;
 }
 
-export type Rider = TokenRider | CounterRider | ReflectRider;
+/**
+ * "Prevent that damage, remove that many +1/+1 counters from it, then give each player a rad counter for each one removed this way" (CR 615.5, 122.1, 122.1i, Bloatfly Swarm): up to `count`
+ * counters of `counter` come off `object` right after the prevention (none when something stops them from being removed), and with `radEach` each player still in the game gets a rad counter
+ * for each one that did, `controller` being the controller of the permanent.
+ */
+export interface RemoveCountersRider {
+  readonly removeCounters: true;
+  readonly object: ObjectId;
+  readonly counter: string;
+  readonly count: number;
+  readonly radEach?: true;
+  readonly controller?: SeatId;
+}
+
+export type Rider = TokenRider | CounterRider | ReflectRider | RemoveCountersRider;
 
 export const beginSettling = (state: GameState, event: DamageEvent): Settling => ({
   event,
@@ -220,33 +232,43 @@ const laneEvents = (current: Settling): readonly GameEvent[] =>
 function counterRemoval(
   current: Settling,
   prevention: StaticPrevention,
-): { readonly state: GameState; readonly events: readonly GameEvent[] } | null {
+): {
+  readonly state: GameState;
+  readonly events: readonly GameEvent[];
+  readonly riders: readonly Rider[];
+} | null {
   const { removeCounter } = prevention;
   const obj = current.state.objects[prevention.object];
   if (removeCounter === undefined || obj === undefined || (obj.counters[removeCounter] ?? 0) < 1) {
     return null;
   }
-  // CR 122.1: an effect that stops counters from being removed (counter-lock.ts) stops this removal too, and the counters it would have given with it.
-  if (counterRemovalLocked(current.state, obj, removeCounter)) return null;
-  const { [removeCounter]: had = 0, ...others } = obj.counters;
-  // CR 122.1, 615.1 (Bloatfly Swarm): "remove that many +1/+1 counters" takes as many as the damage, no more than there are; otherwise one counter for each event.
-  const removed = prevention.removeThatMany === true ? Math.min(had, current.amount) : 1;
-  if (removed < 1) return null;
-  let state = patchObject(current.state, obj.id, {
-    counters: had > removed ? { ...others, [removeCounter]: had - removed } : others,
-  });
-  const events: GameEvent[] = [
-    { kind: 'counterRemoved', object: obj.id, counter: removeCounter, count: removed },
-  ];
-  if (prevention.giveEachPlayerPerRemoved === 'rad') {
-    // "...then give each player a rad counter for each +1/+1 counter removed this way" (CR 122.1i): every player still in the game, each as the player who gets them.
-    for (const seat of seatsInOrder(state, controllerOf(state, obj))) {
-      const got = gainRadCounters(state, seat, removed);
-      state = got.state;
-      events.push(...got.events);
-    }
+  // CR 122.1, 615.1 (Bloatfly Swarm): "remove that many +1/+1 counters ..., then give each player a rad counter for each one removed": as many as the damage this applies to, taken
+  // right after the prevention (`damage.ts`, where a lock on the removal is read), no more than there are.
+  if (prevention.removeThatMany === true) {
+    return {
+      state: current.state,
+      events: [],
+      riders: [
+        {
+          removeCounters: true,
+          object: obj.id,
+          counter: removeCounter,
+          count: current.amount,
+          ...(prevention.giveEachPlayerPerRemoved === 'rad'
+            ? { radEach: true as const, controller: controllerOf(current.state, obj) }
+            : {}),
+        },
+      ],
+    };
   }
-  return { state, events };
+  const { [removeCounter]: had = 0, ...others } = obj.counters;
+  return {
+    state: patchObject(current.state, obj.id, {
+      counters: had > 1 ? { ...others, [removeCounter]: had - 1 } : others,
+    }),
+    events: [{ kind: 'counterRemoved', object: obj.id, counter: removeCounter, count: 1 }],
+    riders: [],
+  };
 }
 
 /** Applies one modifier (the file comment): the result is what is left of the event and the shields after it. */
@@ -297,7 +319,11 @@ export function applyModifier(current: Settling, modifier: DamageModifier): Sett
       ...current,
       ...(removal === null
         ? {}
-        : { state: removal.state, events: [...current.events, ...removal.events] }),
+        : {
+            state: removal.state,
+            events: [...current.events, ...removal.events],
+            riders: [...current.riders, ...removal.riders],
+          }),
       applied: current.applied + 1,
       used: [...current.used, modifier.key],
     };
@@ -321,7 +347,10 @@ export function applyModifier(current: Settling, modifier: DamageModifier): Sett
       ...current,
       ...(removal === null
         ? {}
-        : { state: removal.state, events: [...current.events, ...removal.events] }),
+        : {
+            state: removal.state,
+            events: [...current.events, ...removal.events],
+          }),
       amount: kept,
       prevented: current.prevented + current.amount - kept,
       applied: current.applied + 1,
@@ -344,7 +373,10 @@ export function applyModifier(current: Settling, modifier: DamageModifier): Sett
         : {}),
       riders:
         origin.kind === 'static'
-          ? staticRider(current, origin.prevention, current.amount - kept)
+          ? [
+              ...staticRider(current, origin.prevention, current.amount - kept),
+              ...(removal?.riders ?? []),
+            ]
           : origin.kind === 'shield'
             ? withRider(
                 current.riders,
