@@ -7,10 +7,16 @@
 import type { Effect } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import { allocateTimestamp, getSeat } from '../state/ops';
-import type { ContinuousEffect, GameObject, GameState, ResolutionContext } from '../state/types';
+import type {
+  ChosenTarget,
+  ContinuousEffect,
+  GameObject,
+  GameState,
+  ResolutionContext,
+} from '../state/types';
 import { controllerOf } from './control';
 import { flashbackGrantSources } from './derive-statics';
-import { matchesFilter } from './select';
+import { matchesFilter, resolveObjects, type SelectContext } from './select';
 import { staticConditionHolds } from './static-conditions';
 import { done, type StepOutcome } from './step-outcome';
 
@@ -34,6 +40,34 @@ export function runGainFlashbackFromManaCost(
         { controller: res.controller, source: res.source },
       )
     );
+  });
+  if (cards.length === 0) return done(state);
+  const [timestamp, stamped] = allocateTimestamp(state);
+  const created: ContinuousEffect = {
+    id: `ce${timestamp}`,
+    timestamp,
+    objects: cards,
+    until: 'endOfTurn',
+    change: { kind: 'flashbackFromManaCost' },
+  };
+  return done({ ...stamped, continuousEffects: [...stamped.continuousEffects, created] });
+}
+
+/**
+ * "Target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost." (CR 702.34a, 611.2a, 611.2c): one continuous
+ * effect that names each card the selector names that is in the graveyard of the controller (its owner) as the effect resolves. A target that left the graveyard is a new object and
+ * gets nothing (CR 400.7, 608.2b).
+ */
+export function runGainFlashbackToTarget(
+  state: GameState,
+  res: ResolutionContext,
+  effect: Extract<Effect, { kind: 'gainFlashbackToTarget' }>,
+  ctx: SelectContext,
+  targets: readonly ChosenTarget[],
+): StepOutcome {
+  const cards = resolveObjects(state, effect.objects, ctx, targets).filter((id) => {
+    const card = state.objects[id];
+    return card?.zone === 'graveyard' && card.owner === res.controller;
   });
   if (cards.length === 0) return done(state);
   const [timestamp, stamped] = allocateTimestamp(state);

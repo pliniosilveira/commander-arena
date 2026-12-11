@@ -204,3 +204,99 @@ describe('the modal sorcery, played', () => {
     g.expect.invariants();
   });
 });
+
+// Judith deck (issue 948): the target form of the spell ("Flashback") and "During your turn, each ... has flashback. Its flashback cost is equal to its mana cost." (Return the Past).
+const FLASHBACK_SPELL = parsed(
+  'SYNTHETIC Flashback Spell',
+  'Instant',
+  'Target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost.',
+  { manaCost: '{R}', colors: ['R'] },
+);
+const PAST = parsed(
+  'SYNTHETIC Past Enchantment',
+  'Enchantment',
+  'During your turn, each instant and sorcery card in your graveyard has flashback. Its flashback cost is equal to its mana cost.',
+  { manaCost: '{4}{R}{R}', colors: ['R'] },
+);
+
+describe('the target form and the form with "During your turn"', () => {
+  const instantAndSorcery = { anyOf: [{ types: ['instant'] }, { types: ['sorcery'] }] };
+
+  test('the target form is the engine effect on one target card of the graveyard', () => {
+    const spell = readAll(
+      'Target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost.',
+      'instant',
+    ).spell;
+    expect(spell?.effect).toEqual({
+      kind: 'gainFlashbackToTarget',
+      objects: { kind: 'target', id: 't1' },
+      duration: 'untilEndOfTurn',
+    });
+    expect(spell?.targets).toHaveLength(1);
+  });
+
+  test('the static form with "During your turn" has the condition of the engine', () => {
+    expect(
+      readAll(
+        'During your turn, each instant and sorcery card in your graveyard has flashback. Its flashback cost is equal to its mana cost.',
+        'enchantment',
+      ).abilities,
+    ).toEqual([
+      {
+        kind: 'static',
+        static: { kind: 'grantFlashbackToGraveyardCards', what: instantAndSorcery },
+        condition: { kind: 'yourTurn' },
+      },
+    ]);
+  });
+
+  test('another condition, or the other turn, is not read', () => {
+    expect(
+      dropped(
+        "During an opponent's turn, each instant and sorcery card in your graveyard has flashback. Its flashback cost is equal to its mana cost.",
+        'enchantment',
+      ),
+    ).toBeDefined();
+  });
+});
+
+describe('played at a table of three or four', () => {
+  test.each([3, 4] as const)('%i seats: the grant spell, then the flashback cast', (seats) => {
+    let b = scenario({ seats })
+      .define(FLASHBACK_SPELL)
+      .seat(0)
+      .hand(FLASHBACK_SPELL.faces[0]?.name ?? '')
+      .graveyard(BOLT, DIVINATION)
+      .battlefield('Mountain', 'Mountain', 'Island');
+    for (let s = 1; s < seats; s++) b = b.seat(s as 1 | 2 | 3);
+    const g = b.at('precombatMain', { active: 0 }).build();
+    expect(flashbackOptions(g.state)).toEqual([]);
+    g.act(0).cast(FLASHBACK_SPELL.faces[0]?.name ?? '', {
+      targets: [{ name: BOLT, zone: 'graveyard', seat: 0 }],
+      pay: true,
+    });
+    g.passAll();
+    expect(flashbackOptions(g.state)).toHaveLength(1);
+    g.act(0).cast(BOLT, { alternative: 'flashback', targets: [{ player: 2 }], pay: true });
+    g.passAll();
+    g.expect.life(2, 37);
+    g.expect.zone(BOLT, 'exile', { seat: 0 });
+  });
+
+  test.each([3, 4] as const)(
+    '%i seats: the enchantment gives it on its controller turn only',
+    (seats) => {
+      let b = scenario({ seats })
+        .define(PAST)
+        .seat(0)
+        .battlefield(PAST.faces[0]?.name ?? '', 'Mountain')
+        .graveyard(BOLT)
+        .seat(1);
+      for (let s = 2; s < seats; s++) b = b.seat(s as 2 | 3);
+      const mine = b.at('precombatMain', { active: 0 }).build();
+      expect(flashbackOptions(mine.state)).toHaveLength(1);
+      const theirs = b.at('precombatMain', { active: 1 }).build();
+      expect(flashbackOptions(theirs.state)).toEqual([]);
+    },
+  );
+});

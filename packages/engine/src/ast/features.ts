@@ -788,6 +788,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'gainFlashbackFromManaCost',
     // Filigree Racer: "target instant or sorcery card in your graveyard gains jump-start until end of turn" (CR 702.133a).
     'gainJumpStart',
+    // "Target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost." (CR 702.34a).
+    'gainFlashbackToTarget',
     // Ahoy Mateys deck: "until end of turn, each creature card in your graveyard gains escape" (CR 702.138a).
     'gainEscape',
     // Desdemona, Freedom's Edge: "target creature card in your graveyard gains escape until end of turn. The escape cost is equal to its mana cost plus exile two other cards" (CR 702.138a).
@@ -5280,6 +5282,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   gainActivatedAbilitiesOf: true,
   gainFlashbackFromManaCost: true,
   gainJumpStart: true,
+  gainFlashbackToTarget: true,
   gainEscape: true,
   gainEscapeFromManaCost: true,
   lookAtTop: true,
