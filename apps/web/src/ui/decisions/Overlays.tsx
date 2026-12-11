@@ -85,7 +85,7 @@ function DialogWaiting({ waiting }: { waiting: OverlayProps['waiting'] }) {
 
 const none = () => null;
 
-function Hand({
+export function Hand({
   view,
   ids,
   selected,
