@@ -5571,7 +5571,7 @@ function namesSeveralPlayers(player: PlayerSelector | undefined): boolean {
   );
 }
 
-export const DESIGNATIONS = ['monarch', 'citysBlessing', 'initiative'];
+export const DESIGNATIONS = ['monarch', 'citysBlessing', 'initiative', 'enduringStory'];
 
 /** The players a condition names: no target and no trigger subject to read there (D-131). */
 function checkConditionPlayers(sel: PlayerSelector, path: string, out: Out): void {

@@ -1017,6 +1017,11 @@ export interface SeatState {
    */
   readonly citysBlessing?: true;
   /**
+   * The enduring story (Storied): a designation this player has for the rest of the game, set once they control three permanents that are each an artifact, legendary or a Saga, one of
+   * them with Storied (`rules/enduring-story.ts`). Any number of players may have it. Absent until the first time. Public.
+   */
+  readonly enduringStory?: true;
+  /**
    * The dungeon this player is in (CR 309.2, 309.4a, 701.49): the dungeon card they own in the command zone and the room their venture marker is on. Absent while they have none
    * (`rules/dungeon.ts`). A dungeon card is removed from the game as it is completed (CR 309.7, 704.5t). Public.
    */

@@ -1215,6 +1215,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'compleated',
     // D-264: Ascend on a permanent (CR 702.131b).
     'ascend',
+    // Storied: the enduring story designation (`rules/enduring-story.ts`).
+    'storied',
     // CR 702.179a: Start your engines!, the speed of a player (`rules/speed.ts`).
     'startYourEngines',
     // D-286: soulbond (CR 702.95a): two triggered abilities the engine builds for a creature; printed only.
@@ -5493,6 +5495,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   canBeCommander: true,
   compleated: true,
   ascend: true,
+  storied: true,
   startYourEngines: true,
   soulbond: true,
   daybound: true,

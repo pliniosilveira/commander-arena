@@ -50,6 +50,7 @@ const EXECUTABLE_KEYWORDS = [
   'companion', // parser-companion (CR 702.139a: functions outside the game, no effect in a game)
   'canBeCommander', // scenario-xx-planeswalker-commander
   'ascend', // scenario-xx-ascend
+  'storied', // scenario-xx-enduring-story
   'soulbond', // scenario-xx-soulbond (D-286)
   'daybound', // scenario-xx-day-night
   'nightbound', // scenario-xx-day-night
@@ -205,6 +206,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   companion: { kind: 'companion', condition: { kind: 'noRepeatedManaSymbol' } },
   canBeCommander: { kind: 'canBeCommander' },
   ascend: { kind: 'ascend' },
+  storied: { kind: 'storied' },
   soulbond: { kind: 'soulbond' },
   daybound: { kind: 'daybound' },
   nightbound: { kind: 'nightbound' },

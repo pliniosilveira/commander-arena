@@ -891,9 +891,9 @@ export type ThisWayKind =
 
 /**
  * A designation a player can have (CR 725.1, D-131): the monarch (one player at most, `GameState.monarch`) and the city's blessing (CR 702.131c, D-264:
- * any number of players, `SeatState.citysBlessing`) and the initiative (CR 726.1, one player at most, `GameState.initiative`).
+ * any number of players, `SeatState.citysBlessing`) and the initiative (CR 726.1, one player at most, `GameState.initiative`) and the enduring story (Storied: any number of players, `SeatState.enduringStory`).
  */
-export type Designation = 'monarch' | 'citysBlessing' | 'initiative';
+export type Designation = 'monarch' | 'citysBlessing' | 'initiative' | 'enduringStory';
 
 /**
  * A dungeon card a player can venture into (CR 309, 701.49): Undercity, the one that "venture into Undercity" and the initiative name (CR 701.49d, 726.2), and the three dungeons of
@@ -10052,6 +10052,12 @@ export type Keyword =
    * a permanent that has it. The instant and sorcery form (CR 702.131a) is a spell ability and is not built. It cannot be granted.
    */
   | { readonly kind: 'ascend' }
+  /**
+   * Storied (a keyword ability that is a static ability, no CR number checked): "If you control three or more artifacts, legendaries, and/or Sagas, you have an enduring story for the rest of the
+   * game." The engine checks it with the state-based actions (`rules/enduring-story.ts`) for the controller of a permanent that has it: they get the designation `enduringStory` once they control three
+   * permanents each of which is an artifact, legendary or a Saga (one permanent counts once however many it is). Printed only: it cannot be granted.
+   */
+  | { readonly kind: 'storied' }
   /**
    * CR 702.179a (Start your engines!): a static ability, "If a player controls a permanent with start your engines! and that player has no speed, their speed becomes 1"
    * (a state-based action, CR 704.5aa, `rules/speed.ts`). The speed itself is the designation `SeatState.speed`. Printed only: it cannot be granted.

@@ -1424,7 +1424,7 @@ export interface IrCondition extends IrNode {
     | {
         readonly kind: 'designation';
         readonly who: IrNoun;
-        readonly designation: 'monarch' | 'citysBlessing' | 'initiative';
+        readonly designation: 'monarch' | 'citysBlessing' | 'initiative' | 'enduringStory';
       }
     // Sarevok's Tome (CR 309.7, 701.49c): "you've completed a dungeon"
     | { readonly kind: 'completedDungeon'; readonly who: IrNoun }
