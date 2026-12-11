@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { bump, plan, type Repo, type RunTest } from './bump.ts';
-import { DIGESTS_FILE, DIGESTS_TEST, GOLDEN_TEST, readVersion, writeVersion } from './files.ts';
+import { DIGESTS_FILE, DIGESTS_TEST, readVersion, writeVersion } from './files.ts';
 import { type TempRepo, tempRepo } from './temp-repo.ts';
 
 const engineFile = (n: number, comment = 'Bump whenever engine behavior changes.') =>
@@ -98,19 +98,13 @@ describe('the plan', () => {
 });
 
 /** The repository with a stand-in for vitest that records its runs and writes what `effects` says. */
-function withTests(
-  r: TempRepo,
-  effects: { digests?: string; golden?: string; fail?: string } = {},
-) {
+function withTests(r: TempRepo, effects: { digests?: string; fail?: boolean } = {}) {
   const runs: { file: string; env: Readonly<Record<string, string>> }[] = [];
   const runTest: RunTest = (file, env) => {
     runs.push({ file, env });
-    if (effects.fail === file) return false;
+    if (effects.fail === true) return false;
     if (file === DIGESTS_TEST && env.UPDATE_DERIVE_DIGESTS === '1' && effects.digests) {
       r.write(DIGESTS_FILE, effects.digests);
-    }
-    if (file === GOLDEN_TEST && env.UPDATE_GOLDEN === '1' && effects.golden) {
-      r.write('packages/cards/test/fixtures/corpus/golden/new-card.json', effects.golden);
     }
     return true;
   };
@@ -119,70 +113,48 @@ function withTests(
 }
 
 describe('the bump', () => {
-  test('writes the new constant, regenerates digests and golden files, and says what changed', () => {
+  test('an engine bump writes the new constant, regenerates the digests and says what changed', () => {
     const r = bumped();
     r.commit({ 'packages/engine/src/rules.ts': 'export const a = 2;\n' });
-    const { target, runs } = withTests(r, { digests: '[1]\n', golden: '{}\n' });
-    expect(bump(target, false)).toEqual({
+    const { target, runs } = withTests(r, { digests: '[1]\n' });
+    expect(bump(target)).toEqual({
       engine: { from: 5, to: 6 },
       parser: null,
       digestsChanged: true,
-      goldenChanged: true,
     });
     expect(r.read('packages/engine/src/version.ts')).toBe(engineFile(6));
     expect(r.read('packages/cards/src/version.ts')).toBe(parserFile(7));
-    expect(
-      runs.map((run) => [run.file, run.env.UPDATE_DERIVE_DIGESTS, run.env.UPDATE_GOLDEN]),
-    ).toEqual([
-      [DIGESTS_TEST, '1', undefined],
-      [GOLDEN_TEST, undefined, '1'],
+    expect(runs.map((run) => [run.file, run.env.UPDATE_DERIVE_DIGESTS])).toEqual([
+      [DIGESTS_TEST, '1'],
     ]);
   });
 
-  test('nothing to do: the files stay as they are and the summary says so', () => {
+  test('a parser bump writes only the constant and runs no test', () => {
     const r = bumped();
-    const { target } = withTests(r);
-    expect(bump(target, false)).toEqual({
+    r.commit({ 'packages/cards/src/parser.ts': 'export const b = 2;\n' });
+    const { target, runs } = withTests(r);
+    expect(bump(target)).toEqual({
       engine: null,
-      parser: null,
+      parser: { from: 7, to: 8 },
       digestsChanged: false,
-      goldenChanged: false,
     });
-    expect(r.git(['status', '--porcelain']).trim()).toBe('');
+    expect(r.read('packages/cards/src/version.ts')).toBe(parserFile(8));
+    expect(runs).toEqual([]);
   });
 
-  test('the digests can change without a bump (a merge of two pull requests)', () => {
+  test('nothing to do: no file changes and no test runs', () => {
     const r = bumped();
-    const { target } = withTests(r, { digests: '[2]\n' });
-    expect(bump(target, false)).toMatchObject({ engine: null, digestsChanged: true });
+    const { target, runs } = withTests(r);
+    expect(bump(target)).toEqual({ engine: null, parser: null, digestsChanged: false });
+    expect(r.git(['status', '--porcelain']).trim()).toBe('');
+    expect(runs).toEqual([]);
   });
 
   test('a failing regeneration is an error', () => {
     const r = bumped();
-    const { target } = withTests(r, { fail: GOLDEN_TEST });
-    expect(() => bump(target, false)).toThrow(/golden/);
-  });
-
-  test('a dry run writes nothing and runs the strict checks instead', () => {
-    const r = bumped();
-    r.commit({ 'packages/cards/src/parser.ts': 'export const b = 2;\n' });
-    const { target, runs } = withTests(r, { fail: GOLDEN_TEST });
-    expect(bump(target, true)).toEqual({
-      engine: null,
-      parser: { from: 7, to: 8 },
-      digestsChanged: false,
-      goldenChanged: true,
-    });
-    expect(r.git(['status', '--porcelain']).trim()).toBe('');
-    expect(runs[0]?.env.DERIVE_DIGESTS_STRICT).toBe('1');
-    expect(runs.some((run) => run.env.UPDATE_GOLDEN === '1')).toBe(false);
-  });
-
-  test('a dry run with an engine bump reports the digests as changed: every state records the version', () => {
-    const r = bumped();
     r.commit({ 'packages/engine/src/rules.ts': 'export const a = 3;\n' });
-    const { target } = withTests(r);
-    expect(bump(target, true)).toMatchObject({ engine: { from: 5, to: 6 }, digestsChanged: true });
+    const { target } = withTests(r, { fail: true });
+    expect(() => bump(target)).toThrow(/digests/);
   });
 });
 

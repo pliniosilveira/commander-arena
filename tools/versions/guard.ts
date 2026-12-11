@@ -1,21 +1,19 @@
 // The versions guard of CI (pull requests only): a pull request does not change `ENGINE_VERSION`,
 // `PARSER_VERSION` or the derive digests. `versions.yml` bumps and regenerates them after the merge,
-// on the branch `versions-bump`, the one head branch allowed to change them (`files.ts` says why).
-// A comment of a version file may change; its constant may not.
+// in a commit of its own on main (`files.ts` says why). A comment of a version file may change; its
+// constant may not.
 //
-//   node tools/versions/guard.ts --base <rev> --head <rev> --head-ref <branch>
+//   node tools/versions/guard.ts --base <rev> --head <rev>
 //
-// Exit 0: nothing guarded changed, or the head branch is `versions-bump`; 1: a guarded change, listed
-// on stderr; 2: wrong arguments or a git error.
+// Exit 0: nothing guarded changed; 1: a guarded change, listed on stderr; 2: wrong arguments or a git
+// error.
 
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { BUMP_BRANCH, DIGESTS_FILE, readVersion, VERSION_FILES } from './files.ts';
+import { DIGESTS_FILE, readVersion, VERSION_FILES } from './files.ts';
 
 export interface GuardInput {
-  /** The pull request's head branch. */
-  readonly headRef: string;
   /** The paths the pull request changes. */
   readonly changed: readonly string[];
   /** A file's text at the base or at the head, or null when it does not exist there. */
@@ -24,7 +22,6 @@ export interface GuardInput {
 
 /** What the pull request must not change, one sentence each; empty when it may merge. */
 export function violations(input: GuardInput): string[] {
-  if (input.headRef === BUMP_BRANCH) return [];
   const found: string[] = [];
   const changed = new Set(input.changed);
   for (const file of VERSION_FILES) {
@@ -39,10 +36,10 @@ export function violations(input: GuardInput): string[] {
   return found;
 }
 
-const HELP = `node tools/versions/guard.ts --base <rev> --head <rev> --head-ref <branch>
+const HELP = `node tools/versions/guard.ts --base <rev> --head <rev>
 
 Fails when the changes from <base> to <head> change ENGINE_VERSION, PARSER_VERSION or the derive
-digests, unless <branch> is ${BUMP_BRANCH}.`;
+digests.`;
 
 function git(args: readonly string[]): string {
   return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
@@ -57,14 +54,13 @@ function show(rev: string, path: string): string | null {
 }
 
 export function run(argv: readonly string[]): number {
-  let values: { base?: string; head?: string; 'head-ref'?: string; help?: boolean };
+  let values: { base?: string; head?: string; help?: boolean };
   try {
     ({ values } = parseArgs({
       args: [...argv],
       options: {
         base: { type: 'string' },
         head: { type: 'string' },
-        'head-ref': { type: 'string' },
         help: { type: 'boolean' },
       },
     }));
@@ -77,8 +73,7 @@ export function run(argv: readonly string[]): number {
     return 0;
   }
   const { base, head } = values;
-  const headRef = values['head-ref'];
-  if (base === undefined || head === undefined || headRef === undefined) {
+  if (base === undefined || head === undefined) {
     process.stderr.write(`${HELP}\n`);
     return 2;
   }
@@ -90,7 +85,6 @@ export function run(argv: readonly string[]): number {
     return 2;
   }
   const found = violations({
-    headRef,
     changed,
     read: (side, path) => show(side === 'base' ? base : head, path),
   });
