@@ -22,3 +22,29 @@ export const SYNTHETIC_LOSE_REPLACEMENT_LIST: readonly CardDefinition[] = [
   relic('SYNTHETIC Last Breath Relic', 1),
   relic('SYNTHETIC Last Breath Relic Two', 3),
 ];
+
+/**
+ * "When this creature is put into your graveyard from the battlefield, exile it and the top two cards of your library in a face-down pile. If you do, shuffle that pile and put it
+ * back on top of your library." (`exilePileShuffleBack`; the real card uses six.)
+ */
+export const SYNTHETIC_PILE_LIST: readonly CardDefinition[] = [
+  singleFace({
+    name: 'SYNTHETIC Pile Knight',
+    manaCost: ['2', 'W'],
+    types: ['creature'],
+    subtypes: ['Human', 'Knight'],
+    colors: ['W'],
+    colorIdentity: ['W'],
+    power: 2,
+    toughness: 2,
+    oracleText:
+      'When this creature is put into your graveyard from the battlefield, exile it and the top two cards of your library in a face-down pile. If you do, shuffle that pile and put it back on top of your library.',
+    abilities: [
+      {
+        kind: 'triggered',
+        trigger: { kind: 'dies', what: { kind: 'this' }, graveyardOwner: 'you' },
+        effect: { kind: 'exilePileShuffleBack', objects: { kind: 'thisCard' }, count: 2 },
+      },
+    ],
+  }),
+];

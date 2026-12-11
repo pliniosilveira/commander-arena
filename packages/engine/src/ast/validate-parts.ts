@@ -14283,6 +14283,15 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'shuffle':
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
       break;
+    case 'exilePileShuffleBack':
+      // Triumph of Saint Katherine (CR 406.3, 701.24): the card the ability's permanent became in the graveyard, and the top cards of the controller's library.
+      if (kindOf(e.objects) !== 'thisCard' || scope.owner !== 'ability') {
+        issue(out, `${path}.objects`, "only 'thisCard' in an ability is exiled with the pile");
+      }
+      if (!isCount(e.count) || e.count < 1) {
+        issue(out, `${path}.count`, 'the cards of the pile are a positive whole number');
+      }
+      break;
     case 'noMaxHandSizeUntilYourNextTurn':
     case 'noMaxHandSizeForGame':
       // CR 402.2: no parameters; it is the controller's.

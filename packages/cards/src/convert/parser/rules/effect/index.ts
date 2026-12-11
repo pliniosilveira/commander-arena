@@ -429,6 +429,7 @@ import { SQUIRRELED_G4_EFFECT_RULES } from './squirreled-g4';
 import { STACK_SPELLS_D_EFFECT_RULES } from './stack-spells-d';
 import { SUSPECT_EFFECT_RULES } from './suspect';
 import { SUSPEND_GRANT_EFFECT_RULES } from './suspend-grant';
+import { EXILE_PILE_SHUFFLE_EFFECT_RULES } from './exile-pile-shuffle';
 import { TAP_FOR_EACH_OPPONENT_EFFECT_RULES } from './tap-for-each-opponent';
 import { THAT_MUCH_MANA_EFFECT_RULES } from './that-much-mana';
 import { THAT_SPELL_EFFECT_RULES } from './that-spell';
@@ -2375,6 +2376,8 @@ export const EFFECT_RULES = [
   ...CONTROL_EFFECT_RULES,
   // Nihiloor: "For each opponent, tap up to one untapped creature you control. When you do, gain control of ...".
   ...TAP_FOR_EACH_OPPONENT_EFFECT_RULES,
+  // Triumph of Saint Katherine: "Exile it and the top six cards of your library in a face-down pile. If you do, shuffle that pile and put it back on top of your library."
+  ...EXILE_PILE_SHUFFLE_EFFECT_RULES,
   // Stage P44 (D-195): "starting with you, each player votes for profit or security".
   ...VOTE_EFFECT_RULES,
   // Issue 17 (Elven Council): "for each Redhorn Pass vote, ...", "each player returns up to two cards ...".

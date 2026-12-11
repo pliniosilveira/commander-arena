@@ -473,6 +473,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exileRandomFromHand',
     // D-232: Spirit of Resilience's "become a copy of an artifact or creature card from among those cards".
     'becomeCopyOfCard',
+    // Triumph of Saint Katherine (CR 406.3, 701.24): "exile it and the top six cards of your library in a face-down pile ... shuffle that pile and put it back on top".
+    'exilePileShuffleBack',
     'gainLife',
     // D-201: "Target player's life total becomes N" (CR 119.5).
     'setLifeTotal',
@@ -5059,6 +5061,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   becomeCopyOfCard: true,
   gainLife: true,
   setLifeTotal: true,
+  exilePileShuffleBack: true,
   exchangeLifeWithPt: true,
   loseLife: true,
   loseGame: true,

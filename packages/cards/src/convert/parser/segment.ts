@@ -410,6 +410,15 @@ const TAP_FOR_EACH_OPPONENT =
   /(?:^|, )for each opponent, tap up to one untapped creature you control\.$/i;
 
 /**
+ * "Exile it and the top six cards of your library in a face-down pile. If you do, shuffle that pile and put it back on top of your library." (Triumph of Saint Katherine, CR 406.3, 701.24):
+ * "that pile" is the pile of the sentence before it, so the two are read as one (`effect.exile-pile-shuffle-back`).
+ */
+const SHUFFLE_PILE_SENTENCE =
+  /^if you do, shuffle that pile and put it back on top of your library\.$/i;
+const EXILE_PILE_END =
+  /(?:^|, )exile it and the top [a-z0-9]+ cards of your library in a face-down pile\.$/i;
+
+/**
  * "Copy that spell if it targets a permanent or player, and you may choose new targets for the copy. If you don't copy a spell this way, draw a card." (Shiko and Narset, Unified, CR 608.2c): the
  * second sentence is the "otherwise" of the condition of the first, so the two are read as one (`effect.copy-spell`).
  */
@@ -474,6 +483,7 @@ function newTargetsOf(text: string, before: Span | undefined, span: Span): boole
   if (COPY_EACH_SENTENCE.test(said)) return COPY_FOR_EACH_OTHER.test(beforeText);
   if (RETURN_EXILED_SENTENCE.test(said)) return EXILE_ON_RESOLVE.test(beforeText);
   if (STEAL_WHEN_YOU_DO_SENTENCE.test(said)) return TAP_FOR_EACH_OPPONENT.test(beforeText);
+  if (SHUFFLE_PILE_SENTENCE.test(said)) return EXILE_PILE_END.test(beforeText);
   if (NOT_COPIED_SENTENCE.test(said)) return COPY_IF_TARGETS.test(beforeText);
   if (COPY_TARGETS_TOKEN_SENTENCE.test(said)) return COPY_THAT_SPELL_END.test(beforeText);
   if (COPY_GAINS_SENTENCE.test(said)) return COPY_WITH_NEW_TARGETS_END.test(beforeText);

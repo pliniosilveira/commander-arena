@@ -160,9 +160,12 @@ export const TRIGGER_LEAVES_TO = defineRule<IrTrigger>({
 export const TRIGGER_DIES_OWN_GRAVEYARD = defineRule<IrTrigger>({
   id: 'trigger.dies-own-graveyard',
   family: 'trigger',
-  leading: ['another', 'a', 'an'],
+  leading: ['~', 'another', 'a', 'an'],
   cites: ['CR 700.4 (General)', 'CR 603.10a (Handling Triggered Abilities)'],
-  examples: ['another creature is put into your graveyard from the battlefield'],
+  examples: [
+    'another creature is put into your graveyard from the battlefield',
+    '~ is put into your graveyard from the battlefield',
+  ],
   rejects: ['another creature is put into your graveyard from anywhere'],
   parse: (ctx, pos) => {
     const r = sequence(

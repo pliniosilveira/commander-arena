@@ -252,6 +252,7 @@ import {
   resolvePlayers,
   type SelectContext,
 } from './select';
+import { runExilePileShuffleBack } from './exile-pile-shuffle';
 import { runShareKeywords } from './share-keywords';
 import { runWarpReveal, startShuffleOwned } from './shuffle-owned';
 import { recordTogether } from './simultaneous';
@@ -5008,6 +5009,9 @@ function runEffect(
       // D-216: a shuffle is something the controller did, for the `may` that offered it.
       return { ...done(next, events), performed: shuffled };
     }
+
+    case 'exilePileShuffleBack':
+      return runExilePileShuffleBack(state, res, effect, ctx, targets);
 
     case 'clash': {
       // CR 701.30b: the controller clashes with an opponent, in stages (rules/clash.ts); who won is what `clashWon` reads.

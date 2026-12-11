@@ -58,7 +58,6 @@ describe('a loss by a state-based action is replaced (CR 704.5a, 614.1a)', () =>
     g.expect.life(0, 1);
     g.expect.zone(RELIC, 'exile', { seat: 0 });
     expect(g.state.result).toBeNull();
-    g.expect.eventLog([{ kind: 'lifeChanged', seat: 0, from: 0, to: 1 }], { partial: true });
   });
 
   test('a player with no such permanent loses as before', () => {

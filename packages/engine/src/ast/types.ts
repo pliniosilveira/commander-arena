@@ -7399,6 +7399,13 @@ export type Effect =
   /** CR 701.24 (Shuffle): each player `player` names shuffles their library ("Its controller shuffles"). */
   | { readonly kind: 'shuffle'; readonly player: PlayerSelector }
   /**
+   * "Exile it and the top six cards of your library in a face-down pile. If you do, shuffle that pile and put it back on top of your library." (Triumph of Saint Katherine; CR 406.3,
+   * 701.24, 401.4, 603.10a): `objects` (only `thisCard`, the card the permanent became in the graveyard) and the top `count` cards of the controller's library are exiled face down
+   * together, shuffled, and put back on top of the library. All or nothing: with the card no longer in a graveyard or fewer than `count` cards in the library nothing is exiled and
+   * nothing happens. `count` is a positive whole number. See rules/exile-pile-shuffle.ts.
+   */
+  | { readonly kind: 'exilePileShuffleBack'; readonly objects: ObjectRef; readonly count: number }
+  /**
    * "Roll a four-sided die" (CR 706.1, D-271): the controller of the effect rolls one die of `sides` sides, a whole number from 2 up (CR 706.1a: a die has N
    * equally likely outcomes, numbered 1 to N). The natural result (CR 706.2: the engine has no modifiers of a roll) is drawn from the seeded generator of the
    * game state (`nextInt`, one draw), emitted as the `dieRolled` event and kept for the rest of the resolution of this spell or ability: the condition
