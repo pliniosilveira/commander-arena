@@ -9083,6 +9083,16 @@ export type Trigger =
    */
   | { readonly kind: 'winsClash'; readonly who: 'you' | 'opponent' | 'any' }
   /**
+   * "Whenever you reveal an instant or sorcery card this way" (CR 701.20a, 603.2; Inquisitor Eisenhorn): once each time the player `who` names (relative to the controller of this
+   * ability) reveals a card as they draw it (the event `drawRevealed`, made by the static ability `revealFirstDraw` or by Miracle's reveal). `filter` is read against the card revealed,
+   * as it is in its owner's hand (the filter has no zone, controller or owner); `triggerSubject` is that card.
+   */
+  | {
+      readonly kind: 'revealsDrawn';
+      readonly who: 'you' | 'opponent' | 'any';
+      readonly filter?: ObjectFilter;
+    }
+  /**
    * "Whenever you become the monarch" (CR 725.3, 603.2; Custodi Lich): once each time the designation moves to the player `who` names (relative to the controller of this ability): the event
    * `monarchChanged` with that player as `to`. A player who already is the monarch does not become it again (no event); the monarch that leaves the game passes it on (CR 725.4), which is a move too.
    */
@@ -12728,6 +12738,12 @@ export type StaticEffect =
    * is the ability of the permanent itself; one that also keeps itself from untapping (\`doesntUntap\`) is not asked.
    */
   | { readonly kind: 'optionalUntap' }
+  /**
+   * "You may reveal the first card you draw each turn as you draw it." (CR 701.20a, 121.1, 603.2; Inquisitor Eisenhorn): the first card its controller draws in a turn is offered
+   * for a reveal as it is drawn (the question `revealDrawn`, asked at the moment of Miracle's, `rules/miracle.ts`): accepting reveals it (public) and the event `drawRevealed`
+   * triggers `revealsDrawn`; declining reveals nothing. Read from the abilities of the permanents a player controls: one question however many permanents have it.
+   */
+  | { readonly kind: 'revealFirstDraw' }
   /**
    * "You may exert ~ as it attacks." (CR 701.43d, 508.1g): an optional cost to attack. As the creature is declared as an attacker its controller is asked whether
    * to exert it; if they do, it does not untap during their next untap step (CR 701.43a: the engine makes the `restrict` of `doesntUntap` that lasts until

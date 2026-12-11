@@ -464,6 +464,7 @@ const EVENT_CARD_FIELDS: Readonly<Record<GameEvent['kind'], readonly string[]>> 
   enlisted: [],
   madnessExiled: [],
   miracleRevealed: [],
+  drawRevealed: [],
   suspended: [],
   foretold: [],
   plotted: [],

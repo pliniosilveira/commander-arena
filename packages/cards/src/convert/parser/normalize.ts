@@ -420,11 +420,22 @@ const OPTION_CHOICE = /^[Aa]s ~ enters, choose \p{Lu}[^.—•\n]*? or \p{Lu}[^.
  */
 const LINKED_LEAVES = /(?<=\.) (?=When ~ leaves the battlefield, )/gu;
 
+/**
+ * "You may reveal the first card you draw each turn as you draw it. Whenever you reveal an instant or sorcery card this way, create ..." (Inquisitor Eisenhorn; CR 701.20a, 603.2, 607.2):
+ * the triggered ability linked to the static one that lets the player reveal is printed in the same paragraph, and is an ability of its own, so it starts a line. Only after the period
+ * that ends a sentence, outside quotes.
+ */
+const LINKED_REVEAL = /(?<=\.) (?=Whenever you reveal [^.,\n]*? this way, )/gu;
+
+/** `text` with a line break at each match of `re` that is outside quotes (a space where it is inside them). */
+function breakOutsideQuotes(text: string, re: RegExp): string {
+  return text.replace(re, (_match, offset: number) =>
+    (text.slice(0, offset).match(/["”“]/gu)?.length ?? 0) % 2 === 0 ? '\n' : ' ',
+  );
+}
+
 function splitLinkedLeaves(normalized: string): string {
-  return normalized
-    .replace(LINKED_LEAVES, (_match, offset: number) =>
-      (normalized.slice(0, offset).match(/["”“]/gu)?.length ?? 0) % 2 === 0 ? '\n' : ' ',
-    )
+  return breakOutsideQuotes(breakOutsideQuotes(normalized, LINKED_LEAVES), LINKED_REVEAL)
     .replace(FLASHBACK_THEN_LESS, '$1\n')
     .replace(ENTERS_TAPPED_AND_STAYS, "~ enters tapped.\n~ doesn't untap during your untap step.");
 }

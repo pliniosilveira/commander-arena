@@ -169,6 +169,25 @@ describe('the two questions of miracle (D-274)', () => {
     });
   });
 
+  test('the reveal of the first card drawn names no miracle and cannot be taken back (CR 701.20a)', () => {
+    const plain = {
+      id: 'd2',
+      seat: 0,
+      kind: 'confirmOptional',
+      source: 'o7',
+      sourceName: 'Watcher',
+      sourceOracleText: '',
+      purpose: 'revealDrawn',
+      subject: 'o7',
+    } as ConfirmOptionalDecision;
+    expect(optionalAsk(plain, index)).toEqual({
+      prompt: 'Reveal Angels, the first card you drew this turn?',
+      yes: 'Reveal it',
+      no: "Don't reveal it",
+      cancellable: false,
+    });
+  });
+
   test('the cast shows the cost with its X, and declining leaves the card in the hand', () => {
     expect(ask('miracle')).toEqual({
       prompt: 'Cast Angels for its miracle cost {X}{W}{W}?',

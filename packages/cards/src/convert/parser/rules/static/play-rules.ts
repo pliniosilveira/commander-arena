@@ -571,6 +571,56 @@ export const STATIC_OPTIONAL_UNTAP = defineRule<IrStatic>({
 });
 
 /**
+ * `static.reveal-first-draw`: "You may reveal the first card you draw each turn as you draw it." (CR 701.20a: to reveal is to show the card to all players; CR 121.1: the card is drawn
+ * into the hand first, and the reveal is a choice made as it is; Inquisitor Eisenhorn). A static ability of the permanent whose controller may reveal; the abilities that trigger from
+ * the reveal ("Whenever you reveal ... this way") are their own sentences. Not read: another count ("the first two cards"), another player ("each opponent", "an opponent"), "each
+ * player", a condition, a duration, a different moment ("at the beginning of your draw step"), a card drawn "in your draw step" only, or a longer sentence.
+ */
+export const STATIC_REVEAL_FIRST_DRAW = defineRule<IrStatic>({
+  id: 'static.reveal-first-draw',
+  family: 'static',
+  leading: ['you'],
+  cites: [
+    'CR 701.20a (Reveal)',
+    'CR 121.1 (Drawing a Card)',
+    'CR 604.1 (Handling Static Abilities)',
+  ],
+  examples: ['You may reveal the first card you draw each turn as you draw it.'],
+  rejects: [
+    'You may reveal the first card you draw each turn as you draw it',
+    'You may reveal the first card you draw each turn.',
+    'You may reveal the first card you draw each turn as you draw it if you control a Swamp.',
+    'You may reveal the first two cards you draw each turn as you draw them.',
+    'You may reveal the second card you draw each turn as you draw it.',
+    'You may reveal the first card you draw during your draw step as you draw it.',
+    'You may reveal the first card you draw this turn as you draw it.',
+    'You may reveal the first card an opponent draws each turn as they draw it.',
+    'Each player may reveal the first card they draw each turn as they draw it.',
+    'You may reveal the first card you draw each turn as you draw it and draw a card.',
+    'You may reveal the first card you draw each turn as you draw it until end of turn.',
+    'You may reveal the first card you draw each turn as you draw it. You may reveal the first card you draw each turn as you draw it.',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/you may reveal the first card you draw each turn as you draw it\./iu)(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    const who = subject('you', 'you', { start: pos, end: pos + 3 }, 'static.reveal-first-draw');
+    return {
+      ok: true,
+      value: statement(
+        'static.reveal-first-draw',
+        who,
+        { kind: 'revealFirstDraw' },
+        { start: pos, end: r.pos },
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `static.untap-in-others-step`: "Untap all creatures you control during each other player's untap step." (CR 502.3: a permanent untaps in the untap step of
  * its controller; this ability makes the creatures of its controller untap in the untap step of every other player too; stage P68, D-229) and, D-320,
  * "Untap ~ during each other player's untap step." (the permanent itself, the engine's `self`). The creatures are "all creatures you control": another group,
@@ -1004,5 +1054,6 @@ export const PLAY_RULE_STATIC_RULES = [
   STATIC_ATTACK_TAX_COUNTERS,
   STATIC_ATTACK_TAX_X,
   STATIC_OPTIONAL_UNTAP,
+  STATIC_REVEAL_FIRST_DRAW,
   STATIC_UNTAP_IN_OTHERS_STEP,
 ];

@@ -2856,6 +2856,8 @@ export type IrStaticEffect =
     }
   /** "You may choose not to untap ~ during your untap step." (stage P24, D-125, CR 502.3). The subject is `~`. */
   | { readonly kind: 'optionalUntap' }
+  /** "You may reveal the first card you draw each turn as you draw it." (Inquisitor Eisenhorn, CR 701.20a, 121.1). The subject is `you`. */
+  | { readonly kind: 'revealFirstDraw' }
   /** "~ saddles Mounts and crews Vehicles as though its power were 2 greater." (Galadriel deck group 3, CR 702.122a, 702.171a). The subject is `~`. */
   | { readonly kind: 'crewSaddleBonus'; readonly amount: number }
   /**

@@ -930,6 +930,11 @@ export type GameEvent =
    */
   | { readonly kind: 'miracleRevealed'; readonly seat: SeatId; readonly object: ObjectId }
   /**
+   * CR 701.20a, 121.1 (Inquisitor Eisenhorn): `seat` revealed the card `object`, in their hand, as they drew it, because a permanent they control lets them reveal the first card
+   * they draw each turn (`revealFirstDraw`); "Whenever you reveal ... this way" (`revealsDrawn`) triggers from this. The reveal itself is public through `cardsRevealed` before it.
+   */
+  | { readonly kind: 'drawRevealed'; readonly seat: SeatId; readonly object: ObjectId }
+  /**
    * A card was suspended (CR 702.62a, D-128): `seat` paid its suspend cost and exiled it, face up, with `count` time
    * counters. `object` is the card in exile (public). The `counterAdded` event for the time counters follows.
    */

@@ -203,6 +203,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.attack-tax-x': asIs,
   'static.stun-counters-cant-be-removed': asIs,
   'static.optional-untap': asIs,
+  'static.reveal-first-draw': asIs,
   'keyword.enchant': asIs,
   'keyword.enchant-player': asIs,
   'keyword.enchant-opponent': asIs,
@@ -1676,6 +1677,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.win-coin-flip': whenever,
   // Marvo, Deep Operative (CR 701.30d): "you win a clash" follows "Whenever".
   'trigger.win-clash': whenever,
+  'trigger.reveal-drawn': whenever,
   // Custodi Lich (CR 725.3): "you become the monarch" follows "Whenever".
   'trigger.become-monarch': whenever,
   // Share the Spoils (CR 104.3): "an opponent loses the game" follows "Whenever".

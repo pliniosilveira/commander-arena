@@ -49,7 +49,12 @@ import { drawCard } from './effect-support';
 import { performStateBasedActionsOnly } from './end-combat-sba';
 import { discardOne } from './madness';
 import { emptyManaPools } from './mana-engine';
-import { miracleOffer, miracleQuestion, noteMiracleReveal, revealMiracleEvents } from './miracle';
+import {
+  drawRevealOffer,
+  miracleQuestion,
+  noteMiracleReveal,
+  revealMiracleEvents,
+} from './miracle';
 import { phaseInFor } from './phasing';
 import { grantPriority, type Outcome } from './priority';
 import { hasOptionalUntap, hasRestriction } from './restrictions';
@@ -309,7 +314,7 @@ export function beginStep(input: GameState, step: StepId): Outcome {
         events.push(...r.events);
         // CR 702.94a (D-274): a card with miracle drawn as the first card of the turn may be revealed as it is drawn. The step waits for
         // the answer (`answerMiracleDraw`); the triggers so far (the step beginning, the draw) are noted now, as for the commander above.
-        const offer = miracleOffer(state, active, r.events);
+        const offer = drawRevealOffer(state, active, r.events);
         if (offer !== null) {
           return {
             state: setPending(
@@ -379,7 +384,7 @@ export function resumeDrawStep(input: GameState, toCommandZone: boolean | null):
   // With the answer given the draw cannot ask again; if it ever did, it would be asked, not lost.
   if (r.kind === 'needsDecision') return { state: setPending(state, r.decision), events: [] };
   // CR 702.94a (D-274): a commander with miracle drawn after all is a card drawn, and may be revealed as it is drawn.
-  const offer = miracleOffer(r.state, active, r.events);
+  const offer = drawRevealOffer(r.state, active, r.events);
   if (offer !== null) {
     return {
       state: setPending(

@@ -337,6 +337,7 @@ describe('the dimensions', () => {
       // D-647: "Inklings can't attack you or planeswalkers you control."
       'cantAttackYou',
       'optionalUntap',
+      'revealFirstDraw',
       'exertOnAttack',
       'crewSaddleBonus',
       'untapInOthersUntapStep',

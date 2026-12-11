@@ -934,6 +934,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'loyaltyActivationLimit':
     case 'attackTax':
     case 'optionalUntap':
+    case 'revealFirstDraw':
     case 'crewSaddleBonus':
     case 'untapInOthersStep':
       return playRuleNeeds(effect);

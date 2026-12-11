@@ -519,6 +519,7 @@ describe('supported feature gate', () => {
         'votingFinished',
         'winsCoinFlip',
         'winsClash',
+        'revealsDrawn',
       ].sort(),
     );
     expect(SUPPORTED_FEATURES.abilityKinds).toContain('triggered');

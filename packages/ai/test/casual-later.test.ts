@@ -229,6 +229,20 @@ describe('the questions of Miracle (D-274)', () => {
     expect(await answer(g)).toEqual({ kind: 'chooseX', value: 3 });
   });
 
+  test('with a permanent that lets it reveal the first card it draws, it reveals an instant or a sorcery and not a creature (CR 701.20a)', async () => {
+    const watcher = (b: Builder) => b.battlefield('SYNTHETIC Reveal Watcher');
+    const spell = drawStep('SYNTHETIC Generous Gift', watcher);
+    spell.expect.pending('confirmOptional', 0);
+    const action = await answer(spell);
+    expect(action).toEqual({ kind: 'acceptOptional' });
+    expectLegal(spell, action);
+    const creature = drawStep('Grizzly Bears', watcher);
+    creature.expect.pending('confirmOptional', 0);
+    const declined = await answer(creature);
+    expect(declined).toEqual({ kind: 'declineOptional' });
+    expectLegal(creature, declined);
+  });
+
   test('RandomLegalAgent answers both questions legally', async () => {
     const g = drawStep('SYNTHETIC Miracle Beast', (b) => b.battlefield('Forest', { count: 2 }));
     const agent = new RandomLegalAgent({ seed: 3 });
