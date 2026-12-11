@@ -2917,6 +2917,8 @@ export function splitSentences(text: string, start: number, end: number): Span[]
         ) ||
           // Issue 81 (White Sun's Twilight): a token's quoted ability ends with its period and the next sentence is the condition on X: `... "This token can't block." If X is 5 or more, ...`.
           /^\s+if x is\b/iu.test(text.slice(i + 1, end)) ||
+          // Issue 948 (Kuja, Genome Sorcerer): a token's quoted ability ends with its period and the next sentence is an instruction under a condition: `... "...each opponent." Then if you control four or more Wizards, transform ~.`.
+          /^\s+then if\b/iu.test(text.slice(i + 1, end)) ||
           // Issue 138 (Nettling Nuisance): a token's quoted ability ends with its period and the next sentence goads it for good: `... "This token can't block." The token is goaded for the rest of the game.`.
           /^\s+the tokens? (?:is|are) goaded for the rest of the game\.?$/iu.test(
             text.slice(i + 1, end),

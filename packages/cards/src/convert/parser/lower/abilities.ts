@@ -1126,7 +1126,11 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     return built({
       kind: 'damageBonus',
       sources: filter,
-      amount: plusPower ? { kind: 'thisPower' as const } : (amount?.kind === 'number' ? amount.value : 0),
+      amount: plusPower
+        ? { kind: 'thisPower' as const }
+        : amount?.kind === 'number'
+          ? amount.value
+          : 0,
       ...(noncombat ? { noncombatOnly: true as const } : {}),
       ...(playersOnly ? { opponentPlayersOnly: true as const } : {}),
     });
