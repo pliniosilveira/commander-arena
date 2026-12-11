@@ -1995,6 +1995,13 @@ export type ObjectRef =
    */
   | { readonly kind: 'sacrificedCost' }
   /**
+   * "Return that card to the battlefield under its owner's control" in an activated ability whose cost sacrificed a permanent (The Guardian of Forever; CR 400.7j: "If the cost of a spell or
+   * ability causes an object to move to a public zone, that spell or ability's effects can find that object"; CR 602.2b, 701.21a): the card each permanent sacrificed to pay the cost became in
+   * its owner's graveyard, found as the effect resolves, while it is still there (a card that left since is a new object, and a token has ceased to exist, CR 111.8, so neither is named).
+   * Valid only as the object of a `moveToZone`, in an activated ability whose cost sacrifices something (`validateCard`).
+   */
+  | { readonly kind: 'sacrificedCostCard' }
+  /**
    * "That creature", for the object an `addCounters` with `perObject` is putting counters on right now (Canopy Gargantuan: "put a number of +1/+1 counters on each other creature you control
    * equal to that creature's toughness", CR 608.2c): read in an amount only (`validateCard`), as the permanent as it is as that placement is worked out.
    */
@@ -4524,6 +4531,11 @@ export type Effect =
   | {
       readonly kind: 'exileOwnGraveyardCard';
       readonly players: PlayerSelector;
+      /**
+       * "{T}: Each opponent exiles a card from their graveyard. You may exile a card from your graveyard." with "creature card you own exiled with it" read by another ability (S.S. Botany
+       * Bay, CR 607.2a): the permanent the ability belongs to remembers each card exiled as exiled with it (`linkedExile`), whoever owns it. Only in an ability of a permanent.
+       */
+      readonly linked?: true;
       /**
        * "That player exiles an instant or sorcery card from their graveyard" (Wildfire Devils, CR 701.13): only the cards this filter matches are offered (`zone` is the graveyard, no controller
        * or owner: the cards are the chooser's own). A player with no such card exiles nothing.

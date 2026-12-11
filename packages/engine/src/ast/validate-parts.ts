@@ -2381,6 +2381,17 @@ export function checkRef(
         );
       }
       break;
+    case 'sacrificedCostCard':
+      // CR 400.7j (The Guardian of Forever): the card the cost of the activated ability sacrificed; read as the object of a move, never as a player.
+      if (expect === 'player') issue(out, path, "'sacrificedCostCard' is a card, not a player");
+      if (scope.sacrificedCost !== true) {
+        issue(
+          out,
+          path,
+          "'sacrificedCostCard' needs an activated ability whose cost sacrifices a permanent",
+        );
+      }
+      break;
     case 'exiledThisResolution':
       // CR 400.7, 608.2c: the card the resolution that gave the ability exiled; where it may be written is checked for the whole face (`validate-exiled-ref.ts`).
       if (expect === 'player') {
@@ -2420,21 +2431,22 @@ export function checkRef(
       }
       // D-460: "each creature card exiled with this artifact": the cards of the link a filter of cards in exile describes.
       if (ref.filter !== undefined) {
-        checkFilter(ref.filter, `${path}.filter`, out);
+        checkFilter(ref.filter, `${path}.filter`, out, scope);
         if (
           filterSome(
             ref.filter,
             (f) =>
               f.zone !== undefined ||
               f.controller !== undefined ||
-              f.owner !== undefined ||
+              // S.S. Botany Bay (CR 108.3): "each creature card you own exiled with it": the owner is the controller of the ability, and no one else.
+              (f.owner !== undefined && kindOf(f.owner) !== 'you') ||
               f.stackKind !== undefined,
           )
         ) {
           issue(
             out,
             `${path}.filter`,
-            'the cards exiled with a permanent are described by what they are: no zone, controller, owner or stackKind',
+            'the cards exiled with a permanent are described by what they are: no zone, controller, owner other than you, or stackKind',
           );
         }
       }
@@ -7814,6 +7826,10 @@ function checkLibraryFilter(
 
 /** The effects a `may` effect wraps: each one tells the engine whether it did something (`StepOutcome.performed`, D-135). */
 export const MAY_EFFECT_KINDS = [
+  // S.S. Botany Bay (CR 701.13, 608.2d): "You may exile a card from your graveyard."
+  'exileOwnGraveyardCard',
+  // T'Pring, Never Parted (CR 701.14, 608.2c): "you may have the chosen creatures fight each other": a fight that happened is something done (`performed`).
+  'fight',
   // D-206 (CR 701.3): "you may attach it to target creature you control. If you do, ...".
   'attach',
   'discard',
@@ -10052,6 +10068,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         scope.thisWay?.includes('exiledCreatures') === true,
         scope.graveyardCardTrigger === true,
       );
+      // The Guardian of Forever (CR 400.7j, 603.7c): the delayed return of the card the cost sacrificed names a cost that sacrificed something.
+      if (e.effect?.kind === 'moveToZone' && kindOf(e.effect.objects) === 'sacrificedCostCard') {
+        checkObjectSelector(e.effect.objects as ObjectRef, `${path}.effect.objects`, scope, out);
+      }
       // Foe-Razer Regent (CR 603.7c): the permanent the trigger is about exists only in an ability with such a subject.
       if (e.effect?.kind === 'addCounters' && kindOf(e.effect.objects) === 'triggerSubject') {
         checkSubjectRef(
@@ -12989,6 +13009,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'exileOwnGraveyardCard':
       // D-231: "each player exiles a card from their graveyard": the players of the selector, each choosing among their own cards.
       checkPlayerSelector(e.players, `${path}.players`, scope, out);
+      // CR 607.2a (S.S. Botany Bay): the cards are remembered by the permanent whose ability exiles them.
+      if (e.linked !== undefined) {
+        if (e.linked !== true) issue(out, `${path}.linked`, 'linked must be true when present');
+        if (scope.owner !== 'ability') {
+          issue(
+            out,
+            `${path}.linked`,
+            'cards exiled with this permanent: an ability of a permanent',
+          );
+        }
+      }
       if (
         e.filter !== undefined &&
         (e.filter.zone !== 'graveyard' ||

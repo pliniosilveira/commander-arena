@@ -262,6 +262,7 @@ import { LAND_CREATURE_COLORED_KEYWORDS_EFFECT_RULES } from './land-creature-col
 import { LAND_CREATURE_COLORLESS_EFFECT_RULES } from './land-creature-colorless';
 import { LAND_CREATURE_KEYWORDS_EFFECT_RULES } from './land-creature-keywords';
 import { LAND_CREATURE_UNBLOCKABLE_EFFECT_RULES } from './land-creature-unblockable';
+import { LANDING_PARTY_D_EFFECT_RULES } from './landing-party-d';
 import { LEAD_BASE_PT_EFFECT_RULES } from './lead-base-pt';
 import { LEAD_BASE_PT_GAINS_EFFECT_RULES } from './lead-base-pt-gains';
 import { LEAD_GAIN_NEXT_TURN_EFFECT_RULES } from './lead-gain-next-turn';
@@ -1995,6 +1996,8 @@ export const EFFECT_RULES = [
   // Gisa deck, group 4 (issue 41, D-459, D-460): "Exile it at the beginning of the next end step." and "Put each creature card exiled with ~ onto the battlefield ..." start like a plain
   // exile and a plain put, and "It gains haste." like a gain: tried first.
   ...GISA_G4_EFFECT_RULES,
+  // Landing Party deck, group D (U.S.S. Farragut): "put it on the bottom of your library" starts like the plain put rules and is tried first.
+  ...LANDING_PARTY_D_EFFECT_RULES,
   // Veloci-Ramp-Tor deck, group B (issue 137): "Put target card ... exiled with ~ into its owner's graveyard." starts like the plain put rules and is tried first.
   ...VELOCI_B_EFFECT_RULES,
   // Ahoy Mateys deck, group 3: "Exile that token at end of combat.", "Look at defending player's hand. You may put ... tapped and attacking ..." and "Return that creature to its owner's hand at the beginning of the next end step." start like the plain exile, look and return rules, and are tried first.

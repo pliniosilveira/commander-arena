@@ -585,6 +585,9 @@ function exilesIn(effect: Effect): number {
           (effect.objects.filter.zone === 'hand' && effect.objects.filter.controller === 'you'))
         ? 1
         : 0;
+    // S.S. Botany Bay (CR 607.2a, 701.13): the card each player exiles from their own graveyard.
+    case 'exileOwnGraveyardCard':
+      return 1;
     // "you may exile that card from your graveyard" (stage P50, D-207).
     case 'may':
       return exilesIn(effect.effect);
@@ -594,6 +597,23 @@ function exilesIn(effect: Effect): number {
       return exilesIn(effect.effect) + (effect.else === undefined ? 0 : exilesIn(effect.else));
     default:
       return 0;
+  }
+}
+
+/**
+ * S.S. Botany Bay (CR 607.2a): an ability whose every exile is a player exiling a card from their own graveyard ("Each opponent exiles a card from their graveyard. You may exile a card
+ * from your graveyard."): the cards of all of them are exiled with the permanent, so more than one is not a reason to refuse the link.
+ */
+function exilesOnlyOwnGraveyardCards(effect: Effect): boolean {
+  switch (effect.kind) {
+    case 'exileOwnGraveyardCard':
+      return true;
+    case 'may':
+      return exilesOnlyOwnGraveyardCards(effect.effect);
+    case 'sequence':
+      return effect.effects.every((e) => exilesIn(e) === 0 || exilesOnlyOwnGraveyardCards(e));
+    default:
+      return false;
   }
 }
 
@@ -721,6 +741,8 @@ function linkedEffect(effect: Effect): Effect {
       return { ...effect, linked: true };
     case 'exileTop':
       return { ...effect, linked: true };
+    case 'exileOwnGraveyardCard':
+      return { ...effect, linked: true };
     case 'moveToZone':
       return exilesIn(effect) > 0 ? { ...effect, linked: true } : effect;
     case 'may':
@@ -780,6 +802,14 @@ function linkExile(abilities: readonly Ability[]): {
   // The reader is a static ability that takes from the exile (Imprint) or, since stage P50 (D-207), an ability that chooses a card among those the permanent
   // exiled ("Put a card exiled with ~ into its owner's graveyard").
   const readers = abilities.flatMap((a, i) =>
+    // S.S. Botany Bay (CR 607.2a, 721.2a): the ability that reads the cards is printed under a station symbol, so the symbol's abilities hold it; the symbol is the reader (refused whole when
+    // the cards cannot be linked).
+    (a.kind === 'stationLevel' &&
+      a.abilities.some(
+        (inner) =>
+          (inner.kind === 'triggered' || inner.kind === 'activated') &&
+          choosesFromLinkedExile(inner.effect),
+      )) ||
     (a.kind === 'static' &&
       // Issue 102 (Steward of the Harvest): "all activated abilities of all land cards exiled with ~" reads the cards too.
       (a.static.kind === 'takeFromLinkedExile' ||
@@ -884,7 +914,7 @@ function linkExile(abilities: readonly Ability[]): {
     (exilers.length === 1 || oneText) &&
     one !== undefined &&
     (one.kind === 'triggered' || one.kind === 'activated') &&
-    exilesIn(one.effect) === 1;
+    (exilesIn(one.effect) === 1 || exilesOnlyOwnGraveyardCards(one.effect));
   if (!linkable) {
     // A cast of the exiled cards ("Cast any number of cards exiled with ~") is no reader when nothing else on the face is: Hideaway, Forger's Foundry and a Saga link their cards
     // elsewhere, and what this pass cannot link is left as it is, never refused for a read it did not make.
