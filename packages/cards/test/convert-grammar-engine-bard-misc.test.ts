@@ -24,6 +24,7 @@ function real(name: string): CardDefinition {
 const PAIRS: readonly (readonly [string, string])[] = [
   ["Tasha's Hideous Laughter", 'SYNTHETIC Total Value Laughter'],
   ['Court of Cunning', 'SYNTHETIC Court of Mills'],
+  ['Echo, Perceptive Prodigy', 'SYNTHETIC Creature Echo'],
 ];
 
 describe('the real cards are supported and are the cards of their SYNTHETIC siblings', () => {
@@ -64,6 +65,24 @@ describe('the second sentence of Court of Cunning', () => {
   });
 });
 
+describe('"from a creature source" (Echo, Perceptive Prodigy)', () => {
+  test('the ability on the stack must have a creature as its source', () => {
+    const card = real('Echo, Perceptive Prodigy');
+    const ability = card.faces[0]?.abilities[1];
+    expect(ability?.kind).toBe('activated');
+    if (ability?.kind !== 'activated') return;
+    expect(ability.targets?.[0]?.what).toEqual({
+      kind: 'object',
+      filter: {
+        zone: 'stack',
+        controller: 'you',
+        stackKind: 'ability',
+        abilitySource: { types: ['creature'] },
+      },
+    });
+  });
+});
+
 describe('near misses stay unread', () => {
   const NOT_READ = (text: string, type: Parameters<typeof read>[1] = 'sorcery') => {
     const parsed = read(text, type);
@@ -76,6 +95,16 @@ describe('near misses stay unread', () => {
     );
     NOT_READ(
       'Each opponent exiles cards from the top of their library until that player has exiled cards with total mana value 20 or less.',
+    );
+  });
+  test('another source or a spell is not read', () => {
+    NOT_READ(
+      'Copy target activated or triggered ability you control from an artifact source.',
+      'instant',
+    );
+    NOT_READ(
+      'Copy target activated or triggered ability you control from a creature spell.',
+      'instant',
     );
   });
   test('reads as one clause', () => {

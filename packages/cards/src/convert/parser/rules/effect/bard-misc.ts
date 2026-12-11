@@ -5,11 +5,15 @@
  * - `effect.each-player-exiles-until-total-mana-value`: "Each opponent exiles cards from the top of their library until that player has exiled cards with total mana value 20 or greater."
  *   (CR 701.13, 202.3, 101.4). The engine's `exileUntilFound` with `totalManaValue`.
  *
+ * - `effect.copy-ability-creature-source`: "Copy target activated or triggered ability you control from a creature source. You may choose new targets for the copy." (Echo, Perceptive Prodigy;
+ *   CR 707.10, 707.10c, 113.7a, 605.3b). The engine's `copySpell` of an ability on the stack whose source is a creature.
+ *
  * Quiet, like the effect rules that share their first words with them ("each"): a line these rules do not read stops where it always did. Their matches are recorded as usual.
  */
-import { pattern } from '../../combinators';
-import type { IrClause } from '../../ir/types';
-import { defineRule, quietly } from '../registry';
+import { literal, optional, pattern, quiet, sequence } from '../../combinators';
+import type { IrClause, IrNoun } from '../../ir/types';
+import { BOUNDARY } from '../noun/phrases';
+import { defineRule, quietly, spanned } from '../registry';
 import { flag, number } from './dragons';
 import { type Clauses, makeClause } from './operands';
 
@@ -60,4 +64,99 @@ export const EFFECT_EACH_PLAYER_EXILES_UNTIL_TOTAL_MANA_VALUE = defineRule<Claus
   },
 });
 
-export const BARD_MISC_EFFECT_RULES = [quietly(EFFECT_EACH_PLAYER_EXILES_UNTIL_TOTAL_MANA_VALUE)];
+const COPY_ID = 'effect.copy-ability-creature-source';
+
+/** ". You may choose new targets for the copy": the next sentence, taken with the clause. */
+const NEW_TARGETS = quiet(
+  pattern(/\. you may choose new targets for the copy(?![\p{L}\p{N}])(?!,| and\b| then\b)/iu),
+);
+
+/**
+ * `effect.copy-ability-creature-source`: "copy target activated or triggered ability you control from a creature source", with or without "You may choose new targets for the copy."
+ * (Echo, Perceptive Prodigy; CR 707.10, 707.10c, 113.7a). The engine's `copySpell` of a target slot of the stack filter `stackKind: 'ability'` (an activated or a triggered ability; a mana
+ * ability never uses the stack, CR 605.3b) controlled by the player, whose source is a creature (`abilitySource` of the creature type, as it is or as it last was). Not read: a plural, another
+ * order, another kind of source, "you don't control", a spell as well.
+ */
+export const EFFECT_COPY_ABILITY_CREATURE_SOURCE = defineRule<Clauses>({
+  id: COPY_ID,
+  family: 'effect',
+  leading: ['copy'],
+  cites: [
+    'CR 707.10 (Copying Objects)',
+    'CR 707.10c (Copying Objects)',
+    'CR 113.7a (Abilities)',
+    'CR 605.3b (Mana Abilities)',
+  ],
+  examples: [
+    'copy target activated or triggered ability you control from a creature source. you may choose new targets for the copy',
+    'copy target activated or triggered ability you control from a creature source',
+  ],
+  rejects: [
+    'copy target activated or triggered abilities you control from a creature source',
+    'copy target activated or triggered ability from a creature source',
+    'copy target activated or triggered ability you control from a creature spell',
+    'copy target activated or triggered ability you control from a creature permanent',
+    'copy target activated or triggered ability you control from an artifact source',
+    'copy target triggered or activated ability you control from a creature source',
+    'copy target activated or triggered ability you control from a creature source and draw a card',
+    'copy target activated or triggered ability you control from a creature source. you may choose new targets for the copies',
+    'copy target activated or triggered ability you control from a creature source, then draw a card',
+    'copy target activated ability you control from a creature source',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      sequence(
+        literal('copy '),
+        spanned(
+          pattern(
+            new RegExp(
+              `target activated or triggered ability you control from a creature source${BOUNDARY}`,
+              'iu',
+            ),
+          ),
+        ),
+        pattern(/(?=\.|$)/u),
+        optional(NEW_TARGETS, null),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, word, , newTargets] = r.value.value;
+    const span = r.value.span;
+    const noun: IrNoun = {
+      kind: 'noun',
+      det: 'target',
+      filter: {
+        zone: 'stack',
+        stackKind: 'ability',
+        controller: 'you',
+        abilitySource: { types: ['creature'], raw: 'creature' },
+        raw: word.value[0],
+      },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: word.span,
+      rule: COPY_ID,
+    };
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          COPY_ID,
+          'copySpell',
+          {
+            spell: noun,
+            newTargets: { kind: 'flag', value: newTargets !== null, span, rule: COPY_ID },
+          },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
+export const BARD_MISC_EFFECT_RULES = [
+  quietly(EFFECT_EACH_PLAYER_EXILES_UNTIL_TOTAL_MANA_VALUE),
+  quietly(EFFECT_COPY_ABILITY_CREATURE_SOURCE),
+];

@@ -60,4 +60,60 @@ export const SYNTHETIC_BARD_MISC_LIST: readonly CardDefinition[] = [
       },
     ],
   }),
+  // "Vigilance
+  //  {1}, {T}: Copy target activated or triggered ability you control from a creature source. You may choose new targets for the copy."
+  singleFace({
+    name: 'SYNTHETIC Creature Echo',
+    manaCost: ['1', 'U'],
+    types: ['creature'],
+    subtypes: ['Human', 'Hero'],
+    colors: ['U'],
+    colorIdentity: ['U'],
+    power: 1,
+    toughness: 1,
+    oracleText:
+      '{1}, {T}: Copy target activated or triggered ability you control from a creature source. You may choose new targets for the copy.',
+    abilities: [
+      { kind: 'keyword', keyword: { kind: 'vigilance' } },
+      {
+        kind: 'activated',
+        cost: [{ kind: 'mana', symbols: ['1'] }, { kind: 'tap' }],
+        targets: [
+          {
+            id: 't1',
+            what: {
+              kind: 'object',
+              filter: {
+                zone: 'stack',
+                controller: 'you',
+                stackKind: 'ability',
+                abilitySource: { types: ['creature'] },
+              },
+            },
+          },
+        ],
+        effect: { kind: 'copySpell', spell: { kind: 'target', id: 't1' }, newTargets: 'may' },
+      },
+    ],
+  }),
+  // "{T}: ~ deals 1 damage to target player." (an activated ability of a creature, for the copy of an ability from a creature source)
+  singleFace({
+    name: 'SYNTHETIC Pricking Goblin',
+    manaCost: ['R'],
+    types: ['creature'],
+    subtypes: ['Goblin'],
+    colors: ['R'],
+    colorIdentity: ['R'],
+    power: 1,
+    toughness: 1,
+    oracleText: '{T}: ~ deals 1 damage to target player.',
+    abilities: [
+      {
+        kind: 'activated',
+        cost: [{ kind: 'tap' }],
+        targets: [{ id: 't1', what: { kind: 'player', filter: 'any' } }],
+        effect: { kind: 'dealDamage', amount: 1, to: { kind: 'target', id: 't1' } },
+      },
+    ],
+  }),
 ];
