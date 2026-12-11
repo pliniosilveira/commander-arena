@@ -1,0 +1,17 @@
+{
+  "name": "Millicent, Restless Revenant",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 2,
+      "text": "Whenever ~ or another nontoken Spirit you control dies or deals combat damage to a player, create a 1/1 white Spirit creature token with flying.",
+      "reason": "unrecognised",
+      "slot": "trigger",
+      "closestRule": "trigger.or-subjects"
+    }
+  ],
+  "reasons": [],
+  "ast": "3c903ec5"
+}

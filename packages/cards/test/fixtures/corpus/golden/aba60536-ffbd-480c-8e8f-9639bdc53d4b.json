@@ -1,0 +1,17 @@
+{
+  "name": "Spectral Arcanist",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "When ~ enters, you may cast an instant or sorcery spell with mana value less than or equal to the number of Spirits you control from a graveyard without paying its mana cost. If that spell would be put into a graveyard, exile it instead.",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "effect.cast-free"
+    }
+  ],
+  "reasons": [],
+  "ast": "3e3a56fe"
+}

@@ -1,0 +1,16 @@
+{
+  "name": "Kirtar's Wrath",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Destroy all creatures. They can't be regenerated. If there are seven or more cards in your graveyard, instead destroy all creatures, then create two 1/1 white Spirit creature tokens with flying. Creatures destroyed this way can't be regenerated.",
+      "reason": "notRunnable",
+      "closestRule": "effect.destroy"
+    }
+  ],
+  "reasons": [],
+  "ast": "4c447ce7"
+}
