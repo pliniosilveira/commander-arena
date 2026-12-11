@@ -9,9 +9,16 @@
 // A second check guards the caches themselves: the recorded states are fingerprinted again in reverse
 // order and in an interleaved order, and the answers must not depend on what was asked before.
 //
-// To record the file again after an intended change of behaviour (a new ENGINE_VERSION):
+// Pull requests that change behaviour do not record the file again: `versions.yml` does it after the
+// merge, on the branch `versions-bump`, with ENGINE_VERSION (every two pull requests that did it
+// conflicted). So a difference fails the test only with DERIVE_DIGESTS_STRICT=1 (the CI of
+// `versions-bump`, which checks the regenerated file); otherwise it passes and says how many games
+// changed, in the log and in the job summary. A refactor meant to keep behaviour (a speed-up of
+// derive, of the caches) is checked with the strict run before it is merged:
+//   DERIVE_DIGESTS_STRICT=1 pnpm exec vitest run packages/engine/test/derive-differential.test.ts
+// To record the file again by hand:
 //   UPDATE_DERIVE_DIGESTS=1 pnpm exec vitest run packages/engine/test/derive-differential.test.ts
-import { readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import type { GameObject, GameState } from '../src/index';
 import { stateHash } from '../src/index';
@@ -77,13 +84,24 @@ function fingerprints(): {
 describe('derive differential', () => {
   const games = fingerprints();
 
-  test('every game reproduces the fingerprints recorded before the speed-up', () => {
+  test('every game reproduces the recorded fingerprints (strict only with DERIVE_DIGESTS_STRICT=1)', () => {
     const actual = games.map((g) => g.fingerprint);
     if (process.env.UPDATE_DERIVE_DIGESTS === '1') {
       writeFileSync(EXPECTED_FILE, `${JSON.stringify(actual, null, 2)}\n`);
     }
     const expected: GameFingerprint[] = JSON.parse(readFileSync(EXPECTED_FILE, 'utf8'));
-    expect(actual).toEqual(expected);
+    if (process.env.DERIVE_DIGESTS_STRICT === '1') {
+      expect(actual).toEqual(expected);
+      return;
+    }
+    const changed = actual.filter(
+      (g, i) => JSON.stringify(g) !== JSON.stringify(expected[i]),
+    ).length;
+    if (changed === 0 && actual.length === expected.length) return;
+    const note = `derive digests: ${changed} of ${actual.length} games differ from derive-digest.expected.json (expected after a change of behaviour; versions.yml records them after the merge; a refactor meant to keep behaviour must pass with DERIVE_DIGESTS_STRICT=1)`;
+    console.info(note);
+    const summary = process.env.GITHUB_STEP_SUMMARY;
+    if (summary !== undefined && summary !== '') appendFileSync(summary, `- ${note}\n`);
   });
 
   test('the games reach boards with something for derive to do', () => {

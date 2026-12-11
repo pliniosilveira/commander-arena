@@ -8,11 +8,18 @@ name: CI
 # exhaustive unit suite and browser tests every night when `main`
 # has a new commit (D-250), and by hand. The final job keeps the name `check`, so a branch
 # protection rule that requires it keeps working.
+#
+# `versions.yml` starts it by hand (`workflow_dispatch`) on the branch `versions-bump`, whose pull
+# request is opened with the workflow's token and so starts no workflow of its own. There the
+# derive digests are checked strictly (`DERIVE_DIGESTS_STRICT=1`); everywhere else a changed digest
+# only prints a note, because pull requests no longer regenerate them. The static job fails a pull
+# request that bumps a version or regenerates the digests (`tools/versions/guard.ts`).
 
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -28,11 +35,21 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # A pull request is checked out as its merge commit; its first parent is the base, which
+          # the versions guard compares with.
+          fetch-depth: 2
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
+      - name: The pull request leaves the versions and the derive digests to versions.yml
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          # Only this repository's own branch `versions-bump` may change them, never a fork's.
+          HEAD_REF: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.head_ref || format('fork:{0}', github.head_ref) }}
+        run: node tools/versions/guard.ts --base HEAD^1 --head HEAD --head-ref "$HEAD_REF"
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm lint
@@ -57,6 +74,8 @@ jobs:
       - name: Run PR-tier tests and record timings
         env:
           VITEST_RESULTS_DIR: .test-results
+          # Strict on `versions-bump` only, where versions.yml regenerated the digests.
+          DERIVE_DIGESTS_STRICT: ${{ (github.ref == 'refs/heads/versions-bump' || github.head_ref == 'versions-bump') && '1' || '' }}
         run: |
           # Without pipefail the step takes tee's exit code and a failing test never fails the job.
           set -o pipefail
