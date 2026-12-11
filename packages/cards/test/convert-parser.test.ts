@@ -2046,6 +2046,7 @@ describe('unmatched abilities', () => {
       'restriction.sorcery-once-each-turn',
       'restriction.during-your-turn',
       'restriction.during-your-turn-and-if',
+      'restriction.if-and-during-your-turn',
       'restriction.during-your-upkeep',
       'restriction.during-end-of-combat-step',
       'restriction.during-your-turn-before-attackers',

@@ -564,7 +564,9 @@ const LEAD_GRANTED_ABILITY: Parser<Clauses> = (ctx, pos) => {
   if (duration.value.scope !== 'untilEndOfTurn') return fail(ctx, pos);
   const comma = literal(', ')(ctx, duration.pos);
   if (!comma.ok) return comma;
-  const subject = family<IrNoun>('noun', { only: ['noun.target-permanent'] })(ctx, comma.pos);
+  const subject = family<IrNoun>('noun', {
+    only: ['noun.target-permanent', 'noun.any-number-targets'],
+  })(ctx, comma.pos);
   if (!subject.ok) return subject;
   if (subject.value.filter.types?.includes('creature') !== true) return fail(ctx, comma.pos);
 
@@ -579,7 +581,11 @@ const LEAD_GRANTED_ABILITY: Parser<Clauses> = (ctx, pos) => {
     pt = change.value;
     cursor = andGain.pos;
   } else {
-    const gain = literal(' gains ')(ctx, cursor);
+    // "Until end of turn, any number of target creatures each gain \"Whenever ~ attacks, ...\"" (Launch the Fleet, CR 115.1d, 611.2a): a plural subject says "each gain".
+    const gain = (subject.value.anyNumber === true ? literal(' each gain ') : literal(' gains '))(
+      ctx,
+      cursor,
+    );
     if (!gain.ok) return gain;
     cursor = gain.pos;
   }
@@ -616,8 +622,11 @@ export const EFFECT_LEAD_GRANTED_ABILITY = defineRule<Clauses>({
   examples: [
     'Until end of turn, target creature gains "When ~ dies, return it to the battlefield tapped under its owner\'s control."',
     'Until end of turn, target creature gets +2/+0 and gains "When ~ dies, return it to the battlefield tapped under its owner\'s control."',
+    'Until end of turn, any number of target creatures each gain "Whenever ~ attacks, draw a card."',
   ],
   rejects: [
+    'Until end of turn, any number of target creatures gains "Whenever ~ attacks, draw a card."',
+    'Until end of turn, target creature each gain "Whenever ~ attacks, draw a card."',
     'Until end of turn, target creature gains flying',
     'Until end of turn, creatures you control gain "When ~ dies, draw a card."',
   ],
