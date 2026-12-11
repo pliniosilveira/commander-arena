@@ -415,7 +415,16 @@ export type Amount =
    * that are in one of these zones count, as the card is now (the object on the battlefield, or the card in the command zone); a commander anywhere else does not. Not in a static ability's
    * power or toughness.
    */
-  | { readonly kind: 'commanderManaValue'; readonly zones?: readonly ('battlefield' | 'command')[] }
+  | {
+      readonly kind: 'commanderManaValue';
+      readonly zones?: readonly ('battlefield' | 'command')[];
+      /**
+       * Command Chair (CR 903.3, 108.3, 202.3: "the greatest mana value among commanders you control"): not the commanders the controller owns but every commander, of any player, that is a
+       * permanent the controller controls now (control read with `controllerOf`, CR 613.1b); a commander in the command zone or any other zone is not controlled by anyone. 0 with none.
+       * Not with `zones`, and not in a static ability's power or toughness (control is a layer 2 result).
+       */
+      readonly controlled?: true;
+    }
   /** The value a `chooseCommanderValue` effect earlier in the same sequence had its controller choose (Stinging Study, CR 608.2d). */
   | { readonly kind: 'chosenValue' }
   /**

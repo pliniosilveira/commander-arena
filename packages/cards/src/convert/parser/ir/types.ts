@@ -888,6 +888,8 @@ export type IrAmount =
   | {
       readonly kind: 'commanderManaValue';
       readonly zones?: readonly ('battlefield' | 'command')[];
+      /** "the greatest mana value among commanders you control" (Command Chair, CR 903.3): the commanders of any player that are permanents the controller controls. */
+      readonly controlled?: true;
       /** "the mana value of a commander you own on ..." (Stinging Study, CR 903.3, 608.2d): the controller chooses one commander's value, not the greatest. */
       readonly chosen?: true;
       /** "a commander they own on ..." (Imposing Grandeur, CR 101.4): the player a "may" sentence asked, who acts as "you"; refused anywhere else. */

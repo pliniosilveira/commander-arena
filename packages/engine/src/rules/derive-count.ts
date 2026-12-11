@@ -305,6 +305,29 @@ export function commandersManaValue(
   return Math.max(0, ...commanderManaValues(state, seat, zones));
 }
 
+/**
+ * CR 903.3, 202.3 (Command Chair): "the greatest mana value among commanders you control": the printed mana value of each commander (of any player) that is a permanent `seat` controls
+ * now, the largest of them; 0 with none. Control is read with `controllerOf` (CR 613.1b: a control-changing effect counts), so a commander in the command zone, the graveyard or under
+ * another player's control does not count.
+ */
+export function commandersControlledManaValue(
+  state: GameState,
+  seat: GameObject['controller'],
+): number {
+  let best = 0;
+  for (const owner of state.seats) {
+    for (const card of owner.commanders) {
+      for (const obj of Object.values(state.objects)) {
+        if (obj.zone !== 'battlefield' || !cardsOf(obj).includes(card)) continue;
+        if (controllerOf(state, obj) !== seat) continue;
+        const cost = definitionOf(state, card).faces[0]?.manaCost ?? null;
+        if (cost !== null) best = Math.max(best, manaValue(cost));
+      }
+    }
+  }
+  return best;
+}
+
 /** The printed mana value of each commander of the seat that is in one of `zones` (any zone when absent), one entry per commander (CR 903.3, 108.3, 202.3). */
 export function commanderManaValues(
   state: GameState,

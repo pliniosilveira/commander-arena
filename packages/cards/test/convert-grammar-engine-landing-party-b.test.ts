@@ -1,5 +1,5 @@
 // The Landing Party deck (group B): real cards of the golden corpus go through the grammar with no override (NO_OVERRIDES) and are played through applyAction.
-// Pins: CR 702.41a (affinity for a creature type), CR 207.2c (landfall), CR 122.1 (counters). SYNTHETIC cards (names start with "SYNTHETIC") stand in for the board.
+// Pins: CR 702.41a (affinity for a creature type), CR 207.2c (landfall), CR 122.1 (counters), CR 903.3 and 202.3 (the mana value of the commanders a player controls), CR 106.1b (mana of one color). SYNTHETIC cards (names start with "SYNTHETIC") stand in for the board.
 import { readFileSync } from 'node:fs';
 import { type CardDefinition, validateCard } from '@commander-arena/engine';
 import { scenario } from '@commander-arena/engine/testing';
@@ -80,5 +80,116 @@ describe('Amanda Grayson, Logic’s Link: affinity for Vulcans and landfall', ()
     g.act(0).chooseTargets({ name: BEARS, zone: 'battlefield' });
     g.passAll();
     g.expect.pt(BEARS, 4, 4);
+  });
+});
+
+describe('Command Chair: mana equal to the greatest mana value among commanders you control', () => {
+  const chair = real('Command Chair');
+  const FOUR = parsed('SYNTHETIC Four Drop', 'Creature — Human', '', {
+    manaCost: '{3}{G}',
+    power: '2',
+    toughness: '2',
+  });
+
+  test('valid, and the second mana ability reads the commanders you control', () => {
+    expect(validateCard(chair)).toEqual([]);
+  });
+
+  // `mine` adds to seat 0's side of the table before seat 1 is set up.
+  const board = (mine: (b: ReturnType<typeof scenario>) => ReturnType<typeof scenario>) =>
+    mine(
+      scenario()
+        .define(chair)
+        .define(FOUR)
+        .seat(0)
+        .library(...LIBRARY)
+        .battlefield(chair.name),
+    )
+      .seat(1)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, turn: 1 });
+
+  test('the first ability adds three mana of one color', () => {
+    const g = board((b) => b).build();
+    g.act(0).tapForMana(chair.name, { ability: 1, color: 'R' });
+    g.expect.pool(0, 'RRR');
+  });
+
+  test('with a commander on the battlefield it adds mana equal to its mana value, all of one color', () => {
+    const g = board((b) => b.battlefield(FOUR.name, { commander: true })).build();
+    g.act(0).tapForMana(chair.name, { ability: 2, color: 'G' });
+    g.expect.pool(0, 'GGGG');
+  });
+
+  test('the greatest of two commanders counts', () => {
+    const g = board((b) =>
+      b.battlefield(FOUR.name, { commander: true }).battlefield(BEARS, { commander: true }),
+    ).build();
+    g.act(0).tapForMana(chair.name, { ability: 2, color: 'G' });
+    g.expect.pool(0, 'GGGG');
+  });
+
+  test('a commander still in the command zone is not one you control: nothing is added', () => {
+    const g = board((b) => b.commander(FOUR.name)).build();
+    // an amount of 0 is an empty outcome: the engine offers no activation that adds nothing
+    expect(() => g.act(0).tapForMana(chair.name, { ability: 2, color: 'G' })).toThrow(
+      /cannot make G mana/,
+    );
+  });
+
+  test('an opponent’s commander is not one you control: nothing is added', () => {
+    const g = scenario()
+      .define(chair)
+      .define(FOUR)
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(chair.name)
+      .seat(1)
+      .library(...LIBRARY)
+      .battlefield(FOUR.name, { commander: true })
+      .at('precombatMain', { active: 0, turn: 1 })
+      .build();
+    // an amount of 0 is an empty outcome: the engine offers no activation that adds nothing
+    expect(() => g.act(0).tapForMana(chair.name, { ability: 2, color: 'G' })).toThrow(
+      /cannot make G mana/,
+    );
+  });
+
+  test('control, not ownership: an opponent’s commander I control counts, my own commander they control does not (CR 108.4, 903.3)', () => {
+    const stolen = scenario()
+      .define(chair)
+      .define(FOUR)
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(chair.name)
+      .seat(1)
+      .library(...LIBRARY)
+      .battlefield(FOUR.name, { commander: true, controller: 0 })
+      .at('precombatMain', { active: 0, turn: 1 })
+      .build();
+    stolen.act(0).tapForMana(chair.name, { ability: 2, color: 'G' });
+    stolen.expect.pool(0, 'GGGG');
+    const lost = scenario()
+      .define(chair)
+      .define(FOUR)
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(chair.name)
+      .battlefield(FOUR.name, { commander: true, controller: 1 })
+      .seat(1)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, turn: 1 })
+      .build();
+    expect(() => lost.act(0).tapForMana(chair.name, { ability: 2, color: 'G' })).toThrow(
+      /cannot make G mana/,
+    );
+  });
+
+  test('with no commander at all nothing is added', () => {
+    const g = board((b) => b).build();
+    // an amount of 0 is an empty outcome: the engine offers no activation that adds nothing
+    expect(() => g.act(0).tapForMana(chair.name, { ability: 2, color: 'G' })).toThrow(
+      /cannot make G mana/,
+    );
   });
 });
