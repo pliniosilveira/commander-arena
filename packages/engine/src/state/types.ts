@@ -2055,6 +2055,8 @@ export type Instruction =
       readonly handOf?: SeatId;
       /** "From your hand or graveyard" (`ChooseSelector.alsoGraveyard`, D-544): the cards of the graveyard are candidates besides those of the hand `filter` names. */
       readonly alsoGraveyard?: true;
+      /** "From your hand or from the command zone" (`ChooseSelector.alsoCommand`): the cards of the command zone are candidates besides those of the hand `filter` names. */
+      readonly alsoCommand?: true;
       /**
        * "Put an Aura card from your hand onto the battlefield attached to it" (`moveToZone.attachTo` with a choice of cards, CR 303.4f, 303.4g; Liberated Livestock): the permanent the card enters
        * attached to, already worked out. Only the cards that can enter attached to it are candidates (an Aura its enchant ability allows it to; any Equipment or other card, with no

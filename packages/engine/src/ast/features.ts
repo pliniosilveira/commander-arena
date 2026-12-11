@@ -196,6 +196,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chooseAmongSacrificed',
     // D-544: "You may put a land card from your hand or graveyard onto the battlefield." (`ChooseSelector.alsoGraveyard`: the cards of both places are the candidates).
     'chooseAlsoGraveyard',
+    // Next of Kin: "You may put a creature card you own with lesser mana value from your hand or from the command zone onto the battlefield." (`ChooseSelector.alsoCommand`: the cards of both places are the candidates).
+    'chooseHandOrCommand',
     // Death Toll deck: "You may exile any number of cards from your graveyard with four or more card types among them. If you do, put a permanent card from among them onto the battlefield" (`ChooseSelector.minCardTypes`, and `fromMoved` among the cards exiled).
     'chooseMinCardTypes',
     // Eerie Ultimatum (CR 201.2b): "Return any number of permanent cards with different names from your graveyard to the battlefield" (`ChooseSelector.differentNames`).
@@ -3080,6 +3082,8 @@ export const ABILITY_FEATURES = [
   'chooseAmongSacrificed',
   /** "You may put a land card from your hand or graveyard onto the battlefield" (D-544, CR 608.2d, 110.2a): the engine's `ChooseSelector.alsoGraveyard` of a `moveToZone` onto the battlefield. */
   'chooseAlsoGraveyard',
+  /** "You may put a creature card you own from your hand or from the command zone onto the battlefield" (Next of Kin, CR 903.8, 408.1, 608.2d): the engine's `ChooseSelector.alsoCommand` of a `moveToZone` onto the battlefield. */
+  'chooseHandOrCommand',
   /** "You may exile any number of cards from your graveyard with four or more card types among them. If you do, put a permanent card from among them onto the battlefield" (Death Toll deck, CR 205.2a, 608.2d): the engine's `ChooseSelector.minCardTypes` of a `moveToZone` into exile, then `fromMoved` among the cards exiled. */
   'chooseMinCardTypes',
   /** "Return any number of permanent cards with different names from your graveyard to the battlefield" (Eerie Ultimatum, CR 201.2b, 608.2d): the engine's `ChooseSelector.differentNames` of a `moveToZone` of cards chosen from the graveyard. */
@@ -4819,6 +4823,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   chooseAmongMoved: true,
   chooseAmongSacrificed: true,
   chooseAlsoGraveyard: true,
+  chooseHandOrCommand: true,
   chooseMinCardTypes: true,
   chooseDifferentNames: true,
   chooseOnePerCardType: true,

@@ -6939,6 +6939,24 @@ function checkChooseMove(
       );
     }
   }
+  // CR 903.8, 408.1 (Next of Kin): "from your hand or from the command zone": the command zone is added to a choice among the cards of the hand; the destination is checked with the move.
+  if (sel.alsoCommand !== undefined) {
+    if (sel.alsoCommand !== true) {
+      issue(out, `${path}.alsoCommand`, 'alsoCommand must be true when present');
+    }
+    if (
+      sel.filter?.zone !== 'hand' ||
+      sel.fromMoved === true ||
+      sel.alsoGraveyard !== undefined ||
+      sel.fromHandOf !== undefined
+    ) {
+      issue(
+        out,
+        `${path}.alsoCommand`,
+        'a choice from the hand or the command zone names the hand as its zone and is not a choice among moved cards, from the graveyard or from another hand',
+      );
+    }
+  }
   // "Put a creature card from defending player's hand onto the battlefield": the hand of one named player, the chooser choosing.
   if (sel.fromHandOf !== undefined) {
     checkPlayerSelector(sel.fromHandOf, `${path}.fromHandOf`, scope, out);
@@ -11251,6 +11269,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             "a card chosen from another player's hand is put onto the battlefield (or, with the hand revealed, into exile)",
           );
         }
+        if ((e.objects as ChooseSelector).alsoCommand === true && e.to !== 'battlefield') {
+          issue(
+            out,
+            `${path}.to`,
+            'a card chosen from the hand or the command zone is put onto the battlefield (CR 903.8)',
+          );
+        }
         if ((e.objects as ChooseSelector).alsoGraveyard === true && e.to !== 'battlefield') {
           issue(
             out,
@@ -13825,12 +13850,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           choose.least !== undefined ||
           choose.chosenBy !== undefined ||
           choose.alsoGraveyard !== undefined ||
+          choose.alsoCommand !== undefined ||
           filterSome(choose.filter, (f) => f.owner !== undefined || f.stackKind !== undefined)
         ) {
           issue(
             out,
             `${path}.objects`,
-            'one card is chosen: no count, anyNumber, optional, greatest, least, chosenBy, alsoGraveyard, owner or stackKind',
+            'one card is chosen: no count, anyNumber, optional, greatest, least, chosenBy, alsoGraveyard, alsoCommand, owner or stackKind',
           );
         }
       } else if (kindOf(e.objects) !== 'target') {

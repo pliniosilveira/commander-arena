@@ -2116,6 +2116,7 @@ function runEffect(
               // CR 608.2c (Roots of Wisdom): "If you can't" reads this choice alone, not the mill before it.
               ...(sel.startsDid === true ? { startsDid: true as const } : {}),
               ...(sel.alsoGraveyard === true ? { alsoGraveyard: true as const } : {}),
+              ...(sel.alsoCommand === true ? { alsoCommand: true as const } : {}),
               ...(attachedTo === undefined ? {} : { attachTo: attachedTo }),
               // "Put a creature card from defending player's hand": the hand of the one player the selector names (nothing to choose when it names none).
               ...(sel.fromHandOf === undefined

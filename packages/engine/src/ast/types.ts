@@ -3438,6 +3438,13 @@ export interface ChooseSelector {
    */
   readonly alsoGraveyard?: true;
   /**
+   * "You may put a creature card you own with lesser mana value from your hand or from the command zone onto the battlefield" (Next of Kin, CR 903.8, 408.1, 608.2d, 110.2a): the
+   * candidates are the matching cards of the controller's hand and of their command zone together (the filter's `zone` is `hand`, the command zone is the one added; a commander is
+   * a card there, CR 903.6). With `ownedByYou` in the filter only the cards the controller owns are offered. Only for `moveToZone` onto the battlefield, with `filter.zone` `hand`,
+   * and no `fromMoved`, `alsoGraveyard` or `fromHandOf`. The question is the `chooseCards` of purpose `move`, which lists both places.
+   */
+  readonly alsoCommand?: true;
+  /**
    * `minCardTypes`: "You may exile any number of cards from your graveyard with four or more card types among them" (Death Toll deck, CR 205.2a, 608.2d): the player chooses none or
    * any number of the candidates (`count` is left out), and a choice of cards is legal only when the cards chosen together have at least `minCardTypes` different card types
    * (a supertype or a subtype is no card type); the empty choice is the player saying no. With no way to reach that many types among the candidates nothing is asked and nothing
