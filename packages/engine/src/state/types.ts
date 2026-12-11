@@ -928,6 +928,8 @@ export interface StackData {
    * spell has left the stack). Absent when it was not paid and for every other object.
    */
   readonly blighted?: true;
+  /** For a spell cast with the optional waterbend of its additional cost paid (CR 118.8): true, which the condition `additionalCostPaid` reads and the cost of the spell counts. Absent otherwise. */
+  readonly waterbent?: true;
   /**
    * For a reflexive triggered ability (CR 603.12, D-177): the ids of the permanents the resolution that created it had sacrificed, which the
    * `sacrificed` reference reads (from last-known information: they are gone). Absent for every other object.
@@ -1511,7 +1513,7 @@ export interface CastingContext {
    * while the stage is `payOptions`: the one being asked is the pending decision's `mechanism`. Absent
    * when the spell has none or none is left.
    */
-  readonly optionsLeft?: readonly ('convoke' | 'improvise' | 'delve')[];
+  readonly optionsLeft?: readonly ('convoke' | 'improvise' | 'delve' | 'waterbend')[];
   /**
    * True when the spell is cast as the effect of a resolving ability allows (CR 608.2g, Cascade, D-120): no
    * player receives priority after it is cast, and the resolution goes on (rules/cast.ts `finishCast`).

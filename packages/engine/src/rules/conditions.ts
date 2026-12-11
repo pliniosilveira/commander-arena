@@ -228,9 +228,9 @@ export function evaluateCondition(
       );
     }
     case 'additionalCostPaid': {
-      // CR 118.8, 701.68a: "if this spell's additional cost was paid" (the optional blight): the spell carries the fact on the stack, or its last-known information does once it has left (CR 113.7a).
+      // CR 118.8, 701.68a: "if this spell's additional cost was paid" (the optional blight or waterbend): the spell carries the fact on the stack, or its last-known information does once it has left (CR 113.7a).
       const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
-      return source?.stack?.blighted === true;
+      return source?.stack?.blighted === true || source?.stack?.waterbent === true;
     }
     case 'sacrificedAsCost': {
       // CR 118.8, 603.4 (D-491): "if you sacrificed one or more creatures to cast it": the spell carries the sacrificed permanents on the stack, or its last-known information

@@ -1630,6 +1630,8 @@ export type IrCost = IrNode &
     | { readonly kind: 'payLife'; readonly amount: IrAmount; readonly definesX?: true }
     // Blight 1 (Danitha deck, D-407, CR 701.68a): `count` -1/-1 counters on a creature the player controls
     | { readonly kind: 'blight'; readonly count: number }
+    // "Waterbend {6}": `amount` generic mana, each payable by tapping an untapped artifact or creature; an additional cost of a spell
+    | { readonly kind: 'waterbend'; readonly amount: number }
     // "Pay X life" (stage P16): the amount is announced as X (CR 107.3a), not a number
     | { readonly kind: 'payXLife' }
     // "Discard X cards" (Hashaton group 10, D-386, CR 107.3a, 701.9): as many cards as the X announced; an additional cost of a spell

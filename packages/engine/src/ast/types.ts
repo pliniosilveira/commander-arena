@@ -2754,6 +2754,14 @@ export type Cost =
    */
   | { readonly kind: 'blight'; readonly count: number; readonly optional?: true }
   /**
+   * "As an additional cost to cast this spell, you may waterbend {6}" (CR 118.8, 601.2b): the one form of a spell's additional cost (`CardFace.additionalCosts`) with `optional`.
+   * "Waterbend [cost]" means "pay [cost]; for each generic mana in it you may tap an untapped artifact or creature you control rather than pay that mana" (Scryfall rulings, unverified:
+   * the CR text of the action was not available); `amount` is the generic mana. The caster is asked whether to pay it as the spell is cast (a `confirmOptional` of purpose `waterbend`,
+   * only when the whole cost with it can be paid); when paid, `amount` generic mana joins the cost, the caster may tap up to `amount` untapped artifacts and creatures (summoning sickness
+   * does not matter) for it (a `choosePayOptions` of mechanism `waterbend`), and the spell remembers it (`StackData.waterbent`), which `additionalCostPaid` reads. Only a spell's additional cost.
+   */
+  | { readonly kind: 'waterbend'; readonly amount: number; readonly optional?: true }
+  /**
    * "Discard a card", "discard two cards" (CR 701.9, 118.8): the paying player chooses `count` cards
    * from their hand (the whole hand when it holds exactly that many), with a `chooseCards` decision
    * of purpose `discard` and `forCost` set. A player with fewer cards than `count` cannot pay (CR
@@ -10656,7 +10664,7 @@ export type Condition =
    */
   | { readonly kind: 'foretold' }
   /**
-   * "If this spell's additional cost was paid" (CR 118.8, 601.2b, 608.2c, 701.68a): the spell was cast with the optional additional cost of its face paid (a `blight` cost with `optional`).
+   * "If this spell's additional cost was paid" (CR 118.8, 601.2b, 608.2c, 701.68a): the spell was cast with the optional additional cost of its face paid (a `blight` or `waterbend` cost with `optional`).
    * Read from the spell as it resolves, or from its last-known information once it has left (CR 113.7a). Only the effect of a spell whose face has such a cost (`validateCard`).
    */
   | { readonly kind: 'additionalCostPaid' }

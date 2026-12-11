@@ -52,6 +52,7 @@ const RULES = {
   convoke: 'CR 702.51a',
   improvise: 'CR 702.126a',
   delve: 'CR 702.66a',
+  waterbend: 'CR 118.8',
 } as const;
 
 /** The question being answered when `action` answers a `choosePayOptions` with at least one object. */

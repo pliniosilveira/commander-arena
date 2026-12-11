@@ -20,13 +20,19 @@ export const MECHANISM_NAMES = {
   convoke: 'Convoke',
   improvise: 'Improvise',
   delve: 'Delve',
+  waterbend: 'Waterbend',
 } as const;
 
 /** What the picks are called: "creatures", "artifacts", "cards". */
-const THINGS = { convoke: 'creature', improvise: 'artifact', delve: 'card' } as const;
+const THINGS = {
+  convoke: 'creature',
+  improvise: 'artifact',
+  delve: 'card',
+  waterbend: 'artifact or creature',
+} as const;
 
 /** What a pick does to it: "tap" or "exile". */
-const VERBS = { convoke: 'Tap', improvise: 'Tap', delve: 'Exile' } as const;
+const VERBS = { convoke: 'Tap', improvise: 'Tap', delve: 'Exile', waterbend: 'Tap' } as const;
 
 const symbolsText = (symbols: readonly string[]): string => symbols.map((s) => `{${s}}`).join('');
 
