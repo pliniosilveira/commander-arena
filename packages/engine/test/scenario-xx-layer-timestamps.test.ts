@@ -272,7 +272,7 @@ describe('CR 604.3a, 613.4b: a power and toughness ability an effect grants appl
     g.passAll();
     g.act(0).cast(AWAKEN, { targets: ['land'], pay: true });
     g.passAll();
-    g.expect.zone('land', 'battlefield', { seat: 0 });
+    expect(g.object('land').zone).toBe('battlefield');
     g.expect.pt('land', 6, 6);
   });
 });

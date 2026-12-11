@@ -1345,10 +1345,15 @@ export interface StaticBase extends FilterSubject {
   readonly skipPowerGoad?: boolean;
   /** The power of another object after layer 7, before the goad of a group that compares power with its source (CR 613.4); left out where no such goad is read. */
   readonly powerBeforeGoadOf?: (other: GameObject) => number | null;
+  /**
+   * `grants` are the layer 6 grants of static abilities found so far: with them the target's abilities are worked out, to know whether it still has a power and toughness
+   * ability a resolved effect gave it (layer 7b, CR 604.3a, 613.4b).
+   */
   readonly ptWith: (
     power: number,
     toughness: number,
     sets?: readonly StaticSet[],
+    grants?: readonly StaticGrant[],
   ) => { readonly power: number | null; readonly toughness: number | null };
 }
 
@@ -1754,7 +1759,7 @@ export function staticEffectsOn(
       const { source, mod, pt, keywords, noAbilities } = entry;
       const applied = apply(source, mod, {
         ...base,
-        ...(pt ? base.ptWith(power, toughness, sets) : {}),
+        ...(pt ? base.ptWith(power, toughness, sets, grants) : {}),
         ...(keywords ? { keywords: base.keywordsWith(grants) } : {}),
         ...(noAbilities ? { noAbilities: base.noAbilitiesWith(grants) } : {}),
       });
@@ -1770,7 +1775,7 @@ export function staticEffectsOn(
     for (const { source, mod, pt, noAbilities } of entriesFor(index.late, target.id)) {
       apply(source, mod, {
         ...base,
-        ...(pt ? base.ptWith(power, toughness, sets) : {}),
+        ...(pt ? base.ptWith(power, toughness, sets, grants) : {}),
         keywords: keywordsNow,
         ...(noAbilities ? { noAbilities: base.noAbilitiesWith(grants) } : {}),
       });
@@ -1783,7 +1788,7 @@ export function staticEffectsOn(
       const sourcePower = base.powerBeforeGoadOf?.(source.object) ?? null;
       apply({ ...source, context: { ...source.context, sourcePower } }, mod, {
         ...base,
-        ...base.ptWith(power, toughness, sets),
+        ...base.ptWith(power, toughness, sets, grants),
       });
     }
   }
