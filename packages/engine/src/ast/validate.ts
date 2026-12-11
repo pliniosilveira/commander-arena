@@ -2888,6 +2888,8 @@ function hasXCost(
       (c.kind === 'removeCounters' && (c as { countX?: unknown }).countX === true) ||
       // Issue 114 (Sphinx of the Revelation): "Pay X {E}" announces X as the ability is activated.
       (c.kind === 'energy' && (c as { countX?: unknown }).countX === true) ||
+      // Belisarius Cawl: "Tap X untapped creatures you control" announces X as the ability is activated.
+      (c.kind === 'tapPermanents' && (c as { countX?: unknown }).countX === true) ||
       (c.kind === 'mana' && (c.symbols ?? []).includes('X')) ||
       // D-200: the X of "[-X]".
       (c.kind === 'loyalty' && c.change === 'x'),

@@ -137,11 +137,19 @@ export function checkAdditionalCosts(costs: readonly Cost[], path: string, out: 
         if (cost.countX !== undefined) {
           issue(out, `${p}.countX`, 'an additional cost exiles a fixed number of graveyard cards');
         }
-        if (cost.linked !== undefined) {
+        // CR 607.2a (Redemptor Dreadnought): the card an optional cost exiles is exiled with the permanent the spell becomes; no other additional cost links.
+        if (cost.linked !== undefined && cost.optional !== true) {
           issue(
             out,
             `${p}.linked`,
-            'only the cost of an activated ability links the cards it exiles',
+            'only the cost of an activated ability and an optional exile of a spell link the cards they exile',
+          );
+        }
+        if (cost.optional === true && (cost.count !== 1 || cost.linked !== true)) {
+          issue(
+            out,
+            `${p}.optional`,
+            'an optional graveyard exile of a spell is one card, linked to the permanent the spell becomes',
           );
         }
         if (cost.filter?.zone !== undefined || cost.filter?.controller !== undefined) {

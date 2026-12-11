@@ -254,9 +254,14 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
     case 'tapPermanentsX': {
       // "Tap X untapped tokens you control" (Hazel of the Rootbloom, CR 107.3, 118.3, 605.3b): the engine's `tapPermanentsX`, the cost of a mana ability whose mana is X in any
       // combination of colors; X is how many the player taps, which nothing else reads, so no other kind of ability has a way to run it.
-      if (options.mana !== true) return failure(cost);
+      // Belisarius Cawl (CR 107.3a, 118.3, 602.2b): in an ordinary activated ability it is the engine's `tapPermanents` with `countX`, the X announced as the ability is activated,
+      // which the effect reads as its own X.
+      if (options.mana !== true && options.ordinary !== true) return failure(cost);
       const filter = lowerFilter(cost.what);
-      return filter.ok ? ok({ kind: 'tapPermanentsX', filter: filter.value }) : filter;
+      if (!filter.ok) return filter;
+      return options.mana === true
+        ? ok({ kind: 'tapPermanentsX', filter: filter.value })
+        : ok({ kind: 'tapPermanents', filter: filter.value, count: 0, countX: true });
     }
     case 'untapPermanents': {
       // "Untap two tapped creatures you control" (CR 701.26b, 118.3): the engine's `untapPermanents`, a cost of an ordinary activated ability.

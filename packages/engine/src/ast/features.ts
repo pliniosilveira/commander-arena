@@ -368,6 +368,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attackTaxUntil',
     // D-488: "{B}, Sacrifice X creatures: ..." (`Cost` `sacrifice` with `countX`, CR 107.3a, 602.2b).
     'sacrificeX',
+    // Belisarius Cawl: "{T}, Tap X untapped creatures you control: ..." (`Cost` `tapPermanents` with `countX`, CR 107.3a, 118.3, 602.2b).
+    'tapCostX',
     // Issue 102 (Necropolis Fiend): "{X}, {T}, Exile X cards from your graveyard: ..." (`Cost` `exileFromGraveyard` with `countX`, CR 107.3a, 602.2b).
     'exileFromGraveyardX',
     // CR 107.3a, 202.3 (Osgir, the Reconstructor): "{X}, {T}, Exile an artifact card with mana value X from your graveyard: ..." (`Cost` `exileFromGraveyard` whose filter says `manaValueX`, the card named by `moved` in the effect).
@@ -382,6 +384,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'optionalSacrifice',
     // "As an additional cost to cast this spell, you may blight 1" (`Cost` `blight` with `optional`, CR 118.8, 701.68a), and "Ward—Blight 2" (CR 702.21a).
     'optionalBlight',
+    // Redemptor Dreadnought: "As an additional cost to cast this spell, you may exile a creature card from your graveyard" (`exileFromGraveyard` with `optional` and `linked`).
+    'optionalGraveyardExile',
     // D-583: "{T}, Sacrifice one or more artifacts: ..." (`Cost` `sacrifice` with `anyNumber` and `atLeastOne` in an activated ability, CR 602.2b, 701.21a).
     'sacrificeOneOrMore',
     // "Sacrifice a Swamp and a Forest: ..." (`Cost` `sacrifice` with `alongside`, CR 701.21a, 118.3): a different permanent for each part.
@@ -3296,6 +3300,8 @@ export const ABILITY_FEATURES = [
   'opponentsControlling',
   /** "{B}, Sacrifice X creatures: ..." (D-488, CR 107.3a, 602.2b, 118.3): a `sacrifice` cost with `countX`, the X announced as the ability is activated. */
   'sacrificeX',
+  /** "Tap X untapped creatures you control" in the cost of an activated ability (Belisarius Cawl, CR 107.3a, 118.3, 602.2b): a `tapPermanents` cost with `countX`. */
+  'tapCostX',
   /** "Exile X cards from your graveyard" in the cost of an activated ability (issue 102, CR 107.3a, 602.2b): an `exileFromGraveyard` cost with `countX`. */
   'exileFromGraveyardX',
   /** "Exile an artifact card with mana value X from your graveyard" in the cost of an activated ability (Osgir, CR 107.3a, 202.3, 602.2b): an `exileFromGraveyard` cost whose filter says `manaValueX`. */
@@ -3310,6 +3316,8 @@ export const ABILITY_FEATURES = [
   'optionalSacrifice',
   /** "As an additional cost to cast this spell, you may blight 1" (CR 118.8, 701.68a): a `blight` cost with `optional` in a face's `additionalCosts`, chosen as the cost is paid; `additionalCostPaid` reads it. */
   'optionalBlight',
+  /** "As an additional cost to cast this spell, you may exile a creature card from your graveyard" (CR 118.8, 601.2b, 607.2a): an `exileFromGraveyard` additional cost with `optional` and `linked`. */
+  'optionalGraveyardExile',
   /** "{T}, Sacrifice one or more artifacts: ..." (D-583, CR 602.2b, 701.21a, 118.3): a `sacrifice` cost with `anyNumber` and `atLeastOne` in an activated ability, chosen as the cost is paid; `sacrificedAsCost` counts what was sacrificed. */
   'sacrificeOneOrMore',
   /** "Sacrifice a Swamp and a Forest" (CR 701.21a, 118.3, 602.2b): a `sacrifice` cost with `alongside` in an activated ability, one different permanent for each part, chosen as the cost is paid. */
@@ -4976,6 +4984,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   moveChoosePlayers: true,
   attackTaxUntil: true,
   sacrificeX: true,
+  tapCostX: true,
   exileFromGraveyardX: true,
   exileFromGraveyardManaValueX: true,
   energyCostX: true,
@@ -4983,6 +4992,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   discardManaValueOfTarget: true,
   optionalSacrifice: true,
   optionalBlight: true,
+  optionalGraveyardExile: true,
   sacrificeOneOrMore: true,
   sacrificeEach: true,
   reflexiveModal: true,

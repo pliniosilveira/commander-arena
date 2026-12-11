@@ -38,11 +38,26 @@ function statSource(
 ): LowerResult<
   Extract<
     ObjectRef,
-    { kind: 'this' | 'target' | 'triggerSubject' | 'sacrificedCost' | 'sacrificed' | 'eachObject' }
+    {
+      kind:
+        | 'this'
+        | 'target'
+        | 'triggerSubject'
+        | 'sacrificedCost'
+        | 'sacrificed'
+        | 'eachObject'
+        | 'linkedExile';
+    }
   >
 > {
   const ref = objectRefOf(of, ctx, { triggerSubject: true, sacrificed: true });
   if (!ref.ok) return ref;
+  // Redemptor Dreadnought (CR 607.2a, 608.2h): "the power of the exiled card" after "if a card is exiled with it": the card the permanent with the ability exiled with its linked ability.
+  if (ref.value.kind === 'linkedExile') {
+    return ctx.exiledWithCondition
+      ? { ok: true, value: ref.value, rule }
+      : { ok: false, needs: [], at, rule };
+  }
   // Lothlórien Blade (CR 603.2, 113.7a): in "Whenever equipped creature attacks, ...", "its power" is that of the creature whose attack it was, the trigger's subject.
   if (ref.value.kind === 'attached' && ctx.attachedTrigger) {
     return { ok: true, value: { kind: 'triggerSubject' }, rule };

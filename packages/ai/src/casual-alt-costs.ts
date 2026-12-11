@@ -157,6 +157,18 @@ function graveyardKeepValue(o: ObjectView): number {
  * least, in the order the engine lists them when equal.
  */
 export function chooseEscapeExile(view: GameView, d: ChooseCardsDecision): Action {
+  // CR 118.8 (Redemptor Dreadnought): "you may exile a creature card from your graveyard" asks for none to `max`: the card with the most power is the best to link, so it takes that one.
+  if (d.min === 0 && d.max > 0) {
+    const best = d.legal
+      .map((id, index) => {
+        const o = findObject(view, id);
+        return { id, index, power: o === undefined ? 0 : powerOf(o) };
+      })
+      .sort((a, b) => b.power - a.power || a.index - b.index)
+      .slice(0, d.max)
+      .map((c) => c.id);
+    return { kind: 'chooseCards', objects: d.legal.filter((id) => best.includes(id)) };
+  }
   const ranked = d.legal
     .map((id, index) => {
       const o = findObject(view, id);

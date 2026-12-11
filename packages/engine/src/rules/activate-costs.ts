@@ -322,7 +322,8 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
         break;
       case 'tapPermanents':
         tapPermanentsCosts += 1;
-        tapPermanents = { filter: cost.filter, count: cost.count };
+        // CR 107.3a, 602.2b: "Tap X untapped creatures you control" is X permanents, the X announced for the ability (none for X = 0).
+        tapPermanents = { filter: cost.filter, count: cost.countX === true ? x : cost.count };
         break;
       case 'untapPermanents':
         untapPermanentsCosts += 1;

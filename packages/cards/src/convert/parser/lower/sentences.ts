@@ -1983,7 +1983,8 @@ function lowerLoneMay(
     if (
       (sentence.condition !== undefined && !stateTest) ||
       sentence.instead === true ||
-      sentence.where !== undefined
+      // Epistolary Librarian (CR 107.3c): the "where X is ..." of a free cast limited to "mana value X or less" is read by the lowering of the cast itself.
+      (sentence.where !== undefined && clause.verb !== 'castFree')
     ) {
       return refuse(sentence);
     }
