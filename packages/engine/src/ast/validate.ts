@@ -869,8 +869,19 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       // CR 702.74a, 118.9: "Elemental permanent spells you cast from your hand gain evoke {4}": only evoke with a mana cost, for the spells of the permanent's controller a filter names,
       // as the spells they are on the stack, cast from the hand.
       if (s.from !== 'hand') issue(out, `${path}.from`, 'the spells are cast from the hand');
-      if (s.alt?.kind !== 'evoke') {
-        issue(out, `${path}.alt`, 'only evoke can be given to spells as an alternative cost');
+      if (s.alt?.kind === 'blitz') {
+        // CR 702.152a: "Each creature spell you cast with mana value 4 or greater has blitz": only creature spells have a blitz cost, equal to the mana cost (`manaCost: true`).
+        if (s.alt.manaCost !== true)
+          issue(out, `${path}.alt`, 'the blitz cost given is the mana cost');
+        if (!s.what?.types?.includes('creature')) {
+          issue(out, `${path}.what`, 'only creature spells are given blitz');
+        }
+      } else if (s.alt?.kind !== 'evoke') {
+        issue(
+          out,
+          `${path}.alt`,
+          'only evoke or blitz can be given to spells as an alternative cost',
+        );
       } else {
         checkNamedAlternativeCost(s.alt.cost, `${path}.alt.cost`, out);
         if (Array.isArray(s.alt.cost) && s.alt.cost.length === 0) {

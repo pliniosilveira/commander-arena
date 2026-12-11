@@ -28,6 +28,7 @@ import { SYNTHETIC_BATCH_LIST } from './synthetic-batch';
 import { SYNTHETIC_BIG_DISCOUNT_LIST } from './synthetic-big-discount';
 import { SYNTHETIC_BITE_EXCESS_LIST } from './synthetic-bite-excess';
 import { SYNTHETIC_BLIGHT_CURSE_LIST } from './synthetic-blight-curse';
+import { SYNTHETIC_BLITZ_GRANT_LIST } from './synthetic-blitz-grant';
 import { SYNTHETIC_BLOCK_POWER_LIST } from './synthetic-block-power';
 import { SYNTHETIC_BOOK_EXALTED_LIST } from './synthetic-book-exalted';
 import { SYNTHETIC_BRAIDS_LIST } from './synthetic-braids';
@@ -625,6 +626,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_ETERNAL_MIGHT_LIST,
   ...SYNTHETIC_JESKAI_FLASHBACK_LIST,
   ...SYNTHETIC_EVOKE_GRANT_LIST,
+  ...SYNTHETIC_BLITZ_GRANT_LIST,
   ...SYNTHETIC_TAP_ALT_LIST,
   ...SYNTHETIC_TAP_COST_LIST,
   ...SYNTHETIC_TAP_X_LIST,

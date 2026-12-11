@@ -2525,6 +2525,8 @@ describe('unmatched abilities', () => {
       'static.power-less-goaded',
       'static.equip-cost-reduction',
       'static.boast-ability-cost-reduction',
+      'static.each-creature-spell-has-blitz',
+      'static.blitz-costs-cost-less',
       'static.first-targeting-ability-cost-reduction',
       'static.plot-cost-reduction',
       'static.pay-mana-alt-cost',

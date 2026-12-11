@@ -35,6 +35,12 @@ import { lowerAmount, lowerDefinedPt, lowerStaticAmount, lowerStaticPtStep } fro
 import { isAngelStatic, lowerAngelStatic } from './angels';
 import { isAnimateStatic, lowerAnimateStatic } from './animate';
 import { withoutZone } from './attachments';
+import {
+  isBlitzCostReductionStatic,
+  isSpellBlitzStatic,
+  lowerBlitzCostReductionStatic,
+  lowerSpellBlitzStatic,
+} from './blitz-grant';
 import { lowerCondition } from './conditions';
 import { lowerCost } from './costs';
 import { bindAttachedIt, lowerAbilityCostReduction } from './danitha-g3';
@@ -871,6 +877,10 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:grantKeywordFromManaCost'];
     case 'spellEvoke':
       return ['static:grantAlternativeCostToSpells'];
+    case 'spellBlitz':
+      return ['static:grantAlternativeCostToSpells', 'castAlternative:blitz'];
+    case 'blitzCostReduction':
+      return ['static:costReduction', 'castAlternative:blitz'];
     case 'energyAlternative':
       return ['static:grantEnergyAlternative'];
     case 'castOnceEachTurn':
@@ -1779,6 +1789,10 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   // CR 702.74a, 118.9: "Elemental permanent spells you cast from your hand gain evoke {4} as you cast them."
 
   if (isSpellEvokeStatic(first)) return lowerSpellEvokeStatic(ability);
+  // CR 702.152a, 118.9: "Each creature spell you cast with mana value 4 or greater has blitz. The blitz cost is equal to its mana cost."
+  if (isSpellBlitzStatic(first)) return lowerSpellBlitzStatic(ability);
+  // CR 702.152a, 601.2f: "Blitz costs you pay cost {1} less for each time you've cast your commander from the command zone this game."
+  if (isBlitzCostReductionStatic(first)) return lowerBlitzCostReductionStatic(ability, ctx);
   // CR 702.175a, 613.1f: "Creature spells you cast gain offspring {2} as you cast them."
   if (isSpellOffspringStatic(first)) return lowerSpellOffspringStatic(ability);
   // CR 702.56a, 613.1f: "Artifact spells you cast have replicate {2}{U}."

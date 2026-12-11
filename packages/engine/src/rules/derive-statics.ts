@@ -161,6 +161,8 @@ export interface CostReductionSource {
   readonly amount: Amount;
   /** A `colorCostReduction` (issue 115, CR 118.7): the colors it takes one mana of each off, colored mana only; `amount` is then 0. */
   readonly colors?: readonly Color[];
+  /** A `costReduction` that reduces only the cast for the named alternative cost (`forAlternative`, CR 702.152a: "Blitz costs you pay cost {1} less ..."). */
+  readonly forAlternative?: 'blitz';
 }
 
 /**
@@ -366,6 +368,8 @@ export interface AltCostGrantSource {
   readonly what: ObjectFilter;
   readonly alt:
     | { readonly kind: 'evoke'; readonly cost: readonly Cost[] }
+    // Henzie "Toolbox" Torre: a blitz cost equal to the spell's mana cost (CR 702.152a).
+    | { readonly kind: 'blitz' }
     // Issue 105: energy counters rather than the mana cost.
     | {
         readonly kind: 'energy';
@@ -555,7 +559,12 @@ function costReductionsOf(
     if (commandZone && a.static.inCommandZone !== true) continue;
     // `this` is the spell's own ability, which works on the stack only (CR 113.6d).
     if ('kind' in a.static.spells) continue;
-    out.push({ object, spells: a.static.spells, amount: a.static.amount });
+    out.push({
+      object,
+      spells: a.static.spells,
+      amount: a.static.amount,
+      ...(a.static.forAlternative === 'blitz' ? { forAlternative: 'blitz' as const } : {}),
+    });
   }
   return out;
 }
