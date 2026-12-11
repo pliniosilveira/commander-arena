@@ -154,7 +154,12 @@ export function Hand({
     <section
       className={`board-hand ${active ? 'is-active-area' : 'is-idle-area'}`}
       ref={ref}
-      style={{ '--hand-rise': `${handRise(Math.round(BASE_H * scale), shown)}px` } as CSSProperties}
+      style={
+        {
+          '--hand-rise': `${handRise(Math.round(BASE_H * scale), shown)}px`,
+          '--hand-drop': `${Math.max(0, Math.round(BASE_H * scale) - shown)}px`,
+        } as CSSProperties
+      }
       aria-label={`Your hand, ${cards.length} cards`}
     >
       <div className="board-hand-fan" ref={fanRef}>

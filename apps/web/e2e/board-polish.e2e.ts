@@ -355,3 +355,28 @@ test("a lifted hand card is drawn over the field: the land stack's count badge d
   // The window is short enough for at least one lifted card to reach the badge; if not, the test says nothing.
   expect(overlapped).toBeGreaterThan(0);
 });
+
+test('focusing a hand card does not scroll the hand up over the battlefield', async ({ page }) => {
+  // A card sits partly below the area at rest. When it overflowed the hand's scroll box, the focus of a
+  // card (Tab) or a click scrolled the box up and raised the whole hand over the bottom of the player's mat.
+  await page.goto('/?autostart=white-knights,swamp-forest&seed=7');
+  await page.getByRole('button', { name: 'Keep', exact: true }).click();
+  await expect(page.locator('[data-dec-primary]')).toBeVisible({ timeout: 15_000 });
+  await settled(page);
+  const cards = page.locator('.board-hand-card');
+  await page.mouse.move(5, 5);
+  const rest = await cards.first().boundingBox();
+  if (rest === null) throw new Error('no card box');
+  // Nothing in the box to scroll to.
+  expect(
+    await page.locator('.board-hand-fan').evaluate((el) => el.scrollHeight - el.clientHeight),
+  ).toBe(0);
+  await cards.first().focus();
+  await page.mouse.move(5, 5);
+  await expect.poll(async () => (await cards.first().boundingBox())?.y).toBe(rest.y);
+  expect(await page.locator('.board-hand-fan').evaluate((el) => el.scrollTop)).toBe(0);
+  // The hand does not reach the battlefield: the cards start below the view of the table.
+  const view = await page.locator('.u-view').boundingBox();
+  if (view === null) throw new Error('no view box');
+  expect(rest.y).toBeGreaterThanOrEqual(view.y + view.height);
+});

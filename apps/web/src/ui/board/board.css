@@ -1242,14 +1242,18 @@
   display: flex;
   /* safe: a hand wider than the area starts at its left edge and scrolls, it is not cut on both sides */
   justify-content: safe center;
-  align-items: flex-end;
+  align-items: flex-start;
   /* The scroll box clips what leaves it, and a lifted card rises well above the hand: the box is
      taller than the area by that rise (Hand.tsx `handRise`, from the size of the cards and of the area), and the strip above
-     the cards does not take the pointer. */
-  height: calc(100% + var(--hand-rise, 110px));
+     the cards does not take the pointer. It is also taller by the part of a card that sits below the
+     area at rest (`--hand-drop`), so that the cards lie inside it: a card that overflowed it would give it
+     something to scroll, and a click or the focus of a card (Tab) would scroll it up, raising the whole
+     hand over the bottom of your battlefield. The cards start at the top of the area (the padding above
+     them is the rise). */
+  height: calc(100% + var(--hand-rise, 110px) + var(--hand-drop, 0px));
   margin-top: calc(-1 * var(--hand-rise, 110px));
   /* Empty room at both ends, as the rows of the field have: the hand scrolls even when it fits. */
-  padding: 0 50cqw;
+  padding: var(--hand-rise, 110px) 50cqw 0;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
@@ -1266,7 +1270,11 @@
 }
 
 .board-hand-empty {
-  align-self: center;
+  /* In the area, not in the room below it. */
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  height: calc(100% - var(--hand-drop, 0px));
   color: var(--text-dim);
   font-size: calc(12px * var(--text-scale));
 }
@@ -1283,14 +1291,14 @@
   cursor: default;
   z-index: var(--z);
   transform-origin: 50% 100%;
-  transform: translateY(var(--rest-drop));
   transition: transform 0.16s ease;
 }
 
 .board-hand-card:hover,
 .board-hand-card:focus-visible {
   z-index: 60;
-  transform: translateY(-14px) scale(1.2);
+  /* The card lies with its top at the top of the area; its bottom comes up to 14px above the area's. */
+  transform: translateY(calc(-1 * var(--rest-drop, 0px) - 14px)) scale(1.2);
 }
 
 /* ---- Card frame (hand, zone viewer, preview) ------------------------------------------- */
