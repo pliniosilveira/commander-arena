@@ -321,6 +321,9 @@ function effectOf(
       // CR 604.3, 208.2a: the permanent's own characteristic-defining ability, layer 7a. The stat the
       // line does not define stays the number the card prints (`validateCard` pairs the `*`).
       if (subject.kind !== 'this') return failure(at);
+      // CR 604.3a, 613.4b (Ms. Marvel, Kamala Khan): "~'s base power is equal to ..." is not a characteristic-defining ability; only an effect that gives it as an ability reads it
+      // (`lower/granted-static.ts`, which takes the word off), never a card's own line.
+      if (effect.base === true) return failure(at);
       const defined = lowerDefinedPt(effect.count, ctx, at.rule);
       if (!defined.ok) return defined;
       if (effect.toughnessPlus !== undefined) {
