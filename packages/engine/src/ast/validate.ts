@@ -3483,6 +3483,22 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
             'attackedHasMoreLifeThanYou reads the player an attacks trigger with at "opponent" or "player" is about: it is only valid in the triggerCondition of one',
           );
         }
+        // CR 725.1, 508.1b (The Spear of Bashenga, M'Baku): "attacks the monarch" / "if that player is the monarch" read the player an attack at a player was declared at.
+        for (const slot of ['interveningIf', 'triggerCondition'] as const) {
+          if (
+            conditionHas(a[slot], 'attackedPlayerHasDesignation') &&
+            !(
+              a.trigger?.kind === 'attacks' &&
+              (a.trigger.at === 'opponent' || a.trigger.at === 'player')
+            )
+          ) {
+            issue(
+              out,
+              `${path}.${slot}`,
+              `attackedPlayerHasDesignation reads the player an attacks trigger with at "opponent" or "player" is about: it is only valid in the ${slot} of one`,
+            );
+          }
+        }
         // CR 603.4, 707.10e (Exterminator Magmarch): `spellCouldTarget` reads the spell a castSpell trigger is about, as it is on the stack.
         if (conditionHas(a.interveningIf, 'spellCouldTarget') && a.trigger?.kind !== 'castSpell') {
           issue(

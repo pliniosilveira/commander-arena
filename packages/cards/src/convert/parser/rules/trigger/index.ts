@@ -87,6 +87,7 @@ import { LOSE_GAME_TRIGGER_RULES } from './lose-game';
 import { MARDU_SURGE_TRIGGER_RULES } from './mardu-surge';
 import { MILL_TRIGGER_RULES } from './mill';
 import { MIND_FLAYARRRS_G8_TRIGGER_RULES } from './mind-flayarrrs-g8';
+import { MONARCH_TRIGGER_RULES } from './monarch';
 import { MUTATES_TRIGGER_RULES } from './mutates';
 import { NONCOMBAT_DAMAGE_TRIGGER_RULES } from './noncombat-damage';
 import { NOT_OWNED_DIES_TRIGGER_RULES } from './not-owned-dies';
@@ -2093,6 +2094,7 @@ export const TRIGGER_RULES = [
   ...OPPONENT_ATTACKS_DRAWS_CASTS_TRIGGER_RULES,
   ...OPPONENT_ATTACKS_YOU_TRIGGER_RULES,
   ...ATTACKS_YOU_OR_WALKERS_TRIGGER_RULES,
+  ...MONARCH_TRIGGER_RULES,
   ...LOOT_DISPUTE_TRIGGER_RULES,
   // CR 700.14: "you expend N".
   ...EXPEND_TRIGGER_RULES,

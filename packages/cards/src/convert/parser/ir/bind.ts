@@ -1493,6 +1493,15 @@ function seedTrigger(binder: Binder, source: IrTrigger): IrTrigger {
   if (source.event === 'attacks' && source.at === 'opponent' && subject !== undefined) {
     binder.seedControllerOfSubject(subject);
   }
+  // The Spear of Bashenga (CR 508.6): "Whenever equipped creature attacks the monarch, destroy target tapped nonland permanent that player controls": "that player" is the monarch attacked.
+  if (
+    source.event === 'attacks' &&
+    source.at === 'player' &&
+    source.whileCondition?.test.kind === 'attackedIsMonarch' &&
+    subject !== undefined
+  ) {
+    binder.seedControllerOfSubject(subject);
+  }
   // Norn's Decree (CR 603.2c): "Whenever one or more creatures an opponent controls deal combat damage to you, that opponent gets a poison counter": "that opponent" is the controller of
   // those creatures (the lowering reads it as the engine's `triggerSourceControllers`).
   if (

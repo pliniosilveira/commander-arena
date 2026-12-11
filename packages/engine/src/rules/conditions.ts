@@ -694,6 +694,14 @@ export function evaluateCondition(
         getSeat(state, attacked).life > getSeat(state, ctx.controller).life
       );
     }
+    case 'attackedPlayerHasDesignation': {
+      // CR 725.1, 508.1b, 603.2, 603.4 (The Spear of Bashenga, M'Baku): the player the creature was declared as attacking has the designation (the monarch) now.
+      const attacked = ctx.triggerAttacked?.[0];
+      return (
+        attacked !== undefined &&
+        designationHolders(state, condition.designation).includes(attacked)
+      );
+    }
     case 'attackedPlayerPoisoned':
       // CR 508.1b, 603.4 (Norn's Decree): a player poisoned has one or more poison counters; read from the declaration of the attack event this trigger came from.
       return (ctx.triggerAttacked ?? []).some((seat) => getSeat(state, seat).poison > 0);

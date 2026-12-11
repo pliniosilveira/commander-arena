@@ -1379,7 +1379,8 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
     return { selector: { kind: 'you' }, needs: ['selector:you'] };
   }
   // CR 508.6 (Calculating Lich): "that player" of "whenever a creature attacks one of your opponents" is the opponent attacked, not the attacking player.
-  if (only.event === 'attacks' && only.at === 'opponent') {
+  // The Spear of Bashenga (CR 508.6): the same of "attacks the monarch", an attack at a player (`at: 'player'`): "that player" is the monarch attacked.
+  if (only.event === 'attacks' && (only.at === 'opponent' || only.at === 'player')) {
     return {
       selector: { kind: 'triggerAttackedPlayer' },
       needs: ['selector:triggerAttackedPlayer'],
@@ -2914,6 +2915,15 @@ function lowerTriggeredAbility(
   if (
     JSON.stringify(interveningIf ?? null).includes('"attackedHasMoreLifeThanOtherOpponent"') &&
     !triggers.every((t) => t.kind === 'playerAttacksOpponent')
+  ) {
+    return failure(ability);
+  }
+  // The Spear of Bashenga, M'Baku (CR 725.1, 508.1b): "attacks the monarch" and "if that player is the monarch" are about the player an attack at a player was declared at.
+  if (
+    JSON.stringify([interveningIf ?? null, triggerCondition ?? null]).includes(
+      '"attackedPlayerHasDesignation"',
+    ) &&
+    !triggers.every((t) => t.kind === 'attacks' && (t.at === 'opponent' || t.at === 'player'))
   ) {
     return failure(ability);
   }

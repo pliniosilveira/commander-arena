@@ -5621,6 +5621,12 @@ export function checkCondition(
     case 'attackedHasMoreLifeThanOtherOpponent':
       // D-648: no parameters; where it may stand (the intervening "if" of a playerAttacksOpponent trigger) is checked with the trigger (validate.ts).
       break;
+    case 'attackedPlayerHasDesignation':
+      // CR 725.1: a designation a player has; where it may stand (an `attacks` trigger at a player) is checked with the trigger (validate.ts).
+      if (!isOneOf(c.designation, DESIGNATIONS)) {
+        issue(out, `${path}.designation`, `unknown designation ${JSON.stringify(c.designation)}`);
+      }
+      break;
     case 'attackersAtYouAtLeast':
       // D-643: read from the declaration of the attack event; where it may stand (the intervening "if" of an attackBatch trigger) is checked with the trigger (validate.ts).
       if (!isCount(c.count) || c.count < 1) {

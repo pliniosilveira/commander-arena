@@ -4683,6 +4683,7 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
         kind === 'firstTimeBecameTapped' ||
         kind === 'sourceDealtDamageToIt' ||
         kind === 'youAreDefendingPlayer' ||
+        kind === 'attackedIsMonarch' ||
         kind === 'damageDealtByType' ||
         kind === 'enteredFromGraveyard' ||
         kind === 'notPutWithThisAbility' ||
