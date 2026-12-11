@@ -29,6 +29,7 @@ import {
   PROTECTION_CARD_TYPES,
   PROTECTION_COLORS,
   PROTECTION_CREATURE_TYPES,
+  PROTECTION_EVERYTHING,
   PROTECTION_OUTSIDE_COMMANDER_IDENTITY,
 } from '../keyword/protection';
 import { SUBTYPE_WORD_NUMBERED } from '../noun/subtypes';
@@ -189,6 +190,11 @@ const PROTECTION: Parser<Effects> = choice(
   map(
     (ctx, pos) => PROTECTION_COLORS(ctx, pos),
     (colors): Effects => [{ kind: 'grantProtection', colors }],
+  ),
+  // Vexilus Praetor (CR 702.16j): "protection from everything".
+  map(
+    (ctx, pos) => PROTECTION_EVERYTHING(ctx, pos),
+    (): Effects => [{ kind: 'grantProtection', everything: true }],
   ),
   // Feline Sovereign (CR 702.16a, 205.3m): "protection from Dogs".
   map(
@@ -548,6 +554,8 @@ export const STATIC_ATTACHED = defineRule<IrStatic>({
     'Enchanted creature is an Angel in addition to its other types.',
     // Stage P70 (D-259, CR 702.16, 903.4): protection a static ability gives.
     'Enchanted creature has protection from red.',
+    // CR 702.16j: protection from each object.
+    'Enchanted creature has protection from everything.',
     'Equipped creature gets +1/+1 and has protection from black and from green.',
     "Equipped creature gets +3/+3 and has protection from each color that's not in your commander's color identity.",
     'Enchanted creature gets +4/+4, has flying and first strike, and is an Angel in addition to its other types.',
@@ -581,7 +589,6 @@ export const STATIC_ATTACHED = defineRule<IrStatic>({
     'Enchanted creature has ward.',
     'Enchanted creature has ward 2.',
     // Stage P70 (D-259): protection from a quality that is not a color, a list that is not Oracle's, and the identity wording changed.
-    'Enchanted creature has protection from everything.',
     'Enchanted creature has protection from each colors.',
     'Enchanted creature has protection from red and blue.',
     'Enchanted creature has protection from red and from red.',

@@ -292,12 +292,15 @@ export function lordWording(effect: StaticEffect, ctx: StaticContext): string | 
       const has =
         effect.keyword.kind === 'protection' && effect.keyword.from === 'chosenCardType'
           ? 'protection from the chosen card type'
-          : effect.keyword.kind === 'protection' && effect.keyword.from === 'cardType'
-            ? `protection from ${effect.keyword.types.map(pluralCardType).join(' and from ')}`
-            : // CR 702.16a, 205.3m (Feline Sovereign): "protection from Dogs".
-              effect.keyword.kind === 'protection' && effect.keyword.from === 'subtype'
-              ? `protection from ${effect.keyword.subtypes.map(pluralSubtype).join(' and from ')}`
-              : grantedKeywordWords(effect.keyword);
+          : // CR 702.16j (Vexilus Praetor): "protection from everything".
+            effect.keyword.kind === 'protection' && effect.keyword.from === 'everything'
+            ? 'protection from everything'
+            : effect.keyword.kind === 'protection' && effect.keyword.from === 'cardType'
+              ? `protection from ${effect.keyword.types.map(pluralCardType).join(' and from ')}`
+              : // CR 702.16a, 205.3m (Feline Sovereign): "protection from Dogs".
+                effect.keyword.kind === 'protection' && effect.keyword.from === 'subtype'
+                ? `protection from ${effect.keyword.subtypes.map(pluralSubtype).join(' and from ')}`
+                : grantedKeywordWords(effect.keyword);
       return `${subject.text} ${subject.many ? 'have' : 'has'} ${has}`;
     }
     case 'restriction': {

@@ -294,6 +294,8 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
       }
       // CR 702.16a, 105.2: protection from sources of two or more colors names nothing to check.
       if (k.from === 'multicolored') break;
+      // CR 702.16j: protection from everything names nothing to check.
+      if (k.from === 'everything') break;
       // CR 702.16a, 202.3: protection from sources with a stated mana value: a comparison and a whole number of at least 0.
       if (k.from === 'manaValue') {
         if (k.cmp !== 'atLeast' && k.cmp !== 'atMost' && k.cmp !== 'equal') {

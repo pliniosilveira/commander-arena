@@ -5,7 +5,7 @@
  * as it is now, or as it last was when the source has left (CR 113.7a). A colorless source has no color, so protection from a color never stops it.
  * Protection from a card type (D-376, CR 702.16a) is read the same way: it applies to sources that are permanents of that type and to any source
  * not on the battlefield of that type (a spell, an ability's source, a card in another zone), and a source with several types matches when any of
- * them is protected from. Protection from something else (a player, everything) is not read: the keyword names colors and card types only.
+ * them is protected from. Protection from a player is read below (CR 702.16k), and from everything (CR 702.16j) stops every source.
  */
 import type { CardType, Color } from '../characteristics';
 import type { ObjectId, SeatId } from '../ids';
@@ -134,6 +134,16 @@ export function hasProtectionFrom(
         a.keyword.kind === 'protection' &&
         a.keyword.from === 'player' &&
         sourceBelongsTo(state, source, a.keyword.player),
+    )
+  ) {
+    return true;
+  }
+  // CR 702.16j: protection from everything stops every object, and damage from a source nobody knows.
+  if (
+    obj.zone === 'battlefield' &&
+    derive(state, obj).abilities.some(
+      (a) =>
+        a.kind === 'keyword' && a.keyword.kind === 'protection' && a.keyword.from === 'everything',
     )
   ) {
     return true;
