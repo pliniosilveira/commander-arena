@@ -37,8 +37,10 @@ function withText(name: string, text: string) {
 }
 
 const VOICE = real('Voice of Resurgence');
-const SPELL = parsed('SYNTHETIC Quick Gain', 'Instant', 'You gain 1 life.');
-const KILL = parsed('SYNTHETIC Quick Kill', 'Instant', 'Destroy target creature.');
+const SPELL = parsed('SYNTHETIC Quick Gain', 'Instant', 'You gain 1 life.', { manaCost: '{0}' });
+const KILL = parsed('SYNTHETIC Quick Kill', 'Instant', 'Destroy target creature.', {
+  manaCost: '{0}',
+});
 const LIBRARY = Array.from({ length: 20 }, () => 'Island');
 const BEARS = 'Grizzly Bears';
 
