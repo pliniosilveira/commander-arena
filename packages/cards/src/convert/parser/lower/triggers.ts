@@ -2695,9 +2695,19 @@ function lowerTriggeredAbility(
       before[before.length - 1]?.connector === 'and'
     );
   };
+  // First Responder (CR 608.2d, 608.2h): "you may return another creature you control to its owner's hand, then put ... counters equal to that creature's power on ~": the "you may" is the
+  // engine's `may` of the return alone (`lowerSentences` reads the pair), and the counters read what the return moved, so the ability has no "you may" of its own.
+  const returnThen = (s: Sentence) =>
+    s.clauses.length === 2 &&
+    s.clauses[0]?.verb === 'return' &&
+    s.clauses[0].optional &&
+    s.clauses[0].connector === 'then' &&
+    s.clauses[1]?.verb === 'addCounters' &&
+    s.clauses[1].optional;
   const ownMay = (s: Sentence, i: number) =>
     !permission(s) &&
     !andMay(s) &&
+    !returnThen(s) &&
     !unlessSentence(s) &&
     !offerSentence(s) &&
     !boughtSentence(s) &&

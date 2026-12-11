@@ -408,6 +408,7 @@ function objectText(what: ObjectSelector, ability: WithTargets, self: string): s
       return eachText(what.except === undefined ? what.filter : { ...what.filter, other: true });
     }
     case 'moved':
+    case 'movedFrom':
     case 'boundObjects':
       // D-639: the engine's own form of `moved` inside a delayed ability.
       return 'it';
@@ -687,6 +688,7 @@ function recipientText(
     case 'this':
     case 'thisSpell':
     case 'moved':
+    case 'movedFrom':
     case 'putCountersOn':
     case 'putIntoGraveyardThisWay':
     case 'removedFromCombat':

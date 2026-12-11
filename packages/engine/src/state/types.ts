@@ -3026,6 +3026,11 @@ export interface ResolutionContext {
    */
   readonly lastMoved?: readonly ObjectId[];
   /**
+   * The ids the objects `lastMoved` came from had before the move (CR 400.7, 608.2h): what the `movedFrom` object reference means. Includes a token that ceased to exist, which has no id in
+   * `lastMoved`. Reset with `lastMoved`.
+   */
+  readonly lastMovedFrom?: readonly ObjectId[];
+  /**
    * The cards the latest instruction of this resolution that exiled something put into exile (CR 400.7j, 608.2c), by their ids there: what `exiledThisResolution` names when an effect
    * gives an ability that returns "the exiled card" (Timothar, Baron of Bats). `lastMoved` is replaced by the tokens the next effect creates; this one is kept. Absent until a card was exiled.
    */
