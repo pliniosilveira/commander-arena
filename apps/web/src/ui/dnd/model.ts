@@ -7,7 +7,12 @@
  * simply absent, so an illegal drop cannot be expressed.
  */
 import type { ObjectId, PendingDecision, SeatId } from '@commander-arena/engine';
-import { type AttackPick, setAttackTarget, toggleAttacker } from '../decisions/attack';
+import {
+  type AttackPick,
+  heldAttackers,
+  setAttackTarget,
+  toggleAttacker,
+} from '../decisions/attack';
 import { clickAttacker } from '../decisions/block';
 import { type Index, nameOf, seatLabel } from '../decisions/lookup';
 import type { UiState } from '../decisions/ui-state';
@@ -84,7 +89,7 @@ export function dragSpec(
               label: `Attack ${nameOf(index, t.object)}`,
             },
       );
-      if (ui.attacks.some((p) => p.attacker === id) && !pending.mustAttack.includes(id)) {
+      if (ui.attacks.some((p) => p.attacker === id) && !heldAttackers(pending).includes(id)) {
         zones.push({ target: { kind: 'battlefield' }, label: `Remove ${name} from the attack` });
       }
       return { zones };
@@ -139,7 +144,7 @@ export function resolveDrop(
           ...u,
           attacks: u.attacks.some((p) => p.attacker === id)
             ? setAttackTarget(u.attacks, candidates, id, attackTarget)
-            : toggleAttacker(u.attacks, candidates, id, attackTarget, pending.mustAttack),
+            : toggleAttacker(u.attacks, candidates, id, attackTarget, heldAttackers(pending)),
         }),
       };
     }

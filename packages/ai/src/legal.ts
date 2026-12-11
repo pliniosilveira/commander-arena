@@ -66,12 +66,16 @@ export function withinAttackBudget(
   d: DeclareAttackersDecision,
   attacks: readonly { attacker: ObjectId; target: AttackTarget }[],
 ): { attacker: ObjectId; target: AttackTarget }[] {
-  // "No more than N creatures can attack each combat" (CR 508.1c): the first N of the declaration, a creature that must attack kept before the others.
+  // "No more than N creatures can attack each combat" (CR 508.1c): the first N of the declaration, a creature that must attack kept before the others, in the order of
+  // `mustAttack` (the creatures under the most requirements first, CR 508.1d).
+  const rank = (a: { attacker: ObjectId }) => d.mustAttack.indexOf(a.attacker);
   const capped =
     d.maxAttackers === undefined || attacks.length <= d.maxAttackers
       ? [...attacks]
       : [
-          ...attacks.filter((a) => d.mustAttack.includes(a.attacker)),
+          ...attacks
+            .filter((a) => d.mustAttack.includes(a.attacker))
+            .sort((a, b) => rank(a) - rank(b)),
           ...attacks.filter((a) => !d.mustAttack.includes(a.attacker)),
         ].slice(0, d.maxAttackers);
   const same = (a: AttackTarget, b: AttackTarget) => JSON.stringify(a) === JSON.stringify(b);
@@ -128,9 +132,11 @@ export function withRequiredBlocks(
   d: DeclareBlockersDecision,
   blocks: readonly { blocker: ObjectId; attacker: ObjectId }[],
 ): { blocker: ObjectId; attacker: ObjectId }[] {
+  // CR 509.1c: no player is required to pay a cost to block, so while blocking costs mana no requirement binds the declaration.
   if (
-    !d.attackers.some((a) => a.mustBeBlocked === true) &&
-    !d.candidates.some((c) => c.mustBlock === true)
+    (d.blockCost !== undefined && d.blockCost.cost.length > 0) ||
+    (!d.attackers.some((a) => a.mustBeBlocked === true) &&
+      !d.candidates.some((c) => c.mustBlock === true))
   ) {
     return [...blocks];
   }

@@ -129,6 +129,42 @@ describe('a host its enchant ability does not allow (CR 303.4g)', () => {
   });
 });
 
+describe('a host with protection from the Aura (CR 303.4i, 702.16)', () => {
+  const KNIGHT = 'SYNTHETIC White Ward Knight'; // 2/2, protection from white
+  const knight = singleFaceCard({
+    name: KNIGHT,
+    manaCost: ['1', 'B'],
+    types: ['creature'],
+    subtypes: ['Knight'],
+    colors: ['B'],
+    colorIdentity: ['B'],
+    power: 2,
+    toughness: 2,
+    oracleText: 'Protection from white',
+    abilities: [{ kind: 'keyword', keyword: { kind: 'protection', from: 'color', colors: ['W'] } }],
+  });
+
+  test('the white Aura token is not created, so nothing is attached or put into a graveyard', () => {
+    const g = scenario()
+      .define(maker(trigger(CONTRACT, true)))
+      .define(knight)
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(MAKER)
+      .seat(1)
+      .library(...LIBRARY)
+      .battlefield(KNIGHT)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).activate(MAKER, { targets: [KNIGHT], pay: true });
+    g.passAll();
+    expect(Object.values(g.state.objects).filter((o) => o.token !== null)).toEqual([]);
+    g.expect.noEvent({ kind: 'tokenCreated' });
+    g.expect.noEvent({ kind: 'attached' });
+    g.expect.pt(KNIGHT, 2, 2);
+  });
+});
+
 describe('the structure check (CR 303.4f)', () => {
   const messages = (ability: Ability) =>
     validateCardStructure(maker(ability)).map((i) => i.message);
