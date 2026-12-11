@@ -153,12 +153,16 @@ describe('cast from exile and from the top of the library', () => {
   test('a card exiled to be played is a tile at the right of the battlefield', async () => {
     const store = await must(mayPlayFromExile, /Impulse Rite/, { seed: 3 });
     const view = store.getState().snapshot?.view as GameView;
-    const html = layer(store, <ExilePlayStrip view={view} />);
+    const html = layer(store, <ExilePlayStrip view={view} onOpenZone={() => {}} />);
     expect(html).toContain('aria-label="Playable from other zones"');
     expect(html).toContain('board-exile-anchor');
-    expect(html).toMatch(/board-exile-play-label">(Cast|Play) from exile<\/span>/);
+    // One button for the exile cards, not a tile each (it opens the exile pile).
+    expect(html).toMatch(/aria-label="Play from exile: \d+ cards?"/);
     // Nothing playable from exile: no column and no anchor at all.
-    const empty = layer(store, <ExilePlayStrip view={{ ...view, exile: [] }} />);
+    const empty = layer(
+      store,
+      <ExilePlayStrip view={{ ...view, exile: [] }} onOpenZone={() => {}} />,
+    );
     expect(empty).not.toContain('board-exile-anchor');
     expect(empty).not.toContain('Playable from other zones');
     // The chip row above the hand no longer lists it a second time.
@@ -173,7 +177,7 @@ describe('cast from exile and from the top of the library', () => {
     const html = layer(
       store,
       <>
-        <ExilePlayStrip view={view} />
+        <ExilePlayStrip view={view} onOpenZone={() => {}} />
         <PlayerStrip view={view} seat={seat} onOpenZone={none} onOpenCommander={none} />
       </>,
     );
