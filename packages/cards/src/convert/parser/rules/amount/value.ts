@@ -44,6 +44,7 @@ import {
 } from './card-types';
 import { countAmount, counted } from './count';
 import { DESTROYED_VALUE_AMOUNT } from './death-toll-d';
+import { DIFFERENT_NAMES_AMONG_VALUE } from './different-names';
 import { ENERGY_YOU_HAVE } from './energy-paid';
 import { EXPERIENCE_YOU_HAVE } from './experience';
 import { GOADED_POWER_AMOUNT } from './goaded-power';
@@ -800,6 +801,8 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     CARD_TYPES_AMONG_THOSE_VALUE,
     // CR 122.1: "the number of different kinds of counters among permanents you control", before the count of objects.
     COUNTER_KINDS_AMONG_VALUE,
+    // CR 201.2 (Deep Space Scan): "the number of differently named lands you control", before the count of objects, which reads no "differently named".
+    DIFFERENT_NAMES_AMONG_VALUE,
     // CR 700.8: "the number of creatures in your party", before the count of objects, which reads no "in your party".
     PARTY_SIZE_VALUE,
     // CR 702.33c (Marshal's Anthem): "the number of times ~ was kicked".
@@ -1261,6 +1264,10 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     'where X is the number of creatures on the battlefield',
     'where X is the number of creatures they control of the chosen type',
     'where X is the number of creatures in your party',
+    // Cruel Calculations (CR 404.1, 701.17): a target player's cards milled, or put there from their library, this turn.
+    "where X is the number of cards that were put into target player's graveyard from their library this turn",
+    // CR 201.2 (Deep Space Scan): each name of the lands once.
+    'where X is the number of differently named lands you control',
     'where X is the number of creatures attacking you',
     'where X is the greatest power among creatures you control',
     'where X is the total power of creatures you control',

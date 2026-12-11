@@ -758,6 +758,11 @@ export type Amount =
        * (CR 303.4m) instead of the controller. Only with `enchantedPlayer`; the enchanted player is read as the amount is, from the Aura or its last-known information.
        */
       readonly anywhere?: 'enchantedPlayer';
+      /**
+       * "The number of cards that were put into target player's graveyard from their library this turn" (Cruel Calculations; CR 404.1, 400.3, 608.2c): the cards that player owns,
+       * read with the targets as the instruction runs; one player. Left out, the controller's own.
+       */
+      readonly player?: PlayerSelector;
     }
   /**
    * "For each creature sacrificed this way" (CR 118.8, 701.21a, 707.10, D-491, Plumb the Forbidden): the number of permanents sacrificed to pay the additional cost of the
@@ -1085,6 +1090,12 @@ export type StaticPtAmount =
    * in the game, have between them, times `factor` (a whole number, not 0; 1 when left out), read each time the characteristics are worked out so it follows each change. Plain (+N/+N) only.
    */
   | { readonly kind: 'opponentsPoisonCounters'; readonly factor?: number }
+  /**
+   * "~ gets +2/+0 for each graveyard with seven or more cards in it" (Master's Councillors; CR 404.1, 613.4c, 611.3a): the number of graveyards, every player's, that hold at least
+   * `atLeast` cards (a whole number of 1 or more), times `factor` (a whole number, not 0; 1 when left out), read each time the characteristics are worked out so it follows each card
+   * that enters or leaves a graveyard. Plain (+N/+N) only, in a `modifyPt`.
+   */
+  | { readonly kind: 'graveyardsWithAtLeast'; readonly atLeast: number; readonly factor?: number }
   | CountAmount
   | { readonly kind: 'times'; readonly factor: number; readonly of: CountAmount }
   | { readonly kind: 'sum'; readonly of: readonly (CountAmount | StaticPtSumPart)[] };
@@ -3884,6 +3895,8 @@ export type Effect =
    * next turn of the controller begins (CR 500.1), whether or not the source of the ability is still on the battlefield. `to` `playerOrPlaneswalker` with `until` `endOfTurn`
    * ("Choose target creature you control. Whenever that creature deals combat damage to a player or planeswalker this turn, draw that many cards.", Hunter's Insight; CR 603.7c, 514.2):
    * the ability ends with the turn and triggers once for each player or planeswalker the permanent damages; `triggerDamage` is that damage. `effect` runs each time, with the controller as "you".
+   * `until` `endOfTurn` with `to` left out ("{3}{U}{U}: Until end of turn, whenever ~ deals combat damage to a player, draw two cards.", Lyra, Tolarian Archangel; CR 603.7c, 514.2): the
+   * ability triggers for each player the permanent damages until the end of the turn, not only in the combat it was made in.
    */
   | {
       readonly kind: 'delayedCombatDamage';
@@ -11053,6 +11066,12 @@ export type Condition =
    * Only in a `conditional` effect that follows a moving effect in its sequence.
    */
   | { readonly kind: 'movedShareAllCardTypes' }
+  /**
+   * "If two nonland cards that share a color were milled this way" (CR 105.1, 608.2c, Sphinx's Tutelage): among the cards the earlier effects of this resolution moved (`moved`),
+   * at least two are not lands and have a color in common (a colorless card has none, so it shares nothing). A card of `moved` that is no longer there is read as it last was;
+   * with fewer than two nonland cards the test is false. Only in a `conditional` effect that follows a moving effect in its sequence, or the test of a `repeatWhile`.
+   */
+  | { readonly kind: 'movedShareColorNonland' }
   /**
    * "If that card's mana value is less than or equal to the number of experience counters you have" (CR 202.3, 608.2c, Meren of Clan Nel Toth): the mana value of the
    * object `of` names (a target, the object that was moved or the one that caused the trigger; as it is, or as it last was, CR 608.2h; an {X} counts 0 anywhere but on

@@ -178,6 +178,7 @@ describe('the dimensions', () => {
       'movedTotalManaValue',
       'movedAtLeast',
       'movedShareAllCardTypes',
+      'movedShareColorNonland',
       // CR 202.3, 608.2c: "If that card's mana value is less than or equal to the number of experience counters you have".
       'manaValueAtMostAmount',
       'manaValueAtLeastAmount',

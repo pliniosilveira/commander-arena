@@ -1871,6 +1871,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.two-milled-cards-share-all-types': spell(
     (e) => `Mill two cards. If ${e}, you gain 1 life.`,
   ),
+  'condition.two-milled-nonland-cards-share-color': spell(
+    (e) => `Mill two cards. If ${e}, you gain 1 life.`,
+  ),
   // Prismari deck, group 3 (D-662): a delayed ability for the turn, after the exile of a card.
   'effect.delayed-combat-damage-copy-exiled': permanent(
     (e) => `Whenever you attack, target creature gains deathtouch until end of turn. ${cap(e)}.`,
@@ -2114,6 +2117,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Issue 140 (Biovisionary, Liliana's Contract, Maze's End): the intervening "if" of a trigger that wins the game.
   'condition.control-named-self': permanent(
     (e) => `At the beginning of the end step, if ${e}, you win the game.`,
+  ),
+  // Lyra, Tolarian Archangel (CR 121.1, 603.4): the intervening "if" of an end step trigger.
+  'condition.drawn-cards-this-turn': permanent(
+    (e) => `At the beginning of each end step, if ${e}, draw a card.`,
   ),
   'condition.control-different-names': permanent(
     (e) => `At the beginning of your upkeep, if ${e}, you win the game.`,
@@ -2761,6 +2768,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
   ),
   'amount.for-each-player-lost': permanent((e) => `~ gets +10/+10 ${e}.`),
+  // Master's Councillors (CR 404.1, 613.4c).
+  'amount.for-each-graveyard-with-cards': permanent((e) => `~ gets +2/+0 ${e}.`),
   // Corrupting Influence deck, group 1.
   'amount.for-each-opponents-poison': permanent((e) => `~ gets +1/+1 ${e}.`),
   'amount.for-each-its-controller-poison': spell(

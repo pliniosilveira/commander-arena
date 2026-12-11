@@ -3272,6 +3272,8 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'enteredThisTurn':
     case 'diedThisTurn':
     case 'timesSquadPaid':
+    // CR 121.1, 603.4 (Lyra, Tolarian Archangel): "if you've drawn three or more cards this turn": the controller's own count, read as the ability triggers and resolves.
+    case 'cardsDrawnThisTurn':
       checkAmount(a, path, NO_SCOPE, out);
       break;
     case 'countersOn':
@@ -3938,9 +3940,18 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       ) {
         issue(out, `${path}.from`, 'from names the hand and/or the library');
       }
+      if (a.player !== undefined) {
+        // Cruel Calculations (CR 404.1): the player whose graveyard it is, one player (a target, 'you', ...).
+        checkPlayerSelector(a.player, `${path}.player`, scope, out);
+        checkSinglePlayer(a.player, `${path}.player`, 'cardsToGraveyardThisTurn', out);
+      }
       for (const key of Object.keys(a)) {
-        if (key !== 'kind' && key !== 'from' && key !== 'anywhere') {
-          issue(out, `${path}.${key}`, 'cards put into a graveyard this turn reads only the zones');
+        if (key !== 'kind' && key !== 'from' && key !== 'anywhere' && key !== 'player') {
+          issue(
+            out,
+            `${path}.${key}`,
+            'cards put into a graveyard this turn reads only the zones and the player',
+          );
         }
       }
       break;
@@ -4667,6 +4678,21 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
   if (amount?.kind === 'playersLost') {
     if (!plain) {
       issue(out, path, 'a characteristic-defining ability counts objects, not players');
+    }
+    const factor = (a as { factor?: unknown }).factor;
+    if (factor !== undefined && (!Number.isSafeInteger(factor) || factor === 0)) {
+      issue(out, `${path}.factor`, 'factor is a whole number other than 0');
+    }
+    return;
+  }
+  // CR 404.1 (Master's Councillors): "for each graveyard with seven or more cards in it": plain (+N/+N) only.
+  if (amount?.kind === 'graveyardsWithAtLeast') {
+    if (!plain) {
+      issue(out, path, 'a characteristic-defining ability counts objects, not graveyards');
+    }
+    const atLeast = (a as { atLeast?: unknown }).atLeast;
+    if (typeof atLeast !== 'number' || !Number.isSafeInteger(atLeast) || atLeast < 1) {
+      issue(out, `${path}.atLeast`, 'atLeast is a whole number of 1 or more');
     }
     const factor = (a as { factor?: unknown }).factor;
     if (factor !== undefined && (!Number.isSafeInteger(factor) || factor === 0)) {
@@ -5753,6 +5779,7 @@ export function checkCondition(
     case 'movedTotalManaValue':
     case 'movedAtLeast':
     case 'movedShareAllCardTypes':
+    case 'movedShareColorNonland':
     case 'manaValueAtMostAmount':
     case 'manaValueAtLeastAmount':
     case 'powerAtMostAmount':
@@ -8017,7 +8044,8 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
       break;
     }
     case 'movedShareAllCardTypes':
-      // CR 205.2a (Demonic Covenant): the cards an earlier moving effect of the sequence moved, compared by their card types.
+    case 'movedShareColorNonland':
+      // CR 205.2a (Demonic Covenant), CR 105.1 (Sphinx's Tutelage): the cards an earlier moving effect of the sequence moved, compared by their card types.
       checkRef({ kind: 'moved' }, 'object', `${path}`, scope, out);
       break;
     case 'ringBearerChosen':
@@ -9424,7 +9452,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             'the test of a repeated clash reads who won it (clashWon)',
           );
         }
-      } else if (e.condition?.kind !== 'objectMatches' || kindOf(e.condition.of) !== 'moved') {
+      } else if (
+        e.condition?.kind !== 'movedShareColorNonland' &&
+        (e.condition?.kind !== 'objectMatches' || kindOf(e.condition.of) !== 'moved')
+      ) {
         issue(
           out,
           `${path}.condition`,

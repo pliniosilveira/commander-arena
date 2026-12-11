@@ -841,6 +841,8 @@ export type IrAmount =
       readonly from: readonly ('hand' | 'library')[];
       /** "their graveyard from anywhere" (Fraying Sanity): every zone, the enchanted player's cards. */
       readonly anywhere?: 'enchantedPlayer';
+      /** "put into target player's graveyard from their library" (Cruel Calculations): the player whose graveyard it is; absent for "your graveyard". */
+      readonly of?: IrNoun;
       readonly span: Span;
     }
   // Stage P28 (D-131): "equal to that creature's toughness", "for each +1/+1 counter on ~"
@@ -919,6 +921,8 @@ export type IrAmount =
   | { readonly kind: 'opponentCount'; readonly span: Span }
   // "for each player who has lost the game" (CR 104.3, 800.4a): the players, the controller included, who have lost; read by a static ability's +N/+N only
   | { readonly kind: 'playersLost'; readonly span: Span }
+  // "for each graveyard with seven or more cards in it" (Master's Councillors, CR 404.1): the graveyards of all players that hold that many cards; read by a static ability's +N/+N only
+  | { readonly kind: 'graveyardsWithAtLeast'; readonly atLeast: number; readonly span: Span }
   // "for each poison counter your opponents have" (CR 122.1, 102.2): the poison counters the opponents have between them
   | { readonly kind: 'opponentsPoison'; readonly span: Span }
   // "for each poison counter its controller has" (Phyresis Outbreak, CR 122.1): the controller's poison counters, for each creature a pump affects
@@ -1535,6 +1539,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'movedTotalManaValue'; readonly atMost: number }
     // Death Toll deck, group B (CR 205.2a, 608.2c): "two cards that share all their card types were milled this way": the cards the instruction before it milled; lowered only after a mill.
     | { readonly kind: 'movedShareAllCardTypes' }
+    // Sphinx's Tutelage (CR 105.1, 608.2c): "two nonland cards that share a color were milled this way"; lowered only after a mill.
+    | { readonly kind: 'movedShareColorNonland' }
     | { readonly kind: 'cardLeftYourGraveyard'; readonly types?: readonly string[] }
     // Ahoy Mateys deck, group 5: "you descended this turn".
     | { readonly kind: 'descendedThisTurn' }
@@ -2218,7 +2224,9 @@ export interface IrSentence extends IrNode {
       | 'thatCreatureAttacksMonarchTurn'
       // Fight for the Throne (CR 603.7, 603.7c, 603.4, 514.2): "When the creature an opponent controls dies this turn, if you control your commander, ": the creature the opponent's target slot
       // before it named, once, with the test of the lead (`interveningIf`) read as it dies.
-      | 'thatCreatureDiesTurn';
+      | 'thatCreatureDiesTurn'
+      // Lyra, Tolarian Archangel (CR 603.7, 603.7c, 510.2, 514.2): "Until end of turn, whenever ~ deals combat damage to a player, ": the permanent with the ability, for the rest of the turn.
+      | 'combatDamageSelfPlayerTurn';
     /**
      * `thatCreatureDiesTurn`: the intervening "if" of the lead ("if you control your commander,", CR 603.4), read as the permanent dies and again as the ability resolves.
      */
@@ -3642,6 +3650,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'commanderColors',
   'opponentCount',
   'playersLost',
+  'graveyardsWithAtLeast',
   'opponentsPoison',
   'affectedControllerPoison',
   'playerCount',

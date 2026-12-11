@@ -307,6 +307,7 @@ const LEAD_CONDITIONS = [
   'condition.each-opponent-chose',
   // Death Toll deck, group B: "If two cards that share all their card types were milled this way, sacrifice ~." after a mill.
   'condition.two-milled-cards-share-all-types',
+  'condition.two-milled-nonland-cards-share-color',
   // Death Toll deck, group D: "If a creature is destroyed this way, you gain life equal to its toughness." after a destroy.
   'condition.destroyed-this-way',
   // Saw in Half: "If that creature dies this way, ..." after a destroy.
@@ -849,6 +850,11 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
         whose: 'you' as const,
       }),
     ),
+    // Lyra, Tolarian Archangel (CR 603.7, 603.7c, 510.2, 514.2): the permanent with the ability, each time it deals combat damage to a player, this turn.
+    map(pattern(/until end of turn, whenever ~ deals combat damage to a player, /iu), () => ({
+      step: 'combatDamageSelfPlayerTurn' as const,
+      whose: 'you' as const,
+    })),
     // Massacre Girl (CR 603.7, 603.10a, 700.4): the creatures that die, any player's, for the rest of the turn.
     map(literal('whenever a creature dies this turn, '), () => ({
       step: 'creatureDies' as const,
