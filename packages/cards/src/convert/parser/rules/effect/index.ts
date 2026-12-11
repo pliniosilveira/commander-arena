@@ -352,6 +352,7 @@ import { PLAYER_CHOICES_EFFECT_RULES } from './player-choices';
 import { PLAYER_CHOOSES_ATTACKER_EFFECT_RULES } from './player-chooses-attacker';
 import { PLAYER_MANA_ABILITY_EFFECT_RULES } from './player-mana-ability';
 import { PLAYER_PROTECTION_COLOR_EFFECT_RULES } from './player-protection-color';
+import { PLAYER_PUTS_GRAVEYARD_CARD_EFFECT_RULES } from './player-puts-graveyard-card';
 import { PLAYERS_PUT_FROM_HAND_EFFECT_RULES } from './players-put-from-hand';
 import { POPULATE_EFFECT_RULES } from './populate';
 import { PREPARE_EFFECT_RULES } from './prepare';
@@ -2248,6 +2249,7 @@ export const EFFECT_RULES = [
   // CR 701.20a, 119.3: 'you and target opponent each reveal the top card of your library. You each lose life ...' starts like the plain player rules, so it is tried first.
   ...REVEAL_TOP_DUEL_EFFECT_RULES,
   ...REVEAL_PAY_LIFE_EFFECT_RULES,
+  ...PLAYER_PUTS_GRAVEYARD_CARD_EFFECT_RULES,
   // Elven Council deck: 'each opponent reveals the top card of their library. If any of those cards shares a card type ...' starts like the plain player rules, so it is tried first.
   ...ELVEN_COUNCIL_REVEAL_EFFECT_RULES,
   ...HEXPROOF_LOSS_EFFECT_RULES,

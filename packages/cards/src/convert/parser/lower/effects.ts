@@ -260,6 +260,7 @@ import { PLAYER_CHOICES_LOWERINGS, perChooserYouAndThatPlayerEachLowering } from
 import { PLAYER_CHOOSES_ATTACKER_LOWERINGS } from './player-chooses-attacker';
 import { PLAYER_MANA_ABILITY_LOWERINGS } from './player-mana-ability';
 import { PLAYER_PROTECTION_COLOR_LOWERINGS } from './player-protection-color';
+import { PLAYER_PUTS_GRAVEYARD_CARD_LOWERINGS } from './player-puts-graveyard-card';
 import { PLAYERS_PUT_FROM_HAND_LOWERINGS } from './players-put-from-hand';
 import { POPULATE_LOWERINGS } from './populate';
 import { PREPARE_LOWERINGS } from './prepare';
@@ -4461,6 +4462,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...GIDEON_LOWERINGS,
   ...REVEAL_TOP_DUEL_LOWERINGS,
   ...REVEAL_PAY_LIFE_LOWERINGS,
+  ...PLAYER_PUTS_GRAVEYARD_CARD_LOWERINGS,
   ...ELVEN_COUNCIL_REVEAL_LOWERINGS,
   ...REVEAL_TOP_CARD_LOWERINGS,
   ...NIV_LOWERINGS,

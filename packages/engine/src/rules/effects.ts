@@ -883,7 +883,11 @@ export function runInstruction(
       // "Under its owner's control" or "under your control" (CR 110.2): that seat takes the permanent.
       ...(instruction.controller === undefined
         ? {}
-        : { toSeat: instruction.controller === 'owner' ? subject.owner : res.controller }),
+        : {
+            toSeat:
+              instruction.controlSeat ??
+              (instruction.controller === 'owner' ? subject.owner : res.controller),
+          }),
     });
     if (result.kind === 'needsDecision') {
       return { state, events: [], front: [], needs: result.decision };
@@ -2206,6 +2210,15 @@ function runEffect(
       // states otherwise, so an effect with no control named means 'you', not the owner. Every
       // other zone has no controller: the card goes to its owner's zone (CR 108.3, 400.3).
       const controller = effect.to === 'battlefield' ? (effect.controller ?? 'you') : undefined;
+      // CR 110.2a, 608.2b (The Beamtown Bullies): "target opponent ... puts target creature card ... onto the battlefield under their control": the player the effect names takes the
+      // permanent; when that player is no longer there, nothing is put.
+      const controlSeat =
+        effect.controlledBy === undefined || effect.to !== 'battlefield'
+          ? undefined
+          : resolvePlayers(state, effect.controlledBy, ctx, targets)[0];
+      if (effect.controlledBy !== undefined && controlSeat === undefined) {
+        return { ...done(state), lastMoved: [] };
+      }
       // CR 401.7, 706.2 (Underdark Rift): "just beneath the top X cards": below the first X cards (the top for 0); a shorter library puts it on the bottom.
       const beneath =
         effect.beneathTop === undefined
@@ -2218,6 +2231,9 @@ function runEffect(
         effect.tapped ?? false,
         controller,
         effect.withCounters,
+      ).map(
+        (m): Instruction =>
+          m.kind === 'move' && controlSeat !== undefined ? { ...m, controlSeat } : m,
       );
       // CR 400.7, 303.4 (Animate Dead): "Return enchanted creature card to the battlefield ... attach this Aura to it": the permanent remembers it was put there with this Aura.
       const placed =

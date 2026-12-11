@@ -5870,6 +5870,12 @@ export type Effect =
        */
       readonly controller?: 'owner' | 'you';
       /**
+       * "Target opponent whose turn it is puts target creature card from your graveyard onto the battlefield under their control" (The Beamtown Bullies, CR 110.2a, 400.7, 115.1): the card
+       * enters under the control of the player this names (the first it resolves to; it enters nowhere when none is left, CR 608.2b), not the controller of the effect. Only with `to`
+       * `battlefield` and a selector that is not `choose`; it takes the place of `controller`.
+       */
+      readonly controlledBy?: PlayerSelector;
+      /**
        * "Return it to the battlefield face down ... It's a Forest land" (CR 708.2, 708.3, 613.2b): the permanents enter face down, as a land with the Forest subtype and no other
        * characteristic (the face-down status `forestLand`); the card's own enters replacements and triggers do not apply (CR 708.3). Only with `to` `battlefield` and a selector
        * that is not `choose`. A face-down permanent of this kind is never turned face up.
