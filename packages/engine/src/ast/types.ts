@@ -1941,7 +1941,8 @@ export type ObjectRef =
    * (D-133, CR 602.2c, 118.3): the objects as they were on the battlefield, read from last-known information once they are gone
    * (CR 113.7a, 608.2h), which is always the case when the effect resolves. Valid only as the object of an amount that reads a
    * value of an object (`powerOf`, `toughnessOf`, `manaValueOf`, `countersOn`) in an activated ability whose cost sacrifices something
-   * (`validateCard`); for a cost of "sacrifice two artifacts" the first one is read.
+   * (`validateCard`); for a cost of "sacrifice two artifacts" the first one is read. Also valid in the text of a spell whose additional cost sacrifices one permanent
+   * ("Draw cards equal to the sacrificed creature's power", CR 118.8, 608.2h): the spell remembers it (`StackData.sacrificedAsCost`).
    */
   | { readonly kind: 'sacrificedCost' }
   /**

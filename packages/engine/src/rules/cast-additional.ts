@@ -249,6 +249,11 @@ function sacrificeChosen(
     next = done.state;
     events.push(...done.events);
   }
+  // CR 118.8, 608.2h, 113.7a ("the sacrificed creature's power"): the spell remembers what was sacrificed for it, which `sacrificedCost` reads from last-known information.
+  const stack = next.objects[casting.object]?.stack;
+  if (stack !== undefined && stack !== null && casting.activation === null) {
+    next = patchObject(next, casting.object, { stack: { ...stack, sacrificedAsCost: chosen } });
+  }
   return payOptionalSacrifice(next, events, finish);
 }
 

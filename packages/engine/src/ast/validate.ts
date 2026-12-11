@@ -3967,11 +3967,14 @@ function checkSpellText(
   out: AstIssue[],
   combatStepSpell = false,
   sorcery = false,
+  sacrificesToCast = false,
 ): void {
   const xAllowed = s.x === true;
   const combat = {
     ...(combatStepSpell ? { combatStepSpell: true } : {}),
     ...(sorcery ? { mainPhaseSpell: true } : {}),
+    // CR 118.8, 608.2h (Life's Legacy): "the sacrificed creature's power" is readable where the additional cost sacrificed a permanent.
+    ...(sacrificesToCast ? { sacrificedCost: true } : {}),
   };
   const hasModes = s.modes !== undefined;
   if (s.x !== undefined && typeof s.x !== 'boolean') issue(out, `${path}.x`, 'x must be a boolean');
@@ -4289,6 +4292,8 @@ function checkFace(
       out,
       castOnlyDuringCombatStep(face),
       face.types.includes('sorcery'),
+      // The one permanent a spell sacrifices as an additional cost (not the optional "any number", whose amount is `sacrificedAsCost`).
+      (face.additionalCosts ?? []).some((c) => c?.kind === 'sacrifice' && c.anyNumber !== true),
     );
     // D-135: a gift-conditioned target is used only in the matching promised or unpromised branch.
     for (const id of giftTargetsUsedUnguarded(face.spell)) {
