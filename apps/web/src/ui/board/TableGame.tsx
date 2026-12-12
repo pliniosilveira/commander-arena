@@ -15,6 +15,7 @@ import { GameOver } from '../screens/GameOver';
 import { HonestyBanner } from '../screens/HonestyBanner';
 import { useApp } from '../store-context';
 import { CombatEffects } from './CombatEffects';
+import { DiceRolls } from './DiceRolls';
 import { PreviewPanel } from './PreviewPanel';
 import { TableBoard } from './TableBoard';
 
@@ -45,6 +46,7 @@ export function TableGame() {
       <GameOver />
       <ConnectionBanner />
       <CombatEffects />
+      <DiceRolls />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import { Board } from './ui/board/Board';
 import { CombatEffects } from './ui/board/CombatEffects';
+import { DiceRolls } from './ui/board/DiceRolls';
 import { PreviewPanel } from './ui/board/PreviewPanel';
 import { TableGame } from './ui/board/TableGame';
 import { DecisionLayer } from './ui/decisions/DecisionLayer';
@@ -75,6 +76,7 @@ function Game() {
       <GameOver />
       <ConnectionBanner />
       <CombatEffects />
+      <DiceRolls />
     </div>
   );
 }
