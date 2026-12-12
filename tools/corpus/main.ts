@@ -9,7 +9,7 @@ import { analyzeFile } from './analyze.ts';
 import { type Options, parseOptions, USAGE } from './args.ts';
 import { buildBacklog } from './backlog.ts';
 import { checkAgainstBaseline, makeBaseline, readBaseline, renderBaseline } from './baseline.ts';
-import { coverageStats, reasonBreakdown, stopPositions } from './coverage.ts';
+import { coverageStats, reasonBreakdown, stopPositions, topByRank } from './coverage.ts';
 import { downloadOracleCards } from './download.ts';
 import { extract } from './extract.ts';
 import { fromIssue } from './from-issue.ts';
@@ -127,6 +127,12 @@ export async function run(argv: readonly string[], io: Io, deps: Deps): Promise<
   }
 
   const stats = coverageStats(result.cards);
+  // The cards that keep the top 500 from being fully supported, most popular first (the CI log is where a cloud session reads them).
+  const missing = topByRank(result.cards, 500).filter((card) => !card.supported);
+  if (missing.length > 0) {
+    io.out(`Unsupported in the top 500 (${missing.length}):`);
+    for (const card of missing) io.out(`  ${card.rank} ${card.name}`);
+  }
   const scope = options.all ? 'all-cards' : 'commander-legal';
   if (options.check) {
     const baseline = await readBaseline(baselineFile);

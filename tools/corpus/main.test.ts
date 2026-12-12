@@ -57,6 +57,7 @@ describe('pnpm coverage:cards', () => {
       top1000: { supported: 10, total: 21 },
     });
     expect(result.out).toContain('Supported: 47.83% of all');
+    expect(result.out).toMatch(/Unsupported in the top 500 \(\d+\):\n {2}\d+ \S/);
   });
 
   test('does not write a baseline unless asked', async () => {
