@@ -1012,6 +1012,13 @@ function validCardsChoice(
   ) {
     return false;
   }
+  // CR 208.1 (Moorland Rescuer): "with total power X or less": the cards chosen together stay within the limit.
+  if (
+    d.maxTotalPower !== undefined &&
+    chosen.reduce((sum, id) => sum + (d.maxTotalPower?.values[id] ?? 0), 0) > d.maxTotalPower.limit
+  ) {
+    return false;
+  }
   // CR 201.2b (Eerie Ultimatum): "with different names": no two cards chosen share a name.
   if (
     d.distinctNames !== undefined &&

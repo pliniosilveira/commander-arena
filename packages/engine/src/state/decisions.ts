@@ -809,6 +809,15 @@ export interface ChooseCardsDecision extends DecisionBase {
     readonly values: Readonly<Record<ObjectId, number>>;
   };
   /**
+   * For a move "return any number of other creature cards with total power X or less from your graveyard to the battlefield" (CR 208.1, `ChooseSelector.totalPowerAtMost`): the cards
+   * chosen together have a total power of at most `limit`, given the power of each card of `legal` as the engine derives it (a negative power subtracts). The empty answer is always legal.
+   * Absent for every other question.
+   */
+  readonly maxTotalPower?: {
+    readonly limit: number;
+    readonly values: Readonly<Record<ObjectId, number>>;
+  };
+  /**
    * For `'reveal'` (D-225, CR 614.12, 701.20a: "As this land enters, you may reveal a Mountain or Plains card from your hand"): the player who accepted chooses which
    * of the cards of `legal` (all in their hand, more than one) to reveal; exactly one (`min` = `max` = 1), and `source` is the land that is entering (or the spell
    * or ability that creates it, for a token). `face` is the face of a modal double-faced land being played. Absent for every other question.

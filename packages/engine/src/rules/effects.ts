@@ -2307,6 +2307,12 @@ function runEffect(
               ...(sel.totalManaValueAtMost === undefined
                 ? {}
                 : { totalManaValueAtMost: sel.totalManaValueAtMost }),
+              // CR 208.1, 608.2d, 608.2h (Moorland Rescuer): "with total power X or less": the limit is read as the choice begins (X is the power the dying creature last had).
+              ...(sel.totalPowerAtMost === undefined
+                ? {}
+                : {
+                    totalPowerAtMost: amountOf(state, sel.totalPowerAtMost, ctx, targets),
+                  }),
               ...(sel.exceptSacrificed === true
                 ? {
                     among: Object.keys(state.objects).filter(

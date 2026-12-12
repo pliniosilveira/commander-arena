@@ -3610,6 +3610,13 @@ export interface ChooseSelector {
    */
   readonly totalManaValueAtMost?: number;
   /**
+   * "Return any number of other creature cards with total power X or less from your graveyard to the battlefield, where X is this creature's power" (Moorland Rescuer, CR 208.1, 608.2d,
+   * 608.2h): the cards chosen together have at most this total power (power as `derive` gives it in the graveyard, a negative power subtracting). The amount is read as the choice begins
+   * (`powerOf` `this` is the power the dying creature last had on the battlefield). Only for a `moveToZone` choice from the controller's graveyard with `anyNumber` and `optional`, no
+   * `count`, and not with `totalManaValueAtMost`; the empty answer is always legal.
+   */
+  readonly totalPowerAtMost?: Amount;
+  /**
    * "Each player sacrifices a nontoken creature ... Return a creature card put into a graveyard this way to the battlefield under your control" (Danse Macabre, CR 701.21a, 608.2c, 400.7j):
    * the candidates are the cards that the permanents sacrificed earlier in this resolution became in graveyards (a token ceases to exist, so none), in any player's graveyard, among those the
    * filter matches; `optional` with a `count` chooses none up to that many ("up to two"). Only for `moveToZone` to the battlefield, with `filter.zone` `graveyard`, `fromAnyGraveyard`, after a
