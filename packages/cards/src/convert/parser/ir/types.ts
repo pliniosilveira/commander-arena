@@ -2480,6 +2480,8 @@ export interface IrTrigger extends IrNode {
     | 'endOfCombat';
   /** 'tappedForMana': "for {C}" (stage P31, CR 106.12): the type of mana the tapped permanent made; left out for "for mana". */
   readonly mana?: string;
+  /** 'tappedForMana' "a land's ability causes you to add one or more mana of the chosen color" (Caged Sun, CR 106.12, 607.2d): the mana made includes the color the source chose. */
+  readonly chosenColor?: true;
   /**
    * 'combatDamageBatch': "two or more ..." (stage P31, CR 603.2c): the fewest sources; left out for "one or more". 'attackBatch' (stage
    * P33, D-150, CR 508.1): the fewest attackers declared that match `subject` (all of them when it is left out). 'playsCard' (Death Toll deck, group D, CR 205.2a): the fewest card

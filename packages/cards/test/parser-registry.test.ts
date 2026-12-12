@@ -1020,6 +1020,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.combat-damage-batch-goaded': whenever,
   'trigger.damage-batch': whenever,
   'trigger.tapped-for-mana': whenever,
+  'trigger.land-adds-chosen-color': whenever,
   'trigger.taps-for-mana': whenever,
   'trigger.you-tap-self-for-mana': whenever,
   'trigger.state': whenever,

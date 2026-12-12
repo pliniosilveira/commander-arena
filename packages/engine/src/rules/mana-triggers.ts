@@ -138,6 +138,11 @@ function triggerApplies(
     return false;
   }
   if (src.trigger.mana !== undefined && !produced.includes(src.trigger.mana)) return false;
+  // CR 607.2d (Caged Sun): the color the permanent with the ability chose as it entered is among the mana made; with no choice nothing triggers.
+  if (src.trigger.chosenColor === true) {
+    const chosen = src.object.chosen?.color;
+    if (chosen === undefined || !produced.includes(chosen as ManaColor)) return false;
+  }
   // CR 725.2: "while you're the monarch": the controller of the ability is the monarch as the mana ability is activated.
   if (src.trigger.whileMonarch === true && state.monarch !== controllerOf(state, src.object)) {
     return false;

@@ -290,6 +290,51 @@ export const TRIGGER_TAPPED_FOR_MANA = defineRule<IrTrigger>({
 });
 
 /**
+ * `trigger.land-adds-chosen-color`: "a land's ability causes you to add one or more mana of the chosen color" (Caged Sun; CR 106.12, 605.1b, 607.2d): a land of the controller is tapped
+ * for mana and the mana it made includes the color the permanent with the ability chose as it entered. The engine's `tappedForMana` with `chosenColor`. Not read: another permanent,
+ * "two or more", another color words, an opponent's land, "you add".
+ */
+export const TRIGGER_LAND_ADDS_CHOSEN_COLOR = defineRule<IrTrigger>({
+  id: 'trigger.land-adds-chosen-color',
+  family: 'trigger',
+  leading: ['a'],
+  cites: ['CR 106.12 (Mana)', 'CR 605.1b (Mana Abilities)', 'CR 607.2d (Linked Abilities)'],
+  examples: ["a land's ability causes you to add one or more mana of the chosen color"],
+  rejects: [
+    "a land's ability causes you to add two or more mana of the chosen color",
+    "a land's ability causes you to add one or more mana of any color",
+    "a creature's ability causes you to add one or more mana of the chosen color",
+    "a land's ability causes an opponent to add one or more mana of the chosen color",
+    "a land's ability causes you to add one or more mana of the chosen colors",
+    "a land's ability causes you to add mana of the chosen color",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /a land['’]s ability causes you to add one or more mana of the chosen color(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: {
+        kind: 'trigger',
+        event: 'tappedForMana',
+        actor: makeNoun('trigger.land-adds-chosen-color', span, 'you', { raw: 'you' }),
+        subject: makeNoun('trigger.land-adds-chosen-color', span, 'a', {
+          types: ['land'],
+          raw: 'land',
+        }),
+        chosenColor: true as const,
+        args: {},
+        span,
+        rule: 'trigger.land-adds-chosen-color',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `trigger.state`: "there are four or more page counters on ~", "there are three or more +1/+1 counters on ~" (CR 603.8: a state
  * trigger triggers when a game state is true, once, and not again until it has left the stack). The state read is the number of
  * counters of one kind on the permanent itself, compared with a number.
@@ -528,6 +573,7 @@ export const ARTIFACT_TRIGGER_RULES = [
   TRIGGER_COMBAT_DAMAGE_BATCH,
   TRIGGER_COMBAT_DAMAGE_BATCH_TO_YOU,
   TRIGGER_TAPPED_FOR_MANA,
+  TRIGGER_LAND_ADDS_CHOSEN_COLOR,
   TRIGGER_STATE,
   TRIGGER_STATE_HAS,
   TRIGGER_ENTERS_DURING,

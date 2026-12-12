@@ -676,6 +676,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         what: filter.value,
         by: 'you',
         ...(mana === undefined ? {} : { mana }),
+        ...(t.chosenColor === true ? { chosenColor: true as const } : {}),
         ...(t.whileMonarch === true ? { whileMonarch: true as const } : {}),
       });
     }
@@ -3093,7 +3094,9 @@ function lowerTappedForMana(
   // CR 106.1b, 607.2d (Utopia Sprawl): one mana of the chosen color, for the controller of the land tapped; no count, no second color.
   if (
     spec.what.kind === 'chosenColor' &&
-    (spec.what.count !== undefined || spec.what.or !== undefined || trigger.by !== 'tapper')
+    (spec.what.count !== undefined ||
+      spec.what.or !== undefined ||
+      (trigger.by !== 'tapper' && trigger.chosenColor !== true))
   ) {
     return failure(ability);
   }

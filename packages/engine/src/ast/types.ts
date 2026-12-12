@@ -9587,6 +9587,12 @@ export type Trigger =
       readonly by: 'you' | 'tapper';
       readonly mana?: ManaColor;
       /**
+       * "Whenever a land's ability causes you to add one or more mana of the chosen color, add an additional one mana of that color" (Caged Sun; CR 106.12, 605.1b, 607.2d): only when the mana
+       * the tapped permanent made includes the color the permanent with this ability chose as it entered (`GameObject.chosen.color`); with no choice it never triggers. Only with `by: 'you'`,
+       * without `mana`.
+       */
+      readonly chosenColor?: true;
+      /**
        * "Whenever you tap a land for mana while you're the monarch, add an additional one mana of any color" (CR 725.2, 605.1b): only while the controller of this ability is the monarch, read as the
        * mana ability is activated. Only with `by: 'you'`.
        */

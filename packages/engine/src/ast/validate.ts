@@ -2130,6 +2130,16 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
     case 'tappedForMana':
       // CR 605.1b (D-139): "whenever you tap a permanent for {C}, add an additional {C}": the permanents, whose mana it is, which type.
       checkFilter(t.what, `${path}.what`, out);
+      if (
+        t.chosenColor !== undefined &&
+        (t.chosenColor !== true || t.by !== 'you' || t.mana !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.chosenColor`,
+          'chosenColor is true when present, only for by: you and without a type of mana',
+        );
+      }
       if (t.whileMonarch !== undefined && (t.whileMonarch !== true || t.by !== 'you')) {
         issue(
           out,

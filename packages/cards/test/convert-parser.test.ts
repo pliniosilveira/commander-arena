@@ -623,6 +623,7 @@ describe('unmatched abilities', () => {
       'trigger.combat-damage-batch',
       'trigger.combat-damage-batch-to-you',
       'trigger.tapped-for-mana',
+      'trigger.land-adds-chosen-color',
       'trigger.state',
       'trigger.state-has',
       'trigger.enters-during',
