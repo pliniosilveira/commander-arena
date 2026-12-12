@@ -1159,6 +1159,8 @@ describe('unmatched abilities', () => {
       'effect.put-from-among-those-cards-onto-battlefield',
       'effect.put-any-number-from-among-them-onto-battlefield',
       'effect.put-all-permanent-cards-exiled-with-then-sacrifice',
+      'effect.return-all-exiled-with-to-battlefield',
+      'effect.put-each-permanent-card-exiled-with-owner',
       'effect.add-mana-combination-of-two-colors',
       'effect.add-mana-combination-spells-stays',
       'effect.may-play-this-way-free',
