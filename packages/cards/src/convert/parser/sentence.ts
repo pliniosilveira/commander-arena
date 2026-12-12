@@ -182,6 +182,8 @@ const CONTROL_CONDITIONS = [
   'condition.same-name',
   // Maze's End (issue 140): "If you control ten or more Gates with different names, you win the game."
   'condition.control-different-names',
+  // Leinore, Autumn Sovereign (coven): "Then if you control three or more creatures with different powers, draw a card."
+  'condition.control-different-powers',
   'condition.control-named-self',
   'condition.control-commander',
   'condition.control-your-commander',
