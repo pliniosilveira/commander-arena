@@ -8885,6 +8885,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       checkFilter(e.filter, `${path}.filter`, out, scope, undefined, { powerLessThanOk: true });
       // CR 101.4, 608.2d (Sadistic Shell Game): each player chooses in turn, the filter read for the controller.
+      if (e.startingWithYou !== undefined) {
+        if (e.startingWithYou !== true)
+          issue(out, `${path}.startingWithYou`, 'startingWithYou must be true when present');
+        if (e.perPlayer !== true) {
+          issue(out, `${path}.startingWithYou`, 'startingWithYou goes with perPlayer');
+        }
+      }
       if (e.perPlayer !== undefined) {
         if (e.perPlayer !== true)
           issue(out, `${path}.perPlayer`, 'perPlayer must be true when present');

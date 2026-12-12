@@ -2117,6 +2117,7 @@ describe('unmatched abilities', () => {
       'effect.may-cast-spells-among-pay-life',
       'effect.look-lost-life-exile-one-play',
       'effect.each-player-chooses-destroy-chosen',
+      'effect.starting-with-you-each-player-chooses-destroy',
       'effect.copy-this-spell-twice',
       'effect.each-player-shuffles-hand-graveyard-draws',
       'effect.each-player-shuffles-graveyard-into-library',

@@ -3851,6 +3851,11 @@ export type Effect =
        */
       readonly perPlayer?: true;
       /**
+       * "Starting with you, each player chooses a creature" (The Horus Heresy; CR 101.4, 608.2d): with `perPlayer`, the controller chooses first and the other players follow in turn order
+       * (the order of `perPlayer` otherwise starts with the next opponent and ends with the controller). Only with `perPlayer`.
+       */
+      readonly startingWithYou?: true;
+      /**
        * "For each opponent, choose a creature that player controls" (Benthic Anomaly, issue 115; CR 101.4, 608.2d): one choice of `count` permanents for each opponent of the controller
        * still in the game, in turn order from the controller, made by the controller (not targeted), among the permanents the filter matches that THAT opponent controls (the filter's own
        * `controller` is left out). Nothing is asked for an opponent with none. The choices are all remembered under `id`. Not with `chooser`, `perVote`, `perChoice`, `perPlayer`,

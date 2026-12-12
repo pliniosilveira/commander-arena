@@ -752,7 +752,10 @@ export function matchesFilterWith(
   // CR 400.7: "that entered this turn" is the same object that entered the battlefield during this turn.
   if (filter.enteredThisTurn === true && !(ctx.entered ?? []).includes(obj.id)) return false;
   // CR 400.7: "that didn't enter this turn": not an object that entered the battlefield during this turn. The log is read by the caller; absent, nothing is known and the flag fails closed.
-  if (filter.notEnteredThisTurn === true && (ctx.entered === undefined || ctx.entered.includes(obj.id))) {
+  if (
+    filter.notEnteredThisTurn === true &&
+    (ctx.entered === undefined || ctx.entered.includes(obj.id))
+  ) {
     return false;
   }
   // CR 701.40b, 400.7: "that was turned face up this turn": the same object was turned face up during this turn.

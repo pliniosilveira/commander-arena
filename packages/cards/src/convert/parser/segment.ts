@@ -1856,6 +1856,13 @@ const PLAY_THE_EXILED_CARD_THIS_TURN = /^you may play the exiled card this turn\
 const EACH_PLAYER_CHOOSES_CREATURE_YOU_DONT_CONTROL =
   /^starting with the next opponent in turn order, each player chooses a creature you don['’]t control\.$/i;
 const DESTROY_THE_CHOSEN_CREATURES = /^destroy the chosen creatures\.$/i;
+/**
+ * "Starting with you, each player chooses a creature. Destroy each creature chosen this way." (The Horus Heresy, CR 101.4, 608.2d, 701.8): two sentences, one instruction
+ * (`effect.starting-with-you-each-player-chooses-destroy`).
+ */
+const STARTING_WITH_YOU_EACH_PLAYER_CHOOSES_CREATURE =
+  /^starting with you, each player chooses a creature\.$/i;
+const DESTROY_EACH_CREATURE_CHOSEN_THIS_WAY = /^destroy each creature chosen this way\.$/i;
 
 /**
  * "..., that player adds one mana of any type that land produced. Then that land deals 1 damage to that player." (Barbflare Gremlin, CR 605.1b, 605.4a): two sentences, one instruction
@@ -2063,6 +2070,17 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       b !== undefined &&
       said(a, EACH_PLAYER_CHOOSES_CREATURE_YOU_DONT_CONTROL) &&
       said(b, DESTROY_THE_CHOSEN_CREATURES)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+      continue;
+    }
+    // The Horus Heresy: each player's choice, the controller first, and the destruction of the creatures chosen.
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, STARTING_WITH_YOU_EACH_PLAYER_CHOOSES_CREATURE) &&
+      said(b, DESTROY_EACH_CREATURE_CHOSEN_THIS_WAY)
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;

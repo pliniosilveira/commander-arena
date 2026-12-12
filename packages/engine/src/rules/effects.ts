@@ -1461,7 +1461,9 @@ function runEffect(
         const order = seatsInOrder(state, ctx.controller).filter(
           (seat) => !getSeat(state, seat).hasLost,
         );
-        const starting = [...order.slice(1), ...order.slice(0, 1)];
+        // CR 101.4 (The Horus Heresy): "starting with you" puts the controller first; otherwise the next opponent is first and the controller last.
+        const starting =
+          effect.startingWithYou === true ? order : [...order.slice(1), ...order.slice(0, 1)];
         return done(
           state,
           [],
