@@ -1533,6 +1533,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'anyCombinationRemoved',
     // CR 106.1, 122.1 (Mage-Ring Network): the mana once for each counter the cost of the same ability removed (`perCounterRemoved`).
     'perCounterRemoved',
+    // CR 605.3b, 202.3, 701.21a (Illuminor Szeras): the mana once for each point of mana value of the permanent the cost sacrificed (`perSacrificedManaValue`).
+    'perSacrificedManaValue',
     // "For each color among permanents you control, add one mana of that color." (`eachColorAmong`)
     'eachColorAmong',
     // "Add one mana of any type that land produced." (`producedType`, a triggered mana ability)
@@ -5782,6 +5784,7 @@ const MANA_PRODUCTION_TABLE: KindTable<ManaProduction['kind']> = {
   anyCombinationTapped: true,
   anyCombinationRemoved: true,
   perCounterRemoved: true,
+  perSacrificedManaValue: true,
   eachColorAmong: true,
   producedType: true,
 };

@@ -8629,6 +8629,13 @@ export type ManaProduction =
    */
   | { readonly kind: 'perCounterRemoved'; readonly mana: ManaColor; readonly counter: string }
   /**
+   * "{T}, Sacrifice another creature: Add an amount of {B} equal to the sacrificed creature's mana value." (Illuminor Szeras; CR 605.1a, 605.3b, 202.3, 701.21a, 113.7a): `mana` once for each
+   * point of mana value of the permanent the one `sacrifice` cost of the same ability (a kind of permanent, not the permanent itself) gives up, read as it was on the battlefield (a token
+   * has mana value 0). The activation names the permanent when there is more than one to give up (`Action.sacrifice`). Only a mana ability that has that cost (`validateCard`); the payment
+   * planner never uses it (the player pays by hand), as for the production that taps X permanents.
+   */
+  | { readonly kind: 'perSacrificedManaValue'; readonly mana: ManaColor }
+  /**
    * "{T}: For each color among permanents you control, add one mana of that color." (Faeburrow Elder; CR 105.2, 106.1b, 605.3b): one mana of each of the colors the permanents
    * `filter` matches on the battlefield have between them (the `colorsAmong` count, colorless is no color), read as the ability is activated for its controller with its permanent as
    * "this" (a mana ability resolves at once). Nothing is chosen: the mana is one fixed list, empty when no permanent has a color. Only a mana ability (`validateCard`), and not with

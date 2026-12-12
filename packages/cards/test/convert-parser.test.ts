@@ -1942,6 +1942,7 @@ describe('unmatched abilities', () => {
       'effect.add-mana-of-produced-type',
       'effect.tapper-adds-produced-type-then-land-damages',
       'effect.add-mana-power',
+      'effect.add-mana-sacrificed-mana-value',
       'effect.add-mana',
       'effect.choose-color',
       'effect.choose-creature-type',

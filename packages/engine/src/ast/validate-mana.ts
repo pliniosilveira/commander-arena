@@ -113,6 +113,11 @@ export function checkManaProduction(mp: ManaProduction, path: string, out: Out):
     case 'anyCombinationAmount': // so is this one
     case 'anyCombinationTapped': // paired with the cost that taps X permanents (validate-mana-ability.ts)
       break;
+    case 'perSacrificedManaValue': // paired with the cost that sacrifices a kind of permanent (validate-mana-ability.ts)
+      if (!isOneOf(mp.mana, MANA_COLORS)) {
+        issue(out, `${path}.mana`, `unknown mana color ${JSON.stringify(mp.mana)}`);
+      }
+      break;
     case 'perCounterRemoved': // paired with the cost that removes any number of counters (validate-mana-ability.ts)
     case 'anyCombinationRemoved': // so is this one
       if (mp.kind === 'perCounterRemoved' && !isOneOf(mp.mana, MANA_COLORS)) {

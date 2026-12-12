@@ -114,6 +114,26 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
     }
   });
   checkManaProduction(a.production, `${path}.production`, out);
+  // CR 605.3b, 202.3, 701.21a (Illuminor Szeras): "Add an amount of {B} equal to the sacrificed creature's mana value" counts the one permanent the cost sacrifices, a kind of
+  // permanent (not the permanent itself, which the mana is not read from), so each needs the other.
+  if (a.production?.kind === 'perSacrificedManaValue') {
+    const gives = (Array.isArray(a.cost) ? a.cost : []).filter((c) => c?.kind === 'sacrifice');
+    const [only] = gives;
+    if (
+      gives.length !== 1 ||
+      only?.kind !== 'sacrifice' ||
+      'kind' in only.what ||
+      a.toChosenPlayer === true ||
+      a.instead !== undefined ||
+      a.putCounter !== undefined
+    ) {
+      issue(
+        out,
+        `${path}.production`,
+        'mana for the mana value of the sacrificed permanent needs one cost that sacrifices a kind of permanent, and no other choice: no chosen player, replacing production or counter',
+      );
+    }
+  }
   // CR 107.3, 605.3b (Hazel of the Rootbloom): the X of "Add X mana in any combination of colors" is the number of permanents the one "Tap X untapped ..." cost taps, so each
   // needs the other; that cost does not come with a choice of another kind (a sacrifice, a single permanent to tap, a counter) or a production that replaces its own.
   const tapsX = (Array.isArray(a.cost) ? a.cost : []).filter((c) => c?.kind === 'tapPermanentsX');
