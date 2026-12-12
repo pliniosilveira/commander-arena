@@ -19,9 +19,9 @@ import type { GameEvent } from '../state/events';
 import { getSeat, loseLifeBy, patchObject, seatsInOrder } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
+import { gainControlOfEach } from './control-effects';
 import { counterBonuses } from './counter-bonus';
 import { counterRemovalLocked } from './counter-lock';
-import { gainControlOfEach } from './control-effects';
 import { counterBlocked, counterBlockers } from './counter-prevention';
 import { putCountersOn } from './counter-put';
 import {

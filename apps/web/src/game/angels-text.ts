@@ -174,9 +174,15 @@ export function angelsStaticWording(effect: StaticEffect, noun: string): string 
       const scope = PREVENT_SCOPE[effect.scope];
       if (scope === undefined) return null;
       // CR 303.4, 301.5: an Aura or Equipment prevents the damage dealt to the permanent it is attached to.
-      return effect.subject.kind === 'attached'
-        ? `Prevent ${scope} that would be dealt to the permanent this is attached to`
-        : `Prevent ${scope} that would be dealt to this ${noun}`;
+      if (effect.subject.kind === 'attached') {
+        return `Prevent ${scope} that would be dealt to the permanent this is attached to`;
+      }
+      // CR 615.5 (Khârn the Betrayer): the additional effect of the prevention.
+      return `Prevent ${scope} that would be dealt to this ${noun}${
+        effect.giveControlToOpponent === true
+          ? ' and an opponent of your choice gains control of it'
+          : ''
+      }`;
     }
     case 'blockTax':
       return blockTaxWording(effect);

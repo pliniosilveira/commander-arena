@@ -2563,14 +2563,10 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
             // CR 508.1 (issue 81, The Ur-Sphinx): "that many" is the creatures of the declaration the batch trigger counted.
             ...(ability.trigger.kind === 'attackBatch' && occ.attackers !== undefined
               ? {
-                  damage: attackBatchMembers(
-                    state,
-                    ability.trigger,
-                    occ,
-                    trigController,
-                    id,
-                    { controller: trigController, source: id },
-                  ).length,
+                  damage: attackBatchMembers(state, ability.trigger, occ, trigController, id, {
+                    controller: trigController,
+                    source: id,
+                  }).length,
                 }
               : {}),
             ...(occ.targetCount === undefined ? {} : { targetCount: occ.targetCount }),

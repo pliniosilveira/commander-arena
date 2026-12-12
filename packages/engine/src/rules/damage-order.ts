@@ -201,7 +201,12 @@ export interface GiveControlRider {
   readonly to: SeatId;
 }
 
-export type Rider = TokenRider | CounterRider | ReflectRider | RemoveCountersRider | GiveControlRider;
+export type Rider =
+  | TokenRider
+  | CounterRider
+  | ReflectRider
+  | RemoveCountersRider
+  | GiveControlRider;
 
 /** The opponents of the player who chooses for a static prevention that gives control away (CR 615.5), still in the game, in seat order; empty when it gives none. */
 export const giveControlOptions = (state: GameState, p: StaticPrevention): readonly SeatId[] =>

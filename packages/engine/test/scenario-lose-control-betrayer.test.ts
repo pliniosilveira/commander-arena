@@ -150,7 +150,7 @@ describe('combat damage dealt to it (CR 510.2: the question is asked before any 
       .at('precombatMain', { active: 1 })
       .build();
     g.advanceTo('declareAttackers');
-    g.act(1).attack([{ attacker: 'Grizzly Bears', target: { player: 0 } }]);
+    g.act(1).attack('Grizzly Bears', { player: 0 });
     g.advanceTo('declareBlockers');
     g.act(0).declareBlockers([{ blocker: BETRAYER, attacker: 'Grizzly Bears' }]);
     for (let i = 0; i < 10 && g.state.pending?.kind !== 'chooseOption'; i += 1) g.passAll();

@@ -139,6 +139,7 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 
 One line per known limit, at most 40 words; delete the line in the change that fixes it. Behaviour follows the Comprehensive Rules; a disagreeing ruling is a bug to report.
 
+- **Lose-control trigger (Khârn the Betrayer).** "When you lose control of ~" fires on a control change on the battlefield only (not when it leaves); the CR text was unavailable, so that reading is unverified. The AI picks the first opponent for the hand-over.
 - **Sneak on a creature.** Sneak is built for instants and sorceries only; a creature spell cast for its sneak cost enters tapped and attacking the returned creature's target, which is not built, so `validateCard` refuses it.
 - Waterbend (CR 701.67): a spell's affordability check counts every untapped artifact and creature, so a spell can be offered that the cap of N taps cannot pay; "whenever you waterbend" (CR 701.67c) is not run.
 - "Before attackers are declared" (Loyal Retainers) is read from the step: a main phase after combat counts as after it, and a skipped combat leaves main 2 as after.
