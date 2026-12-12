@@ -165,7 +165,7 @@ describe("the spell's own cost reduction with a condition (CR 601.2f)", () => {
     ).toEqual([]);
   });
 
-  test("the reduction of other spells (a permanent's) takes no condition", () => {
+  test("the reduction of other spells (a permanent's) takes a condition a static ability may read (Gran-Gran)", () => {
     const permanent = singleFace({
       name: 'SYNTHETIC Test Card',
       manaCost: ['2'],
@@ -181,7 +181,7 @@ describe("the spell's own cost reduction with a condition (CR 601.2f)", () => {
         },
       ],
     });
-    expect(structure(permanent).join('\n')).toContain("only the spell's own cost reduction");
+    expect(structure(permanent)).toEqual([]);
   });
 
   test('a condition that is not valid is refused', () => {

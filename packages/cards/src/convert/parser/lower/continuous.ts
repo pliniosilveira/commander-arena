@@ -48,9 +48,11 @@ export const GRANT_KEYWORD: Lowering<IrClause, Effects> = {
     // "... for as long as you control ~" (stage P68, D-229, CR 611.2b): ends as the permanent leaves or another player controls it.
     const whileControlling = clause.duration?.scope === 'whileYouControlSelf';
     const nextTurn = endsWithYourNextTurn(clause);
+    // CR 611.2a (Waker of the Wilds): "That land becomes a 0/0 Elemental creature with haste." has no duration, so the keyword lasts as long as the permanent stays; only the sentence that says so.
+    const forGood = clause.duration === undefined && arg(clause, 'forGood')?.kind === 'flag';
     if (
       word?.kind !== 'keywordName' ||
-      (!endsWithTurn(clause) && !nextTurn && !whileRemains && !whileControlling)
+      (!endsWithTurn(clause) && !nextTurn && !whileRemains && !whileControlling && !forGood)
     ) {
       return failure(clause);
     }
@@ -129,7 +131,9 @@ export const GRANT_KEYWORD: Lowering<IrClause, Effects> = {
             ? ('forAsLongAsYouControlThis' as const)
             : nextTurn
               ? ('untilYourNextTurn' as const)
-              : END,
+              : forGood
+                ? ('permanent' as const)
+                : END,
       }),
       'objects',
       { ...TRIGGER_SUBJECT, token: true, eachMention: true, moved: true },
@@ -471,11 +475,18 @@ export const GAIN_ALL_CREATURE_TYPES: Lowering<IrClause, Effects> = {
   needs: ['effect:setTypes', 'duration:untilEndOfTurn'],
   takesDuration: true,
   lower(clause, ctx) {
-    if (!endsWithTurn(clause)) return failure(clause);
+    // No duration (Oko, Lorwyn Liege, CR 611.2a, 205.3m): "Up to one target creature gains all creature types." lasts for good, the engine's `permanent`.
+    const lasting = clause.duration === undefined;
+    if (!endsWithTurn(clause) && !lasting) return failure(clause);
     return eachObject(
       clause,
       ctx,
-      (objects) => ({ kind: 'setTypes', objects, allCreatureTypes: true, duration: END }),
+      (objects) => ({
+        kind: 'setTypes',
+        objects,
+        allCreatureTypes: true,
+        duration: lasting ? 'permanent' : END,
+      }),
       'objects',
       TRIGGER_SUBJECT,
     );

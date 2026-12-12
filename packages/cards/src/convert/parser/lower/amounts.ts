@@ -45,12 +45,13 @@ function statSource(
         | 'triggerSubject'
         | 'sacrificedCost'
         | 'sacrificed'
+        | 'movedFrom'
         | 'eachObject'
         | 'linkedExile';
     }
   >
 > {
-  const ref = objectRefOf(of, ctx, { triggerSubject: true, sacrificed: true });
+  const ref = objectRefOf(of, ctx, { triggerSubject: true, sacrificed: true, movedFrom: true });
   if (!ref.ok) return ref;
   // Redemptor Dreadnought (CR 607.2a, 608.2h): "the power of the exiled card" after "if a card is exiled with it": the card the permanent with the ability exiled with its linked ability.
   if (ref.value.kind === 'linkedExile') {
@@ -79,6 +80,7 @@ function statSource(
     ref.value.kind === 'triggerSubject' ||
     ref.value.kind === 'sacrificedCost' ||
     ref.value.kind === 'sacrificed' ||
+    ref.value.kind === 'movedFrom' ||
     ref.value.kind === 'eachObject'
   ) {
     return { ok: true, value: ref.value, rule };
@@ -1061,7 +1063,11 @@ export function lowerAmount(
     case 'exiledAsCost': {
       // Crypt Incursion (CR 608.2c): "Exile all creature cards from target player's graveyard. You gain 3 life for each card exiled this way.": after an exile instruction of the same
       // text, the cards exiled this way are the ones that instruction moved (the engine's `moved`), not cards exiled to pay an additional cost.
-      if (ctx.lastEffectKind === 'exile') {
+      // Grime Gorger (CR 608.2c): the same after a `moveToZone` of cards chosen into exile ("exile up to one card of each card type ... for each card exiled this way").
+      if (
+        ctx.lastEffectKind === 'exile' ||
+        (ctx.lastEffectKind === 'moveToZone' && ctx.lastMovedToExile)
+      ) {
         const moved = needs('movedCount');
         return moved ?? { ok: true, value: { kind: 'movedCount' }, rule };
       }
@@ -1306,6 +1312,23 @@ export function lowerAmount(
         const costCounters = needs('countersRemovedAsCost');
         if (costCounters !== null) return costCounters;
         return { ok: true, value: { kind: 'countersRemovedAsCost' }, rule };
+      }
+      // Command the Dreadhorde (CR 202.3, 608.2c): "equal to the total mana value of those cards" after "choose any number of target ... cards in graveyards": the total over the targets of
+      // that slot (the cards are still in the graveyards as the amount is worked out), the engine's `aggregate` with `targets`.
+      if (amount.what === 'milledValue' && ctx.chosenCardsSlot !== null) {
+        const aggregate = needs('aggregate');
+        if (aggregate !== null) return aggregate;
+        return {
+          ok: true,
+          value: {
+            kind: 'aggregate',
+            how: 'total',
+            stat: 'manaValue',
+            filter: {},
+            targets: ctx.chosenCardsSlot,
+          },
+          rule,
+        };
       }
       const blocked = needs('thisWay');
       if (blocked !== null) return blocked;

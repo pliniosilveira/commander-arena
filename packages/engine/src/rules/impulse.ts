@@ -219,6 +219,8 @@ export function runMayPlay(
         ...(effect.duringTurnsAttackedWithToken === true
           ? { whenAttackedWithToken: true as const }
           : {}),
+        // Flameshape (CR 601.2, 611.2b): "you may play them if you control a Wizard": read each time the card is cast or played.
+        ...(effect.onlyIf === undefined ? {} : { onlyIf: effect.onlyIf }),
         // Lobelia (CR 118.9): "without paying its mana cost": a spell is cast for no mana cost; a land is played as usual (`mayPlayFromExile`).
         ...(effect.free === true ? { free: true as const } : {}),
         // Issue 144 (CR 609.4b): "you may spend mana as though it were mana of any color to cast that spell".

@@ -58,7 +58,7 @@ export function OpponentChoice({ choice }: { choice: ClaudeChoice }) {
   );
 }
 
-/** The small link to the Claude page, under the "Play a game" card. */
+/** The small link to the Claude page, at the foot of the "Play a game" card. */
 export function ClaudeEntry() {
   const actions = useActions();
   return (

@@ -627,11 +627,37 @@ function activationCostIssues(
       message: 'an optional blight is run only as an additional cost to cast a spell',
     });
   }
-  if (costs.some((c) => c.kind === 'waterbend')) {
-    // CR 118.8: "you may waterbend {6}" is the optional additional cost of a spell (`CardFace.additionalCosts`); the engine does not run it in an ability's cost.
+  if (costs.some((c) => c.kind === 'collectEvidence')) {
+    // CR 701.59a, 118.8: "you may collect evidence 8" is the optional additional cost of a spell (`CardFace.additionalCosts`); no ability's cost is run.
     out.push({
       path,
-      message: 'a waterbend is run only as an additional cost to cast a spell',
+      message: 'collect evidence is run only as an additional cost to cast a spell',
+    });
+  }
+  if (costs.some((c) => c.kind === 'waterbend' && c.optional === true)) {
+    // CR 118.8: "you may waterbend {6}" is the optional additional cost of a spell (`CardFace.additionalCosts`); no ability's cost is optional.
+    out.push({
+      path,
+      message: 'an optional waterbend is run only as an additional cost to cast a spell',
+    });
+  }
+  if (
+    costs.filter((c) => c.kind === 'waterbend').length > 1 ||
+    (costs.some((c) => c.kind === 'waterbend') &&
+      costs.some(
+        (c) =>
+          c.kind === 'tapCreatures' ||
+          c.kind === 'tapPermanents' ||
+          c.kind === 'untapPermanents' ||
+          (c.kind === 'removeCounters' &&
+            (c.among !== undefined || c.counter === undefined || c.fromOne === true)),
+      ))
+  ) {
+    // CR 701.67a: `breakDown` pays one waterbend cost, its permanents chosen before the mana, with no order next to the other costs that choose permanents to tap.
+    out.push({
+      path,
+      message:
+        'more than one waterbend cost, or one with a cost that taps other permanents, is not implemented by the engine yet',
     });
   }
   if (
@@ -1146,6 +1172,9 @@ function walkAbility(
         a.keyword.costs.forEach((cost, i) => {
           activationCostIssues(cost, `${path}.keyword.costs[${i}]`, out, ['mana']);
         });
+      } else if (a.keyword.kind === 'outlast') {
+        // CR 702.107a: the mana part of the cost; the {T} is the engine's own.
+        activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana']);
       } else if (a.keyword.kind === 'typecycling' || a.keyword.kind === 'transmute') {
         // CR 702.29e, 702.53a: paid like any activation cost, as for Cycling.
         activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana', 'payLife']);
@@ -1189,7 +1218,7 @@ function walkAbility(
           'discard',
           'exileFromGraveyard',
         ]);
-      } else if (a.keyword.kind === 'buyback') {
+      } else if (a.keyword.kind === 'buyback' || a.keyword.kind === 'entwine') {
         // CR 702.27a: the buyback cost, an additional cost paid as the spell is cast; mana only, no X (Galadriel group 3).
         activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana']);
       } else if (a.keyword.kind === 'suspend') {

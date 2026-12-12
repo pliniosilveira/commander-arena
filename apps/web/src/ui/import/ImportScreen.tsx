@@ -32,6 +32,7 @@ const DEFAULT_DECK_NAME = 'My Commander deck';
 
 type DialogState = { readonly kind: 'why'; readonly oracleId: string } | null;
 
+// The Precons page has no tab of its own here: the menu's Precons button opens it.
 const TABS: readonly { readonly id: ImportTab; readonly label: string }[] = [
   { id: 'import', label: 'Paste a list' },
   { id: 'decks', label: 'My decks' },
@@ -161,20 +162,26 @@ export function ImportScreen() {
         <button type="button" className="scr-btn" onClick={() => actions.backToMenu()}>
           Back to menu
         </button>
-        <h1>Deck import</h1>
-        <nav aria-label="Import sections" className="imp-tabs">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              className="scr-btn imp-tab"
-              aria-current={tab === t.id ? 'page' : undefined}
-              onClick={() => setTab(t.id)}
-            >
-              {t.label}
-            </button>
-          ))}
-        </nav>
+        {tab === 'precons' ? (
+          <h1>Precons</h1>
+        ) : (
+          <>
+            <h1>Deck import</h1>
+            <nav aria-label="Import sections" className="imp-tabs">
+              {TABS.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  className="scr-btn imp-tab"
+                  aria-current={tab === t.id ? 'page' : undefined}
+                  onClick={() => setTab(t.id)}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </nav>
+          </>
+        )}
       </header>
 
       {tab === 'import' && (
@@ -280,6 +287,10 @@ export function ImportScreen() {
             }
             onRemove={(deck) => void env.decks.remove(deck.id).then(refreshDecks)}
           />
+        </div>
+      )}
+      {tab === 'precons' && (
+        <div className="imp-body">
           <PreconDecksView
             precons={choices.filter((choice) => choice.kind === 'precon')}
             onToggle={setPreconEnabled}

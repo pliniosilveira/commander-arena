@@ -75,14 +75,25 @@ function upkeepField(head: UnlessInstruction): { readonly upkeep?: 'echo' | 'cum
  */
 function paid(head: UnlessInstruction, rest: readonly Instruction[]): readonly Instruction[] {
   if (head.kind !== 'unlessPays' || (head.ifPaid !== true && head.repeat !== true)) return rest;
-  return [...(head.whenPaid ?? [{ kind: 'effect' as const, effect: head.effect }]), ...rest];
+  return [
+    ...(head.whenPaid ?? [
+      {
+        kind: 'effect' as const,
+        effect: head.effect,
+        ...(head.as === undefined ? {} : { as: head.as }),
+      },
+    ]),
+    ...rest,
+  ];
 }
 
 /** What happens when the payer does not pay (declines, cannot, or backs out of the payment). */
 function notPaid(state: GameState, head: UnlessInstruction): StepOutcome {
   if (head.kind === 'counterUnlessPays') return counterOutcome(state, head.object);
   // "You may pay [cost]. If you do, [effect]": not paying (or not being able to) does nothing (D-120).
-  if (head.ifPaid === true) return done(state);
+  if (head.ifPaid === true) {
+    return head.otherwise === undefined ? done(state) : done(state, [], head.otherwise);
+  }
   // CR 118.12a (Indulgent Tormentor): "unless [a player] sacrifices a creature or pays 3 life": the player may pay either, so a player who did not pay the first is asked about the next
   // (a cost they cannot pay is skipped, CR 118.3), and the effect happens only when they pay none.
   const [alternative, ...others] = head.orCosts ?? [];
@@ -110,7 +121,7 @@ function notPaid(state: GameState, head: UnlessInstruction): StepOutcome {
 function effectOf(head: Extract<UnlessInstruction, { kind: 'unlessPays' }>): Instruction {
   return head.optional
     ? { kind: 'mayEffect', effect: head.effect, answer: null }
-    : { kind: 'effect', effect: head.effect };
+    : { kind: 'effect', effect: head.effect, ...(head.as === undefined ? {} : { as: head.as }) };
 }
 
 /**

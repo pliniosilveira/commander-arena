@@ -3,9 +3,10 @@
  * `rules/copy-spell.ts` so that the interpreter (`rules/effects.ts`) can make the instruction without importing the
  * legality code that file needs (the interpreter cannot import the mana engine, which runs effects).
  */
-import type { Ability } from '../ast/types';
+import type { Ability, Keyword } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
-import type { GameObject, GameState, Instruction } from '../state/types';
+import { allocateTimestamp } from '../state/ops';
+import type { ContinuousEffect, GameObject, GameState, Instruction } from '../state/types';
 import { objectOrLki } from './source-info';
 
 export type CopySpellInstruction = Extract<Instruction, { kind: 'copySpell' }>;
@@ -36,6 +37,8 @@ export function copyInstructions(
   controller?: SeatId,
   /** Nalfeshnee: what the permanent a copy becomes has. */
   gains?: readonly Ability[],
+  /** Spinerock Tyrant: the keywords the copy has on the stack. */
+  copyKeywords?: readonly Keyword[],
 ): CopySpellInstruction[] {
   return count > 0
     ? [
@@ -48,7 +51,33 @@ export function copyInstructions(
           copy: null,
           ...(controller === undefined ? {} : { controller }),
           ...(gains === undefined ? {} : { gains }),
+          ...(copyKeywords === undefined ? {} : { copyKeywords }),
         },
       ]
     : [];
+}
+
+/**
+ * Spinerock Tyrant (CR 613.1f, 702.2, 400.7): the objects `ids` on the stack have `keywords` for good (one continuous effect for each keyword, which lasts as long as the object is the same one:
+ * a spell and the permanent it becomes are different objects).
+ */
+export function grantKeywordsToSpells(
+  state: GameState,
+  ids: readonly ObjectId[],
+  keywords: readonly Keyword[],
+): GameState {
+  let next = state;
+  const made: ContinuousEffect[] = [];
+  for (const keyword of keywords) {
+    const [timestamp, stamped] = allocateTimestamp(next);
+    next = stamped;
+    made.push({
+      id: `ce${timestamp}`,
+      timestamp,
+      objects: [...ids],
+      until: 'permanent',
+      change: { kind: 'grantKeyword', keyword },
+    });
+  }
+  return { ...next, continuousEffects: [...next.continuousEffects, ...made] };
 }

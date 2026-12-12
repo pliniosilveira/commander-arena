@@ -13,6 +13,7 @@ import { isCount, isOneOf, kindOf, triggerHasPlayer } from './validate-base';
 import {
   type AstIssue,
   checkAmount,
+  checkCondition,
   checkEffect,
   checkEnumList,
   checkFilter,
@@ -311,6 +312,21 @@ export function checkDragonsEffect(
       if (e.castOnly !== undefined && e.castOnly !== true) {
         issue(out, `${path}.castOnly`, 'castOnly must be true when present');
       }
+      // Flameshape (CR 601.2, 611.2b): "you may play them if you control a Wizard": the permanents the player controls, read as the card is cast or played, for as long as it stays exiled.
+      if (e.onlyIf !== undefined) {
+        if (e.onlyIf.kind !== 'controlsAtLeast') {
+          issue(
+            out,
+            `${path}.onlyIf`,
+            'a condition on a play permission counts permanents you control',
+          );
+        } else {
+          checkCondition(e.onlyIf, `${path}.onlyIf`, out);
+        }
+        if (e.lasts !== 'whileExiled') {
+          issue(out, `${path}.onlyIf`, 'a conditional permission lasts while the cards are exiled');
+        }
+      }
       // Issue 101 (CR 903.3, 508.1): "during any turn you attacked with a commander": the permission is used in some turns only, so it lasts while the cards are exiled, and it is to play.
       if (e.duringTurnsAttackedWithCommander !== undefined) {
         if (e.duringTurnsAttackedWithCommander !== true) {
@@ -416,7 +432,9 @@ export function checkDragonsEffect(
           );
         }
       }
-      if (!Number.isInteger(e.amount) || e.amount < 1) {
+      if (typeof e.amount !== 'number') {
+        checkAmount(e.amount, `${path}.amount`, scope, out);
+      } else if (!Number.isInteger(e.amount) || e.amount < 1) {
         issue(out, `${path}.amount`, 'a whole number of generic mana, at least 1');
       }
       if (e.duration !== 'untilYourNextTurn' && e.duration !== 'endOfTurn') {
@@ -591,6 +609,10 @@ export function checkDragonsEffect(
           'a revealTopDuel names two players, { kind: "all", of: [a, b] }, so that "the other player" is defined',
         );
       }
+      return true;
+    case 'revealTopPayLife':
+      // CR 701.20a, 119.4: the players who may pay, one after the other.
+      checkPlayerSelector(e.players, `${path}.players`, scope, out);
       return true;
     case 'revealTopBranches': {
       // CR 701.20a, 608.2c: the players who reveal, and the branches each described by what the card in the library is.

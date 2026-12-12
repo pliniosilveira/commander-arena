@@ -476,7 +476,7 @@ describe('screens', () => {
       </StoreProvider>,
     );
     expect(out).toContain('Import deck');
-    expect(out).toContain('My decks');
+    expect(out).toContain('My Decks');
     expect(out).not.toContain('Your requests');
   });
 });

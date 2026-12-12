@@ -49,6 +49,15 @@ const MANA_SYMBOLS = map(pattern(/(?:\{[WUBRGC]\})+/i), (m): string[] =>
   [...m[0].matchAll(/\{([WUBRGC])\}/gi)].map((s) => (s[1] ?? '').toUpperCase()),
 );
 
+/** "six {R}": a number word of two to ten and one symbol, that symbol that many times (Avatar Roku, Firebender, CR 106.1). */
+const COUNTED_SYMBOL = map(
+  pattern(/(two|three|four|five|six|seven|eight|nine|ten) \{([WUBRGC])\}(?![\p{L}\p{N}{])/iu),
+  (m): string[] =>
+    Array.from({ length: ANY_ONE_COLOR_COUNT[(m[1] ?? '').toLowerCase()] ?? 2 }, () =>
+      (m[2] ?? '').toUpperCase(),
+    ),
+);
+
 /** One mana symbol: the letter it names. */
 const ONE_SYMBOL = map(pattern(/\{([WUBRGC])\}/i), (m) => (m[1] ?? '').toUpperCase());
 
@@ -257,8 +266,16 @@ export const EFFECT_ADD_MANA = defineRule<Clauses>({
     // Issue 144 (Throne of Eldraine): a count of mana of the chosen color.
     'add four mana of the chosen color',
     'add two mana of the chosen color',
+    // Avatar Roku, Firebender (CR 106.1): a number word and one symbol.
+    'add six {R}',
+    'add two {C}',
   ],
   rejects: [
+    'add six {R}{G}',
+    'add six {x}',
+    'add six',
+    'add one {R}',
+    'add eleven {R}',
     'add five mana of the chosen color',
     'add one mana of the chosen type',
     'add one mana of the chosen colors',
@@ -348,6 +365,8 @@ export const EFFECT_ADD_MANA = defineRule<Clauses>({
             map(MANA_CHOICE, (colors) => ({ kind: 'oneOf' as const, colors })),
             // Before the symbols: "{R}{R}, {R}{W}, or {W}{W}" starts like "{R}{R}".
             map(MANA_COMBINATION, (options) => ({ kind: 'combination' as const, options })),
+            // Avatar Roku, Firebender (CR 106.1): "six {R}" is the symbol six times.
+            map(COUNTED_SYMBOL, (symbols) => ({ kind: 'symbols' as const, symbols })),
             map(MANA_SYMBOLS, (symbols) => ({ kind: 'symbols' as const, symbols })),
             map(literal("one mana of any color in your commander's color identity"), () => ({
               kind: 'commanderIdentity' as const,

@@ -284,6 +284,13 @@ export function lowerCondition(
         ? failure(c, blocked)
         : ok({ kind: 'thisDealtDamageThisTurn', atLeast: test.atLeast });
     }
+    case 'thisDealtCombatDamageToPlayerThisTurn': {
+      // CR 510.2, 603.10a (Wave of Rats): the permanent the ability belongs to; "it" is that permanent only when every event of the trigger is about it, as its own "dies".
+      const blocked = missingFeatures(['condition:thisDealtCombatDamageToPlayerThisTurn']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (test.itWritten === true && !itIsSelf) return failure(c, []);
+      return ok({ kind: 'thisDealtCombatDamageToPlayerThisTurn' });
+    }
     case 'thisAttackedThisTurn': {
       // CR 508.1 (Agent Frank Horrigan): the source itself was declared as an attacker this turn, from the turn log.
       const blocked = missingFeatures(['condition:thisAttackedThisTurn']);
@@ -465,6 +472,19 @@ export function lowerCondition(
       if (blocked.length > 0) return failure(c, blocked);
       return ok({ kind, stat: test.stat });
     }
+    case 'thatPlayerControlsAtLeast': {
+      // CR 603.4, 109.4 (Turf War): "that player controls one or more lands with contested counters on them", the player the event of the trigger is about (a player dealt combat
+      // damage); the engine's `triggerPlayerControlsAtLeast`. "Those lands" of the effect after it are the same permanents (`ctx.thoseControlled`).
+      if (ctx?.thatPlayer?.selector.kind !== 'triggerPlayer') return failure(c, []);
+      const blocked = missingFeatures(['condition:triggerPlayerControlsAtLeast']);
+      if (blocked.length > 0) return failure(c, blocked);
+      const filter = lowerFilter(test.of);
+      if (!filter.ok) return filter;
+      if (ctx !== undefined) {
+        ctx.thoseControlled = { ...filter.value, zone: 'battlefield', controller: 'triggerPlayer' };
+      }
+      return ok({ kind: 'triggerPlayerControlsAtLeast', filter: filter.value, count: test.count });
+    }
     case 'damagedDealtExcessThisTurn': {
       // CR 120.10, 603.4 (Overclocked Electromancer): the intervening "if" of a trigger about combat damage to a creature, of that creature.
       if (ctx?.combatDamageToCreatureTrigger !== true || ctx.interveningCondition !== true) {
@@ -586,6 +606,7 @@ export function lowerCondition(
       return ok({
         kind: 'counterPutOnThisThisTurn',
         ...(test.counter === undefined ? {} : { counter: test.counter }),
+        ...(test.byYou === true ? { by: 'you' as const } : {}),
       });
     }
     case 'subjectPowerLessThanSelf': {
@@ -719,6 +740,35 @@ export function lowerCondition(
         return failure(c, []);
       }
       return ok({ kind: 'paired' });
+    }
+    case 'blockingOrBlockedBy': {
+      // "As long as it's blocking or blocked by a Goblin or Orc" (Sting, the Glinting Dagger, CR 506.4, 509.1g): the combat in progress, read for a static ability only (a static ability
+      // is read all the time, so the creature it names is the permanent itself or the one it is attached to).
+      const blocked = missingFeatures(['condition:blockingOrBlockedBy']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (ctx?.staticCondition !== true) return failure(c, []);
+      const of =
+        test.who === 'self' || ctx.staticSubjectIsSelf === true
+          ? ({ kind: 'this' } as const)
+          : ctx.staticSubjectIsAttached === true
+            ? ({ kind: 'attached' } as const)
+            : null;
+      // "~ is blocking ..." in a statement about the permanent it is attached to, or "it" with another subject: no antecedent the engine could read.
+      if (of === null || (test.who === 'self' && ctx.staticSubjectIsSelf !== true)) {
+        return failure(c, []);
+      }
+      const noun: IrNoun = {
+        kind: 'noun',
+        det: 'a',
+        filter: test.filter,
+        upTo: false,
+        plural: false,
+        other: false,
+        span: c.span,
+        rule: c.rule,
+      };
+      const filter = lowerFilter(noun);
+      return filter.ok ? ok({ kind: 'blockingOrBlockedBy', of, filter: filter.value }) : filter;
     }
     case 'attachedTo': {
       // "As long as this Equipment is attached to a creature" (stage P37, D-180, CR 301.5): the permanent this one is attached to, against a
@@ -1682,6 +1732,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:triggerPlayerIsOpponent',
   'condition:triggerPlayerStat',
   'condition:triggerPlayerControlsCommander',
+  'condition:triggerPlayerControlsAtLeast',
   'condition:thisMatches',
   'condition:escaped',
   'condition:and',
@@ -1725,6 +1776,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:attackedWithCreaturesThisTurn',
   'condition:thisAndOthersAttackedThisCombat',
   'condition:thisDealtDamageThisTurn',
+  'condition:thisDealtCombatDamageToPlayerThisTurn',
   'condition:dieResult',
   'condition:dieResultAbove',
   'condition:thisInYourGraveyard',
@@ -1754,6 +1806,8 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:thisIsRingBearer',
   'condition:ringTemptedAtLeast',
   'condition:paired',
+  // CR 506.4, 509.1g (Sting, the Glinting Dagger): "as long as it's blocking or blocked by a Goblin or Orc".
+  'condition:blockingOrBlockedBy',
   // D-427 (Danitha group 3): "as long as ~ entered this turn".
   'condition:thisEnteredThisTurn',
   // CR 701.37b: "as long as ~ is monstrous".

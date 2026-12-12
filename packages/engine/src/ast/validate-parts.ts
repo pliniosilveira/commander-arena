@@ -11,7 +11,7 @@ import {
   LAND_TYPES,
   SUPERTYPES,
 } from '../characteristics';
-import { FILTERABLE_KEYWORDS } from './features';
+import { FILTERABLE_KEYWORDS, GRANTABLE_KEYWORDS } from './features';
 import type {
   Ability,
   Amount,
@@ -1013,7 +1013,7 @@ export function checkFilter(
     issue(out, `${path}.enteredUnderYourControl`, 'needs enteredThisTurn');
   }
   // CR 115.9a (D-181): "with a single target" is about a spell or ability on the stack.
-  if (f.singleTarget === true && f.zone !== 'stack') {
+  if (f.singleTarget === true && f.zone !== 'stack' && f.stackKind === undefined) {
     issue(
       out,
       `${path}.singleTarget`,
@@ -1870,7 +1870,8 @@ export function declareTargets(
           p,
           'X targets have no min, max, divide, onePerOpponent, upToThatMany, anyNumber or kicker or gift condition',
         );
-      } else if (what?.kind !== 'object') {
+      } else if (what?.kind !== 'object' && !(what?.kind === 'anyTarget' && spec.min === 0)) {
+        // Crackle with Power (CR 115.1, 601.2c): "each of up to X targets" may be any target, a player too, but only as "up to" (`min` 0); "X target ..." is of objects.
         issue(out, `${p}.what`, 'X targets are objects (cards or permanents), not players');
       }
     }
@@ -2340,6 +2341,14 @@ export function checkRef(
         out,
         path,
         "'triggerSubject' is only valid as the object of counterUnlessPays or as the source of a copy",
+      );
+      break;
+    case 'movedFrom':
+      // CR 608.2h, 113.7a: objects that are gone, so only a value of them (an amount's object, `checkAmountObject`) can be read, never an effect's object.
+      issue(
+        out,
+        path,
+        "'movedFrom' is only valid as the object of an amount (a power, a toughness)",
       );
       break;
     case 'thisCard':
@@ -3248,7 +3257,16 @@ function checkAmountObject(
     }
   } else if (kindOf(ref) === 'sacrificedCost') checkSacrificedCost(path, scope, out);
   else if (kindOf(ref) === 'sacrificed') checkSacrificedEarlier(path, scope, out);
-  else checkRef(ref, 'object', path, scope, out);
+  else if (kindOf(ref) === 'movedFrom') {
+    // CR 608.2h, 113.7a (First Responder): the objects an effect before it moved, as they last were where they were.
+    if (scope.movedAvailable !== true) {
+      issue(
+        out,
+        path,
+        "'movedFrom' needs an exile, destroy or moveToZone effect before it in the sequence (and is read only in an amount)",
+      );
+    }
+  } else checkRef(ref, 'object', path, scope, out);
 }
 
 /** "That creature", the permanent an earlier sacrifice of the same resolution sacrificed (D-177): read in an amount, after the `sacrifice` or in the reflexive ability after it. */
@@ -3262,13 +3280,13 @@ function checkSacrificedEarlier(path: string, scope: Scope, out: Out): void {
   }
 }
 
-/** "The sacrificed creature" (D-133): read in the effect of an activated ability whose cost sacrifices something. */
+/** "The sacrificed creature" (D-133): read in the effect of an activated ability whose cost sacrifices something, or of a spell whose additional cost sacrifices a permanent (CR 118.8). */
 function checkSacrificedCost(path: string, scope: Scope, out: Out): void {
   if (scope.sacrificedCost !== true) {
     issue(
       out,
       path,
-      "'sacrificedCost' needs an activated ability whose cost sacrifices a permanent (and is read only in an amount)",
+      "'sacrificedCost' needs an activated ability whose cost sacrifices a permanent, or a spell whose additional cost does (and is read only in an amount)",
     );
   }
 }
@@ -3599,6 +3617,28 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
           Object.keys(a.filter as object).length > 0
         ) {
           issue(out, `${path}.filter`, 'an aggregate of the chosen objects has an empty filter');
+        }
+      }
+      // Command the Dreadhorde (CR 202.3, 608.2b): "the total mana value of those cards": the targets of one slot of the ability or spell; the filter is then empty.
+      if (a.targets !== undefined) {
+        if (typeof a.targets !== 'string') {
+          issue(out, `${path}.targets`, "'targets' names a target slot of the ability or spell");
+        } else {
+          checkRef({ kind: 'target', id: a.targets }, 'object', `${path}.targets`, scope, out);
+        }
+        if (a.chosen !== undefined) {
+          issue(
+            out,
+            `${path}.targets`,
+            'an aggregate reads the chosen objects or the targets of a slot, not both',
+          );
+        }
+        if (
+          a.filter !== undefined &&
+          a.filter !== null &&
+          Object.keys(a.filter as object).length > 0
+        ) {
+          issue(out, `${path}.filter`, 'an aggregate of the targets of a slot has an empty filter');
         }
       }
       break;
@@ -5114,6 +5154,16 @@ export function checkCost(
         );
       }
       break;
+    case 'collectEvidence':
+      // CR 701.59a: "collect evidence 8": a positive whole number for the total mana value.
+      if (!isCount(cost.amount) || cost.amount < 1) {
+        issue(
+          out,
+          `${path}.amount`,
+          'the total mana value of collect evidence must be a positive integer',
+        );
+      }
+      break;
     case 'waterbend':
       // CR 118.8: "you may waterbend {6}": a positive number of generic mana.
       if (!isCount(cost.amount) || cost.amount < 1) {
@@ -5681,6 +5731,28 @@ function checkConditionPlayers(sel: PlayerSelector, path: string, out: Out): voi
 
 // ---- Effects
 
+/** The count of `triggerPlayerControlsAtLeast` (CR 603.4, 109.4): permanents on the battlefield the filter matches, of the player of the event, so the filter names no controller and no other zone. */
+function checkTriggerPlayerControls(
+  c: Extract<Condition, { readonly kind: 'triggerPlayerControlsAtLeast' }>,
+  path: string,
+  out: Out,
+): void {
+  checkFilter(c.filter, `${path}.filter`, out);
+  if (c.filter?.zone !== undefined && c.filter.zone !== 'battlefield') {
+    issue(out, `${path}.filter.zone`, 'only permanents on the battlefield can be counted');
+  }
+  if (c.filter?.controller !== undefined) {
+    issue(
+      out,
+      `${path}.filter.controller`,
+      'the player of the event is the one whose permanents are counted',
+    );
+  }
+  if (!isCount(c.count) || c.count < 1) {
+    issue(out, `${path}.count`, 'count must be a positive integer');
+  }
+}
+
 /** A condition (see `Condition`): a count of permanents or opponents, or a combination. */
 /**
  * `triggerPlayer`: the condition is the intervening "if" of a triggered ability whose event is about a player (CR 603.4), which `triggerPlayerStat` may read
@@ -6099,6 +6171,18 @@ export function checkCondition(
     case 'triggerPlayerAttackedYouLastTurn':
       // Where it may stand (an intervening "if" of a trigger whose event is about a player) is checked with the trigger (validate.ts).
       break;
+    case 'triggerPlayerControlsAtLeast':
+      // CR 603.4, 109.4 (Turf War): "if that player controls one or more lands with contested counters on them", the intervening "if" of a trigger about a player.
+      if (scope.triggerPlayer === true) {
+        checkTriggerPlayerControls(c, path, out);
+        break;
+      }
+      issue(
+        out,
+        path,
+        'triggerPlayerControlsAtLeast reads the player the event of a trigger is about: it is only valid in a conditional effect or the intervening "if" of such a trigger, not as a static condition or the condition of another trigger',
+      );
+      break;
     case 'triggerPlayerStat':
       // CR 603.4, 402.1 (Ghirapur Orrery): "if that player has no cards in hand", the intervening "if" of a trigger about a player, read as the ability triggers and as it resolves.
       if (scope.triggerPlayer === true) {
@@ -6318,6 +6402,9 @@ export function checkCondition(
         `${c.kind} reads the die rolled earlier in the same resolution: it is only valid in a conditional effect after a rollDie of the same sequence`,
       );
       break;
+    case 'thisDealtCombatDamageToPlayerThisTurn':
+      // CR 510.2, 603.10a: the permanent the ability belongs to dealt combat damage to a player this turn; nothing to check.
+      break;
     case 'thisDealtDamageThisTurn':
       // CR 120.3 (Chandra, Fire of Kaladesh): the damage the permanent the ability belongs to has dealt this turn.
       if (!isCount(c.atLeast) || c.atLeast < 1) {
@@ -6332,6 +6419,17 @@ export function checkCondition(
       break;
     case 'thisAttackedThisTurn':
       // CR 702.142a (Boast): no parameters; the permanent the ability belongs to.
+      break;
+    case 'blockingOrBlockedBy':
+      // CR 506.4, 509.1g (Sting, the Glinting Dagger): the creature `of` names against the creatures that block it or that it blocks, which `filter` describes.
+      if (kindOf(c.of) !== 'this' && kindOf(c.of) !== 'attached') {
+        issue(
+          out,
+          `${path}.of`,
+          'blockingOrBlockedBy reads this permanent or the one it is attached to',
+        );
+      }
+      checkFilter(c.filter, `${path}.filter`, out);
       break;
     case 'thisDiscardedThisTurn':
       // CR 702.187b (Mayhem): no parameters; the card the ability belongs to.
@@ -6388,6 +6486,9 @@ export function checkCondition(
     case 'counterPutOnThisThisTurn': // Wakka (CR 122.6): the permanent with the ability; an optional kind of counter
       if (c.counter !== undefined && (typeof c.counter !== 'string' || c.counter === '')) {
         issue(out, `${path}.counter`, 'counter must be a non-empty string when present');
+      }
+      if (c.by !== undefined && c.by !== 'you') {
+        issue(out, `${path}.by`, "by is 'you' when present");
       }
       break;
     case 'subjectPowerLessThanThis': // Shelinda (CR 208.1): where it may stand is checked with the trigger (validate.ts)
@@ -6930,6 +7031,7 @@ function checkChooseMove(
     (sel.anyNumber !== undefined &&
       sel.minCardTypes === undefined &&
       sel.differentNames === undefined &&
+      sel.onePerCardType === undefined &&
       sel.fromMoved !== true &&
       sel.fromExileOf === undefined &&
       (sel.filter?.zone ?? 'battlefield') !== 'battlefield')
@@ -6993,6 +7095,31 @@ function checkChooseMove(
         out,
         `${path}.differentNames`,
         "differentNames is true, with anyNumber and optional, no count, for cards chosen from the controller's graveyard (zone 'graveyard') and none of minCardTypes, fromMoved, fromSacrificed, fromAnyGraveyard, alsoGraveyard, eachGraveyard, chosenBy or players",
+      );
+    }
+  }
+  // CR 205.2a, 608.2d (Grime Gorger): "up to one card of each card type from defending player's graveyard": no two of the cards chosen share a card type.
+  if (sel.onePerCardType !== undefined) {
+    if (
+      sel.onePerCardType !== true ||
+      sel.anyNumber !== true ||
+      sel.optional !== true ||
+      sel.count !== undefined ||
+      sel.filter?.zone !== 'graveyard' ||
+      sel.minCardTypes !== undefined ||
+      sel.differentNames !== undefined ||
+      sel.fromMoved !== undefined ||
+      sel.fromSacrificed !== undefined ||
+      sel.fromAnyGraveyard !== undefined ||
+      sel.alsoGraveyard !== undefined ||
+      sel.eachGraveyard !== undefined ||
+      sel.chosenBy !== undefined ||
+      sel.players !== undefined
+    ) {
+      issue(
+        out,
+        `${path}.onePerCardType`,
+        "onePerCardType is true, with anyNumber and optional, no count, for cards chosen from one graveyard (zone 'graveyard') and none of minCardTypes, differentNames, fromMoved, fromSacrificed, fromAnyGraveyard, alsoGraveyard, eachGraveyard, chosenBy or players",
       );
     }
   }
@@ -7140,6 +7267,24 @@ function checkChooseMove(
         out,
         `${path}.alsoGraveyard`,
         'a choice from the hand or the graveyard (D-544) names the hand as its zone and is not a choice among moved cards',
+      );
+    }
+  }
+  // CR 903.8, 408.1 (Next of Kin): "from your hand or from the command zone": the command zone is added to a choice among the cards of the hand; the destination is checked with the move.
+  if (sel.alsoCommand !== undefined) {
+    if (sel.alsoCommand !== true) {
+      issue(out, `${path}.alsoCommand`, 'alsoCommand must be true when present');
+    }
+    if (
+      sel.filter?.zone !== 'hand' ||
+      sel.fromMoved === true ||
+      sel.alsoGraveyard !== undefined ||
+      sel.fromHandOf !== undefined
+    ) {
+      issue(
+        out,
+        `${path}.alsoCommand`,
+        'a choice from the hand or the command zone names the hand as its zone and is not a choice among moved cards, from the graveyard or from another hand',
       );
     }
   }
@@ -7511,11 +7656,13 @@ function checkAuraTokenAttachment(
   }
   if (e.attachTo?.kind === 'triggerSubject') {
     checkSubjectRef(e.attachTo, 'permanent', `${path}.attachTo`, scope, out);
+  } else if (e.attachTo?.kind === 'moved') {
+    checkRef(e.attachTo, 'object', `${path}.attachTo`, scope, out);
   } else if (e.attachTo?.kind !== 'target') {
     issue(
       out,
       `${path}.attachTo`,
-      'the object an Aura token is attached to is a target or the permanent that triggered the ability',
+      'the object an Aura token is attached to is a target, the permanent that triggered the ability or the object an earlier effect moved',
     );
   } else {
     checkRef(e.attachTo, 'object', `${path}.attachTo`, scope, out);
@@ -8374,6 +8521,18 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
           path,
           'didPrevious ("if you do") needs a "may" effect before it in the sequence (or an effect whose doing it can tell: discard, sacrifice, exile, move, draw, mill)',
         );
+      }
+      break;
+    case 'triggerPlayerControlsAtLeast':
+      // CR 603.2b, 603.4, 109.4 (Turf War): the player the event is about.
+      if (scope.triggerPlayer !== true) {
+        issue(
+          out,
+          path,
+          `${c.kind} reads the player the event is about: it needs a triggered ability whose event is about a player`,
+        );
+      } else {
+        checkTriggerPlayerControls(c, path, out);
       }
       break;
     case 'triggerPlayerIsOpponent':
@@ -9889,7 +10048,19 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'removeCounters':
       // CR 122.1 (Galadriel group 3): counters of one kind come off the permanents the selector names, a number read as the effect resolves.
       checkAffectedObjects(e.objects, `${path}.objects`, scope, out);
-      if (typeof e.counter !== 'string' || e.counter === '') {
+      if (e.counterKind !== undefined) {
+        // CR 122.1, 608.2d (Thrull Parasite): the kind a `chooseCounterKind` earlier in the same sequence chose; the card leaves `counter` empty.
+        if (kindOf(e.counterKind) !== 'chosen') {
+          issue(out, `${path}.counterKind`, "counterKind is { kind: 'chosen' }");
+        } else if (scope.chosenKind !== true) {
+          issue(
+            out,
+            `${path}.counterKind`,
+            'counterKind chosen is read only after a chooseCounterKind in the same sequence',
+          );
+        }
+        if (e.counter !== '') issue(out, `${path}.counter`, 'counterKind leaves counter empty');
+      } else if (typeof e.counter !== 'string' || e.counter === '') {
         issue(out, `${path}.counter`, 'counter name must be non-empty');
       }
       checkAmount(e.count, `${path}.count`, scope, out);
@@ -10942,17 +11113,37 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           e.forEach !== undefined ||
           e.copier !== undefined ||
           e.newTarget !== undefined ||
-          kindOf(e.spell) !== 'triggerSubject'
+          (kindOf(e.spell) !== 'triggerSubject' && kindOf(e.spell) !== 'target')
         ) {
           issue(
             out,
             `${path}.permanentGains`,
-            'permanentGains is a list of abilities of the one copy of the spell of the trigger (triggerSubject), with no count, forEach, copier or newTarget',
+            'permanentGains is a list of abilities of the one copy of the spell of the trigger (triggerSubject) or of a target spell, with no count, forEach, copier or newTarget',
           );
         } else {
           e.permanentGains.forEach((a, i) => {
             scope.checkAbility(a, `${path}.permanentGains[${i}]`, out);
           });
+        }
+      }
+      // Spinerock Tyrant (CR 707.10, 613.1f): the keywords the spell of the trigger and its one copy gain.
+      if (e.bothGain !== undefined) {
+        if (
+          !Array.isArray(e.bothGain) ||
+          e.bothGain.length === 0 ||
+          e.bothGain.some((k) => !GRANTABLE_KEYWORDS.includes(k?.kind)) ||
+          e.forEach !== undefined ||
+          e.copier !== undefined ||
+          e.newTarget !== undefined ||
+          e.chooseAndPay !== undefined ||
+          e.chooseOne !== undefined ||
+          kindOf(e.spell) !== 'triggerSubject'
+        ) {
+          issue(
+            out,
+            `${path}.bothGain`,
+            'bothGain is a list of keywords without parameters for the spell of the trigger (triggerSubject) and its copy, with no forEach, copier, newTarget, chooseAndPay or chooseOne',
+          );
         }
       }
       if (
@@ -11429,6 +11620,23 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           'atRandom is true, with no choose selector, no random and no player',
         );
       }
+      // CR 110.2a (The Beamtown Bullies): "under their control": one player takes the permanents put onto the battlefield, instead of the controller or the owner.
+      if (e.controlledBy !== undefined) {
+        checkPlayerSelector(e.controlledBy, `${path}.controlledBy`, scope, out);
+        checkSinglePlayer(
+          e.controlledBy,
+          `${path}.controlledBy`,
+          'the player who controls it',
+          out,
+        );
+        if (e.to !== 'battlefield' || e.objects.kind === 'choose' || e.controller !== undefined) {
+          issue(
+            out,
+            `${path}.controlledBy`,
+            'controlledBy is for a selector that is not choose put onto the battlefield, with no controller',
+          );
+        }
+      }
       // D-655 (CR 401.4): "in a random order" is for several cards put at the bottom of a library at once.
       if (
         e.random !== undefined &&
@@ -11594,6 +11802,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             out,
             `${path}.to`,
             "a card chosen from another player's hand is put onto the battlefield (or, with the hand revealed, into exile)",
+          );
+        }
+        if ((e.objects as ChooseSelector).alsoCommand === true && e.to !== 'battlefield') {
+          issue(
+            out,
+            `${path}.to`,
+            'a card chosen from the hand or the command zone is put onto the battlefield (CR 903.8)',
           );
         }
         if ((e.objects as ChooseSelector).alsoGraveyard === true && e.to !== 'battlefield') {
@@ -14233,12 +14448,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           choose.least !== undefined ||
           choose.chosenBy !== undefined ||
           choose.alsoGraveyard !== undefined ||
+          choose.alsoCommand !== undefined ||
           filterSome(choose.filter, (f) => f.owner !== undefined || f.stackKind !== undefined)
         ) {
           issue(
             out,
             `${path}.objects`,
-            'one card is chosen: no count, anyNumber, optional, greatest, least, chosenBy, alsoGraveyard, owner or stackKind',
+            'one card is chosen: no count, anyNumber, optional, greatest, least, chosenBy, alsoGraveyard, alsoCommand, owner or stackKind',
           );
         }
       } else if (kindOf(e.objects) !== 'target') {
@@ -14418,6 +14634,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       if (e.duration !== 'untilEndOfTurn') {
         issue(out, `${path}.duration`, 'the escape is gained until end of turn');
+      }
+      break;
+    case 'gainFlashbackToTarget':
+      // CR 702.34a, 611.2a: "target instant or sorcery card in your graveyard gains flashback until end of turn": a target card, for the rest of the turn.
+      if (kindOf(e.objects) !== 'target') {
+        issue(out, `${path}.objects`, 'flashback is given to a target card');
+      } else {
+        checkRef(e.objects as ObjectRef, 'object', `${path}.objects`, scope, out);
+      }
+      if (e.duration !== 'untilEndOfTurn') {
+        issue(out, `${path}.duration`, 'the flashback is gained until end of turn');
       }
       break;
     case 'gainJumpStart':

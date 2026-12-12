@@ -15,6 +15,7 @@ Other issues are welcome too: a wrong rules result (say the cards, the steps and
 3. Needs Node 22 (`.nvmrc`) and the pnpm version pinned in `package.json`. Then `pnpm install`.
 4. Write the failing test first for any rules change (the scenario tests in `packages/engine`). Run `pnpm format`, `pnpm typecheck`, `pnpm lint` and the tests of what you changed before you open the pull request.
 5. Never add card-specific code to the engine, never add Wizards' text (the Comprehensive Rules file is not in this repository), and never invent card data.
+6. If you like, add one short Magic joke of your own to `apps/web/src/jokes/`, one file per joke (its `README.md` says how; at 366 jokes, also delete the weakest). The start screen shows one at random. It is optional.
 
 Work on a branch of its own for the task (`fix-<topic>`, `feat-<topic>`): in this repository if you have write access, from a fork otherwise. Never push to `main`: it requires a pull request and a green `check`.
 

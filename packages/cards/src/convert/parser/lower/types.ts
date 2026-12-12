@@ -102,6 +102,16 @@ export interface LowerContext {
    */
   manifestedCreature: boolean;
   /**
+   * True right after one `moveToZone` that put one object onto the battlefield (Not Dead After All, CR 400.7j, 303.7): "then create a Wicked Role token attached to it" names the new object
+   * the return made, the engine's `moved`. Any other instruction makes it false. Filled by `lowerSentences` as each clause is lowered.
+   */
+  returnedToBattlefield: boolean;
+  /**
+   * The id of the target slot of an "any number of target ... cards in graveyards" that a "choose" sentence added (Command the Dreadhorde, CR 115.1, 202.3): "the total mana value of those
+   * cards" is the total of that slot's targets. Null before such a sentence, and again after a mill (which "those cards" would name instead).
+   */
+  chosenCardsSlot: string | null;
+  /**
    * True right after an instruction that made the tokens the engine's `moved` names (D-643, Prismari group 1: `createToken`, `createCopies`, `populate`): "They gain haste.",
    * "The token created this way gains haste.", "Exile them at the beginning of the next end step." and "Sacrifice those tokens." are about exactly those tokens, and are lowered only
    * then. Any later instruction that moves, destroys, exiles or sacrifices something else makes it false again. Filled by `lowerSentences` as each clause is lowered.
@@ -135,6 +145,8 @@ export interface LowerContext {
     readonly selector: PlayerSelector;
     readonly needs: readonly FeatureRef[];
   } | null;
+  /** Jolene (CR 508.1b, 603.2c): the trigger is about a player attacking one or more of your opponents, so there is no one "that opponent": the words are not read. */
+  noThatOpponent: boolean;
   /** "that's tapped and attacking" of a trigger about the creatures you control attacking (CR 508.4): the player the declaration attacked, the engine's `triggerAttackedPlayer`; null for any other trigger. */
   attackBatchPlayer: {
     readonly selector: PlayerSelector;
@@ -228,6 +240,11 @@ export interface LowerContext {
   coinTallied: boolean;
   /** True once "You choose target creature an opponent controls, and that opponent chooses target creature" gave the ability its two slots, t1 and t2 (Mogg Assassin, CR 602.2b). */
   eachSideTargets: boolean;
+  /**
+   * Turf War (CR 603.4, 109.4): the intervening "if" "that player controls one or more lands with contested counters on them" counted these permanents of the player of the event,
+   * which "one of those lands" after it is. Null before such a condition.
+   */
+  thoseControlled: ObjectFilter | null;
   /** Risky Move: an earlier instruction of the ability chose a creature and an opponent (`chosenCreature`, the chosen player), which "that opponent gains control of that creature" reads. */
   chosenCreatureAndOpponent: boolean;
   /** "If you lose a flip, ~ has no effect" (Fiery Gambit, CR 705.2): the instructions after it run only when the last flip was not lost. */
@@ -256,6 +273,11 @@ export interface LowerContext {
    * the source then. With another subject ("Each creature you control has flying as long as it's paired") "it" has no antecedent the engine could read, so a rule refuses.
    */
   staticSubjectIsSelf: boolean;
+  /**
+   * True only while the "as long as" condition of a static ability is lowered and every subject of that ability is the permanent an Aura or Equipment is attached to ("Equipped creature
+   * has first strike as long as it's blocking ..."; CR 301.5a, 303.4b): "it" in the condition is that permanent.
+   */
+  staticSubjectIsAttached: boolean;
   /** True only while the intervening "if" of a triggered ability is lowered (D-271): the one place "~ is in your graveyard" is read. */
   interveningCondition: boolean;
   /**
@@ -478,6 +500,11 @@ export interface LowerContext {
    * (`tk1`), which the engine's `moved` names for the instructions that follow, until another instruction moves or makes objects. Null before one token and after.
    */
   madeToken: string | null;
+  /**
+   * What "that creature" means in an amount after "you may return another creature you control to its owner's hand, then put ... counters equal to that creature's power" (First Responder,
+   * CR 608.2h, 113.7a, 400.7): the reference the binding pass gave the permanent the return chose, which the engine's `movedFrom` names (the object as it last was where it was). Null otherwise.
+   */
+  movedFromRef: string | null;
   /** The mention of the last "tap any number of untapped ..." lowered (Urge to Feed, CR 608.2c): "each of those Vampires" of that mention names the permanents the tap tapped (the engine's `tappedThisWay`). Null before one. */
   tappedRef: string | null;
   /**
@@ -554,6 +581,8 @@ export interface LowerContext {
   lastWasDrawOffer: boolean;
   /** The last instruction lowered was a `lookAtTop` whose `moved` names only the cards its rest put into the graveyard (`movedIsRest`, Dihada). */
   lastLookRestMoved: boolean;
+  /** The last instruction lowered was a `moveToZone` of cards into exile: "for each card exiled this way" counts the cards it moved (`movedCount`, Grime Gorger). */
+  lastMovedToExile: boolean;
   /**
    * True when the last instruction lowered was a `castFree` that remembers the spells it cast (Kefka, Dancing Mad, issue 97): "each player who owns a spell you cast this way" reads them. Set after
    * every instruction, so it holds only right after that cast.
@@ -667,6 +696,7 @@ export function newContext(
     costRemovedAll: null,
     costDiscardsByTargetManaValue: false,
     staticSubjectIsSelf: false,
+    staticSubjectIsAttached: false,
     itIsSelf: false,
     selfCast: false,
     castTrigger: false,
@@ -678,6 +708,8 @@ export function newContext(
     removed: new Set(),
     madeAToken: false,
     manifestedCreature: false,
+    returnedToBattlefield: false,
+    chosenCardsSlot: null,
     tokensMade: false,
     lastToken: null,
     lowered: 0,
@@ -685,6 +717,7 @@ export function newContext(
     declinedPlayer: false,
     askedActs: false,
     attackedPlayer: null,
+    noThatOpponent: false,
     attackBatchPlayer: null,
     eachAttackedPlayer: null,
     enchantedPlayerTrigger: false,
@@ -727,6 +760,7 @@ export function newContext(
     sacrificedRef: null,
     eachRef: null,
     madeToken: null,
+    movedFromRef: null,
     tappedRef: null,
     chosenExiled: false,
     milled: false,
@@ -744,6 +778,7 @@ export function newContext(
     lastEffectKind: null,
     lastWasDrawOffer: false,
     lastLookRestMoved: false,
+    lastMovedToExile: false,
     lastCastRemembered: false,
     lastCounteredGroup: null,
     gainedGroup: false,
@@ -780,6 +815,7 @@ export function newContext(
     numberChosen: false,
     coinTallied: false,
     eachSideTargets: false,
+    thoseControlled: null,
     chosenCreatureAndOpponent: false,
     noEffectOnLoss: false,
     eachMentions: new Map(),

@@ -6,6 +6,7 @@
  */
 import type {
   Ability,
+  Condition,
   Effect,
   ManaColor,
   ObjectFilter,
@@ -15,6 +16,7 @@ import type {
 import type { IrAbility, IrClause, IrStaticEffect } from '../ir/types';
 import { withoutZone } from '../rules/noun/phrases';
 import { amountArg, arg, type Effects, failure, operand } from './clauses';
+import { lowerCondition } from './conditions';
 import { type FeatureRef, missingFeatures } from './features';
 import { lowerFilter, objectRefOf, playerSelectorOf } from './nouns';
 import { lowerTokenAbility } from './tokens';
@@ -233,12 +235,33 @@ export const MAY_PLAY: Lowering<IrClause, Effects> = {
         return failure(clause);
       }
     }
+    // Flameshape (CR 601.2, 611.2b): "for as long as they remain exiled, you may play them if you control a Wizard": the condition is read each time the card is cast or played.
+    const onlyIfNoun = arg(clause, 'onlyIfControl');
+    let onlyIf: Condition | undefined;
+    if (onlyIfNoun !== undefined) {
+      if (onlyIfNoun.kind !== 'noun' || lasts !== 'whileExiled') return failure(clause);
+      const blocked = missingFeatures(['ability:mayPlayConditional']);
+      if (blocked.length > 0) return failure(clause, blocked);
+      const lowered = lowerCondition(
+        {
+          kind: 'condition',
+          test: { kind: 'control', noun: onlyIfNoun },
+          span: onlyIfNoun.span,
+          rule: onlyIfNoun.rule,
+        },
+        false,
+        ctx,
+      );
+      if (!lowered.ok) return lowered;
+      onlyIf = lowered.value;
+    }
     ctx.mayPlayLasts = lasts;
     return {
       ok: true,
       value: [
         {
           kind: 'mayPlay',
+          ...(onlyIf === undefined ? {} : { onlyIf }),
           objects: { kind: 'moved' },
           lasts,
           ...(landsOnly?.kind === 'flag' ? { cards: { types: ['land' as const] } } : {}),
@@ -408,6 +431,7 @@ export const DRAGON_NEEDS: readonly FeatureRef[] = [
   'effect:exileTop',
   'effect:mayPlay',
   'ability:mayPlayFromGraveyard',
+  'ability:mayPlayConditional',
   'effect:extraCombat',
   'effect:exileUntilCast',
   'effect:revealTop',

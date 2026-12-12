@@ -518,7 +518,11 @@ function cards(plural: boolean, are = false): Parser<IrFilter> {
       many(
         map(
           sequence(
-            satisfy(SUBTYPE_WORD_NUMBERED, (w) => w.plural !== true),
+            choice(
+              satisfy(SUBTYPE_WORD_NUMBERED, (w) => w.plural !== true),
+              // CR 205.3k (Gran-Gran): "three or more Lesson cards in your graveyard": a spell type of instants and sorceries, read in a count of cards only (a card, never a permanent).
+              map(literal('Lesson'), () => ({ subtype: 'Lesson', plural: false })),
+            ),
             literal(' '),
           ),
           ([w]) => w.subtype,

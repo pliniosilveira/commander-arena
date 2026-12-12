@@ -52,6 +52,7 @@ import { RAD_AMOUNT_RULES } from './rad';
 import { SPELLS_CAST_EACH_AMOUNT_RULES } from './spells-cast-each';
 import { THAT_NUMBER_AMOUNT_RULES } from './that-number';
 import { THOSE_CARDS_VALUE_AMOUNT_RULES } from './those-cards-value';
+import { TIMES_X_AMOUNT_RULES } from './times-x';
 import { FOR_EACH_VALUE_RULES, VALUE_AMOUNT_RULES } from './value';
 
 const WORD_RE = new RegExp(`(${NUMBER_WORDS.join('|')})(?![\\p{L}\\p{N}])`, 'iu');
@@ -362,7 +363,7 @@ export const AMOUNT_LIFE_LOST_THIS_WAY = defineRule<IrAmount>({
 
 /**
  * `amount.milled-value-this-way`: "equal to the total mana value of those cards" (stage P52, D-210, CR 202.3, 608.2c): the mana values of the cards the instruction before it
- * in the same text milled, added up. Read only where the lowering finds a `mill` of the same text before it. Not read: "the total mana value of those cards" without
+ * in the same text milled, added up. Read only where the lowering finds a `mill` of the same text before it (or, Command the Dreadhorde, a sentence that chose any number of target cards in graveyards: their total). Not read: "the total mana value of those cards" without
  * "equal to", "the number of those cards", "the greatest".
  */
 export const AMOUNT_MILLED_VALUE_THIS_WAY = defineRule<IrAmount>({
@@ -618,6 +619,8 @@ export const AMOUNT_RULES = [
   ...LOREHOLD_G2_AMOUNT_RULES,
   // Quandrix Unlimited deck, group D2: "half X, rounded down".
   ...HALF_X_AMOUNT_RULES,
+  // Judith deck, damage group (Crackle with Power): "five times X".
+  ...TIMES_X_AMOUNT_RULES,
 ];
 
 /** The amounts of a damage or life clause: a number or X, never an article. */

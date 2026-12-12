@@ -33,6 +33,8 @@ export interface DeckChoice {
   /** The precon's set and release year, when recorded. */
   readonly set?: string;
   readonly year?: number;
+  /** The release date, `YYYY-MM-DD`, when recorded. */
+  readonly released?: string;
   readonly kind: 'precon' | 'saved';
   /** A precon the player edited: the list in use is theirs, not the one that shipped. */
   readonly edited: boolean;
@@ -79,6 +81,7 @@ export function deckChoices(
       ...(colors === undefined ? {} : { colors }),
       ...(precon.set === undefined ? {} : { set: precon.set }),
       ...(precon.year === undefined ? {} : { year: precon.year }),
+      ...(precon.released === undefined ? {} : { released: precon.released }),
       kind: 'precon',
       edited: mine !== undefined,
       enabled: !disabled.has(precon.id),

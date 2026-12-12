@@ -38,6 +38,12 @@ import { isAngelStatic, lowerAngelStatic } from './angels';
 import { isAnimateStatic, lowerAnimateStatic } from './animate';
 import { withoutZone } from './attachments';
 import { lowerGrantedNoMaximumHandSize } from './bard-misc';
+import {
+  isBlitzCostReductionStatic,
+  isSpellBlitzStatic,
+  lowerBlitzCostReductionStatic,
+  lowerSpellBlitzStatic,
+} from './blitz-grant';
 import { lowerCondition } from './conditions';
 import { lowerCost } from './costs';
 import { bindAttachedIt, lowerAbilityCostReduction } from './danitha-g3';
@@ -326,6 +332,9 @@ function effectOf(
       // CR 604.3, 208.2a: the permanent's own characteristic-defining ability, layer 7a. The stat the
       // line does not define stays the number the card prints (`validateCard` pairs the `*`).
       if (subject.kind !== 'this') return failure(at);
+      // CR 604.3a, 613.4b (Ms. Marvel, Kamala Khan): "~'s base power is equal to ..." is not a characteristic-defining ability; only an effect that gives it as an ability reads it
+      // (`lower/granted-static.ts`, which takes the word off), never a card's own line.
+      if (effect.base === true) return failure(at);
       const defined = lowerDefinedPt(effect.count, ctx, at.rule);
       if (!defined.ok) return defined;
       if (effect.toughnessPlus !== undefined) {
@@ -746,7 +755,12 @@ function effectOf(
     case 'restriction': {
       // CR 113.6g: "can't be countered" is the spell's own ability, so its subject is `~`; `~` says
       // nothing else but restrictions (the grammar reads only those of it).
-      if (effect.restriction === 'cantBeCountered' && subject.kind !== 'this') return failure(at);
+      if (
+        (effect.restriction === 'cantBeCountered' || effect.restriction === 'cantBeCopied') &&
+        subject.kind !== 'this'
+      ) {
+        return failure(at);
+      }
       // CR 701.15a (issue 201): "is goaded" is the engine's static `goaded` of the permanent an Aura or Equipment is attached to.
       if (effect.restriction === 'goaded') {
         const blocked = missingFeatures(['static:goaded']);
@@ -923,6 +937,10 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:grantKeywordFromManaCost'];
     case 'spellEvoke':
       return ['static:grantAlternativeCostToSpells'];
+    case 'spellBlitz':
+      return ['static:grantAlternativeCostToSpells', 'castAlternative:blitz'];
+    case 'blitzCostReduction':
+      return ['static:costReduction', 'castAlternative:blitz'];
     case 'energyAlternative':
       return ['static:grantEnergyAlternative'];
     case 'castOnceEachTurn':
@@ -1231,7 +1249,7 @@ function takesCondition(effect: IrStaticEffect): boolean {
     case 'setColors':
       return true;
     case 'restriction':
-      return effect.restriction !== 'cantBeCountered';
+      return effect.restriction !== 'cantBeCountered' && effect.restriction !== 'cantBeCopied';
     default:
       return false;
   }
@@ -1861,6 +1879,10 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   // CR 702.74a, 118.9: "Elemental permanent spells you cast from your hand gain evoke {4} as you cast them."
 
   if (isSpellEvokeStatic(first)) return lowerSpellEvokeStatic(ability);
+  // CR 702.152a, 118.9: "Each creature spell you cast with mana value 4 or greater has blitz. The blitz cost is equal to its mana cost."
+  if (isSpellBlitzStatic(first)) return lowerSpellBlitzStatic(ability);
+  // CR 702.152a, 601.2f: "Blitz costs you pay cost {1} less for each time you've cast your commander from the command zone this game."
+  if (isBlitzCostReductionStatic(first)) return lowerBlitzCostReductionStatic(ability, ctx);
   // CR 702.175a, 613.1f: "Creature spells you cast gain offspring {2} as you cast them."
   if (isSpellOffspringStatic(first)) return lowerSpellOffspringStatic(ability);
   // CR 702.56a, 613.1f: "Artifact spells you cast have replicate {2}{U}."
@@ -1868,7 +1890,7 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   // Issue 133 (CR 704.5j, 613.1d, 702.141a): the legend rule that does not apply, a chosen type for groups, Encore for the cards of a graveyard.
   if (isSliverLordStatic(first)) return lowerSliverLordStatic(ability);
   // CR 702.34a, 118.9, 613.1f: "Each instant and sorcery card in your graveyard has flashback. The flashback cost is equal to that card's mana cost."
-  if (isGraveyardFlashbackStatic(first)) return lowerGraveyardFlashbackStatic(ability);
+  if (isGraveyardFlashbackStatic(first)) return lowerGraveyardFlashbackStatic(ability, ctx);
   // CR 702.94a, 702.138a, 118.9: "Each enchantment card in your hand has miracle. Its miracle cost is equal to its mana cost reduced by {4}.", the escape of a graveyard.
   if (isManaCostKeywordGrantStatic(first)) return lowerManaCostKeywordGrantStatic(ability);
   // Desert Bloom deck, group G5 (Dune Chanter, CR 613.1d): "Lands you control and land cards you own that aren't on the battlefield are Deserts in addition to their other types."
@@ -2057,13 +2079,22 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   // "~ costs {3} less to cast if you control a creature with power 4 or greater." (stage P38, D-182, CR 601.2f): the spell's own reduction, with
   // a condition the engine reads as the total cost is determined (not by `derive`, so it may compare a power).
   if (first.kind === 'costReduction' && statement.condition !== undefined) {
-    if (more.length > 0 || statement.subject.det !== 'self' || first.thisWay !== undefined) {
+    // Gran-Gran (CR 601.2f, 604.2): "Noncreature spells you cast cost {1} less to cast as long as ...": the reduction of a permanent, its condition read as the cost is determined.
+    const ofSelf = statement.subject.det === 'self';
+    if (
+      more.length > 0 ||
+      (!ofSelf && statement.subject.det !== 'each') ||
+      first.thisWay !== undefined ||
+      first.colors !== undefined
+    ) {
       return failure(ability);
     }
     const lowered = lowerCondition(statement.condition, false, ctx);
     if (!lowered.ok) return lowered;
     const condition = lowered.value;
-    const missing = missingFeatures(['ability:selfCostReducedIf']);
+    const missing = missingFeatures([
+      ofSelf ? 'ability:selfCostReducedIf' : 'ability:staticCondition',
+    ]);
     if (missing.length > 0) return failure(ability, missing);
     const reduction = lowerCostReduction(ability, first.amount, ctx);
     if (!reduction.ok) return reduction;
@@ -2190,9 +2221,13 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
     // D-287: this is the one condition `paired` is read in (`lowerCondition`).
     ctx.staticCondition = true;
     ctx.staticSubjectIsSelf = parts.every((part) => part.subject.det === 'self');
+    ctx.staticSubjectIsAttached = parts.every(
+      (part) => part.subject.det === 'equipped' || part.subject.det === 'enchanted',
+    );
     const lowered = lowerCondition(statement.condition, true, ctx);
     ctx.staticCondition = false;
     ctx.staticSubjectIsSelf = false;
+    ctx.staticSubjectIsAttached = false;
     if (!lowered.ok) return lowered;
     const condition = lowered.value;
     // D-133, CR 613.8: the condition of a static ability is read where no layer 7 effect changes it, so it names no

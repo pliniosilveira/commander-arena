@@ -277,6 +277,15 @@ export function useUniverseCamera(
     const settle = () => {
       ground.style.setProperty('--u-view-w', `${view.clientWidth}px`);
       ground.style.setProperty('--u-view-h', `${view.clientHeight}px`);
+      // One column (a duel): when the mats are taller than the view the whole table is drawn
+      // scaled down, and a column only one view wide would be a narrow strip in the middle of it.
+      // The column is as wide as the view is once scaled back up, so the mats fill the view at the
+      // whole stop, as the two-player board does. The height does not depend on this width.
+      if (ground.classList.contains('u-cols-1')) {
+        const scale =
+          ground.offsetHeight > 0 ? Math.min(1, view.clientHeight / ground.offsetHeight) : 1;
+        ground.style.setProperty('--u-col-min', `${Math.floor(view.clientWidth / scale)}px`);
+      }
       // The rows measure themselves after the first layout: the start waits until the ground has
       // kept its size for a moment.
       if (!started.current) {

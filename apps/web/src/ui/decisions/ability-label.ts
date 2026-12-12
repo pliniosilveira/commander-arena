@@ -393,6 +393,7 @@ function objectText(what: ObjectSelector, ability: WithTargets, self: string): s
       return eachText(what.except === undefined ? what.filter : { ...what.filter, other: true });
     }
     case 'moved':
+    case 'movedFrom':
     case 'boundObjects':
       // D-639: the engine's own form of `moved` inside a delayed ability.
       return 'it';
@@ -675,6 +676,7 @@ function recipientText(
     case 'this':
     case 'thisSpell':
     case 'moved':
+    case 'movedFrom':
     case 'putCountersOn':
     case 'putIntoGraveyardThisWay':
     case 'removedFromCombat':
@@ -726,9 +728,11 @@ const RESTRICTION_EFFECT: Readonly<Record<Restriction, string>> = {
   attacksOpponentWithMostLife: 'attacks the opponent with the most life if able',
   mustBeBlocked: 'must be blocked if able',
   mustBeBlockedByExactlyOne: 'must be blocked by exactly one creature if able',
+  mustBeBlockedByAll: 'all creatures able to block it do so',
   mustBlock: 'must block this turn if able',
   doesntUntap: "doesn't untap",
   cantBeCountered: "can't be countered",
+  cantBeCopied: "can't be copied",
   canBlockOnlyFlying: 'can block only creatures with flying',
   // Abzan Armor group A (CR 609.4, 702.3b, 510.1a).
   canAttackAsThoughNoDefender: "can attack as though it didn't have defender",
@@ -1617,6 +1621,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       // Issue 159 (CR 601.2, 611.2a): "You may cast Zombie spells from your graveyard this turn".
       // The one word of the filter: a creature type ("Zombie spells") or a card type ("creature spells").
       return `You may cast ${effect.spells.subtypes?.[0] ?? effect.spells.types?.[0] ?? ''} spells from your graveyard this turn`;
+    case 'gainFlashbackToTarget':
+      // CR 702.34a, 611.2a: "target instant or sorcery card in your graveyard gains flashback until end of turn".
+      return `${capital(object(effect.objects))} gains flashback until end of turn`;
     case 'gainJumpStart':
       // CR 702.133a, 611.2a (Filigree Racer): "target instant or sorcery card in your graveyard gains jump-start until end of turn".
       return `${capital(object(effect.objects))} gains jump-start until end of turn`;

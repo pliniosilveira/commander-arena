@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import { Board } from './ui/board/Board';
 import { CombatEffects } from './ui/board/CombatEffects';
+import { DiceRolls } from './ui/board/DiceRolls';
 import { PreviewPanel } from './ui/board/PreviewPanel';
 import { TableGame } from './ui/board/TableGame';
 import { DecisionLayer } from './ui/decisions/DecisionLayer';
@@ -63,7 +64,7 @@ function Game() {
             <Board />
           </DecisionLayer>
         </div>
-        <aside className="turn-panel" aria-label="Turn" data-testid="turn-panel">
+        <aside className="turn-panel" aria-label="Turn" data-testid="turn-panel" data-turn-panel>
           <div className="game-dock-slot" ref={setDockSlot} />
           <StackPanel />
         </aside>
@@ -75,6 +76,7 @@ function Game() {
       <GameOver />
       <ConnectionBanner />
       <CombatEffects />
+      <DiceRolls />
     </div>
   );
 }

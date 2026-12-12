@@ -44,6 +44,7 @@ import { COUNTER_BLITZ_C_NOUN_RULES } from './counter-blitz-c';
 import { CREATIVE_ENERGY_B_NOUN_RULES } from './creative-energy-b';
 import { CREATURE_LAND_PAIR_NOUN_RULES } from './creature-land-pair';
 import { CREATURES_NAMED_NOUN_RULES } from './creatures-named';
+import { CREATURES_THAT_ARE_EQUIPPED_NOUN_RULES } from './creatures-that-are-equipped';
 import { CROSS_ZONE_NOUN_RULES } from './cross-zone';
 import { DANITHA_G3_NOUN_RULES } from './danitha-g3';
 import { DEALT_DAMAGE_TO_YOU_NOUN_RULES } from './dealt-damage-to-you';
@@ -74,6 +75,7 @@ import {
   HYLDA_G2_TARGET_NOUN_RULES,
 } from './hylda-g2';
 import { HYLDA_G3_NOUN_RULES } from './hylda-g3';
+import { JUDITH_REANIMATE_NOUN_RULES } from './judith-reanimate';
 import { KLINGON_FURY_NOUN_RULES } from './klingon-fury';
 import { KORVOLD_EARLY_NOUN_RULES, KORVOLD_NOUN_RULES } from './korvold';
 import { LIBRARY_NOUN_RULES } from './library';
@@ -1716,6 +1718,7 @@ export const NOUN_RULES = [
   ...HASHATON_G10_NOUN_RULES,
   // Lorehold Spirit deck, group 1 (issue 86): "any number of target cards from your graveyard", read by `effect.shuffle-cards-into-library` only.
   ...LOREHOLD_G1_NOUN_RULES,
+  ...JUDITH_REANIMATE_NOUN_RULES,
   // Lorehold Spirit deck, group 2 (issue 86): "target noncreature, nonland card from your graveyard" (read by `effect.exile` only) and "target card exiled with ~" (read by
   // `effect.cast-exiled-with-self` only).
   ...LOREHOLD_G2_NOUN_RULES,
@@ -1754,6 +1757,8 @@ export const NOUN_RULES = [
   ...DANITHA_G3_NOUN_RULES,
   ...PLANESWALKER_PARTY_NOUN_RULES,
   ...ENCHANTED_BY_YOU_NOUN_RULES,
+  // Long-Lost Lances: "creatures you control that are equipped", whose first words are those of `noun.plain-permanents`.
+  ...CREATURES_THAT_ARE_EQUIPPED_NOUN_RULES,
   // Issue 139 (Daybreak Coronet): "creature with another Aura attached to it", whose first word is that of `noun.bare-permanent`.
   ...VIRTUE_AURA_NOUN_RULES,
   // D-517 (Hylda deck, group 2): "all creatures target player controls", whose first words are those of `noun.all-permanents`.

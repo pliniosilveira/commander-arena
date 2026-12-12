@@ -87,12 +87,14 @@ const KEYWORD_RULE = {
   ward: 'keyword.ward',
   replicate: 'keyword.replicate',
   escalate: 'keyword.escalate',
+  entwine: 'keyword.entwine',
   buyback: 'keyword.buyback',
   offspring: 'keyword.offspring',
   squad: 'keyword.squad',
   plot: 'keyword.plot',
   ninjutsu: 'keyword.ninjutsu',
   transmute: 'keyword.transmute',
+  outlast: 'keyword.outlast',
 } as const;
 
 type CostedKeyword =
@@ -113,12 +115,14 @@ type CostedKeyword =
   | 'ward'
   | 'replicate'
   | 'escalate'
+  | 'entwine'
   | 'buyback'
   | 'offspring'
   | 'squad'
   | 'plot'
   | 'ninjutsu'
-  | 'transmute';
+  | 'transmute'
+  | 'outlast';
 
 /**
  * "Cycling {2}" (CR 702.29a), "Equip {1}" (CR 702.6a), "Kicker {2}" (CR 702.33a), "Multikicker {2}"
@@ -389,11 +393,13 @@ function lowerCostedKeyword(
     name === 'echo' ||
     name === 'cumulativeUpkeep' ||
     name === 'buyback' ||
+    name === 'entwine' ||
     name === 'offspring' ||
     name === 'squad' ||
     name === 'plot' ||
     name === 'ninjutsu' ||
-    name === 'transmute'
+    name === 'transmute' ||
+    name === 'outlast'
       ? ['mana']
       : // CR 702.84a, 107.14 (Salvation Colossus, issue 114): "Unearth—Pay eight {E}." is paid with energy counters.
         name === 'unearth'
@@ -925,12 +931,14 @@ export function lowerKeyword(
     ability.name === 'cumulativeUpkeep' ||
     ability.name === 'replicate' ||
     ability.name === 'escalate' ||
+    ability.name === 'entwine' ||
     ability.name === 'buyback' ||
     ability.name === 'offspring' ||
     ability.name === 'squad' ||
     ability.name === 'plot' ||
     ability.name === 'ninjutsu' ||
     ability.name === 'transmute' ||
+    ability.name === 'outlast' ||
     ability.name === 'ward'
   ) {
     return lowerCostedKeyword(ability, ability.name);
@@ -1114,9 +1122,10 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     // CR 614.1a, 120.3 (Tannuk deck, issue 347): the damage a source the controller controls would deal to an opponent or their permanents is more by this number.
     const amount = event.args.amount;
     const sources = event.args.sources;
+    // Hawkeye, Young Avenger: "plus X, where X is ~'s power", the power of the permanent with the ability as the replacement applies.
+    const plusPower = event.args.plusPower?.kind === 'flag' && event.args.plusPower.value;
     if (
-      amount?.kind !== 'number' ||
-      amount.value < 1 ||
+      (!plusPower && (amount?.kind !== 'number' || amount.value < 1)) ||
       sources?.kind !== 'noun' ||
       event.condition !== undefined
     ) {
@@ -1135,7 +1144,11 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     return built({
       kind: 'damageBonus',
       sources: filter,
-      amount: amount.value,
+      amount: plusPower
+        ? { kind: 'thisPower' as const }
+        : amount?.kind === 'number'
+          ? amount.value
+          : 0,
       ...(noncombat ? { noncombatOnly: true as const } : {}),
       ...(playersOnly ? { opponentPlayersOnly: true as const } : {}),
     });
@@ -2265,6 +2278,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:hideaway',
   'keyword:vanishing',
   'keyword:escalate',
+  'keyword:entwine',
   'keyword:replicate',
   'keyword:buyback',
   'keyword:offspring',
@@ -2272,6 +2286,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:plot',
   'keyword:ninjutsu',
   'keyword:transmute',
+  'keyword:outlast',
   'keyword:echo',
   'keyword:cumulativeUpkeep',
   'keyword:ward',

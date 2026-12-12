@@ -145,7 +145,7 @@ test('an Aura by drag: dropped on a creature it is cast and attached; elsewhere 
     .dragTo(page.locator('.board-field[data-field-seat="0"] .board-row-back'), {
       targetPosition: { x: 40, y: 10 },
     });
-  await aura().first().dragTo(page.locator('.turn-panel'));
+  await aura().first().dragTo(page.locator('[data-turn-panel]'));
   await expect(page.getByText('Choose what to enchant.')).toBeHidden();
   await expect(hand(page)).toHaveCount(before);
 

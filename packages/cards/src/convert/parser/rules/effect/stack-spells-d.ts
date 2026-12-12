@@ -97,7 +97,38 @@ export const EFFECT_EACH_PLAYER_SHUFFLES_HAND_GRAVEYARD_DRAWS = defineRule<Claus
   ),
 });
 
+const GRAVEYARDS_ID = 'effect.each-player-shuffles-graveyard-into-library';
+
+/**
+ * `effect.each-player-shuffles-graveyard-into-library`: "each player shuffles their graveyard into their library" (Struggle // Survive; CR 701.24, 404.1, 101.4): every player in turn
+ * order puts the cards of their graveyard into their library and shuffles it. Not read: a player but "each player", another zone, "you", a draw or any second instruction after it.
+ */
+export const EFFECT_EACH_PLAYER_SHUFFLES_GRAVEYARD_INTO_LIBRARY = defineRule<Clauses>({
+  id: GRAVEYARDS_ID,
+  family: 'effect',
+  leading: ['each'],
+  cites: ['CR 701.24 (Shuffle)', 'CR 404.1 (Graveyard)', 'CR 101.4 (APNAP Order)'],
+  examples: ['each player shuffles their graveyard into their library'],
+  rejects: [
+    'each player shuffles their hand into their library',
+    'each player shuffles their hand and graveyard into their library',
+    'each opponent shuffles their graveyard into their library',
+    'target player shuffles their graveyard into their library',
+    'each player shuffles their graveyard into their library, then draws a card',
+    'each player shuffles their graveyard into their library and loses 1 life',
+    'each player shuffles their graveyard into their library, then discards a card',
+  ],
+  parse: single(
+    GRAVEYARDS_ID,
+    pattern(
+      /each player shuffles their graveyard into their library(?![\p{L}\p{N}])(?!\s+and\b|,)/iu,
+    ),
+    () => ({ verb: 'eachPlayerShufflesGraveyardIntoLibrary', args: {} }),
+  ),
+});
+
 export const STACK_SPELLS_D_EFFECT_RULES = [
   quietly(EFFECT_COPY_THIS_SPELL_TWICE),
   quietly(EFFECT_EACH_PLAYER_SHUFFLES_HAND_GRAVEYARD_DRAWS),
+  quietly(EFFECT_EACH_PLAYER_SHUFFLES_GRAVEYARD_INTO_LIBRARY),
 ];

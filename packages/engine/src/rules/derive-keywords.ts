@@ -607,6 +607,19 @@ function transmuteAbility(cost: readonly Cost[]): Ability {
 }
 
 /**
+ * CR 702.107a: "Outlast [cost]" means "[Cost], {T}: Put a +1/+1 counter on this creature. Activate only as a sorcery." The {T} is the creature's own, so summoning sickness applies
+ * (CR 302.6).
+ */
+function outlastAbility(cost: readonly Cost[]): Ability {
+  return {
+    kind: 'activated',
+    cost: [...cost, { kind: 'tap' }],
+    effect: { kind: 'addCounters', objects: { kind: 'this' }, counter: '+1/+1', count: 1 },
+    timing: 'sorcery',
+  };
+}
+
+/**
  * CR 702.91a: "Battle cry" means "Whenever this creature attacks, each other attacking creature gets +1/+0
  * until end of turn." The set of creatures is read as the ability resolves (CR 608.2c) and is then fixed
  * (CR 611.2c): a creature that is put onto the battlefield attacking later is not affected.
@@ -1283,6 +1296,8 @@ export function expansionOf(ability: Ability): Ability[] {
       return [typecyclingAbility(ability.keyword.filter, ability.keyword.cost)];
     case 'transmute':
       return [transmuteAbility(ability.keyword.cost)];
+    case 'outlast':
+      return [outlastAbility(ability.keyword.cost)];
     case 'battleCry':
       return [BATTLE_CRY_ABILITY];
     case 'mentor':

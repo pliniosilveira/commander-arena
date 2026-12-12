@@ -18,7 +18,7 @@ import { type Clauses, makeClause } from './operands';
 export const EFFECT_BECOMES_CREATURE_WITH_KEYWORDS = defineRule<Clauses>({
   id: 'effect.becomes-creature-with-keywords',
   family: 'effect',
-  leading: ['target'],
+  leading: ['target', 'up'],
   cites: [
     'CR 613.1d (Interaction of Continuous Effects)',
     'CR 613.1f (Interaction of Continuous Effects)',
@@ -30,6 +30,8 @@ export const EFFECT_BECOMES_CREATURE_WITH_KEYWORDS = defineRule<Clauses>({
     "target land you control becomes a 3/3 Elemental creature with haste until end of turn. It's still a land",
     "target land you control becomes a 4/4 Elemental creature with haste and trample until end of turn. It's still a land",
     "target artifact you control becomes a 2/2 Construct creature with flying until end of turn. It's still an artifact",
+    // Obuun, Mul Daya Ancestor: the target is optional.
+    "up to one target land you control becomes a 3/3 Elemental creature with haste until end of turn. It's still a land",
   ],
   rejects: [
     "target land you control becomes a 3/3 Elemental creature with haste until end of turn. It's still a land.",
@@ -111,7 +113,7 @@ const WHERE_X_ID = 'effect.becomes-creature-with-keywords-where-x';
 export const EFFECT_BECOMES_CREATURE_WITH_KEYWORDS_WHERE_X = defineRule<Clauses>({
   id: WHERE_X_ID,
   family: 'effect',
-  leading: ['target'],
+  leading: ['target', 'up'],
   cites: [
     'CR 107.3c (Numbers and Symbols)',
     'CR 613.1d (Interaction of Continuous Effects)',
@@ -123,6 +125,8 @@ export const EFFECT_BECOMES_CREATURE_WITH_KEYWORDS_WHERE_X = defineRule<Clauses>
   examples: [
     "target land you control becomes an X/X Elemental creature with trample and haste until end of turn, where X is the number of enchantments you control. It's still a land",
     "target land you control becomes an X/X Elemental creature with haste until end of turn, where X is the number of creatures you control. It's still a land",
+    // Obuun, Mul Daya Ancestor: the target is optional and X is the power of the permanent itself.
+    "up to one target land you control becomes an X/X Elemental creature with trample and haste until end of turn, where X is ~'s power. It's still a land",
   ],
   rejects: [
     "target land you control becomes an X/X Elemental creature with trample and haste until end of turn, where X is the number of enchantments you control. It's still a land.",
@@ -202,7 +206,98 @@ export const EFFECT_BECOMES_CREATURE_WITH_KEYWORDS_WHERE_X = defineRule<Clauses>
   },
 });
 
+const FOR_GOOD_ID = 'effect.that-land-becomes-creature-for-good';
+
+/**
+ * `effect.that-land-becomes-creature-for-good`: "That land becomes a 0/0 Elemental creature with haste. It's still a land." (Waker of the Wilds, and the awaken text of CR 702.113a; CR
+ * 613.1d, 613.1f, 613.4b, 205.1b, 611.2a): the land an earlier instruction named, with no duration, is a creature as well as a land, with the base power and toughness and the keywords,
+ * for as long as it stays on the battlefield. The sentence "It's still a land" is read with it and must name the card type the subject is. Not read: a duration, no "It's still a ...", a
+ * subject that is not "that land", "it's still" another type, a color, no creature type, no keyword, "gains" in place of "with".
+ */
+export const EFFECT_THAT_LAND_BECOMES_CREATURE_FOR_GOOD = defineRule<Clauses>({
+  id: FOR_GOOD_ID,
+  family: 'effect',
+  leading: ['that'],
+  cites: [
+    'CR 613.1d (Interaction of Continuous Effects)',
+    'CR 613.1f (Interaction of Continuous Effects)',
+    'CR 613.4b (Interaction of Continuous Effects)',
+    'CR 205.1b (Type Line)',
+    'CR 611.2a (Continuous Effects)',
+  ],
+  examples: ["that land becomes a 0/0 Elemental creature with haste. It's still a land"],
+  rejects: [
+    "that land becomes a 0/0 Elemental creature with haste. It's still a land.",
+    "that land becomes a 0/0 Elemental creature with haste until end of turn. It's still a land",
+    'that land becomes a 0/0 Elemental creature with haste',
+    "that land becomes a 0/0 Elemental creature with haste. It's still an artifact",
+    "that creature becomes a 0/0 Elemental creature with haste. It's still a land",
+    "that land becomes a 0/0 green Elemental creature with haste. It's still a land",
+    "that land becomes a 0/0 creature with haste. It's still a land",
+    "that land becomes a 0/0 Elemental creature and gains haste. It's still a land",
+    "that land becomes a 0/0 Elemental creature. It's still a land",
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      family<IrNoun>('noun', { only: ['noun.that-object'] }),
+      literal(' becomes a '),
+      spanned(pattern(/(\d+)\/(\d+) /)),
+      spanned(CREATURE_TYPE_LIST),
+      literal(' creature with '),
+      spanned(KEYWORD_WORDS),
+      pattern(/\. It['’]s still an? (artifact|enchantment|land)(?![\p{L}\p{N}'’])/iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [subject, , pt, types, , keywords, still] = r.value;
+    // CR 205.1b: "It's still a land" names a card type the subject is; "that land" is a land.
+    if ((still[1] ?? '').toLowerCase() !== 'land' || !/\bland$/iu.test(subject.filter.raw)) {
+      return fail(ctx, pos);
+    }
+    const basePt: IrBasePt = {
+      kind: 'basePt',
+      power: Number(pt.value[1]),
+      toughness: Number(pt.value[2]),
+      span: pt.span,
+      rule: FOR_GOOD_ID,
+    };
+    const typeList: IrTypeList = {
+      kind: 'typeList',
+      subtypes: types.value,
+      cardTypes: ['creature'],
+      additive: true,
+      span: types.span,
+      rule: FOR_GOOD_ID,
+    };
+    const becomes: IrClause = {
+      ...makeClause(
+        FOR_GOOD_ID,
+        'becomes',
+        { objects: subject, types: typeList, basePt },
+        types.span,
+      ),
+      connector: 'and' as const,
+    };
+    const clauses: IrClause[] = [becomes];
+    keywords.value.forEach((name, i, all) => {
+      const grant = makeClause(
+        FOR_GOOD_ID,
+        'grantKeyword',
+        {
+          objects: subject,
+          keyword: { kind: 'keywordName', name, span: keywords.span, rule: FOR_GOOD_ID },
+          // CR 611.2a: no duration, so the keyword lasts as long as the permanent stays on the battlefield.
+          forGood: { kind: 'flag', value: true, span: keywords.span, rule: FOR_GOOD_ID },
+        },
+        keywords.span,
+      );
+      clauses.push({ ...grant, ...(i < all.length - 1 ? { connector: 'and' as const } : {}) });
+    });
+    return { ok: true, value: clauses, pos: r.pos };
+  },
+});
+
 export const ANIMATE_LAND_EFFECT_RULES = [
   EFFECT_BECOMES_CREATURE_WITH_KEYWORDS,
   EFFECT_BECOMES_CREATURE_WITH_KEYWORDS_WHERE_X,
+  EFFECT_THAT_LAND_BECOMES_CREATURE_FOR_GOOD,
 ];

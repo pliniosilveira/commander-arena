@@ -42,7 +42,7 @@ import {
   outlivesLossOfAbilities,
   topCardOf,
 } from './derive-group-types';
-import type { StaticGrant } from './derive-layers';
+import { equipmentCounterPtBonus, type StaticGrant } from './derive-layers';
 import { typeViewOf } from './derive-view';
 import { emblemsOf } from './emblem';
 import { type FilterContext, type FilterSubject, matchesFilterWith } from './filter-match';
@@ -163,6 +163,10 @@ export interface CostReductionSource {
   readonly amount: Amount;
   /** A `colorCostReduction` (issue 115, CR 118.7): the colors it takes one mana of each off, colored mana only; `amount` is then 0. */
   readonly colors?: readonly Color[];
+  /** "... as long as there are three or more Lesson cards in your graveyard" (Gran-Gran, CR 601.2f, 604.2): read, as the cost is determined, for this permanent (`staticConditionHolds`). */
+  readonly condition?: Condition;
+  /** A `costReduction` that reduces only the cast for the named alternative cost (`forAlternative`, CR 702.152a: "Blitz costs you pay cost {1} less ..."). */
+  readonly forAlternative?: 'blitz';
 }
 
 /**
@@ -372,6 +376,8 @@ export interface AltCostGrantSource {
   readonly what: ObjectFilter;
   readonly alt:
     | { readonly kind: 'evoke'; readonly cost: readonly Cost[] }
+    // Henzie "Toolbox" Torre: a blitz cost equal to the spell's mana cost (CR 702.152a).
+    | { readonly kind: 'blitz' }
     // Issue 105: energy counters rather than the mana cost.
     | {
         readonly kind: 'energy';
@@ -587,7 +593,13 @@ function costReductionsOf(
     if (commandZone && a.static.inCommandZone !== true) continue;
     // `this` is the spell's own ability, which works on the stack only (CR 113.6d).
     if ('kind' in a.static.spells) continue;
-    out.push({ object, spells: a.static.spells, amount: a.static.amount });
+    out.push({
+      object,
+      spells: a.static.spells,
+      amount: a.static.amount,
+      ...(a.condition === undefined ? {} : { condition: a.condition }),
+      ...(a.static.forAlternative === 'blitz' ? { forAlternative: 'blitz' as const } : {}),
+    });
   }
   return out;
 }
@@ -1804,6 +1816,18 @@ export function staticEffectsOn(
       );
     for (const { source, mod } of entriesFor(index.afterGoad, target.id)) {
       apply(source, mod, { ...base, goaded });
+    }
+  }
+  // Layer 7c (CR 613.4c): counters on an Equipment that give its creature a bonus (hone). The effect comes from the counter, not an ability, so it
+  // works whatever the Equipment's abilities, and only while the Equipment is attached to the target.
+  if (base.layer6Only !== true) {
+    for (const id of index.attachments.get(target.id) ?? NONE) {
+      const attached = state.objects[id];
+      if (attached === undefined || attached.zone !== 'battlefield') continue;
+      if (!copiableValues(state, attached).characteristics.subtypes.includes('Equipment')) continue;
+      const bonus = equipmentCounterPtBonus(attached.counters);
+      power += bonus.power;
+      toughness += bonus.toughness;
     }
   }
   const host = target.attachedTo === null ? undefined : state.objects[target.attachedTo];

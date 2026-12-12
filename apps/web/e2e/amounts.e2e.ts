@@ -107,7 +107,7 @@ test('the stack says "where X is the number of Zombies you control" for a trigge
   await playUntil(
     page,
     async () =>
-      (await stack(page)
+      (await stackItems(page)
         .getByText(/where X is/)
         .count()) > 0,
     async () => ((await mine(page, mourner).count()) === 0 ? mourner : null),

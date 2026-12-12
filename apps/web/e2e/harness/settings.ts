@@ -58,7 +58,7 @@ export async function dragToStack(page: Page, source: Locator): Promise<void> {
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(x + 12, y - 12, { steps: 4 });
-  const stack = page.locator('.turn-panel [data-drop="stack"]');
+  const stack = page.locator('[data-turn-panel] [data-drop="stack"]');
   await expect.poll(async () => (await stack.boundingBox())?.width ?? 0).toBeGreaterThan(50);
   const to = await stack.boundingBox();
   if (to === null) throw new Error('the stack has no box');

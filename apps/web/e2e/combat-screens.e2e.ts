@@ -68,7 +68,7 @@ test.describe('issue 92: dividing combat damage leaves the board visible', () =>
     await expect(page.getByRole('dialog', { name: 'Divide combat damage' })).toHaveCount(0);
     await expect(page.locator('.dec-overlay')).toHaveCount(0);
     // The panel is in the turn panel at the right edge, over the board.
-    await expect(page.locator('.turn-panel .dec-damage-dock')).toHaveCount(1);
+    await expect(page.locator('[data-turn-panel] .dec-damage-dock')).toHaveCount(1);
     // The trampler, the blocker and the player each have a row; the creatures show their card and numbers.
     await expect(panel.locator('.dec-damage-thumb')).toHaveCount(2);
     await expect(panel).toContainText('SYNTHETIC Trampler 4/4');
