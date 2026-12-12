@@ -774,6 +774,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'delayedCombatDamage',
     // Together Forever (CR 603.7, 603.7c): "When that creature dies this turn, return that card to its owner's hand."
     'delayedDies',
+    // Lucius the Eternal (CR 603.7, 603.7c): "When that creature leaves the battlefield, return this card from exile to the battlefield."
+    'delayedLeaves',
     'forEachPlayer',
     // CR 608.2c, 701.38b: "For each Redhorn Pass vote, search your library ..." (the effect repeated a number of times).
     'repeat',
@@ -5386,6 +5388,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   delayedAttacksPlayerWith: true,
   delayedCombatDamage: true,
   delayedDies: true,
+  delayedLeaves: true,
   forEachPlayer: true,
   repeat: true,
   forEachCreatedToken: true,

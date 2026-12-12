@@ -10832,6 +10832,25 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         checkCondition(e.interveningIf, `${path}.interveningIf`, out);
       }
       break;
+    case 'delayedLeaves': {
+      // CR 603.7, 603.7c (Lucius the Eternal): the permanents are named as the effect resolves; what the delayed ability does is the return of the cards an effect before it exiled.
+      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      const back = e.effect as Extract<Effect, { kind: 'moveToZone' }> | undefined;
+      if (
+        back?.kind !== 'moveToZone' ||
+        back.to !== 'battlefield' ||
+        kindOf(back.objects) !== 'moved' ||
+        scope.movedAvailable !== true ||
+        back.attachTo !== undefined
+      ) {
+        issue(
+          out,
+          `${path}.effect`,
+          "a delayedLeaves returns the cards an effect before it exiled to the battlefield: a moveToZone of 'moved' to 'battlefield'",
+        );
+      }
+      break;
+    }
     case 'delayedAttacksPlayerWith':
       // CR 603.7, 603.7c, 508.1b (Okoye): the creature is named as the effect resolves; what the delayed ability does names no target and may name the creature that attacked.
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);
