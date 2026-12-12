@@ -611,6 +611,11 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       const what = subjectPhrase(trigger.what, ctx);
       return what === null ? null : `Whenever ${what} becomes monstrous`;
     }
+    case 'becomesCrewed': {
+      // CR 702.122e: "Whenever this Vehicle becomes crewed".
+      const what = subjectPhrase(trigger.what, ctx);
+      return what === null ? null : `Whenever ${what} becomes crewed`;
+    }
     case 'finalChapterResolves': {
       // CR 714.2d (Narci, Fable Singer): "Whenever the final chapter ability of a Saga you control resolves".
       const what = subjectPhrase(trigger.what, ctx);
