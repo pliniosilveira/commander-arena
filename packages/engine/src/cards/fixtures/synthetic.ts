@@ -50,6 +50,7 @@ import { SYNTHETIC_COLOR_AMONG_MANA_LIST } from './synthetic-color-among-mana';
 import { SYNTHETIC_COMBAT_LIST } from './synthetic-combat';
 import { SYNTHETIC_COMMANDER_TRIGGER_LIST } from './synthetic-commander-triggers';
 import { SYNTHETIC_COMMANDER_LIST } from './synthetic-commanders';
+import { SYNTHETIC_BETRAYER_LIST } from './synthetic-betrayer';
 import { SYNTHETIC_CONTROL_LIST } from './synthetic-control';
 import { SYNTHETIC_COPY_LIST } from './synthetic-copies';
 import { SYNTHETIC_COPY_ABILITY_LIST } from './synthetic-copy-ability';
@@ -685,6 +686,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_SECRET_PLAYER_LIST,
   ...SYNTHETIC_SECOND_SUN_LIST,
   ...SYNTHETIC_CONTROL_LIST,
+  ...SYNTHETIC_BETRAYER_LIST,
   ...SYNTHETIC_ADAMANTOISE_LIST,
   ...SYNTHETIC_VOTE_LIST,
   ...SYNTHETIC_COUNCIL_LIST,

@@ -2316,6 +2316,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       break;
     case 'exploits':
     case 'gainsControlOfThis': // CR 613.1b (Risky Move): no parameters; the permanent with the ability.
+    case 'losesControlOfThis': // CR 613.1b (Khârn the Betrayer): no parameters; the permanent with the ability.
       // CR 702.110b: no parameters; the creature with the ability.
       break;
     case 'roomFullyUnlocked':
@@ -2791,6 +2792,7 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
     case 'exploits':
     case 'creatureExploits':
     case 'gainsControlOfThis':
+    case 'losesControlOfThis':
       return 'permanent';
     default:
       return undefined;

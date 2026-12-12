@@ -31,7 +31,7 @@ import type { ObjectId, SeatId } from '../ids';
 import type { DamageRecipient } from '../state/combat-types';
 import type { ChooseOptionDecision, DamageReplacementChoice } from '../state/decisions';
 import type { GameEvent } from '../state/events';
-import { patchObject } from '../state/ops';
+import { opponentsOf, patchObject } from '../state/ops';
 import type { GameState } from '../state/types';
 import { controllerOf } from './control';
 import { bonusApplied, bonusesFor, bonusKey } from './damage-bonus';
@@ -191,7 +191,32 @@ export interface RemoveCountersRider {
   readonly controller?: SeatId;
 }
 
-export type Rider = TokenRider | CounterRider | ReflectRider | RemoveCountersRider;
+/**
+ * "Prevent that damage and an opponent of your choice gains control of it" (CR 615.5, 613.1b, Khârn the Betrayer): right after the prevention, `to` gains control of `object` with no
+ * duration (CR 611.2a), unless it has left the battlefield by then.
+ */
+export interface GiveControlRider {
+  readonly giveControl: true;
+  readonly object: ObjectId;
+  readonly to: SeatId;
+}
+
+export type Rider = TokenRider | CounterRider | ReflectRider | RemoveCountersRider | GiveControlRider;
+
+/** The opponents of the player who chooses for a static prevention that gives control away (CR 615.5), still in the game, in seat order; empty when it gives none. */
+export const giveControlOptions = (state: GameState, p: StaticPrevention): readonly SeatId[] =>
+  p.giveControl === undefined ? [] : opponentsOf(state, p.giveControl.chooser);
+
+/** The rider of a prevention that gives control to `to` (the first opponent when nobody chose): none with no opponent left or no such ability. */
+function giveRider(
+  current: Settling,
+  p: StaticPrevention,
+  to: SeatId | undefined,
+): readonly Rider[] {
+  const [first] = giveControlOptions(current.state, p);
+  const seat = to ?? first;
+  return seat === undefined ? [] : [{ giveControl: true, object: p.object, to: seat }];
+}
 
 export const beginSettling = (state: GameState, event: DamageEvent): Settling => ({
   event,
@@ -275,7 +300,11 @@ function counterRemoval(
 }
 
 /** Applies one modifier (the file comment): the result is what is left of the event and the shields after it. */
-export function applyModifier(current: Settling, modifier: DamageModifier): Settling {
+export function applyModifier(
+  current: Settling,
+  modifier: DamageModifier,
+  giveTo?: SeatId,
+): Settling {
   const { origin } = modifier;
   if (origin.kind === 'increase') {
     // CR 614.1a, 614.5: the same source deals more (or double) damage; this effect is used for the event, and no prevention is reported for it.
@@ -340,6 +369,16 @@ export function applyModifier(current: Settling, modifier: DamageModifier): Sett
             events: [...current.events, ...removal.events],
             riders: [...current.riders, ...removal.riders],
           }),
+      // CR 615.12a, 615.5: the prevention does not prevent, but its additional effect still happens.
+      ...(origin.kind === 'static' && origin.prevention.giveControl !== undefined
+        ? {
+            riders: [
+              ...current.riders,
+              ...(removal?.riders ?? []),
+              ...giveRider(current, origin.prevention, giveTo),
+            ],
+          }
+        : {}),
       applied: current.applied + 1,
       used: [...current.used, modifier.key],
     };
@@ -395,6 +434,7 @@ export function applyModifier(current: Settling, modifier: DamageModifier): Sett
           ? [
               ...staticRider(current, origin.prevention, current.amount - kept),
               ...(removal?.riders ?? []),
+              ...giveRider(current, origin.prevention, giveTo),
             ]
           : origin.kind === 'shield'
             ? withRider(
@@ -712,6 +752,57 @@ function question(current: Settling, options: readonly DamageModifier[]): Replac
   };
 }
 
+/** The option of the question "which opponent gains control" that stands for `seat`. */
+export const giveControlKey = (seat: SeatId): string => `give:${seat}`;
+
+/**
+ * The question of a prevention that has the controller of the permanent choose an opponent who gains control of it (CR 615.5, Khârn the Betrayer): one choice for each opponent, each
+ * leading to the same damage result; it is a `replacement` question of the controller (the affected player), so the same answers and replays carry it.
+ */
+function giveQuestion(
+  current: Settling,
+  prevention: StaticPrevention,
+  seats: readonly SeatId[],
+): ReplacementDecision {
+  const { source, combat } = current.event;
+  const { to } = current;
+  const info = sourceInfo(current.state, source);
+  const name = nameOf(current.state, prevention.object);
+  const choices: DamageReplacementChoice[] = seats.map((seat) => ({
+    option: giveControlKey(seat),
+    kind: 'prevent',
+    text: `Player ${seat + 1} gains control of ${name}`,
+    object: prevention.object,
+    objectName: name,
+    outcome: {
+      to,
+      ...(to.kind === 'object' ? { toName: nameOf(current.state, to.id) } : {}),
+      amount: 0,
+      prevented: current.amount,
+    },
+  }));
+  return {
+    kind: 'chooseOption',
+    seat: affectedSeat(current.state, to),
+    purpose: 'replacement',
+    options: choices.map((c) => c.option),
+    source,
+    sourceName: info?.name ?? '',
+    sourceOracleText: info?.oracleText ?? '',
+    replacement: {
+      event: {
+        source,
+        sourceName: info?.name ?? '',
+        to,
+        ...(to.kind === 'object' ? { toName: nameOf(current.state, to.id) } : {}),
+        amount: current.amount,
+        combat,
+      },
+      choices,
+    },
+  };
+}
+
 /**
  * Settles `event` (CR 616.1): the effects that apply are listed, one is applied, and the list is made again (CR 616.1f), until none is
  * left. With one effect, or when the order cannot matter (`damageOrderMatters`), the default order is used and nothing is asked; otherwise
@@ -748,7 +839,20 @@ export function settleDamage(
         pick = options.find((m) => m.key === answer) ?? first;
       }
     }
-    current = applyModifier(current, pick);
+    // CR 615.5 (Khârn the Betrayer): "an opponent of your choice gains control of it": asked when two or more opponents are left, else the only one (or the first, with no question).
+    let giveTo: SeatId | undefined;
+    if (pick.origin.kind === 'static' && pick.origin.prevention.giveControl !== undefined) {
+      const seats = giveControlOptions(current.state, pick.origin.prevention);
+      if (seats.length > 1 && flow.ask) {
+        const answer = flow.answers[flow.used];
+        if (answer === undefined) {
+          return { kind: 'asked', decision: giveQuestion(current, pick.origin.prevention, seats) };
+        }
+        flow.used += 1;
+        giveTo = seats.find((seat) => giveControlKey(seat) === answer);
+      }
+    }
+    current = applyModifier(current, pick, giveTo);
   }
   return {
     kind: 'settled',

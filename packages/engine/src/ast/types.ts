@@ -9602,6 +9602,12 @@ export type Trigger =
    */
   | { readonly kind: 'gainsControlOfThis' }
   /**
+   * "When you lose control of ~" (Khârn the Betrayer; CR 613.1b, 110.2, 603.2, D-189): the permanent with the ability changed controller (the event `controlChanged`) while it was
+   * on the battlefield, and the player it passed from is the controller of this ability (the one who lost control, not the new controller). A permanent that leaves the battlefield
+   * is not "lost control of" by this event (no `controlChanged` is made). `triggerSubject` is the permanent.
+   */
+  | { readonly kind: 'losesControlOfThis' }
+  /**
    * "Whenever one or more cards are put into exile from your library and/or your graveyard" (CR 603.2c, 400.7, D-229): a batch trigger on the cards of the
    * controller of this ability that are put into exile from their library or from their graveyard in one run of events. Once, however many. A card put
    * into exile from a hand, the battlefield, the stack or an opponent's zones is not counted.
@@ -13913,6 +13919,12 @@ export type StaticEffect =
        * `+1/+1` or `-1/-1`) on the permanent the damage would have been dealt to (the permanent itself, or the one it is attached to) as the damage the prevention prevented. Not with `removeCounter`.
        */
       readonly countersPrevented?: string;
+      /**
+       * "If damage would be dealt to this creature, prevent that damage and an opponent of your choice gains control of it." (Khârn the Betrayer, CR 615.1, 615.5, 613.1b): each damage
+       * event this ability prevents also has the controller of the permanent choose an opponent (asked when two or more are left, `chooseOption` of purpose `replacement`) who gains
+       * control of it, with no duration (CR 611.2a). With the subject `this`, not with `removeCounter` or `countersPrevented`.
+       */
+      readonly giveControlToOpponent?: true;
     }
   /**
    * "Prevent all combat damage that would be dealt by this creature" and "Prevent all noncombat damage that would be dealt to you and other permanents you control"

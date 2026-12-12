@@ -702,6 +702,21 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
       if (s.giveEachPlayerPerRemoved !== undefined && s.giveEachPlayerPerRemoved !== 'rad') {
         issue(out, `${path}.giveEachPlayerPerRemoved`, 'giveEachPlayerPerRemoved is "rad"');
       }
+      if (s.giveControlToOpponent !== undefined) {
+        if (s.giveControlToOpponent !== true) {
+          issue(out, `${path}.giveControlToOpponent`, 'giveControlToOpponent is true or absent');
+        }
+        if (kindOf(s.subject) !== 'this') {
+          issue(out, `${path}.giveControlToOpponent`, 'only the permanent itself gives control');
+        }
+        if (s.removeCounter !== undefined || s.countersPrevented !== undefined) {
+          issue(
+            out,
+            `${path}.giveControlToOpponent`,
+            'a prevention gives control, or removes or puts counters, not both',
+          );
+        }
+      }
       if (s.countersPrevented !== undefined) {
         if (!isOneOf(s.countersPrevented, ['+1/+1', '-1/-1'])) {
           issue(

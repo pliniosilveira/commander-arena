@@ -1019,6 +1019,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'enlists',
     // CR 613.1b: "When you gain control of this permanent from another player" (Risky Move).
     'gainsControlOfThis',
+    // CR 613.1b: "When you lose control of ~" (Khârn the Betrayer).
+    'losesControlOfThis',
     'becomesTarget',
     'chapter',
     // D-111: steps and phases, draws, combat damage dealt, leaving the battlefield.
@@ -5525,6 +5527,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   creatureExploits: true,
   enlists: true,
   gainsControlOfThis: true,
+  losesControlOfThis: true,
   becomesTarget: true,
   chapter: true,
   step: true,
