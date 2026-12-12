@@ -356,6 +356,22 @@ export function matchesFilterWith(
   ) {
     return false;
   }
+  // CR 303.4m, 113.7a (Curse of Conformity): "creatures enchanted player controls": the player the Aura with the ability is attached to (as it was, if it has left); nothing
+  // when it enchants no player or that player has left the game.
+  if (filter.controller === 'enchantedPlayer') {
+    const aura =
+      ctx.source === null
+        ? undefined
+        : (state.objects[ctx.source] ?? state.lki[ctx.source]?.object);
+    const enchanted = aura?.attachedToPlayer;
+    if (
+      enchanted === undefined ||
+      state.seats[enchanted]?.hasLost !== false ||
+      controllerOf(state, obj) !== enchanted
+    ) {
+      return false;
+    }
+  }
   // CR 725.1 (monarch): "creatures the monarch controls": the controller is the monarch now; with no monarch nothing matches.
   if (filter.controller === 'monarch' && controllerOf(state, obj) !== state.monarch) return false;
   // CR 108.3: the owner of a card is the player who started the game with it in their deck.

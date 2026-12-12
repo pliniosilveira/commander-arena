@@ -2661,6 +2661,7 @@ describe('unmatched abilities', () => {
       'static.players-cant-activate-loyalty-abilities',
       'static.room-abilities-trigger-again',
       'static.group-loses-abilities-base-pt',
+      'static.group-base-pt-loses-creature-types',
       'static.you-and-creatures-protection-chosen-type',
       'static.you-planeswalkers-creatures-hexproof',
       'static.cant-have-counters',

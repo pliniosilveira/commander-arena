@@ -384,6 +384,14 @@ export function checkAttachmentFace(
       'attachToRandomOpponent needs an Aura that enchants a player (CR 303.4m)',
     );
   }
+  // CR 303.4m (Curse of Conformity): "creatures enchanted player controls" (`controller: 'enchantedPlayer'`) is read from an Aura that enchants a player.
+  if (!enchantsPlayer && JSON.stringify(abilities).includes('"controller":"enchantedPlayer"')) {
+    issue(
+      out,
+      `${path}.abilities`,
+      "controller 'enchantedPlayer' needs an Aura that enchants a player (CR 303.4m)",
+    );
+  }
   // CR 303.4m (Archnemesis): "attach this Aura to that player" is the instruction of an Aura that enchants a player.
   if (!enchantsPlayer && JSON.stringify(abilities).includes('"kind":"attachToPlayer"')) {
     issue(

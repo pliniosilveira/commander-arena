@@ -1985,6 +1985,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'monarchController',
     // CR 607.2d (Sewer Nemesis): `ObjectFilter.controller` 'chosenPlayer', "cards in the chosen player's graveyard", and the cast trigger's `by: 'chosenPlayer'`.
     'chosenPlayerController',
+    // CR 303.4m (Curse of Conformity): `ObjectFilter.controller` 'enchantedPlayer', "creatures enchanted player controls".
+    'enchantedPlayerController',
     'castByChosenPlayer',
     // Stalking Leonin: `choosePlayer.secret`, "secretly choose an opponent" (the choice is kept hidden on the permanent), read back as 'chosenPlayer' in an `objectMatches`.
     'choosePlayerSecret',
@@ -3900,6 +3902,8 @@ export const SELECTOR_KINDS = [
   'monarchController',
   /** "Cards in the chosen player's graveyard" (CR 607.2d, Sewer Nemesis): the engine's `ObjectFilter.controller` 'chosenPlayer'. */
   'chosenPlayerController',
+  /** "Creatures enchanted player controls" (CR 303.4m, Curse of Conformity): the engine's `ObjectFilter.controller` 'enchantedPlayer'. */
+  'enchantedPlayerController',
   /** "Whenever the chosen player casts a spell" (CR 607.2d, 603.2): the engine's `castSpell` trigger with `by: 'chosenPlayer'`. */
   'castByChosenPlayer',
   /** "Secretly choose an opponent" (Stalking Leonin): the engine's `choosePlayer` with `secret`, kept hidden on the permanent until revealed. */

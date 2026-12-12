@@ -1190,7 +1190,10 @@ export type ControllerFilter =
   | 'chosenPlayer'
   // CR 508.6, 603.2c (Karazikar, the Eye Tyrant): "target creature that player controls" after "whenever you attack a player": controlled by the one player this occurrence of
   // the trigger attacked (the selector `triggerAttackedPlayer`), not the attacking player; nothing matches once that player has left the game. Valid where that selector is.
-  | 'triggerAttackedPlayer';
+  | 'triggerAttackedPlayer'
+  // CR 303.4m, 113.7a (Curse of Conformity): "creatures enchanted player controls": controlled by the player the Aura with the ability is attached to, read from the Aura or from its
+  // last-known information once it has left; nothing matches while it enchants no player or that player has left the game. Only in an Aura that enchants a player (`validateCard`).
+  | 'enchantedPlayer';
 
 /**
  * A comparison with a whole number (D-111): "power 4 or greater" is `{ cmp: 'atLeast', value: 4 }`,
@@ -13538,6 +13541,12 @@ export type StaticEffect =
       readonly chosenType?: undefined;
       readonly subtypes?: readonly Subtype[];
       readonly types?: readonly CardType[];
+      /**
+       * "Nonlegendary creatures enchanted player controls ... lose all creature types" (Curse of Conformity, CR 205.3m, 613.1d): the objects the subject names lose every creature type
+       * they have, in layer 4 with the permanent's timestamp, a changeling's included (its all-types is a characteristic-defining ability applied first in the layer, CR 613.3), and keep
+       * their card types. Alone: no `types`, `subtypes` or `additive`.
+       */
+      readonly loseCreatureTypes?: true;
     }
   /**
    * "Enchanted creature is a green Elk creature" (D-145, CR 613.1e, 105.3): the subject's colors are replaced by `colors` (an empty list

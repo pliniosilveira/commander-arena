@@ -357,6 +357,8 @@ export interface IrFilter {
     | 'chosenPlayer'
     // "target creature that player controls" after "whenever you attack a player" (Karazikar, CR 508.6): the player this occurrence of the trigger attacked
     | 'triggerAttackedPlayer'
+    // "creatures enchanted player controls" (Curse of Conformity, CR 303.4m): the player the Aura with the ability enchants
+    | 'enchantedPlayer'
     // `orPlaneswalkerController`: "that player or that planeswalker's controller controls" (stage P47, D-200): the controller of the planeswalker the target is, too
     | { readonly noun: IrNoun; readonly orPlaneswalkerController?: true };
   readonly zone?: 'battlefield' | 'graveyard' | 'library' | 'hand' | 'exile' | 'stack';
@@ -3049,6 +3051,8 @@ export type IrStaticEffect =
     }
   /** "Enchanted creature loses all abilities" (stage P32, D-147, CR 613.1f). The subject is the attached permanent. */
   | { readonly kind: 'loseAllAbilities' }
+  /** "Nonlegendary creatures enchanted player controls ... lose all creature types" (Curse of Conformity, CR 205.3m, 613.1d): the group loses every creature type. */
+  | { readonly kind: 'loseCreatureTypes' }
   /** "... is a green Elk creature": the colors are replaced (CR 105.3, 613.1e); an empty list is colorless. */
   | { readonly kind: 'setColors'; readonly colors: readonly string[] }
   /** "... is a green Elk creature": the card types and the creature types are replaced (CR 205.1a, 205.3d, 613.1d). */

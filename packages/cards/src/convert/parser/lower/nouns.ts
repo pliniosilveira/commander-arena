@@ -394,6 +394,8 @@ function lowerFilterAt(
   if (filter.controller === 'monarch') parts.push('selector:monarchController');
   // CR 607.2d (Sewer Nemesis): "cards in the chosen player's graveyard", read from what the permanent chose as it entered.
   if (filter.controller === 'chosenPlayer') parts.push('selector:chosenPlayerController');
+  // CR 303.4m (Curse of Conformity): "creatures enchanted player controls", read from the Aura that enchants a player.
+  if (filter.controller === 'enchantedPlayer') parts.push('selector:enchantedPlayerController');
   if (filter.colorCount !== undefined) parts.push('selector:colorCount');
   // "With mana value X" and "whose controller was dealt combat damage by ~ this turn" read the ability that resolves (its X, its
   // source): the engine reads them in the `each` selector of an effect only, so a target or a member of a choice is not lowered.

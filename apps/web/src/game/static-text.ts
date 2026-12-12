@@ -345,6 +345,12 @@ export function lordWording(effect: StaticEffect, ctx: StaticContext): string | 
       // D-139 (CR 205.1b): "Other creatures you control are Juggernauts in addition to their other creature types".
       if (effect.chosenType === true) return null;
       const subject = subjectWords(effect.subject, ctx);
+      // CR 205.3m (Curse of Conformity): "Nonlegendary creatures enchanted player controls lose all creature types".
+      if (effect.loseCreatureTypes === true) {
+        return subject === null
+          ? null
+          : `${subject.text} ${subject.many ? 'lose' : 'loses'} all creature types`;
+      }
       // D-145 (CR 205.1a): without `additive` the types replace the old ones: "Enchanted creature is an Elk creature".
       if (effect.additive !== true) {
         const kind = replacedKind(effect);

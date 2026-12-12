@@ -253,13 +253,15 @@ export function thingsPhrase(filter: ObjectFilter, plural: boolean): string | nu
                 ? ' defending player controls'
                 : who === 'monarch'
                   ? ' the monarch controls'
-                  : filter.attacking === true ||
-                      filter.attackingYou !== undefined ||
-                      filter.attackingOpponents !== undefined ||
-                      filter.attackingOrBlocking === true ||
-                      filter.blocking === true
-                    ? ''
-                    : ' on the battlefield';
+                  : who === 'enchantedPlayer'
+                    ? ' enchanted player controls'
+                    : filter.attacking === true ||
+                        filter.attackingYou !== undefined ||
+                        filter.attackingOpponents !== undefined ||
+                        filter.attackingOrBlocking === true ||
+                        filter.blocking === true
+                      ? ''
+                      : ' on the battlefield';
   } else if (zone === 'stack') {
     noun = `${types.length === 0 ? '' : `${types.join(' or ')} `}spell${s}`;
     place = ' on the stack';
@@ -272,6 +274,7 @@ export function thingsPhrase(filter: ObjectFilter, plural: boolean): string | nu
         who === 'triggerPlayer' ||
         who === 'triggerAttackedPlayer' ||
         who === 'defendingPlayer' ||
+        who === 'enchantedPlayer' ||
         who === 'monarch'
           ? 'opponent'
           : who
