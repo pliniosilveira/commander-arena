@@ -755,6 +755,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.twice-x': spell((e) => `You gain ${e} life.`),
   // Crackle with Power (CR 107.3a): read as the amount of a damage clause.
   'amount.times-x': spell((e) => `~ deals ${e} damage to each opponent.`),
+  'amount.x-plus': spell((e) => `~ deals ${e} damage to each opponent.`),
   'amount.article': spell((e) => `Draw ${e} card.`),
   'amount.power-of': spell((e) => `Exile target creature. You gain life ${e}.`),
   'amount.that-spells-mana-value': permanent(

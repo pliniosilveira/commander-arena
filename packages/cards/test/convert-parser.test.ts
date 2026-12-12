@@ -2494,6 +2494,7 @@ describe('unmatched abilities', () => {
       'amount.half-x',
       'amount.twice-x',
       'amount.times-x',
+      'amount.x-plus',
       'static.no-maximum-hand-size',
       'static.maximum-hand-size',
       'static.devotion-bonus',
