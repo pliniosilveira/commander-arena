@@ -38,7 +38,7 @@ What exists today:
 - **Play with friends.** Signed in, make a table and send its link; friends need no account. Up to four players, with or without AI players. The lobby shows who is connected and lets you set the turn order, remove a player and play again with the same friends after a game. A player whose page reloads or loses its connection gets their seat back, the host included.
 - **One hundred and ten ready-made decks**, listed below. You can switch off the ones you don't want offered.
 
-What does not exist yet: games with more than four players, an opponent that plans several turns ahead, and animation beyond combat damage and deaths. `docs/ROADMAP.md` has the full list.
+What does not exist yet: games with more than four players, an opponent that plans several turns ahead, and animation beyond combat damage, deaths and dice rolls. `docs/ROADMAP.md` has the full list.
 
 ## How to start a game
 

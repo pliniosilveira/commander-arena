@@ -629,6 +629,27 @@ export const HIDDEN_DECKS: readonly Precon[] = [
     ],
   },
   {
+    // The dice overlay (issue 745): two d6 in one spell, and a d20.
+    id: 'synthetic-dice',
+    name: 'SYNTHETIC test deck: dice',
+    commander: 'Yargle, Glutton of Urborg',
+    entries: [
+      ['Mountain', 50],
+      ['SYNTHETIC Die Twice', 25],
+      ['SYNTHETIC Twenty Wheel', 24],
+    ],
+  },
+  {
+    // The dice overlay's coin (issue 745): a one-mana creature that flips a coin its controller calls when it enters.
+    id: 'synthetic-coins',
+    name: 'SYNTHETIC test deck: coins',
+    commander: 'Yargle, Glutton of Urborg',
+    entries: [
+      ['Mountain', 50],
+      ['SYNTHETIC Coin Tosser', 49],
+    ],
+  },
+  {
     id: 'synthetic-dash-commander',
     name: 'SYNTHETIC test deck: a commander with Dash',
     commander: 'SYNTHETIC Dash Raider',
