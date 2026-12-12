@@ -8,4 +8,4 @@
  * What each version added: the commits to `packages/cards/src/` between two bumps.
  * Keep this file to the one constant line that the bump rewrites.
  */
-export const PARSER_VERSION = 303;
+export const PARSER_VERSION = 304;
