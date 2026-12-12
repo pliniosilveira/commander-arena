@@ -4,7 +4,12 @@
 // CR 702.16a/b/e/f (protection from creatures of a type: targeting, damage, blocking), CR 702.11b (hexproof of a player and of permanents: only the opponents' spells and
 // abilities may not target), CR 604.1 (static abilities of the permanent).
 import { readFileSync } from 'node:fs';
-import { type CardDefinition, type GameState, validateCard } from '@commander-arena/engine';
+import {
+  type CardDefinition,
+  type GameState,
+  type ObjectId,
+  validateCard,
+} from '@commander-arena/engine';
 import { type CardQuery, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { fromGoldenCard, importCard, parseGolden } from '../src/index';
@@ -25,7 +30,7 @@ function real(name: string): CardDefinition {
 
 /** Whether the blocker may block the attacker, read from the declareBlockers decision (the DSL's `canBlock` names no defending player at a table of three or four). */
 function mayBlock(
-  g: { state: GameState; id(card: CardQuery): number },
+  g: { state: GameState; id(card: CardQuery): ObjectId },
   blocker: string,
   seat: number,
   attacker: string,
