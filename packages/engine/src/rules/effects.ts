@@ -1331,6 +1331,24 @@ function searchInstructions(
   targets: readonly ChosenTarget[],
 ): Instruction[] {
   const seats = resolvePlayers(state, effect.player, ctx, targets);
+  // CR 201.2, 608.2c (Canoptek Wraith): "which have the same name as the chosen land": the name of the object, as it is or as it last was, read as the search begins.
+  if (effect.sameNameAs !== undefined) {
+    const [ref] = resolveObjects(state, effect.sameNameAs, ctx, targets);
+    const named = ref === undefined ? undefined : objectOrLki(state, ref);
+    const { sameNameAs: _ref, ...rest } = effect;
+    return searchInstructions(
+      state,
+      {
+        ...rest,
+        filter: {
+          ...effect.filter,
+          named: named === undefined || named === null ? '' : derive(state, named).name,
+        },
+      },
+      ctx,
+      targets,
+    );
+  }
   // CR 608.2c (Scholarship Sponsor): "the difference" is each searching player's own, so each seat's most is worked out with that player as "you".
   const perSeat = typeof effect.maxAmount === 'object' && effect.maxAmount.kind === 'statGapToMost';
   const search =

@@ -8337,6 +8337,12 @@ export type Effect =
        */
       readonly mayPut?: { readonly condition: Condition; readonly tapped?: true };
       /**
+       * "Choose a land you control. Then search your library for up to two basic land cards which have the same name as the chosen land" (Canoptek Wraith, CR 201.2, 701.23, 608.2c): the
+       * cards found have the same name as the object this reference names (as it is or as it last was), read as the search begins; `filter` is the rest of the description. A
+       * reference that names nothing, or a card with another name, finds nothing.
+       */
+      readonly sameNameAs?: ObjectRef;
+      /**
        * "For each player, search that player's library for a nonland card and exile it, then that player shuffles" (CR 701.23a, 701.24, 101.4; Jace, Architect of Thought): the controller of the
        * effect, not the owner of the library, looks through each library `player` names and chooses the cards (every question goes to the controller, in turn order of the libraries);
        * the owner's library is shuffled after it, when `shuffle` says so. A card found goes to its owner's zone `destinations` names, and is what `moved` names after the effect when a

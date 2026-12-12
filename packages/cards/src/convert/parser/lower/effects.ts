@@ -54,6 +54,7 @@ import { CHANGE_TARGET } from './change-target';
 import { CHOOSE_A_PLAYER_LOWERINGS } from './choose-a-player';
 import { CHOOSE_COPY_PAY_LOWERINGS } from './choose-copy-pay';
 import { CHOOSE_CREATURE_AND_OPPONENT_LOWERINGS } from './choose-creature-and-opponent';
+import { CHOOSE_LAND_SEARCH_SAME_NAME_LOWERINGS } from './choose-land-search-same-name';
 import { CHOOSE_NEW_TARGETS_LOWERINGS } from './choose-new-targets';
 import { CHOOSE_ONE_OF_THEM_LOWERINGS } from './choose-one-of-them';
 import { CHOOSE_PER_OPPONENT_LOWERINGS } from './choose-per-opponent';
@@ -4537,6 +4538,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   // Eerie Ultimatum (issue 140): "return any number of permanent cards with different names from your graveyard to the battlefield".
   ...EERIE_ULTIMATUM_LOWERINGS,
   ...RETURN_TOTAL_MANA_VALUE_LOWERINGS,
+  ...CHOOSE_LAND_SEARCH_SAME_NAME_LOWERINGS,
   // Kynaios and Tiro of Meletis (issue 140): each player may put a land card from their hand onto the battlefield, then each opponent who didn't draws a card.
   ...PLAYERS_PUT_FROM_HAND_LOWERINGS,
   ...PARTY_TIME_LIBRARY_LOWERINGS,

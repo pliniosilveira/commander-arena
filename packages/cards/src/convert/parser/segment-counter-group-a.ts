@@ -12,3 +12,8 @@ export const CHOOSE_ANOTHER_ARTIFACT_CREATURE =
   /(?:^|: )choose another target artifact creature you control\.$/i;
 export const WHEN_THAT_CREATURE_DIES_RETURN_TAPPED =
   /^when that creature dies this turn, return it to the battlefield tapped under your control\.$/i;
+
+/** Canoptek Wraith: "Choose a land you control." names the land and "Then search your library for up to two basic land cards which have the same name as the chosen land, ..." reads it. */
+export const CHOOSE_LAND_YOU_CONTROL = /(?:^|: |, )choose a land you control\.$/i;
+export const THEN_SEARCH_SAME_NAME_AS_CHOSEN_LAND =
+  /^then search your library for up to two basic land cards which have the same name as the chosen land, put them onto the battlefield tapped, then shuffle\.$/i;

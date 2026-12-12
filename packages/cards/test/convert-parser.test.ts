@@ -1369,6 +1369,7 @@ describe('unmatched abilities', () => {
       'effect.reveal-put-any-hand-rest-graveyard',
       'effect.return-any-number-different-names',
       'effect.return-any-number-total-mana-value',
+      'effect.choose-land-search-same-name',
       'effect.damage-exile-if-dies',
       'effect.move-counter-from-self',
       'effect.draw-then-may-discard',

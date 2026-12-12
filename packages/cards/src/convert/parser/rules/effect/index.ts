@@ -78,6 +78,7 @@ import { CHANGE_TEXT_EFFECT_RULES } from './change-text';
 import { CHOOSE_A_PLAYER_EFFECT_RULES } from './choose-a-player';
 import { CHOOSE_COPY_PAY_EFFECT_RULES } from './choose-copy-pay';
 import { CHOOSE_CREATURE_AND_OPPONENT_EFFECT_RULES } from './choose-creature-and-opponent';
+import { CHOOSE_LAND_SEARCH_SAME_NAME_EFFECT_RULES } from './choose-land-search-same-name';
 import { CHOOSE_NEW_TARGETS_EFFECT_RULES } from './choose-new-targets';
 import { CHOOSE_ONE_OF_THEM_EFFECT_RULES } from './choose-one-of-them';
 import { CHOOSE_OPPONENT_EFFECT_RULES } from './choose-opponent';
@@ -2276,6 +2277,7 @@ export const EFFECT_RULES = [
   // Eerie Ultimatum (issue 140): "return any number of permanent cards with different names from your graveyard to the battlefield".
   ...EERIE_ULTIMATUM_EFFECT_RULES,
   ...RETURN_TOTAL_MANA_VALUE_EFFECT_RULES,
+  ...CHOOSE_LAND_SEARCH_SAME_NAME_EFFECT_RULES,
   // Planeswalker Party deck (Chandra, Awakened Inferno): the damage and the exile of what dies, before the plain damage, which would read the first sentence and leave the rest.
   ...PLANESWALKER_PARTY_EFFECT_RULES,
   ...THEN_MAY_RETURN_EFFECT_RULES,

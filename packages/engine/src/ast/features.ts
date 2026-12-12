@@ -1836,6 +1836,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'searchZones',
     // "Search your library for any number of creature cards with total mana value 6 or less" (CR 701.23, 202.3; `search.totalManaValue`).
     'searchTotalManaValue',
+    // Canoptek Wraith (CR 201.2, 701.23): "search your library for up to two basic land cards which have the same name as the chosen land" (`search.sameNameAs`).
+    'searchSameNameAs',
     // "Search your library for any number of creature cards" (CR 701.23; `search.anyNumber`).
     'searchAnyNumber',
     // "If an opponent controls more lands than you, you may put that card onto the battlefield tapped. If you don't, put it into your hand" after a search (CR 608.2d; `search.mayPut`).
@@ -3704,6 +3706,8 @@ export const SELECTOR_KINDS = [
   'searchZones',
   /** "Any number of creature cards with total mana value 6 or less" (CR 701.23, 202.3): the engine's `search.totalManaValue`. */
   'searchTotalManaValue',
+  /** "Search your library for up to two basic land cards which have the same name as the chosen land" (Canoptek Wraith, CR 201.2, 701.23): the engine's `search.sameNameAs`. */
+  'searchSameNameAs',
   /** "Any number of creature cards" (CR 701.23): the engine's `search.anyNumber`. */
   'searchAnyNumber',
   /** "If an opponent controls more lands than you, you may put that card onto the battlefield tapped. If you don't, put it into your hand" (CR 608.2d): the engine's `search.mayPut`. */

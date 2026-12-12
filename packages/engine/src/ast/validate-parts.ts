@@ -7836,6 +7836,9 @@ function checkSearch(
   if (!isCount(e.max) || e.max < 1) {
     issue(out, `${path}.max`, 'max must be a positive integer');
   }
+  // CR 201.2 (Canoptek Wraith): "which have the same name as the chosen land": the name of an object an earlier instruction of the sequence chose.
+  if (e.sameNameAs !== undefined)
+    checkRef(e.sameNameAs, 'object', `${path}.sameNameAs`, scope, out);
   // D-626: "up to X": an amount read as the search begins; the cards found all go to one place.
   if (e.maxAmount !== undefined) {
     checkAmount(e.maxAmount, `${path}.maxAmount`, scope, out);

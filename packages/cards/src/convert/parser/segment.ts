@@ -24,7 +24,9 @@ import { COUNTER_BLITZ_C_JOINS } from './segment-counter-blitz-c';
 import { COUNTER_BLITZ_E_SEARCH_JOIN } from './segment-counter-blitz-e';
 import {
   CHOOSE_ANOTHER_ARTIFACT_CREATURE,
+  CHOOSE_LAND_YOU_CONTROL,
   CHOOSE_TARGET_CREATURE,
+  THEN_SEARCH_SAME_NAME_AS_CHOSEN_LAND,
   WHEN_THAT_CREATURE_DIES_RETURN,
   WHEN_THAT_CREATURE_DIES_RETURN_TAPPED,
 } from './segment-counter-group-a';
@@ -2707,6 +2709,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, REVEAL_TOP_LEAD) && said(b, PUT_ANY_NUMBER_HAND_REST_GRAVEYARD)) ||
         (said(a, CHOOSE_PER_PLAYER_GRAVEYARD) && said(b, PUT_THOSE_CARDS_ONTO)) ||
         (said(a, CHOOSE_TARGET_CREATURE) && said(b, WHEN_THAT_CREATURE_DIES_RETURN)) ||
+        (said(a, CHOOSE_LAND_YOU_CONTROL) && said(b, THEN_SEARCH_SAME_NAME_AS_CHOSEN_LAND)) ||
         (said(a, CHOOSE_ANOTHER_ARTIFACT_CREATURE) &&
           said(b, WHEN_THAT_CREATURE_DIES_RETURN_TAPPED)) ||
         (said(a, OPPONENTS_CHOOSE_GRAVEYARD_CARD) && said(b, RETURN_EACH_CARD_CHOSEN)) ||

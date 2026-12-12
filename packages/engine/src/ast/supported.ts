@@ -802,8 +802,9 @@ function mayPaySacrificeIssues(costs: readonly Cost[], path: string, out: AstIss
   const sacrifices = costs.filter((c) => c.kind === 'sacrifice').length;
   for (const [i, c] of costs.entries()) {
     if (c.kind !== 'sacrifice') continue;
+    // Canoptek Wraith (CR 701.21a): "you may pay {3} and sacrifice it": the permanent the ability belongs to is the one permanent sacrificed.
     if (
-      'kind' in c.what ||
+      ('kind' in c.what && c.what.kind !== 'this') ||
       c.countX !== undefined ||
       c.anyNumber !== undefined ||
       c.alongside !== undefined
