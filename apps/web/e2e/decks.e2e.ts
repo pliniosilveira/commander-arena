@@ -39,7 +39,7 @@ function unsupportedList(): string {
 
 async function openDecks(page: Page): Promise<void> {
   await page.goto('/');
-  await page.getByRole('button', { name: 'My decks' }).click();
+  await page.getByRole('button', { name: 'Precons', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Built-in decks' })).toBeVisible();
 }
 
@@ -88,7 +88,7 @@ test.describe('precons on the decks page', () => {
 
     // The switch is kept in this browser across a reload.
     await page.reload();
-    await page.getByRole('button', { name: 'My decks' }).click();
+    await page.getByRole('button', { name: 'Precons', exact: true }).click();
     await expect(toggle(page)).not.toBeChecked();
     await toggle(page).check();
     await page.getByRole('button', { name: 'Back to menu' }).click();
