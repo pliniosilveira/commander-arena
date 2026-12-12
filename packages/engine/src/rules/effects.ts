@@ -1031,7 +1031,7 @@ export function runInstruction(
                 id,
                 instruction.lookBy !== undefined
                   ? { exiledFaceDown: true as const, lookers: [instruction.lookBy] }
-                  : instruction.linkTo !== undefined
+                  : instruction.linkTo !== undefined && instruction.unseen !== true
                     ? hideawayFields(linked, instruction.linkTo, instruction.lookedBy)
                     : { exiledFaceDown: true as const },
               ),

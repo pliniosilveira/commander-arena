@@ -4684,6 +4684,11 @@ export type Effect =
        */
       readonly lookAt?: true;
       /**
+       * "Exile a card from the top of your library face down for each opponent you have" (Wall of Mourning, CR 406.3, 607.2a): with `linked` and `faceDown`, nobody looked at the cards and nobody may
+       * look at them while they stay in exile (the controller does not know them either; unlike Hideaway's, whose controller may look). Not with `lookAt`, `from` or `randomOpponent`.
+       */
+      readonly unseen?: true;
+      /**
        * "Exile the bottom card of each opponent's library face down" (Arvinox, the Mind Flail, CR 401.1, 406.3, 701.13): the cards exiled are the bottom `count` of each library `from` names
        * (the last cards of it, the one at the very bottom last) and not the top ones. Not with `linked`, `lookAt` or `randomOpponent`.
        */
