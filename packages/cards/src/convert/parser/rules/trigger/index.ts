@@ -1127,20 +1127,22 @@ export const TRIGGER_ENTERS_FROM_GRAVEYARD = defineRule<IrTrigger>({
     '~ or another permanent enters from your graveyard',
     '~ or another creature enters from a graveyard',
     '~ or another creature enters from your graveyard',
+    '~ enters from a graveyard',
+    '~ enters from your graveyard',
   ],
   rejects: [
     '~ or another permanent enters',
     '~ or another land enters from a graveyard',
     '~ or a permanent enters from a graveyard',
     '~ or another permanent is cast from a graveyard',
-    '~ enters from a graveyard',
+    '~ enters from a graveyard or exile',
     '~ or another permanent enters from a graveyard or exile',
     '~ or another creature enters from an opponent’s graveyard',
   ],
   parse: (ctx, pos) => {
     const r = sequence(
       spanned(literal('~')),
-      pattern(/ or another (permanent|creature)/iu),
+      optional(pattern(/ or another (permanent|creature)/iu)),
       pattern(/ enters(?: the battlefield)? from (a|your) graveyard(?![\p{L}\p{N}])(?! or\b)/iu),
     )(ctx, pos);
     if (!r.ok) return r;
@@ -1153,6 +1155,14 @@ export const TRIGGER_ENTERS_FROM_GRAVEYARD = defineRule<IrTrigger>({
       fromGraveyard: true,
       ...(yours ? { yourGraveyard: true as const } : {}),
     });
+    // Canoptek Tomb Sentinel, Triarch Praetorian: "~ enters from a graveyard" is the permanent alone (CR 603.6a).
+    if (kind === undefined) {
+      return {
+        ok: true,
+        value: whole(makeNoun(id, self.span, 'self', { raw: '~' })),
+        pos: r.pos,
+      };
+    }
     const creature = kind[1]?.toLowerCase() === 'creature';
     const other = makeNoun(
       id,
