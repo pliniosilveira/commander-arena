@@ -1,8 +1,9 @@
-// "The next noncreature spell you cast this turn has cascade" (Dark Apostle) and "The next creature spell you cast this turn has cascade" (Sloppity Bilepiper), CR 702.85a:
+// The Ruinous Powers deck, group 1 (issue 163). "The next noncreature spell you cast this turn has cascade" (Dark Apostle) and "The next creature spell you cast this turn has cascade" (Sloppity Bilepiper), CR 702.85a:
 // the REAL Oracle text of the corpus (golden.jsonl) reads as supported, and the effect is the engine's `nextSpellModifier` granting cascade to a spell filter.
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { fromGoldenCard, importCard, parseGolden } from '../src/index';
+import { normalizeOracleText } from '../src/convert/parser/normalize';
 import { NO_OVERRIDES } from './convert-grammar-helpers';
 
 const GOLDEN = parseGolden(
@@ -41,5 +42,28 @@ describe('Abaddon the Despoiler: cascade for the cheap spells cast from the hand
     expect(json).toContain('"manaValueAtMost":{"kind":"opponentsLifeLostThisTurn"}');
     expect(json).toContain('"castFromHand":true');
     expect(json).toContain('"keyword":{"kind":"cascade"}');
+  });
+});
+
+describe('Blood for the Blood God!: a name that ends in "!" closes its own sentence', () => {
+  test('the real card reads as supported: the reduction counts creatures that died, the spell exiles itself', () => {
+    const json = abilitiesOf('Blood for the Blood God!');
+    expect(json).toContain('"costReduction"');
+    expect(json).toContain('"diedThisTurn"');
+  });
+
+  test('the name as the last words of a line is a sentence of its own; in the middle it is not', () => {
+    expect(
+      normalizeOracleText('Exile Blood for the Blood God!', {
+        name: 'Blood for the Blood God!',
+        legendary: false,
+      }),
+    ).toBe('Exile ~.');
+    expect(
+      normalizeOracleText('Blood for the Blood God! deals 8 damage to each opponent.', {
+        name: 'Blood for the Blood God!',
+        legendary: false,
+      }),
+    ).toBe('~ deals 8 damage to each opponent.');
   });
 });

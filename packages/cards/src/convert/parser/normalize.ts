@@ -399,6 +399,15 @@ export function withHalfRounding(line: string): string {
 /** The words before a planeswalker type that say it is a kind of permanent: "each Garruk you control", "another Jace". */
 const PLANESWALKER_TYPE_LEAD = /\b(?:each|another|other|an?|target|all|those) $/iu;
 
+/**
+ * A name that ends in "!" or "?" ("Exile Blood for the Blood God!") closes its own sentence when it ends a line or is followed by a new sentence: the replacement `~` takes the mark with
+ * it, so the full stop is put back. Inside a sentence ("Blood for the Blood God! deals 8 damage") the mark is no full stop and `~` stands alone.
+ */
+function endsSentenceWithName(name: string, after: string): boolean {
+  if (!/[!?]$/u.test(name)) return false;
+  return after === '' || /^(?:\n|[ \t]+\p{Lu})/u.test(after);
+}
+
 export function normalizeOracleText(text: string, options: NormalizeOptions): string {
   let out = granterInQuotes(stripReminderText(text), options);
   for (const name of selfNames(options)) {
@@ -409,7 +418,9 @@ export function normalizeOracleText(text: string, options: NormalizeOptions): st
     out = out.replace(re, (match, offset: number) =>
       type && PLANESWALKER_TYPE_LEAD.test(out.slice(Math.max(0, offset - 12), offset))
         ? match
-        : '~',
+        : endsSentenceWithName(name, out.slice(offset + match.length))
+          ? '~.'
+          : '~',
     );
   }
   // A planeswalker "<Name> of <Title>" may be called by its first word ("Narset deals damage ..."), except as the type of a permanent ("a Narset planeswalker").
