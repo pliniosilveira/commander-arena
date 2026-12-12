@@ -41,6 +41,76 @@ export const EFFECT_PUT_ALL_PERMANENT_CARDS_EXILED_WITH_THEN_SACRIFICE = defineR
   ),
 });
 
+/**
+ * `effect.return-all-exiled-with-to-battlefield`: "return all cards exiled with it to the battlefield under their owners' control" (Admonition Angel; CR 607.2a, 110.2a, 603.10a:
+ * the leaves trigger of the permanent returns every card its linked ability exiled, each under its owner's control; the permanent is read as it last existed). The engine's
+ * `moveToZone` of `linkedExile` to the battlefield under the owners' control. Not read: another zone, "your" control, "target", "each", a second instruction.
+ */
+export const EFFECT_RETURN_ALL_EXILED_WITH_TO_BATTLEFIELD = defineRule<Clauses>({
+  id: 'effect.return-all-exiled-with-to-battlefield',
+  family: 'effect',
+  leading: ['return'],
+  cites: [
+    'CR 607.2a (Linked Abilities)',
+    'CR 110.2a (Permanents)',
+    'CR 603.10a (Handling Triggered Abilities)',
+  ],
+  examples: [
+    "return all cards exiled with it to the battlefield under their owners' control",
+    "return all cards exiled with ~ to the battlefield under their owners' control",
+  ],
+  rejects: [
+    "return all cards exiled with it to their owners' hands",
+    'return all cards exiled with it to the battlefield under your control',
+    'return all cards exiled with it to the battlefield',
+    "return target card exiled with it to the battlefield under its owner's control",
+    "return all cards exiled with it to the battlefield under their owners' control and draw a card",
+  ],
+  parse: single(
+    'effect.return-all-exiled-with-to-battlefield',
+    pattern(
+      /return all cards exiled with (?:it|~) to the battlefield under their owners['’] control(?![\p{L}\p{N}])(?!\s+and\b|,)/iu,
+    ),
+    () => ({ verb: 'returnAllLinkedExiledToBattlefield', args: {} }),
+  ),
+});
+
+/**
+ * `effect.put-each-permanent-card-exiled-with-owner`: "put each permanent card exiled with it onto the battlefield under the control of that card's owner" (Trove Warden; CR 607.2a,
+ * 110.2a, 603.10a: as the leaves trigger above, for the permanent cards only, an instant or a sorcery has no place to go). The engine's `moveToZone` of the permanent cards of
+ * `linkedExile` to the battlefield under their owners' control. Not read: "each card", another zone, "your" control, a second instruction.
+ */
+export const EFFECT_PUT_EACH_PERMANENT_CARD_EXILED_WITH_OWNER = defineRule<Clauses>({
+  id: 'effect.put-each-permanent-card-exiled-with-owner',
+  family: 'effect',
+  leading: ['put'],
+  cites: [
+    'CR 607.2a (Linked Abilities)',
+    'CR 110.2a (Permanents)',
+    'CR 603.10a (Handling Triggered Abilities)',
+  ],
+  examples: [
+    "put each permanent card exiled with it onto the battlefield under the control of that card's owner",
+    "put each permanent card exiled with ~ onto the battlefield under the control of that card's owner",
+  ],
+  rejects: [
+    "put each card exiled with it onto the battlefield under the control of that card's owner",
+    'put each permanent card exiled with it onto the battlefield under your control',
+    'put each permanent card exiled with it onto the battlefield',
+    "put each permanent card exiled with it into its owner's hand",
+    "put each permanent card exiled with it onto the battlefield under the control of that card's owner and draw a card",
+  ],
+  parse: single(
+    'effect.put-each-permanent-card-exiled-with-owner',
+    pattern(
+      /put each permanent card exiled with (?:it|~) onto the battlefield under the control of that card['’]s owner(?![\p{L}\p{N}])(?!\s+and\b|,)/iu,
+    ),
+    () => ({ verb: 'putEachLinkedExiledPermanentOwner', args: {} }),
+  ),
+});
+
 export const PUT_ALL_LINKED_EXILED_EFFECT_RULES = [
   EFFECT_PUT_ALL_PERMANENT_CARDS_EXILED_WITH_THEN_SACRIFICE,
+  EFFECT_RETURN_ALL_EXILED_WITH_TO_BATTLEFIELD,
+  EFFECT_PUT_EACH_PERMANENT_CARD_EXILED_WITH_OWNER,
 ];

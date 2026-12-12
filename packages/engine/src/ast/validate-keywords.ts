@@ -183,6 +183,13 @@ export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): bo
         issue(out, `${path}.cost`, 'transmute already discards the card; do not list discardThis');
       }
       return true;
+    case 'outlast':
+      // CR 702.107a: the cost is the mana; the {T} and the counter are the engine's own.
+      checkCosts(k.cost, `${path}.cost`, out);
+      if (Array.isArray(k.cost) && k.cost.some((c) => c?.kind === 'tap')) {
+        issue(out, `${path}.cost`, 'outlast already taps the creature; do not list tap');
+      }
+      return true;
     case 'typecycling':
       // CR 702.29e: the cost is paid like a cycling cost, and the discard is its own.
       checkCosts(k.cost, `${path}.cost`, out);

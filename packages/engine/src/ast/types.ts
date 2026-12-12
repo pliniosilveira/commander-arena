@@ -10383,6 +10383,11 @@ export type Keyword =
    */
   | { readonly kind: 'transmute'; readonly cost: readonly Cost[] }
   /**
+   * CR 702.107a (Outlast): "Outlast [cost]" means "[Cost], {T}: Put a +1/+1 counter on this creature. Activate only as a sorcery." An ordinary activated ability of the battlefield,
+   * expanded by the engine (`rules/derive-keywords.ts`); the {T} is the creature's own (summoning sickness applies, CR 302.6). Only `mana` costs are supported.
+   */
+  | { readonly kind: 'outlast'; readonly cost: readonly Cost[] }
+  /**
    * Ninjutsu (CR 702.49a, UNVERIFIED: the CR text is not in the repository): "Ninjutsu [cost]" means "[Cost], Return an unblocked attacker you control to hand: Put this card onto the
    * battlefield from your hand tapped and attacking." An activated ability that functions only from the hand, expanded by the engine (`rules/derive-keywords.ts`); it can be activated
    * only while an unblocked attacker you control exists (the declare blockers step and later). The card enters attacking the same player, planeswalker or battle the returned creature
