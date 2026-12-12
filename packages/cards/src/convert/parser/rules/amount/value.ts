@@ -1565,6 +1565,8 @@ export const AMOUNT_FOR_EACH_THIS_WAY = defineRule<IrAmount>({
     'for each player who drew a card this way',
     'for each creature card put into a graveyard this way',
     'for each land card milled this way',
+    // Necron Monolith (CR 701.17a): the same count of creature cards, said "milled".
+    'for each creature card milled this way',
     'for each card returned this way',
     // Communal Brewing (CR 121.1, 608.2c): the cards a draw before it drew.
     'for each card drawn this way',
@@ -1697,7 +1699,7 @@ export const AMOUNT_FOR_EACH_THIS_WAY = defineRule<IrAmount>({
     }
     // Dread Summons (CR 701.17a, 608.2c): "for each creature card put into a graveyard this way": the creature cards the mill before it put there.
     const milled = pattern(
-      /for each creature card put into a graveyard this way(?![\p{L}\p{N}])/iu,
+      /for each creature card (?:put into a graveyard|milled) this way(?![\p{L}\p{N}])/iu,
     )(ctx, pos);
     if (milled.ok) {
       return {
