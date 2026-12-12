@@ -1016,6 +1016,7 @@ export type IrAmount =
         | 'discardedTypeCount'
         | 'exiledCreatures'
         | 'exiledCreatureCards'
+        | 'exiledArtifactOrLandCards'
         | 'damageDealt'
         | 'objectsDamaged'
         | 'excessDamageDealt'

@@ -1066,6 +1066,10 @@ export function runInstruction(
       instruction.countsCreatureCard === true &&
       result.newObject !== null &&
       hidden.objects[result.newObject]?.zone === 'exile';
+    const countedArtifactOrLand =
+      instruction.countsArtifactOrLandCard === true &&
+      result.newObject !== null &&
+      hidden.objects[result.newObject]?.zone === 'exile';
     // CR 608.2c (Mass Polymorph: "that many creature cards"): every creature the `exile` effect really exiled counts, a token included (it is exiled, then ceases to exist, CR 111.7).
     const exiledCreature =
       instruction.exiledPower !== undefined &&
@@ -1087,6 +1091,7 @@ export function runInstruction(
       ...(countedNonland ||
       countedReturned ||
       countedCreatureCard ||
+      countedArtifactOrLand ||
       countedToHand ||
       exiledPower !== undefined ||
       exiledCreature
@@ -1097,6 +1102,7 @@ export function runInstruction(
               ...(countedReturned ? { returned: 1 } : {}),
               ...(exiledCreature ? { exiledCreatures: 1 } : {}),
               ...(countedCreatureCard ? { exiledCreatureCards: 1 } : {}),
+              ...(countedArtifactOrLand ? { exiledArtifactOrLandCards: 1 } : {}),
               ...(exiledPower === undefined
                 ? {}
                 : { exiledPowerBy: { [exiledPower.seat]: exiledPower.power } }),
@@ -2021,7 +2027,14 @@ function runEffect(
             obj !== undefined && obj.token === null && derive(state, obj).types.includes('creature')
               ? { countsCreatureCard: true as const }
               : {};
-          return { ...i, ...link, ...lost, ...creatureCard };
+          // CR 608.2c (Canoptek Scarab Swarm): an artifact or land card that really goes to exile is counted too.
+          const artifactOrLandCard =
+            obj !== undefined &&
+            obj.token === null &&
+            derive(state, obj).types.some((t) => t === 'artifact' || t === 'land')
+              ? { countsArtifactOrLandCard: true as const }
+              : {};
+          return { ...i, ...link, ...lost, ...creatureCard, ...artifactOrLandCard };
         }),
       );
       // Spelltwine (CR 608.2c, 400.7j): "those cards" are the cards of both exiles, so the cards the exile before this one moved stay named by `moved`.

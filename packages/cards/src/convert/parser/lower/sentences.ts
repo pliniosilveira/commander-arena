@@ -4238,6 +4238,7 @@ function countsWhatHappened(
           word === 'permanent' ||
           names(earlier.args.objects).every((n) => n === word))
       );
+    case 'exiledArtifactOrLandCards':
     case 'exiledCreatureCards':
       // Grey Host Reinforcements (CR 608.2c): "the number of creature cards exiled this way": an `exile` before it in the same text.
       // Journey to the Lost City: or "exile the top four cards of your library" (`exileTop`), whose cards are the ones "those cards" names.

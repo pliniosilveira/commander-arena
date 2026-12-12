@@ -1620,6 +1620,22 @@ export const AMOUNT_FOR_EACH_THIS_WAY = defineRule<IrAmount>({
         pos: exiledCreatureCards.pos,
       };
     }
+    // Canoptek Scarab Swarm (CR 608.2c, 404.1): "for each artifact or land card exiled this way": the artifact and land cards (never tokens) the `exile` before it exiled.
+    const exiledArtifactOrLand = pattern(
+      /for each artifact or land card exiled this way(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
+    if (exiledArtifactOrLand.ok) {
+      return {
+        ok: true,
+        value: {
+          kind: 'thisWay',
+          what: 'exiledArtifactOrLandCards',
+          words: ['artifact', 'land'],
+          span: { start: pos, end: exiledArtifactOrLand.pos },
+        },
+        pos: exiledArtifactOrLand.pos,
+      };
+    }
     // Communal Brewing (CR 121.1, 608.2c): "for each card drawn this way": the cards the draws before it drew, whoever drew them.
     const drawn = pattern(/for each card drawn this way(?![\p{L}\p{N}])/iu)(ctx, pos);
     if (drawn.ok) {
