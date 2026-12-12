@@ -1372,6 +1372,12 @@ export interface ObjectFilter {
    */
   readonly enteredThisTurn?: true;
   /**
+   * "Each creature that didn't enter this turn" (Let the Galaxy Burn, CR 400.7, 110.1): the permanent did not enter the battlefield during this turn (one that left and came back is a
+   * new object that entered). The negation of `enteredThisTurn`, read from the turn log where the filter is matched against the game; refused in a static ability, as `enteredThisTurn`
+   * is, and for a zone other than the battlefield. Not said with `enteredThisTurn`.
+   */
+  readonly notEnteredThisTurn?: true;
+  /**
    * "That entered the battlefield under your control this turn" (CR 400.7, 110.2): with `enteredThisTurn`, the permanent entered under the control of the player
    * who controls the ability (who controlled it as it entered, not who controls it now). Needs `enteredThisTurn`.
    */

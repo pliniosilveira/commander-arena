@@ -187,6 +187,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:countersAtLeast',
   'selector:commander',
   'selector:enteredThisTurn',
+  'selector:notEnteredThisTurn',
   'selector:enteredUnderYourControl',
   'selector:dealtDamageThisTurn',
   'selector:dealtDamageBySourceThisTurn',
@@ -513,6 +514,11 @@ function lowerFilterAt(
     if (inner) return bad([]);
     parts.push('selector:enteredThisTurn');
     if (filter.enteredUnderYourControl === true) parts.push('selector:enteredUnderYourControl');
+  }
+  // Let the Galaxy Burn: "that didn't enter this turn" (CR 400.7), read where the filter is matched against the game.
+  if (filter.notEnteredThisTurn === true) {
+    if (inner) return bad([]);
+    parts.push('selector:notEnteredThisTurn');
   }
   // Bitter Downfall: "that was dealt damage this turn" (CR 120.3), read where the filter is matched against the game; never a member of a choice.
   if (filter.dealtDamageThisTurn === true) {
@@ -937,6 +943,7 @@ function lowerFilterAt(
       : {}),
     ...(filter.firstOfTypeThisTurn === true ? { firstOfTypeThisTurn: true as const } : {}),
     ...(filter.enteredThisTurn === true ? { enteredThisTurn: true as const } : {}),
+    ...(filter.notEnteredThisTurn === true ? { notEnteredThisTurn: true as const } : {}),
     ...(filter.enteredUnderYourControl === true ? { enteredUnderYourControl: true as const } : {}),
     ...(filter.dealtDamageThisTurn === true ? { dealtDamageThisTurn: true as const } : {}),
     ...(filter.dealtDamageBySourceThisTurn === true

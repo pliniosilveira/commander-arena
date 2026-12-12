@@ -1794,6 +1794,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'controllerDealtCombatDamageByAtLeast',
     // Group 4 of the Vraska deck: "target commander that entered this turn" (`ObjectFilter.enteredThisTurn`).
     'enteredThisTurn',
+    // Let the Galaxy Burn: "each creature that didn't enter this turn" (`ObjectFilter.notEnteredThisTurn`).
+    'notEnteredThisTurn',
     // Shaile: "each creature that entered the battlefield under your control this turn" (`ObjectFilter.enteredUnderYourControl`).
     'enteredUnderYourControl',
     // Bitter Downfall: "a creature that was dealt damage this turn" (`ObjectFilter.dealtDamageThisTurn`).
@@ -3674,6 +3676,8 @@ export const SELECTOR_KINDS = [
   'milledThisTurn',
   /** "That entered this turn" (CR 400.7, group 4 of the Vraska deck): the engine's `ObjectFilter.enteredThisTurn`. */
   'enteredThisTurn',
+  /** "That didn't enter this turn" (CR 400.7, Let the Galaxy Burn): the engine's `ObjectFilter.notEnteredThisTurn`. */
+  'notEnteredThisTurn',
   /** "That entered the battlefield under your control this turn" (CR 400.7, Shaile): the engine's `ObjectFilter.enteredUnderYourControl`. */
   'enteredUnderYourControl',
   /** "A creature that was dealt damage this turn" (CR 120.3, Bitter Downfall): the engine's `ObjectFilter.dealtDamageThisTurn`. */

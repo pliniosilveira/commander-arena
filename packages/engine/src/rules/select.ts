@@ -468,7 +468,7 @@ export function matchesFilter(
       : {}),
     ...(filter.milledThisTurn === true ? { milled: state.turnLog.milled ?? [] } : {}),
     // CR 400.7: "that entered the battlefield under your control this turn" keeps the permanents that came in under the controller of the ability.
-    ...(filter.enteredThisTurn === true
+    ...(filter.enteredThisTurn === true || filter.notEnteredThisTurn === true
       ? {
           entered: state.turnLog.entered
             .filter(
@@ -571,6 +571,7 @@ function readsGame(f: ObjectFilter): boolean {
     f.putFromLibraryThisTurn === true ||
     f.milledThisTurn === true ||
     f.enteredThisTurn === true ||
+    f.notEnteredThisTurn === true ||
     f.dealtDamageThisTurn === true ||
     f.dealtDamageBySourceThisTurn === true ||
     f.turnedFaceUpThisTurn === true ||

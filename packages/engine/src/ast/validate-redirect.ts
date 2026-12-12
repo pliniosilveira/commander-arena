@@ -77,6 +77,7 @@ function checkDamageBonus(
         f.putFromLibraryThisTurn !== undefined ||
         f.milledThisTurn !== undefined ||
         f.enteredThisTurn !== undefined ||
+        f.notEnteredThisTurn !== undefined ||
         f.dealtDamageThisTurn !== undefined ||
         f.dealtDamageBySourceThisTurn !== undefined ||
         f.turnedFaceUpThisTurn !== undefined ||
@@ -145,6 +146,7 @@ export function checkRedirectReplacement(r: Replacement, path: string, out: AstI
         f.putFromLibraryThisTurn !== undefined ||
         f.milledThisTurn !== undefined ||
         f.enteredThisTurn !== undefined ||
+        f.notEnteredThisTurn !== undefined ||
         f.dealtDamageThisTurn !== undefined ||
         f.dealtDamageBySourceThisTurn !== undefined ||
         f.turnedFaceUpThisTurn !== undefined ||

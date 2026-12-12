@@ -605,6 +605,7 @@ export function checkFilter(
     'firstManaSpentFromSubtypeThisTurn',
     'firstOfTypeThisTurn',
     'enteredThisTurn',
+    'notEnteredThisTurn',
     'dealtDamageThisTurn',
     'dealtDamageBySourceThisTurn',
     'turnedFaceUpThisTurn',
@@ -1014,6 +1015,16 @@ export function checkFilter(
       'only a permanent on the battlefield entered it this turn',
     );
   }
+  if (f.notEnteredThisTurn === true && f.zone !== undefined && f.zone !== 'battlefield') {
+    issue(
+      out,
+      `${path}.notEnteredThisTurn`,
+      'only a permanent on the battlefield did not enter it this turn',
+    );
+  }
+  if (f.notEnteredThisTurn === true && f.enteredThisTurn === true) {
+    issue(out, `${path}.notEnteredThisTurn`, 'cannot be said with enteredThisTurn');
+  }
   if (f.enteredUnderYourControl === true && f.enteredThisTurn !== true) {
     issue(out, `${path}.enteredUnderYourControl`, 'needs enteredThisTurn');
   }
@@ -1387,6 +1398,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.putFromLibraryThisTurn !== undefined ||
   f.milledThisTurn !== undefined ||
   f.enteredThisTurn !== undefined ||
+  f.notEnteredThisTurn !== undefined ||
   f.dealtDamageThisTurn !== undefined ||
   f.dealtDamageBySourceThisTurn !== undefined ||
   f.turnedFaceUpThisTurn !== undefined ||
@@ -13970,6 +13982,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
               f.manaValueX !== undefined ||
               f.powerX !== undefined ||
               f.enteredThisTurn !== undefined ||
+              f.notEnteredThisTurn !== undefined ||
               f.dealtDamageThisTurn !== undefined,
           )
         ) {
