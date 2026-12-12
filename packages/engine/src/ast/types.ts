@@ -13577,6 +13577,11 @@ export type StaticEffect =
       readonly kind: 'grantActivatedAbilitiesOfLinkedExile';
       readonly subject: StaticSubject;
       readonly from: ObjectFilter;
+      /**
+       * "As long as ~ is on the battlefield, it has all activated abilities of all artifact cards in your graveyard" (Trazyn the Infinite, CR 613.1f, 404.1): the cards are those of the
+       * graveyard of the controller of the permanent that `from` matches, not the cards exiled with it. Read each time the abilities of a permanent are looked at.
+       */
+      readonly yourGraveyard?: true;
     }
   /**
    * "You have hexproof." (CR 702.11b, 113.6, D-149): the controller of the permanent with the ability can't be the target of spells or

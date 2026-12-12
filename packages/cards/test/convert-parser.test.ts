@@ -2550,6 +2550,7 @@ describe('unmatched abilities', () => {
       'static.top-card-abilities',
       'static.linked-exile-abilities',
       'static.self-linked-exile-abilities',
+      'static.self-graveyard-abilities',
       'static.cant-attack-block-unless',
       'static.attached-becomes',
       'static.pt-amount',

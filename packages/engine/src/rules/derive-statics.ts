@@ -37,6 +37,7 @@ import { characteristicPtOf, staticAmountOf } from './derive-count';
 import {
   type AnimateStatic,
   animateAppliesTo,
+  graveyardCardsOf,
   linkedCardOf,
   linkedCardsOf,
   outlivesLossOfAbilities,
@@ -1727,7 +1728,12 @@ export function staticEffectsOn(
     } else if (mod.kind === 'grantActivatedAbilitiesOfLinkedExile') {
       // CR 613.1f, 607.2a (issue 102): the activated and mana abilities of each card the permanent exiled with its linked ability that the filter names, given in layer 6 with the
       // permanent's timestamp (read from the cards as printed: in exile no layer but a copy effect changes them).
-      for (const card of linkedCardsOf(state, source.object, mod.from)) {
+      // Trazyn the Infinite (CR 613.1f, 404.1): "has all activated abilities of all artifact cards in your graveyard", the cards of the controller's graveyard instead of the linked exile.
+      const cards =
+        mod.yourGraveyard === true
+          ? graveyardCardsOf(state, source.object, mod.from)
+          : linkedCardsOf(state, source.object, mod.from);
+      for (const card of cards) {
         // CR 305.6: a basic land type is the ability "{T}: Add {C}", which the card has too.
         const printed = copiableValues(state, card).characteristics;
         const abilities = [

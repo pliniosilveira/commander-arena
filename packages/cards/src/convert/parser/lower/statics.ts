@@ -501,7 +501,12 @@ function effectOf(
         rule: at.rule,
       });
       if (!from.ok) return from;
-      return ok({ kind: 'grantActivatedAbilitiesOfLinkedExile', subject, from: from.value });
+      return ok({
+        kind: 'grantActivatedAbilitiesOfLinkedExile',
+        subject,
+        from: from.value,
+        ...(effect.yourGraveyard === true ? { yourGraveyard: true as const } : {}),
+      });
     }
     case 'cantBeSacrificed':
       // CR 701.21a, 101.2: said of the permanent itself.

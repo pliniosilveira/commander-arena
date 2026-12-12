@@ -367,6 +367,39 @@ export function linkedCardsOf(
   return out;
 }
 
+/** Every card in the graveyard of the controller of `source` that the filter describes, read as printed (CR 404.1, 613.1f); Trazyn the Infinite. */
+export function graveyardCardsOf(
+  state: GameState,
+  source: GameObject,
+  from: ObjectFilter,
+): GameObject[] {
+  const out: GameObject[] = [];
+  const owner = controllerOf(state, source);
+  for (const id of state.seats[owner]?.graveyard ?? []) {
+    const card = state.objects[id];
+    if (card === undefined) continue;
+    const c = copiableValues(state, card).characteristics;
+    const view: FilterSubject = {
+      types: c.types,
+      supertypes: c.supertypes,
+      subtypes: c.subtypes,
+      colors: c.colors,
+    };
+    if (
+      matchesFilterWith(
+        state,
+        card,
+        () => view,
+        { ...from, zone: 'graveyard' },
+        { controller: owner, source: source.id },
+      )
+    ) {
+      out.push(card);
+    }
+  }
+  return out;
+}
+
 export function linkedCardOf(
   state: GameState,
   source: GameObject,
