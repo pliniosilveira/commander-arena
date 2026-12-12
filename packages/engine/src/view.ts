@@ -685,6 +685,7 @@ export interface GameView {
       | 'copy'
       | 'pair'
       | 'cast'
+      | 'drawEmpty'
       | 'scry'
       | 'surveil'
       | 'reorder'

@@ -1972,6 +1972,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P66 (D-219): the replacement of the creation of tokens is a line of its own.
   'replacement.tokens-instead': asIs,
   // Issue 25 (D-332): the line of its own; the trigger follows "Whenever".
+  'replacement.empty-library-draw-return': asIs,
   'replacement.skip-draw': asIs,
   // Deification: the line of its own ("As long as ..." is part of the replacement).
   'replacement.keep-one-loyalty': asIs,

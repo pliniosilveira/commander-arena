@@ -1450,6 +1450,13 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
           ? answerCastDiscard(state, action.objects)
           : answerDiscardCost(state, action.objects);
       }
+      // CR 614.1a (Out of the Tombs): the draw step has no resolution; the card chosen returns in place of the draw and the step goes on.
+      if (d.purpose === 'drawEmpty' && state.resolution === null) {
+        const [card] = action.objects;
+        if (card === undefined) return fail('Choose a card to return');
+        const r = resumeDrawStep({ ...state, pending: null }, null, card);
+        return ok(r.state, r.events);
+      }
       // CR 608.2g (D-145): "You may cast a spell ... without paying its mana cost", "You may play the exiled card": none or one card.
       if (d.purpose === 'cast') {
         const [card] = action.objects;

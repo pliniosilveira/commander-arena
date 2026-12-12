@@ -425,6 +425,7 @@ describe('unmatched abilities', () => {
       'replacement.damage-double-opponents',
       'replacement.damage-double-counters',
       'replacement.tokens-instead',
+      'replacement.empty-library-draw-return',
       'replacement.skip-draw',
       'replacement.draw-instead',
       'replacement.tokens-double',

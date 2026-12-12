@@ -385,7 +385,12 @@ type DrawStepDraws =
  * on with the answer (`toCommandZone`, which is the answer for the first card made). Dredge and Abundance are asked about the draw the step starts with only, not the draws that replace it
  * (`docs/ROADMAP.md`).
  */
-function drawStepCards(input: GameState, toCommandZone: boolean | null): DrawStepDraws {
+function drawStepCards(
+  input: GameState,
+  toCommandZone: boolean | null,
+  /** CR 614.1a (Out of the Tombs): the card of the graveyard its player chose to return in place of the first draw. */
+  returned?: ObjectId,
+): DrawStepDraws {
   const active = input.turn.activeSeat;
   let state = input;
   const events: GameEvent[] = [];
@@ -403,11 +408,34 @@ function drawStepCards(input: GameState, toCommandZone: boolean | null): DrawSte
     }
   }
   let answer = toCommandZone;
+  let chosenReturn = returned;
   while (left > 0) {
-    const r = drawCard(state, active, answer);
+    const r = drawCard(state, active, answer, chosenReturn);
+    chosenReturn = undefined;
     if (r.kind === 'needsDecision') {
       const turn = { ...state.turn, drawStepLeft: left };
       return { kind: 'needsDecision', state: { ...state, turn }, events, decision: r.decision };
+    }
+    // CR 614.1a, 614.11 (Out of the Tombs): the draw is replaced by returning a card its player chooses among several; the step waits for the answer (`answerDrawStepReturn`).
+    if (r.kind === 'needsReturn') {
+      const turn = { ...state.turn, drawStepLeft: left };
+      return {
+        kind: 'needsDecision',
+        state: { ...state, turn },
+        events,
+        decision: {
+          kind: 'chooseCards',
+          seat: active,
+          source: r.source,
+          purpose: 'drawEmpty',
+          zone: 'graveyard',
+          legal: r.legal,
+          min: 1,
+          max: 1,
+          reveal: true,
+          prompt: 'Return a card from your graveyard to the battlefield instead of drawing',
+        },
+      };
     }
     state = r.state;
     events.push(...r.events);
@@ -423,7 +451,11 @@ function drawStepCards(input: GameState, toCommandZone: boolean | null): DrawSte
  * top of the library is a commander): `moveToCommandZone` puts it into the command zone instead of
  * the hand, `declineCommandZone` draws it. Then the step goes on: triggers, then priority.
  */
-export function resumeDrawStep(input: GameState, toCommandZone: boolean | null): Outcome {
+export function resumeDrawStep(
+  input: GameState,
+  toCommandZone: boolean | null,
+  returned?: ObjectId,
+): Outcome {
   const state: GameState = { ...input, pending: null };
   const active = state.turn.activeSeat;
   // CR 903.9b: the question was about the card a replacement of the draw (dredge, Abundance) puts into the hand: that replacement goes on with the answer.
@@ -436,7 +468,7 @@ export function resumeDrawStep(input: GameState, toCommandZone: boolean | null):
           resumeDrawStep(cleared, null))
       : drawStepReveal(cleared, replacement.source, replacement.revealKind, toCommandZone);
   }
-  const r = drawStepCards(state, toCommandZone);
+  const r = drawStepCards(state, toCommandZone, returned);
   // A card drawn after the one the answer was about (a replacement that makes more draws) may ask again.
   if (r.kind === 'needsDecision') {
     return { state: setPending(r.state, r.decision), events: r.events };

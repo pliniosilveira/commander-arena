@@ -1319,6 +1319,20 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     const when = lowerCondition(event.condition);
     return when.ok ? built({ kind: 'skipDraw', while: when.value }) : when;
   }
+  if (event.verb === 'emptyLibraryDrawReturn') {
+    // CR 614.11, 121.6a (Out of the Tombs): every draw of the controller with an empty library returns a card of the kind from their graveyard, or they lose.
+    const cards = event.args.cards;
+    if (cards?.kind !== 'noun' || event.condition !== undefined) return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:emptyLibraryDrawReturn']);
+    if (blocked !== null) return blocked;
+    const lowered = lowerFilter(cards);
+    if (!lowered.ok) return lowered;
+    const { zone, controller, owner, ...filter } = lowered.value;
+    void zone;
+    void controller;
+    void owner;
+    return built({ kind: 'emptyLibraryDrawReturn', filter });
+  }
   if (event.verb === 'keepOneLoyalty') {
     // CR 614.1a, 120.3c (Deification): the damage dealt to the planeswalkers of the controller removes all but one loyalty counter instead of all of them.
     const walkers = event.args.planeswalkers;
@@ -2295,6 +2309,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:asEntersRollDice',
   'replacement:entersAsCopy',
   'replacement:skipDraw',
+  'replacement:emptyLibraryDrawReturn',
   'replacement:keepOneLoyalty',
   'replacement:tokensInstead',
   'replacement:countersPlus',

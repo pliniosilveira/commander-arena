@@ -258,7 +258,9 @@ export function chooseCardsFromZone(view: GameView, d: ChooseCardsDecision): Act
   if (d.minTotalManaValue !== undefined) return chooseEvidenceCover(d);
   // CR 205.2a: "any number of cards from your graveyard with four or more card types among them": the smallest set that reaches the minimum.
   if (d.minCardTypes !== undefined) return chooseCardTypeCover(view, d);
-  if (d.purpose === 'move' || d.purpose === 'lookTake') return chooseToTake(view, d);
+  if (d.purpose === 'move' || d.purpose === 'lookTake' || d.purpose === 'drawEmpty') {
+    return chooseToTake(view, d);
+  }
   // CR 608.2g (D-145): a spell cast or a card played without paying its cost: always one, the best.
   if (d.purpose === 'cast') return chooseFreeCast(view, d);
   if (d.purpose === 'discard' && d.orSingle !== undefined && d.forCost !== true) {

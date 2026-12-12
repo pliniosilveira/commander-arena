@@ -12611,6 +12611,15 @@ export type Replacement =
    */
   | { readonly kind: 'skipDraw'; readonly while?: Condition }
   /**
+   * "If you would draw a card while your library has no cards in it, instead return a creature card from your graveyard to the battlefield. If you can't, you lose the game." (Out of
+   * the Tombs, CR 614.1a, 614.11, 121.6a, 400.3, 104.3): a replacement effect of a permanent on the battlefield for every card its controller would draw while their library has no
+   * cards in it. The draw does not happen (nothing was drawn, and, as it was not attempted, the player does not lose for an empty library, CR 121.4, 704.5b): the controller returns a card
+   * of their graveyard that `filter` matches (a card type list, no zone or controller) to the battlefield, choosing among them when there are two or more, and loses the game when there
+   * is none. It applies even when the library has no cards (CR 614.11) and to each draw on its own (CR 614.11a). A `skipDraw` that applies to the same draw goes first. It is the
+   * ability of the permanent (lost with "loses all abilities").
+   */
+  | { readonly kind: 'emptyLibraryDrawReturn'; readonly filter: ObjectFilter }
+  /**
    * "As long as you control a creature, if damage dealt to a planeswalker you control of the chosen type would result in all loyalty counters on it being removed, instead all but
    * one of those counters are removed." (CR 614.1a, 120.3c, 704.5i; Deification): a replacement effect of a permanent on the battlefield for the damage dealt to a planeswalker
    * that `planeswalkers` matches (read for the planeswalker as it is, with `controller: 'you'` required: the controller of the permanent with the ability; `chosenPlaneswalkerType`

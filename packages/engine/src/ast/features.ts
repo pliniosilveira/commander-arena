@@ -1466,6 +1466,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'damageDouble',
     // D-332: "If you would draw a card while your library has no cards in it, skip that draw instead."
     'skipDraw',
+    // CR 614.1a, 614.11 (Out of the Tombs): "If you would draw a card while your library has no cards in it, instead return a creature card from your graveyard to the battlefield. If you can't, you lose the game."
+    'emptyLibraryDrawReturn',
     // CR 614.1a, 120.3c (Deification): "if damage dealt to a planeswalker you control would result in all loyalty counters on it being removed, instead all but one are removed".
     'keepOneLoyalty',
     // D-379 (CR 614.11): "If you would draw a card except the first one you draw in each of your draw steps, draw two cards instead."
@@ -5760,6 +5762,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   damageBonus: true,
   damageDouble: true,
   skipDraw: true,
+  emptyLibraryDrawReturn: true,
   keepOneLoyalty: true,
   drawInstead: true,
   drawRedirect: true,
