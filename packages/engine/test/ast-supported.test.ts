@@ -15,6 +15,7 @@ const EXECUTABLE_KEYWORDS = [
   'doubleStrike', // scenario-06
   'enchant', // scenario-xx-auras
   'equip', // scenario-xx-equipment
+  'fortify', // scenario-xx-fortification
   'entwine', // scenario-xx-entwine
   'escalate', // scenario-xx-escalate
   'firstStrike', // scenario-06
