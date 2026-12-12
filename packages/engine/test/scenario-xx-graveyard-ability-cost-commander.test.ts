@@ -32,7 +32,6 @@ const node = singleFace({
 });
 
 const SHADE = 'SYNTHETIC Unearth Shade'; // unearth {1}{B}
-const GNOLL = 'SYNTHETIC Unearth Gnoll'; // unearth {R}
 const COMMANDER = 'Isamaru, Hound of Konda';
 
 const table = (withCommander: boolean) => {
