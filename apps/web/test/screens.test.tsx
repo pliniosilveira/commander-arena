@@ -350,12 +350,12 @@ describe('a game with several opponents', () => {
     expect(store.getState().table).toBeNull();
   });
 
-  test('a two-player game stays on the playing screen with no table', async () => {
+  test('a two-player game starts on the table screen, with no table of its own', async () => {
     const store = createAppStore({ client: new GameHost({ clock: () => 0 }) });
     await store
       .getState()
       .startGame({ seed: 7, humanDeck: 'white-knights', aiDeck: 'swamp-forest' });
-    expect(store.getState().screen).toBe('playing');
+    expect(store.getState().screen).toBe('table');
     expect(store.getState().table).toBeNull();
   });
 });
