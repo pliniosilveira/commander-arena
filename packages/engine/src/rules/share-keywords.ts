@@ -20,6 +20,7 @@ function isPersonal(keyword: Keyword): boolean {
   return (
     keyword.from === 'chosenColor' ||
     keyword.from === 'chosenCardType' ||
+    keyword.from === 'chosenCreatureType' ||
     keyword.from === 'chosenPlayer' ||
     keyword.from === 'colorsNotInCommanderIdentity'
   );

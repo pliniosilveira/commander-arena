@@ -274,6 +274,7 @@ export function checkGrantedKeyword(k: Keyword, path: string, out: AstIssue[]): 
     } else if (
       k.from !== 'colorsNotInCommanderIdentity' &&
       k.from !== 'chosenCardType' &&
+      k.from !== 'chosenCreatureType' &&
       k.from !== 'chosenColor' &&
       k.from !== 'ringBearer' &&
       k.from !== 'multicolored' &&
