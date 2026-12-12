@@ -80,4 +80,3 @@ Mainboard
 8x Island
 8x Mountain
 8x Swamp
-
