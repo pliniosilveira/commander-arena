@@ -15,7 +15,7 @@ import { amountOf } from './amounts';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
 import { abilityIncreaseSources, abilityReductionSources } from './derive-statics';
-import { matchesFilter } from './select';
+import { matchesFilter, powerOfObject } from './select';
 import { reduceGeneric, withX, xSymbolCount } from './x-value';
 
 const NUMERIC = /^\d+$/u;
@@ -72,7 +72,7 @@ export function abilityManaCost(
   const ctx = { controller: seat, source: source.id };
   let free =
     boastReductionFor(state, seat, ability) + equipReductionFor(state, seat, ability, targets);
-  const { costReducedIf, costReducedBy, costReducedIfTargets } = ability;
+  const { costReducedIf, costReducedBy, costReducedIfTargets, costReducedByTargetPower } = ability;
   if (costReducedIf !== undefined && evaluateCondition(state, costReducedIf.condition, ctx)) {
     free += costReducedIf.generic;
   }
@@ -85,6 +85,11 @@ export function abilityManaCost(
     free += ownTargetsMet
       ? costReducedIfTargets.generic
       : ownReductionFor(state, seat, source.id, ability, targets);
+  }
+  // Belt of Giant Strength (CR 601.2c, 601.2f, 208.1): the power of the creature chosen as the target. Without a target chosen yet, it takes off nothing.
+  if (costReducedByTargetPower === true) {
+    const target = targets[0] === undefined ? undefined : powerOfObject(state, targets[0]);
+    free += Math.max(0, target ?? 0);
   }
   const floored: ManaReduction[] = [];
   for (const r of objectsReductionsFor(state, seat, source)) {
@@ -139,6 +144,7 @@ export function settledAbility(
     costReducedIf: _if,
     costReducedBy: _by,
     costReducedIfTargets: _targets,
+    costReducedByTargetPower: _power,
     ...rest
   } = ability;
   if (ability.cost.some((c) => c.kind === 'mana' && xSymbolCount(c.symbols) > 0)) return rest;
@@ -316,6 +322,8 @@ export function mayReduceByTargets(
   seat: SeatId,
   ability: ActivatedAbility,
 ): boolean {
+  // Belt of Giant Strength (CR 602.2b): the ability's own reduction by the power of its target.
+  if (ability.costReducedByTargetPower === true) return true;
   return abilityReductionSources(state).some(
     (s) =>
       controllerOf(state, s.object) === seat &&

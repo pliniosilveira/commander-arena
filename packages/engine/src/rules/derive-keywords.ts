@@ -41,6 +41,7 @@ function equipAbility(
   cost: readonly Cost[],
   restriction?: ObjectFilter,
   costReducedIf?: { readonly generic: number; readonly condition: Condition },
+  costReducedByTargetPower?: true,
 ): Ability {
   return {
     kind: 'activated',
@@ -62,6 +63,8 @@ function equipAbility(
     equip: true,
     // "This ability costs {2} less to activate if you have one or fewer cards in hand." (CR 601.2f)
     ...(costReducedIf === undefined ? {} : { costReducedIf }),
+    // Belt of Giant Strength (CR 601.2f, 602.2b): "This ability costs {X} less to activate, where X is the power of the creature it targets."
+    ...(costReducedByTargetPower === undefined ? {} : { costReducedByTargetPower }),
   };
 }
 
@@ -1217,6 +1220,7 @@ export function expansionOf(ability: Ability): Ability[] {
           ability.keyword.cost,
           ability.keyword.restriction,
           ability.keyword.costReducedIf,
+          ability.keyword.costReducedByTargetPower,
         ),
         // CR 702.6a, 702.6d (Gavel of the Righteous): "Equip—Pay {3} or remove a counter from ~": the other way to pay is another equip ability, the player picks by activating it.
         ...(ability.keyword.orCost === undefined

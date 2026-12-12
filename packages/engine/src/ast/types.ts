@@ -9913,6 +9913,11 @@ export type Keyword =
        * generic part of the equip cost.
        */
       readonly costReducedIf?: { readonly generic: number; readonly condition: Condition };
+      /**
+       * "Equip {10}. This ability costs {X} less to activate, where X is the power of the creature it targets." (Belt of Giant Strength, CR 601.2c, 601.2f, 602.2b, 702.6a): the
+       * reduction `Ability.costReducedByTargetPower` of the activated ability the keyword expands to.
+       */
+      readonly costReducedByTargetPower?: true;
     }
   /**
    * CR 702.151a (Reconfigure): "Reconfigure [cost]" means "[Cost]: Attach this permanent to another target creature you control. Activate only as a sorcery." and "[Cost]: Unattach this
@@ -14176,6 +14181,12 @@ export type Ability =
         readonly filter: ObjectFilter;
         readonly count?: number;
       };
+      /**
+       * "This ability costs {X} less to activate, where X is the power of the creature it targets" (Belt of Giant Strength, CR 601.2c, 601.2f, 602.2b): the targets are chosen before the
+       * total cost is determined, so once they are, the power of the object chosen for the first target slot (as it is then, CR 208.1) is taken off the generic part of the mana cost
+       * (never below zero, only the generic part). The question "may this be activated at all?" assumes the most favourable target. Only `mana` costs; the first slot is an object.
+       */
+      readonly costReducedByTargetPower?: true;
       /**
        * "Activate only once each turn." (CR 602.5b, D-139): once this ability of this object has been activated in a turn, it cannot be
        * activated again until the next turn begins. It is the object's own count: a permanent that left and came back is a new object

@@ -287,6 +287,7 @@ describe('unmatched abilities', () => {
       'keyword.cycling',
       'keyword.typecycling',
       'keyword.equip-cost-reduced',
+      'keyword.equip-cost-reduced-by-target-power',
       'keyword.enchant-creature-planeswalker-or-clue',
       'keyword.enchant',
       'keyword.enchant-player',

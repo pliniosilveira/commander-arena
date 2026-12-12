@@ -311,7 +311,8 @@ function lowerCostedKeyword(
       ability.quality !== undefined ||
       ability.commanderOnly === true ||
       ability.legendaryOnly === true ||
-      ability.costReducedIf !== undefined
+      ability.costReducedIf !== undefined ||
+      ability.costReducedByTargetPower === true
     ) {
       return failure(ability);
     }
@@ -467,6 +468,14 @@ function lowerCostedKeyword(
     if (!lowered.ok) return lowered;
     costReducedIf = { generic: amount.value, condition: lowered.value };
   }
+  // "Equip {10}. This ability costs {X} less to activate, where X is the power of the creature it targets." (Belt of Giant Strength, CR 601.2c, 601.2f): an equip with a mana cost.
+  if (ability.costReducedByTargetPower === true) {
+    if (name !== 'equip' || cost.value.kind !== 'mana' || costReducedIf !== undefined) {
+      return failure(ability);
+    }
+    const power = gate(ability, ['ability:costReducedByTargetPower']);
+    if (power !== null) return power;
+  }
   return {
     ok: true,
     value: [
@@ -476,6 +485,7 @@ function lowerCostedKeyword(
           kind: name,
           cost: [cost.value],
           ...(costReducedIf === undefined ? {} : { costReducedIf }),
+          ...(ability.costReducedByTargetPower === true ? { costReducedByTargetPower: true } : {}),
           ...(ability.quality === undefined
             ? {}
             : { restriction: { subtypes: [ability.quality] } }),

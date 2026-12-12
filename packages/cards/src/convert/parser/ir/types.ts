@@ -3522,6 +3522,8 @@ export interface IrKeyword extends IrNode {
   readonly manaValue?: { readonly cmp: 'atLeast' | 'atMost' | 'equal'; readonly value: number };
   /** "Equip {2}. This ability costs {2} less to activate if you have one or fewer cards in hand." (Ahoy Mateys group 10, CR 601.2f, 602.2b): the reduction of the equip ability, as that of `IrRestriction.costReduction`. */
   readonly costReducedIf?: { readonly amount: IrAmount; readonly condition: IrCondition };
+  /** "Equip {10}. This ability costs {X} less to activate, where X is the power of the creature it targets." (Belt of Giant Strength, CR 601.2f, 602.2b): the engine's `costReducedByTargetPower`. */
+  readonly costReducedByTargetPower?: true;
 }
 
 /**

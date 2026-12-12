@@ -1940,6 +1940,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Ahoy Mateys deck, group 10 (Arm-Mounted Anchor): the equip line with its cost reduction, and the condition of that reduction.
   'keyword.equip-cost-reduced': asIs,
+  // Belt of Giant Strength (issue 182): the equip line whose cost the power of its target reduces.
+  'keyword.equip-cost-reduced-by-target-power': asIs,
   'condition.you-have-few-cards-in-hand': permanent(
     (e) => `Equip {2}. This ability costs {2} less to activate if ${e}.`,
   ),
