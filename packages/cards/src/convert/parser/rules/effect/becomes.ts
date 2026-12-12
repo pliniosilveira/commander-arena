@@ -418,7 +418,7 @@ export const EFFECT_LEAD_LOSES_ABILITIES = defineRule<Clauses>({
 export const EFFECT_BECOMES = defineRule<Clauses>({
   id: 'effect.becomes',
   family: 'effect',
-  leading: ['~', 'target', 'it'],
+  leading: ['~', 'target', 'it', 'another', 'up'],
   cites: [
     'CR 613.1d (Interaction of Continuous Effects)',
     'CR 613.1e (Interaction of Continuous Effects)',
@@ -436,6 +436,9 @@ export const EFFECT_BECOMES = defineRule<Clauses>({
     '~ becomes a blue Frog until end of turn',
     'it becomes a Frog until end of turn',
     'target creature becomes an artifact creature until end of turn',
+    // Peacewalker Colossus, Mobilizer Mech (CR 115.1, 109.1, 301.7): a target other than the source, or none or one such target.
+    'another target Vehicle you control becomes an artifact creature until end of turn',
+    'up to one other target Vehicle you control becomes an artifact creature until end of turn',
     'target creature becomes an artifact creature in addition to its other types until end of turn',
     'target nonland permanent becomes an artifact in addition to its other types until end of turn',
     '~ becomes an artifact creature until end of turn',
@@ -700,6 +703,9 @@ export const EFFECT_LEAD_BECOMES_TARGET = defineRule<Clauses>({
     'Until end of turn, target creature becomes red',
     'Until end of turn, target creature you control becomes an Avatar in addition to its other types and gains flying, first strike, lifelink, and hexproof',
     'Until end of turn, target creature becomes a Wizard in addition to its other types and gains flying',
+    // Katsumasa, the Animator (CR 205.1b, 613.1f): the keywords the artifact creature gains.
+    'Until end of turn, target noncreature artifact you control becomes an artifact creature and gains flying',
+    'Until end of turn, target artifact becomes an artifact creature and gains flying and haste',
   ],
   rejects: [
     'Until end of turn, target creature you control becomes an Avatar in addition to its other types and gains flying, first strike, lifelink, and hexproof until end of turn',
@@ -715,7 +721,9 @@ export const EFFECT_LEAD_BECOMES_TARGET = defineRule<Clauses>({
     'Until end of turn, target creature becomes an artifact',
     'Until end of turn, target creatures become artifact creatures',
     'Until end of turn, target creature becomes a copy of target creature',
-    'Until end of turn, target creature becomes an artifact creature and gains flying',
+    'Until end of turn, target creature becomes an artifact creature and gains flying until end of turn',
+    'Until end of turn, target creature becomes an artifact creature and gains',
+    'Until end of turn, target creature becomes an artifact creature and gains flash',
     'Until end of turn, ~ becomes an artifact creature',
   ],
   parse: (ctx, pos) => {
@@ -731,8 +739,17 @@ export const EFFECT_LEAD_BECOMES_TARGET = defineRule<Clauses>({
     const [duration, , subject, , what] = r.value;
     const becomes = becomesClause(rule, subject, what);
     // D-371: "... in addition to its other types and gains flying, first strike, lifelink, and hexproof": a grant of each keyword to the same subject.
+    // Katsumasa, the Animator: the card types "an artifact creature" (without "in addition to its other types") may be followed by the same list of keywords, whatever the base power and toughness.
+    const plainArtifactCreature =
+      what.types !== null &&
+      what.types.additive === true &&
+      what.types.subtypes.length === 0 &&
+      what.types.cardTypes?.join(' ') === 'artifact creature' &&
+      !IN_ADDITION.test(ctx.text.slice(what.span.start, what.span.end));
     const gains =
-      what.types !== null && what.types.additive === true && what.types.subtypes.length > 0
+      what.types !== null &&
+      what.types.additive === true &&
+      (what.types.subtypes.length > 0 || plainArtifactCreature)
         ? optional(
             spanned(map(sequence(literal(' and gains '), KEYWORD_WORDS), ([, words]) => words)),
             null,

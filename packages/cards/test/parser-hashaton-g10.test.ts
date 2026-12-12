@@ -65,7 +65,7 @@ describe('Restless Dreams: "As an additional cost to cast this spell, discard X 
     'As an additional cost to cast this spell, discard Y cards.\nReturn X target creature cards from your graveyard to your hand.',
     'As an additional cost to cast this spell, discard X creature cards.\nReturn X target creature cards from your graveyard to your hand.',
     // the targets: how many, whose graveyard, where they go
-    'As an additional cost to cast this spell, discard X cards.\nReturn up to X target creature cards from your graveyard to your hand.',
+    'As an additional cost to cast this spell, discard X cards.\nReturn up to X target creature cards from a graveyard to your hand.',
     'As an additional cost to cast this spell, discard X cards.\nReturn X target creature cards from a graveyard to your hand.',
     "As an additional cost to cast this spell, discard X cards.\nReturn X target creature cards from an opponent's graveyard to your hand.",
     'As an additional cost to cast this spell, discard X cards.\nReturn X target creature card from your graveyard to your hand.',

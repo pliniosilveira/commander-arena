@@ -405,6 +405,7 @@ import { RECURSION_EFFECT_RULES } from './recursion';
 import { REGENERATE_RULES } from './regenerate';
 import { RESTRICT_RULES } from './restrict';
 import { RETURN_AS_AURA_EARLY_EFFECT_RULES } from './return-as-aura';
+import { RETURN_AS_CREATURES_EFFECT_RULES } from './return-as-creatures-if-x';
 import { RETURN_CONTROL_EFFECT_RULES } from './return-control';
 import { RETURN_IT_SELF_ATTACKING_EFFECT_RULES } from './return-it-self-attacking';
 import { RETURN_IT_SELF_GRAVEYARD_EFFECT_RULES } from './return-it-self-graveyard';
@@ -473,6 +474,7 @@ import { VALIGARMANDA_EFFECT_RULES } from './valigarmanda';
 import { VALKI_EFFECT_RULES } from './valki';
 import { VAMPIRIC_BLOODLINE_F_EFFECT_RULES } from './vampiric-bloodline-f';
 import { VATS_EFFECT_RULES } from './vats';
+import { VEHICLE_ANIMATE_EFFECT_RULES } from './vehicle-animate';
 import { VELOCI_B_EFFECT_RULES } from './veloci-b';
 import { EFFECT_VENTURE } from './venture';
 import { VOTE_EFFECT_RULES } from './vote';
@@ -2147,6 +2149,8 @@ export const EFFECT_RULES = [
   // Issue 110 (Llanowar Loamspeaker): "target land you control becomes a 3/3 Elemental creature with haste until end of turn. It's still a land", before `effect.becomes`, which stops at "3/3".
   ...ANIMATE_LAND_EFFECT_RULES,
   ...PRISMARI_G2_EFFECT_RULES,
+  // Buckle Up (Dance of the Manse): "Return ... to the battlefield. If X is 6 or more, those permanents are 4/4 creatures ..." starts like `effect.return` and is tried first.
+  ...RETURN_AS_CREATURES_EFFECT_RULES,
   // Neheb, Dreadhorde Champion: "add that much {R}" (the number an earlier instruction counted).
   ...THAT_MUCH_MANA_EFFECT_RULES,
   // Odric, Lunarch Marshal: "creatures you control gain first strike until end of turn if a creature you control has first strike. The same is true for ...".
@@ -2613,6 +2617,7 @@ export const EFFECT_RULES = [
   ...DICE_TABLE_EFFECT_RULES,
   // Berserker's Frenzy (CR 509.1): the rows of its table.
   ...BERSERKER_EFFECT_RULES,
+  ...VEHICLE_ANIMATE_EFFECT_RULES,
   ...CLASH_DEFENDING_EFFECT_RULES,
   // Locke, Treasure Hunter (issue 97): "you may cast a spell from among those cards".
   ...LOCKE_EFFECT_RULES,

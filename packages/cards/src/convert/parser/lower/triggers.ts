@@ -2405,6 +2405,12 @@ function lowerTriggeredAbility(
     triggers[0] = { ...only, what: { ...only.what, dealtDamageBySourceThisTurn: true } };
   } else if (ifWritten !== undefined) {
     // D-271: "if ~ is in your graveyard" is read only here, as the intervening "if" (CR 603.4), and only for an ability that works from the graveyard (below).
+    // Aerial Surveyor (CR 508.5): "defending player" is read only in an attack trigger of the creature itself, which is known here before the flags below are set.
+    if (ifWritten.test.kind === 'defendingPlayerHasMore') {
+      ctx.selfAttackTrigger =
+        triggers.length > 0 &&
+        triggers.every((t) => t.kind === 'attacks' && 'kind' in t.what && t.what.kind === 'this');
+    }
     ctx.interveningCondition = true;
     const lowered = lowerCondition(ifWritten, itIsSelf, ctx);
     ctx.interveningCondition = false;

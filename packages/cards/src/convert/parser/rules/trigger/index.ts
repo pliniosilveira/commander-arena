@@ -110,6 +110,7 @@ import { RIDERS_C_TRIGGER_RULES } from './riders-c';
 import { ROLL_AT_LEAST_TRIGGER_RULES } from './roll-at-least';
 import { ROOM_TRIGGER_RULES } from './room';
 import { SACRIFICE_AND_GRAVEYARD_TRIGGER_RULES } from './sacrifice-and-graveyard';
+import { SELF_OR_COMMANDER_ALONE_TRIGGER_RULES } from './self-or-commander-alone';
 import {
   attachedSubject,
   isPlainLandYouControl,
@@ -2174,6 +2175,8 @@ export const TRIGGER_RULES = [
   // (stage P29), and the first rule that reads a prefix wins.
   TRIGGER_ATTACKS_YOU,
   TRIGGER_ATTACKS_ALONE,
+  // Ironsoul Enforcer: "~ or a commander you control attacks alone".
+  ...SELF_OR_COMMANDER_ALONE_TRIGGER_RULES,
   // Stage P32 (D-147): "attacks while you don't control another Dinosaur", of which "attacks" is a prefix.
   ...DINOSAUR_TRIGGER_RULES,
   // Stage P34 (D-152): "attacks for the first time each turn", of which "attacks" is a prefix.
