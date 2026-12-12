@@ -124,6 +124,15 @@ describe('Board', () => {
     // Nothing is in a graveyard or in exile yet: their places stay, empty, so the column does not move.
     expect(html.match(/data-zone-name="Graveyard"/g)).toHaveLength(2);
     expect(html).toContain('Open You exile, 0 cards');
+    // An empty graveyard or exile is an outlined slot with its count, without the picture of a card back.
+    const emptyPiles = [
+      ...html.matchAll(/<button[^>]*aria-label="Open [^"]*, 0 cards"[^>]*>.*?<\/button>/g),
+    ].map((m) => m[0]);
+    expect(emptyPiles).toHaveLength(4);
+    for (const pile of emptyPiles) {
+      expect(pile).toMatch(/class="board-pile board-zone-btn is-empty"/);
+      expect(pile).not.toContain('board-pile-back');
+    }
     // The command zone: its button, each commander's card, and beside it the cast count and cost now.
     expect(html).toContain('Open You command zone');
     expect(html.match(/data-cmdr-casts="0"/g)).toHaveLength(2);
@@ -191,6 +200,8 @@ describe('Board', () => {
     // The zone no longer draws the card: an empty slot beside the tax, and the card's one tile on the battlefield.
     expect(chip(html)).toBe('');
     expect(html).toContain('board-cmdr-slot');
+    // The slot is empty, like an empty pile: no picture of a card back in it.
+    expect(html).toMatch(/class="board-cmdr-card board-cmdr-slot" aria-hidden="true"><\/span>/);
     expect(html).not.toContain(`aria-label="Commander ${commander.name}`);
     expect(html.split(`data-object-id="${commander.id}"`).length - 1).toBe(1);
     // Never cast from the command zone (it was put onto the battlefield): the column beside the slot says so.
