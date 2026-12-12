@@ -80,5 +80,3 @@ Mainboard
 1x Unclaimed Territory
 1x Verity Circle
 1x Windborn Muse
-
----
