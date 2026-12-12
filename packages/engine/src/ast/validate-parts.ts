@@ -3520,6 +3520,9 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
     case 'manaValueOf':
     case 'colorsOf':
       checkAmountObject(a.of, `${path}.of`, scope, out, true);
+      if (a.kind === 'manaValueOf' && a.total !== undefined && a.total !== true) {
+        issue(out, `${path}.total`, 'total must be true when present');
+      }
       break;
     case 'shortfall':
       // D-151: a positive whole number less the mana value of what an earlier effect moved or the like.

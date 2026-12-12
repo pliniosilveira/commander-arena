@@ -6091,8 +6091,12 @@ function lowerDieTable(
     expected = to + 1;
     // The rows are alternatives: each reads "this way" as the text before the table left it (CR 706.3a).
     const sacrificedBefore = ctx.sacrificedEarlier;
+    // Only one row runs, so what one row moved away is still there for the next row to name (Song of Inspiration: "Return those cards to your hand" in two rows).
+    const removedBefore = new Set(ctx.removed);
     const row = lowerSentences(sentences.slice(i, end).map(withoutRow), ctx);
     ctx.sacrificedEarlier = sacrificedBefore;
+    ctx.removed.clear();
+    for (const id of removedBefore) ctx.removed.add(id);
     if (!row.ok) return row;
     // Revivify (CR 706.3, 608.2c): "those cards" of the next row are the cards of a graveyard this row moved all of, selected again, since this row is not the one that runs.
     const [only] = row.value;

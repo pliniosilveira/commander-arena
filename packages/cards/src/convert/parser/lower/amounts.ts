@@ -232,7 +232,15 @@ export function lowerAmount(
       ) {
         return { ok: false, needs: [], at: amount.span, rule };
       }
-      return { ok: true, value: { kind: 'manaValueOf', of: of.value }, rule };
+      return {
+        ok: true,
+        value: {
+          kind: 'manaValueOf',
+          of: of.value,
+          ...(amount.total === true ? { total: true as const } : {}),
+        },
+        rule,
+      };
     }
     case 'colorsOf': {
       // Issue 145 (Ancient Cornucopia, CR 105.2, 601.2i): the colors of the spell whose cast caused the trigger, or of a target.

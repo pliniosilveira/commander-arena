@@ -47,6 +47,8 @@ export const EQUAL_AMOUNTS = [
   'amount.mana-value-of',
   // Stage P52 (D-210): "equal to the total mana value of those cards" after a mill.
   'amount.milled-value-this-way',
+  // Song of Inspiration (CR 202.3, 608.2c): "equal to their total mana value" after a spell's targets.
+  'amount.their-total-mana-value',
   // Issue 279 (Windfall): "equal to the greatest number of cards a player discarded this way" after a discard.
   'amount.discarded-most-this-way',
   // Slithermuse: "draw cards equal to the difference" after "If that player has more cards in hand than you".

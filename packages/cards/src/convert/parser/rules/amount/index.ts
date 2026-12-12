@@ -51,6 +51,7 @@ import { QUANDRIX_G_AMOUNT_RULES } from './quandrix-g';
 import { RAD_AMOUNT_RULES } from './rad';
 import { SPELLS_CAST_EACH_AMOUNT_RULES } from './spells-cast-each';
 import { THAT_NUMBER_AMOUNT_RULES } from './that-number';
+import { THOSE_CARDS_VALUE_AMOUNT_RULES } from './those-cards-value';
 import { FOR_EACH_VALUE_RULES, VALUE_AMOUNT_RULES } from './value';
 
 const WORD_RE = new RegExp(`(${NUMBER_WORDS.join('|')})(?![\\p{L}\\p{N}])`, 'iu');
@@ -547,6 +548,7 @@ export const AMOUNT_RULES = [
   ...HOSTS_MISC_AMOUNT_RULES,
   // Hashaton deck, group 2 (D-365): "equal to the life that player lost this turn".
   ...HASHATON_G2_AMOUNT_RULES,
+  ...THOSE_CARDS_VALUE_AMOUNT_RULES,
   // CR 402.1: "equal to the number of cards in that player's hand", the amount of damage to each opponent.
   ...HAND_OF_THAT_PLAYER_AMOUNT_RULES,
   // Feather deck, group 1 (D-450): "for each card you've drawn this turn".

@@ -1371,6 +1371,16 @@ const RETURN_THE_CHOSEN_CARDS: Parser<{ objects: IrNoun | IrNounList; to: IrZone
 );
 
 /**
+ * "return those cards to your hand" (Song of Inspiration, CR 608.2c, 400.3): the cards an earlier sentence chose as targets from a graveyard, which the lowering checks they are.
+ */
+const RETURN_THOSE_CARDS_TO_HAND: Parser<{ objects: IrNoun | IrNounList; to: IrZoneSpec }> = quiet(
+  map(
+    sequence(literal('return '), operands(['noun.those-cards'], 'effect.return'), TO_YOUR_HAND),
+    ([, objects, to]) => ({ objects, to }),
+  ),
+);
+
+/**
  * "return this card to its owner's hand" (stage P33, D-150, CR 400.7): the card of the source of the ability, wherever it is now (an Aura in
  * its owner's graveyard when "When enchanted creature dies" resolves).
  */
@@ -1792,6 +1802,7 @@ export const EFFECT_RETURN = defineRule<Clauses>({
       RETURN_FROM_ANY_GRAVEYARD_TO_OWNERS_HAND,
       RETURN_THAT_CARD,
       RETURN_THE_CHOSEN_CARDS,
+      RETURN_THOSE_CARDS_TO_HAND,
       RETURN_THIS_CARD,
     ),
     ({ objects, to, attachTo }) => ({

@@ -2268,6 +2268,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.each-player-with-fewer-than-most': permanent(
     (e) => `At the beginning of your end step, ${e} draws a card.`,
   ),
+  // Song of Inspiration (issue 182, CR 202.3): the total mana value of the cards the spell targeted.
+  'amount.their-total-mana-value': spell(
+    (e) => `Choose up to two target permanent cards in your graveyard. You gain life ${e}.`,
+  ),
   'amount.milled-value-this-way': permanent(
     (e) => `When ~ enters, you mill three cards, then ~ deals damage to target opponent ${e}.`,
   ),
@@ -2493,6 +2497,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Valiant Endeavor (issue 182): the result of the die the sentence before it rolled.
   'noun.each-with-power-at-least-die-result': spell(
     (e) => `Roll two d6 and choose one result. Destroy ${e}.`,
+  ),
+  // Song of Inspiration (issue 182, CR 608.2c): the cards the spell targeted.
+  'noun.those-cards': spell(
+    (e) => `Choose up to two target permanent cards in your graveyard. Return ${e} to your hand.`,
   ),
   // Selective Obliteration (issue 115).
   'noun.each-permanent-unless-colorless-or-chosen-color': spell(

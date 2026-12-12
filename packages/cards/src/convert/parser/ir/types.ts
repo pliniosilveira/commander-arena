@@ -734,7 +734,12 @@ export type IrAmount =
   | { readonly kind: 'countOf'; readonly of: IrNoun; readonly span: Span }
   | { readonly kind: 'powerOf'; readonly of: IrNoun; readonly span: Span }
   // "equal to that card's mana value" (CR 202.3), stage P11
-  | { readonly kind: 'manaValueOf'; readonly of: IrNoun; readonly span: Span }
+  | {
+      readonly kind: 'manaValueOf';
+      readonly of: IrNoun;
+      readonly span: Span;
+      readonly total?: true;
+    }
   // "for each of that spell's colors" (issue 145, CR 105.2): how many colors the object has
   | { readonly kind: 'colorsOf'; readonly of: IrNoun; readonly span: Span }
   // "for each color among permanents you control" (stage P37, D-180, CR 105.2): the colors the permanents have between them, each once

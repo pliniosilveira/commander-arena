@@ -125,6 +125,7 @@ import { STACK_ABILITY_EARLY_NOUN_RULES, STACK_ABILITY_NOUN_RULES } from './stac
 import { NOUN_SELF_AND_GROUP, NOUN_SUBTYPE_UNION, SUBJECT_NOUN_RULES } from './subjects';
 import { withSubtypeClause } from './subtype-clause';
 import { TARGET_ISNT_SUBTYPE_NOUN_RULES } from './target-isnt-subtype';
+import { THOSE_CARDS_NOUN_RULES } from './those-cards';
 import { TOTAL_MANA_VALUE_NOUN_RULES } from './total-mana-value';
 import { UNBOUND_B_NOUN_RULES } from './unbound-b';
 import { VAMPIRIC_BLOODLINE_F_NOUN_RULES } from './vampiric-bloodline-f';
@@ -1762,6 +1763,7 @@ export const NOUN_RULES = [
   // CR 208.1: "all creatures with power greater than target creature's power", whose first words are those of `noun.all-permanents`.
   ...POWER_ABOVE_TARGET_NOUN_RULES,
   ...ABZAN_SPELLS_NOUN_RULES,
+  ...THOSE_CARDS_NOUN_RULES,
   // Selective Obliteration: "each permanent unless it's colorless or it's only the color its controller chose", whose first words are those of `noun.each-permanent`.
   ...COLOR_CHOICE_NOUN_RULES,
   ...FAE_DOMINION_NOUN_RULES,

@@ -113,7 +113,16 @@ export type Amount =
    * announced while the object is a spell on the stack and as 0 anywhere else (CR 202.3e); the
    * last-known information of a spell that left the stack has lost its X (`docs/ROADMAP.md`).
    */
-  | { readonly kind: 'manaValueOf'; readonly of: ObjectRef }
+  | {
+      readonly kind: 'manaValueOf';
+      readonly of: ObjectRef;
+      /**
+       * "Roll a d20 and add the total mana value of those cards", "You gain life equal to their total mana value" (Song of Inspiration, CR 202.3, 608.2c, 608.2h): the mana values of every
+       * object `of` names added together (a slot of several targets), each read as it is now or from last-known information if it left. Only with an `of` that can name several objects
+       * (a `target` of a slot of more than one).
+       */
+      readonly total?: true;
+    }
   /**
    * "For each of that spell's colors" (issue 145, Ancient Cornucopia; CR 105.2, 601.2i): how many of the five colors the object has (a color counts once, colorless is no color, CR 105.2c),
    * read as it is now, or from last-known information once it has left (CR 608.2h). Valid where `manaValueOf` is: of a target or of the `triggerSubject` spell of a cast trigger.

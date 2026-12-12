@@ -716,6 +716,16 @@ export function amountOf(
       amount.limit - amountOf(state, { kind: 'manaValueOf', of: amount.of }, ctx, targets),
     );
   }
+  // CR 202.3, 608.2c, 608.2h (Song of Inspiration): "the total mana value of those cards": every object the reference names, each from its last-known information once it has left.
+  if (amount.kind === 'manaValueOf' && amount.total === true) {
+    return resolveObjects(state, amount.of, ctx, targets).reduce((sum, objectId) => {
+      const gone = state.objects[objectId];
+      const cost = gone
+        ? derive(state, gone).manaCost
+        : (state.lki[objectId]?.characteristics.manaCost ?? null);
+      return sum + manaValueOfCost(cost, gone ?? state.lki[objectId]?.object);
+    }, 0);
+  }
   const id = resolveObjects(state, amount.of, ctx, targets)[0];
   if (id === undefined) return 0;
   const live = state.objects[id];
