@@ -342,6 +342,8 @@ export interface IrFilter {
   readonly noAbilities?: true;
   /** "without mana abilities" (Midnight Arsonist, CR 605.1): the object has no mana ability; the engine's `ObjectFilter.noManaAbilities`. */
   readonly noManaAbilities?: true;
+  /** "an artifact card with a mana ability" (Moonsilver Key, CR 605.1): the object has a mana ability; the engine's `ObjectFilter.hasManaAbility`. */
+  readonly hasManaAbility?: true;
   /** For cards outside the battlefield this reads as the owner (CR 400.3, 404.1). */
   readonly controller?:
     | 'you'

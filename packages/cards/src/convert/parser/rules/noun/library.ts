@@ -256,6 +256,16 @@ function libraryPhraseOne(plural: boolean): Parser<IrFilter> {
               ),
             ),
           )(ctx, word.pos);
+    // Moonsilver Key (CR 605.1a, 701.23): "an artifact card with a mana ability": a card whose printed abilities include a mana ability, one card, said after a card type.
+    const withManaAbility =
+      !plural &&
+      named?.ok !== true &&
+      withKeyword?.ok !== true &&
+      shared.pos === word.pos &&
+      'types' in kinds &&
+      kinds.types.length > 0
+        ? quiet(pattern(new RegExp(` with a mana ability${BOUNDARY}`, 'u')))(ctx, word.pos)
+        : null;
     // Sprouting Goblin (CR 205.3i, 305.6): "a land card with a basic land type": a land of any of the five basic land types, basic or not. One card; the lands only.
     const basicType =
       !plural &&
@@ -277,7 +287,13 @@ function libraryPhraseOne(plural: boolean): Parser<IrFilter> {
       return { ok: true, value: { ...filter, card: true, anyOf }, pos: basicType.pos };
     }
     const end =
-      named?.ok === true ? named.pos : withKeyword?.ok === true ? withKeyword.pos : shared.pos;
+      named?.ok === true
+        ? named.pos
+        : withKeyword?.ok === true
+          ? withKeyword.pos
+          : withManaAbility?.ok === true
+            ? withManaAbility.pos
+            : shared.pos;
     const filter = toFilter(
       'library',
       {
@@ -294,6 +310,7 @@ function libraryPhraseOne(plural: boolean): Parser<IrFilter> {
         card: true,
         ...('subtype' in kinds ? { subtypes: [kinds.subtype] } : {}),
         ...sharing,
+        ...(withManaAbility?.ok === true ? { hasManaAbility: true as const } : {}),
         ...(named?.ok === true ? { named: named.value[1] ?? '' } : {}),
       },
       pos: end,
@@ -411,6 +428,9 @@ export const NOUN_LIBRARY_CARD = defineRule<IrNoun>({
     'a land card with a basic land type',
     'a creature card with flying',
     'an instant card or a card with flash',
+    // Moonsilver Key (CR 605.1a): a card with a mana ability, alone or as one of the kinds of a choice.
+    'an artifact card with a mana ability',
+    'an artifact card with a mana ability or a basic land card',
   ],
   rejects: [
     'a basic land',
@@ -476,6 +496,11 @@ export const NOUN_LIBRARY_CARD = defineRule<IrNoun>({
     'a creature card with total mana value 6 or less',
     'up to two creature cards with total mana value 6 or less',
     'a card without flash',
+    'a card with a mana ability',
+    'artifact cards with a mana ability',
+    'an artifact card with a mana abilities',
+    'an artifact card with a mana ability and flying',
+    'an artifact card without a mana ability',
     'a creature card with a basic land type',
     'lands cards with a basic land type',
     'a land card with a basic land types',

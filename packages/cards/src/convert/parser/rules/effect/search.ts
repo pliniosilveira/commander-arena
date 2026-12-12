@@ -322,6 +322,8 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
     'search your library and/or graveyard for a card named Command Tower, reveal it, and put it into your hand',
     'search your library and/or graveyard for a creature card, reveal it, put it into your hand',
     'search your library for a creature card, reveal it, and put it into your hand',
+    // Moonsilver Key (CR 605.1a, 701.23): a card with a mana ability, or a basic land card.
+    'search your library for an artifact card with a mana ability or a basic land card, reveal it, put it into your hand, then shuffle',
   ],
   rejects: [
     'search your library for a basic land card, put them onto the battlefield tapped, then shuffle',

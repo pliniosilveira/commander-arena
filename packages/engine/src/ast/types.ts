@@ -1473,6 +1473,11 @@ export interface ObjectFilter {
    * left, CR 113.7a), and a permanent that lost its abilities has none; like it, it depends on layer 6, so `validateCard` refuses it in a static ability's subject and in a count a static ability reads.
    */
   readonly noManaAbilities?: true;
+  /**
+   * "Search your library for an artifact card with a mana ability" (Moonsilver Key; CR 605.1a, 605.1b, 701.23): the object has a mana ability, the opposite of `noManaAbilities` and read the
+   * same way, from the abilities `derive` gives it (those printed on a card in a library). Like it, it depends on layer 6, so `validateCard` refuses it in a static ability's subject.
+   */
+  readonly hasManaAbility?: true;
   readonly controller?: ControllerFilter;
   /**
    * Only cards whose owner the selector names ("target player's graveyard" is
