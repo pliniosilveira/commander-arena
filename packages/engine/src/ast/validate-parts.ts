@@ -13949,11 +13949,16 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       const choices = e.choices;
       if (choices?.kind === 'objects') {
         checkFilter(choices.filter, `${path}.choices.filter`, out, scope);
-        if (choices.filter.zone !== undefined && choices.filter.zone !== 'battlefield') {
+        // CR 701.38b (Custodi Squire: "votes for a creature card in your graveyard"): the choices are the permanents of the battlefield or the cards of a graveyard.
+        if (
+          choices.filter.zone !== undefined &&
+          choices.filter.zone !== 'battlefield' &&
+          choices.filter.zone !== 'graveyard'
+        ) {
           issue(
             out,
             `${path}.choices.filter.zone`,
-            'a vote for permanents is among the battlefield',
+            'a vote for objects is among the battlefield or a graveyard',
           );
         }
       } else if (choices?.kind !== 'players') {

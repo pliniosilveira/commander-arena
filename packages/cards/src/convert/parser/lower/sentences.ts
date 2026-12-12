@@ -5419,7 +5419,10 @@ function lowerStep(
     // The destroy stays one instruction an "instead" sentence can replace (Kirtar's Wrath); the sentence that marks the replacement too is not replaceable.
     const stays = steps[steps.length - 1]?.replaceable === true;
     steps.pop();
-    steps.push({ effects: regenerated.value, replaceable: stays && sentences[i - 1]?.instead !== true });
+    steps.push({
+      effects: regenerated.value,
+      replaceable: stays && sentences[i - 1]?.instead !== true,
+    });
     return { last: i };
   }
   // "Choose a color. Target player adds three mana of the chosen color for each artifact sacrificed this way." (D-585, CR 608.2d, 106.4, 605.1a): the two sentences are one `chooseOne`.

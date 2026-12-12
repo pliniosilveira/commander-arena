@@ -1301,7 +1301,9 @@ export function resolveObjects(
       const votes = new Map<ObjectId, number>();
       for (const c of ctx.voteCast ?? []) {
         const id = objectOfOption(c.option);
-        if (id !== null && state.objects[id]?.zone === 'battlefield') {
+        // CR 400.7: a card that left the graveyard (or a permanent that left the battlefield) since the vote is a new object, which the old id no longer names.
+        const zone = id === null ? undefined : state.objects[id]?.zone;
+        if (id !== null && (zone === 'battlefield' || zone === 'graveyard')) {
           votes.set(id, (votes.get(id) ?? 0) + 1);
         }
       }

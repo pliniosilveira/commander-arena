@@ -1660,6 +1660,8 @@ describe('unmatched abilities', () => {
       'effect.you-and-voters-may-scry',
       'effect.vote-for-nonland-permanent',
       'effect.exile-most-voted',
+      'effect.vote-for-graveyard-card',
+      'effect.return-most-voted-to-hand',
       'effect.each-player-chooses-words',
       'effect.each-player-chooses-color',
       'effect.gain-control-per-chooser',
