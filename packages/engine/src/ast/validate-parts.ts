@@ -4438,15 +4438,17 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
         const { controlledBy, ...rest } = a.filter;
         // CR 109.4, 608.2c (Observed Stasis): "for each tapped creature its controller controls": `controllerOf` of the permanent an Aura is attached to, counted the same way.
         // CR 603.2c (Cavern-Hoard Dragon): "for each artifact that player controls": the player the trigger is about (`triggerPlayer`, valid only where the trigger has one).
+        // CR 608.2d (Benevolent Offering): "for each creature that player controls" after "Choose an opponent": the player a `choosePlayer` before it chose (`chosenPlayer`).
         if (
           kindOf(controlledBy) !== 'target' &&
           kindOf(controlledBy) !== 'controllerOf' &&
-          kindOf(controlledBy) !== 'triggerPlayer'
+          kindOf(controlledBy) !== 'triggerPlayer' &&
+          kindOf(controlledBy) !== 'chosenPlayer'
         ) {
           issue(
             out,
             `${path}.filter.controlledBy`,
-            'a count names the player whose objects it counts by a target of the ability or spell, the controller of an object, or the player the trigger is about (controlledBy: target, controllerOf or triggerPlayer)',
+            'a count names the player whose objects it counts by a target of the ability or spell, the controller of an object, or the player the trigger is about (controlledBy: target, controllerOf, triggerPlayer or chosenPlayer)',
           );
         } else {
           checkPlayerSelector(controlledBy, `${path}.filter.controlledBy`, scope, out);

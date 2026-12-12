@@ -1,17 +1,8 @@
 {
   "name": "Benevolent Offering",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "Choose an opponent. You gain 2 life for each creature you control and that player gains 2 life for each creature they control.",
-      "reason": "notRunnable",
-      "closestRule": "noun.that-player",
-      "needs": ["selector:bound"]
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "fccd4640"
+  "ast": "46f8bc0c"
 }
