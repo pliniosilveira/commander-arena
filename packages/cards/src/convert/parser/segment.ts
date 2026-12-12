@@ -772,6 +772,14 @@ const SPEND_ONLY_SPELLS_SENTENCE = /^spend this mana only to cast spells\.$/i;
 const SHARE_KEYWORD_SENTENCE =
   /^(?:(?:when|whenever|at) [^,.]*, )?creatures you control gain [^.]* until end of turn if a creature you control has [^.]*\.$/i;
 const THE_SAME_IS_TRUE_SENTENCE = /^the same is true for [^.]*\.$/i;
+/**
+ * "Return up to X target artifact and/or non-Aura enchantment cards each with mana value X or less from your graveyard to the battlefield. If X is 6 or more, those permanents are 4/4
+ * creatures in addition to their other types." (Dance of the Manse, CR 205.1b, 613.4b): the second sentence says what the permanents the first returns are, so the two are read as one
+ * instruction (`effect.return-as-creatures-if-x`).
+ */
+const RETURN_TO_BATTLEFIELD_SENTENCE = /^return [^.]* to the battlefield\.$/i;
+const IF_X_THOSE_ARE_CREATURES_SENTENCE =
+  /^if x is \d+ or more, those permanents are \d+\/\d+ creatures in addition to their other types\.$/i;
 const MANA_STAYS_SENTENCE =
   /^until end of turn, you don['’]t lose this mana as steps and phases end\.$/i;
 /** Avatar Roku, Firebender (CR 500.5a, 106.4): the same for the steps of combat, "Until end of combat, you don't lose this mana as steps end." */
@@ -2718,6 +2726,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, CAST_ANY_GRAVEYARD_SPELL_SPIRITS) && said(b, EXILE_THAT_SPELL_INSTEAD)) ||
         ((said(a, ADD_MANA_SENTENCE) || said(a, ADD_THAT_MUCH_SENTENCE)) &&
           (said(b, MANA_STAYS_SENTENCE) || said(b, MANA_STAYS_COMBAT_SENTENCE))) ||
+        (said(a, RETURN_TO_BATTLEFIELD_SENTENCE) && said(b, IF_X_THOSE_ARE_CREATURES_SENTENCE)) ||
         (said(a, SHARE_KEYWORD_SENTENCE) && said(b, THE_SAME_IS_TRUE_SENTENCE)) ||
         (said(a, CHOOSE_ODD_OR_EVEN) && said(b, RETURN_CHOSEN_PARITY)) ||
         (said(a, CHOOSE_UP_TO_CREATURES) && said(b, DESTROY_THE_REST)) ||

@@ -1135,6 +1135,7 @@ describe('unmatched abilities', () => {
       'effect.lead-becomes-land-creature',
       'effect.switch-self-pt',
       'effect.switch-pt-each-target',
+      'effect.return-as-creatures-if-x',
       'effect.add-that-much-mana',
       'effect.creatures-share-keywords',
       'effect.share-keywords',

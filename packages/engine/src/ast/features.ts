@@ -437,6 +437,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'moveHostTypes',
     // CR 303.4f, 613.1d, 613.1f (Harold and Bob, First Numens): "It's an Aura enchantment with enchant Forest you control and \"...\" ~ loses all other abilities": `moveToZone.asAura`.
     'moveAsAura',
+    // CR 205.1b, 613.1d, 613.4b (Dance of the Manse): "those permanents are 4/4 creatures in addition to their other types": `moveToZone.asCreature`.
+    'moveAsCreature',
     // CR 303.4f, 303.4g (Liberated Livestock): "you may put an Aura card from your hand and/or graveyard onto the battlefield attached to it": a chosen card with `moveToZone.attachTo`.
     'attachedCardChoice',
     // CR 110.2a (The Beamtown Bullies): "target opponent whose turn it is puts target creature card ... onto the battlefield under their control" (`moveToZone.controlledBy`).
@@ -3475,6 +3477,8 @@ export const ABILITY_FEATURES = [
   'moveHostTypes',
   /** "Return it to the battlefield. It's an Aura enchantment with enchant Forest you control and \"...\"" (CR 303.4f, 613.1d, 613.1f, Harold and Bob, First Numens): a `moveToZone` with `asAura`. */
   'moveAsAura',
+  /** "Return ... to the battlefield. If X is 6 or more, those permanents are 4/4 creatures in addition to their other types." (CR 205.1b, 613.4b, Dance of the Manse): a `moveToZone` with `asCreature`. */
+  'moveAsCreature',
   /** "You may put an Aura card from your hand and/or graveyard onto the battlefield attached to it" (CR 303.4f, Liberated Livestock): a `moveToZone` choice of cards with `attachTo`. */
   'attachedCardChoice',
   /** "Target opponent whose turn it is puts target creature card from your graveyard onto the battlefield under their control" (CR 110.2a, The Beamtown Bullies): a `moveToZone` with `controlledBy`. */
@@ -5186,6 +5190,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   putWithSource: true,
   moveHostTypes: true,
   moveAsAura: true,
+  moveAsCreature: true,
   attachedCardChoice: true,
   moveControlledBy: true,
   flashSacrificeRider: true,
