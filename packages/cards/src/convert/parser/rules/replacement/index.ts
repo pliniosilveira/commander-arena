@@ -343,6 +343,8 @@ export const REPLACEMENT_ENTERS_WITH_COUNTERS = defineRule<IrAbility>({
     // Issue 101 (Bone Devourer, CR 614.12): a count of what died this turn.
     '~ enters with a number of +1/+1 counters on it equal to the number of creatures that died this turn.', // Centaur Vinecrasher (CR 614.12): a count of the cards in graveyards, counted as it enters.
     '~ enters with a number of +1/+1 counters on it equal to the number of land cards in all graveyards.',
+    // Kurbis (CR 601.2h, 614.12): the whole amount of mana spent on the spell it came from.
+    '~ enters with a number of +1/+1 counters on it equal to the amount of mana spent to cast it.',
     '~ enters with a number of +1/+1 counters on it equal to the number of creature cards in your graveyard.',
   ],
   rejects: [
