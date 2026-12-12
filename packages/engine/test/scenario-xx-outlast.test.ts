@@ -23,7 +23,7 @@ describe('Outlast {1}', () => {
   test('the mana is paid, the creature taps and a +1/+1 counter is put on it', () => {
     const g = build();
     g.act(0).activate(OUTLASTER, { pay: true });
-    g.expect.tapped({ name: 'Mountain', zone: 'battlefield' });
+    g.expect.tapped({ name: 'Mountain', zone: 'battlefield', nth: 0 });
     g.expect.tapped({ name: OUTLASTER, zone: 'battlefield' });
     g.passAll();
     g.expect.counters(OUTLASTER, { '+1/+1': 1 });
