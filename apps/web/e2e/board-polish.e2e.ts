@@ -297,7 +297,7 @@ test("a lifted hand card is drawn over the field: the land stack's count badge d
   // lifted card sideways (`--test-dx`, set per card below) until it is over the badge.
   await page.addStyleTag({
     content:
-      '.board-hand-card:hover { transform: translate(var(--test-dx, 0px), var(--test-dy, -210px)) scale(1.2) !important; transition: none !important; } .board-hand-fan { overflow: visible !important; }',
+      '.board-hand-card:focus-visible { transform: translate(var(--test-dx, 0px), var(--test-dy, -210px)) scale(1.2) !important; transition: none !important; } .board-hand-fan { overflow: visible !important; }',
   });
   const b = await badge.boundingBox();
   if (b === null) throw new Error('no badge box');
@@ -305,9 +305,11 @@ test("a lifted hand card is drawn over the field: the land stack's count badge d
   const cards = page.locator('.board-hand-card');
   let overlapped = 0;
   for (let i = 0; i < (await cards.count()); i += 1) {
-    // A resting card sits low in the hand, its lower part below the window (the hand cards are smaller and lower
-    // since the table board): the pointer goes to the part that shows, the top left corner of the resting card.
+    // The card is lifted by keyboard focus, which the app treats as hover (`:focus-visible`), not by the pointer:
+    // a lifted card leaves the pointer behind, and Chrome may then drop the hover whenever it next looks under the
+    // pointer, which on a slow runner put the card back down mid-test. The pointer stays out of the way.
     await page.mouse.move(683, 5);
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await page.waitForTimeout(100);
     const rest = await cards.nth(i).boundingBox();
     if (rest === null) throw new Error('no card box');
@@ -319,8 +321,10 @@ test("a lifted hand card is drawn over the field: the land stack's count badge d
     // Slide the lifted card so that its middle is over the middle of the badge.
     const dx = b.x + b.width / 2 - (rest.x + rest.width / 2);
     await cards.nth(i).evaluate((el, shift) => el.style.setProperty('--test-dx', `${shift}px`), dx);
-    await page.mouse.move(rest.x + 8, rest.y + 8, { steps: 4 });
-    // The card is lifted by the test's own rule (no transition) once the pointer is on it.
+    // A key press first, so that Chrome shows the focus of a script's focus() as keyboard focus (`:focus-visible`).
+    await page.keyboard.press('Shift');
+    await cards.nth(i).focus();
+    // The card is lifted by the test's own rule (no transition) once it has the focus.
     await expect
       .poll(async () => (await cards.nth(i).boundingBox())?.y ?? Number.POSITIVE_INFINITY)
       .toBeLessThan(rest.y - 100);

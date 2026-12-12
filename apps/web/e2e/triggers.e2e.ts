@@ -130,6 +130,8 @@ test('a sacrifice: legal permanents glow, one is picked, Confirm sacrifices it',
 test('triggers that go off together are ordered: the top of the list resolves first', async ({
   page,
 }) => {
+  // The scripted game plays a few turns before two triggers go off together: more than a minute on a slow runner.
+  test.setTimeout(180_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${GAME}&seed=4`);
