@@ -1634,6 +1634,8 @@ export function bind(ability: IrAbility, options: BindOptions = {}): BindResult 
       const costs = ability.costs.find(
         (c) =>
           c.kind === 'removeCounters' ||
+          // Catti-brie of Mithral Hall (CR 602.2c, 113.7a): "Remove all +1/+1 counters from ~: It deals X damage ...": the permanent stays, and "it" is that permanent.
+          c.kind === 'removeAllCounters' ||
           c.kind === 'discardThis' ||
           (c.kind === 'sacrifice' && c.what.det === 'self' && c.also === undefined),
       );
