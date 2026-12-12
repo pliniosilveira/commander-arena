@@ -208,6 +208,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chooseOnePerCardType',
     // Technomancer (CR 202.3, 608.2d): "Return any number of artifact creature cards with total mana value 6 or less from your graveyard to the battlefield" (`ChooseSelector.totalManaValueAtMost`).
     'chooseTotalManaValueAtMost',
+    // Moorland Rescuer (CR 208.1, 608.2d, 608.2h): "Return any number of other creature cards with total power X or less from your graveyard to the battlefield, where X is this creature's power" (`ChooseSelector.totalPowerAtMost`).
+    'chooseTotalPowerAtMost',
     // Glorious Protector (CR 610.3, 608.2d): "You may exile any number of non-Angel creatures you control until this creature leaves the battlefield" (`moveToZone.untilSourceLeaves` of an `anyNumber` choice of permanents).
     'chooseExileUntilLeaves',
     // Benthic Anomaly (issue 115): "for each opponent, choose a creature that player controls" and "one of those creatures" (`chooseObjects.perOpponent`, `chooseObjects.fromChosen`).
@@ -1785,6 +1787,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'noAbilities',
     // Vampiric Bloodline deck (Midnight Arsonist): "artifacts without mana abilities" (`ObjectFilter.noManaAbilities`).
     'noManaAbilities',
+    // Midnight Hunt Commander deck (Moonsilver Key): "an artifact card with a mana ability" (`ObjectFilter.hasManaAbility`).
+    'hasManaAbility',
     'firstManaSpentFromSubtypeThisTurn',
     // Scions of Spellcraft deck: "the second spell you cast each turn" (`ObjectFilter.nthSpellThisTurn`).
     'nthSpellThisTurn',
@@ -1931,6 +1935,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chooseObjectsChooser',
     // CR 201.2, 608.2d (Battle for Bretagard): `chooseObjects.differentNames`, "any number of ... with different names".
     'chooseObjectsDifferentNames',
+    // CR 208.1, 608.2d (Sigarda's Vanguard, Celestial Judgment): `chooseObjects.differentPowers`, "any number of creatures with different powers" / "a creature for each different power".
+    'chooseObjectsDifferentPowers',
     // CR 701.13, 608.2d (The Nipton Lottery): `chooseObjects.atRandom`, "choose a creature at random".
     'chooseObjectsAtRandom',
     // CR 608.2d (Change of Plans): `chooseObjects.fromTarget`, "any number of them" among the targets of the spell.
@@ -1985,6 +1991,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'monarchController',
     // CR 607.2d (Sewer Nemesis): `ObjectFilter.controller` 'chosenPlayer', "cards in the chosen player's graveyard", and the cast trigger's `by: 'chosenPlayer'`.
     'chosenPlayerController',
+    // CR 303.4m (Curse of Conformity): `ObjectFilter.controller` 'enchantedPlayer', "creatures enchanted player controls".
+    'enchantedPlayerController',
     'castByChosenPlayer',
     // Stalking Leonin: `choosePlayer.secret`, "secretly choose an opponent" (the choice is kept hidden on the permanent), read back as 'chosenPlayer' in an `objectMatches`.
     'choosePlayerSecret',
@@ -3241,6 +3249,8 @@ export const ABILITY_FEATURES = [
   'chooseOnePerCardType',
   /** "Return any number of artifact creature cards with total mana value 6 or less from your graveyard to the battlefield" (Technomancer, CR 202.3, 608.2d): the engine's `ChooseSelector.totalManaValueAtMost` of a `moveToZone` of cards chosen from the graveyard. */
   'chooseTotalManaValueAtMost',
+  /** "Return any number of other creature cards with total power X or less from your graveyard to the battlefield, where X is this creature's power" (Moorland Rescuer, CR 208.1, 608.2d, 608.2h): the engine's `ChooseSelector.totalPowerAtMost` of a `moveToZone` of cards chosen from the graveyard. */
+  'chooseTotalPowerAtMost',
   /** "You may exile any number of non-Angel creatures you control until this creature leaves the battlefield" (Glorious Protector, CR 610.3, 608.2d): the engine's `moveToZone` into exile with `untilSourceLeaves` of an `anyNumber` choice among the controller's permanents. */
   'chooseExileUntilLeaves',
   /** "For each opponent, choose a creature that player controls. Create a token that's a copy of one of those creatures" (Benthic Anomaly, issue 115, CR 101.4, 608.2d): the engine's `chooseObjects` with `perOpponent`, then with `fromChosen`. */
@@ -3816,6 +3826,8 @@ export const SELECTOR_KINDS = [
   'noAbilities',
   /** "Artifacts without mana abilities" (CR 605.1, Midnight Arsonist): the engine's `ObjectFilter.noManaAbilities`. */
   'noManaAbilities',
+  /** "An artifact card with a mana ability" (CR 605.1, Moonsilver Key): the engine's `ObjectFilter.hasManaAbility`. */
+  'hasManaAbility',
   /** "The first spell you cast each turn that mana from a Treasure was spent to cast" (CR 601.2i, Rain of Riches): the engine's `ObjectFilter.firstManaSpentFromSubtypeThisTurn`. */
   'firstManaSpentFromSubtypeThisTurn',
   /** "The second spell you cast each turn" (CR 601.2i, Alisaie Leveilleur): the engine's `ObjectFilter.nthSpellThisTurn`. */
@@ -3840,6 +3852,8 @@ export const SELECTOR_KINDS = [
   'chooseObjectsChooser',
   /** "Choose any number of artifact tokens and/or creature tokens you control with different names" (CR 201.2, 608.2d, Battle for Bretagard): the engine's `chooseObjects.differentNames`. */
   'chooseObjectsDifferentNames',
+  /** "Choose any number of creatures with different powers" (CR 208.1, 608.2d, Sigarda's Vanguard) and "choose a creature with that power" for each different power (Celestial Judgment): the engine's `chooseObjects.differentPowers`. */
+  'chooseObjectsDifferentPowers',
   /** "Choose a creature at random" (CR 701.13, 608.2d, The Nipton Lottery): the engine's `chooseObjects.atRandom`. */
   'chooseObjectsAtRandom',
   /** "You may have any number of them phase out" (CR 608.2d, Change of Plans): the engine's `chooseObjects.fromTarget`, a choice among the objects a target slot named. */
@@ -3900,6 +3914,8 @@ export const SELECTOR_KINDS = [
   'monarchController',
   /** "Cards in the chosen player's graveyard" (CR 607.2d, Sewer Nemesis): the engine's `ObjectFilter.controller` 'chosenPlayer'. */
   'chosenPlayerController',
+  /** "Creatures enchanted player controls" (CR 303.4m, Curse of Conformity): the engine's `ObjectFilter.controller` 'enchantedPlayer'. */
+  'enchantedPlayerController',
   /** "Whenever the chosen player casts a spell" (CR 607.2d, 603.2): the engine's `castSpell` trigger with `by: 'chosenPlayer'`. */
   'castByChosenPlayer',
   /** "Secretly choose an opponent" (Stalking Leonin): the engine's `choosePlayer` with `secret`, kept hidden on the permanent until revealed. */
@@ -5066,6 +5082,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   chooseDifferentNames: true,
   chooseOnePerCardType: true,
   chooseTotalManaValueAtMost: true,
+  chooseTotalPowerAtMost: true,
   chooseExileUntilLeaves: true,
   choosePerOpponent: true,
   copyPtAmounts: true,

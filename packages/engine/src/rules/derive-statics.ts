@@ -1664,6 +1664,11 @@ export function staticEffectsOn(
           colors: [chosen],
           ...(keyword.exceptSource === true ? { exceptSource: source.object.id } : {}),
         };
+      } else if (keyword.kind === 'protection' && keyword.from === 'chosenCreatureType') {
+        // CR 702.16a, 205.3m, 607.2d (Riders of Gavony): "the chosen type" is the choice of the permanent that gives the keyword; it chose none: nothing to give.
+        const chosen = source.object.chosen?.creatureType;
+        if (chosen === undefined) return true;
+        keyword = { kind: 'protection', from: 'subtype', subtypes: [chosen] };
       } else if (keyword.kind === 'protection' && keyword.from === 'chosenCardType') {
         // CR 702.16a, 607.2d (D-376): "the chosen card type" is the choice of the permanent that gives the keyword; it chose none: nothing to give.
         const chosen = source.object.chosen?.cardType;

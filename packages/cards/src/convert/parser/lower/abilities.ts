@@ -2179,10 +2179,13 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
         count: { kind: 'timesKicked' },
       });
     }
+    // "enters with a number of +1/+1 counters on it equal to the amount of mana spent to cast it" (Kurbis, CR 601.2h, 614.12): the mana spent in all.
     // "enters with a +1/+1 counter on it for each color of mana spent to cast it" (Converge, CR 105.1, 601.2h, 614.12): the colors of the mana spent on the spell the permanent
     // came from, counted as it enters. Only the colors of the permanent itself ("it" or "~"), nothing of another spell.
     if (count?.kind === 'manaSpent') {
-      if (count.colors !== true || (count.who !== 'it' && count.who !== 'self')) {
+      if (count.who !== 'it' && count.who !== 'self') return failure(ability);
+      // Only the whole amount of mana spent or its colors; the source filters (artifact, snow) are not read as a count of counters.
+      if (count.colors !== true && (count.fromType !== undefined || count.snow === true)) {
         return failure(ability);
       }
       const blocked = gate(ability, [
@@ -2194,7 +2197,7 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       return entry({
         kind: 'entersWithCounters',
         counter: counter.name,
-        count: { kind: 'manaSpent', colors: true },
+        count: count.colors === true ? { kind: 'manaSpent', colors: true } : { kind: 'manaSpent' },
       });
     }
     if (count?.kind !== 'number') return failure(ability);

@@ -134,6 +134,8 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:noAbilities',
   // Vampiric Bloodline deck (Midnight Arsonist): "without mana abilities", the engine's `ObjectFilter.noManaAbilities`.
   'selector:noManaAbilities',
+  // Midnight Hunt Commander deck (Moonsilver Key): "an artifact card with a mana ability", the engine's `ObjectFilter.hasManaAbility`.
+  'selector:hasManaAbility',
   'selector:triggerPlayer',
   'selector:triggerAttackedPlayer',
   'selector:triggerDamagedPlayers',
@@ -380,6 +382,8 @@ function lowerFilterAt(
   if (filter.noAbilities === true) parts.push('selector:noAbilities');
   // CR 605.1 (Midnight Arsonist): "without mana abilities".
   if (filter.noManaAbilities === true) parts.push('selector:noManaAbilities');
+  // CR 605.1 (Moonsilver Key): "with a mana ability".
+  if (filter.hasManaAbility === true) parts.push('selector:hasManaAbility');
   // D-139 (stage P31): "attacking creatures" (CR 508.1k), a number of colors (CR 105.2).
   if (filter.attacking === true) parts.push('selector:attacking');
   if (filter.notAttacking === true) parts.push('selector:notAttacking');
@@ -394,6 +398,8 @@ function lowerFilterAt(
   if (filter.controller === 'monarch') parts.push('selector:monarchController');
   // CR 607.2d (Sewer Nemesis): "cards in the chosen player's graveyard", read from what the permanent chose as it entered.
   if (filter.controller === 'chosenPlayer') parts.push('selector:chosenPlayerController');
+  // CR 303.4m (Curse of Conformity): "creatures enchanted player controls", read from the Aura that enchants a player.
+  if (filter.controller === 'enchantedPlayer') parts.push('selector:enchantedPlayerController');
   if (filter.colorCount !== undefined) parts.push('selector:colorCount');
   // "With mana value X" and "whose controller was dealt combat damage by ~ this turn" read the ability that resolves (its X, its
   // source): the engine reads them in the `each` selector of an effect only, so a target or a member of a choice is not lowered.
@@ -849,6 +855,7 @@ function lowerFilterAt(
     ...(notKeywords.length > 0 ? { notKeywords } : {}),
     ...(filter.noAbilities === true ? { noAbilities: true as const } : {}),
     ...(filter.noManaAbilities === true ? { noManaAbilities: true as const } : {}),
+    ...(filter.hasManaAbility === true ? { hasManaAbility: true as const } : {}),
     // "another creature": not the source itself (CR 109.1); the noun says it, not the filter.
     ...(noun.other && !inner ? { other: true } : {}),
     // A member of an `anyOf` may leave the source out on its own ("... and other Zombies you control", stage P29).

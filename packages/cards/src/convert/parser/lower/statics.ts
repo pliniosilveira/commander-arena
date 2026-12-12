@@ -417,6 +417,13 @@ function effectOf(
           keyword: { kind: 'protection', from: 'everything' },
         });
       }
+      if (effect.chosenCreatureType === true) {
+        return ok({
+          kind: 'grantKeyword',
+          subject,
+          keyword: { kind: 'protection', from: 'chosenCreatureType' },
+        });
+      }
       if (effect.chosenCardType === true) {
         return ok({
           kind: 'grantKeyword',
@@ -673,6 +680,11 @@ function effectOf(
       return subject.kind === 'attached'
         ? ok({ kind: 'loseAllAbilities', subject: { kind: 'attached' } })
         : failure(at);
+    case 'loseCreatureTypes':
+      // CR 205.3m, 613.1d (Curse of Conformity): a group the permanent names loses every creature type, in layer 4.
+      return subject.kind === 'filter'
+        ? ok({ kind: 'setTypes', subject, loseCreatureTypes: true })
+        : failure(at);
     case 'setColors': {
       const colors: Color[] = [];
       for (const word of effect.colors) {
@@ -922,6 +934,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:modifyPt', 'amount:countersOnSource'];
     case 'loseAllAbilities':
       return ['static:loseAllAbilities'];
+    case 'loseCreatureTypes':
+      return ['static:setTypes'];
     case 'setColors':
       return ['static:setColors'];
     case 'replaceTypes':
@@ -1250,6 +1264,7 @@ function takesCondition(effect: IrStaticEffect): boolean {
     // Stage P34 (D-152, Celebration): the layers that change types, colors and base power and toughness read a condition that names no characteristic.
     case 'replaceTypes':
     case 'loseTypes':
+    case 'loseCreatureTypes':
     case 'addTypes':
     case 'basePt':
     case 'setColors':

@@ -43,6 +43,37 @@ const RETURN_ANY_NUMBER_TOTAL_MANA_VALUE: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Return any number of other creature cards with total power X or less from your graveyard to the battlefield, where X is this creature's power." (Moorland Rescuer, CR 608.2d, 208.1,
+ * 608.2h): the same move with `totalPowerAtMost` of the power of the permanent with the ability (last-known information once it died) and `other` (not the card it became).
+ */
+const RETURN_ANY_NUMBER_OTHER_TOTAL_POWER: Lowering<IrClause, Effects> = {
+  head: 'returnAnyNumberOtherTotalPower',
+  id: 'lower.return-any-number-other-total-power',
+  needs: ['effect:moveToZone', 'selector:choose', 'ability:chooseTotalPowerAtMost'],
+  lower(clause) {
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'moveToZone',
+          objects: {
+            kind: 'choose',
+            filter: { zone: 'graveyard', controller: 'you', types: ['creature'], other: true },
+            anyNumber: true,
+            optional: true,
+            totalPowerAtMost: { kind: 'powerOf', of: { kind: 'this' } },
+          },
+          to: 'battlefield',
+          controller: 'you',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const RETURN_TOTAL_MANA_VALUE_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   RETURN_ANY_NUMBER_TOTAL_MANA_VALUE,
+  RETURN_ANY_NUMBER_OTHER_TOTAL_POWER,
 ];

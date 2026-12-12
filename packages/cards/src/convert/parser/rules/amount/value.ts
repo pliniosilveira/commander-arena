@@ -41,6 +41,7 @@ import {
   CARD_TYPES_AMONG_THOSE_VALUE,
   CARD_TYPES_AMONG_VALUE,
   COUNTER_KINDS_AMONG_VALUE,
+  DIFFERENT_POWERS_VALUE,
 } from './card-types';
 import { countAmount, counted } from './count';
 import { DESTROYED_VALUE_AMOUNT } from './death-toll-d';
@@ -609,6 +610,29 @@ const LINKED_EXILED_STAT: Parser<IrAmount> = (ctx, pos) => {
   return { ok: true, value: { kind, of, span: m.value.span }, pos: m.pos };
 };
 
+/**
+ * "the power of the creature that died" (Death's Presence, CR 608.2h, 603.10a): the creature the dies trigger is about, as it last existed on the battlefield. The trigger's subject,
+ * not "that creature" (which in an ability with a target of its own would be the target); the lowering reads it only in a dies trigger.
+ */
+const DIED_CREATURE_STAT: Parser<IrAmount> = (ctx, pos) => {
+  const m = spanned(
+    pattern(/the (power|toughness) of the (creature|permanent) that died(?![\p{L}\p{N}'’])/iu),
+  )(ctx, pos);
+  if (!m.ok) return m;
+  const of: IrNoun = {
+    kind: 'noun',
+    det: 'triggerSubject',
+    filter: { raw: `the ${m.value.value[2] ?? 'creature'} that died` },
+    upTo: false,
+    plural: false,
+    other: false,
+    span: m.value.span,
+    rule: 'amount.value',
+  };
+  const kind = (m.value.value[1] ?? '').toLowerCase() === 'power' ? 'powerOf' : 'toughnessOf';
+  return { ok: true, value: { kind, of, span: m.value.span }, pos: m.pos };
+};
+
 const STAT_OF_HEAD =
   /(its|that (?:creature|permanent)['’]s|the sacrificed (?:creature|permanent)['’]s|the exiled card['’]s|~['’]s) (power|toughness)(?![\p{L}\p{N}])/iu;
 
@@ -843,6 +867,7 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     VOTES_AMOUNT,
     // CR 205.2a: "the number of card types among cards in your graveyard" (before the count of objects, which reads no "card types").
     CARD_TYPES_AMONG_VALUE,
+    DIFFERENT_POWERS_VALUE,
     CARD_TYPES_AMONG_THOSE_VALUE,
     // CR 122.1: "the number of different kinds of counters among permanents you control", before the count of objects.
     COUNTER_KINDS_AMONG_VALUE,
@@ -884,6 +909,7 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     NUMBER_OF_OPPONENTS_WITH_POISON,
     COMMANDER_MANA_VALUE,
     LINKED_EXILED_STAT,
+    DIED_CREATURE_STAT,
     STAT_OF(rule),
     MANA_VALUE_OF(rule),
     LIFE_TOTAL(rule),
@@ -1319,6 +1345,9 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     'where X is the total power of creatures you control',
     "where X is that creature's power",
     "where X is that creature's toughness",
+    // Death's Presence (CR 608.2h): the creature a dies trigger is about, as it last existed.
+    'where X is the power of the creature that died',
+    'where X is the toughness of the permanent that died',
     'where X is the sacrificed creature’s power',
     'where X is its power',
     'where X is your devotion to black',
@@ -1405,6 +1434,8 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     'where X is the amount of life you lost this turn',
   ],
   rejects: [
+    'where X is the power of the creature that dies',
+    'where X is the power of the creature',
     "where X is the amassed Army's toughness",
     'where X is the amassed Army',
     "where X is the amassed creature's power",

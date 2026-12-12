@@ -1190,7 +1190,10 @@ export type ControllerFilter =
   | 'chosenPlayer'
   // CR 508.6, 603.2c (Karazikar, the Eye Tyrant): "target creature that player controls" after "whenever you attack a player": controlled by the one player this occurrence of
   // the trigger attacked (the selector `triggerAttackedPlayer`), not the attacking player; nothing matches once that player has left the game. Valid where that selector is.
-  | 'triggerAttackedPlayer';
+  | 'triggerAttackedPlayer'
+  // CR 303.4m, 113.7a (Curse of Conformity): "creatures enchanted player controls": controlled by the player the Aura with the ability is attached to, read from the Aura or from its
+  // last-known information once it has left; nothing matches while it enchants no player or that player has left the game. Only in an Aura that enchants a player (`validateCard`).
+  | 'enchantedPlayer';
 
 /**
  * A comparison with a whole number (D-111): "power 4 or greater" is `{ cmp: 'atLeast', value: 4 }`,
@@ -1470,6 +1473,11 @@ export interface ObjectFilter {
    * left, CR 113.7a), and a permanent that lost its abilities has none; like it, it depends on layer 6, so `validateCard` refuses it in a static ability's subject and in a count a static ability reads.
    */
   readonly noManaAbilities?: true;
+  /**
+   * "Search your library for an artifact card with a mana ability" (Moonsilver Key; CR 605.1a, 605.1b, 701.23): the object has a mana ability, the opposite of `noManaAbilities` and read the
+   * same way, from the abilities `derive` gives it (those printed on a card in a library). Like it, it depends on layer 6, so `validateCard` refuses it in a static ability's subject.
+   */
+  readonly hasManaAbility?: true;
   readonly controller?: ControllerFilter;
   /**
    * Only cards whose owner the selector names ("target player's graveyard" is
@@ -3602,6 +3610,13 @@ export interface ChooseSelector {
    */
   readonly totalManaValueAtMost?: number;
   /**
+   * "Return any number of other creature cards with total power X or less from your graveyard to the battlefield, where X is this creature's power" (Moorland Rescuer, CR 208.1, 608.2d,
+   * 608.2h): the cards chosen together have at most this total power (power as `derive` gives it in the graveyard, a negative power subtracting). The amount is read as the choice begins
+   * (`powerOf` `this` is the power the dying creature last had on the battlefield). Only for a `moveToZone` choice from the controller's graveyard with `anyNumber` and `optional`, no
+   * `count`, and not with `totalManaValueAtMost`; the empty answer is always legal.
+   */
+  readonly totalPowerAtMost?: Amount;
+  /**
    * "Each player sacrifices a nontoken creature ... Return a creature card put into a graveyard this way to the battlefield under your control" (Danse Macabre, CR 701.21a, 608.2c, 400.7j):
    * the candidates are the cards that the permanents sacrificed earlier in this resolution became in graveyards (a token ceases to exist, so none), in any player's graveyard, among those the
    * filter matches; `optional` with a `count` chooses none up to that many ("up to two"). Only for `moveToZone` to the battlefield, with `filter.zone` `graveyard`, `fromAnyGraveyard`, after a
@@ -3871,6 +3886,13 @@ export type Effect =
        * name (read as each is now, tokens too). Only with `anyNumber`, and not with `chooser`, `perVote`, `perChoice`, `perPlayer` or `damageSource`.
        */
       readonly differentNames?: true;
+      /**
+       * "Choose any number of creatures with different powers" (Sigarda's Vanguard, CR 608.2d, 208.1): no two of the permanents chosen have the same power (read as each is now, through the
+       * layers). With `anyNumber`, any such set. With `exactly` instead (Celestial Judgment: "For each different power among creatures on the battlefield, choose a creature with that
+       * power"), the choice has exactly one permanent of each power the candidates have, so `count` is not a limit (write 1). Not with `differentNames`, `chooser`, `perVote`, `perChoice`,
+       * `perPlayer`, `perOpponent`, `damageSource` or `atRandom`; without `anyNumber` or `exactly` it is invalid.
+       */
+      readonly differentPowers?: true;
       /**
        * "... that had a counter put on them this way" (CR 608.2c): the candidates are only the permanents the effect before it produced (`moved`: the permanents a `proliferate` put a
        * counter on), among those the filter matches. After an effect that produces `moved` (`validateCard`).
@@ -4680,6 +4702,11 @@ export type Effect =
        * "Exile the top card of your library face down and look at it" (Ugin, the Ineffable, CR 406.3): with `faceDown` and no `linked`, the controller's own library; the controller looks the same way.
        */
       readonly lookAt?: true;
+      /**
+       * "Exile a card from the top of your library face down for each opponent you have" (Wall of Mourning, CR 406.3, 607.2a): with `linked` and `faceDown`, nobody looked at the cards and nobody may
+       * look at them while they stay in exile (the controller does not know them either; unlike Hideaway's, whose controller may look). Not with `lookAt`, `from` or `randomOpponent`.
+       */
+      readonly unseen?: true;
       /**
        * "Exile the bottom card of each opponent's library face down" (Arvinox, the Mind Flail, CR 401.1, 406.3, 701.13): the cards exiled are the bottom `count` of each library `from` names
        * (the last cards of it, the one at the very bottom last) and not the top ones. Not with `linked`, `lookAt` or `randomOpponent`.
@@ -10239,6 +10266,13 @@ export type Keyword =
    */
   | { readonly kind: 'protection'; readonly from: 'subtype'; readonly subtypes: readonly Subtype[] }
   /**
+   * "Human creatures you control have protection from creatures of the chosen type" (CR 702.16a, 205.3m, 607.2d; Riders of Gavony): the creature type the permanent with the
+   * ability chose as it entered (`asEntersChoose` of `creatureType`, `GameObject.chosen.creatureType`). Printed on the permanent it is read from the permanent itself; in a static
+   * `grantKeyword` it is the choice of the permanent that gives the keyword and is resolved to `subtype` as the grant is applied (`rules/derive-statics.ts`); nothing is granted when
+   * that permanent chose nothing. Only a printed keyword or a static `grantKeyword` may carry it.
+   */
+  | { readonly kind: 'protection'; readonly from: 'chosenCreatureType' }
+  /**
    * "Protection from multicolored" (CR 702.16a, 105.2: a multicolored object is two or more colors): protection from every source that has two or more colors. A
    * colorless or monocolored source is not stopped by it. Read where protection is read (`rules/protection.ts`). Only a printed keyword or a static `grantKeyword` may
    * carry it.
@@ -13538,6 +13572,12 @@ export type StaticEffect =
       readonly chosenType?: undefined;
       readonly subtypes?: readonly Subtype[];
       readonly types?: readonly CardType[];
+      /**
+       * "Nonlegendary creatures enchanted player controls ... lose all creature types" (Curse of Conformity, CR 205.3m, 613.1d): the objects the subject names lose every creature type
+       * they have, in layer 4 with the permanent's timestamp, a changeling's included (its all-types is a characteristic-defining ability applied first in the layer, CR 613.3), and keep
+       * their card types. Alone: no `types`, `subtypes` or `additive`.
+       */
+      readonly loseCreatureTypes?: true;
     }
   /**
    * "Enchanted creature is a green Elk creature" (D-145, CR 613.1e, 105.3): the subject's colors are replaced by `colors` (an empty list

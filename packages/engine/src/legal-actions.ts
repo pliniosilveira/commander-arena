@@ -366,7 +366,7 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
               kind: 'choosePermanents' as const,
               objects: [...objects],
             }))
-          : d.distinctNames !== undefined
+          : d.distinctNames !== undefined || d.distinctPowers !== undefined
             ? distinctNameChoices(d)
             : d.maxTotalPower !== undefined
               ? keepChoices(d)
@@ -432,6 +432,15 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
       if (d.maxTotalManaValue !== undefined) {
         return [
           ...withinTotalManaValueSets(d.legal, d.maxTotalManaValue, MAX_LISTED_CHOICES).map(
+            (objects) => ({ kind: 'chooseCards' as const, objects }),
+          ),
+          { kind: 'concede' },
+        ];
+      }
+      // CR 208.1 (Moorland Rescuer): "any number of cards with total power X or less": nothing, the largest sets within the limit and each card alone; any other legal set is accepted all the same.
+      if (d.maxTotalPower !== undefined) {
+        return [
+          ...withinTotalManaValueSets(d.legal, d.maxTotalPower, MAX_LISTED_CHOICES).map(
             (objects) => ({ kind: 'chooseCards' as const, objects }),
           ),
           { kind: 'concede' },

@@ -147,7 +147,12 @@ export function checkStaticSubject(
       }
       // CR 113.12, 613.8 (Ruxa): "with no abilities" is read after layer 6, so only an effect that gives no ability may name it: a "+N/+N" or a rule about combat. One that gave an ability
       // would take its own subject out of the group as it applied.
-      if (filterSome(s.filter, (f) => f.noManaAbilities !== undefined)) {
+      if (
+        filterSome(
+          s.filter,
+          (f) => f.noManaAbilities !== undefined || f.hasManaAbility !== undefined,
+        )
+      ) {
         issue(
           out,
           `${path}.filter`,
@@ -274,6 +279,7 @@ export function checkGrantedKeyword(k: Keyword, path: string, out: AstIssue[]): 
     } else if (
       k.from !== 'colorsNotInCommanderIdentity' &&
       k.from !== 'chosenCardType' &&
+      k.from !== 'chosenCreatureType' &&
       k.from !== 'chosenColor' &&
       k.from !== 'ringBearer' &&
       k.from !== 'multicolored' &&
@@ -382,6 +388,14 @@ export function checkAttachmentFace(
       out,
       `${path}.abilities`,
       'attachToRandomOpponent needs an Aura that enchants a player (CR 303.4m)',
+    );
+  }
+  // CR 303.4m (Curse of Conformity): "creatures enchanted player controls" (`controller: 'enchantedPlayer'`) is read from an Aura that enchants a player.
+  if (!enchantsPlayer && JSON.stringify(abilities).includes('"controller":"enchantedPlayer"')) {
+    issue(
+      out,
+      `${path}.abilities`,
+      "controller 'enchantedPlayer' needs an Aura that enchants a player (CR 303.4m)",
     );
   }
   // CR 303.4m (Archnemesis): "attach this Aura to that player" is the instruction of an Aura that enchants a player.

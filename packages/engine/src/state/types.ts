@@ -1644,6 +1644,8 @@ export type Instruction =
       readonly anyNumber?: true;
       /** `chooseObjects.differentNames` (CR 201.2): no two of the permanents chosen share a name. */
       readonly differentNames?: true;
+      /** `chooseObjects.differentPowers` (CR 208.1): no two of the permanents chosen share a power. */
+      readonly differentPowers?: true;
       readonly fromMoved?: true;
       /** `chooseObjects.damageSource` (CR 609.7a): the candidates are the permanents and the spells on the stack the filter matches. */
       readonly damageSource?: true;
@@ -2194,6 +2196,8 @@ export type Instruction =
       readonly onePerCardType?: true;
       /** "Any number of artifact creature cards with total mana value 6 or less" (`ChooseSelector.totalManaValueAtMost`, CR 202.3): the cards chosen together stay within this total. */
       readonly totalManaValueAtMost?: number;
+      /** "Any number of other creature cards with total power X or less" (`ChooseSelector.totalPowerAtMost`, CR 208.1): the cards chosen together stay within this total power, read as the choice begins. */
+      readonly totalPowerAtMost?: number;
       /** "A card from each graveyard" (`ChooseSelector.eachGraveyard`): the candidates are the cards in this player's graveyard (the chooser is still `seat` or the controller). */
       readonly graveyardOf?: SeatId;
       /** "Exiled with this Saga" (`moveToZone.linked`, CR 607.2a): the permanent that remembers the cards exiled. */
@@ -3032,6 +3036,8 @@ export type Instruction =
        * down and look at it").
        */
       readonly lookBy?: SeatId;
+      /** With `faceDown` and `linkTo` (Wall of Mourning, CR 406.3, 607.2a): nobody looked at the card and nobody may; it is only `exiledFaceDown` (not Hideaway's). */
+      readonly unseen?: true;
       /** With `faceDown` and `linkTo` and no `lookBy` (Hideaway, CR 702.75a, 406.3): the player who looked at the card before exiling it, who may go on looking at it (`lookers`). */
       readonly lookedBy?: SeatId;
       /** The land is played (CR 305.1, 305.2a: it counts as the player's land play), as an effect allows (`castFree` with `play`, D-145). */

@@ -323,7 +323,7 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
         break;
       }
       // D-376 (CR 702.16a): "the chosen card type" is read from the permanent's own choice (the card must ask it, `validate-chosen.ts`); named card types are checked.
-      if (k.from === 'chosenCardType') break;
+      if (k.from === 'chosenCardType' || k.from === 'chosenCreatureType') break;
       // D-652 (CR 702.16a, 607.2d): "the chosen color", and "this effect doesn't remove this Aura" as a flag; the card must ask the color (`validate-chosen.ts`).
       if (k.from === 'chosenColor') {
         if (k.exceptSource !== undefined && k.exceptSource !== true) {
@@ -809,6 +809,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
             f.keywords !== undefined ||
             f.notKeywords !== undefined ||
             f.noManaAbilities !== undefined ||
+            f.hasManaAbility !== undefined ||
             f.targetsObject !== undefined ||
             f.abilitySource !== undefined ||
             readsCombatOrSource(f),
@@ -929,6 +930,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
             f.keywords !== undefined ||
             f.notKeywords !== undefined ||
             f.noManaAbilities !== undefined ||
+            f.hasManaAbility !== undefined ||
             f.targetsObject !== undefined ||
             readsCombatOrSource(f),
         )

@@ -1,0 +1,17 @@
+{
+  "name": "Odric, Master Tactician",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "Whenever ~ and at least three other creatures attack, you choose which creatures block this combat and how those creatures block.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "effect.player"
+    }
+  ],
+  "reasons": [],
+  "ast": "a102fd73"
+}

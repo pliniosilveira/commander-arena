@@ -282,7 +282,9 @@ export function targetText(spec: TargetSpec | undefined): string {
                 ? ' that player controls'
                 : controller === 'defendingPlayer'
                   ? ' defending player controls'
-                  : '';
+                  : controller === 'enchantedPlayer'
+                    ? ' enchanted player controls'
+                    : '';
       // D-149: "target commander you own": the commander a player designated and owns, wherever it is controlled.
       const owned =
         (spec.what.filter.commander === 'yours' ? ' you own' : '') +

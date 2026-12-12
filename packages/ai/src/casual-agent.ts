@@ -41,6 +41,7 @@ import { choosePayOptionsAnswer } from './casual-pay-options';
 import {
   chooseBlightCreature,
   chooseCreaturesToKeep,
+  chooseDifferentPowers,
   chooseEnlistCreature,
   chooseLegendToKeep,
   choosePermanentToReturn,
@@ -142,62 +143,64 @@ export function createCasualHandlers(
       d.defender === undefined ? chooseBlockers(view, d) : chooseBlocksForDefender(view, d),
     assignDamage: (d) => ({ kind: 'assignDamage', assignments: divideDamage(d.choices) }),
     choosePermanent: (d) =>
-      d.purpose === 'fight'
-        ? chooseFightOpponent(view, d) // CR 701.14, D-145: the creature the subject fights
-        : d.purpose === 'ringBearer'
-          ? chooseRingBearer(view, d) // CR 701.54a, D-196: the creature with the most power becomes the Ring-bearer
-          : d.purpose === 'moveCounters'
-            ? { kind: 'choosePermanents', objects: [] } // CR 122.1, issue 230: the AI keeps the counters where they are (it never moves one)
-            : d.purpose === 'amass'
-              ? chooseAmassArmy(view, d) // CR 701.47a, D-367: the Army with the most power gets the counters
-              : d.purpose === 'bolster'
-                ? chooseBolsterCreature(view, d) // CR 701.39a: of the creatures tied for least toughness, the one with the most power gets the counters
-                : d.purpose === 'populate' || d.purpose === 'copyTrigger'
-                  ? choosePopulateToken(view, d) // CR 701.36a, D-639; Twilight Diviner (CR 603.2c): the creature that makes the best copy
-                  : d.purpose === 'untap'
-                    ? { kind: 'choosePermanents', objects: [...d.legal] } // CR 502.3, D-125: untap everything
-                    : d.purpose === 'legendRule'
-                      ? chooseLegendToKeep(view, d)
-                      : d.purpose === 'conniveOrder'
-                        ? { kind: 'choosePermanents', objects: d.legal.slice(0, 1) } // CR 701.50c, D-223: every permanent connives; the first listed goes first
-                        : d.purpose === 'entersCopy' ||
-                            d.purpose === 'entersCopyOther' ||
-                            d.purpose === 'cipher'
-                          ? chooseEntersCopy(view, d) // CR 707.9, D-151: the creature an artifact enters as a copy of; The Mimeoplasm (CR 707.9b): the best creature card, then the next best for the counters; Cipher (CR 702.99): the strongest creature carries the card
-                          : d.purpose === 'entersRemoveCounters'
-                            ? chooseCountersToRemove(view, d) // CR 614.12, 122.1, Sin: the opponents' counters come off, the agent's own only when they hurt it
-                            : d.purpose === 'devour'
-                              ? chooseDevourSacrifice(view, d) // CR 702.82a, D-185: the tokens given up for counters, often none
-                              : d.purpose === 'crew'
-                                ? chooseCrewCreatures(view, d)
-                                : d.purpose === 'untapChoice' || d.purpose === 'untapCost'
-                                  ? chooseUntap(view, d) // CR 701.26a, D-216: "Untap up to three lands", the agent's own; CR 701.26b: the creatures untapped for a cost, the ones it values most
-                                  : d.purpose === 'waterbendCost'
-                                    ? chooseWaterbendTaps(d) // CR 701.67a: pay in mana when it can, else tap the most the engine offers
-                                    : d.purpose === 'spare'
-                                      ? chooseSparedPermanent(view, d) // D-231: the permanents Tragic Arrogance keeps
-                                      : d.purpose === 'effect'
-                                        ? choosePermanentToReturn(view, d)
-                                        : d.purpose === 'enlist'
-                                          ? chooseEnlistCreature(view, d) // CR 702.154a: the creature tapped for the attacker's +X/+0
-                                          : d.purpose === 'tap'
-                                            ? choosePermanentToTap(view, d) // D-133: the permanents tapped for a cost
-                                            : d.purpose === 'blight'
-                                              ? chooseBlightCreature(view, d) // D-407: the creature that gets the -1/-1 counters of a blight cost
-                                              : d.purpose === 'removeCountersCost' ||
-                                                  d.purpose === 'exileCost'
-                                                ? choosePermanentToSacrifice(view, d) // CR 118.3, 122.1: the counter comes off the permanent the agent values least; Primordial Mist: the permanent it gives up for the cost is the one it values least
-                                                : d.purpose === 'proliferate'
-                                                  ? chooseProliferate(view, d) // CR 701.34a, D-149: the permanents and players that get another counter
-                                                  : d.purpose === 'auraHost'
-                                                    ? chooseAuraHost(view, d) // CR 303.4f, D-149: what an Aura that enters by an effect enchants
-                                                    : d.purpose === 'soulbond'
-                                                      ? chooseSoulbondPartner(view, d) // CR 702.95a, D-286: always pair, with the strongest creature
-                                                      : d.purpose === 'keep'
-                                                        ? chooseCreaturesToKeep(view, d) // CR 608.2d, Slaughter the Strong: the creatures it keeps within the total power
-                                                        : d.min === 0
-                                                          ? chooseAnyNumberToSacrifice(view, d) // D-135: "sacrifice any number of other permanents"
-                                                          : choosePermanentToSacrifice(view, d),
+      d.distinctPowers !== undefined
+        ? chooseDifferentPowers(view, d) // CR 208.1, 608.2d: one creature of each power, the agent's own best; the rest of the powers the least valuable of an opponent's
+        : d.purpose === 'fight'
+          ? chooseFightOpponent(view, d) // CR 701.14, D-145: the creature the subject fights
+          : d.purpose === 'ringBearer'
+            ? chooseRingBearer(view, d) // CR 701.54a, D-196: the creature with the most power becomes the Ring-bearer
+            : d.purpose === 'moveCounters'
+              ? { kind: 'choosePermanents', objects: [] } // CR 122.1, issue 230: the AI keeps the counters where they are (it never moves one)
+              : d.purpose === 'amass'
+                ? chooseAmassArmy(view, d) // CR 701.47a, D-367: the Army with the most power gets the counters
+                : d.purpose === 'bolster'
+                  ? chooseBolsterCreature(view, d) // CR 701.39a: of the creatures tied for least toughness, the one with the most power gets the counters
+                  : d.purpose === 'populate' || d.purpose === 'copyTrigger'
+                    ? choosePopulateToken(view, d) // CR 701.36a, D-639; Twilight Diviner (CR 603.2c): the creature that makes the best copy
+                    : d.purpose === 'untap'
+                      ? { kind: 'choosePermanents', objects: [...d.legal] } // CR 502.3, D-125: untap everything
+                      : d.purpose === 'legendRule'
+                        ? chooseLegendToKeep(view, d)
+                        : d.purpose === 'conniveOrder'
+                          ? { kind: 'choosePermanents', objects: d.legal.slice(0, 1) } // CR 701.50c, D-223: every permanent connives; the first listed goes first
+                          : d.purpose === 'entersCopy' ||
+                              d.purpose === 'entersCopyOther' ||
+                              d.purpose === 'cipher'
+                            ? chooseEntersCopy(view, d) // CR 707.9, D-151: the creature an artifact enters as a copy of; The Mimeoplasm (CR 707.9b): the best creature card, then the next best for the counters; Cipher (CR 702.99): the strongest creature carries the card
+                            : d.purpose === 'entersRemoveCounters'
+                              ? chooseCountersToRemove(view, d) // CR 614.12, 122.1, Sin: the opponents' counters come off, the agent's own only when they hurt it
+                              : d.purpose === 'devour'
+                                ? chooseDevourSacrifice(view, d) // CR 702.82a, D-185: the tokens given up for counters, often none
+                                : d.purpose === 'crew'
+                                  ? chooseCrewCreatures(view, d)
+                                  : d.purpose === 'untapChoice' || d.purpose === 'untapCost'
+                                    ? chooseUntap(view, d) // CR 701.26a, D-216: "Untap up to three lands", the agent's own; CR 701.26b: the creatures untapped for a cost, the ones it values most
+                                    : d.purpose === 'waterbendCost'
+                                      ? chooseWaterbendTaps(d) // CR 701.67a: pay in mana when it can, else tap the most the engine offers
+                                      : d.purpose === 'spare'
+                                        ? chooseSparedPermanent(view, d) // D-231: the permanents Tragic Arrogance keeps
+                                        : d.purpose === 'effect'
+                                          ? choosePermanentToReturn(view, d)
+                                          : d.purpose === 'enlist'
+                                            ? chooseEnlistCreature(view, d) // CR 702.154a: the creature tapped for the attacker's +X/+0
+                                            : d.purpose === 'tap'
+                                              ? choosePermanentToTap(view, d) // D-133: the permanents tapped for a cost
+                                              : d.purpose === 'blight'
+                                                ? chooseBlightCreature(view, d) // D-407: the creature that gets the -1/-1 counters of a blight cost
+                                                : d.purpose === 'removeCountersCost' ||
+                                                    d.purpose === 'exileCost'
+                                                  ? choosePermanentToSacrifice(view, d) // CR 118.3, 122.1: the counter comes off the permanent the agent values least; Primordial Mist: the permanent it gives up for the cost is the one it values least
+                                                  : d.purpose === 'proliferate'
+                                                    ? chooseProliferate(view, d) // CR 701.34a, D-149: the permanents and players that get another counter
+                                                    : d.purpose === 'auraHost'
+                                                      ? chooseAuraHost(view, d) // CR 303.4f, D-149: what an Aura that enters by an effect enchants
+                                                      : d.purpose === 'soulbond'
+                                                        ? chooseSoulbondPartner(view, d) // CR 702.95a, D-286: always pair, with the strongest creature
+                                                        : d.purpose === 'keep'
+                                                          ? chooseCreaturesToKeep(view, d) // CR 608.2d, Slaughter the Strong: the creatures it keeps within the total power
+                                                          : d.min === 0
+                                                            ? chooseAnyNumberToSacrifice(view, d) // D-135: "sacrifice any number of other permanents"
+                                                            : choosePermanentToSacrifice(view, d),
     chooseCards: (d) => chooseCardsFromZone(view, d),
     arrangeCards: (d) => chooseArrangement(view, d),
     orderTriggers: (d) => orderTriggersAsListed(d),

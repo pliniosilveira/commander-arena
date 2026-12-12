@@ -124,6 +124,9 @@ export function runExileTop(
               linkTo: source,
               ...(effect.faceDown === true ? { faceDown: true as const } : {}),
               ...(lookBy === undefined ? {} : { lookBy }),
+              ...(effect.faceDown === true && effect.lookAt !== true && effect.unseen === true
+                ? { unseen: true as const }
+                : {}),
             }
           : m,
       ),

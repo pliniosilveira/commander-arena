@@ -460,6 +460,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `Reveal the top card of your library. You may cast that card without paying its mana cost if that spell’s mana value is equal to or less than ${e}. If it’s a land card, you may put it onto the battlefield tapped. If that card is still on top of your library, draw a card.`,
   ),
+  'amount.number-of-different-powers': spell(
+    (e) =>
+      `Search your library for up to X basic land cards, where X is ${e}. Put those cards onto the battlefield tapped, then shuffle.`,
+  ),
   'cost.tap': { face: 'permanent', line: (e) => `${e}: Add {G}.` },
   'cost.mana': permanent((e) => `${e}, {T}: Add {G}.`),
   // Stage P14: a hybrid symbol is a cost of a mana ability, and "Activate only if" ends one.
@@ -1139,10 +1143,13 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.players-cant-activate-loyalty-abilities': asIs,
   // Sludge Monster: the line stands alone.
   'static.group-loses-abilities-base-pt': asIs,
+  // Curse of Conformity: the line stands alone.
+  'static.group-base-pt-loses-creature-types': asIs,
   'static.opponent-search-top-only': asIs,
   // Hashaton deck, group 6 (D-377): the statement is a line of its own.
   'static.you-and-creatures-protection-chosen-type': asIs,
   'static.you-planeswalkers-creatures-hexproof': asIs,
+  'static.you-and-group-hexproof': asIs,
   'amount.attackers-of-affected': permanent(
     (e) => `At the beginning of each end step, each opponent loses life ${e}.`,
   ),

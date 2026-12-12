@@ -197,6 +197,11 @@ const PROTECTION: Parser<Effects> = choice(
     (ctx, pos) => PROTECTION_EVERYTHING(ctx, pos),
     (): Effects => [{ kind: 'grantProtection', everything: true }],
   ),
+  // Riders of Gavony (CR 702.16a, 205.3m, 607.2d): "protection from creatures of the chosen type", the creature type the source chose as it entered.
+  map(
+    pattern(/protection from creatures of the chosen type(?![\p{L}\p{N}])/iu),
+    (): Effects => [{ kind: 'grantProtection', chosenCreatureType: true }],
+  ),
   // Feline Sovereign (CR 702.16a, 205.3m): "protection from Dogs".
   map(
     (ctx, pos) => PROTECTION_CREATURE_TYPES(ctx, pos),
@@ -658,6 +663,8 @@ export const STATIC_PERMANENTS = defineRule<IrStatic>({
     // Feline Sovereign (CR 702.16a, 205.3m): protection from a creature type.
     'Other Cats you control get +1/+1 and have protection from Dogs.',
     'Other Cats you control have protection from Dogs and from Wolves.',
+    // Riders of Gavony (CR 702.16a, 607.2d): the creature type the permanent chose.
+    'Human creatures you control have protection from creatures of the chosen type.',
     'Other Wolves and Werewolves you control have trample.',
     'Creatures your opponents control get -1/-1.',
     'Legendary creatures you control get +1/+1.',
@@ -728,6 +735,9 @@ export const STATIC_PERMANENTS = defineRule<IrStatic>({
     'Other Cats you control have protection from Dogs and from Dogs.',
     'Other Cats you control have protection from Banana.',
     'Other Cats you control have protection from Dogs and Wolves.',
+    'Human creatures you control have protection from creatures of the chosen type',
+    'Human creatures you control have protection from creatures of the chosen types.',
+    'Human creatures you control have protection from the chosen type.',
     'Other nontoken creatures you control have fabricate 0.',
     'Other nontoken creatures you control have fabricate X.',
     'Zombie token you control has haste.',
