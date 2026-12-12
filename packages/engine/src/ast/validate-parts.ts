@@ -8810,6 +8810,28 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      // CR 208.1, 608.2d (Sigarda's Vanguard, Celestial Judgment): "with different powers", any number or one of each power.
+      if (e.differentPowers !== undefined) {
+        if (
+          e.differentPowers !== true ||
+          (e.anyNumber !== true && e.exactly !== true) ||
+          (e.anyNumber === true && e.exactly === true) ||
+          e.differentNames !== undefined ||
+          e.chooser !== undefined ||
+          e.perVote !== undefined ||
+          e.perChoice !== undefined ||
+          e.perPlayer !== undefined ||
+          e.perOpponent !== undefined ||
+          e.damageSource !== undefined ||
+          e.atRandom !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.differentPowers`,
+            'differentPowers is true, with anyNumber or exactly (not both) and no differentNames, chooser, perVote, perChoice, perPlayer, perOpponent, damageSource or atRandom',
+          );
+        }
+      }
       if (e.fromMoved !== undefined) {
         if (e.fromMoved !== true)
           issue(out, `${path}.fromMoved`, 'fromMoved must be true when present');
@@ -8859,7 +8881,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         // Kamiz (CR 608.2d): "choose another attacking creature with lesser power" is forced, among the attackers of any player.
         !(e.filter.controller === undefined && e.filter.attacking === true) &&
         e.filter.controller !== 'you' &&
-        !(e.filter.controller === undefined && e.exactly !== true) &&
+        !(
+          e.filter.controller === undefined &&
+          (e.exactly !== true || e.differentPowers === true)
+        ) &&
         !(e.filter.controller === undefined && e.filter.attachedTo?.kind === 'sacrificedCost')
       ) {
         issue(

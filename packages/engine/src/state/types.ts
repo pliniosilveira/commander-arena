@@ -1644,6 +1644,8 @@ export type Instruction =
       readonly anyNumber?: true;
       /** `chooseObjects.differentNames` (CR 201.2): no two of the permanents chosen share a name. */
       readonly differentNames?: true;
+      /** `chooseObjects.differentPowers` (CR 208.1): no two of the permanents chosen share a power. */
+      readonly differentPowers?: true;
       readonly fromMoved?: true;
       /** `chooseObjects.damageSource` (CR 609.7a): the candidates are the permanents and the spells on the stack the filter matches. */
       readonly damageSource?: true;

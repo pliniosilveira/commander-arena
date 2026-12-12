@@ -41,6 +41,7 @@ import {
   CARD_TYPES_AMONG_THOSE_VALUE,
   CARD_TYPES_AMONG_VALUE,
   COUNTER_KINDS_AMONG_VALUE,
+  DIFFERENT_POWERS_VALUE,
 } from './card-types';
 import { countAmount, counted } from './count';
 import { DESTROYED_VALUE_AMOUNT } from './death-toll-d';
@@ -843,6 +844,7 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     VOTES_AMOUNT,
     // CR 205.2a: "the number of card types among cards in your graveyard" (before the count of objects, which reads no "card types").
     CARD_TYPES_AMONG_VALUE,
+    DIFFERENT_POWERS_VALUE,
     CARD_TYPES_AMONG_THOSE_VALUE,
     // CR 122.1: "the number of different kinds of counters among permanents you control", before the count of objects.
     COUNTER_KINDS_AMONG_VALUE,

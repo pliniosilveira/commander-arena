@@ -699,6 +699,12 @@ export interface ChoosePermanentDecision extends DecisionBase {
    * now. The answer may not hold two permanents with the same name. Left out for every other choice.
    */
   readonly distinctNames?: Readonly<Record<ObjectId, string>>;
+  /**
+   * For an effect choice of permanents with different powers (`chooseObjects.differentPowers`, Sigarda's Vanguard, Celestial Judgment, CR 208.1): the power of each permanent in `legal` as
+   * the engine derives it now. The answer may not hold two permanents with the same power; with `min` = `max` (the effect says to choose a creature for each different power) it holds one of
+   * each power. Left out for every other choice.
+   */
+  readonly distinctPowers?: Readonly<Record<ObjectId, number>>;
   /** For purpose `'entersCopy'` on a land played from the hand (Vesuva, CR 614.12, 707.9): the face being played, not 0 for the back of a modal double-faced card (CR 712.12). */
   readonly face?: number;
   /** For purpose `'entersCopy'` on a land played from the hand: what it was asked before, so playing it again with the answer does not ask it twice. */

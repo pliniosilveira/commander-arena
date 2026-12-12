@@ -511,10 +511,25 @@ export function runInstruction(
         front: [{ ...instruction, chosen: shuffled.slice(0, instruction.count) }],
       };
     }
+    // CR 208.1, 608.2d (Sigarda's Vanguard, Celestial Judgment): "with different powers": the power of each candidate as it is now, which the answer may not repeat. With `exactly`
+    // ("For each different power ... choose a creature with that power") one creature of every power the candidates have is chosen.
+    const powers: Record<ObjectId, number> | null =
+      instruction.differentPowers === true
+        ? Object.fromEntries(
+            candidates.map((id) => [id, powerOfObject(state, id) ?? Number.MIN_SAFE_INTEGER]),
+          )
+        : null;
+    const powerKinds = powers === null ? 0 : new Set(Object.values(powers)).size;
+    if (powers !== null && instruction.exactly === true && powerKinds === candidates.length) {
+      // Every candidate has a power of its own: all of them are chosen, nobody is asked.
+      return { ...done(state), front: [{ ...instruction, chosen: candidates }] };
+    }
     const max =
-      instruction.anyNumber === true
-        ? candidates.length
-        : Math.min(instruction.count, candidates.length);
+      powers !== null && instruction.exactly === true
+        ? powerKinds
+        : instruction.anyNumber === true
+          ? candidates.length
+          : Math.min(instruction.count, candidates.length);
     return {
       state,
       events: [],
@@ -527,6 +542,7 @@ export function runInstruction(
         min: instruction.exactly === true ? max : 0,
         max,
         legal: candidates,
+        ...(powers === null ? {} : { distinctPowers: powers }),
         // CR 201.2 (Battle for Bretagard): "with different names": the names the answer may not repeat.
         ...(instruction.differentNames === true
           ? {
@@ -1553,6 +1569,7 @@ function runEffect(
             ...(chooser === undefined ? {} : { seat: chooser }),
             ...(effect.anyNumber === true ? { anyNumber: true as const } : {}),
             ...(effect.differentNames === true ? { differentNames: true as const } : {}),
+            ...(effect.differentPowers === true ? { differentPowers: true as const } : {}),
             ...(effect.fromMoved === true ? { fromMoved: true as const } : {}),
             ...(effect.damageSource === true ? { damageSource: true as const } : {}),
             ...(effect.fromChosen === undefined ? {} : { fromChosen: effect.fromChosen }),

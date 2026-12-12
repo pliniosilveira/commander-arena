@@ -1931,6 +1931,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chooseObjectsChooser',
     // CR 201.2, 608.2d (Battle for Bretagard): `chooseObjects.differentNames`, "any number of ... with different names".
     'chooseObjectsDifferentNames',
+    // CR 208.1, 608.2d (Sigarda's Vanguard, Celestial Judgment): `chooseObjects.differentPowers`, "any number of creatures with different powers" / "a creature for each different power".
+    'chooseObjectsDifferentPowers',
     // CR 701.13, 608.2d (The Nipton Lottery): `chooseObjects.atRandom`, "choose a creature at random".
     'chooseObjectsAtRandom',
     // CR 608.2d (Change of Plans): `chooseObjects.fromTarget`, "any number of them" among the targets of the spell.
@@ -3840,6 +3842,8 @@ export const SELECTOR_KINDS = [
   'chooseObjectsChooser',
   /** "Choose any number of artifact tokens and/or creature tokens you control with different names" (CR 201.2, 608.2d, Battle for Bretagard): the engine's `chooseObjects.differentNames`. */
   'chooseObjectsDifferentNames',
+  /** "Choose any number of creatures with different powers" (CR 208.1, 608.2d, Sigarda's Vanguard) and "choose a creature with that power" for each different power (Celestial Judgment): the engine's `chooseObjects.differentPowers`. */
+  'chooseObjectsDifferentPowers',
   /** "Choose a creature at random" (CR 701.13, 608.2d, The Nipton Lottery): the engine's `chooseObjects.atRandom`. */
   'chooseObjectsAtRandom',
   /** "You may have any number of them phase out" (CR 608.2d, Change of Plans): the engine's `chooseObjects.fromTarget`, a choice among the objects a target slot named. */

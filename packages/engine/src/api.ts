@@ -982,6 +982,9 @@ function validPermanentChoice(
     // CR 201.2 (Battle for Bretagard): "with different names": no two permanents chosen share a name.
     (d.distinctNames === undefined ||
       new Set(chosen.map((id) => d.distinctNames?.[id])).size === chosen.length) &&
+    // CR 208.1 (Sigarda's Vanguard): "with different powers": no two permanents chosen share a power.
+    (d.distinctPowers === undefined ||
+      new Set(chosen.map((id) => d.distinctPowers?.[id])).size === chosen.length) &&
     // CR 208.1, 608.2d (Slaughter the Strong): the permanents kept have total power of at most the limit (a negative power subtracts).
     (d.maxTotalPower === undefined ||
       chosen.reduce((sum, id) => sum + (d.powers?.[id] ?? 0), 0) <= d.maxTotalPower)
