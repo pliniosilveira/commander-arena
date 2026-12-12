@@ -27,3 +27,26 @@ test('a roll is shown over the board with its result, then goes away by itself',
 
   await expect(overlay.locator('.dice-panel')).toHaveCount(0, { timeout: 10_000 });
 });
+
+/**
+ * A coin flip in the same panel. Both players play the hidden SYNTHETIC deck `synthetic-coins`; with seed 7 the opponent goes first and casts
+ * SYNTHETIC Coin Tosser ("When this creature enters, flip a coin."), calls heads and wins.
+ */
+test('a coin flip is shown with the call, the side that came up and whether it was won', async ({
+  page,
+}) => {
+  await page.goto('/?autostart=synthetic-coins,synthetic-coins&seed=7');
+  await page.getByRole('button', { name: 'Keep', exact: true }).click();
+  await settled(page);
+  await page.getByRole('button', { name: 'Resolve', exact: true }).click();
+
+  const overlay = page.getByTestId('dice-overlay');
+  await expect(overlay.locator('.dice-headline')).toHaveText('The opponent flips a coin');
+  await expect(overlay).toContainText('The opponent flips a coin: heads (won).');
+  const coin = overlay.locator('.dice-item[data-state="settled"]');
+  await expect(coin.locator('.dice-coin')).toHaveText('H');
+  await expect(coin.locator('.dice-caption')).toHaveText('heads (won)');
+  await expect(
+    page.getByText('Opponent flips a coin, calling heads: it comes up heads, won.'),
+  ).toBeAttached();
+});

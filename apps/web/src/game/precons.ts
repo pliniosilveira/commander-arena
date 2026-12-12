@@ -640,6 +640,16 @@ export const HIDDEN_DECKS: readonly Precon[] = [
     ],
   },
   {
+    // The dice overlay's coin (issue 745): a one-mana creature that flips a coin its controller calls when it enters.
+    id: 'synthetic-coins',
+    name: 'SYNTHETIC test deck: coins',
+    commander: 'Yargle, Glutton of Urborg',
+    entries: [
+      ['Mountain', 50],
+      ['SYNTHETIC Coin Tosser', 49],
+    ],
+  },
+  {
     id: 'synthetic-dash-commander',
     name: 'SYNTHETIC test deck: a commander with Dash',
     commander: 'SYNTHETIC Dash Raider',
