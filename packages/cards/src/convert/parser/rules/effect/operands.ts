@@ -68,6 +68,7 @@ export const PERMANENT_OPERANDS = [
   'noun.all-with-power-above-target',
   // Expel the Interlopers (CR 208.1): "all creatures with power greater than or equal to the chosen number".
   'noun.all-with-power-at-least-chosen-number',
+  'noun.each-with-power-at-least-die-result',
   // Nightmare Unmaking (CR 208.1, 402.1): "each creature with power greater than the number of cards in your hand".
   'noun.each-with-power-versus-hand-size',
   // Selective Obliteration (CR 105.2, 101.4): "each permanent unless it's colorless or it's only the color its controller chose".

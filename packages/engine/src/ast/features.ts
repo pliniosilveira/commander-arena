@@ -1958,6 +1958,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'powerLessThan',
     // Expel the Interlopers: "with power greater than or equal to the chosen number" (`ObjectFilter.powerAtLeastChosenNumber`).
     'powerAtLeastChosenNumber',
+    // Valiant Endeavor: "with power greater than or equal to that result" (`ObjectFilter.powerAtLeastDieResult`).
+    'powerAtLeastDieResult',
     // "With power greater (or less) than the number of cards in your hand" (`ObjectFilter.powerComparedToHandSize`).
     'powerComparedToHandSize',
     // Selective Obliteration: "unless it's colorless or it's only the color its controller chose" (`ObjectFilter.notColorlessNorOnlyChosenColor`).
@@ -3825,6 +3827,8 @@ export const SELECTOR_KINDS = [
   'powerLessThan',
   /** "With power greater than or equal to the chosen number" (CR 208.1, 608.2c, Expel the Interlopers): the engine's `ObjectFilter.powerAtLeastChosenNumber`. */
   'powerAtLeastChosenNumber',
+  /** "With power greater than or equal to that result" (CR 208.1, 706.3, Valiant Endeavor): the engine's `ObjectFilter.powerAtLeastDieResult`. */
+  'powerAtLeastDieResult',
   /** "With power greater (or less) than the number of cards in your hand" (CR 208.1, 402.1, 608.2c): the engine's `ObjectFilter.powerComparedToHandSize`. */
   'powerComparedToHandSize',
   /** "Unless it's colorless or it's only the color its controller chose" (CR 105.2, 101.4, 608.2d, Selective Obliteration): the engine's `ObjectFilter.notColorlessNorOnlyChosenColor`. */

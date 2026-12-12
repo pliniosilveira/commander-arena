@@ -2490,6 +2490,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.all-with-power-at-least-chosen-number': spell(
     (e) => `Choose a number between 0 and 10. Destroy ${e}.`,
   ),
+  // Valiant Endeavor (issue 182): the result of the die the sentence before it rolled.
+  'noun.each-with-power-at-least-die-result': spell(
+    (e) => `Roll two d6 and choose one result. Destroy ${e}.`,
+  ),
   // Selective Obliteration (issue 115).
   'noun.each-permanent-unless-colorless-or-chosen-color': spell(
     (e) => `Each player chooses a color. Then exile ${e}.`,

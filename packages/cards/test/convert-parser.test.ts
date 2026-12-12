@@ -2250,6 +2250,7 @@ describe('unmatched abilities', () => {
       'noun.any-number-target-opponents-chosen',
       'noun.any-number-target-opponents',
       'noun.all-with-power-at-least-chosen-number',
+      'noun.each-with-power-at-least-die-result',
       'noun.any-number-target-graveyard-cards-total-power',
       'noun.each-permanent-unless-colorless-or-chosen-color',
       'noun.each-with-power-versus-hand-size',

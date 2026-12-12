@@ -1258,6 +1258,7 @@ function contextOf(state: GameState, res: ResolutionContext): SelectContext {
         }),
     ...(res.chosenObjects === undefined ? {} : { chosenObjects: res.chosenObjects }),
     ...(res.chosenNumber === undefined ? {} : { chosenNumber: res.chosenNumber }),
+    ...(res.dieResult === undefined ? {} : { dieResult: res.dieResult }),
     ...(res.chosenValue === undefined ? {} : { chosenValue: res.chosenValue }),
     ...(res.chosenPlayer === undefined ? {} : { chosenPlayer: res.chosenPlayer }),
     // CR 107.3a: the X announced for the spell or ability that is resolving.

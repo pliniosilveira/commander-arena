@@ -600,6 +600,11 @@ function lowerFilterAt(
     if (inner) return bad([]);
     parts.push('selector:powerAtLeastChosenNumber');
   }
+  // Valiant Endeavor (CR 208.1, 706.3): "with power greater than or equal to that result", read where an effect's `each` selector is read (the engine checks the roll).
+  if (filter.powerAtLeastDieResult === true) {
+    if (inner) return bad([]);
+    parts.push('selector:powerAtLeastDieResult');
+  }
   // Selective Obliteration (CR 105.2, 101.4, 608.2d): "unless it's colorless or it's only the color its controller chose", read where an effect's `each` selector is read (the engine checks the choice).
   if (filter.notColorlessNorOnlyChosenColor === true) {
     if (inner) return bad([]);
@@ -959,6 +964,7 @@ function lowerFilterAt(
     ...(filter.powerAtLeastChosenNumber === true
       ? { powerAtLeastChosenNumber: true as const }
       : {}),
+    ...(filter.powerAtLeastDieResult === true ? { powerAtLeastDieResult: true as const } : {}),
     ...(filter.powerComparedToHandSize === undefined
       ? {}
       : { powerComparedToHandSize: filter.powerComparedToHandSize }),

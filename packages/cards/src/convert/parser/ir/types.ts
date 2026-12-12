@@ -676,6 +676,8 @@ export interface IrFilter {
   readonly totalPowerAtMost?: number;
   /** "with power greater than or equal to the chosen number" (Expel the Interlopers, CR 208.1, 608.2c): the engine's `powerAtLeastChosenNumber`, read by the group of an effect. */
   readonly powerAtLeastChosenNumber?: true;
+  /** "with power greater than or equal to that result" (Valiant Endeavor, CR 208.1, 706.3): the engine's `powerAtLeastDieResult`, read by the group of an effect after a die roll. */
+  readonly powerAtLeastDieResult?: true;
   /** "with power greater (less) than the number of cards in your hand" (Nightmare Unmaking, CR 208.1, 402.1, 608.2c): the engine's `powerComparedToHandSize`, read by the group of an effect. */
   readonly powerComparedToHandSize?: 'greater' | 'less';
   /** "unless it's colorless or it's only the color its controller chose" (Selective Obliteration, CR 105.2, 101.4, 608.2d): the engine's `notColorlessNorOnlyChosenColor`, read by the group of an effect. */

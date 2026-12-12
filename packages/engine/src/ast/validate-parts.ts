@@ -371,6 +371,22 @@ export function checkFilter(
       );
     }
   }
+  // CR 208.1, 706.3, 608.2c (Valiant Endeavor): "with power greater than or equal to that result" reads the result of a `rollDie` earlier in the same sequence.
+  if (f.powerAtLeastDieResult !== undefined) {
+    if (f.powerAtLeastDieResult !== true) {
+      issue(
+        out,
+        `${path}.powerAtLeastDieResult`,
+        'powerAtLeastDieResult must be true when present',
+      );
+    } else if (ownerScope === undefined || ownerScope.dieSides === undefined) {
+      issue(
+        out,
+        `${path}.powerAtLeastDieResult`,
+        "powerAtLeastDieResult is only read in the 'each' selector of an effect after a rollDie of the same sequence",
+      );
+    }
+  }
   // CR 208.1, 402.1, 608.2c (Nightmare Unmaking): "with power greater than the number of cards in your hand" reads the hand of the controller of the effect, so only an `each` selector reads it.
   if (f.powerComparedToHandSize !== undefined) {
     if (f.powerComparedToHandSize !== 'greater' && f.powerComparedToHandSize !== 'less') {

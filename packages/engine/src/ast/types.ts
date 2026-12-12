@@ -1738,6 +1738,12 @@ export interface ObjectFilter {
    */
   readonly powerAtLeastChosenNumber?: true;
   /**
+   * "Destroy each creature with power greater than or equal to that result" (Valiant Endeavor, CR 208.1, 706.3, 608.2c): the object's power as it is now is at least the result of the
+   * latest `rollDie` of this resolution (the result chosen, for two dice). Read only in the filter of an `each` selector of an effect after that `rollDie`. An object with no power
+   * matches nothing.
+   */
+  readonly powerAtLeastDieResult?: true;
+  /**
    * "Exile each creature with power greater than the number of cards in your hand" / "... less than ..." (Nightmare Unmaking, CR 208.1, 402.1, 608.2c): the object's power as it is now is
    * more (`greater`) or less (`less`) than the number of cards in the hand of the controller of the effect, read as the effect resolves. Read only in the filter of an `each` selector
    * of an effect. An object with no power matches nothing.
