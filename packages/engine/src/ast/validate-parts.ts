@@ -10912,6 +10912,46 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           });
         }
       }
+      // Donal, Herald of Wings (CR 707.9b, 707.10): exceptions to the copiable values of the one copy of the spell of the trigger.
+      if (e.except !== undefined) {
+        const ex = e.except as {
+          setPt?: { power?: unknown; toughness?: unknown };
+          addSubtypes?: unknown;
+        };
+        if (
+          typeof ex !== 'object' ||
+          ex === null ||
+          (ex.setPt === undefined && ex.addSubtypes === undefined) ||
+          e.count !== undefined ||
+          e.forEach !== undefined ||
+          e.copier !== undefined ||
+          e.newTarget !== undefined ||
+          e.chooseAndPay !== undefined ||
+          e.chooseOne !== undefined ||
+          kindOf(e.spell) !== 'triggerSubject'
+        ) {
+          issue(
+            out,
+            `${path}.except`,
+            'except is a non-empty set of exceptions of the one copy of the spell of the trigger (triggerSubject), with no count, forEach, copier, newTarget, chooseAndPay or chooseOne',
+          );
+        } else {
+          if (
+            ex.setPt !== undefined &&
+            (!Number.isInteger(ex.setPt.power) || !Number.isInteger(ex.setPt.toughness))
+          ) {
+            issue(out, `${path}.except.setPt`, 'setPt is a whole power and a whole toughness');
+          }
+          if (
+            ex.addSubtypes !== undefined &&
+            (!Array.isArray(ex.addSubtypes) ||
+              ex.addSubtypes.length === 0 ||
+              ex.addSubtypes.some((t) => typeof t !== 'string'))
+          ) {
+            issue(out, `${path}.except.addSubtypes`, 'addSubtypes is a non-empty list of subtypes');
+          }
+        }
+      }
       if (
         e.copier !== undefined &&
         e.copier !== 'triggerPlayer' &&

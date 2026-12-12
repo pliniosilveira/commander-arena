@@ -529,6 +529,9 @@ export interface ManaSpent {
   readonly colorless?: number;
 }
 
+/** The exceptions to the copiable values of a copy of a spell (CR 707.9b; `copySpell.except`): its power and toughness, and creature types it has besides the ones it copies. */
+export type CopySpellExcept = Extract<Effect, { kind: 'copySpell' }>['except'] & object;
+
 export interface StackData {
   readonly kind: 'spell' | 'ability';
   /**
@@ -801,6 +804,8 @@ export interface StackData {
   readonly creatureGains?: readonly Ability[];
   /** Nalfeshnee (CR 707.10f, 613.1f): a copy of a spell that carries abilities its permanent has (`copySpell.permanentGains`), whatever the permanent's types. */
   readonly permanentGains?: readonly Ability[];
+  /** Donal, Herald of Wings (CR 707.9b, 707.10f): the exceptions to the copiable values of a copy of a spell (`copySpell.except`); part of the values of the token it becomes. */
+  readonly copyExcept?: CopySpellExcept;
   /**
    * True when an effect says "If that spell would be put into a graveyard, put it on the bottom of its owner's library instead" (Lorehold group 2, CR 614.1a): when this spell would
    * leave the stack for a graveyard (it resolved, was countered, fizzled) the card goes to the bottom of its owner's library instead. It belongs to the spell, not to a permanent: it ends
@@ -2740,6 +2745,8 @@ export type Instruction =
       readonly retarget?: ObjectId;
       /** Nalfeshnee (CR 707.10f, 613.1f): what the permanent the copy becomes has (`copySpell.permanentGains`). */
       readonly gains?: readonly Ability[];
+      /** Donal, Herald of Wings (CR 707.9b, 707.10f): the exceptions to the copiable values of the copy (`copySpell.except`). */
+      readonly except?: CopySpellExcept;
       /**
        * Twinning Staff (CR 707.10, 614.1a, 614.5): set once the replacement effects "If you would copy a spell one or more times, instead copy it that many times plus an additional time"
        * have been applied to this copying (`rules/copy-spell.ts`), so that the instruction made of them, and the copies that follow it, are not replaced again.

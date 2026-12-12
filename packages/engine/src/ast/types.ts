@@ -5540,6 +5540,16 @@ export type Effect =
        */
       readonly permanentGains?: readonly Ability[];
       /**
+       * "..., except the copy is a 1/1 Spirit in addition to its other types" (Donal, Herald of Wings; CR 707.10, 707.9b, 707.10f): exceptions to the copiable values of the copy
+       * of the spell: its power and toughness (`setPt`) and the creature types it has besides the ones it copies (`addSubtypes`). They stay with the copy as it becomes a token (CR 707.10f)
+       * and the token's copy has them too. Only with the one copy of the spell of the trigger (`triggerSubject`), `newTargets` of either kind, no `count`, `forEach`, `copier`,
+       * `newTarget`, `chooseAndPay` or `chooseOne`. Never empty.
+       */
+      readonly except?: {
+        readonly setPt?: { readonly power: number; readonly toughness: number };
+        readonly addSubtypes?: readonly Subtype[];
+      };
+      /**
        * "You may choose any number of other creatures that spell could target and pay {2} for each of those creatures. If you do, for each of those creatures, copy that spell. The copy
        * targets that creature." (Feather, Radiant Arbiter; CR 707.10, 707.10e, 115.3, 601.2h, 118.3): the controller of the ability chooses none, some or all of the permanents `filter`
        * names (read for them, with the source of the ability as the source: "other" leaves it out) that are a legal target for each instance of the word "target" the spell's targets stand for

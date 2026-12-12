@@ -289,6 +289,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'lookRevealCastFree',
     // Nalfeshnee (CR 707.10f, 613.1f): "If it's a permanent spell, the copy gains haste and ..." (`copySpell.permanentGains`).
     'copySpellPermanentGains',
+    // Donal, Herald of Wings (CR 707.9b, 707.10f): "..., except the copy is a 1/1 Spirit in addition to its other types" (`copySpell.except`).
+    'copySpellExcept',
     // Issue 97 (Summon: Esper Valigarmanda): "You may cast an instant or sorcery card exiled with this Saga, and mana of any type can be spent to cast that spell" as an ability resolves (`castFree` with `paying`).
     'castPayingFromLinkedExile',
     // Counterpoint (CR 608.2g, 202.3, 608.2h): "cast a spell from your graveyard with mana value less than or equal to that spell's mana value without paying its mana cost" (`castFree` of a `choose` from the graveyard whose `manaValueAtMost` reads the mana value of a target).
@@ -3252,6 +3254,8 @@ export const ABILITY_FEATURES = [
   'lookRevealCastFree',
   /** "If it's a permanent spell, the copy gains haste and \"At the beginning of the end step, sacrifice this permanent.\"" (Nalfeshnee, CR 707.10f, 613.1f): the engine's `copySpell.permanentGains`. */
   'copySpellPermanentGains',
+  /** "..., you may copy it, except the copy is a 1/1 Spirit in addition to its other types" (Donal, Herald of Wings, CR 707.9b, 707.10f): the engine's `copySpell.except`. */
+  'copySpellExcept',
   /** "You may cast an instant or sorcery card exiled with this Saga, and mana of any type can be spent to cast that spell" (issue 97, CR 608.2g, 609.4b): the engine's `castFree` with `paying` and `anyManaType`. */
   'castPayingFromLinkedExile',
   /** "Cast a spell from your graveyard with mana value less than or equal to that spell's mana value without paying its mana cost" (Counterpoint, CR 608.2g, 202.3, 608.2h): the engine's `castFree` of a graveyard `choose` with the mana value of a target as its limit. */
@@ -4992,6 +4996,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   lookRevealCastFree: true,
   mayPlayOneLifeForMana: true,
   copySpellPermanentGains: true,
+  copySpellExcept: true,
   castPayingFromLinkedExile: true,
   castFreeManaValueOfTarget: true,
   mayCastChosenFromGraveyard: true,

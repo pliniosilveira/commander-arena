@@ -2674,7 +2674,14 @@ function runEffect(
           state,
           [],
           spells.flatMap((id) =>
-            copyInstructions(id, copies, effect.newTargets, opponent, effect.permanentGains),
+            copyInstructions(
+              id,
+              copies,
+              effect.newTargets,
+              opponent,
+              effect.permanentGains,
+              effect.except,
+            ),
           ),
         ),
         performed: copies > 0 ? spells.length : 0,

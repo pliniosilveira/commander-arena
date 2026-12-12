@@ -5,7 +5,7 @@
  */
 import type { Ability } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
-import type { GameObject, GameState, Instruction } from '../state/types';
+import type { CopySpellExcept, GameObject, GameState, Instruction } from '../state/types';
 import { objectOrLki } from './source-info';
 
 export type CopySpellInstruction = Extract<Instruction, { kind: 'copySpell' }>;
@@ -36,6 +36,8 @@ export function copyInstructions(
   controller?: SeatId,
   /** Nalfeshnee: what the permanent a copy becomes has. */
   gains?: readonly Ability[],
+  /** Donal: the exceptions to the copiable values of the copy. */
+  except?: CopySpellExcept,
 ): CopySpellInstruction[] {
   return count > 0
     ? [
@@ -48,6 +50,7 @@ export function copyInstructions(
           copy: null,
           ...(controller === undefined ? {} : { controller }),
           ...(gains === undefined ? {} : { gains }),
+          ...(except === undefined ? {} : { except }),
         },
       ]
     : [];
